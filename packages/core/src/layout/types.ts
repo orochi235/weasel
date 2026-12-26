@@ -123,10 +123,11 @@ export interface LayoutContainer {
 /** What a container does about an edit to its children: see
  *  {@link LayoutStrategy.arrive} and {@link LayoutStrategy.depart}. */
 export interface LayoutArrival<TPose> {
-  /** World poses to write — the arrivals', and any sibling the strategy moves
+  /** Poses to write, in the frame the strategy was handed the children in (see
+   *  {@link LayoutStrategy}) — the arrivals', and any sibling the strategy moves
    *  to make room. A child left out keeps its world pose, however the container changes. */
   poses: Map<string, TPose>;
-  /** The container's new world bounds, when the arrangement needs a
+  /** The container's new bounds, in the same frame, when the arrangement needs a
    *  different extent. Absent keeps the container as it is. */
   bounds?: ContainerBounds;
 }
@@ -251,7 +252,7 @@ export interface LayoutStrategy<TPose> {
   /** Optional: place children that joined this container by an edit — an
    *  insert, a reparent, a duplicate or group landing inside it — rather than
    *  by a drag onto one of its targets. `children` is the container as the
-   *  edit left it, `arrivals` included, all in world poses. Return `null` to
+   *  edit left it, `arrivals` included, posed as {@link LayoutStrategy} says. Return `null` to
    *  refuse: the whole edit is reverted and nothing lands, as with a drop
    *  that finds no target. A drag onto the container arrives here too, after
    *  `commitDrop` has placed it, so a strategy leaves a child that already
@@ -265,8 +266,8 @@ export interface LayoutStrategy<TPose> {
   ): LayoutArrival<TPose> | null | undefined;
 
   /** Optional: rearrange a container that children left by an edit — a
-   *  delete, or a reparent or drag out of it. `children` is what stays, in
-   *  world poses, still where they were; `departed` is who went, so
+   *  delete, or a reparent or drag out of it. `children` is what stays,
+   *  posed as {@link LayoutStrategy} says, still where they were; `departed` is who went, so
    *  `children.length + departed.size` is how many it held before. The
    *  edit's arrivals are placed afterward, by `arrive`, or with `fit` or
    *  `childPoses` when there is none. Absent, or returning `undefined` to
@@ -279,7 +280,8 @@ export interface LayoutStrategy<TPose> {
     departed: ReadonlySet<string>,
   ): LayoutArrival<TPose> | undefined;
 
-  /** Optional: the world region the arrangement of `children` covers. Larger
+  /** Optional: the region the arrangement of `children` covers, in the
+   *  frame of `container.bounds`. Larger
    *  than `container.bounds` when children sit past it — a grid whose
    *  overflow runs on below its last visible row — and that difference is
    *  what a host scrolling the container's content scrolls over. Absent means

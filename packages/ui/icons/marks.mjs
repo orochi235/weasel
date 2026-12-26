@@ -121,6 +121,10 @@ export const MARKS = {
   // Not one: a slashed O, the slash rising to the right.
   'mark-none': `<circle cx="${C}" cy="${C}" r="${NONE_R}"/><path d="M${C - REACH} ${C + REACH} ${C + REACH} ${C - REACH}"/>`,
 
+  // Not allowed: the prohibition sign, a bar falling to the right that ends on its ring. It keeps apart from
+  // `mark-none`'s "none" by more than the slant: its ring is the full reach, and nothing stands past it.
+  'mark-prohibit': `<circle cx="${C}" cy="${C}" r="${REACH}"/><path d="M${pt(onCircle(C, C, REACH, 135))} ${pt(onCircle(C, C, REACH, 315))}"/>`,
+
   // A can hung from its lid, with the lid's knob: open, since a filled one reads as a block.
   'mark-delete': `<path d="M8.5 3h3M3.5 5.5h13"/><path d="M5.5 7.5 6.5 16h7l1-8.5"/>`,
 
