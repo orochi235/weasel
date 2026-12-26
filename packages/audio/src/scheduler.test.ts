@@ -677,6 +677,47 @@ describe('createScheduler bounding flushes by task', () => {
   });
 });
 
+describe('createScheduler canFire', () => {
+  function gated() {
+    const gate = { open: true };
+    let pass: () => void = () => {};
+    const scheduler = createScheduler({
+      now: () => 0,
+      setTimer: (cb) => { pass = cb; return 1; },
+      clearTimer: () => {},
+      canFire: () => gate.open,
+    });
+    return { gate, scheduler, tick: () => pass() };
+  }
+
+  it('fires nothing while it refuses, and keeps every event queued', async () => {
+    const g = gated();
+    const fire = vi.fn();
+    g.scheduler.start();
+    g.scheduler.schedule(0, fire);
+    g.gate.open = false;
+    await microtasks();
+    g.tick();
+    expect(fire).not.toHaveBeenCalled();
+    expect(g.scheduler.pending()).toBe(1);
+  });
+
+  it('stops a batch at the callback that closed it, leaving the rest queued in order', () => {
+    const g = gated();
+    const order: string[] = [];
+    g.scheduler.start();
+    g.scheduler.schedule(1, () => { order.push('A'); g.gate.open = false; });
+    g.scheduler.schedule(2, () => order.push('B'));
+    g.scheduler.schedule(2, () => order.push('C'));
+    g.tick();
+    expect(order).toEqual(['A']);
+    expect(g.scheduler.pending()).toBe(2);
+    g.gate.open = true;
+    g.tick();
+    expect(order).toEqual(['A', 'B', 'C']);
+  });
+});
+
 describe('createScheduler timing', () => {
   it('refuses a lookahead or interval it could not run with', () => {
     const base = { now: () => 0, setTimer: () => 1, clearTimer: () => {} };

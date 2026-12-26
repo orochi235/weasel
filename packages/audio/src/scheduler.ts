@@ -20,6 +20,10 @@ export interface SchedulerOptions {
    *  sound late by that much. Never called for an event booked inside the
    *  lookahead or for a time already past, which no pass was meant to catch. */
   onLate?: (lateMs: number, when: number) => void;
+  /** Whether callbacks may fire now, asked before a pass or flush fires anything and again before each callback, since
+   *  the one before may have changed the answer. While it is false nothing fires and every unfired event stays queued.
+   *  The engine answers false once its context has closed, which a `statechange` event reports only later. */
+  canFire?: () => boolean;
 }
 
 interface Entry {
@@ -95,11 +99,13 @@ function reportRejection(out: unknown, what: string): void {
 }
 
 /** Fire `due` in order, each past a callback that throws, taking each out just before it fires: `stop` puts what is
- *  left back in the queue and `clear` drops it, emptying `due` either way. An entry stays at the head of `due` while
+ *  left back in the queue and `clear` drops it, emptying `due` either way; once `canFire` refuses, the rest stays in `due`. An entry stays at the head of `due` while
  *  `onLate` reports it, so a `cancelKey`, `clear` or `stop` from inside `onLate` reaches it too. The clock is read for
  *  each entry, since the callbacks before it may have taken time. */
-function fireBatch(due: Entry[], now: () => number, onLate: SchedulerOptions['onLate']): void {
+function fireBatch(due: Entry[], now: () => number, onLate: SchedulerOptions['onLate'], canFire: () => boolean): void {
   while (due.length > 0) {
+    // What is left stays in `due` for the caller to put back.
+    if (!canFire()) return;
     const entry = due[0]!;
     if (entry.canceled) {
       due.shift();
@@ -183,7 +189,10 @@ export function createScheduler(opts: SchedulerOptions): Scheduler {
     }, ms);
   };
 
+  const canFire = opts.canFire ?? ((): boolean => true);
+
   const fireDue = (): void => {
+    if (!canFire()) return;
     const now = opts.now();
     const horizon = now + lookahead;
     const due: Entry[] = [];
@@ -192,7 +201,9 @@ export function createScheduler(opts: SchedulerOptions): Scheduler {
     queue = rest;
     due.sort((a, b) => a.when - b.when);
     batch = due;
-    fireBatch(due, opts.now, opts.onLate);
+    fireBatch(due, opts.now, opts.onLate, canFire);
+    // Refused partway: the unfired rest goes back ahead of later bookings, as `stop` puts it.
+    if (due.length > 0) queue = due.splice(0).filter((e) => !e.canceled).concat(queue);
   };
 
   const pass = (): void => {

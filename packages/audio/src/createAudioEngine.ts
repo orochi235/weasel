@@ -233,6 +233,9 @@ function engineClock(ctx: BaseAudioContext, opts: AudioEngineOptions, custom: Ti
     clearTimer: timers.clearTimer,
     lookahead: opts.lookahead,
     interval: opts.tickInterval, onLate: opts.onLate,
+    // `close()` changes the state at once and reports it in a later `statechange`: a flush or pass between the two
+    // must not fire on the closed context. What it leaves queued, the resume watch's onClose drops.
+    canFire: () => ctx.state !== 'closed',
   });
   // Passes run only while the clock runs (the resume watch starts and stops them): a suspended clock would fire
   // what is inside the lookahead while nothing can sound, and a closed one never moves again.
