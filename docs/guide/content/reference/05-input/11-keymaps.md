@@ -147,6 +147,11 @@ inputs until the key comes up.
 - **Cmd stands in for a missing keyup.** macOS sends no keyup for a key released while Cmd is down, so a leader
   that went down with Cmd held, or was down when Cmd went down, is released by Cmd's own keyup.
 - **Every level closes** when the window loses focus and when the dispatcher is disposed (`closeAll`).
+- **A press that opens a keymap is spent.** A leader may be a pointer gesture, by its definition or a binding
+  override. A `pointerDown` leader opens its keymap at the press, and the pointer channel then treats the press as
+  one that opened a gesture: no click, drag, or long-press comes of it, so its own release neither closes the
+  keymap nor runs a click the keymap binds. The keymap stays open, tapped, for the next input. A press whose
+  `pointerDown` action opens no keymap is still followed by its click.
 
 ## Routing while one is open
 

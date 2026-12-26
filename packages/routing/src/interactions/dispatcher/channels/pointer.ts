@@ -19,6 +19,7 @@ import { nativeDoubleClicks } from './nativeDoubleClicks';
 import { nativeMenus } from './nativeMenus';
 import { pressClaims } from './pressClaims';
 import { touchView } from './touchView';
+import type { InputEvent } from '../matcher';
 
 type WorldObserver = ((world: { x: number; y: number }) => void) | undefined;
 
@@ -177,8 +178,20 @@ function createRecognizer(
   core: PointerDispatchCore, opts: PointerInputOptions, hold: ReturnType<typeof holdClock>, touch: ReturnType<typeof touchView>,
   doubleClickObserved: () => void,
 ) {
+  /** The pointer whose press, just dispatched, opened a keymap level: a leader, which spends its press. */
+  let leaderPress: number | null = null;
+  const dispatch = (ev: InputEvent): 'handled' | 'unhandled' => {
+    if (hold.viewClosed()) return 'unhandled';
+    if (ev.kind !== 'pointerdown' || !('stage' in ev) || ev.stage !== 'press') return touch.dispatch(ev);
+    const before = core.keymaps()?.openings?.();
+    const result = touch.dispatch(ev);
+    leaderPress = before !== undefined && core.keymaps()?.openings?.() !== before ? (ev.pointerId ?? null) : null;
+    return result;
+  };
   return createPointerRecognizer({
-    sink: { dispatch: (ev) => (hold.viewClosed() ? 'unhandled' : touch.dispatch(ev)), multiTouchInFlight: touch.inFlight, pressInFlight: (id) => opened(core, id) },
+    // A press that opened a keymap is spent like one that opened a gesture: the keymap stays open, tapped, for the
+    // next input rather than taking the press's own click or drag as it.
+    sink: { dispatch, multiTouchInFlight: touch.inFlight, pressInFlight: (id) => opened(core, id) || leaderPress === id },
     clock: hold.clock,
     toWorld: core.toWorld,
     toSurface: (p) => touch.within(() => core.toViewLocal(p.x, p.y)),

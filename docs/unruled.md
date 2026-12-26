@@ -16,6 +16,12 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   names an installed keymap entry takes that entry's `bindings` and `presentation.label`, neither closing nor
   restarting. What `push` was given stays the fallback for a stack with no installed entry. Keeping the bindings the
   leader pushed until the keymap reopens was the alternative (routing.keymaps D49).
+- 2026-12-25 (the ruling's direction, scour fix 1847): a pointer press whose dispatch opens a keymap level (a
+  `pointerDown` leader, by definition, override, or nested in an open keymap) is spent, as one that opens a gesture
+  is: the recognizer makes no click, drag, or long-press of it, and the keymap stays open, tapped, for the next
+  input. The pointer channel tells an opening by the stack's new `openings()` count, not by the innermost id, since
+  reopening a keymap starts it over. Narrowing `KeymapDef.leader`'s type was the alternative, and would not have
+  closed the hole an override opens (routing.keymaps D51).
 
 ## Audit scour fix 1832 (2026-12-25): draw-style XML
 

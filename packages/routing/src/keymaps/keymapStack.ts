@@ -66,6 +66,9 @@ export interface KeymapStack {
   verdict(): KeymapVerdict;
   /** Close every level and drop queued closes. */
   closeAll(): void;
+  /** How many levels have ever been opened, a keymap started over included: an input opened one if this moved across
+   *  it, whatever the innermost id says. Optional for a stack of the host's own, which then never reports one. */
+  openings?(): number;
   /** Run `fn` as one raw input: closes made inside apply when it returns. Nests. */
   batch<T>(fn: () => T): T;
   subscribe(listener: () => void): () => void;
@@ -267,6 +270,7 @@ export function createFollowingKeymapStack(): FollowingKeymapStack {
       if (markUsed()) notify();
     },
     verdict: () => verdict,
+    openings: () => openings,
     closeAll: () => {
       input.drop();
       if (levels.length === 0) return;
