@@ -1,9 +1,9 @@
 import { createEmitter } from '@weasel-js/registry';
 import type { Op } from './op';
-import { appliedIn, closeScope, openScope, steppedOps, type TakenBack, type WriteScope } from './writeLog';
-import { stepOf } from './entryOps';
+import { cancelSteps } from './cancelSteps';
+import { entryMethods } from './journalEntries';
+import { appliedIn, closeScope, openScope, type WriteScope } from './writeLog';
 import { holdingSkips } from './heldSkips';
-import type { Entry } from './serialized';
 import type { Halves } from './runs';
 import { _createHistoryInternal, _journalAccessInternal, type CreateHistoryOptions, type History, type HistoryEntry, type HistoryStep, type RecordEntryOptions } from './history';
 
@@ -151,28 +151,6 @@ export function _sealsParentInternal(j: Journal): boolean {
   return PARTS.get(j)?.sealsParent() ?? false;
 }
 
-/** `taken`, newest first as a take-back moved it, as `'goto'` steps: one per stretch of writes made
- *  in the same scope, each listing the entries its writes were of, with what was applied for each. A write naming no
- *  entry counts toward the entry beside it, and a stretch of nothing else has what it applied on the step itself. */
-function cancelSteps(taken: TakenBack): { scope: WriteScope; step: HistoryStep }[] {
-  const steps: { scope: WriteScope; groups: { entry: Entry | undefined; applied: Op[] }[] }[] = [];
-  for (const { runs, back, scope, entry } of taken) {
-    let stretch = steps[steps.length - 1];
-    if (stretch?.scope !== scope) steps.push(stretch = { scope, groups: [] });
-    const last = stretch.groups[stretch.groups.length - 1];
-    const ops = steppedOps(runs, back);
-    if (last && (entry === undefined || last.entry === undefined || last.entry === entry)) {
-      last.entry ??= entry;
-      last.applied.push(...ops);
-    } else stretch.groups.push({ entry, applied: ops });
-  }
-  return steps.map(({ scope, groups }) => {
-    const named = groups.filter((g): g is { entry: Entry; applied: Op[] } => g.entry !== undefined);
-    const step = stepOf('goto', named.map((g) => g.entry), named.map((g) => g.applied));
-    return { scope, step: named.length > 0 ? step : { ...step, applied: groups.flatMap((g) => g.applied) } };
-  });
-}
-
 /** Called by `history.resumeJournal`. Not part of the public API. */
 export function _resumeJournalInternal(j: Journal): void {
   const r = RESUMERS.get(j);
@@ -261,40 +239,6 @@ export interface Journal {
   /** Throws while a journal opened inside this one is active. */
   suspend(): void;
   isActive(): boolean;
-}
-
-/** A journal's methods over its own entries, which `inner` holds: those that change them ask `requireActive` first,
- *  and `dropRedo`, which applies nothing, asks only `requireOpen`. */
-function entryMethods(inner: History, requireActive: () => void, requireOpen: () => void): Pick<
-  Journal, 'applyOps' | 'recordEntry' | 'undo' | 'redo' | 'dropRedo' | 'canUndo' | 'canRedo' | 'entries' | 'seal' | 'observe'
-> {
-  return {
-    applyOps(ops, label) {
-      requireActive();
-      inner.applyOps(ops, label);
-    },
-    recordEntry(ops, label, options) {
-      requireActive();
-      inner.recordEntry(ops, label, options);
-    },
-    undo() {
-      requireActive();
-      inner.undo();
-    },
-    redo() {
-      requireActive();
-      inner.redo();
-    },
-    dropRedo() {
-      requireOpen();
-      inner.dropRedo();
-    },
-    canUndo: () => inner.canUndo(),
-    canRedo: () => inner.canRedo(),
-    entries: () => inner.entries(),
-    seal: () => inner.seal(),
-    observe: (listener) => inner.observe(listener),
-  };
 }
 
 /** Internal factory used by `createHistory`'s `beginJournal` method.

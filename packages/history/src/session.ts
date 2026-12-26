@@ -8,7 +8,7 @@ import { stepOf } from './entryOps';
 import type { Forks } from './forks';
 import { refill } from './forks';
 import type { Applier } from './replay';
-import { isPlain, runsOf } from './runs';
+import { isPlain, runsOf, type Halves } from './runs';
 import type { Entry, HistoryLogger } from './serialized';
 import { textOf } from './textOf';
 import { holdingSkips } from './heldSkips';
@@ -80,6 +80,22 @@ export function selectOrPutBack(selection: HistorySelection | undefined, ids: re
 
 /** Every op a take-back applied, in order. */
 const appliedBy = (taken: TakenBack): Op[] => taken.flatMap(({ runs, back }) => steppedOps(runs, back));
+
+/** The halves of the entry that takes the document from where the history's floor and what it keeps leave it to the
+ *  start, `above` (the entries over it, oldest first) undone: `rest` forward, then what the discard applied, then `above`
+ *  back. Undone, it makes each of those again. Undefined when that is nothing. */
+function bridge(rest: readonly Entry[], taken: TakenBack, above: readonly Halves[]): Halves | undefined {
+  const runs = [
+    ...rest.flatMap((e) => asSteps(runsOf(e), false)),
+    ...taken.flatMap(({ runs: moved, back }) => asSteps(moved, back)),
+    ...[...above].reverse().flatMap((e) => asSteps(runsOf(e), true)),
+  ].filter((run) => run.forwardOps.length > 0);
+  if (runs.length === 0) return undefined;
+  const forwardOps = runs.flatMap((run) => [...run.forwardOps]);
+  return runs.every(isPlain)
+    ? { forwardOps, baseOps: forwardOps }
+    : { forwardOps, baseOps: runs.flatMap((run) => [...run.baseOps]), runs };
+}
 
 /** A copy of the stacks' kept branches, the arrays its own. */
 function copyForks(forks: ReadonlyMap<number, Entry[][]>): Map<number, Entry[][]> {
@@ -157,27 +173,6 @@ export function openSession(env: SessionEnv): OpenSession {
     return { keep: now.slice(0, m), tail: replaced ? [] : undoAtStart.slice(sunk + m) };
   }
 
-  /** The entry that takes the document from where the history's floor and `keep` leave it to the start, `tail`
-   *  and the entries `returned` over it undone: `rest` forward, then what the discard applied, then `returned` and `tail`
-   *  back. Undone, it makes each of those again. */
-  function bridge(
-    rest: readonly Entry[], taken: TakenBack, tail: readonly Entry[], returned: readonly Entry[],
-    selected: readonly string[] | undefined, at: number,
-  ): Entry | undefined {
-    const runs = [
-      ...rest.flatMap((e) => asSteps(runsOf(e), false)),
-      ...taken.flatMap(({ runs: moved, back }) => asSteps(moved, back)),
-      ...[...returned].reverse().flatMap((e) => asSteps(runsOf(e), true)),
-      ...[...tail].reverse().flatMap((e) => asSteps(runsOf(atStart.get(e)!), true)),
-    ].filter((run) => run.forwardOps.length > 0);
-    if (runs.length === 0) return undefined;
-    const forwardOps = runs.flatMap((run) => [...run.forwardOps]);
-    const halves = runs.every(isPlain)
-      ? { forwardOps, baseOps: forwardOps }
-      : { forwardOps, baseOps: runs.flatMap((run) => [...run.baseOps]), runs };
-    return entryOf(env.takeId(), halves, DISCARD_LABEL, at, selected ? { selectionBefore: selected } : {});
-  }
-
   /** Put the stacks back as the start had them, as far as they can be, with an entry made `at` that time on top for each
    *  of `returning`, and answer what left them for good. */
   function restack(taken: TakenBack, returning: readonly Returning[], selected: readonly string[] | undefined, at: number): Entry[] {
@@ -186,8 +181,9 @@ export function openSession(env: SessionEnv): OpenSession {
     for (const [e, was] of atStart) if (held.has(e)) putBack(e, was);
     const { keep, tail } = lineage(undoStack);
     const returned = returning.map(({ commit }) => entryOf(env.takeId(), commit.halves, commit.label, at, commit));
-    const across = replaced || floorMoved
-      ? bridge(undoStack.slice(keep.length), taken, tail, returned, selected, at) : undefined;
+    const halves = replaced || floorMoved
+      ? bridge(undoStack.slice(keep.length), taken, [...tail.map((e) => atStart.get(e)!), ...returned]) : undefined;
+    const across = halves && entryOf(env.takeId(), halves, DISCARD_LABEL, at, selected ? { selectionBefore: selected } : {});
     const placed = new Map<Entry, Entry>();
     /** `e` as it was at the start: itself when the history still holds it, else a copy under a new id. */
     const place = (e: Entry): Entry => {
