@@ -11,7 +11,7 @@ import { trimSeam } from '../draw/clippedTrim';
  * differ too. Nothing else may.
  */
 import { expect, it } from 'vitest';
-import { countPathAnchors, mat3, pathFromD, lengthAtCurve, pathLengthTable, pointAtLength, polylineFromPoints, type Affine, type Path } from '@weasel-js/geom';
+import { countPathAnchors, mat3, pathContainsPoint, pathDistanceToPoint, pathFromD, lengthAtCurve, pathLengthTable, pointAtLength, polylineFromPoints, type Affine, type Path } from '@weasel-js/geom';
 import type { Mesh } from '@weasel-js/geom/tessellate';
 import { clipRibbon, clipWindow, strokeMetricOf, tessellateStroke, trimSpan, type StrokeMetric } from '@weasel-js/stroke';
 import { resolveStrokeLengths } from '../strokeLengths';
@@ -339,14 +339,17 @@ export function wholeCases(antialias: boolean): void {
 const ROUND_CLIP = pathFromD('M 100 10 C 160 10 190 50 190 80 C 190 120 150 150 100 150 C 40 150 10 120 10 80 C 10 40 50 10 100 10 Z');
 const SECOND_CLIP = pathFromD('M 0 0 L 150 0 C 170 60 170 100 150 160 L 0 160 Z');
 
-/** How a stencil user is checked: pixels it must ink itself, and whether its second frame reuses the first's. */
-interface StencilChecks { probes?: [number, number][]; reuses?: true }
+/** How a stencil user is checked: pixels it must ink itself, whether its second frame reuses the first's, and the
+ *  clips no ink may land outside of. */
+interface StencilChecks { probes?: [number, number][]; reuses?: true; clips?: Path[] }
 
 /** Wrappers around a drawing, each one something else in the renderer that holds the stencil. */
 const STENCIL_USERS: [string, (children: DrawCommand[]) => DrawCommand[], StencilChecks?][] = [
-  ['a curved clip', (children) => [{ kind: 'group', clip: ROUND_CLIP, children }]],
-  ['two nested curved clips', (children) => [{ kind: 'group', clip: ROUND_CLIP, children: [{ kind: 'group', clip: SECOND_CLIP, children }] }]],
-  ['an isolated group under a clip', (children) => [{ kind: 'group', clip: ROUND_CLIP, children: [{ kind: 'group', isolate: true, children }] }]],
+  ['a curved clip', (children) => [{ kind: 'group', clip: ROUND_CLIP, children }], { clips: [ROUND_CLIP] }],
+  ['two nested curved clips', (children) => [{ kind: 'group', clip: ROUND_CLIP, children: [{ kind: 'group', clip: SECOND_CLIP, children }] }],
+    { clips: [ROUND_CLIP, SECOND_CLIP] }],
+  ['an isolated group under a clip', (children) => [{ kind: 'group', clip: ROUND_CLIP, children: [{ kind: 'group', isolate: true, children }] }],
+    { clips: [ROUND_CLIP] }],
   ['a retained group', (children) => [{ kind: 'group', retain: 'trim-stencil', children }], { reuses: true }],
   ['even-odd fills drawn through the stencil either side', (children) => [
     { kind: 'path', path: stencilledEvenOdd(pathFromD('M 20 20 L 180 20 L 180 70 L 20 70 Z')), fill: { paint: { color: '#20c060', opacity: 0.5 } } },
@@ -355,10 +358,27 @@ const STENCIL_USERS: [string, (children: DrawCommand[]) => DrawCommand[], Stenci
   ], { probes: [[30, 30], [30, 130]] }],
 ];
 
-/** A translucent trimmed stroke inside each stencil user, against the stroke painted once inside the same. */
+/** Pixels `px` inks whose centers lie farther than a pixel outside any of `clips`, as "x,y". */
+function outside(px: Uint8Array, clips: readonly Path[]): string[] {
+  const out: string[] = [];
+  for (let i = 3; i < px.length; i += 4) {
+    if (px[i] === 0) continue;
+    const p = (i - 3) / 4;
+    const x = p % W + 0.5, y = H - 1 - Math.floor(p / W) + 0.5;
+    if (clips.some((clip) => !pathContainsPoint(clip, x, y) && pathDistanceToPoint(clip, x, y) > 1)) out.push(`${x},${y}`);
+  }
+  return out;
+}
+
+/**
+ * A translucent trimmed stroke inside each stencil user, against the stroke painted once inside the same. Where the
+ * user clips, both renders must also leave everything outside its clips bare, and the trims together must ink some of
+ * that ground unclipped: the comparison alone would pass with the clip ignored by both.
+ */
 export function stencilCases(antialias: boolean): void {
-  for (const [name, wrap, { probes = [], reuses } = {}] of STENCIL_USERS) {
+  for (const [name, wrap, { probes = [], reuses, clips = [] } = {}] of STENCIL_USERS) {
     it(`marks and covers inside ${name}${antialias ? ', multisampled' : ''}`, () => {
+      let beyond = 0;
       for (const trim of TRIMS) {
         const stroke: CommandStroke = { width: 9, cap: 'round', join: 'round', paint: { color: '#ffb000', opacity: 0.5 }, trim };
         const clipped = paint(wrap(frame(zigzag, stroke)), antialias, true, reuses ? 2 : 1);
@@ -373,10 +393,16 @@ export function stencilCases(antialias: boolean): void {
           expect(clipped.px[alpha], `fill at ${x},${y}`).toBeGreaterThan(0);
           expect(rebuilt.px[alpha], `reference fill at ${x},${y}`).toBeGreaterThan(0);
         }
+        if (clips.length > 0) {
+          expect(outside(clipped.px, clips).slice(0, 8), `clipped ink outside the clip, ${JSON.stringify(trim)}`).toEqual([]);
+          expect(outside(rebuilt.px, clips).slice(0, 8), `reference ink outside the clip, ${JSON.stringify(trim)}`).toEqual([]);
+          beyond += outside(paint(frame(zigzag, stroke), antialias, true).px, clips).length;
+        }
         const near = antialias ? 0.75 : 1 / 16;
         const off = offCuts(clipped.px, rebuilt.px, [], edgesOf(zigzag, stroke), near, 1);
         expect(off.slice(0, 8).map((at) => `${at} ${pixelAt(clipped.px, at)} vs ${pixelAt(rebuilt.px, at)}`), JSON.stringify(trim)).toEqual([]);
       }
+      if (clips.length > 0) expect(beyond, 'unclipped ink outside the clip').toBeGreaterThan(0);
     });
   }
 }
