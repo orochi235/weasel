@@ -80,3 +80,22 @@ describe('createElementTarget whose style inherits a property', () => {
     expect(writes).toEqual(['0.5', '0.75']);
   });
 });
+
+describe('createElementTarget writing through setProperty', () => {
+  it('names every property as CSS does, and removes one with an empty value', () => {
+    const props = new Map<string, string>();
+    const element: StyledElement = {
+      style: { setProperty: (k, v) => { if (v === '') props.delete(k); else props.set(k, v); } },
+      animate: () => { throw new Error('not here'); },
+    };
+    const style = (v: number): Record<string, string | number> => (v > 0
+      ? { opacity: v, backgroundColor: 'red', webkitTransform: 'none', MozUserSelect: 'none', msFlex: 1, cssFloat: 'left', '--lit': 1 }
+      : { opacity: v });
+    const t = createElementTarget({ element, value: 1, style });
+    expect(Object.fromEntries(props)).toEqual({
+      opacity: '1', 'background-color': 'red', '-webkit-transform': 'none', '-moz-user-select': 'none', '-ms-flex': '1', float: 'left', '--lit': '1',
+    });
+    t.commit(0);
+    expect(Object.fromEntries(props)).toEqual({ opacity: '0' });
+  });
+});

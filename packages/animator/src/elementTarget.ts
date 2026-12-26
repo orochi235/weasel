@@ -78,7 +78,7 @@ export interface ElementBinding {
 /** `css` as a plain record of its own: every key `for...in` reaches, an enumerable inherited one
  *  too, but never `__proto__`. The inline write, the compositor's eligibility and its keyframes
  *  all read a style through this, so they agree on what it names. */
-export function flattenStyle(css: ElementStyle): ElementStyle {
+function flattenStyle(css: ElementStyle): ElementStyle {
   const out: Record<string, string | number> = {};
   for (const key in css) if (key !== '__proto__') out[key] = css[key]!;
   return out;
@@ -89,10 +89,18 @@ const bindings = new WeakMap<TargetState, ElementBinding>();
 /** The element behind `s`, where {@link createElementTarget} made it. */
 export const bindingOf = (s: TargetState): ElementBinding | undefined => bindings.get(s);
 
-/** Writes one inline property; an empty `v` removes it. */
+/** `key`, an {@link ElementStyle} name, as CSS names it: `backgroundColor` as `background-color`,
+ *  `cssFloat` as `float`, `webkitTransform` as `-webkit-transform`. A custom property is as given. */
+function cssPropertyName(key: string): string {
+  if (key.startsWith('--')) return key;
+  if (key === 'cssFloat') return 'float';
+  const name = key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+  return /^(webkit|moz|ms)-/.test(name) ? `-${name}` : name;
+}
+
+/** Writes one inline property through the element's `setProperty`; an empty `v` removes it. */
 function writeProperty(el: StyledElement, key: string, v: string): void {
-  if (key.startsWith('--')) el.style.setProperty(key, v);
-  else if (key !== '__proto__') (el.style as unknown as Record<string, string>)[key] = v;
+  el.style.setProperty(cssPropertyName(key), v);
 }
 
 /** Writes `css` inline, and removes each property in `written` that it no longer names; `written`
