@@ -28,16 +28,24 @@ export interface Opened {
 
 /** Each scene's Opens, so that the document asked for last is the one that stays, however long a file takes to read. */
 const opensOf = createPart((_scene: StoatScene) => createLatest());
+/** How many times each scene has been handed another document by other means, so an Open whose picker was still
+ *  open then answers nothing when it closes, with a file or without. */
+const replacedOf = createPart((_scene: StoatScene) => ({ count: 0 }));
 
-/** Drops any file still being read for this scene, which is being handed another document. */
+/** Drops any file still being read for this scene, or still being picked, which is being handed another document. */
 export function dropOpens(scene: StoatScene): void {
+  replacedOf(scene).count += 1;
   opensOf(scene).drop();
 }
 
 /** Asks for a file, loads it into the scene in place, then puts back the history saved with it. Answers what
- *  happened, or `null` when a later Open or New has taken the file's place. */
+ *  happened, or `null` when a later Open or New has taken the file's place, a New even while the picker was open. */
 export async function openFromFile(scene: StoatScene): Promise<Opened | null> {
+  const replaced = replacedOf(scene);
+  const asked = replaced.count;
   const file = await pickFile('.json,application/json');
+  // Another document took the scene's place while the picker was open, and it reports for itself.
+  if (replaced.count !== asked) return null;
   if (!file) return { loaded: false, status: 'Nothing opened' };
   // Taken once a file is chosen, so canceling a second picker leaves the first file loading.
   const isLatest = opensOf(scene).take();

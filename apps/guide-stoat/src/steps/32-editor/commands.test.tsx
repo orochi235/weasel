@@ -8,15 +8,26 @@ import { useCommands } from './commands';
 import { ID, createFirstScene } from './document';
 import { addBox } from '../27-clipboard/edits';
 
-const disk = vi.hoisted(() => ({ picks: [] as unknown[] }));
+const disk = vi.hoisted(() => ({ picks: [] as unknown[], picker: null as Promise<unknown> | null }));
 vi.mock('@weasel-js/storage', async (original) => ({
   ...await original<typeof import('@weasel-js/storage')>(),
-  pickFile: () => Promise.resolve(disk.picks.shift() ?? null),
+  pickFile: () => disk.picker ?? Promise.resolve(disk.picks.shift() ?? null),
 }));
 
 afterEach(() => {
   disk.picks = [];
+  disk.picker = null;
 });
+
+/** Holds the next picker open until `close` hands it back a file, or nothing. */
+function slowPicker() {
+  let close: (file: unknown) => void = () => {};
+  disk.picker = new Promise((resolve) => { close = resolve; });
+  return (file: unknown) => {
+    disk.picker = null;
+    close(file);
+  };
+}
 
 /** Queues a file for the next Open, whose text arrives when `read` or `fail` is called. */
 function queueFile(name: string, boxes: number) {
@@ -90,4 +101,16 @@ it('still loads the first file when a second picker is canceled', async () => {
   await run('stoat.open');
   await settle(only.read);
   expect(boxes()).toBe(2);
+});
+
+it.each(['a file', 'nothing'] as const)('keeps a new document when a picker open before it hands back %s', async (handed) => {
+  const { run, settle, report, onDocument, boxes } = commands();
+  const close = slowPicker();
+  await run('stoat.open');
+  await run('stoat.new');
+  // A file that would fail to parse, so a late load would report it.
+  await settle(() => close(handed === 'a file' ? { name: 'slow.json', text: () => Promise.resolve('') } : null));
+  expect(boxes()).toBe(0);
+  expect(report.mock.calls).toEqual([['New document']]);
+  expect(onDocument).toHaveBeenCalledTimes(1);
 });
