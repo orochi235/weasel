@@ -16,6 +16,8 @@ export interface WorkletVoices {
   loaded: Promise<void>;
   note(note: NoteOptions): Starter;
   noise(noise: NoiseOptions): Starter;
+  /** The context closed: no processor's `ended` can arrive, so let go of every bus and the voices booked on it. */
+  closed(): void;
   dispose(): void;
 }
 
@@ -28,8 +30,8 @@ export interface WorkletVoicesDeps {
   steal: StealPolicy;
   /** The processor started `voice` past the limit. */
   over(voice: LiveVoice): void;
-  /** The processor did not carry out a steal of `voice`. */
-  kept(voice: LiveVoice): void;
+  /** The processor did not carry out the steal of `voice` by voice `by` at `at`, context seconds. */
+  kept(voice: LiveVoice, cut: { by: number; at: number }): void;
   /** Drop `voice`, booked and not yet due, as `'failed'`: its bus's processor is gone. */
   fail(voice: LiveVoice): void;
 }
@@ -130,14 +132,14 @@ export function createWorkletVoices(ctx: BaseAudioContext, deps: WorkletVoicesDe
       });
       const booked: Bus['booked'] = new Map();
       node.port.onmessage = (e: MessageEvent<FromProcessor>) => {
-        const { kind, id } = e.data;
-        const entry = booked.get(id);
+        const { data } = e;
+        const entry = booked.get(data.id);
         if (!entry) return;
-        if (kind === 'over') deps.over(entry.voice);
-        else if (kind === 'kept') deps.kept(entry.voice);
+        if (data.kind === 'over') deps.over(entry.voice);
+        else if (data.kind === 'kept') deps.kept(entry.voice, data);
         else {
-          booked.delete(id);
-          entry.source.end(e.data.unheard === true);
+          booked.delete(data.id);
+          entry.source.end(data.unheard === true);
         }
       };
       try {
@@ -226,6 +228,9 @@ export function createWorkletVoices(ctx: BaseAudioContext, deps: WorkletVoicesDe
       return starter((voice, at, level, pan) => ({
         kind: 'noise', id: voice.id, at, level, pan, rate: voice.rate, detune: voice.detune, patch, seed,
       }), patch);
+    },
+    closed() {
+      for (const [name, bus] of [...buses]) close(name, bus, null);
     },
     dispose() {
       for (const [name, bus] of [...buses]) {

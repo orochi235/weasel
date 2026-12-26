@@ -263,7 +263,8 @@ slot to a pose writes the box fields over the dragged pose and keeps the rest.
 | `SnapPointOptions` | `pattern` | required | `'corners'`, `'edges'` (midpoints), `'center'`, or `'grid'`. The child's top left lands on the point. |
 | | `gridSpacing` | 50 | For `'grid'`. Not a positive finite number offers no points. Past 129 × 129, only those around the probe. |
 | | `tolerance` | `Infinity` | For the default snap. |
-| `SlotsOptions` | `arrangement` | required | `(bounds, count) => Slot[]`. Fewer slots than `count` caps the container. |
+| `SlotsOptions` | `arrangement` | required | `(bounds, count) => Slot[]`. Fewer slots than `count` refuses too, but see `capacity`. |
+| | `capacity` | `Infinity` | The most children it holds; past it, any route is refused. A container already over it (a file saved before the cap) keeps its order, read off the uncapped arrangement. |
 | | `slotToPose(slot, pose)` | centers on slot | Must put the `centerOf` point on the slot, or the child reads as in another slot next time. |
 | | `centerOf(pose)` | box center | The point deciding which slot a child sits in. |
 | `PackOptions` | `gap` | 0 | Between neighbors and between shelves. |

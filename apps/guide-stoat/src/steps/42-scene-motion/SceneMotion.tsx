@@ -2,8 +2,8 @@ import { useMemo, useState, useSyncExternalStore, type CSSProperties } from 'rea
 import { useAnimator } from '@weasel-js/animator/react';
 import {
   BETWEEN_GESTURES, SceneCanvas, WeaselProvider, defineAction, key, placedPagesOf, useAnimatedReflow,
-  type FeaturePreset, type NodeId, type PoseTransitionSeat, type RectPose, type ReflowTransitionOptions, type Scene,
-  type SceneCanvasApi, type View,
+  type FeaturePreset, type NodeId, type PoseTransitionSeat, type RectPose, type ReflowTransitionOptions,
+  type Scene, type SceneCanvasApi,
 } from '@weasel-js/core';
 import { useSelection } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
@@ -24,11 +24,12 @@ import { stoatTheme } from '../31-themes/theme';
 import { BoxList } from './BoxList';
 import { easeCameraTo } from './camera';
 import { useEntrance } from './entrance';
+import { useOpeningView, type Opening } from './opening';
 import { PoseReadout } from './PoseReadout';
 import './SceneMotion.css';
 
-/** Where the view opens: the first page whole, at 90%. */
-export const START_VIEW: View = { x: -20, y: -20, scale: { x: 0.9, y: 0.9 } };
+/** Where the view opens: the first page whole, at 90% where there is room, kept 18 pixels in from the edges. */
+export const OPENING: Opening = { start: { x: -20, y: -20, scale: { x: 0.9, y: 0.9 } }, inset: 18 };
 /** The canvas's height in CSS pixels. Its width is what the list leaves it. */
 const CANVAS_HEIGHT = 340;
 /** The list's width before its seam is dragged, and how far the seam may go where there is room, in CSS pixels. */
@@ -84,8 +85,9 @@ function SceneMotionApp() {
   const [pages] = useState(() => placedPagesOf(scene));
   const paper = usePaperLayer(pages, PAPER);
   const [canvas, setCanvas] = useState<SceneCanvasApi | null>(null);
-  const [dragged, setDragged] = useState(LIST.value);
-  const { row, width, seam } = useSplit(LIST, dragged);
+  // The camera opens on the first page, fitted to the canvas as it is first measured.
+  const opening = useOpeningView<SceneCanvasApi>(pages[0], OPENING, setCanvas);
+  const { row, width, seam } = useSplit(LIST, 'trailing');
   // --8<-- [start:pick]
   // A pick in the list selects the box and takes the camera to it. A click on the canvas only selects.
   const pick = (id: NodeId) => {
@@ -102,25 +104,28 @@ function SceneMotionApp() {
       </Bar>
       <div
         ref={row} className="scene-motion-body"
-        style={{ '--scene-motion-list-width': `${width}px` } as CSSProperties}
+        style={{
+          '--scene-motion-list-width': `${width}px`, '--scene-motion-canvas-height': `${CANVAS_HEIGHT}px`,
+        } as CSSProperties}
       >
         {/* Positioned: the text editor mounts its overlay here, over the label being edited. */}
         <div className="scene-motion-stage">
           <SceneCanvas
-            ref={setCanvas}
+            ref={opening.ref}
             className="scene-motion-workspace"
             height={CANVAS_HEIGHT}
             scene={scene}
             selection={selection}
             features={features}
             layers={{ page: { layer: paper, before: 'scene' } }}
-            defaultView={START_VIEW}
+            defaultView={OPENING.start}
+            onResize={opening.onResize}
             reflowTransition={reflow}
             poseTransition={seat}
             claimKeys
           />
         </div>
-        <ResizeHandle {...seam} invert onInput={setDragged} onChange={setDragged} aria-label="Resize list" />
+        <ResizeHandle {...seam} aria-label="Resize list" />
         <SidebarPanel className="scene-motion-list" title="Boxes">
           <BoxList scene={scene} selection={selection} onPick={pick} />
         </SidebarPanel>

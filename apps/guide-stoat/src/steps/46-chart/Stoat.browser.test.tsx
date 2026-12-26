@@ -2,12 +2,13 @@ import '@weasel-js/theme/tokens.css';
 import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import { placedPagesOf } from '@weasel-js/core';
-import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
+import { asNodeId, encodeSnapshot, pagesBounds, placedPagesOf } from '@weasel-js/core';
+import { writeSession } from '@weasel-js/editor';
+import { pixelAt, readCanvas } from '@weasel-js/core/testing/canvasPixels';
 import { compileXyChart, plotMarkOf, plotRootOf, seriesColor, textMeasure, xyValueAt } from '@weasel-js/plot';
 import { Stoat } from './Stoat';
 import { CHART_THEME, FIRST_CHART, addChart, chartBoxFor } from './chart';
-import { createFirstScene, createStoatScene } from './document';
+import { ID, PAPER, SESSION, createFirstScene, createStoatScene } from './document';
 
 type At = { x: number; y: number };
 
@@ -86,7 +87,26 @@ function atHome() {
   const history = () => within(view.getByRole('listbox', { name: 'History', hidden: true }));
   const entries = () => history().queryAllByRole('option', { hidden: true }).map((option) => option.textContent);
   const color = (at: At) => colorAt(canvas, at);
-  return { toolbar, choose, drag, entries, color };
+  /** Pans the main canvas with the wheel, `deltaX` CSS pixels a notch, `notches` times, with a pause between notches
+   *  as a real wheel leaves: fifty sent at once moved the view barely a page. */
+  const pan = async (deltaX: number, notches: number) => {
+    for (let i = 0; i < notches; i++) {
+      canvas.dispatchEvent(new WheelEvent('wheel', {
+        bubbles: true, cancelable: true, deltaX, deltaY: 0, deltaMode: 0, clientX: rect.left + 100, clientY: rect.top + 100,
+      }));
+      await pause(50);
+    }
+  };
+  /** Whether any of `wanted`, as `#rrggbb`, is painted anywhere on the canvas. */
+  const shows = (...wanted: string[]) => {
+    const rgb = wanted.map((hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)));
+    const pixels = readCanvas(canvas, 0, 0, canvas.width, canvas.height);
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (rgb.some(([r, g, b]) => pixels[i] === r && pixels[i + 1] === g && pixels[i + 2] === b)) return true;
+    }
+    return false;
+  };
+  return { toolbar, choose, drag, entries, color, pan, shows };
 }
 
 it('adds a chart as a group holding its spec, a mark for each part under it, each bar as tall as the scale says', () => {
@@ -149,4 +169,38 @@ it('drags a bar\'s top to the value the scale reads there, as one entry, drawn a
   fireEvent.click(toolbar('History').getByRole('button', { name: 'Undo' }));
   await expect.poll(() => storedValue(index), SOON).toBe(value);
   await expect.poll(() => color(between)).not.toBe(bar);
+});
+
+it('pans the main canvas to a box far off the pages, and around the pages of a document with none off them', async () => {
+  // The first page's Start box and the second's Later box.
+  const content = ['#9ecae1', '#fcbba1'];
+  const empty = atHome();
+  // Far left, then far right: the pages stay in reach, Start at the left end and the second page's paper at the right.
+  await empty.pan(-1000, 8);
+  await expect.poll(() => empty.shows(content[0]!)).toBe(true);
+  await empty.pan(1000, 8);
+  await expect.poll(() => empty.shows(PAPER)).toBe(true);
+  cleanup();
+  await pause(50);
+  forgetRecords();
+
+  // A box on the pasteboard, far right of the pages, as the overview's tools can draw one.
+  const saved = createFirstScene();
+  const run = pagesBounds(placedPagesOf(saved))!;
+  const far = '#ff00ff';
+  saved.add({
+    id: asNodeId('far'), kind: 'mark', layer: 'boxes', pose: { x: run.x + run.width + 3000, y: 80, width: 200, height: 80 },
+    data: { role: 'box', fill: { paint: { color: far } }, stroke: { paint: { color: far }, width: 2 } },
+  });
+  expect(saved.get(ID.start)).toBeDefined();
+  await writeSession([SESSION.sceneKey, encodeSnapshot(saved.toJSON())]);
+  // The session Stoat opens holds the far box.
+  expect(createStoatScene().get(asNodeId('far'))).toBeDefined();
+  const { pan, shows } = atHome();
+  await expect.poll(() => shows(content[0]!)).toBe(true);
+  expect(shows(far)).toBe(false);
+  await pan(1000, 8);
+  // Past the pages, which a view held to them would never leave, and on to the box.
+  await expect.poll(() => shows(...content), SOON).toBe(false);
+  await expect.poll(() => shows(far), SOON).toBe(true);
 });

@@ -5,7 +5,7 @@ import { page } from 'vitest/browser';
 import { HOME_VIEW, WeaselProvider, isSolidPaint, viewWorldToScreen, type NodeId, type RectPose } from '@weasel-js/core';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
 import { lerpPoint } from '@weasel-js/geom';
-import { ICONS } from '../36-large/icons';
+import { VIEWER_ICONS } from './icons';
 import { ID, openSavedDocument, type ViewerScene } from './document';
 import { ViewerApp } from './Viewer';
 
@@ -39,7 +39,7 @@ const fillPointOf = (pose: RectPose): At => ({ x: pose.x + pose.width / 2, y: po
  *  and to read its pixels and its palette. The view opens at home. */
 function mount() {
   const scene = openSavedDocument();
-  const app = render(<WeaselProvider icons={ICONS}><ViewerApp scene={scene} /></WeaselProvider>);
+  const app = render(<WeaselProvider icons={VIEWER_ICONS}><ViewerApp scene={scene} /></WeaselProvider>);
   const canvas = app.container.querySelector('canvas')!;
   const screen = (at: At) => viewWorldToScreen(HOME_VIEW, at);
   const pointer = (type: string, at: At) => {
@@ -76,6 +76,13 @@ it('offers the hand, already on, and no tool that edits', async () => {
   expect(app.tools('Hand')[0]!.getAttribute('aria-current')).toBe('true');
 });
 
+it('draws the hand\'s glyph from the viewer\'s own tables, core\'s and ui\'s', async () => {
+  const app = mount();
+  await expect.poll(() => app.tools('Hand')).toHaveLength(1);
+  await expect.poll(() => app.tools('Hand')[0]!.querySelector('svg :is(path, use, circle, rect, polygon, polyline, line)'))
+    .not.toBeNull();
+});
+
 it('pans the view on a drag that starts on a box, and moves no box', async () => {
   const app = mount();
   const start = boxOf(app.scene, ID.start);
@@ -105,7 +112,7 @@ it.each([['macOS', 'Cmd'], ['Windows', 'Ctrl'], ['Linux', 'Ctrl']])('names the z
   // Over the browser's own, which sits on the prototype.
   Object.defineProperty(navigator, 'userAgentData', { configurable: true, value: { platform } });
   try {
-    const app = render(<WeaselProvider icons={ICONS}><ViewerApp scene={openSavedDocument()} /></WeaselProvider>);
+    const app = render(<WeaselProvider icons={VIEWER_ICONS}><ViewerApp scene={openSavedDocument()} /></WeaselProvider>);
     expect(app.getByText(/to zoom$/).textContent).toContain(`${key}+scroll to zoom`);
   } finally {
     Reflect.deleteProperty(navigator, 'userAgentData');

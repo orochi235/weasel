@@ -481,6 +481,48 @@ describe('createAudioEngine', () => {
     expect(a.isPlaying()).toBe(true);
   });
 
+  describe('a quietest steal already booked, when a voice\'s rank changes before it', () => {
+    /** A and B sounding, C booked inside the lookahead to cut whichever is quieter at 80 ms. */
+    async function booked(a: Record<string, unknown>, b: Record<string, unknown>, shortB = false) {
+      const h = engineHarness({ voiceLimit: 2, steal: 'quietest' });
+      await h.engine.unlock();
+      const loop = await h.engine.load('/a.wav');
+      // B plays out at 500 ms by itself, when asked: an end of its own, ahead of any fade's.
+      const bSound = shortB ? h.engine.register({ duration: 0.5 } as never) : loop;
+      const voices = [h.engine.play(loop, { loop: true, ...a }), h.engine.play(bSound, { loop: !shortB, ...b })];
+      h.tick();
+      h.engine.play(loop, { loop: true, when: 80 });
+      h.tick();
+      const after = () => {
+        h.ctx._advance(100);
+        h.tick();
+        return voices.map((v) => v.isPlaying());
+      };
+      return { ...h, voices, after };
+    }
+
+    it('aims it at the voice now quieter, after a setGain', async () => {
+      const { voices: [a], after } = await booked({ gain: 0.2 }, { gain: 0.4 });
+      a.setGain(0.9);
+      expect(after()).toEqual([true, false]);
+    });
+
+    it('aims it at the voice now quieter, after a move or a listener move', async () => {
+      const moved = await booked({ gain: 0.2, position: { x: 0, y: 0 } }, { gain: 0.4, position: { x: 0, y: 0 } });
+      moved.voices[1].setPosition({ x: 10, y: 0 });
+      expect(moved.after()).toEqual([true, false]);
+      const heard = await booked({ position: { x: -100, y: 0 } }, { position: { x: 50, y: 0 } });
+      heard.engine.setListener({ x: -100, y: 0 });
+      expect(heard.after()).toEqual([true, false]);
+    });
+
+    it('aims it at a louder voice that starts fading, though its own end comes before the fade\'s', async () => {
+      const { voices: [, b], after } = await booked({ gain: 0.2 }, { gain: 0.9 }, true);
+      b.stop(2000);
+      expect(after()).toEqual([true, false]);
+    });
+  });
+
   it('steals the quieter voice, not an inverted one at full level, under quietest', async () => {
     const { engine, tick } = engineHarness({ voiceLimit: 2, steal: 'quietest' });
     await engine.unlock();

@@ -58,11 +58,10 @@ it.each([1024, 832, 600, 420])('keeps the widest sidebar inside a %ipx frame, an
   await settled();
   expect(panels.getBoundingClientRect().right).toBeLessThanOrEqual(app.getBoundingClientRect().right);
   expect(panels.scrollWidth).toBe(panels.clientWidth);
-  // Stoat hears of the canvas's new size a task after layout, so an early click fits the size before it.
-  await expect.poll(() => {
-    fireEvent.click(view.getByRole('button', { name: 'Fit page' }));
-    return showsPage(canvas, PAGE_SIZE);
-  }).toBe(true);
+  // Fit page reads the canvas's size from layout as it runs, so a click straight after the seam moved fits the new one.
+  fireEvent.keyDown(seam, { key: 'Home' });
+  fireEvent.click(view.getByRole('button', { name: 'Fit page' }));
+  await expect.poll(() => showsPage(canvas, PAGE_SIZE)).toBe(true);
 });
 
 it('fits a whole page of the large document in the narrowest canvas', async () => {

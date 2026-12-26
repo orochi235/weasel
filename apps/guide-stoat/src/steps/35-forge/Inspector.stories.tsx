@@ -48,7 +48,7 @@ function InspectorStory({ selected, startFill }: InspectorArgs) {
 
 // --8<-- [start:meta]
 const meta: Meta<typeof InspectorStory> = {
-  title: 'boxes/Inspector',
+  title: 'stoat/Inspector',
   component: InspectorStory,
   args: { startFill: START_FILL },
   argTypes: {

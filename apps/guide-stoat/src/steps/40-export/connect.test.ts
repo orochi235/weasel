@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { createBareSnapSession, type InvocationCtx, type NodeId } from '@weasel-js/core';
-import { connectAction } from './connect';
+import { connectAction } from '../36-large/connect';
 import { ID, createFirstScene } from './document';
 
 type StoatScene = ReturnType<typeof createFirstScene>;
@@ -10,7 +10,7 @@ function connectOver(scene: StoatScene, under: readonly NodeId[]) {
   const before = new Set(scene.nodes.keys());
   const at = { x: 280, y: 80 };
   const ctx = {
-    world: at,
+    world: at, modifiers: { shift: false, alt: false, ctrl: false, meta: false },
     drag: { start: { x: 180, y: 80 }, current: at, affordance: { payload: { from: ID.start } } },
     deps: { scene, nodeAtPoint: (_at: unknown, exclude: readonly NodeId[]) => under.find((id) => !exclude.includes(id)) ?? null },
   } as unknown as InvocationCtx;

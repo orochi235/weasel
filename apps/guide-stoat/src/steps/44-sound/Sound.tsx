@@ -1,6 +1,6 @@
 import { useMemo, useState, type CSSProperties } from 'react';
 import {
-  SceneCanvas, WeaselProvider, isPageStructure, placedPagesOf, type FeaturePreset, type View,
+  SceneCanvas, WeaselProvider, isPageStructure, placedPagesOf, type FeaturePreset, type SceneCanvasApi,
 } from '@weasel-js/core';
 import { useSelection } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
@@ -15,6 +15,7 @@ import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
 import { Slider } from '@weasel-js/ui/components/Slider';
 import { useSplit } from '../37-views/split';
+import { useOpeningView, type Opening } from '../42-scene-motion/opening';
 import { PAPER, createFirstScene } from '../40-export/document';
 import { ICONS } from '../36-large/icons';
 import { stoatPreset } from '../40-export/preset';
@@ -26,8 +27,8 @@ import { PatternLab } from './PatternLab';
 import { SnapClick } from './SnapClick';
 import './Sound.css';
 
-/** Where the view opens: the first page whole, at 70%. */
-export const START_VIEW: View = { x: -20, y: -10, scale: { x: 0.7, y: 0.7 } };
+/** Where the view opens: the first page whole, at 70% where there is room, kept 5 pixels in from the edges. */
+export const OPENING: Opening = { start: { x: -20, y: -10, scale: { x: 0.7, y: 0.7 } }, inset: 5 };
 /** The canvas's height before its seam is dragged, and how far the seam may go, in CSS pixels. */
 const CANVAS = { value: 220, min: 160, max: 320 };
 /** The log's width before its seam is dragged, and how far the seam may go where there is room, in CSS pixels. */
@@ -66,6 +67,8 @@ function SoundApp() {
   // Read once: nothing in the example adds, removes, or moves a page.
   const [pages] = useState(() => placedPagesOf(scene));
   const paper = usePaperLayer(pages, PAPER);
+  // The camera opens on the first page, fitted to the canvas as it is first measured.
+  const opening = useOpeningView<SceneCanvasApi>(pages[0], OPENING);
   const [snapping, setSnapping] = useState(true);
   const [volume, setVolume] = useState(VOLUME.start);
   const sound = useSoundEngine(volume / 100);
@@ -76,8 +79,7 @@ function SoundApp() {
     [sound.engine, sound.life, running, log.record],
   );
   const [height, setHeight] = useState(CANVAS.value);
-  const [dragged, setDragged] = useState(LOG.value);
-  const { row, width, seam } = useSplit(LOG, dragged);
+  const { row, width, seam } = useSplit(LOG, 'trailing');
   const toggle = () => {
     log.clear();
     sound.toggle();
@@ -112,14 +114,16 @@ function SoundApp() {
             selection={selection}
             features={FEATURES}
             layers={{ page: { layer: paper, before: 'scene' } }}
-            defaultView={START_VIEW}
+            ref={opening.ref}
+            defaultView={OPENING.start}
+            onResize={opening.onResize}
             snap={snapping ? SNAP_ON : SNAP_OFF}
           >
             {/* A child of the canvas, so the canvas's deps are in its scope. */}
             <SnapClick engine={sound.engine} record={log.record} />
           </SceneCanvas>
         </section>
-        <ResizeHandle {...seam} invert onInput={setDragged} onChange={setDragged} aria-label="Resize log" />
+        <ResizeHandle {...seam} aria-label="Resize log" />
         <SidebarPanel className="sound-panel" title="Booked">
           <BookingLog rows={log.rows} />
         </SidebarPanel>

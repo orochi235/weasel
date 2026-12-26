@@ -247,9 +247,20 @@ describe('replayRecording', () => {
     });
 
     it('flush mode replays every event without waiting on the clock', async () => {
+      // A page open longer than the recording: its stamps fit before now with nothing to wait out.
+      vi.advanceTimersByTime(1000);
       await replayRecording(baseRecording(events), { canvas, mode: 'flush' });
       expect(seen).toEqual(['pointerdown', 'pointermove', 'pointermove', 'pointerup']);
     }, 1000);
+
+    it('flush mode, on a page open for less time than the recording spans, waits until its stamps fit', async () => {
+      const done = replayRecording(baseRecording(events), { canvas, mode: 'flush' });
+      await vi.advanceTimersByTimeAsync(60);
+      expect(seen).toEqual([]);
+      await vi.advanceTimersByTimeAsync(200);
+      await done;
+      expect(seen).toHaveLength(4);
+    });
   });
 
   it('beforeFirstEvent runs exactly once, before the first event', async () => {

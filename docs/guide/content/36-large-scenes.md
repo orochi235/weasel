@@ -96,9 +96,12 @@ read it, on every pointer move while hovering.
 **rungs**, coarse to fine, each shown from a size in device pixels up: the longest side of the pose times the
 view's device pixels per world unit. A rung named `'full'` with no `paint` of its own draws with the painter's
 `paint`. Below 12 device pixels a Stoat box is one plain rect with no corners to round, which should look like the
-full drawing made cheap. An outline in world units shrinks with its box, so a box is nearly all fill at any size: the
-block is a rect in the fill, or, for a box whose fill shows nothing, a rect outlined in its stroke. A paint at opacity
-0, a transparent color, or a stroke of width 0 shows nothing:
+full drawing made cheap. An outline in world units shrinks with its box, so most boxes are nearly all fill here: the
+block is a rect in the fill, outlined in the stroke only while the outline is at least one device pixel wide, the
+least an outline can be drawn at its own width. A small box with a thick stroke, or a stroke in screen pixels, keeps
+its outline. A box whose fill shows nothing is a rect outlined in its stroke. A paint at opacity 0, a transparent
+color, or a stroke of width 0 shows nothing, and the block is bounded as the full drawing is, so culling still skips
+it:
 
 ```ts
 --8<-- "stoat/src/steps/36-large/drawBox.ts:ladder"

@@ -1,5 +1,8 @@
 import type { Dispatch, SetStateAction } from 'react';
-import { HOME_VIEW, clampView, useCommand, zoomAt, type ClampBounds, type NodeId, type Scene, type View } from '@weasel-js/core';
+import {
+  HOME_VIEW, clampView, fitViewToPage, useCommand, useEnteredGroup, zoomAt, type ClampBounds, type NodeId, type Scene,
+  type View,
+} from '@weasel-js/core';
 import { useNewCommand, useOpenCommand, useSaveCommand, type DocPages } from '@weasel-js/editor';
 import { icon } from '../../icons.gen';
 import type { StoatLayer, StoatData } from './model';
@@ -11,6 +14,9 @@ import { LEAST_ZOOM, loadLargeDocument } from './large';
 /** How far the main canvas zooms, by its wheel, keys, and pinch and by the zoom commands alike: from 2% to the kit's
  *  own most, 800%. One range, so a command never undoes a zoom the canvas made. */
 export const ZOOM_LIMITS = { min: LEAST_ZOOM };
+/** How the main canvas fits a page, by the frame's fits and by Fit page alike: the frame's padding, and far enough out
+ *  for a page of the large document in the narrowest canvas. */
+export const FIT = { padding: 24, minScale: LEAST_ZOOM };
 /** How far one "Turn group" turns it: 15 degrees. */
 const TURN = Math.PI / 12;
 
@@ -18,8 +24,9 @@ interface CommandsOf {
   scene: Scene<StoatData, StoatLayer>;
   /** Sets the main canvas's view, which Stoat holds. */
   onView: Dispatch<SetStateAction<View>>;
-  /** The main canvas's size in CSS pixels. */
-  canvasSize: { width: number; height: number };
+  /** The main canvas's size in CSS pixels, read from layout when called, so a command run straight after a resize
+   *  sees the new size. */
+  measureCanvas: () => { width: number; height: number };
   /** The world box the main canvas's view is held to, its `viewBounds`: a zoom command stops there too. */
   panLimit: ClampBounds;
   /** The scene's pages, from the frame. Fit page fits the one the view is on. */
@@ -38,14 +45,16 @@ interface CommandsOf {
  *  name them by id, and neither holds a click handler. One with a glyph is drawn by it on a toolbar. A command reads
  *  its callback afresh each time it runs, so it acts on the pages as they are then. */
 export function useCommands({
-  scene, onView, canvasSize, panLimit, pages, group, report, onDocument, clearGuides,
+  scene, onView, measureCanvas, panLimit, pages, group, report, onDocument, clearGuides,
 }: CommandsOf): void {
   // What putting another document in the scene's place does, run by New, Open, and Open large document once the load
   // has happened, and by nothing that loads nothing. A load keeps the selected ids the new document has too, and every
-  // Stoat document starts from the same ones; each is another node now, so nothing stays selected. The guides were
-  // placed over the last document.
+  // Stoat document starts from the same ones; each is another node now, so nothing stays selected, and no group stays
+  // entered. The guides were placed over the last document.
+  const entered = useEnteredGroup(scene);
   const replaced = () => {
     scene.setSelection([]);
+    entered.leaveAll();
     clearGuides();
     onDocument();
   };
@@ -75,15 +84,22 @@ export function useCommands({
   useSaveCommand('stoat.save', 'Save', () => saveToFile(scene), { icon: icon('ui:save') });
   // The zoom commands zoom about the canvas's center, and stop at the pan limit, as the canvas's own zooms do. The view
   // is Stoat's state, so this write does not pass through the canvas's clamp.
-  const zoomBy = (factor: number) => onView((view) => clampView(
-    zoomAt(view, { x: canvasSize.width / 2, y: canvasSize.height / 2 }, factor, ZOOM_LIMITS), panLimit, canvasSize,
-  ));
+  const zoomBy = (factor: number) => {
+    const size = measureCanvas();
+    onView((view) => clampView(
+      zoomAt(view, { x: size.width / 2, y: size.height / 2 }, factor, ZOOM_LIMITS), panLimit, size,
+    ));
+  };
   useCommand('stoat.zoomIn', 'Zoom in', () => zoomBy(1.25), { icon: icon('ui:zoomIn') });
   useCommand('stoat.zoomOut', 'Zoom out', () => zoomBy(1 / 1.25), { icon: icon('ui:zoomOut') });
-  // The page the view shows most of, or the last it did, fitted whole. Going to another page is the frame's.
-  // A document with no pages has none to fit, and says so.
+  // The page the view shows most of, or the last it did, fitted whole to the canvas as it is laid out now, so a fit
+  // straight after a resize fits the new size. Going to another page is the frame's. A document with no pages has
+  // none to fit, and says so.
   useCommand('stoat.fitPage', 'Fit page', () => {
-    if (pages.shown) pages.goTo(pages.shown.id);
+    const page = pages.shown;
+    if (!page) return;
+    const size = measureCanvas();
+    onView((view) => fitViewToPage(page, size, view, FIT) ?? view);
   }, { icon: icon('ui:fit'), enabled: () => (pages.shown ? true : 'The document has no pages') });
   useCommand('stoat.actualSize', '100%', () => onView(HOME_VIEW), { icon: icon('ui:reset') });
   useCommand('stoat.recolor', 'Recolor', () => recolor(scene), { enabled: () => canRecolor(scene) });

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { HOME_VIEW, type SceneCanvasApi, type View } from '@weasel-js/core';
+import { HOME_VIEW, createEnteredGroup, lastTransform, recordTransform, type SceneCanvasApi, type View } from '@weasel-js/core';
 import { ID, createFirstScene } from '../47-diagram/document';
 import { baselineOf, restoreBaseline, type ReplayTarget } from './baseline';
 
@@ -18,7 +18,7 @@ function setUp() {
       return () => waiting.delete(listener);
     },
   } as unknown as SceneCanvasApi;
-  const target: ReplayTarget = { scene, canvas, tool: () => tool, setTool: (id) => { tool = id; } };
+  const target: ReplayTarget = { scene, canvas, entered: createEnteredGroup(scene), tool: () => tool, setTool: (id) => { tool = id; } };
   const lift = () => {
     const { pose } = scene.get(ID.start)!;
     scene.setPose(ID.start, { ...pose, y: pose.y - 10 });
@@ -71,4 +71,48 @@ it('stops waiting for a paint when the replay is stopped', async () => {
   stop.abort();
   await restored;
   expect(waiting.size).toBe(0);
+});
+
+it('starts inside the group entered as the recording began, and outside every group when none was', async () => {
+  const { target, paint } = setUp();
+  target.entered.enter(ID.group);
+  const inside = JSON.parse(JSON.stringify(baselineOf(target)));
+  target.entered.leaveAll();
+  const outside = baselineOf(target);
+
+  let restored = restoreBaseline(target, inside);
+  paint();
+  await restored;
+  expect(target.entered.get()).toBe(ID.group);
+  restored = restoreBaseline(target, outside);
+  paint();
+  await restored;
+  expect(target.entered.get()).toBeNull();
+});
+
+it('repeats with Transform Again the transform in effect as the recording began, not one made since', async () => {
+  const { target, scene, paint } = setUp();
+  const right = { kind: 'translate', dx: 10, dy: 0 } as const;
+  recordTransform(scene, right, [ID.start]);
+  const recorded = JSON.parse(JSON.stringify(baselineOf(target)));
+  recordTransform(scene, { kind: 'translate', dx: 0, dy: -10 }, [ID.start]);
+  let restored = restoreBaseline(target, recorded);
+  paint();
+  await restored;
+  expect(lastTransform(scene)).toEqual(right);
+
+  // A recording begun with nothing to repeat repeats nothing; one saved before baselines kept it keeps the host's.
+  const { target: fresh, scene: other, paint: paintFresh } = setUp();
+  const none = baselineOf(fresh);
+  recordTransform(other, right, [ID.start]);
+  const older = { ...none };
+  delete older.transformAgain;
+  restored = restoreBaseline(fresh, older);
+  paintFresh();
+  await restored;
+  expect(lastTransform(other)).toEqual(right);
+  restored = restoreBaseline(fresh, none);
+  paintFresh();
+  await restored;
+  expect(lastTransform(other)).toBeUndefined();
 });

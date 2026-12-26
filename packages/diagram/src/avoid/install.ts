@@ -85,8 +85,9 @@ function carried(data: ReadonlyMap<string, unknown>, input: AvoidInput): AvoidIn
   return { obstacles: input.obstacles, edges };
 }
 
-/** The drag half: each frame previews the reroutes near what moved. */
-function avoidFollower<TPose>(scene: Scene<unknown, string, TPose>, router: AvoidRouter, opts: AvoidRoutingOptions<TPose>): TransformFollower {
+/** The drag half: each frame previews the reroutes near what moved, through `router`, whose
+ *  commits must read the scene as `opts` does for a preview to match its commit. */
+export function avoidFollower<TPose>(scene: Scene<unknown, string, TPose>, router: AvoidRouter, opts: AvoidRoutingOptions<TPose>): TransformFollower {
   const sc = scene as unknown as AnyScene;
   const poseDescriptor = (opts.poseDescriptor ?? AUTO_POSE_DESCRIPTOR) as PoseDescriptor<unknown>;
   let last: { frame: ReadonlyMap<string, unknown>; data: ReadonlyMap<string, unknown>; routes: AvoidRoutes } | null = null;

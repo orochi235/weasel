@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { useState } from 'react';
-import { render, fireEvent } from '@testing-library/react';
+import { act, render, fireEvent } from '@testing-library/react';
 import { renderThenAbandon } from '@weasel-js/react/testing/abandonRender';
 import { describeEditProtocol } from '../../testing/describeEditProtocol.fixtures';
 import { ResizeHandle } from './ResizeHandle';
@@ -323,5 +323,62 @@ describe('ResizeHandle', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(onInput).toHaveBeenLastCalledWith(260);
     expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('ResizeHandle in a right-to-left row', () => {
+  /** The handle in a row whose `dir` the test sets, with the callbacks it reports to. */
+  function inRow(dir: 'ltr' | 'rtl', props: Partial<React.ComponentProps<typeof ResizeHandle>> = {}) {
+    const onInput = vi.fn();
+    const { container } = render(
+      <div dir={dir}>
+        <ResizeHandle value={260} min={200} max={600} onInput={onInput} aria-label="Resize" {...props} />
+      </div>,
+    );
+    const row = container.firstElementChild as HTMLElement;
+    const handle = row.querySelector<HTMLElement>('[role="separator"]')!;
+    return { row, handle, onInput };
+  }
+  const dragBy = (handle: HTMLElement, dx: number) => {
+    fireEvent.pointerDown(handle, { button: 0, clientX: 500 });
+    fireEvent.pointerMove(handle, { clientX: 500 + dx });
+    fireEvent.pointerUp(handle, { clientX: 500 + dx });
+  };
+
+  it.each([
+    ['a leading pane, right of the handle', false, -40, 'ArrowLeft'],
+    ['a trailing pane, left of the handle', true, 40, 'ArrowRight'],
+  ] as const)('grows %s toward the pointer and the arrow that point at it', (_, invert, dx, key) => {
+    const { handle, onInput } = inRow('rtl', { invert });
+    dragBy(handle, dx);
+    expect(onInput).toHaveBeenLastCalledWith(300);
+    onInput.mockClear();
+    fireEvent.keyDown(handle, { key });
+    expect(onInput).toHaveBeenLastCalledWith(261);
+  });
+
+  it('turns a horizontal handle the same way in either direction', () => {
+    const { handle, onInput } = inRow('rtl', { orientation: 'horizontal', invert: true });
+    fireEvent.pointerDown(handle, { button: 0, clientY: 500 });
+    fireEvent.pointerMove(handle, { clientY: 460 });
+    fireEvent.pointerUp(handle, { clientY: 460 });
+    expect(onInput).toHaveBeenLastCalledWith(300);
+    fireEvent.keyDown(handle, { key: 'ArrowUp' });
+    expect(onInput).toHaveBeenLastCalledWith(261);
+  });
+
+  it('follows a change of direction after mount', async () => {
+    const { row, handle, onInput } = inRow('ltr', { invert: true });
+    fireEvent.keyDown(handle, { key: 'ArrowLeft' });
+    expect(onInput).toHaveBeenLastCalledWith(261);
+    // The direction is read again when a `dir` anywhere in the document changes, which a MutationObserver reports.
+    await act(async () => {
+      row.dir = 'rtl';
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    fireEvent.keyDown(handle, { key: 'ArrowRight' });
+    expect(onInput).toHaveBeenLastCalledWith(261);
+    dragBy(handle, 40);
+    expect(onInput).toHaveBeenLastCalledWith(300);
   });
 });

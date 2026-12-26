@@ -25,3 +25,12 @@ it('marks the cut from corner to corner', () => {
   expect(over.map((c) => c.edge)).toEqual([true, true, false]);
   expect(under.map((c) => c.edge)).toEqual([false, true, true]);
 });
+
+it('gives a polygon lying in the plane to the side at or above it alone', () => {
+  expect(cutPolygon(square, () => 0, lerpPoint)).toEqual({ over: square, under: [] });
+  expect(cutPolygon(square, () => 1e-9, lerpPoint)).toEqual({ over: square, under: [] });
+});
+
+it('leaves a polygon touching the plane from below whole on the side under it', () => {
+  expect(cutPolygon(square, (p) => p.y - 2, lerpPoint)).toEqual({ over: [], under: square });
+});

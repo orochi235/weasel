@@ -47,7 +47,10 @@ export const LABEL_PAINTER: NodeShapeEntry<StoatData, RectPose> = {
 };
 
 /** How far a lane's title sits in from its top-left corner, and the row it is centered in, in world units. */
-const TITLE = { inset: 8, height: 20, size: 11 };
+/** The height of the row along a lane's top that its title is centered in, in world units. The lane's layout keeps
+ *  its boxes below it. */
+export const LANE_TITLE_HEIGHT = 20;
+const TITLE = { inset: 8, height: LANE_TITLE_HEIGHT, size: 11 };
 
 /** The painter for a lane: its body, and its title along the top edge. The boxes in it are its children, which
  *  paint over it. */

@@ -1,5 +1,5 @@
 import type { View } from '@weasel-js/core';
-import type { RecordedGuide, RecordedMode, RecordingBaseline, RecordingHost } from '@weasel-js/replay';
+import type { RecordedGuide, RecordedMode, RecordedTransformMemory, RecordingBaseline, RecordingHost } from '@weasel-js/replay';
 import { DRAW_LOAD_OPTIONS, reviveSnapshot } from '../persistence';
 import { pagedDrawing } from '../sceneLoading';
 import { documentReplacements } from '../svgOpenOrder';
@@ -46,6 +46,10 @@ export interface RecordingTarget {
   enteredGroup(): string | null;
   /** Leave every entered group, then enter `id` where the scene has it as a group. */
   enterGroup(id: string | null): void;
+  /** What Transform Again would repeat, as core's `readTransformMemory` reads it, or null for nothing. */
+  transformMemory(): RecordedTransformMemory | null;
+  /** Make `memory` what Transform Again repeats, or forget it for null. */
+  setTransformMemory(memory: RecordedTransformMemory | null): void;
   /** The anchors selected in the path the path-edit mode is on, as flat indices. */
   anchors(): readonly number[];
   selectAnchors(indices: readonly number[]): void;
@@ -108,7 +112,7 @@ const modeParts = ({ returnTool, mode, anchors, tool }: ReplayState): ReplayStat
 }) as ReplayState;
 
 /** The baseline half of a {@link RecordingHost}, over every part of the editor {@link REPLAY_PARTS} names: the scene,
- *  the camera, the mode and the tool it returns to, the active tool, the selection, the entered group, the path's
+ *  the camera, the mode and the tool it returns to, the active tool, the selection, the entered group, what Transform Again repeats, the path's
  *  selected anchors, the symmetry group, the guides, and, held over the user's own while a replay runs, the tool
  *  options and the preferences that change what input does. The drawing's autosave is held meanwhile. A part a
  *  recording lacks that stands for the host's own is the user's as it was before Play. Its restore hands back what
