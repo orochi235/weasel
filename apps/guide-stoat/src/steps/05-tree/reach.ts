@@ -25,7 +25,8 @@ export function staysInReach<D, L extends string>(
   scene: Scene<D, L>, id: NodeId, pose: RectPose, reach: Reach = PAN_LIMIT,
 ): boolean {
   const parent = scene.get(id)?.parent ?? null;
-  const box = unionAabb([sceneWorldUnder(scene, parent, pose) as RectPose]);
+  const posed = scene as unknown as Parameters<typeof sceneWorldUnder>[0];
+  const box = unionAabb([sceneWorldUnder(posed, parent, pose) as RectPose]);
   return box !== null && box.x >= reach.x && box.y >= reach.y
     && box.x + box.width <= reach.x + reach.width && box.y + box.height <= reach.y + reach.height;
 }
