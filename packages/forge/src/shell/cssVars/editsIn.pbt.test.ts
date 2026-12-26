@@ -36,9 +36,9 @@ const mix = fc.record({
 });
 
 describe('editsIn', () => {
-  it('writes or leaves out every theme edit, and writes what the trial showed', () => {
+  it('writes or leaves out every theme edit, and writes what the trial showed', async () => {
     const seen = tally();
-    fc.assert(
+    await fc.assert(
       fc.property(mix, ({ selection, tokens, scale }) => {
         const overrides: Record<string, string> = { ...tokens };
         const scales: Record<string, never> = {};
