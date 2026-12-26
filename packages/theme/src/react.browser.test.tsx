@@ -1,6 +1,6 @@
 /** jsdom resolves no custom property from a rule, so only a browser can say what a child's layout effect reads. */
 import { cleanup, render } from '@testing-library/react';
-import { useLayoutEffect, useRef } from 'react';
+import { Activity, useLayoutEffect, useRef } from 'react';
 import { afterEach, expect, test } from 'vitest';
 import { __resetThemeSheet } from './apply/applyTheme';
 import { defineTheme } from './model/theme';
@@ -72,4 +72,15 @@ test("a child's first layout effect reads its provider's theme in another docume
   expect(seen).toEqual(['22px']);
   unmount();
   frame.remove();
+});
+
+test("a revealed Activity's child reads the theme in its layout effect, first rendered hidden or not", () => {
+  const seen: string[] = [];
+  const theme = defineTheme({ name: 'revealed', pins: { 'probe-gap': '22px' } });
+  const view = (mode: 'visible' | 'hidden') => <Activity mode={mode}><ThemeProvider theme={theme}><Measure seen={seen} /></ThemeProvider></Activity>;
+  const { rerender } = render(view('hidden'));
+  rerender(view('visible'));
+  rerender(view('hidden'));
+  rerender(view('visible'));
+  expect(seen).toEqual(['22px', '22px']);
 });

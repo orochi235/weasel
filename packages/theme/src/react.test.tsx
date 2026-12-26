@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import React from 'react';
+import React, { Activity } from 'react';
 import { colorAt } from './values/colorList';
 import { ThemeProvider, useColorCss, useColorHex, useTheme, useTints } from './react';
 import { defineTheme } from './model/theme';
@@ -105,6 +105,18 @@ describe('ThemeProvider', () => {
     expect(el.style.getPropertyValue('color-scheme')).toBe('');
     expect(el.style.getPropertyValue('--wzl-probe-b')).toBe('9px');
     expect(el.style.color).toBe('red');
+  });
+
+  it('keeps its attributes and rule while an Activity hides it, and after it is revealed', () => {
+    const theme = defineTheme({ name: 'hidden-away', pins: { 'probe-a': '1px' } });
+    const view = (mode: 'visible' | 'hidden') => <Activity mode={mode}><ThemeProvider theme={theme} selection={{ mode: 'light' }}>x</ThemeProvider></Activity>;
+    const { container, rerender } = render(view('visible'));
+    const el = container.firstElementChild as HTMLElement;
+    rerender(view('hidden'));
+    expect(el.getAttribute('data-wzl-theme')).toBe('hidden-away');
+    rerender(view('visible'));
+    expect(el.getAttribute('data-wzl-theme')).toBe('hidden-away');
+    expect(el.getAttribute('data-wzl-mode')).toBe('light');
   });
 
   it('throws when useTheme is used outside a provider', () => {

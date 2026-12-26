@@ -94,7 +94,8 @@ export interface ThemeProviderProps {
  * a change, in any root (a shadow root or a popout window included), so a child
  * measuring there reads the new theme's CSS: on mount the wrapper's first
  * markup carries the theme's declarations inline, and the provider's layout
- * effect moves them into the rule.
+ * effect moves them into the rule. A subtree hidden by an Activity keeps its
+ * theme, so its children read it again as they are revealed.
  */
 export function ThemeProvider({
   theme = weaselTheme,
@@ -153,7 +154,9 @@ export function ThemeProvider({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [theme, value, ignoreUnknownAxes, givenKey]);
-  useLayoutEffect(() => () => release.current?.(), []);
+  // Released with the insertion effect's cleanup, which only a real unmount runs: hiding an Activity or a Suspense
+  // boundary runs layout cleanups, and its revealed children measure before this provider's layout effect reapplies.
+  useInsertionEffect(() => () => release.current?.(), []);
 
   const attrs = Object.fromEntries(Object.entries(full).map(([a, v]) => [`data-wzl-${a}`, wzlValue(v)]));
   const wrapperStyle = inline.length > 0 ? ({ ...Object.fromEntries(inline.map(([p, v]) => [styleKey(p), v])), ...style } as React.CSSProperties) : style;
