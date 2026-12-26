@@ -36,7 +36,7 @@ import { icon } from '../../icons.gen';
 import { MENU_BAR } from './menus';
 import { PageCaption } from '../03-view/PageCaption';
 import { paintAction } from '../18-picking/paint';
-import { useStoatPrefs, useSideWidth } from './prefs';
+import { OVERVIEW, useStoatPrefs, useSideWidth } from './prefs';
 import { PREFS_ID, Preferences } from './Preferences';
 import { stoatPreset } from './preset';
 import { useRulers } from '../21-surfaces/rulers';
@@ -48,8 +48,6 @@ import { TreePanel } from '../06-ops/TreePanel';
 import { PAGE } from '../03-view/page';
 import './Stoat.css';
 
-/** The overview's size in CSS pixels: a second canvas on the same scene, showing the whole page. */
-const OVERVIEW = { width: 240, height: 130 };
 /** How far the view may pan: the page with 200 world units around it. */
 const PAN_LIMIT = { x: -200, y: -200, width: 1000, height: 700 };
 /** The last box's fill: a gradient across the box, left to right, in `'bounds'` units so it moves with it. */
@@ -186,11 +184,12 @@ function StoatEditor() {
   // The rest of Stoat's commands: saving and opening, zooming, fitting, recoloring, and moving the group, each an
   // action. Open reports what it did to the status line.
   useCommands({ scene, canvas, group: ID.group, report: setFileStatus, didLoad });
-  useOpeningFit(canvas);
   // The sidebar's width, which the seam beside it sets: a preference, so a reload keeps it. The frame may leave it
   // less, which only what is shown follows, and the seam goes no narrower than the overview the sidebar holds.
   const side = useSideWidth(prefs);
   const fit = useSideFit(side.value, OVERVIEW.width);
+  // The opening fit waits for the panels to be fitted, so it fits the canvas the frame leaves.
+  useOpeningFit(canvas, fit.settled);
   return (
     <div className="stoat">
       {/* The preferences dialog, opened by a command that the File menu and the toolbar name. */}
@@ -277,7 +276,7 @@ function StoatEditor() {
         <ResizeHandle
           className="stoat-seam" invert {...side} value={fit.width} min={fit.min} max={fit.max} aria-label="Resize panels"
         />
-        <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${fit.width}px` } as CSSProperties}>
+        <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${fit.outer}px` } as CSSProperties}>
           <SidebarPanel title="Overview">
             {/* A second canvas: an input scope of its own, with the scene, selection, history, and active tool shared. */}
             <div aria-label="Overview" role="group">

@@ -57,9 +57,9 @@
   min-height: min-content;
 }
 
-/* The sidebar is as wide as its seam was last dragged, border included, and its panels scroll when they outgrow it.
-   The scrollbar's room is kept whether or not it shows, so what the panels get stays the same. Sized apart from its
-   panels, it takes the body's height rather than setting it. */
+/* The sidebar is as wide as its seam was last dragged plus its border and scrollbar, and its panels scroll when they
+   outgrow it. The scrollbar's room is kept whether or not it shows, so what the panels get stays the same. Sized apart
+   from its panels, it takes the body's height rather than setting it. */
 .stoat-side {
   box-sizing: border-box;
   width: var(--stoat-side);

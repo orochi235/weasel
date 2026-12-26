@@ -37,7 +37,7 @@ import { MENU_BAR } from './menus';
 import { PageCaption } from './PageCaption';
 import { paintAction } from './paint';
 import { useShownPages } from './paper';
-import { useStoatPrefs, useSideWidth } from '../22-editing/prefs';
+import { OVERVIEW, useStoatPrefs, useSideWidth } from '../22-editing/prefs';
 import { PREFS_ID, Preferences } from '../22-editing/Preferences';
 import { stoatPreset } from './preset';
 import { DOCUMENT_UNITS, useRulers } from './rulers';
@@ -48,8 +48,6 @@ import { TreePanel } from './TreePanel';
 import { useSideFit } from './sideFit';
 import './Stoat.css';
 
-/** The overview's size in CSS pixels: a second canvas on the same scene, showing every page. */
-const OVERVIEW = { width: 240, height: 130 };
 /** How far past the pages the view may pan, in world units. */
 const PAN_MARGIN = 200;
 /** Where the grid is drawn in a document with no pages: one page's rect at the world origin. */
@@ -258,7 +256,7 @@ function StoatEditor() {
         <ResizeHandle
           className="stoat-seam" invert {...side} value={fit.width} min={fit.min} max={fit.max} aria-label="Resize panels"
         />
-        <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${fit.width}px` } as CSSProperties}>
+        <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${fit.outer}px` } as CSSProperties}>
           <SidebarPanel title="Overview">
             {/* A second canvas: an input scope of its own, with the scene, selection, history, and active tool shared. */}
             <div aria-label="Overview" role="group">

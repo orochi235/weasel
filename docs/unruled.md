@@ -16,6 +16,11 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   link made; under Shift only a box the constrained line's end lands on is a target. The alternative, leaving the
   preview at the constrained ray's end while the link goes to the box's center, was not taken
   (`apps.guide-stoat.src.steps.part3_1` D25).
+- 2026-12-26 (the ruling's direction, scour fix 1983): in steps 20 to 28, the panels' width preference and the seam
+  mean the room the panels get inside the sidebar's border and scrollbar, and the least of it is the overview's 240px
+  (`SIDE.min = OVERVIEW.width`, one constant Stoat.tsx also reads), as steps 30, 36, and 46 already did. `useSideFit`
+  adds the measured chrome only to the sidebar's CSS width and to the room it computes. A narrower stored width reads
+  as 240 and is not rewritten (`apps.guide-stoat.src.steps.part3_1` D44).
 
 ## Audit scour fix 1950 (2026-12-26): animator's end delivery
 
