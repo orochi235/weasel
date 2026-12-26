@@ -100,11 +100,6 @@ export function withPlain(runs: readonly Run[], ops: readonly Op[]): Run[] {
   return last && isPlain(last) ? [...runs.slice(0, -1), plainRun([...last.forwardOps, ...ops])] : [...runs, plainRun(ops)];
 }
 
-/** Whether each op of one half undoes a failed step over the op at its index in the other. */
-export function isAligned({ forwardOps, baseOps, pairs, repeated }: Run): boolean {
-  return !repeated && forwardOps.length === baseOps.length && pairs !== undefined && pairs.every((j, i) => j === i);
-}
-
 /** What `run` moved in a step `back` or forward that changed something only at `moved`, the indices in the half it
  *  ran: `run` without the ops that reported a no-op and the ones they stand for. */
 export function movedRun(run: Run, back: boolean, moved: readonly number[]): Run {
