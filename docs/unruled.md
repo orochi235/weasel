@@ -24,6 +24,16 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   an unrecognized word still counts as a qualifier, so such a face loses the 400 slot to a plain one (D44).
 - 2026-12-25 (scour fix 1866): at an equal qualifier count, a true Italic takes a machine font's italic slot over an
   Oblique (D42).
+## Audit scour fix 1875 (2026-12-25): DataGrid groups and drags
+
+- 2026-12-25 (the ruling's direction, scour fix 1875): a grouped, reorderable `DataGrid` moves a row only within its own
+  group, where `groupOf` would draw it anyway, and reports the drop as an index into `rows`, a gap at a group's end one
+  past that group's last row there. Where groups interleave in `rows`, moving a group's first row can change which group
+  is drawn first. The alternative was refusing reorder while grouped (`ui.components.part2_2` D43).
+- 2026-12-25 (the ruling's direction, scour fix 1875): a `DataGrid`'s drag ghost is a static copy of the dragged rows'
+  live `<tr>`s, taken again when the columns change, not a second rendering of their cells: a cell's component mounts
+  once, the copy carries no `id`, `name`, or `form`, and its fields show their values as they stood when the copy was
+  taken (D46, D50, D54, D61).
 
 ## Audit scour fix 1836 (2026-12-25): the schema editor's drags and selection
 

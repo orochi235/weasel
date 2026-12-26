@@ -7,10 +7,12 @@ import { useFieldLocale } from '../../useFieldLocale';
 import { useCallback, useId, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useReorderDragList } from '../../useReorderDragList';
+import { rowElements } from '../../reorderRows';
 import type { HoldProps } from '../Disabled';
 import { useControlHold } from '../Disabled/controlHold';
 import { idTokenFor } from '../../idTokenFor';
-import { groupedRows, nextSort, sortedRows, sortIn, type SortState } from './rowSort';
+import { dropSide } from '@weasel-js/ui-input';
+import { gapInRows, groupedRows, nextSort, sortedRows, sortIn, type SortState } from './rowSort';
 import { DataGridHead } from './DataGridHead';
 import { DataGridGhost } from './DataGridGhost';
 import { DataGridRow } from './DataGridRow';
@@ -50,7 +52,10 @@ export interface DataGridProps<Row extends { id: string }> extends HoldProps {
   defaultSort?: { columnId: string; direction: 'asc' | 'desc' };
   /** Enable drag handles in a leading column. Receives the reorder spec
    *  (the existing `useReorderDragList` semantics — see weasel-ui), its indices into `rows`. While a column
-   *  sorts the rows, the handles refuse moves and say to clear the sort. */
+   *  sorts the rows, the handles refuse moves and say to clear the sort. Under `groupOf` a row moves only within its
+   *  own group, where `groupOf` would draw it anyway; a drop at a group's end lands one past that group's last row in
+   *  `rows`. Where groups interleave in `rows`, moving a group's first row can change which group is drawn first,
+   *  since groups come in the order their first rows do. */
   onReorder?: (ids: string[], targetIndex: number) => void;
   /** What a row is called, for its drag handle's accessible name ("Drag to
    *  reorder <label>"). Without it a handle is named for the row's position. */
@@ -64,7 +69,8 @@ export interface DataGridProps<Row extends { id: string }> extends HoldProps {
    * Activate a row. Makes each row focusable: a click anywhere in it, or
    * Enter/Space while it has focus, calls this. Clicks and keys landing on a
    * control inside a cell (a native control, an element with a widget role such
-   * as `switch` or `checkbox`, or one with a `tabindex`) are left to that control.
+   * as `switch` or `checkbox`, or one with a `tabindex`) are left to that control, and so is one whose default a
+   * cell's own handler prevented: `preventDefault()` claims the press, for this and for `pressExpands` alike.
    */
   onRowClick?: (row: Row) => void;
   /**
@@ -95,6 +101,10 @@ export interface DataGridProps<Row extends { id: string }> extends HoldProps {
 
 const SORTED_REFUSAL = 'Clear the sort to reorder rows';
 
+/** The table's rows as the reorder hook reads them: each `<tbody>` a run of rows, the `<thead>`, headings and detail
+ *  rows left out. */
+const ROW_ELEMENTS = { groupSelector: 'tbody', rowSelector: 'tr:not([data-detail-of], [data-group])' } as const;
+
 /**
  * Sortable table for inspector-style data. Rows are keyed by `id`. Clicking a
  * sortable header cycles ascending, descending, unsorted; nullish and NaN values sort
@@ -111,11 +121,10 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
   const { onReorder, onExpandedChange, ...calls } = hold.callbacks(props, { looks: ['onRowClick', 'onExpandedChange'] });
   // Without it a disabled row leaves its keys to the page.
   const onRowClick = hold.disabled ? undefined : calls.onRowClick;
-  const [sortState, setSort] = useState<SortState>(defaultSort ?? null);
-  const sort = sortIn(sortState, columns);
+  const [sort, setSort] = useSort(defaultSort ?? null, columns);
   const [expanded, toggleExpanded] = useExpanded(expandedIds, defaultExpandedIds, onExpandedChange, rows);
   const detailIdBase = useId();
-  const [body, setBody] = useState<HTMLTableSectionElement | null>(null);
+  const [table, setTable] = useState<HTMLTableElement | null>(null);
 
   const locale = useFieldLocale();
   const groups = useMemo(() => {
@@ -134,18 +143,34 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
     setSort(nextSort(sort, columnId));
   };
 
-  // `label` is unused: the hook only reads id and locked.
+  // Why a move is refused beyond the hold: a sorted row would draw back in its sorted place.
+  const sortRefusal = sort ? SORTED_REFUSAL : undefined;
+  // One answer for the handles and the press under way: a hold or a sort arriving mid-drag cancels it for the rest of
+  // the press, ghost, drop line and edge scroll included, and lifting it before release does not revive it.
+  const reorderRefused = hold.refuses || sortRefusal !== undefined;
+  // `label` is unused: the hook only reads id, locked, and group.
   const drag = useReorderDragList({
-    items: shownRows.map((r) => ({ id: r.id, label: '' })),
+    // Each group a wall to the others, so a drag, a nudge and an edge scroll all stay where `groupOf` draws the row.
+    items: groups.flatMap((g) => g.rows.map((r) => ({ id: r.id, label: '', group: g.key ?? undefined }))),
     selectedIds: [],
-    onReorder: (ids, target) => onReorder?.(ids, target),
-    rowSelector: ':not([data-detail-of], [data-group])',
+    // The hook's gap counts shown rows; the callback's counts `rows`.
+    onReorder: (ids, target) => {
+      const g = groupHolding(groups, ids[0]);
+      if (g) onReorder?.(ids, gapInRows(rows, g, target - g.start));
+    },
+    reorderRefused,
+    ...ROW_ELEMENTS,
   });
   const dragEnabled = !!onReorder;
+  // The drop line belongs to the dragged rows' group: a gap at its end is drawn under its last row, not over the next
+  // group's first.
+  const dropGroup = groupHolding(groups, drag.state.draggedIds?.[0]);
+  const dropAt = (g: (typeof groups)[number], j: number) =>
+    g === dropGroup && drag.state.targetIndex !== null ? dropSide(drag.state.targetIndex - g.start, j, g.rows.length) : undefined;
   const dragRef = drag.containerProps.ref;
-  const setBodyRef = useCallback((el: HTMLTableSectionElement | null) => {
+  const setTableRef = useCallback((el: HTMLTableElement | null) => {
     dragRef(el);
-    setBody(el);
+    setTable(el);
   }, [dragRef]);
   const detailEnabled = !!renderDetail;
   const colCount = columns.length + (dragEnabled ? 1 : 0) + (detailEnabled ? 1 : 0);
@@ -154,37 +179,40 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
 
   return hold.wrap(hold.scope(
     <div className={cls} data-held={hold.held}>
-      <table className={s.table}>
+      <table className={s.table} ref={dragEnabled ? setTableRef : undefined}>
         <DataGridHead
           columns={columns} sort={sort} onSort={cycleSort} dragEnabled={dragEnabled} detailEnabled={detailEnabled} hold={hold}
         />
-        <tbody ref={dragEnabled ? setBodyRef : undefined}>
-          {shownRows.length === 0 && (
+        {shownRows.length === 0 ? (
+          <tbody>
             <tr>
               <td colSpan={colCount} className={s.empty}>
                 {empty}
               </td>
             </tr>
-          )}
-          {groups.map((g) => [
-            g.key !== null && (
-              <tr key={`group:${g.key}`} className={s.groupRow} data-group={g.key}>
-                <th colSpan={colCount} scope="colgroup">{groupHeader ? groupHeader(g.key, g.rows) : g.key}</th>
+          </tbody>
+        ) : groups.map((g) => (
+          // Each group is a row group of its own, keyed by its key, so its rows keep their identity when groups trade
+          // places, its heading labels its rows alone, and no row id meets a heading's key.
+          <tbody key={g.key ?? ''}>
+            {g.key !== null && (
+              <tr className={s.groupRow} data-group={g.key}>
+                <th colSpan={colCount} scope="rowgroup">{groupHeader ? groupHeader(g.key, g.rows) : g.key}</th>
               </tr>
-            ),
-            ...g.rows.map((row, j) => {
+            )}
+            {g.rows.map((row, j) => {
               const i = g.start + j;
               return (
                 <DataGridRow
                   key={row.id}
                   row={row}
                   index={i}
-                  rowCount={shownRows.length}
+                  drop={dropAt(g, j)}
                   columns={columns}
                   colCount={colCount}
                   hold={hold}
                   drag={dragEnabled ? drag : undefined}
-                  dragRefused={sort ? SORTED_REFUSAL : undefined}
+                  dragRefused={reorderRefused ? (hold.refuses ? hold.access.reason : sortRefusal) ?? '' : undefined}
                   rowLabel={rowLabel}
                   rowClassName={rowClassName}
                   clickable={!!props.onRowClick}
@@ -199,15 +227,46 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
                   }}
                 />
               );
-            }),
-          ])}
-        </tbody>
+            })}
+          </tbody>
+        ))}
       </table>
-      {dragEnabled && drag.state.ghost && body && (
-        <DataGridGhost ghost={drag.state.ghost} from={body} rows={shownRows} columns={columns} />
+      {dragEnabled && drag.state.ghost && table && (
+        <DataGridGhost
+          ghost={drag.state.ghost}
+          from={table}
+          rows={() => draggedRowsIn(table, shownRows, drag.state.ghost?.ids ?? [])}
+          layout={`${colCount}\n${columns.map((c) => c.id).join('\n')}`}
+        />
       )}
     </div>,
   ));
+}
+
+/** The live `<tr>`s of the rows `ids` names, in the order `shown` draws them. */
+function draggedRowsIn(table: HTMLTableElement, shown: readonly { id: string }[], ids: readonly string[]): HTMLTableRowElement[] {
+  const els = rowElements(table, ROW_ELEMENTS) as HTMLTableRowElement[];
+  return shown.flatMap((row, i) => (ids.includes(row.id) && els[i] ? [els[i]] : []));
+}
+
+/** The group holding the row `id`. */
+function groupHolding<G extends { rows: readonly { id: string }[] }>(groups: readonly G[], id: string | undefined): G | undefined {
+  return id === undefined ? undefined : groups.find((g) => g.rows.some((r) => r.id === id));
+}
+
+/** The sort in force, and a setter. A sort that was in force and stops being one, its column gone or no longer
+ *  sorting, is dropped, so it does not come back with the column; one never yet in force, such as a `defaultSort`
+ *  naming a column that has not arrived, waits for it. Tracked by whether the sort was in force, not by `columns`'
+ *  identity, which callers often pass inline. */
+function useSort<Row>(initial: SortState, columns: readonly DataGridColumn<Row>[]): [SortState, (next: SortState) => void] {
+  const [held, setHeld] = useState<SortState>(initial);
+  const [wasLive, setWasLive] = useState(false);
+  const sort = sortIn(held, columns);
+  if ((sort !== null) !== wasLive) {
+    setWasLive(sort !== null);
+    if (sort === null && held !== null) setHeld(null);
+  }
+  return [sort, setHeld];
 }
 
 /** The expanded rows, held here unless `given` is, and a toggle of one that reports the next set either way. A row

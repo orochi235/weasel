@@ -237,6 +237,20 @@ describe('useReorderDragList', () => {
     expect(onReorder).toHaveBeenCalledWith(['a'], 2);
   });
 
+  it('keeps a drop inside the dragged row\'s group, its end gap included', () => {
+    const items: ReorderItem[] = [
+      { id: 'a', label: 'A', group: 'x' },
+      { id: 'b', label: 'B', group: 'x' },
+      { id: 'c', label: 'C', group: 'y' },
+      { id: 'd', label: 'D', group: 'y' },
+    ];
+    const { onReorder, row } = setup(items);
+    press(row('a'), 16);
+    move(999);
+    release(999);
+    expect(onReorder).toHaveBeenCalledWith(['a'], 2);
+  });
+
   it('drops selection members that sit on the far side of a wall', () => {
     const items: ReorderItem[] = [
       { id: 'a', label: 'A' },
@@ -488,6 +502,16 @@ describe('useReorderDragList nudge', () => {
     handlers!.nudge('a', 1, -1);
     handlers!.nudge('page', 0, 1);
     expect(onReorder).not.toHaveBeenCalled();
+  });
+
+  it('treats another group\'s row as a wall', () => {
+    const items: ReorderItem[] = ITEMS.map((it, i) => ({ ...it, group: i < 2 ? 'x' : 'y' }));
+    const { onReorder } = setup(items);
+    handlers!.nudge('b', 1, 1);
+    handlers!.nudge('c', 2, -1);
+    expect(onReorder).not.toHaveBeenCalled();
+    handlers!.nudge('a', 0, 1);
+    expect(onReorder).toHaveBeenCalledWith(['a'], 2);
   });
 
   it('reports whether it moved anything', () => {
