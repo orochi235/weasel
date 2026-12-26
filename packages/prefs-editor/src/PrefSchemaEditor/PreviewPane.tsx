@@ -30,7 +30,7 @@ import type { DefaultEdit } from './defaults';
 import { useEditorSize } from './editorPrefs';
 import { useHeldPlace } from './useHeldPlace';
 import { DraggedNodes } from './NodeGhost';
-import { childrenOf, keysOf, pathOf, placedOnly, sharedLeafKeys, type SchemaNode, type SchemaRoot } from '@weasel-js/prefs/edit';
+import { childrenOf, placedOnly, sharedLeafKeys, type SchemaNode, type SchemaRoot, treePathOf, valuePathOf } from '@weasel-js/prefs/edit';
 import { qty, zoom as zoomDisplay } from '@weasel-js/quantity';
 import { drawsNode } from './previewDrop';
 import { PaneHeader } from './PaneHeader';
@@ -164,14 +164,20 @@ function rangeIn(how: PrefSelectHow, treePath: (path: string) => string | null |
   return how.range ? { ...how, range: how.range.flatMap((path) => treePath(path) ?? []) } : how;
 }
 
+/** A form's report of a pick, by value path, as one of a node of `schema`. */
+const selectIn = (schema: PrefGroup, onSelect: NonNullable<PreviewPaneProps['onSelect']>) => (path: string, how: PrefSelectHow): void => {
+  const at = path === '' ? null : treePathOf(schema, path);
+  if (at !== undefined) onSelect(at, rangeIn(how, (row) => treePathOf(schema, row)));
+};
+
 function BarPreview({ schema, renderers, selected, onSelect, onDefaults, stageRef, drop, onStagePointerDown, ghost, over, readOnly }: GroupPreviewProps) {
   const [vertical, setVertical] = useState(false);
   const [zoom, setZoom] = useState(1);
   const own = useRef<HTMLDivElement | null>(null);
   const stage = stageRef ?? own;
   const { style: heldAt, ...held } = useHeldPlace(stage, !!drop);
-  // Under a group root every key is one step of the value path, so the two paths differ only in their separator.
-  const marked = useMemo(() => selected.map((p) => keysOf(p).join('.')), [selected]);
+  // A section inside an object is named by its object, whose row is the one that draws it.
+  const marked = useMemo(() => selected.map((p) => valuePathOf(schema, p)), [schema, selected]);
   return (
     <section className={`${s.pane} ${s.previewPane}`} aria-label="Live preview">
       <PaneHeader title="Live preview">
@@ -184,7 +190,7 @@ function BarPreview({ schema, renderers, selected, onSelect, onDefaults, stageRe
       <div className={s.previewStage} ref={stage} onPointerDown={onStagePointerDown} {...held} style={{ '--preview-zoom': zoom, ...heldAt } as CSSProperties}>
         <PrefsForm className={s.previewBar} schema={schema} values={NO_VALUES} renderers={renderers} orientation={vertical ? 'vertical' : 'horizontal'}
           showHidden showEmpty markHidden drop={drop} selected={marked} over={over} readOnly={readOnly}
-          onSelect={onSelect && ((path, how) => onSelect(path === '' ? null : pathOf(path.split('.')), rangeIn(how, (at) => pathOf(at.split('.')))))}
+          onSelect={onSelect && selectIn(schema, onSelect)}
           onChange={(path, v) => onDefaults([[path.split('.'), v]])} />
         <PreviewDragGhost ghost={ghost} stageRef={stageRef} drop={drop} renderers={renderers} over={over ?? schema} />
       </div>
@@ -225,8 +231,8 @@ function GroupPreview({ schema, renderers, selected, onSelect, onDefaults, stage
   const { style: heldAt, ...held } = useHeldPlace(stage, !!drop);
   // What sits on no page is listed as unplaced, and the form would file it under a page of its own.
   const placed = useMemo(() => (pageless ? schema : placedOnly(schema)), [schema, pageless]);
-  // Under a group root every key is one step of the value path, so the two paths differ only in their separator.
-  const marked = useMemo(() => selected.map((p) => keysOf(p).join('.')), [selected]);
+  // A section inside an object is named by its object, whose row is the one that draws it.
+  const marked = useMemo(() => selected.map((p) => valuePathOf(schema, p)), [schema, selected]);
   return (
     <section className={`${s.pane} ${s.previewPane}`} aria-label="Live preview">
       <PaneHeader title="Live preview">
@@ -237,9 +243,8 @@ function GroupPreview({ schema, renderers, selected, onSelect, onDefaults, stage
         schema={placed} values={NO_VALUES} renderers={renderers} showHidden={showHidden} over={over} readOnly={readOnly}
         // An empty group is drawn too: it is somewhere to drop into.
         showEmpty markHidden drop={drop}
-        // Under a group root every key is one step of the value path, so the two paths differ only in their separator.
         selected={marked}
-        onSelect={onSelect && ((path, how) => onSelect(path === '' ? null : pathOf(path.split('.')), rangeIn(how, (at) => pathOf(at.split('.')))))}
+        onSelect={onSelect && selectIn(schema, onSelect)}
         onChange={(path, v) => onDefaults([[path.split('.'), v]])} />
       <ResizeHandle {...size} min={360} max={900} aria-label="Resize preview" />
       <PreviewDragGhost ghost={ghost} stageRef={stageRef} drop={drop} renderers={renderers} over={over ?? schema} />

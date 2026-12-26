@@ -18,7 +18,7 @@ function editsOver(root: PrefGroup, paths: readonly string[], keeps: boolean, ex
   } satisfies EditFollow;
   const edits = createAssetEdits(
     's', () => ({ assetSet, schema: assetSet.assets[0]!.root, paths }), (next) => { assetSet = next; },
-    { can: () => false, of: () => leaf('') } as never, expanded, follow,
+    { can: () => false, of: () => leaf('') } as never, expanded, false, follow,
   );
   return { edits, follow };
 }
@@ -39,5 +39,14 @@ describe('createAssetEdits', () => {
     const { edits, follow } = editsOver(root, ['view/grid'], false, new Set(['view']));
     edits.remove();
     expect(follow.select).toHaveBeenCalledWith(['view/snap']);
+  });
+
+  it('opens every branch of a copied group, whether or not the drop selects it', () => {
+    const root: PrefGroup = { name: 'Prefs', children: { view: { name: 'View', children: { fx: { name: 'Effects', children: { grid: leaf('Grid') } } } } } };
+    for (const keeps of [false, true]) {
+      const { edits, follow } = editsOver(root, ['view'], keeps);
+      edits.copyTo(['view'], { parentPath: null, index: 1 });
+      expect([...follow.setExpanded.mock.calls[0]![0](new Set())]).toEqual(['view2', 'view2/fx']);
+    }
   });
 });

@@ -11,5 +11,5 @@ it('holds the stage in its own px when an ancestor draws it at twice its size', 
   const stage = { current: box };
   const { result, rerender } = renderHook(({ holding }) => useHeldPlace(stage, holding), { initialProps: { holding: false } });
   rerender({ holding: true });
-  expect(result.current.style).toEqual({ '--held-x': '10px', '--held-y': '20px' });
+  expect(result.current.style).toEqual({ '--held-inline': '10px', '--held-block': '20px' });
 });

@@ -14,19 +14,24 @@ const SCHEMA: PrefGroup = {
     view: { name: 'View', children: { grid: alias('grid'), again: alias('view.grid'), lost: alias('nowhere') } },
   },
 };
-const view = (SCHEMA.children.view as PrefGroup).children as Record<string, PrefLeaf>;
-const offered = (...aliases: PrefLeaf[]): string[] => aliasChoices(SCHEMA, aliases, prefFieldChoices(SCHEMA)).map((c) => c.path);
+const offered = (...edited: string[]): string[] => aliasChoices(SCHEMA, edited, prefFieldChoices(SCHEMA)).map((c) => c.path);
 
 describe('what an alias may be an alias of', () => {
   it('offers a whole leaf and an alias that leads to one, and no field inside an object', () => {
-    expect(offered(view.lost!)).toEqual(['grid', 'stroke', 'view.grid', 'view.again']);
+    expect(offered('view.lost')).toEqual(['grid', 'stroke', 'view.grid', 'view.again']);
   });
 
   it('leaves out the alias itself and any alias that leads back to it', () => {
-    expect(offered(view.grid!)).toEqual(['grid', 'stroke']);
+    expect(offered('view.grid')).toEqual(['grid', 'stroke']);
   });
 
   it('offers several aliases only what every one of them could show', () => {
-    expect(offered(view.again!, view.lost!)).toEqual(['grid', 'stroke', 'view.grid']);
+    expect(offered('view.again', 'view.lost')).toEqual(['grid', 'stroke', 'view.grid']);
+  });
+
+  it('tells two aliases apart that a host made from one object', () => {
+    const shared = alias('grid');
+    const twice: PrefGroup = { name: '', children: { grid: flag('Grid'), one: shared, two: shared } };
+    expect(aliasChoices(twice, ['one'], prefFieldChoices(twice)).map((c) => c.path)).toEqual(['grid', 'two']);
   });
 });

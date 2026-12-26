@@ -22,6 +22,28 @@ export function valuePathOf(root: SchemaRoot, path: string): string {
 }
 
 /**
+ * The tree path of the node whose {@link valuePathOf} is `path`, or `undefined` where none is. A field under an
+ * `object` leaf may be keyed by a dotted path of its own, and a section on the way is no step of `path`; none names a
+ * section itself.
+ */
+export function treePathOf(root: SchemaRoot, path: string): string | undefined {
+  const find = (node: SchemaNode, at: string | null, rest: string): string | undefined => {
+    for (const [key, kid] of Object.entries(childrenOf(node) ?? {})) {
+      const here = joinPath(at, key);
+      let under: string | undefined;
+      if (isPrefSection(kid)) under = rest;
+      else if (rest === key) return here;
+      else if (rest.startsWith(`${key}.`)) under = rest.slice(key.length + 1);
+      if (under !== undefined && slotOf(kid) === 'item') under = under.startsWith(`${PREF_ENTRY}.`) ? under.slice(PREF_ENTRY.length + 1) : undefined;
+      const found = under === undefined ? undefined : find(kid, here, under);
+      if (found !== undefined) return found;
+    }
+    return undefined;
+  };
+  return find(root, null, path);
+}
+
+/**
  * The value paths the node at tree path `path` holds: its own, which every path beneath it extends, or for a
  * section, and for the root, each of its children's.
  */

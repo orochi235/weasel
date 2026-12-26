@@ -4,8 +4,9 @@ import {
   aliasNodes, assetOf, type AssetSet, copyInAsset, editAsset, freeBundleKey, isBundleAt, joinPath, type LinkRule, moveInAsset, NO_MOVES,
   parentPath, rebasePaths, removeInAsset, renameInAsset, type SchemaRoot, type SchemaTarget,
 } from '@weasel-js/prefs/edit';
+import { branchesOf } from './branchesOf';
 import { setDefaults, type DefaultEdit } from './defaults';
-import { heirAfter, removedPaths } from './heirAfter';
+import { heirAfter, removedPaths, rowsAround } from './heirAfter';
 import type { EditorSelection } from './useEditorSelection';
 
 /** What an edit reads as it runs: the asset set, the shown asset's root, and the paths selected in it. */
@@ -32,8 +33,8 @@ export interface EditFollow {
 export const attrKeyOf = (paths: readonly string[]): string => `attr:${[...paths].sort().join(',')}`;
 
 /**
- * The edits to asset `assetId`, each written as one step with `write`. `expanded` is the rows open now, and `links`
- * what an alias drop sets down.
+ * The edits to asset `assetId`, each written as one step with `write`. `expanded` is the rows open now, `links` what
+ * an alias drop sets down, and `pageless` `holdsPages`'s.
  */
 export function createAssetEdits(
   assetId: string,
@@ -41,6 +42,7 @@ export function createAssetEdits(
   write: (next: AssetSet, coalesceKey?: string) => void,
   links: LinkRule,
   expanded: ReadonlySet<string>,
+  pageless: boolean,
   follow: EditFollow,
 ) {
   const { selection, setExpanded, filtered, keepsSelection, select, reveal } = follow;
@@ -73,19 +75,23 @@ export function createAssetEdits(
     }
     else reveal(moved.paths);
   };
+  const openMade = (root: SchemaRoot, paths: readonly string[]) => {
+    const made = branchesOf(root, paths);
+    if (made.length > 0) setExpanded((e) => new Set([...e, ...made]));
+  };
   const copyTo = (paths: readonly string[], target: SchemaTarget, restore?: readonly string[]) => {
     const ws = current().assetSet;
     const copied = copyInAsset(ws, assetId, paths, target);
     if (copied.assetSet === ws) return;
     write(copied.assetSet);
+    openMade(assetOf(copied.assetSet, assetId)!.root, copied.paths);
     if (keepsSelection() && restore !== undefined) selection.set(restore);
     reveal(copied.paths);
   };
   const aliasTo = (paths: readonly string[], target: SchemaTarget, restore?: readonly string[]) => {
-    // `aliasNodes` reads tree paths as setting paths, which a layout's are not.
-    if (assetOf(current().assetSet, assetId)?.kind === 'layout') { copyTo(paths, target, restore); return; }
     const made = aliasNodes(current().schema, paths, target, links);
     if (!commit(made.root)) return;
+    openMade(made.root, made.paths);
     if (keepsSelection() && restore !== undefined) selection.set(restore);
     reveal(made.paths);
   };
@@ -98,7 +104,7 @@ export function createAssetEdits(
     const next = removeInAsset(ws, assetId, paths);
     if (next === ws) return;
     const left = assetOf(next, assetId)?.root;
-    const heir = heirAfter(schema, expanded, left ? removedPaths(schema, left) : paths, filtered());
+    const heir = heirAfter(schema, rowsAround(schema, paths, expanded, pageless), left ? removedPaths(schema, left) : paths, filtered());
     write(next);
     select(heir === null ? [] : [heir]);
   };

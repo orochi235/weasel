@@ -25,7 +25,7 @@ function listed(over: Partial<ActionCatalog> = {}, sought = '') {
   const onDrag = vi.fn<(drag: PaletteDrag | null) => void>();
   const onDrop = vi.fn<(drag: PaletteDrag) => void>();
   const catalog: ActionCatalog = {
-    actions: ACTIONS, root: actionCatalog(ACTIONS), editable: true, selected: [],
+    actions: ACTIONS, root: actionCatalog(ACTIONS), editable: true, selected: [], folds: [new Set(), vi.fn()],
     pick: vi.fn(), clear: vi.fn(), recorded: () => [], restore: vi.fn(), commit: vi.fn(), move: vi.fn(), addGroup: vi.fn(), remove: vi.fn(), ...over,
   };
   render(<ActionList catalog={catalog} sought={sought} onDrag={onDrag} onDrop={onDrop} />);

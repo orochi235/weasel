@@ -46,7 +46,7 @@ export {
   normalizeAttr, type AttributeSchema,
 } from './edit/kindSchemas';
 export {
-  holdsPages, isLoose, looseKeys, looseTarget, mayUnplace, placedOnly, schemaTarget, topLevelAllows,
+  fitsAmongPages, holdsPages, isLoose, looseKeys, looseTarget, mayUnplace, placedOnly, schemaTarget, topLevelAllows,
 } from './edit/loose';
 export { moveProblem } from './edit/moveRules';
 export { trackOrigins, type NodeOrigins } from './edit/nodeOrigins';
@@ -55,7 +55,7 @@ export { deadAliases, drawnLeaf, aliasAttributes, aliasTargetIn, leafAt } from '
 export { type PresetDescription } from '@weasel-js/prefs-schema';
 export { type RegisteredAction } from './edit/registeredActionAttrs';
 export { schemaCodec } from './edit/schemaCodec';
-export { aliasNodes, aliasOf, canAlias, copyNodes, VALUE_LINKS, type LinkRule } from './edit/schemaCopy';
+export { aliasNodes, aliasOf, canAlias, copyNodes, LAYOUT_LINKS, VALUE_LINKS, type LinkRule } from './edit/schemaCopy';
 export {
   addNode, outermostInOrder, moveNodes, rebasePaths, removeNode, removeNodes, renameKey, replaceNode, setAttribute,
 } from './edit/schemaEdit';
@@ -63,7 +63,7 @@ export {
   baselinePaths, changedAttributes, changedPaths, containsCode, diffSchemas, formatChanges, KEEP, printSchema,
   printValue, STUB, type OriginOf, type SchemaChange,
 } from './edit/schemaExport';
-export { keyClashes, keyFromName, keyProblem, keysTakenAt, takesDottedKey, uniqueKey, uniqueLeafKey } from './edit/schemaKeys';
+export { keyClashes, keyFromName, keyProblem, keysTakenAt, landingKey, takesDottedKey, uniqueKey, uniqueLeafKey } from './edit/schemaKeys';
 export { sharedLeafKeys } from './edit/sharedLeafKeys';
 export {
   branchUnder, childrenOf, entryHolderAt, fitsUnder, isUnder, joinPath, keyOf, keysOf, nodeAt, ownChildrenOf,
@@ -75,7 +75,7 @@ export {
 } from './edit/kindBench';
 export { choiceOf, entryChoices, kindChoices, NO_TYPES, typeNamed, type KindChoice, type PrefTypes } from './edit/types';
 export { stillUnplaced, unplacedAt } from './edit/unplaced';
-export { valuePathOf, valuePathsAt, type ValueMove } from './edit/valuePaths';
+export { treePathOf, valuePathOf, valuePathsAt, type ValueMove } from './edit/valuePaths';
 export {
   assetOf, bundlesAsset, catalogOf, headingOf, isTreeAsset, overOf, sameRoots, shownAssets, withRoots, type ActionsAsset,
   type Asset, type AssetBase, type AssetHeading, type BundlesAsset, type LayoutAsset, type ListedAsset, type SchemaAsset,

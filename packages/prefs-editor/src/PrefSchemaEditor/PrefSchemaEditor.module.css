@@ -87,9 +87,13 @@
   padding: 24px;
   overflow: auto;
 }
-/* Through a drop: where centering last put it (`useHeldPlace`), measured from the stage's edge. */
-.previewStage[data-held] { justify-content: flex-start; padding: 0; }
-.previewStage[data-held] > :first-child { margin-inline-start: var(--held-x); margin-block-start: var(--held-y); }
+/* Through a drop: where centering last put it (`useHeldPlace`), measured inside the stage's padding, which stays so
+   the room for it does. A bar's own zoom would magnify its margins. */
+.previewStage[data-held] { justify-content: flex-start; }
+.previewStage[data-held] > :first-child {
+  margin-inline-start: calc(var(--held-inline) / var(--preview-zoom, 1));
+  margin-block-start: calc(var(--held-block) / var(--preview-zoom, 1));
+}
 /* The dialog at a width the reader drags, to see the form at the sizes an app might give it. */
 .previewDialog { flex: 0 1 var(--preview-w); min-width: 0; min-height: 0; }
 /* At its own height, not an inline dialog's cap of the stage's: the rail body holds a settled height the cap would

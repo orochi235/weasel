@@ -28,7 +28,8 @@ import { icon } from '../icons.gen';
 
 export interface StructurePaneProps {
   schema: SchemaRoot;
-  onChange(next: SchemaRoot): void;
+  /** Answers whether the schema took `next`: nothing is opened or selected for one it refused. */
+  onChange(next: SchemaRoot): boolean;
   /** The selected paths; empty is the root. */
   selected: readonly string[];
   /** The path that stands for the selection: where an add lands and which row is brought into view. */
@@ -82,7 +83,7 @@ export interface StructurePaneProps {
   rowMark?: (path: string) => ReactNode;
   /** Remove the selected nodes. */
   onRemove(): void;
-  /** The rows the filter keeps drawn, whenever it changes; `null` with no filter. */
+  /** The rows the filter keeps drawn, the unplaced ones too, whenever it changes; `null` with no filter. */
   onFiltered?(rows: ReadonlySet<string> | null): void;
   /** Move the nodes at `paths` to `target`, keeping them open and selected. */
   onMove(paths: readonly string[], target: SchemaTarget): void;
@@ -134,7 +135,7 @@ export function StructurePane({ schema, onChange, selected, lead, onPick, onSele
     () => seekRows(nodes, sought),
     [nodes, sought],
   );
-  useEffect(() => onFiltered?.(sought === '' ? null : new Set(rowIdsOf(shown))), [onFiltered, sought, shown]);
+  useEffect(() => onFiltered?.(sought === '' ? null : new Set([...rowIdsOf(shown), ...rowIdsOf(seekRows(looseNodes, sought))])), [onFiltered, sought, shown, looseNodes]);
   const treeArea = useRef<HTMLDivElement | null>(null);
   // A selection made in the preview may sit outside the tree's scrolled view. Optional-called for jsdom.
   useEffect(() => {

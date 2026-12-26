@@ -41,6 +41,14 @@ describe('setDefaults', () => {
     expect(nodeAt(next, 'data.text')).toMatchObject({ default: 'typed' });
   });
 
+  it('leaves a label keyed by a step of the path as it is, since it holds no value', () => {
+    const label = { kind: 'label', name: 'Stroke', description: '', default: undefined } as const;
+    const panel: PrefSection = { name: 'Rect', members: { stroke: label, 'stroke.width': { kind: 'number', name: 'Width', description: '', default: 1 } } };
+    const next = setDefaults(panel, [[['stroke', 'width'], 3]]);
+    expect(nodeAt(next, 'stroke.width')).toMatchObject({ default: 3 });
+    expect(nodeAt(next, 'stroke')).toBe(label);
+  });
+
   it('drops an edit no leaf describes', () => {
     expect(setDefaults(GROUP, [[['view', 'nope'], 1]])).toBe(GROUP);
   });

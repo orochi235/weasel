@@ -1,13 +1,12 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import type { PrefGroup } from '@weasel-js/prefs';
 import {
   addNode, catalogOf, childrenOf, dissolve, editAsset, fileActions, joinPath, keyOf, moveNodes, NO_CATALOG, NO_MOVES,
   nodeAt, parentPath, pathsIn, type SchemaRoot, type SchemaTarget, scopedPath, uniqueKey, type AssetSet,
 } from '@weasel-js/prefs/edit';
 import type { EditorAction } from './editorActions';
-import { useEditorSelection } from './useEditorSelection';
-
-const unfolded = (): void => {};
+import type { FoldState } from './rowSearch';
+import { rowsAbove, useEditorSelection } from './useEditorSelection';
 
 /** The host's actions as the Actions pane lists them, and what the pane does to the list. */
 export interface ActionCatalog {
@@ -19,17 +18,20 @@ export interface ActionCatalog {
   editable: boolean;
   /** The rows selected, by tree path, the newest last. */
   selected: readonly string[];
+  /** The groups folded in the pane's tree. */
+  folds: FoldState;
   /** Take what the pane's tree reports as selected. */
   pick(ids: Iterable<string>): void;
   clear(): void;
   /** The rows selected as an undo step records them, beside the shown asset's: none where the catalog is no asset. */
   recorded(): string[];
-  /** Select the rows a step of the history restores, of what {@link ActionCatalog.recorded} gave. */
+  /** Select the rows a step of the history restores, opening the groups above any not selected already, of what {@link ActionCatalog.recorded} gave. */
   restore(recorded: readonly string[]): void;
   /** Set `next` in place of `root`, as one step back; steps that share a `coalesceKey` close together are one. */
   commit(next: SchemaRoot, coalesceKey?: string): void;
+  /** Move the rows at `paths`, opening the groups above where they land. */
   move(paths: readonly string[], target: SchemaTarget): void;
-  /** Add an empty group after the newest selected row, or at the end, and select it. */
+  /** Add an empty group after the newest selected row, or at the end, and select it, opening the groups above it. */
   addGroup(): void;
   /** Take the selected rows out, as far as `dissolve` does. */
   remove(): void;
@@ -49,7 +51,9 @@ export function useActionCatalog({ assetSet, current, actions, write, onPick }: 
   const asset = catalogOf(assetSet);
   const held = (asset?.root as PrefGroup | undefined) ?? NO_CATALOG;
   const root = useMemo(() => fileActions(held, actions ?? []), [held, actions]);
-  const selection = useEditorSelection(root, unfolded);
+  const folds = useState<ReadonlySet<string>>(new Set());
+  const unfold = (rows: readonly string[]): void => folds[1]((folded) => new Set([...folded].filter((row) => !rows.includes(row))));
+  const selection = useEditorSelection(root, unfold);
   if (actions === null) return null;
   const editable = asset !== undefined && asset.readOnly !== true;
   const commit = (next: SchemaRoot, coalesceKey?: string): void => {
@@ -62,6 +66,7 @@ export function useActionCatalog({ assetSet, current, actions, write, onPick }: 
     root,
     editable,
     selected: selection.paths,
+    folds,
     pick(ids) {
       selection.pick(ids);
       onPick();
@@ -69,13 +74,18 @@ export function useActionCatalog({ assetSet, current, actions, write, onPick }: 
     clear: () => selection.set([]),
     recorded: () => (asset ? selection.paths.map((path) => scopedPath(asset.id, path)) : []),
     restore(recorded) {
-      if (asset) selection.set(pathsIn(asset.id, recorded));
+      if (!asset) return;
+      const paths = pathsIn(asset.id, recorded);
+      // A row selected all along stays under a fold the reader closed over it.
+      unfold(rowsAbove(paths.filter((path) => !selection.paths.includes(path))));
+      selection.set(paths);
     },
     commit,
     move(paths, target) {
       const moved = moveNodes(root, paths, target);
       commit(moved.root);
       selection.rebase(moved.from.map((from, i) => [from, moved.paths[i]!] as const));
+      unfold(rowsAbove(moved.paths));
     },
     addGroup() {
       const lead = selection.lead !== null && nodeAt(root, selection.lead) ? selection.lead : null;
@@ -83,7 +93,7 @@ export function useActionCatalog({ assetSet, current, actions, write, onPick }: 
       const kids = childrenOf(nodeAt(root, parent) ?? root) ?? {};
       const key = uniqueKey(kids, 'group');
       commit(addNode(root, parent, key, { name: 'New group', description: '', children: {} }, lead === null ? undefined : Object.keys(kids).indexOf(keyOf(lead)) + 1));
-      selection.set([joinPath(parent, key)]);
+      selection.reveal([joinPath(parent, key)]);
       onPick();
     },
     remove: () => commit(dissolve(root, selection.paths, actions)),

@@ -1,4 +1,4 @@
-import type { PrefGroup, PrefSection } from '@weasel-js/prefs';
+import type { PrefGroup, PrefLeaf, PrefSection } from '@weasel-js/prefs';
 import { describe, expect, it } from 'vitest';
 import { holdsPages, looseKeys, looseTarget, mayUnplace, placedOnly, schemaTarget, topLevelAllows } from './loose';
 
@@ -38,6 +38,10 @@ describe('what a root holds outside any page', () => {
     expect(topLevelAllows(ROOT, ['tools'], null)).toBe(true);
     expect(topLevelAllows(ROOT, ['canvas/grid'], null)).toBe(false);
     expect(topLevelAllows(ROOT, ['extra'], null)).toBe(false);
+    // A section nests in an object and nowhere among a group's children, so it is no page either.
+    const caps = { name: 'Caps', members: { round: leaf('Round') } };
+    const held: PrefGroup = { ...ROOT, children: { ...ROOT.children, page: { name: 'Page', children: { stroke: { kind: 'object', name: 'Stroke', description: '', default: {}, children: { caps } } as PrefLeaf } } } };
+    expect(topLevelAllows(held, ['page/stroke/caps'], null)).toBe(false);
     expect(topLevelAllows(ROOT, ['author'], 'canvas')).toBeUndefined();
     expect(topLevelAllows(SECTION, ['pose.x'], null)).toBeUndefined();
   });

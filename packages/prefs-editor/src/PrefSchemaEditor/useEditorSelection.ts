@@ -1,4 +1,4 @@
-import { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
+import { useMemo, useState } from 'react';
 import { nodeAt, parentPath, rebasePaths, type SchemaRoot } from '@weasel-js/prefs/edit';
 
 const NONE: readonly string[] = [];
@@ -26,7 +26,8 @@ export function livePaths(schema: SchemaRoot, paths: readonly string[]): readonl
   return live.length === paths.length ? paths : live;
 }
 
-const above = (paths: readonly string[]): string[] => {
+/** Every row above each of `paths`, which must be open for the tree to show it. */
+export const rowsAbove = (paths: readonly string[]): string[] => {
   const out: string[] = [];
   for (const path of paths) for (let p = parentPath(path); p !== null; p = parentPath(p)) out.push(p);
   return out;
@@ -47,12 +48,13 @@ export interface EditorSelection {
   reveal(paths: readonly string[]): void;
 }
 
-export function useEditorSelection(schema: SchemaRoot, setExpanded: Dispatch<SetStateAction<Set<string>>>): EditorSelection {
+/** The rows selected in `schema`'s tree; `openRows` opens the rows it is given there. */
+export function useEditorSelection(schema: SchemaRoot, openRows: (rows: readonly string[]) => void): EditorSelection {
   const [stored, setStored] = useState<readonly string[]>(NONE);
   const paths = useMemo(() => livePaths(schema, stored), [schema, stored]);
   // A path the schema let go of stays forgotten: another node later there was never picked.
   if (paths !== stored) setStored(paths);
-  const open = (next: readonly string[]) => setExpanded((e) => new Set([...e, ...above(next)]));
+  const open = (next: readonly string[]) => openRows(rowsAbove(next));
   return {
     paths,
     lead: paths.at(-1) ?? null,

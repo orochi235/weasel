@@ -18,6 +18,12 @@ describe('what is still unplaced', () => {
     expect(Object.keys(stillUnplaced(UNPLACED, both)!.children)).toEqual(['glow']);
   });
 
+  it('drops a leaf the schema holds under the key a drop makes of a host\'s', () => {
+    const host: PrefGroup = { name: '', children: { 'line-width': leaf('Width'), 'pose.x': leaf('X'), 'line-cap': leaf('Cap') } };
+    const schema: PrefGroup = { name: '', children: { lineWidth: leaf('Width'), pose_x: leaf('X') } };
+    expect(Object.keys(stillUnplaced(host, schema)!.children)).toEqual(['line-cap']);
+  });
+
   it('is null once everything is held', () => {
     expect(stillUnplaced(UNPLACED, { name: '', children: { glow: leaf('a'), ease: leaf('b'), lag: leaf('c') } })).toBeNull();
   });

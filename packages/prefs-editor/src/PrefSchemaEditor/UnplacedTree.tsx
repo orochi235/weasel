@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { isPrefLeaf, type PrefGroup } from '@weasel-js/prefs';
-import { Icon, Tree, treeBranchIds, type TreeNode } from '@weasel-js/ui';
-import { seekRows, soughtRow } from './rowSearch';
+import { Icon, Tree, type TreeNode } from '@weasel-js/ui';
+import { seekRows, soughtRow, useListFolds } from './rowSearch';
 import { GROUP_ICON, type PaletteDrag } from './Palette';
 import { joinPath, keyOf, keysOf, type SchemaNode, unplacedAt } from '@weasel-js/prefs/edit';
 import s from './PrefSchemaEditor.module.css';
@@ -52,8 +52,7 @@ export function UnplacedTree({ loose, looseAt, waiting, sought, selected, onPick
     () => seekRows(all, sought),
     [all, sought],
   );
-  // Filtered, every match shows, and what is folded stays as it was for when the filter goes.
-  const [expanded, setExpanded] = useState(() => new Set(treeBranchIds(all)));
+  const folds = useListFolds(all, rows, sought);
   /** The drag of the rows at `ids`: every one of them where the schema holds them all, which a drop then moves,
    *  and otherwise the first alone, since a node the schema does not hold lands as one new node. */
   const dragOf = (ids: readonly string[], point: { x: number; y: number }): PaletteDrag | null => {
@@ -74,10 +73,7 @@ export function UnplacedTree({ loose, looseAt, waiting, sought, selected, onPick
       empty={<p className={s.storedEmpty}>{all.length === 0 ? 'Nothing is waiting for a place.' : 'Nothing matches.'}</p>}
       foldBy="leading"
       guides
-      expandedIds={sought !== '' ? treeBranchIds(rows) : expanded}
-      onExpandedChange={(next) => {
-        if (sought === '') setExpanded(next);
-      }}
+      {...folds}
       selectionMode="multiple" pressFolds={false}
       selectionFollowsFocus
       selectedIds={selected}

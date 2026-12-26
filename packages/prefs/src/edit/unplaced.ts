@@ -1,6 +1,7 @@
 import { isPrefLeaf, type PrefGroup, type PrefLeaf } from '../index';
 import { setOwn, getOwn } from '@weasel-js/registry';
 import { childrenOf, type SchemaNode, type SchemaRoot } from './schemaEdit';
+import { landingKeys } from './schemaKeys';
 
 /** The key of every leaf `root` holds, at any depth. */
 function leafKeys(root: SchemaRoot): Set<string> {
@@ -16,8 +17,8 @@ function leafKeys(root: SchemaRoot): Set<string> {
 }
 
 /**
- * What of `unplaced` the schema does not hold yet: a leaf is held once the schema has a leaf of its key, wherever
- * that sits, and a group goes when every leaf under it is held. `null` with nothing left.
+ * What of `unplaced` the schema does not hold yet: a leaf is held once the schema has a leaf of its key, or
+ * of the key a drop makes of it (`line-width` lands as `lineWidth`), wherever that sits, and a group goes when every leaf under it is held. `null` with nothing left.
  */
 export function stillUnplaced(unplaced: PrefGroup, schema: SchemaRoot): PrefGroup | null {
   const held = leafKeys(schema);
@@ -25,7 +26,7 @@ export function stillUnplaced(unplaced: PrefGroup, schema: SchemaRoot): PrefGrou
     const children: Record<string, PrefLeaf | PrefGroup> = {};
     for (const [key, child] of Object.entries(group.children)) {
       if (isPrefLeaf(child)) {
-        if (!held.has(key)) setOwn(children, key, child);
+        if (!landingKeys(key).some((k) => held.has(k))) setOwn(children, key, child);
       } else {
         const left = cut(child);
         if (left) setOwn(children, key, left);

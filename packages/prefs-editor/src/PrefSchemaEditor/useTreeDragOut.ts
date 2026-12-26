@@ -9,8 +9,8 @@ type Place = (paths: readonly string[], target: SchemaTarget) => void;
 
 /** What a drag out of the tree can set down, as {@link treeDropRulesFor} gives it. */
 export interface DragOutRules {
-  canLand(ids: readonly string[], effect: TreeDragEffect): boolean;
-  landing(ids: readonly string[], effect: TreeDragEffect): SchemaNode[];
+  /** `null` where the drag has nothing to set down. */
+  landing(ids: readonly string[], effect: TreeDragEffect): SchemaNode[] | null;
 }
 
 /**
@@ -21,7 +21,7 @@ export function useTreeDragOut(
   schema: SchemaRoot, pageless: boolean, readOnly: boolean, rules: DragOutRules, outside: DropOutside | undefined,
   place: Record<TreeDragEffect, Place>,
 ) {
-  const { canLand, landing } = rules;
+  const { landing } = rules;
   const unplacedArea = useRef<HTMLDivElement | null>(null);
   const [unplacing, setUnplacing] = useState(false);
   /** Whether a drag of the nodes at `ids`, held at `point`, is over the unplaced list and may be let go there. */
@@ -33,17 +33,19 @@ export function useTreeDragOut(
   // A copy or an alias is new where it lands, so the place it is dropped is asked about it with no paths, as for a palette's node.
   const onDragOutside = (ids: readonly string[], point: Point | null, effect: TreeDragEffect): boolean => {
     // Let go over the unplaced list, a node comes off its page.
-    const off = point !== null && canLand(ids, effect) && overUnplaced(ids, point);
+    const nodes = landing(ids, effect);
+    const off = point !== null && nodes !== null && overUnplaced(ids, point);
     setUnplacing(off);
     if (!outside) return off;
-    if (!off && point && canLand(ids, effect)) return outside.over(landing(ids, effect), effect === 'move' ? ids : [], point);
+    if (!off && point && nodes !== null) return outside.over(nodes, effect === 'move' ? ids : [], point);
     outside.end();
     return off;
   };
   const onDropOutside = (ids: readonly string[], point: Point, effect: TreeDragEffect): void => {
     setUnplacing(false);
-    if (!canLand(ids, effect)) return;
-    const target = overUnplaced(ids, point) && holdsPages(schema, pageless) ? looseTarget(schema) : outside?.target(landing(ids, effect), effect === 'move' ? ids : [], point);
+    const nodes = landing(ids, effect);
+    if (nodes === null) return;
+    const target = overUnplaced(ids, point) && holdsPages(schema, pageless) ? looseTarget(schema) : outside?.target(nodes, effect === 'move' ? ids : [], point);
     if (target) place[effect](ids, target);
   };
   return { unplacedArea, unplacing, onDragOutside, onDropOutside };

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import { matchQuery, type Findable } from '@weasel-js/registry';
 import { filterTree, treeBranchIds, type TreeNode } from '@weasel-js/ui';
 
@@ -19,14 +19,19 @@ export function seekRows(rows: readonly TreeNode[], query: string): readonly Tre
   return filterTree(rows, (n) => matchQuery(query, (n as Partial<SoughtRow>).find ?? { text: [n.textValue] }) !== null);
 }
 
+/** The branches the reader folded in a list, and how to set them. */
+export type FoldState = readonly [folded: ReadonlySet<string>, setFolded: Dispatch<SetStateAction<ReadonlySet<string>>>];
+
 /** What one of the editor's lists of `all` rows has open while it shows `rows` for `sought`, as `Tree`'s
  *  `expandedIds` and `onExpandedChange`: every branch while a filter is set, so each match shows, and otherwise every
- *  branch but those the reader folded, so a branch made or moved since starts open. */
-export function useListFolds(all: readonly TreeNode[], rows: readonly TreeNode[], sought: string): {
+ *  branch but those the reader folded, so a branch made or moved since starts open. `held` keeps the folds where
+ *  something beside the list opens rows; without it they are the list's own. */
+export function useListFolds(all: readonly TreeNode[], rows: readonly TreeNode[], sought: string, held?: FoldState): {
   expandedIds: string[];
   onExpandedChange(open: Set<string>): void;
 } {
-  const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
+  const own = useState<ReadonlySet<string>>(new Set());
+  const [folded, setFolded] = held ?? own;
   const branches = useMemo(() => treeBranchIds(all), [all]);
   return {
     expandedIds: sought !== '' ? treeBranchIds(rows) : branches.filter((id) => !folded.has(id)),

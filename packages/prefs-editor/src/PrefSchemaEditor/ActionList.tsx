@@ -52,7 +52,7 @@ export function ActionList({ catalog, sought, ghost, onDrag, onDrop }: {
     () => seekRows(all, sought),
     [all, sought],
   );
-  const folds = useListFolds(all, rows, sought);
+  const folds = useListFolds(all, rows, sought, catalog.folds);
   // One node per drag, so it is seen as holding the same thing from one pointer move to the next.
   const held = useRef<{ id: string; node: SchemaNode } | null>(null);
   const dragOf = (ids: readonly string[], point: { x: number; y: number }): PaletteDrag | null => {

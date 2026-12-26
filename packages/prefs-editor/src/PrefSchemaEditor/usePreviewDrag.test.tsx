@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useRef } from 'react';
-import type { PrefGroup } from '@weasel-js/prefs';
+import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
 import { KitSettingsProvider } from '@weasel-js/react';
 import type { DropOutside } from './StructurePane';
 import { usePreviewDrag } from './usePreviewDrag';
@@ -91,5 +91,43 @@ describe('usePreviewDrag', () => {
     fireEvent.pointerUp(label, { clientX: 60, clientY: 60 });
     expect(onMove).not.toHaveBeenCalled();
     expect(place.end).toHaveBeenCalled();
+  });
+
+  it('asks the place about what now stands where the dragged node did', () => {
+    const place: DropOutside = { over: vi.fn(() => true), target: vi.fn(() => null), end: vi.fn() };
+    let now: PrefGroup = SCHEMA;
+    render(<Stage place={place} read={() => now} />);
+    const label = screen.getByText('Show grid');
+    fireEvent.pointerDown(label, { button: 0, clientX: 5, clientY: 5 });
+    fireEvent.pointerMove(label, { clientX: 60, clientY: 60, altKey: true });
+    const turned = { name: 'Grid', children: {} };
+    now = { name: 'Prefs', children: { view: { name: 'View', children: { grid: turned } } } };
+    fireEvent.pointerMove(label, { clientX: 70, clientY: 60, altKey: true });
+    expect(place.over).toHaveBeenLastCalledWith([turned], [], expect.anything());
+    fireEvent.pointerUp(label, { clientX: 70, clientY: 60, altKey: true });
+    expect(place.target).toHaveBeenCalledWith([turned], [], expect.anything());
+  });
+
+  it('picks up a field of an object by the value path it is drawn at', () => {
+    const place: DropOutside = { over: vi.fn(() => true), target: vi.fn(() => ({ parentPath: 'view', index: 0 })), end: vi.fn() };
+    const onMove = vi.fn();
+    const field = { kind: 'boolean', name: 'On', description: '', default: true } as const;
+    const schema: PrefGroup = { name: 'Prefs', children: { view: { name: 'View', children: {
+      stroke: { kind: 'object', name: 'Stroke', description: '', default: {}, children: { 'dash.on': field, caps: { name: 'Caps', members: { round: field } } } } as PrefLeaf,
+    } } } };
+    function Fields() {
+      const stage = useRef<HTMLDivElement | null>(null);
+      const drag = usePreviewDrag({ stage, schema: () => schema, place, selected: () => [], onPick: () => {}, onMove, onCopy: () => {}, onAlias: () => {} });
+      return (
+        <div ref={stage} onPointerDown={drag.onPointerDown}>
+          <div data-pref-path="view.stroke.dash.on">Dash</div>
+          <div data-pref-path="view.stroke.round">Round</div>
+        </div>
+      );
+    }
+    render(<Fields />);
+    dragFrom(screen.getByText('Dash'));
+    dragFrom(screen.getByText('Round'));
+    expect(onMove.mock.calls.map(([paths]) => paths)).toEqual([['view/stroke/dash.on'], ['view/stroke/caps/round']]);
   });
 });

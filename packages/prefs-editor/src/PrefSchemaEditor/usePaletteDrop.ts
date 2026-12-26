@@ -3,9 +3,11 @@ import { useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { isPrefLeaf } from '@weasel-js/prefs';
 import type { TreeDropHandle } from '@weasel-js/ui';
 import {
-  addNode, joinPath, keysOf, keysTakenAt, nodeAt, pathOf, type SchemaNode, type SchemaRoot, schemaTarget,
+  addNode, joinPath, keysOf, keysTakenAt, landingKey, nodeAt, pathOf, type SchemaNode, type SchemaRoot, schemaTarget,
   type SchemaTarget, takesDottedKey, uniqueKey, uniqueLeafKey,
 } from '@weasel-js/prefs/edit';
+import { branchesOf } from './branchesOf';
+import { heldNodes } from './heldNodes';
 import type { PaletteDrag } from './Palette';
 import type { DropOutside } from './StructurePane';
 
@@ -15,7 +17,8 @@ export const ancestorsOf = (path: string): string[] =>
 
 /** What a drop does to the schema and the tree: write the schema, move what it holds, open rows and select one. */
 export interface PaletteLanding {
-  onChange(next: SchemaRoot): void;
+  /** Answers whether the schema took `next`: an asset refuses one that breaks its shape. */
+  onChange(next: SchemaRoot): boolean;
   move(paths: readonly string[], target: SchemaTarget): void;
   onExpandedChange: Dispatch<SetStateAction<Set<string>>>;
   onSelect(paths: readonly string[]): void;
@@ -23,26 +26,30 @@ export interface PaletteLanding {
 
 /**
  * Over the tree a palette drag lands where the tree marks, and elsewhere wherever `outside` takes it. A node the
- * schema holds is moved; a new one is added under a key of its own, with the rows above it opened and it selected.
+ * schema holds is moved; a new one is added under a key of its own, with it selected and the rows above it and in it opened.
  */
 export function usePaletteDrop(schema: SchemaRoot, pageless: boolean, outside: DropOutside | undefined, landing: PaletteLanding) {
   const [drag, setDrag] = useState<PaletteDrag | null>(null);
   // The same, as of the event in hand: the tree asks `canDrop` at a drop no render has caught up with.
   const carrying = useRef<PaletteDrag | null>(null);
   const treeDrop = useRef<TreeDropHandle>(null);
-  /** The nodes a palette drag would set down: the ones the schema holds at its paths, else the one it makes. */
-  const carried = (d: PaletteDrag): SchemaNode[] => (d.from ? d.from.map((id) => nodeAt(schema, id)!) : [d.node]);
+  /** The nodes a palette drag would set down: the ones the schema holds at its paths, else the one it makes.
+   *  `null` where the schema has let go of one of them. */
+  const carried = (d: PaletteDrag): SchemaNode[] | null => (d.from ? heldNodes(schema, d.from) : [d.node]);
   const onDrag = (d: PaletteDrag | null) => {
     carrying.current = d;
     setDrag(d);
     // A drag of nodes the schema holds is a move, which the place asks about with their paths, as the tree's drag does.
-    if (d) outside?.over(carried(d), d.from ?? [], d);
+    const nodes = d && carried(d);
+    if (d && nodes) outside?.over(nodes, d.from ?? [], d);
     else outside?.end();
   };
   const onDrop = (d: PaletteDrag) => {
     carrying.current = d;
+    const nodes = carried(d);
+    if (nodes === null) return;
     const at = treeDrop.current?.targetAt(d) ?? null;
-    const target = at ? schemaTarget(schema, at.parentId, at.index, pageless) : outside?.target(carried(d), d.from ?? [], d) ?? null;
+    const target = at ? schemaTarget(schema, at.parentId, at.index, pageless) : outside?.target(nodes, d.from ?? [], d) ?? null;
     if (!target) return;
     if (d.from !== undefined) {
       landing.move(d.from, target);
@@ -50,11 +57,13 @@ export function usePaletteDrop(schema: SchemaRoot, pageless: boolean, outside: D
     }
     const taken = keysTakenAt(schema, target.parentPath, isPrefLeaf(d.node));
     // A dotted key is a value path, which may not lie inside another leaf's value, nor around it.
-    const dotted = takesDottedKey(nodeAt(schema, target.parentPath) ?? schema, d.node);
-    const key = dotted ? uniqueLeafKey(taken, d.item.key) : uniqueKey(taken, d.item.key);
-    landing.onChange(addNode(schema, target.parentPath, key, d.node, target.index));
+    const parent = nodeAt(schema, target.parentPath) ?? schema;
+    const base = landingKey(parent, d.node, d.item.key);
+    const key = takesDottedKey(parent, d.node) ? uniqueLeafKey(taken, base) : uniqueKey(taken, base);
+    const next = addNode(schema, target.parentPath, key, d.node, target.index);
+    if (!landing.onChange(next)) return;
     const path = joinPath(target.parentPath, key);
-    landing.onExpandedChange((e) => new Set([...e, ...ancestorsOf(path), path]));
+    landing.onExpandedChange((e) => new Set([...e, ...ancestorsOf(path), ...branchesOf(next, [path])]));
     landing.onSelect([path]);
   };
   return { drag, carrying, treeDrop, onDrag, onDrop };

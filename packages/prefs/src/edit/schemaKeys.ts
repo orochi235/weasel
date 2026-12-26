@@ -39,6 +39,17 @@ export function validKey(key: string): string {
   return key.split('.').map((step) => (isValidKey(step) && step !== '__proto__' ? step : keyFromName(step) || 'key')).join('.');
 }
 
+/** The key a new `node` starts from under `parent`, before it is numbered free: a host's `key` as {@link keyFor} and
+ *  {@link validKey} make it one the editor takes there. */
+export function landingKey(parent: SchemaNode, node: SchemaNode, key: string): string {
+  return validKey(keyFor(parent, node, key));
+}
+
+/** Every key a leaf keyed `key` may be held under: its own, and what {@link landingKey} makes of it anywhere. */
+export function landingKeys(key: string): string[] {
+  return [key, validKey(key), validKey(key.replaceAll('.', '_'))];
+}
+
 /** `key` with `_` before a leading digit, which no key may start with. */
 export function undigit(key: string): string {
   return /^\p{Nd}/u.test(key) ? `_${key}` : key;

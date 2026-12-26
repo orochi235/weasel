@@ -3,6 +3,7 @@ import type { TreeDragEffect } from '@weasel-js/ui';
 import {
   childrenOf, fitsUnder, type LinkRule, moveProblem, nodeAt, type SchemaNode, type SchemaRoot, schemaTarget, topLevelAllows, withinDepth,
 } from '@weasel-js/prefs/edit';
+import { heldNodes } from './heldNodes';
 import type { PaletteDrag } from './Palette';
 import { treeTakesNew } from './previewDrop';
 
@@ -11,21 +12,21 @@ export type ShapeRule = (parentPath: string | null, nodes: readonly SchemaNode[]
 
 /** The drop rules of a tree over `schema`: what a link sets down, how deep groups nest, whether a group under the root is a page, and what `fits` where. */
 export function treeDropRulesFor(schema: SchemaRoot, links: LinkRule, maxDepth: number | undefined, pageless: boolean, fits?: ShapeRule) {
-  const nodesFor = (ids: readonly string[]): SchemaNode[] => ids.map((id) => nodeAt(schema, id)!);
-  /** Whether a drag of the nodes at `ids` with `effect` has anything to set down. */
-  const canLand = (ids: readonly string[], effect: TreeDragEffect): boolean =>
-    effect !== 'link' || ids.every((id) => links.can(schema, id));
-  /** What a drag would set down: the nodes themselves, or aliases of them. */
-  const landing = (ids: readonly string[], effect: TreeDragEffect): SchemaNode[] =>
-    effect === 'link' ? ids.map((id) => links.of(schema, id)) : nodesFor(ids);
+  /** What a drag of the nodes at `ids` would set down, the nodes themselves or links to them; `null` for nothing. */
+  const landing = (ids: readonly string[], effect: TreeDragEffect): SchemaNode[] | null => {
+    const nodes = heldNodes(schema, ids);
+    if (nodes === null || effect !== 'link') return nodes;
+    return ids.every((id) => links.can(schema, id)) ? ids.map((id) => links.of(schema, id)) : null;
+  };
   /** Whether the nodes at `ids`, which the schema holds, may be dropped under tree row `parentId`. */
   const takes = (ids: readonly string[], parentId: string | null): boolean => {
-    if (!withinDepth(parentId, nodesFor(ids), maxDepth)) return false;
-    if (fits && !fits(parentId, nodesFor(ids))) return false;
+    const nodes = heldNodes(schema, ids);
+    const parent = nodeAt(schema, parentId);
+    if (nodes === null || !parent || !withinDepth(parentId, nodes, maxDepth)) return false;
+    if (fits && !fits(parentId, nodes)) return false;
     const top = topLevelAllows(schema, ids, parentId, pageless);
     if (top !== undefined) return top;
-    const parent = nodeAt(schema, parentId)!;
-    return !!childrenOf(parent) && ids.every((id) => fitsUnder(parent, nodeAt(schema, id)!));
+    return !!childrenOf(parent) && nodes.every((node) => fitsUnder(parent, node));
   };
   /** Whether `node`, which the schema does not hold, may be set down under tree row `parentId`. */
   const takesNew = (node: SchemaNode, parentId: string | null): boolean =>
@@ -40,8 +41,8 @@ export function treeDropRulesFor(schema: SchemaRoot, links: LinkRule, maxDepth: 
       if (held === null) return false;
       return held.from === undefined ? takesNew(held.node, parentId) : takes(held.from, parentId) && movable(held.from, parentId, index);
     }
-    if (effect === 'link') return canLand(ids, effect) && landing(ids, effect).every((node) => takesNew(node, parentId));
+    if (effect === 'link') return landing(ids, effect)?.every((node) => takesNew(node, parentId)) ?? false;
     return takes(ids, parentId) && (effect !== 'move' || movable(ids, parentId, index));
   };
-  return { canLand, landing, takesDrag, takesNew };
+  return { landing, takesDrag, takesNew };
 }
