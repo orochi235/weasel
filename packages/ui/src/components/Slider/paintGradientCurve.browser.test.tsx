@@ -97,7 +97,7 @@ test.each([
   ['a right angle', 'M40 150 H150 V40', 7],
   ['an acute corner', 'M40 170 H240 L98.58 28.58', 16],
   ['an acute corner', 'M40 170 H240 L98.58 28.58', 7],
-])('a constant curved gradient covers %s once, as the band\'s own stroke does (%i samples)', async (_, d, samples) => {
+])('a constant curved gradient covers %s once, as the band\'s own stroke does (%s, %i samples)', async (_, d, samples) => {
   for (const color of ['rgb(0, 0, 255)', 'rgba(0, 0, 255, 0.5)']) {
     const shape = pathShape(pathFromD(d))!;
     const run = trackRun(shape);
@@ -110,13 +110,17 @@ test.each([
     );
     let worst = 0;
     let total = 0;
+    const bad: string[] = [];
+    const dpr = paint.width / 300;
     for (let i = 0; i < paint.data.length; i += 4) {
       const diff = Math.max(...[0, 1, 2].map((k) => Math.abs(paint.data[i + k]! - stroke.data[i + k]!)));
       worst = Math.max(worst, diff);
       total += diff;
+      const p = i / 4;
+      if (diff > 24) bad.push(`(${(p % paint.width) / dpr},${Math.floor(p / paint.width) / dpr}) ${[...paint.data.slice(i, i + 3)]} vs ${[...stroke.data.slice(i, i + 3)]}`);
     }
     // No bare wedge or doubled overlap, which differ by a hundred levels or more; antialiasing may differ a little.
-    expect(worst, color).toBeLessThanOrEqual(24);
+    expect(worst, `${color}: ${bad.length} off, ${bad.slice(0, 12).join('; ')}`).toBeLessThanOrEqual(24);
     expect(total / (paint.data.length / 4), color).toBeLessThan(0.5);
   }
 });
