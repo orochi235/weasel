@@ -43,7 +43,7 @@ it('a group', () => {
     transform: { changes: [[2, 0, 0, 2, 0, 0], [1, 0, 0, 3, 5, 5]], same: [[1, 0, 0, 1, 0, 0]] },
     clip: { changes: [{ kind: 'rect', x: 0, y: 0, width: 10, height: 10 }] },
     opacity: OPACITY, fill: { changes: [red] }, stroke: { changes: [{ paint: red, width: 9 }] }, inherits: INHERITS, hidden: HIDDEN,
-    boolean: { changes: ['union'] }, textFrame: { changes: [true] }, groupBox: { changes: [true] }, id: { changes: ['g'] }, standsFor: { changes: ['g'] }, shownBy: { changes: ['g'] }, animatedFrom: ANIMATED, meta: META,
+    boolean: { changes: ['union'] }, textFrame: { changes: [true] }, groupBox: { changes: [true] }, id: { changes: ['g'] }, standsFor: { changes: ['g'] }, shownBy: { changes: ['g'] }, copyOf: { changes: ['g'] }, animatedFrom: ANIMATED, meta: META,
   }, (group) => write([{ kind: 'group', ...group }]));
 });
 
@@ -53,7 +53,7 @@ it('a path', () => {
     fill: { changes: [red, { kind: 'gradient', paint: { kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 }, stops: [] } }] },
     stroke: { changes: [{ paint: red, width: 9 }, { paint: { kind: 'gradient', paint: { kind: 'linear-gradient', from: { x: 0, y: 0 }, to: { x: 1, y: 0 }, stops: [] } }, width: 1 }] },
     inherits: INHERITS, opacity: OPACITY, rotation: { changes: [1], same: [0] }, frame: { changes: [[1, 0, 0, 3, 0, 0], [1, 0, 0.5, 1, 0, 0]] },
-    unbaked: { changes: [pathFromD('M0 0 L9 9')] }, hidden: HIDDEN, id: { changes: ['b'] }, animatedFrom: ANIMATED, meta: META,
+    unbaked: { changes: [pathFromD('M0 0 L9 9')] }, hidden: HIDDEN, id: { changes: ['b'] }, copyOf: { changes: ['b'] }, animatedFrom: ANIMATED, meta: META,
   }, (path) => write([asPath(path)]));
 });
 
