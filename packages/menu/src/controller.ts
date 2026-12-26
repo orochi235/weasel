@@ -55,7 +55,8 @@ export interface MenuController {
   setPanel(level: number, rect: MenuRect): void;
   /** Where a child hanging from `level`'s highlighted row is that is not a level of the menu (a color row's picker), or
    *  null once it goes: the diagonal allowance holds it open while the pointer heads into it, as it does a submenu.
-   *  It stands through a redraw that keeps its row, and goes when that row's highlight moves or its level closes. */
+   *  It stands through a redraw that keeps its row as the same kind, and goes when that row's highlight moves, a redraw
+   *  removes it or draws it as another kind, or its level closes. */
   setRowChild?(level: number, rect: MenuRect | null): void;
   /** What a number row holds now: the last value set while the menu is open, else the one it opened with. */
   numberValue(e: MenuNumberEntry): number | undefined;
@@ -89,6 +90,12 @@ function firstChange(a: MenuStack, b: MenuStack): number {
   const n = Math.min(a.length, b.length);
   for (let i = 0; i < n; i++) if (a[i] !== b[i]) return i;
   return n;
+}
+
+/** The row highlighted at `level` of `stack`, if any. */
+function rowAt(root: readonly MenuEntry[], stack: MenuStack, level: number): MenuEntry | undefined {
+  const at = stack[level];
+  return at == null ? undefined : entriesAt(root, stack, level)[at];
 }
 
 /** Carry out what a key asks beyond moving the highlight. */
@@ -215,6 +222,7 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
       carryNumbers(moved);
       carryHeld(moved);
       const next = carryStack(root, entries, stack);
+      const was = { root, stack };
       root = entries;
       // A search found the highlighted row of the top level: once that row is gone, so is the search.
       const top = stack.length - 1;
@@ -222,6 +230,12 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
       // Carried rows are the rows they were, so their panels stand until the renderer places them again.
       move(next, next.length);
       if (lost) typed = EMPTY_TYPEAHEAD;
+      // A row child hangs from its level's highlighted row as that row's kind draws it (a color row's picker): it goes
+      // with a row that is gone, and with one redrawn as another kind.
+      for (const level of [...rowChildren.keys()]) {
+        const before = rowAt(was.root, was.stack, level), after = rowAt(root, next, level);
+        if (!before || !after || before.kind !== after.kind) rowChildren.delete(level);
+      }
       pointer.carry(moved);
       opts.onCarry?.(moved);
       notify();

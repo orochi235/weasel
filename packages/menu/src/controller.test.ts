@@ -136,6 +136,25 @@ describe('createMenuController', () => {
     expect(c.stack()).toEqual([5]);
   });
 
+  it('drops a color row\'s picker child when a redraw removes the row, or draws it as another kind', () => {
+    const color: MenuEntry = { kind: 'color', key: 'fill', label: 'Fill', value: '#000000', set: () => {} };
+    const item = (key: string): MenuEntry => ({ kind: 'item', key, label: key, run: () => {} });
+    for (const redrawn of [[item('a'), item('b')], [item('a'), item('fill'), item('b')]]) {
+      const { s, advance } = fakeScheduler();
+      const c = createMenuController({ entries: [item('a'), color, item('b')], onClose: () => {}, scheduler: s });
+      c.setPanel(0, { x: 0, y: 0, width: 100, height: 100 });
+      c.hover(0, 1, { x: 50, y: 10 });
+      c.setRowChild!(0, { x: 100, y: 0, width: 100, height: 120 });
+      c.setEntries(redrawn);
+      // Heading the old picker's way defers nothing: the hover lands at once.
+      const last = redrawn.length - 1;
+      c.hover(0, last, { x: 70, y: 40 });
+      expect(c.stack()).toEqual([last]);
+      advance(300);
+      expect(c.stack()).toEqual([last]);
+    }
+  });
+
   it('switches rows once the diagonal grace runs out', () => {
     const { c, advance } = setup();
     c.setPanel(0, { x: 0, y: 0, width: 100, height: 100 });
