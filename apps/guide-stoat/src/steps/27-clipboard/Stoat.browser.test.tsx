@@ -419,6 +419,26 @@ it.each([
   await expect.poll(captions).toEqual(['Page 1', 'Page 2']);
 });
 
+it('steps Next page and Fit page among the shown pages only', async () => {
+  const { view, button } = await atHome();
+  fireEvent.click(view.getByRole('checkbox', { name: 'Show page-1 (page)' }));
+  const caption = () => view.container.querySelector<HTMLElement>('.stoat-page-caption');
+  await expect.poll(() => caption()?.textContent).toBe('Page 2');
+  const at = () => caption()!.style.getPropertyValue('--at-x');
+  fireEvent.click(button('Next page'));
+  await expect.poll(at).not.toBe('');
+  const onPage2 = at();
+  // With Page 1 hidden, Page 2 is the only page to go to, so the next one is Page 2 again, and so is the one fitted.
+  fireEvent.click(button('Next page'));
+  await frame();
+  await frame();
+  expect(at()).toBe(onPage2);
+  fireEvent.click(button('Fit page'));
+  await frame();
+  await frame();
+  expect(at()).toBe(onPage2);
+});
+
 it.each<[string, Mods]>([
   ['Shift', { shiftKey: true }], ['Alt', { altKey: true }], ['Ctrl', { ctrlKey: true }], ['Meta', { metaKey: true }],
 ])('takes a press on a connection handle with %s held: a click links nothing, and a drag links', async (_key, mods) => {

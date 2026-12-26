@@ -154,7 +154,7 @@ function StoatEditor() {
   const yoke = useYoke();
   // The rest of Stoat's commands: saving and opening, zooming, fitting and turning pages, adding one, recoloring,
   // and moving the group, each an action. Open reports what it did to the status line.
-  useCommands({ scene, canvas, pages, group: ID.group, report: setFileStatus });
+  useCommands({ scene, canvas, pages: shownPages, group: ID.group, report: setFileStatus });
   // The canvas opens on the first page, whole, once its stage has given it a size.
   useOpeningFit(canvas, pages);
   // The overview shows every page, and fits them again when the pages change.

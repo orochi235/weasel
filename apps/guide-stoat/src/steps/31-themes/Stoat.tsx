@@ -182,7 +182,7 @@ function StoatEditor() {
   const [opening] = useState(() => viewForPage(adjacentPage(pages, null, 1), CANVAS, HOME_VIEW));
   // The rest of Stoat's commands: saving and opening, zooming, fitting and turning pages, adding one, recoloring,
   // and moving the group, each an action. Open reports what it did to the status line.
-  useCommands({ scene, canvas, pages, group: ID.group, report: setFileStatus });
+  useCommands({ scene, canvas, pages: shownPages, group: ID.group, report: setFileStatus });
   // A hidden page's name goes with it.
   const captioned = pages.filter((page) => {
     const node = pageNodeOf(scene, page.id);
