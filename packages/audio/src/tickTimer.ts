@@ -5,7 +5,8 @@ import { after, LONGEST_TIMER_MS } from '@weasel-js/registry';
  *  `at` is when the main thread booked it, on the clock both threads share
  *  (`timeOrigin + now()`, since each has its own origin): the worker waits what
  *  is left of `ms`, so its startup and the message's trip count against it. What is left is rounded up to a whole
- *  ms, since a native timer truncates a fraction and would wake before the delay was up. */
+ *  ms, since a native timer truncates a fraction and would wake before the delay was up. A delay past the longest
+ *  timer waits in chunks, each reading the clock on waking, so a chunk that ran late does not add its lateness. */
 const WORKER_SOURCE = `const timers = new Map();
 const LONGEST = ${LONGEST_TIMER_MS};
 self.onmessage = (e) => {
@@ -13,15 +14,19 @@ self.onmessage = (e) => {
   clearTimeout(timers.get(id));
   timers.delete(id);
   if (e.data.ms === undefined || e.data.ms === Infinity) return;
-  const wait = (left) => {
+  const clock = () => performance.timeOrigin + performance.now();
+  const wait = (left, deadline) => {
     timers.set(id, setTimeout(() => {
-      if (left > LONGEST) return wait(left - LONGEST);
+      // A chunk's task can run late, so what is left is read off the clock, never more than the chunks still to go.
+      const rest = Math.min(left - LONGEST, Math.ceil(deadline - clock()));
+      if (rest > 0) return wait(rest, deadline);
       timers.delete(id);
       self.postMessage(id);
     }, Math.min(left, LONGEST)));
   };
-  const spent = e.data.at === undefined ? 0 : performance.timeOrigin + performance.now() - e.data.at;
-  wait(Math.ceil(Math.max(0, e.data.ms - Math.max(0, spent))));
+  const spent = e.data.at === undefined ? 0 : clock() - e.data.at;
+  const left = Math.ceil(Math.max(0, e.data.ms - Math.max(0, spent)));
+  wait(left, clock() + left);
 };
 `;
 

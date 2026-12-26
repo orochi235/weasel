@@ -1,6 +1,8 @@
-/** Zero crossings of the interpolating sinc kept on each side, counted at the lower of the two rates. 64 narrows
- *  the transition enough that the passband holds flat to 95% of the lower Nyquist. */
-const HALF_TAPS = 64;
+/** Zero crossings of the interpolating sinc kept on each side, counted at the lower of the two rates. The Blackman
+ *  transition is about 5.5 / HALF_TAPS of Nyquist wide and ends at Nyquist, so the passband is flat to
+ *  1 - 5.5 / HALF_TAPS: 110 puts that edge at 95% (within 0.03% there, -73 dB at Nyquist). 64 left it at about 91.4%,
+ *  already 0.8 dB down at 93.75%. The cost is about 1.7 times the taps, in a conversion done once per impulse. */
+const HALF_TAPS = 110;
 
 /** The cutoff, as a fraction of the lower Nyquist: half the Blackman window's transition (about 5.5 / HALF_TAPS of
  *  Nyquist) below it, so the transition ends at the lower Nyquist rather than straddling it and folding its top

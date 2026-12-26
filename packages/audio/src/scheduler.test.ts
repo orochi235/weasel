@@ -178,6 +178,22 @@ describe('createScheduler', () => {
     expect(h.scheduler.pending()).toBe(0);
   });
 
+  it("counts a callback's unfired siblings as pending, less one it canceled", () => {
+    const h = harness();
+    const seen: number[] = [];
+    h.scheduler.start();
+    h.scheduler.schedule(10, () => {
+      seen.push(h.scheduler.pending());
+      h.scheduler.cancelKey('k');
+      seen.push(h.scheduler.pending());
+    });
+    h.scheduler.schedule(10, vi.fn());
+    h.scheduler.schedule(10, vi.fn(), 'k');
+    h.tick();
+    expect(seen).toEqual([2, 1]);
+    expect(h.scheduler.pending()).toBe(0);
+  });
+
   it('drops cancelled events from the pending count', () => {
     const h = harness();
     h.scheduler.schedule(500, vi.fn(), 'k');
@@ -220,6 +236,44 @@ describe('createScheduler', () => {
     h.scheduler.schedule(20, after);
     h.tick();
     expect(after).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports an async callback that rejects as it reports one that throws, and fires the rest', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const h = harness();
+    const after = vi.fn();
+    const boom = new Error('load failed');
+    h.scheduler.start();
+    h.scheduler.schedule(0, async () => { throw boom; });
+    h.scheduler.schedule(1, after);
+    h.tick();
+    expect(after).toHaveBeenCalled();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(error).toHaveBeenCalledWith('@weasel-js/audio scheduler: callback rejected', boom);
+    error.mockRestore();
+  });
+
+  it('reports an async onLate that rejects', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const boom = new Error('late');
+    const clock = { now: 0, pass: (): void => {} };
+    const scheduler = createScheduler({
+      now: () => clock.now,
+      setTimer: (cb) => { clock.pass = cb; return 1; },
+      clearTimer: () => {},
+      onLate: async () => { throw boom; },
+    });
+    const fired = vi.fn();
+    scheduler.start();
+    scheduler.schedule(500, fired);
+    clock.now = 1000;
+    clock.pass();
+    expect(fired).toHaveBeenCalledWith(500);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(error).toHaveBeenCalledWith('@weasel-js/audio scheduler: onLate rejected', boom);
+    error.mockRestore();
   });
 
   it('re-arms even when a callback throws', () => {
@@ -365,6 +419,38 @@ describe('createScheduler stopping and clearing mid-batch', () => {
     h.scheduler.start();
     h.tick();
     expect(second).toHaveBeenCalledWith(20);
+  });
+
+  it('keeps booking order among tied events across a stop from inside the batch', () => {
+    const h = harness();
+    const order: string[] = [];
+    h.scheduler.start();
+    h.scheduler.schedule(10, () => {
+      order.push('A');
+      h.scheduler.schedule(10, () => order.push('C'));
+      h.scheduler.stop();
+    });
+    h.scheduler.schedule(10, () => order.push('B'));
+    h.tick();
+    h.scheduler.start();
+    h.tick();
+    expect(order).toEqual(['A', 'B', 'C']);
+  });
+
+  it('puts a batch of a few hundred thousand entries back whole when its first callback stops', () => {
+    const h = harness();
+    let fired = 0;
+    const fire = (): void => { fired += 1; };
+    const COUNT = 300_000;
+    h.scheduler.start();
+    h.scheduler.schedule(0, () => h.scheduler.stop());
+    for (let i = 0; i < COUNT; i += 1) h.scheduler.schedule(1, fire, undefined, { reportLate: false });
+    h.tick();
+    expect(h.scheduler.pending()).toBe(COUNT);
+    h.scheduler.start();
+    // Fired in time linear in the batch: taking each from the front of an array this large is a copy per entry.
+    h.tick();
+    expect(fired).toBe(COUNT);
   });
 
   it('a callback that stops and clears fires nothing more, and a later start finds nothing', () => {
@@ -522,6 +608,115 @@ describe('createScheduler yielding from a flush', () => {
     for (let i = 0; i < 5; i++) await Promise.resolve();
     expect(h.armIntervals()).toEqual([25, 0]);
     expect(h.isStopped()).toBe(false);
+  });
+});
+
+/** Let the microtasks queued so far run, as the end of the task would. */
+const microtasks = async (): Promise<void> => {
+  for (let i = 0; i < 5; i++) await Promise.resolve();
+};
+
+describe('createScheduler flushing across a stop', () => {
+  it('drops the flush a stop left queued, so a start in the same task waits for its first pass', async () => {
+    const h = harness();
+    const fire = vi.fn();
+    h.scheduler.start();
+    h.scheduler.schedule(0, fire);
+    h.scheduler.stop();
+    h.scheduler.start();
+    await microtasks();
+    expect(fire).not.toHaveBeenCalled();
+    h.tick();
+    expect(fire).toHaveBeenCalledWith(0);
+  });
+
+  it('still flushes a booking made after the restart', async () => {
+    const h = harness();
+    const fire = vi.fn();
+    h.scheduler.start();
+    h.scheduler.schedule(0, vi.fn());
+    h.scheduler.stop();
+    h.scheduler.start();
+    h.scheduler.schedule(5, fire);
+    await microtasks();
+    expect(fire).toHaveBeenCalledWith(5);
+  });
+});
+
+describe('createScheduler bounding flushes by task', () => {
+  it('yields to a timer pass when an async callback keeps rebooking after an await', async () => {
+    const h = harness();
+    const fired: number[] = [];
+    h.scheduler.start();
+    const book = (when: number): void => {
+      h.scheduler.schedule(when, async (w) => {
+        fired.push(w);
+        await Promise.resolve();
+        if (fired.length < 50) book(w + 1);
+      });
+    };
+    book(10);
+    for (let i = 0; i < 40; i++) await Promise.resolve();
+    expect(fired).toEqual([10, 11]);
+    expect(h.armIntervals().at(-1)).toBe(0);
+    h.tick();
+    for (let i = 0; i < 40; i++) await Promise.resolve();
+    expect(fired).toEqual([10, 11, 12, 13, 14]);
+  });
+
+  it('makes a third separate booking inside one interval wait for the zero-delay pass', async () => {
+    const h = harness();
+    const fired: number[] = [];
+    h.scheduler.start();
+    for (const when of [1, 2, 3]) {
+      h.scheduler.schedule(when, (w) => fired.push(w));
+      await microtasks();
+    }
+    expect(fired).toEqual([1, 2]);
+    expect(h.armIntervals().at(-1)).toBe(0);
+    h.tick();
+    expect(fired).toEqual([1, 2, 3]);
+  });
+});
+
+describe('createScheduler canFire', () => {
+  function gated() {
+    const gate = { open: true };
+    let pass: () => void = () => {};
+    const scheduler = createScheduler({
+      now: () => 0,
+      setTimer: (cb) => { pass = cb; return 1; },
+      clearTimer: () => {},
+      canFire: () => gate.open,
+    });
+    return { gate, scheduler, tick: () => pass() };
+  }
+
+  it('fires nothing while it refuses, and keeps every event queued', async () => {
+    const g = gated();
+    const fire = vi.fn();
+    g.scheduler.start();
+    g.scheduler.schedule(0, fire);
+    g.gate.open = false;
+    await microtasks();
+    g.tick();
+    expect(fire).not.toHaveBeenCalled();
+    expect(g.scheduler.pending()).toBe(1);
+  });
+
+  it('stops a batch at the callback that closed it, leaving the rest queued in order', () => {
+    const g = gated();
+    const order: string[] = [];
+    g.scheduler.start();
+    g.scheduler.schedule(1, () => { order.push('A'); g.gate.open = false; });
+    g.scheduler.schedule(2, () => order.push('B'));
+    g.scheduler.schedule(2, () => order.push('C'));
+    g.tick();
+    expect(order).toEqual(['A']);
+    expect(g.scheduler.pending()).toBe(2);
+    g.gate.open = true;
+    g.tick();
+    expect(order).toEqual(['A', 'B', 'C']);
   });
 });
 

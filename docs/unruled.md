@@ -343,7 +343,7 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   would need fewer fades. Keeping the longest run in order, whichever slots it held, was the alternative.
 
 - 2026-12-25 (the ruling's direction, scour fix 1787): a reverb's impulse at another sample rate than the context's is
-  resampled to it (windowed sinc whose transition band ends at the lower Nyquist, cutoff 1 − 2.75/64 of it with 64 crossings a side since scour fix 1905 D76, scaled by source rate / context rate so `normalize:
+  resampled to it (windowed sinc whose transition band ends at the lower Nyquist, cutoff 1 − 2.75/110 of it with 110 crossings a side since scour fix 1974 (audio.part1 D95; 64 from fix 1905 D76 left the flat band at 91.4%, not the 95% documented), scaled by source rate / context rate so `normalize:
   false` keeps its loudness) rather than refused with the package's own error.
 
 - 2026-12-25 (the ruling's direction, scour fix 1787): the audio scheduler's `cancelKey`, and the cancel `schedule`
@@ -9741,6 +9741,25 @@ Calls the lanes made without a ruling:
   answers the frame on screen; `renderIds` without it still draws as `render` would now. Dropping the refresh for every
   id frame was the alternative.
 
+## Audit scour fix 1974 (2026-12-26): audio.part1 and audio.part2_1
+
+- 2026-12-26 (the ruling's direction, audio.part2_1 D88): a restream hands the element to the new voice without
+  pausing it. The earlier voice ends as any end does (its wait, listeners, chain and slot let go, its `onDone` or
+  `onDrop` reported) but the element plays straight on, and the new voice's `play()` refused while the element plays
+  (autoplay policy, say) is not a failure; it carries on a playback already heard, so its end is `onDone`. What can
+  still end both is an error of the element itself. Documenting that a refused restream loses the earlier stream was
+  the alternative; running both voices until the promise settled was ruled out, since they share one playhead.
+- 2026-12-26 (the ruling's direction, audio.part2_1 D75): a resumed engine's stale floor is the clock's reading when
+  the context was seen to stop running, not its reading when the `running` event arrives. The clock is frozen while
+  suspended, so this is where the backlog ends; a play made after the resume but before that event (straight after
+  `await engine.unlock()`, say) is booked at or past it and plays. The floor is still in place before `onRun` starts the
+  scheduler (audio.engine D33 D37). Reading the floor at the event's delivery was the alternative.
+- 2026-12-26 (the ruling's direction, audio.part2_1 D81): the scheduler bounds its end-of-task flushes by task, not
+  by call stack: at most two flush rounds run between passes of its timer, counted from the last pass a timer ran,
+  so a callback that rebooks after an `await` cannot hold the thread in microtasks. A third separate booking inside
+  one interval waits for a zero-delay pass instead of the end of its task; `schedule`'s doc says so. Inferring a new
+  task from `now()` having moved was ruled out, since a context's clock may move across microtasks.
+
 ## Audit scour fix 1905 (2026-12-25): audio.part2_1 and audio.part1
 
 - 2026-12-25 (the ruling's direction, audio.part1 D78): the pattern event kinds exclude one another's fields, following
@@ -9765,6 +9784,13 @@ Calls the lanes made without a ruling:
   line at now, so a mood set in the same task lands on bar 1 and bar 0 keeps the mood `start` found; after a start at
   a later time a mood set before bar 0 is booked plays from bar 0 (530e0bb384). A stall that skips bar 0 whole resumes
   on a bar that takes the mood last set. Re-booking a bar already reported (as `onBar` said it plays) was ruled out.
+  Extended 2026-12-26 (the ruling's direction, audio.part2_1 D73 D84 D68 D77): the score keeps each mood with the
+  engine time it was set, and a bar takes the last one set strictly before its line, the line read from the booked
+  step's time at the tempo the player counted with. So a bar whose line passed before the mood was set keeps the
+  earlier mood though a stall left it unbooked, and bars a stall skipped whole each had a mood, which `cueBar` counts
+  on through. `state()` stays on the last bar booked across a stop and a new `start` until the new run books one (bar 0
+  of the opening mood before any), and a mood set while bar 0's line is ahead also gives the player bar 0's tempo, so
+  a stall before it is counted in bar 0's steps.
 - 2026-12-25 (the ruling's direction, audio.part2_1 D48): `ScoreBarOptions.gain` bounds the notes starting on one
   step. The releases still ringing take the total to about 1.4 times it for bars of one mood and about 2 times across
   a mood change at a bar line (a held chord's 800 ms release under a plucked bar's full layers). The figures come from
@@ -9780,8 +9806,9 @@ Calls the lanes made without a ruling:
   disposed engine or a closed context does nothing) leaves `state()` on the last bar booked.
 - 2026-12-25 (the ruling's direction, audio.part2_1 D50): a stream whose element refuses `play()` or errors before
   playback began reports `onDrop('failed')`, never `onDone`; one stopped, paused, stolen or reset before `play()`
-  resolved reports `onDrop('stopped')`; an error after playback began stays `onDone`. 'Began' means `play()` resolved,
-  the only signal a media element gives. Keeping `onDone` for every stream end, against `types.ts`'s split between
+  resolved reports `onDrop('stopped')`; an error after playback began stays `onDone`. 'Began' means the element was
+  seen playing: its `playing` event, which comes first, or `play()` resolving (corrected by scour fix 1974,
+  audio.part2_1 D72 D89; the entry said `play()` resolving was the only signal). Keeping `onDone` for every stream end, against `types.ts`'s split between
   `onDone` (ended after it started) and `onDrop` (never began sounding), was the alternative.
 - 2026-12-26 (the ruling's direction, audio.part1 D75 D82): every harmonic wave in a kernel goes through one band
   limit, `bandLimitedSum`: each partial's weight falls along a raised cosine to 0 between 0.373 and 0.47 cycles a

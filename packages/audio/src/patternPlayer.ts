@@ -57,6 +57,7 @@ export interface PatternPlayerOptions {
   tempo: number;
   /** Steps per beat, a whole number. Default 4, so a step is a sixteenth note in 4/4. */
   stepsPerBeat?: number;
+  /** Copied (shallowly), as `setEvents` copies them: editing an event afterwards changes nothing. */
   events?: readonly PatternEvent[];
   /** Steps in one pass, a whole number. Default: through the last event, rounded up to a whole
    *  beat. */
@@ -81,12 +82,14 @@ export type PatternDetune = number | ((step: number) => number);
 
 /** A running sequence of steps. See `createPatternPlayer`. */
 export interface PatternPlayer {
-  /** Start from step 0 at engine time `when`, default now. No-op while playing, or on a disposed engine or a closed
-   *  context. */
+  /** Start from step 0 at engine time `when`, default now. No-op while playing (a pass that does not loop until the
+   *  clock reaches its end, though its last step was booked up to a lookahead before), or on a disposed engine or a
+   *  closed context. */
   start(when?: number): void;
   /** Book nothing further, and release every voice the player started. */
   stop(): void;
-  /** False once stopped, a pass that does not loop has ended, or the engine is disposed or its context closed. */
+  /** False once stopped, once a pass that does not loop has ended (the clock has reached the end of its last step;
+   *  voices gated past it do not extend it), or once the engine is disposed or its context closed. */
   isPlaying(): boolean;
   tempo(): number;
   /** Takes effect from the next step not yet booked, which starts where the last
@@ -97,7 +100,9 @@ export interface PatternPlayer {
    *  number that is not finite, keeping the detune it had. */
   setDetune(detune: PatternDetune): void;
   /** Takes effect from the next step not yet booked. Throws a `RangeError` on an
-   *  event whose step is not finite, keeping the events it had. */
+   *  event whose step is not finite, keeping the events it had. Each event is
+   *  copied (shallowly), so editing one afterwards changes nothing until it is
+   *  passed here again. */
   setEvents(events: readonly PatternEvent[], length?: number): void;
 }
 
@@ -142,7 +147,8 @@ export function checkEventSteps(events: readonly PatternEvent[]): void {
   }
 }
 
-/** `events` under the step each starts in. Throws on an event whose step is not finite. */
+/** `events` under the step each starts in. Throws on an event whose step is not finite. The events are the player's
+ *  own copies, so the step an event is filed under and the step it is played at are read from one object. */
 function eventsByStep(events: readonly PatternEvent[]): Map<number, PatternEvent[]> {
   checkEventSteps(events);
   const byStep = new Map<number, PatternEvent[]>();
@@ -242,12 +248,17 @@ export function createPatternPlayer(engine: AudioEngine, opts: PatternPlayerOpti
   let byStep = new Map<number, PatternEvent[]>();
   const setEvents = (events: readonly PatternEvent[], len?: number): void => {
     if (len !== undefined) checkSteps('length', len);
-    byStep = eventsByStep(events);
-    length = len ?? patternLength(events, stepsPerBeat);
+    const own = events.map((e) => ({ ...e }));
+    byStep = eventsByStep(own);
+    length = len ?? patternLength(own, stepsPerBeat);
   };
   setEvents(opts.events ?? [], opts.length);
 
+  /** Booking steps. A pass that does not loop stops booking up to a lookahead before it ends: see `endsAt`. */
   let running = false;
+  /** Where a pass that does not loop, with nothing more to book, ends in engine ms: it still counts as playing until
+   *  the clock reaches this. `-Infinity` while none is ending. */
+  let endsAt = -Infinity;
   /** Counts starts, so a step that a stop and start in its `onStep` replaced books nothing. */
   let run = 0;
   /** Steps booked since `start`, not wrapped. */
@@ -256,6 +267,12 @@ export function createPatternPlayer(engine: AudioEngine, opts: PatternPlayerOpti
   const voices = new Set<VoiceHandle>();
 
   const stepMs = (): number => 60_000 / bpm / stepsPerBeat;
+  /** A pass that does not loop has run out of steps; the last booked step ends at `at`, which may be past already. */
+  const runOut = (at: number): void => {
+    running = false;
+    endsAt = at;
+  };
+  const passing = (): boolean => running || engine.now() < endsAt;
 
   // A `stop` cancels the step booked under `key`, even one a scheduler pass has already taken to fire.
   const book = (): void => {
@@ -270,7 +287,7 @@ export function createPatternPlayer(engine: AudioEngine, opts: PatternPlayerOpti
       // played here, so it is captured (`beforeStep`, its events, `onStep`) no further ahead than the lookahead.
       count += skip;
       if (!loop && count >= length) {
-        running = false;
+        runOut(scheduled);
         return;
       }
       nextAt = scheduled + skip * stepMs();
@@ -279,11 +296,14 @@ export function createPatternPlayer(engine: AudioEngine, opts: PatternPlayerOpti
     }
     const when = scheduled;
     if (!loop && count >= length) {
-      running = false;
+      runOut(when);
       return;
     }
     const asked = count % length;
     const ran = run;
+    // The caller's callbacks may stop the player, stop and start it, or dispose the engine or close its context: once
+    // any has, this step books, reports and schedules nothing more.
+    const live = (): boolean => running && run === ran && !silenced(engine);
     // Every event is tried, and the next step booked, before the first throw is passed on:
     // otherwise one bad event would silence the rest of its step and every step after it.
     let failure: { err: unknown } | null = null;
@@ -293,8 +313,8 @@ export function createPatternPlayer(engine: AudioEngine, opts: PatternPlayerOpti
       failure = { err };
     }
     // A length set in `beforeStep` applies to this step too.
-    if (!loop && count >= length) running = false;
-    if (!running || run !== ran) {
+    if (!loop && count >= length && live()) runOut(when);
+    if (!live()) {
       if (failure) throw failure.err;
       return;
     }
@@ -302,10 +322,9 @@ export function createPatternPlayer(engine: AudioEngine, opts: PatternPlayerOpti
     // Read once, after `beforeStep`, whose tempo applies to this step: a tempo set while the events are booked, or
     // in `onStep`, starts with the next step, and this one keeps the length its events were gated by.
     const ms = stepMs();
-    const live = (): boolean => running && run === ran;
     const played = playStep(engine, byStep.get(step) ?? [], step, when, drift, ms, voices, live, engine.now());
     failure ??= played;
-    // A detune function that stopped the player, or stopped and started it, ends this step here.
+    // A detune function that stopped the player, stopped and started it, or silenced the engine ends this step here.
     if (!live()) {
       if (failure) throw failure.err;
       return;
@@ -314,7 +333,7 @@ export function createPatternPlayer(engine: AudioEngine, opts: PatternPlayerOpti
       opts.onStep?.(step, when, count);
     } finally {
       // Booked even when `onStep` throws, or `isPlaying()` stays true over a silent player.
-      if (running && run === ran) {
+      if (live()) {
         count += 1;
         nextAt = when + ms;
         book();
@@ -325,11 +344,12 @@ export function createPatternPlayer(engine: AudioEngine, opts: PatternPlayerOpti
 
   return {
     start(when) {
-      if (running) return;
+      if (passing()) return;
       const at = when ?? engine.now();
       if (!Number.isFinite(at)) throw new RangeError(`@weasel-js/audio: a pattern starts at a finite time, not ${at}`);
       if (silenced(engine)) return;
       running = true;
+      endsAt = -Infinity;
       run += 1;
       count = 0;
       nextAt = at;
@@ -339,11 +359,12 @@ export function createPatternPlayer(engine: AudioEngine, opts: PatternPlayerOpti
       // A pass that does not loop stops booking on its own, and may still leave voices sounding.
       if (running) engine.cancelKey(key);
       running = false;
+      endsAt = -Infinity;
       for (const v of voices) v.release();
       voices.clear();
     },
     // A disposed engine, or one whose context closed, fires nothing it had booked, so a player on one is silent for good.
-    isPlaying: () => running && !silenced(engine),
+    isPlaying: () => passing() && !silenced(engine),
     tempo: () => bpm,
     setTempo(next) {
       checkTempo(next);

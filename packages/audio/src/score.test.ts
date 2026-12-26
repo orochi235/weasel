@@ -322,6 +322,92 @@ describe('createScore, which bar a mood reaches', () => {
   });
 });
 
+describe('createScore, which bar a mood reaches, by when it was set', () => {
+  it('keeps a bar whose line passed before the mood was set on its mood, though a stall left it unbooked', async () => {
+    const { ctx, engine, run, timers, flush } = await engineHarness();
+    const seen: [string, number][] = [];
+    const score = createScore(engine, { mood: home('dread'), onBar: (state, when) => seen.push([state.cue.name, Math.round(when)]) });
+    score.start(0);
+    // Bar 1's line is at 4000; the pass that would book it (3900) stalls until 4050, less than a step late.
+    await run(3850);
+    ctx._advance(200);
+    score.setMood(home('wonder'));
+    timers.fire();
+    await flush();
+    expect(seen).toEqual([['dread', 0], ['dread', 4000]]);
+    await run(4000);
+    expect(seen).toEqual([['dread', 0], ['dread', 4000], ['wonder', 8000]]);
+  });
+
+  it('counts the cue on through bars a stall skipped whole, by the moods those bars had', async () => {
+    const { ctx, engine, run, timers, flush } = await engineHarness();
+    const seen: [string, number, number][] = [];
+    const score = createScore(engine, { mood: home('dread'), onBar: (s) => seen.push([s.cue.name, s.bar, s.cueBar]) });
+    score.start(0);
+    await run(4100);
+    // Bar 2's line (8000) is ahead: bar 2 takes urgency, though the stall skips it whole.
+    score.setMood(home('urgency'));
+    ctx._advance(8200);
+    timers.fire();
+    await flush();
+    await run(200);
+    expect(seen).toEqual([['dread', 0, 0], ['dread', 1, 1], ['urgency', 3, 1]]);
+  });
+
+  it('counts the cue from the mood bar 0 was given before its line, when a stall skips the opening bars', async () => {
+    const { ctx, engine, run, timers, flush } = await engineHarness();
+    const seen: ScoreState[] = [];
+    const score = createScore(engine, { mood: home('dread'), onBar: (s) => seen.push(s) });
+    score.start(1000);
+    score.setMood(home('urgency'));
+    await run(0);
+    // Through urgency's bars 0 and 1, into bar 2.
+    ctx._advance(1000 + 2 * URGENT_BAR + 50);
+    timers.fire();
+    await flush();
+    await run(100);
+    expect(seen[0]).toMatchObject({ bar: 2, cueBar: 2, cue: { name: 'urgency' } });
+  });
+
+  it('counts a stall before a later start at the tempo bar 0 takes from a mood set before its line', async () => {
+    const { ctx, engine, run, timers, flush } = await engineHarness();
+    const bars: [number, number][] = [];
+    const score = createScore(engine, { mood: home('dread'), onBar: (s, when) => bars.push([s.bar, Math.round(when)]) });
+    score.start(1000);
+    score.setMood(home('urgency'));
+    await run(0);
+    // A second late: ten of urgency's 107 ms steps have passed, not four of dread's 250 ms ones.
+    ctx._advance(2000);
+    timers.fire();
+    await flush();
+    await run(100);
+    expect(bars[0]).toEqual([0, Math.round(1000 + 10 * (URGENT_BAR / 16))]);
+  });
+});
+
+describe('createScore, its state across a restart', () => {
+  it('keeps reporting the last bar booked after a stop and a later start, until the new run books one', async () => {
+    const { engine, run } = await engineHarness();
+    const score = createScore(engine, { mood: home('dread') });
+    score.start(0);
+    await run(4100);
+    score.stop();
+    score.setMood(home('wonder'));
+    score.start(engine.now() + 60_000);
+    expect(score.state()).toMatchObject({ bar: 1, cue: { name: 'dread' } });
+    await run(60_000);
+    expect(score.state()).toMatchObject({ bar: 0, cue: { name: 'wonder' } });
+  });
+
+  it('reports bar 0 of the mood it was created with until any bar is booked', async () => {
+    const { engine } = await engineHarness();
+    const score = createScore(engine, { mood: home('dread') });
+    score.setMood(home('wonder'));
+    score.start(60_000);
+    expect(score.state()).toMatchObject({ bar: 0, cueBar: 0, cue: { name: 'dread' } });
+  });
+});
+
 describe('createScore, a start it refuses', () => {
   it('throws on a start time that is not finite, keeping the last bar booked', async () => {
     const { engine, run } = await engineHarness();

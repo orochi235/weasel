@@ -542,6 +542,34 @@ describe('insert chain transitions', () => {
     expect(h.order()).toEqual([]);
   });
 
+  it('disposes every effect after the caller cut the bus input\'s outgoing edges', () => {
+    const h = harness();
+    const a = vi.fn();
+    const b = vi.fn();
+    h.chain.add({ ...h.fx('A'), dispose: a });
+    h.chain.add({ ...h.fx('B'), dispose: b });
+    h.settle();
+    // `input(name)` is public: a caller can cut its edges, and a targeted disconnect of an absent edge throws.
+    h.input.disconnect();
+    expect(() => h.graph.dispose()).not.toThrow();
+    expect(a).toHaveBeenCalledTimes(1);
+    expect(b).toHaveBeenCalledTimes(1);
+    expect(h.chain.slots()).toEqual([]);
+  });
+
+  it('finishes a splice in flight after the caller cut the bus input\'s outgoing edges', async () => {
+    const h = harness();
+    const a = vi.fn();
+    h.chain.add({ ...h.fx('A'), dispose: a });
+    expect(h.timers.size).toBe(1);
+    h.input.disconnect();
+    expect(() => h.settle()).not.toThrow();
+    await expect(h.chain.settled()).resolves.toBeUndefined();
+    h.chain.slots()[0].remove();
+    h.settle();
+    expect(a).toHaveBeenCalledTimes(1);
+  });
+
   it('cancels a pending transition on dispose', () => {
     const h = harness();
     h.chain.add(h.fx('A'));

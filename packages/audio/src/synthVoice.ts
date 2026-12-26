@@ -114,7 +114,7 @@ export function noiseBuffer(ctx: BaseAudioContext, color: NoiseColor): AudioBuff
 export const isInharmonic = (wave: Waveform): wave is Inharmonic =>
   typeof wave === 'object' && !Array.isArray(wave);
 
-/** Partials with their levels normalized to sum to 1, checked where the note
+/** Partials with their levels normalized so their magnitudes sum to 1, checked where the note
  *  was written rather than when it comes due. */
 export function resolvePartials(wave: Inharmonic): (SynthPartial & { gain: number })[] {
   if (wave.partials.length === 0) {
