@@ -200,6 +200,7 @@ export type UiIconName =
   | 'markDollar'
   | 'markAll'
   | 'markNone'
+  | 'markProhibit'
   | 'markDelete'
   | 'markSort'
   | 'markFilter'
@@ -607,6 +608,7 @@ export const ICON_GROUPS: readonly { label: string; names: readonly UiIconName[]
       "markDollar",
       "markAll",
       "markNone",
+      "markProhibit",
       "markDelete",
       "markSort",
       "markFilter",
@@ -929,6 +931,7 @@ declare module '@weasel-js/icons' {
     'ui:markDollar': true;
     'ui:markAll': true;
     'ui:markNone': true;
+    'ui:markProhibit': true;
     'ui:markDelete': true;
     'ui:markSort': true;
     'ui:markFilter': true;
