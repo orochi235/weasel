@@ -216,7 +216,7 @@ export const PREFS = {
           { value: 'restore', label: 'Put my drawing back' },
           { value: 'keep', label: "Keep the replay's drawing" },
         ], {
-          description: "Play replaces the drawing with the one the recording began from. Put my drawing back restores the drawing, the view, and the tool from before Play once the replay ends or is stopped; the drawing's undo history is not restored.",
+          description: "Play replaces the drawing with the one the recording began from. Put my drawing back restores the drawing, its undo history, the view, the mode, the tool, and the selection from before Play once the replay ends or is stopped.",
         }),
       },
     },
