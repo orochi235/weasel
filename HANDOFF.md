@@ -209,11 +209,17 @@ Mike, word for word, in order:
 **How:** superpowers:subagent-driven-development, one builder at a time, a fresh reviewer after each. The ledger is the state: `.superpowers/sdd/2026-12-24-prefs-lineage/progress.md` in the
 worktree (git-ignored, so never `git clean` there), with `rules.md` beside it, which every agent's brief names first, and a brief and a report per task.
 
+**State, 2026-12-26 ~05:15:** Tasks 1 to 3 (the lineage half: chain, store, origin, scoped reset, cascade) are done and reviewed clean, `9b406ed879..42871466ea`. Task 4 (a store reads
+through layers) is next and not started; no agent is running. Before each brief, read the ledger for lines marked `CARRY TO TASK N` and copy the ones for that task into it. In `rules.md`, change the scratchpad path to your own session's.
+Not run yet: any benchmark (Task 10), and no changeset, README, or guide text is written.
+
 - **Done when** both specs' "Done when" hold: three levels resolve in the store, the four hand-rolled setups (skulkr's `repoStorage.ts`, `laneStorage.ts`, and gates, and kouhai's `syncLedgerPrefs`) are reproduced
   as tests with no layering code of their own, and two stories need none either.
 - **Stop for Mike after Task 9:** Mike sees both stories, light and dark, before the branch merges. The dashed row, the notes, and the lock are a proposed look only seen as text.
 - **Told to Mike, not objected to:** `store.resetReading`, and the four choices to check in the layers spec: the nearest layer answers in full first; a lock refuses writes from every layer but
   its own; several writable layers need `writes`; a leaf edited while its store had one layer can hide a layer added behind it until reset.
+- **Also told to Mike, not answered:** clearing below an option clears its per-mode values too; a value that also covers options you didn't name stays; an option whose last own value goes follows its
+  parent again, even in modes you didn't name; resetting an option drops values saved for enum choices the schema no longer has, when those are all it has left. The reasons are the `Ruling:` lines in the ledger.
 - Converting skulkr, kouhai, and transom is a change of its own in each, after a release.
 - kouhai: t-1470 #build-prefs-lineage and t-1514 #build-prefs-layers. Settle both when it lands.
 
