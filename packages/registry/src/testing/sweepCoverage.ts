@@ -55,7 +55,10 @@ function probe({ name, rule, sample, run }: Probe): string[] {
   const faults: string[] = [];
   const base = run();
   const outputs = (s: Swept) => !deepEqual(s.out, base.out, { undefinedAsAbsent: true });
-  const warns = (s: Swept) => !deepEqual(s.warnings, base.warnings);
+  // Any change of the warnings, for a value that must leave them alone.
+  const changesWarnings = (s: Swept) => !deepEqual(s.warnings, base.warnings);
+  // A baseline warning the value takes away says nothing of whether the value was carried.
+  const warns = (s: Swept) => added(s.warnings, base.warnings).length > 0;
   let written = 0;
   let said = 0;
   let warned = 0;
@@ -68,11 +71,11 @@ function probe({ name, rule, sample, run }: Probe): string[] {
       if (outputs(swept)) written++;
       else if (!warns(swept)) faults.push(`${at} is lost without a word.`);
     } else if (rule === 'inert') {
-      if (outputs(swept) || warns(swept)) faults.push(`${at} is declared inert, and changed the ${outputs(swept) ? 'output' : 'warnings'}.`);
+      if (outputs(swept) || changesWarnings(swept)) faults.push(`${at} is declared inert, and changed the ${outputs(swept) ? 'output' : 'warnings'}.`);
     } else {
       const sentence = rule.lost!(value);
       if (sentence === undefined) {
-        if (warns(swept)) faults.push(`${at} is excused, and warned.`);
+        if (changesWarnings(swept)) faults.push(`${at} is excused, and changed the warnings.`);
         continue;
       }
       said++;
@@ -86,7 +89,7 @@ function probe({ name, rule, sample, run }: Probe): string[] {
   if (typeof rule === 'object' && said === 0 && sample.changes.length > 0) faults.push(`${name} is declared lost, and every value tried is excused.`);
   for (const value of sample.same ?? []) {
     const swept = run({ set: value });
-    if (outputs(swept) || warns(swept)) faults.push(`${name} = ${show(value)} means unset, and changed the ${outputs(swept) ? 'output' : 'warnings'}.`);
+    if (outputs(swept) || changesWarnings(swept)) faults.push(`${name} = ${show(value)} means unset, and changed the ${outputs(swept) ? 'output' : 'warnings'}.`);
   }
   return faults;
 }
