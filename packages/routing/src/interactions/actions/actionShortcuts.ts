@@ -96,14 +96,22 @@ export function bindingShortcuts(
   params?: Readonly<Record<string, unknown>>,
   kind?: 'key' | 'keyHeld',
 ): readonly ActionShortcut[] {
-  const out: ActionShortcut[] = [];
-  const seen = new Set<string>();
+  const specs: GestureSpec[] = [];
   for (const { spec, opts } of bindings) {
     if (kind && spec.kind !== kind) continue;
-    const shortcuts = keySpecShortcuts(spec);
-    if (shortcuts.length === 0) continue;
     if (params && !paramsMatch(boundParams(action, opts), params)) continue;
-    for (const shortcut of shortcuts) {
+    specs.push(spec);
+  }
+  return distinctShortcuts(specs);
+}
+
+/** The chips of `specs` in order, each drawn once: two bindings of one key, in different phases or with different
+ *  params, are one chip. */
+export function distinctShortcuts(specs: Iterable<GestureSpec>): ActionShortcut[] {
+  const out: ActionShortcut[] = [];
+  const seen = new Set<string>();
+  for (const spec of specs) {
+    for (const shortcut of keySpecShortcuts(spec)) {
       const token = `${[shortcut.key].flat().join(' ').toLowerCase()}|${shortcut.mod}|${shortcut.alt}|${shortcut.shift}`;
       if (seen.has(token)) continue;
       seen.add(token);

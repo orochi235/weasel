@@ -194,6 +194,17 @@ describe('keymapShortcuts', () => {
     expect(keysUnder(key('Shift+Escape'))).toEqual(['Escape']);
   });
 
+  it('draws a key bound twice to one action once, as keymapActionShortcuts does', () => {
+    const twice: KeymapDef = { ...def, bindings: [
+      { spec: { ...key('X'), phase: 'initial' }, actionId: 'zoom' },
+      { spec: { ...key('X'), phase: 'engaged' }, actionId: dynamicActionId('zoom'), opts: { params: { step: 2 } } },
+      { spec: key('Y'), actionId: 'zoom' },
+    ] };
+    const all = keymapShortcuts(twice).get('zoom');
+    expect(all?.map((c) => c.key)).toEqual(['X', 'Y']);
+    expect(all).toEqual(keymapActionShortcuts(twice, actions[0]!));
+  });
+
   it('keeps the path through a keymap whose leader no chip can draw', () => {
     const paths = (leader: KeymapDef['leader'], o = {}) =>
       keymapShortcuts({ ...def, leader }, resolveBindingOverrides([o])).get('zoom')!;

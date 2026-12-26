@@ -5,7 +5,7 @@
 import { detectPlatform, formatShortcut, keyLegendsFromMods, modKey, type GestureSpec, type ModifierKey, type Platform, type ShortcutInput } from '@weasel-js/gestures';
 import type { Action } from '../interactions/actions/action';
 import { actionBindings, type GestureBinding } from '../interactions/actions/binding';
-import { bindingShortcuts, boundVariant, keySpecKeycaps, keySpecShortcut, keySpecShortcuts } from '../interactions/actions/actionShortcuts';
+import { bindingShortcuts, boundVariant, distinctShortcuts, keySpecKeycaps, keySpecShortcut } from '../interactions/actions/actionShortcuts';
 import { NO_OVERRIDES, overriddenBindings, overrideActionBindings, withoutOwnerChannel, type ResolvedBindingOverrides } from '../interactions/actions/bindingOverrides';
 import { keymapLeaderId, leaderBindings, type KeymapDef } from './createKeymapContribution';
 import type { OpenKeymap } from './keymapStack';
@@ -174,11 +174,15 @@ export function keymapShortcuts(
   overrides: ResolvedBindingOverrides = NO_OVERRIDES,
 ): ReadonlyMap<string, readonly ShortcutInput[]> {
   const leader = [leaderStepOf(def, overrides)];
-  const out = new Map<string, ShortcutInput[]>();
+  const specs = new Map<string, GestureSpec[]>();
   for (const b of runnableBindings(def, overrides)) {
-    if (b.spec.kind !== 'key') continue;
-    const chips = keySpecShortcuts(b.spec).map((chip) => ({ ...chip, leader }));
-    if (chips.length > 0) out.set(b.actionId, [...(out.get(b.actionId) ?? []), ...chips]);
+    if (b.spec.kind === 'key') specs.set(b.actionId, [...(specs.get(b.actionId) ?? []), b.spec]);
+  }
+  const out = new Map<string, ShortcutInput[]>();
+  for (const [id, keys] of specs) {
+    // Drawn once each, as `keymapActionShortcuts` draws them.
+    const chips = distinctShortcuts(keys).map((chip) => ({ ...chip, leader }));
+    if (chips.length > 0) out.set(id, chips);
   }
   return out;
 }
