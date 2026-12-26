@@ -7,7 +7,8 @@ import { autoRecord, isAutoRecord, isEmptyRecord, recordValue } from './stamp';
 import { prefCanAuto, prefStartsAuto } from './autoReset';
 import { prefHoldsValue, prefLeaves, VERSION_RECORD, isPrefScope, type PrefScope, type PrefSelection, type PrefWeights, type PrefValidator, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs-schema';
 import { assignPrefValueAt, setOwnPrefValue, selectionWeights } from '@weasel-js/prefs-schema/internal';
-import { createSnapshots, readSelectorsOf, resolveHeld, resolveSelection, unsetHeldOf, valueUnder, weightsUnder, type Snapshot, type SnapshotSource } from './snapshot';
+import { readSelectorsOf } from './selectors';
+import { createSnapshots, resolveHeld, resolveSelection, unsetHeldOf, valueUnder, weightsUnder, type Snapshot, type SnapshotSource } from './snapshot';
 import { canPinEmpty } from './leafRecord';
 import { lackingLeaves } from './lackingLeaves';
 import { checkPrefScopes, prefReadSelectors, prefSelectors, admittedSelectors } from './splitCheck';
@@ -226,8 +227,7 @@ export function createPrefsStore<S extends PrefGroup>(
     warned = true;
     console.warn(`[prefs] write to a closed store${path === undefined ? '' : ` at "${path}"`}; it will not persist`);
   };
-  const writes = prefWrites({ leaves, cache: records, selectors: source.selectors, readSelectors: source.readSelectors, admitted: source.admitted!, version, selection: (at) => at ? resolveSelection(source, current().held, at) : current().selection,
-    autoHeld: (path) => (current().auto.has(path) ? { held: current().held.get(path) } : undefined), warnIfClosed });
+  const writes = prefWrites({ source, version, selection: (at) => at ? resolveSelection(source, current().held, at) : current().selection, warnIfClosed });
   let closing: Promise<boolean> | undefined;
   return {
     schema,

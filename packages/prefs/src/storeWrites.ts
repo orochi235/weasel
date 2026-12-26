@@ -2,12 +2,11 @@
 // selectors name where the pref is scoped.
 
 import { setOwn } from '@weasel-js/registry';
-import type { OwnedRecordCache } from '@weasel-js/storage';
 import { prefChildrenOf, prefSectionLeaves, type PrefList, isPrefScope, PREF_ELSE, type PrefScope, type PrefSelection, type PrefMap, type PrefLeaf, type PrefObject, prefScopedDefault, prefVariantOf, type PrefUnion, prefObjectField, prefObjectWithField } from '@weasel-js/prefs-schema';
-import { dropUnlisted, mapScopeValues, repairScope, writeDeclared, prefOverridesLookup, declaredSelectorsOf } from '@weasel-js/prefs-schema/internal';
-import { knownSelectorsOf, optionsOf } from './snapshot';
+import { dropUnlisted, mapScopeValues, writeDeclared, prefOverridesLookup, declaredSelectorsOf } from '@weasel-js/prefs-schema/internal';
+import { autoHeldOf, type SnapshotSource } from './snapshot';
 import { prefStartsAuto } from './autoReset';
-import { canPinEmpty, leafRecordOf } from './leafRecord';
+import { canPinEmpty, leafRecordOf, readableScope, type LeafRecord } from './leafRecord';
 import { emptyRecord, stampRecord } from './stamp';
 
 /** JSON storage cannot keep an infinity; `repairPrefValue` reads these back. */
@@ -51,41 +50,26 @@ const dropCleared = (held: unknown, overrides?: ReturnType<typeof prefOverridesL
 
 /** What the writes of a store are made over. */
 export interface PrefWritesSource {
-  leaves: ReadonlyMap<string, PrefLeaf>;
-  cache: OwnedRecordCache;
-  /** The options of each leaf a value may be split by. */
-  selectors: ReadonlyMap<string, readonly string[]>;
-  /** The options of every leaf a stored scope may be split by and still read; `selectors` where absent. */
-  readSelectors?: ReadonlyMap<string, readonly string[]>;
-  /** The admitted selectors: paths the schema admits as no pref, whose options the app names. */
-  admitted: ReadonlySet<string>;
+  /** What the store reads its snapshots from. */
+  source: SnapshotSource;
   /** The schema version a value written is in, stamped on its record. */
   version: number;
   /** The option each selector is set to, read as a write is made. */
   selection: (at?: PrefSelection) => PrefSelection;
-  /** What the leaf at a path holds while it is auto, repaired; nothing while it is pinned. */
-  autoHeld: (path: string) => { held: unknown } | undefined;
   warnIfClosed: (path: string | undefined) => void;
 }
 
 /** A store's `set`. */
-export function prefWrites({ leaves, cache, selectors, readSelectors, admitted, version, selection, autoHeld, warnIfClosed }: PrefWritesSource): {
+export function prefWrites({ source, version, selection, warnIfClosed }: PrefWritesSource): {
   set: (path: string, value: unknown, write?: { at?: PrefSelection }) => void;
   pin: (path: string, leaf: PrefLeaf, held: unknown) => void;
 } {
+  const { leaves, cache } = source;
   /** The leaf's split default as stored, where it has one it can hold. */
   const unsetScope = (leaf: PrefLeaf): unknown => {
     const scope = prefScopedDefault(leaf);
-    const axes = declaredSelectorsOf(leaf);
-    if (scope === undefined || !axes?.length) return undefined;
-    return repairScope(scope, axes, (by) => optionsOf({ selectors, admitted }, by), (member) => encodeInfinity(leaf, member), prefOverridesLookup(leaf));
-  };
-  /** `stored` where the store can read it, else what it reads instead: a scope split by a selector the schema lacks
-   *  reads as nothing stored, and a write kept on top of it would read so too. */
-  const readable = (leaf: PrefLeaf, stored: unknown): unknown => {
-    if (!isPrefScope(stored)) return stored;
-    const read = repairScope(stored, knownSelectorsOf({ selectors, readSelectors, admitted }), (by) => optionsOf({ selectors, readSelectors, admitted }, by), (member) => member, prefOverridesLookup(leaf));
-    return read === undefined ? unsetScope(leaf) : stored;
+    const read = scope === undefined ? undefined : readableScope(source, leaf, scope);
+    return read === undefined ? undefined : mapScopeValues(read, (member) => encodeInfinity(leaf, member));
   };
   const store = (path: string, stored: unknown): void => {
     // Unset is stored as nothing, which a stamp would turn into something.
@@ -100,15 +84,15 @@ export function prefWrites({ leaves, cache, selectors, readSelectors, admitted, 
     if (kept === undefined && canPinEmpty(leaf) && !unsetReadsEmpty(leaf)) cache.set(path, emptyRecord(version));
     else store(path, kept);
   };
-  /** What a write to one option of a split leaf is made on top of, as stored; `undefined` for nothing held. */
-  const baseOf = (path: string, leaf: PrefLeaf): unknown => {
-    const auto = autoHeld(path);
-    if (auto) {
-      if (auto.held !== undefined) return mapScopeValues(auto.held, (member) => encodeInfinity(leaf, member));
+  /** What a write to one option of a split leaf stored as `record` is made on top of, as stored; `undefined` for
+   *  nothing held. */
+  const baseOf = (leaf: PrefLeaf, record: LeafRecord): unknown => {
+    if (record.is === 'auto' || (record.is === 'unset' && prefStartsAuto(leaf))) {
+      const held = autoHeldOf(source, leaf);
+      if (held !== undefined) return mapScopeValues(held, (member) => encodeInfinity(leaf, member));
       return canPinEmpty(leaf) ? undefined : unsetScope(leaf);
     }
-    const record = leafRecordOf(cache, path, leaf);
-    if (record.is === 'value') return readable(leaf, record.value);
+    if (record.is === 'value') return record.value;
     return record.is === 'empty' ? undefined : unsetScope(leaf);
   };
   const set = (path: string, value: unknown, write?: { at?: PrefSelection }): void => {
@@ -130,12 +114,12 @@ export function prefWrites({ leaves, cache, selectors, readSelectors, admitted, 
       else store(path, stored);
       return;
     }
-    const had = baseOf(path, leaf);
+    const had = baseOf(leaf, leafRecordOf(source, leaf, cache.get(path)));
     const now = selection();
     const under = write?.at ? selection(write.at) : now;
     const overridesOf = prefOverridesLookup(leaf);
     const absent = encodeInfinity(leaf, leaf.default);
-    const next = writeDeclared(dropUnlisted(had, overridesOf), declaredSelectorsOf(leaf)!, under, now, stored, absent, overridesOf, had !== undefined);
+    const next = writeDeclared(had, declaredSelectorsOf(leaf)!, under, now, stored, absent, overridesOf, had !== undefined);
     if (stored === undefined) storeCleared(path, leaf, next);
     else store(path, next);
   };
