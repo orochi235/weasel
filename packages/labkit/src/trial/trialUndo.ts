@@ -22,6 +22,8 @@ export interface Steps {
   undoId(): string | number | undefined;
   /** What names the step on top of redo. */
   redoId(): string | number | undefined;
+  /** The stack the tops answer from now (`TrialHistorySource.stack`); undefined for a history of one stack. */
+  stack(): object | undefined;
   dropRedo(): void;
   subscribe(listener: () => void): () => void;
 }
@@ -35,6 +37,7 @@ const snapshotSteps = (h: History): Steps => ({
   redoStamp: () => h.timestampAt(h.undoDepth()),
   undoId: () => entryIdOf(h, 'undo'),
   redoId: () => entryIdOf(h, 'redo'),
+  stack: () => undefined,
   dropRedo: () => h.dropRedo(),
   subscribe: (listener) => h.subscribe(listener),
 });
@@ -48,6 +51,7 @@ const ownSteps = (own: TrialHistorySource): Steps => ({
   redoStamp: () => own.redoStamp?.(),
   undoId: () => own.undoId?.(),
   redoId: () => own.redoId?.(),
+  stack: () => own.stack?.(),
   dropRedo: () => own.dropRedo?.(),
   subscribe: (listener) => own.subscribe(listener),
 });
