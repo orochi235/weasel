@@ -8,7 +8,7 @@ import { beginMove, type MoveFrame } from './session';
 import type { ReparentOnDrop } from '@weasel-js/core';
 import { nextFrame } from './frame';
 import { worldLeadOf } from './delta';
-import { startOnPressedBody } from './selectPressedBody';
+import { onPressedBody } from './selectPressedBody';
 import { commitMove } from './commit';
 import { SNAP_ROLES } from '@weasel-js/core/engine';
 import type {} from '@weasel-js/core';
@@ -29,7 +29,9 @@ export type { ReparentOnDrop };
  * param turns one on, a layout drop, a page drop in a paged scene, and
  * reparent-on-drop.
  */
-export const moveAction: Action = inPlane(defineAction({
+// The pressed body is selected outside the plane seam, so its hit test reads the press in the camera's world and the
+// plane is picked from the selection it leaves.
+export const moveAction: Action = onPressedBody(inPlane(defineAction({
   id: 'move',
   label: 'Move',
   // No hover `cursor`: pointing at a node shouldn't preemptively promise a move.
@@ -44,7 +46,8 @@ export const moveAction: Action = inPlane(defineAction({
   requires: ['operands', 'scene', 'poseDescriptor', 'layout', 'applyOps', 'geometryProjection', 'nodeAtPoint', 'canDropInto', 'canSwap', 'view', 'boundsIncludeStroke', 'drawnBoxes', 'kitSettings', 'snap', 'transformFollowers', 'hitAt', 'selection', 'enteredGroup'],
   invoker: {
     timing: 'ongoing',
-    start: (ctx, opts) => startOnPressedBody(ctx, () => {
+    // A start that goes nowhere answers an empty handle, so the drag passes on and `onPressedBody` puts the selection back.
+    start: (ctx, opts) => (() => {
         let frame: MoveFrame = { delta: { dx: 0, dy: 0 }, dragged: false, previews: new Map(), opaque: new Set(), overlays: [] };
         // How many frames were tried, a refused or throwing one included.
         let tries = 0;
@@ -130,7 +133,7 @@ export const moveAction: Action = inPlane(defineAction({
           previewOpaqueIds: () => (frame.opaque.size === 0 ? null : frame.opaque),
           overlay: () => (frame.overlays.length === 0 ? null : frame.overlays),
         };
-    }),
+    })() ?? {},
   },
   /**
    * Always enabled: the dispatcher treats anything `!== true` as "fall
@@ -139,4 +142,4 @@ export const moveAction: Action = inPlane(defineAction({
    * insert drag).
    */
   enabled: () => true,
-}), selectionLayer);
+}), selectionLayer));

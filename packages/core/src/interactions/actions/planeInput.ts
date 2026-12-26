@@ -9,7 +9,7 @@
  * `inPlane` wraps an action so its input is carried into the plane of the
  * layer it edits before the action reads it, and the chrome it publishes back
  * comes out in the camera's world. A dep that answers in world points
- * (`nodeAtPoint`, `snap`) keeps speaking the camera's world, and the seam
+ * (`nodeAtPoint`, `hitAt`, `snap`) keeps speaking the camera's world, and the seam
  * converts at its boundary.
  *
  * A selection can span planes. The edit is measured in one of them, and a
@@ -37,6 +37,7 @@ import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import type { NodeAtPointDep, SnapDep, ViewApi } from './depSchema';
 import { finiteThroughout } from './finiteFrame';
 import type { SnapBegin } from './snapDep';
+import type { Point } from '@weasel-js/geom';
 import { overlayFromPlane } from './planeOverlay';
 import type { ImmediateParams } from '@weasel-js/routing';
 
@@ -272,6 +273,13 @@ function livePlane(
     : undefined;
   if (nodeAtPoint) {
     override('nodeAtPoint', ((p, exclude) => nodeAtPoint(fromPlane(map(), p), exclude)) as NodeAtPointDep);
+  }
+  const hitAt = declared.includes('hitAt')
+    ? bag['hitAt'] as ((world: Point) => unknown) | undefined
+    : undefined;
+  if (hitAt) {
+    // A hit test classifies a point of the camera's world.
+    override('hitAt', (p: Point) => hitAt(fromPlane(map(), p)));
   }
   const snap = declared.includes('snap') ? bag.snap as SnapDep | undefined : undefined;
   if (snap) {

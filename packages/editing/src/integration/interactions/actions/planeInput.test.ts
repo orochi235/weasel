@@ -19,6 +19,7 @@ import { insertAction } from '../../../actions/insert/action';
 import { resizeAction } from '../../../actions/resize/action';
 import { rotateAction } from '../../../actions/rotate/action';
 import { cloneAction } from '../../../actions/clone/action';
+import { onPressedBody } from '../../../actions/move/selectPressedBody';
 
 // Camera panned to x=100 at 2x; the sky does not zoom and pans with it, so its
 // world is the camera's doubled and shifted: plane = (2x - 100, 2y).
@@ -617,5 +618,60 @@ describe('a layer that gains parallax under a held drag', () => {
     handle.onMove!(ctxOf(scene, { x: 110, y: 60 }, { x: 120, y: 60 }));
     // 10 camera units right of the press is 20 in the 2x sky.
     expect(seen[2]!.drag!.delta).toEqual({ x: 20, y: 0 });
+  });
+});
+
+/** Selecting the body a drag pressed happens before the plane seam picks a plane, so the hit test reads the press as
+ *  the camera has it and the drag runs in the pressed body's plane. */
+describe('a drag on an unselected body on another plane', () => {
+  function pressing(selected: string[]) {
+    let sel = [...selected];
+    const asked: { x: number; y: number }[] = [];
+    const deps = {
+      operands: { get: () => sel, clear: () => { sel = []; }, set: (ids: string[]) => { sel = [...ids]; } },
+      selection: {
+        get: () => sel,
+        set: (ids: string[]) => { sel = [...ids]; },
+        applyClick: (id: string) => { sel = [id]; },
+      },
+      // The sun paints over camera (100,50) 20x20; only a camera point there hits it.
+      hitAt: (p: { x: number; y: number }) => {
+        asked.push(p);
+        return p.x >= 100 && p.x <= 120 && p.y >= 50 && p.y <= 70 ? { bodyTarget: 'unselected-body', id: 'sun' } : {};
+      },
+    };
+    return { deps, asked, selection: () => sel };
+  }
+
+  it('moves the pressed body, in its own plane', () => {
+    const scene = twoPlaneScene();
+    const { deps, asked, selection } = pressing(['moon']);
+    drag(moveAction, scene, { x: 110, y: 60 }, { x: 120, y: 60 }, { deps });
+    expect(asked[0]).toEqual({ x: 110, y: 60 });
+    expect(selection()).toEqual(['sun']);
+    expect(poseOf(scene, 'sun')).toMatchObject({ x: 120, y: 100 });
+    expect(poseOf(scene, 'moon')).toMatchObject({ x: 60, y: 50 });
+  });
+
+  it('clones the pressed body, in its own plane', () => {
+    const scene = twoPlaneScene();
+    const { deps } = pressing(['moon']);
+    drag(cloneAction, scene, { x: 110, y: 60 }, { x: 120, y: 60 }, { deps });
+    const copies = scene.renderOrderNodes().filter((n) => !['sun', 'moon', 'box'].includes(n.id));
+    expect(copies).toHaveLength(1);
+    expect(copies[0]!.layer).toBe('sky');
+    expect(copies[0]!.pose).toMatchObject({ x: 120, y: 100 });
+  });
+
+  it('puts the selection back when the plane-wrapped start declines', () => {
+    const scene = twoPlaneScene();
+    const { deps, selection } = pressing(['moon']);
+    const declines = onPressedBody(inPlane({
+      id: 'declines', label: 'Declines', requires: ['hitAt', 'selection'],
+      invoker: { timing: 'ongoing', start: () => ({}) },
+    } as Action, selectionLayer));
+    const handle = (declines.invoker as OngoingInvoker).start(ctxOf(scene, { x: 110, y: 60 }, { x: 110, y: 60 }, { deps }));
+    expect(handle).toEqual({});
+    expect(selection()).toEqual(['moon']);
   });
 });

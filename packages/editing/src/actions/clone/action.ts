@@ -18,7 +18,7 @@ import { acceptFrame, releaseMoved } from '../endRun';
 import { snappedDelta } from '../move/dragSnap';
 import { copiesLocked } from '../lockedWrites';
 import { createEmitter } from '@weasel-js/registry';
-import { startOnPressedBody } from '../move/selectPressedBody';
+import { onPressedBody } from '../move/selectPressedBody';
 import { landedData } from '../move/commit/geometryData';
 import * as coreOps from '@weasel-js/core/ops';
 
@@ -180,7 +180,8 @@ function commitClone(
  * Static descriptor for the `clone` Action. Copies each selected node, with
  * its subtree, to where the drag left it. One undo entry.
  */
-export const cloneAction: Action & { requires: string[] } = inPlane({
+// The pressed body is selected outside the plane seam, as move's is.
+export const cloneAction: Action & { requires: string[] } = onPressedBody(inPlane({
   id: 'clone',
   label: 'Clone',
   // No default binding: a bare `{ kind: 'drag' }` would clone a non-empty
@@ -195,7 +196,7 @@ export const cloneAction: Action & { requires: string[] } = inPlane({
   requires: ['operands', 'scene', 'applyOps', 'poseDescriptor', 'geometryProjection', 'boundsIncludeStroke', 'drawnBoxes', 'kitSettings', 'snap', 'hitAt', 'selection', 'enteredGroup'],
   invoker: {
     timing: 'ongoing',
-    start: (ctx: InvocationCtx, opts?: BindingOptions): OngoingHandle => startOnPressedBody(ctx, () => {
+    start: (ctx: InvocationCtx, opts?: BindingOptions): OngoingHandle => (() => {
         const selection = ctx.deps.operands;
         const scene = ctx.deps.scene;
         const applyOps = ctx.deps.applyOps;
@@ -284,7 +285,7 @@ export const cloneAction: Action & { requires: string[] } = inPlane({
           previewPose: (id: string) => scratch.previews.get(id as NodeId) ?? null,
           previewData: (id: string) => previewDataOf(scratch, id as NodeId),
         };
-    }),
+    })() ?? {},
   },
   enabled: () => true,
-}, selectionLayer);
+}, selectionLayer));
