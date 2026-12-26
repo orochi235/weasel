@@ -1,6 +1,6 @@
 import { getOwn } from '@weasel-js/registry';
 import type { AxisChoice, RawToken, ThemeDefinition, Varying } from '@weasel-js/theme';
-import { contrast, finalSolidHex, solidHex, type DeriveResult, type SemanticRule } from '@weasel-js/theme/engine';
+import { contrast, finalSolidHex, type DeriveResult, type SemanticRule } from '@weasel-js/theme/engine';
 import type { ModeView } from './draft';
 import { leafAt, ownPinAt, pinApplies, ruleProblemOf, ruleSummary, stepOf } from './model';
 import { stepsWhere } from './ramps';
@@ -35,12 +35,6 @@ export function ruleOutput(result: DeriveResult, name: string): RawToken | undef
   const p = getOwn(result.provenance, name);
   if (p?.layer !== 'semantics') return undefined;
   return p.pinned ? p.generated : getOwn(result.tokens, name);
-}
-
-/** The resolved color of `name` in `v`, only where this draft derived a token for it: the baked theme leaves out a token
- *  that failed, and the resolved one then falls through to what the parent theme gives, which derive never measures. */
-function derivedColor(v: ModeView, name: string): string | undefined {
-  return getOwn(v.result.tokens, name) === undefined ? undefined : (v.resolved as Readonly<Record<string, string>>)[`--wzl-${name}`];
 }
 
 export interface ContrastCheck {
@@ -109,22 +103,20 @@ export function semanticRows(draft: ThemeDefinition, merged: ThemeDefinition, vi
         // A pin over no rule value is layer `pins` with `pinned` false; it is still the pin.
         const pinned = pinApplies(v.result, name);
         const hex = final[`--wzl-${name}`] ?? text(token.value);
-        const solid = solidHex(hex);
+        // Colors are measured from the derived tokens as derive measures them; the resolved CSS is for display only.
+        const solid = finalSolidHex(v.result.tokens, name);
         // A contrast rule is measured by what it produced, as derive selected its step: the generated token beneath a pin,
-        // and nothing where only the pin stands. The surfaces are final colors either way, as derive reads them.
+        // and nothing where only the pin stands. A check is measured on the final token. The surfaces are final colors
+        // either way.
         const output = ruleOutput(v.result, name);
         const produced =
           output === undefined ? undefined
           : output === token ? finalSolidHex(v.result.tokens, name)
           : finalSolidHex({ ...v.result.tokens, ...Object.fromEntries([[name, output]]) }, name);
         const checks = wantedAt(rule, v.selection).map(({ against, min, by }): ContrastCheck => {
-          if (by === 'rule') {
-            const surface = finalSolidHex(v.result.tokens, against);
-            return { against, min, ratio: produced !== undefined && surface !== undefined ? contrast(produced, surface) : null };
-          }
-          const other = derivedColor(v, against);
-          const otherSolid = other === undefined ? undefined : solidHex(other);
-          return { against, min, ratio: solid !== undefined && otherSolid !== undefined ? contrast(solid, otherSolid) : null };
+          const side = by === 'rule' ? produced : solid;
+          const surface = finalSolidHex(v.result.tokens, against);
+          return { against, min, ratio: side !== undefined && surface !== undefined ? contrast(side, surface) : null };
         });
         return [{
           mode: v.mode,

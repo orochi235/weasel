@@ -251,3 +251,25 @@ describe('an axis with no values', () => {
     expect(anchorSetsHueAndPeakEverywhere({ ...lightness, anchor: { '50': '#ffffff' } } as unknown as LightnessRampDef, empty)).toBe(false);
   });
 });
+
+describe('rampView of a step pinned to a reference at an alpha', () => {
+  const viewWith = (alpha: number) => {
+    const def = setPin(weasel, 'gray-500', { value: '{gray-900}', type: 'color', alpha });
+    const d = deriveDraft(def, lookupOf(), {});
+    const view = rampView('gray', d.merged.ramps!.gray, d.primary.result, d.primary.resolved, d.merged, d.primary.selection);
+    return { view, at: view.steps.findIndex((s) => s.step === '500') };
+  };
+
+  it('measures an alpha of 1 as opaque, at the lightness of the step it refers to', () => {
+    const { view, at } = viewWith(1);
+    expect(view.steps[at]!.L).toBeCloseTo(view.steps.find((s) => s.step === '900')!.L!, 6);
+    expect(view.dL[at - 1]).not.toBeNull();
+    expect(view.dL[at]).not.toBeNull();
+  });
+
+  it('leaves a translucent one unmeasured', () => {
+    const { view, at } = viewWith(0.5);
+    expect(view.steps[at]!.L).toBeNull();
+    expect(view.dL[at - 1]).toBeNull();
+  });
+});

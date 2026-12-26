@@ -122,6 +122,31 @@ describe('semanticRows under a pin', () => {
 });
 
 describe('semanticRows contrast colors', () => {
+  it('measures a reference at an alpha of 1 as the opaque color it ends on', () => {
+    const base = setSemantic(setSemantic(weasel, 'probe-white', { value: '#ffffff', type: 'color' }), 'probe-black', { value: '#000000', type: 'color' });
+    const def = setSemantic(base, 'probe-fg', { ref: 'probe-white', alpha: 1, check: { contrast: 4.5, against: ['probe-black'] } });
+    const row = rowsOf(def).find((r) => r.name === 'probe-fg')!;
+    const ratios = row.cells.flatMap((c) => c.checks.map((k) => k.ratio!));
+    expect(ratios).toHaveLength(2);
+    for (const r of ratios) expect(r).toBeCloseTo(21, 5);
+    expect(row.worst).toMatchObject({ pass: true, unmeasured: 0 });
+  });
+
+  it("measures nothing through an alias to a child's failed token, though the parent's color resolves under its name", () => {
+    const def = {
+      name: 'broken',
+      extends: 'weasel',
+      semantics: {
+        surface: { ramp: 'gray', step: '55' },
+        'probe-alias': { ref: 'surface' },
+        probe: { value: '#ffffff', type: 'color', check: { contrast: 4.5, against: ['probe-alias'] } },
+      },
+    } as unknown as ThemeDefinition;
+    const row = rowsOf(def).find((r) => r.name === 'probe')!;
+    expect(row.cells.flatMap((c) => c.checks.map((k) => k.ratio))).toEqual(row.cells.map(() => null));
+    expect(row.worst?.pass).toBe(false);
+  });
+
   it('measures opaque shorthand hex as the engine does, and not a translucent one', () => {
     const base = setSemantic(setSemantic(weasel, 'probe-bg', { value: '#000', type: 'color' }), 'probe-clear', { value: '#0008', type: 'color' });
     const row = rowsOf(setSemantic(base, 'probe-fg', { value: '#fff', type: 'color', check: { contrast: 4.5, against: ['probe-bg', 'probe-clear'] } })).find((r) => r.name === 'probe-fg')!;
