@@ -236,7 +236,7 @@ function StoatEditor() {
             <DispatchLog />
           </div>
           <Panels
-            prefs={prefs} seam={seam} row={body} scene={scene} selection={selection} pages={pages}
+            prefs={prefs} seam={seam} scene={scene} selection={selection} pages={pages}
             features={mainFeatures}
             overview={(
               // A second canvas: an input scope of its own, with the scene, selection, history, and active tool
