@@ -34,13 +34,11 @@ export function readStops(el: Element, onWarn?: (m: string) => void): GradStop[]
     const colorAttr = /currentcolor/i.test(own) ? resolveCurrentColor(own, styleAt(c)) ?? own : own;
     const parsed = readProperty('stop-color', colorAttr, onWarn);
     const ease = readEase(c, onWarn);
-    if (parsed) {
-      const alpha = (ownOf(c, 'stop', 'stop-opacity') ?? 1) * parsed.alpha;
-      stops.push({ offset, color: alpha < 1 ? applyAlpha(parsed.color, alpha) : parsed.color, ...ease });
-    } else {
-      onWarn?.(`gradient stop has unrecognized stop-color: ${colorAttr}`);
-      stops.push({ offset, color: '#000000', ...ease });
-    }
+    // SVG paints a stop-color it cannot read as its initial black, at the stop's own opacity.
+    if (!parsed) onWarn?.(`gradient stop has unrecognized stop-color: ${colorAttr}`);
+    const color = parsed?.color ?? '#000000';
+    const alpha = (ownOf(c, 'stop', 'stop-opacity') ?? 1) * (parsed?.alpha ?? 1);
+    stops.push({ offset, color: alpha < 1 ? applyAlpha(color, alpha) : color, ...ease });
   }
   return stops;
 }
