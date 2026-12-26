@@ -42,6 +42,18 @@ describe('createAudioEngine shipped timer defaults', () => {
     }
   });
 
+  it('refuses half a timer pair before making a worker or a context', () => {
+    const env = stubWorkerGlobals();
+    try {
+      const ctx = createFakeAudioContext();
+      expect(() => createAudioEngine({ context: ctx as never, setTimer: () => ({}) })).toThrow(TypeError);
+      expect(() => createAudioEngine({ context: ctx as never, clearTimer: () => {} })).toThrow(TypeError);
+      expect(env.workers).toHaveLength(0);
+    } finally {
+      env.restore();
+    }
+  });
+
   it('leaves the timer to a consumer that injects one', () => {
     const env = stubWorkerGlobals();
     try {

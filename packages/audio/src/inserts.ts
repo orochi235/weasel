@@ -1,4 +1,4 @@
-import { defaultTimers, type Timers } from './audioTime';
+import { resolveTimers, type Timers } from './audioTime';
 import { nextStep, type Step } from './insertPlan';
 import { checkSpan } from './param';
 import { createInsertPump } from './insertPump';
@@ -59,7 +59,8 @@ export interface InsertChain {
   settled(): Promise<void>;
 }
 
-/** Options for an insert chain: its crossfade length, and the timers it schedules with. */
+/** Options for an insert chain: its crossfade length, and the timers it schedules with: both halves of a pair or
+ *  neither (`setTimeout`'s), since half a pair throws a `TypeError`. */
 export interface InsertChainOptions extends Partial<Timers> {
   /** Crossfade length for every edit, in ms. Default 15. */
   fadeMs?: number;
@@ -99,10 +100,7 @@ export function createInsertChain(
 ): OwnedInsertChain {
   checkSpan('insert fade', opts.fadeMs);
   const fadeMs = opts.fadeMs ?? 15;
-  const timers: Timers = {
-    setTimer: opts.setTimer ?? defaultTimers.setTimer,
-    clearTimer: opts.clearTimer ?? defaultTimers.clearTimer,
-  };
+  const timers: Timers = resolveTimers(opts);
   const order: Slot[] = [];
   let disposed = false;
   let moves = 0;

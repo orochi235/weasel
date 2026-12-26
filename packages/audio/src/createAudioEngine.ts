@@ -1,5 +1,5 @@
 import { createAnalyserTap, type AnalyserTap, type AnalyserTapOptions } from './analyser';
-import { defaultTimers, type Timers } from './audioTime';
+import { resolveTimers, type Timers } from './audioTime';
 import { checkBusNames, createBusGraph, type BusHandle } from './buses';
 import { createAudioGraph, disposeNow } from './graph/createAudioGraph';
 import type { AudioGraph, AudioGraphOptions } from './graph/types';
@@ -213,16 +213,15 @@ function patchGraphs(ctx: BaseAudioContext, busInput: (bus: string) => AudioNode
   };
 }
 
+/** The marker `resolveTimers` hands back when the options name no timer: the engine's default is a tick timer, made
+ *  only after every check has passed. */
+const NO_TIMERS: Timers = { setTimer: () => undefined, clearTimer: () => {} };
+
 /** The timer that wakes the scheduler, and the scheduler. */
-function engineClock(ctx: BaseAudioContext, opts: AudioEngineOptions) {
+function engineClock(ctx: BaseAudioContext, opts: AudioEngineOptions, custom: Timers | null) {
   const now = (): number => ctx.currentTime * 1000;
-  const tickTimer = opts.setTimer === undefined && opts.clearTimer === undefined
-    ? createTickTimer()
-    : null;
-  const timers: Timers = {
-    setTimer: tickTimer?.setTimer ?? opts.setTimer ?? defaultTimers.setTimer,
-    clearTimer: tickTimer?.clearTimer ?? opts.clearTimer ?? defaultTimers.clearTimer,
-  };
+  const tickTimer = custom ? null : createTickTimer();
+  const timers: Timers = custom ?? { setTimer: tickTimer!.setTimer, clearTimer: tickTimer!.clearTimer };
   const scheduler = createScheduler({
     now,
     // One-shot, not repeating: the scheduler re-arms at the end of every pass,
@@ -248,6 +247,7 @@ export function createAudioEngine(opts: AudioEngineOptions = {}): AudioEngine {
   // Before anything is made: the tick timer's worker and a context of the engine's own would leak.
   checkSchedulerTiming({ lookahead: opts.lookahead, interval: opts.tickInterval });
   checkSpan('insert fade', opts.insertFadeMs);
+  const custom = resolveTimers(opts, NO_TIMERS);
   // A copy: the caller's array is theirs to sort or clear, and every default here is read from it after construction.
   const busNames = [...(opts.buses ?? ['sfx', 'music', 'ui'])];
   checkBusNames(busNames);
@@ -264,7 +264,7 @@ export function createAudioEngine(opts: AudioEngineOptions = {}): AudioEngine {
   // Handles `free` let go of, so a play of one is not blamed on another engine.
   const freed = new WeakSet<SoundHandle>();
   const { requireSlots, active } = busSlots(busNames, opts, () => ctx.currentTime * 1000);
-  const { now, tickTimer, timers, scheduler } = engineClock(ctx, opts);
+  const { now, tickTimer, timers, scheduler } = engineClock(ctx, opts, custom === NO_TIMERS ? null : custom);
   const graph = createBusGraph(ctx, busNames, { ...timers, fadeMs: opts.insertFadeMs });
 
   let listener: SpatialPoint = { x: 0, y: 0 };

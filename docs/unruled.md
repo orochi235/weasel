@@ -9307,3 +9307,13 @@ Calls the lanes made without a ruling:
   as plain text. A zero-width inline-block needed no measuring but set a tab from its own start, 2.2 px short of the
   line's stop. Accepting the shift, and transparent overlay text over the canvas's own, were the alternatives;
   `pre-wrap` and a single box width had been tried and reverted twice (text-dom.overlay D14).
+
+## Audit scour fix 1872 (2026-12-25): audio.engine
+
+- 2026-12-25 (the ruling's direction, audio.engine D35 D49): a timer pair is one option. `resolveTimers`
+  (`packages/audio/src/audioTime.ts`) answers the caller's pair when both halves are given, the default when neither
+  is, and throws a `TypeError` on half a pair, in the engine (before a context or worker is made), an insert chain and
+  a patch graph. The option types stay `Partial<Timers>` with the rule in their docs: a both-or-neither union would
+  turn three option interfaces into intersections. Falling back to `setTimeout`'s half, which cannot cancel another
+  clock's handle, was the alternative. `atAudioTime` gives each arm a token, so a callback a `clearTimer` failed to
+  stop is ignored.

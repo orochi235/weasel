@@ -207,10 +207,11 @@ export interface AudioEngineOptions {
   /** Default 'oldest'. */
   steal?: StealPolicy;
   fetchFn?: typeof fetch;
-  /** One-shot timer that wakes each scheduler pass. Default: `createTickTimer()`,
-   *  a Worker-backed timer that survives a hidden tab. Injecting either half
-   *  replaces the default, and the missing half falls back to `setTimeout`'s. */
+  /** One-shot timer that wakes each scheduler pass and times insert fades. Default: `createTickTimer()`,
+   *  a Worker-backed timer that survives a hidden tab. Give both halves or neither: `clearTimer` must cancel what
+   *  `setTimer` returns, so half a pair throws a `TypeError`. */
   setTimer?: (cb: () => void, ms: number) => unknown;
+  /** Cancels a handle `setTimer` returned. Goes with `setTimer`. */
   clearTimer?: (handle: unknown) => void;
   /** A voice or an `engine.schedule` callback came due `lateMs` after its
    *  time `when`, both in engine ms: the main thread stalled for longer than
