@@ -188,7 +188,7 @@ describe('a pin whose reference cannot be followed', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const store = open(SCHEMA);
     store.set('fg.fg-muted', '{accent-bsae}');
-    expect(themePrefsPins(store)).toEqual({ 'fg-muted': '{accent-bsae}' });
+    expect(themePrefsPins(store)['fg-muted']).toMatchObject({ dark: '{accent-bsae}' });
     expect(fgMuted(store)).toBe(base['--wzl-fg-muted']);
     const fg = themePrefsValues(store, weaselTheme).values.fg as Record<string, unknown>;
     expect(fg['fg-muted']).toBe('{accent-bsae}');
@@ -332,7 +332,11 @@ describe('a theme that extends another', () => {
 
 describe('a token named so prefs would refuse its group or its name as a key', () => {
   it('keys it where prefs accepts it, labels an unnamed group, and reads the token back from the path', () => {
-    const theme = defineTheme({ name: 'odd', extends: weaselTheme, pins: { '-brand': '#102030', '2-up': '#203040', '42': '#304050' } });
+    const theme = defineTheme({ name: 'odd', extends: weaselTheme, pins: {
+      '-brand': { value: '#102030', type: 'color' },
+      '2-up': { value: '#203040', type: 'color' },
+      '42': { value: '#304050', type: 'color' },
+    } });
     const schema = themePrefsSchema(theme);
     const leaves = prefLeaves(schema);
     expect(schema.children['-tokens']).toMatchObject({ name: 'Ungrouped' });
