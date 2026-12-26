@@ -30,6 +30,31 @@ describe('createEnemies', () => {
   it('leaves out an enemy with no floor anywhere below it', () => {
     expect(createEnemies(LEDGE, [{ x: 0.5 * TILE, y: 0.5 * TILE }])).toEqual([]);
   });
+
+  describe('leaves out an enemy whose box would stand partly inside a blocking tile', () => {
+    const FLOOR = fixture(['.....', '.....', '#####']);
+    const WALLED = fixture(['.....', '#....', '#####']);
+    const BLOCKED = fixture(['.....', '?....', '#####']);
+    const y = 1.5 * TILE;
+
+    it('the level\'s left edge', () => {
+      expect(createEnemies(FLOOR, [{ x: ENEMY_W / 2 - 1, y }])).toEqual([]);
+    });
+
+    it('a solid tile', () => {
+      expect(createEnemies(WALLED, [{ x: TILE + ENEMY_W / 2 - 1, y }])).toEqual([]);
+    });
+
+    it('a ? block', () => {
+      expect(createEnemies(BLOCKED, [{ x: TILE + ENEMY_W / 2 - 1, y }])).toEqual([]);
+    });
+
+    it('but keeps one standing flush against it', () => {
+      expect(createEnemies(FLOOR, [{ x: ENEMY_W / 2, y }])).toHaveLength(1);
+      expect(createEnemies(WALLED, [{ x: TILE + ENEMY_W / 2, y }])).toHaveLength(1);
+      expect(createEnemies(FLOOR, [{ x: 5 * TILE - ENEMY_W / 2, y }])).toHaveLength(1);
+    });
+  });
 });
 
 describe('stepEnemy', () => {

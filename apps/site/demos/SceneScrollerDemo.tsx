@@ -259,7 +259,7 @@ function SceneScrollerDemoInner({ onRestart }: { onRestart: () => void }) {
     return { sky, far: band('far', 0.2), mid: band('mid', 0.45), near: band('near', 0.7), debug, hud, callouts, ending };
   }, []);
 
-  /** Insert up to forty enemies mid-run (none over a pit) — the retained-tree counterpart to the load
+  /** Insert up to forty enemies mid-run (none over a pit or partly inside a wall) — the retained-tree counterpart to the load
    *  test's swarm, exercising node insertion rather than a longer array. */
   const swarm = () => {
     const g = game.current;

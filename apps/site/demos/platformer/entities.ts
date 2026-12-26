@@ -30,17 +30,31 @@ export type Contact =
   | { kind: 'coin'; index: number };
 
 /** The row an enemy at `at` stands in: the first open one at or below it with a
- *  floor under it, or null when its column has none (a pit). */
+ *  floor under its centre column, or null when that column has none (a pit) or
+ *  the walker's box, `ENEMY_W` wide, would reach into a blocking tile of that row. */
 function standingRow(level: Level, at: Vec2): number | null {
   const cx = toCol(at.x);
   for (let cy = Math.max(0, toRow(at.y)); cy < level.rows; cy++) {
-    if (!blocksMotion(tileAt(level, cx, cy)) && standable(tileAt(level, cx, cy + 1))) return cy;
+    if (!blocksMotion(tileAt(level, cx, cy)) && standable(tileAt(level, cx, cy + 1))) {
+      return boxClear(level, at.x, cy) ? cy : null;
+    }
   }
   return null;
 }
 
+/** Whether every column a walker centred at `x` spans in row `cy`, from its left
+ *  edge up to but not including its right one, lets a body through. */
+function boxClear(level: Level, x: number, cy: number): boolean {
+  const last = Math.ceil((x + ENEMY_W / 2) / TILE) - 1;
+  for (let c = toCol(x - ENEMY_W / 2); c <= last; c++) {
+    if (blocksMotion(tileAt(level, c, cy))) return false;
+  }
+  return true;
+}
+
 /** Walkers have no gravity, so each one is placed on the first floor at or below
- *  `at`; one over a pit, with no floor below it at all, is left out. */
+ *  `at`. One over a pit, with no floor below it at all, is left out, and so is one
+ *  whose box would stand partly inside a wall, a `?` block or the level's edge. */
 export const createEnemies = (level: Level, at: Vec2[]): Enemy[] =>
   at.flatMap((p, i) => {
     const row = standingRow(level, p);
