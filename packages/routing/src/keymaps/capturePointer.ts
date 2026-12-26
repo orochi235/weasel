@@ -1,5 +1,5 @@
 import {
-  createPointerRecognizer, DOUBLE_CLICK_MAX_MS, pressButtonOf,
+  createPointerRecognizer, DOUBLE_CLICK_MAX_MS, isElement, pressButtonOf,
   type DragSpec, type InputEvent, type PointerSample, type RecognizerClock,
 } from '@weasel-js/gestures';
 import { after } from '@weasel-js/registry';
@@ -142,8 +142,9 @@ export function capturePointer(
     if (!button) return;
     take(p);
     presses.add(p, button);
-    // Keeps the moves coming while the pointer is over a frame or off the window.
-    if (target instanceof Element) {
+    // Keeps the moves coming while the pointer is over a frame or off the window. Duck-typed: the target may be
+    // another window's element.
+    if (isElement(target)) {
       try { target.setPointerCapture(p.pointerId); } catch { /* the pointer is already gone */ }
     }
     recognizer.press({ ...sampleOf(p), x: p.clientX, y: p.clientY, pointerType: p.pointerType, pointerButton: button });

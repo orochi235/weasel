@@ -402,6 +402,21 @@ describe('the presses captureGesture takes', () => {
     }
   });
 
+  it("captures the pointer on another window's element", async () => {
+    const frame = document.body.appendChild(document.createElement('iframe'));
+    onTestFinished(() => { frame.remove(); });
+    const doc = frame.contentDocument!;
+    const el = doc.body.appendChild(doc.createElement('div'));
+    const setPointerCapture = vi.fn();
+    Object.defineProperty(el, 'setPointerCapture', { value: setPointerCapture });
+    const ctl = new AbortController();
+    const got = captureGesture(el, { kinds: ['drag'], signal: ctl.signal });
+    el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 3, pointerType: 'mouse' }));
+    expect(setPointerCapture).toHaveBeenCalledWith(3);
+    ctl.abort();
+    expect(await got).toBeNull();
+  });
+
   it('keeps a drag through an element losing focus', async () => {
     const { target, send } = page();
     const got = captureGesture(target, { kinds: ['drag'] });
