@@ -94,6 +94,7 @@ export class GlProgram implements GpuProgram {
     const injected = new Map([...(color?.uniforms ?? []), ...(rewritten?.uniforms ?? [])]);
     glKitUniforms.set(this, injected);
     // The plain id names too: a shader declaring them itself writes its own ids, and `kitUniform` falls back to them.
+    // The color uniforms have no such fallback: in a program not wrapped, a `weasel_fade` is the shader's own.
     this.lookupUniforms([...new Set([ID_UNIFORM, ID_MAP_UNIFORM, ...injected.values()])]);
     // Unflushed, the compile waits in the client until the next call that syncs, usually the first draw.
     if (host.completionStatus === null) this.settle();

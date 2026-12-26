@@ -23,7 +23,7 @@ import type { GpuDevice, GpuGeometry } from './gpu/types';
 import { PAINT_MODE_IMAGE, PAINT_MODE_PLAIN, packSlot } from './shaders/batchFill';
 import { BatchStage, FLOATS_PER_VERTEX } from './batchStage';
 import { BatchBuffers } from './batchBuffers';
-import { placeGlyph, type PlacedGlyph } from './glyphCorners';
+import { placeGlyph, type AxisScale, type PlacedGlyph } from './glyphCorners';
 import { GLYPH_CORNER_POST } from './shaders/glyphCell';
 
 /** Vertices per flush. Caps staging memory; a longer run flushes in chunks,
@@ -152,17 +152,18 @@ export class DrawBatch extends BatchStage {
    *
    * A synthetic oblique is sheared and the glyph's turn applied here, before
    * `m` (`placeGlyph`); `tanItalic` is 0 for an upright face. `grow` is the
-   * screen distance the quad grows by for area coverage, and a grown quad's corners ride `a_post`
+   * distance in device pixels the quad grows by for area coverage, each pair of edges measured at `scale` (device
+   * pixels a screen unit along each axis), and a grown quad's corners ride `a_post`
    * too (`shaders/glyphCell.ts`), so a clip that crosses one refuses it rather than interpolating
    * them into the wrong corner. Corners wind as `pushQuad`'s do.
    */
   pushGlyph(
     quads: ArrayLike<number>, at: number, ox: number, oy: number, tanItalic: number, m: GlMat3,
-    rgba: ArrayLike<number>, slot: number, mode: number, synthBold: number, grow = 0,
+    rgba: ArrayLike<number>, slot: number, mode: number, synthBold: number, grow: number, scale: AxisScale,
   ): boolean {
     this.reserve(4, 6);
     let i = this.nVerts * FLOATS_PER_VERTEX;
-    placeGlyph(quads, at, ox, oy, tanItalic, m, grow, PLACED);
+    placeGlyph(quads, at, ox, oy, tanItalic, m, grow, scale, PLACED);
     const c = PLACED.xy, t = PLACED.uv;
     const r = rgba[0], g = rgba[1], b = rgba[2], a = rgba[3];
     const P = packSlot(slot, mode);

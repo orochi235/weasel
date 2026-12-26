@@ -1,13 +1,58 @@
-export interface GlslToken {
-  text: string;
+/**
+ * The GLSL ES 3.00 preprocessor, as far as the kit follows it: which code is active, and the tokens it expands to,
+ * each traced to where it is spelled, so a reader judges what the compiler sees and a rewrite edits the source.
+ */
+
+import { evaluate, type Operand } from './glslInteger';
+
+export { glslInteger } from './glslInteger';
+
+interface Span {
   start: number;
   end: number;
-  macros: ReadonlyMap<string, string | null>;
+}
+
+/** A token as written, with its span in the source passed to the driver; `-1` for a predefined macro's value. */
+interface Spelled extends Span {
+  text: string;
+}
+
+/** A `#define`: its parameters (`null` for an object-like macro) and its body, `null` where the kit cannot expand it
+ *  exactly: a body using `#` or `##`, or a predefined macro whose value depends on where it is used. */
+export interface GlslMacro {
+  params: readonly string[] | null;
+  body: readonly Spelled[] | null;
+}
+
+export type GlslMacros = ReadonlyMap<string, GlslMacro>;
+
+/** One token of the expanded active code. */
+export interface GlslToken {
+  text: string;
+  /** Where it is spelled: in active code, in a macro's body, or in a macro call's argument. */
+  start: number;
+  end: number;
+  /** The outermost macro call it came from, in active code; `null` for a token written there. */
+  call: Span | null;
+  /** Whether it is the first token that call expands to. */
+  first: boolean;
+  /** The macros in force where it, or its outermost call, is written. */
+  macros: GlslMacros;
+}
+
+export interface GlslScan {
+  tokens: GlslToken[];
+  /** How many expanded tokens each spelling, by its `start`, became: in active code and in conditions. */
+  uses: ReadonlyMap<number, number>;
+  /** The macros the source defines that are still defined at its end. */
+  defined: ReadonlySet<string>;
 }
 
 const IDENT = /^[A-Za-z_]\w*$/;
 const WORDS = /[A-Za-z_]\w*|\d[\w.]*|&&|\|\||<<|>>|[=!<>]=|\S/g;
 const COMMENTS = /\/\*[^]*?(?:\*\/|$)|\/\/[^\r\n]*/g;
+/** Past this many tokens produced, an expansion is taken as unknowable rather than followed. */
+const BUDGET = 1 << 20;
 
 function logicalSource(source: string): { code: string; offsets: number[] } {
   const offsets: number[] = [];
@@ -33,180 +78,227 @@ export function glslNames(source: string): Set<string> {
   return new Set(stripComments(source).match(/[A-Za-z_]\w*/g));
 }
 
-type Macros = ReadonlyMap<string, string | null>;
-type Operator = [number, (a: number, b: number) => number];
-const OPS = new Map<string, Operator>([
-  ['||', [1, (a, b) => Number(!!a || !!b)]], ['&&', [2, (a, b) => Number(!!a && !!b)]],
-  ['|', [3, (a, b) => a | b]], ['^', [4, (a, b) => a ^ b]], ['&', [5, (a, b) => a & b]],
-  ['==', [6, (a, b) => Number(a === b)]], ['!=', [6, (a, b) => Number(a !== b)]],
-  ['<', [7, (a, b) => Number(a < b)]], ['<=', [7, (a, b) => Number(a <= b)]],
-  ['>', [7, (a, b) => Number(a > b)]], ['>=', [7, (a, b) => Number(a >= b)]],
-  ['<<', [8, (a, b) => a << b]], ['>>', [8, (a, b) => a >> b]],
-  ['+', [9, (a, b) => a + b]], ['-', [9, (a, b) => a - b]],
-  ['*', [10, (a, b) => a * b]], ['/', [10, (a, b) => Math.trunc(a / b)]],
-  ['%', [10, (a, b) => a % b]],
-]);
+/** A token mid-expansion: what it hides from expansion, the macros where it is written, and the directive-free stretch
+ *  of lines it sits in (a call spanning a directive is not followed). */
+interface Tok extends Spelled {
+  hide: ReadonlySet<string>;
+  macros: GlslMacros;
+  call: Span | null;
+  first: boolean;
+  seg: number;
+  /** A macro the kit cannot expand, standing for whatever it expands to. */
+  unknown?: true;
+}
 
-function defined(name: string, macros: Macros): string {
+const NONE: ReadonlySet<string> = new Set();
+
+function collectArgs(queue: Tok[], seg: number): { args: Tok[][]; close: Tok } | null {
+  if (queue.pop()?.seg !== seg) return null;
+  const args: Tok[][] = [];
+  let current: Tok[] = [];
+  let depth = 1;
+  for (let tok = queue.pop(); tok; tok = queue.pop()) {
+    if (tok.seg !== seg) return null;
+    if (tok.text === '(') depth++;
+    else if (tok.text === ')' && --depth === 0) {
+      args.push(current);
+      return { args, close: tok };
+    } else if (tok.text === ',' && depth === 1) {
+      args.push(current);
+      current = [];
+      continue;
+    }
+    current.push(tok);
+  }
+  return null;
+}
+
+/**
+ * Expand `input` as the preprocessor does: an object-like macro's body, or a function-like macro's body with each
+ * argument expanded first, rescanned with the rest of the input, and a macro never expanded inside its own expansion.
+ * `null` where the input is malformed (an unclosed call, a wrong argument count) or the expansion runs away.
+ */
+function expandTokens(input: readonly Tok[], budget: { left: number }): Tok[] | null {
+  const out: Tok[] = [];
+  const queue = [...input].reverse();
+  for (let tok = queue.pop(); tok; tok = queue.pop()) {
+    const macro = tok.unknown || tok.hide.has(tok.text) ? undefined : tok.macros.get(tok.text);
+    if (!macro || (macro.params && queue.at(-1)?.text !== '(')) {
+      out.push(tok);
+      continue;
+    }
+    const collected = macro.params ? collectArgs(queue, tok.seg) : null;
+    if (macro.params && !collected) return null;
+    const end = collected?.close.end ?? tok.end;
+    const call = tok.call ? { start: tok.call.start, end: Math.max(tok.call.end, end) } : { start: tok.start, end };
+    if (!macro.body) {
+      out.push({ ...tok, call, unknown: true });
+      continue;
+    }
+    const params = macro.params ?? [];
+    let args = collected?.args ?? [];
+    if (!params.length && args.length === 1 && !args[0].length) args = [];
+    if (args.length !== params.length) return null;
+    const expandedArgs: Tok[][] = [];
+    for (const arg of args) {
+      const expanded = expandTokens(arg, budget);
+      if (!expanded) return null;
+      expandedArgs.push(expanded);
+    }
+    const hide = new Set(tok.hide).add(tok.text);
+    const at = { macros: tok.macros, call, first: false, seg: tok.seg };
+    const result: Tok[] = [];
+    for (const b of macro.body) {
+      const p = params.indexOf(b.text);
+      if (p < 0) result.push({ ...b, ...at, hide });
+      else for (const a of expandedArgs[p]) result.push({ ...a, ...at, hide: a.hide.size ? new Set([...a.hide, ...hide]) : hide });
+    }
+    if (result.length) result[0].first = tok.call ? tok.first : true;
+    budget.left -= result.length;
+    if (budget.left < 0) return null;
+    for (let i = result.length; i--;) queue.push(result[i]);
+  }
+  return out;
+}
+
+function defined(name: string, macros: GlslMacros): '1' | '0' | '?' {
   if (macros.has(name)) return '1';
   return /^(?:GL_|__)/.test(name) ? '?' : '0';
 }
 
-function expand(words: string[], macros: Macros, seen: ReadonlySet<string>, condition: boolean): string[] {
-  const expanded: string[] = [];
+function countUses(tokens: readonly Spelled[], uses: Map<number, number>): void {
+  for (const { start } of tokens) if (start >= 0) uses.set(start, (uses.get(start) ?? 0) + 1);
+}
+
+/** Whether an `#if` or `#elif` holds: `defined` read first, then macros expanded. `null` where it is malformed, where
+ *  an unknown value decides it, or where the integer models disagree. */
+function conditionHolds(words: Tok[], macros: GlslMacros, uses: Map<number, number>, budget: { left: number }): boolean | null {
+  const pre: Tok[] = [];
   for (let i = 0; i < words.length; i++) {
-    const word = words[i];
-    if (word === 'defined' && condition) {
-      const grouped = words[i + 1] === '(';
-      const name = words[i + (grouped ? 2 : 1)] ?? '';
-      if (!IDENT.test(name) || (grouped && words[i + 3] !== ')')) return ['?'];
-      expanded.push(defined(name, macros));
-      i += grouped ? 3 : 1;
+    if (words[i].text !== 'defined') {
+      pre.push(words[i]);
       continue;
     }
-    const macro = macros.get(word);
-    if (macro === null || seen.has(word)) expanded.push('?');
-    else if (macro !== undefined) {
-      expanded.push(...expand(macro.match(WORDS) ?? [], macros, new Set([...seen, word]), condition));
-    } else expanded.push(word);
+    const grouped = words[i + 1]?.text === '(';
+    const name = words[i + (grouped ? 2 : 1)]?.text ?? '';
+    if (!IDENT.test(name) || (grouped && words[i + 3]?.text !== ')')) return null;
+    const value = defined(name, macros);
+    pre.push({ ...words[i], text: value, ...(value === '?' ? { unknown: true } : {}) });
+    i += grouped ? 3 : 1;
   }
-  return expanded;
+  const expanded = expandTokens(pre, budget);
+  if (!expanded) return null;
+  countUses(expanded, uses);
+  const operands = expanded.map((t): Operand => {
+    if (t.unknown || t.text === 'defined') return { text: t.text, unknown: true };
+    if (!IDENT.test(t.text)) return t;
+    return defined(t.text, macros) === '0' ? { text: '0' } : { text: t.text, unknown: true };
+  });
+  const values = evaluate(operands);
+  if (!values) return null;
+  const holds = values.map((v) => v !== 0n);
+  return holds.every((h) => h === holds[0]) ? holds[0] : null;
 }
 
-export function glslInteger(words: string[], macros: Macros, condition = false): number | null {
-  const tokens = expand(words, macros, new Set(), condition);
-  let i = 0;
-  const primary = (): number => {
-    const token = tokens[i++] ?? '';
-    if (token === '(') {
-      const value = expression(1);
-      return tokens[i++] === ')' ? value : NaN;
-    }
-    if (token === '+') return primary();
-    if (token === '-') return -primary();
-    if (token === '!') {
-      const value = primary();
-      return Number.isNaN(value) ? NaN : Number(!value);
-    }
-    if (token === '~') {
-      const value = primary();
-      return Number.isNaN(value) ? NaN : ~value;
-    }
-    if (/^0[0-7]+[uU]?$/.test(token)) return parseInt(token, 8);
-    if (/^(?:0[xX][\da-fA-F]+|0|[1-9]\d*)[uU]?$/.test(token)) return Number(token.replace(/[uU]$/, ''));
-    return condition && IDENT.test(token) && defined(token, macros) === '0' ? 0 : NaN;
-  };
-  const expression = (minimum: number): number => {
-    let value = primary();
-    for (let op = OPS.get(tokens[i]); op && op[0] >= minimum; op = OPS.get(tokens[i])) {
-      i++;
-      const right = expression(op[0] + 1);
-      value = Number.isFinite(value) && Number.isFinite(right) ? op[1](value, right) : NaN;
-    }
-    return value;
-  };
-  const value = expression(1);
-  return i === tokens.length && Number.isSafeInteger(value) ? value : null;
+const known = (value: string): GlslMacro => ({ params: null, body: [{ text: value, start: -1, end: -1 }] });
+const PREDEFINED: GlslMacros = new Map<string, GlslMacro>([
+  ['__VERSION__', known('300')], ['GL_ES', known('1')], ['GL_FRAGMENT_PRECISION_HIGH', known('1')],
+  ['__LINE__', { params: null, body: null }], ['__FILE__', { params: null, body: null }],
+]);
+
+/** Parse a `#define`'s tail after its name: `null` for one the driver rejects. */
+function macroOf(tail: Spelled[], parenAt: boolean): GlslMacro | null {
+  let params: string[] | null = null;
+  let body = tail;
+  if (parenAt) {
+    const close = tail.findIndex((t) => t.text === ')');
+    if (close < 0) return null;
+    const names = tail.slice(1, close).map((t) => t.text);
+    params = names.length ? names.filter((_, k) => k % 2 === 0) : [];
+    if (names.some((n, k) => (k % 2 ? n !== ',' : !IDENT.test(n))) || names.length % 2 === 0 && names.length) return null;
+    if (new Set(params).size !== params.length) return null;
+    body = tail.slice(close + 1);
+  }
+  return { params, body: body.some((t) => t.text === '#') ? null : body };
 }
 
-function branchValue(directive: string, args: string, macros: Macros): number | null {
-  if (directive === 'else') return 1;
-  if (directive === 'if' || directive === 'elif') return glslInteger(args.match(WORDS) ?? [], macros, true);
-  const value = defined(args, macros);
-  if (value === '?') return null;
-  return Number(directive === 'ifdef' ? value === '1' : value === '0');
-}
-
-/** Active GLSL tokens, with spans in the source passed to the driver. */
-export function scanGlsl(source: string): GlslToken[] | null {
+/**
+ * The active code of `source`, macros expanded, each token carrying where it is spelled: what the compiler sees.
+ * `null` where the kit cannot follow it exactly: a malformed directive or call, a condition it cannot decide, or a
+ * macro it cannot expand used in active code.
+ */
+export function scanGlsl(source: string): GlslScan | null {
   const { code, offsets } = logicalSource(source);
   const blanked = code.replace(COMMENTS, (comment) => comment.replace(/[^\r\n]/g, ' '));
-  let macros = new Map<string, string | null>([
-    ['__VERSION__', '300'], ['GL_ES', '1'], ['GL_FRAGMENT_PRECISION_HIGH', '1'],
-  ]);
+  const spell = (text: string, at: number): Spelled[] => [...text.matchAll(WORDS)].map((w) => {
+    const s = at + w.index;
+    return { text: w[0], start: offsets[s], end: offsets[s + w[0].length - 1] + 1 };
+  });
+  let macros: Map<string, GlslMacro> = new Map(PREDEFINED);
+  const user = new Set<string>();
   const stack: { parent: boolean; taken: boolean }[] = [];
-  const tokens: GlslToken[] = [];
-  let active = true;
+  const active: Tok[] = [];
+  const uses = new Map<number, number>();
+  const budget = { left: BUDGET };
+  let on = true;
+  let seg = 0;
+  const toks = (spelled: Spelled[]): Tok[] => spelled.map((s) => ({ ...s, hide: NONE, macros, call: null, first: false, seg }));
   for (const line of blanked.matchAll(/[^\r\n]+/g)) {
     const directive = /^\s*#\s*(\w+)\s*(.*)$/.exec(line[0]);
     if (!directive) {
-      if (!active) continue;
-      for (const word of line[0].matchAll(WORDS)) {
-        const start = line.index + word.index;
-        tokens.push({ text: word[0], start: offsets[start], end: offsets[start + word[0].length - 1] + 1, macros });
-      }
+      if (on) active.push(...toks(spell(line[0], line.index)));
       continue;
     }
+    seg++;
     const [, kind, body] = directive;
-    if (kind === 'if' || kind === 'ifdef' || kind === 'ifndef') stack.push({ parent: active, taken: false });
+    const bodyAt = line.index + line[0].length - body.length;
+    if (kind === 'if' || kind === 'ifdef' || kind === 'ifndef') stack.push({ parent: on, taken: false });
     if (kind === 'endif') {
-      active = stack.pop()?.parent ?? true;
+      on = stack.pop()?.parent ?? true;
     } else if (/^(?:if|ifdef|ifndef|elif|else)$/.test(kind)) {
       const branch = stack.at(-1);
       if (!branch) return null;
-      const value = branch.parent && !branch.taken ? branchValue(kind, body.trim(), macros) : 0;
-      if (value === null) return null;
-      active = value !== 0;
-      branch.taken ||= active;
-    } else if (active && (kind === 'define' || kind === 'undef')) {
+      let holds: boolean | null = false;
+      if (branch.parent && !branch.taken) {
+        if (kind === 'else') holds = true;
+        else if (kind === 'if' || kind === 'elif') holds = conditionHolds(toks(spell(body, bodyAt)), macros, uses, budget);
+        else {
+          const value = defined(body.trim(), macros);
+          holds = value === '?' ? null : (kind === 'ifdef') === (value === '1');
+        }
+      }
+      if (holds === null) return null;
+      on = holds;
+      branch.taken ||= on;
+    } else if (on && (kind === 'define' || kind === 'undef')) {
       const definition = /^([A-Za-z_]\w*)(.*)$/.exec(body);
       if (!definition) return null;
       const [, name, tail] = definition;
       macros = new Map(macros);
-      if (kind === 'undef') macros.delete(name);
-      else macros.set(name, tail.startsWith('(') ? null : tail.trim());
+      if (kind === 'undef') {
+        macros.delete(name);
+        user.delete(name);
+        continue;
+      }
+      const macro = macroOf(spell(tail, bodyAt + name.length), tail.startsWith('('));
+      if (!macro) return null;
+      macros.set(name, macro);
+      user.add(name);
     }
   }
-  return stack.length ? null : tokens;
+  if (stack.length) return null;
+  const expanded = expandTokens(active, budget);
+  if (!expanded || expanded.some((t) => t.unknown)) return null;
+  countUses(expanded, uses);
+  const tokens = expanded.map(({ text, start, end, call, first, macros: m }) => ({ text, start, end, call, first, macros: m }));
+  return { tokens, uses, defined: user };
 }
 
-const POSITION_NAMES = /\b(?:gl_FragCoord|u_fragOrigin)\b/;
-
 /**
- * The active tokens of `source` as the compiler sees them, object-like macros expanded, joined by spaces: what a
- * check reading the fragment's position has to judge, since a macro can hide an operator or a whole read. `null`
- * where the expansion is not exact for the position: `scanGlsl` cannot follow the source, an object-like macro's
- * expansion names a function-like macro, or a function-like macro whose body or arguments name `gl_FragCoord` or
- * `u_fragOrigin`, or that sits beside one, is used. Other function-like macros are kept as written.
+ * The active tokens of `source` as the compiler sees them, macros expanded, joined by spaces: what a check reading
+ * the fragment's position has to judge, since a macro can hide an operator or a whole read. `null` where `scanGlsl`
+ * cannot follow the source.
  */
 export function expandedGlsl(source: string): string | null {
-  const tokens = scanGlsl(source);
-  if (!tokens) return null;
-  const bodies = new Map<string, string>();
-  for (const m of stripComments(source).matchAll(/^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)\(([^\r\n]*)$/gm)) {
-    bodies.set(m[1], (bodies.get(m[1]) ?? '') + m[2]);
-  }
-  const out: string[] = [];
-  for (let i = 0; i < tokens.length; i++) {
-    const { text, macros } = tokens[i];
-    const macro = macros.get(text);
-    if (macro === undefined) {
-      out.push(text);
-      continue;
-    }
-    if (macro !== null) {
-      const words = expand([text], macros, new Set(), false);
-      if (words.includes('?')) return null;
-      out.push(...words);
-      continue;
-    }
-    // A function-like macro: a use only where a `(` follows.
-    if (tokens[i + 1]?.text !== '(') {
-      out.push(text);
-      continue;
-    }
-    let depth = 0;
-    let j = i + 1;
-    for (; j < tokens.length; j++) {
-      if (tokens[j].text === '(') depth++;
-      else if (tokens[j].text === ')' && --depth === 0) break;
-    }
-    if (j >= tokens.length) return null;
-    const args = tokens.slice(i + 2, j).map((t) => t.text).join(' ');
-    const beside = [tokens[i - 1]?.text, tokens[j + 1]?.text].join(' ');
-    if (POSITION_NAMES.test(bodies.get(text) ?? '') || POSITION_NAMES.test(args) || POSITION_NAMES.test(beside)) return null;
-    for (let k = i; k <= j; k++) out.push(tokens[k].text);
-    i = j;
-  }
-  return out.join(' ');
+  return scanGlsl(source)?.tokens.map((t) => t.text).join(' ') ?? null;
 }

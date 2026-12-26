@@ -21,7 +21,7 @@ import type { BatchCut } from '../batchClip';
 import { placeGlyph, type PlacedGlyph } from '../glyphCorners';
 import { QuadGrowth } from './glyphArea';
 import { QUAD_STRIDE, SYNTHETIC_ITALIC_RADIANS } from '@weasel-js/text';
-import type { DrawContext, GlyphPaintKind } from './drawContext';
+import { deviceScaleOf, type DrawContext, type GlyphPaintKind } from './drawContext';
 import { drawTriangles } from './drawTriangles';
 import { atMeshOrigin } from './uniforms';
 import { drawColorGlyphs } from './colorGlyphs';
@@ -189,8 +189,6 @@ function ruleMesh(x0: number, y0: number, x1: number, y1: number): Mesh {
   };
 }
 
-const devicePxPerCss = (ctx: DrawContext): number => (ctx.deviceWidth ?? ctx.widthCss) / (ctx.widthCss || 1);
-
 /** `drawTextGroup`'s and `drawPaintedGlyphs`' quad growth, each restarted per group. */
 const textGrowth = new QuadGrowth();
 const paintedGrowth = new QuadGrowth();
@@ -237,7 +235,7 @@ function drawTextGroup(
   const batch = ctx.drawBatch;
   const m = ctx.state.transform;
   const quads = group.quadData;
-  const growth = textGrowth.begin(quads, m, devicePxPerCss(ctx), tanItalic, fieldScale);
+  const growth = textGrowth.begin(quads, m, deviceScaleOf(ctx), tanItalic, fieldScale);
   let area = growth.at(0) > 0;
   let slot = stageGlyphs(ctx, atlasId, fieldScale, area);
   const rgba = foldColorInto(ctx, color[0], color[1], color[2], color[3] * opacity, glyphRgba);
@@ -253,7 +251,7 @@ function drawTextGroup(
       slot = stageGlyphs(ctx, atlasId, fieldScale, area);
     }
     let cut: BatchCut | null | undefined;
-    while (!batch.pushGlyph(quads, at, dx, dy, tanItalic, m, rgba, slot, mode, bold, grow)) {
+    while (!batch.pushGlyph(quads, at, dx, dy, tanItalic, m, rgba, slot, mode, bold, grow, growth.scale)) {
       cut = enterUncut(ctx);
       slot = stageGlyphs(ctx, atlasId, fieldScale, area);
     }
@@ -306,7 +304,7 @@ function drawPaintedGlyphs(
   flushForOwnDraw(ctx);
   const fill = group.fill!.paint!;
   const m = ctx.state.transform;
-  const growth = paintedGrowth.begin(group.quadData, m, devicePxPerCss(ctx), tanItalic, fieldScale);
+  const growth = paintedGrowth.begin(group.quadData, m, deviceScaleOf(ctx), tanItalic, fieldScale);
   const draw = (bound: ShaderProgram): void => {
     bound.setTexture('u_atlas', ctx.textureCache.texture(atlasId));
     bound.set1f('u_synthBold', bold);
@@ -341,7 +339,7 @@ function drawPaintedGlyphQuads(
   const quads = group.quadData;
   for (let at = 0; at < quads.length; at += QUAD_STRIDE) {
     if (batch.wouldOverflow(4)) drawStagedGlyphs(ctx, bound, stencil);
-    batch.pushGlyph(quads, at, dx, dy, tanItalic, m, OPAQUE_WHITE, GLYPH_PAINT_SLOT, mode, 0, growth.at(at));
+    batch.pushGlyph(quads, at, dx, dy, tanItalic, m, OPAQUE_WHITE, GLYPH_PAINT_SLOT, mode, 0, growth.at(at), growth.scale);
   }
   drawStagedGlyphs(ctx, bound, stencil);
   batch.clip = cut;
@@ -364,7 +362,7 @@ function glyphScreenBounds(
   const q = group.quadData;
   const placed: PlacedGlyph = { xy: [], uv: [] };
   for (let at = 0; at < q.length; at += QUAD_STRIDE) {
-    placeGlyph(q, at, dx, dy, tanItalic, m, growth.at(at), placed);
+    placeGlyph(q, at, dx, dy, tanItalic, m, growth.at(at), growth.scale, placed);
     const c = placed.xy;
     for (let k = 0; k < 8; k += 2) {
       b.minX = Math.min(b.minX, c[k]); b.maxX = Math.max(b.maxX, c[k]);

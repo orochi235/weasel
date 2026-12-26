@@ -71,22 +71,23 @@ when a WebGPU canvas will not open a `'webgpu'` context.
 
 | Member | Does |
 |---|---|
-| `render(commands, viewMatrix?, opts?)` | Draws one frame. `viewMatrix` is read only by `units: 'world'` paint. `RenderOptions` is `{ spans?, screen? }`: `spans` are `RenderSpan`s (`{ id, start, end }`, top-level command indexes, in order, not overlapping) accounted separately; `screen` names the frame's screen space ([§4.1](01-draw-commands.md#coordinate-spaces)). |
+| `render(commands, viewMatrix?, opts?)` | Draws one frame. `viewMatrix` is the frame's world→screen transform: pass it whenever the frame has a view. Without it `units: 'world'` paint is measured in screen space, and a retained group holding such paint is drawn again through a pan. `RenderOptions` is `{ spans?, screen? }`: `spans` are `RenderSpan`s (`{ id, start, end }`, top-level command indexes, in order, not overlapping) accounted separately; `screen` names the frame's screen space ([§4.1](01-draw-commands.md#coordinate-spaces)). |
 | `lastFrameStats()` | `RenderStats` of the last `render`: `drawCalls`, `ms` (CPU time issuing them; GPU time is not measured), `spans` (`RenderSpanStats`: `id`, `drawCalls`, `ms`), and `retained`. |
 | `renderIds(commands, viewMatrix?, opts?)` | See [Reading ids](#reading-ids). |
 | `renderIdsAsync(commands, viewMatrix?, opts?)` | The same, as a promise. |
 | `readPixels(rect)` | `Promise<Uint8Array>`: the canvas's pixels in `rect` as the last frame left them, RGBA, premultiplied, rows top-down. |
 | `readPixelsSync(rect)` | The same at once. Throws on WebGPU. |
 | `registerProgram(handle)` | Starts compiling a registered program before its first draw. Missing registrations or source for the backend throw immediately. GLSL compilation failures throw `ShaderCompileError`; WGSL compilation failures are logged asynchronously. |
-| `programsReady()` | Whether every program started compiling has finished, asked without waiting. A frame drawn sooner waits. |
-| `setTarget(target)`, `getTarget()` | Confine the renderer to a rect of a buffer it shares, from the next `render`. `null` removes the offset and the scissor: the renderer draws at its configured size from the buffer's bottom-left, and its clear covers the whole buffer. Only `resize` changes the size. |
+| `registerProgramAsync(handle)` | `registerProgram`, resolving once the program has compiled and rejecting with its `ShaderCompileError` on either backend. On WebGPU a replacement of a program already drawn also waits for the GPU's answer on every pipeline the old one draws with; a first registration resolves on the shader module alone. |
+| `programsReady()` | Whether every program started compiling has finished, asked without waiting. A frame drawn sooner waits for the compile on WebGL only; on WebGPU a draw whose pipeline the GPU then refuses is missing from the frame. Await `registerProgramAsync` to know a program draws. |
+| `setTarget(target)`, `getTarget()` | Confine the renderer to a rect of a buffer it shares, from the next `render`. `null` removes the offset and the scissor: the renderer draws at its configured size from the buffer's bottom-left, and its clear covers the whole buffer. Only `resize` changes the size. On WebGPU the renderer still presents the whole canvas, replacing anything else on it. |
 | `resize({ width, height, dpr })` | New drawing size; resizes the canvas's buffer. |
 | `setFlattenTolerance(t)`, `setRetainBudget(bytes)` | Change the option; `undefined` restores the default. |
 | `setImageMinification(mode)` | The same, and frees every image texture, each re-uploading when next drawn. |
 | `backend` | `RendererBackend`: `'webgl2'` or `'webgpu'`. |
 | `isContextLost()` | See [Context loss](#context-loss). |
 | `tiles` | `RendererTiles`: baking `TileDrawCommand` tiles. §4.12. |
-| `dispose()` | Frees every GPU resource the renderer made and detaches its listeners. Idempotent. |
+| `dispose()` | Frees every GPU resource the renderer made and detaches its listeners. Idempotent. A WebGL context is left alone; a WebGPU canvas context, even one passed in `gpu.context`, is unconfigured and must be configured again before other use (a new renderer does that itself). |
 
 - **`readPixels` takes device pixels.** `rect` must be whole numbers inside the canvas; anything else throws a
   `RangeError`.
@@ -179,6 +180,7 @@ multisampled, which would average an id at every edge.
 | `rect` | the whole drawing | The part to read, in CSS pixels, covering every device pixel it touches. Only commands that can reach it are drawn, so a small rect is a cheap frame. |
 | `minAlpha` | `1 / 255` | The least alpha, 0 to 1, a fragment claims its pixel with. For opaque paint at full group opacity, 0.5 approximates pixel-center coverage. Paint and group opacity also affect fragment alpha. Outside 0..1 throws a `RangeError`. |
 | `exclude` | none | Groups whose `pickId` is in this set are left out, children and all. |
+| `drawnPrograms` | `false` | Draw with the shader programs the last `render` drew with, not a source re-registered since. Reading the ids of the frame on screen wants it; core's canvas reads set it. |
 | `screen` | | As `RenderOptions.screen`. |
 
 The `IdBuffer` it returns is `{ x, y, width, height, data }`: its top-left in device pixels from the drawing's
@@ -231,7 +233,8 @@ compiles ahead and throws instead. `ShaderCompileError` carries `stage` (`'verte
 
 A WGSL program supplies plain functions; the kit's prelude declares the types and the entry points that call
 them. A `frag` containing a whole module with both `@vertex` and `@fragment` entry points is
-compiled as is, and `vert` is ignored. Other sources must provide `fn fragment`.
+compiled as is and takes no `vert`: passing one with it is an error, and the program does not compile. Other
+sources must provide `fn fragment`.
 
 | Program | Supplies | Reads |
 |---|---|---|

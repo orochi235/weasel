@@ -14,7 +14,7 @@ import { BATCH_TEXTURE_SLOTS, RAMP_SLOT, packSlot } from '../shaders/batchFill';
 import { GLYPH_BOLD_FLAG, GLYPH_INSTANCE_FLOATS, GLYPH_LAYER_LOCATIONS as L } from '../shaders/glyphLayer';
 import { glyphUvAxes, screenUvAxes } from '../glyphCorners';
 import { laidOutText } from '../textLayout';
-import type { DrawContext } from './drawContext';
+import { deviceScaleOf, type DrawContext } from './drawContext';
 import { drawText, glyphPaintKindOf, OUTLINE_MIN_SCREEN_PX } from './text';
 import { flushForOwnDraw } from './clip';
 import { drawTriangles } from './drawTriangles';
@@ -352,14 +352,14 @@ function drawLayer(ctx: DrawContext, layer: Layer): boolean {
   }
   if (layer.spans.length === 0) return true;
 
-  const dpr = (ctx.deviceWidth ?? ctx.widthCss) / (ctx.widthCss || 1);
-  const area = layer.probes.some((p) => glyphNeedsArea(p.fieldScale, screenUvAxes(m, dpr, p.axes)));
+  const scale = deviceScaleOf(ctx);
+  const area = layer.probes.some((p) => glyphNeedsArea(p.fieldScale, screenUvAxes(m, scale, p.axes)));
   flushForOwnDraw(ctx);
   const prog = ctx.glyphLayerProgram!(area);
   MODEL.set(m);
   setColorUniform(ctx, prog, 1, 1, 1, 1);
   uploadBatchMatrices(ctx, prog, [{ colorMatrix: ctx.state.colorMatrix, alpha: ctx.state.alpha }]);
-  prog.set1f('u_devicePx', dpr);
+  prog.set2f('u_devicePx', scale.x, scale.y);
   const stencil = clipTest(ctx.clipDepth);
   for (const span of layer.spans) {
     const [ox, oy] = span.origin;

@@ -11,9 +11,12 @@
   font-weight: var(--wzl-font-weight-normal);
 }
 
-/* A subtree themed apart from the page sets its text in its own theme's face and weight: the ones inherited
- * from `:root` resolved the page's tokens. At no specificity, so a consumer's own class on that root still wins. */
-:where([data-wzl-theme]) {
+/* A subtree themed apart from the page, or stamping an axis of its own, sets its text in the face and weight its
+ * tokens hold there: `font-family` and `font-weight` inherit as already resolved, so the ones inherited from above
+ * resolved the tokens above it. At no specificity, so a consumer's own class on that root still wins. This file can
+ * name only the built-in axes: a theme varying its font along an axis of its own needs the same rule for that
+ * axis's `data-wzl-*` attribute. */
+:where([data-wzl-theme], [data-wzl-mode], [data-wzl-density]) {
   font-family: var(--wzl-font-ui);
   font-weight: var(--wzl-font-weight-normal);
 }

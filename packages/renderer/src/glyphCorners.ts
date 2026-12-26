@@ -38,16 +38,21 @@ export interface PlacedGlyph { xy: number[]; uv: number[] }
 
 const GROWN: number[] = new Array<number>(11).fill(0);
 
+/** Device pixels to the CSS pixel along each axis, as `deviceScaleOf` gives them: the drawing buffer rounds each side
+ *  on its own. */
+export interface AxisScale { readonly x: number; readonly y: number }
+
 /**
  * The glyph quad at `at` in `quads`, placed as `glyphCorners` places it and
- * mapped through `m`, grown by `grow` screen units on every side, its atlas
- * rectangle with it. The growth is measured across each pair of opposite
- * edges, so a turned or sheared quad grows by the same distance as an
- * upright one.
+ * mapped through `m`, grown by `grow` device pixels on every side, its atlas
+ * rectangle with it. `scale` takes screen units to device pixels along each
+ * axis. The growth is measured across each pair of opposite edges in device
+ * pixels, so a turned or sheared quad grows by the same distance as an
+ * upright one, whichever axis its edges lie along.
  */
 export function placeGlyph(
   quads: ArrayLike<number>, at: number, ox: number, oy: number, tanItalic: number, m: GlMat3,
-  grow: number, out: PlacedGlyph,
+  grow: number, scale: AxisScale, out: PlacedGlyph,
 ): void {
   const c = out.xy;
   glyphCorners(quads, at, ox, oy, tanItalic, c);
@@ -55,12 +60,15 @@ export function placeGlyph(
   const uv = out.uv;
   for (let k = 0; k < 4; k++) uv[k] = quads[at + 4 + k];
   if (grow <= 0) return;
-  // The parallelogram's area over each side is the distance between the sides opposite it.
+  // The parallelogram's area over each side is the distance between the sides opposite it. In device pixels the
+  // area is `sx * sy` times the screen one and a side (dx, dy) is `sx * hypot(dx, r * dy)` long, `r = sy / sx`,
+  // so the growth below is the device one taken back to screen units.
   const area = Math.abs((c[2] - c[0]) * (c[7] - c[1]) - (c[3] - c[1]) * (c[6] - c[0]));
   if (area === 0) return;
+  const r = scale.y / scale.x, perSy = grow / scale.y;
   const w = quads[at + 2] - quads[at], h = quads[at + 3] - quads[at + 1];
-  const gx = (grow * w * Math.hypot(c[6] - c[0], c[7] - c[1])) / area;
-  const gy = (grow * h * Math.hypot(c[2] - c[0], c[3] - c[1])) / area;
+  const gx = (perSy * w * Math.hypot(c[6] - c[0], r * (c[7] - c[1]))) / area;
+  const gy = (perSy * h * Math.hypot(c[2] - c[0], r * (c[3] - c[1]))) / area;
   for (let k = 0; k < 11; k++) GROWN[k] = quads[at + k];
   GROWN[0] -= gx; GROWN[2] += gx; GROWN[1] -= gy; GROWN[3] += gy;
   const du = ((uv[2] - uv[0]) * gx) / w, dv = ((uv[3] - uv[1]) * gy) / h;
@@ -91,11 +99,13 @@ export function glyphUvAxes(quads: ArrayLike<number>, at: number, tanItalic: num
 }
 
 /** `axes`, a glyph's layer units per unit of texture coordinate, as device
- *  pixels through `m` at `dpr`: what `glyphNeedsArea` takes. */
-export function screenUvAxes(m: GlMat3, dpr: number, axes: GlyphPxPerUv): GlyphPxPerUv {
+ *  pixels through `m` at `scale`, its x components by the x scale and its y
+ *  ones by the y scale: what `glyphNeedsArea` takes. */
+export function screenUvAxes(m: GlMat3, scale: AxisScale, axes: GlyphPxPerUv): GlyphPxPerUv {
   const [ux, uy, vx, vy] = axes;
+  const sx = scale.x, sy = scale.y;
   return [
-    dpr * (m[0] * ux + m[3] * uy), dpr * (m[1] * ux + m[4] * uy),
-    dpr * (m[0] * vx + m[3] * vy), dpr * (m[1] * vx + m[4] * vy),
+    sx * (m[0] * ux + m[3] * uy), sy * (m[1] * ux + m[4] * uy),
+    sx * (m[0] * vx + m[3] * vy), sy * (m[1] * vx + m[4] * vy),
   ];
 }

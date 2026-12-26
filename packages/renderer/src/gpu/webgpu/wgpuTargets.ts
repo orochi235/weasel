@@ -80,6 +80,7 @@ export function createTarget(host: ResourceHost, desc: GpuTargetDesc): WgpuTarge
   // WebGPU multisamples only 4×: any count past 1 gets that, and is reported as it was made.
   const samples: 1 | 4 = (desc.samples ?? 0) > 1 ? 4 : 1;
   if (samples > 1 && desc.ids) throw new Error('weasel: a multisampled target cannot have ids: its two color attachments would differ in sample count');
+  if (desc.opaque) throw new Error('weasel: WebGPU makes no opaque target: its canvas always has alpha');
   const device = host.device;
   // Every attachment is made at least 1×1, as `gpuTexture` makes the color; a 0 dimension is invalid.
   const size = [Math.max(1, width), Math.max(1, height)];

@@ -26,3 +26,16 @@ test('a label one long word wide breaks inside its column, beside its hidden bad
   range.selectNodeContents(label);
   for (const rect of range.getClientRects()) expect(rect.right).toBeLessThanOrEqual(controls.getBoundingClientRect().left + 0.5);
 });
+
+test('a label takes its alignment and its track width from the params label hooks', () => {
+  renderWithIcons(
+    <div style={{ width: 320, '--wzl-params-label-align': 'end', '--wzl-params-label-width': '100px' } as React.CSSProperties}>
+      <LabeledRow label="Fill" marked={false} attrs={{}}>
+        <input aria-label="value" style={{ width: '100%' }} />
+      </LabeledRow>
+    </div>,
+  );
+  const label = screen.getByText('Fill');
+  expect(getComputedStyle(label).textAlign).toBe('end');
+  expect(label.getBoundingClientRect().width).toBeCloseTo(100, 0);
+});

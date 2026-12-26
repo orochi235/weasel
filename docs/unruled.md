@@ -604,6 +604,12 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 
 ## Renderer (2026-12-22)
 
+- 2026-12-26 (the ruling's direction, scour fix 1926, renderer.shaders.glsl D30): the kit evaluates a GLSL
+  preprocessor condition three ways, in 32-bit signed integers, in 32-bit integers where an unsigned operand makes an
+  operation unsigned, and in 64-bit integers so. Where they disagree on whether it holds, the shader is left
+  unwrapped (no group color, no pick id) rather than wrapped by a guess at the driver's arithmetic. Picking one model,
+  32-bit unsigned as the defect asked, was the alternative.
+
 - 2026-12-24 (the ruling's direction, scour fix 1735, renderer.paints D66): `MeshPatch.points` is a readonly tuple of
   exactly twelve or exactly sixteen points (`MeshPatchPoints`), so a patch the evaluators would throw on does not
   typecheck. `isValidPatch` is a type guard over any value, which document and SVG readers narrow through, and
@@ -693,8 +699,8 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   form add a wrapper element that resets the custom properties was the alternative.
 
 - 2026-12-24 (the ruling's direction, scour fix 1738): `useColorModePreference` takes what a new `storage` holds
-  only where it differs from what the store last read held, so a choice the store refused survives an adapter
-  rebuilt each render. The consequence: an unremembered choice also survives a switch to a store that reads the same
+  only where it differs from what the store last read held, an empty slot counting as holding nothing (not the
+  default), so a choice the store refused survives an adapter rebuilt each render. The consequence: an unremembered choice also survives a switch to a store that reads the same
   as the old one, which cannot be told from a rebuilt adapter. Rereading on every new adapter identity was the
   alternative.
 
@@ -2487,11 +2493,36 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   row that draws it; `PropertyField` and `DialogRow` stay as a row with its control already in it, and the selection
   panel's `LabeledRow` keeps its own grid layout and reads only `onReset`. labkit's `ControlRow` and the form's
   `LeafRow` set the scope; a labkit custom row renderer is not wrapped in one, and sets its own.
-- Open (2026-11-20, audit round 56): an override hook marked `varies` (`button-icon-size`, `params-label-tracking`,
+- 2026-12-26 (scour theme_4 D42): `themeFromPrefs` leaves out a stored pin whose reference cannot be followed over
+  its base (a token not defined at a selection, or a cycle the pins make), only at the selections where it fails,
+  and warns once in development naming the token and its text, so a theme prefs form mid-edit still renders and its
+  preview agrees with it. `themePrefsPins` still reports the pin and `resolveTheme` still throws on one. The
+  alternative was refusing the edit in the store.
+- 2026-12-26 (scour theme_4 F33): an override hook marked `varies` (`button-icon-size`, `params-label-tracking`,
   `tree-indent`, and the rest in `packages/theme/src/hooks/`) falls back to different values at different reads, so
-  the theme prefs schema shows one of them, its listed `value`, as the unset value, and pinning what it shows
-  changes the reads that fall back to another. Whether the schema shows such a hook with no unset value, or shows
-  the per-read values from its description, is open. `check:token-reads` holds every other hook's reads to its value.
+  the theme prefs schema shows it as it shows a `noPinDefault` hook: empty, with no default. An empty value is no
+  pin, and anything typed is one, its listed `value` (`none`, `14px`) included; a numeric one keeps its number leaf
+  and unit, its kind taken from that `value`. A hook with one fallback still pins nothing when held at it, compared
+  in the leaf's own form, but only where the base theme leaves the hook at it too. The alternative was showing the
+  per-read values from the description. `check:token-reads` holds every other hook's reads to its value.
+- 2026-12-26 (scour theme_1 D32, the ruling's direction): `fonts.css` declares `font-family` and `font-weight` again
+  on an element stamping only `data-wzl-mode` or `data-wzl-density`, as on a `data-wzl-theme` root, at no specificity,
+  so an axis-only element sets its text in the face and weight its tokens hold there. The cost: an axis-only element
+  inside a container with a consumer's own face goes back to the kit's face, as a `data-wzl-theme` element already
+  did. The file names only the built-in axes; a theme varying its font along its own axis needs the same rule.
+- 2026-12-26 (scour theme_4 D40, the ruling's direction): a nested `ThemeProvider` publishes what its wrapper's CSS
+  computes: a token its theme leaves out comes from the provider around it (custom tokens included, each `var()`
+  expanded against the outer record), except a built-in token varying along a built-in axis the wrapper stamps,
+  which `tokens.css`'s bare axis blocks declare again there at the built-in value. `themeContextValue` takes the
+  outer record as an optional last argument for a host publishing without a wrapper. `resolveTheme` keeps filling
+  from the built-in theme, for a theme with no provider around it. Filling from the built-in theme always was the
+  alternative, which leaves canvas readers disagreeing with the DOM under a partial theme.
+- 2026-12-26 (scour theme_4 F36, the ruling's direction): a `ThemeProvider`'s first markup carries its theme's
+  declarations (the filtered values and `color-scheme` its rule holds) in the wrapper's inline `style`, the caller's
+  `style` spread after them, and its layout effect applies the theme and takes back off each one the caller's style
+  does not set. A child measuring in its first layout effect so reads its own provider's theme in any root, with
+  any variant; the early stylesheet hold in the ambient document is gone. A host-supplied root prop, telling the
+  provider which root to hold its rule in before its wrapper is reachable, was the alternative.
 - 2026-11-22 (my call, audit round 67): a `Bar` along a curve draws no `framed` strip and does not `wrap`; it warns
   when given either rather than drawing a strip along the curve. A `framed="status"` bar there is still a `<footer>`.
 - 2026-11-23 (my call, audit round 79): in the theme editor, editing a token whose own pin varies by an axis the
@@ -9655,6 +9686,11 @@ Calls the lanes made without a ruling:
   own start (`BusState.rampFrom`, `rampStart`, set by `setGain` from the level the previous ramp had reached, heard or
   not), not from the fader, which a mute or another bus's solo holds at 0. Voices and buses share one helper,
   `rampedValue` (`packages/audio/src/ramp.ts`). A second gain node as the audibility gate was the alternative.
+- 2026-12-26 (the ruling's direction, renderer.api D52): an id frame keeps the shader programs the last `render` drew
+  with when asked (`RenderIdsOptions.drawnPrograms`), skipping the program refresh (pending replacements and the source
+  scan) while still compiling a program never built. Core's `useIdReaders` asks on both readers, so a canvas pick
+  answers the frame on screen; `renderIds` without it still draws as `render` would now. Dropping the refresh for every
+  id frame was the alternative.
 
 ## Audit scour fix 1905 (2026-12-25): audio.part2_1 and audio.part1
 

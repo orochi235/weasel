@@ -149,8 +149,9 @@ export interface PaintDrawSlots {
    * set, `vert`'s `fn vertex(v: PaintVertex) -> PaintVaryings`; the kit's
    * paint prelude declares both types, the `kit` uniforms and the entry
    * points (`gpu/webgpu/wgsl/paintPrelude.ts`). A WGSL `frag` containing a whole module
-   * with both `@vertex` and `@fragment` entry points is compiled as is, and
-   * `vert` is ignored. Other sources must provide `fn fragment`.
+   * with both `@vertex` and `@fragment` entry points is compiled as is and
+   * takes no `vert`: passing one with it is an error. Other sources must
+   * provide `fn fragment`.
    */
   programs?: Readonly<Record<string, ProgramSource>>;
   /**

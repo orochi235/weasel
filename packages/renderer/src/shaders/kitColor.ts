@@ -6,7 +6,7 @@
  * the identity, so a draw that never sets them (an effect pass, a paint kind's) paints as the source says.
  */
 import { glslNames } from './glslSource';
-import { kitUniform } from './kitUniforms';
+import { kitColorUniform } from './kitUniforms';
 import type { ShaderProgram } from './ShaderProgram';
 import { freeName, wrappableFrag } from './idOutput';
 
@@ -24,7 +24,7 @@ const BIAS = 'weasel_colorBias';
 export function withKitColor(vert: string, source: string): { frag: string; uniforms: ReadonlyMap<string, string> } | null {
   const shape = wrappableFrag(source, 'weasel_kitMain');
   if (!shape) return null;
-  const { frag, main, color: c } = shape;
+  const { frag, main, color: c, append } = shape;
   const names = glslNames(vert + '\n\n' + frag);
   const m = freeName(names, 'weasel_m');
   const fade = freeName(names, FADE);
@@ -32,9 +32,7 @@ export function withKitColor(vert: string, source: string): { frag: string; unif
   const bias = freeName(names, BIAS);
   return {
     uniforms: new Map([[FADE, fade], [DELTA, delta], [BIAS, bias]]),
-    frag: `${frag}
-
-uniform highp float ${fade};
+    frag: append(`uniform highp float ${fade};
 uniform highp mat4 ${delta};
 uniform highp vec4 ${bias};
 void main() {
@@ -45,7 +43,7 @@ void main() {
   }
   ${c} *= 1.0 - ${fade};
 }
-`,
+`),
   };
 }
 
@@ -53,15 +51,15 @@ const DELTA_SCRATCH = new Float32Array(16);
 
 /** Give `program` the group alpha and row-major 4×5 color matrix its output is mapped by, where it was wrapped. */
 export function setKitColor(program: ShaderProgram, alpha: number, cm: Float32Array): void {
-  const fade = kitUniform(program, FADE);
-  const delta = kitUniform(program, DELTA);
-  const bias = kitUniform(program, BIAS);
-  if (program.has(fade)) program.set1f(fade, 1 - alpha);
-  if (program.has(delta)) {
+  const fade = kitColorUniform(program, FADE);
+  const delta = kitColorUniform(program, DELTA);
+  const bias = kitColorUniform(program, BIAS);
+  if (fade !== null && program.has(fade)) program.set1f(fade, 1 - alpha);
+  if (delta !== null && program.has(delta)) {
     for (let row = 0; row < 4; row++) {
       for (let col = 0; col < 4; col++) DELTA_SCRATCH[col * 4 + row] = cm[row * 5 + col] - (row === col ? 1 : 0);
     }
     program.set(delta, 'mat4', DELTA_SCRATCH);
   }
-  if (program.has(bias)) program.set4f(bias, cm[4], cm[9], cm[14], cm[19]);
+  if (bias !== null && program.has(bias)) program.set4f(bias, cm[4], cm[9], cm[14], cm[19]);
 }

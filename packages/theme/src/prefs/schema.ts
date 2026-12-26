@@ -14,13 +14,27 @@ export const themeAxisPath = (axis: string): string => `${THEME_PREFS_AXIS}.${ax
 export const themeAxisOf = (path: string): string | undefined =>
   (path.startsWith(`${THEME_PREFS_AXIS}.`) ? path.slice(THEME_PREFS_AXIS.length + 1) : undefined);
 
+/** Whether prefs refuses `key` as a path segment: an empty one, or a canonical array index, which object key order
+ *  cannot place among its siblings (`prefLeaves`). */
+const isRefusedKey = (key: string): boolean => key === '' || (/^(?:0|[1-9]\d{0,9})$/.test(key) && Number(key) < 2 ** 32 - 1);
+
+// A token's name holds only letters, digits, `-` and `_`, so a leaf key starting with this one is never a real name.
+const LEAF_MARK = '~';
+
+/** The key of the leaf editing the token `name`: its name, or the name marked where prefs refuses it as a key. */
+const leafKey = (name: string): string => (isRefusedKey(name) ? `${LEAF_MARK}${name}` : name);
+
 /** The token a leaf at `path` edits, named without `--wzl-`. */
-export const themeTokenOf = (path: string): string => path.slice(path.indexOf('.') + 1);
+export const themeTokenOf = (path: string): string => {
+  const key = path.slice(path.indexOf('.') + 1);
+  return key.startsWith(LEAF_MARK) ? key.slice(LEAF_MARK.length) : key;
+};
 
 const labeled = (text: string): string => (text === '' ? text : text[0]!.toUpperCase() + text.slice(1));
 
-// A token group named for the axes' own key takes another; no group's name holds a `-`.
-const groupKey = (group: string): string => (group === THEME_PREFS_AXIS ? `${THEME_PREFS_AXIS}-tokens` : group);
+// A token group named for the axes' own key, or one prefs refuses as a key (the empty group of a name starting with
+// `-`, a group named by digits), takes another; no group's own name holds a `-`, so none collides with it.
+const groupKey = (group: string): string => (group === THEME_PREFS_AXIS || isRefusedKey(group) ? `${group}-tokens` : group);
 
 /** The scope of a value that differs along `axes`, each level keyed by its axis's leaf. */
 export const scopeByAxis = (axis: string, members: Record<string, unknown>): PrefScope => ({ $by: themeAxisPath(axis), $in: members });
@@ -61,7 +75,8 @@ function tokenLeaf(row: TokenRow, kind: TokenLeafKind, table: ReturnType<typeof 
  * `color`, a `number` in the token's unit, or a `string` of CSS text for what
  * neither holds, or may come to hold: a token that follows one edited as text
  * is edited as text too. A leaf is at `<group>.<token>`, the token named without
- * `--wzl-`, and is scoped by the axes its value differs along.
+ * `--wzl-` (marked with a `~` where prefs refuses the name as a key, as a token named
+ * by digits; {@link themeTokenOf} reads it back), and is scoped by the axes its value differs along.
  *
  * A token starts auto (`auto.on`), following the theme: its `auto.value` is
  * what the theme resolves the token to, already split along the axes it
@@ -89,10 +104,10 @@ export function themePrefsSchema(theme: Theme = weaselTheme): PrefGroup {
     const key = groupKey(row.group);
     let group = getOwn(children, key);
     if (!group) {
-      group = { name: labeled(row.group), resettable: true, children: {} };
+      group = { name: row.group === '' ? 'Ungrouped' : labeled(row.group), resettable: true, children: {} };
       setOwn(children, key, group);
     }
-    setOwn(group.children, row.name, tokenLeaf(row, kind, table));
+    setOwn(group.children, leafKey(row.name), tokenLeaf(row, kind, table));
   }
   return { name: `${labeled(theme.name)} theme`, children };
 }

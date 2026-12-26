@@ -44,15 +44,18 @@ function text(x: number, y: number, s: string, fontSize: number, extra: Partial<
 
 const GROUND: DrawCommand = { kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: W, height: H }, fill: ink('#f4efe6') };
 
-function open(textOutlineMinScreenSize?: number): { renderer: WeaselRenderer; read: () => Uint8Array } {
+/** A renderer `heightCss` CSS pixels tall, its buffer as many device pixels rounded: a fractional height scales the
+ *  buffer's y apart from its x. */
+function open(textOutlineMinScreenSize?: number, heightCss = H): { renderer: WeaselRenderer; read: () => Uint8Array } {
   const canvas = document.createElement('canvas');
+  const rows = Math.round(heightCss);
   canvas.width = W;
-  canvas.height = H;
+  canvas.height = rows;
   const gl = canvas.getContext('webgl2', { stencil: true, antialias: false, preserveDrawingBuffer: true })!;
-  const renderer = new WeaselRenderer({ gl, width: W, height: H, dpr: 1, textOutlineMinScreenSize });
+  const renderer = new WeaselRenderer({ gl, width: W, height: heightCss, dpr: 1, textOutlineMinScreenSize });
   renderers.push(renderer);
-  const px = new Uint8Array(W * H * 4);
-  return { renderer, read: () => { gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px); return px.slice(); } };
+  const px = new Uint8Array(W * rows * 4);
+  return { renderer, read: () => { gl.readPixels(0, 0, W, rows, gl.RGBA, gl.UNSIGNED_BYTE, px); return px.slice(); } };
 }
 
 /** Largest channel difference, and how many pixels part past `LEVELS`. */
@@ -70,11 +73,11 @@ function compare(a: Uint8Array, b: Uint8Array): { max: number; over: number } {
 /** `texts` drawn one by one and as a layer, wrapped by `wrap`, under `view`, in outlines from `outlines` px up. */
 function both(
   texts: TextDrawCommand[], view?: GlMat3, wrap: (inner: DrawCommand[]) => DrawCommand[] = (c) => c,
-  outlines?: number,
+  outlines?: number, heightCss?: number,
 ): { max: number; over: number; inked: number; calls: number } {
-  const plain = open(outlines);
+  const plain = open(outlines, heightCss);
   plain.renderer.render([GROUND, ...wrap(texts)], view);
-  const layered = open(outlines);
+  const layered = open(outlines, heightCss);
   layered.renderer.render([GROUND, ...wrap([{ kind: 'text-layer', texts }])], view);
   const a = plain.read();
   const inked = countInk(a);
@@ -162,6 +165,23 @@ describe('a text layer against its texts', () => {
     expect(d.inked).toBeGreaterThan(100);
     expect(d.over).toBe(0);
     expect(d.calls).toBe(2);
+  });
+
+  it('draws the same where the buffer scales y apart from x', () => {
+    // 2.49 CSS pixels tall in two device rows: 0.8 a CSS pixel down, one across. Small text, upright, turned a
+    // quarter and faked italic, which a horizontal scale taken for both would measure wrong.
+    const texts = [
+      text(2, -3, 'Hamburgefonstiv tiny', 7),
+      text(80, -3, 'slant slant', 7, { fontStyle: 'italic' }),
+      text(130, -4, 'turn', 7, { rotate: 90 }),
+      text(4, -2, 'abcdefghijklmnopqrstuvwxyz0123456789', 3.4),
+    ];
+    for (const v of [undefined, view(0.7, 0.4, 6, -1)]) {
+      const d = both(texts, v, undefined, undefined, 2.49);
+      expect(d.inked).toBeGreaterThan(10);
+      expect(d.over).toBe(0);
+      expect(d.calls).toBe(2);
+    }
   });
 
   it('draws the same under a group with alpha, a color matrix and a clip', () => {

@@ -10,6 +10,6 @@ const declarationsOf = (selector: string) => {
   return Object.fromEntries((rule?.nodes ?? []).flatMap((d) => (d.type === 'decl' ? [[d.prop, d.value]] : [])));
 };
 
-it('redeclares every inherited font property from :root on a separately themed subtree', () => {
-  expect(declarationsOf(':where([data-wzl-theme])')).toEqual(declarationsOf(':root'));
+it('redeclares every inherited font property from :root on a separately themed subtree and on one stamping a built-in axis', () => {
+  expect(declarationsOf(':where([data-wzl-theme], [data-wzl-mode], [data-wzl-density])')).toEqual(declarationsOf(':root'));
 });

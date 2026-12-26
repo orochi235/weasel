@@ -128,6 +128,12 @@ describe('findHookFallbackDrift', () => {
   it('leaves a hook marked varies alone', () => {
     expect(findHookFallbackDrift(css('.x { width: var(--wzl-icon, 12px); }'), hooks)).toEqual([]);
   });
+
+  it('flags a read that is never closed rather than reading it short', () => {
+    expect(findHookFallbackDrift(css('.x {\n  height: var(--wzl-row-h, 0'), hooks)).toEqual([
+      { file: 'packages/ui/a.css', line: 2, name: '--wzl-row-h', reason: 'is read by a `var()` that is never closed' },
+    ]);
+  });
 });
 
 describe('findChromeRoleDrift', () => {

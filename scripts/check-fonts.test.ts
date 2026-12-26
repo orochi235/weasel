@@ -42,6 +42,12 @@ describe('offenders', () => {
     expect(css(':root, .panel { font-family: var(--wzl-font-ui); }')).toHaveLength(1);
   });
 
+  it("reads a selector list's commas inside :where() as the selector's own", () => {
+    const fonts = ':where([data-wzl-theme], [data-wzl-mode], [data-wzl-density]) { font-family: var(--wzl-font-ui); }';
+    expect(css(fonts, 'packages/theme/src/fonts.css')).toEqual([]);
+    expect(css(`${fonts.split(' {')[0]}, .panel { font-family: var(--wzl-font-ui); }`, 'packages/theme/src/fonts.css')).toHaveLength(1);
+  });
+
   it('passes a rule the allow list names, in its own file only', () => {
     const lab = '.lk-root { font-family: var(--wzl-font-ui); }';
     expect(css(lab, 'packages/labkit/src/theme/base.less')).toEqual([]);

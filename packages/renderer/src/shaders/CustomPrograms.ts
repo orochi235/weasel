@@ -112,6 +112,8 @@ export class CustomPrograms {
   private discardPending(id: string): void {
     const waiting = this.pending.get(id);
     if (!waiting) return;
+    // Ends its trial, so a caller awaiting its `settled()` is answered rather than left waiting on pipelines no one makes.
+    this.gpu.holdInTrial?.(waiting.program, null);
     this.gpu.deleteProgram(waiting.program);
     this.pending.delete(id);
   }

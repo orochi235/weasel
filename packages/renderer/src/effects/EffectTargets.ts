@@ -9,7 +9,9 @@
  * does not share the canvas's, so every target here has a stencil of its own.
  *
  * An id frame's targets also hold an id attachment (`ids`), drawn to beside
- * the color; one asked for with ids is never handed out for one without.
+ * the color; one asked for with ids is never handed out for one without. The
+ * root of an id frame over an opaque canvas is `opaque` too, and is likewise
+ * handed out only for its own kind.
  */
 
 import type { GpuDevice, GpuTarget } from '../gpu/types';
@@ -26,6 +28,7 @@ type FrameKind = 'color' | 'id';
 const ID_IDLE_FRAMES = 4;
 
 interface Pooled extends EffectTarget {
+  readonly opaque: boolean;
   used: Record<FrameKind, boolean>;
   borrowed: boolean;
 }
@@ -47,10 +50,11 @@ export class EffectTargets {
   }
 
   /** Borrow a target sized `width` × `height` device pixels, with an id
-   *  attachment when `ids` is set. */
-  acquire(width: number, height: number, ids = false): EffectTarget {
-    const i = this.free.findIndex((t) => t.width === width && t.height === height && (t.target.ids !== null) === ids);
-    const target = i >= 0 ? this.free.splice(i, 1)[0] : this.create(width, height, ids);
+   *  attachment when `ids` is set, and color with no alpha (`GpuTargetDesc.opaque`) when `opaque` is. */
+  acquire(width: number, height: number, ids = false, opaque = false): EffectTarget {
+    const i = this.free.findIndex((t) => t.width === width && t.height === height
+      && (t.target.ids !== null) === ids && t.opaque === opaque);
+    const target = i >= 0 ? this.free.splice(i, 1)[0] : this.create(width, height, ids, opaque);
     target.borrowed = true;
     return target;
   }
@@ -105,9 +109,9 @@ export class EffectTargets {
     this.bakeMark = null;
   }
 
-  private create(width: number, height: number, ids: boolean): Pooled {
-    const target = this.gpu.createTarget({ width, height, stencil: true, ids, filter: 'linear' });
-    const made: Pooled = { target, width, height, used: { color: false, id: false }, borrowed: false };
+  private create(width: number, height: number, ids: boolean, opaque: boolean): Pooled {
+    const target = this.gpu.createTarget({ width, height, stencil: true, ids, filter: 'linear', ...(opaque && { opaque }) });
+    const made: Pooled = { target, width, height, opaque, used: { color: false, id: false }, borrowed: false };
     this.all.push(made);
     return made;
   }

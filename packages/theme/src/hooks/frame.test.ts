@@ -13,3 +13,9 @@ describe('the bevel-pressed hook', () => {
     for (const read of reads) expect(description.replace('--btn-relief-pressed', 'var(--btn-relief-pressed)')).toContain(read);
   });
 });
+
+describe('fallbacksOf', () => {
+  it('fails naming the hook where a read of it is never closed', () => {
+    expect(() => fallbacksOf('.x { border: var(--wzl-field-border, 0', 'field-border')).toThrow(/--wzl-field-border .* never closed/);
+  });
+});

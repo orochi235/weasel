@@ -134,4 +134,75 @@ describe('applyTheme: what it publishes, and for how long', () => {
     expect(textOf(other)).toContain('#555555');
     expect(textOf(document)).not.toContain('#555555');
   });
+
+  it('keeps two same-named themes apart when their axes differ only by case, which HTML reads as one attribute', () => {
+    const app = (axis: string, accent: string) => defineTheme({
+      name: 'app', extends: null, axes: { [axis]: { default: 'dark', values: { dark: {} } } }, pins: { 'color-accent': accent },
+    });
+    const upper = div();
+    const lower = div();
+    applyTheme(upper, app('Mode', '#aa0000'), { Mode: 'dark' });
+    applyTheme(lower, app('mode', '#00aa00'), { mode: 'dark' });
+    const accentOf = (el: Element) => ([...document.adoptedStyleSheets, ...document.styleSheets].flatMap((s) => [...s.cssRules]) as CSSStyleRule[])
+      .filter((r) => r.selectorText && el.matches(r.selectorText))
+      .map((r) => r.style.getPropertyValue('--wzl-color-accent').trim())
+      .filter((v) => v !== '');
+    expect(upper.hasAttribute('data-wzl-variant')).toBe(false);
+    expect(lower.getAttribute('data-wzl-variant')).toBe('1');
+    expect(accentOf(upper)).toEqual(['#aa0000']);
+    expect(accentOf(lower)).toEqual(['#00aa00']);
+  });
+
+  it('writes nothing back into a root when an application from before a sheet reset is released', () => {
+    const a = applyTheme(div(), themed('one', '#111111'), { mode: 'light' });
+    applyTheme(div(), themed('two', '#222222'), { mode: 'light' });
+    __resetThemeSheet();
+    a();
+    expect(textOf(document)).toBe('');
+  });
+
+  describe('an element that applies a theme to itself when its data-wzl-theme changes', () => {
+    /** Defines a custom element calling `react` with itself and the new value of its `data-wzl-theme`. */
+    function reacting(tag: string, react: (el: HTMLElement, value: string | null) => void): HTMLElement {
+      customElements.define(tag, class extends HTMLElement {
+        static observedAttributes = ['data-wzl-theme'];
+        attributeChangedCallback(_: string, __: string | null, value: string | null) { react(this, value); }
+      });
+      return document.body.appendChild(document.createElement(tag));
+    }
+
+    it('lets the application it makes inside another win whole, and leaves the sheet empty once both are released', () => {
+      const releases: (() => void)[] = [];
+      const local = defineTheme({ name: 'editor-local', extends: null, axes: { tone: { default: 'calm', values: { calm: {} } } }, pins: { 'color-accent': '#222222' } });
+      const el = reacting('wzl-nested-apply', (self, value) => {
+        if (value === 'editor') releases.push(applyTheme(self, local, { tone: 'calm' }));
+      });
+      const outer = applyTheme(el, themed('editor', '#111111'), { mode: 'dark' });
+      expect(el.getAttribute('data-wzl-theme')).toBe('editor-local');
+      expect(el.getAttribute('data-wzl-tone')).toBe('calm');
+      expect(el.hasAttribute('data-wzl-mode')).toBe(false);
+      expect(textOf(document)).not.toContain('#111111');
+      expect(textOf(document)).toContain('#222222');
+      outer();
+      expect(el.getAttribute('data-wzl-theme')).toBe('editor-local');
+      releases[0]();
+      expect(textOf(document)).toBe('');
+      expect([...el.attributes].map((a) => a.name).filter((n) => n.startsWith('data-wzl-'))).toEqual([]);
+    });
+
+    it('stops taking attributes off once a reaction to its release applies a theme again', () => {
+      const releases: (() => void)[] = [];
+      const fallback = themed('fallback', '#333333');
+      const el = reacting('wzl-release-apply', (self, value) => {
+        if (value === null && releases.length === 0) releases.push(applyTheme(self, fallback, { mode: 'light' }));
+      });
+      const release = applyTheme(el, themed('editor', '#111111'), { mode: 'dark' });
+      release();
+      expect(el.getAttribute('data-wzl-theme')).toBe('fallback');
+      expect(el.getAttribute('data-wzl-mode')).toBe('light');
+      expect(textOf(document)).not.toContain('#111111');
+      releases[0]();
+      expect(textOf(document)).toBe('');
+    });
+  });
 });

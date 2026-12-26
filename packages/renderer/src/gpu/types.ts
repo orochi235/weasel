@@ -96,6 +96,10 @@ export interface GpuTargetDesc {
   readonly ids?: boolean;
   /** How the color texture samples, for a single-sampled target. */
   readonly filter?: GpuFilter;
+  /** Color with no alpha channel, whose alpha blending and sampling read as 1 whatever is drawn, as an opaque
+   *  canvas's does: an id frame over one draws into such a target. Single-sampled WebGL targets only; WebGPU,
+   *  whose canvas always has alpha, throws. */
+  readonly opaque?: boolean;
 }
 
 /** An offscreen render target. `null` in a pass names the canvas. */
@@ -263,6 +267,9 @@ export interface GpuLimits {
    * to the shape below.
    */
   readonly horizontalTieUp?: boolean;
+  /** Whether the canvas target has no alpha (a WebGL context made with `alpha: false`), so destination alpha reads
+   *  1 there; absent or `undefined`, as for a stub that cannot answer, counts as not. */
+  readonly opaqueCanvas?: boolean;
 }
 
 /** How often a buffer's contents are rewritten: once, or often (GL's `STATIC_DRAW` and
@@ -346,8 +353,10 @@ export interface GpuDevice {
   /** Zero the stencil bits `mask` holds, inside the scissor. */
   clearStencilBits(mask: number): void;
   /** Draw `count` indices of `geometry` from `firstIndex`, as triangles, `instances` times
-   *  (once by default), the buffers whose `step` is `'instance'` advancing once an instance. */
-  draw(state: GpuDrawState, geometry: GpuGeometry, count: number, firstIndex?: number, instances?: number): void;
+   *  (once by default), the buffers whose `step` is `'instance'` advancing once an instance.
+   *  Answers whether it issued the draw: false where the backend declined it (a refused
+   *  program or pipeline, a skipped pass, nothing to draw). */
+  draw(state: GpuDrawState, geometry: GpuGeometry, count: number, firstIndex?: number, instances?: number): boolean;
 
   /** Copy the bottom-left `width × height` of `source` into single-sampled `dest` at `x, y`.
    *  Supports either a multisampled resolve or a single-sampled color copy between distinct targets.

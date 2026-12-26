@@ -1,6 +1,6 @@
 import { checkPrefScopes, openPrefsSync, prefLeaves, prefStoredSelectors, type PrefGroup, type PrefNumber } from '@weasel-js/prefs';
 import { createMemoryAdapter } from '@weasel-js/storage';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { resolveTheme } from '../model/resolveTheme';
 import { defineTheme, weaselTheme } from '../model/theme';
 import { themeFromPrefs, themePrefsPins, themePrefsSelection, themePrefsValues } from './pins';
@@ -132,6 +132,92 @@ describe('a hook whose fallback is no value to pin', () => {
   });
 });
 
+describe('a hook whose reads fall back to different values', () => {
+  it('shows unset with no default, keeping a number in its unit, and pins any value typed', () => {
+    expect(LEAVES.get('button.button-icon-size')).toMatchObject({ kind: 'number', unit: { scale: 1, suffix: 'px' }, default: undefined });
+    const store = open(SCHEMA);
+    store.setAuto('button.button-icon-size', false);
+    expect(themePrefsPins(store)).toEqual({});
+    store.set('button.button-icon-size', 14);
+    expect(themePrefsPins(store)).toEqual({ 'button-icon-size': '14px' });
+  });
+
+  it('pins none, the listed fallback of a bevel, where it is typed', () => {
+    expect(LEAVES.get('bevel.bevel-pressed')).toMatchObject({ kind: 'string', default: '' });
+    const store = open(SCHEMA);
+    store.set('bevel.bevel-pressed', 'none');
+    expect(themePrefsPins(store)).toEqual({ 'bevel-pressed': 'none' });
+  });
+
+  it('drops the shared member at an option whose own member is unset', () => {
+    const theme = defineTheme({ name: 'hook-split', extends: weaselTheme, pins: { 'bevel-raised': { by: 'mode', light: 'inset 1px 1px #ffffff' } } });
+    const store = open(themePrefsSchema(theme));
+    store.set('bevel.bevel-raised', { $by: 'axis.mode', $else: '0 1px 0 #000000', $in: { light: '' } });
+    expect(themePrefsPins(store)).toEqual({ 'bevel-raised': { by: 'mode', dark: '0 1px 0 #000000' } });
+  });
+});
+
+describe('a hook held at its one fallback', () => {
+  it('compares in the leaf\'s own form, so a color shown as hex is still its fallback', () => {
+    const store = open(SCHEMA);
+    const leaf = LEAVES.get('canvas.canvas-cut-fill')!;
+    expect(leaf.kind).toBe('color');
+    store.set('canvas.canvas-cut-fill', leaf.default as string);
+    expect(themePrefsPins(store)).toEqual({});
+  });
+
+  it('pins the fallback where the base theme pins the hook to something else', () => {
+    const fallback = LEAVES.get('field.field-border')!.default as string;
+    const lit = defineTheme({ name: 'lit-all', extends: weaselTheme, pins: { 'field-border': '2px solid red' } });
+    const store = open(themePrefsSchema(lit));
+    store.set('field.field-border', fallback);
+    expect(themePrefsPins(store)).toEqual({ 'field-border': fallback });
+    const half = defineTheme({ name: 'lit-half', extends: weaselTheme, pins: { 'field-border': { by: 'mode', light: '2px solid red' } } });
+    const split = open(themePrefsSchema(half));
+    split.set('field.field-border', { $by: 'axis.mode', $in: { light: fallback, dark: fallback } });
+    expect(themePrefsPins(split)).toEqual({ 'field-border': { by: 'mode', light: fallback } });
+  });
+});
+
+describe('a pin whose reference cannot be followed', () => {
+  afterEach(() => vi.restoreAllMocks());
+  const base = resolveTheme(weaselTheme);
+  const fgMuted = (store: ReturnType<typeof open>, selection = {}) => resolveTheme(themeFromPrefs(store, weaselTheme), selection)['--wzl-fg-muted'];
+
+  it('is left out of the theme, and reported once, so the form still reads the rest', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const store = open(SCHEMA);
+    store.set('fg.fg-muted', '{accent-bsae}');
+    expect(themePrefsPins(store)['fg-muted']).toMatchObject({ dark: '{accent-bsae}' });
+    expect(fgMuted(store)).toBe(base['--wzl-fg-muted']);
+    const fg = themePrefsValues(store, weaselTheme).values.fg as Record<string, unknown>;
+    expect(fg['fg-muted']).toBe('{accent-bsae}');
+    themeFromPrefs(store, weaselTheme);
+    expect(warn.mock.calls.filter(([text]) => String(text).includes('accent-bsae'))).toHaveLength(1);
+  });
+
+  it('is left out where it refers to itself, and both pins of a cycle they make are', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const self = open(SCHEMA);
+    self.set('fg.fg-muted', '{fg-muted}');
+    expect(fgMuted(self)).toBe(base['--wzl-fg-muted']);
+    const loop = open(SCHEMA);
+    loop.set('fg.fg-muted', '{font-mono}');
+    loop.set('font.font-mono', '{fg-muted}');
+    const theme = resolveTheme(themeFromPrefs(loop, weaselTheme));
+    expect(theme['--wzl-fg-muted']).toBe(base['--wzl-fg-muted']);
+    expect(theme['--wzl-font-mono']).toBe(base['--wzl-font-mono']);
+  });
+
+  it('is left out only at the selections where it fails', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const store = open(SCHEMA);
+    store.set('fg.fg-muted', { $by: 'axis.mode', $in: { light: '{nope}', dark: '{fg}' } });
+    expect(fgMuted(store, { mode: 'light' })).toBe(resolveTheme(weaselTheme, { mode: 'light' })['--wzl-fg-muted']);
+    expect(fgMuted(store, { mode: 'dark' })).toBe(resolveTheme(weaselTheme, { mode: 'dark' })['--wzl-fg']);
+  });
+});
+
 describe('values a store kept when every token was split by every axis', () => {
   const kept = (records: Record<string, unknown>) =>
     openPrefsSync(SCHEMA, { storage: createMemoryAdapter(new Map(Object.entries(records).map(([path, value]) => [`t.${path}`, { $at: 0, value }]))), prefix: 't.' });
@@ -244,6 +330,25 @@ describe('a theme that extends another', () => {
   });
 });
 
+describe('a token named so prefs would refuse its group or its name as a key', () => {
+  it('keys it where prefs accepts it, labels an unnamed group, and reads the token back from the path', () => {
+    const theme = defineTheme({ name: 'odd', extends: weaselTheme, pins: {
+      '-brand': { value: '#102030', type: 'color' },
+      '2-up': { value: '#203040', type: 'color' },
+      '42': { value: '#304050', type: 'color' },
+    } });
+    const schema = themePrefsSchema(theme);
+    const leaves = prefLeaves(schema);
+    expect(schema.children['-tokens']).toMatchObject({ name: 'Ungrouped' });
+    expect(leaves.get('-tokens.-brand')).toMatchObject({ kind: 'color', default: '#102030' });
+    expect(leaves.get('2-tokens.2-up')).toMatchObject({ kind: 'color', default: '#203040' });
+    expect(leaves.get('42-tokens.~42')).toMatchObject({ kind: 'color', default: '#304050' });
+    const store = open(schema);
+    store.set('42-tokens.~42', '#ff3366');
+    expect(themePrefsPins(store)).toEqual({ '42': '#ff3366' });
+  });
+});
+
 describe('a hook whose value may be a gradient', () => {
   it('is edited as CSS text where the theme sets it to a color', () => {
     const solid = defineTheme({ name: 'solid', pins: { 'titlebar-surface': '#334455' } });
@@ -332,7 +437,7 @@ describe('a token a theme resolves at only some selections', () => {
   it('reads as its fallback where it is a hook', () => {
     const theme = defineTheme({ name: 'hook-gap', extends: weaselTheme, pins: { 'bevel-raised': { by: 'mode', light: 'inset 1px 1px #ffffff' } } });
     const leaf = prefLeaves(themePrefsSchema(theme)).get('bevel.bevel-raised')!;
-    expect(leaf.auto?.value).toEqual({ $by: 'axis.mode', $in: { light: 'inset 1px 1px #ffffff', dark: 'none' } });
+    expect(leaf.auto?.value).toEqual({ $by: 'axis.mode', $in: { light: 'inset 1px 1px #ffffff', dark: '' } });
   });
 });
 

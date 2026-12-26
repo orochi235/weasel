@@ -119,6 +119,71 @@ void main() {`);
   });
 });
 
+describe('wrapping through the preprocessor', () => {
+  const HEAD = '#version 300 es\nprecision highp float;\n';
+
+  it('wraps an output and an entry point that macros name, editing where each is spelled', () => {
+    const source = `${HEAD}#define ENTRY main\n#define OUTPUT out\nOUTPUT vec4 fragColor;\nvoid ENTRY() { fragColor = vec4(1.0); }\n`;
+    const color = withKitColor(CUSTOM_VERT_SRC, source)!;
+    expect(color.frag).toContain('#define ENTRY weasel_kitMain\n');
+    expect(color.frag).toContain('layout(location = 0) OUTPUT vec4 fragColor;');
+    const ids = withIdOutput(CUSTOM_VERT_SRC, color.frag)!;
+    expect(ids.frag).toContain('void weasel_main() {\n  weasel_kitMain();');
+    expect(ids.frag).toContain('fragColor.a > 0.0');
+  });
+
+  it('recognizes a macro-named output type, and appends the expanded output name past an #undef', () => {
+    const typed = `${HEAD}#define COLOR_TYPE vec4\nout COLOR_TYPE outputColor;\nvoid main() { outputColor = vec4(1.0, 0.0, 0.0, 1.0); }\n`;
+    expect(withIdOutput(CUSTOM_VERT_SRC, typed)).not.toBeNull();
+    expect(withKitColor(CUSTOM_VERT_SRC, typed)).not.toBeNull();
+    const named = `${HEAD}#define COLOR fragColor\nout vec4 COLOR;\nvoid main() { COLOR = vec4(1.0); }\n#undef COLOR\n`;
+    const out = withIdOutput(CUSTOM_VERT_SRC, named)!;
+    expect(out.frag).toContain('weasel_idOut = fragColor.a > 0.0');
+    expect(out.frag).not.toContain('COLOR.a');
+  });
+
+  it('puts the layout before a function-like macro that emits the whole declaration, and renames main in an argument', () => {
+    const source = `${HEAD}#define DECL(t, n) out t n;\n#define ENTRY(n) void n()\nDECL(vec4, fragColor)\nENTRY(main) { fragColor = vec4(1.0); }\n`;
+    const out = withIdOutput(CUSTOM_VERT_SRC, source)!;
+    expect(out.frag).toContain('layout(location = 0) DECL(vec4, fragColor)');
+    expect(out.frag).toContain('ENTRY(weasel_main) {');
+    expect(out.frag).toContain('#define DECL(t, n) out t n;');
+  });
+
+  it('leaves a qualifier macro also used on a parameter alone, and gives up where no edit is safe', () => {
+    const param = 'void shade(OUT vec4 c) { c = vec4(1.0); }\nvoid main() { shade(fragColor); }\n';
+    const direct = `${HEAD}#define OUT out\nOUT vec4 fragColor;\n${param}`;
+    const out = withIdOutput(CUSTOM_VERT_SRC, direct)!;
+    expect(out.frag).toContain('#define OUT out\nlayout(location = 0) OUT vec4 fragColor;');
+    expect(out.frag).toContain('void shade(OUT vec4 c)');
+    const buried = `${HEAD}#define OUT out\n#define P const float k = 1.0; OUT\nP vec4 fragColor;\n${param}`;
+    expect(withIdOutput(CUSTOM_VERT_SRC, buried)).toBeNull();
+    const once = `${HEAD}#define P const float k = 1.0; out\nP vec4 fragColor;\nvoid main() { fragColor = vec4(k); }\n`;
+    expect(withIdOutput(CUSTOM_VERT_SRC, once)!.frag).toContain('#define P const float k = 1.0; layout(location = 0) out\n');
+  });
+
+  it('undefines a macro still defined at the end that its appended code names', () => {
+    const source = `${HEAD}#define clamp(x, a, b) x\nout vec4 fragColor;\nvoid main() { fragColor = clamp(vec4(1.0), 0.0, 1.0); }\n`;
+    const color = withKitColor(CUSTOM_VERT_SRC, source)!;
+    expect(color.frag).toMatch(/#undef clamp\n[^]*clamp\(\(mat4/);
+  });
+
+  it('wraps across conditions it can now decide, and gives up on one drivers could decide differently', () => {
+    const body = 'out vec4 fragColor;\nvoid main() {\n#if ENABLED(1)\n  fragColor = vec4(1.0);\n#else\n  fragColor = vec4(0.0);\n#endif\n}\n';
+    expect(withIdOutput(CUSTOM_VERT_SRC, `${HEAD}#define ENABLED(x) ((x) != 0)\n${body}`)).not.toBeNull();
+    const gated = `${HEAD}#if 1 || defined(GL_EXT_clip_cull_distance)\nout vec4 fragColor;\nvoid main() { fragColor = vec4(1.0); }\n#endif\n`;
+    expect(withIdOutput(CUSTOM_VERT_SRC, gated)).not.toBeNull();
+    const unsigned = `${HEAD}out vec4 fragColor;\n#if (~0u >> 31) == 1u\nvoid main() { fragColor = vec4(1.0); }\n#else\nvoid main() { fragColor = vec4(0.0); }\n#endif\n`;
+    expect(withIdOutput(CUSTOM_VERT_SRC, unsigned)).toBeNull();
+  });
+
+  it('wraps with CRLF and spliced lines inside a macro call', () => {
+    const source = [HEAD.trimEnd(), '#define DECL(t, n) \\', '  out t n;', 'DECL(vec4, \\', 'fragColor)', 'void main() { fragColor = vec4(1.0); }', '']
+      .join('\r\n');
+    expect(withIdOutput(CUSTOM_VERT_SRC, source)!.frag).toContain('layout(location = 0) DECL(vec4, \\\r\nfragColor)');
+  });
+});
+
 describe('id encoding', () => {
   it('round-trips an id through the channels a texel stores', () => {
     for (const id of [1, 255, 256, 0x123456, MAX_PICK_ID]) {
