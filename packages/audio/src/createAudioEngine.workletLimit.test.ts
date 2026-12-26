@@ -198,6 +198,32 @@ describe('a worklet voice ended before its first sample', () => {
   });
 });
 
+describe('a worklet voice cut within a sample of its start', () => {
+  // At 48 kHz: 1000 ms is frame 48000; 1000.001 and 1000.005 both first sound on frame 48001.
+  const pair = async (whens: [number, number]) => {
+    const { engine, stall, wake, processor } = await harness({ voiceLimit: 1 });
+    const first = { onDone: vi.fn(), onDrop: vi.fn() };
+    engine.playNote(held({ when: whens[0], ...first }));
+    engine.playNote(held({ when: whens[1] }));
+    stall(1100);
+    await wake();
+    return { first, processor: processor() };
+  };
+
+  it('sounds the first for the frame before the second, and reports `onDone`', async () => {
+    const { first, processor } = await pair([1000, 1000.005]);
+    expect(processor.sounding()).toEqual([2]);
+    expect(first.onDone).toHaveBeenCalledTimes(1);
+    expect(first.onDrop).not.toHaveBeenCalled();
+  });
+
+  it('reports `stopped` when both start on one frame', async () => {
+    const { first } = await pair([1000.001, 1000.005]);
+    expect(first.onDrop.mock.calls).toEqual([['stopped']]);
+    expect(first.onDone).not.toHaveBeenCalled();
+  });
+});
+
 describe('a late kept answer', () => {
   it('leaves a newer cut of the same voice in place', async () => {
     const { engine, run, stall, wake, node } = await harness({ voiceLimit: 1 });

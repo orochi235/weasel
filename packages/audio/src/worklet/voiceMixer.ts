@@ -1,3 +1,4 @@
+import { frameAt } from '../frames';
 import { createNoiseKernel, createNoteKernel, type VoiceKernel } from '../voiceKernel';
 import type { FromProcessor, ToProcessor, VoiceProcessorOptions } from './protocol';
 import { createVoiceGuard, type GuardedVoice } from './voiceGuard';
@@ -53,7 +54,7 @@ export function createVoiceMixer(
   const ended: number[] = [];
   const unheard: number[] = [];
   let scratch = new Float32Array(128);
-  const frameOf = (seconds: number): number => Math.round(seconds * sampleRate);
+  const frameOf = (seconds: number): number => frameAt(seconds, sampleRate);
 
   const add = (id: number, kernel: VoiceKernel, at: number, level: number, pan: number): void => {
     const voice: Voice = {

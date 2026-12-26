@@ -1,3 +1,4 @@
+import { frameAt } from './frames';
 import { rampedValue } from './ramp';
 import { checkFinite, checkGain, checkParamValue, checkPoint, checkRate } from './param';
 import type { Scheduler } from './scheduler';
@@ -79,14 +80,19 @@ function report(voice: LiveVoice, heard: boolean, reason: VoiceDropReason): void
   else reportDrop(voice.onDrop, reason);
 }
 
+/** Whether `voice`'s cut falls on or before the frame it starts on at `sampleRate`, so it never sounds a sample. */
+function cutAtStart(voice: LiveVoice, sampleRate: number): boolean {
+  return voice.cut !== null && frameAt(voice.cut.at / 1000, sampleRate) <= frameAt(voice.when / 1000, sampleRate);
+}
+
 /**
  * Whether `voice` has been heard, at engine time `now`: the one answer every path that ends a voice reports by. The
  * source's own word comes first (a stream whose playback has not begun, a worklet voice its processor cut before its
  * first sample), then a cut at or before its start, then the clock, which a releasing or fading voice has passed.
  */
-export function heardOf(voice: LiveVoice, now: number): boolean {
+export function heardOf(voice: LiveVoice, now: number, sampleRate: number): boolean {
   if (voice.source?.unheard) return false;
-  if (voice.cut !== null && voice.cut.at <= voice.when) return false;
+  if (cutAtStart(voice, sampleRate)) return false;
   return voice.canceled || now >= voice.when;
 }
 
@@ -130,6 +136,7 @@ function startVoice(
   scheduledWhen: number,
   staleFloor: number,
   now: number,
+  sampleRate: number,
   teardown: VoiceOps['teardown'],
   allocate: () => VoiceOut,
 ): void {
@@ -169,7 +176,7 @@ function startVoice(
   settle(voice);
   source.onended = () => {
     // The final evidence: the source's own word, or a cut at its start. A voice torn down earlier left its reason.
-    const heard = !source.unheard && !(voice.cut !== null && voice.cut.at <= voice.when);
+    const heard = !source.unheard && !cutAtStart(voice, sampleRate);
     const reason = source.unheard === 'failed' ? 'failed' : voice.endReason ?? 'stopped';
     teardown(voice, reason, !heard);
     report(voice, heard, reason);
@@ -366,7 +373,7 @@ export function createVoices(deps: VoicesDeps): Voices {
     else voice.out.pan(pan);
   };
 
-  const heard = (voice: LiveVoice): boolean => heardOf(voice, ctx.currentTime * 1000);
+  const heard = (voice: LiveVoice): boolean => heardOf(voice, ctx.currentTime * 1000, ctx.sampleRate);
   const teardown = (voice: LiveVoice, reason: VoiceDropReason = 'stopped', silent = false): void => {
     const { source } = voice;
     if (source !== null) {
@@ -424,7 +431,7 @@ export function createVoices(deps: VoicesDeps): Voices {
       };
       const begin = (): void => {
         voice.unqueue = null;
-        startVoice(voice, starter, bookedAt, when, deps.staleFloor(), ctx.currentTime * 1000, teardown, allocate);
+        startVoice(voice, starter, bookedAt, when, deps.staleFloor(), ctx.currentTime * 1000, ctx.sampleRate, teardown, allocate);
       };
       if (due) {
         begin();

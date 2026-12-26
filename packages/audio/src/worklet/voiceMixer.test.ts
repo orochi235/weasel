@@ -54,6 +54,27 @@ describe('createVoiceMixer', () => {
     expect(left.subarray(301, 400).some((v) => v !== 0)).toBe(true);
   });
 
+  it('starts a voice booked between frames on the first frame after its time, as a source node does', () => {
+    const mixer = createVoiceMixer(RATE);
+    const flat = { pitch: 440, envelope: { attack: 0, release: 0 }, wave: 'square' as const };
+    mixer.receive(note({ at: 300.4 / RATE, patch: flat }), 0);
+    const { left } = run(mixer, 4);
+    expect(left.subarray(0, 301).every((v) => v === 0)).toBe(true);
+    expect(left.subarray(301, 400).some((v) => v !== 0)).toBe(true);
+  });
+
+  it('cuts a voice on the first frame at or after the cut, so a cut a fraction past its start leaves it a frame', () => {
+    const mixer = createVoiceMixer(RATE);
+    const flat = { pitch: 440, envelope: { attack: 0, release: 0 }, wave: 'square' as const };
+    mixer.receive(note({ id: 1, at: 300 / RATE, patch: flat }), 0);
+    mixer.receive({ kind: 'cut', id: 1, at: 300.25 / RATE }, 0);
+    // Three blocks: the third holds frame 301, and `endedMessage` reads the block that ended it.
+    const { left, ended } = run(mixer, 3);
+    expect(left.subarray(301).every((v) => v === 0)).toBe(true);
+    expect(ended.map((e) => e.id)).toEqual([1]);
+    expect(endedMessage(mixer, 1)).toEqual({ kind: 'ended', id: 1 });
+  });
+
   it('pans a centered voice equally, at the kernel times its level and √½', () => {
     const mixer = createVoiceMixer(RATE);
     mixer.receive(note({ level: 0.5 }), 0);
