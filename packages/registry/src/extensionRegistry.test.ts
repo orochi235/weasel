@@ -553,3 +553,37 @@ it('keeps a taken-over id at its hold\'s place, not at a place its own earlier r
   expect([before, taken, kept]).toEqual([['x', 'y'], ['x', 'y'], ['x', 'y']]);
   expect(child.entries().map((e) => e.key)).toEqual(['x', 'y', 'z']);
 });
+
+describe('a hold through a parent released and registered again', () => {
+  const setup = (kit: boolean) => {
+    const made = make();
+    const parent = kit ? made : foreign(made);
+    const child = make(parent);
+    const offOwn = child.register('x', 'v');
+    parent.register('y', 'p');
+    parent.register('x', 'v');
+    offOwn();
+    const offHold = child.register('x', 'v');
+    return { child, offHold };
+  };
+
+  it.each([['a kit parent', true], ['a foreign parent', false]])('keeps its place in one tick through %s', async (_, kit) => {
+    const { child, offHold } = setup(kit);
+    await Promise.resolve();
+    expect(child.entries().map((e) => e.key)).toEqual(['x', 'y']);
+    offHold();
+    expect(child.entries().map((e) => e.key)).toEqual(['y', 'x']);
+    child.register('x', 'v');
+    expect(child.entries().map((e) => e.key)).toEqual(['x', 'y']);
+    expect(child.own.has('x')).toBe(false);
+  });
+
+  it.each([['a kit parent', true], ['a foreign parent', false]])('takes the parent\'s place when registered a tick later through %s', async (_, kit) => {
+    const { child, offHold } = setup(kit);
+    await Promise.resolve();
+    offHold();
+    await Promise.resolve();
+    child.register('x', 'v');
+    expect(child.entries().map((e) => e.key)).toEqual(['y', 'x']);
+  });
+});

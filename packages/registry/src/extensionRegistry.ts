@@ -81,6 +81,16 @@ function createOwn<V>(kind: string) {
   const since = new Map<string, number>();
   /** The latest release of each id, so an earlier one's cleanup never drops a place a later one reserved. */
   const freeing = new Map<string, object>();
+  /** Frees the place of `id` on the next tick, unless it is held again by then or a later release reserves it anew. */
+  const free = (id: string): void => {
+    const mine = {};
+    freeing.set(id, mine);
+    queueMicrotask(() => {
+      if (freeing.get(id) !== mine) return;
+      freeing.delete(id);
+      if (!held.has(id)) since.delete(id);
+    });
+  };
   const drop = (id: string): void => {
     held.delete(id);
     const live = store.stack(id).at(-1);
@@ -99,14 +109,13 @@ function createOwn<V>(kind: string) {
     },
     /** Remove an id, its place freed on the next tick unless it is held again by then. */
     release(id: string): void {
-      const mine = {};
-      freeing.set(id, mine);
-      queueMicrotask(() => {
-        if (freeing.get(id) !== mine) return;
-        freeing.delete(id);
-        if (!held.has(id)) since.delete(id);
-      });
+      free(id);
       drop(id);
+    },
+    /** Keep `place` for an id whose hold through the parent ended, until the tick ends, as {@link release} keeps an own one's. */
+    reserve(id: string, place: number): void {
+      since.set(id, place);
+      free(id);
     },
     /** Remove an id and its place at once. */
     forget(id: string): void {
@@ -235,7 +244,12 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
     const owning = own.holding(id) === holding;
     if ((!leaning && !owning) || --holding.count > 0) return;
     changing(id, () => {
-      if (leaning) leans!.drop(id);
+      if (leaning) {
+        // Its place waits out the tick, as an own registration's does; a displaced hold had none left to keep.
+        const lean = leans!.get(id)!;
+        if (leans!.isLive(id, lean)) own.reserve(id, lean.order);
+        leans!.drop(id);
+      }
       if (owning) own.release(id);
       wrote(id);
     });
