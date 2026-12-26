@@ -32,12 +32,18 @@ describe('after', () => {
 describe('after, past one timer', () => {
   it('runs on the first wakeup that finds the whole delay passed, as after a sleep through the deadline', () => {
     vi.useFakeTimers();
-    const fn = vi.fn();
-    after(2 ** 31 - 1 + 60_000, fn);
-    // The machine sleeps: the clock moves past the whole delay before the first timer runs.
-    vi.setSystemTime(Date.now() + 2 ** 31 - 1 + 60_000);
-    vi.advanceTimersByTime(2 ** 31 - 1);
-    vi.advanceTimersByTime(0);
-    expect(fn).toHaveBeenCalledTimes(1);
+    let now = 1_000;
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => now);
+    try {
+      const fn = vi.fn();
+      after(2 ** 31 - 1 + 60_000, fn);
+      // The machine sleeps: the clock passes the whole delay before the first timer runs.
+      now += 2 ** 31 - 1 + 60_000;
+      vi.advanceTimersByTime(2 ** 31 - 1);
+      vi.advanceTimersByTime(0);
+      expect(fn).toHaveBeenCalledTimes(1);
+    } finally {
+      clock.mockRestore();
+    }
   });
 });
