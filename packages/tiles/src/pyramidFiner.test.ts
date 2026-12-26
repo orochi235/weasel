@@ -43,3 +43,43 @@ describe('TilePyramid finer stand-ins, searched from what is held', () => {
     expect(frame.draws.map((d) => [scheme.idOf(d.tile.key), d.alpha, d.pass])).toEqual([['1/0/0', 0.25, 0], ['2/0/0', 0.75, 1]]);
   });
 });
+
+describe('TilePyramid finer stand-ins under a scheme that cannot name some children', () => {
+  /** The plane, except that level 0's tiles cannot name their children, as `TileScheme.childrenOf` permits. */
+  const unnamed = {
+    ...scheme,
+    childrenOf: (k: PlaneTileKey) => {
+      if (k.z === 0) throw new RangeError(`no children of ${scheme.idOf(k)}`);
+      return scheme.childrenOf(k);
+    },
+  };
+  const spotView: PlaneTileView = { box: [10, 10, 100, 100], pxPerUnit: 1, ring: 0 };
+
+  it('falls through to the coarser stand-in where a held finer tile\'s parent cannot name its children', () => {
+    const pyramid = new TilePyramid<PlaneTileKey, PlaneTileView, number>({
+      scheme: unnamed, bytesOf: () => 1, release: () => {}, floor: () => [], fadeMs: 0,
+    });
+    pyramid.cache.put({ z: 1, x: 0, y: 0 }, 1, 0, 0);
+    pyramid.cache.put({ z: -1, x: 0, y: 0 }, 1, 0, 0);
+    const frame = pyramid.run(spotView, 0, () => null, none);
+    expect(frame.level).toBe(0);
+    expect(drawn(frame.draws)).toEqual(['-1/0/0']);
+  });
+
+  it('draws nothing there, without throwing, where no coarser tile is held', () => {
+    const pyramid = new TilePyramid<PlaneTileKey, PlaneTileView, number>({
+      scheme: unnamed, bytesOf: () => 1, release: () => {}, floor: () => [], fadeMs: 0,
+    });
+    pyramid.cache.put({ z: 1, x: 0, y: 0 }, 1, 0, 0);
+    expect(pyramid.run(spotView, 0, () => null, none).draws).toEqual([]);
+  });
+
+  it('still throws an error from childrenOf that is not a RangeError', () => {
+    const broken = { ...scheme, childrenOf: () => { throw new TypeError('broken'); } };
+    const pyramid = new TilePyramid<PlaneTileKey, PlaneTileView, number>({
+      scheme: broken, bytesOf: () => 1, release: () => {}, floor: () => [], fadeMs: 0,
+    });
+    pyramid.cache.put({ z: 1, x: 0, y: 0 }, 1, 0, 0);
+    expect(() => pyramid.run(spotView, 0, () => null, none)).toThrow('broken');
+  });
+});

@@ -48,7 +48,7 @@ class Painter<K, P> {
   private readonly listed = new Set<string>();
   private fading: boolean;
   private coarsest = Infinity;
-  private pathsHeld: Set<string> | undefined;
+  private pathsHeld: Map<string, readonly K[]> | undefined;
   /** Tiles that arrived by then have no fade of their own in the picture being drawn. */
   private since = -Infinity;
 
@@ -82,7 +82,7 @@ class Painter<K, P> {
     return this.in_.cache.get(this.in_.scheme.idOf(key));
   }
 
-  private paths(): Set<string> {
+  private paths(): Map<string, readonly K[]> {
     const { scheme, cache, level, downTo } = this.in_;
     return (this.pathsHeld ??= pathsToHeld(scheme, cache.tiles(), (id) => cache.isFloor(id), level, downTo));
   }
@@ -92,8 +92,9 @@ class Painter<K, P> {
     const { scheme } = this.in_;
     const here = scheme.levelOf(area);
     if (z > here) {
-      if (!this.paths().has(scheme.idOf(area))) return this.fill(area, area, weight, pass, undefined);
-      return Math.max(pass, ...scheme.childrenOf(area).map((c) => this.atLevel(c, spot, z, weight, pass)));
+      const children = this.paths().get(scheme.idOf(area));
+      if (children === undefined) return this.fill(area, area, weight, pass, undefined);
+      return Math.max(pass, ...children.map((c) => this.atLevel(c, spot, z, weight, pass)));
     }
     let key: K | null = area;
     while (key !== null && scheme.levelOf(key) > z) key = scheme.parentOf(key);
@@ -122,9 +123,8 @@ class Painter<K, P> {
       pass++;
     }
     if (weight <= 0) return pass;
-    if (this.paths().has(scheme.idOf(area))) {
-      return Math.max(pass, ...scheme.childrenOf(area).map((c) => this.fill(c, top, weight, pass, but)));
-    }
+    const children = this.paths().get(scheme.idOf(area));
+    if (children !== undefined) return Math.max(pass, ...children.map((c) => this.fill(c, top, weight, pass, but)));
     let left = Math.max(0, Math.min(this.in_.upTo, scheme.levelOf(top) - this.coarsest));
     for (let from = top; weight > 0;) {
       const above = this.heldAbove(from, left);
