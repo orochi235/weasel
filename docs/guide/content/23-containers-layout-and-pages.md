@@ -58,7 +58,8 @@ its children's poses in world coordinates. Between them they answer three questi
 that many slots. `rowSlots()` answers a line across the container, `gridSlots({ cols })` cell centers, and
 `ringSlots()` points around an ellipse. An arrangement that answers fewer slots than the count caps the
 container: the scene takes back whatever edit would put a child past the last slot, a duplicate as much as a drop.
-A lane is a row of at most four:
+A lane is a row of at most four, and its `arrive` takes back an edit that would land anything but a box in it,
+such as a group made of two of its boxes:
 
 ```ts
 --8<-- "stoat/src/steps/23-containers/lane.ts:lane-layout-key"
