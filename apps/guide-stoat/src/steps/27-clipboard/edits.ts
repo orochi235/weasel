@@ -1,4 +1,4 @@
-import { asNodeId, defaultCommitAdapter, isSolidPaint, nodeGates, type NodeId, type Scene } from '@weasel-js/core';
+import { asNodeId, defaultCommitAdapter, isSolidPaint, type NodeId, type Scene } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
 import { paintWithColor } from '@weasel-js/paint';
 import type { StoatData, StoatLayer } from './model';
@@ -40,8 +40,7 @@ function laneOf(scene: StoatScene) {
   return shown ?? (lanes.length > 0 ? 'The lane is hidden' : 'There is no lane to add to');
 }
 
-/** Whether "Add box" can run, or why not: it needs a shown, unlocked lane with a free slot. A lane hidden by its
- *  page, group, or layer counts as hidden. */
+/** Whether "Add box" can run, or why not: it needs an unlocked lane in view with a free slot. */
 export function canAddBox(scene: StoatScene): true | string {
   const lane = laneOf(scene);
   if (typeof lane === 'string') return lane;

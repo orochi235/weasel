@@ -1,5 +1,5 @@
 import {
-  commandFill, commandStroke, roundRectPath, textCommand,
+  commandFill, commandStroke, inkReach, resolveFill, resolveStroke, roundRectPath, textCommand,
   type DrawCommand, type InsertNodeFactories, type NodeShapeEntry, type RectPose, type Stroke,
 } from '@weasel-js/core';
 import { STOAT_FONT } from './fonts';
@@ -15,18 +15,32 @@ export const GROUP_FACTORIES: InsertNodeFactories = {
 
 /** How far a box's corners round, in world units. */
 export const CORNER = 10;
+/** A box's outline, which it is drawn and picked by alike. */
+const boxOutline = ({ x, y, width, height }: RectPose) => roundRectPath(x, y, width, height, CORNER);
+/** A lane's outline, rounded half as far as a box's, which it is drawn and picked by alike. */
+const laneOutline = ({ x, y, width, height }: RectPose) => roundRectPath(x, y, width, height, CORNER / 2);
 
 /** The painter for Stoat's boxes: a rounded rect in the box's fill and stroke. */
 export const BOX_PAINTER: NodeShapeEntry<StoatData, RectPose> = {
   id: 'stoat:box',
   matches: (node) => node.data?.role === 'box',
+  // Picked by the outline it is drawn by, so a press in an empty corner reaches what is under it.
+  silhouette: (_node, pose) => boxOutline(pose),
+  ink(node, _pose, ctx) {
+    if (node.data?.role !== 'box') return null;
+    const stroke = resolveStroke(node.data.stroke);
+    return {
+      filled: resolveFill(node.data.fill) !== null,
+      ...inkReach(stroke, ctx?.scale),
+      ...(stroke === null ? {} : { stroke }),
+    };
+  },
   paint(node, pose) {
     if (node.data?.role !== 'box') return [];
-    const { x, y, width, height } = pose;
     const { fill, stroke } = node.data;
     const body: DrawCommand = {
       kind: 'path',
-      path: roundRectPath(x, y, width, height, CORNER),
+      path: boxOutline(pose),
       fill: commandFill(fill, pose) ?? undefined,
       stroke: commandStroke(stroke, pose) ?? undefined,
     };
@@ -45,13 +59,23 @@ const TITLE_PAINT = { fill: { paint: { color: '#1f2933' } } };
 export const LANE_PAINTER: NodeShapeEntry<StoatData, RectPose> = {
   id: 'stoat:lane',
   matches: (node) => node.data?.role === 'lane',
+  silhouette: (_node, pose) => laneOutline(pose),
+  ink(node, _pose, ctx) {
+    if (node.data?.role !== 'lane') return null;
+    const stroke = resolveStroke(node.data.stroke);
+    return {
+      filled: resolveFill(node.data.fill) !== null,
+      ...inkReach(stroke, ctx?.scale),
+      ...(stroke === null ? {} : { stroke }),
+    };
+  },
   paint(node, pose) {
     if (node.data?.role !== 'lane') return [];
-    const { x, y, width, height } = pose;
+    const { x, y, width } = pose;
     const { title, fill, stroke } = node.data;
     const body: DrawCommand = {
       kind: 'path',
-      path: roundRectPath(x, y, width, height, CORNER / 2),
+      path: laneOutline(pose),
       fill: commandFill(fill, pose) ?? undefined,
       stroke: commandStroke(stroke, pose) ?? undefined,
     };

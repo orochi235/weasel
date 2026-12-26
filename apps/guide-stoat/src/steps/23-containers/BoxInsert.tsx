@@ -54,9 +54,11 @@ export function BoxInsert({ scene }: PresetComponentProps) {
       const { site, layer } = siteFor(ends?.site ?? ends?.start ?? { x, y }, ends?.parent);
       // A replay pins the parent its first commit landed in: gone, or refusing the box, it takes none.
       if (site.refused) return null;
-      // A locked layer takes no box: null tells the insert it was refused, and the selection the press cleared comes
-      // back.
-      if (scene.layers.find((l) => l.id === layer)?.locked) return null;
+      // A locked layer takes no box, and a hidden one would take it out of sight: null tells the insert it was
+      // refused, and the selection the press cleared comes back. Read at the commit, so a layer locked or hidden
+      // partway through a drag counts.
+      const on = scene.layers.find((l) => l.id === layer);
+      if (on?.locked || on?.visible === false) return null;
       const id = scene.mintId();
       const pose = site.local({ x, y, width, height }) as RectPose;
       // Painted in the colors the insert carries, as a stencil's does, and otherwise in the preferences' colors, read

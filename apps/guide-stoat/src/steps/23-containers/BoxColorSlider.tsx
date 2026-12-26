@@ -42,6 +42,7 @@ export function BoxColorSlider({ scene, id }: { scene: StoatScene; id: NodeId })
   // The swatch a drag is previewing, which the slider announces until the drag ends.
   const [previewing, setPreviewing] = useState<number | null>(null);
   const { value, valueText, held } = boxColorOf(scene, id, previewing);
+  // The track's ends come from the stored fill, so they hold still while a drag runs.
   const settled = colorIndexOf(scene, id);
   const colorAt = (at: number) => (at < 0 ? undefined : BOX_COLORS[at]);
   return (

@@ -9,6 +9,35 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1991 (2026-12-26): Stoat steps 20 and 23
+
+- 2026-12-26 (the ruling's direction, scour fix 1991): unticking "To other boxes" in Stoat (steps 20 to 47) turns off
+  only the spacing hints' snap sources, alignment and equal spacing; the Alt-hover distance readout stays. The preset
+  was removed from `features` whole before (`20-schemas` D16). Chapter 30 keeps the readout in a preset of its own.
+- 2026-12-26 (the ruling's direction, scour fix 1991): Stoat's connect drag in step 20 links what its line
+  shows. Without Shift, an end snapped onto a box's center links that box; otherwise the box under the pointer comes
+  first, then the one under the snapped end (`20-schemas` D20). Under Shift only the line's end picks, and only a box
+  whose center lies on the held ray, within floating-point error, so a link never leaves the held angle (D15). Two
+  boxes with one center are not linked, silently (D17). A source moved mid-drag is linked from where it is now, and its
+  snap session starts again from the new center.
+- 2026-12-26 (the ruling's direction, scour fix 1991): Stoat's Box tool draws nothing on a hidden boxes layer, as on a
+  locked one, rather than follow the insert site to another layer (steps 23, 25, 26, 36, 40; `23-containers` D20).
+- 2026-12-26 (the ruling's direction, scour fix 1991): the color slider and Paint change a box fill's color and keep its
+  opacity, and the slider announces the opacity beside the swatch, in every step with a color slider or Paint from
+  Chapter 9 on that replaced the whole fill (09, 16, 18, 23, 25, 26, 27, 40, 47), as Chapter 36 had it
+  (`23-containers` D25).
+- 2026-12-26 (the ruling's direction, scour fix 1991): with the pasteboard on, `takingPage` answers only the page
+  under the point; when that page refuses the insert or paste (locked, hidden, or `canDropInto`), the content goes
+  at the top of the tree with its world pose unchanged, as a point off every page already does. Moving it onto the
+  next page that admits it was the alternative; it would move content in the mode whose point is that content stays
+  where it is put, and keeping the world pose there clipped it away. The pasteboard-off fallback (2026-11-03,
+  ccbaee3338) is unchanged (`23-containers` D16).
+- 2026-12-26 (the ruling's direction, scour fix 1991): Chapter 23's links paint above the page content, no longer
+  at index 0 under every page, and run between the two boxes' rounded, possibly turned or skewed, outlines
+  (`linkEnds` in `23-containers/outline.ts`, which 25-followers/link.ts re-exports); boxes that touch or overlap along
+  the line between their centers get no link and no history entry. Leaving links under everything was the
+  alternative; it let the lane's opaque body hide a committed link the preview had shown (`23-containers` D28).
+
 ## Audit scour fix 1993 (2026-12-26): Stoat's followers and surfaces
 
 - 2026-12-26 (the ruling's direction, scour fix 1993): a swap between a full container and a node outside it is

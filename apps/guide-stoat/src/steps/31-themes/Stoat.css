@@ -162,9 +162,10 @@
   flex-wrap: wrap;
 }
 
-/* The log scrolls in its own box, newest record first. Contained, its grids never widen the column past the canvas. */
+/* The log scrolls in its own box, newest record first. Contained in both axes, its grids never widen the column past
+   the canvas, and its records never lengthen the column, and with it the body, past the frame. */
 .stoat-dispatches {
-  contain: inline-size;
+  contain: size;
   flex: 1;
   min-height: 0;
   margin: 0;

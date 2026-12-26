@@ -30,8 +30,9 @@ const middle = (b: Bounds) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
  * where that one lands. The rest each go on the page an insert at a point
  * would (`takingPage`, asking `canDropInto`): a lone one's is the paste's `dropPoint`, else its
  * middle, and each of several goes by its own middle. With the pasteboard
- * off, each moves so part of it is on its page. `null` in a scene without
- * pages.
+ * off, each moves so part of it is on its page. With it on, nothing moves:
+ * a root whose page refuses it goes at the top of the tree rather than on
+ * another page that would clip it. `null` in a scene without pages.
  */
 export function pasteOnPages(
   scene: Scene<unknown, string, unknown>,

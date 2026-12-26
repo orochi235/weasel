@@ -6,6 +6,19 @@ import { BOX_COLORS, boxWithColor, colorIndexOf } from './edits';
 
 type StoatScene = Scene<StoatData, StoatLayer>;
 
+/** A swatch as the slider says it: its color, and the fill's opacity when that is not whole, so a faded fill is not
+ *  announced as the plain swatch. */
+function swatchText(scene: StoatScene, id: NodeId, index: number): string {
+  const data = scene.get(id)?.data;
+  const opacity = data?.role === 'box' ? data.fill.paint?.opacity ?? 1 : 1;
+  return opacity === 1 ? BOX_COLORS[index] : `${BOX_COLORS[index]} at ${Math.round(opacity * 100)}% opacity`;
+}
+
+/** What the slider says at `index`: the swatch, or, at -1, that the fill is outside the palette. */
+function textAt(scene: StoatScene, id: NodeId, index: number): string {
+  return index < 0 ? 'A fill outside the palette' : swatchText(scene, id, index);
+}
+
 /** What the color slider shows for a box, read from the box each render: the swatch, what it says, and why it is
  *  held, if it is. A fill outside the palette sits at -1, below the first swatch, and says so. `previewing`, the
  *  swatch a drag shows now, is what the slider shows and says while the drag runs, since the preview leaves the stored
@@ -14,7 +27,7 @@ export function boxColorOf(
   scene: StoatScene, id: NodeId, previewing: number | null = null,
 ): { value: number; valueText: string; held?: string } {
   const index = previewing ?? colorIndexOf(scene, id);
-  const shown = { value: index, valueText: index < 0 ? 'A fill outside the palette' : BOX_COLORS[index] };
+  const shown = { value: index, valueText: textAt(scene, id, index) };
   if (scene.get(id) === undefined) return { ...shown, held: 'The box is gone' };
   return scene.isLocked(id) ? { ...shown, held: 'The box is locked' } : shown;
 }
@@ -29,6 +42,7 @@ export function BoxColorSlider({ scene, id }: { scene: StoatScene; id: NodeId })
   // The swatch a drag is previewing, which the slider announces until the drag ends.
   const [previewing, setPreviewing] = useState<number | null>(null);
   const { value, valueText, held } = boxColorOf(scene, id, previewing);
+  // The track's ends come from the stored fill, so they hold still while a drag runs.
   const settled = colorIndexOf(scene, id);
   const colorAt = (at: number) => (at < 0 ? undefined : BOX_COLORS[at]);
   return (

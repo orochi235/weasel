@@ -1,7 +1,7 @@
-import { useEffect } from 'react';
 import {
-  HOME_VIEW, addPage, adjacentPage, defineAction, nextPageId, pagesOf, useActionsRegistry, useEnteredGroup,
+  addPage, adjacentPage, defineAction, nextPageId, pagesOf, useActionsRegistry, useEnteredGroup,
   type Action, type EnteredGroupApi, type NodeId, type PlacedPage, type Scene, type SceneCanvasApi,
+  type SceneCanvasViewport,
 } from '@weasel-js/core';
 import { icon } from '../../icons.gen';
 import { canAddPage } from '../23-containers/canAddPage';
@@ -15,6 +15,8 @@ import { zoomWithin } from '../03-view/zoomWithin';
 
 /** How far the zoom commands may zoom: 25% to 400%. */
 const ZOOM_LIMITS = { min: 0.25, max: 4 };
+/** The main canvas's own ways to zoom, the wheel, the zoom keys, and a pinch, held to what the commands are. */
+export const VIEWPORT: SceneCanvasViewport = { zoom: ZOOM_LIMITS, touchZoom: ZOOM_LIMITS };
 /** How far one "Turn group" turns it: 15 degrees. */
 const TURN = Math.PI / 12;
 
@@ -48,6 +50,8 @@ function commandsOf({ scene, canvas, pages, group, report, clearGuides }: Comman
     const size = sizeOf(canvas);
     canvas.setView((view) => viewForPage(pick(shownPage(pages, view, size)), size, view));
   };
+  // Every page hidden, or none at all, leaves nothing to fit.
+  const hasPage = () => pages.length > 0 || 'No page is shown';
   // One write to the group's pose moves or turns everything in it. Ungrouping it removes the group and locking it
   // freezes it, and these refuse.
   const canPoseGroup = () => {
@@ -94,6 +98,7 @@ function commandsOf({ scene, canvas, pages, group, report, clearGuides }: Comman
     defineAction({
       id: 'stoat.fitPage', label: 'Fit page', icon: icon('ui:fit'),
       invoker: { timing: 'immediate', run: () => show((shown) => shown) },
+      enabled: hasPage,
     }),
     defineAction({
       id: 'stoat.actualSize', label: '100%', icon: icon('ui:reset'),
@@ -104,6 +109,7 @@ function commandsOf({ scene, canvas, pages, group, report, clearGuides }: Comman
       invoker: {
         timing: 'immediate', run: () => show((shown) => adjacentPage(pages, shown?.id ?? null, 1, { wrap: true })),
       },
+      enabled: hasPage,
     }),
     // A page edit is one undo entry. The page run's layout places the new page after the last.
     defineAction({

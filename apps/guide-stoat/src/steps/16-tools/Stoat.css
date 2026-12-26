@@ -70,6 +70,13 @@
   contain: size;
 }
 
+/* A body whose fit budgets its seam hands it the width as `--stoat-seam` (step 20's does), and the seam is that wide,
+   its border included, whatever a host page resets box-sizing to. Steps 16 to 19 set none and keep the handle's own. */
+.stoat-body[style*='--stoat-seam'] .stoat-seam {
+  box-sizing: border-box;
+  width: var(--stoat-seam);
+}
+
 /* When the frame is too narrow for the least canvas, the seam, and the narrowest sidebar, the panels go under the
    canvas, at their full height. */
 .stoat-body[data-stacked] {
@@ -116,9 +123,10 @@
   min-height: min-content;
 }
 
-/* The log scrolls in its own box, newest record first. Contained, its grids never widen the column past the canvas. */
+/* The log scrolls in its own box, newest record first. Contained in both axes, its grids never widen the column past
+   the canvas, and its records never lengthen the column, and with it the body, past the frame. */
 .stoat-dispatches {
-  contain: inline-size;
+  contain: size;
   max-width: var(--stoat-stage-max);
   flex: 1 1 6rem;
   min-height: 6rem;

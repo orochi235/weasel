@@ -248,7 +248,7 @@ preset gains the palette's ways in, which puts them on every canvas the preset i
 
 Both end in `insertStencil` in `stencils.ts`, which calls the canvas's `insert` dep, the one way Stoat has made a
 box since Chapter 17, so a stencil's box is the same box whichever way it came. A stencil's colors ride in the
-insert's `style`, and `BoxInsert.tsx` now reads them ahead of the preferences' colors. A box drawn with the tool
+insert's `style`, which `BoxInsert.tsx` has read ahead of the preferences' colors since Chapter 20. A box drawn with the tool
 carries none, so it is painted as before. The palette is a `Bar` of the kit's `Button`s, each with its stencil's
 picture in its icon slot, and it uses nothing of the canvas but `ingest`, so it could sit anywhere on the page.
 `Stoat.tsx` calls `useStoatClipboard`, adds Cut, Copy, and Paste to the toolbar, mounts the palette, and passes

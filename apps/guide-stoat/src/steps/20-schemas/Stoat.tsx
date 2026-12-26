@@ -39,7 +39,7 @@ import { PrefsBar } from './PrefsBar';
 import { stoatPreset } from './preset';
 import { useRulers } from '../19-snapping/rulers';
 import { SelectionList, listedOf } from '../18-picking/SelectionList';
-import { useSideFit } from './sideFit';
+import { SEAM, useSideFit } from './sideFit';
 import { STOAT_TOOLS } from '../18-picking/tools';
 import { TreePanel } from '../06-ops/TreePanel';
 import { PAGE } from '../03-view/page';
@@ -63,10 +63,15 @@ const GRID_KEY = 'stoat:grid';
 const FIRST_GRID = 20;
 /** Snapping to the other boxes and groups: lines through their edges and centers, and the gaps already between
  *  them. Holding Alt over one measures its distance from the selection. The backdrop and links offer nothing. */
-const ALIGNMENT = createSpacingHintsPreset({
-  align: true,
+const spacingHints = (snaps: boolean) => createSpacingHintsPreset({
+  align: snaps,
+  spacing: snaps,
   filter: (node) => node.kind === 'group' || (node.data as { role?: string } | undefined)?.role === 'box',
 });
+/** The preset with "To other boxes" ticked, and unticked: unticked, it offers no snap, and holding Alt still
+ *  measures. */
+const ALIGNMENT = spacingHints(true);
+const MEASURE_ONLY = spacingHints(false);
 /** The snap settings with snapping on and off. Off, no source answers, as though Ctrl were held. */
 const SNAP_ON = { enabled: true };
 const SNAP_OFF = { enabled: false };
@@ -134,12 +139,12 @@ function StoatEditor() {
   const [accentEvery] = usePref(prefs, 'grid.accentEvery');
   const [snap] = usePrefGroup(prefs, 'snap');
   const { rulers, preset: rulersPreset, guides, clearGuides } = useRulers();
-  // What each canvas does beyond drawing: every kit behavior, Stoat's own, alignment where the preferences ask for it,
-  // and the grid, drawn and snapped to, a darker line every `accentEvery`. Both take the document's guides, drawn and
-  // snapped to. The main canvas adds its rulers.
+  // What each canvas does beyond drawing: every kit behavior, Stoat's own, the spacing hints, snapping to the other
+  // boxes where the preferences ask for it, and the grid, drawn and snapped to, a darker line every `accentEvery`. Both
+  // take the document's guides, drawn and snapped to. The main canvas adds its rulers.
   const features = useMemo(
     () => [
-      presets.draw, stoatPreset, ...(snap.toBoxes ? [ALIGNMENT] : []),
+      presets.draw, stoatPreset, snap.toBoxes ? ALIGNMENT : MEASURE_ONLY,
       createGridPreset({ spacing, accentEvery, bounds: () => PAGE }), guides,
     ],
     [spacing, accentEvery, snap.toBoxes, guides],
@@ -238,7 +243,10 @@ function StoatEditor() {
         </Bar.Readout>
       </Bar>
       <PrefsBar prefs={prefs} />
-      <div className="stoat-body" ref={fit.body} data-stacked={fit.stacked || undefined}>
+      <div
+        className="stoat-body" ref={fit.body} data-stacked={fit.stacked || undefined}
+        style={{ '--stoat-seam': `${SEAM}px` } as CSSProperties}
+      >
         <div className="stoat-main">
           {/* The kit's palette: a button for each tool in the set, from the tools the canvases in scope mount. */}
           <ToolPalette include={STOAT_TOOLS} orientation="horizontal" />
@@ -268,10 +276,14 @@ function StoatEditor() {
           </div>
           <DispatchLog />
         </div>
-        {/* The seam between the canvas and the panels: a drag or the arrow keys set the sidebar's width. */}
-        <ResizeHandle
-          className="stoat-seam" invert {...side} value={fit.width} min={fit.min} max={fit.max} aria-label="Resize panels"
-        />
+        {/* The seam between the canvas and the panels: a drag or the arrow keys set the sidebar's width.
+            Stacked, there is no seam, and unmounting it cancels a drag in progress, so the forced width is never
+            stored. */}
+        {!fit.stacked && (
+          <ResizeHandle
+            className="stoat-seam" invert {...side} value={fit.width} min={fit.min} max={fit.max} aria-label="Resize panels"
+          />
+        )}
         <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${fit.outer}px` } as CSSProperties}>
           <SidebarPanel title="Overview">
             {/* A second canvas: an input scope of its own, with the scene, selection, history, and active tool shared. */}

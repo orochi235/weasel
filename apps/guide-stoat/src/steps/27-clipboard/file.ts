@@ -23,10 +23,10 @@ export function saveToFile(scene: StoatScene): void {
 /** Each scene's Opens, so that of two files still being read, the one chosen last is the one that loads. */
 const opensOf = createPart((_scene: StoatScene) => createLatest());
 
-/** Asks for a file, loads it into the scene in place, then puts back the history saved with it. Answers what
- *  happened, for the status line, or `null` when a file chosen later has taken its place. `loaded` runs once the
- *  document is in the scene's place, for what the app keeps beside the document, and not for a load that failed. */
-export async function openFromFile(scene: StoatScene, loaded: () => void = () => {}): Promise<string | null> {
+/** Asks for a file, loads it into the scene in place, then puts back the history saved with it. Calls `didLoad`
+ *  once the document is replaced, whether or not its history comes back. Answers what happened, for the status line,
+ *  or `null` when a file chosen later has taken its place. */
+export async function openFromFile(scene: StoatScene, didLoad: () => void): Promise<string | null> {
   const file = await pickFile('.json,application/json');
   if (!file) return 'Nothing opened';
   // Taken once a file is chosen, so canceling a second picker leaves the first file loading.
@@ -42,8 +42,8 @@ export async function openFromFile(scene: StoatScene, loaded: () => void = () =>
   } catch (error) {
     return isLatest() ? `Could not open ${file.name}: ${messageOf(error)}` : null;
   }
+  didLoad();
   // The document has loaded by now, whatever its history does.
-  loaded();
   try {
     return `Opened ${file.name}, history ${restoreSavedHistory(scene, saved.history).status}`;
   } catch (error) {

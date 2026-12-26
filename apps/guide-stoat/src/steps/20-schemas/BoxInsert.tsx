@@ -1,9 +1,10 @@
 import {
   asNodeId, createCommitSelectionOps, defaultCommitAdapter, insertPreviewExtent, insertSite, isInsertPreviewDrawn,
-  useDepRegistry, useDepSource,
-  type InsertDep, type InsertExtrasCommon, type PresetComponentProps, type RectPose,
+  minSizeOf, useDepRegistry, useDepSource,
+  type InsertDep, type InsertExtrasCommon, type Paint, type PresetComponentProps, type RectPose,
 } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
+import type { InsertStyle } from '@weasel-js/editing';
 import type { BoxData, LabelData } from '../18-picking/model';
 import { useStoatPrefs } from './prefs';
 
@@ -13,6 +14,10 @@ declare module '@weasel-js/core' {
     box: { kind: 'box'; label?: string } & InsertExtrasCommon;
   }
 }
+
+/** A paint the insert's style names: `null` paints none of it, and a missing one is the preference's color. */
+const paintOf = (styled: Paint | null | undefined, preferred: () => string): { paint?: Paint } =>
+  styled === null ? {} : { paint: styled ?? { color: preferred() } };
 
 /** Stoat's `insert` dep, as a component of Stoat's preset: the canvas renders it with the scene it draws, after the
  *  kit's `insert` preset's component, so it covers that one's dep. An insert of the kind `box` makes a box and its
@@ -36,9 +41,9 @@ export function BoxInsert({ scene }: PresetComponentProps) {
     peek: (bounds, extras, ends) => (extras.kind === 'box' ? null : below()?.peek?.(bounds, extras, ends) ?? null),
     commit(bounds, extras, ends, select) {
       if (extras.kind !== 'box') return below()?.commit(bounds, extras, ends, select) ?? null;
+      const { x, y, width, height } = bounds;
       // A drag whose preview draws nothing, a box of no width or no height, makes no box.
       if (ends && !isInsertPreviewDrawn(insertPreviewExtent({ shape: extras.kind, bounds, extras }))) return null;
-      const { x, y, width, height } = bounds;
       const { site, layer } = siteFor(ends?.site ?? ends?.start ?? { x, y }, ends?.parent);
       // A replay pins the parent its first commit landed in: gone, or refusing the box, it takes none.
       if (site.refused) return null;
@@ -46,15 +51,20 @@ export function BoxInsert({ scene }: PresetComponentProps) {
       if (scene.layers.find((l) => l.id === layer)?.locked) return null;
       const id = scene.mintId();
       const pose = site.local({ x, y, width, height }) as RectPose;
+      // What the insert carries: a label, a style, and the minimum the box was drawn to.
+      const { label: text, style } = extras as { label?: unknown; style?: InsertStyle };
+      const minSize = minSizeOf(extras);
       // --8<-- [start:new-box-data]
-      // Painted in the preferences' colors, read as the box is made.
+      // Painted in the style's colors where the insert names them, and otherwise in the preferences' colors, read as
+      // the box is made. The minimum it was drawn to is kept, so a resize holds to it.
       const box: BoxData = {
         role: 'box',
-        fill: { paint: { color: prefs.get('newBox.fill') } },
-        stroke: { paint: { color: prefs.get('newBox.stroke') }, width: 2 },
+        fill: paintOf(style?.fill, () => prefs.get('newBox.fill')),
+        stroke: { ...paintOf(style?.stroke, () => prefs.get('newBox.stroke')), width: style?.strokeWidth ?? 2 },
+        ...(minSize ? { minSize } : {}),
       };
       // --8<-- [end:new-box-data]
-      const label: LabelData = { role: 'label', text: 'Drawn' };
+      const label: LabelData = { role: 'label', text: typeof text === 'string' ? text : 'Drawn' };
       const applied = scene.applyBatch([
         ops.insert({ node: { id, kind: 'mark', layer, parent: site.parent, pose, data: box } }),
         ops.insert({

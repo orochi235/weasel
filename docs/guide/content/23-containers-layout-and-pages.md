@@ -244,7 +244,9 @@ editor frame ships this bookkeeping as hooks, with a page strip.
 `lane.ts` holds the lane's layout and its drop rule, and `pages.ts` the page reads. "Add box" now adds to the lane instead of counting out a row of its own, and is disabled, with the
 reason, once the lane is full. `commands.ts` gains "Next page" and "Add page", each a glyph on the toolbar and a
 row in a menu, "View" and "Edit". Each page has its caption, and each row of the "Boxes" list ends with the name of
-its page. The grid covers the box around all the pages.
+its page. The grid covers the box around all the pages. A link at the top of the tree paints above the pages and
+the boxes on them, so `addLink` in `connect.ts` runs it between the two boxes' outlines, which `outline.ts` finds,
+and adds none between boxes that touch.
 
 ## Testing the step
 

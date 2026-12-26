@@ -1,13 +1,15 @@
-import type { Fill, NodeId, Stroke } from '@weasel-js/core';
+import type { Fill, MinSize, NodeId, Stroke } from '@weasel-js/core';
 
 /** The scene's layers, bottom first. */
 export type StoatLayer = 'backdrop' | 'boxes';
 
-/** A box: the paint it is drawn in. Its label is a child node of its own. */
+/** A box: the paint it is drawn in, and the minimum size it was drawn to, which a resize holds it to. Its label is a
+ *  child node of its own. */
 export interface BoxData {
   role: 'box';
   fill: Fill;
   stroke: Stroke;
+  minSize?: MinSize;
 }
 
 /** A box's label: a part of the box, drawn centered in the pose it is given. */

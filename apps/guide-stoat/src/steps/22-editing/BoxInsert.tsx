@@ -1,6 +1,6 @@
 import {
   asNodeId, createCommitSelectionOps, defaultCommitAdapter, insertPreviewExtent, insertSite, isInsertPreviewDrawn,
-  useDepRegistry, useDepSource,
+  minSizeOf, useDepRegistry, useDepSource,
   type InsertDep, type InsertExtrasCommon, type Paint, type PresetComponentProps, type RectPose,
 } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
@@ -15,8 +15,7 @@ declare module '@weasel-js/core' {
   }
 }
 
-/** A box's paint from the insert's style: `styled` when it names one, nothing when it is `null`, and otherwise the
- *  color `preferred` reads. */
+/** A paint the insert's style names: `null` paints none of it, and a missing one is the preference's color. */
 const paintOf = (styled: Paint | null | undefined, preferred: () => string): { paint?: Paint } =>
   styled === null ? {} : { paint: styled ?? { color: preferred() } };
 
@@ -42,9 +41,9 @@ export function BoxInsert({ scene }: PresetComponentProps) {
     peek: (bounds, extras, ends) => (extras.kind === 'box' ? null : below()?.peek?.(bounds, extras, ends) ?? null),
     commit(bounds, extras, ends, select) {
       if (extras.kind !== 'box') return below()?.commit(bounds, extras, ends, select) ?? null;
+      const { x, y, width, height } = bounds;
       // A drag whose preview draws nothing, a box of no width or no height, makes no box.
       if (ends && !isInsertPreviewDrawn(insertPreviewExtent({ shape: extras.kind, bounds, extras }))) return null;
-      const { x, y, width, height } = bounds;
       const { site, layer } = siteFor(ends?.site ?? ends?.start ?? { x, y }, ends?.parent);
       // A replay pins the parent its first commit landed in: gone, or refusing the box, it takes none.
       if (site.refused) return null;
@@ -57,10 +56,13 @@ export function BoxInsert({ scene }: PresetComponentProps) {
       const { label: text, style } = extras as { label?: unknown; style?: InsertStyle };
       // Painted in the colors the insert carries, which the box tool reads from the preferences as the drag ends, so
       // a rerun keeps them; an insert that names none takes the preferences' colors now, and one set to None, none.
+      // The minimum it was drawn to is kept, so a resize holds to it.
+      const minSize = minSizeOf(extras);
       const box: BoxData = {
         role: 'box',
         fill: paintOf(style?.fill, () => prefs.get('newBox.fill')),
         stroke: { ...paintOf(style?.stroke, () => prefs.get('newBox.stroke')), width: style?.strokeWidth ?? 2 },
+        ...(minSize ? { minSize } : {}),
       };
       const label: LabelData = { role: 'label', text: typeof text === 'string' ? text : 'Drawn' };
       const applied = scene.applyBatch([

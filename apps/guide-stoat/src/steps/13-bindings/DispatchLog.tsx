@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { useDepRegistry, type DispatchRecord, type DispatchTrace, type PlacedBy, type TraceLogEntry, type WalkStep } from '@weasel-js/core';
+import { keyRouteName } from '@weasel-js/gestures';
 import { createPart } from '@weasel-js/registry';
 import { DataGrid, type DataGridColumn } from '@weasel-js/ui/components/DataGrid';
 
@@ -9,10 +10,11 @@ const LOG_LIMIT = 5;
 const noop = () => {};
 const noSubscribe = () => noop;
 
-/** The input a record describes, as a short line: its kind, its key, and the modifiers held. */
+/** The input a record describes, as a short line: its kind, its key as a route names it ('Space' for ' '), and
+ *  the modifiers held. */
 function inputOf({ input }: DispatchRecord): string {
   const mods = (['shift', 'alt', 'ctrl', 'meta'] as const).filter((m) => input.modifiers[m]).map((m) => ` +${m}`);
-  return `${input.eventKind}${input.key ? ` ${input.key}` : ''}${mods.join('')}`;
+  return `${input.eventKind}${input.key !== undefined ? ` ${keyRouteName(input.key)}` : ''}${mods.join('')}`;
 }
 
 /** Why a candidate sits below the one above it. */
@@ -26,6 +28,12 @@ function walkOf(walk: WalkStep): string {
 }
 
 const isDispatch = (entry: TraceLogEntry): entry is DispatchRecord => entry.kind === 'dispatch';
+
+/** Whether the log shows a record: a binding matched its input, or something handled it without one. */
+const shown = (r: DispatchRecord) => r.matched.length > 0 || r.outcome === 'handled';
+
+/** What took an input that no binding matched: the gesture in flight, or the open keymap. */
+const takerOf = (r: DispatchRecord) => (r.skipped === 'in-flight' ? 'the gesture in flight' : 'the open keymap');
 
 /** One binding that matched an input, as a row of its record's grid. */
 interface Candidate {
@@ -76,16 +84,18 @@ const NO_ROWS: readonly LogRow[] = [];
 let nextKey = 0;
 
 // --8<-- [start:dispatch-log]
-/** What the log has read of one trace: how far, and the newest matched records, newest first. */
+/** What the log has read of one trace: how far, and the newest records it shows, newest first. */
 const matchesOf = createPart((_trace: DispatchTrace) => ({ cursor: 0, rows: NO_ROWS }));
 
-/** Reads what `trace` took in since the last read and keeps the newest matched records. An input no binding matched,
- *  such as the press under a click, is dropped as it is read, so any amount of it leaves the kept records alone. */
+/** Reads what `trace` took in since the last read and keeps the newest records the log shows. An input no binding
+ *  matched and nothing handled, such as the press under a click, is dropped as it is read, so any amount of it leaves
+ *  the kept records alone. One an open keymap handled with no binding matching, Escape closing it or a key it
+ *  swallows, is kept. */
 function drain(trace: DispatchTrace): readonly LogRow[] {
   const kept = matchesOf(trace);
   const read = trace.since(kept.cursor);
   kept.cursor = read.cursor;
-  const fresh = read.entries.filter(isDispatch).filter((r) => r.matched.length > 0).reverse()
+  const fresh = read.entries.filter(isDispatch).filter(shown).reverse()
     .map((record) => ({ key: nextKey++, record }));
   if (fresh.length > 0) kept.rows = [...fresh, ...kept.rows].slice(0, LOG_LIMIT);
   return kept.rows;
@@ -131,13 +141,22 @@ export function DispatchLog({ label = 'Dispatches' }: { label?: string }) {
   const records = useSyncExternalStore(subscribe, () => (trace ? matchesOf(trace).rows : NO_ROWS));
   // --8<-- [end:dispatch-log]
   return (
-    <ol className="stoat-dispatches" aria-label={label}>
+    // A scroll container with nothing focusable inside: its tab stop is the keyboard's way to scroll it.
+    <ol className="stoat-dispatches" aria-label={label} tabIndex={0}>
       {records.map(({ key, record: r }) => (
         <li key={key}>
-          <p>
-            <code>{inputOf(r)}</code> ran <code>{r.fired ?? 'nothing'}</code>: {r.outcome}
-          </p>
-          <DataGrid rows={candidatesOf(r)} columns={COLUMNS} rowClassName={droppedClass} />
+          {r.matched.length > 0 ? (
+            <>
+              <p>
+                <code>{inputOf(r)}</code> ran <code>{r.fired ?? 'nothing'}</code>: {r.outcome}
+              </p>
+              <DataGrid rows={candidatesOf(r)} columns={COLUMNS} rowClassName={droppedClass} />
+            </>
+          ) : (
+            <p>
+              <code>{inputOf(r)}</code> was taken by {takerOf(r)}: {r.outcome}
+            </p>
+          )}
         </li>
       ))}
     </ol>

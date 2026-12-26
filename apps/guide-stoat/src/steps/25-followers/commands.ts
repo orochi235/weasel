@@ -1,7 +1,6 @@
-import { useEffect } from 'react';
 import {
-  HOME_VIEW, addPage, adjacentPage, defineAction, nextPageId, pagesOf, useActionsRegistry, type Action,
-  type NodeId, type PlacedPage, type Scene, type SceneCanvasApi,
+  addPage, adjacentPage, defineAction, nextPageId, pagesOf, useActionsRegistry,
+  type Action, type NodeId, type PlacedPage, type Scene, type SceneCanvasApi, type SceneCanvasViewport,
 } from '@weasel-js/core';
 import { icon } from '../../icons.gen';
 import { canAddPage } from '../23-containers/canAddPage';
@@ -15,6 +14,8 @@ import { zoomWithin } from '../03-view/zoomWithin';
 
 /** How far the zoom commands may zoom: 25% to 400%. */
 const ZOOM_LIMITS = { min: 0.25, max: 4 };
+/** The main canvas's own ways to zoom, the wheel, the zoom keys, and a pinch, held to what the commands are. */
+export const VIEWPORT: SceneCanvasViewport = { zoom: ZOOM_LIMITS, touchZoom: ZOOM_LIMITS };
 /** How far one "Turn group" turns it: 15 degrees. */
 const TURN = Math.PI / 12;
 
@@ -29,11 +30,14 @@ interface CommandsOf {
   group: NodeId;
   /** Where Open reports what it did, for the status line. */
   report: (status: string) => void;
+  /** Called once Open has replaced the document, before its history is put back: not for a failed, canceled, or
+   *  overtaken Open. */
+  didLoad: () => void;
 }
 
 /** Stoat's own commands, each an action: the menu bar's rows and the toolbar's buttons name them by id, and neither
  *  holds a click handler. One with a glyph is drawn by it on the toolbar. */
-function commandsOf({ scene, canvas, pages, group, report }: CommandsOf): Action[] {
+function commandsOf({ scene, canvas, pages, group, report, didLoad }: CommandsOf): Action[] {
   // The zoom commands zoom about the canvas's center, at the size the canvas has now.
   const zoomBy = (factor: number) => {
     if (!canvas) return;
@@ -47,6 +51,8 @@ function commandsOf({ scene, canvas, pages, group, report }: CommandsOf): Action
     const size = sizeOf(canvas);
     canvas.setView((view) => viewForPage(pick(shownPage(pages, view, size)), size, view));
   };
+  // Every page hidden, or none at all, leaves nothing to fit.
+  const hasPage = () => pages.length > 0 || 'No page is shown';
   // One write to the group's pose moves or turns everything in it. Ungrouping it removes the group and locking it
   // freezes it, and these refuse.
   const canPoseGroup = () => {
@@ -72,7 +78,10 @@ function commandsOf({ scene, canvas, pages, group, report }: CommandsOf): Action
     }),
     defineAction({
       id: 'stoat.open', label: 'Open', icon: icon('ui:open'),
-      invoker: { timing: 'immediate', run: () => void openFromFile(scene).then((status) => { if (status !== null) report(status); }) },
+      invoker: {
+        timing: 'immediate',
+        run: () => void openFromFile(scene, didLoad).then((status) => { if (status !== null) report(status); }),
+      },
     }),
     defineAction({
       id: 'stoat.zoomIn', label: 'Zoom in', icon: icon('ui:zoomIn'),
@@ -85,6 +94,7 @@ function commandsOf({ scene, canvas, pages, group, report }: CommandsOf): Action
     defineAction({
       id: 'stoat.fitPage', label: 'Fit page', icon: icon('ui:fit'),
       invoker: { timing: 'immediate', run: () => show((shown) => shown) },
+      enabled: hasPage,
     }),
     defineAction({
       id: 'stoat.actualSize', label: '100%', icon: icon('ui:reset'),
@@ -95,6 +105,7 @@ function commandsOf({ scene, canvas, pages, group, report }: CommandsOf): Action
       invoker: {
         timing: 'immediate', run: () => show((shown) => adjacentPage(pages, shown?.id ?? null, 1, { wrap: true })),
       },
+      enabled: hasPage,
     }),
     // A page edit is one undo entry. The page run's layout places the new page after the last.
     defineAction({
@@ -131,11 +142,12 @@ function commandsOf({ scene, canvas, pages, group, report }: CommandsOf): Action
 
 /** Registers Stoat's commands for the component's lifetime, and again when the canvas they act on mounts or the
  *  pages move. */
-export function useCommands({ scene, canvas, pages, group, report }: CommandsOf): void {
+export function useCommands({ scene, canvas, pages, group, report, didLoad }: CommandsOf): void {
   const registry = useActionsRegistry();
   useEffect(() => {
     if (!registry) return;
-    const disposers = commandsOf({ scene, canvas, pages, group, report }).map((action) => registry.register(action));
+    const actions = commandsOf({ scene, canvas, pages, group, report, didLoad });
+    const disposers = actions.map((action) => registry.register(action));
     return () => disposers.forEach((dispose) => { dispose(); });
-  }, [registry, scene, canvas, pages, group, report]);
+  }, [registry, scene, canvas, pages, group, report, didLoad]);
 }

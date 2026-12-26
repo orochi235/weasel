@@ -16,8 +16,9 @@ export const GROUP_FACTORIES: InsertNodeFactories = {
 
 /** How far a box's corners round, in world units. */
 export const CORNER = 10;
-
+/** A box's outline, which it is drawn and picked by alike. */
 const boxOutline = ({ x, y, width, height }: RectPose) => roundRectPath(x, y, width, height, CORNER);
+/** A lane's outline, rounded half as far as a box's, which it is drawn and picked by alike. */
 const laneOutline = ({ x, y, width, height }: RectPose) => roundRectPath(x, y, width, height, CORNER / 2);
 
 /** How a body painted in `fill` and `stroke` inks its outline, for picking: its interior only while it has a fill. */
