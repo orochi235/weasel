@@ -143,7 +143,6 @@ export function ThemeProvider({
   // mount the wrapper is not reachable yet, and its inline declarations stand in.
   useInsertionEffect(() => {
     apply();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [theme, value, ignoreUnknownAxes, givenKey]);
   // Applies as well: the mount's first chance, and StrictMode and Activity rerun layout effects, never insertion effects.
   useLayoutEffect(() => {

@@ -34,7 +34,7 @@ export function resolveUnder(theme: Theme, full: AxisChoice, outer: OuterTokens)
   if (themeChain(theme)[0] !== weaselTheme) {
     const builtInAxes = themeAxes(weaselTheme);
     const known = (sel: AxisChoice) =>
-      Object.entries(sel).filter(([a, v]) => Object.hasOwn(builtInAxes, a) && Object.hasOwn(valuesOf(builtInAxes[a]!), v));
+      Object.entries(sel).filter(([a, v]) => Object.hasOwn(builtInAxes, a) && Object.hasOwn(valuesOf(getOwn(builtInAxes, a)!), v));
     const stamped = known(full);
     const sel: AxisChoice = Object.fromEntries([...known(outer.selection), ...stamped]);
     const base = builtInTokensAt(sel);
@@ -48,7 +48,7 @@ export function resolveUnder(theme: Theme, full: AxisChoice, outer: OuterTokens)
       }
     };
     const varies = (name: string, axis: string): boolean =>
-      Object.keys(valuesOf(builtInAxes[axis]!)).some((v) => computed(builtInTokensAt({ ...sel, [axis]: v }), name) !== computed(base, name));
+      Object.keys(valuesOf(getOwn(builtInAxes, axis)!)).some((v) => computed(builtInTokensAt({ ...sel, [axis]: v }), name) !== computed(base, name));
     for (const [name, value] of Object.entries(base)) {
       if (Object.hasOwn(own, name)) continue;
       if (!Object.hasOwn(out, name) || stamped.some(([a]) => varies(name, a))) setOwn(out, name, value);

@@ -44,11 +44,11 @@ const TOKENS = [
 const value = fc.array(fc.constantFrom(...TOKENS), { minLength: 1, maxLength: 8 }).map((t) => t.join(''))
   .filter((v) => v.trim() !== '' && refTarget(v) === null);
 
-test('a kept value computes as authored, and the next rule survives it', () => {
+test('a kept value computes as authored, and the next rule survives it', async () => {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   let n = 0;
   let kept = 0;
-  fc.assert(fc.property(value, (v) => {
+  await fc.assert(fc.property(value, (v) => {
     n++;
     const { computed, after } = held(v, n);
     expect(after).toBe('sentinel');

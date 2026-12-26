@@ -30,7 +30,7 @@ test('a label one long word wide breaks inside its column, beside its hidden bad
 test('a label takes its alignment and its track width from the params label hooks', () => {
   renderWithIcons(
     <div style={{ width: 320, '--wzl-params-label-align': 'end', '--wzl-params-label-width': '100px' } as React.CSSProperties}>
-      <LabeledRow label="Fill" attrs={{}}>
+      <LabeledRow label="Fill" marked={false} attrs={{}}>
         <input aria-label="value" style={{ width: '100%' }} />
       </LabeledRow>
     </div>,

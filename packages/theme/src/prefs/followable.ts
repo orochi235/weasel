@@ -75,11 +75,11 @@ export function defineFollowable(name: string, base: Theme, pins: Readonly<Recor
   const axes = themeAxes(theme);
   const dropped = new Map<string, Set<string>>();
   for (const selection of enumerateAxisChoices(axes)) {
-    const inForce = new Set(Object.keys(pins).filter((pin) => pick(pins[pin]!, selection).ok));
+    const inForce = new Set(Object.keys(pins).filter((pin) => pick(getOwn(pins, pin)!, selection).ok));
     if (inForce.size === 0) continue;
     const bad = unfollowableAt(tokensAt(themeChain(theme), selection), tokensAt(themeChain(base), selection), inForce);
     for (const pin of bad) {
-      const picked = pick(pins[pin]!, selection);
+      const picked = pick(getOwn(pins, pin)!, selection);
       const text = picked.ok ? String(picked.value) : '';
       warnThemeOnce(
         `prefs\0${pin}\0${text}`,
