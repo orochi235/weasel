@@ -1,5 +1,5 @@
 ---
-"@weasel-js/menu": patch
+"@weasel-js/menu": major
 ---
 
 A pressed keep-open item does not run when a subscriber hearing its highlight closes the menu or disables or removes the row

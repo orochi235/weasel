@@ -1,5 +1,5 @@
 ---
-"@weasel-js/menu": patch
+"@weasel-js/menu": major
 ---
 
 A text row redrawn with a shorter `maxLength` holds its text cut to that length

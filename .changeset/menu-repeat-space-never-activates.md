@@ -1,5 +1,5 @@
 ---
-"@weasel-js/menu": patch
+"@weasel-js/menu": major
 ---
 
 Holding Space while typing a menu search no longer chooses, opens, or edits the matched row

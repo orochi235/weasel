@@ -1,5 +1,5 @@
 ---
-"@weasel-js/menu": patch
+"@weasel-js/menu": major
 ---
 
 A color row's picker stops holding hovers back once a redraw removes that row or draws it as another kind

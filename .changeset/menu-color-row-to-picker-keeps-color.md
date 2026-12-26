@@ -1,5 +1,5 @@
 ---
-"@weasel-js/menu": patch
+"@weasel-js/menu": major
 ---
 
 A color row redrawn as the picker that edits it keeps the color set while the menu is open

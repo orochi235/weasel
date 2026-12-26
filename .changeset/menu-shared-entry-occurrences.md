@@ -1,5 +1,5 @@
 ---
-"@weasel-js/menu": patch
+"@weasel-js/menu": major
 ---
 
 An entry object shown in two submenus is redrawn per submenu: replacing it in one leaves it writable in the other

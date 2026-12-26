@@ -1,5 +1,5 @@
 ---
-"@weasel-js/menu": patch
+"@weasel-js/menu": major
 ---
 
 A captured value row whose replacement a later redraw removed writes through its own setter again

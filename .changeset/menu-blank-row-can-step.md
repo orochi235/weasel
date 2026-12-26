@@ -1,5 +1,5 @@
 ---
-"@weasel-js/menu": patch
+"@weasel-js/menu": major
 ---
 
 `menuNumberCanStep` reports a step for a blank number row whenever spinning it would land on a number
