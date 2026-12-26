@@ -231,7 +231,8 @@ compiles ahead and throws instead. `ShaderCompileError` carries `stage` (`'verte
 
 A WGSL program supplies plain functions; the kit's prelude declares the types and the entry points that call
 them. A `frag` containing a whole module with both `@vertex` and `@fragment` entry points is
-compiled as is, and `vert` is ignored. Other sources must provide `fn fragment`.
+compiled as is and takes no `vert`: passing one with it is an error, and the program does not compile. Other
+sources must provide `fn fragment`.
 
 | Program | Supplies | Reads |
 |---|---|---|
