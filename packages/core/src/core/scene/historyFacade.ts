@@ -92,6 +92,8 @@ export interface SceneHistoryParts {
   namesNode(id: string): boolean;
   /** Empty the engine's stacks, and forget the ids a restored history named. */
   clear(): void;
+  /** Start tracking the journal edits go to now, when the accessor answers one not opened through `history`. */
+  adoptJournal(): void;
 }
 
 /** The ids the last restored history named, live or gone: the only ones a restarted generator can offer again. */
@@ -252,5 +254,5 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
     openJournals: journals.unclosed,
   };
   return { history, methods, openJournal: journals.innermost, targetJournal: journals.target,
-    namesNode: restored.held, clear };
+    namesNode: restored.held, clear, adoptJournal: journals.adopt };
 }

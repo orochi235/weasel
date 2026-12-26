@@ -113,7 +113,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
         if (env.contentVersion() === version && stack.getVersion() !== stackVersion) notify();
       });
     },
-    getActiveJournal: config.getActiveJournal ?? null, openJournal: () => openJournal(),
+    getActiveJournal: config.getActiveJournal ?? null, openJournal: () => openJournal(), adoptJournal: () => adoptJournal(),
   });
 
   // The scene's undo/redo engine. Its recorded ops close over their payloads,
@@ -188,7 +188,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
     if (recorder.collecting()) throw new Error(`Scene: cannot ${verb} inside scene.batch — the batch's entry is still collecting`);
   };
 
-  const { history, methods, openJournal, targetJournal, namesNode, clear } = createSceneHistory({
+  const { history, methods, openJournal, targetJournal, namesNode, clear, adoptJournal } = createSceneHistory({
     engine,
     applying: engineStep,
     causing: outer.causing,

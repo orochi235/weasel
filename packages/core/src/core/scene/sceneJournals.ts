@@ -131,6 +131,8 @@ export interface SceneJournals {
   unclosed(): readonly Journal[];
   /** The journal edits go to now as the engine holds it, unwrapped when it was opened here; or null. */
   target(): Journal | null;
+  /** Start tracking the journal edits go to now, when the accessor answers one not opened here. */
+  adopt(): void;
 }
 
 export function createSceneJournals(env: SceneHistoryEnv): SceneJournals {
@@ -231,6 +233,7 @@ export function createSceneJournals(env: SceneHistoryEnv): SceneJournals {
       adopt();
       return [...opened];
     },
+    adopt,
     target() {
       adopt();
       const j = env.activeJournal();
