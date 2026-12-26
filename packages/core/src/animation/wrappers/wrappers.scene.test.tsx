@@ -9,6 +9,8 @@ import { useAnimator } from '@weasel-js/animator/react';
 import { animateLifecycle } from './animateLifecycle';
 import { animateOnSetPose } from './animateOnSetPose';
 import type { Animator } from '@weasel-js/animator';
+import { createHistory } from '../../core/ops/createHistory';
+import { createDeleteOp } from '../../core/ops/delete';
 
 function setup() {
   const cbs: ((t: number) => void)[] = [];
@@ -204,5 +206,53 @@ describe('animateLifecycle over a scene', () => {
       frame(t);
       expect([scene.get(a)!.pose, shown()]).toEqual([at(7), at(7)]);
     }
+  });
+});
+
+describe('animateLifecycle under a direct op history, undone mid-exit', () => {
+  const EXIT = { exitTo: (p: RectPose) => ({ ...p, width: 0 }), ms: 100, easing: linear };
+  const add = (scene: ReturnType<typeof setup>['scene'], id: string, extra: object = {}) =>
+    scene.add({ id: asNodeId(id), kind: 'mark', layer: 'main', pose: at(1), data: {}, ...extra });
+
+  function undoMidExit(build: (scene: ReturnType<typeof setup>['scene']) => { target: string; all: string[] }) {
+    const { animator, frame, scene, adapter } = setup();
+    const { target, all } = build(scene);
+    const order = () => scene.roots.slice();
+    const before = order();
+    const wrapped = animateLifecycle(adapter, animator(), EXIT);
+    const history = createHistory(wrapped);
+    act(() => { history.apply(createDeleteOp({ node: scene.get(asNodeId(target))! })); });
+    frame(0);
+    frame(50);
+    act(() => { history.undo(); });
+    frame(100);
+    frame(300);
+    for (const id of all) expect(scene.get(asNodeId(id))).toBeDefined();
+    expect(order()).toEqual(before);
+    expect(animator().isActive()).toBe(false);
+  }
+
+  it('keeps a single node', () => {
+    undoMidExit((scene) => {
+      add(scene, 'n');
+      return { target: 'n', all: ['n'] };
+    });
+  });
+
+  it('keeps a group and its children', () => {
+    undoMidExit((scene) => {
+      add(scene, 'g', { kind: 'group' });
+      add(scene, 'c1', { parent: asNodeId('g') });
+      add(scene, 'c2', { parent: asNodeId('g') });
+      return { target: 'g', all: ['g', 'c1', 'c2'] };
+    });
+  });
+
+  it('keeps a node and a dependent at a lower sibling index, which goes back first', () => {
+    undoMidExit((scene) => {
+      add(scene, 'd', { dependsOn: [asNodeId('s')] });
+      add(scene, 's');
+      return { target: 's', all: ['d', 's'] };
+    });
   });
 });

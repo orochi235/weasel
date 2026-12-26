@@ -13,11 +13,34 @@ export interface Exits<TPose> {
   start(id: string, exitTo: (current: TPose) => TPose, home?: { readonly final: TPose }): void;
   /** End `id`'s exit, if one is running, and remove the node now. */
   hasten(id: string): void;
+  /** The leaving node whose removal will take `id`: `id` itself while it is leaving, or a node leaving with it in
+   *  its subtree or among its dependents. `undefined` when no running exit holds it. */
+  holder(id: string): string | undefined;
+}
+
+/** The reads that say what removing a node takes with it. */
+interface CascadeReads {
+  getRemovalClosure?(ids: readonly string[]): readonly string[];
+  getChildren?(parentId: string | null): readonly string[];
+}
+
+/** Every id removing `id` takes, `id` included: the adapter's closure where it reads one, else its subtree. */
+function takenBy(adapter: CascadeReads, id: string): ReadonlySet<string> {
+  if (adapter.getRemovalClosure) return new Set([id, ...adapter.getRemovalClosure([id])]);
+  const out = new Set<string>();
+  const walk = (at: string): void => {
+    out.add(at);
+    for (const child of adapter.getChildren?.(at) ?? []) walk(child);
+  };
+  walk(id);
+  return out;
 }
 
 /** What shows one exit. */
 interface ExitShow<TPose> {
   readonly id: string;
+  /** What the node's removal will take with it, read as the exit starts. */
+  readonly taken: ReadonlySet<string>;
   readonly to: TPose;
   readonly ms: number;
   readonly alive: () => boolean;
@@ -65,11 +88,12 @@ export function createExits<TNode extends { id: string }, TPose>(
 
   /** An exit that has yet to show anything. `restore` puts the node's own pose back for its removal. */
   function open(id: string, to: TPose, ms: number, restore: () => void): ExitShow<TPose> {
+    const taken = takenBy(adapter as CascadeReads, id);
     const alive = lifetimeOf(adapter, id);
     const stops: (() => void)[] = [];
     let over = false;
     const show: ExitShow<TPose> = {
-      id, to, ms, alive,
+      id, taken, to, ms, alive,
       run(begin, stop) {
         if (over) return;
         const { handle, unwatch } = startWatched(animator, begin, show.remove);
@@ -129,5 +153,11 @@ export function createExits<TNode extends { id: string }, TPose>(
       }
     },
     hasten: (id) => leaving.get(id)?.remove(),
+    holder(id) {
+      const own = leaving.get(id);
+      if (own?.alive()) return id;
+      for (const show of leaving.values()) if (show.alive() && show.taken.has(id)) return show.id;
+      return undefined;
+    },
   };
 }
