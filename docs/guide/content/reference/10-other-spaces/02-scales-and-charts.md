@@ -300,7 +300,9 @@ A text mark whose datum names an `edit` (`'title'`, `'label'`, `'section'`, `'va
 | `className`, `aria-label` | none | |
 
 Its features are `pick`, `escape`, and the text preset only: delete, nudge, group, and paste would change nodes the
-spec owns. An undo or redo that brings back marks drawn for an older size, theme, or measure redraws them, and so
+spec owns. A chart that draws as a summary shown whole (`plotSummarizes`) adds core's `view` preset, so zooming in
+brings its marks and their drag handles back; the zoom stops at the whole chart, panning stays inside it, and Cmd+0
+returns to it. An undo or redo that brings back marks drawn for an older size, theme, or measure redraws them, and so
 does a view mounted again on a `scene` whose marks were drawn for another. Text
 paints only in a registered font family, so register the theme's (`registerCanvasFont`).
 

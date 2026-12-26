@@ -59,6 +59,20 @@ const spacingFor = (() => {
   };
 })();
 
+/**
+ * Whether the chart `node` roots draws as a summary when shown whole, at `pixelRatio` device pixels to its units:
+ * whether its neighboring values stand under {@link PLOT_AGGREGATE_BELOW_PX} device pixels apart there. `false` for a
+ * node that roots no plot. A view zoomed in on such a chart past that spacing draws its marks again.
+ */
+export function plotSummarizes(
+  node: Root | undefined,
+  { measure, pixelRatio = 1 }: PlotShapeOptions & { pixelRatio?: number } = {},
+): boolean {
+  const trait = node === undefined ? null : plotRootOf(node);
+  if (trait === null) return false;
+  return spacingFor(trait, plotSizeOf({ pose: node!.pose }), plotMeasureOf(trait, measure)) * pixelRatio < PLOT_AGGREGATE_BELOW_PX;
+}
+
 interface Summary { bin: number; width: number; height: number; commands: DrawCommand[] }
 
 /** Each view's summaries, at most {@link KEPT_SIZES} for a plot, the last drawn first. They go with the view or the plot. */

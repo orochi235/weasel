@@ -1,4 +1,7 @@
 import { act, render } from '@testing-library/react';
+import { SceneCanvas } from '@weasel-js/core';
+import * as corePresets from '@weasel-js/core/presets';
+import type { XyChartData } from './xychart/types';
 import { describe, expect, it, vi } from 'vitest';
 import type { PlotMeasure } from './measure';
 import type { PieData } from './pie/types';
@@ -6,6 +9,11 @@ import { createPlotScene, PlotView, type PlotScene } from './PlotView';
 import { plotRootOf, plotRootsIn, plotSpecs, replacePlotData } from './plotScene';
 import { PLOT_THEME } from './theme';
 import { createPlotEditingContribution } from './editing/createPlotEditingContribution';
+
+vi.mock('@weasel-js/core', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@weasel-js/core')>();
+  return { ...actual, SceneCanvas: vi.fn(actual.SceneCanvas) };
+});
 
 vi.mock('./editing/createPlotEditingContribution', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./editing/createPlotEditingContribution')>();
@@ -44,6 +52,28 @@ describe('PlotView', () => {
     rerender(<PlotView data={PIE} width={400} height={300} measure={(t) => measure(t, { fontFamily: 'x', fontSize: 1 })} />);
     rerender(<PlotView data={PIE} width={400} height={300} measure={(t) => measure(t, { fontFamily: 'x', fontSize: 1 })} />);
     expect(made.mock.calls.length).toBe(before);
+  });
+});
+
+describe('PlotView on a chart that summarizes', () => {
+  const line = (n: number): XyChartData => ({
+    kind: 'xychart', title: 'Daily', x: { kind: 'range', min: 0, max: n },
+    series: [{ kind: 'line', name: 'v', values: Array.from({ length: n }, (_, i) => 50 + 40 * Math.sin(i / 20)) }],
+  } as XyChartData);
+  const lastProps = () => vi.mocked(SceneCanvas).mock.lastCall![0] as { features: readonly unknown[]; viewport?: { zoom?: { min?: number } }; viewBounds?: unknown };
+
+  it('pans and zooms, from the whole chart in, only while its values stand too close to tell apart', () => {
+    const { rerender } = render(<PlotView data={line(4000)} width={600} height={300} measure={measure} />);
+    expect(lastProps().features).toContain(corePresets.view);
+    expect(lastProps().viewport?.zoom?.min).toBe(1);
+    expect(lastProps().viewBounds).toEqual({ x: 0, y: 0, width: 600, height: 300 });
+    rerender(<PlotView data={line(12)} width={600} height={300} measure={measure} />);
+    expect(lastProps().features).not.toContain(corePresets.view);
+  });
+
+  it('leaves a pie still', () => {
+    render(<PlotView data={PIE} width={400} height={300} measure={measure} />);
+    expect(lastProps().features).not.toContain(corePresets.view);
   });
 });
 
