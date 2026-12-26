@@ -1,5 +1,5 @@
 import { createModeRegistry, type ReadonlyModeRegistry } from './registry';
-import { modeLabel, type ModeDefinition } from './modeDefinition';
+import { isRestingMode, modeLabel, RESTING_MODE_ID, type ModeDefinition } from './modeDefinition';
 import type { History, HistorySession, Journal } from '@weasel-js/history';
 
 /** Options for {@link createModeMachine}. */
@@ -67,7 +67,7 @@ export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
   const { history } = opts;
   const { setMode, ...registry } = createModeRegistry({
     modes: opts.modes,
-    initial: 'normal',
+    initial: RESTING_MODE_ID,
   });
 
   let open: OpenMode | null = null;
@@ -75,15 +75,51 @@ export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
   let session: HistorySession | null = null;
   let attached = !opts.detached;
 
-  /** Start recording `mode`'s edits. */
-  function record({ def, targetId }: OpenMode): void {
-    if (def.kind === 'soft' && opts.journalSoftModes?.() === false) session = history.beginSession();
-    else activeJournal = history.beginJournal({ targetId: targetId ?? undefined, label: def.id });
+  /** A recording being opened, and what a listener told of its opening asked for it. Opening a journal notifies
+   *  before it hands the journal back, so a listener can close the mode or detach first; the close or the detach is
+   *  kept here and done to the journal once it arrives. */
+  let opening: { outcome: Outcome | null } | null = null;
+
+  /** Start recording `mode`'s edits. `open` and `attached` already say the mode records, so a listener that hears the
+   *  journal open cannot enter another mode, and one that leaves this mode or detaches is heard. `refused` undoes
+   *  that reservation when the history refuses to open the recording. */
+  function record({ def, targetId }: OpenMode, refused: () => void): void {
+    if (opening) throw new Error(`Cannot record mode "${def.id}" while another recording opens`);
+    const pending: { outcome: Outcome | null } = { outcome: null };
+    opening = pending;
+    let journal: Journal | null = null;
+    let begun: HistorySession | null = null;
+    try {
+      if (def.kind === 'soft' && opts.journalSoftModes?.() === false) begun = history.beginSession();
+      else journal = history.beginJournal({ targetId: targetId ?? undefined, label: def.id });
+    } catch (err) {
+      refused();
+      throw err;
+    } finally {
+      opening = null;
+    }
+    if (pending.outcome === null) {
+      activeJournal = journal;
+      session = begun;
+      return;
+    }
+    // A listener left the mode or detached while the recording opened: do to it what that listener asked.
+    if (journal) {
+      if (pending.outcome === 'keep') journal.commit(modeLabel(def));
+      else journal.cancel();
+    } else {
+      if (pending.outcome === 'take back') begun?.discard();
+      begun?.end();
+    }
   }
 
   /** Stop recording, with the mode's edits kept or taken back. A journal's listeners hear it close and find none
    *  open; one that refuses to close stays the open one. */
   function settle(outcome: Outcome): void {
+    if (opening) {
+      opening.outcome = outcome;
+      return;
+    }
     if (activeJournal) {
       const journal = activeJournal;
       activeJournal = null;
@@ -103,16 +139,18 @@ export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
   }
 
   function enterMode(id: string, args: EnterModeArgs): void {
-    if (id === 'normal') return;
+    if (isRestingMode(id)) return;
     if (open) {
       throw new Error(
         `Cannot enter mode "${id}" while mode "${open.def.id}" is active`,
       );
     }
+    if (opening) throw new Error(`Cannot enter mode "${id}" while a mode's recording opens`);
     const mode: OpenMode = { def: registry.byId(id), targetId: args.targetId ?? null };
-    if (attached) record(mode);
     open = mode;
-    setMode(id);
+    if (attached) record(mode, () => { if (open === mode) open = null; });
+    // A listener told of the recording opening may have left the mode already.
+    if (open === mode) setMode(id);
   }
 
   function close(outcome: Outcome): void {
@@ -121,7 +159,7 @@ export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
     // A listener told of the journal closing may have closed the mode itself, and opened another.
     if (open !== closing) return;
     open = null;
-    setMode('normal');
+    setMode(RESTING_MODE_ID);
   }
 
   if (opts.initial !== undefined) enterMode(opts.initial, { targetId: opts.initialTargetId ?? null });
@@ -151,8 +189,8 @@ export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
     },
     attach() {
       if (attached) return;
-      if (open) record(open);
       attached = true;
+      if (open) record(open, () => { attached = false; });
     },
     detach() {
       if (!attached) return;

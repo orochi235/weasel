@@ -83,6 +83,15 @@ export type ModeDefinition = ModeDefinitionFields & (
   | { readonly kind: 'strict'; readonly commit?: LeavingShortcut; readonly cancel?: LeavingShortcut; readonly exit?: never; readonly discard?: never }
 );
 
+/** The id of the resting mode: the one a mode machine sits in between modes. It opens no transaction whatever its
+ *  `kind` says, so a mode is entered from it and nothing commits or cancels it. */
+export const RESTING_MODE_ID = 'normal';
+
+/** Whether `id` names the resting mode ({@link RESTING_MODE_ID}). */
+export function isRestingMode(id: string): boolean {
+  return id === RESTING_MODE_ID;
+}
+
 /** A mode's display name: its `label`, else its `id`. */
 export function modeLabel(mode: ModeDefinition): string {
   return mode.label ?? mode.id;

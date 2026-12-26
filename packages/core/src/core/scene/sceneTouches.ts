@@ -2,6 +2,7 @@
  * The scene's touched-ids feed: which nodes its changes reached since a
  * reader's last look, so an index over the scene updates those alone.
  */
+import { createAncestorClimb } from './ancestorClimb';
 import { createChildrenVersions } from './childrenVersions';
 import type { DependentsIndex } from './dependents';
 import { nodeMemoGeneration } from './nodeMemo';
@@ -165,16 +166,17 @@ export function createSceneTouches(env: SceneTouchesEnv): SceneTouchesFeed {
       queue.push(id);
     };
     for (const id of content) add(id);
-    const hugging = (from: NodeId | null): void => {
-      for (let cursor = from; cursor !== null;) {
-        if (env.childDerived.has(cursor)) add(cursor);
-        cursor = nodes.get(cursor)?.parent ?? null;
-      }
-    };
-    if (env.childDerived.size > 0) for (const p of parents) hugging(p);
     const deriving = !env.dependents.isEmpty();
-    // A node deriving from a container can read its child list.
-    if (deriving) for (const p of parents) if (p !== null) for (const d of env.dependents.dependentsOf(p)) add(d);
+    const climbs = deriving || env.childDerived.size > 0;
+    // A node deriving from a container reads its child list and, through `DerivedDep.children`, its descendants, so a
+    // change under any ancestor reaches what derives from that ancestor; a hugging ancestor moves itself.
+    const climb = createAncestorClimb({
+      parentOf: (id) => nodes.get(id)?.parent ?? null,
+      hugs: (id) => env.childDerived.has(id),
+      dependentsOf: (id) => env.dependents.dependentsOf(id),
+      deriving,
+    }, add);
+    if (climbs) for (const p of parents) climb(p);
     while (queue.length > 0) {
       const id = queue.pop()!;
       // What derives from an id outlives its removal, so it is reached either way. Direct edges only: the queue
@@ -183,7 +185,7 @@ export function createSceneTouches(env: SceneTouchesEnv): SceneTouchesFeed {
       const node = nodes.get(id);
       if (node === undefined) continue;
       for (const c of node.children ?? []) add(c);
-      if (env.childDerived.size > 0) hugging(node.parent);
+      if (climbs) climb(node.parent);
     }
     return out;
   }

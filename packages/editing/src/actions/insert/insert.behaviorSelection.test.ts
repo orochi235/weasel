@@ -128,4 +128,27 @@ describe('insert: a press whose setup throws', () => {
     expect(sel).toEqual(['a']);
     expect(open).toBe(0);
   });
+
+  it('cancels and settles a behavior that started when the start snap fails to end', () => {
+    const heard: string[] = [];
+    const guide: InsertBehavior<unknown> = {
+      onStart: (g) => { heard.push('start'); g.start = { x: g.start.x + 5, y: g.start.y }; },
+      onCancel: () => { heard.push('cancel'); },
+      onSettled: (_g, committed) => { heard.push(`settled ${committed}`); },
+    };
+    const snap = {
+      begin: () => ({
+        at: (p: { x: number; y: number }) => ({ point: p, held: false }),
+        angle: (theta: number) => ({ theta, marks: [] }),
+        end: () => { throw new Error('end boom'); },
+      }),
+    };
+    const ctx = { world: { x: 0, y: 0 }, screen: { x: 0, y: 0 }, modifiers: { alt: false, ctrl: false, meta: false, shift: false },
+      deps: { insert: { commit: () => 'n' as NodeId }, snap } } as unknown as InvocationCtx;
+    if (insertAction.invoker?.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
+    const invoker = insertAction.invoker;
+    expect(() => invoker.start(ctx, { params: { kind: 'rect' }, behaviors: [guide] })).toThrow('end boom');
+    expect(heard).toEqual(['start', 'cancel', 'settled false']);
+  });
 });
+

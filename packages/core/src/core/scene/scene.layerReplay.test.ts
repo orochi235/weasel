@@ -80,20 +80,24 @@ describe('layer ops replayed onto a drifted stack', () => {
 });
 
 describe('layer parallax ownership', () => {
-  it('refuses a write into options handed to setLayerParallax', () => {
+  // The scene keeps a copy of the options it is handed, read by name, so the caller's object stays theirs.
+  it('keeps a write into options handed to setLayerParallax from reaching the layer', () => {
     const s = make();
     const opts = { pan: 0.5 };
     s.setLayerParallax('main', opts);
-    expect(() => { opts.pan = 2; }).toThrow(TypeError);
+    opts.pan = 2;
     expect(s.layers[0].parallax).toEqual({ pan: 0.5 });
+    expect(() => { (s.layers[0].parallax as { pan: number }).pan = 3; }).toThrow(TypeError);
   });
 
-  it('refuses a write into options handed to addLayer or a system layer', () => {
+  it('keeps a write into options handed to addLayer or a system layer from reaching the layer', () => {
     const declared = { pan: 0.2 };
     const s = createScene<unknown, L>({ systemLayers: [{ id: 'main', parallax: declared }] });
-    expect(() => { declared.pan = 2; }).toThrow(TypeError);
+    declared.pan = 2;
+    expect(s.layers[0].parallax).toEqual({ pan: 0.2 });
     const added = { pan: 1.3 };
     s.addLayer({ id: 'x', name: 'x', parallax: added });
-    expect(() => { added.pan = 2; }).toThrow(TypeError);
+    added.pan = 2;
+    expect(s.layers[1].parallax).toEqual({ pan: 1.3 });
   });
 });

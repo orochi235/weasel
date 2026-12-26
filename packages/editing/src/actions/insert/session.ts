@@ -7,6 +7,7 @@ import { runBehaviorStart } from '@weasel-js/core';
 import { createSpanSnap, type SpanSnap, pointerStateOf, gestureReaders, type GestureReaders, insertSite, type LayerPlaneOf } from '@weasel-js/core';
 import { moveGestureAdapter } from '../move/gestureAdapter';
 import { insertKind } from './shape';
+import { abandonStart } from '../endRun';
 
 /** What an insert captured at press. Nothing here changes during the drag.
  *  The deps are captured because the dispatcher builds the deps bag once, on
@@ -55,16 +56,25 @@ export interface InsertPlace {
   readonly parent: () => NodeId | null;
 }
 
+/** Whether the selection is still what the press left it, empty: a host that selected other nodes during the draw
+ *  owns the selection now, and the press's clear no longer does. */
+function clearStillHolds(session: Pick<InsertSession, 'selection'>): boolean {
+  return (session.selection?.get().length ?? 0) === 0;
+}
+
 /** The selection change an insert's commit carries: from what the press
- *  cleared back to nothing, so undo restores it. None when nothing was cleared. */
-export function clearedSelection(prior: readonly NodeId[]): CommitSelection | undefined {
-  return prior.length > 0 ? { from: prior, selectNode: false } : undefined;
+ *  cleared back to nothing, so undo restores it. None when nothing was cleared, or when something was selected
+ *  since, which the commit leaves alone. */
+export function clearedSelection(session: Pick<InsertSession, 'priorSelection' | 'selection'>): CommitSelection | undefined {
+  return session.priorSelection.length > 0 && clearStillHolds(session)
+    ? { from: session.priorSelection, selectNode: false }
+    : undefined;
 }
 
 /** Put back the selection the press cleared, for a draw that ends without
- *  committing. */
+ *  committing, unless something was selected since. */
 export function restoreSelection(session: Pick<InsertSession, 'priorSelection' | 'selection'>): void {
-  if (session.priorSelection.length > 0) session.selection?.set([...session.priorSelection]);
+  if (session.priorSelection.length > 0 && clearStillHolds(session)) session.selection?.set([...session.priorSelection]);
 }
 
 /** What a frame was shaped with beside the pointer and the keys (`frameInputs`). */
@@ -196,7 +206,7 @@ export function beginInsert(
 }
 
 /** Snap the insert's start in the container it lands in, and run each behavior's
- *  `onStart`. A throw closes the snap session it opened. */
+ *  `onStart`. A throw closes the snap session it opened, and cancels and settles the behaviors once they started. */
 function pressStart(
   ctx: InvocationCtx<InsertParams>,
   opts: BindingOptions<Partial<InsertParams>> | undefined,
@@ -215,8 +225,10 @@ function pressStart(
     const parent = place.parent();
     return parent === null ? {} : { parent };
   });
+  const behaviors = (opts?.behaviors ?? []) as InsertBehavior<unknown>[];
+  /** The behaviors' context once their `onStart` ran: from then on a throw must cancel and settle them. */
+  let started: InsertGestureContext<unknown> | null = null;
   try {
-    const behaviors = (opts?.behaviors ?? []) as InsertBehavior<unknown>[];
     const readers = gestureReaders(ctx.deps);
     const origin = snap.start({ x: ctx.world.x, y: ctx.world.y }, snapMods(ctx)).point;
     const gestureCtx: InsertGestureContext<unknown> = {
@@ -232,7 +244,9 @@ function pressStart(
     };
     // With no scene the `insert` dep mints the node itself, and no adapter exists to hand over.
     if (scene) gestureCtx.adapter = moveGestureAdapter(scene, undefined, operandMethods(selection));
+    // A throw here has cleaned up the behaviors that started already.
     runBehaviorStart(behaviors, gestureCtx);
+    started = gestureCtx;
     // A snap target in range outranks a behavior's own snapping.
     if (snap.startHeld()) gestureCtx.start = origin;
     const startPoint: InsertPoint = gestureCtx.start;
@@ -240,7 +254,9 @@ function pressStart(
     const startShift = { x: startPoint.x - origin.x, y: startPoint.y - origin.y };
     return { place, snap, behaviors, readers, gestureCtx, startPoint, startShift };
   } catch (err) {
-    snap.close();
+    // Once the behaviors have started, nothing else will cancel or settle them: no handle exists yet.
+    if (started) abandonStart({ end: () => snap.close() }, { behaviors, ctx: started, hold: undefined });
+    else snap.close();
     throw err;
   }
 }

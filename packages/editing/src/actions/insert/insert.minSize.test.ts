@@ -54,6 +54,30 @@ describe('insertShape — a minimum size', () => {
     expect(extras).toMatchObject({ rotation: 0, radius: expect.closeTo(48 / Math.sqrt(3), 4) });
   });
 
+  it('keeps the exact end, and its landing, on axes that already meet the minimum', () => {
+    const landings = { start: 'a', end: 'b' };
+    const got = insertShape({ kind: 'rect', minSize: { width: 20, height: 20 } },
+      { shaped: { start: { x: 100.1, y: 0 }, current: { x: 0.1, y: 50 } }, altHeld: false, landings }, null, 0);
+    expect(got.ends.end).toEqual({ x: 0.1, y: 50 });
+    expect(got.ends.landings).toEqual(landings);
+  });
+
+  it('leaves the box of a radial shape whose radius already meets the minimum as the drag drew it', () => {
+    const min = { width: 20, height: 20 };
+    for (const [params, start, current] of [
+      // A long centered hexagon: its radius is the drag's length.
+      [{ kind: 'polygon', originMode: 'center' }, { x: 0, y: 0 }, { x: 100, y: 0 }],
+      // A corner triangle with its own radius, centered in the drag box.
+      [{ kind: 'polygon', sides: 3, radius: 30, rotation: 0 }, { x: 0, y: 0 }, { x: 40, y: 10 }],
+    ] as const) {
+      const plain = shape(params, start, current);
+      const held = shape({ ...params, minSize: min }, start, current);
+      expect(held.bounds).toEqual(plain.bounds);
+      expect(held.ends.end).toEqual(plain.ends.end);
+      expect({ ...held.extras, minSize: undefined }).toEqual({ ...plain.extras, minSize: undefined });
+    }
+  });
+
   it('leaves a line alone, which has no area to hold', () => {
     expect(shape({ kind: 'line', minSize: MIN }, { x: 0, y: 0 }, { x: 4, y: 0 }).bounds)
       .toEqual({ x: 0, y: 0, width: 4, height: 0 });

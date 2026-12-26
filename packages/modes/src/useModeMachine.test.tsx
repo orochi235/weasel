@@ -1,6 +1,6 @@
-import { renderHook } from '@testing-library/react';
-import { StrictMode, useLayoutEffect } from 'react';
-import { createHistory, type Journal } from '@weasel-js/history';
+import { render, renderHook } from '@testing-library/react';
+import { Component, StrictMode, useEffect, useLayoutEffect, type ReactNode } from 'react';
+import { createHistory, type History, type Journal, type Op } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import type { ModeDefinition } from './modeDefinition';
 import { DEFAULT_MODES, NORMAL } from './presets/default';
@@ -13,6 +13,21 @@ function host(): ModeMachineHost & { accessor: (() => Journal | null) | null } {
     setActiveJournalAccessor(fn: (() => Journal | null) | null) { h.accessor = fn; },
   };
   return h;
+}
+
+/** A host over one counter, and an edit that bumps it, sent where the host sends edits: the accessor's journal, else
+ *  the history. */
+function counterHost() {
+  const state = { n: 0 };
+  const add = (by: number): Op => ({ apply: () => { state.n += by; }, invert: () => add(-by) });
+  const history: History = createHistory(state);
+  const h = {
+    history,
+    accessor: null as (() => Journal | null) | null,
+    setActiveJournalAccessor(fn: (() => Journal | null) | null) { h.accessor = fn; },
+  };
+  const bump = (by = 1): void => (h.accessor?.() ?? history).applyOps([add(by)], 'bump');
+  return { state, history, h, add, bump };
 }
 
 describe('useModeMachine', () => {
@@ -90,5 +105,90 @@ describe('useModeMachine', () => {
     expect(seen.every((id) => id === 'path-edit')).toBe(true);
     expect(result.current.getActiveJournal()).not.toBeNull();
     expect(heard).toEqual([]);
+  });
+
+  it('records an edit a child makes on mount, in a layout or a passive effect, in the initial mode', () => {
+    for (const effect of [useLayoutEffect, useEffect]) {
+      const { state, history, h, bump } = counterHost();
+      let machine: ReturnType<typeof useModeMachine> | null = null;
+      function Child() {
+        effect(() => bump(), []);
+        return null;
+      }
+      function Owner() {
+        machine = useModeMachine(h, { modes: DEFAULT_MODES, initial: 'crop' });
+        return <Child />;
+      }
+      render(<Owner />);
+      expect(state.n).toBe(1);
+      machine!.cancelMode();
+      expect(state.n).toBe(0);
+      expect(history.canUndo()).toBe(false);
+    }
+  });
+
+  it('installs no accessor when attaching fails, and keeps none after the error', () => {
+    const { history, h } = counterHost();
+    const other = history.beginJournal({ label: 'other' });
+    let caught: unknown = null;
+    class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+      override state = { failed: false };
+      static getDerivedStateFromError() { return { failed: true }; }
+      override componentDidCatch(error: unknown) { caught = error; }
+      override render() { return this.state.failed ? null : this.props.children; }
+    }
+    function Owner() {
+      useModeMachine(h, { modes: DEFAULT_MODES, initial: 'crop' });
+      return null;
+    }
+    const quiet = console.error;
+    console.error = () => {};
+    try {
+      render(<Boundary><Owner /></Boundary>);
+    } finally {
+      console.error = quiet;
+    }
+    expect(String(caught)).toMatch(/already active/);
+    expect(h.accessor).toBeNull();
+    other.cancel();
+  });
+
+  it('a new host over the same history moves the accessor and keeps the mode and its edits open', () => {
+    const { state, history, add } = counterHost();
+    const accessors: ((() => Journal | null) | null)[] = [];
+    const makeHost = (): ModeMachineHost => ({ history, setActiveJournalAccessor(fn) { accessors.push(fn); } });
+    const { result, rerender } = renderHook(({ h }: { h: ModeMachineHost }) => useModeMachine(h, { modes: DEFAULT_MODES }), {
+      initialProps: { h: makeHost() },
+    });
+    const machine = result.current;
+    machine.enterMode('crop', {});
+    const journal = machine.getActiveJournal();
+    (journal ?? history).applyOps([add(1)], 'bump');
+    rerender({ h: makeHost() });
+    expect(result.current).toBe(machine);
+    expect(machine.getActiveJournal()).toBe(journal);
+    expect(accessors.at(-1)?.()).toBe(journal);
+    machine.cancelMode();
+    expect(state.n).toBe(0);
+    expect(history.canUndo()).toBe(false);
+  });
+
+  it('unmounting over a journal open inside the mode\'s lands both, keeping the edits, and lets go of the host', () => {
+    for (const suspend of [false, true]) {
+      const { state, history, h, add } = counterHost();
+      const { result, unmount } = renderHook(() => useModeMachine(h, { modes: DEFAULT_MODES }));
+      const machine = result.current;
+      machine.enterMode('crop', {});
+      const child = machine.getActiveJournal()!.beginJournal({ label: 'child' });
+      child.applyOps([add(1)], 'bump');
+      if (suspend) child.suspend();
+      unmount();
+      expect(child.isActive()).toBe(false);
+      expect(machine.getActiveJournal()).toBeNull();
+      expect(history.activeJournal?.()).toBeNull();
+      expect(h.accessor).toBeNull();
+      expect(state.n).toBe(1);
+      expect(history.undoDepth()).toBe(1);
+    }
   });
 });

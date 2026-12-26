@@ -118,17 +118,21 @@ export function outlineSession(deps: ActionDeps, texts: readonly NodeId[], label
         this.cancel();
         throw err;
       }
-      if (!journal) return;
-      // A journal whose every conversion failed holds nothing to undo.
-      if (journal.entries().undo.length > 0) journal.commit(commitLabel);
-      else journal.cancel();
+      // A journal closed from outside, as an unmounting mode lands the journals open inside its own, is done with.
+      if (journal?.isActive()) {
+        // A journal whose every conversion failed holds nothing to undo.
+        if (journal.entries().undo.length > 0) journal.commit(commitLabel);
+        else journal.cancel();
+      }
       journal = null;
       operandsBefore = null;
     },
     cancel() {
-      journal?.cancel();
+      // A journal closed from outside kept its conversions, so the operands they handed back stay too.
+      const kept = journal !== null && !journal.isActive();
+      if (!kept) journal?.cancel();
       journal = null;
-      if (operandsBefore) deps.operands?.set(operandsBefore);
+      if (operandsBefore && !kept) deps.operands?.set(operandsBefore);
       operandsBefore = null;
     },
   };

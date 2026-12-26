@@ -43,17 +43,22 @@ export function closeSnappedRun<TCtx>(snap: SnapSession | null, run: ClosingRun<
 }
 
 /** Closes a run whose start threw after the press began it, with no handle yet to close it by: as a cancel
- *  would, every step running whatever the one before it throws. The start's own error is the one reported. */
+ *  would, every step running whatever the one before it throws. The start's own error is the one reported. A run
+ *  with no pose hold or lifecycle (an insert) leaves them out. */
 export function abandonStart<TCtx>(
-  snap: SnapSession,
-  run: Pick<ClosingRun<TCtx>, 'ctx' | 'lifecycle'> & { behaviors: Cancelable<TCtx>; hold: ClosingRun<TCtx>['hold'] | undefined },
+  snap: Pick<SnapSession, 'end'>,
+  run: Pick<ClosingRun<TCtx>, 'ctx'> & {
+    behaviors: Cancelable<TCtx>;
+    hold: ClosingRun<TCtx>['hold'] | undefined;
+    lifecycle?: ClosingRun<TCtx>['lifecycle'];
+  },
 ): void {
   const steps = [
     () => snap.end(),
     () => runBehaviorCancel(run.behaviors, run.ctx),
     () => run.hold?.drop(),
     () => runBehaviorSettled(run.behaviors, run.ctx, false),
-    () => run.lifecycle.end(false),
+    () => run.lifecycle?.end(false),
   ];
   for (const step of steps) {
     try {

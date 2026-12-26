@@ -25,6 +25,8 @@ export interface ArrivalWindowEnv<TData, TLayer extends string, TPose> {
   recordsBareEdits(): boolean;
   /** Write one pose a settle decided, as a layout write. */
   writePose(id: string, pose: unknown): void;
+  /** Run a call out to a listener with no session acting (`SessionHost.outside`). */
+  outside?(fn: () => void): void;
 }
 
 export interface ArrivalWindow<TPose> {
@@ -198,7 +200,11 @@ export function createArrivalWindow<TData, TLayer extends string, TPose>(
   }
 
   function emitReflow(moves: readonly ArrangedPose[]): void {
-    if (moves.length > 0) reflowListeners.emit(moves as readonly LayoutMove<TPose>[]);
+    if (moves.length > 0) {
+      const heard = (): void => reflowListeners.emit(moves as readonly LayoutMove<TPose>[]);
+      if (env.outside) env.outside(heard);
+      else heard();
+    }
   }
 
   function settle(): ArrangedPose[] {

@@ -169,6 +169,17 @@ describe('Scene.replay', () => {
     expect(b.get(x)?.parent).toBeNull();
   });
 
+  it('refuses a sibling reorder of a node the peer holds under another parent', () => {
+    const b = make();
+    const g = b.add({ kind: 'group', layer: 'main', pose: box(0), data: { fill: 'red' }, id: asNodeId('g') } as never);
+    const x = b.add({ kind: 'mark', layer: 'main', pose: box(0), data: { fill: 'red' }, id: asNodeId('x') });
+    const before = b.toJSON();
+    expect(() => b.replay([{ name: 'kit:move', args: { id: x, fromParent: g, fromIndex: 0, toParent: g, toIndex: 1 } }]))
+      .toThrow(/reordered under "g"/);
+    expect(b.toJSON()).toEqual(before);
+    expect(b.get(x)?.parent).toBeNull();
+  });
+
   it("refuses a removal's undo whose node the peer already holds under that id", () => {
     const a = make();
     const steps: HistoryStep[] = [];

@@ -180,3 +180,37 @@ describe('scene.changesSince', () => {
     expect(touchedBy(s, () => s.loadState(saved))).toBe('unknown');
   });
 });
+
+describe('what derives from an ancestor', () => {
+  /** A mark deriving from `top` by reading its children at any depth, and a grandchild of `top` to edit. */
+  function deep() {
+    const s = makeScene();
+    const top = group(s);
+    const mid = s.add({ kind: 'group', layer: 'structures', pose: POSE, data: { label: 'mid' }, parent: top });
+    const leaf = mark(s, mid);
+    const reader = s.add({
+      kind: 'mark', layer: 'structures', pose: POSE, data: { label: 'reader' }, dependsOn: [top],
+      derivePose: ((_n: unknown, deps: readonly { children?: readonly { children?: readonly { pose: typeof POSE }[] }[] }[]) =>
+        deps[0]?.children?.[0]?.children?.[0]?.pose ?? null) as never,
+    });
+    return { s, top, mid, leaf, reader };
+  }
+
+  it('is reached when a node any depth under it changes', () => {
+    const { s, leaf, reader } = deep();
+    expect(touchedBy(s, () => s.setPose(leaf, { ...POSE, x: 7 }))).toContain(reader);
+  });
+
+  it('is reached when a container under it gains or loses a child', () => {
+    const { s, mid, leaf, reader } = deep();
+    expect(touchedBy(s, () => mark(s, mid))).toContain(reader);
+    expect(touchedBy(s, () => s.remove(leaf))).toContain(reader);
+  });
+
+  it("moves its own container's childrenVersion", () => {
+    const { s, leaf } = deep();
+    const before = s.childrenVersion(null);
+    s.setPose(leaf, { ...POSE, x: 7 });
+    expect(s.childrenVersion(null)).not.toBe(before);
+  });
+});

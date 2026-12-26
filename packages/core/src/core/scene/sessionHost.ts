@@ -34,6 +34,9 @@ export interface SessionHost {
   acting(): SessionState;
   /** Run `fn` with `state` acting. */
   actingAs<T>(state: SessionState, fn: () => T): T;
+  /** Run `fn`, a call out to a listener, with no session acting: a notice runs outside the call that caused it, so an
+   *  edit the listener makes on the scene acts as the scene's own session, and one through a session as that one. */
+  outside<T>(fn: () => T): T;
   /** A new session, held weakly: one nobody reaches is dropped without being closed. */
   open(): SessionState;
   /** Call `fn` with every live session, the scene's own first. */
@@ -52,11 +55,17 @@ export interface SessionHost {
   serve(scene: object): void;
 }
 
-function createSessionState(env: SessionStateEnv, announce?: (emit: () => void) => void): SessionState {
+/** `outside` runs each of the state's listeners with no session acting. */
+function createSessionState(
+  env: SessionStateEnv,
+  outside: (fn: () => void) => void,
+  announce?: (emit: () => void) => void,
+): SessionState {
+  const settled = (emit: () => void): void => env.whenSettled(() => outside(emit));
   return {
-    selection: createSceneSelection(env.reachable, env.parentOf, announce),
-    overrides: createSceneOverrides<unknown, unknown>(env.getNode, env.invalidateDependents, env.whenSettled),
-    scroll: createScrollOffsets(env.whenSettled),
+    selection: createSceneSelection(env.reachable, env.parentOf, announce ? (emit) => announce(() => outside(emit)) : (emit) => outside(emit)),
+    overrides: createSceneOverrides<unknown, unknown>(env.getNode, env.invalidateDependents, settled),
+    scroll: createScrollOffsets(settled),
   };
 }
 
@@ -70,11 +79,20 @@ export function sessionHostOf(scene: object): SessionHost | undefined {
 /** The session host of a scene being built. The scene's own selection announces at once: the scene's notifier is
  *  subscribed to it, and that notifier holds the notice itself. */
 export function createSessionHost(env: SessionStateEnv): SessionHost {
-  const own = createSessionState(env);
+  let current: SessionState | null = null;
+  function outside<T>(fn: () => T): T {
+    const was = current;
+    current = null;
+    try {
+      return fn();
+    } finally {
+      current = was;
+    }
+  }
+  const own = createSessionState(env, outside);
   const opened = new Set<WeakRef<SessionState>>();
   // A session nobody reaches leaves the set once collected, whether or not anything walks the sessions again.
   const collected = new FinalizationRegistry<WeakRef<SessionState>>((ref) => { opened.delete(ref); });
-  let current: SessionState | null = null;
   // Forgotten once the removing edit lands: one that throws or is refused puts the nodes back with their view state.
   const forgetting = new Set<NodeId>();
   const forgetGone = (): void => {
@@ -104,8 +122,9 @@ export function createSessionHost(env: SessionStateEnv): SessionHost {
         current = was;
       }
     },
+    outside,
     open() {
-      const state = createSessionState(env, env.whenSettled);
+      const state = createSessionState(env, outside, env.whenSettled);
       const ref = new WeakRef(state);
       opened.add(ref);
       collected.register(state, ref);

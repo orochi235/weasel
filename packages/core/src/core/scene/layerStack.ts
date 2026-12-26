@@ -8,6 +8,23 @@ import { sameValue } from './sameValue';
 import { heldIndex } from './stackIndex';
 import type { LayerRecord, Node, NodeId, Scene, UseSceneOptions, UserLayerRecord } from './types';
 import type { MutableLayerRecord } from './layerTypes';
+import type { ParallaxOptions, ScalarOrXY } from '../viewport/parallax';
+
+/** `v` as a plain number or `{ x, y }`, its coordinates read by name: a point class (`DOMPoint`) keeps them on getters a
+ *  spread does not copy, and a snapshot accepts only plain objects. Anything else is left for the snapshot check. */
+function plainXY<T extends ScalarOrXY | undefined>(v: T): T {
+  return (typeof v === 'object' && v !== null ? { x: v.x, y: v.y } : v) as T;
+}
+
+/** A layer's parallax as plain objects, whatever point objects it was handed: what the stack, its history and its
+ *  snapshot hold. */
+function plainParallax(p: ParallaxOptions): ParallaxOptions {
+  return {
+    pan: plainXY(p.pan),
+    ...(p.zoom !== undefined ? { zoom: plainXY(p.zoom) } : {}),
+    ...(p.anchor !== undefined ? { anchor: plainXY(p.anchor) } : {}),
+  };
+}
 
 /** What the stack keeps of a scene's state. */
 export interface LayerStackState<TLayer extends string> {
@@ -24,7 +41,7 @@ export function systemLayerRecord<TLayer extends string>(
     id: spec.id,
     visible: spec.visible ?? true,
     locked: spec.locked ?? false,
-    ...(spec.parallax ? { parallax: own(spec.parallax) } : {}),
+    ...(spec.parallax ? { parallax: own(plainParallax(spec.parallax)) } : {}),
     ...(spec.annotation ? { annotation: true } : {}),
   };
 }
@@ -141,8 +158,9 @@ export function createLayerEdits<TData, TLayer extends string, TPose>(
       record('kit:setLayerLocked', { layer, from: rec.locked, to: locked }, 'setLayerLocked');
     },
 
-    setLayerParallax(layer, parallax) {
+    setLayerParallax(layer, given) {
       const rec = layers[requireLayerIndex(layer)];
+      const parallax = given === undefined ? undefined : plainParallax(given);
       if (sameValue(rec.parallax, parallax)) return;
       record('kit:setLayerParallax', { layer, from: rec.parallax, to: parallax }, 'setLayerParallax');
     },
@@ -156,7 +174,7 @@ export function createLayerEdits<TData, TLayer extends string, TPose>(
         name: spec.name,
         visible: spec.visible ?? true,
         locked: spec.locked ?? false,
-        ...(spec.parallax ? { parallax: own(spec.parallax) } : {}),
+        ...(spec.parallax ? { parallax: own(plainParallax(spec.parallax)) } : {}),
         ...(spec.annotation ? { annotation: true } : {}),
       };
       record('kit:addLayer', { record: layer, index }, 'addLayer');

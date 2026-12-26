@@ -66,7 +66,7 @@ export function commitInsert(
 
   const plane = session.plane();
   const pinned = { ...ends, ...(plane ? { plane } : {}), ...(parent === undefined ? {} : { parent }) };
-  const id = session.dep.commit(bounds, extras, pinned, clearedSelection(session.priorSelection));
+  const id = session.dep.commit(bounds, extras, pinned, clearedSelection(session));
   return id !== null;
 }
 
@@ -90,8 +90,8 @@ function commitBehaviorOps(session: InsertSession, resolved: Record<string, unkn
   return false;
 }
 
-/** The press's selection clear, as ops for a behavior's batch. */
-function selectionOps(session: Pick<InsertSession, 'priorSelection'>, label: string) {
-  const prior = session.priorSelection;
-  return prior.length > 0 ? [ops.setSelection({ from: prior, to: [], label })] : [];
+/** The press's selection clear, as ops for a behavior's batch: none once something was selected since. */
+function selectionOps(session: Pick<InsertSession, 'priorSelection' | 'selection'>, label: string) {
+  const cleared = clearedSelection(session);
+  return cleared ? [ops.setSelection({ from: cleared.from, to: [], label })] : [];
 }

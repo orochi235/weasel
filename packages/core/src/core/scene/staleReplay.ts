@@ -69,7 +69,12 @@ export function createStaleReplay<TData, TLayer extends string, TPose>(
       case 'kit:move': {
         const p = payload as { id: NodeId; fromParent: NodeId | null; toParent: NodeId | null };
         const node = nodes.get(p.id);
-        return node === undefined ? unknownNode(p.id) : misplaced(p.id, node.layer, forward ? p.toParent : p.fromParent);
+        if (node === undefined) return unknownNode(p.id);
+        // A sibling reorder changed only the order under its parent: replayed under another parent it would reparent.
+        if (p.fromParent === p.toParent && node.parent !== p.fromParent) {
+          return { why: `node "${p.id}" was reordered under ${p.fromParent === null ? 'the root' : `"${p.fromParent}"`} and is no longer there` };
+        }
+        return misplaced(p.id, node.layer, forward ? p.toParent : p.fromParent);
       }
       case 'kit:setLayer': {
         const p = payload as { id: NodeId; from: TLayer; to: TLayer };

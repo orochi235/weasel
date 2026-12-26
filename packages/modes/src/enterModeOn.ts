@@ -1,4 +1,5 @@
 import type { ModeMachine } from './machine';
+import { isRestingMode } from './modeDefinition';
 
 /**
  * Whether `enterModeOn` would change anything: not while a strict mode keeps its transaction, nor
@@ -7,7 +8,7 @@ import type { ModeMachine } from './machine';
 export function canEnterModeOn(machine: ModeMachine, modeId: string, targetId: string): boolean {
   const wanted = machine.registry.byId(modeId);
   const current = machine.registry.current();
-  if (current.id === 'normal') return wanted.id !== 'normal';
+  if (isRestingMode(current.id)) return !isRestingMode(wanted.id);
   return current.kind === 'soft' && !(current.id === modeId && machine.getActiveTargetId() === targetId);
 }
 
@@ -28,7 +29,7 @@ const LEAVES = 4;
  */
 export function enterModeOn(machine: ModeMachine, modeId: string, targetId: string): void {
   for (let left = 0; canEnterModeOn(machine, modeId, targetId); left++) {
-    if (machine.registry.current().id === 'normal' || left === LEAVES) {
+    if (isRestingMode(machine.registry.current().id) || left === LEAVES) {
       machine.enterMode(modeId, { targetId });
       return;
     }
