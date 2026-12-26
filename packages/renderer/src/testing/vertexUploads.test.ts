@@ -49,8 +49,8 @@ it('reads source windows and live bindings across a reset', () => {
   gl.bufferData(gl.ARRAY_BUFFER, scratch, gl.STATIC_DRAW, 2, 2);
   expect(tracker.uploads()).toEqual([{ stride: 2, data: scratch.slice(2, 4) }]);
   recorder.reset();
-  gl.bufferSubData(gl.ARRAY_BUFFER, 0, scratch, 2, 0);
-  expect(tracker.uploads()).toEqual([{ stride: 2, data: scratch.slice(2) }]);
+  gl.bufferSubData(gl.ARRAY_BUFFER, 0, scratch, 4, 0);
+  expect(tracker.uploads()).toEqual([{ stride: 2, data: scratch.slice(4) }]);
 });
 
 it('keeps the layout used by each draw of a streaming buffer', () => {

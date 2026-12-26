@@ -16,20 +16,18 @@ const INDEX_ARRAYS: ReadonlyMap<number, Uint8ArrayConstructor | Uint16ArrayConst
   number, Uint8ArrayConstructor | Uint16ArrayConstructor | Uint32ArrayConstructor
 >([[0x1401, Uint8Array], [0x1403, Uint16Array], [0x1405, Uint32Array]]);
 
+/** The bytes an index of `type` takes, `NaN` for a type the recorder does not know. */
+export const indexSize = (type: number): number => INDEX_ARRAYS.get(type)?.BYTES_PER_ELEMENT ?? NaN;
+
 /**
- * The lowest and highest index among `count` indices of `type` at byte `offset` of `bytes`, less the primitive
- * restart index WebGL 2 always skips; `null` where every one is a restart, and `undefined` where the indices cannot be
- * read (an unknown type, a misaligned offset, or a window past the bytes).
+ * The lowest and highest of the indices of `type` that `bytes`, an array of its own, holds, less the primitive
+ * restart index WebGL 2 always skips; `null` where every one is a restart.
  */
-export function indexSpan(bytes: Uint8Array, count: number, type: number, offset: number): DrawnWindow['vertices'] {
+export function indexSpan(bytes: Uint8Array, type: number): DrawnWindow['vertices'] {
   const Indices = INDEX_ARRAYS.get(type);
   if (!Indices) return undefined;
-  const size = Indices.BYTES_PER_ELEMENT;
-  const start = bytes.byteOffset + offset;
-  if (offset < 0 || start % size !== 0 || offset + count * size > bytes.byteLength) return undefined;
-  // A typed array over a shared buffer reads as one over a plain one.
-  const indices = new Indices(bytes.buffer as ArrayBuffer, start, count);
-  const restart = 2 ** (8 * size) - 1;
+  const indices = new Indices(bytes.buffer as ArrayBuffer);
+  const restart = 2 ** (8 * Indices.BYTES_PER_ELEMENT) - 1;
   let first = Infinity, last = -Infinity;
   for (const index of indices) {
     if (index === restart) continue;

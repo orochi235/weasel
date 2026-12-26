@@ -37,6 +37,11 @@ export function attributeBytes({ type, components }: RecordedPointer): number | 
   return bytes === undefined ? undefined : bytes * components;
 }
 
+/** Whether `layout` keeps `buffer` alive, as its index buffer or an attribute's. */
+export const holds = ({ pointers, elements }: RecordedLayout, buffer: object): boolean => (
+  elements === buffer || [...pointers.values()].some((p) => p.buffer === buffer)
+);
+
 /** The attributes of `layout` that read `buffer` and are enabled. */
 export function enabledReaders({ pointers, enabled }: RecordedLayout, buffer: object): RecordedPointer[] {
   return [...pointers].flatMap(([index, p]) => (p.buffer === buffer && enabled.has(index) ? [p] : []));
