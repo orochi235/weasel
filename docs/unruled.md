@@ -9943,3 +9943,18 @@ Calls the lanes made without a ruling:
   deep 0.032 → 0.050 and 0.035 → 0.053 ms (+50%, the ancestor climb itself); 100 readers of a container 0.021 → 0.039
   ms, now reaching 40 nodes rather than 20; a 1000-child group drag 0.145 → 0.159 ms. The added ~0.02 ms a frame is
   kept: skipping it needs a cache of which sources have descendants, kept true across every structural edit.
+
+## Audit scour fix 1982 (2026-12-26): Stoat's editor frame and the kit's zoom gestures
+
+- 2026-12-26 (the ruling's direction, scour fix 1982): the stencil palette in Stoat's Chapters 31 and 32 settles each
+  pointer press from its own carry: a press that never passed the drag threshold adds its stencil only when let go on
+  the cell it began on, and the cell's click handler answers only a click no pointer raised (`detail` 0, what assistive
+  tech and `element.click()` send). `swallowNextClick` and its replacement pointer session are gone from those steps
+  (`apps.guide-stoat.src.steps.32-editor_1` D15, D10, D8).
+- 2026-12-26 (the ruling's direction, scour fix 1982): Stoat's box insert declines, before minting an id, while the
+  boxes layer is hidden as well as locked, rather than insert a box nobody can see; Chapters 32, 35, and 36
+  (`apps.guide-stoat.src.steps.32-editor_1` D9).
+- 2026-12-26 (the ruling's direction, scour fix 1982): `viewport.zoom` and `viewport.touchZoom` measure their limits from
+  the view each zoom starts from, widened to take in the scale it already has (`widenZoomClamp`), so a zoom gesture
+  never moves against its direction; a view past a limit stays past it until zoomed back. `zoomAt` still brings a view
+  into the clamp it is given (`apps.guide-stoat.src.steps.32-editor_2` D17).
