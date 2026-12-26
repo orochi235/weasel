@@ -236,7 +236,7 @@ describe('createCursorSink', () => {
 it('clears the first painted override from a synchronous subscriber', () => {
   const { el, painted, sink } = harness('help');
   painted.subscribe(() => {
-    if (painted.getOverride() === ring) sink.setOverride(null);
+    if (painted.getOverride() !== null) sink.setOverride(null);
   });
   sink.setOverride(ring);
   expect(painted.getOverride()).toBeNull();

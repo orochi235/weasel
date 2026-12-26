@@ -3217,6 +3217,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   writer's. A cursor sink writes under an owner of its own and keeps no `prior`, so clearing its override never puts
   back one withdrawn since, nor hides one written later. Rejected: a unique token per write, which still restores a
   withdrawn override when two sinks clear in the order they wrote.
+- 2026-12-26 (the ruling's direction, cursor scour fix 2044): a `PaintedCursorState` keeps its own copy of a cursor set
+  as its base or an override, so one edited in place and set again is a change it reports, and `getOverride()` and
+  `current()` no longer answer the caller's object. An edit alone shows nothing until the cursor is set again.
 - Open (dither second pass, 2026-11-11): `dither()` takes an output grid whose pitch is 0, `NaN`, or infinite, as
   `deviceGrid` gives for a view scaled to 0, and passes it to the shader, which divides by it. No ruling on whether
   it throws, draws nothing, or falls back to the screen grid.
