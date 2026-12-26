@@ -209,10 +209,14 @@ export class ColorOverrideRegistry {
   }
 
   /**
-   * The colors to paint on `id`'s `channel`, given the colors the painter would
-   * otherwise paint and the frame's timestamp. A function override needs that
-   * `base` and must return an array of its length; failing either, `base`
-   * stands. A {@link target} in motion then adds what it has left to travel.
+   * The colors to paint on `id`'s `channel`, given the colors the painter would otherwise paint
+   * and the frame's timestamp. A layer that cannot apply leaves the one under it showing:
+   *
+   * - A function override needs `base` and must return an array of its length; given no `base` it
+   *   is passed over, and one returning another length gives `base`.
+   * - With no override to apply, a {@link target} that paints gives its colors, unless `base` is
+   *   given at another length, as from colors left over an anchor count since changed; then `base`.
+   * - Over an override, a target in motion adds what it has left to travel.
    */
   resolve(
     id: string,
@@ -221,25 +225,21 @@ export class ColorOverrideRegistry {
     tMs: number,
   ): readonly number[] | undefined {
     const override = this.map.get(id)?.[channel];
-    if (override === undefined) {
-      const slot = this.slots.get(id)?.[channel];
-      return paints(slot) ? shownOf(slot) : base;
-    }
-    const under = typeof override === 'function' ? this.apply(override, base, tMs) : override;
+    const under = override === undefined || (typeof override === 'function' && base === undefined)
+      ? undefined
+      : typeof override === 'function' ? this.apply(override, base!, tMs) : override;
     // Looked up after the override ran: it may have released the slot or asked for another.
     const slot = this.slots.get(id)?.[channel];
-    if (!paints(slot) || under?.length !== slot.length || !slot.table.target(slot.row).active) return under;
+    if (under === undefined) {
+      return paints(slot) && (base === undefined || base.length === slot.length) ? shownOf(slot) : base;
+    }
+    if (!paints(slot) || under.length !== slot.length || !slot.table.target(slot.row).active) return under;
     const { shown, committed } = slot.table;
     const at = slot.row * slot.length;
     return under.map((x, i) => x + shown[at + i]! - committed[at + i]!);
   }
 
-  private apply(
-    override: ColorOverrideFn,
-    base: readonly number[] | undefined,
-    tMs: number,
-  ): readonly number[] | undefined {
-    if (base === undefined) return undefined;
+  private apply(override: ColorOverrideFn, base: readonly number[], tMs: number): readonly number[] {
     const result = override(base, tMs);
     return result.length === base.length ? result : base;
   }
