@@ -1,4 +1,4 @@
-import { asNodeId, defaultCommitAdapter, isSolidPaint, type NodeId, type Scene } from '@weasel-js/core';
+import { asNodeId, defaultCommitAdapter, isSolidPaint, nodeGates, type NodeId, type Scene } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
 import type { StoatData, StoatLayer } from './model';
 import { labelData } from '../26-text/label';
@@ -35,10 +35,12 @@ function laneOf(scene: StoatScene) {
   return scene.renderOrderNodes().find((n) => n.data?.role === 'lane');
 }
 
-/** Whether "Add box" can run, or why not: it needs an unlocked lane with a free slot. */
+/** Whether "Add box" can run, or why not: it needs a shown, unlocked lane with a free slot. A lane hidden by its
+ *  page, group, or layer counts as hidden. */
 export function canAddBox(scene: StoatScene): true | string {
   const lane = laneOf(scene);
   if (!lane) return 'There is no lane to add to';
+  if (nodeGates(scene).hidden(lane.id)) return 'The lane is hidden';
   if (scene.isLocked(lane.id)) return 'The lane is locked';
   return scene.childrenOf(lane.id).length < LANE_SLOTS || LANE_FULL;
 }
