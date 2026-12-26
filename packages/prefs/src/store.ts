@@ -180,7 +180,12 @@ export interface PrefsStore<S extends PrefGroup> {
   /** `changes` is empty when only records no leaf describes changed. A
    *  selector changing is a change to every leaf split by it. Also called, with the leaves whose current value that
    *  changed or with none, when the parents a `lineage` gives change, since a value read with `at` may have. Of several
-   *  layers, a change to any is told, without the leaves it leaves reading as they did because a nearer one hides it. */
+   *  layers, a change to any is told, without the leaves it leaves reading as they did because a nearer one hides it.
+   *
+   *  Each notice gives the values the store reads as it goes out, the same to every subscriber. A change made while
+   *  subscribers are being told is told after, once all of them have heard: `batch` is told of before a write made by one
+   *  hearing it. Where such changes hide one another a notice may give a value that is gone when the last has been told;
+   *  one more, of origin `local`, then names the leaf again, so what a subscriber last heard of it is what the store reads. */
   subscribe(listener: (changes: PrefChange[]) => void): () => void;
   /** The options each option of a selector follows, itself first and then nearest first; absent where none of the
    *  store's selectors has parents. */

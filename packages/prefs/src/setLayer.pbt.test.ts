@@ -1,8 +1,10 @@
 /**
- * Property test of `setLayer`: layers given storage, fixed values, and nothing in random turns, some sharing storage, with
- * writes and locks between, in batches, and from inside the first of several subscribers. What a store says at the end is what
- * one opened over the same sources says, a lone write is told of as in a store just opened, and what each subscriber last heard
- * of a leaf is what the store reads. What a replacement told of is not told again by a notice raised before it.
+ * Property test of `setLayer`: the layers of a store of three, or of one, given storage, fixed values, and nothing in random
+ * turns, some sharing storage, with writes and locks between, in batches, and from inside the first of several subscribers as
+ * it hears one notice after another. What a store says at the end is what one opened over the same sources says, a lone write is
+ * told of as in a store just opened, and what each subscriber last heard of a leaf is what the store reads, one that came
+ * partway through too. What a replacement told of is not told again by a notice raised before it, and a notice raised by no
+ * change names only leaves some subscriber last heard of as something else.
  */
 import * as fc from 'fast-check';
 import { deepEqual } from '@weasel-js/registry';
@@ -12,7 +14,8 @@ import { runs, tally, timeoutFor } from '@weasel-js/prefs-schema/testing/pbt.fix
 import type { LayerCache, PrefLayerSource, StoreLayer } from './layers';
 import { openPrefsSync } from './open';
 import { settle, testStorage } from './openLayers.fixture';
-import type { PrefsStore } from './store';
+import { stampRecord } from './stamp';
+import type { PrefChange, PrefsStore } from './store';
 import { group, MODE, MODES, number, WHERE } from './store.notices.fixture';
 
 const schema = group({ mode: MODE, n: number({ scopes: [{ selector: 'where' }, { selector: 'mode' }] }), m: number(), here: number({ layers: ['l0', 'l1'] }) });
@@ -49,7 +52,9 @@ const act = fc.oneof(
   { weight: 1, arbitrary: fc.record({ do: fc.constantFrom('lock' as const, 'unlock' as const), layer, path: fc.constantFrom('n', 'mode', 'm') }) },
 );
 type Act = typeof act extends fc.Arbitrary<infer T> ? T : never;
-const step = fc.record({ acts: fc.array(act, { minLength: 1, maxLength: 3 }), isBatch: fc.boolean(), nested: fc.oneof(fc.constant([]), fc.array(act, { maxLength: 4 })) });
+/** What the first subscriber does on hearing one notice; `join` adds another. */
+const inside = fc.array(fc.oneof({ weight: 12, arbitrary: act }, { weight: 1, arbitrary: fc.constant({ do: 'join' as const }) }), { maxLength: 4 });
+const step = fc.record({ acts: fc.array(act, { minLength: 1, maxLength: 3 }), isBatch: fc.boolean(), nested: fc.oneof(fc.constant([]), fc.tuple(inside), fc.array(inside, { minLength: 2, maxLength: 3 })) });
 
 type Storages = readonly ReturnType<typeof testStorage>[];
 const sourceOf = (given: Source, pool: Storages): PrefLayerSource | undefined =>
@@ -58,7 +63,9 @@ const sourceOf = (given: Source, pool: Storages): PrefLayerSource | undefined =>
 function run(store: PrefsStore<PrefGroup>, each: Exclude<Act, { do: 'replace' }>): void {
   if (each.do === 'set') store.set(each.path, each.value, { layer: each.layer, ...(each.path === 'n' && each.where !== undefined ? { at: { where: each.where } } : {}) });
   else if (each.do === 'mode') store.set('mode', each.value, { layer: each.layer });
-  else if (each.do === 'reset') store.reset(undefined, { layer: each.layer });
+  // A store of one layer tells of each leaf reset by itself, and resets the rest in whatever a subscriber put in the layer's
+  // place on hearing the first. As one change, there is no such moment.
+  else if (each.do === 'reset') store.batch(() => store.reset(undefined, { layer: each.layer }));
   else store[each.do](each.path, { layer: each.layer });
 }
 
@@ -66,7 +73,7 @@ const valuesOf = (store: PrefsStore<PrefGroup>): unknown[] => PATHS.map((path) =
 /** Everything a store says, but where a write that names no layer goes. */
 const all = (store: PrefsStore<PrefGroup>): unknown => ({
   layers: store.layers(),
-  leaves: PATHS.map((path) => [undefined, ...NAMES].map((name) => [
+  leaves: PATHS.map((path) => [undefined, ...store.layers().map(({ name }) => name)].map((name) => [
     store.get(path, { layer: name }), store.origin(path, { layer: name }), store.scope(path, { layer: name }), name && store.isSet(path, { layer: name }),
     ...(path === 'n' ? [...WHERES, PREF_ELSE].flatMap((where) => MODES.map((mode) => store.get(path, { at: { where, mode }, layer: name }))) : []),
   ])),
@@ -86,9 +93,9 @@ vi.mock('./storeTelling', async (original) => {
     ...real,
     createStoreTelling: (layers: Parameters<typeof real.createStoreTelling>[0], ...rest: Tail<Parameters<typeof real.createStoreTelling>>) => {
       const telling = real.createStoreTelling({
-        layers: layers.layers,
+        ...layers,
         subscribe: (listener) => layers.subscribe((changes, layer) => {
-          watch.changed?.(layers.layers[layer]!);
+          if (changes.length > 0) watch.changed?.(layers.layers[layer]!);
           listener(changes, layer);
         }),
       }, ...rest);
@@ -138,18 +145,22 @@ afterEach(() => {
 it('a store whose layers were replaced reads as one opened over what they are now, and tells of what that changed', async () => {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   const t = tally();
-  await fc.assert(fc.asyncProperty(fc.array(records, { minLength: POOL, maxLength: POOL }), fc.array(step, { minLength: 1, maxLength: 6 }), async (held, steps) => {
-    const pool = held.map((each) => testStorage(each));
-    const now: Source[] = [{ at: 0, readOnly: false }, { at: 1, readOnly: false }, { at: 2, readOnly: false }];
-    const store = opened(now, pool, 'l1');
-    const does = (each: Act): void => {
+  await fc.assert(fc.asyncProperty(fc.array(records, { minLength: POOL, maxLength: POOL }), fc.oneof({ weight: 3, arbitrary: fc.constant(NAMES.length) }, { weight: 1, arbitrary: fc.constant(1) }), fc.array(step, { minLength: 1, maxLength: 6 }), async (held, layerCount, steps) => {
+    // Stamped, or opening one to write to it would write to it first.
+    const pool = held.map((each) => testStorage(Object.fromEntries(Object.entries(each).map(([name, value]) => [name, stampRecord(value, 0)]))));
+    const now = Array.from({ length: layerCount }, (_, at): Source => ({ at, readOnly: false }));
+    const store = opened(now, pool, layerCount > 1 ? 'l1' : 'l0');
+    const onLayer = <T extends Act>(each: T): T => (NAMES.indexOf(each.layer) < layerCount ? each : { ...each, layer: 'l0' });
+    const does = (given: Act | { do: 'join' }): void => {
+      if (given.do === 'join') return join();
+      const each = onLayer(given);
       if (each.do !== 'replace') return run(store, each);
       const index = NAMES.indexOf(each.layer);
       if (each.source !== SAME) now[index] = each.source;
       store.setLayer(each.layer, sourceOf(now[index], pool));
     };
-    /** All a leaf says, the option it is split by among it. */
-    const stateOf = (path: string): unknown => [store.get(path), store.scope(path), store.isAuto(path), store.isSet(path), path === 'n' && store.get('mode')];
+    /** All a leaf says, and all the selector it is split by does. */
+    const stateOf = (path: string): unknown => [store.get(path), store.scope(path), store.isAuto(path), store.isSet(path), path === 'n' && stateOf('mode')];
     /** What the last replacement told of, as it was then, and how many notices each cache had raised. */
     let last = { told: new Map<string, unknown>(), raised: new Map<LayerCache, number>() };
     const raised: Raised[] = [];
@@ -166,55 +177,85 @@ it('a store whose layers were replaced reads as one opened over what they are no
       const from = raised.length;
       return () => { if (raised.length > from) raised.splice(from, raised.length, { isReplacement: false, known: new Set() }); };
     };
-    const heard = Array.from({ length: SUBSCRIBERS }, () => new Map(PATHS.map((path) => [path, store.get(path)])));
-    const nested: Act[] = [];
+    /** What each subscriber last heard of each leaf, or read as it came. */
+    const heard: Map<string, unknown>[] = [];
+    /** What each leaf told of since the last act outside a subscriber was then, less its value. */
+    const states = new Map<string, unknown>();
+    const heldState = (path: string): unknown => [store.scope(path), store.isAuto(path), store.unset().has(path)];
+    const nested: (Act | { do: 'join' })[][] = [];
     const notices: string[][] = [];
     /** The leaves told of again for nothing. */
     const again: string[] = [];
-    heard.forEach((hears, i) => store.subscribe((changes) => {
-      for (const { path, value } of changes) hears.set(path, value);
-      if (i > 0) return;
-      const { isReplacement, known } = raised[notices.length]!;
+    /** How many of `raised` were told of. */
+    let toldOf = 0;
+    /** The leaves a notice raised by no change named for nothing. */
+    const idle: string[] = [];
+    const check = (changes: readonly PrefChange[]): void => {
+      const from = raised[toldOf];
+      if (from) {
+        toldOf++;
+        again.push(...changes.filter(({ path }) => from.known.has(path)).map(({ path }) => path));
+        if (from.known.size > 0) t.count('raised before a replacement, and told after');
+        if (from.isReplacement && notices.length > 0) t.count('replaced from a subscriber');
+      } else {
+        idle.push(...changes.filter(({ path, value }) => heard.every((hears) => deepEqual(hears.get(path), value)) && (!states.has(path) || deepEqual(states.get(path), heldState(path)))).map(({ path }) => path));
+        t.count(layerCount > 1 ? 'put right' : 'put right in one layer');
+      }
       notices.push(changes.map(({ path }) => path).sort());
-      again.push(...changes.filter(({ path }) => known.has(path)).map(({ path }) => path));
-      if (known.size > 0) t.count('raised before a replacement, and told after');
-      if (isReplacement && notices.length > 1) t.count('replaced from a subscriber');
-      // All from inside one notice, so that what the first of them raise is still to come when a later one replaces a layer.
-      nested.splice(0).forEach(does);
-    }));
+      for (const { path } of changes) states.set(path, heldState(path));
+    };
+    const join = (isFirst = false): void => {
+      const hears = new Map(PATHS.map((path) => [path, store.get(path)]));
+      heard.push(hears);
+      store.subscribe((changes) => {
+        if (isFirst) check(changes);
+        for (const { path, value } of changes) hears.set(path, value);
+        // All from inside one notice, so that what the first of them raise is still to come when a later one replaces a layer.
+        if (isFirst) nested.shift()?.forEach(does);
+      });
+    };
+    for (let i = 0; i < SUBSCRIBERS; i++) join(i === 0);
     for (const { acts, isBatch, nested: inside } of steps) {
-      const [first] = acts;
+      const first = onLayer(acts[0]!);
       const isAlone = acts.length === 1 && inside.length === 0;
       nested.push(...inside);
       const before = valuesOf(store);
-      const was = now[NAMES.indexOf(first!.layer)];
+      const was = now[NAMES.indexOf(first.layer)];
       notices.length = 0;
       raised.length = 0;
+      toldOf = 0;
       let wanted: string[][] | undefined;
-      if (isAlone && first!.do !== 'replace') {
+      if (isAlone && first.do !== 'replace') {
         await store.flush();
         const watching = { ...watch };
         stopWatching();
-        wanted = await freshly(now, pool, first!);
+        wanted = await freshly(now, pool, first);
         Object.assign(watch, watching);
       }
-      if (isBatch) store.batch(() => acts.forEach(does));
-      else acts.forEach(does);
+      const settling = (make: () => void): void => {
+        states.clear();
+        const before = notices.length;
+        make();
+        // Told alone, a replacement says nothing of a leaf that only its state changed for.
+        if (notices.length - before > 1) expect([...states.keys()].map(heldState)).toEqual([...states.values()]);
+      };
+      if (isBatch) settling(() => store.batch(() => acts.forEach(does)));
+      else for (const each of acts) settling(() => does(each));
       if (wanted) {
         // A batch is one notice, where the writes in it may each be told in their own.
         if (isBatch) expect(notices.flat()).toEqual([...new Set(wanted.flat())].sort());
         // Two layers over one storage each raise one, in the order the store came to hear them.
         else expect([notices.length, notices.flat().sort()]).toEqual([wanted.length, wanted.flat().sort()]);
-        if (first!.do === 'mode' && wanted.some((paths) => paths.includes('n'))) t.count('a selector told with what it splits');
+        if (first.do === 'mode' && wanted.some((paths) => paths.includes('n'))) t.count('a selector told with what it splits');
       } else if (isAlone) {
         const changed = PATHS.filter((path, i) => !deepEqual(before[i], store.get(path)));
-        const is = now[NAMES.indexOf(first!.layer)];
+        const is = now[NAMES.indexOf(first.layer)];
         const isSame = deepEqual(was, is) && (!is || 'at' in is);
         expect(notices).toEqual(isSame ? [] : [changed.sort()]);
         t.count(isSame ? 'replaced by the same' : changed.length > 0 ? 'replaced, and changed' : 'replaced by what reads the same');
       }
       for (const hears of heard) expect(PATHS.map((path) => hears.get(path))).toEqual(valuesOf(store));
-      expect(again).toEqual([]);
+      expect([again, idle]).toEqual([[], []]);
       nested.length = 0;
     }
     stopWatching();
@@ -226,7 +267,7 @@ it('a store whose layers were replaced reads as one opened over what they are no
     expect(all(store)).toEqual(all(fresh));
     await Promise.all([store.close(), fresh.close()]);
     expect(pool.map(({ seen }) => seen.live)).toEqual(pool.map(() => 0));
-  }), runs(400));
-  const labels = ['replaced by the same', 'replaced, and changed', 'replaced by what reads the same', 'replaced from a subscriber', 'raised before a replacement, and told after', 'a selector told with what it splits'];
+  }), runs(800));
+  const labels = ['replaced by the same', 'replaced, and changed', 'replaced by what reads the same', 'replaced from a subscriber', 'raised before a replacement, and told after', 'a selector told with what it splits', 'put right'];
   for (const label of labels) t.atLeast(label, 5);
-}, timeoutFor(400, 30));
+}, timeoutFor(800, 30));

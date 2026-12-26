@@ -57,7 +57,7 @@ it('each write to a layer is told in its own notice, with its origin, of every l
   const t = tally();
   await fc.assert(fc.property(
     fc.tuple(...Array.from({ length: LAYERS }, () => fc.record({ n: RECORDS.n!, m: small, mode: RECORDS.mode! }, { requiredKeys: [] }))),
-    fc.array(fc.record({ write, fromCache: fc.array(write, { maxLength: 2 }), fromStore: fc.array(write, { maxLength: 1 }) }), { minLength: 1, maxLength: 5 }),
+    fc.array(fc.record({ write, fromCache: fc.array(write, { maxLength: 2 }), fromStore: fc.array(write, { maxLength: 3 }) }), { minLength: 1, maxLength: 5 }),
     (initial, ops) => {
       const layers = initial.map((records, i) => layerOf(records, isRemote(i)));
       const fromCache: Write[] = [];
@@ -83,6 +83,21 @@ it('each write to a layer is told in its own notice, with its origin, of every l
       const store = storeOver(schema, layers);
       /** Each leaf as it read when last told of, or when nothing was left to tell. */
       let told = { ...look(now(), known) };
+      /** Each leaf as it read when a notice naming it last went out, which may be after the change it was raised for. */
+      let heard = { ...told };
+      const locked = ops.some((each) => [each.write, ...each.fromCache, ...each.fromStore].some(({ name }) => name === LOCKS_RECORD));
+      const part = locked ? 'value' : 'everywhere';
+      /** Checks a notice no change raised: it names only leaves last heard of as something else. */
+      const checkPutRight = (changes: readonly PrefChange[]): void => {
+        const reads = look(now(), known);
+        expect(changes.length).toBeGreaterThan(0);
+        for (const { path, value } of changes) {
+          expect(deepEqual(heard[path], reads[path]), `${path} put right for nothing`).toBe(false);
+          expect(value).toEqual(store.get(path));
+          told[path] = reads[path]!;
+        }
+        t.count('put right');
+      };
       const check = (changes: readonly PrefChange[]): void => {
         const { records, noticed: noticedThen, splitByMode, ...notice } = raised.shift()!;
         const { layer, name, was, value } = notice;
@@ -100,9 +115,11 @@ it('each write to a layer is told in its own notice, with its origin, of every l
           const isSplit = path === 'n' && splitByMode && (name === 'mode' || paths.includes('mode'));
           const wasSplit = path === 'n' && records.some((each) => prefStoredSelectors(each.n).has('mode')) && paths.includes('mode');
           const isLate = !deepEqual(told[path], reads[path]);
+          // A lock is told of where it changes a leaf's value, so what else it changed is told with the next write to the leaf, or lock.
+          const isLockedSince = locked && [path, LOCKS_RECORD].includes(name);
           if (paths.includes(path) && !isChanged && !isSplit && !wasSplit) {
-            expect(isLate, `${path} told for nothing ${say}`).toBe(true);
-            t.count('told late');
+            if (!isLockedSince) expect(isLate, `${path} told for nothing ${say}`).toBe(true);
+            if (isLate) t.count('told late');
           }
           if (paths.includes(path)) told[path] = reads[path]!;
         }
@@ -113,9 +130,14 @@ it('each write to a layer is told in its own notice, with its origin, of every l
         if (changes.length === 0) t.count('told of nothing');
       };
       store.subscribe((changes) => {
-        tellings++;
         try {
-          check(changes);
+          if (raised.length === 0) checkPutRight(changes);
+          else {
+            tellings++;
+            check(changes);
+          }
+          const reads = look(now(), known);
+          for (const { path } of changes) heard[path] = reads[path]!;
         } catch (error) {
           failures.push(error);
         }
@@ -127,16 +149,17 @@ it('each write to a layer is told in its own notice, with its origin, of every l
         make(op.write);
         if (failures.length > 0) throw failures[0];
         const settled = look(now(), known);
-        const locked = ops.some((each) => [each.write, ...each.fromCache, ...each.fromStore].some(({ name }) => name === LOCKS_RECORD));
         for (const path of PATHS) {
-          const part = locked ? 'value' : 'everywhere';
           expect(told[path]![part], `${path} left untold`).toEqual(settled[path]![part]);
+          expect(heard[path]![part], `${path} last heard as something else`).toEqual(settled[path]![part]);
         }
         told = { ...settled };
+        heard = { ...settled };
       }
       expect(tellings).toBe(notices);
       for (const { cache } of layers) cache.stopWriting();
     },
   ), runs(1000));
   for (const label of ['alone', 'with another still to come', 'told of nothing', 'told late']) t.atLeast(label, 10);
+  t.atLeast('put right', 3);
 }, timeoutFor(1000, 20));

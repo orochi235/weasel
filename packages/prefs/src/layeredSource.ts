@@ -30,6 +30,8 @@ export interface OpenedLayers {
   isHeld(path: string): boolean;
   /** Hear each change to a layer's cache with the layer's index, whichever cache it has by then. */
   subscribe(listener: (changes: RecordChange[], layer: number) => void): () => void;
+  /** Whether a layer's cache has raised a notice the listener has still to hear. */
+  isAwaited(): boolean;
   /** Give the layer at `index` another source. Answers what puts back the one it had. */
   replace(index: number, next: LayerState): () => void;
 }
@@ -46,6 +48,8 @@ export function openLayers(given: OwnedRecordCache | PrefCacheLayers, leaves: Re
   const isPlain = layers.length === 1 && !layers[0]!.readOnly && nowhere.size === 0;
   const joined = isPlain ? undefined : joinLayers(layers, () => writes, (layer, record) => mayHold(leaves.get(record), layer));
   const listening = new Set<(index: number) => void>();
+  /** The last notice of each layer's cache that was heard, by its number. */
+  const heard: number[] = [];
   const put = (index: number, layer: StoreLayer, writesTo: number): void => {
     layers[index] = layer;
     writes = writesTo;
@@ -59,7 +63,16 @@ export function openLayers(given: OwnedRecordCache | PrefCacheLayers, leaves: Re
     layersOf: (cache) => ('layers' in cache ? (cache as JoinedCache).layers : [{ ...layers[0]!, cache: cache as LayerCache }]),
     isHeld: (path) => !nowhere.has(path),
     subscribe: (listener) => {
-      const hear = (index: number) => layers[index]!.cache.subscribe((changes) => listener(changes, index));
+      const hear = (index: number): (() => void) => {
+        const { cache } = layers[index]!;
+        const { notices = { raised: 0, told: 0 } } = cache;
+        // One being told now goes to those who were listening before.
+        heard[index] = Math.min(notices.told + 1, notices.raised);
+        return cache.subscribe((changes) => {
+          heard[index] = notices.told + 1;
+          listener(changes, index);
+        });
+      };
       const stops = layers.map((_, index) => hear(index));
       const move = (index: number): void => {
         stops[index]!();
@@ -71,6 +84,7 @@ export function openLayers(given: OwnedRecordCache | PrefCacheLayers, leaves: Re
         stops.forEach((stop) => stop());
       };
     },
+    isAwaited: () => layers.some(({ cache: { notices } }, index) => notices !== undefined && notices.raised > Math.max(notices.told, heard[index] ?? 0)),
     replace: (index, { cache, readOnly, isEmpty, source, stop }) => {
       const [was, wroteTo] = [layers[index]!, writes];
       const next = { ...was, cache, readOnly, isEmpty, source, stop };

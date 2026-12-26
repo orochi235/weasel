@@ -42,7 +42,8 @@ export const withRecords = (under: NamedRecords, moved: ReadonlyMap<string, unkn
   get: (name) => (moved.has(name) ? moved.get(name) : under.get(name)),
 });
 
-const readsApart = (a: Heard, b: Heard, path: string): boolean => !deepEqual(a.byPath.get(path), b.byPath.get(path));
+/** Whether the current value of the leaf at `path` differs. */
+export const readsApart = (a: Heard, b: Heard, path: string): boolean => !deepEqual(a.byPath.get(path), b.byPath.get(path));
 const holdsApart = (a: Heard, b: Heard, path: string): boolean =>
   !deepEqual(a.held.get(path), b.held.get(path)) || a.auto.has(path) !== b.auto.has(path) || a.unset.has(path) !== b.unset.has(path);
 /** Whether anything about the leaf at `path` differs: its current value, or what is held for any option. */

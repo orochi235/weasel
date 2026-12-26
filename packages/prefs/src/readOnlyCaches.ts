@@ -24,8 +24,8 @@ export function fixedCache(name: string, { values, locks, version }: Extract<Pre
   return createRecordCache({ storage: noneAdapter, prefix: '', writable: false, initial });
 }
 
-/** `raw` as `migrations` leave its records, for a layer that never writes to it. Its notices carry the migrated records,
- *  and only those that changed once migrated. Closing it stops it hearing `raw`, which stays open. */
+/** `raw` as `migrations` leave its records, for a layer that never writes to it. It raises a notice for each of
+ *  `raw`'s, of the migrated records that changed, which may be none. Closing it stops it hearing `raw`, which stays open. */
 export function migratedView(raw: OwnedRecordCache, migrations: readonly PrefsMigration[]): OwnedRecordCache {
   const held = createRecordCache({ storage: noneAdapter, prefix: raw.prefix, writable: false });
   const changed = createEmitter<[RecordChange[]]>();
@@ -55,7 +55,7 @@ export function migratedView(raw: OwnedRecordCache, migrations: readonly PrefsMi
     upToDate();
     const changes = [...untold].map(([name, value]): RecordChange => ({ name, value, origin: first!.origin }));
     untold.clear();
-    if (changes.length > 0) changed.emit(changes);
+    changed.emit(changes);
   });
   return {
     ...held,
