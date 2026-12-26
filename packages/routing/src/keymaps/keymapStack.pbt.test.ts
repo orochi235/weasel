@@ -65,7 +65,13 @@ class Model {
     if (this.depth > 0) this.verdict = 'taken';
     const claimed = this.pending.map((op) => op.closes);
     const target = this.levels.filter((l) => !claimed.includes(l.opening)).at(-1);
-    if (target) this.later(() => { this.levels = this.levels.filter((l) => l.opening !== target.opening); }, target.opening);
+    if (!target) return;
+    this.later(() => {
+      const left = this.levels.filter((l) => l.opening !== target.opening);
+      if (left.length === this.levels.length) return;
+      this.levels = left;
+      for (const l of left) if (l.heldBy !== undefined && !this.opened(l)) l.used = true;
+    }, target.opening);
   }
   inputSeen(passed = false): void {
     if (this.depth > 0) this.verdict ??= 'taken';

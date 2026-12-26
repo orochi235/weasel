@@ -46,7 +46,8 @@ export interface KeymapStack {
    *  for one more input. */
   release(heldBy: string): void;
   /** Close the innermost level: Escape. Inside `batch` that is the innermost now which no earlier close of the
-   *  input took; levels opened after the call stay. */
+   *  input took; levels opened after the call stay. The close is input for the held levels left, which it marks used,
+   *  but for those this same input opened. */
   closeInnermost(): void;
   /** One of the keymaps took this input, or, with `passed`, a pointer stroke went on past them.
    *  Marks held levels used and closes once-levels down to the innermost held one. A level this input opened stays;
@@ -212,7 +213,8 @@ export function createKeymapStack(): KeymapStack {
         run: () => {
           const left = levels.filter((l) => l.opening !== opening);
           if (left.length === levels.length) return;
-          levels = left;
+          // Escape is input for the held levels it leaves, but for those this same input opened.
+          levels = withUsed(left, (l) => !openedNow(l));
           notify();
         },
       });

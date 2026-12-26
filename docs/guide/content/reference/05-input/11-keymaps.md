@@ -105,7 +105,7 @@ it as the `keymaps` dep of the scope it dispatches for; a dispatcher context wit
 | `push(id, label, opts?)` | Opens a level. `opts.heldBy` holds it; `opts.bindings` default `[]`. Pushing an id already open closes it and every level above it first, so it starts over rather than stacking a copy. |
 | `holdOpened(heldBy)` | Marks the tapped levels the current raw input opened as held by `heldBy`. False when it opened none. |
 | `release(heldBy)` | The leader came up. If input reached its level meanwhile, closes it, the levels above it, and the tapped levels beneath; otherwise leaves it open, tapped, for one more input. |
-| `closeInnermost()` | Closes the top level: Escape. Inside `batch`, that is the top level at the call that no earlier close took; levels opened later in the input stay. |
+| `closeInnermost()` | Closes the top level: Escape. Inside `batch`, that is the top level at the call that no earlier close took; levels opened later in the input stay. The close counts as input for the held levels left (not those the same input opened), so a leader released after it closes its level. |
 | `inputSeen(passed?)` | A keymap took the input, or, with `passed`, a pointer stroke went past them: marks held levels used, and closes tapped levels down to the innermost held one. |
 | `swallowed()` | A key no keymap binds was swallowed: held levels count it, nothing closes. |
 | `spent()` | A gesture in flight took the keystroke first, as Escape canceling it: held levels count it, nothing closes. |

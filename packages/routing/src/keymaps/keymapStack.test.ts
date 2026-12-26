@@ -85,6 +85,17 @@ describe('createKeymapStack', () => {
     expect(ids(s)).toEqual(['outer']);
   });
 
+  it('counts an Escape that closes a level above a held one as input for it, so its release closes it', () => {
+    const s = createKeymapStack();
+    s.batch(() => s.push('a', 'A', { heldBy: 'g1' }));
+    s.push('b', 'B');
+    s.batch(() => s.closeInnermost());
+    expect(ids(s)).toEqual(['a']);
+    expect(s.innermost()?.usedWhileHeld).toBe(true);
+    s.release('g1');
+    expect(ids(s)).toEqual([]);
+  });
+
   it('closeAll empties the stack and notifies once', () => {
     const s = createKeymapStack();
     s.push('a', 'A');
