@@ -174,17 +174,18 @@ function FlagBar({ run, ariaLabel }: { run: readonly LeafCell[]; ariaLabel: stri
   }));
   const latest = useLatest(flags);
   // While a sweep runs through the drafts: the flags as its first step found them, and the keys it drafted, in the
-  // order of their last drafts. It ends on the first commit or cancel it hears, which drops every draft, and is
-  // forgotten once that ending's callbacks have all come.
-  const swept = useRef<{ pressed: readonly Flag[]; keys: string[]; ended: boolean } | null>(null);
+  // order of their last drafts. It ends on the first commit or cancel it hears, which drops every draft; the rest of
+  // that ending's callbacks come before the bar draws again, so `endedAt` (the flags drawn as it ended) tells them
+  // from a later edit's.
+  const swept = useRef<{ pressed: readonly Flag[]; keys: string[]; endedAt?: readonly Flag[] } | null>(null);
+  /** The sweep whose ending is still being heard, if any. */
+  const ending = () => (swept.current?.endedAt !== undefined && swept.current.endedAt === latest.current ? swept.current : null);
   const drafting = flags.every((f) => f.draft !== undefined);
   // Drafts go back last first: two flags of one node's data each put back only data their own draft left.
   const end = (): readonly Flag[] | null => {
     const run = swept.current;
-    if (run === null || run.ended) return run?.pressed ?? null;
-    run.ended = true;
-    // Every callback of one release comes at once; a press after it is an edit of its own.
-    queueMicrotask(() => { if (swept.current === run) swept.current = null; });
+    if (run === null || run.endedAt !== undefined) return ending()?.pressed ?? null;
+    run.endedAt = latest.current;
     const byKey = new Map(run.pressed.map((flag) => [flag.cell.key, flag] as const));
     cancelDrafts([...run.keys].reverse().flatMap((key) => byKey.get(key) ?? []));
     return run.pressed;
@@ -222,8 +223,8 @@ function FlagBar({ run, ariaLabel }: { run: readonly LeafCell[]; ariaLabel: stri
           ...(drafting && draft ? {
             onInput: (next: boolean) => {
               // A flag put back as the sweep ends is put back by dropping the drafts, which its ending does.
-              if (swept.current?.ended) return;
-              swept.current ??= { pressed: latest.current, keys: [], ended: false };
+              if (ending()) return;
+              if (swept.current === null || swept.current.endedAt !== undefined) swept.current = { pressed: latest.current, keys: [] };
               const { keys } = swept.current;
               if (keys.includes(cell.key)) keys.splice(keys.indexOf(cell.key), 1);
               keys.push(cell.key);
