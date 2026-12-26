@@ -14,7 +14,7 @@ import type {
 } from '../types';
 import { setUniformData } from './uniformUpload';
 import { glUniformTypes } from './glUniformTypes';
-import { activeUniforms, unsupportedSampler } from './linkedUniforms';
+import { activeUniforms, LinkedDeclarations, unsupportedSampler } from './linkedUniforms';
 import { checkSamplerIndex, samplerLookedUp, samplerSlot } from '../samplerIndex';
 
 /** What a program needs of the device that made it. */
@@ -55,8 +55,7 @@ export class GlProgram implements GpuProgram {
   private pending: Lookup[] | null = [];
   private readonly reflectUniforms: boolean;
   private linkedUniformCount = 0;
-  /** Each active uniform's declaration, by the name the link reports and an array's by its base too. */
-  private readonly declarations = new Map<string, UniformDeclaration>();
+  private readonly declarations = new LinkedDeclarations();
   private failure: ShaderCompileError | null = null;
 
   constructor(
@@ -306,7 +305,7 @@ export class GlProgram implements GpuProgram {
   /** What the link reports for uniform `name`, or its array for an element (`u_a[2]`); none from a stub context. */
   private declaration(name: string): UniformDeclaration | undefined {
     this.settle();
-    return this.declarations.get(name) ?? this.declarations.get(name.replace(/\[\d+\]$/, ''));
+    return this.declarations.get(name);
   }
 
   /** Every sampler the link reports gets a unit of its own, an array's as one block, so one nothing sets
@@ -320,12 +319,7 @@ export class GlProgram implements GpuProgram {
     for (const info of linked) {
       if (info.name === ID_UNIFORM) this.linkedIdUniform = true;
       const type = typeNames.get(info.type);
-      if (type !== undefined) {
-        // GL names every array, one of a single element too, by its first element.
-        const array = info.name.endsWith('[0]');
-        this.declarations.set(info.name, { type, array });
-        if (array) this.declarations.set(info.name.slice(0, -3), { type, array });
-      }
+      if (type !== undefined) this.declarations.add(info, type);
       const sampler = info.type === gl.SAMPLER_2D;
       if (!names && !sampler) continue;
       const loc = gl.getUniformLocation(handle, info.name);
