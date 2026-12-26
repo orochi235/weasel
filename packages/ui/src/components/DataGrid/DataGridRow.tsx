@@ -92,9 +92,9 @@ export function DataGridRow<Row extends { id: string }>(props: DataGridRowProps<
         data-expanded={isExpanded || undefined}
         tabIndex={activates ? (hold.access.reachable ? 0 : -1) : undefined}
         {...(activates ? hold.focus : {})}
-        onClick={press ? (e) => { if (!fromControl(e)) press(); } : undefined}
+        onClick={press ? (e) => { if (!e.defaultPrevented && !fromControl(e)) press(); } : undefined}
         onKeyDown={press ? (e) => {
-          if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
+          if (e.defaultPrevented || e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
           e.preventDefault();
           if (!e.repeat) press();
         } : undefined}

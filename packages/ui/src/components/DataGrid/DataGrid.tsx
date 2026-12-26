@@ -64,7 +64,8 @@ export interface DataGridProps<Row extends { id: string }> extends HoldProps {
    * Activate a row. Makes each row focusable: a click anywhere in it, or
    * Enter/Space while it has focus, calls this. Clicks and keys landing on a
    * control inside a cell (a native control, an element with a widget role such
-   * as `switch` or `checkbox`, or one with a `tabindex`) are left to that control.
+   * as `switch` or `checkbox`, or one with a `tabindex`) are left to that control, and so is one whose default a
+   * cell's own handler prevented: `preventDefault()` claims the press, for this and for `pressExpands` alike.
    */
   onRowClick?: (row: Row) => void;
   /**

@@ -34,6 +34,30 @@ describe('DataGridRow activation', () => {
     expect(onExpandedChange).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['onRowClick', {}],
+    ['pressExpands', { pressExpands: true, renderDetail: (r: Row) => r.name }],
+  ] as const)('leaves a click or key a cell element prevented to that element, under %s', (_, extra) => {
+    const onRowClick = vi.fn();
+    const onExpandedChange = vi.fn();
+    const surface = (
+      <span data-testid="t" onClick={(e) => { e.preventDefault(); }}>Alpha</span>
+    );
+    const columns = [{ id: 'name', header: 'Name', render: (r: Row) => (r.id === 'a' ? surface : r.name) }];
+    const { getByTestId } = render(
+      <DataGrid<Row> rows={ROWS} columns={columns} onExpandedChange={onExpandedChange}
+        {...('pressExpands' in extra ? extra : { onRowClick })} />,
+    );
+    fireEvent.click(getByTestId('t'));
+    const row = getByTestId('t').closest('tr')!;
+    row.addEventListener('keydown', (e) => { e.preventDefault(); }, { capture: true });
+    fireEvent.keyDown(row, { key: 'Enter' });
+    expect(onRowClick).not.toHaveBeenCalled();
+    expect(onExpandedChange).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('Beta'));
+    expect(onRowClick.mock.calls.length + onExpandedChange.mock.calls.length).toBe(1);
+  });
+
   it('leaves a click on a control a cell portals elsewhere to that control', () => {
     const onRowClick = vi.fn();
     const columns = [{ id: 'name', header: 'Name', render: (r: Row) => createPortal(<button type="button">Apply {r.id}</button>, document.body) }];
