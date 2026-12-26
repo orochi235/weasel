@@ -8,7 +8,7 @@
 import { separatesWords, type LaidOutCell, type LaidOutLineBox, type TextPoseLayout } from '@weasel-js/text';
 import { maxOf, minOf } from '@weasel-js/geom';
 import { LINES_ATTR, stepsOf, type LinePiece } from './tspanLines';
-import { breaksAttrs, breaksIn } from './hardBreaks';
+import { breaksAttrs, breaksIn, HYPHEN_ATTR, SOFT_HYPHEN } from './hardBreaks';
 import { trimNumber } from './transform';
 import { escapeText } from '@weasel-js/registry';
 
@@ -51,24 +51,45 @@ function wordStarts(text: string, start: number, end: number): number[] {
   return out;
 }
 
-/** The pieces' text in `[start, end)`, the first tspan carrying `lead`. */
+/** A character the layout draws in place of the source's: the hyphen a line broken at a soft hyphen ends in. */
+interface Drawn {
+  readonly at: number;
+  readonly cp: number;
+}
+
+/** The pieces' text in `[start, end)`, the first tspan carrying `lead`, and `drawn`'s character, where it falls in
+ *  the range, in a tspan of its own marked {@link HYPHEN_ATTR}. */
 function rangeXml(
-  pieces: readonly LinePiece[], offsets: readonly number[], start: number, end: number, lead: string[],
+  pieces: readonly LinePiece[], offsets: readonly number[], start: number, end: number, lead: string[], drawn?: Drawn,
 ): string {
   let out = '';
   let first = true;
-  pieces.forEach((piece, k) => {
-    const from = Math.max(start, offsets[k]);
-    const to = Math.min(end, offsets[k] + piece.text.length);
-    if (from >= to) return;
-    const text = piece.text.slice(from - offsets[k], to - offsets[k]);
-    const attrs = [...(piece.attrs ?? []), ...(first ? lead : [])];
+  const write = (piece: LinePiece, text: string, marked: boolean): void => {
+    if (text === '') return;
+    const attrs = [...(piece.attrs ?? []), ...(first ? lead : []), ...(marked ? [`${HYPHEN_ATTR}=""`] : [])];
     first = false;
     out += piece.attrs === null && attrs.length === 0
       ? escapeText(text)
       : `<tspan${[...(piece.tspan ?? []), ...attrs].map((a) => ` ${a}`).join('')}>${escapeText(text)}</tspan>`;
+  };
+  pieces.forEach((piece, k) => {
+    const from = Math.max(start, offsets[k]);
+    const to = Math.min(end, offsets[k] + piece.text.length);
+    if (from >= to) return;
+    const slice = (a: number, b: number) => piece.text.slice(a - offsets[k], b - offsets[k]);
+    if (drawn && drawn.at >= from && drawn.at < to) {
+      write(piece, slice(from, drawn.at), false);
+      write(piece, String.fromCodePoint(drawn.cp), true);
+      write(piece, slice(drawn.at + 1, to), false);
+    } else write(piece, slice(from, to), false);
   });
   return out;
+}
+
+/** The hyphen `line` draws where it broke at a soft hyphen of `text`, which a cell then draws as U+2010 or U+002D. */
+function drawnHyphen(line: LaidOutLineBox, text: string): Drawn | undefined {
+  const cell = line.cells.find((c) => text[c.srcIndex] === SOFT_HYPHEN && c.cp !== SOFT_HYPHEN.codePointAt(0));
+  return cell && { at: cell.srcIndex, cp: cell.cp };
 }
 
 /**
@@ -112,12 +133,13 @@ export function laidLinesXml(
     const stepped = breaksIn(text.slice(prevEnd, start));
     prevEnd = line.srcEnd;
     const starts = line.justified ? wordStarts(text, start, line.srcEnd) : [start];
+    const hyphen = drawnHyphen(line, text);
     starts.forEach((from, k) => {
       const to = starts[k + 1] ?? line.srcEnd;
       const cells = line.cells.filter((c) => c.srcIndex >= from && c.srcIndex < to);
       const x = px(anchorX(cells, anchor));
       const lead = [x, ...(k === 0 ? [py(line), ...count(stepped, x, layout.y + line.baselineY)] : [])];
-      out += rangeXml(pieces, offsets, from, to, lead);
+      out += rangeXml(pieces, offsets, from, to, lead, hyphen);
     });
   }
   const trailing = breaksIn(text.slice(prevEnd));

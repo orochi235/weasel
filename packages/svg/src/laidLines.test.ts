@@ -7,6 +7,7 @@ import { serializeSvg } from './serialize';
 import { svgNeeds } from './warm';
 import { trimNumber as t } from './transform';
 import type { SvgTextNode } from './types';
+import { HYPHEN_ATTR as HYPHEN } from './hardBreaks';
 
 // FIXTURE_FONT at 32: 'AB' advances 44 and a space 8, so 'AB AB' is 96 and a
 // third word wraps in a 100-wide box.
@@ -133,6 +134,38 @@ describe('serializeSvg with a text layout', () => {
     const secondX = layout.x + second.x;
     expect(secondX).toBeGreaterThan(n.x + 52);
     expect(body(laidSvg(n))).toContain(`<tspan x="${t(secondX)}">AB\u1361</tspan>`);
+  });
+
+  describe('a line broken at a soft hyphen', () => {
+    const SHY = '\u00ad';
+    /** The character the layout draws for the soft hyphen at `at`. */
+    const drawnAt = (n: SvgTextNode, at: number): number | undefined =>
+      layoutTextPose(n).laid.lines.flatMap((l) => l.cells).find((c) => c.srcIndex === at)?.cp;
+
+    it.each<[string, Partial<SvgTextNode>]>([
+      ['in one run', {}],
+      ['closing a run', { runs: [{ text: `ABAB${SHY}` }, { text: 'ABAB', fontSize: 30 }] }],
+      ['opening a run', { runs: [{ text: 'ABAB' }, { text: `${SHY}ABAB`, fontSize: 30 }] }],
+      ['in right-to-left text', { style: { direction: 'rtl' } as SvgTextNode['style'] }],
+    ])('writes the hyphen the line draws there, %s, and reads back the soft hyphen', (_name, extra) => {
+      const n = node(`ABAB${SHY}ABAB`, { width: 110, ...extra, style: { wrap: true, ...extra.style } });
+      const cp = drawnAt(n, 4)!;
+      expect(cp === 0x2010 || cp === 0x2d).toBe(true);
+      const svg = laidSvg(n);
+      expect(body(svg)).toContain(`${HYPHEN}="">${String.fromCodePoint(cp)}</tspan>`);
+      expect(body(svg)).not.toContain(SHY);
+      const back = readBack(svg);
+      expect(back.text).toBe(`ABAB${SHY}ABAB`);
+      if (extra.runs) expect(back.runs?.map((r) => r.text).join('')).toBe(`ABAB${SHY}ABAB`);
+    });
+
+    it('writes one the line runs past as it is, drawing nothing', () => {
+      const n = node(`AB${SHY}AB`, { width: 300, style: { wrap: true } });
+      expect(drawnAt(n, 2)).toBe(0xad);
+      const svg = laidSvg(n);
+      expect(body(svg)).not.toContain(HYPHEN);
+      expect(readBack(svg).text).toBe(`AB${SHY}AB`);
+    });
   });
 
   it('writes a justified line the layout did not spread as one chunk', () => {
