@@ -207,6 +207,8 @@ function StoatEditor() {
   // The app owns the current color. Publishing it as a dep lets an action read it by name, fresh on each run.
   const [paintColor, setPaintColor] = useState(FIRST_PAINT);
   useDepSource('stoat.color', () => paintColor);
+  // Whether the connect drag snaps onto a box's center: the same preference that lines a dragged box up with the others.
+  useDepSource('stoat.snapToBoxes', () => snap.toBoxes);
   useAction(paintAction);
   const [canvas, setCanvas] = useState<SceneCanvasApi | null>(null);
   // Both canvases join one yoke, so they have one active tool between them.

@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import type { InvocationCtx, NodeId } from '@weasel-js/core';
 import { connectAction } from './connect';
 import { ID, createFirstScene } from './document';
@@ -61,4 +61,23 @@ it('links nothing at the point a missed release reports, where the pointer came 
   run.onMove?.(ctxAt(away));
   run.onEnd?.(ctxAt(over, true), 'commit');
   expect(scene.nodes.size).toBe(before);
+});
+
+it.each<[string, boolean | undefined, string[]]>([
+  ['on', true, ['stoat.centers']],
+  ['unpublished', undefined, ['stoat.centers']],
+  ['off', false, []],
+])("offers the box centers to the connection's snap while snapping to other boxes is %s", (_, toBoxes, sources) => {
+  const scene = createFirstScene();
+  const begin = vi.fn(() => ({ at: (p: unknown) => ({ point: p }), end: () => {} }));
+  const ctx = {
+    world: { x: 180, y: 80 },
+    drag: { start: { x: 180, y: 80 }, current: { x: 180, y: 80 }, affordance: { payload: { from: ID.start } } },
+    deps: { scene, nodeAtPoint: () => null, snap: { begin }, ...(toBoxes === undefined ? {} : { 'stoat.snapToBoxes': toBoxes }) },
+  } as unknown as InvocationCtx;
+  const { invoker } = connectAction;
+  if (invoker?.timing !== 'ongoing') throw new Error('Connect is a drag');
+  invoker.start(ctx);
+  const asked = (begin.mock.calls[0] as unknown as [{ sources: { id: string }[] }])[0].sources;
+  expect(asked.map((source) => source.id)).toEqual(sources);
 });
