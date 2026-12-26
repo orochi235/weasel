@@ -5,7 +5,7 @@
  */
 import { BakeLedger } from './bakeLedger';
 import { TileCache, tileMeets, type HeldTile, type TileCacheOptions } from './cache';
-import { levelUnderBytes, wantedOrNull } from './pyramidLevel';
+import { levelUnderBytes, sharedWithFloor, wantedOrNull } from './pyramidLevel';
 import { LevelFade } from './levelFade';
 import { pictureOf } from './pyramidPicture';
 import { reclaimableBytes } from './pyramidReclaim';
@@ -129,7 +129,7 @@ export class TilePyramid<K, V, P> {
     const floor = this.opts.floor();
     const per = this.opts.bytesPerTile;
     this.level = level;
-    const chosen = levelUnderBytes(scheme, view, level, floor.length, per, this.cache.maxBytes);
+    const chosen = levelUnderBytes(scheme, view, level, floor, per, this.cache.maxBytes);
     const wanted = chosen.wanted;
     level = chosen.level;
     const onScreen = wanted.filter((w) => !w.ring).map((w) => w.key);
@@ -145,7 +145,9 @@ export class TilePyramid<K, V, P> {
     // trim ending this frame evicts them ahead of a prefetch. Without `bytesPerTile`, a held tile's
     // mean size stands in for it.
     const max = this.cache.maxBytes;
-    const reserved = per === undefined ? Infinity : Math.max(0, Math.floor(max / per) - (2 * n + floor.length));
+    // A screen tile that is a floor tile is one payload, as `levelUnderBytes` counts it.
+    const shared = per === undefined ? 0 : sharedWithFloor(scheme, wanted, new Set(floor.map((k) => scheme.idOf(k))));
+    const reserved = per === undefined ? Infinity : Math.max(0, Math.floor(max / per) - (2 * n + floor.length - shared));
     const size = per ?? (this.cache.count > 0 ? this.cache.bytes / this.cache.count : undefined);
     const reclaim = !Number.isFinite(max) ? 0 : reclaimableBytes({
       scheme: scheme as TileScheme<K, unknown>, tiles: this.cache.tiles(), isFloor: (id) => this.cache.isFloor(id),
