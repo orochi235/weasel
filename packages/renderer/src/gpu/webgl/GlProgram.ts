@@ -14,6 +14,7 @@ import type {
 } from '../types';
 import { setUniformData } from './uniformUpload';
 import { glUniformTypes } from './glUniformTypes';
+import { fragmentOutputNames, linkedOutputs, WRITES_BOTH, type FragmentOutputs } from './fragmentOutputs';
 import { activeUniforms, LinkedDeclarations, unsupportedSampler } from './linkedUniforms';
 import { checkSamplerIndex, samplerLookedUp, samplerSlot } from '../samplerIndex';
 
@@ -55,6 +56,8 @@ export class GlProgram implements GpuProgram {
   private pending: Lookup[] | null = [];
   private readonly reflectUniforms: boolean;
   private linkedUniformCount = 0;
+  private readonly outputNames: readonly string[] | null;
+  private outputs: FragmentOutputs = WRITES_BOTH;
   private readonly declarations = new LinkedDeclarations();
   private failure: ShaderCompileError | null = null;
 
@@ -70,6 +73,7 @@ export class GlProgram implements GpuProgram {
     if (color) fragSrc = color.frag;
     const rewritten = options.ids === false ? null : withIdOutput(vertSrc, fragSrc);
     if (rewritten) ({ vert: vertSrc, frag: fragSrc } = rewritten);
+    this.outputNames = fragmentOutputNames(fragSrc);
     const vs = this.compile(gl.VERTEX_SHADER, vertSrc);
     const fs = vs && this.compile(gl.FRAGMENT_SHADER, fragSrc);
     const program = fs && gl.createProgram();
@@ -105,6 +109,12 @@ export class GlProgram implements GpuProgram {
     if (this.injectsIds) return true;
     this.settle();
     return this.linkedIdUniform;
+  }
+
+  /** What a draw under `state` writes: the color and the ids it asks to, where the program has an output for each. */
+  drawWrites(state: { readonly colorWrite: boolean; readonly ids: boolean }): FragmentOutputs {
+    this.settle();
+    return { color: state.colorWrite && this.outputs.color, ids: state.ids && this.outputs.ids };
   }
 
   /** Free the program, and its stages where it was deleted before its link was waited on. */
@@ -188,6 +198,7 @@ export class GlProgram implements GpuProgram {
   /** Take in what a successful link reports, or answer why the program samples what no texture here can feed. */
   private readLink(): ShaderCompileError | null {
     const gl = this.host.gl;
+    this.outputs = linkedOutputs(gl, this.handle!, this.outputNames);
     const count: unknown = gl.getProgramParameter(this.handle!, gl.ACTIVE_UNIFORMS);
     if (typeof count !== 'number') return null;
     const linked = activeUniforms(gl, this.handle!, count);

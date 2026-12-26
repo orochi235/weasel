@@ -260,20 +260,21 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
     const gl = this.gl;
     const cache = this.cache;
     const program = state.program as GlProgram;
-    program.settle();
+    const writes = program.drawWrites(state);
     cache.useProgram(program.handle);
     cache.setBlend(state.blend);
     const target = this.target;
     // A new target inside the pass binds another framebuffer.
     cache.bindFramebuffer(target ? target.fbo : null);
-    if (target?.ids && (state.colorWrite || state.ids)) {
+    // Only what the program outputs is left enabled: GL refuses or leaves undefined a buffer it has no output for.
+    if (target?.ids && (writes.color || writes.ids)) {
       cache.setColorMask(true);
-      cache.setDrawBuffers(target.fbo, !state.ids ? 'color' : state.colorWrite ? 'both' : 'ids');
+      cache.setDrawBuffers(target.fbo, !writes.ids ? 'color' : writes.color ? 'both' : 'ids');
     } else {
-      cache.setColorMask(state.colorWrite);
-      if (state.colorWrite) cache.setDrawBuffers(target?.fbo ?? null, 'single');
+      cache.setColorMask(writes.color);
+      if (writes.color) cache.setDrawBuffers(target?.fbo ?? null, 'single');
     }
-    this.dropPassMips(state.colorWrite, state.ids === true);
+    this.dropPassMips(writes.color, writes.ids);
     cache.setStencil(state.stencil);
     const geom = geometry as res.GlGeometry;
     cache.bindVertexArray(geom.vao);
