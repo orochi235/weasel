@@ -62,7 +62,7 @@ export function pendingUploads() {
     },
 
     /** Bytes `from` to `to` of `buffer` are written over. An upload with nothing left stays only while its stride is
-     *  unsettled, which a later pointer or draw can still settle. */
+     *  unsettled, which a later pointer or enable can still settle: no draw reads it. */
     cover(buffer: object, from: number, to: number) {
       const entries = pending.get(buffer);
       if (!entries) return;
@@ -83,13 +83,14 @@ export function pendingUploads() {
     },
 
     /** Take what a draw reading each buffer consumes, in the order it was uploaded: every upload with any piece
-     *  left in the bytes it reads, whole, given the stride it reads at. The rest stay, their strides untouched. */
+     *  left in the bytes it reads (any piece at all where those bytes are unknown), whole, given the stride it reads
+     *  at. The rest stay, their strides untouched. */
     consume(reads: ReadonlyMap<object, BufferRead>): Float32Array[] {
       const read: PendingUpload[] = [];
       for (const [buffer, { stride, ranges }] of reads) {
         const left: PendingUpload[] = [];
         for (const entry of pending.get(buffer) ?? []) {
-          if (ranges && !piecesIn(entry.pieces, ranges)) {
+          if (entry.pieces.length === 0 || (ranges && !piecesIn(entry.pieces, ranges))) {
             left.push(entry);
             continue;
           }

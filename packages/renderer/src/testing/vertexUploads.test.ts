@@ -224,6 +224,22 @@ it('takes no stride from a draw of no vertices', () => {
   expect(tracker.uploads()[0].stride).toBe(2);
 });
 
+it('leaves an upload written over before a draw whose indices are unknown as ambiguous as it was', () => {
+  const { gl, tracker } = streaming();
+  gl.bindVertexArray(gl.createVertexArray());
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 0, 24);
+  gl.enableVertexAttribArray(0);
+  gl.enableVertexAttribArray(1);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(12), gl.STREAM_DRAW);
+  gl.bindVertexArray(gl.createVertexArray());
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.enableVertexAttribArray(0);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(4), gl.STREAM_DRAW);
+  gl.drawElements(gl.TRIANGLES, 3, gl.UNSIGNED_SHORT, 0);
+  expect(() => tracker.uploads()).toThrow('ambiguous vertex stride');
+});
+
 describe('a draw', () => {
   const floats = (...values: number[]) => new Float32Array(values);
 
