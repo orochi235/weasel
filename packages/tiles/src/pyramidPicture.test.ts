@@ -18,7 +18,7 @@ describe('pictureOf', () => {
     const cache = new TileCache<PlaneTileKey, object>(plane, { bytesOf: () => 1, release: () => {} });
     const spot = { z: 1, x: 0, y: 0 };
     cache.put({ z: 0, x: 0, y: 0 }, {}, 1, 0);
-    cache.put(spot, {}, 9, 1000).stale = true;
+    cache.put(spot, {}, 9, 1000)!.stale = true;
     const pic = pictureOf(input(plane, cache, [spot], 1, { from: 0, to: 1, mix: 0, fromSince: -Infinity, toSince: 1000 }));
     expect(pic.draws.map((d) => plane.idOf(d.tile.key))).toEqual(['0/0/0']);
     expect(pic.stale).toEqual([]);
@@ -39,7 +39,7 @@ describe('pictureOf', () => {
   it('shows a fresh tile whole over a stale stand-in when the old level\'s tile is missing', () => {
     const cache = new TileCache<PlaneTileKey, object>(plane, { bytesOf: () => 1, release: () => {} });
     const spot = { z: 1, x: 0, y: 0 };
-    cache.put({ z: -1, x: 0, y: 0 }, {}, 1, 0).stale = true;
+    cache.put({ z: -1, x: 0, y: 0 }, {}, 1, 0)!.stale = true;
     cache.put(spot, {}, 10, 1000);
     const pic = pictureOf(input(plane, cache, [spot], 1, { from: 0, to: 1, mix: 0, fromSince: 0, toSince: 1000 }));
     expect(pic.draws.map((d) => [plane.idOf(d.tile.key), d.alpha])).toEqual([['1/0/0', 1]]);

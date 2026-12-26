@@ -24,7 +24,7 @@ describe('TileCache', () => {
     });
     const key = { z: 0, x: 0, y: 0 };
     cache.put(key, {}, 1, 100);
-    expect(cache.put(key, {}, 2, 150).bornAt).toBe(100);
+    expect(cache.put(key, {}, 2, 150)?.bornAt).toBe(100);
   });
 
   it('grows a box by its pad even where the pad is smaller than a coordinate\'s precision', () => {
@@ -93,7 +93,7 @@ describe('TileCache throwing callbacks', () => {
     });
     cache.put(key, { name: 'a' }, 1, 0);
     const held = cache.put(key, { name: 'bb' }, 2, 0);
-    expect(held.payload.name).toBe('ccc');
+    expect(held?.payload.name).toBe('ccc');
     expect(cache.get('0/0/0')?.payload.name).toBe('ccc');
     expect(cache.bytes).toBe(3);
     expect(cache.count).toBe(1);
@@ -108,7 +108,7 @@ describe('TileCache trim', () => {
 
   it('evicts a tile that arrived this frame but was not drawn, keeping one drawn', () => {
     const cache = setup();
-    cache.put(a, 'a', 1, 0).drawnAt = 1;
+    cache.put(a, 'a', 1, 0)!.drawnAt = 1;
     cache.put(b, 'b', 2, 0);
     cache.get('0/0/0')!.drawnAt = 2;
     cache.trim(2, 0);
@@ -193,3 +193,25 @@ describe('TileCache eviction walks', () => {
   });
 });
 
+describe('TileCache put answering what is held', () => {
+  const key = { z: 0, x: 0, y: 0 };
+
+  it('answers no tile when the release of the payload it replaces clears the cache', () => {
+    const freed: string[] = [];
+    const cache: TileCache<typeof key, string> = new TileCache<typeof key, string>(createPlaneScheme(256), {
+      bytesOf: () => 1,
+      release: (p) => { freed.push(p); if (p === 'a') cache.clear(); },
+    });
+    cache.put(key, 'a', 1, 0);
+    expect(cache.put(key, 'b', 2, 0)).toBeUndefined();
+    expect(freed).toEqual(['a', 'b']);
+    expect(cache.count).toBe(0);
+  });
+
+  it('installs a tile stale when given the frame an edit met its bake in', () => {
+    const cache = new TileCache<typeof key, string>(createPlaneScheme(256), { bytesOf: () => 1, release: () => {} });
+    const held = cache.put(key, 'a', 5, 0, 3);
+    expect(held?.stale).toBe(true);
+    expect(held?.dirtiedAt).toBe(3);
+  });
+});

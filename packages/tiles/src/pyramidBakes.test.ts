@@ -92,3 +92,41 @@ describe('TilePyramid bakes out', () => {
     expect(pyramid.cache.get(A)?.stale).toBe(false);
   });
 });
+
+describe('TilePyramid arrivals whose release runs caller code', () => {
+  /** A held, an edit, its rebake out and met by a second edit: the next frame's bake answers `2` for it. */
+  function metRebake(release: (pyramid: TilePyramid<PlaneTileKey, PlaneTileView, number>, p: number) => void) {
+    const pyramid: TilePyramid<PlaneTileKey, PlaneTileView, number> = new TilePyramid<PlaneTileKey, PlaneTileView, number>({
+      scheme, bytesOf: () => 1, release: (p) => release(pyramid, p), floor: () => [], fadeMs: 0, minCount: 1,
+    });
+    pyramid.run(view(10, 10), 0, () => 1, many);
+    pyramid.dirtyAll();
+    pyramid.run(view(10, 10), 1, () => null, many);
+    pyramid.run(view(10, 10), 2, () => null, many);
+    pyramid.dirtyAll();
+    pyramid.run(view(10, 10), 3, () => null, many);
+    return pyramid;
+  }
+
+  it('installs a bake an edit met as stale even when releasing the payload it replaces throws', () => {
+    const pyramid = metRebake((_, p) => { if (p === 1) throw new Error('release'); });
+    expect(() => pyramid.run(view(10, 10), 4, () => 2, many)).toThrow('release');
+    expect(pyramid.cache.get(A)?.payload).toBe(2);
+    expect(pyramid.cache.get(A)?.stale).toBe(true);
+  });
+
+  it('holds nothing for a tile whose replaced payload\'s release cleared the pyramid', () => {
+    let cleared = false;
+    const pyramid = metRebake((py, p) => { if (p === 1 && !cleared) { cleared = true; py.clear(); } });
+    const frame = pyramid.run(view(10, 10), 4, () => 2, many);
+    expect(frame.draws.every((d) => pyramid.cache.get(d.tile.id) === d.tile)).toBe(true);
+  });
+
+  it('keeps a tile put again from inside the release fresh, not stale from the older bake', () => {
+    let again = true;
+    const pyramid = metRebake((py, p) => { if (p === 1 && again) { again = false; py.cache.put({ z: 1, x: 0, y: 0 }, 9, py.frame, 0); } });
+    pyramid.run(view(10, 10), 4, () => 2, many);
+    expect(pyramid.cache.get(A)?.payload).toBe(9);
+    expect(pyramid.cache.get(A)?.stale).toBe(false);
+  });
+});

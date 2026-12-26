@@ -202,14 +202,12 @@ export class TilePyramid<K, V, P> {
     this.cache.clear();
   }
 
-  /** Hold a baked payload, stale if an edit met the tile while its bake was out; answers whether it was. */
+  /** Hold a baked payload, stale if an edit met the tile while its bake was out; answers whether it was.
+   *  The tile is installed stale, so nothing about it is left to decide once the replaced payload's release has run. */
   private arrive(key: K, payload: P, frame: number, now: number): boolean {
-    const tile = this.cache.put(key, payload, frame, now);
-    const dirtiedAt = this.bakes.arrived(tile.id);
-    if (dirtiedAt < 0) return false;
-    tile.stale = true;
-    tile.dirtiedAt = dirtiedAt;
-    return true;
+    const dirtiedAt = this.bakes.arrived(this.opts.scheme.idOf(key));
+    this.cache.put(key, payload, frame, now, dirtiedAt);
+    return dirtiedAt >= 0;
   }
 
   private needs(key: K, frame: number): 'missing' | 'stale' | 'waiting' | null {

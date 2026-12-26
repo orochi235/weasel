@@ -88,19 +88,21 @@ export class TileCache<K, P> {
 
   /** Keep `payload` as `key`'s, freeing what it replaces once the new tile is held, so a release that
    *  throws or puts again leaves every payload owned and counted once. A tile arriving where nothing was
-   *  fades in from `now`; one replacing a tile carries on that tile's fade, if any is left. Answers the
-   *  tile held for `key` after the release, which a `put` from inside it may have replaced. */
-  put(key: K, payload: P, frame: number, now: number): HeldTile<K, P> {
+   *  fades in from `now`; one replacing a tile carries on that tile's fade, if any is left. A `dirtiedAt`
+   *  of 0 or more installs it already stale, as an edit in that frame would have left it, so nothing about
+   *  it is decided after the release runs. Answers the tile held for `key` after the release: the new one,
+   *  one a `put` from inside the release installed instead, or undefined where the release freed it. */
+  put(key: K, payload: P, frame: number, now: number, dirtiedAt = -1): HeldTile<K, P> | undefined {
     const id = this.scheme.idOf(key);
     const bytes = this.opts.bytesOf(payload);
     const was = this.held.get(id);
     const tile: HeldTile<K, P> = {
-      key, id, payload, bytes, stale: false, drawnAt: frame - 1, bornAt: was ? was.bornAt : now, dirtiedAt: -1,
+      key, id, payload, bytes, stale: dirtiedAt >= 0, drawnAt: frame - 1, bornAt: was ? was.bornAt : now, dirtiedAt,
     };
     this.held.set(id, tile);
     this.total += bytes - (was?.bytes ?? 0);
     if (was && was.payload !== payload) this.opts.release(was.payload);
-    return this.held.get(id) ?? tile;
+    return this.held.get(id);
   }
 
   /** Mark `ids` the floor: never evicted. Replaces the previous floor. */
