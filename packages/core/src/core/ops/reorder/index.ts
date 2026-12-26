@@ -9,7 +9,7 @@ import {
   moveToIndex,
 } from './algorithms';
 
-import { createSetChildOrderOp } from './setChildOrder';
+import { createSetChildOrderOp, type ChildOrder } from './setChildOrder';
 import { serialIndex } from '../slot';
 
 export { canBringForward, canSendBackward } from './algorithms';
@@ -65,6 +65,8 @@ export interface ReorderArgs {
   /** Pre-mutation child order per touched parent. Filled in on first apply;
    *  arrives populated when the op is rebuilt from a snapshot. */
   prevOrders?: ReorderRestoreEntry[];
+  /** The order the first apply wrote per touched parent, so an inverse that never ran still inverts. */
+  wrote?: ChildOrder[];
 }
 
 /**
@@ -78,12 +80,7 @@ export interface ReorderArgs {
  * invert has nothing to capture — reading it back from the args is what lets
  * a reorder survive a reload, the same trick `createMoveToIndexOp` uses.
  */
-function createPartitionedReorderOp(args: {
-  ids: string[];
-  direction: ReorderDirection;
-  label?: string;
-  prevOrders?: ReorderRestoreEntry[];
-}): Op {
+function createPartitionedReorderOp(args: ReorderArgs): Op {
   const { ids, direction, label, prevOrders } = args;
   const argsForSerial: ReorderArgs = {
     ids,
@@ -91,6 +88,7 @@ function createPartitionedReorderOp(args: {
     label,
     prevOrders: prevOrders ? prevOrders.map((e) => ({ ...e, before: e.before.slice() })) : undefined,
   };
+  if (args.wrote) argsForSerial.wrote = args.wrote;
   let restore: ReorderRestoreEntry[] | null =
     prevOrders ? prevOrders.map((e) => ({ ...e, before: e.before.slice() })) : null;
 
@@ -110,6 +108,7 @@ function createPartitionedReorderOp(args: {
         byParent.set(parent, list);
       }
       const snapshots: ReorderRestoreEntry[] = [];
+      const wrote: ChildOrder[] = [];
       writeWithRollback((onRollback) => {
         for (const [parentId, parentIds] of byParent) {
           const before = a.getChildren(parentId).slice();
@@ -118,25 +117,22 @@ function createPartitionedReorderOp(args: {
           a.setChildOrder(parentId, after);
           onRollback(() => a.setChildOrder(parentId, before));
           snapshots.push({ parentId, before });
+          wrote.push({ parentId, ids: after.slice() });
         }
       });
       restore = snapshots;
       argsForSerial.prevOrders = snapshots.map((e) => ({ ...e, before: e.before.slice() }));
+      argsForSerial.wrote = wrote;
       return snapshots.length > 0;
     },
-    invert() {
-      const captured = restore;
-      return {
-        ...createSetChildOrderOp({
-          orders: (captured ?? []).map((e) => ({ parentId: e.parentId, ids: e.before })),
-          label,
-        }),
-        invert: () =>
-          createPartitionedReorderOp({
-            ids, direction, label, prevOrders: captured ?? undefined,
-          }),
-      };
-    },
+    // The orders it replaced, put back to fit the children there by then; its
+    // own inverse writes back exactly what this apply wrote.
+    invert: () => createSetChildOrderOp({
+      orders: (restore ?? []).map((e) => ({ parentId: e.parentId, ids: e.before })),
+      label,
+      fit: true,
+      ...(argsForSerial.wrote ? { prevOrders: argsForSerial.wrote } : {}),
+    }),
   };
 }
 
@@ -174,6 +170,8 @@ export interface MoveToIndexArgs {
   label?: string;
   /** The last order replaced, used to invert a deserialized op before it is applied again. */
   prevPositions?: string[];
+  /** The order the last apply wrote, so an inverse that never ran still inverts. */
+  wrote?: string[];
 }
 
 /** Op: move all `ids` to a contiguous block starting at `index` within `parentId`'s child order. */
@@ -186,6 +184,7 @@ export function createMoveToIndexOp(args: MoveToIndexArgs): Op {
     index,
     label,
     prevPositions: args.prevPositions ? args.prevPositions.slice() : undefined,
+    ...(args.wrote ? { wrote: args.wrote.slice() } : {}),
   };
   let before: string[] | null = args.prevPositions ? args.prevPositions.slice() : null;
 
@@ -203,17 +202,14 @@ export function createMoveToIndexOp(args: MoveToIndexArgs): Op {
       a.setChildOrder(parentId, after);
       before = current;
       argsForSerial.prevPositions = current.slice();
+      argsForSerial.wrote = after.slice();
       return true;
     },
-    invert() {
-      const captured = before;
-      return {
-        ...createSetChildOrderOp({ orders: captured ? [{ parentId, ids: captured }] : [], label }),
-        invert: () =>
-          createMoveToIndexOp({
-            ids, parentId, index, label, prevPositions: captured ?? undefined,
-          }),
-      };
-    },
+    invert: () => createSetChildOrderOp({
+      orders: before ? [{ parentId, ids: before }] : [],
+      label,
+      fit: true,
+      ...(argsForSerial.wrote ? { prevOrders: [{ parentId, ids: argsForSerial.wrote }] } : {}),
+    }),
   };
 }

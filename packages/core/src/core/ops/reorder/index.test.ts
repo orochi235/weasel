@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { createReorderOp, createMoveToIndexOp, type ReorderDirection } from './index';
+import { fitOrder } from './setChildOrder';
+import { createHistory } from '../createHistory';
+import type { Op } from '../types';
+import { createScene } from 'core/scene/scene';
+import { sceneMutators } from 'core/scene/sceneMutators';
+import { asNodeId } from 'core/scene/types';
 
 interface FakeAdapter {
   parents: Record<string, string | null>;
@@ -201,5 +207,43 @@ describe('createReorderOp across layers', () => {
     expect(a.children.ROOT).toEqual(expected);
     op.invert().apply(a);
     expect(a.children.ROOT).toEqual(['a', 'b', 'c', 'd', 'e']);
+  });
+});
+
+describe('reorder inverses restore the order they replaced', () => {
+  const ops = {
+    reorder: () => createReorderOp({ ids: ['a'], direction: 'forward' }),
+    moveToIndex: () => createMoveToIndexOp({ ids: ['a'], parentId: null, index: 1 }),
+  };
+
+  it.each(Object.entries(ops))('%s undoes after an unrelated sibling was removed, leaving it removed', (_name, make) => {
+    const s = createScene<null, 'l'>({ systemLayers: [{ id: 'l' }] });
+    for (const id of ['a', 'b', 'c']) s.add({ id: asNodeId(id), kind: 'mark', layer: 'l', pose: { x: 0, y: 0, width: 1, height: 1 }, data: null });
+    const history = createHistory(sceneMutators(s));
+    history.apply(make());
+    expect(s.roots).toEqual(['b', 'a', 'c']);
+    s.untracked(() => s.remove(asNodeId('c')));
+    history.undo();
+    expect(s.roots).toEqual(['a', 'b']);
+  });
+
+  it.each(Object.entries(ops))('%s: a failed undo rolls back to the order it found', (_name, make) => {
+    const a = makeAdapter({ parents: { a: null, b: null, c: null }, children: { ROOT: ['a', 'b', 'c'] } });
+    const failsOnUndo = (): Op => ({
+      apply: () => undefined,
+      invert: () => ({ apply: () => { throw new Error('cannot undo'); }, invert: failsOnUndo }),
+    });
+    const history = createHistory(a);
+    history.applyOps([failsOnUndo(), make()], 'Batch');
+    expect(a.children.ROOT).toEqual(['b', 'a', 'c']);
+    a.children.ROOT = ['b', 'c', 'a'];
+    expect(() => history.undo()).toThrow();
+    expect(a.children.ROOT).toEqual(['b', 'c', 'a']);
+  });
+
+  it('fits a restored order to children added since, keeping each after the sibling it followed', () => {
+    expect(fitOrder(['a', 'b', 'c'], ['b', 'x', 'c', 'a'])).toEqual(['a', 'b', 'x', 'c']);
+    expect(fitOrder(['a', 'b'], ['y', 'b', 'a'])).toEqual(['y', 'a', 'b']);
+    expect(fitOrder(['a', 'b', 'c'], ['c', 'a'])).toEqual(['a', 'c']);
   });
 });
