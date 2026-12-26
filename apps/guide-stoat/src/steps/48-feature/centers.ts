@@ -1,4 +1,4 @@
-import type { SnapSource } from '@weasel-js/core';
+import { asNodeId, type SnapSource } from '@weasel-js/core';
 
 /** How far a box's center pulls a dragged box's, in screen pixels: past the canvas's reach, as a center sits deep in
  *  its box. */
@@ -18,7 +18,7 @@ export const BOX_CENTERS: SnapSource = {
     const { scene, drawnBox } = q;
     const probe = q.probes.find((p) => p.id === CENTER_PROBE);
     if (!scene || !drawnBox || !probe || q.ids?.length !== 1) return;
-    const dragged = scene.get(q.ids[0]!)?.data as { role?: string } | undefined;
+    const dragged = scene.get(asNodeId(q.ids[0]!))?.data as { role?: string } | undefined;
     if (dragged?.role !== 'box') return;
     for (const node of scene.renderOrderNodes()) {
       if ((node.data as { role?: string } | undefined)?.role !== 'box' || q.exclude.includes(node.id)) continue;
