@@ -2,13 +2,13 @@ import { getOwn } from '@weasel-js/registry';
 
 /** Whether `b` is what a structured clone of `a` could read back as: an object by its own enumerable keys, in order,
  *  an array by its elements and its other own enumerable keys, in order, a `Map` or `Set` by its entries in order, a
- *  `Date` by its time, a buffer by its bytes, a typed array or `DataView` by its buffer and where in it the view sits, a
- *  `RegExp` by its source and flags, a boxed primitive by its value, an `Error` by its name, message, and cause, a
- *  `DOMException` by its name and message, a `Blob` or `File` by its type, name, and bytes, a `FileList` by its files,
- *  an `ImageData` by its size, color space, and bytes, and a `DOMPoint`, `DOMRect`, `DOMQuad`, or `DOMMatrix`, or a
- *  read-only one, by its numbers. An array's hole reads as `undefined`. Each is taken as a clone writes it: by its kind
- *  and not a string tag a class set, so an instance of a class with a tag of its own compares as a plain object, and an
- *  error by the name a clone keeps, any name but a built-in one being `Error`.
+ *  `Date` by its time, a buffer by its bytes and, for a resizable one, how far it can grow, a typed array or `DataView`
+ *  by its buffer and where in it the view sits, a `RegExp` by its source and flags, a boxed primitive by its value, an
+ *  `Error` by its name, message, and cause, a `DOMException` by its name and message, a `Blob` or `File` by its type,
+ *  name, and bytes, a `FileList` by its files, an `ImageData` by its size, color space, and bytes, and a `DOMPoint`,
+ *  `DOMRect`, `DOMQuad`, or `DOMMatrix`, or a read-only one, by its numbers. An array's hole reads as `undefined`. Each
+ *  is taken as a clone writes it: by its kind and not a string tag a class set, so an instance of a class with a tag of
+ *  its own compares as a plain object, and an error by the name a clone keeps, any name but a built-in one being `Error`.
  *  Identity is part of the value, as a clone keeps it: each object in `a` matches one object in `b` throughout, so two
  *  references to one object match only two references to one object, and a cycle in both matches itself. Anything
  *  else, such as a `CryptoKey`, whose state cannot be read, equals only itself, as does a value a clone refuses, such
@@ -124,7 +124,7 @@ function walk(a: unknown, b: unknown, seen: Seen, blobs: [Blob, Blob][]): boolea
     case '[object Set]':
       return listEqual([...(a as Set<unknown>)], [...(b as Set<unknown>)], eq);
     case '[object ArrayBuffer]':
-      return a === b || bytesEqual(new Uint8Array(a as ArrayBuffer), new Uint8Array(b as ArrayBuffer));
+      return a === b || buffersEqual(a as ArrayBuffer, b as ArrayBuffer);
     case '[object Error]':
       return errorParts(a as Error).every((part, i) => part === errorParts(b as Error)[i])
         && 'cause' in a === 'cause' in b && eq((a as Error).cause, (b as Error).cause);
@@ -248,6 +248,12 @@ function listEqual(a: unknown[], b: unknown[], eq: (x: unknown, y: unknown) => b
     if (!eq(value, a === b ? value : b[i])) return false;
   }
   return true;
+}
+
+function buffersEqual(a: ArrayBuffer, b: ArrayBuffer): boolean {
+  const growth = ({ resizable, maxByteLength }: ArrayBuffer & { resizable?: boolean; maxByteLength?: number }): unknown =>
+    resizable ? maxByteLength : undefined;
+  return growth(a) === growth(b) && bytesEqual(new Uint8Array(a), new Uint8Array(b));
 }
 
 function bytesEqual(a: Uint8Array, b: Uint8Array): boolean {

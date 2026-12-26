@@ -93,6 +93,17 @@ describe('cloneEqual', () => {
   });
 });
 
+it('tells a resizable buffer from a fixed one, and from one that can grow further, bare or under a view', async () => {
+  const Resizable = ArrayBuffer as unknown as new (length: number, options: { maxByteLength: number }) => ArrayBuffer;
+  const buffers = [new ArrayBuffer(4), new Resizable(4, { maxByteLength: 4 }), new Resizable(4, { maxByteLength: 8 })];
+  for (const a of buffers) {
+    for (const b of buffers) {
+      expect(await cloneEqual(a, structuredClone(b))).toBe(a === b);
+      expect(await cloneEqual(new Uint8Array(a, 0, 2), structuredClone(new Uint8Array(b, 0, 2)))).toBe(a === b);
+    }
+  }
+});
+
 it('pairs descendants of shared containers before comparing other references to them', async () => {
   const item = { size: 1 };
   const view = new Uint8Array(1);
