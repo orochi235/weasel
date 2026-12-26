@@ -22,6 +22,7 @@ import { isRunTotal, mergeProgress } from './lib/merge-progress.mjs';
 import { roomToOverlap, sampleLoad } from './lib/node-load.mjs';
 import { browserShape } from './lib/browser-shape.mjs';
 import { rerunPlan, timeoutRerunArgs } from './lib/load-reruns.mjs';
+import { exitCodes, TOO_LOADED_EXIT } from './lib/too-loaded.mjs';
 import { cli } from './lib/help.mjs';
 
 const { positionals, rest: passed } = cli(import.meta.url, {
@@ -113,8 +114,13 @@ const children = runs.map((argv, i) => {
 });
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => children.forEach((c) => c.kill(signal)));
 
-const codes = await Promise.all(children.map(exited));
+const codes = await exitCodes(children, exited);
 merge.finish().forEach(emit);
+// Too loaded to trust, so nothing is run again here (`scripts/vitest-timeout-retries.ts`).
+if (codes.includes(TOO_LOADED_EXIT)) {
+  rmSync(reports, { recursive: true, force: true });
+  process.exit(TOO_LOADED_EXIT);
+}
 
 // Files a macOS network change kept from loading, and files where something timed out, run once more, and
 // the second verdict stands in for the first where nothing else failed (`scripts/lib/load-reruns.mjs`).
@@ -142,6 +148,7 @@ if (plan.files.length) {
 // Per process whose timed-out files failed again, so its own verdict stands.
 const stillFailing = new Set();
 for (const { process: i, files, failed } of plan.timeoutRuns) {
+  if (reruns.includes(TOO_LOADED_EXIT)) break;
   console.log(`\nvitest-overlap: ${files.length} file(s) timed out; running them again alone:`);
   for (const f of files) console.log(`  ${f}`);
   const code = await rerun(timeoutRerunArgs(runs[i], files), { ...envOf(i), WEASEL_LOAD_REPORT: join(reports, `${i}-again.json`) });
@@ -151,4 +158,4 @@ for (const { process: i, files, failed } of plan.timeoutRuns) {
 }
 rmSync(reports, { recursive: true, force: true });
 for (const i of plan.settles) if (!stillFailing.has(i)) codes[i] = 0;
-process.exit([...codes, ...reruns].find((c) => c !== 0) ?? 0);
+process.exit(reruns.includes(TOO_LOADED_EXIT) ? TOO_LOADED_EXIT : ([...codes, ...reruns].find((c) => c !== 0) ?? 0));

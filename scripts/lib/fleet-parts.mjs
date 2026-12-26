@@ -6,6 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { killJob, ontoWhenFree } from './commit-tree.mjs';
+import { TOO_LOADED_EXIT } from './too-loaded.mjs';
 
 const runLine = (tree) => readFileSync(join(tree, '.onto/tests'), 'utf8').split('\n').find((l) => l.startsWith('run:')) ?? '';
 
@@ -15,29 +16,40 @@ export const wantsSplit = (plan, ontoArgs, env = process.env) =>
   env.WEASEL_FLEET_SPLIT !== '0' &&
   !ontoArgs.some((a) => /^--?(node|spread|in)(=|$)/.test(a));
 
+/** Whether a run that ended `status` on its `attempt`th placement, counted from 1, is placed again. */
+export const shouldPlaceAgain = (status, attempt) => status === TOO_LOADED_EXIT && attempt === 1;
+
 const minutes = (ms) => `${(ms / 60000).toFixed(1)} min`;
 
 /**
  * Runs the suite and resolves to one exit status for every part. `jobs` collects each started job's
- * id, so a caller stopping the run can stop them too.
+ * id, so a caller stopping the run can stop them too. A part that stops as too loaded stops the other,
+ * and the run's status is {@link TOO_LOADED_EXIT}. `launch` and `kill` stand in for onto in tests.
  */
-export const runSuite = async ({ tree, base, scope, ontoArgs, say, jobs = [], onLine: heard }) => {
+export const runSuite = async ({ tree, base, scope, ontoArgs, say, jobs = [], onLine: heard, launch = ontoWhenFree, kill = killJob }) => {
   // One half aborting on a repeated failure stops the other too: the run's answer is already in.
   const onLine = (part) => (line) => {
     heard?.(line, part);
     if (line.startsWith('fleet-abort:')) {
       const why = line.slice('fleet-abort:'.length).split(',')[0].trim();
-      jobs.forEach((id) => killJob(id, why));
+      jobs.forEach((id) => kill(id, why));
     }
+  };
+  const placed = new Map();
+  let tooLoaded;
+  const stopOthers = (id, part) => {
+    if (tooLoaded && part !== tooLoaded) kill(id, `the ${tooLoaded} part found its node too loaded`);
   };
   const onJob = (part) => (job) => {
     jobs.push(job.id);
+    placed.set(job.id, part);
     say(`placed ${part} job ${job.id} on ${job.node}`);
+    stopOthers(job.id, part);
   };
   const testArgs = ['test', '--dir', tree, '--ref', base];
   if (!wantsSplit(runLine(tree), ontoArgs)) {
     say('launching 1 job');
-    return ontoWhenFree([...testArgs, '--scope', scope, ...ontoArgs], { say, onJob: onJob('suite'), onLine: onLine('suite') });
+    return launch([...testArgs, '--scope', scope, ...ontoArgs], { say, onJob: onJob('suite'), onLine: onLine('suite') });
   }
   say('launching 2 jobs');
   const parts = [
@@ -48,10 +60,15 @@ export const runSuite = async ({ tree, base, scope, ontoArgs, say, jobs = [], on
   ];
   const results = await Promise.all(parts.map(async ({ part, args, prefix }) => {
     const started = Date.now();
-    const status = await ontoWhenFree(args, { say, prefix, onJob: onJob(part), onLine: onLine(part) });
+    const status = await launch(args, { say, prefix, onJob: onJob(part), onLine: onLine(part) });
     say(`${part} ${status === 0 ? 'passed' : `failed (${status})`} in ${minutes(Date.now() - started)} wall`);
+    if (status === TOO_LOADED_EXIT && !tooLoaded) {
+      tooLoaded = part;
+      placed.forEach((of, id) => stopOthers(id, of));
+    }
     return status;
   }));
+  if (tooLoaded) return TOO_LOADED_EXIT;
   return results.find((s) => s !== 0) ?? 0;
 };
 

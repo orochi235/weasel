@@ -25,11 +25,14 @@
  * leaves alone (`scripts/lib/gate-inputs.mjs`). main runs everything. Either way, a file whose fingerprint
  * already has a pass in the ledger is skipped, and the passes a run's log shows go on record
  * (`scripts/lib/fleet-plan.mjs`).
+ *
+ * A run that stops as too loaded (`scripts/vitest-timeout-retries.ts`) is placed again, once.
  */
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openCommitTree } from './lib/commit-tree.mjs';
-import { killOnSignal, runSuite } from './lib/fleet-parts.mjs';
+import { killOnSignal, runSuite, shouldPlaceAgain } from './lib/fleet-parts.mjs';
+import { passCollector } from './lib/fleet-passes.mjs';
 import { planRun, recordRun } from './lib/fleet-plan.mjs';
 import { armTree, changedFiles, lockScope, runsEverything } from './lib/fleet-tree.mjs';
 import { failedFileOf, firstFor, recordFailed } from './lib/fleet-first.mjs';
@@ -121,7 +124,14 @@ try {
   if (dry) {
     for (const test of plan.tests ?? []) console.log(`  ${test}`);
     status = 0;
-  } else status = await runPlanned(changes, first, plan);
+  } else {
+    for (let attempt = 1; ; attempt++) {
+      // A second placement hears its own lines: the first's failures and its stop say nothing about it.
+      status = await runPlanned(changes, first, attempt === 1 ? plan : { ...plan, collector: passCollector(commit) });
+      if (!shouldPlaceAgain(status, attempt)) break;
+      say('the node was too loaded; placing the run again (once)');
+    }
+  }
 } finally {
   drop();
 }

@@ -2,14 +2,14 @@
  * Which passes from a fleet run's log go into the pass ledger (`scripts/lib/test-ledger.mjs`). A part of
  * the run (the one suite job, or each of `rest` and `browser`) counts only when its tree check matched
  * the commit (`fleet-tree: N changed path(s) match <sha>`), its tree held to the end (`fleet-tree: the
- * tree held …`), and nothing in it said the run was void or aborted. A vitest process prints its passes
- * only on reaching its run's end. A file with any `fleet-fail:` line records nothing.
+ * tree held …`), and nothing in it said the run was void, aborted, or too loaded. A vitest process prints its
+ * passes only on reaching its run's end, which a cancelled run does with tests it never ran. A file with any `fleet-fail:` line records nothing.
  */
 import { failedFileOf } from './fleet-first.mjs';
 
 const MATCH = /^fleet-tree: \d+ changed path\(s\) match ([0-9a-f]+)/;
 const HELD = /^fleet-tree: the tree held /;
-const SPOILED = /this run is void|fleet-abort:|this fleet run tested the wrong tree/;
+const SPOILED = /this run is void|fleet-abort:|weasel: too-loaded:|this fleet run tested the wrong tree/;
 
 /** Hears a run's lines, each with the part that printed it; `passes()` lists the `{ file, project }` that count. */
 export const passCollector = (commit) => {

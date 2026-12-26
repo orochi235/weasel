@@ -1,6 +1,7 @@
 /**
- * Every test that times out is reported, as a warning, and more than {@link TIMEOUT_BUDGET} distinct tests timing out
- * in one run fails it: past that, the run is too loaded to trust.
+ * Every test that times out is reported, as a warning. Past {@link TIMEOUT_BUDGET} distinct tests timing out, the run is
+ * too loaded to trust: it is cancelled as the next one does, and exits {@link TOO_LOADED_EXIT}, which stops the
+ * processes beside it (`scripts/vitest-overlap.mjs`) and places a fleet run again (`scripts/fleet-test.mjs`).
  *
  * A timeout is not retried in its worker. The tests after it in its file fail by containment
  * (`scripts/vitest-timeout-contain.setup.ts`), and `scripts/vitest-overlap.mjs` runs the file again whole, alone, and
@@ -10,6 +11,9 @@
 import type { Plugin } from 'vite';
 import type { Reporter, TestCase, TestModule, Vitest } from 'vitest/node';
 import { TIMEOUT_ERROR } from './lib/timeout-error.mjs';
+import { TOO_LOADED_EXIT } from './lib/too-loaded.mjs';
+
+export { TOO_LOADED_EXIT };
 
 export const TIMEOUT_BUDGET = 10;
 
@@ -48,8 +52,22 @@ export function timeoutReport(found: readonly TimedOut[], budget = TIMEOUT_BUDGE
   return { warning, error };
 }
 
-class TimeoutReporter implements Reporter {
+export class TimeoutReporter implements Reporter {
+  private readonly found = new Set<TestCase>();
+  private stopped = false;
+
   constructor(private readonly vitest: Vitest) {}
+
+  onTestCaseResult(testCase: TestCase): void {
+    if (this.stopped || timedOut([testCase]).length === 0) return;
+    this.found.add(testCase);
+    if (this.found.size <= TIMEOUT_BUDGET) return;
+    this.stopped = true;
+    this.vitest.logger.log(`\nweasel: too-loaded: ${this.found.size} tests timed out, more than the ${TIMEOUT_BUDGET} a run allows`);
+    process.exitCode = TOO_LOADED_EXIT;
+    // Not awaited: cancelling waits for the run, and the run is waiting on this hook.
+    void this.vitest.cancelCurrentRun('too-loaded');
+  }
 
   onTestRunEnd(modules: readonly TestModule[]): void {
     const report = timeoutReport(timedOut(modules.flatMap((m) => [...m.children.allTests()])));
@@ -57,7 +75,8 @@ class TimeoutReporter implements Reporter {
     this.vitest.logger.warn(`\n${report.warning}\n`);
     if (report.error === null) return;
     this.vitest.logger.error(`${report.error}\n`);
-    process.exitCode = 1;
+    // Over the 1 vitest has just set for a cancelled or failed run.
+    process.exitCode = TOO_LOADED_EXIT;
   }
 }
 

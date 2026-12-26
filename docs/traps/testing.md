@@ -73,6 +73,12 @@ timeout budget (`scripts/vitest-timeout-retries.ts`) nor a rerun of its own. A t
 contains nothing. A leftover body that drives the page through `vitest/browser` rather than Testing Library is not
 stopped, though the tests after it are still contained.
 
+**More than ten tests timing out stops the run at once, as too loaded to trust.** The eleventh cancels its vitest
+process, which prints `weasel: too-loaded: …` and exits 75 (`scripts/vitest-timeout-retries.ts`).
+`scripts/vitest-overlap.mjs` then stops the process beside it and reruns nothing, and a part's ledger records no passes
+from a stopped run. `npm run test:fleet` stops the other part's job and places the whole run again, once; a second 75
+is the run's exit status.
+
 **Run vitest with `--reporter=default` to see a passing test's console output.** The
 reporter vitest picks on its own when an agent runs it drops stderr from passing tests, so
 React's "not wrapped in act(...)" warnings looked like they only happened in CI. They

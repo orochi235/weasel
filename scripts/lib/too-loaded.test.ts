@@ -7,7 +7,11 @@ const children = (count: number) =>
     let exit: (code: number) => void = () => {};
     const done = new Promise<number>((resolve) => (exit = resolve));
     const signals: string[] = [];
-    return { done, exit, signals, kill: (signal: string) => void (signals.push(signal), exit(1)) };
+    const kill = (signal: string) => {
+      signals.push(signal);
+      exit(1);
+    };
+    return { done, exit, signals, kill };
   });
 
 describe('processes beside one too loaded', () => {

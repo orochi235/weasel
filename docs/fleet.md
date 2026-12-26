@@ -129,6 +129,11 @@ is stopped with it. A passing run clears the branch's list. A file that is red o
 branch the same way; clear the list by hand
 (`node --input-type=module -e 'import {recordFailed} from "./scripts/lib/fleet-first.mjs"; recordFailed(process.cwd(), "<branch>", [])'`).
 
+**A run on a node too loaded to trust is stopped and placed again, once.** When an eleventh test times out, vitest
+cancels and exits 75 (`scripts/vitest-timeout-retries.ts`), the other vitest process or job is stopped, nothing is
+rerun on that node, and `test:fleet` prints `fleet-test: the node was too loaded; placing the run again (once)`. onto
+picks the second placement. A second 75 is the run's exit status.
+
 **onto places every part, and picks its tree.** The browser project runs as its own job (suite scope `browser`)
 beside a job running the rest (scope `full-rest` or `branch-rest`), and the postbuild as a third; no part is pinned to a
 node or names a tree (2026-11-20). A job with no `--in` runs in one of onto's pooled trees, `weasel-wt1` to `weasel-wt6`
