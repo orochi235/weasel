@@ -29,8 +29,15 @@ import './Replay.css';
 const CANVAS_HEIGHT = 300;
 /** The history's width before its seam is dragged, and how far the seam may go where there is room, in CSS pixels. */
 const HISTORY = { value: 220, min: 180, max: 320 };
-/** What the canvas runs: every behavior the kit ships, and Stoat's own preset, as step 47's canvases do. */
-const FEATURES: readonly FeaturePreset[] = [presets.draw, stoatPreset];
+/** Stoat's preset without its context menus. A row chosen in a menu is outside the canvas, so a recording would lose
+ *  it and its replay would not do what the recording did; with no menus declared, a right-click opens none. */
+const REPLAYABLE: FeaturePreset = {
+  ...stoatPreset,
+  contributions: (stoatPreset.contributions ?? []).filter((c) => c.id !== 'stoat.menus'),
+};
+/** What the canvas runs: every behavior the kit ships, and Stoat's own preset, as step 47's canvases do, less its
+ *  menus. */
+const FEATURES: readonly FeaturePreset[] = [presets.draw, REPLAYABLE];
 // --8<-- [start:debug-overlay]
 /** What the debug overlay draws while its switch is on: each region a press tested, and each node's bounds. */
 const OVERLAY: DebugFlags = { hitboxes: true, bounds: true };

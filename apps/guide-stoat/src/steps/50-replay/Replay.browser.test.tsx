@@ -2,7 +2,7 @@ import '@weasel-js/theme/tokens.css';
 import { act, cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, beforeAll, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import { WeaselProvider, viewWorldToScreen, worldPoseOf, type View } from '@weasel-js/core';
+import { WeaselProvider, useMenuHost, viewWorldToScreen, worldPoseOf, type View } from '@weasel-js/core';
 import { lerpPoint } from '@weasel-js/geom';
 import { isApplePlatform } from '@weasel-js/gestures';
 import type { RecordedEvent, Recording } from '@weasel-js/replay';
@@ -13,6 +13,13 @@ import { Replay, ReplayApp } from './Replay';
 import { expectPanesFit } from '../37-views/testing/narrowFrame';
 
 type At = { x: number; y: number };
+type MenuHost = NonNullable<ReturnType<typeof useMenuHost>>;
+
+/** Hands over the provider's menu host, which a right-click on the canvas opens its menus in. */
+function MenuProbe({ onHost }: { onHost: (host: MenuHost | null) => void }) {
+  onHost(useMenuHost());
+  return null;
+}
 
 /** How many moves a drag makes between its press and its release, and how far apart they are recorded, in ms. */
 const MOVES = 10;
@@ -31,8 +38,12 @@ function mount() {
   const onTarget = (next: typeof read) => {
     read = next;
   };
+  let menus: MenuHost | null = null;
   const example = (on: typeof scene) => (
-    <WeaselProvider icons={ICONS}><ReplayApp scene={on} onTarget={onTarget} /></WeaselProvider>
+    <WeaselProvider icons={ICONS}>
+      <ReplayApp scene={on} onTarget={onTarget} />
+      <MenuProbe onHost={(host) => { menus = host; }} />
+    </WeaselProvider>
   );
   const app = render(example(scene));
   const target = (): ReplayTarget => {
@@ -78,6 +89,8 @@ function mount() {
   };
   return {
     scene,
+    /** The provider's menu host. */
+    menus: () => menus,
     target,
     canvas,
     entry,
@@ -268,6 +281,22 @@ it('replays Transform Again with the transform in effect as the recording began,
   app.key('ArrowUp', 'ArrowUp');
   await app.replay();
   expect(worldPoseOf(app.scene, ID.start)).toEqual(repeated);
+});
+
+it('opens no context menu on a right-click, since a row chosen in one would be lost to a recording', async () => {
+  const app = mount();
+  await app.painted();
+  expect(app.menus()).not.toBeNull();
+  const start = worldPoseOf(app.scene, ID.start)!;
+  const at = app.client({ x: start.x + start.width / 2, y: start.y + start.height / 2 });
+  const element = app.canvas().element!;
+  const right = { bubbles: true, cancelable: true, clientX: at.x, clientY: at.y, button: 2 };
+  element.dispatchEvent(new PointerEvent('pointerdown', { ...right, buttons: 2, pointerId: 1, pointerType: 'mouse', isPrimary: true }));
+  element.dispatchEvent(new PointerEvent('pointerup', { ...right, buttons: 0, pointerId: 1, pointerType: 'mouse', isPrimary: true }));
+  element.dispatchEvent(new MouseEvent('contextmenu', { ...right, buttons: 0 }));
+  // Time for anything the press scheduled.
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(app.menus()!.current()).toBeNull();
 });
 
 it('holds the history while a recording runs, and lets it go after', async () => {

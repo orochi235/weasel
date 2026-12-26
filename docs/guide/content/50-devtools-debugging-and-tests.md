@@ -267,7 +267,9 @@ too. Each reads the recorder's state, a small store the app reads with `useSyncE
 
 From step 47 it imports, unchanged, `createFirstScene` from `document.ts`, `stoatPreset` from `preset.ts`,
 `AvoidRouting` from `diagram.ts`, `ActionButton`, `HistoryPanel`, the glyphs from `icons.ts`, and the theme from
-`theme.ts`. From step 37 it imports `useSplit`, which fits the history beside the canvas. Record and Replay have no
+`theme.ts`. It hands the canvas `stoatPreset` less its `stoat.menus` contribution: a row chosen in a context menu is
+outside the canvas, so a recording would lose it, and with no menus declared a right-click opens none. From step 37
+it imports `useSplit`, which fits the history beside the canvas. Record and Replay have no
 glyphs, so their buttons show their labels. The history is disabled while a recording or a replay runs, since a
 jump made there is no input of the canvas's. A recorder belongs to one document: handed another scene, the app
 starts a new one. The recorder hears keys on the whole window, so a key pressed anywhere while recording is part of
