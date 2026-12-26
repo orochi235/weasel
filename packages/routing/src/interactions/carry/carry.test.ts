@@ -40,6 +40,25 @@ describe('startCarry', () => {
     expect(heard).toEqual(['enter', 'move', 'drop']);
   });
 
+  it('captures the press only once it passes its slop, and at the press with none', () => {
+    surface();
+    const origin = document.createElement('button');
+    document.body.append(origin);
+    cleanups.push(() => origin.remove());
+    const captured = vi.fn();
+    origin.setPointerCapture = captured;
+    const at = (type: string, x: number) => new PointerEvent(type, { pointerId: 3, bubbles: true, buttons: 1, clientX: x, clientY: 40 });
+    startCarry(origin, at('pointerdown', 40), { type: 't', value: 1 }, {}, { slop: 5 });
+    document.dispatchEvent(at('pointermove', 42));
+    expect(captured).not.toHaveBeenCalled();
+    document.dispatchEvent(at('pointermove', 50));
+    expect(captured).toHaveBeenCalledOnce();
+    document.dispatchEvent(at('pointerup', 50));
+    startCarry(origin, at('pointerdown', 40), { type: 't', value: 1 });
+    expect(captured).toHaveBeenCalledTimes(2);
+    document.dispatchEvent(at('pointerup', 40));
+  });
+
   it('cancels on a window blur', () => {
     surface();
     const origin = document.createElement('button');

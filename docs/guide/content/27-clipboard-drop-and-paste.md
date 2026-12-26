@@ -175,11 +175,12 @@ from its own `pointerdown`:
 --8<-- "stoat/src/steps/27-clipboard/StencilPalette.tsx:press"
 ```
 
-`startCarry(origin, down, payload, callbacks, options)` captures the press to `origin`, so nothing the pointer
-crosses sees a press of its own. The payload is a `type`, which a `CarrySpec`'s `types` filter, and a `value`,
+`startCarry(origin, down, payload, callbacks, options)` captures the press to `origin` once it is a drag, so
+nothing the pointer crosses sees a press of its own. The payload is a `type`, which a `CarrySpec`'s `types` filter, and a `value`,
 here the stencil's id. Each canvas's dispatcher is a **carry surface**, and the innermost one under the pointer
 that nothing covers hears the carry come over, move, drop, or leave. `slop` is how far the pointer travels before
-any surface hears of it: a release short of that is a click. Exactly one of `onEnd` and `onCancel` fires.
+any surface hears of it: a release short of that is a click, and the capture waits as long, so a release short of
+it outside the button clicks nothing, as a plain button's would. Exactly one of `onEnd` and `onCancel` fires.
 
 **The ghost is the source's.** A carry draws nothing. `onMove` reports every move, and the palette renders the
 kit's `DragGhost` (`@weasel-js/ui/components/DragGhost`) at the pointer: a portal that positions itself from the

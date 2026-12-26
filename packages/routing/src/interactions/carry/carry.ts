@@ -108,7 +108,9 @@ function surfaceAt(doc: Document, x: number, y: number): CarrySurface | null {
  * hears the carry come over, move, and leave; a release over one is a drop
  * there. The press is captured to `origin` as any drag is, so nothing the
  * pointer passes over sees it as a press of its own. With a `slop`, surfaces
- * hear nothing until the pointer has moved that far.
+ * hear nothing until the pointer has moved that far, and the capture waits as
+ * long: until then the press is still a click, and a release outside `origin`
+ * clicks nothing, as a plain button's would.
  */
 export function startCarry(
   origin: Element,
@@ -145,7 +147,14 @@ export function startCarry(
   let last: CarryPointer = down;
   const slop = opts.slop ?? 0;
   let loose = slop <= 0;
-  const past = (at: CarryPointer): boolean => (loose ||= pastDragThreshold(down, at, slop));
+  // Past the slop the press is a drag, and takes the capture before any surface hears it.
+  const past = (at: CarryPointer): boolean => {
+    if (!loose && pastDragThreshold(down, at, slop)) {
+      loose = true;
+      session.capture();
+    }
+    return loose;
+  };
   // A release the document never saw was let go somewhere unknown, so it drops nowhere.
   const session = openPointerSession(origin, down, {
     onMove: (e) => {
@@ -177,7 +186,7 @@ export function startCarry(
         cb.onCancel?.(reason);
       }
     },
-  }, { missedRelease: 'cancel' });
+  }, { missedRelease: 'cancel', capture: slop <= 0 });
 
   return {
     pointerId,

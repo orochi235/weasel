@@ -1,9 +1,9 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { useRef } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { commands, page, userEvent } from 'vitest/browser';
 import { ActionsProvider, useActionsRegistry, ActiveToolContextProvider, DepRegistryProvider, useGestureDispatcher } from '@weasel-js/routing/react';
-import { startCarry } from '@weasel-js/routing';
+import { startCarry, swallowNextClick } from '@weasel-js/routing';
 import type { Action } from '../actions/action';
 import s from './carry.browser.test.module.css';
 
@@ -90,4 +90,40 @@ it('a surface covered by another element at the release point does not take it',
   );
   await userEvent.dragAndDrop(screen.getByRole('button', { name: 'part' }), screen.getByTestId('cover'));
   expect(dropped).not.toHaveBeenCalled();
+});
+
+/** A source carrying with a 4px slop, as a palette's button does: a release past the slop swallows its click. */
+function SlopSource({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      className={s.source}
+      onClick={onClick}
+      onPointerDown={(e) => {
+        const from = { x: e.clientX, y: e.clientY };
+        startCarry(e.currentTarget, e, { type: 'test/part', value: 'a' }, {
+          onEnd: ({ event }) => {
+            if (Math.hypot(event.clientX - from.x, event.clientY - from.y) >= 4) swallowNextClick(window);
+          },
+        }, { slop: 4 });
+      }}
+    >
+      part
+    </button>
+  );
+}
+
+// The source is 80 by 30 at (20, 20): its right edge is at x = 100.
+it.each([
+  ['a release within the slop outside the button does not click it', [98, 35], [102, 35], 0],
+  ['a release within the slop inside the button clicks it', [60, 35], [62, 35], 1],
+  ['a release past the slop has its click swallowed', [60, 35], [60, 80], 0],
+] as const)('%s', async (_name, down, up, clicks) => {
+  const onClick = vi.fn();
+  setup(<SlopSource onClick={onClick} />);
+  await commands.pointer([{ to: [down[0], down[1]] }, { down: true }, { to: [up[0], up[1]] }, { up: true }]);
+  // A click comes in the release's task; one frame is past it.
+  await new Promise((done) => requestAnimationFrame(done));
+  expect(onClick).toHaveBeenCalledTimes(clicks);
+  await commands.pointer([{ to: [790, 590] }]);
 });
