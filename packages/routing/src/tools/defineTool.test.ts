@@ -19,4 +19,12 @@ describe('defineTool — ids a route can name', () => {
     const [route] = routesForSpec({ kind: 'click', phase: [{ channel: 'editor:pen', phase: 'engaged' }] });
     expect(parseRoute(route!).phases).toEqual([{ channel: 'editor:pen', phase: 'engaged' }]);
   });
+
+  it('takes exactly the ids a route\'s phase slot can name as a channel', () => {
+    for (const id of ['rect', 'editor:pen', '[rect', 'a,b', 'initial', '&self', '!x', 'pen tool', 'a-b_c.d']) {
+      const registers = (() => { try { defineTool({ id }); return true; } catch { return false; } })();
+      const parses = (() => { try { parseRoute(`[${id}:initial] click`); return true; } catch { return false; } })();
+      expect(parses, id).toBe(registers);
+    }
+  });
 });

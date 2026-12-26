@@ -11,7 +11,8 @@ import type { ActionTuning } from './tuning';
 import type { ActionParamsOf, InvokeParams, KnownActionId } from './actionIds';
 import type { ActionParamSchema } from '../../index';
 import type { BindingOverrides, ResolvedBindingOverrides } from './bindingOverrides';
-import { RESERVED_ID_NAMES, RESERVED_ID_PREFIXES, type PhaseAtom } from '../../tools/routing/routeGrammar';
+import { reservedIdProblem } from '@weasel-js/gestures';
+import type { PhaseAtom } from '../../tools/routing/routeGrammar';
 import type { Dispatcher, UiOngoingControl } from '../dispatcher/dispatcher';
 export type { UiOngoingControl } from '../dispatcher/dispatcher';
 
@@ -152,21 +153,9 @@ export interface ActionsRegistry {
  *  parse as the bare-phase shorthand). Mirrors `defineTool`'s tool-id
  *  validation. */
 export function validateActionId(id: string): void {
-  if (id.length === 0) {
-    throw new Error(`weasel: action id may not be empty`);
-  }
-  if (RESERVED_ID_PREFIXES.has(id[0]!)) {
-    throw new Error(
-      `weasel: action id "${id}" starts with reserved sigil "${id[0]}" ` +
-      `(reserved set: ${[...RESERVED_ID_PREFIXES].join(' ')})`,
-    );
-  }
-  if (RESERVED_ID_NAMES.has(id)) {
-    throw new Error(
-      `weasel: action id "${id}" collides with a reserved phase keyword ` +
-      `(reserved: ${[...RESERVED_ID_NAMES].join(', ')})`,
-    );
-  }
+  // The reserved part of a channel id's rule; an action id is not a channel, so a phase-list delimiter is its own.
+  const problem = reservedIdProblem(id);
+  if (problem !== undefined) throw new Error(`weasel: action id "${id}" ${problem}`);
 }
 
 /** Whether `spec`'s phase names the '&' channel, its owning tool's: an action has none for it to resolve to. A bare

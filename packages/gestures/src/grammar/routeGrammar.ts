@@ -72,6 +72,32 @@ export const RESERVED_ID_NAMES: ReadonlySet<string> = new Set([
   'initial', 'engaged',
 ]);
 
+/** Why `id` cannot be a registered id, a tool's or an action's, or undefined when it can: it is empty, starts with a
+ *  reserved sigil ({@link RESERVED_ID_PREFIXES}), or is a phase keyword ({@link RESERVED_ID_NAMES}). The text reads after
+ *  the id: `"&self" starts with reserved sigil "&" …`. */
+export function reservedIdProblem(id: string): string | undefined {
+  if (id.length === 0) return 'may not be empty';
+  if (RESERVED_ID_PREFIXES.has(id[0]!)) {
+    return `starts with reserved sigil "${id[0]}" (reserved set: ${[...RESERVED_ID_PREFIXES].join(' ')})`;
+  }
+  if (RESERVED_ID_NAMES.has(id)) {
+    return `collides with a reserved phase keyword (reserved: ${[...RESERVED_ID_NAMES].join(', ')})`;
+  }
+  return undefined;
+}
+
+/** Why `id` cannot name a channel in a route's phase slot, or undefined when it can. A channel is a tool's id, so this
+ *  is the one rule for both: {@link reservedIdProblem}, and no phase-list delimiter (`,`, `[`, `]`) or edge whitespace,
+ *  which an atom naming it could not be read back from. A `:` is fine, since an atom splits on its last one. */
+export function channelIdProblem(id: string): string | undefined {
+  const reserved = reservedIdProblem(id);
+  if (reserved !== undefined) return reserved;
+  const delimiter = /[,[\]]/.exec(id)?.[0];
+  if (delimiter !== undefined) return `holds "${delimiter}", which a route's phase slot cannot`;
+  if (id.trim() !== id) return "has leading or trailing whitespace, which a route's phase slot cannot";
+  return undefined;
+}
+
 /** v3 modifier requirement on a single modifier key. Absent from a
  *  `ParsedModifiers` map means "must not be held" (the strict default). */
 export type ModRequirement = 'required' | 'optional';
@@ -256,14 +282,9 @@ function parsePhaseAtom(raw: string, input: string): PhaseAtom {
   if (!VALID_PHASES.has(phase)) {
     throw new Error(`invalid route (unknown phase "${phase}" in "${raw}"): ${input}`);
   }
-  if (channel !== '&' && channel !== '*') {
-    if (RESERVED_ID_NAMES.has(channel)) {
-      throw new Error(`invalid route (channel "${channel}" is a reserved phase keyword): ${input}`);
-    }
-    if (RESERVED_ID_PREFIXES.has(channel[0]!)) {
-      throw new Error(`invalid route (channel "${channel}" starts with reserved sigil "${channel[0]}"): ${input}`);
-    }
-  }
+  // A route names exactly the channels a tool can register (`defineTool` asks the same question).
+  const problem = channel === '&' || channel === '*' ? undefined : channelIdProblem(channel);
+  if (problem !== undefined) throw new Error(`invalid route (channel "${channel}" ${problem}): ${input}`);
   return { channel, phase: phase as PhaseAtom['phase'] };
 }
 

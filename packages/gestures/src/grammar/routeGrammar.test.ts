@@ -308,6 +308,11 @@ describe('parseRoute v3', () => {
     expect(() => parseRoute('[engaged:initial] wheel')).toThrow(/reserved phase keyword/i);
   });
 
+  it('rejects a channel no tool can register, such as one holding "["', () => {
+    expect(() => parseRoute('[[rect:initial] click')).toThrow(/channel "\[rect" holds "\["/);
+    expect(parseRoute('[stencil:box:initial] click').phases).toEqual([{ channel: 'stencil:box', phase: 'initial' }]);
+  });
+
   it('rejects channel id starting with reserved sigil', () => {
     expect(() => parseRoute('[!foo:engaged] wheel')).toThrow(/reserved sigil/i);
     expect(() => parseRoute('[@bar:*] wheel')).toThrow(/reserved sigil/i);
