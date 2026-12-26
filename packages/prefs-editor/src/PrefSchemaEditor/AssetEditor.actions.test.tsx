@@ -118,4 +118,14 @@ describe('the action catalog in an asset editor', () => {
     fireEvent.click(tool('Add action group'));
     expect(Object.keys((catalogOf(latest)!.root as PrefGroup).children)).toEqual(['group']);
   });
+
+  it('opens a folded group to show the one added beside a row picked in it', () => {
+    live();
+    pickAction('edit/editCopy');
+    fireEvent.click(list().querySelector('[data-tree-id="edit"] [data-tree-twisty]')!);
+    expect(listed()).toEqual(['edit', 'save']);
+    fireEvent.click(tool('Add action group'));
+    expect(listed()).toContain('edit/group');
+    expect(within(list()).getByRole('treeitem', { selected: true })).toHaveAttribute('data-tree-id', 'edit/group');
+  });
 });

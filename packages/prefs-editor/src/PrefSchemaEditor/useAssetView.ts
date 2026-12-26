@@ -49,7 +49,7 @@ export function useAssetView(assetSet: AssetSet, opened: AssetSet | undefined, d
   // The rows open under each schema shown, for a step back to one to open what it brings back.
   const openAt = useRef(new WeakMap<SchemaRoot, ReadonlySet<string>>());
   useEffect(() => { openAt.current.set(schema, expanded); }, [schema, expanded]);
-  const selection = useEditorSelection(schema, setExpanded);
+  const selection = useEditorSelection(schema, (rows) => setExpanded((e) => new Set([...e, ...rows])));
   // The asset shown left the set: switch to the one shown instead, as `show` would, so the gone asset's open rows
   // and selection don't carry over to it.
   if (asset.id !== assetId) {
