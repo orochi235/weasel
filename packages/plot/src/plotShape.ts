@@ -65,7 +65,7 @@ const spacingFor = (() => {
  * node that roots no plot. A view zoomed in on such a chart past that spacing draws its marks again.
  */
 export function plotSummarizes(
-  node: Root | undefined,
+  node: { data: unknown; pose: unknown } | undefined,
   { measure, pixelRatio = 1 }: PlotShapeOptions & { pixelRatio?: number } = {},
 ): boolean {
   const trait = node === undefined ? null : plotRootOf(node);
