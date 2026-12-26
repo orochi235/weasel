@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ThemeDefinition } from '../model/definition';
 import { contrast } from './color/oklch';
 import { derive } from './derive';
+import { finalSolidHex } from './semantics';
 
 const STEPS = ['50', '100', '200', '300', '400', '500', '600', '700', '800', '900'];
 const SHIPPING = ['#f5f5f6', '#e6e7e9', '#c9cbcf', '#9ea1a8', '#6f737b', '#4d5058', '#383b42', '#25272c', '#181a1e', '#0e0f12'];
@@ -513,3 +514,17 @@ describe('a rule landing on a ramp step', () => {
   });
 });
 
+describe('finalSolidHex', () => {
+  const tokens = (o: Record<string, { value: string; alpha?: number }>) =>
+    Object.fromEntries(Object.entries(o).map(([k, t]) => [k, { type: 'color', alpha: undefined, ...t }]));
+
+  it('follows aliases to a solid color, counting an alpha of 1 as opaque', () => {
+    const t = tokens({ bg: { value: '#fff' }, surface: { value: '{bg}', alpha: 1 }, edge: { value: '{color.surface}' } });
+    expect(finalSolidHex(t, 'edge')).toBe('#ffffff');
+  });
+
+  it('reads nothing through a translucent alias, a translucent color, a missing name, or a loop', () => {
+    const t = tokens({ bg: { value: '#ffffff' }, half: { value: '{bg}', alpha: 0.5 }, clear: { value: '#ffffff80' }, gone: { value: '{nope}' }, a: { value: '{b}' }, b: { value: '{a}' } });
+    for (const n of ['half', 'clear', 'gone', 'nope', 'a']) expect(finalSolidHex(t, n)).toBeUndefined();
+  });
+});

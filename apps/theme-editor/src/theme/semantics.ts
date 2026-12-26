@@ -1,6 +1,6 @@
 import { getOwn } from '@weasel-js/registry';
 import type { AxisChoice, RawToken, ThemeDefinition, Varying } from '@weasel-js/theme';
-import { contrast, solidHex, type DeriveResult, type SemanticRule } from '@weasel-js/theme/engine';
+import { contrast, finalSolidHex, solidHex, type DeriveResult, type SemanticRule } from '@weasel-js/theme/engine';
 import type { ModeView } from './draft';
 import { leafAt, ownPinAt, pinApplies, ruleProblemOf, ruleSummary, stepOf } from './model';
 import { stepsWhere } from './ramps';
@@ -76,14 +76,21 @@ export interface SemanticRowView {
 
 const text = (v: unknown) => (typeof v === 'string' ? v : JSON.stringify(v));
 
+/** A contrast `rule` asks for: one a contrast rule selects its step by, or one its `check` audits on the final value. */
+interface Wanted {
+  readonly against: string;
+  readonly min: number;
+  readonly by: 'rule' | 'check';
+}
+
 /** The contrast checks `rule` asks for at `selection`: a contrast rule's surfaces and its `check`'s. */
-function wantedAt(rule: Varying<SemanticRule>, selection: AxisChoice): { readonly against: string; readonly min: number }[] {
+function wantedAt(rule: Varying<SemanticRule>, selection: AxisChoice): Wanted[] {
   const picked = leafAt(rule, selection);
   // derive reports a malformed rule, or a malformed check, and measures nothing for it.
   if (ruleProblemOf(picked) !== undefined) return [];
   return [
-    ...(picked && 'contrast' in picked ? picked.contrast.against.map((against) => ({ against, min: picked.contrast.min })) : []),
-    ...(picked?.check ? picked.check.against.map((against) => ({ against, min: picked.check!.contrast })) : []),
+    ...(picked && 'contrast' in picked ? picked.contrast.against.map((against) => ({ against, min: picked.contrast.min, by: 'rule' as const })) : []),
+    ...(picked?.check ? picked.check.against.map((against) => ({ against, min: picked.check!.contrast, by: 'check' as const })) : []),
   ];
 }
 
@@ -92,7 +99,7 @@ export function semanticRows(draft: ThemeDefinition, merged: ThemeDefinition, vi
     // A mode whose rule produced no token still asked for its checks: each counts, unmeasured.
     const unproduced = views
       .filter((v) => !getOwn(v.result.tokens, name))
-      .flatMap((v): ContrastCheck[] => wantedAt(rule, v.selection).map((w) => ({ ...w, ratio: null })));
+      .flatMap((v): ContrastCheck[] => wantedAt(rule, v.selection).map(({ against, min }) => ({ against, min, ratio: null })));
     const cells = views
       .flatMap((v): SemanticCell[] => {
         const token = getOwn(v.result.tokens, name);
@@ -103,10 +110,21 @@ export function semanticRows(draft: ThemeDefinition, merged: ThemeDefinition, vi
         const pinned = pinApplies(v.result, name);
         const hex = final[`--wzl-${name}`] ?? text(token.value);
         const solid = solidHex(hex);
-        const checks = wantedAt(rule, v.selection).map((w) => {
-          const other = derivedColor(v, w.against);
+        // A contrast rule is measured by what it produced, as derive selected its step: the generated token beneath a pin,
+        // and nothing where only the pin stands. The surfaces are final colors either way, as derive reads them.
+        const output = ruleOutput(v.result, name);
+        const produced =
+          output === undefined ? undefined
+          : output === token ? finalSolidHex(v.result.tokens, name)
+          : finalSolidHex({ ...v.result.tokens, ...Object.fromEntries([[name, output]]) }, name);
+        const checks = wantedAt(rule, v.selection).map(({ against, min, by }): ContrastCheck => {
+          if (by === 'rule') {
+            const surface = finalSolidHex(v.result.tokens, against);
+            return { against, min, ratio: produced !== undefined && surface !== undefined ? contrast(produced, surface) : null };
+          }
+          const other = derivedColor(v, against);
           const otherSolid = other === undefined ? undefined : solidHex(other);
-          return { ...w, ratio: solid !== undefined && otherSolid !== undefined ? contrast(solid, otherSolid) : null };
+          return { against, min, ratio: solid !== undefined && otherSolid !== undefined ? contrast(solid, otherSolid) : null };
         });
         return [{
           mode: v.mode,

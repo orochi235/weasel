@@ -263,6 +263,21 @@ function requireKnown(owner: string, name: string, known: (name: string) => bool
   }
 }
 
+/** A name's final solid color among derived tokens, as hex; null when its chain reaches a name nothing produced. */
+function finalSolid(tokens: Readonly<Record<string, RawToken>>, name: string): string | null | undefined {
+  const f = finalOf(name, (n) => (Object.hasOwn(tokens, n) ? tokens[n] : undefined));
+  return f === null ? null : solidOf(f);
+}
+
+/**
+ * The solid color, as hex, that a reference to `name` ends on among `tokens` (a derivation's, pins applied): each alias
+ * followed, and an alpha below 1 anywhere on the way counting as translucent. Undefined when the chain ends on something
+ * that is not a solid color, on a translucent one, or on a name `tokens` lacks. This is how derive measures contrast.
+ */
+export function finalSolidHex(tokens: Readonly<Record<string, RawToken>>, name: string): string | undefined {
+  return finalSolid(tokens, name) ?? undefined;
+}
+
 /** Audits every semantic's `check` against final tokens, so components and pins count. Run after references are checked, so every chain ends. */
 export function checkSemantics(
   rules: Readonly<Record<string, Varying<SemanticRule>>>,
@@ -271,12 +286,8 @@ export function checkSemantics(
   known: (name: string) => boolean,
   issues: Issue[],
 ): void {
-  const producerOf: Producer = (n) => (Object.hasOwn(tokens, n) ? tokens[n] : undefined);
-  /** A name's final solid color as hex; null when its chain reaches a name whose production failed, which was reported then. */
-  const solid = (name: string): string | null | undefined => {
-    const f = finalOf(name, producerOf);
-    return f === null ? null : solidOf(f);
-  };
+  // null when a name's chain reaches a name whose production failed, which was reported then.
+  const solid = (name: string) => finalSolid(tokens, name);
 
   for (const name of Object.keys(rules)) {
     const p = pick(rules[name], sel);

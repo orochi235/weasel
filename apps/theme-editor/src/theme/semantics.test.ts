@@ -94,6 +94,32 @@ describe('semanticRows worst', () => {
   });
 });
 
+describe('semanticRows under a pin', () => {
+  const rule = { ramp: 'gray', type: 'color', contrast: { min: 4.5, against: ['surface'] } };
+  const ratiosOf = (def: ThemeDefinition) => rowsOf(def).find((r) => r.name === 'fg-muted')!.cells.map((c) => c.checks.map((k) => k.ratio));
+
+  it('measures nothing for a contrast rule that failed beneath a pin', () => {
+    const def = setPin(setPin(setSemantic(weasel, 'fg-muted', rule), 'fg-muted', { value: '#ffffff', type: 'color' }), 'gray-500', { value: '#ff000080', type: 'color' });
+    const row = rowsOf(def).find((r) => r.name === 'fg-muted')!;
+    expect(row.cells.map((c) => c.checks.map((k) => k.ratio))).toEqual([[null], [null]]);
+    expect(row.worst).toMatchObject({ pass: false, unmeasured: 2 });
+  });
+
+  it('measures a contrast rule that succeeded beneath a pin by the step it selected, not the pin', () => {
+    const plain = setSemantic(weasel, 'fg-muted', rule);
+    expect(ratiosOf(setPin(plain, 'fg-muted', { value: '#ff0000', type: 'color' }))).toEqual(ratiosOf(plain));
+  });
+
+  it('measures a check on the pinned value, so it can pass under the pin', () => {
+    const def = setPin(setSemantic(weasel, 'fg-muted', { value: '#808080', type: 'color', check: { contrast: 7, against: ['surface'] } }), 'fg-muted', {
+      by: 'mode',
+      dark: { value: '#ffffff', type: 'color' },
+      light: { value: '#000000', type: 'color' },
+    } as never);
+    expect(rowsOf(def).find((r) => r.name === 'fg-muted')!.worst).toMatchObject({ pass: true, unmeasured: 0 });
+  });
+});
+
 describe('semanticRows contrast colors', () => {
   it('measures opaque shorthand hex as the engine does, and not a translucent one', () => {
     const base = setSemantic(setSemantic(weasel, 'probe-bg', { value: '#000', type: 'color' }), 'probe-clear', { value: '#0008', type: 'color' });
