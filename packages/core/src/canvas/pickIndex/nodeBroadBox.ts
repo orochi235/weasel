@@ -11,7 +11,7 @@
  */
 import { transformPoint, boundsOfPath, poseFrameOf, type Path, type Rect } from '@weasel-js/geom';
 import { createPart } from '@weasel-js/registry';
-import { findNodeShape, findShapeOverflow, outsetInWorld, type NodeShapes } from 'canvas/NodeShape';
+import { findNodeShape, findShapeOverflow, mayOverflow, outsetInWorld, type NodeShapes } from 'canvas/NodeShape';
 import { AUTO_POSE_DESCRIPTOR, isPathLike, isRectPose } from 'core/geometry/autoPoseDescriptor';
 import { framedBounds } from 'core/geometry/poseDescriptor';
 import { regionBoundsOf } from 'core/geometry/regionHit';
@@ -95,14 +95,14 @@ export function nodeBroadBox(
     }
   }
   let past = 0;
-  if (painter?.overflowBounds) {
+  if (painter && mayOverflow(painter)) {
     // Sized on screen, it reaches as far in pixels as it does where the view is smallest, and in world as far as
     // where it is largest, whatever the view's scale.
     const screen = painter.silhouetteKey !== undefined
       && painter.silhouetteKey(node as never, AT_ONE) !== painter.silhouetteKey(node as never, AT_TWO);
     const upright = node.kind !== 'group' && derived == null && poseFrameOf(pose) === null;
     // The painter in hand answers for an upright box; any other goes through its frame.
-    const over = upright && !screen ? painter.overflowBounds(node as never, pose, ctx)
+    const over = upright && !screen && painter.overflowBounds ? painter.overflowBounds(node as never, pose, ctx)
       : findShapeOverflow(node as never, pose, screen ? { ...ctx, scale: LARGEST } : ctx);
     if (over) grow(out, over, outsetInWorld(pose, outset));
     const small = screen ? findShapeOverflow(node as never, pose, { ...ctx, scale: 1 / LARGEST }) : null;

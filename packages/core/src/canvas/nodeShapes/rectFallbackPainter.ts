@@ -3,6 +3,7 @@ import type { RectPose } from 'core/scene/types';
 import { boxPath, claimsPoseBox } from 'core/scene/builtInOutlines';
 import { isPathLike } from 'core/geometry/autoPoseDescriptor';
 import { paintShape, SHAPE_PAINTER } from './shapePainter';
+import { NO_OVERFLOW } from './poseBox';
 
 // ─── Built-in painters ─────────────────────────────────────────────────
 /** Last-resort painter: any rect-posed mark nothing else claimed, drawn as
@@ -15,6 +16,7 @@ export const RECT_FALLBACK_PAINTER: NodeShapeEntry<unknown, RectPose> = {
   paint: (node, pose, ctx) => paintShape(node, pose, ctx,
     isPathLike(node.pose) ? (node.data as { vertexColors?: number[] } | null)?.vertexColors : undefined),
   silhouette: (_node, p) => boxPath(p),
+  overflowBounds: NO_OVERFLOW,
   ink: (node, pose, ctx) => {
     const ink = SHAPE_PAINTER.ink!(node, pose, ctx);
     return ink && { ...ink, filled: true, ...(ink.filled ? {} : { hollow: true }) };

@@ -7,7 +7,7 @@ import { PAINT_SLOT } from './memo';
 import { claimsShape, pathForShape, SHAPE_KINDS } from 'core/scene/builtInOutlines';
 import { inkReach, inkStroke, pathCommand, withAnimatedTrim, withAnimatedVertexColors } from './nodePaint';
 import { resolveFill, resolveStroke } from '@weasel-js/paint';
-import { poseBoxBounds } from './poseBox';
+import { NO_OVERFLOW, poseBoxBounds } from './poseBox';
 import { poseOutlineDrawnBounds } from './strokedBounds';
 
 type ShapeData = {
@@ -27,6 +27,7 @@ export const SHAPE_PAINTER: NodeShapeEntry<unknown, RectPose> = {
   id: 'kit:shape',
   matches: claimsShape,
   paint: paintShape,
+  overflowBounds: NO_OVERFLOW,
   silhouette: (node, pose) => {
     const d = node.data as { shape: string; sides?: number; points?: number };
     return pathForShape(d, pose);

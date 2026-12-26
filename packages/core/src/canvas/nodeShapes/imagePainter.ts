@@ -9,7 +9,7 @@ import {
 } from '@weasel-js/renderer';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { standInImageBitmap } from '@weasel-js/renderer/internal';
-import { poseBoxBounds } from './poseBox';
+import { NO_OVERFLOW, poseBoxBounds } from './poseBox';
 import { boxPath, claimsImage } from 'core/scene/builtInOutlines';
 
 // ─── Built-in painters ─────────────────────────────────────────────────
@@ -92,6 +92,7 @@ export const IMAGE_PAINTER: NodeShapeEntry<unknown, RectPose> = {
     return cmds;
   },
   silhouette: (_node, pose) => boxPath(pose),
+  overflowBounds: NO_OVERFLOW,
   // The placeholder's 1-unit outline is the only thing that leaves the box.
   bounds: (_node, pose, ctx) => poseBoxBounds(pose, IMAGE_PLACEHOLDER_STROKE, ctx),
 };

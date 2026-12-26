@@ -11,7 +11,7 @@ import { DERIVED_PAINTER, derivedDrawnBounds } from './derivedPainter';
 import { PAINT_SLOT } from './memo';
 import { inkReach, inkStroke, pathCommand, pathPaintOf, withAnimatedTrim, withAnimatedVertexColors } from './nodePaint';
 import { resolveStroke } from '@weasel-js/paint';
-import { poseBoxBounds } from './poseBox';
+import { NO_OVERFLOW, poseBoxBounds } from './poseBox';
 import { claimsDataPath, dataPathOutline } from 'core/scene/builtInOutlines';
 import { strokedPoseBox } from './strokedBounds';
 
@@ -35,6 +35,7 @@ export const PATH_PAINTER: NodeShapeEntry<unknown, RectPose> = {
     return [pathCommand(pathInPoseBox(d.path, pose), fill, stroke, d.vertexColors, pose)];
   }, ctx?.inherited), ctx), ctx),
   silhouette: (node, pose, ctx) => dataPathOutline(node.data, pose, ctx?.derivedPath),
+  overflowBounds: NO_OVERFLOW,
   ink: (node, pose, ctx) => {
     if (ctx?.derivedPath != null) return DERIVED_PAINTER.ink!(node, pose, ctx);
     const { fill, stroke } = pathPaintOf(node.data as PathData, ctx?.inherited);

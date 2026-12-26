@@ -6,7 +6,7 @@ import { unionBounds } from 'core/geometry/unionBounds';
 import { nodeMemo } from 'core/scene/nodeMemo';
 import { PAINT_SLOT } from './memo';
 import { inkReach, inkStroke, pathCommand, pathPaintOf, withAnimatedTrim, withAnimatedVertexColors } from './nodePaint';
-import { poseBoxBounds } from './poseBox';
+import { NO_OVERFLOW, poseBoxBounds } from './poseBox';
 import { strokedPosePathBounds } from './strokedBounds';
 
 type PaintData = { fill?: Fill | Inherit | null; stroke?: Stroke | Inherit | null; vertexColors?: number[] };
@@ -28,6 +28,7 @@ export const PATH_POSE_PAINTER: NodeShapeEntry<unknown, Path> = {
     return [pathCommand(pose, fill, stroke, (node.data as PaintData | null)?.vertexColors)];
   }, ctx?.inherited), ctx), ctx),
   silhouette: (_node, pose) => pose,
+  overflowBounds: NO_OVERFLOW,
   ink: (node, _pose, ctx) => {
     const { fill, stroke } = paintOf(node, ctx?.inherited);
     return { filled: true, ...(fill === null ? { hollow: true } : {}), ...inkReach(stroke ?? null, ctx?.scale), ...inkStroke(stroke ?? null) };

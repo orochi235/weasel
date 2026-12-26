@@ -27,7 +27,7 @@ import {
   dashedInkCovers, dashedRegion, dashScaleOf, inkCovers, sameDashScale, trimmedOutline, type DashScale, type TrimmedOutline,
 } from './nodeShapes/pickOutline';
 import { derivesPath } from './nodeShapes/memo';
-import { paintsPose } from './nodeShapes/poseBox';
+import { NO_OVERFLOW, paintsPose } from './nodeShapes/poseBox';
 import type { NodeShapeEntry, NodeInk, NodeSilhouetteCtx, NodeInkCtx } from './nodeShapeTypes';
 import {
   defaultNodeShapes, effectiveShapes, ensureBuiltInShapes, evaluationOrder, nodeShapesChanged, nodeShapesOf,
@@ -180,16 +180,27 @@ export function findShapeInk<TData, TPose>(
   return findNodeShape(node, ctx?.shapes)?.ink?.(node, pose, ctx) ?? null;
 }
 
+/** Whether `painter`'s silhouette can reach past a node's pose box: one that declares where
+ *  ({@link NodeShapeEntry.overflowBounds}), or has a silhouette and does not say. */
+export const mayOverflow = (painter: Pick<NodeShapeEntry<never, never>, 'overflowBounds' | 'silhouette'> | undefined): boolean =>
+  painter !== undefined && painter.overflowBounds !== NO_OVERFLOW && (painter.overflowBounds !== undefined || painter.silhouette !== undefined);
+
 /** Where `node`'s silhouette can reach past its pose box, in world: a box no smaller than it, or `null` where
- *  the pose box holds it ({@link NodeShapeEntry.overflowBounds}). For a pick's pre-filter, which the pose
- *  box alone would get wrong; it lays nothing out. */
+ *  the pose box holds it. What the painter's {@link NodeShapeEntry.overflowBounds} says, or the silhouette's own
+ *  box where it declares none. For a pick's pre-filter, which the pose box alone would get wrong. */
 export function findShapeOverflow<TData, TPose>(
   node: Node<TData, string, TPose>,
   pose: TPose,
   ctx?: NodeSilhouetteCtx,
 ): Bounds | null {
   if (node.kind === 'group' || ctx?.derivedPath != null) return null;
-  const local = findNodeShape(node, ctx?.shapes)?.overflowBounds?.(node, pose, ctx) ?? null;
+  const painter = findNodeShape(node, ctx?.shapes);
+  if (!mayOverflow(painter)) return null;
+  if (painter!.overflowBounds === undefined) {
+    const sil = findShapeSilhouette(node, pose, ctx);
+    return sil === null || (sil.kind !== 'rect' && sil.commands.length === 0) ? null : boundsOfPath(sil);
+  }
+  const local = painter!.overflowBounds(node, pose, ctx);
   if (local === null || poseFrameOf(pose) === null) return local;
   return boundsOfPath(pathThroughPoseFrame({ kind: 'rect', x: local.x, y: local.y, width: local.width, height: local.height }, pose));
 }

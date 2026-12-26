@@ -69,8 +69,8 @@ A point pick under `'shape'` runs two tests per node.
    `outsetPx` on screen. A derived node, whose pose is a placeholder, is tested against its derived path
    instead. The pre-filter is at least as generous as the refinement, so it never rejects a point the ink would
    take.
-   A node whose painter says its silhouette can run out of the box (`overflowBounds`, as text does) goes on to
-   the ink where the point is in the box that answers.
+   A silhouette may run out of the box, as overflowing text's lines or a raised block's lid do: the point goes on
+   to the ink where it is in the silhouette's own box, or in the one the painter's `overflowBounds` answers.
 2. **The ink.** `shapeCoversPoint` asks the painter's silhouette and `ink`.
 
 `NodeInk` is how a painter inks its silhouette; a painter that declares no `ink` is read as `DEFAULT_INK`,
