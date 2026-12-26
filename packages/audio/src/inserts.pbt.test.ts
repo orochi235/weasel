@@ -167,8 +167,10 @@ class Bypass implements fc.Command<Model, Real> {
   check = (m: Readonly<Model>) => m.all.length > 0;
   run(m: Model, r: Real): void {
     const fx = m.all[this.pick % m.all.length]!;
+    const was = fx.slot.bypassed();
     fx.slot.bypass(this.on);
-    expect(fx.slot.bypassed()).toBe(this.on);
+    // A removed slot leaves with the routing it had.
+    expect(fx.slot.bypassed()).toBe(m.order.includes(fx) ? this.on : was);
     check(m, r);
   }
   toString = () => `bypass(#${this.pick}, ${this.on})`;

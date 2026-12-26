@@ -70,19 +70,23 @@ const covers = (arg: string, path: string) =>
 
 const px = (n: number) => `${n}px`;
 
-/** Where the copy sits in its slot: the host's own size, scaled by the factor about the hit point, which lands on the
- *  slot's center. Set as custom properties, which the stylesheet reads. */
+/** Where the copy sits in its slot: the host's own size, scaled on each axis by the factor about the hit point, which
+ *  lands on the slot's center. Set as custom properties, which the stylesheet reads. */
 function placement(request: LiveRequest): CSSProperties {
   const { hit, factor, size } = request;
   return {
     ['--fg-lens-copy-w' as string]: px(hit.width),
     ['--fg-lens-copy-h' as string]: px(hit.height),
-    ['--fg-lens-copy-x' as string]: px(size.width / 2 - hit.local.x * factor),
-    ['--fg-lens-copy-y' as string]: px(size.height / 2 - hit.local.y * factor),
-    ['--fg-lens-copy-f' as string]: String(factor),
+    ['--fg-lens-copy-x' as string]: px(size.width / 2 - hit.local.x * factor.x),
+    ['--fg-lens-copy-y' as string]: px(size.height / 2 - hit.local.y * factor.y),
+    ['--fg-lens-copy-fx' as string]: String(factor.x),
+    ['--fg-lens-copy-fy' as string]: String(factor.y),
   } as CSSProperties;
 }
 
+
+/** A key that changes with the factor a copy is drawn at, on either axis. */
+const factorKey = ({ factor }: LiveRequest) => `${factor.x}:${factor.y}`;
 
 /** Runs `sync` after every commit of the copy's content, which mounts a render after the copy's host does. */
 function AfterCommit({ sync }: { sync: () => void }) {
@@ -148,7 +152,7 @@ function LensCopy({ request, trialId, layout, setup, trialConfig, storyGlobals, 
     <LensPortal request={request}>
       {/* Remounted on a new factor: no observer sees a transform change, and a canvas inside sizes its backing
           store for the magnification it mounted under. */}
-      <TrialHost key={request.factor} layout={layout} setup={setup} config={trialConfig} copy={copy} {...(storyGlobals ? { storyGlobals } : {})}>
+      <TrialHost key={factorKey(request)} layout={layout} setup={setup} config={trialConfig} copy={copy} {...(storyGlobals ? { storyGlobals } : {})}>
         {(g) => (
           <>
             {children(g, request.args)}
@@ -186,7 +190,8 @@ export interface LensFrameCopy {
   main: HTMLElement;
   globals: StoryGlobals;
   args: Readonly<Record<string, unknown>>;
-  factor: number;
+  /** Slot px each host px is drawn at, on each axis. */
+  factor: { x: number; y: number };
 }
 
 /** Props for `LiveFrameCopies`. */
@@ -201,9 +206,11 @@ export interface LiveFrameCopiesProps {
 function FrameLensCopy({ request, trialId, trialConfig, children }: Omit<LiveFrameCopiesProps, 'trialId'> & { request: LiveRequest; trialId: string }) {
   const globals = useCopyGlobals(request, trialConfig);
   const id = copyId(trialId, request);
-  const { args, factor } = request;
+  const { args } = request;
+  const { x: fx, y: fy } = request.factor;
   const main = request.hit.host;
-  const copy = useMemo(() => ({ id, main, globals, args, factor }), [id, main, globals, args, factor]);
+  // Keyed by the factor's numbers: a request reposted for a moved reticle carries an equal factor in a new object.
+  const copy = useMemo(() => ({ id, main, globals, args, factor: { x: fx, y: fy } }), [id, main, globals, args, fx, fy]);
   return <LensPortal request={request}>{children(copy)}</LensPortal>;
 }
 

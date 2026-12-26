@@ -92,3 +92,116 @@ describe('TilePyramid bakes out', () => {
     expect(pyramid.cache.get(A)?.stale).toBe(false);
   });
 });
+
+describe('TilePyramid bakes out, judged by their own tiles', () => {
+  it('takes a long-out bake as fresh after an edit elsewhere, and stale after one that meets it', () => {
+    const far = setup();
+    far.run(view(10, 10), 0, () => null, many);
+    panAway(far, 0);
+    far.dirty([50_000, 50_000, 50_010, 50_010]);
+    far.run(view(10, 10), 20, () => 1, many);
+    expect(far.cache.get(A)?.stale).toBe(false);
+
+    const near = setup();
+    near.run(view(10, 10), 0, () => null, many);
+    panAway(near, 0);
+    near.dirty([20, 20, 30, 30]);
+    near.run(view(10, 10), 20, () => 1, many);
+    expect(near.cache.get(A)?.stale).toBe(true);
+  });
+
+  it('keeps no record of a bake whose first ask threw, so an edit after it leaves the next bake fresh', () => {
+    const pyramid = setup();
+    expect(() => pyramid.run(view(10, 10), 0, (k) => {
+      if (scheme.idOf(k) === A) throw new Error('alloc');
+      return null;
+    }, many)).toThrow('alloc');
+    pyramid.dirtyAll();
+    pyramid.run(view(10, 10), 1, () => 1, many);
+    expect(pyramid.cache.get(A)?.stale).toBe(false);
+  });
+
+  it('keeps the record of a bake already out when a later poll of it throws', () => {
+    const pyramid = setup();
+    pyramid.run(view(10, 10), 0, () => null, many);
+    expect(() => pyramid.run(view(10, 10), 1, (k) => {
+      if (scheme.idOf(k) === A) throw new Error('poll');
+      return null;
+    }, many)).toThrow('poll');
+    pyramid.dirtyAll();
+    pyramid.run(view(10, 10), 2, () => 1, many);
+    expect(pyramid.cache.get(A)?.stale).toBe(true);
+  });
+});
+
+describe('TilePyramid arrivals whose release runs caller code', () => {
+  /** A held, an edit, its rebake out and met by a second edit: the next frame's bake answers `2` for it. */
+  function metRebake(release: (pyramid: TilePyramid<PlaneTileKey, PlaneTileView, number>, p: number) => void) {
+    const pyramid: TilePyramid<PlaneTileKey, PlaneTileView, number> = new TilePyramid<PlaneTileKey, PlaneTileView, number>({
+      scheme, bytesOf: () => 1, release: (p) => release(pyramid, p), floor: () => [], fadeMs: 0, minCount: 1,
+    });
+    pyramid.run(view(10, 10), 0, () => 1, many);
+    pyramid.dirtyAll();
+    pyramid.run(view(10, 10), 1, () => null, many);
+    pyramid.run(view(10, 10), 2, () => null, many);
+    pyramid.dirtyAll();
+    pyramid.run(view(10, 10), 3, () => null, many);
+    return pyramid;
+  }
+
+  it('installs a bake an edit met as stale even when releasing the payload it replaces throws', () => {
+    const pyramid = metRebake((_, p) => { if (p === 1) throw new Error('release'); });
+    expect(() => pyramid.run(view(10, 10), 4, () => 2, many)).toThrow('release');
+    expect(pyramid.cache.get(A)?.payload).toBe(2);
+    expect(pyramid.cache.get(A)?.stale).toBe(true);
+  });
+
+  it('holds nothing for a tile whose replaced payload\'s release cleared the pyramid', () => {
+    let cleared = false;
+    const pyramid = metRebake((py, p) => { if (p === 1 && !cleared) { cleared = true; py.clear(); } });
+    const frame = pyramid.run(view(10, 10), 4, () => 2, many);
+    expect(frame.draws.every((d) => pyramid.cache.get(d.tile.id) === d.tile)).toBe(true);
+  });
+
+  it('keeps a tile put again from inside the release fresh, not stale from the older bake', () => {
+    let again = true;
+    const pyramid = metRebake((py, p) => { if (p === 1 && again) { again = false; py.cache.put({ z: 1, x: 0, y: 0 }, 9, py.frame, 0); } });
+    pyramid.run(view(10, 10), 4, () => 2, many);
+    expect(pyramid.cache.get(A)?.payload).toBe(9);
+    expect(pyramid.cache.get(A)?.stale).toBe(false);
+  });
+});
+
+describe('TilePyramid pending, read after the bakes', () => {
+  it('counts a visible tile an edit made stale during a neighbor\'s bake, and reaches zero once rebaked', () => {
+    const pyramid = setup();
+    const both: PlaneTileView = { box: [10, 10, 250, 100], pxPerUnit: 2, ring: 0 };
+    const left: PlaneTileView = { box: [10, 10, 100, 100], pxPerUnit: 2, ring: 0 };
+    let f = 0;
+    for (; f < 3; f++) pyramid.run(left, f, () => 1, many);
+    expect(pyramid.run(left, f++, () => 1, many).pending).toBe(0);
+    const frame = pyramid.run(both, f++, (k) => {
+      if (scheme.idOf(k) === '1/1/0') pyramid.dirty([20, 20, 30, 30]);
+      return 1;
+    }, many);
+    expect(pyramid.cache.get(A)?.stale).toBe(true);
+    expect(frame.pending).toBeGreaterThan(0);
+    let last = frame;
+    for (let i = 0; i < 4; i++) last = pyramid.run(both, f++, () => 1, many);
+    expect(last.pending).toBe(0);
+    expect(pyramid.cache.get(A)?.stale).toBe(false);
+  });
+
+  it('counts a visible tile a bake\'s own code removed', () => {
+    const pyramid = setup();
+    const both: PlaneTileView = { box: [10, 10, 250, 100], pxPerUnit: 2, ring: 0 };
+    const left: PlaneTileView = { box: [10, 10, 100, 100], pxPerUnit: 2, ring: 0 };
+    pyramid.run(left, 0, () => 1, many);
+    const frame = pyramid.run(both, 1, (k) => {
+      if (scheme.idOf(k) === '1/1/0') pyramid.clear();
+      return 1;
+    }, many);
+    expect(pyramid.cache.get(A)).toBeUndefined();
+    expect(frame.pending).toBeGreaterThan(0);
+  });
+});

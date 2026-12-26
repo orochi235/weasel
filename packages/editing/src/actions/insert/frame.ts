@@ -1,121 +1,208 @@
 import type { InvocationCtx } from '@weasel-js/routing';
 import { pointerStateOf } from '@weasel-js/core';
 import { resolveParams } from '@weasel-js/routing';
-import { insertPreviewExtent, snapMods } from '@weasel-js/core/engine';
+import { snapMods } from '@weasel-js/core/engine';
 import type { GestureReaders } from '@weasel-js/core';
-import type { InsertPoint } from '@weasel-js/core/engine';
+import type { InsertPoint, SnapMods } from '@weasel-js/core/engine';
+import { landedBounds } from './lands';
 import type { InsertLiveGesture } from './live';
 import { insertShape } from './shape';
-import { type InsertFrame, type InsertReach, type InsertSession } from './session';
+import { frameInputs, type InsertFrame, type InsertSession } from './session';
 
 const samePoint = (a: InsertPoint, b: InsertPoint): boolean => a.x === b.x && a.y === b.y;
-const offset = (from: InsertPoint, to: InsertPoint): InsertPoint => ({ x: to.x - from.x, y: to.y - from.y });
+const plus = (a: InsertPoint, b: InsertPoint): InsertPoint => ({ x: a.x + b.x, y: a.y + b.y });
+const minus = (a: InsertPoint, b: InsertPoint): InsertPoint => ({ x: a.x - b.x, y: a.y - b.y });
+
+type FrameSession = Pick<
+  InsertSession, 'opts' | 'snap' | 'behaviors' | 'gestureCtx' | 'place' | 'scene' | 'dep' | 'descriptor' | 'plane' | 'startShift'
+>;
+
+/** Hands the behaviors the proposal of a frame and sets up the context they read. */
+function behaviorProposer(session: FrameSession, readers: GestureReaders, raw: Pick<InsertFrame, 'pointer' | 'altHeld' | 'points' | 'carried'>, moveCtx: Pick<InvocationCtx, 'modifiers' | 'screen' | 'roles'>, userRotation: number) {
+  const resolved = resolveParams(session.opts?.params);
+  const gctx = session.gestureCtx;
+  gctx.modifiers = { ...moveCtx.modifiers };
+  gctx.pointer = pointerStateOf(raw.pointer, moveCtx);
+  gctx.view = readers.view();
+  gctx.plane = readers.plane();
+  return (start: InsertPoint, current: InsertPoint) => {
+    // The extent the preview draws and the commit stores, measured where the dep would store it.
+    const shape = insertShape(resolved, { shaped: { start, current }, altHeld: raw.altHeld, carried: raw.carried }, raw.points, userRotation, session.place.site);
+    const { bounds } = landedBounds(session, shape);
+    return { start, current, bounds, pose: bounds };
+  };
+}
 
 /**
- * Shape the raw pointer into the drag's endpoints: the snap session (with
- * the line kind's Shift step as its input subspace, about the snapped
- * start), then each behavior's `onMove`, each seeing the points the one
- * before it returned. A point a snap target holds is not moved by a
- * behavior. The end the behaviors are handed goes with the start they are
- * handed; one none of them claims is snapped again about the start they left.
+ * Shape the pointer into the drag's endpoints: the end snaps (with the line
+ * kind's Shift step as its input subspace, about the snapped start), then each
+ * behavior's `onMove` runs, seeing the points the one before it left. A point a
+ * snap target holds is not moved by a behavior. When a behavior moves the start,
+ * an end no behavior has claimed and no target holds is snapped again about the
+ * new start before the next behavior is asked, so each sees a shape that can appear.
  */
-function shapeEndpoints(
-  session: Pick<InsertSession, 'opts' | 'snap' | 'behaviors' | 'gestureCtx'>,
+function resizeFrame(
+  session: FrameSession,
   readers: GestureReaders,
+  prev: InsertFrame,
   raw: Pick<InsertFrame, 'pointer' | 'altHeld' | 'points'>,
   moveCtx: Pick<InvocationCtx, 'modifiers' | 'screen' | 'roles'>,
   userRotation: number,
-  /** The reach a carry keeps, in place of snapping the end to the pointer. */
-  kept: InsertReach | null,
-): Pick<InsertFrame, 'shaped' | 'reach'> {
+): Omit<InsertFrame, 'pointer' | 'altHeld' | 'points' | 'inputs'> {
   const gctx = session.gestureCtx;
-  const origin = gctx.start;
+  const origin = prev.origin;
+  const mods = snapMods(moveCtx);
+  const toward = plus(raw.pointer, prev.offset);
+  const aimed = session.snap.end(toward, mods);
+  const endHeld = aimed.held;
   let start = origin;
-  const endAbout = (about: InsertPoint): { point: InsertPoint; held: boolean } => {
-    if (!kept) return session.snap.end(raw.pointer, snapMods(moveCtx), about);
-    const by = samePoint(about, origin) ? kept.proposed : kept.turned;
-    return { point: { x: origin.x + by.x, y: origin.y + by.y }, held: false };
-  };
-  const end = endAbout(origin);
-  let turned = end.point;
-  let current = end.point;
-
+  let current = aimed.point;
   if (session.behaviors.length > 0) {
-    const resolved = resolveParams(session.opts?.params);
     const startHeld = session.snap.startHeld();
-    gctx.modifiers = { ...moveCtx.modifiers };
-    gctx.pointer = pointerStateOf(raw.pointer, moveCtx);
-    gctx.view = readers.view();
-    gctx.plane = readers.plane();
+    const propose = behaviorProposer(session, readers, { ...raw, carried: prev.carried }, moveCtx, userRotation);
     gctx.current = current;
-    let shapedEnd = false;
+    let claimed = false;
     for (const b of session.behaviors) {
-      // The extent the preview draws and the commit stores, which a radial shape's drag box is not.
-      const { bounds: box, extras } = insertShape(resolved, { shaped: { start, current }, altHeld: raw.altHeld }, raw.points, userRotation);
-      const { bounds } = insertPreviewExtent({ shape: extras.kind, bounds: box, extras });
-      const r = b.onMove?.(gctx, { start, current, bounds, pose: bounds });
+      const r = b.onMove?.(gctx, propose(start, current));
       if (!r) continue;
-      if (r.start && !startHeld) start = r.start;
-      if (r.current && !end.held) {
-        current = r.current;
-        shapedEnd = true;
-        gctx.current = current;
+      if (r.start && !startHeld && !samePoint(r.start, start)) {
+        start = r.start;
+        // The end the snap placed turns about the start as it now stands.
+        if (!claimed && !endHeld) current = samePoint(start, origin) ? aimed.point : session.snap.end(toward, mods, start).point;
       }
+      if (r.current && !endHeld) {
+        current = r.current;
+        claimed = true;
+      }
+      gctx.current = current;
     }
-    // The end the snap placed turns about the start as drawn, the behaviors' included.
-    if (!shapedEnd && !samePoint(start, origin)) current = turned = endAbout(start).point;
-    gctx.current = current;
   }
   return {
     shaped: { start, current },
-    reach: kept ?? { proposed: offset(origin, end.point), turned: offset(origin, turned) },
+    aim: aimed.point,
+    offset: prev.offset,
+    landings: landingsAt(session, start, current),
+    site: prev.site,
+    origin,
+    rawStart: prev.rawStart,
+    startMods: prev.startMods,
+    carried: prev.carried,
   };
 }
 
-/** Move the drag's start point by the pointer's step from `from` to `to`, so
- *  the shape travels with the pointer instead of resizing. The start is
- *  carried unsnapped and snapped where it lands, in the container its site
- *  is carried into. */
-export function carryStart(
-  session: Pick<InsertSession, 'snap' | 'gestureCtx' | 'place' | 'startShift'>,
-  from: InsertPoint,
-  to: InsertPoint,
-  moveCtx: Pick<InvocationCtx, 'modifiers' | 'roles'>,
-): void {
-  const dx = to.x - from.x;
-  const dy = to.y - from.y;
-  // The site travels with the shape, and the container under it is the one the start snaps in.
-  const { place } = session;
-  place.site = { x: place.site.x + dx, y: place.site.y + dy };
-  const landed = session.snap.carry(dx, dy, snapMods(moveCtx));
-  // A snap target holds the start where it put it; otherwise the start keeps the behaviors' shaping.
-  const shift = landed.held ? { x: 0, y: 0 } : session.startShift;
-  const origin = { x: landed.point.x + shift.x, y: landed.point.y + shift.y };
+/**
+ * Carry the last accepted frame with the start: the start is moved unsnapped by
+ * the pointer's step and snapped where it lands, in the container its site is
+ * carried into, and the shape keeps its size about it. Nothing resizes: Alt
+ * keeps its state from before the carry, the end is never snapped or claimed (a
+ * behavior's `current` answer is ignored), and a behavior's `start` answer moves
+ * the whole shape, unless a target holds the start. With no answer the start is
+ * where the carry put it, as a resize frame's is. The end's landing stays only
+ * while the shape stays put. The offset from the pointer to the end as the snap
+ * left it is kept, so resizing resumes from the carried end.
+ */
+function carryFrame(
+  session: FrameSession,
+  readers: GestureReaders,
+  prev: InsertFrame,
+  raw: Pick<InsertFrame, 'pointer' | 'points'>,
+  moveCtx: Pick<InvocationCtx, 'modifiers' | 'screen' | 'roles'>,
+  userRotation: number,
+): Omit<InsertFrame, 'pointer' | 'altHeld' | 'points' | 'inputs'> {
+  const step = minus(raw.pointer, prev.pointer);
+  const site = plus(prev.site, step);
+  // The container under the carried site is the one the start snaps in.
+  session.place.site = site;
+  const rawStart = plus(prev.rawStart, step);
+  const startMods = snapMods(moveCtx);
+  const origin = placeStart(session, rawStart, startMods);
   session.gestureCtx.start = origin;
-  session.snap.anchor(origin);
+  const d = minus(origin, prev.origin);
+  const carried = plus(prev.carried, d);
+  const size = minus(prev.shaped.current, prev.shaped.start);
+  let start = origin;
+  if (session.behaviors.length > 0) {
+    const startHeld = session.snap.startHeld();
+    const propose = behaviorProposer(session, readers, { ...raw, altHeld: prev.altHeld, carried }, moveCtx, userRotation);
+    session.gestureCtx.current = plus(start, size);
+    for (const b of session.behaviors) {
+      const r = b.onMove?.(session.gestureCtx, propose(start, plus(start, size)));
+      if (!r?.start || startHeld) continue;
+      start = r.start;
+      session.gestureCtx.current = plus(start, size);
+    }
+  }
+  const current = plus(start, size);
+  const stayed = samePoint(start, prev.shaped.start);
+  const aim = plus(prev.aim, d);
+  const startLanding = session.snap.landingAt(start);
+  return {
+    shaped: { start, current },
+    aim,
+    offset: minus(aim, raw.pointer),
+    landings: {
+      ...(startLanding !== undefined ? { start: startLanding } : {}),
+      ...(stayed && prev.landings.end !== undefined ? { end: prev.landings.end } : {}),
+    },
+    site,
+    origin,
+    rawStart,
+    startMods,
+    carried,
+  };
 }
 
-/** One pump event's pointer, modifiers, and trail, and the endpoints they
- *  shape to. Each behavior's `onMove` runs once per call. While the shape is
- *  being repositioned the end keeps the reach `prev` had, so nothing resizes. */
+/** Snap the start, unsnapped at `rawStart`, where it lands, and turn the end about it: a snap target holds it where it
+ *  put it, and otherwise it keeps the shift the behaviors' `onStart` gave it. The start it stands at. */
+export function placeStart(session: Pick<InsertSession, 'snap' | 'startShift'>, rawStart: InsertPoint, mods: SnapMods): InsertPoint {
+  const landed = session.snap.start(rawStart, mods);
+  const origin = landed.held ? landed.point : plus(landed.point, session.startShift);
+  session.snap.anchor(origin);
+  return origin;
+}
+
+/** The snap's landings for a start and an end, where they are where it last put them. */
+function landingsAt(session: Pick<InsertSession, 'snap'>, start: InsertPoint, end: InsertPoint): InsertFrame['landings'] {
+  const s = session.snap.landingAt(start);
+  const e = session.snap.landingAt(end);
+  return { ...(s !== undefined ? { start: s } : {}), ...(e !== undefined ? { end: e } : {}) };
+}
+
+/** A frame's landing for an end at `p` (`insertShape`'s `landingAt`). */
+export function frameLandingAt(frame: Pick<InsertFrame, 'shaped' | 'landings'>): (p: InsertPoint) => unknown {
+  return (p) => (samePoint(p, frame.shaped.start) ? frame.landings.start : samePoint(p, frame.shaped.current) ? frame.landings.end : undefined);
+}
+
+/** One pump event's pointer, modifiers, and trail, and the frame they shape
+ *  from `prev`. Each behavior's `onMove` runs once per call. While the shape is
+ *  being repositioned the frame is `prev` carried, so nothing resizes. Moves the
+ *  session's site, start and snap with it; a caller that drops the frame puts
+ *  them back ({@link restoreFrame}). */
 export function nextFrame(
-  session: InsertSession,
+  session: FrameSession,
   readers: GestureReaders,
-  prev: Pick<InsertFrame, 'points' | 'reach'>,
+  prev: InsertFrame,
   moveCtx: InvocationCtx,
   live: Pick<InsertLiveGesture, 'userRotation' | 'repositioning'>,
 ): InsertFrame {
-  const raw = {
-    pointer: { x: moveCtx.world.x, y: moveCtx.world.y },
-    // Each pointermove carries fresh modifier state from the dispatcher;
-    // releasing / pressing a key mid-drag takes effect on the next move tick
-    // (true modifier-only events don't fire without a cursor change).
-    altHeld: moveCtx.modifiers.alt,
-    // The dispatcher mutates its own per-gesture trail in place but
-    // attaches the array reference to each InvocationCtx.drag — keep
-    // the latest reference in case the dispatcher swaps it.
-    points: moveCtx.drag?.points ? moveCtx.drag.points : prev.points,
-  };
-  const kept = live.repositioning ? prev.reach : null;
-  return { ...raw, ...shapeEndpoints(session, readers, raw, moveCtx, live.userRotation, kept) };
+  const pointer = { x: moveCtx.world.x, y: moveCtx.world.y };
+  // The dispatcher mutates its own per-gesture trail in place but attaches the array reference to each
+  // InvocationCtx.drag: keep the latest reference in case it swaps it.
+  const points = moveCtx.drag?.points ? moveCtx.drag.points : prev.points;
+  // Alt flips the origin mode on the next move tick; a carry keeps the mode it had.
+  const altHeld = live.repositioning ? prev.altHeld : moveCtx.modifiers.alt;
+  const shaped = live.repositioning
+    ? carryFrame(session, readers, prev, { pointer, points }, moveCtx, live.userRotation)
+    : resizeFrame(session, readers, prev, { pointer, altHeld, points }, moveCtx, live.userRotation);
+  return { pointer, points, altHeld, ...shaped, inputs: frameInputs(session, live.userRotation) };
 }
+
+/** Put the session's site, start and snap back where `frame` left them, after a frame shaped from it was dropped or
+ *  threw. `replace` re-places the snap's start, which only a carry moved. */
+export function restoreFrame(session: Pick<InsertSession, 'place' | 'gestureCtx' | 'snap' | 'startShift'>, frame: InsertFrame, replace: boolean): void {
+  session.place.site = frame.site;
+  session.gestureCtx.start = frame.origin;
+  session.gestureCtx.current = frame.shaped.current;
+  if (replace) placeStart(session, frame.rawStart, frame.startMods);
+}
+

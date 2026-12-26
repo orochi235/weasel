@@ -24,6 +24,14 @@ function rig(kind: string, behaviors: InsertBehavior<unknown>[] = [], snap?: Sna
 }
 
 describe('insert: the frame a release gets of its own', () => {
+  it('commits the last drawn geometry on a release the page never saw, not the point the pointer came back at', () => {
+    const box = rig('rect');
+    box.handle.onMove!(box.at(40, 30));
+    box.handle.onMove!({ ...box.at(300, 200), unseenRelease: true });
+    box.handle.onEnd!({ ...box.at(300, 200), unseenRelease: true }, 'commit');
+    expect(box.committed[0]?.bounds).toEqual({ x: 0, y: 0, width: 40, height: 30 });
+  });
+
   it('takes the release\'s modifiers when the pointer stood still', () => {
     const box = rig('rect');
     box.handle.onMove!(box.at(40, 30));

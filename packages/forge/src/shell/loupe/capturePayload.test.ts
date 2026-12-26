@@ -1,3 +1,4 @@
+import { f } from '@weasel-js/labkit/config';
 import { stubColorScheme } from '@weasel-js/react/testing/stubMatchMedia';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { capturePayload, type CapturePayloadInput, CONFIG_UNSENDABLE, STATE_UNSENDABLE, trialPayload } from './capturePayload';
@@ -89,6 +90,8 @@ describe('capturePayload', () => {
   it("reads where an isolated story's frame last said it stood", () => {
     const frameHost = host(320, 180);
     frameHost.dataset.fgHost = 't-isolated';
+    frameHost.appendChild(document.createElement('div')).className = 'fg-frame-slot';
+    frameHost.firstElementChild!.appendChild(document.createElement('iframe'));
     reportFrameScroll(frameHost, { left: 8, top: 520 });
     const isolated = { ...input, entry: { id: 'ui-a--b', isolate: 'needs a document of its own' }, host: frameHost };
     expect(capturePayload(isolated)).toMatchObject({ scroll: { left: 8, top: 520 } });
@@ -128,7 +131,7 @@ describe('trialPayload', () => {
     overrides: {},
     playhead: () => 1500,
   };
-  const hit = (): TrialHit => ({ trialId: 't1', host: host(100, 50), local: { x: 10, y: 10 }, scale: 1, width: 100, height: 50 });
+  const hit = (): TrialHit => ({ trialId: 't1', host: host(100, 50), local: { x: 10, y: 10 }, scale: { x: 1, y: 1 }, width: 100, height: 50 });
   const offering = (...values: string[]) => values.map((value) => ({ value, label: value }));
   const lab = {
     labValues: { mode: 'light', theme: 'chrome', density: 'compact' },
@@ -144,6 +147,14 @@ describe('trialPayload', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it('lays over the config only the args the trial’s schema takes', () => {
+    const custom = { kind: 'custom' as const, args: { label: 'Stop', grid: true } };
+    const schema = f.schema({ label: f.string('Go') });
+    expect(trialPayload(trial, lab, hit(), 1, custom, schema)).toMatchObject({ config: { label: 'Stop' } });
+    expect(trialPayload(trial, lab, hit(), 1, custom, schema)).not.toHaveProperty('config.grid');
+    expect(trialPayload(trial, lab, hit(), 1, custom)).toMatchObject({ config: { label: 'Stop', grid: true } });
   });
 
   it("reads the trial's playhead when the capture is taken", () => {

@@ -14,7 +14,8 @@ describe('createScore, shrunk from the property tests', () => {
     const bars: number[] = [];
     // Dread is 60 bpm: 250 ms steps, 4000 ms bars.
     createScore(engine, { mood: SCORE_CUES[0].mood, onBar: (s) => bars.push(s.bar) }).start(0);
-    for (const ms of [938, 938, 938, 937, 1]) {
+    // The last pass reaches bar 1's line: the step a stall resumes on is booked no further ahead than the lookahead.
+    for (const ms of [938, 938, 938, 937, 1, 200]) {
       await flush();
       ctx._advance(ms);
       const p = pass as (() => void) | null;

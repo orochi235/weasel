@@ -1,4 +1,4 @@
-import { checkResolveTarget } from '../resolveTarget';
+import { checkResolveTarget, clipResolve } from '../resolveTarget';
 /**
  * The GPU layer over a WebGPU device. Uniforms go through one ring buffer at
  * dynamic offsets (`UniformRing`); everything else a draw is drawn under
@@ -11,8 +11,8 @@ import type {
 } from '../types';
 import { BufferUsage, ShaderStage } from './flags';
 import { Frame, UniformRing } from './wgpuFrame';
-import { DEFAULT_ATTRIBUTE, drawWrites, needsDefaultAttribute, ensurePipeline, triedAs } from './wgpuPipelines';
-import { scissorIsEmpty } from '../scissor';
+import { DEFAULT_ATTRIBUTE, drawWrites, needsDefaultAttribute, ensurePipeline, trialWaits } from './wgpuPipelines';
+import { normalizeScissor, scissorIsEmpty } from '../scissor';
 import { NDC_GROUP, WgpuProgram, type WgpuProgramHost } from './wgpuProgram';
 import * as res from './wgpuResources';
 import { mergeSampling } from '../samplingMerge';
@@ -98,12 +98,14 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
   }
 
   deleteProgram(program: GpuProgram): void {
-    (program as WgpuProgram).pipelines.clear();
+    const p = program as WgpuProgram;
+    p.deleted = true;
+    p.pipelines.clear();
   }
 
   holdInTrial(candidate: GpuProgram, predecessor: GpuProgram | null): void {
     const program = candidate as WgpuProgram;
-    program.trial = predecessor && (() => triedAs(this.device, program, predecessor as WgpuProgram));
+    program.trial = predecessor && { waits: () => trialWaits(this.device, program, predecessor as WgpuProgram) };
   }
 
   createBuffer<K extends GpuBuffer['kind']>(kind: K, init: number | ArrayBufferView, usage: GpuBufferUsage): GpuBuffer<K> {
@@ -185,7 +187,7 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
   setScissor(rect: GpuRect | null): void {
     const pass = this.frame.pass;
     if (!pass) return;
-    pass.scissor = rect && { ...rect };
+    pass.scissor = normalizeScissor(rect);
     this.frame.applyScissor(pass);
   }
 
@@ -261,9 +263,12 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
 
   resolve(source: GpuTarget, dest: GpuTarget, width: number, height: number, x: number, y: number): void {
     checkResolveTarget(source, dest);
+    const extent = clipResolve(source, dest, width, height, x, y);
+    // A copy of no pixel touches nothing, and so leaves the destination's mipmaps valid.
+    if (!extent) return;
     const from = source as WgpuTarget;
     const into = dest as WgpuTarget;
-    this.frame.outsidePass((encoder) => encodeResolve(this.frame, encoder, from, into, width, height, x, y));
+    this.frame.outsidePass((encoder) => encodeResolve(this.frame, encoder, from, into, extent));
     from.markUsed(this.frame.serial);
     into.markUsed(this.frame.serial);
   }

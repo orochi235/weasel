@@ -36,6 +36,17 @@ describe('describeRoute wildcard args', () => {
     expect(describeRoute(parseRoute('[*:*] paste'))).toContain('pastes any content');
     expect(describeRoute(parseRoute('[*:*] drop(image/*|text/plain)'))).toContain('drops image/* or text/plain content');
     expect(describeRoute(parseRoute(String.raw`[*:*] carry(Shapes (2D\) + 3D|a\|b)`))).toContain('carries Shapes (2D) + 3D or a|b onto');
+    // The matcher reads each glob's essence, so parameters do not narrow it, and a glob another covers adds nothing.
+    // A carry is taken as it comes over, or over a target as it moves there, and on release if nothing took it sooner.
+    expect(describeRoute(parseRoute('[*:*] carry(image/*) => kind:rect'))).toBe(
+      'Fires when the user carries image/* onto or over a rect, or releases it there if nothing took it sooner.',
+    );
+    expect(describeRoute(parseRoute('[*:*] carry(image/*)'))).toBe(
+      'Fires when the user carries image/* onto the canvas, or releases it there if nothing took it sooner.',
+    );
+    expect(describeRoute(parseRoute('[*:*] paste(text/plain;charset=utf-8)'))).toContain('pastes text/plain content');
+    expect(describeRoute(parseRoute('[*:*] drop(image/png|Image/*|text/plain; a=1|TEXT/PLAIN)'))).toContain('drops Image/* or text/plain content');
+    expect(describeRoute(parseRoute('[*:*] drop(image/png|*/*)'))).toContain('drops any content');
     expect(describeRoute(parseRoute('[initial] multiTouchTap'))).toContain('taps with multiple fingers');
     expect(describeRoute(parseRoute('[initial] keyDown'))).toContain('presses any key');
   });
@@ -84,10 +95,14 @@ describe('describeRoute — modifiers', () => {
     expect(action('[initial] doubleClick +mod +alt')).toBe('the user holds Mod and Alt and double-clicks anywhere');
     expect(action('[initial] pointerDown +shift +alt')).toBe('the user holds Shift and Alt and presses anywhere');
     expect(action('[initial] contextMenu +ctrl +meta')).toBe(
-      'the user holds Ctrl and Meta and right-clicks anywhere, presses the ContextMenu key, or long-presses where nothing else takes it',
+      'the user holds Ctrl and Meta and opens a context menu anywhere by right-clicking, pressing the ContextMenu key, or long-pressing where nothing else takes it',
     );
     expect(action('[initial] contextMenu => empty')).toBe(
-      'the user right-clicks on empty canvas, presses the ContextMenu key, or long-presses where nothing else takes it',
+      'the user opens a context menu on empty canvas by right-clicking, pressing the ContextMenu key, or long-pressing where nothing else takes it',
+    );
+    // The modifiers and the target bind every source, the key and the long-press too.
+    expect(action('[*:*] contextMenu => selected-body +shift')).toBe(
+      'the user holds Shift and opens a context menu on a selected node by right-clicking, pressing the ContextMenu key, or long-pressing where nothing else takes it',
     );
     expect(action('[initial] longPress')).toBe('the user long-presses anywhere');
     expect(action('[initial] longPress +shift +alt')).toBe('the user holds Shift and Alt and long-presses anywhere');
@@ -155,8 +170,14 @@ describe('describeRoute — hover', () => {
     // The wildcard names both motions, unlike the bare hover, whose omitted arg is a move.
     expect(d('hover(*)')).toBe('Fires when the user moves the pointer anywhere with no button held, or off the surface.');
     expect(d('hover(*) +held')).toBe('Fires when the user moves the pointer anywhere with a button held, or off the surface.');
-    expect(d('hover(*) => kind:rect')).toBe('Fires when the user moves the pointer onto or off a rect, with no button held unless it leaves the view.');
-    expect(d('hover(*) => kind:rect ?held')).toBe('Fires when the user moves the pointer onto or off a rect whether or not a button is held.');
+    // A move within the target is the wildcard's move arm, so the text names moving on it, not only onto it.
+    expect(d('hover(*) => kind:rect')).toBe(
+      'Fires when the user moves the pointer on a rect with no button held, or off it, with no button held unless it leaves the view.',
+    );
+    expect(d('hover(*) => kind:rect +held')).toBe(
+      'Fires when the user moves the pointer on a rect with a button held, or off it, with a button held unless it leaves the view.',
+    );
+    expect(d('hover(*) => kind:rect ?held')).toBe('Fires when the user moves the pointer on or off a rect whether or not a button is held.');
     expect(d('hover(*)')).not.toBe(d('hover'));
   });
 });

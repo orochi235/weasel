@@ -57,18 +57,27 @@ export function ForgeLoupe({ declarations, modeGlobal }: ForgeLoupeProps) {
   const { body, bodyRef, frameRef, pointer, attachMarker } = useLabBody();
   const { focus, onFocusLens } = useLensFocus();
   const conditions = useLatest<LabConditions>({ labValues, mode, declarations, modeGlobal });
+  // A comparison chosen over one story applies to another only where that story's schema takes its args.
+  const schemaOf = useLatest((trialId: string | undefined) => {
+    const name = trials.find((t) => t.id === trialId)?.instrumentName;
+    return instruments.find((i) => i.name === name)?.config ?? null;
+  });
   const onFrame = useFrameSchedule();
   const [live] = useState(() =>
     lenses
       ? createLiveSource(
           lenses,
           resolveComparison,
-          () => ({ base: conditions.current.labValues, ctx: resolveContextOf(conditions.current) }),
+          (trialId) => ({
+            base: conditions.current.labValues,
+            ctx: resolveContextOf(conditions.current),
+            schema: schemaOf.current(trialId),
+          }),
           onFrame,
         )
       : null,
   );
-  const pixels = usePixelsSource(conditions);
+  const pixels = usePixelsSource(conditions, schemaOf);
   const sources = useMemo<LensSources<ForgeComparison>>(
     () => ({ ...(live ? { live } : {}), ...(pixels ? { pixels } : {}) }),
     [live, pixels],
@@ -81,8 +90,7 @@ export function ForgeLoupe({ declarations, modeGlobal }: ForgeLoupeProps) {
     const at = lensClient(scene, lensId, frameRef.current);
     if (!at) return;
     const trialId = trialAt(at.reticle)?.trialId;
-    const name = trials.find((t) => t.id === trialId)?.instrumentName;
-    const schema = instruments.find((i) => i.name === name)?.config ?? null;
+    const schema = schemaOf.current(trialId);
     const pixels = showsPixels(settingsOf(scene, lensId), sourcesRef.current, { lensId, reticle: at.reticle });
     const choices = compareChoices(declarations, schema, trialId ? storyGlobals.get(trialId) : undefined);
     setMenu((last) => ({ seq: (last?.seq ?? 0) + 1, client: at.body, lensId, pixels, choices }));
@@ -93,10 +101,10 @@ export function ForgeLoupe({ declarations, modeGlobal }: ForgeLoupeProps) {
     (c: ForgeComparison, at: LensDescribeContext) => {
       const trialId = trialAt(at.reticle)?.trialId;
       const config = trials.find((t) => t.id === trialId)?.config;
-      const story = { config, storyGlobals: trialId ? storyGlobals.get(trialId) : undefined };
+      const story = { config, storyGlobals: trialId ? storyGlobals.get(trialId) : undefined, schema: schemaOf.current(trialId) };
       return describeLens(c, { labValues, mode, declarations, modeGlobal }, story, at.source === 'pixels');
     },
-    [declarations, labValues, mode, modeGlobal, trials, storyGlobals],
+    [declarations, labValues, mode, modeGlobal, trials, storyGlobals, schemaOf],
   );
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   // A Follow reticle moves through the scene's overrides, which bump no version; the lenses re-read it on a render.

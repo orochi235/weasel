@@ -4,6 +4,9 @@ import type { ConfigAsker } from './asker';
 import { type Auto, isAuto } from './auto';
 import type {
   Annotations,
+  AutoReadsMark,
+  AutoReadsOf,
+  AutoResolverConfig,
   ConfigNode,
   ConfigPredicate,
   InDialogOptions,
@@ -151,8 +154,18 @@ export abstract class ValuelessNode extends RowNode<undefined> {
   declare readonly valueless: true;
 }
 
+/** `N` marked as reading what its resolver computes while auto. Type-only. */
+export type AutoResolved<N> = N & AutoReadsMark<'resolved'>;
+/** `N` marked as reading `undefined` while auto. Type-only. */
+export type AutoUnresolved<N> = N & AutoReadsMark<'unresolved'>;
+/** `N` let be auto without a word about a resolver: still resolved where it was, else reading `undefined`. */
+export type AutoAllowed<N> = AutoReadsOf<N> extends 'resolved' ? N : AutoUnresolved<N>;
+
 /** The chaining surface of a leaf that holds a value: every row's, and what only a value does. */
 export abstract class BaseNode<T> extends RowNode<T> {
+  /** How the leaf reads while auto, for `InferConfig`: never auto until a call says otherwise. Type-only. */
+  declare readonly autoReads: () => 'pinned';
+
   /**
    * Keep this leaf's value separately for each option of the selector at
    * `selector`, a full path. Chain once per selector, outermost first. With
@@ -174,14 +187,25 @@ export abstract class BaseNode<T> extends RowNode<T> {
    * substitutes its own value. The config a resolver is given is the trial's
    * own: a schema drawn over another (`f.schema(nodes, { over })`) does not
    * show it that schema's values, which an instrument reads through `ctx.over`.
+   * It has no prototype ({@link AutoResolverConfig}): ask `Object.hasOwn(c, 'x')`
+   * or `'x' in c`, never `c.hasOwnProperty('x')`.
    *
    * Make a lever auto wherever the instrument can work out a good value for it
    * (a count from the data, a spacing from the size, a scale that fits the
    * view), and add {@link BaseNode.initial}`(AUTO)` when that value is the
    * better start. Don't add a separate "Auto X" checkbox beside the lever.
    * Leave it pinned-only when `undefined` must never reach the instrument.
+   *
+   * The config type says so: without a resolver the leaf's value is `T | undefined`, with one it is `T`, whatever
+   * order this, `.initial(AUTO)` and `.quote()` are called in. `.auto()` after `.auto(fn)` drops the resolver, and
+   * the `undefined` with it.
    */
-  auto(resolve?: (config: Record<string, unknown>, asker?: ConfigAsker) => T): this {
+  auto(): AutoUnresolved<this>;
+  auto(resolve: (config: AutoResolverConfig, asker?: ConfigAsker) => T): AutoResolved<this>;
+  auto(
+    resolve: ((config: AutoResolverConfig, asker?: ConfigAsker) => T) | undefined,
+  ): AutoUnresolved<this>;
+  auto(resolve?: (config: AutoResolverConfig, asker?: ConfigAsker) => T): this {
     const { autoResolve: _replaced, ...options } = this.options;
     const auto = { ...this.options.auto };
     return this.with(
@@ -195,9 +219,9 @@ export abstract class BaseNode<T> extends RowNode<T> {
    * be auto. Takes `AUTO` and nothing else — the constructor argument already
    * declares the value, and a second way to say it would fight with the first.
    */
-  initial(value: Auto): this {
+  initial(value: Auto): AutoAllowed<this> {
     if (!isAuto(value)) throw new Error('[labkit] .initial() takes `AUTO` and nothing else');
-    return this.opt({ auto: { ...this.options.auto, on: true } });
+    return this.opt({ auto: { ...this.options.auto, on: true } }) as AutoAllowed<this>;
   }
 
   /**
@@ -205,7 +229,7 @@ export abstract class BaseNode<T> extends RowNode<T> {
    * resolver's, or what the instrument reported. Without, the row reads `auto` alone and quotes the value
    * only in its tooltip. Also lets the leaf be auto.
    */
-  quote(): this {
-    return this.opt({ auto: { ...this.options.auto }, autoQuote: true });
+  quote(): AutoAllowed<this> {
+    return this.opt({ auto: { ...this.options.auto }, autoQuote: true }) as AutoAllowed<this>;
   }
 }

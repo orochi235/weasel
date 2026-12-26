@@ -1,7 +1,7 @@
 import { act, render } from '@testing-library/react';
 import { Suspense, startTransition, use, useEffect, useState } from 'react';
 import { describe, expect, it } from 'vitest';
-import { type AutoReports, useAutoReports } from './autoReports';
+import { type AutoReports, advanced, type Epochs, useAutoReports } from './autoReports';
 
 const never = new Promise<never>(() => {});
 
@@ -94,5 +94,26 @@ describe('a report', () => {
     const first = seen.report;
     setAuto(['count']);
     expect(seen.report).toBe(first);
+  });
+});
+
+describe('the epochs of a changing auto set', () => {
+  it('keep only the set’s own paths, and give a path back in it a stretch it never had', () => {
+    let epochs: Epochs = { auto: new Set(['a']), of: new Map(), next: 0 };
+    const seen = new Map<string, number[]>();
+    const step = (...paths: string[]) => {
+      epochs = advanced(epochs, new Set(paths));
+      expect([...epochs.of.keys()].every((p) => epochs.auto.has(p))).toBe(true);
+      for (const p of paths) {
+        const stamp = epochs.of.get(p) ?? 0;
+        const was = seen.get(p) ?? [];
+        if (was.at(-1) !== stamp) seen.set(p, [...was, stamp]);
+      }
+    };
+    for (let i = 0; i < 50; i++) step('a', `col${i}`, `col${i + 1}`);
+    step();
+    step('a', 'col3');
+    expect(epochs.of.size).toBeLessThanOrEqual(2);
+    for (const stamps of seen.values()) expect(new Set(stamps).size).toBe(stamps.length);
   });
 });

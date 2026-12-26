@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { encodeReadTexture, encodeResolve, type WgpuTarget } from './wgpuTargets';
 import type { ResourceHost } from './wgpuResources';
+import { clipResolve } from '../resolveTarget';
 
 function target(width: number, height: number): WgpuTarget {
   return { width, height, msaa: null, color: { gpu: { width, height } } } as unknown as WgpuTarget;
@@ -8,7 +9,8 @@ function target(width: number, height: number): WgpuTarget {
 
 function copies(source: WgpuTarget, dest: WgpuTarget, width: number, height: number, x: number, y: number) {
   const copy = vi.fn();
-  encodeResolve({} as ResourceHost, { copyTextureToTexture: copy } as unknown as GPUCommandEncoder, source, dest, width, height, x, y);
+  const extent = clipResolve(source, dest, width, height, x, y);
+  if (extent) encodeResolve({} as ResourceHost, { copyTextureToTexture: copy } as unknown as GPUCommandEncoder, source, dest, extent);
   return copy.mock.calls.map(([from, to, size]) => ({ from: from.origin, to: to.origin, size }));
 }
 

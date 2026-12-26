@@ -2,7 +2,7 @@ import { resolveEnvelope, type Envelope } from './envelope';
 import { periodicWave } from './periodicWave';
 import { sourceGroup, type LiveVoice, type SourceLike, type Starter } from './liveVoice';
 import {
-  envelopeOnParam, noiseBuffer, ownNoise, ownNote, voiceFilter, type OwnedNote, type ResolvedNote,
+  envelopeOnParam, noiseBuffer, noiseStartSample, ownNoise, ownNote, voiceFilter, type OwnedNote, type ResolvedNote,
 } from './synthVoice';
 import type { Inharmonic, NoiseOptions, NoteOptions, VoiceFilter, Waveform } from './types';
 
@@ -132,23 +132,30 @@ export function createSynthStarters(ctx: BaseAudioContext, random: () => number)
 
     noise(noise) {
       const patch = ownNoise(noise);
+      // A random point in the loop, so two hits in a row are not the same hit. Drawn here, before the voice
+      // launches: a `random` that disposes the engine is then seen by `launch`, not met with a half-built voice.
+      const seed = random();
       return {
         ready: () => true,
-        start: (voice, whenMs) => synthStart(ctx, voice, whenMs, patch, (t0, into) => {
-          const source = ctx.createBufferSource();
-          source.buffer = noiseBuffer(ctx, patch.noise);
-          source.loop = true;
-          source.connect(into);
-          // A random point in the loop, so two hits in a row are not the same hit.
-          source.start(t0, random() * source.buffer.duration);
-          return {
-            nodes: [source],
-            retune: () => {
-              source.playbackRate.value = voice.rate;
-              source.detune.value = voice.detune;
-            },
-          };
-        }),
+        start: (voice, whenMs) => {
+          // Before `synthStart` reads the clock: a cold buffer takes time to make, which must not come out of the
+          // attack or the gate.
+          const buffer = noiseBuffer(ctx, patch.noise);
+          return synthStart(ctx, voice, whenMs, patch, (t0, into) => {
+            const source = ctx.createBufferSource();
+            source.buffer = buffer;
+            source.loop = true;
+            source.connect(into);
+            source.start(t0, noiseStartSample(seed, buffer.length) / buffer.sampleRate);
+            return {
+              nodes: [source],
+              retune: () => {
+                source.playbackRate.value = voice.rate;
+                source.detune.value = voice.detune;
+              },
+            };
+          });
+        },
       };
     },
   };

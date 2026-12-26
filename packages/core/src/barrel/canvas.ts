@@ -10,7 +10,7 @@
 export { SceneCanvas, DEFAULT_HANDLE_SIZE } from '../canvas/SceneCanvas';
 export { CANVAS_CONTEXT_ATTRIBUTES } from '../canvas/contextAttributes';
 export { readCanvasPixels } from '../canvas/readCanvasPixels';
-export { createCanvasReader, readGl, regionAround, regionOnCanvas, type CanvasReader } from '../canvas/readback';
+export { createCanvasReader, devicePointOnCanvas, readGl, regionAround, regionOnCanvas, type CanvasReader } from '../canvas/readback';
 export { overlayRoleStroke } from '../canvas/overlayRoleStrokes';
 export {
   AmbientContributionsBoundary, type AmbientContributionsBoundaryProps,
@@ -154,7 +154,7 @@ export { createPathOverlay, pathOverlayRoleStyle } from '../canvas/pathOverlay';
 export type { PathOverlay, PathOverlayOptions, PathOverlayStyle, TransientPath } from '../canvas/pathOverlay';
 export { resolveOverlays } from '../interactions/actions/resolveOverlays';
 export type { ResolvedOverlay, OverlayVisibilityId } from '../interactions/actions/resolveOverlays';
-export { insertPreviewExtent } from '../canvas/insertPreviewExtent';
+export { insertExtentInPlane, insertPreviewExtent, isInsertPreviewDrawn } from '../canvas/insertPreviewExtent';
 export type {
   InsertPreviewExtent,
   InsertPreviewGeometry,

@@ -40,8 +40,9 @@ import { insertPreviewExtent, type InsertPreviewOverlay } from '../../canvas/ins
 import type { ImmediateParams } from '@weasel-js/routing';
 
 /** Which scene layer an invocation edits, read once as it starts. `undefined`
- *  means none: the action runs in the camera's world. */
-export type EditedLayerOf = (deps: ActionDeps, affordance?: AffordanceHit) => string | undefined;
+ *  means none: the action runs in the camera's world. `at` is the press, in the
+ *  camera's world, when the invocation has one. */
+export type EditedLayerOf = (deps: ActionDeps, affordance?: AffordanceHit, at?: WorldPoint) => string | undefined;
 
 const layerOfNode = (deps: ActionDeps, id: string | null | undefined): string | undefined =>
   (id ? deps.scene?.get(asNodeId(id))?.layer : undefined);
@@ -57,9 +58,9 @@ export const selectionLayer: EditedLayerOf = (deps, affordance) => {
   return undefined;
 };
 
-/** The layer the `insert` dep will put a new node on. */
-export const insertLayer: EditedLayerOf = (deps) =>
-  deps.insert?.layer?.();
+/** The layer the `insert` dep will put a new node pressed at `at` on: in a paged scene, the page under it decides. */
+export const insertLayer: EditedLayerOf = (deps, _affordance, at) =>
+  deps.insert?.layer?.(at);
 
 /** The layer of the path in anchor-edit mode. */
 export const editingLayer: EditedLayerOf = (deps) =>
@@ -97,7 +98,7 @@ export function inPlane<A extends Action>(action: A, layerOf: EditedLayerOf): A 
   const requires = [...new Set([...declared, 'scene', 'operands', 'view'])];
   const gate = action.enabled;
   const enabled: Action['enabled'] = gate && ((deps, at, ...rest) => {
-    const plane = deps ? livePlane(deps, layerOf(deps), declared, null) : null;
+    const plane = deps ? livePlane(deps, layerOf(deps, undefined, at), declared, null) : null;
     if (plane === null) return gate(deps, at, ...rest);
     return gate(plane.deps, at && toPlane(plane.map(), at), ...rest);
   });
@@ -109,9 +110,9 @@ export function inPlane<A extends Action>(action: A, layerOf: EditedLayerOf): A 
       invoker: {
         timing: 'immediate',
         run(deps: ActionDeps, params?: Readonly<Pick<ImmediateParams, 'world' | 'press'>> & Record<string, unknown>): void | 'pass' {
-          const plane = livePlane(deps, layerOf(deps), declared, null);
-          if (plane === null) return inner.run(deps, params);
           const { world, press } = params ?? {};
+          const plane = livePlane(deps, layerOf(deps, undefined, press ?? world), declared, null);
+          if (plane === null) return inner.run(deps, params);
           if (!world && !press) return inner.run(plane.deps, params);
           const m = plane.map();
           return inner.run(plane.deps, {
@@ -133,7 +134,7 @@ export function inPlane<A extends Action>(action: A, layerOf: EditedLayerOf): A 
         // A press that is no finite number lands nowhere: nothing is under it to drag.
         if (!finiteThroughout(ctx.world) || !finiteThroughout(ctx.drag?.start)) return {};
         const plane = livePlane(
-          ctx.deps, layerOf(ctx.deps, ctx.drag?.affordance), declared, ctx.drag?.start ?? null,
+          ctx.deps, layerOf(ctx.deps, ctx.drag?.affordance, ctx.drag?.start ?? ctx.world), declared, ctx.drag?.start ?? null,
         );
         if (plane === null) return inner.start(ctx, opts);
         return planeHandle(inner.start(plane.carry(ctx), opts), plane);

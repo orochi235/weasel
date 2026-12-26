@@ -58,3 +58,25 @@ describe('TilePyramid prefetch after a pan fills the cache', () => {
     expect(last.pending).toBe(0);
   });
 });
+
+describe('TilePyramid prefetch held back a frame for room', () => {
+  it('asks for the frame in which old tiles become reclaimable and the prefetch fits', () => {
+    const pyramid = new TilePyramid<PlaneTileKey, PlaneTileView, number>({
+      scheme, maxBytes: 2, minCount: 1, bytesOf: () => 1, release: () => {}, floor: () => [], fadeMs: 0,
+    });
+    const all = { ...budget, tiles: 100 };
+    const two: PlaneTileView = { box: [10, 10, 300, 100], pxPerUnit: 1, ring: 0 };
+    let f = 0;
+    for (; f < 3; f++) pyramid.run(two, f, () => 1, all);
+    const jumped: PlaneTileView = { box: [5000, 5000, 5010, 5010], pxPerUnit: 1, ring: 0 };
+    const parent = scheme.idOf(scheme.parentOf({ z: 0, x: 19, y: 19 })!);
+    const first = pyramid.run(jumped, f++, () => 1, all);
+    expect(pyramid.cache.get('0/19/19')).toBeDefined();
+    expect(pyramid.cache.get(parent)).toBeUndefined();
+    expect(first.pending).toBe(1);
+    const second = pyramid.run(jumped, f++, () => 1, all);
+    expect(pyramid.cache.get(parent)).toBeDefined();
+    expect(second.pending).toBe(0);
+    expect(pyramid.run(jumped, f++, () => 1, all).pending).toBe(0);
+  });
+});

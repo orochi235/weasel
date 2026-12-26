@@ -29,6 +29,15 @@ describe('writeParam', () => {
     expect(p.ramps).toEqual([{ from: 0, to: 1 }]);
   });
 
+  it('anchors a reversed ramp at the value held before the cancel', () => {
+    const p = laggingParam(1);
+    // Halfway through a ramp from 1 to 0: canceling it drops `.value` back to its old anchor.
+    p.value = 0.5;
+    p.cancelScheduledValues = () => { p.value = 1; return p; };
+    writeParam(ctx, p as never, 0.8, 200);
+    expect(p.ramps).toEqual([{ from: 0.5, to: 0.8 }]);
+  });
+
   it('starts a fade on a new voice from the gain it was taken at', () => {
     const gains: ReturnType<typeof laggingParam>[] = [];
     const fake = {

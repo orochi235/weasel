@@ -25,6 +25,8 @@ export interface EventCursor {
   /** Played backward to `t`: fires nothing, not even an event a seek left it open on, and stands
    *  there if it is behind the cursor. Answers false, as `to` does when no handler moved. */
   back(t: number): false;
+  /** Where it stands, and whether an event exactly there is still to fire: what `place` takes back. */
+  mark(): { at: number; open: boolean };
 }
 
 /** `gone` says the timeline was canceled, which stops its firing as a handler's seek does. */
@@ -53,6 +55,7 @@ export function createEventCursor(fire: FireEvents, gone: () => boolean): EventC
       }
       return false;
     },
+    mark: () => ({ at, open }),
   };
 }
 

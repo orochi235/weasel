@@ -15,7 +15,7 @@ import { webglDevice } from '../gpu/webgl/WebGLDevice';
 import type { PaintBindContext } from '../paintKinds';
 import { recordedArg } from './recordedArg';
 import { recordVertexState } from './recordedVertices';
-import { namesOf, recordAttributes } from './recordedProgramState';
+import { recordAttributes, recordUniforms } from './recordedProgramState';
 import { NOT_METHODS } from './standInKeys';
 
 /** One recorded call on the context: its name, its arguments, and what it returned. */
@@ -238,13 +238,42 @@ function recordTextures() {
   };
 }
 
-/** Drop each state when `canvas` loses its context, and again on the restore: what a lost context hands out is
- *  as dead as what it held. */
-function loseWith(canvas: EventTarget, states: readonly { lose(): void }[]): void {
-  for (const event of ['webglcontextlost', 'webglcontextrestored']) {
-    canvas.addEventListener(event, () => { for (const state of states) state.lose(); });
+/**
+ * The context's generations: a loss ends one and the restore another, since what a lost context hands out is as
+ * dead as what it held. Each handle the recorder mints is of the generation it was minted in, and one of an earlier
+ * generation is dead. Each of `states` is dropped as a generation ends. Listening from the recorder's creation, it
+ * hears an event before any renderer does, so `isLost` is current when a renderer's handler asks.
+ */
+function watchGenerations(canvas: EventTarget, states: readonly { lose(): void }[]) {
+  let current = 0;
+  let lost = false;
+  const born = new WeakMap<object, number>();
+  for (const [event, nowLost] of [['webglcontextlost', true], ['webglcontextrestored', false]] as const) {
+    canvas.addEventListener(event, () => {
+      lost = nowLost;
+      current++;
+      for (const state of states) state.lose();
+    });
   }
+  return {
+    mint(handle: object) { born.set(handle, current); },
+    /** Whether `value` is a handle the recorder minted in an earlier generation. One it never minted, as a test may
+     *  pass, is alive. */
+    isDead(value: unknown): boolean {
+      const generation = typeof value === 'object' && value !== null ? born.get(value) : undefined;
+      return generation !== undefined && generation !== current;
+    },
+    /** What `isContextLost()` answers: true from the loss to the restore. */
+    isLost: () => lost,
+  };
 }
+
+/** What a call given a dead handle answers, as WebGL answers it: it does nothing else. */
+const DEAD_ANSWERS: Readonly<Record<string, unknown>> = {
+  getUniformLocation: null, getAttribLocation: -1,
+  isTexture: false, isProgram: false, isShader: false, isBuffer: false, isFramebuffer: false,
+  isRenderbuffer: false, isVertexArray: false,
+};
 
 function recordedContext(data: Readonly<Record<string, unknown>>, handler: (name: string) => unknown) {
   return new Proxy(
@@ -272,7 +301,7 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
   let minted = 0;
   const textures = recordTextures();
   const attributes = recordAttributes();
-  const uniforms = new Map<unknown, Map<string, number>>();
+  const uniforms = recordUniforms(() => minted++);
   const {
     drawingBufferWidth = 800,
     drawingBufferHeight = 600,
@@ -280,7 +309,7 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
   } = options;
 
   const canvas = Object.assign(new EventTarget(), { width: drawingBufferWidth, height: drawingBufferHeight });
-  loseWith(canvas, [textures, framebuffers, vertices]);
+  const generations = watchGenerations(canvas, [textures, framebuffers, vertices, attributes, uniforms]);
   // Context properties must resolve to data through the proxy.
   const DATA_PROPERTIES: Readonly<Record<string, unknown>> = {
     get drawingBufferWidth() { return canvas.width; },
@@ -292,7 +321,8 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
     canvas,
   };
 
-  const handler = (name: string) => (...args: unknown[]) => {
+  /** What the call does to the recorded state, and what it answers. */
+  const apply = (name: string, args: readonly unknown[]): unknown => {
     let result: unknown = undefined;
     switch (name) {
       case 'createShader':
@@ -303,6 +333,7 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
       case 'createFramebuffer':
       case 'createRenderbuffer':
         result = syntheticHandle(name, minted++);
+        generations.mint(result as object);
         if (name === 'createTexture') textures.create(result as object);
         break;
       case 'bindTexture':
@@ -316,24 +347,24 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
         break;
       case 'deleteProgram':
         attributes.remove(args[0]);
-        uniforms.delete(args[0]);
+        uniforms.remove(args[0]);
         break;
       case 'bindAttribLocation':
         attributes.bind(args[0], args[2] as string, args[1] as number);
         break;
       case 'linkProgram':
         attributes.link(args[0]);
+        uniforms.link(args[0]);
         break;
       case 'getAttribLocation':
         result = attributes.location(args[0], args[1] as string);
         break;
-      case 'getUniformLocation': {
-        const names = namesOf(uniforms, args[0]);
-        let location = names.get(args[1] as string);
-        if (location === undefined) names.set(args[1] as string, location = minted++);
-        result = location;
+      case 'getUniformLocation':
+        result = uniforms.location(args[0], args[1] as string);
         break;
-      }
+      case 'isContextLost':
+        result = generations.isLost();
+        break;
       case 'getActiveUniform':
         result = options.activeUniforms?.at(args[1] as number) ?? null;
         break;
@@ -365,9 +396,16 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
       default:
         result = undefined;
     }
+    return result;
+  };
+
+  const handler = (name: string) => (...args: unknown[]) => {
+    // A call given a handle from before a loss or restore changes nothing.
+    const dead = args.some(generations.isDead);
+    const result = dead ? getOwn(DEAD_ANSWERS, name) : apply(name, args);
     if (calls.length === 0) vertices.clearLog();
     const call = { name, args: args.map(recordedArg), result };
-    vertices.record(call);
+    if (!dead) vertices.record(call);
     calls.push(call);
     return result;
   };

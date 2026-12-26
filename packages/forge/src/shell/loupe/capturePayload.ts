@@ -1,3 +1,4 @@
+import type { ConfigSchema } from '@weasel-js/labkit/config';
 import { isPlainObject, layoutBoxOf } from '@weasel-js/core';
 import type { StoryGlobals, StoryLayout } from '../../protocol/messages';
 import { captureBoxFits, clampCaptureDpr, type CapturePayload } from '../../vite/capture/payload';
@@ -128,6 +129,8 @@ export function trialPayload(
   hit: TrialHit,
   dpr: number,
   c: ForgeComparison | null,
+  /** The trial's config schema, where known: the comparison's args are only those it takes. */
+  schema?: ConfigSchema<unknown> | null,
 ): CapturePayload | { unavailable: string } {
   if (!trial) return { unavailable: NO_STORY };
   const ctx = resolveContextOf(lab);
@@ -136,7 +139,7 @@ export function trialPayload(
     (trial.config as Record<string, unknown> | null | undefined)?.[GLOBALS_KEY],
     lab.declarations,
   );
-  const resolved = resolveComparison(c, own, ctx);
+  const resolved = resolveComparison(c, own, ctx, schema);
   const colorScheme = ctx.prefersDark ? 'dark' : 'light';
   const { playhead, ...inputs } = trial;
   return capturePayload({

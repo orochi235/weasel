@@ -113,7 +113,8 @@ export interface ScoreSettings {
   mode: ScoreMode;
   /** MIDI note of the tonic the chords are built up from. From valence. */
   register: number;
-  /** Octaves a chord is opened across, 1 to 3. From valence. */
+  /** Octaves a triadic chord is opened across, 1 to 3. A quartal or cluster chord keeps its fixed stack whatever
+   *  this says. From valence. */
   spread: number;
   /** How the tones above a root are chosen: thirds from the mode, stacked
    *  fourths and fifths, or a minor second and a tritone. From tension. */
@@ -128,7 +129,8 @@ export interface ScoreSettings {
   articulation: 'sustained' | 'plucked';
   /** Bars a chord lasts. From urgency. */
   harmonicRhythm: number;
-  /** Envelope attack in ms. From urgency. */
+  /** Envelope attack in ms of the ostinato (plucked or sustained) and its octave doubling, and of an unpulsed bar's
+   *  held chord. The bass and the quiet pad a pulsed score builds up to keep attacks of their own. From urgency. */
   attack: number;
 }
 

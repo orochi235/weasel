@@ -4,6 +4,7 @@ import { createGLRecorder } from './glRecorder';
 import { WeaselRenderer } from '../WeaselRenderer';
 import type { DrawCommand } from '../DrawCommand';
 import { registerPaintDrawKind } from '../paintKinds';
+import { BufferUsage } from '../gpu/webgpu/flags';
 
 const requested: FakeGpuDevice[] = [];
 beforeEach(() => {
@@ -420,5 +421,75 @@ describe('a frame that raises a GPU error', () => {
     const next = await openBackends({ width: 4, height: 4, dpr: 1 });
     const { gl } = await renderEach(next, []);
     expect(report('clean', diff(gl, gl, 4))).toMatch(/^parity clean: max 0/);
+  });
+});
+
+describe('GPU errors belong to the device and frame that raised them', () => {
+  /** A hand-built pair on `fake`'s device whose WebGPU render runs `onRender`. */
+  function pairOn(fake: FakeGpuDevice, onRender: () => void = () => {}) {
+    const canvas: { width: number; height: number; getContext?: () => GPUCanvasContext } = { width: 4, height: 4 };
+    canvas.getContext = () => fake.contextOf(canvas);
+    const { gl } = createGLRecorder({ drawingBufferWidth: 4, drawingBufferHeight: 4 });
+    return {
+      gl: { render() {} }, gpu: { render: onRender }, glContext: gl, device: fake.device, width: 4, height: 4, canvas,
+    } as unknown as Parameters<typeof renderEach>[0];
+  }
+
+  it('fails only the overlapping frame whose work raised one', async () => {
+    const device = await parityDevice();
+    const fake = requested[0];
+    const [first, second] = await Promise.allSettled([
+      renderEach(pairOn(fake), []),
+      renderEach(pairOn(fake, () => raise(device, 'from the second')), []),
+    ]);
+    expect(first.status).toBe('fulfilled');
+    expect(second).toMatchObject({ status: 'rejected', reason: { message: expect.stringMatching(/from the second/) } });
+  });
+
+  it("passes a replacement device's first frame, leaving the old device's loss to be taken", async () => {
+    await parityDevice();
+    requested[0].lose('unknown');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await parityDevice();
+    await expect(renderEach(pairOn(requested[1]), [])).resolves.toBeDefined();
+    expect(takeErrors()).toEqual(['device lost: lost']);
+  });
+
+  it('reports nothing of a device released before its loss arrived', async () => {
+    await parityDevice();
+    requested[0].lose('unknown');
+    releaseDevice();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(takeErrors()).toEqual([]);
+  });
+
+  it('rejects a frame whose pair closed while it read back, and leaves the next case its errors', async () => {
+    const device = await parityDevice();
+    stubCanvases(requested[0]);
+    const b = await openBackends({ width: 4, height: 4, dpr: 1 });
+    const make = device.createBuffer.bind(device);
+    let reachMap!: () => void;
+    const mapping = new Promise<void>((resolve) => { reachMap = resolve; });
+    let finishMap!: () => void;
+    const mapped = new Promise<void>((resolve) => { finishMap = resolve; });
+    vi.spyOn(device, 'createBuffer').mockImplementation((desc) => {
+      const buffer = make(desc);
+      if (desc.usage & BufferUsage.MAP_READ) {
+        const map = buffer.mapAsync.bind(buffer);
+        buffer.mapAsync = async (...args) => {
+          reachMap();
+          await mapped;
+          return map(...args);
+        };
+      }
+      return buffer;
+    });
+    const frame = renderEach(b, []);
+    await mapping;
+    closeBackends();
+    raise(device, 'the next case');
+    finishMap();
+    await expect(frame).rejects.toThrow(/closed pair/);
+    expect(takeErrors()).toEqual(['uncaptured: the next case']);
   });
 });

@@ -18,6 +18,15 @@ type Map1 = ConstraintProjection | null | undefined;
 /** `map`'s scale along x (`k` 0) or y (1). */
 export const scaleAlong = (map: Map1, k: number): number => (map ? (k === 0 ? map.scale.x : map.scale.y) : 1);
 
+/**
+ * The world displacement along x (`k` 0) or y (1) that moves what `map` reads by `d`. A map that flattens the
+ * axis (scale 0) reads no world move there, so none is asked for: the answer is 0, never a division by zero.
+ */
+export const unprojectDelta = (map: Map1, k: number, d: number): number => {
+  const s = scaleAlong(map, k);
+  return s === 0 ? 0 : d / s;
+};
+
 /** Coordinate `v`, along x (`k` 0) or y (1), as `map` carries it. */
 export const project = (map: Map1, k: number, v: number): number =>
   (map ? v * scaleAlong(map, k) + (k === 0 ? map.offset.x : map.offset.y) : v);

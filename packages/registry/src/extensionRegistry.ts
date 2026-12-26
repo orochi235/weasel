@@ -91,9 +91,10 @@ function createOwn<V>(kind: string) {
     holding: (id: string): Holding | undefined => held.get(id),
     /** The place of an id held here, or until the tick ends of one released, which takes it back if registered again. */
     placeOf: (id: string): number | undefined => since.get(id),
-    put(id: string, holding: Holding, value: V, source: string | undefined, place: number): void {
+    /** Hold `value` under `id`. A place the id keeps here, reserved by a release this tick, wins over `place` unless `moved`. */
+    put(id: string, holding: Holding, value: V, source: string | undefined, place: number, moved = false): void {
       held.set(id, holding);
-      if (!since.has(id)) since.set(id, place);
+      if (moved || !since.has(id)) since.set(id, place);
       store.set(id, value, source !== undefined ? { source } : undefined);
     },
     /** Remove an id, its place freed on the next tick unless it is held again by then. */
@@ -178,6 +179,9 @@ function createAnswers<V>(
     const lean = leans?.get(id);
     if (!lean && own.store.has(id)) return own.store.get(id);
     const inherited = parent?.get(id);
+    // A replacement this read sees ends the hold, as any other look at the parent does, so the parent dropping the id
+    // later cannot hand back the value it displaced.
+    if (lean) leans!.isLive(id, lean);
     return inherited === undefined && lean && !lean.displaced ? lean.value : inherited;
   };
   return { get, holdingOf, orderOf };
@@ -203,7 +207,8 @@ export function createExtensionRegistry<V>(options: ExtensionRegistryOptions<V>)
   const { watch, wrote, wroteAll } = createWatch(upstream?.watch);
   const leans = parent ? createLeans(parent, same, upstream?.watch, {
     batch: (fn) => { store.batch(fn); },
-    take: (id, lean) => { own.put(id, lean.holding, lean.value, lean.source, lean.order); },
+    // The hold's place is where the id stands, not one this registry's own earlier registration left reserved.
+    take: (id, lean) => { own.put(id, lean.holding, lean.value, lean.source, lean.order, true); },
     untake: (id, lean) => { if (own.holding(id) === lean.holding) own.forget(id); },
   }) : null;
 

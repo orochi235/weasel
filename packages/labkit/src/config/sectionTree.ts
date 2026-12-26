@@ -1,7 +1,14 @@
-import { isPrefLeaf, type PrefAlias, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs';
+import {
+  isPrefLeaf,
+  type PrefAlias,
+  type PrefGroup,
+  type PrefLeaf,
+  prefValueOrDefault,
+} from '@weasel-js/prefs';
 import { freshId } from '@weasel-js/registry';
 import { boundAction } from './boundAction';
 import { headingLeaf } from './headingLeaf';
+import { configLeafAt } from './leaves';
 import { configValueAt, ownAt, schemaNodeAt, setOwn } from './path';
 import {
   addressRail,
@@ -238,8 +245,9 @@ function unwritable(path: string): never {
  * section's own pane. A section declared inside a group becomes a group
  * inside it, which the pane draws as a headed subsection.
  *
- * An action's `run` is handed its config path, `config`, and `setConfig`, as
- * the panel hands them; one run with no `setConfig` given throws on writing.
+ * An action's `run` is handed its config path, `config`, `setConfig`, and a
+ * `read` of `config` that falls back to each setting's default, as the panel
+ * hands them; one run with no `setConfig` given throws on writing.
  */
 export function sectionTree(
   resolved: ResolvedConfig,
@@ -268,9 +276,15 @@ export function sectionTree(
     shows(path) ||
     ((named.has(path) || [...named].some((n) => n.startsWith(`${path}.`))) &&
       isRowVisible(resolved, path, config, true, resolved.over));
-  // An action runs as the panel runs it: told its config path, the config, and its writer.
+  // An action runs as the panel runs it: told its config path, the config, its writer, and a reader of the config
+  // that answers a setting's default where nothing is held.
+  const read = (at: string): unknown => {
+    const held = configValueAt(config, at);
+    const setting = configLeafAt(resolved, at);
+    return setting === undefined ? held : prefValueOrDefault(setting, held);
+  };
   const rowAt = (path: string, leaf: PrefLeaf): PrefLeaf => {
-    const row = boundAction(verdict.rowAt(path, leaf), config, setConfig, path);
+    const row = boundAction(verdict.rowAt(path, leaf), { config, setConfig, read, path });
     return shows(path) ? row : { ...row, hidden: true };
   };
   // A root node no section claims stays loose under its own key, so no section's slug may take it; nor may one spell

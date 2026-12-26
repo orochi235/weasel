@@ -3,6 +3,8 @@ import {
   parseRoute, formatRoute, formatPhaseAtom,
   type ParsedRoute, type PhaseAtom,
 } from './routeGrammar';
+import { decodeMimeList } from './routeEscape';
+import { routeToSpec } from './routeToSpec';
 
 /** Shorthand for bare-channel phase atoms in test fixtures. */
 const self = (p: PhaseAtom['phase']): PhaseAtom => ({ channel: '&', phase: p });
@@ -223,11 +225,46 @@ describe('parseRoute v3', () => {
     expect(parseRoute(String.raw`[*:*] click => a\ b\\`).target).toBe('a b\\');
   });
 
+  it('keeps a target\'s escaped final whitespace or backslash, with or without modifiers or space after it', () => {
+    for (const end of [' ', '\t', '\\']) {
+      const target = `affordance:layer:notes${end}`;
+      for (const modifiers of [{}, { shift: 'required' as const }]) {
+        const r: ParsedRoute = { phases: [{ channel: '*', phase: '*' }], gesture: 'click', arg: undefined, target, modifiers };
+        const text = formatRoute(r);
+        expect(parseRoute(text), JSON.stringify(text)).toEqual(r);
+        expect(parseRoute(`${text} \t `), JSON.stringify(text)).toEqual(r);
+      }
+    }
+    // Unescaped, trailing whitespace is the route's own and goes.
+    expect(parseRoute('[*:*] click => affordance:handle  ').target).toBe('affordance:handle');
+    expect(parseRoute(String.raw`[*:*] click => affordance:handle\  +shift`).target).toBe('affordance:handle ');
+  });
+
+  it('closes the arg slot only at a paren the whole target introducer "=>" follows, not a bare "="', () => {
+    const r = parseRoute('[*:*] carry(Palette (2D)=draft)');
+    expect(r.arg).toBe('Palette (2D)=draft');
+    expect(formatRoute(r)).toBe('[*:*] carry(Palette (2D)=draft)');
+    expect(parseRoute(formatRoute(r))).toEqual(r);
+    expect(parseRoute('[*:*] carry(a)=> kind:x')).toMatchObject({ arg: 'a', target: 'kind:x' });
+    expect(parseRoute('[*:*] carry(a) => kind:x')).toMatchObject({ arg: 'a', target: 'kind:x' });
+  });
+
   it('reads a quoted MIME parameter as opaque to the closing paren and the "|" split', () => {
     const r = parseRoute('[*:*] paste(text/plain; name="draft (1)+notes.txt")');
     expect(r.arg).toBe('text/plain; name="draft (1)+notes.txt"');
     expect(formatRoute(r)).toBe('[*:*] paste(text/plain; name="draft (1)+notes.txt")');
     expect(parseRoute('[*:*] paste(text/plain; name="draft|notes.txt")').arg).toBe('text/plain; name="draft|notes.txt"');
+  });
+
+  it('keeps a quoted MIME parameter whole in an arg slot that closes only with its backslashes read as themselves', () => {
+    // The slot closes only at the final `)`, the backslash before it read as itself; the quotes stay opaque.
+    const pipe = parseRoute(String.raw`[*:*] carry(text/plain; name="draft|notes" \)`);
+    expect(decodeMimeList(pipe.arg!)).toEqual(['text/plain; name="draft|notes" \\']);
+    expect(routeToSpec(pipe)).toMatchObject({ types: ['text/plain; name="draft|notes" \\'] });
+    const paren = parseRoute(String.raw`[*:*] paste(text/plain; name="a) +b" \) +shift`);
+    expect(decodeMimeList(paren.arg!)).toEqual(['text/plain; name="a) +b" \\']);
+    expect(paren.modifiers).toEqual({ shift: 'required' });
+    expect(parseRoute(formatRoute(paren))).toEqual(paren);
   });
 
   it('reads every route that needed no escape as it always did', () => {
@@ -269,6 +306,11 @@ describe('parseRoute v3', () => {
   it('rejects channel named with a reserved phase keyword', () => {
     expect(() => parseRoute('[initial:engaged] wheel')).toThrow(/reserved phase keyword/i);
     expect(() => parseRoute('[engaged:initial] wheel')).toThrow(/reserved phase keyword/i);
+  });
+
+  it('rejects a channel no tool can register, such as one holding "["', () => {
+    expect(() => parseRoute('[[rect:initial] click')).toThrow(/channel "\[rect" holds "\["/);
+    expect(parseRoute('[stencil:box:initial] click').phases).toEqual([{ channel: 'stencil:box', phase: 'initial' }]);
   });
 
   it('rejects channel id starting with reserved sigil', () => {

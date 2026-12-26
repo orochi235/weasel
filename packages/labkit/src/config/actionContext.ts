@@ -19,8 +19,10 @@ export function withBothContexts(
   return function (this: unknown, ctx: EitherContext) {
     let both: PrefActionContext & ConfigActionContext;
     if ('setConfig' in ctx) {
+      // A lab panel tells the run its reader, which answers as the panel shows a value; a bare context, the config.
       const { config } = ctx;
-      both = { ...ctx, read: (at) => configValueAt(config, at), write: ctx.setConfig };
+      const read = ctx.read ?? ((at: string) => configValueAt(config, at));
+      both = { ...ctx, read, write: ctx.setConfig };
     } else {
       const config: Record<string, unknown> = {};
       for (const key of keys) {

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@weasel-js/core', () => ({
   createCanvasReader: () => ({ region: () => inFlight, pixel: () => null }),
+  devicePointOnCanvas: () => ({ x: 0, y: 0 }),
   regionOnCanvas: (_canvas: unknown, _surface: unknown, _at: unknown, width: (dpr: number) => number, height: (dpr: number) => number) => {
     width(1);
     height(1);

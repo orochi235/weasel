@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AUTO, isAuto } from '../config/auto';
-import { applyConfigWrite, type ConfigWriteSchema, startAutoPathsOf } from '../config/autoConfig';
+import { startAutoPathsOf } from '../config/autoConfig';
+import { applyConfigWrite, type ConfigWriteSchema } from '../config/configWrite';
 import { type ConfigLeafSchema, configLeafAt, configLeaves } from '../config/leaves';
 import { configValueAt, isConfigPathUnder } from '../config/path';
 import type { ResolvedConfig } from '../config/types';
@@ -69,13 +70,15 @@ function useDraftedOver(schema: ConfigLeafSchema, shape: string): Map<string, Dr
  * the set hears every edit as a write that pins, and a sentinel in a group's value (a reset) as unpinning that
  * leaf; a panel tracking its own does both here, as `applyConfigWrite` says. A draft pins too, so the row
  * follows the edit, and `cancelDraft`, run when an edit ends in a cancel, puts back the value stored before it and
- * takes back its pin.
+ * takes back its pin. `shown` is what the panel shows, reports laid over, which an auto object a write pins is
+ * seeded from.
  */
 export function usePanelWrites(
   { given, auto, shape, setOwnAuto }: ReturnType<typeof usePanelAuto>,
   schema: ConfigWriteSchema,
   config: Record<string, unknown>,
   writes: { setConfig: Write; draftConfig?: Write },
+  shown?: unknown,
 ) {
   const drafts = useDraftedOver(schema, shape);
   const mark = (path: string, next: boolean): void =>
@@ -103,7 +106,9 @@ export function usePanelWrites(
       // A field written into an auto object pins the object from what it read while auto, so the whole object is
       // written; any other write stores what `value` holds, its sentinels read as what is held there.
       if (!isAuto(value)) {
-        const next = applyConfigWrite(schema, config, [...auto], path, value).config;
+        const next = applyConfigWrite(schema, config, [...auto], path, value, shown).config;
+        // A value holding nothing but sentinels writes nothing.
+        if (next === config) return;
         const at = [...auto].find((p) => p !== path && isConfigPathUnder(path, p)) ?? path;
         write(at, configValueAt(next, at));
       }

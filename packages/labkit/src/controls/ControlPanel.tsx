@@ -150,7 +150,7 @@ function useShown<TC>(
   return useMemo(
     () =>
       auto.size > 0
-        ? withAutoReports(resolveAutoConfig(resolved, config, auto), reported, auto)
+        ? withAutoReports(resolveAutoConfig(resolved, config, auto), reported, auto, resolved)
         : config,
     [resolved, config, auto, reported],
   );
@@ -261,6 +261,7 @@ function PanelBody<TC extends Record<string, unknown>>({
     { group: resolved.group, over, asker: resolved.asker },
     config,
     { setConfig, draftConfig },
+    shown,
   );
   const prefs = useLabConfigSource({
     resolved,

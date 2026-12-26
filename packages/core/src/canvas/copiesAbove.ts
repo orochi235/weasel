@@ -9,6 +9,8 @@
 import { mat3, multiply, type Affine } from '@weasel-js/geom';
 import type { DrawCommand } from '@weasel-js/renderer';
 import type { CopiesFromPoseFn, Node, NodeId, Scene } from 'core/scene/types';
+import type { PlaneMap } from 'core/viewport/parallax';
+import { copyCarrier } from './planeClips';
 
 /** What a node's copies are read from. */
 export interface CopyBearing<TPose> { copiesFromPose?: CopiesFromPoseFn<TPose> }
@@ -65,13 +67,20 @@ export function composedCopies(
  * it, composed outermost first, the identity left out. Empty for the top of
  * the tree, or when nothing there draws copies. `poseOf` is the pose a
  * container is painted at, which is what its copies are computed from.
+ *
+ * A container makes its copies in its own layer's plane. `planeOf` maps the
+ * world the answer is read in into a layer's (an `inPlane` action's
+ * `view.planeOf`), so each copy is carried from its container's plane into
+ * that world; absent, every layer shares one world.
  */
 export function copiesWithin<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
   container: NodeId | null,
   poseOf: (node: Node<TData, TLayer, TPose>) => TPose,
+  planeOf: ((layer: string) => PlaneMap | null) | null = null,
 ): Affine[] {
-  return composedCopies(copyLevels(scene, container, poseOf));
+  const carry = copyCarrier(planeOf);
+  return composedCopies(copyLevels(scene, container, poseOf), (copy, layer) => carry(copy, layer, undefined));
 }
 
 /** `content` once under each of `copies`, as a container draws its copies of what it holds. */

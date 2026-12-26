@@ -97,7 +97,8 @@ const TRIAL_SCOPES: readonly GPUErrorFilter[] = ['validation', 'out-of-memory', 
 
 /** The pipeline a draw of `program` is drawn with, or `null` where the GPU
  *  refused it: an invalid pipeline set on a pass voids the whole submit. One
- *  the GPU has not yet answered for stays in `program.unsettled` until it does. */
+ *  the GPU has not yet answered for stays in `program.unsettled` until it does, beside a promise of its answer that
+ *  settles once a refusal is recorded on the program. */
 export function ensurePipeline(
   device: GPUDevice, program: WgpuProgram, geometry: PipelineGeometry, target: PipelineTarget, state: PipelineState,
 ): GPURenderPipeline | null {
@@ -131,10 +132,9 @@ export function ensurePipeline(
     }),
   });
   const slot = slotFor(made, geometry, target, state);
-  program.unsettled.add(made);
   // Popped innermost first, then put back in the order they were pushed.
   const popped = TRIAL_SCOPES.map(() => device.popErrorScope()).reverse();
-  void Promise.all(popped).then((found) => {
+  const answered = Promise.all(popped).then((found) => {
     program.unsettled.delete(made);
     const errors = found.filter((e): e is GPUError => e !== null);
     if (errors.length === 0) return;
@@ -143,22 +143,26 @@ export function ensurePipeline(
     if (typeof GPUUncapturedErrorEvent === 'undefined') return;
     for (const error of errors) device.dispatchEvent(new GPUUncapturedErrorEvent('uncapturederror', { error }));
   }, () => { program.unsettled.delete(made); });
+  program.unsettled.set(made, answered);
   program.pipelines.set(key, slot);
   return made;
 }
 
-/** Make `candidate`'s pipeline for each state `predecessor` has a working one for, and answer whether the GPU has
- *  settled them all, asked without waiting. */
-export function triedAs(device: GPUDevice, candidate: WgpuProgram, predecessor: WgpuProgram): boolean {
-  let settled = true;
+/** Make `candidate`'s pipeline for each state `predecessor` has a working one for, and give the answers the trial
+ *  still waits on: each of `predecessor`'s pipelines the GPU has not yet answered for (whose state the candidate is
+ *  tried in once it works), and each of `candidate`'s. None, and the trial is answered. */
+export function trialWaits(device: GPUDevice, candidate: WgpuProgram, predecessor: WgpuProgram): Promise<void>[] {
+  const waits: Promise<void>[] = [];
   for (const { pipeline, geometry, target, state } of predecessor.pipelines.values()) {
     if (!pipeline) continue;
-    if (predecessor.unsettled.has(pipeline)) {
-      settled = false;
+    const before = predecessor.unsettled.get(pipeline);
+    if (before) {
+      waits.push(before);
       continue;
     }
     const made = ensurePipeline(device, candidate, geometry, target, state);
-    if (made && candidate.unsettled.has(made)) settled = false;
+    const answer = made && candidate.unsettled.get(made);
+    if (answer) waits.push(answer);
   }
-  return settled;
+  return waits;
 }

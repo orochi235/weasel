@@ -165,4 +165,59 @@ describe('createSoundCache.register', () => {
     expect(cache.buffer(h)).not.toBeNull();
     expect(fetchFn).toHaveBeenCalledTimes(2);
   });
+
+  it('rejects a load whose fetch never settles as soon as the cache clears, and aborts that fetch', async () => {
+    const ctx = createFakeAudioContext();
+    let signal: AbortSignal | undefined;
+    const fetchFn = vi.fn((_url: string, init?: RequestInit) => {
+      signal = init?.signal ?? undefined;
+      return new Promise<never>(() => {});
+    }) as never;
+    const cache = createSoundCache(ctx as never, fetchFn);
+    const first = cache.load('/a.wav');
+    const second = cache.load('/a.wav');
+    cache.clear();
+    await expect(first).rejects.toThrow(/cleared/);
+    await expect(second).rejects.toThrow(/cleared/);
+    expect(signal?.aborted).toBe(true);
+  });
+
+  it('rejects a pending decode at once on clear and drops its late result and late rejection', async () => {
+    const ctx = createFakeAudioContext();
+    const settle: { ok?: (b: unknown) => void; fail?: (e: unknown) => void }[] = [];
+    ctx.decodeAudioData = (() => new Promise((ok, fail) => { settle.push({ ok, fail }); })) as never;
+    const cache = createSoundCache(ctx as never, okFetch());
+    const loading = cache.load('/a.wav');
+    const decoding = cache.decode(new ArrayBuffer(8));
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    expect(settle).toHaveLength(2);
+    cache.clear();
+    await expect(loading).rejects.toThrow(/cleared/);
+    await expect(decoding).rejects.toThrow(/cleared/);
+    const unhandled = vi.fn();
+    process.on('unhandledRejection', unhandled);
+    settle[0].ok!({ duration: 1 });
+    settle[1].fail!(new Error('late decode failure'));
+    await new Promise((r) => setTimeout(r, 0));
+    process.off('unhandledRejection', unhandled);
+    expect(unhandled).not.toHaveBeenCalled();
+  });
+
+  it('decodes nothing for a load whose fetch ignored the abort', async () => {
+    const ctx = createFakeAudioContext();
+    let release!: () => void;
+    const gate = new Promise<void>((r) => { release = r; });
+    const fetchFn = vi.fn(async () => {
+      await gate;
+      return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) };
+    }) as never;
+    const decode = vi.spyOn(ctx, 'decodeAudioData');
+    const cache = createSoundCache(ctx as never, fetchFn);
+    const pending = cache.load('/a.wav');
+    cache.clear();
+    await expect(pending).rejects.toThrow(/cleared/);
+    release();
+    for (let i = 0; i < 10; i++) await Promise.resolve();
+    expect(decode).not.toHaveBeenCalled();
+  });
 });

@@ -76,19 +76,32 @@ export function checkSchedulerTiming(opts: Pick<SchedulerOptions, 'lookahead' | 
 const LOOKAHEAD_MS = 100;
 const INTERVAL_MS = 25;
 
-/** Fire `due` in order, each past a callback that throws, taking each out as it goes: `stop` puts what is left back
- *  in the queue and `clear` drops it, emptying `due` either way. */
-function fireBatch(due: Entry[], now: number, onLate: SchedulerOptions['onLate']): void {
+/** Fire `due` in order, each past a callback that throws, taking each out just before it fires: `stop` puts what is
+ *  left back in the queue and `clear` drops it, emptying `due` either way. An entry stays at the head of `due` while
+ *  `onLate` reports it, so a `cancelKey`, `clear` or `stop` from inside `onLate` reaches it too. The clock is read for
+ *  each entry, since the callbacks before it may have taken time. */
+function fireBatch(due: Entry[], now: () => number, onLate: SchedulerOptions['onLate']): void {
   while (due.length > 0) {
-    const entry = due.shift()!;
-    if (entry.canceled) continue;
-    try {
-      if (entry.waited && entry.when < now) onLate?.(now - entry.when, entry.when);
-    } catch (err) {
-      console.error('@weasel-js/audio scheduler: onLate threw', err);
+    const entry = due[0]!;
+    if (entry.canceled) {
+      due.shift();
+      continue;
     }
-    // `onLate` is the caller's code too, and may have canceled this very event.
-    if (entry.canceled) continue;
+    if (entry.waited) {
+      const at = now();
+      if (entry.when < at) {
+        // Reported once: a `stop` inside `onLate` requeues it, and the pass that fires it later stays quiet.
+        entry.waited = false;
+        try {
+          onLate?.(at - entry.when, entry.when);
+        } catch (err) {
+          console.error('@weasel-js/audio scheduler: onLate threw', err);
+        }
+        // `onLate` is the caller's code too: it may have canceled this event, cleared the batch or stopped.
+        if (due[0] !== entry || entry.canceled) continue;
+      }
+    }
+    due.shift();
     try {
       entry.fire(entry.when);
     } catch (err) {
@@ -160,7 +173,7 @@ export function createScheduler(opts: SchedulerOptions): Scheduler {
     queue = rest;
     due.sort((a, b) => a.when - b.when);
     batch = due;
-    fireBatch(due, now, opts.onLate);
+    fireBatch(due, opts.now, opts.onLate);
   };
 
   const pass = (): void => {

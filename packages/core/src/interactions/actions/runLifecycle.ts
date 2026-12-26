@@ -87,11 +87,12 @@ export function readRunLifecycle(
  *  consumer `applyOps` hook when one is wired, else into the scene's history.
  *  Returns whether the commit landed: false when a container refused what
  *  the ops brought it, which the scene reverts. A consumer's `applyOps` may
- *  keep the document elsewhere, so it is taken at its word. */
+ *  keep the document elsewhere, so it is taken at its word: refused when it
+ *  answers `false`, landed when it answers anything else. */
 export function commitRunOps(
   target: {
     scene: Scene<unknown, string, unknown>;
-    applyOps?: (ops: Op[], label: string) => void;
+    applyOps?: (ops: Op[], label: string) => void | boolean;
     adapter: unknown;
     finish?: TransformFinisher;
   },
@@ -114,8 +115,7 @@ export function commitRunOps(
   }
   const label = lifecycle.labelFor(ops);
   if (!target.applyOps) return target.scene.applyBatch(ops, label, target.adapter);
-  target.applyOps(ops, label);
-  return true;
+  return target.applyOps(ops, label) !== false;
 }
 
 /** The trailing argument of {@link reduceBehaviorEnd}: what `TEnd` adds to

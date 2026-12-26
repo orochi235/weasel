@@ -58,8 +58,29 @@ export interface Diff {
 }
 
 let device: { opening: Promise<GPUDevice>; request: Promise<GPUDevice | null>; listening: AbortController } | null = null;
-/** What the held device raised outside any scope, and its loss. A scope's own error rejects that scope. */
-const errors: string[] = [];
+
+/** One device's share of the harness. */
+interface DeviceRecord {
+  /** What the device raised outside any scope, and its loss. A scope's own error rejects that scope. */
+  readonly errors: string[];
+  /** Settles once the last frame queued on the device has, either way: the next frame waits for it, since WebGPU
+   *  gives an uncaptured error no frame to belong to. */
+  tail: Promise<void>;
+  /** How many frames are queued on the device or drawing. */
+  frames: number;
+}
+
+/** Every device's record, made on first use: a test may hand a frame a device `parityDevice` never opened. */
+const records = new Map<GPUDevice, DeviceRecord>();
+
+function recordOf(gpu: GPUDevice): DeviceRecord {
+  let record = records.get(gpu);
+  if (!record) {
+    record = { errors: [], tail: Promise.resolve(), frames: 0 };
+    records.set(gpu, record);
+  }
+  return record;
+}
 
 /** The shared device, every uncaptured error it raises collected for `takeErrors`,
  *  and requested again once it is lost. */
@@ -89,18 +110,19 @@ async function openDevice(request: Promise<GPUDevice | null>, listening: AbortSi
     const { message } = (e as GPUUncapturedErrorEvent).error;
     // The browser's own copy into the canvas, which headless Chromium without
     // the GPU attempts into a texture it cannot make.
-    if (!message.includes('CopyTextureForBrowser')) errors.push(`uncaptured: ${message}`);
+    if (!message.includes('CopyTextureForBrowser')) recordOf(gpu).errors.push(`uncaptured: ${message}`);
   }, { signal: listening });
   void gpu.lost.then((info) => {
-    if (info.reason !== 'destroyed') errors.push(`device lost: ${info.message}`);
+    // A device released before its loss arrived is no case's to report.
+    if (!listening.aborted && info.reason !== 'destroyed') recordOf(gpu).errors.push(`device lost: ${info.message}`);
     forget();
   });
   return gpu;
 }
 
-/** The WebGPU errors no scope caught since the last call. */
+/** The WebGPU errors no scope caught since the last call, from every device. */
 export function takeErrors(): string[] {
-  return errors.splice(0);
+  return [...records.values()].flatMap((record) => record.errors.splice(0));
 }
 
 /** `err`, with the GPU errors found beside it as its cause where it names none. */
@@ -230,7 +252,10 @@ export async function openBackends({ width, height, dpr, antialias = false }: Pa
 export function closeBackends(): void {
   teardownGeneration++;
   const thrown = [...opened].flatMap(disposeBackend);
-  errors.length = 0;
+  for (const [gpu, record] of records) {
+    record.errors.length = 0;
+    if (record.frames === 0) records.delete(gpu);
+  }
   if (thrown.length === 1) throw thrown[0];
   if (thrown.length > 1) throw new AggregateError(thrown, `parity: closing the backends threw ${thrown.length} errors`);
 }
@@ -242,7 +267,10 @@ export function releaseDevice(): void {
   if (!held) return;
   held.listening.abort();
   forgetRendererDevice(held.request);
-  void held.opening.then((gpu) => gpu.destroy(), () => {});
+  void held.opening.then((gpu) => {
+    records.delete(gpu);
+    gpu.destroy();
+  }, () => {});
 }
 
 function readGl(gl: WebGL2RenderingContext, width: number, height: number): Uint8Array {
@@ -318,19 +346,39 @@ export async function renderEach(b: Backends, commands: DrawCommand[], view?: Gl
   return { gl, gpu };
 }
 
-/** Draw and read back one frame, failing it on any GPU error: a pipeline the
- *  renderer had refused arrives uncaptured, past the frame's own scope. */
+/** Draw and read back one frame, failing it on any GPU error its device raised: a pipeline the renderer had refused
+ *  arrives uncaptured, past the frame's own scope. Frames on one device take turns, each drawing only once the one
+ *  before it has settled and taken its errors. */
 async function renderFrame(b: Backends, commands: DrawCommand[], view?: GlMat3) {
-  if (closed.has(b.canvas)) throw new Error('parity: cannot render on a closed pair of backends');
-  let frame: Awaited<ReturnType<typeof drawFrame>>;
+  const record = recordOf(b.device);
+  const turn = record.tail;
+  let settle!: () => void;
+  record.tail = new Promise<void>((resolve) => { settle = resolve; });
+  record.frames++;
   try {
-    frame = await drawFrame(b, commands, view);
-  } catch (err) {
-    throw withCause(err, takeErrors());
+    await turn;
+    requireUnclosed(b);
+    let frame: Awaited<ReturnType<typeof drawFrame>>;
+    try {
+      frame = await drawFrame(b, commands, view);
+    } catch (err) {
+      requireUnclosed(b, err);
+      throw withCause(err, record.errors.splice(0));
+    }
+    // What the device holds now may be the next case's.
+    requireUnclosed(b);
+    const raised = record.errors.splice(0);
+    if (raised.length > 0) throw new Error(`parity: the frame raised WebGPU errors: ${[...new Set(raised)].join(' | ')}`);
+    return frame;
+  } finally {
+    record.frames--;
+    settle();
   }
-  const raised = takeErrors();
-  if (raised.length > 0) throw new Error(`parity: the frame raised WebGPU errors: ${[...new Set(raised)].join(' | ')}`);
-  return frame;
+}
+
+/** Refuse a frame on a pair `closeBackends` disposed, `cause` being what the frame threw, if anything. */
+function requireUnclosed(b: Backends, cause?: unknown): void {
+  if (closed.has(b.canvas)) throw new Error('parity: cannot render on a closed pair of backends', { cause });
 }
 
 function drawFrame(b: Backends, commands: DrawCommand[], view?: GlMat3) {

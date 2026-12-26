@@ -60,9 +60,10 @@ describe('insertAction — selection across a canceled draw', () => {
     expect(selection.get()).toEqual(['a']);
   });
 
-  it('puts it back on a release that draws nothing', () => {
+  it('puts it back on a release that draws nothing, which the dep declines', () => {
     const selection = makeSelection(['a']);
-    const { dep, calls } = makeInsertDep();
+    const calls: unknown[] = [];
+    const dep: InsertDep = { commit: (bounds) => (bounds.width === 0 || bounds.height === 0 ? null : (calls.push(bounds), 'n' as NodeId)) };
     const deps = { insert: dep, operands: selection };
     const handle = ongoing().start(makeCtx({ x: 0, y: 0 }, deps), { params: { kind: 'rect' } });
     handle.onMove!(makeCtx({ x: 40, y: 40 }, deps));

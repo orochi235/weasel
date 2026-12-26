@@ -39,7 +39,7 @@ import { type ControlPack, spansGrid } from './controlPack';
 import { FieldChoicesFrom } from './fieldChoices';
 import { labField, siblingsAt, useLabFieldSetting } from './fields';
 import { inDialog, summarizeLeaf } from './inDialog';
-import { labRowContext } from './labSource';
+import { labReader, labRowContext } from './labSource';
 import { useRowAuto } from './rowAuto';
 import { UnwiredRow } from './rows';
 
@@ -128,7 +128,8 @@ function TargetRow<TC extends Record<string, unknown>>(
   }
   if (prefDrawsActionRow(leaf) && !custom) {
     // An action's button reads its own label, so it takes the row's whole width with none beside it.
-    const action = boundAction(leaf, props.config, props.actionConfig ?? props.setConfig);
+    const setConfig = props.actionConfig ?? props.setConfig;
+    const action = boundAction(leaf, { config: props.config, setConfig, read: labReader(props) });
     return (
       <PropertySpan className="lk-control-actions">
         {leaf.kind === 'actions' ? (
@@ -190,6 +191,7 @@ function ActionRow({
   config,
   shown,
   actionConfig,
+  read,
   layout,
   disabled,
   error,
@@ -202,6 +204,8 @@ function ActionRow({
   'path' | 'leaf' | 'resolved' | 'config' | 'shown' | 'layout' | 'error' | 'over'
 > & {
   actionConfig: (path: string, value: unknown) => void;
+  /** What the action reads: the value at a path as the panel shows it. */
+  read: (path: string) => unknown;
   disabled: boolean;
   label: string;
   description: string | undefined;
@@ -218,7 +222,7 @@ function ActionRow({
         disabledReason={leaf.disabledReason}
       >
         <ActionLeaf
-          leaf={boundAction(leaf, config, actionConfig) as PrefAction}
+          leaf={boundAction(leaf, { config, setConfig: actionConfig, read }) as PrefAction}
           path={path}
           form="row"
           disabled={disabled}
@@ -255,6 +259,7 @@ function LeafRow<TC extends Record<string, unknown>>({
   const cancel = cancelDraft && ((): void => cancelDraft(path));
   const setting = useLabFieldSetting(leaf);
   const at = { path, leaf, resolved, config, shown, auto, over };
+  const panelRead = labReader({ resolved, config, shown, auto, setRowAuto, over });
   const rowAuto = useRowAuto({ ...at, setRowAuto, setConfig });
   const { value, setAuto, readout: autoReadout, props: autoProps } = rowAuto;
 
@@ -264,7 +269,7 @@ function LeafRow<TC extends Record<string, unknown>>({
   if (custom) {
     // A renderer drawing its own row reads `pref.auto` to decide whether to offer the toggle.
     const offered = autoProps.onAutoChange !== undefined;
-    const bound = boundAction(leaf, config, actionConfig);
+    const bound = boundAction(leaf, { config, setConfig: actionConfig, read: panelRead });
     return spanned(
       custom(
         labRowContext(
@@ -278,8 +283,7 @@ function LeafRow<TC extends Record<string, unknown>>({
     );
   }
 
-  const label = leaf.name;
-  const description = leaf.description;
+  const { name: label, description } = leaf;
   const row = { label, description, layout, readout: autoReadout };
   const state = { changed, error, ...autoProps };
 
@@ -287,6 +291,7 @@ function LeafRow<TC extends Record<string, unknown>>({
     return (
       <ActionRow
         {...{ path, leaf, resolved, config, shown, actionConfig, layout, disabled, error, over }}
+        read={panelRead}
         inside={inside}
         label={label}
         description={description}

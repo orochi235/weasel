@@ -199,13 +199,13 @@ export function asFollower(id: string, node: { readonly dependsOn?: unknown } | 
 /**
  * The page under `world`. With no page there, `null` when the pasteboard is
  * on, else the page nearest the point (`pageHolding`). `null` in a scene
- * without pages.
+ * without pages. `placed` is where the pages sit, in the world `world` is in.
  */
 export function pageForPoint<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
   world: { readonly x: number; readonly y: number },
+  placed: readonly PlacedPage[] = placedPagesOf(scene),
 ): string | null {
-  const placed = placedPagesOf(scene);
   const on = pageAt(placed, world);
   if (on !== null) return on.id;
   if (pasteboardOn(scene)) return null;

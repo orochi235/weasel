@@ -12,8 +12,8 @@ import { useDepRegistry, useDepSource } from '@weasel-js/routing/react';
 import { useLatest } from '@weasel-js/react';
 import type { InsertDep, InsertEnds, InsertExtras, InsertLive, PolygonGenerator, StarGenerator } from '@weasel-js/core/engine';
 import { paletteColorAt, solid, solidStroke, strokeWith } from '@weasel-js/paint';
-import { insertSite, minSizeOf } from '@weasel-js/core';
-import { poseDescriptorOf, createCommitSelectionOps, insertPreviewExtent } from '@weasel-js/core/engine';
+import { createLayerPlaneLookup, insertSite, minSizeOf, type LayerPlaneOf } from '@weasel-js/core';
+import { poseDescriptorOf, createCommitSelectionOps, insertExtentInPlane, insertPreviewExtent, isInsertPreviewDrawn, fromPlane, planeToPlane, rectToPlane } from '@weasel-js/core/engine';
 import type { Scene, NodeId, OpsApplier, Op, InsertNodeFactories, InsertNodeFactory, InsertedNode, MinSize } from '@weasel-js/core';
 import {
   rectPath,
@@ -181,10 +181,18 @@ export function useInsertDepSource(
     const sc = scene;
     const ad = adapter;
 
-    const site = (at?: { x: number; y: number }) =>
+    /** How the camera's world maps into each layer's, for a scene with parallax layers; null for one without. */
+    const planes = () => {
+      const view = registry.get('view');
+      return view ? createLayerPlaneLookup(sc.layers, view.get()) : null;
+    };
+    /** Where an insert at `at`, in the camera's world, lands: each page is tested where it sits seen from there. */
+    const site = (at?: { x: number; y: number }, parent?: string | null, planeOf: LayerPlaneOf | null = planes()) =>
       insertSite(sc, {
         at, into: registry.get('insertInto')?.get(), canDropInto: registry.get('canDropInto'),
         descriptor: poseDescriptorOf(registry.get('poseDescriptor')),
+        ...(parent !== undefined ? { parent } : {}),
+        ...(planeOf ? { planeOf } : {}),
       });
     /** The node an insert numbered `seq` makes, with nothing minted or counted. A peek is quiet. */
     const nodeFor = (
@@ -195,13 +203,27 @@ export function useInsertDepSource(
       quiet = false,
     ): ({ parent: NodeId | null; layer: string; pose: unknown; data: unknown } & Hooks) | null => {
         const kind = extras.kind;
-        const { parent, layer, local } = site(ends?.site ?? ends?.start ?? { x: bounds.x, y: bounds.y });
+        // The gesture was measured in the plane `ends.plane` maps into; the page it lands on is found from the camera's world.
+        const edited = ends?.plane ?? null;
+        const planeOf = planes();
+        const from = ends?.site ?? ends?.start ?? { x: bounds.x, y: bounds.y };
+        const landing = site(edited ? fromPlane(edited, from) : from, ends?.parent, planeOf);
+        // A container the insert was pinned to that is gone or refuses it takes nothing, rather than sending it elsewhere.
+        if (landing.refused) return null;
+        const { parent, layer, local } = landing;
+        // A shape carried onto a layer of another plane than the one it was drawn in is stored in that plane's world.
+        const across = planeToPlane(edited, planeOf?.(layer) ?? null);
         const style = (extras as { style?: InsertStyle }).style;
         const painted = (as: string = kind) => paintOf(as, style, seq);
 
         // The nascent node's extent — drag AABB reconciled with whatever
         // richer geometry `extras` carries.
-        const extent = insertPreviewExtent({ shape: kind, bounds, extras });
+        const drawn = insertPreviewExtent({ shape: kind, bounds, extras });
+        // A drag that made nothing to draw (no area, a line of no length, a pencil short of two samples) makes no
+        // node. Only a gesture's: a pen path or a paste arrives with no ends, and a straight one has no height.
+        if (ends && !isInsertPreviewDrawn(drawn)) return null;
+        const extent = across ? insertExtentInPlane(drawn, edited, planeOf?.(layer) ?? null) : drawn;
+        const box = across ? rectToPlane(across, bounds) : bounds;
         const pose: unknown = extent.bounds;
 
         // Consumer factory wins over the kit default for this kind. It owns the node's
@@ -209,7 +231,7 @@ export function useInsertDepSource(
         const factories = factoriesRef.current;
         const factory = factories ? getOwn(factories, kind) : undefined;
         if (factory) {
-          const built = factory(bounds, extras);
+          const built = factory(box, extras);
           if (built === null) return null;
           return { parent, layer, pose: local(built.pose ?? pose), data: built.data, batch: built.batch, inserted: built.inserted };
         }
@@ -252,11 +274,11 @@ export function useInsertDepSource(
       };
     };
     return {
-      layer: () => site().layer,
+      layer: (at) => site(at).layer,
       build,
       peek(bounds, extras, ends) {
         const node = nodeFor(bounds, extras, ends, insertSeqRef.current + 1, true);
-        return node && { data: node.data, pose: node.pose };
+        return node && { kind: 'mark', parent: node.parent, layer: node.layer, pose: node.pose, data: node.data };
       },
       commit(bounds, extras, ends, select): NodeId | null {
         const built = make(bounds, extras, ends);
@@ -270,7 +292,13 @@ export function useInsertDepSource(
         // Inserted only where the scene took it: an adapter that says it applied the batch to the scene is checked
         // against the scene, and one that records elsewhere and answers nothing is taken at its word.
         if (outcome.applied === false || (outcome.applied === true && sc.get(built.id) === undefined)) return null;
-        built.inserted?.(String(built.id), registry);
+        // The node is in: a hook that throws after it (an editor that fails to open) is reported, not read as a
+        // refused insert that would put the old selection back over the new node.
+        try {
+          built.inserted?.(String(built.id), registry);
+        } catch (err) {
+          console.error(`[weasel] insert: the "${extras.kind}" factory's inserted hook threw after the node was inserted.`, err);
+        }
         return built.id;
       },
     };

@@ -1,5 +1,5 @@
 /** One attribute's pointer, as `vertexAttribPointer` set it. */
-interface RecordedPointer {
+export interface RecordedPointer {
   readonly buffer: object;
   readonly components: number;
   readonly type: number;
@@ -7,16 +7,20 @@ interface RecordedPointer {
   readonly offset: number;
 }
 
-/** What a vertex array holds: its attribute pointers, and which are enabled. */
+/** What a vertex array holds: its attribute pointers, which are enabled, each one's divisor, and its index buffer. */
 export interface RecordedLayout {
   readonly pointers: Map<number, RecordedPointer>;
   readonly enabled: Set<number>;
+  /** Each attribute's `vertexAttribDivisor`, where it was given one: an attribute with one steps by instance. */
+  readonly divisors: Map<number, number>;
+  /** What `ELEMENT_ARRAY_BUFFER` is bound to. */
+  elements: object | null;
 }
 
 /** Floats per vertex, or `null` where the attributes reading a buffer do not settle on one. */
 export type RecordedStride = number | null;
 
-export const newLayout = (): RecordedLayout => ({ pointers: new Map(), enabled: new Set() });
+export const newLayout = (): RecordedLayout => ({ pointers: new Map(), enabled: new Set(), divisors: new Map(), elements: null });
 
 const COMPONENT_BYTES: ReadonlyMap<number, number> = new Map([
   [0x1400, 1], [0x1401, 1], // BYTE, UNSIGNED_BYTE
@@ -26,7 +30,8 @@ const COMPONENT_BYTES: ReadonlyMap<number, number> = new Map([
 // INT_2_10_10_10_REV and UNSIGNED_INT_2_10_10_10_REV hold every component in four bytes.
 const PACKED_TYPES: ReadonlySet<number> = new Set([0x8D9F, 0x8368]);
 
-function attributeBytes({ type, components }: RecordedPointer): number | undefined {
+/** The bytes one element of the attribute takes, or `undefined` for a type the recorder does not know. */
+export function attributeBytes({ type, components }: RecordedPointer): number | undefined {
   if (PACKED_TYPES.has(type)) return 4;
   const bytes = COMPONENT_BYTES.get(type);
   return bytes === undefined ? undefined : bytes * components;

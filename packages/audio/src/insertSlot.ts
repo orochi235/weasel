@@ -5,6 +5,10 @@ import { writeParam } from './param';
 export interface Slot {
   handle: InsertSlot;
   effect: InsertEffect;
+  /** The effect's input and output as read once, at its add: a caller's effect object can be reassigned or answer
+   *  through getters, and the free check, claim, wiring, teardown and release must all name the same two nodes. */
+  readonly input: AudioNode;
+  readonly output: AudioNode;
   bypassed: boolean;
   removed: boolean;
   /** Which of its chain's moves last moved it, rising; 0 if it has not moved since the graph last held it in place.
@@ -22,15 +26,15 @@ export interface Slot {
 // wired through a fade-out. One node in two slots would sum both routes' signals and feed both.
 const held = new WeakSet<AudioNode>();
 
-/** Whether neither of `effect`'s nodes is held by a slot in any chain. */
-export function endpointsFree(effect: InsertEffect): boolean {
-  return !held.has(effect.input) && !held.has(effect.output);
+/** Whether neither node is held by a slot in any chain. */
+export function endpointsFree(input: AudioNode, output: AudioNode): boolean {
+  return !held.has(input) && !held.has(output);
 }
 
-/** Hold `effect`'s nodes for its slot, until `retireSlot`. */
-export function claimEndpoints(effect: InsertEffect): void {
-  held.add(effect.input);
-  held.add(effect.output);
+/** Hold a slot's nodes until `retireSlot`. */
+export function claimEndpoints(s: Slot): void {
+  held.add(s.input);
+  held.add(s.output);
 }
 
 /** Ramp a built slot's wet and dry to match its `bypassed` flag over `ms`. */
@@ -50,8 +54,8 @@ export function buildSlot(ctx: BaseAudioContext, s: Slot): void {
   };
   s.nodes = n;
   try {
-    n.in.connect(s.effect.input);
-    s.effect.output.connect(n.wet);
+    n.in.connect(s.input);
+    s.output.connect(n.wet);
   } catch (err) {
     destroy(s);
     throw err;
@@ -69,7 +73,7 @@ function destroy(s: Slot): void {
   // Targeted, not bare: the effect's nodes are the consumer's, and may be
   // wired to things besides this slot.
   n.in.disconnect();
-  try { s.effect.output.disconnect(n.wet); } catch { /* already cut */ }
+  try { s.output.disconnect(n.wet); } catch { /* already cut */ }
   n.wet.disconnect();
   n.dry.disconnect();
   n.out.disconnect();
@@ -82,8 +86,8 @@ export function retireSlot(s: Slot): void {
   try {
     destroy(s);
   } finally {
-    held.delete(s.effect.input);
-    held.delete(s.effect.output);
+    held.delete(s.input);
+    held.delete(s.output);
   }
   s.effect.dispose?.();
 }

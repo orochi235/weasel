@@ -1,22 +1,25 @@
 import { chromium } from '@playwright/test';
 import ports from '../../../scripts/dev-ports.json' with { type: 'json' };
 import { readArgs, refuse } from './cli.mjs';
-import { smokeStory } from './stories.mjs';
+import { smokeStory, smokeTrial } from './stories.mjs';
 import { pollUntil, readTrialSaved } from './trialSaved.mjs';
 
 const USAGE = `Headless check of the forge dev app.
 usage: node apps/forge/e2e/smoke.mjs [url] [screenshot] [--profile=<dir>] [--expect-persisted]
+A url must open the ${smokeStory} story (Counter): the script reads and clicks its button.
 A second run with the same --profile and --expect-persisted checks that the trial survived a relaunch.`;
 
 const { values, positionals } = readArgs(process.argv.slice(2), USAGE, {
-  profile: { type: 'string' },
-  'expect-persisted': { type: 'boolean' },
+  options: { profile: { type: 'string' }, 'expect-persisted': { type: 'boolean' } },
+  maxPositionals: 2,
 });
 const [url = `http://[::1]:${ports.forge}/#/${smokeStory}`, shot = 'forge-smoke.png'] = positionals;
 const { profile } = values;
 const persisted = values['expect-persisted'] === true;
 if (persisted && !profile) refuse('--expect-persisted needs the --profile the first run saved its trial in', USAGE);
 const viewport = { width: 1280, height: 800 };
+/** The lab forge's Workshop stores its records under when not given a `storageKey`, as apps/forge leaves it. */
+const FORGE_STORAGE_KEY = 'weaselforge';
 
 let browser;
 let context;
@@ -36,22 +39,28 @@ try {
   const page = context.pages()[0] ?? (await context.newPage());
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(url);
-  // The story renders in the page, inside its trial's host element.
-  const frame = page.locator('.fg-story[data-fg-host]').first();
+  // The story renders in the page, inside its trial's host element. A restored profile can hold other trials beside
+  // it, in any order, so the trial is found by its title rather than its place.
+  const trial = page.getByRole('region', { name: `Trial ${smokeTrial}`, exact: true });
+  const frame = trial.locator('.fg-story[data-fg-host]');
+  // Names match exactly: a substring match would take "taps: 10" for "taps: 1".
+  const button = (name) => frame.getByRole('button', { name, exact: true });
   if (persisted) {
-    await frame.getByRole('button', { name: 'taps: 1' }).waitFor({ timeout: 15000 });
+    await button('taps: 1').waitFor({ timeout: 15000 });
     done('config and state survived a relaunch');
   } else {
-    await frame.getByRole('button', { name: 'clicks: 0' }).waitFor({ timeout: 15000 });
+    await button('clicks: 0').waitFor({ timeout: 15000 });
     done('host rendered the story');
-    await frame.getByRole('button').click();
-    await frame.getByRole('button', { name: 'clicks: 1' }).waitFor();
+    await button('clicks: 0').click();
+    await button('clicks: 1').waitFor();
     done('story state round-tripped');
-    await page.getByRole('textbox').first().fill('taps');
-    await frame.getByRole('button', { name: 'taps: 1' }).waitFor();
+    await trial.getByRole('textbox').first().fill('taps');
+    await button('taps: 1').waitFor();
     done('control reached the story');
-    // labkit writes records on a debounce; closing before the write lands loses them.
-    const want = { record: `trial:${encodeURIComponent(await frame.getAttribute('data-fg-host'))}`, label: 'taps', n: 1 };
+    // labkit writes records on a debounce; closing before the write lands loses them. The key is the whole of it,
+    // lab prefix included (labkit's labPrefix + trialRecord), so another lab's record of the same trial can't answer.
+    const id = await frame.getAttribute('data-fg-host');
+    const want = { key: `lk:${encodeURIComponent(FORGE_STORAGE_KEY)}:trial:${encodeURIComponent(id)}`, label: 'taps', n: 1 };
     if (!(await pollUntil(() => page.evaluate(readTrialSaved, want), { timeout: 5000, every: 100 }))) {
       throw new Error('the trial record never reached IndexedDB with label "taps" and n = 1');
     }

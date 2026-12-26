@@ -3,7 +3,7 @@ import type { FakeNode } from './fakeNode';
 export interface FakeMediaSource extends FakeNode { mediaElement: FakeMediaElement }
 
 /** Enough of an `HTMLMediaElement` for a streaming voice. `play()` resolves
- *  unless `_rejectPlay` is set; `_fire` dispatches a media event.
+ *  unless `_rejectPlay` is set; `_fire` dispatches a media event (`_fire('emptied')` is a reset, as `load()` makes).
  *
  *  As a browser's does, it is `ended` once it reaches its end (`_fire('ended')`) until it seeks or plays again, and
  *  `seeking` from a `currentTime` write until `_fire('seeked')`. */
@@ -19,6 +19,11 @@ export interface FakeMediaElement {
   preload: string;
   play(): Promise<void>;
   pause(): void;
+  removeAttribute(name: string): void;
+  /** As a browser's: resets playback, so the element is paused, at 0 and not ended, then fires `emptied` (with no
+   *  `pause`) at once. `loads` counts the calls. */
+  load(): void;
+  _loads: number;
   addEventListener(type: string, fn: () => void): void;
   removeEventListener(type: string, fn: () => void): void;
   _fire(type: string): void;
@@ -53,6 +58,13 @@ export function createFakeMediaElement(src = ''): FakeMediaElement {
       return Promise.resolve();
     },
     pause() { el.paused = true; },
+    removeAttribute(name) { if (name === 'src') el.src = ''; },
+    load() {
+      el._loads += 1;
+      el._settle('emptied');
+      el._deliver('emptied');
+    },
+    _loads: 0,
     addEventListener(type, fn) {
       if (!listeners.has(type)) listeners.set(type, new Set());
       listeners.get(type)!.add(fn);
@@ -69,6 +81,12 @@ export function createFakeMediaElement(src = ''): FakeMediaElement {
         seeking = false;
       }
       if (type === 'seeked') seeking = false;
+      if (type === 'emptied') {
+        el.paused = true;
+        time = 0;
+        ended = false;
+        seeking = false;
+      }
     },
     _deliver(type) {
       for (const fn of [...(listeners.get(type) ?? [])]) fn();

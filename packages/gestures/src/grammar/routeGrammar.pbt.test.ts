@@ -1,16 +1,18 @@
 /**
  * Property tests of the route grammars: every parsed route formats to a string that parses back to it, any
  * string that parses is a fixpoint of format-then-parse, whitespace between slots means nothing, key routes
- * round-trip, and folding shift pairs keeps the set of shift states each route accepts.
+ * round-trip, and folding shift pairs keeps the set of inputs the routes accept between them.
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { runs, timeoutFor } from '../pbt.fixture';
+import { ALL_MODIFIER_STATES, runs, timeoutFor } from '../pbt.fixture';
+import type { EventModifiers, InputEvent } from '../ui/inputEvent';
+import { matchSpec, type PhaseContext } from '../ui/match';
 import { GESTURE_DESCRIPTORS, getGestureDescriptor, isKeyGesture, isMimeGesture, type GestureName } from './gestures';
 import { decodeMimeList, encodeMimeList, escapeArg, escapeMimeArg, escapeTarget } from './routeEscape';
 import { routeToSpec } from './routeToSpec';
 import { collapseShiftPairs } from './collapseShiftPairs';
-import { foldKeyRoute, formatKeyRoute, parseKeyRoute, type OptionalMod } from './keyRouteGrammar';
+import { formatKeyRoute, parseKeyRoute, type OptionalMod } from './keyRouteGrammar';
 import {
   RESERVED_ID_NAMES, RESERVED_ID_PREFIXES, VALID_MOD_NAMES, formatPhaseAtom, formatRoute,
   parseRoute, type ModRequirement, type ParsedModifiers, type ParsedRoute, type PhaseAtom,
@@ -53,6 +55,8 @@ const route: fc.Arbitrary<ParsedRoute> = fc.constantFrom(...GESTURE_DESCRIPTORS.
   const arg = !desc.arg ? fc.constant(undefined)
     : isKeyGesture(gesture) ? fc.oneof(fc.constant('*'), keyArg)
     : isMimeGesture(gesture) ? fc.oneof(fc.constant('*'), mimeArg)
+    : desc.arg.values === 'count' ? fc.oneof(fc.constant('*'), fc.integer({ min: 2, max: 40 }).map(String))
+    : desc.arg.values === 'free' ? fc.constant('*')
       : fc.constantFrom('*', ...desc.arg.values);
   return fc.record({
     phases: fc.array(atom, { minLength: 1, maxLength: 3 }),
@@ -91,6 +95,15 @@ describe('formatRoute and parseRoute', () => {
       expect(parseRoute(formatRoute(r))).toEqual(r);
     }), runs(RUNS));
   }, timeoutFor(RUNS, 2));
+
+  it('a target ending in whitespace or a backslash, with no modifier after it, reads back', async () => {
+    const targeted = route.filter((r) => r.target !== undefined);
+    const ending = fc.constantFrom(' ', '\t', '\\', '  ', ' \\');
+    await fc.assert(fc.property(targeted, ending, fc.constantFrom('', ' ', '\t '), (r, end, after) => {
+      const bare: ParsedRoute = { phases: r.phases, gesture: r.gesture, arg: r.arg, target: `k${end}`, modifiers: {} };
+      expect(parseRoute(formatRoute(bare) + after)).toEqual(bare);
+    }), runs(RUNS));
+  }, timeoutFor(RUNS, 1));
 
   it('whitespace between the slots changes nothing', async () => {
     const spaces = fc.array(fc.constantFrom('', ' ', '  ', '\t', ' \n '), { minLength: 1, maxLength: 20 });
@@ -145,36 +158,62 @@ describe('key routes', () => {
   }, timeoutFor(RUNS, 1));
 });
 
-/** The shift states a route accepts, under a name for everything else about it as the matcher reads it: a key by its
- *  event name in any case, the phases as a set, a MIME list as a set of globs in any case. */
-function shiftStates(routes: readonly string[]): Map<string, Set<boolean>> {
-  const out = new Map<string, Set<boolean>>();
-  for (const raw of routes) {
-    const r = parseRoute(raw);
-    const folded = foldKeyRoute(r);
-    const { shift } = folded.modifiers;
-    const arg = folded.arg === undefined ? ''
-      : isKeyGesture(r.gesture) ? folded.arg.toLowerCase()
-        : isMimeGesture(r.gesture) ? [...new Set(decodeMimeList(folded.arg).map((g) => g.toLowerCase()))].sort().join('|')
-          : folded.arg;
-    const phases = [...new Set(r.phases.map(formatPhaseAtom))].sort().join(',');
-    const name = JSON.stringify([r.gesture, arg, r.target ?? '', phases, VALID_MOD_NAMES.map((m) => (m === 'shift' ? '' : folded.modifiers[m] ?? '')), r.held ?? '']);
-    const states = out.get(name) ?? new Set<boolean>();
-    if (shift !== 'required') states.add(false);
-    if (shift !== undefined) states.add(true);
-    out.set(name, states);
+/** Events of each kind the collapse properties' routes are written for: keys by several spellings, clicks on and off
+ *  the empty canvas, and arriving content of plain, parameterized, image, and other types. */
+const PROBE_EVENTS: readonly Omit<InputEvent, keyof EventModifiers>[] = [
+  ...['a', 'A', 'b', 'Escape'].map((key) => ({ kind: 'key' as const, key })),
+  { kind: 'click' }, { kind: 'click', bodyTarget: 'empty' },
+  ...[[], ['text/plain'], ['text/plain; charset=iso-8859-1'], ['image/png'], ['application/pdf']].flatMap((mimes) => {
+    const items = mimes.map((mime) => ({ kind: 'string' as const, mime, text: '' }));
+    return [{ kind: 'drop' as const, items }, { kind: 'paste' as const, items }];
+  }),
+] as Omit<InputEvent, keyof EventModifiers>[];
+
+/** Engagement states: no self channel or one, with each set of it and another channel engaged. */
+const PHASE_STATES: readonly PhaseContext[] = [null, 'self'].flatMap((selfChannel) =>
+  [[], ['self'], ['other'], ['self', 'other']].map((engaged) => ({ selfChannel, engagedChannels: new Set(engaged) })));
+
+/** Which probes the routes accept between them, as matchSpec answers: every probe event in every modifier state, on
+ *  both platforms, in every engagement state. Read off the matcher, not a spelling of the routes, so two lists that
+ *  accept the same input compare equal however they are written. */
+function accepted(routes: readonly string[]): boolean[] {
+  const each = routes.map(acceptedBy);
+  return Array.from({ length: PROBE_COUNT }, (_, i) => each.some((v) => v[i]!));
+}
+
+const PROBE_COUNT = PROBE_EVENTS.length * ALL_MODIFIER_STATES.length * 2 * PHASE_STATES.length;
+const ACCEPTED = new Map<string, readonly boolean[]>();
+
+/** The probes one route accepts, worked out once per route. */
+function acceptedBy(route: string): readonly boolean[] {
+  const known = ACCEPTED.get(route);
+  if (known) return known;
+  const spec = routeToSpec(parseRoute(route));
+  const out: boolean[] = [];
+  for (const base of PROBE_EVENTS) {
+    for (const mods of ALL_MODIFIER_STATES) {
+      const e = { ...base, ...mods } as InputEvent;
+      for (const apple of [true, false]) {
+        for (const ctx of PHASE_STATES) out.push(matchSpec(e, spec, apple, ctx));
+      }
+    }
   }
+  ACCEPTED.set(route, out);
   return out;
 }
 
 describe('collapseShiftPairs', () => {
-  it('accepts exactly the shift states its input did, in no more routes', async () => {
-    // Spellings of one input: a key alias and letter case, phases in either order, a MIME list reordered.
+  it('accepts exactly the input its input did, in no more routes', async () => {
+    // Spellings of one input: a key alias and letter case, phases in either order or spelled out, a MIME list
+    // reordered or parameterized, modifiers naming one physical key twice.
     const base = fc.constantFrom(
       '[initial] keyDown(a)', '[initial] keyDown(A)', '[initial] keyDown(a) +mod', '[*] click => empty',
       '[engaged] keyDown(b) ?alt', '[engaged] keyDown(b?alt)', '[*:*] keyDown(Esc)', '[*:*] keyDown(escape)',
       '[initial,engaged] click', '[engaged,initial] click', '[engaged,initial,engaged] click',
       '[*:*] drop(image/*|text/plain)', '[*:*] drop(Text/Plain|image/*)',
+      '[*:*] click +ctrl +meta', '[*:*] click +ctrl +meta +mod',
+      '[*:*] paste(text/plain;charset=utf-8)', '[*:*] paste(text/plain)',
+      '[*:*] click', '[*:initial,*:engaged] click',
     );
     const shift = fc.constantFrom('', ' +shift', ' ?shift');
     let folded = 0;
@@ -183,7 +222,7 @@ describe('collapseShiftPairs', () => {
       const output = collapseShiftPairs(input);
       expect(output.length).toBeLessThanOrEqual(input.length);
       if (output.length < input.length) folded++;
-      expect(shiftStates(output)).toEqual(shiftStates(input));
+      expect(accepted(output)).toEqual(accepted(input));
     }), runs(RUNS));
     expect(folded).toBeGreaterThan(0);
   }, timeoutFor(RUNS, 2));
@@ -194,6 +233,9 @@ describe('collapseShiftPairs', () => {
       ['[initial] keyDown(a)', '[initial] keyDown(A)'],
       ['[initial,engaged] click', '[engaged,initial] click'],
       ['[*:*] drop(image/*|text/plain)', '[*:*] drop(Text/Plain|image/*)'],
+      ['[*:*] click +ctrl +meta', '[*:*] click +ctrl +meta +mod'],
+      ['[*:*] paste(text/plain;charset=utf-8)', '[*:*] paste(text/plain)'],
+      ['[*:*] click', '[*:initial,*:engaged] click'],
     );
     await fc.assert(fc.property(spellings, fc.boolean(), ([a, b], flip) => {
       const pair = flip ? [`${b} +shift`, a!] : [a!, `${b} +shift`];

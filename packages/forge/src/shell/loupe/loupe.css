@@ -13,7 +13,7 @@
   width: var(--fg-lens-copy-w);
   height: var(--fg-lens-copy-h);
   transform-origin: 0 0;
-  transform: translate(var(--fg-lens-copy-x), var(--fg-lens-copy-y)) scale(var(--fg-lens-copy-f));
+  transform: translate(var(--fg-lens-copy-x), var(--fg-lens-copy-y)) scale(var(--fg-lens-copy-fx), var(--fg-lens-copy-fy));
 }
 
 /* As `.fg-story` paints an in-document host: in the copy's mode, which its globals apply to the host. */
@@ -69,7 +69,8 @@
 }
 
 /* While a color probe hit-tests inside a story (stackIn), everything in it that paints can be hit, pointer-events: none
-   included: a label overlaid without taking the pointer is still what the eye sees there. */
+   included: a label overlaid without taking the pointer is still what the eye sees there. An inline important rule beats
+   this one and a shadow tree is out of its reach, so stackIn lifts the first and stands each open root up itself. */
 [data-fg-color-probe],
 [data-fg-color-probe] * {
   pointer-events: auto !important;

@@ -71,10 +71,10 @@ describe('patternVoicePeaks', () => {
       };
       const got = patternVoicePeaks(events, opts);
       expect(got).toEqual(bruteForce(events, { ...opts, ...(o.hit !== undefined ? { hit: o.hit } : {}) }));
-      if (Object.values(got).some((n) => n > 1)) seen.count('overlap');
+      if (Object.values(got).some((n) => (n ?? 0) > 1)) seen.count('overlap');
       if (o.loop) {
         const once = patternVoicePeaks(events, { ...opts, loop: false });
-        if (Object.entries(got).some(([bus, n]) => n > once[bus]!)) seen.count('tails wrap');
+        if (Object.entries(got).some(([bus, n]) => (n ?? 0) > (once[bus] ?? 0))) seen.count('tails wrap');
       }
     }), runs(RUNS));
     seen.atLeast('overlap', RUNS / 4);
@@ -87,7 +87,7 @@ describe('patternVoicePeaks', () => {
       const opts: PatternVoicePeaksOptions = { tempo: o.tempo, stepsPerBeat: o.stepsPerBeat, loop: o.loop, lookahead: o.lookahead, length: 64 };
       const before = patternVoicePeaks(events, opts);
       const after = patternVoicePeaks([...events, extra], opts);
-      for (const [bus, n] of Object.entries(before)) expect(after[bus]).toBeGreaterThanOrEqual(n);
+      for (const [bus, n] of Object.entries(before)) expect(after[bus]).toBeGreaterThanOrEqual(n ?? 0);
     }), runs(RUNS));
   }, timeoutFor(RUNS, 2));
 });

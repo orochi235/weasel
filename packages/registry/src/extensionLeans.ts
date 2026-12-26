@@ -16,8 +16,9 @@ export interface Lean<V> {
   readonly order: number;
   /** Set once the parent has resolved the id to a different value, which ends the hold even if this one comes back. */
   displaced?: boolean;
-  /** Present from the child taking the id over until the end of that tick, while the parent may still take it back. */
-  taken?: object | undefined;
+  /** Present from the child taking the id over until the end of that tick, while the parent may still take it back:
+   *  the value the child's copy holds. */
+  taken?: { value: V } | undefined;
 }
 
 /** What a child does with a hold whose id its parent drops. */
@@ -89,8 +90,14 @@ export function createLeans<V>(
   const settleOne = (id: string, lean: Lean<V>): void => {
     const live = isLive(id, lean);
     if (live && parent.get(id) === undefined) {
-      if (lean.taken) return;
-      const window = (lean.taken = {});
+      if (lean.taken) {
+        // An equivalent value the parent registered and dropped again since the copy was made is the identity to keep.
+        if (Object.is(lean.taken.value, lean.value)) return;
+        lean.taken.value = lean.value;
+        take(id, lean);
+        return;
+      }
+      const window = (lean.taken = { value: lean.value });
       take(id, lean);
       queueMicrotask(() => {
         if (leans.get(id) !== lean || lean.taken !== window) return;

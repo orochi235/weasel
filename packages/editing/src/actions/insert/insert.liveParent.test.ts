@@ -28,7 +28,10 @@ function rig() {
   const site = (at?: { x: number; y: number }) => insertSite(scene as never, { at, into, canDropInto });
   const insert: InsertDep = {
     commit: (_bounds, _extras, ends) => { landed.push(site(ends?.site).parent); return 'n' as NodeId; },
-    peek: (bounds, _extras, ends) => ({ data: {}, pose: site(ends?.site).local({ ...bounds }) }),
+    peek: (bounds, _extras, ends) => {
+      const at = site(ends?.site);
+      return { kind: 'mark', parent: at.parent, layer: at.layer, data: {}, pose: at.local({ ...bounds }) };
+    },
   };
   const begun: SnapBegin[] = [];
   const inner = sessionDep(scene as never, []);
@@ -70,5 +73,13 @@ describe('insert: the container changing mid-drag', () => {
     expect(r.begun.at(-1)!.parent).toBe(parent ?? undefined);
     r.handle.onEnd!(r.at(342, 51), 'commit');
     expect(r.landed).toEqual([parent]);
+  });
+
+  it('snaps the end again in the container it commits into when only the container changed', () => {
+    const r = rig();
+    r.enter(r.b);
+    r.handle.onEnd!(r.at(341, 50), 'commit');
+    expect(r.begun.at(-1)!.parent).toBe(r.b);
+    expect(r.landed).toEqual([r.b]);
   });
 });

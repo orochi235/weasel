@@ -46,12 +46,28 @@ export function regionOnCanvas(
     const from = Math.round(start * density);
     const lo = clamp(from, 0, buffer);
     const hi = clamp(Math.round((start + size) * density), 0, buffer);
-    return hi > lo ? spanAround(from + Math.round(center * density), want, lo, hi - lo) : null;
+    return hi > lo ? spanAround(deviceAt(start, center, density), want, lo, hi - lo) : null;
   };
   const dx = canvas.width / css.width, dy = canvas.height / css.height;
   const x = along(left, width, at.x, dx, canvas.width, rw(dx));
   const y = along(top, height, at.y, dy, canvas.height, rh(dy));
   return x && y && { x: x.start, y: y.start, width: x.size, height: y.size };
+}
+
+/** The device pixel `at` CSS px past `start` lands on, at `density` device px per CSS px. Rounded once, from
+ *  the summed CSS coordinate: rounding the two apart can land a pixel off at a fractional density. */
+function deviceAt(start: number, at: number, density: number): number {
+  return Math.round((start + at) * density);
+}
+
+/**
+ * The device pixel of the buffer that {@link regionOnCanvas} centers its rect on: `at`, in CSS px from
+ * `origin` (a region's corner, default the canvas's), at `density` device px per CSS px along each axis.
+ */
+export function devicePointOnCanvas(
+  origin: { x: number; y: number } | undefined, at: { x: number; y: number }, density: { x: number; y: number },
+): { x: number; y: number } {
+  return { x: deviceAt(origin?.x ?? 0, at.x, density.x), y: deviceAt(origin?.y ?? 0, at.y, density.y) };
 }
 
 /** `rect` of the drawing buffer, top-down and premultiplied as the buffer

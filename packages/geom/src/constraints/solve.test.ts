@@ -378,3 +378,50 @@ describe('unsatisfiedConstraints', () => {
     expect(unsatisfiedConstraints([P(5, 0)], c)).toEqual([]);
   });
 });
+
+describe('restarting a group stopped at a stationary point', () => {
+  it('slides an anchor along a folded cubic past where the curve stops at its start', () => {
+    // The cubic's controls are (0,0), (0,0), (-8,0), (24,0): at t = 0 it stops and it comes back through (0,0)
+    // at t = 0.5, so the parameter cannot move off its start. It reaches x = 4 between t = 0.5 and 1.
+    const points = [{ x: 0, y: 0, outHandle: { x: 0, y: 0 } }, { x: 24, y: 0, inHandle: { x: -8, y: 0 } }, P(0, 0), P(4, 0)];
+    const constraints: PathConstraint[] = [
+      { kind: 'onPath', anchor: 2, segment: [0, 1] },
+      { kind: 'coincident', anchors: [2, 3] },
+    ];
+    const r = solveConstraints(points, constraints, { locked: new Set([0, 1, 3]) });
+    expect(r.converged).toBe(true);
+    expect(r.points[2].x).toBeCloseTo(4, 3);
+    expect(r.points[2].y).toBeCloseTo(0, 3);
+    expect(r.points.slice(0, 2)).toEqual(points.slice(0, 2));
+  });
+
+  it('moves an anchor two equal lengths pull equally along their line off it, to where they are equal', () => {
+    const constraints: PathConstraint[] = [
+      { kind: 'fixed', anchor: 0 },
+      { kind: 'fixed', anchor: 1 },
+      { kind: 'equalLength', segments: [[0, 2], [1, 2]] },
+    ];
+    const r = solveConstraints([P(0, 0), P(100, 0), P(150, 0)], constraints);
+    expect(r.converged).toBe(true);
+    const [a, b, c] = r.points;
+    expect(a).toEqual(P(0, 0));
+    expect(b).toEqual(P(100, 0));
+    expect(dist(a, c) - dist(b, c)).toBeCloseTo(0, 3);
+  });
+
+  it('turns a segment opened from coincident ends onto a direction that cannot reach the answer', () => {
+    // Opening the segment from nothing takes it along 45 degrees, parallel to the guide it must be square to.
+    const constraints: PathConstraint[] = [
+      { kind: 'fixed', anchor: 0 },
+      { kind: 'fixed', anchor: 2 },
+      { kind: 'fixed', anchor: 3 },
+      { kind: 'length', segment: [0, 1], length: 100 },
+      { kind: 'perpendicular', segments: [[0, 1], [2, 3]] },
+    ];
+    const r = solveConstraints([P(0, 0), P(0, 0), P(50, 0), P(60, 10)], constraints);
+    expect(r.converged).toBe(true);
+    const [a, b, c, d] = r.points;
+    expect(dist(a, b)).toBeCloseTo(100, 3);
+    expect(Math.abs(dot(a, b, c, d))).toBeLessThan(1e-2);
+  });
+});

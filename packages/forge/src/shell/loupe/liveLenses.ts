@@ -9,7 +9,9 @@ export interface LiveRequest {
   lensId: string;
   slot: HTMLElement;
   hit: TrialHit;
-  factor: number;
+  /** Slot px each host px is drawn at, on each axis: the lens's factor over the host's scale and the slot's
+   *  (`lensFactor`), so the page shows the copy at the lens's factor. */
+  factor: { x: number; y: number };
   /** The slot's size, in CSS px. */
   size: { width: number; height: number };
   /** What the copy compares against, resolved over the trial's own globals, pins included; null shows the story

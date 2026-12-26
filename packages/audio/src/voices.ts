@@ -149,7 +149,9 @@ function startVoice(
   settle(voice);
   source.onended = () => {
     // Cut before its first sample, on the audio thread or by a steal at its start: dropped, never heard.
-    if (source.unheard || (voice.cut !== null && voice.cut.at <= voice.when)) teardown(voice, 'stopped', true);
+    if (source.unheard || (voice.cut !== null && voice.cut.at <= voice.when)) {
+      teardown(voice, source.unheard === 'failed' ? 'failed' : 'stopped', true);
+    }
     else {
       teardown(voice);
       onDone?.();
@@ -347,8 +349,11 @@ export function createVoices(deps: VoicesDeps): Voices {
   };
 
   const teardown = (voice: LiveVoice, reason: VoiceDropReason = 'stopped', silent = false): void => {
-    // Started ahead of its time by the scheduler's lookahead, but not yet heard: dropped, as before it started.
-    const unheard = voice.source !== null && (silent || (!voice.canceled && ctx.currentTime * 1000 < voice.when));
+    // Started ahead of its time by the scheduler's lookahead, but not yet heard: dropped, as before it started. Or a
+    // source that knows it was not heard whatever the clock says (a stream whose playback has not begun): read here,
+    // before `voice.source` is cleared, or its `onended` would find the voice gone and report neither callback.
+    const unheard = voice.source !== null
+      && (silent || !!voice.source.unheard || (!voice.canceled && ctx.currentTime * 1000 < voice.when));
     if (unheard && voice.source) voice.source.onended = null;
     teardownVoice(voice, reason, live);
     if (unheard) reportDrop(voice.onDrop, reason);

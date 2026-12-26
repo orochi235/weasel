@@ -70,8 +70,10 @@ export function sampleMove(facts: GestureFacts, event: InputEvent & { kind: 'poi
 }
 
 /** Put the point a drag lifted at on its trail, unless the trail already ends there. A lift's stylus state is not a
- *  sample of the stroke, so it is left off. */
-export function sampleRelease(facts: GestureFacts, { x, y }: InputEvent & { kind: 'pointerup' }): void {
+ *  sample of the stroke, so it is left off, and so is the point of a release the page never saw (`unseen`): it is
+ *  where the pointer came back, not where the button came up. */
+export function sampleRelease(facts: GestureFacts, { x, y, unseen }: InputEvent & { kind: 'pointerup' }): void {
+  if (unseen === true) return;
   const last = facts.points?.at(-1);
   if (last?.x !== x || last.y !== y) facts.points?.push({ x, y });
 }

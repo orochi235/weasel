@@ -33,6 +33,8 @@ export {
   RESERVED_ID_NAMES,
   VALID_MOD_NAMES,
   MOD_NAME_SET,
+  reservedIdProblem,
+  channelIdProblem,
 } from './grammar/routeGrammar';
 export type {
   ParsedRoute,

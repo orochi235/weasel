@@ -38,8 +38,13 @@ export type VoiceOptions = Omit<PlayOptions, 'loop'>;
 export type SourceLike = Pick<AudioScheduledSourceNode, 'onended' | 'stop' | 'disconnect'> & {
   /** Whether a booked worklet voice has already finished on the audio thread. */
   readonly ended?: boolean;
-  /** Whether it finished cut before its first sample, so it was never heard. */
-  readonly unheard?: boolean;
+  /** Whether it was never heard: it finished cut before its first sample, or a media element's playback never began.
+   *  `'failed'` when it could not start at all (an element refused to play or errored before it began), so the voice
+   *  is dropped as `'failed'` rather than `'stopped'`. */
+  readonly unheard?: boolean | 'failed';
+  /** Withdraw a stop written earlier, so the source plays on to its own end. A source without it takes a stop far
+   *  past any clock instead, as a source node needs. */
+  unstop?(): void;
   /** A worklet voice's steal cut, kept apart from its `stop`: cut at `when` for voice `by` (a worklet voice, which
    *  if already started means the processor made room for it and plays this one on), or `when` null to withdraw it. */
   cut?(when: number | null, by?: number): void;

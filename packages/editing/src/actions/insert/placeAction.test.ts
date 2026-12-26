@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { ActionDeps } from '@weasel-js/routing';
 import type { Rect } from '@weasel-js/geom';
 import type { NodeId } from '@weasel-js/core';
-import { IDENTITY_POSE_COMPOSITION, createScene, insertPreviewExtent } from '@weasel-js/core/engine';
+import { IDENTITY_POSE_COMPOSITION, createScene, insertPreviewExtent, isInsertPreviewDrawn } from '@weasel-js/core/engine';
 import { gridSnapSourceForTests as gridSource, snapSessionDepForTests as sessionDep } from '@weasel-js/core/test-seams';
 import type { InsertDep, SnapDep } from '@weasel-js/core/engine';
 import { placeAction } from './placeAction';
@@ -63,12 +63,40 @@ describe('placeAction', () => {
     expect(insert.calls[1].extras).toMatchObject({ kind: 'star', center: { x: 100, y: 50 }, outerRadius: 20, rotation: 1 });
   });
 
-  it('places no pencil stroke without samples, and keeps the selection', () => {
+  it('places no pencil stroke without samples where the dep declines one, and keeps the selection', () => {
     const insert = makeInsertDep();
+    const commit = insert.commit.bind(insert);
+    insert.commit = (bounds, extras, ends, select) =>
+      (isInsertPreviewDrawn(insertPreviewExtent({ shape: extras.kind, bounds, extras })) ? commit(bounds, extras, ends, select) : null);
     const operands = makeSelection(['a']);
     click({ kind: 'pencil', size: { width: 40, height: 20 } }, { insert, operands } as never);
     expect(insert.calls).toHaveLength(0);
     expect(operands.get()).toEqual(['a']);
+  });
+
+  it('judges the size asked before a minimum floors it', () => {
+    const insert = makeInsertDep();
+    const minSize = { width: 20, height: 20 };
+    click({ kind: 'rect', size: { width: 0, height: 40 }, minSize }, { insert });
+    click({ kind: 'rect', size: { width: -10, height: 40 }, minSize }, { insert });
+    expect(insert.calls).toHaveLength(0);
+  });
+
+  it('places an axis-aligned line, but not a line of no length or a negative side', () => {
+    const insert = makeInsertDep();
+    click({ kind: 'line', size: { width: 100, height: 0 } }, { insert });
+    expect(insert.calls).toHaveLength(1);
+    expect(insert.calls[0].extras).toMatchObject({ kind: 'line', a: { y: 50 }, b: { y: 50 } });
+    click({ kind: 'line', size: { width: 0, height: 0 } }, { insert });
+    click({ kind: 'line', size: { width: -100, height: 10 } }, { insert });
+    expect(insert.calls).toHaveLength(1);
+  });
+
+  it('neither floors a line to a minimum nor keeps one on it, as a drag of one does not', () => {
+    const insert = makeInsertDep();
+    click({ kind: 'line', size: { width: 20, height: 20 }, minSize: { width: 40, height: 30 } }, { insert });
+    expect(insert.calls[0].bounds).toEqual({ x: 90, y: 40, width: 20, height: 20 });
+    expect(insert.calls[0].extras.minSize).toBeUndefined();
   });
 
   it('places nothing for an infinite size, asked or from minSize', () => {

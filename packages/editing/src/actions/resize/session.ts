@@ -58,7 +58,7 @@ export interface ResizeSession {
   readonly constraints: readonly BoundsConstraint<Bounds>[];
   /** Reused across the drag; constraints mutate its `scratch`. */
   readonly gestureCtx: ResizeGestureContext<Bounds>;
-  readonly applyOps?: (ops: Op[], label: string) => void;
+  readonly applyOps?: (ops: Op[], label: string) => void | boolean;
   /** Finishes the committed batch with the other nodes that change with it. */
   readonly finish?: TransformFinisher;
   /** When present, the commit maps each leaf's data-held geometry by the

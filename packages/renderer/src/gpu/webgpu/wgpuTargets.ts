@@ -3,6 +3,7 @@ import { deviceIsLost } from './deviceLoss';
  *  resolve out of a multisampled one, and reading ids and the canvas back. Rects arrive
  *  counted from the bottom-left, as the layer counts them, and are turned
  *  over here. */
+import type { ResolveExtent } from '../resolveTarget';
 import { mipChainTexels } from '../textureSize';
 import type { GpuFilter, GpuRect, GpuTarget, GpuTargetDesc } from '../types';
 import { BufferUsage, MapMode, TextureUsage } from './flags';
@@ -229,18 +230,12 @@ export function topDown(rect: GpuRect, height: number): GpuRect {
   return { x: rect.x, y: height - rect.y - rect.height, width: rect.width, height: rect.height };
 }
 
-/** Encode the copy of `source`'s bottom-left `width × height` into `dest` at
- *  `x, y` from its bottom-left, resolving it first where it is multisampled. */
+/** Encode the copy `extent` names (`clipResolve`, never empty) of `source` into `dest`, resolving `source` first
+ *  where it is multisampled. */
 export function encodeResolve(
-  host: ResourceHost, encoder: GPUCommandEncoder, source: WgpuTarget, dest: WgpuTarget,
-  width: number, height: number, x: number, y: number,
+  host: ResourceHost, encoder: GPUCommandEncoder, source: WgpuTarget, dest: WgpuTarget, extent: ResolveExtent,
 ): void {
-  // Clipped to both targets as GL's blit is: a copy past either texture is a validation error that voids the submit.
-  const x0 = Math.max(0, -x);
-  const y0 = Math.max(0, -y);
-  const w = Math.min(width, source.width, dest.width - x) - x0;
-  const h = Math.min(height, source.height, dest.height - y) - y0;
-  if (w <= 0 || h <= 0) return;
+  const { sx, sy, dx, dy, width: w, height: h } = extent;
   let from: GPUTexture;
   if (source.msaa) {
     source.resolved ??= host.device.createTexture({ label: 'target resolved', size: [source.msaa.width, source.msaa.height], format: 'rgba8unorm', usage: ATTACHMENT });
@@ -254,8 +249,8 @@ export function encodeResolve(
   }
   dropMips(dest.color!);
   encoder.copyTextureToTexture(
-    { texture: from, origin: [x0, source.height - y0 - h] },
-    { texture: dest.color!.gpu, origin: [x + x0, dest.height - y - y0 - h] },
+    { texture: from, origin: [sx, source.height - sy - h] },
+    { texture: dest.color!.gpu, origin: [dx, dest.height - dy - h] },
     [w, h],
   );
 }

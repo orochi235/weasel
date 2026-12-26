@@ -268,7 +268,8 @@ a new router or arrowhead is swept too. This is what catches the value-level hal
 neither text nor warnings is a silent loss by definition, whatever the code looks like.
 
 Readers get the same sweep over their `'read'` keys: a minimal file, then the same file with one key set,
-must read as a different document or warn. A sample also takes `given`, the other fields its own needs to count (the
+must read as a different document or warn. A key no vocabulary names must add a warning naming it, one the file
+without it does not give. A sample also takes `given`, the other fields its own needs to count (the
 header row that `collapsed` folds to).
 
 ### Warnings stay sentences

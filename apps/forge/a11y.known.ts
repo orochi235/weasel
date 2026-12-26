@@ -82,10 +82,15 @@ export const KNOWN: Readonly<Record<string, Readonly<Record<string, Known>>>> = 
   'ui/src/components/ToggleChips/ToggleChips.stories.tsx': contrast,
 };
 
-/** Stories, by export name, that fault before the sweep can judge them: why, and text the fault's message holds. */
+/** The step of `runStory` a fault comes from, which its message leads with (`render fault: …`). */
+export type FaultPhase = 'load' | 'mount' | 'render' | 'play' | 'check' | 'cleanup';
+
+/** Stories, by export name, that fault before the sweep can judge them: why, the step they fault in, and text the
+ * fault's message holds. */
 export interface Unswept {
   readonly stories: readonly string[];
   readonly why: string;
+  readonly phase: FaultPhase;
   readonly fault: string;
 }
 
@@ -97,11 +102,13 @@ export const UNSWEPT: Readonly<Record<string, Unswept>> = {
   'labkit/src/clock/ClockFrames.stories.tsx': {
     stories: ['Frames'],
     why: 'faults in the browser sweep though it declares a timeline; renders under runStory in jsdom (2026-11-20)',
+    phase: 'render',
     fault: 'usePlayhead: this story declares no timeline',
   },
 };
 
-/** What is wrong with `entry` listing `story`, which `render` renders; null while the story still faults as it says. */
+/** What is wrong with `entry` listing `story`, which `render` renders; null while the story still faults as it says,
+ * in the step it names and with its text: the same text from another step is a different fault. */
 export async function unsweptProblem(
   entry: Unswept,
   story: { readonly isolate: string | null } | undefined,
@@ -113,7 +120,8 @@ export async function unsweptProblem(
     await render();
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    return message.includes(entry.fault) ? null : `faults another way than UNSWEPT records: ${message}`;
+    const asRecorded = message.startsWith(`${entry.phase} fault: `) && message.includes(entry.fault);
+    return asRecorded ? null : `faults another way than UNSWEPT records (${entry.phase} fault: ${entry.fault}): ${message}`;
   }
   return 'it renders: take it out of UNSWEPT so the sweep judges it';
 }

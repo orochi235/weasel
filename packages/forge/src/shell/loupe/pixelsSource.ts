@@ -5,7 +5,7 @@ import { createEmitter } from '@weasel-js/registry';
 import { createCaptureClient } from './captureClient';
 import { createCaptureShots } from './captureShots';
 import type { ForgeComparison } from './conditions';
-import { aim, attachPixelsLens, type PayloadFor, type PixelsLens, type PixelsShared } from './pixelsLens';
+import { aim, attachPixelsLens, drawnAt, type PayloadFor, type PixelsLens, type PixelsShared } from './pixelsLens';
 
 /** The Pixels source, plus a way for its host to have every attached lens look again at what lies under it. */
 export interface PixelsSource extends Extract<LensSource<ForgeComparison>, { produces: 'pixels' }> {
@@ -69,12 +69,21 @@ export function createPixelsSource(opts: PixelsSourceOptions): PixelsSource {
     },
     attach(slot, first) {
       client.poll();
-      const lens = attachPixelsLens(slot, first, shared, () => {
-        lenses.delete(lens);
-        const side = lens.side();
+      // A side no attached lens shows any longer keeps nothing: on a detach, and on a lens moving to another side.
+      const release = (side: string) => {
         if (![...lenses].some((l) => l.side() === side)) shots.drop(side);
         follow();
-      });
+      };
+      const lens = attachPixelsLens(
+        slot,
+        first,
+        shared,
+        () => {
+          lenses.delete(lens);
+          release(lens.side());
+        },
+        release,
+      );
       lenses.add(lens);
       follow();
       return lens;
@@ -82,12 +91,18 @@ export function createPixelsSource(opts: PixelsSourceOptions): PixelsSource {
     async capture(request): Promise<LensCapture | { reason: string }> {
       const aimed = aim(opts.payloadFor, request, document);
       if ('reason' in aimed) return { reason: aimed.reason };
-      const shot = await shots.take(request, aimed);
+      const shot = await shots.take(request, aimed, 'capture');
       if ('reason' in shot) return { reason: shot.reason };
       const { bitmap } = shot;
       const { dpr } = shot.payload;
       // The screenshot rounds a fractional host box out to whole px, each still 1 / dpr of a host px.
-      return { bitmap, dpr, box: { width: bitmap.width / dpr, height: bitmap.height / dpr }, at: aimed.hit.local };
+      return {
+        bitmap,
+        dpr,
+        box: { width: bitmap.width / dpr, height: bitmap.height / dpr },
+        at: aimed.hit.local,
+        drawn: drawnAt(aimed.hit, request),
+      };
     },
     remeasure() {
       for (const lens of [...lenses]) lens.measure();

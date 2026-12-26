@@ -293,7 +293,7 @@ function openLink(deps: LinkDeps, link: RefObject<Link | null>, frame: HTMLIFram
   const unregister = frames && trialId ? frames.connect(trialId, { send: channel.send, audit }) : () => {};
   const disconnect = (): void => {
     unregister();
-    if (trialId && !deps.copy) forgetFrameScroll(trialId);
+    if (!deps.copy) forgetFrameScroll(frame);
   };
   const current: Link = {
     channel,

@@ -4,7 +4,8 @@ import { after, LONGEST_TIMER_MS } from '@weasel-js/registry';
  *  it. Each timer posts its id back once, when it elapses, as `after` waits.
  *  `at` is when the main thread booked it, on the clock both threads share
  *  (`timeOrigin + now()`, since each has its own origin): the worker waits what
- *  is left of `ms`, so its startup and the message's trip count against it. */
+ *  is left of `ms`, so its startup and the message's trip count against it. What is left is rounded up to a whole
+ *  ms, since a native timer truncates a fraction and would wake before the delay was up. */
 const WORKER_SOURCE = `const timers = new Map();
 const LONGEST = ${LONGEST_TIMER_MS};
 self.onmessage = (e) => {
@@ -20,7 +21,7 @@ self.onmessage = (e) => {
     }, Math.min(left, LONGEST)));
   };
   const spent = e.data.at === undefined ? 0 : performance.timeOrigin + performance.now() - e.data.at;
-  wait(Math.max(0, e.data.ms - Math.max(0, spent)));
+  wait(Math.ceil(Math.max(0, e.data.ms - Math.max(0, spent))));
 };
 `;
 
@@ -29,7 +30,8 @@ export interface TickTimer {
   /** One-shot, as `createScheduler` expects. */
   setTimer(cb: () => void, ms: number): unknown;
   clearTimer(handle: unknown): void;
-  /** Terminate the worker and drop every pending timer. */
+  /** Terminate the worker and drop every pending timer. A `setTimer` after it books nothing and never runs its
+   *  callback. */
   dispose(): void;
 }
 
@@ -71,6 +73,8 @@ export function createTickTimer(): TickTimer {
   let nextId = 1;
   const pending = new Map<number, Pending>();
   let spawned = spawn();
+  /** Kept apart from `spawned === null`, which also means the worker failed and the fallback runs. */
+  let disposed = false;
 
   const fire = (id: number): void => {
     const p = pending.get(id);
@@ -79,7 +83,8 @@ export function createTickTimer(): TickTimer {
     p.cb();
   };
   const arm = (id: number, p: Pending): void => {
-    p.fallback = after(Math.max(0, p.ms - (performance.now() - p.at)), () => fire(id));
+    // Rounded up: a native timer truncates a fraction of a ms, and would wake before the delay was up.
+    p.fallback = after(Math.ceil(Math.max(0, p.ms - (performance.now() - p.at))), () => fire(id));
   };
   const release = (): void => {
     if (!spawned) return;
@@ -101,6 +106,8 @@ export function createTickTimer(): TickTimer {
   return {
     setTimer(cb, ms) {
       const id = nextId++;
+      // A handle `clearTimer` ignores, since nothing is pending under it.
+      if (disposed) return id;
       const p: Pending = { cb, ms, at: performance.now() };
       pending.set(id, p);
       if (spawned) spawned.worker.postMessage({ id, ms, at: performance.timeOrigin + p.at });
@@ -116,6 +123,7 @@ export function createTickTimer(): TickTimer {
       else spawned?.worker.postMessage({ id });
     },
     dispose() {
+      disposed = true;
       for (const p of pending.values()) p.fallback?.();
       pending.clear();
       release();

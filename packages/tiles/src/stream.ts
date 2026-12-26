@@ -19,7 +19,7 @@ export interface TileStreamOptions<K, V, P> {
   maxConcurrent?: number;
   /** Tiles held at once; never fewer than the view wants. Default 256. */
   maxHeld?: number;
-  /** A load that fails is reported here, and asked for again on a later update. */
+  /** A load that fails is reported here, and asked for again on a later update; until then it counts as `waiting`. */
   onError?(key: K, error: unknown): void;
   /** The counts changed, and have settled: at the end of each `update`, after a load lands, fails or is released,
    *  and on `dispose`. Read `count`, `inFlight` and `waiting` here; calling `update` from it recurses. */
@@ -52,9 +52,12 @@ export class TileStream<K, V, P> {
     return this.loading.size;
   }
 
-  /** Tiles wanted and neither held nor loading. */
+  /** Tiles wanted and neither held nor loading. A tile whose load failed counts until a later update asks for it
+   *  again. */
   get waiting(): number {
-    return this.queue.length;
+    let n = 0;
+    for (const id of this.wantedIds.keys()) if (!this.held.has(id) && !this.loading.has(id)) n++;
+    return n;
   }
 
   /** The payload held for `key`, if any. */
@@ -79,11 +82,11 @@ export class TileStream<K, V, P> {
       seen.set(id, wanted.length);
       wanted.push(k);
     };
-    const shown = this.wantedAt(view);
+    const shown = this.wantedAt(view, true);
     for (const w of shown) if (!w.ring) want(w.key);
     for (const w of shown) if (w.ring) want(w.key);
     // Where a fling lands is wanted for what it shows, not for the ring around it.
-    if (ahead !== undefined) for (const w of this.wantedAt(ahead)) if (!w.ring) want(w.key);
+    if (ahead !== undefined) for (const w of this.wantedAt(ahead, false)) want(w.key);
     for (const k of wanted) {
       const h = this.held.get(scheme.idOf(k));
       if (h) h.wantedAt = n;
@@ -100,17 +103,24 @@ export class TileStream<K, V, P> {
       if (this.disposed || this.update_ !== n) break;
       if (!seen.has(id)) l.abort.abort();
     }
-    // An abort listener may have disposed the stream, or updated it to a newer view, which has done the rest.
-    if (this.disposed || this.update_ !== n) return;
+    // An abort listener, a load or a release may dispose the stream, or update it to a newer view, which has
+    // done the rest and said so.
+    const gone = () => this.disposed || this.update_ !== n;
+    if (gone()) return;
     this.pump();
-    this.trim();
-    this.opts.onChange?.();
+    if (gone()) return;
+    // The counts changed whether or not a release threw.
+    try {
+      this.trim();
+    } finally {
+      if (!gone()) this.opts.onChange?.();
+    }
   }
 
   /** What `view` wants at the stream's level, or at the finest coarser one where it wants no more than
    *  `maxHeld`: zoomed far out, or far from the origin, a fixed level would want more keys than can be
-   *  held, or keys it cannot name. */
-  private wantedAt(view: V): readonly WantedTile<K>[] {
+   *  held, or keys it cannot name. Without `ring`, its ring is left out of what is counted and listed. */
+  private wantedAt(view: V, ring: boolean): readonly WantedTile<K>[] {
     const { scheme, level } = this.opts;
     const cap = this.opts.maxHeld ?? 256;
     const under = (n: number) => n <= cap;
@@ -118,25 +128,40 @@ export class TileStream<K, V, P> {
     let z = Number.isFinite(fits) ? Math.min(level, fits) : level;
     // Counting what is on screen first, where the scheme can, keeps a far zoom-out from listing a huge level.
     if (scheme.shownCount) z = coarsenUntil(z, shownOrNull(scheme, view, z) ?? 0, (l) => shownOrNull(scheme, view, l), under);
-    const listed = new Map([[z, scheme.wanted(view, z)]]);
+    const z0 = z;
+    // The first level is listed outright, so a scheme that cannot serve it says why.
+    const listAt = (l: number): readonly WantedTile<K>[] | null => {
+      const ws = l === z0 ? scheme.wanted(view, l) : wantedOrNull(scheme, view, l);
+      return ws === null || ring ? ws : ws.filter((w) => !w.ring);
+    };
+    const listed = new Map([[z, listAt(z)!]]);
     const count = (l: number): number | null => {
-      const ws = listed.get(l) ?? wantedOrNull(scheme, view, l);
+      const ws = listed.get(l) ?? listAt(l);
       if (ws !== null) listed.set(l, ws);
       return ws?.length ?? null;
     };
     z = coarsenUntil(z, listed.get(z)!.length, count, under);
     let wanted = listed.get(z)!;
-    while (z < level) {
-      const finer = wantedOrNull(scheme, view, z + 1);
-      if (finer === null || finer.length > cap) break;
-      z++;
-      wanted = finer;
+    // Back toward the stream's level, to the finest that fits. A ring's count can rise and fall between levels, so a
+    // level that does not fit is passed over; what is on screen never falls going finer, since every tile on screen
+    // holds one, so the walk ends once that alone is past the cap, and never lists a level much past it.
+    for (let f = z + 1; f <= level; f++) {
+      const finer = listed.get(f) ?? listAt(f);
+      if (finer === null) break;
+      let shown = 0;
+      for (const w of finer) if (!w.ring) shown++;
+      if (shown > cap) break;
+      if (finer.length <= cap) {
+        z = f;
+        wanted = finer;
+      }
     }
     return wanted;
   }
 
-  /** Release every tile and abort every load. */
+  /** Release every tile and abort every load. Once disposed, a further call does nothing. */
   dispose(): void {
+    if (this.disposed) return;
     this.disposed = true;
     for (const l of this.loading.values()) l.abort.abort();
     this.loading.clear();
@@ -212,17 +237,21 @@ export class TileStream<K, V, P> {
   }
 
   /** Release held tiles past the bound, the longest unwanted first. A release may update the stream, so
-   *  each step reads the bound and the entry afresh, and skips one a nested update already let go of. */
+   *  each step reads the bound and the entry afresh, and skips one a nested update already let go of. A release
+   *  that throws stops nothing: the rest are released, and the first error is rethrown once the bound is met. */
   private trim(): void {
     const bound = () => Math.max(this.opts.maxHeld ?? 256, this.wanted.length);
     if (this.held.size <= bound()) return;
     const order = [...this.held.entries()].sort((a, b) => a[1].wantedAt - b[1].wantedAt);
+    let failed: { error: unknown } | undefined;
     for (const [id, h] of order) {
       if (this.held.size <= bound()) break;
       if (this.held.get(id) !== h) continue;
       if (h.wantedAt === this.update_) break;
       this.held.delete(id);
-      this.opts.release(h.key, h.payload);
+      try { this.opts.release(h.key, h.payload); }
+      catch (error) { failed ??= { error }; }
     }
+    if (failed) throw failed.error;
   }
 }
