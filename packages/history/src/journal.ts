@@ -68,9 +68,12 @@ export function _resumedByOwnerInternal(j: Journal, by: History): boolean {
 export function _pendingCommitInternal(j: Journal): PendingCommit | null {
   const parts = PARTS.get(j);
   if (!parts) return null;
-  const { coalesceKey: _key, ...halves } = _journalAccessInternal(parts.inner).pendingOps();
+  const { coalesceKey, ...halves } = _journalAccessInternal(parts.inner).pendingOps();
   if (halves.forwardOps.length === 0) return null;
-  return { halves, label: parts.label, ...(parts.selectionBefore ? { selectionBefore: parts.selectionBefore } : {}) };
+  return {
+    halves, label: parts.label, ...(parts.selectionBefore ? { selectionBefore: parts.selectionBefore } : {}),
+    ...(coalesceKey !== undefined ? { coalesceKey } : {}),
+  };
 }
 
 /** What `_pendingCommitInternal` answers. Not part of the public API. */
@@ -78,6 +81,8 @@ export interface PendingCommit {
   halves: Halves;
   label: string;
   selectionBefore?: readonly string[];
+  /** The key every entry it holds was recorded under, which its commit continues on the parent. */
+  coalesceKey?: string;
 }
 
 /** Called by `history.resumeJournal`. Not part of the public API. */

@@ -1,0 +1,51 @@
+/**
+ * What a snapshot saves of a history whose journals are still open: its stacks as they would stand were each of those
+ * journals committed now, worked out by the same recording code a commit runs, on copies.
+ */
+import { createForks } from './forks';
+import { createRecorder } from './recording';
+import { createVersionClock } from './versionClock';
+import type { Entry, HistoryLogger, Stacks } from './serialized';
+import type { PendingCommit } from './journal';
+
+const SILENT: HistoryLogger = { log: () => {}, warn: () => {} };
+
+export interface ProjectOptions {
+  /** The time each commit is stamped with. */
+  at: number;
+  branching: boolean;
+  limit: number;
+  /** Whether the live history's coalescing run is still open, so a keyed commit folds into its top entry. */
+  anchored: boolean;
+}
+
+/** `stacks` with `pending` committed on top of them, in order, as `record` would commit each: pushed with ids from
+ *  `stacks.nextEntryId`, or folded into the top entry under a shared `coalesceKey`; the redo stack retired or kept as a
+ *  branch, and entries and branches past `limit` evicted. `stacks` is left as it was. */
+export function projectCommits(stacks: Stacks, pending: readonly PendingCommit[], options: ProjectOptions): Stacks {
+  if (pending.length === 0) return stacks;
+  const { at, branching, limit, anchored } = options;
+  const undoStack: Entry[] = [...stacks.undoStack];
+  // A fold rewrites the entry on top, which is the live history's own.
+  if (undoStack.length > 0) undoStack[undoStack.length - 1] = { ...undoStack[undoStack.length - 1]! };
+  const redoStack: Entry[] = [...stacks.redoStack];
+  const forks = createForks({ undoStack, redoStack, branching, branchLimit: limit, onEvict: undefined, logger: SILENT });
+  forks.replace({
+    forks: new Map([...stacks.forks].map(([from, kept]) => [from, kept.map((branch) => [...branch])])),
+    floorId: stacks.floorId,
+  });
+  const clock = createVersionClock();
+  if (anchored) clock.bump(undefined, true);
+  const recorder = createRecorder({
+    undoStack, forks, clock, now: () => at, coalesceWindowMs: 0, historyLimit: limit, logger: SILENT, writes: () => undefined,
+    readSelection: () => undefined,
+    applyBatch: () => { throw new Error('projectCommits: a commit applies nothing'); },
+  });
+  recorder.resumeIdsAt(stacks.nextEntryId);
+  for (const { halves, label, selectionBefore, coalesceKey } of pending) {
+    recorder.record(halves, label, {
+      ...(selectionBefore ? { selectionBefore } : {}), ...(coalesceKey !== undefined ? { coalesceKey } : {}),
+    });
+  }
+  return { undoStack, redoStack, ...forks.state(), nextEntryId: recorder.nextEntryId() };
+}

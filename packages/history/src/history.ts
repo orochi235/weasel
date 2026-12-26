@@ -7,14 +7,11 @@ import { createWalk } from './walk';
 import { createVersionClock } from './versionClock';
 import { createForks, refill } from './forks';
 import { createRecorder } from './recording';
+import { projectCommits } from './projectCommits';
 import { createJournalSlot } from './journalSlot';
 import { closeScope, takeBack, wroteIn, type WriteScope } from './writeLog';
 import { openSession, selectOrPutBack, type OpenSession } from './session';
-import {
-  entryTouchedIds, snapshot,
-  type Entry, type HistoryLogger, type SerializedHistory, type Stacks,
-} from './serialized';
-import type { PendingCommit } from './journal';
+import { snapshot, type Entry, type HistoryLogger, type SerializedHistory } from './serialized';
 import { HistoryRestoreError, rebuilt, type HistoryRestoreReport, type RebuildOp, type RestoreOptions } from './restore';
 import { snapshotFault } from './snapshotShape';
 import type { CreateHistoryOptions, History, HistorySelection, RecordEntryOptions } from './historyTypes';
@@ -84,7 +81,8 @@ function gotoDepth(n: number, total: number): number {
 /** The undo-stack cap `historyLimit` asks for: unbounded when omitted, a negative one clamped to 0. */
 function limitOf(limit: number | undefined): number {
   if (Number.isNaN(limit)) throw new RangeError('createHistory: historyLimit is NaN');
-  return Math.max(0, limit ?? Infinity);
+  // A fractional cap keeps the whole entries under it, as the undo stack's `length > limit` already does.
+  return Math.max(0, Math.floor(limit ?? Infinity));
 }
 
 function retentionActions(
@@ -118,29 +116,6 @@ function retentionActions(
       if (chosen) clock.bump(stepOf('branch', chosen), false, notify);
       else clock.later(notify);
     },
-  };
-}
-
-/** What a snapshot saves of `stacks` with `pending` committed on top of them: one entry each, ids from
- *  `stacks.nextEntryId`, the redo stack retired as a push retires it, and the oldest past `limit` cut. */
-function withCommits(
-  stacks: Stacks, pending: readonly PendingCommit[], { at, branching, limit }: { at: number; branching: boolean; limit: number },
-): Stacks {
-  if (pending.length === 0) return stacks;
-  let id = stacks.nextEntryId;
-  const entries = pending.map(({ halves, label, selectionBefore }): Entry => ({
-    id: id++, ...halves, label, timestamp: at, pushes: 1, touchedIds: entryTouchedIds(halves.forwardOps, halves.baseOps),
-    ...(selectionBefore ? { selectionBefore: [...selectionBefore] } : {}),
-  }));
-  const forks = new Map([...stacks.forks].map(([from, kept]) => [from, [...kept]]));
-  if (branching && stacks.redoStack.length > 0) {
-    const from = stacks.undoStack[stacks.undoStack.length - 1]?.id ?? stacks.floorId;
-    forks.set(from, [...(forks.get(from) ?? []), [...stacks.redoStack].reverse()]);
-  }
-  const all = [...stacks.undoStack, ...entries];
-  const cut = Math.max(0, all.length - limit);
-  return {
-    undoStack: all.slice(cut), redoStack: [], forks, floorId: cut > 0 ? all[cut - 1]!.id : stacks.floorId, nextEntryId: id,
   };
 }
 
@@ -260,9 +235,9 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
     observe: clock.observe,
     // A journal still open has written to the adapter, so the document saved beside this holds its edits: they are
     // saved as the entries its commit would record, and the state before them stays one undo away.
-    serialize: () => snapshot(withCommits(
+    serialize: () => snapshot(projectCommits(
       { undoStack, redoStack, ...forks.state(), nextEntryId: recorder.nextEntryId() }, journals.pending(),
-      { at: now(), branching: options.branching ?? false, limit: historyLimit },
+      { at: now(), branching: options.branching ?? false, limit: historyLimit, anchored: clock.anchored() },
     ), logger),
     recordEntry(ops: Op[], label: string, options?: RecordEntryOptions): void {
       journals.refuse();
