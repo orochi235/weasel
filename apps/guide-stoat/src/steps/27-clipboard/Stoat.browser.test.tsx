@@ -478,6 +478,16 @@ it('keeps the whole overview in the sidebar at its narrowest', async () => {
   expect(panels.scrollWidth).toBe(panels.clientWidth);
 });
 
+it("keeps a group's page in its row of the list at the narrowest sidebar", async () => {
+  const { panels } = await inFrame(832, 'Home');
+  const name = [...panels.querySelectorAll<HTMLElement>('.stoat-list-name')].find((el) => el.textContent === GROUP)!;
+  const pageName = name.parentElement!.querySelector<HTMLElement>('.stoat-list-page')!;
+  // The option clips what overflows it, so the page is seen only while it lies inside.
+  const option = name.closest<HTMLElement>('[role="option"]')!;
+  expect(pageName.textContent).toBe('Page 1');
+  expect(pageName.getBoundingClientRect().right).toBeLessThanOrEqual(option.getBoundingClientRect().right);
+});
+
 it('keeps the log and the sidebar their height in a short frame, and scrolls to them', async () => {
   await page.viewport(1000, 300);
   const view = render(<div style={{ height: 300 }}><Stoat /></div>);
