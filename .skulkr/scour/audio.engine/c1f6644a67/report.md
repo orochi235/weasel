@@ -5,7 +5,7 @@ Repeated blind reviews of the area `audio.engine` (11 files, 1287 lines) at the 
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Stopped: D14 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.14. `skulkr scour report audio.engine` rewrites this file from the ledger.
+Not stopped yet. The next defect should cost about $0.25. `skulkr scour report audio.engine` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -31,6 +31,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  14 | codex  |        7 |   2 |       25 |  14 |   6 |       40.2 |   15.2 |    31.3% | $0.30 |    $0.45 |     1.0 |
 |  15 | codex  |       10 |   3 |       28 |  16 |   3 |       67.8 |   39.8 |    30.0% | $0.31 |    $0.41 |     1.1 |
 |  16 | codex  |        9 |   2 |       30 |  18 |   2 |      105.9 |   75.9 |    29.1% | $0.30 |    $0.40 |     1.1 |
+|  17 | codex  |       12 |  12 |       42 |  30 |   2 |      253.8 |  211.8 |    40.8% | $0.47 |    $0.29 |     2.8 |
+|  18 | codex  |        8 |   3 |       45 |  28 |   7 |       97.9 |   52.9 |    33.6% | $0.39 |    $0.28 |     2.0 |
+|  19 | codex  |       11 |   4 |       49 |  28 |   8 |       95.4 |   46.4 |    29.5% | $0.45 |    $0.27 |     2.8 |
+|  20 | codex  |        8 |   1 |       50 |  28 |   6 |      112.1 |   62.1 |    27.4% | $0.45 |    $0.27 |     2.5 |
+|  21 | codex  |        9 |   0 |       50 |  25 |   7 |       92.5 |   42.5 |    22.3% | $0.42 |    $0.28 |     2.1 |
 
 ## Estimates
 
@@ -39,9 +44,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         5 |       19 |       63.0 |   44.0 |    24.4% |       – |
-| all sources    | Chao2     |        27 |       31 |       16.0 |  199.0 |    86.5% |       – |
-| claude × codex | Chapman   |         – |       30 |      230.0 |  200.0 |        – |       0 |
+| all sources    | Chao2     |        32 |       51 |       21.0 |  399.0 |    88.7% |       – |
+| claude × codex | Chapman   |         – |       50 |      450.0 |  400.0 |        – |       0 |
 
 ## Defects
 
@@ -80,3 +84,23 @@ Each source's column counts the occasions that found the defect.
 | D29 | A canceled audio-clock wait leaves a custom timer armed when its handle is null                                                                                                                | packages/audio/src/audioTime.ts:42 (atAudioTime)                                                       |    15 |      0 |     1 | low      |
 | D30 | Delay feedback just below unity passes the check but can round to unity and repeat indefinitely                                                                                                | packages/audio/src/effects.ts:134 (checkFeedback)                                                      |    16 |      0 |     1 | low      |
 | D31 | Closing a running context leaves ramp completion waiting on wall time                                                                                                                          | packages/audio/src/audioTime.ts:62 (afterRamp)                                                         |    16 |      0 |     1 | low      |
+| D32 | A resumed bus fade restarts from silence at the wrong gain                                                                                                                                     | packages/audio/src/buses.ts:131 (createBusGraph.apply)                                                 |    17 |      0 |     1 | medium   |
+| D33 | Closing a borrowed context strands scheduled callbacks until engine disposal                                                                                                                   | packages/audio/src/createAudioEngine.ts:283 (createAudioEngine)                                        |    17 |      0 |     5 | medium   |
+| D34 | Mutating the caller's listener point changes the engine without moving existing voices                                                                                                         | packages/audio/src/createAudioEngine.ts:351 (createAudioEngine.setListener)                            |    17 |      0 |     4 | medium   |
+| D35 | A custom clock can be paired with a cancellation function that cannot cancel it                                                                                                                | packages/audio/src/createAudioEngine.ts:223 (engineClock)                                              |    17 |      0 |     3 | medium   |
+| D36 | Envelope evaluation before onset returns a negative or infinite amplitude                                                                                                                      | packages/audio/src/envelope.ts:40 (heldLevel)                                                          |    17 |      0 |     1 | low      |
+| D37 | A callback scheduled inside lookahead fires while audio is suspended                                                                                                                           | packages/audio/src/createAudioEngine.ts:319 (createAudioEngine.schedule)                               |    17 |      0 |     4 | medium   |
+| D38 | Freeing a foreign sound handle changes its later drop diagnostic                                                                                                                               | packages/audio/src/createAudioEngine.ts:310 (createAudioEngine.free)                                   |    17 |      0 |     2 | low      |
+| D39 | Settlement can hang on a bypass ramp erased by a suspended edit                                                                                                                                | packages/audio/src/insertPump.ts:48 (createInsertPump.settle)                                          |    17 |      0 |     5 | medium   |
+| D40 | Independent pending moves remove the older moved effect first                                                                                                                                  | packages/audio/src/insertPlan.ts:70 (nextStep)                                                         |    17 |      0 |     2 | low      |
+| D41 | The analyser underreports RMS when peaks exceed full scale                                                                                                                                     | packages/audio/src/analyser.ts:74 (createAnalyserTap.level)                                            |    17 |      0 |     2 | low      |
+| D42 | Resampling a short impulse can change the advertised wet level                                                                                                                                 | packages/audio/src/effects.ts:107 (createReverbEffect)                                                 |    17 |      0 |     2 | low      |
+| D43 | Long compressor release settings are silently cut to one second                                                                                                                                | packages/audio/src/effects.ts:231 (createCompressorEffect)                                             |    17 |      0 |     1 | low      |
+| D44 | Retuning a future nonlooping buffer erases its predictable end from voice allocation                                                                                                           | packages/audio/src/createAudioEngine.ts:115 (bufferStarter)                                            |    18 |      0 |     4 | medium   |
+| D45 | Some band counts omit the highest FFT bin                                                                                                                                                      | packages/audio/src/analyser.ts:96 (bands)                                                              |    18 |      0 |     3 | low      |
+| D46 | The stream overloads lose URL options when a caller forwards a union source                                                                                                                    | packages/audio/src/createAudioEngine.ts:69 (AudioEngine.stream)                                        |    18 |      0 |     2 | low      |
+| D47 | An already ordered insert chain still pays cubic planning cost                                                                                                                                 | packages/audio/src/insertPlan.ts:50 (longestInOrder)                                                   |    19 |      0 |     1 | low      |
+| D48 | Reverb accepts impulse buffers it cannot use                                                                                                                                                   | packages/audio/src/effects.ts:107 (createReverbEffect)                                                 |    19 |      0 |     3 | low      |
+| D49 | Custom timer handles can survive a canceled audio-clock wait                                                                                                                                   | packages/audio/src/audioTime.ts:34 (atAudioTime)                                                       |    19 |      0 |     1 | low      |
+| D50 | The response helper plots an aliased filter response past Nyquist                                                                                                                              | packages/audio/src/biquad.ts:147 (biquadResponseDb)                                                    |    19 |      0 |     1 | low      |
+| D51 | Stream options can book a media element against the audio clock                                                                                                                                | packages/audio/src/createAudioEngine.ts:317 (stream)                                                   |    20 |      0 |     1 | medium   |

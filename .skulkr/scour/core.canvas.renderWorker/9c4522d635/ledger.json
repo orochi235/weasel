@@ -10,6 +10,7 @@
   "packages/core/src/canvas/renderWorker/frameWriter.ts",
   "packages/core/src/canvas/renderWorker/layerRuns.ts",
   "packages/core/src/canvas/renderWorker/liveClients.ts",
+  "packages/core/src/canvas/renderWorker/paintedFrame.ts",
   "packages/core/src/canvas/renderWorker/protocol.ts",
   "packages/core/src/canvas/renderWorker/requests.ts",
   "packages/core/src/canvas/renderWorker/sampleScene.ts",
@@ -204,6 +205,66 @@
    "costUsd": 0.4471792,
    "minutes": 1.8432,
    "at": "2026-12-24T02:19:05.997Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.8009369,
+   "minutes": 4.70135,
+   "at": "2026-12-26T00:10:04.245Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.9334631999999999,
+   "minutes": 4.869266666666666,
+   "at": "2026-12-26T00:15:09.118Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.8409008,
+   "minutes": 5.1151,
+   "at": "2026-12-26T00:20:23.761Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 15
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.7361302000000001,
+   "minutes": 3.6047833333333332,
+   "at": "2026-12-26T00:24:13.082Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.7630364,
+   "minutes": 4.376266666666666,
+   "at": "2026-12-26T00:28:40.856Z",
    "matcher": "claude-opus-5-6",
    "findings": 11
   }
@@ -1214,6 +1275,852 @@
      16
     ]
    }
+  },
+  {
+   "id": "D45",
+   "claim": "A refused or unverifiable frame can silently lose queued animation calls",
+   "where": "packages/core/src/canvas/renderWorker/frameSync.ts:40 (landed)",
+   "severity": "medium",
+   "scenario": "Play an intro on a worker whose frame is dropped during message deserialization. The frame times out, the worker can still pong, and the next frame restores the scene but never starts the intro because its play was removed from the queue at send time. Recovery needs to deliver calls the worker missed without rerunning programs when only the acknowledgement was lost.",
+   "fix": [
+    "packages/core/src/canvas/renderWorker/protocol.ts",
+    "packages/core/src/canvas/renderWorker/serveSceneRender.ts"
+   ],
+   "size": "design",
+   "cause": "animation delivery is tracked only until postMessage returns",
+   "confidence": "sure",
+   "recurs": "D30",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "ID reads can report hits after a resize cleared the canvas",
+   "where": "packages/core/src/canvas/renderWorker/paintedFrame.ts:112 (readFrameIds)",
+   "severity": "medium",
+   "scenario": "Paint an untiled frame, resize the canvas, then have a custom drawOne throw during the resize frame. Snapshot reports an empty canvas because cleared is true. An ID read still renders the old commands with the old view into the resized renderer and can return IDs on blank pixels.",
+   "fix": [
+    "packages/core/src/canvas/renderWorker/serveSceneRender.ts",
+    "packages/core/src/canvas/renderWorker/paintedFrame.ts"
+   ],
+   "size": "line",
+   "cause": "ID reads ignore the cleared flag",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "An entirely tiled frame publishes no LOD choices",
+   "where": "packages/core/src/canvas/renderWorker/paintedFrame.ts:97 (paintScene)",
+   "severity": "medium",
+   "scenario": "Tile the only visible layer and use collapseBelowPx on groups. The main scene walk skips every layer and ends with an empty LOD record. The tile walks get no copy of that record to write, so the worker reports no collapsed group even when its tile paints a stand-in. The page can pick children the canvas represented as the group.",
+   "fix": [
+    "packages/core/src/canvas/sceneViewTiles.ts",
+    "packages/core/src/canvas/renderWorker/serveSceneRender.ts"
+   ],
+   "size": "design",
+   "cause": "LOD publisher reads the walk that leaves out tile painting",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A frame that arrives before any paint makes LOD reads appear ready",
+   "where": "packages/core/src/canvas/renderWorker/startSceneRenderWorker.ts:228 (onMessage)",
+   "severity": "medium",
+   "scenario": "The first frame takes its inputs but custom drawOne throws, or the canvas context is lost before it can render. The worker acknowledges the frame without any LOD delta. The client creates a record and lodSkips reports an empty record even though its contract calls for null until the first paint. A successful all-full frame and a failed first frame currently have the same wire representation.",
+   "fix": [
+    "packages/core/src/canvas/renderWorker/protocol.ts",
+    "packages/core/src/canvas/renderWorker/serveSceneRender.ts"
+   ],
+   "size": "design",
+   "cause": "receipt of an acknowledgement is treated as evidence of paint",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A queued play can observe the wrong pause state of an existing run",
+   "where": "packages/core/src/canvas/renderWorker/foldAnimationOp.ts:40 (programReads)",
+   "severity": "medium",
+   "scenario": "An intro program retains its returned AnimationHandle in the worker module. While a frame is in flight, the page pauses the intro, plays a second program that branches on intro.isPaused(), and resumes the intro. Folding drops the first pause across the second play. That program sees the intro running although the page queued it while paused.",
+   "size": "function",
+   "cause": "folding treats plays as barriers only for animator-wide and keyed control",
+   "confidence": "sure",
+   "recurs": "D20",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     20,
+     21
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/renderWorker/foldAnimationOp.ts"
+   ]
+  },
+  {
+   "id": "D50",
+   "claim": "Worker steering applies the new animation rate to time before the steering frame",
+   "where": "packages/core/src/canvas/renderWorker/serveSceneRender.ts:184 (frame)",
+   "severity": "medium",
+   "scenario": "A page follows a clock with a running animation, advances it from 100 ms to 500 ms, and queues animator.pause() before the next worker frame. The frame pauses the animator before following 500 ms, so the 400 ms since the preceding frame is charged at the paused rate. The animation should reach the 500 ms position before pausing there. Resuming similarly charges the last paused interval as running time.",
+   "fix": [
+    "packages/core/src/canvas/renderWorker/workerAnimations.ts"
+   ],
+   "size": "design",
+   "cause": "frame time is stored before steering and applied after it",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Worker color samples use different texture filtering from the painted frame",
+   "where": "packages/core/src/canvas/renderWorker/serveSceneRender.ts:171 (hostSceneRender)",
+   "severity": "medium",
+   "scenario": "Serve a worker with imageMinification set to linear, then zoom out on a high-frequency image and sample it. The visible renderer uses linear filtering, while the sampler's raster renderer hard-codes mipmap filtering. The sampled pixel can differ from the painted pixel. Custom flattenTolerance likewise reaches the painted renderer but never the sampling raster.",
+   "fix": [
+    "packages/core/src/canvas/renderWorker/sampleScene.ts",
+    "packages/core/src/canvas/layerSample.ts",
+    "packages/core/src/canvas/renderSceneToPixels.ts",
+    "packages/core/src/canvas/renderSceneToPixelsTypes.ts"
+   ],
+   "size": "design",
+   "cause": "sampling only carries shader registration into its renderer",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Lost contexts can leave tiled ID reads describing cleared pixels after restore",
+   "where": "packages/core/src/canvas/renderWorker/paintedFrame.ts:113 (readFrameIds)",
+   "severity": "low",
+   "scenario": "Read IDs once on a tiled canvas to cache its replay, lose the context, and let a newer frame arrive while the context is lost. After context restoration and before the repaint, a read can use cached replayed commands and return the old IDs. The same call without the earlier ID read returns null because movedPast is checked only in the cache-miss branch.",
+   "size": "line",
+   "cause": "validity of a tiled replay depends on whether a request already filled the cache",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Sampling drops worker painters registered on the mirrored scene",
+   "where": "packages/core/src/canvas/renderWorker/sampleScene.ts:56 (samplingView)",
+   "severity": "medium",
+   "scenario": "A worker animation program registers a custom painter with nodeShapesOf(ctx.scene).register, then inserts a node that painter claims. The ordinary frame looks up the painter on the mirror. Sampling wraps the mirror in a new scene object that documentScene does not unwrap, so nodeShapesOf looks up a different registry. Sampling can use the default painter or omit the custom paint entirely.",
+   "fix": [
+    "packages/core/src/core/scene/editingSession.ts"
+   ],
+   "size": "function",
+   "cause": "the selective override view loses the mirror's document identity",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Tiled page-layer ID reads can see edits before the page run paints them",
+   "where": "packages/core/src/canvas/renderWorker/workerStack.ts:125 (paintPageRun)",
+   "severity": "medium",
+   "scenario": "A stack has a worker-painted scene plus a tiled page layer that draws selectable marks from a store. Paint it, move a mark in the store, and call readIds before the next canvas frame. On its first read of that frame, the page run's deferred drawLayers call reads the updated store and returns a hit at the new position alongside IDs from the worker's older painted frame. If the first ID read happened before the store edit, the memoized page commands instead return the old position.",
+   "size": "design",
+   "cause": "deferred ID reconstruction reads live layer state",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Disposed render hosts can retain their scenes through a port listener",
+   "where": "packages/core/src/canvas/renderWorker/serveSceneRender.ts:253 (hostSceneRender)",
+   "severity": "low",
+   "scenario": "A shared worker hosts a canvas through a RenderPort adapter that implements addEventListener and forwards messages from a long-lived MessagePort, with no removeEventListener as the declared type permits. Disposing the host releases its renderer, but the still-registered listener closes over receive, which holds the mirror, its nodes and the rest of the render state. Repeatedly opening and closing hosts over the adapter retains each such scene for the lifetime of the port.",
+   "size": "design",
+   "cause": "optional listener removal leaves the disposed host reachable",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Finishing initialization leaves its watchdog ping armed",
+   "where": "packages/core/src/canvas/renderWorker/workerHealth.ts:107 (onMessage)",
+   "severity": "low",
+   "scenario": "With a short configured timeout, worker startup takes slightly longer than one timeout and triggers a ping. The worker then sends ready within the second interval, but an already queued expensive first frame is ahead of the ping in its inbox. Ready visibly transitions the client to running, yet the startup ping still expires and kills it even though the initialization it was checking completed. The first frame has its own request deadline.",
+   "size": "function",
+   "cause": "the startup timer is canceled on ready but its outstanding probe is not retired",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A new run can consume a clock seek that preceded its play",
+   "where": "packages/core/src/canvas/renderWorker/workerAnimations.ts:106 (at)",
+   "severity": "medium",
+   "scenario": "Follow an external clock, let the last run end, then seek forward and queue play for that frame. The worker updates its local now and runs the program before hosted.follow. The hosted animator seeds a fresh run from the last followed timestamp after going idle, so the new run can consume the seek on its first tick instead of starting at the position where play was requested.",
+   "fix": [
+    "packages/animator/src/createHostedAnimator.ts"
+   ],
+   "size": "design",
+   "cause": "program runs before the followed timeline reaches its frame time",
+   "confidence": "likely",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Reading a tiled frame's ids gives different results depending on whether it was read before a paint failure",
+   "where": "packages/core/src/canvas/renderWorker/paintedFrame.ts:113 (readFrameIds)",
+   "severity": "low",
+   "scenario": "A tiled frame paints and the next frame takes scene edits but throws while painting without a resize. A read now returns null if it must replay, but returns ids if the same earlier frame had already populated last.replayed. The last painted frame and the failure are identical in both cases.",
+   "size": "function",
+   "cause": "movedPast is checked only on a cache miss",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "A late image answer can leave a transferred bitmap unclosed",
+   "where": "packages/core/src/canvas/renderWorker/workerImages.ts:71 (loadFromPage)",
+   "severity": "low",
+   "scenario": "Use hostSceneRender over a MessagePort, request a bitmap, and stop the host after the page transfers its answer but before delivery. Disposal clears the request map and detaches the receive listener, so the incoming bitmap has no owner that closes it. A late or unmatched bitmap delivered to answer is also ignored without closing.",
+   "fix": [
+    "packages/core/src/canvas/renderWorker/serveSceneRender.ts"
+   ],
+   "size": "function",
+   "cause": "unmatched transfers lack disposal",
+   "confidence": "likely",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "A clock subscription failure during worker setup leaks an earlier subscription",
+   "where": "packages/core/src/canvas/renderWorker/startSceneRenderWorker.ts:108 (watchInputs)",
+   "severity": "low",
+   "scenario": "A caller supplies a FollowedClock whose clock.subscribe succeeds but whose onFrame throws during registration. Worker setup terminates the worker, yet the already-installed clock listener is unreachable from unwatch and remains subscribed.",
+   "size": "function",
+   "cause": "unsubscribe handles acquired before cleanup is installed",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "A failed tile paint carries the exhausted bake budget into the retry",
+   "where": "packages/core/src/canvas/renderWorker/paintedFrame.ts:97 (paintScene)",
+   "severity": "low",
+   "scenario": "Set a one-tile frame budget and have a custom drawOne throw once during the first bake. The tile host has already charged that bake, and the exception skips endFrame. The host's automatic retry opens the same unfinished tile frame, with its budget still exhausted. It can present stand-ins or live output for another frame instead of retrying the failed bake immediately, and it can reuse the failed frame's damage snapshot.",
+   "size": "function",
+   "cause": "exceptional command build leaves the tile frame open",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Returning one live animation from two plays leaves a stale handle entry",
+   "where": "packages/core/src/canvas/renderWorker/workerAnimations.ts:81 (apply)",
+   "severity": "medium",
+   "scenario": "A registered program coalesces repeated calls by returning its existing in-flight tween handle. The page plays it twice, and both page ids enter handles. The reverse map retains only the second id, so the tween's completion removes only that entry. Repeating the sequence across successive tweens grows handles indefinitely with completed runs.",
+   "size": "function",
+   "cause": "many page handles mapped through a single reverse entry",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19,
+     20
+    ]
+   },
+   "fix": [
+    "packages/core/src/canvas/renderWorker/workerAnimations.ts"
+   ]
+  },
+  {
+   "id": "D63",
+   "claim": "Changing LOD options leaves already baked worker tiles at the old settings",
+   "where": "packages/core/src/canvas/renderWorker/paintedFrame.ts:97 (paintScene)",
+   "severity": "medium",
+   "scenario": "Let a worker finish baking a layer with collapseBelowPx set, then change that option while leaving the scene, size, view, and tile size alone. The received options reach the next tile draw function, but the same tile sources and pyramids are retained, and the tiled layers have no dependency key for LOD. Cached tiles keep displaying the old collapse setting until some other event invalidates them.",
+   "fix": [
+    "packages/core/src/canvas/sceneViewTiles.ts"
+   ],
+   "size": "function",
+   "cause": "tile invalidation omits LOD options",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Worker color sampling draws tiled layers before the tiles show their content",
+   "where": "packages/core/src/canvas/renderWorker/paintedFrame.ts:133 (sampleFrame)",
+   "severity": "medium",
+   "scenario": "Pause baking with tileBudget.tiles set to 0 before the first frame of a new tiled layer. An area with no tile or stand-in can be blank on screen. colorAt rebuilds the layer as live scene commands and reports a color in that area even though the last frame had no tile pixels there.",
+   "fix": [
+    "packages/core/src/canvas/renderWorker/sampleScene.ts"
+   ],
+   "size": "design",
+   "cause": "replay replaces the painted tile coverage with a complete scene walk",
+   "confidence": "likely",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Sanitizing an array drops its serializable metadata",
+   "where": "packages/core/src/canvas/renderWorker/cloneable.ts:37 (partOf)",
+   "severity": "low",
+   "scenario": "A pose override returns `Object.assign([point], { closed: true, onEdit })` as shown data for a custom painter. With the local callback present, the fallback walks only numeric indices and silently removes `closed`, so the worker's custom painter can draw an open path. An ordinary structured clone preserves the enumerable `closed` property when the callback is absent.",
+   "size": "function",
+   "cause": "array fallback copies only numeric indices",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "A sample can include an image that has never appeared in the canvas",
+   "where": "packages/core/src/canvas/renderWorker/paintedFrame.ts:61 (replayFrame)",
+   "severity": "medium",
+   "scenario": "Paint while a raster image is decoding, so the renderer draws its loading state. Once decoding completes, the worker requests another frame from the page. A color read arriving before that frame replays with the newly ready image cache and samples the decoded image even though the canvas still shows the previous frame. A user can leave this gap open by hiding the view.",
+   "fix": [
+    "packages/core/src/canvas/renderWorker/serveSceneRender.ts"
+   ],
+   "size": "design",
+   "cause": "replay consults current render resources",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    21
+   ],
+   "sources": {
+    "codex": [
+     19,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "Relative raster image URLs change meaning when a view moves into a worker",
+   "where": "packages/core/src/canvas/renderWorker/workerImages.ts:22 (loadFromPages)",
+   "severity": "medium",
+   "scenario": "A document loaded at /editor/ uses an image paint with src './art.png', served from /editor/art.png. Its render worker script is bundled under /assets/. The ordinary page renderer resolves the image against the document. The worker forwards the relative string to its own fetch-based loader, which resolves it under /assets/ and fails or draws another asset. SVG sources of the same shape are delegated to the page.",
+   "fix": [
+    "packages/core/src/canvas/renderWorker/startSceneRenderWorker.ts",
+    "packages/core/src/canvas/renderWorker/protocol.ts"
+   ],
+   "size": "design",
+   "cause": "relative sources use the worker script base",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "Cyclic node data crosses the channel but the mirror cannot load it",
+   "where": "packages/core/src/canvas/renderWorker/sceneMirror.ts:46 (reset)",
+   "severity": "medium",
+   "scenario": "Create a scene with a custom node whose data refers back to itself, such as two linked records, and hand that scene to a render worker. The page can store it, the wire snapshot keeps the references, and structured clone handles the cycle. The mirror calls the saved-scene load path, where specsFromSerialized recursively detaches plain data without cycle tracking and throws. On first load, the whole scene remains blank after the retry.",
+   "fix": [
+    "packages/core/src/core/scene/owned.ts",
+    "packages/core/src/core/scene/serialization.ts"
+   ],
+   "size": "function",
+   "cause": "mirror loading uses an acyclic snapshot copier",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "A single stack animation can start at different times across its worker canvases",
+   "where": "packages/core/src/canvas/renderWorker/useWorkerStack.ts:50 (fanOut)",
+   "severity": "medium",
+   "scenario": "Two worker runs are separated by a page layer. Play one transition while the lower worker still has a frame in flight and the upper worker is free. The upper worker carries play on the next frame, while the lower worker postpones it until the acknowledgment and then starts it at that later frame's time. The same transition stays offset between the layers. This also shifts its start position when the stack follows a page clock.",
+   "fix": [
+    "packages/core/src/canvas/renderWorker/frameSync.ts",
+    "packages/core/src/canvas/renderWorker/protocol.ts",
+    "packages/core/src/canvas/renderWorker/workerAnimations.ts"
+   ],
+   "size": "design",
+   "cause": "fan-out queues share neither a start position nor a barrier",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "Frame replay passes a different view identity to custom LoD painters",
+   "where": "packages/core/src/canvas/renderWorker/paintedFrame.ts:66 (replayFrame)",
+   "severity": "medium",
+   "scenario": "A custom rung keeps its summary in a WeakMap keyed by NodePaintCtx.viewKey, as the paint context documents. A color read after a successful frame receives a fresh readingLodState wrapper as its viewKey. It misses the view's painted summary, and consecutive samples each start with a new key. The same discrepancy applies when a tiled id read replays the scene.",
+   "fix": [
+    "packages/core/src/canvas/sceneViewRender.ts",
+    "packages/core/src/canvas/lod/lodState.ts"
+   ],
+   "size": "function",
+   "cause": "replay-state wrapper doubles as the painter's view identity",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "Tiled worker reads can use a different LoD rung from the displayed tile",
+   "where": "packages/core/src/canvas/renderWorker/paintedFrame.ts:97 (paintScene)",
+   "severity": "medium",
+   "scenario": "A tiled layer contains a group with a custom summary rung and is shown at a zoom between tile bake scales near the rung threshold. The tile content selects its rung at the bake scale. The worker's published state only records the walk that leaves tiled layers out, and readback rebuilds at the current view zoom with no painted rung for this group. A pick can reach a child missing from the tile, and a sample can return the color of the other rung.",
+   "fix": [
+    "packages/core/src/canvas/sceneViewTiles.ts",
+    "packages/core/src/canvas/renderWorker/serveSceneRender.ts"
+   ],
+   "size": "design",
+   "cause": "tiled paint's rung choices are absent from frame readback state",
+   "confidence": "likely",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "Worker mode moves the documented canvas class off the canvas element",
+   "where": "packages/core/src/canvas/renderWorker/WorkerCanvasStack.tsx:42 (WorkerCanvasStack)",
+   "severity": "medium",
+   "scenario": "A Canvas consumer supplies className=\"diagram\" and styles its keyboard focus with `canvas.diagram:focus-visible`. CanvasProps documents a class on the rendered canvas. When worker mode is enabled, the class goes on the wrapper div, so the focused input canvas loses the style.",
+   "fix": [
+    "packages/core/src/canvas/Canvas.tsx",
+    "packages/core/src/canvas/canvasProps.ts"
+   ],
+   "size": "design",
+   "cause": "one class prop is repurposed to style the stack wrapper",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "A stack snapshot can combine a worker's old view with the page's new overlay",
+   "where": "packages/core/src/canvas/renderWorker/workerStack.ts:199 (snapshotStack)",
+   "severity": "medium",
+   "scenario": "Request a snapshot of a scene with a selection outline on the page's top canvas, then pan while waiting for a busy worker. The worker processes its snapshot before the pan frame and captures the old scene. The page layers in the result are live canvas references read after the reply, so their outline has already panned and no longer aligns with the snapshot.",
+   "fix": [
+    "packages/core/src/canvas/renderWorker/useWorkerStack.ts",
+    "packages/core/src/canvas/renderWorker/workerStack.ts"
+   ],
+   "size": "design",
+   "cause": "only the worker layers are captured at request time",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "A refused scene reset discards the previous scene's alpha multipliers",
+   "where": "packages/core/src/canvas/renderWorker/serveSceneRender.ts:115 (takeInputs)",
+   "severity": "medium",
+   "scenario": "Display a dimmed node, then replace its scene with another that uses a registry key missing in the worker. Loading the reset throws before the mirror replaces the scene. The reset has already cleared the old alpha map, and the still-live old node can be repainted at full opacity although the new scene never landed.",
+   "size": "function",
+   "cause": "alpha state is cleared before the scene replacement succeeds",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "Cancel-all folding discards the order of cancellation callbacks",
+   "where": "packages/core/src/canvas/renderWorker/foldAnimationOp.ts:32 (supersedes)",
+   "severity": "medium",
+   "scenario": "Start two tweens with onCancel callbacks that update the same scene property. Once both are running, cancel the second by handle and call cancelAll before the next frame. The handle cancel is removed, so both are canceled in the animator's iteration order. The second tween's callback should run before the first one's, as it does when the calls land in separate frames.",
+   "fix": [
+    "packages/core/src/canvas/renderWorker/foldAnimationOp.ts"
+   ],
+   "size": "function",
+   "cause": "cancellation treated as an overwriteable state",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "Ending a drag can make the committed node disappear from color sampling",
+   "where": "packages/core/src/canvas/renderWorker/useWorkerStack.ts:198 (useWorkerStack)",
+   "severity": "medium",
+   "scenario": "Sample a node's original position immediately after canceling a drag, before the worker receives the frame that restores its alpha. The live page ghost list is already empty, but the last painted worker frame still holds alpha zero for the node. The sample misses the node that the color API promises to read at its committed position.",
+   "fix": [
+    "packages/core/src/canvas/renderWorker/frameWriter.ts",
+    "packages/core/src/canvas/renderWorker/protocol.ts",
+    "packages/core/src/canvas/renderWorker/paintedFrame.ts",
+    "packages/core/src/canvas/renderWorker/workerStack.ts"
+   ],
+   "size": "design",
+   "cause": "current ghost list paired with last-frame alpha",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "Color reads can return document pixels during context loss",
+   "where": "packages/core/src/canvas/renderWorker/paintedFrame.ts:130 (sampleFrame)",
+   "severity": "medium",
+   "scenario": "Lose the worker canvas's WebGL context after a successful paint and call colorAt before the next frame. Id reads return null, but colorAt can produce a color from its separate offscreen renderer even though the display context is lost. It should report the absence of a readable painted frame.",
+   "fix": [
+    "packages/core/src/canvas/renderWorker/paintedFrame.ts"
+   ],
+   "size": "line",
+   "cause": "color sampling omits the display context check",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "Startup can stay pending after a lost ready message",
+   "where": "packages/core/src/canvas/renderWorker/workerHealth.ts:108 (watchWorkerHealth)",
+   "severity": "low",
+   "scenario": "In the worker harness, garble the startup reply and then answer the timeout ping with its pong. The pong drains the ping timer while only ready can leave starting. Frames can land normally, but status stays starting indefinitely and the startup deadline never runs again.",
+   "fix": [
+    "packages/core/src/canvas/renderWorker/workerHealth.ts"
+   ],
+   "size": "function",
+   "cause": "ping recovery does not settle initialization",
+   "confidence": "sure",
+   "recurs": "D41",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "Folding queued animation ops discards state that cancellation callbacks can read",
+   "where": "packages/core/src/canvas/renderWorker/foldAnimationOp.ts:29 (supersedes)",
+   "severity": "medium",
+   "scenario": "A live worker tween has an onCancel callback that reads animator.isPaused(). The page queues pause(), cancelKey(key), then resume() in one frame. The fold drops pause, and cancellation observes a running animator even though the page resumed only after requesting cancellation.",
+   "size": "function",
+   "cause": "only play is treated as a state observation barrier",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "Closing a render port can leave the remaining hosts waiting forever for images",
+   "where": "packages/core/src/canvas/renderWorker/workerImages.ts:54 (loadFromPage)",
+   "severity": "medium",
+   "scenario": "Two page ports share a host realm. The oldest peer closes its port, and a remaining host draws an SVG. Sending to the closed peer's port can succeed without delivery, so the first request never resolves and the loader never tries the remaining live peer.",
+   "size": "design",
+   "cause": "sequential page fallback has no request deadline",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "Reusing a mutable view object can leave the worker camera stuck at its old position",
+   "where": "packages/core/src/canvas/renderWorker/frameWriter.ts:130 (compose)",
+   "severity": "medium",
+   "scenario": "A client pans by updating view.x on its existing View object, calls update({ view }), and then sync(). The frame writer compares the reference with its previous send and omits the view, even though the worker's structured clone still has the old x.",
+   "size": "function",
+   "cause": "identity comparison for a mutable camera value",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
   }
  ],
  "lines": 2321,
@@ -1225,9 +2132,45 @@
    "after": 10,
    "from": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
    "to": "04ac6e4f9a456c508f678fb31f3ba52f4947741f"
+  },
+  {
+   "id": "D21",
+   "run": null,
+   "verdict": "fixed",
+   "after": 16,
+   "from": "52067a5df771dab6b26042759fc238f313c618fa",
+   "to": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "changed": true
+  },
+  {
+   "id": "D46",
+   "run": null,
+   "verdict": "fixed",
+   "after": 21,
+   "from": "8399b61e9d6cbffb4b401b0cf19d4082eda236b6",
+   "to": "b304d05907f360836880c10dcb00bef01a53d6b1",
+   "changed": true
+  },
+  {
+   "id": "D49",
+   "run": null,
+   "verdict": "fixed",
+   "after": 21,
+   "from": "b304d05907f360836880c10dcb00bef01a53d6b1",
+   "to": "b304d05907f360836880c10dcb00bef01a53d6b1",
+   "changed": false
+  },
+  {
+   "id": "D51",
+   "run": null,
+   "verdict": "fixed",
+   "after": 21,
+   "from": "b304d05907f360836880c10dcb00bef01a53d6b1",
+   "to": "b304d05907f360836880c10dcb00bef01a53d6b1",
+   "changed": false
   }
  ],
- "reviewAt": "52067a5df771dab6b26042759fc238f313c618fa",
+ "reviewAt": "b304d05907f360836880c10dcb00bef01a53d6b1",
  "fixMoves": [
   {
    "run": 483,
@@ -1244,6 +2187,13 @@
    "to": "52067a5df771dab6b26042759fc238f313c618fa",
    "kept": 0.861,
    "gained": 5
+  },
+  {
+   "after": 16,
+   "from": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "to": "8399b61e9d6cbffb4b401b0cf19d4082eda236b6",
+   "kept": 0.999,
+   "gained": 1
   }
  ]
 }

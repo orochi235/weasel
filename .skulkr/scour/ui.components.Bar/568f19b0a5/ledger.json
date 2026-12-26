@@ -24,6 +24,7 @@
   "packages/ui/src/components/Bar/barLabel.module.css",
   "packages/ui/src/components/Bar/barLeadHandle.tsx",
   "packages/ui/src/components/Bar/barLines.ts",
+  "packages/ui/src/components/Bar/barMarks.ts",
   "packages/ui/src/components/Bar/barMenuRoot.ts",
   "packages/ui/src/components/Bar/barOrder.ts",
   "packages/ui/src/components/Bar/barParts.module.css",
@@ -33,10 +34,12 @@
   "packages/ui/src/components/Bar/index.ts",
   "packages/ui/src/components/Bar/popFace.tsx",
   "packages/ui/src/components/Bar/renderBarLeaf.tsx",
+  "packages/ui/src/components/Bar/useBarFold.ts",
   "packages/ui/src/components/Bar/useBarOverflow.ts",
   "packages/ui/src/components/Bar/useBarReorder.ts",
   "packages/ui/src/components/Bar/useBarReorderKeys.ts",
   "packages/ui/src/components/Bar/useMenuLeast.ts",
+  "packages/ui/src/components/Bar/useRedrawOnChange.ts",
   "packages/ui/src/components/Bar/useTurnToFit.ts"
  ],
  "occasions": [
@@ -324,6 +327,78 @@
    "costUsd": 0.4465054,
    "minutes": 2.1265833333333335,
    "at": "2026-12-23T01:43:29.185Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 14
+  },
+  {
+   "n": 27,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/27-claude.md",
+   "costUsd": 3.2299992,
+   "minutes": 4.952983333333334,
+   "at": "2026-12-25T23:37:09.132Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 17
+  },
+  {
+   "n": 28,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/28-claude.md",
+   "costUsd": 2.5081236,
+   "minutes": 4.901933333333333,
+   "at": "2026-12-25T23:42:06.587Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 14
+  },
+  {
+   "n": 29,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/29-claude.md",
+   "costUsd": 2.6926612,
+   "minutes": 4.0684000000000005,
+   "at": "2026-12-25T23:46:15.341Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 16
+  },
+  {
+   "n": 30,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/30-claude.md",
+   "costUsd": 2.1802646,
+   "minutes": 4.401116666666667,
+   "at": "2026-12-25T23:50:41.274Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 18
+  },
+  {
+   "n": 31,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/31-claude.md",
+   "costUsd": 2.2742808,
+   "minutes": 4.394166666666667,
+   "at": "2026-12-25T23:55:16.230Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 32,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/32-claude.md",
+   "costUsd": 2.1493037999999998,
+   "minutes": 4.293200000000001,
+   "at": "2026-12-25T23:59:42.157Z",
    "matcher": "claude-opus-5-6",
    "findings": 14
   }
@@ -1302,11 +1377,19 @@
    "confidence": "likely",
    "firstOccasion": 23,
    "sightings": [
-    23
+    23,
+    29,
+    30,
+    32
    ],
    "sources": {
     "codex": [
      23
+    ],
+    "claude": [
+     29,
+     30,
+     32
     ]
    }
   },
@@ -1635,18 +1718,26 @@
    "severity": "medium",
    "scenario": "Use the Scroll story with its resizable flex host and shrink it below the cells' total width. The horizontal bar inherits flex: none and has no width cap, so it keeps its full contents width. The host clips the far cells and the bar's scrollbar has no overflow to scroll.",
    "fix": [
-    "packages/ui/src/components/Bar/Bar.module.css"
+    "packages/ui/src/components/Bar/Bar.module.css",
+    "packages/ui/src/components/Bar/BarLine.tsx",
+    "packages/ui/src/components/Bar/barFrames.module.css"
    ],
    "size": "line",
    "cause": "horizontal scroll container has no constraint in a flex row",
    "confidence": "sure",
    "firstOccasion": 26,
    "sightings": [
-    26
+    26,
+    29,
+    30
    ],
    "sources": {
     "codex": [
      26
+    ],
+    "claude": [
+     29,
+     30
     ]
    }
   },
@@ -1686,11 +1777,17 @@
    "confidence": "sure",
    "firstOccasion": 26,
    "sightings": [
-    26
+    26,
+    28,
+    30
    ],
    "sources": {
     "codex": [
      26
+    ],
+    "claude": [
+     28,
+     30
     ]
    }
   },
@@ -1713,6 +1810,861 @@
    "sources": {
     "codex": [
      26
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "A reorder on an overflow=\"menu\" bar without keysOf scrambles the cells folded into More",
+   "where": "packages/ui/src/components/Bar/useBarReorder.ts:213 (movedInto)",
+   "severity": "medium",
+   "scenario": "`<Bar overflow=\"menu\" order={order} onReorder={setOrder}>` with keyed children A B C D E, stored order `{'': [E,D,C,B,A]}`, and room for three, so the line is E D C and B, A are in More. Alt+Right on E (or a Cmd-drag past D) builds the new list from the drawn units only and reports `{'': [D,E,C]}`. `resolveOrder` then puts the unlisted A and B at their schema places 0 and 1, so the bar draws A B D E C: the two folded cells jump to the front and E lands fourth. It should give D E C B A. `Bar` has all its children in `lineItems`, folded ones included, but passes none of their keys on when the caller gives no `keysOf`.",
+   "fix": [
+    "packages/ui/src/components/Bar/Bar.tsx",
+    "packages/ui/src/components/Bar/useBarReorder.ts",
+    "packages/ui/src/components/Bar/useBarReorderKeys.ts",
+    "packages/ui/src/components/Bar/barItems.tsx",
+    "packages/ui/src/components/Bar/barOrder.ts"
+   ],
+   "size": "function",
+   "cause": "the container's key list defaults to the drawn units, not the bar's own items",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27,
+    28,
+    30,
+    31,
+    32
+   ],
+   "sources": {
+    "claude": [
+     27,
+     28,
+     30,
+     31,
+     32
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "A straight bar inside a rotated ancestor measures its cells wrongly and folds them into More",
+   "where": "packages/ui/src/components/Bar/useBarOverflow.ts:81 (readLine)",
+   "severity": "medium",
+   "scenario": "`<Bar overflow=\"menu\">` 300px by 28px under an ancestor with `transform: rotate(90deg)`. `getBoundingClientRect().width` is then the bar's height, so `scale` is 28/300, and each cell's \"width\" is its height divided by that, about 250px. Nearly every cell folds although all of them fit, and `--bar-natural` is set to thousands of px. Any rotation skews the reading. `BarAlong` reads `layoutWidth`, which no transform affects, so the same cells fold correctly on a curve. `useMenuLeast` (packages/ui/src/components/Bar/useMenuLeast.ts:22) reads client rects the same way and reports a wrong least length to the dock.",
+   "fix": [
+    "packages/ui/src/components/Bar/useBarOverflow.ts",
+    "packages/ui/src/components/Bar/useMenuLeast.ts"
+   ],
+   "size": "function",
+   "cause": "lengths read from transformed bounding boxes over a single scale factor",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 27,
+   "sightings": [
+    27,
+    28,
+    29,
+    30,
+    32
+   ],
+   "sources": {
+    "claude": [
+     27,
+     28,
+     29,
+     30,
+     32
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "A Cmd-drag on a straight bar under a quarter turn can only drop at the ends",
+   "where": "packages/ui/src/components/Bar/BarLine.tsx:49 (BarLine, the `measure` passed to useBarReorder)",
+   "severity": "medium",
+   "scenario": "a horizontal bar with `onReorder` under `transform: rotate(90deg)`. `measure` reads `clientX`, which is the same for every unit's middle, so `gapByMidpoint` answers 0 or the unit count: dragging the first of four onto the second either does nothing or sends it last. The curved bar maps the pointer back through its own box (`positionAt`) and drops correctly under the same transform.",
+   "fix": [
+    "packages/ui/src/components/Bar/BarLine.tsx",
+    "packages/ui/src/components/Bar/barLines.ts"
+   ],
+   "size": "function",
+   "cause": "the pointer is read on a client axis, not along the bar's own line",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27,
+    28,
+    29,
+    30,
+    32
+   ],
+   "sources": {
+    "claude": [
+     27,
+     28,
+     29,
+     30,
+     32
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "A quantity field in a bar takes a text input's full intrinsic width",
+   "where": "packages/ui/src/components/Bar/BarField.tsx:76 (BarField, case 'quantity')",
+   "severity": "medium",
+   "scenario": "`<BarField kind=\"quantity\" name=\"Width\" value={12} unit=\"mm\" units={['mm','in']} … />`. The `number` case adds `s.number`, which holds the input to 5ch (and, down a side bar, to the bar's width). The `quantity` case has only `s.field`, and the same `UnitField` sets no width of its own in a bar, so the box stands at an `<input>`'s default of about 20 characters and pushes its neighbors off the line or into More. Down a vertical bar it gets none of the number box's side-bar sizing, so it is too wide and turns on its side. `BarField.fixtures.tsx`, \"one field of every kind\", has no quantity, so neither the stories nor the layout test shows it.",
+   "fix": [
+    "packages/ui/src/components/Bar/BarField.tsx",
+    "packages/ui/src/components/Bar/Bar.module.css",
+    "packages/ui/src/components/Bar/BarField.fixtures.tsx"
+   ],
+   "size": "function",
+   "cause": "a new kind added without the number box's bar sizing",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27
+   ],
+   "sources": {
+    "claude": [
+     27
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "A disabled compound leaf's button drops the leaf's disabledReason",
+   "where": "packages/ui/src/components/Bar/renderBarLeaf.tsx:50 (renderBarLeaf)",
+   "severity": "medium",
+   "scenario": "a schema bar holds a `list`, `map`, `object`, or `union` leaf with `enableIf: { path: 'armed' }` and `disabledReason: 'Arm it first'`, and `armed` is false. The leaf draws as `<BarPopover disabled={disabled}>` with no `disabledReason`, so its button is natively disabled: out of the tab order, with no tooltip. The reason is documented as \"read in its tooltip while it is\" disabled, and a one-control leaf (through `field`) and an action leaf (through `useLeafAction`) on the same bar both give it.",
+   "size": "line",
+   "cause": "`leaf.disabledReason` not passed to the popover",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27,
+    28,
+    29,
+    30,
+    32
+   ],
+   "sources": {
+    "claude": [
+     27,
+     28,
+     29,
+     30,
+     32
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "The More button of a bar disabled for a reason does not say the reason and cannot be focused",
+   "where": "packages/ui/src/components/Bar/BarOverflow.tsx:25 (BarOverflow)",
+   "severity": "low",
+   "scenario": "`<Bar overflow=\"menu\" disabled disabledReason=\"Locked by Ann\">`, squeezed. The kit's rule is that a control disabled with a reason stays focusable and hoverable, and its tooltip and description say why. `BarOverflow` takes only `disabled` from `useDisabled()` and sets React Aria's `isDisabled`, so More is natively disabled and says nothing. With every cell folded, nothing on the bar tells the reason. `BarPopover`, beside it, goes through `useRacHold` and does.",
+   "size": "function",
+   "cause": "hold reason ignored, `isDisabled` set directly",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27,
+    29,
+    30
+   ],
+   "sources": {
+    "claude": [
+     27,
+     29,
+     30
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "A popover opened from a squeezed fit bar shows shortened labels, and opening it refits the bar",
+   "where": "packages/ui/src/components/Bar/BarPopover.tsx:58 (BarPopover)",
+   "severity": "medium",
+   "scenario": "`<Bar fit>` narrow enough to have stepped its labels down, holding a `BarPopover` whose body has a segmented toggle with `short` forms. React context crosses the portal. `BarPopover` resets the run, the bar marks, and the form, but not the fit scope, so the toggle's `FitLabel`s take the bar's step and read \"Al\" in a 260px body with room for \"Alignment\". Those labels also register with the bar's scope, so opening or closing the popover sets the bar back to its full forms to fit again, and a popover label with more forms than any on the line raises the bar's depth.",
+   "fix": [
+    "packages/ui/src/components/Bar/BarPopover.tsx",
+    "packages/ui/src/components/FitLabel/FitLabel.tsx"
+   ],
+   "size": "function",
+   "cause": "fit context leaks through the popover's portal",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27
+   ],
+   "sources": {
+    "claude": [
+     27
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "icon={cond && <Icon/>} with a false condition erases the field's or button's name",
+   "where": "packages/ui/src/components/Bar/BarField.tsx:147 (BarLabel)",
+   "severity": "low",
+   "scenario": "`icon` is a `ReactNode`, so `false` is a declared value and `icon={showGlyph && <Icon … />}` is ordinary JSX. `icon ?? <FitLabel …/>` keeps `false`, so a number box stands with neither glyph nor name. `popAttrs` (packages/ui/src/components/Bar/popFace.tsx:19) tests `icon == null`, so `false` sets `data-icon`, and down a vertical bar a `BarPopover` or `BarMenu` hides its label for a glyph that is not there, leaving a bare caret.",
+   "fix": [
+    "packages/ui/src/components/Bar/BarField.tsx",
+    "packages/ui/src/components/Bar/popFace.tsx"
+   ],
+   "size": "line",
+   "cause": "null check where React's empty nodes include `false`",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27,
+    29,
+    31,
+    32
+   ],
+   "sources": {
+    "claude": [
+     27,
+     29,
+     31,
+     32
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "A keyboard move that folds the moved control into More announces nothing",
+   "where": "packages/ui/src/components/Bar/useBarReorderKeys.ts:86 (useBarReorderKeys, the `moves` effect)",
+   "severity": "low",
+   "scenario": "the case `Bar.foldFocus.test.tsx` sets up: `a`, then a group of three that the line cuts. Alt+Right on `a` moves it past the group and off the line. Focus goes to the More button, but the effect looks for the moved key among the drawn units only, gets `at = -1`, and never sets `announcement`. A screen reader hears \"More, button\" and nothing about where `a` went. The hook's doc says each move sets `announcement`.",
+   "size": "function",
+   "cause": "the landing place is looked up among drawn units only",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27,
+    28,
+    29,
+    32
+   ],
+   "sources": {
+    "claude": [
+     27,
+     28,
+     29,
+     32
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "A straight menu bar does not measure again when only its gap changes",
+   "where": "packages/ui/src/components/Bar/useBarOverflow.ts:58 (useBarOverflow, the measuring effect)",
+   "severity": "low",
+   "scenario": "a host class or a theme attribute on an ancestor changes `--bar-gap` (or the spacing token behind it) from 6px to 16px under an `overflow=\"menu\"` bar whose cells keep their widths. The bar's own width is pinned to `--bar-natural`, so neither it nor any cell resizes and `watchResize` never fires. `room.gap` and `natural` stay at the old gap, and the cells overflow the bar instead of the bar asking for more length or folding. The curved bar watches for this with `watchStyled` in `useRunGap`, \"as a theme or density switch does\".",
+   "size": "function",
+   "cause": "gap read only on a resize, with no style watch",
+   "confidence": "likely",
+   "firstOccasion": 27,
+   "sightings": [
+    27,
+    29
+   ],
+   "sources": {
+    "claude": [
+     27,
+     29
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "A divided status strip with a menu stays folded in a width that holds everything",
+   "where": "packages/ui/src/components/Bar/barFrames.module.css:69 (.footer:has(> [role='separator']))",
+   "severity": "low",
+   "scenario": "`<Bar framed=\"status\" divided overflow=\"menu\">` with two readouts. With the divider on the line the gap is 8px. Once squeezed to one readout, the divider leaves the line (its lane copy is not a direct child), the `:has()` stops matching, and the gap doubles to 16px. `useBarOverflow` then sums every item, the folded divider included, at 16px, so the strip needs 16px more than it takes. Widened back to a size that held both readouts when mounted, it keeps the second in More, and `--bar-natural` asks the host for the inflated length.",
+   "fix": [
+    "packages/ui/src/components/Bar/barFrames.module.css",
+    "packages/ui/src/components/Bar/BarLine.tsx"
+   ],
+   "size": "function",
+   "cause": "the measured gap depends on what the fold left on the line",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27,
+    28,
+    30
+   ],
+   "sources": {
+    "claude": [
+     27,
+     28,
+     30
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "A defaultOpen menu emptied by a value or registry change never opens again",
+   "where": "packages/ui/src/components/Bar/BarMenu.tsx:97 (BarMenu, the useRedrawOnChange callback)",
+   "severity": "low",
+   "scenario": "a `defaultOpen` `BarMenu` is open, and its last row goes because a value its `showIf` reads changed, or because its only action unregistered. This path calls `trigger.redraw([])`, which closes the menu, and leaves `pending` false, so when the row comes back the menu stays shut. When a `schema` change takes the last row, the effect just above sets `pending` again and the menu reopens at its next row, for the stated reason that the reader did not close it. That reason holds here too.",
+   "size": "line",
+   "cause": "two redraw paths, only one of which restores `pending`",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27,
+    28,
+    31,
+    32
+   ],
+   "sources": {
+    "claude": [
+     27,
+     28,
+     31,
+     32
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "An empty-string child becomes an empty cell on the line",
+   "where": "packages/ui/src/components/Bar/barItems.tsx:71 (flatChildren)",
+   "severity": "low",
+   "scenario": "`<Bar divided>{name && <Bar.Readout>{name}</Bar.Readout>}<Bar.Readout>…</Bar.Readout></Bar>` with `name === ''`. React draws nothing for `''`, but `flatChildren` drops only null, undefined, and booleans, so the empty string gets a cell of its own: an extra gap at the start of the line and, with `divided`, a divider with nothing before it.",
+   "size": "line",
+   "cause": "`''` not counted among React's empty nodes",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27,
+    29,
+    30,
+    32
+   ],
+   "sources": {
+    "claude": [
+     27,
+     29,
+     30,
+     32
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "Clicking a switch's words on a bar does nothing, while a checkbox's words toggle it",
+   "where": "packages/ui/src/components/Bar/BarField.tsx:88 (BarField, case 'boolean', `switch`)",
+   "severity": "low",
+   "scenario": "`<BarField kind=\"boolean\" control=\"switch\" name=\"Snap\" …/>` beside the same field with `control=\"checkbox\"`. Both draw the control with its name after it. The checkbox sits in a `<label>`, so a click on its name toggles it. The switch's name is a plain `aria-hidden` span outside the `Switch`'s own label, so a click on \"Snap\" is lost.",
+   "size": "function",
+   "cause": "the visible name is not tied to the switch",
+   "confidence": "likely",
+   "firstOccasion": 27,
+   "sightings": [
+    27
+   ],
+   "sources": {
+    "claude": [
+     27
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "A curved bar's popover and menu buttons stand taller than the fields beside them",
+   "where": "packages/ui/src/components/Bar/BarAlong.module.css:2 (.root)",
+   "severity": "medium",
+   "scenario": "a `Bar` in a curved `Along` holding a number field and a `BarPopover` or `BarMenu`. A straight bar's `.bar` sets `--wzl-field-h`, `--wzl-field-font-size`, `--wzl-select-h`, and `--tb-h` to the small size, so everything on the line stands at 24px. The curved root sets none of them. The number field still gets 24px from `.field`, but the triggers, whose frame reads `--wzl-field-h`, fall back to `--wzl-control-h` at 28px and to the larger font.",
+   "size": "line",
+   "cause": "line-wide size properties set only on the straight bar's class",
+   "confidence": "likely",
+   "firstOccasion": 27,
+   "sightings": [
+    27,
+    28
+   ],
+   "sources": {
+    "claude": [
+     27,
+     28
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Bar/BarAlong.module.css"
+   ]
+  },
+  {
+   "id": "D77",
+   "claim": "BarAlong's doc says every leaf but an action opens from a button, which it does not",
+   "where": "packages/ui/src/components/Bar/BarAlong.tsx:48 (BarAlong)",
+   "severity": "low",
+   "scenario": "a reader putting a number field on a curved bar is told \"Every leaf but an action opens from a button\". `BarAlong` draws each item's content as given, and `Bar.along.test.tsx` holds it to that (\"on a shape a field sits on the run, as on a straight bar\"). `PrefsBar`'s public doc repeats the claim.",
+   "fix": [
+    "packages/ui/src/components/Bar/BarAlong.tsx",
+    "packages/ui/src/components/PrefsBar/PrefsBar.tsx"
+   ],
+   "size": "line",
+   "cause": "stale doc",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27,
+    28
+   ],
+   "sources": {
+    "claude": [
+     27,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "Bar.Item accepts children beside rule and drops them",
+   "where": "packages/ui/src/components/Bar/barParts.tsx:58 (BarItemProps)",
+   "severity": "low",
+   "scenario": "`<Bar.Item id=\"x\" rule><Button>Save</Button></Bar.Item>` type-checks. `drawBarItem` draws the rule alone, so the button never appears and nothing says so. A rule and a cell with content are two variants, and the type should refuse `children` with `rule: true`.",
+   "fix": [
+    "packages/ui/src/components/Bar/barParts.tsx",
+    "packages/ui/src/components/Bar/barItems.tsx"
+   ],
+   "size": "design",
+   "cause": "one props type for two variants",
+   "confidence": "sure",
+   "firstOccasion": 27,
+   "sightings": [
+    27
+   ],
+   "sources": {
+    "claude": [
+     27
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "Hiding an overflow=\"menu\" bar with display: none folds every cell and remounts it",
+   "where": "packages/ui/src/components/Bar/useBarOverflow.ts:54 (measure / readLine)",
+   "severity": "medium",
+   "scenario": "a straight menu bar of several cells, all fitting, sits in a tab panel or drawer that goes `display: none`. The ResizeObserver reports the bar at 0, `readLine` records every item as 0 long and the room as 0, while the computed gap is still its px. `fitting` sees `(n-1) * gap > 0.5` and keeps none, so every cell moves from the line to the lane, which unmounts and remounts it: uncontrolled values, half-typed drafts and component state are lost, and lost again as it is shown and unfolds. `--bar-natural` also becomes just the frame and gaps. A bar with no layout box should keep its last measurement.",
+   "size": "line",
+   "cause": "no check for a missing layout box before recording lengths",
+   "confidence": "sure",
+   "firstOccasion": 28,
+   "sightings": [
+    28
+   ],
+   "sources": {
+    "claude": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "A BarMenu with defaultOpen opens again from the hidden lane whenever its bar folds it",
+   "where": "packages/ui/src/components/Bar/BarOverflow.tsx:45 (BarLane), with packages/ui/src/components/Bar/BarMenu.tsx:66 (BarMenu)",
+   "severity": "medium",
+   "scenario": "`<Bar overflow=\"menu\">` with `<BarMenu defaultOpen>` as a late child. When the room shrinks and the cell folds, the lane mounts a second instance to be measured, its `pending` starts true, and it opens its menu in a portal, which the lane's `inert` and `visibility: hidden` do not cover, at the invisible button's place. It opens even where the reader had already closed the menu, and again on each refold.",
+   "size": "function",
+   "cause": "measuring copies are live components that run mount effects",
+   "confidence": "likely",
+   "firstOccasion": 28,
+   "sightings": [
+    28,
+    29,
+    30,
+    32
+   ],
+   "sources": {
+    "claude": [
+     28,
+     29,
+     30,
+     32
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Bar/BarOverflow.tsx",
+    "packages/ui/src/components/Bar/BarMenu.tsx"
+   ]
+  },
+  {
+   "id": "D81",
+   "claim": "An open BarMenu keeps calling an old onChange",
+   "where": "packages/ui/src/components/Bar/BarMenu.tsx:63 (BarMenu)",
+   "severity": "medium",
+   "scenario": "a menu with a constant `schema` and a stable `values` function, given `onChange={(p, v) => save(docId, p, v)}`. While the menu is open the host switches `docId`. The rows were resolved with the previous `write`, and neither redraw effect depends on `onChange`, so the next pick saves to the old document. Only the write after that, once a write has redrawn the rows, uses the new one.",
+   "size": "line",
+   "cause": "`onChange` closed over at resolve time rather than read when called",
+   "confidence": "sure",
+   "firstOccasion": 28,
+   "sightings": [
+    28,
+    32
+   ],
+   "sources": {
+    "claude": [
+     28,
+     32
+    ]
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "The band's 4px scrollbar rules do nothing in current Chrome",
+   "where": "packages/ui/src/components/Bar/barFrames.module.css:47 (.band::-webkit-scrollbar)",
+   "severity": "low",
+   "scenario": "a `framed=\"band\"` bar that overflows, on a platform with classic scrollbars. A band that scrolls always carries `.scrollStrip`, which sets `scrollbar-width: thin`; since Chrome 121 a non-auto `scrollbar-width` overrides `::-webkit-scrollbar`, so the 4px height and the thumb styling are ignored and the wider \"thin\" scrollbar takes its height inside the box, off-centering the row as the comment says the rule prevents.",
+   "size": "line",
+   "cause": "standard and prefixed scrollbar styling set on one element",
+   "confidence": "likely",
+   "firstOccasion": 28,
+   "sightings": [
+    28
+   ],
+   "sources": {
+    "claude": [
+     28
+    ]
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "A framed vertical bar's number box is wider than the bar's inside, so the strip scrolls sideways",
+   "where": "packages/ui/src/components/Bar/Bar.module.css:412 (.field[data-orientation='vertical'].number :has(> input))",
+   "severity": "medium",
+   "scenario": "`<Bar orientation=\"vertical\" framed><BarField kind=\"number\" …/></Bar>`, as the `Vertical` story draws. `.scrollStrip` makes the bar `border-box`, so `max-inline-size: var(--bar-side-max)` includes its two 1px borders and leaves `side-max - 2px` inside, while the number box is given `inline-size: var(--bar-side-max)`. The box overflows the strip, and since `.framed.scrollStrip` sets only `overflow-y: auto` (so x computes to `auto` as well; only `.band` hides it), the bar gains a horizontal scroll and scrollbar. The box should fit the bar's inside.",
+   "fix": [
+    "packages/ui/src/components/Bar/Bar.module.css",
+    "packages/ui/src/components/Bar/barFrames.module.css"
+   ],
+   "size": "line",
+   "cause": "border-box cap used as a content width",
+   "confidence": "likely",
+   "firstOccasion": 29,
+   "sightings": [
+    29
+   ],
+   "sources": {
+    "claude": [
+     29
+    ]
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "useTurnToFit compares a field with the bar's border-box cap, so a field too wide for the bar's inside does not turn",
+   "where": "packages/ui/src/components/Bar/useTurnToFit.ts:35 (useTurnToFit)",
+   "severity": "low",
+   "scenario": "a vertical bar that is `border-box` (every `framed`, `framed=\"band\"` or `overflow=\"menu\"` one) with a border or inline padding: `overflow=\"menu\" framed=\"segmented\"` has 2px padding and a 1px border each side, 6px in all. `capPx(bar)` answers the 40px cap \"in the box its `box-sizing` names\", and the code compares the field's width with it directly, so a 36–40px field is judged to fit when only 34px is available. It stays upright and spills over the strip's edge instead of turning. The padding and border must come off the cap for a `border-box` bar.",
+   "size": "function",
+   "cause": "border-box cap compared with content width",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29
+   ],
+   "sources": {
+    "claude": [
+     29
+    ]
+   }
+  },
+  {
+   "id": "D85",
+   "claim": "After a keyboard reorder focus can land on the wrong control of a unit that holds a disabled one",
+   "where": "packages/ui/src/components/Bar/useBarReorderKeys.ts:117 (refocus effect in useBarReorderKeys)",
+   "severity": "medium",
+   "scenario": "a `Bar.Group` of [Undo disabled, Redo, Clear] with focus on Redo, moved with Alt+Right in a move that remounts it (on a `divided` `overflow=\"menu\"` bar the unit can go to the lane while new dividers are measured, then back). The key handler stores `index` 1 out of all of `controlsOf(grabbed)`, disabled ones included; the effect indexes a list with the `:disabled` ones filtered out, so index 1 is now Clear. Focus ends on Clear, and the next Enter presses it. Both sides must count the same list.",
+   "size": "line",
+   "cause": "index taken in one list and used in a filtered one",
+   "confidence": "likely",
+   "firstOccasion": 29,
+   "sightings": [
+    29,
+    32
+   ],
+   "sources": {
+    "claude": [
+     29,
+     32
+    ]
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "A number field's name dims as if disabled when a stepper reaches its limit",
+   "where": "packages/ui/src/components/Bar/Bar.module.css:218 (.field:has(:disabled, [data-disabled]) > :is(.label, .after))",
+   "severity": "medium",
+   "scenario": "`<BarField kind=\"number\" name=\"Size\" steppers min={1} value={1} …/>`. At the minimum the decrement stepper is disabled, so `:has(:disabled)` matches and \"Size\" fades to half opacity with the disabled filter, though the field is live and editable. It returns to normal at 2. The rule should match the field's own control being disabled, not any button within it.",
+   "size": "line",
+   "cause": "selector matches a part's disabled state",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29,
+    31
+   ],
+   "sources": {
+    "claude": [
+     29,
+     31
+    ]
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "`wrap` on a vertical bar puts its second column outside the bar's box",
+   "where": "packages/ui/src/components/Bar/Bar.module.css:25 (.bar[data-orientation='vertical'])",
+   "severity": "medium",
+   "scenario": "`<Bar orientation=\"vertical\" wrap framed>` in a host too short for its cells. `.wrap` sets `flex-wrap: wrap` and the strip is held to `max-block-size: 100%`, so cells take a second column, but `max-inline-size: var(--bar-side-max)` still caps the bar at one control's width. The second column lies past the frame, and since `.scrollStrip` makes the other axis `auto`, it is hidden behind a sideways scroll. `wrap` is documented as running onto a second line rather than overflowing, and `wrappedPosition` supports wrapped columns.",
+   "fix": [
+    "packages/ui/src/components/Bar/Bar.module.css",
+    "packages/ui/src/components/Bar/barFrames.module.css"
+   ],
+   "size": "function",
+   "cause": "one-column width cap applied to a wrapping column",
+   "confidence": "likely",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    31,
+    32
+   ],
+   "sources": {
+    "claude": [
+     30,
+     31,
+     32
+    ]
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "A vertical bar's text lead is laid across the bar and overflows it",
+   "where": "packages/ui/src/components/Bar/BarLine.tsx:56 (BarLine)",
+   "severity": "medium",
+   "scenario": "`<Bar orientation=\"vertical\" label=\"Document\" lead=\"label\" framed>`, or such a bar as a movable `ToolbarDock` bar in a left dock. The bar is capped at a control's width (`--bar-side-max`), but `.lead` has no vertical rule: the nowrap uppercase name stays horizontal, wider than the strip, so it spills out, or on a framed strip is clipped behind a sideways scrollbar. Fields and popover buttons turn to read along the bar; the lead does not, and it is the dock's drag handle.",
+   "fix": [
+    "packages/ui/src/components/Bar/Bar.module.css"
+   ],
+   "size": "line",
+   "cause": "no vertical form for `.lead`",
+   "confidence": "likely",
+   "firstOccasion": 30,
+   "sightings": [
+    30
+   ],
+   "sources": {
+    "claude": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "A `label` leaf in a vertical bar is laid across it and overflows",
+   "where": "packages/ui/src/components/Bar/renderBarLeaf.tsx:47 (renderBarLeaf)",
+   "severity": "medium",
+   "scenario": "a `PrefsBar` with `orientation=\"vertical\"` holding `{ kind: 'label', name: 'Alignment' }`. The leaf draws as a bare `.words` span with `white-space: nowrap`, no `data-orientation`, and no `useTurnToFit`, so words wider than the side bar's cap run past both edges of the strip, where every value field too wide for it turns.",
+   "fix": [
+    "packages/ui/src/components/Bar/renderBarLeaf.tsx",
+    "packages/ui/src/components/Bar/Bar.module.css"
+   ],
+   "size": "function",
+   "cause": "the words leaf skips the turn-to-fit path",
+   "confidence": "likely",
+   "firstOccasion": 30,
+   "sightings": [
+    30
+   ],
+   "sources": {
+    "claude": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "D90",
+   "claim": "A `BarMenu` held disabled for a reason never says the reason",
+   "where": "packages/ui/src/components/Bar/BarMenu.tsx:61 (BarMenu)",
+   "severity": "medium",
+   "scenario": "`<Bar disabled disabledReason=\"Locked while running\">` (or a `Disabled reason` scope) around a `BarMenu`. It keeps only `useDisabled().disabled`, so its button is focusable with `aria-disabled` but has neither a tooltip nor a description giving the reason; its tooltip still shows only `description`. `BarPopover` beside it tells the reason through `useRacHold`, as `DisableableProps` promises. With no reason at all, it also stays in the tab order, where the contract says it is natively disabled.",
+   "size": "function",
+   "cause": "hold's reason discarded",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30
+   ],
+   "sources": {
+    "claude": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "D91",
+   "claim": "A custom renderer's bar cell sets its label against its control with no gap, and does not stack or turn in a vertical bar",
+   "where": "packages/ui/src/components/Bar/renderBarLeaf.tsx:61 (withBarLabel)",
+   "severity": "medium",
+   "scenario": "a `PrefsBar` with `renderers={{ size: ctx => <MyNumber …/> }}` for a `number` leaf. `withBarLabel` returns the label and the control as a bare fragment, which lands in `.cell`, a flex row with no `gap`, so \"Size\" touches the control. The built-in cell wraps both in `.field`, which has the gap, stacks them down a vertical bar, and dims the label when the control is disabled. None of these apply to the custom one, and in a vertical bar the pair sits side by side past the bar's width.",
+   "fix": [
+    "packages/ui/src/components/Bar/renderBarLeaf.tsx",
+    "packages/ui/src/components/Bar/BarField.tsx"
+   ],
+   "size": "function",
+   "cause": "missing `.field` wrapper",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30
+   ],
+   "sources": {
+    "claude": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "D92",
+   "claim": "A curved bar on a closed run lets its last item overlap its first at the seam",
+   "where": "packages/ui/src/components/Bar/BarAlong.tsx:62 (BarAlong, `room`)",
+   "severity": "low",
+   "scenario": "a `Bar overflow=\"menu\"` along a full ring whose items and gaps total up to `run.length + 8`. The room is `run.length + RUN_SLACK`, slack meant for an open run whose ends may overhang, and it counts no gap for the seam. On a ring the end meets the start, so everything is judged to fit and the last item, or the More button, overlaps the first by up to 8px instead of folding. The spacer computation just below does subtract the seam gap for `run.closed`.",
+   "size": "line",
+   "cause": "open-run slack applied to a closed run, seam gap not counted",
+   "confidence": "likely",
+   "firstOccasion": 30,
+   "sightings": [
+    30
+   ],
+   "sources": {
+    "claude": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "D93",
+   "claim": "A straight bar nested in a curved bar's item marks a drop on the wrong side",
+   "where": "packages/ui/src/components/Bar/Bar.module.css:353 (.cell[data-bar-drop='before'])",
+   "severity": "low",
+   "scenario": "a reorderable `Bar` as a cell of a `Bar` along a curve, where that item took the half turn (`--at-upright: 180deg`) or the run reads right to left (`--bar-run: -1`). Both properties inherit into the nested straight bar, so its own cells' `calc(-2px * cos(…) * var(--bar-run))` flips sign, and the \"before\" bar is drawn after the cell. The rule's comment says what sits inside an item is laid out in its own inline direction, and `.unit` is treated so; a nested bar's `.cell` is not.",
+   "size": "line",
+   "cause": "inherited custom properties read by a nested bar",
+   "confidence": "likely",
+   "firstOccasion": 30,
+   "sightings": [
+    30
+   ],
+   "sources": {
+    "claude": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "D94",
+   "claim": "A keyboard reorder toward the start of a scrolling bar can leave the focused cell out of view",
+   "where": "packages/ui/src/components/Bar/useBarReorderKeys.ts:104 (useBarReorderKeys, refocus effect)",
+   "severity": "medium",
+   "scenario": "a curved bar in `'scroll'` mode, or a framed straight bar that scrolls, scrolled so that focused cell F sits at the visible start with E just before it, off the run. Alt+Left moves F before E. React keeps F's node in place and moves E's, so F never loses focus, `focusIsNowhere(found)` is false, no `focus()` runs, and no focus event fires. On a curve F lands past the run's start, drawn at opacity 0 and ignoring pointers; on a straight strip it lies scrolled off. Pressing again moves it further out of sight. Alt+Right usually does reveal the cell, because there React moves the focused node and it is focused again. `useRunRow` returns `reveal` \"for one that moved along the row focused\", and SwatchRings uses it, but BarAlong never does.",
+   "fix": [
+    "packages/ui/src/components/Bar/useBarReorderKeys.ts",
+    "packages/ui/src/components/Bar/BarAlong.tsx",
+    "packages/ui/src/components/Bar/BarLine.tsx"
+   ],
+   "size": "function",
+   "cause": "scrolling into view relies on a focus event that a kept focus never raises",
+   "confidence": "likely",
+   "firstOccasion": 31,
+   "sightings": [
+    31
+   ],
+   "sources": {
+    "claude": [
+     31
+    ]
+   }
+  },
+  {
+   "id": "D95",
+   "claim": "`fit` does nothing lasting on a bar with `overflow=\"menu\"`: cells fold while their labels stay long",
+   "where": "packages/ui/src/components/Bar/BarLine.tsx:47 (BarLine; also BarAlong.tsx:101)",
+   "severity": "low",
+   "scenario": "`<Bar fit overflow=\"menu\">` whose cells hold `FitLabel`s, in a room that would hold every cell at the shorter forms but not at the full ones. The fold is worked out from the lengths at the forms now shown and takes cells off the line until it no longer overflows, so the fit scope sees no overflow and has no reason to step. A step taken before the fold settles is undone: moving cells between the line and the lane changes the bar's child list, which the scope's MutationObserver answers by going back to the full forms. The bar ends with full labels and cells in the More menu. `fit` is typed and documented without excluding `'menu'`, so its labels should shorten before cells fold.",
+   "fix": [
+    "packages/ui/src/components/Bar/BarLine.tsx",
+    "packages/ui/src/components/Bar/BarAlong.tsx",
+    "packages/ui/src/components/Bar/useBarFold.ts"
+   ],
+   "size": "design",
+   "cause": "folding removes the overflow that the fit scope steps on",
+   "confidence": "likely",
+   "firstOccasion": 31,
+   "sightings": [
+    31
+   ],
+   "sources": {
+    "claude": [
+     31
+    ]
+   }
+  },
+  {
+   "id": "D96",
+   "claim": "A `framed=\"segmented\"` bar too long for its room does not scroll: its cells run out past its border",
+   "where": "packages/ui/src/components/Bar/BarLine.tsx:75 (BarLine)",
+   "severity": "low",
+   "scenario": "`<Bar framed=\"segmented\">` with ten buttons in a 150px host and the default `overflow=\"scroll\"`. `f.scrollStrip` goes only on `framed === true` and `'band'`, while `:where(.segmented)` caps the strip at `max-inline-size: 100%` with no `overflow` set, so the border stops at 150px and the remaining `flex: none` buttons are drawn past it, over what is beside the bar. The `overflow` prop says `'scroll'` keeps every cell on the line, \"which a framed bar scrolls\".",
+   "fix": [
+    "packages/ui/src/components/Bar/BarLine.tsx",
+    "packages/ui/src/components/Bar/barFrames.module.css"
+   ],
+   "size": "line",
+   "cause": "segmented frame left out of the scroll strip condition",
+   "confidence": "likely",
+   "firstOccasion": 31,
+   "sightings": [
+    31
+   ],
+   "sources": {
+    "claude": [
+     31
+    ]
+   }
+  },
+  {
+   "id": "D97",
+   "claim": "A keyed child that `keysOf` does not list is marked draggable and shows a drop mark, but never moves",
+   "where": "packages/ui/src/components/Bar/barItems.tsx:119 (lineItems)",
+   "severity": "low",
+   "scenario": "`<PrefsBar schema={…} onReorder={…}><Button key=\"help\">Help</Button></PrefsBar>`. The bar's `keysOf('')` lists the schema's children only, yet `lineItems` marks `help` as a unit of `''`. Cmd-dragging it dims it and shows where it would land, its button names Alt+arrow shortcuts, and `movedInto` then finds no index and returns the order unchanged. Dragging a schema cell beside `help` shows a drop mark and does nothing on release, and so does Alt+Right on the last schema cell. `orderUnits` already treats such a key as fixed, so marking and ordering disagree on what can move.",
+   "fix": [
+    "packages/ui/src/components/Bar/barItems.tsx",
+    "packages/ui/src/components/Bar/useBarReorder.ts"
+   ],
+   "size": "function",
+   "cause": "units marked without consulting `keysOf`",
+   "confidence": "sure",
+   "firstOccasion": 32,
+   "sightings": [
+    32
+   ],
+   "sources": {
+    "claude": [
+     32
     ]
    }
   }
@@ -1751,9 +2703,54 @@
    "from": "b2a622662755e3269f1778cdea9d4da9a7478292",
    "to": "b2a622662755e3269f1778cdea9d4da9a7478292",
    "changed": false
+  },
+  {
+   "id": "D20",
+   "run": null,
+   "verdict": "fixed",
+   "after": 26,
+   "from": "b2a622662755e3269f1778cdea9d4da9a7478292",
+   "to": "811097cb772428819d065cdb367824db3bc30d7e",
+   "changed": true
+  },
+  {
+   "id": "D62",
+   "run": null,
+   "verdict": "fixed",
+   "after": 32,
+   "from": "8bd3dd740f3897bf7772f9620d9c12eb1eb52cb9",
+   "to": "b304d05907f360836880c10dcb00bef01a53d6b1",
+   "changed": true
+  },
+  {
+   "id": "D63",
+   "run": null,
+   "verdict": "fixed",
+   "after": 32,
+   "from": "b304d05907f360836880c10dcb00bef01a53d6b1",
+   "to": "b304d05907f360836880c10dcb00bef01a53d6b1",
+   "changed": false
+  },
+  {
+   "id": "D64",
+   "run": null,
+   "verdict": "fixed",
+   "after": 32,
+   "from": "b304d05907f360836880c10dcb00bef01a53d6b1",
+   "to": "b304d05907f360836880c10dcb00bef01a53d6b1",
+   "changed": false
+  },
+  {
+   "id": "D66",
+   "run": null,
+   "verdict": "fixed",
+   "after": 32,
+   "from": "b304d05907f360836880c10dcb00bef01a53d6b1",
+   "to": "b304d05907f360836880c10dcb00bef01a53d6b1",
+   "changed": false
   }
  ],
- "reviewAt": "b2a622662755e3269f1778cdea9d4da9a7478292",
+ "reviewAt": "b304d05907f360836880c10dcb00bef01a53d6b1",
  "drifts": [
   {
    "after": 19,
@@ -1761,6 +2758,13 @@
    "to": "b2a622662755e3269f1778cdea9d4da9a7478292",
    "kept": 0.949,
    "lost": 5
+  },
+  {
+   "after": 26,
+   "from": "811097cb772428819d065cdb367824db3bc30d7e",
+   "to": "8bd3dd740f3897bf7772f9620d9c12eb1eb52cb9",
+   "kept": 0.981,
+   "gained": 3
   }
  ]
 }

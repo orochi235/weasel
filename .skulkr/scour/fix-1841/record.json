@@ -1,0 +1,355 @@
+{
+ "run": 1841,
+ "areas": [
+  {
+   "area": "apps.devtools-extension",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 2,
+   "batches": [
+    {
+     "n": 1,
+     "on": "56c8e2e3687814f9f10c462380bcbdd254b901f3",
+     "defects": [
+      {
+       "id": "D5",
+       "recurrent": false,
+       "files": [
+        "apps/devtools-extension/src/browserApi.ts",
+        "apps/devtools-extension/manifest.ts"
+       ]
+      },
+      {
+       "id": "D4",
+       "recurrent": false,
+       "files": [
+        "apps/devtools-extension/src/browserApi.ts",
+        "apps/devtools-extension/manifest.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D5",
+       "verdict": "fixed",
+       "line": "[D5] (scour): fixed d9712a1158 (guided)",
+       "sha": "d9712a1158"
+      },
+      {
+       "id": "D4",
+       "verdict": "fixed",
+       "line": "[D4] (scour): fixed d9712a1158 (guided)",
+       "sha": "d9712a1158"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour1841-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 208.03111666666666,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "core.core.pages",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "56c8e2e3687814f9f10c462380bcbdd254b901f3",
+     "defects": [
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/pages/pages.ts",
+        "packages/core/src/core/pages/pagesLayer.ts",
+        "packages/core/src/core/pages/pagePlacement.ts",
+        "packages/core/src/core/pages/fitViewToPage.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed 1660ecdb83 (guided)",
+       "sha": "1660ecdb83"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour1841-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 208.03156666666666,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "editing.actions.edit",
+   "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "56c8e2e3687814f9f10c462380bcbdd254b901f3",
+     "defects": [
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/edit/duplicate.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed e5294b55c3 (guided)",
+       "sha": "e5294b55c3"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour1841-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 208.0318,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "labkit.canvas.camera",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "56c8e2e3687814f9f10c462380bcbdd254b901f3",
+     "defects": [
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/labkit/src/canvas/cameraScope.tsx",
+        "packages/labkit/src/canvas/CameraInput.tsx",
+        "packages/labkit/src/canvas/cameraPointerDemand.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] (scour): fixed 1234243f38 (guided)",
+       "sha": "1234243f38"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour1841-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 208.03216666666665,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "plot.part1_1",
+   "ledgerCommit": "6190c203fe9a8682dca648cdba6581f7382e4d8c",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "56c8e2e3687814f9f10c462380bcbdd254b901f3",
+     "defects": [
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "packages/plot/src/PlotView.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed d3f68f0a6d (guided)",
+       "sha": "d3f68f0a6d"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour1841-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 208.03363333333334,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "quantity.units",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "56c8e2e3687814f9f10c462380bcbdd254b901f3",
+     "defects": [
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "packages/quantity/src/units.ts",
+        "packages/quantity/src/units.test.ts",
+        "packages/quantity/src/unitConversions.test.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "[D79] (scour): fixed d2b64cf520 (guided)",
+       "sha": "d2b64cf520"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour1841-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 208.0339,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "routing.interactions.dispatcher.matching",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "56c8e2e3687814f9f10c462380bcbdd254b901f3",
+     "defects": [
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/gestureRun.ts",
+        "packages/routing/src/interactions/actions/action.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] (scour): fixed dc9776b7ba (guided)",
+       "sha": "dc9776b7ba"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour1841-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 208.03413333333333,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "stroke.markers",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "56c8e2e3687814f9f10c462380bcbdd254b901f3",
+     "defects": [
+      {
+       "id": "D7",
+       "recurrent": true,
+       "files": [
+        "packages/stroke/src/markerHeads.ts",
+        "packages/stroke/src/markerSites.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed a7e3e40c94 (guided)",
+       "sha": "a7e3e40c94"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour1841-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 208.03486666666666,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "ui.components.Segmented",
+   "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "size": 1,
+   "batches": [
+    {
+     "n": 1,
+     "on": "56c8e2e3687814f9f10c462380bcbdd254b901f3",
+     "defects": [
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Segmented/SegmentedBar.tsx",
+        "packages/ui-input/src/selection.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed d02578b558 (guided)",
+       "sha": "d02578b558"
+      }
+     ],
+     "commits": 20,
+     "branch": "scour1841-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 208.0356,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "56c8e2e3687814f9f10c462380bcbdd254b901f3",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-26T00:02:21.692Z",
+ "finished": "2026-12-26T00:58:47.000Z",
+ "landing": "main merged cadb7c3e63 by hand",
+ "landedAt": "2026-12-26T00:58:47.000Z"
+}

@@ -2,14 +2,6 @@
  "area": "svg.groups",
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
-  "packages/svg/src/draftPaint.ts",
-  "packages/svg/src/draftPose.ts",
-  "packages/svg/src/draftSceneMeta.ts",
-  "packages/svg/src/draftSpecs.ts",
-  "packages/svg/src/draftTakes.ts",
-  "packages/svg/src/draftWalk.ts",
-  "packages/svg/src/dropped.ts",
-  "packages/svg/src/elements.ts",
   "packages/svg/src/fadePaint.ts",
   "packages/svg/src/fileText.ts",
   "packages/svg/src/fillPaint.ts",
@@ -44,6 +36,7 @@
   "packages/svg/src/lowerLeaf.ts",
   "packages/svg/src/markerAttrs.ts",
   "packages/svg/src/markerDefs.ts",
+  "packages/svg/src/markerViewport.ts",
   "packages/svg/src/media.ts",
   "packages/svg/src/mediaFeatures.ts",
   "packages/svg/src/mergeMeta.ts"
@@ -202,6 +195,66 @@
    "at": "2026-12-24T06:51:06.491Z",
    "matcher": "claude-opus-5-6",
    "findings": 9
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.8063025,
+   "minutes": 3.995916666666667,
+   "at": "2026-12-26T00:16:17.569Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.9088995000000001,
+   "minutes": 4.68865,
+   "at": "2026-12-26T00:21:10.198Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 16
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.9007502000000001,
+   "minutes": 4.320933333333333,
+   "at": "2026-12-26T00:25:32.535Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 16
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.6185610000000001,
+   "minutes": 2.6818833333333334,
+   "at": "2026-12-26T00:28:21.690Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.6118311000000001,
+   "minutes": 2.52725,
+   "at": "2026-12-26T00:30:56.186Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
   }
  ],
  "defects": [
@@ -707,13 +760,15 @@
    "sightings": [
     10,
     11,
-    13
+    13,
+    16
    ],
    "sources": {
     "codex": [
      10,
      11,
-     13
+     13,
+     16
     ]
    }
   },
@@ -906,6 +961,10 @@
      13,
      14
     ]
+   },
+   "movedTo": {
+    "area": "svg.part1",
+    "id": "D36"
    }
   },
   {
@@ -1013,6 +1072,790 @@
     "area": "svg.part1",
     "id": "D35"
    }
+  },
+  {
+   "id": "D34",
+   "claim": "Custom leaf paint is discarded when its source node inherits paint",
+   "where": "packages/svg/src/fromKit.ts:185 (svgNodesFromKit)",
+   "severity": "medium",
+   "scenario": "Export a scene with a red group and a child whose kit fill is 'inherit'. Have options.leaf return a blue SvgPathNode, for example to highlight that child in the export. The walk unconditionally marks the custom path's fill as inherited and the writer omits it, rendering the path red. The callback contract calls for marking the fill as inherited when the callback writes the resolved inherited paint.",
+   "fix": [
+    "packages/svg/src/kitInherits.ts",
+    "packages/svg/src/fromKit.ts"
+   ],
+   "size": "function",
+   "cause": "inheritance marker checks source paint alone",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "An unrecognized MIME charset suppresses a usable XML encoding declaration",
+   "where": "packages/svg/src/fileText.ts:23 (encodingOf)",
+   "severity": "low",
+   "scenario": "Read a Windows-1252 SVG containing é, with a matching XML encoding declaration and a file MIME type carrying an unrecognized charset. The unsupported label triggers a UTF-8 fallback and corrupts é even though the XML declaration supplies a supported encoding.",
+   "size": "function",
+   "cause": "fallback skips remaining encoding hints",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Clipping a gradient ramp can discard the color after its last hard stop",
+   "where": "packages/svg/src/gradientStops.ts:109 (sampledStops)",
+   "severity": "medium",
+   "scenario": "Export a ramp with an eased span from -0.5 to 0.5 ending in red, followed by blue at the same 0.5 offset and no later stops. Cutting the eased span at 0 selects sampling. The sampler skips the zero-length red-to-blue span and emits no blue, leaving the second half padded with red where the authored ramp pads with blue.",
+   "size": "function",
+   "cause": "sampling skips coincident stops and padded tails",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     17,
+     18,
+     19
+    ]
+   },
+   "fix": [
+    "packages/svg/src/gradientStops.ts"
+   ]
+  },
+  {
+   "id": "D37",
+   "claim": "A framed text marker accepts edited clips and replaces them with the text box",
+   "where": "packages/svg/src/framedText.ts:85 (framedTextDraft)",
+   "severity": "medium",
+   "scenario": "Export a text node with overflow clip, then change the SVG group's clip reference to a smaller rectangle that cuts through the text. Import keeps the marked group eligible for collapse and turns any clip path into overflow clip at the original box. The draft reveals text the edited SVG clipped away.",
+   "fix": [
+    "packages/svg/src/draftWalk.ts"
+   ],
+   "size": "function",
+   "cause": "clip geometry is ignored when collapsing the group",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    18
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A hidden painted-group box is restored as visible paint",
+   "where": "packages/svg/src/groupBox.ts:33 (groupBoxParts)",
+   "severity": "medium",
+   "scenario": "Edit the box path of an exported painted group to add display=\"none\", then parse with keepHidden enabled and lower to drafts. The box still qualifies as a painted-group box, and draftWalk copies its fill and stroke into the visible group's background and border. The hidden path should stay hidden.",
+   "size": "function",
+   "cause": "group collapse checks the content wrapper but ignores box decorations",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     18,
+     19
+    ]
+   },
+   "fix": [
+    "packages/svg/src/groupBox.ts",
+    "packages/svg/src/draftLeaf.ts"
+   ]
+  },
+  {
+   "id": "D39",
+   "claim": "A sibling drawn for an outlined stroke inherits the path's fill opacity",
+   "where": "packages/svg/src/groupPaintXml.ts:82 (fitLeafXml)",
+   "severity": "medium",
+   "scenario": "Serialize a path inheriting its enclosing group's red fill at 50% opacity, with an opaque centered stroke that uses per-vertex widths. The serializer writes the stroke as a separate filled path. The reset logic skips fill-opacity on that sibling because the first path inherits fill, so the exported stroke is also translucent.",
+   "size": "function",
+   "cause": "inheritance exemptions for the first element also apply to siblings",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     17
+    ]
+   },
+   "fix": [
+    "packages/svg/src/groupPaintXml.ts"
+   ]
+  },
+  {
+   "id": "D40",
+   "claim": "Text export clamps both padding axes to the shorter side",
+   "where": "packages/svg/src/kitLeaf.ts:206 (svgTextFromKit)",
+   "severity": "medium",
+   "scenario": "Export a text node in a 120-by-40 box with padding 25. The canvas textBoxOf insets 25 horizontally and 20 vertically. SVG uses 20 for both, so its text starts five units too far left and gets a ten-unit wider layout box.",
+   "fix": [
+    "packages/svg/src/framedText.ts",
+    "packages/svg/src/kitLeaf.ts"
+   ],
+   "size": "function",
+   "cause": "exporter uses a single clamped inset for independent axes",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Keeping a path frame for its stroke stretches a world-space radial fill",
+   "where": "packages/svg/src/kitLeaf.ts:164 (leafOnOutline)",
+   "severity": "medium",
+   "scenario": "Export a rectangle with a world-space radial fill, a two-unit solid stroke, and a pose scaled 2× along x only. The stroke requires a retained frame. Taking the radial fill into that frame only changes its center and scalar radius, so the SVG transform stretches its rings into ellipses. The canvas keeps the world-space rings circular, and removing the stroke also makes SVG export keep them circular.",
+   "fix": [
+    "packages/svg/src/framedPath.ts",
+    "packages/svg/src/gradients.ts",
+    "packages/svg/src/kitLeaf.ts",
+    "packages/svg/src/framedWrite.ts"
+   ],
+   "size": "design",
+   "cause": "scalar radius cannot counteract a nonuniform frame",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    19
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Generated marker definitions pass a fake stroke to marker geometry callbacks",
+   "where": "packages/svg/src/markerDefs.ts:102 (markerDefXml)",
+   "severity": "medium",
+   "scenario": "Export a line with the app-width-reader marker pattern exercised in packages/stroke/src/markerHeads.test.ts. Its callback draws a head four size units long when the resolved stroke width is a number and one unit long otherwise. SVG supplies a synthetic black stroke with no width and writes the one-unit head. The canvas supplies the resolved width and draws the four-unit head. The generated definition is also shared among strokes with different callback inputs.",
+   "fix": [
+    "packages/svg/src/paintServers.ts",
+    "packages/svg/src/markerDefs.ts",
+    "packages/svg/src/strokeAttrs.ts"
+   ],
+   "size": "design",
+   "cause": "definition generation lacks the marker's source stroke",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Merging metadata can emit elements deliberately left out of the order list",
+   "where": "packages/svg/src/mergeMeta.ts:79 (mergeMeta)",
+   "severity": "low",
+   "scenario": "Export metadata with a prefix bucket containing one stored element and content: [], then merge attributes for the same prefix from export options. Before the merge the explicit empty list suppresses the element. Merge drops the empty list, so metaElementsXml falls back to emitting all stored elements. The NamespaceMeta contract says export follows the list whenever it is present.",
+   "size": "function",
+   "cause": "empty explicit order is treated as absent",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    17,
+    19
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     17,
+     19
+    ]
+   },
+   "fix": [
+    "packages/svg/src/mergeMeta.ts"
+   ]
+  },
+  {
+   "id": "D44",
+   "claim": "Media queries with CSS comments are rejected by the public evaluator",
+   "where": "packages/svg/src/media.ts:261 (evaluateMediaQuery)",
+   "severity": "low",
+   "scenario": "Evaluate \"screen and /* print override */ (min-width: 200px)\" in the default 300px screen environment, or put that string in a style element's media attribute. The comment survives top-level splitting and reaches the condition parser, causing the rule to be skipped. The same CSS query with the comment replaced by whitespace matches.",
+   "size": "line",
+   "cause": "the public query entry point leaves comments in the condition",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     15,
+     17,
+     18,
+     19
+    ]
+   },
+   "fix": [
+    "packages/svg/src/media.ts"
+   ]
+  },
+  {
+   "id": "D45",
+   "claim": "A gradient stop with an invalid color loses its independent opacity",
+   "where": "packages/svg/src/gradientStops.ts:38 (readStops)",
+   "severity": "low",
+   "scenario": "Import a stop with stop-color=\"nonesuch\" and stop-opacity=\"0.25\" → the invalid color falls back to black, but the resulting stop is opaque. The black fallback should still use the valid quarter opacity.",
+   "size": "line",
+   "cause": "stop opacity only applies on the successful color parse branch",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A visible shadow can be lost when its edited text frame is collapsed on import",
+   "where": "packages/svg/src/framedText.ts:34 (framedTextParts)",
+   "severity": "medium",
+   "scenario": "Take an exported text frame with a shadow and give one shadow layer a custom supported opacity without updating scene metadata → the frame still matches, and the draft discards the layers and restores the old shadow from metadata or no shadow if metadata is absent. The edited layers should remain as drawn content when they cannot be represented by the recovered shadow.",
+   "fix": [
+    "packages/svg/src/framedText.ts",
+    "packages/svg/src/draftWalk.ts"
+   ],
+   "size": "design",
+   "cause": "shape-only recognition accepts edited shadow layers whose drawing the draft discards",
+   "confidence": "sure",
+   "recurs": "D32",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "An RTL leading dx is discarded when no font can measure the run",
+   "where": "packages/svg/src/glyphShifts.ts:169 (placeRun)",
+   "severity": "medium",
+   "scenario": "Parse a bare right-to-left text with dx=\"12\" and a font face that has not loaded → the RTL check can discard the move along with per-glyph spacing. A leading move on a first run with no prior glyph is a translation of the line and can be applied without measuring glyphs.",
+   "size": "function",
+   "cause": "line translation shares the bidirectional measurement gate for per-glyph advances",
+   "confidence": "likely",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "An explicitly endian-tagged UTF-16 SVG without a BOM is decoded as UTF-8",
+   "where": "packages/svg/src/fileText.ts:19 (encodingOf)",
+   "severity": "low",
+   "scenario": "Drop a UTF-16LE SVG with no charset in its MIME type, no BOM, and an XML declaration naming UTF-16LE → byte-wise scanning misses the declaration because of the intervening zero bytes. The UTF-8 fallback exposes zero bytes in the markup and the SVG fails to parse.",
+   "size": "function",
+   "cause": "XML declaration sniffing assumes an ASCII-compatible byte layout",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     18
+    ]
+   },
+   "fix": [
+    "packages/svg/src/fileText.ts"
+   ]
+  },
+  {
+   "id": "D49",
+   "claim": "Laid-out SVG text drops the visible hyphen at a discretionary break",
+   "where": "packages/svg/src/laidLines.ts:49 (rangeXml)",
+   "severity": "medium",
+   "scenario": "Export wrapped text such as \"extra\\u00adordinary\" with a loaded face and a box that wraps at the soft hyphen → the layout replaces that cell with a visible hyphen, but the SVG emits the source soft hyphen in an explicitly positioned tspan with no native wrap. The exported line loses the hyphen visible on the canvas.",
+   "size": "design",
+   "cause": "positioned output slices source text without accounting for a substituted break glyph",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17
+    ]
+   },
+   "fix": [
+    "packages/svg/src/laidLines.ts",
+    "packages/svg/src/readRuns.ts"
+   ]
+  },
+  {
+   "id": "D50",
+   "claim": "Linear RGB gradients are exported so that SVG viewers show an sRGB midpoint",
+   "where": "packages/svg/src/gradients.ts:23 (rampAttrs)",
+   "severity": "medium",
+   "scenario": "Export a black-to-white gradient with interpolate: 'srgb-linear' → the writer emits only wzl:interpolate, so a browser uses sRGB and draws a darker midpoint. Native SVG can express this blend with color-interpolation=\"linearRGB\" alongside the existing round-trip metadata.",
+   "size": "function",
+   "cause": "a native SVG interpolation mode is encoded only as private metadata",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    19
+   ],
+   "sources": {
+    "codex": [
+     16,
+     19
+    ]
+   },
+   "fix": [
+    "packages/svg/src/gradients.ts",
+    "packages/svg/src/readGradients.ts"
+   ]
+  },
+  {
+   "id": "D51",
+   "claim": "Deduplicating supplied painters by ID can remove a painter that would claim another node",
+   "where": "packages/svg/src/givenPainters.ts:19 (withGivenPainters)",
+   "severity": "low",
+   "scenario": "Supply export painters for two node variants with the same ID and disjoint predicates → the first painter declines the second variant, but the second painter was removed before any node was tested. The export falls back to a different painter or produces no drawing for that variant.",
+   "size": "design",
+   "cause": "identical registration IDs are treated as identical claim predicates",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Export calls a pose composition method without its receiver, losing `this`",
+   "where": "packages/svg/src/fromKit.ts:111 (svgNodesFromKit)",
+   "severity": "medium",
+   "scenario": "A tree supplies a composition object whose compose method reads its own coordinate conversion settings through this. Export a child stored in a container's frame → the method is called as a detached function and throws when it accesses those settings. Calling through the composition object preserves the receiver.",
+   "size": "line",
+   "cause": "a method is extracted and then invoked without its owner",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A gradient's href can resolve to a non-gradient element such as a rectangle and take coordinates from it",
+   "where": "packages/svg/src/gradientChain.ts:14 (hrefTarget)",
+   "severity": "low",
+   "scenario": "A radialGradient with its own stops but no cx references a rect with id=\"template\" and cx=\"0\" as an extra attribute. Import takes cx from the rectangle even though only a gradient can supply template attributes and the gradient should use its default center.",
+   "fix": [
+    "packages/svg/src/gradientChain.ts"
+   ],
+   "size": "function",
+   "cause": "gradient template target type unchecked",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "An edited group-box path is collapsed into the group even when it has its own opacity",
+   "where": "packages/svg/src/groupBox.ts:32 (groupBoxParts)",
+   "severity": "medium",
+   "scenario": "Add opacity=\"0.5\" to the first path inside an exported painted group. Import still collapses that path into the group background, and draftWalk passes only the enclosing fade to boxPaint. The background becomes opaque instead of preserving the edited half-opacity path.",
+   "fix": [
+    "packages/svg/src/groupBox.ts"
+   ],
+   "size": "function",
+   "cause": "box checked only by node kind",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "An edited stroke on a framed text's background path can be silently discarded on import",
+   "where": "packages/svg/src/framedText.ts:45 (framedTextParts)",
+   "severity": "medium",
+   "scenario": "Add stroke=\"red\" and stroke-width=\"2\" to the background path of an exported text frame. Its shape still passes the framed-text detector. Import uses the path's box and fill and drops the added red stroke, even though the edited group is supposed to retain its parts.",
+   "fix": [
+    "packages/svg/src/framedText.ts"
+   ],
+   "size": "function",
+   "cause": "frame box accepted with independently authored drawing",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    19
+   ],
+   "sources": {
+    "codex": [
+     17,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A rotated painted group loses its box rotation in a plain SVG round trip",
+   "where": "packages/svg/src/groupBox.ts:34 (groupBoxParts)",
+   "severity": "medium",
+   "scenario": "Round-trip a rectangular group with a solid background and a 30-degree pose rotation through svgNodesFromKit, serializeSvg, parseSvg, and svgNodesToKitDrafts. With no custom scene metadata, the background path carries the turn, but the collapse hands draftWalk only that path's unrotated bounds for the group pose. The background paints axis-aligned while the children keep their rendered positions.",
+   "fix": [
+    "packages/svg/src/groupBox.ts",
+    "packages/svg/src/draftWalk.ts"
+   ],
+   "size": "function",
+   "cause": "collapsed group pose drops the box path's frame",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Exporting symmetry copies repeats the original nodes' XML IDs, producing duplicate IDs",
+   "where": "packages/svg/src/fromKit.ts:201 (svgNodesFromKit)",
+   "severity": "medium",
+   "scenario": "Export a document containing a symmetry group with a named child. The copy walk applies the document's stamp callback to the child again, so the authored element and its transformed copy have the same SVG id. ID lookups and fragment references cannot distinguish them.",
+   "fix": [
+    "packages/svg/src/fromKit.ts",
+    "packages/svg/src/documentSvgNodes.ts"
+   ],
+   "size": "design",
+   "cause": "copied branches reuse the authored identity scope",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Exported even-odd marker drawings lose their fill rule, so their holes are filled",
+   "where": "packages/svg/src/markerDefs.ts:129 (markerDefXml)",
+   "severity": "medium",
+   "scenario": "Export a stroke with a custom or imported even-odd marker path consisting of two same-direction concentric contours. The canvas leaves the inner contour hollow. The exported marker path omits fill-rule and SVG fills the hole using nonzero winding.",
+   "fix": [
+    "packages/svg/src/markerDefs.ts"
+   ],
+   "size": "line",
+   "cause": "marker path fill rule omitted",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    19
+   ],
+   "sources": {
+    "codex": [
+     17,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Horizontal glyph shifts are applied to the wrong visual side inside left-to-right mixed-direction text",
+   "where": "packages/svg/src/glyphShifts.ts:168 (placeRun)",
+   "severity": "medium",
+   "scenario": "Read an explicitly LTR text run containing Aאב with a nonzero dx on the third character and a loaded bidi face. The code adds that move to the tracking of א, which follows ב visually. It changes the advance after א and fails to move ב as requested. The paragraph-level check only verifies glyph direction for RTL paragraphs.",
+   "fix": [
+    "packages/svg/src/glyphShifts.ts"
+   ],
+   "size": "function",
+   "cause": "logical predecessor assumed to be the visual predecessor",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    19
+   ],
+   "sources": {
+    "codex": [
+     17,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Inline auto width or height on the SVG root fails to override its presentation dimensions",
+   "where": "packages/svg/src/lengths.ts:105 (outerSide)",
+   "severity": "medium",
+   "scenario": "Parse an SVG with width=\"600\", height=\"100\", viewBox=\"0 0 200 100\", and style=\"width:auto\". The inline declaration should leave the width to the 2:1 intrinsic ratio and the specified height, but the importer reuses 600 for the media viewport, so a min-width rule at 400px applies.",
+   "fix": [
+    "packages/svg/src/lengths.ts"
+   ],
+   "size": "line",
+   "cause": "winning CSS auto treated as an absent declaration",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Framed text recognition silently drops metadata attached to its parts",
+   "where": "packages/svg/src/framedText.ts:50 (isPlainPart)",
+   "severity": "medium",
+   "scenario": "Add metadata to the background path of a marked text frame. The frame still collapses to one text draft because the part predicate ignores metadata, even though the frame contract calls for an edited frame with per-part metadata to remain a group.",
+   "size": "line",
+   "cause": "incomplete part eligibility check",
+   "confidence": "likely",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "A painted group's background path loses its edited geometry when collapsed into the group on import",
+   "where": "packages/svg/src/groupBox.ts:29 (groupBoxParts)",
+   "severity": "medium",
+   "scenario": "Replace the rectangle inside a marked group box with a circle, or set its background path to display none and parse with keepHidden. Import consumes the path as a group box anyway. It paints a rectangular background, even in the hidden-path case. The edited path should remain a child with its own geometry and visibility.",
+   "size": "function",
+   "cause": "box recognition only checks child kinds and content wrapper",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "Text padding without paint or clipping loses the editable outer box on export",
+   "where": "packages/svg/src/kitLeaf.ts:119 (svgLeafFromKit)",
+   "severity": "medium",
+   "scenario": "Round-trip a text leaf with padding 12, visible overflow and no background using svgLeafFromKit and svgNodesToKitDrafts. Export places the text in the inset box but drops the outer box, so reimport yields the smaller pose and no padding. Painting at first can look the same, but resizing or adding a background then uses the wrong box.",
+   "size": "function",
+   "cause": "wrapper eligibility omits padding",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Marker clipping discards strokes that intersect the viewport because it tests an undersized ink box",
+   "where": "packages/svg/src/markerViewport.ts:72 (partsWithin)",
+   "severity": "low",
+   "scenario": "A stroked diagonal line with round caps can use a half-width margin, but the imported marker's outline uses round joins and caps while SVG's input can specify square caps or miter joins. A square cap on a diagonal can reach more than half a stroke width past a path bound. When the geometry sits just outside the viewport, the importer drops it before reporting an outlined overrun even though the source paints inside the viewport.",
+   "size": "function",
+   "cause": "ink rejection assumes round-stroke extents for source SVG",
+   "confidence": "likely",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "SVG export loses justification at Ethiopic word separators",
+   "where": "packages/svg/src/laidLines.ts:40 (wordStarts)",
+   "severity": "low",
+   "scenario": "Export a measured, justified Amharic paragraph with U+1361 between words and a soft-wrapped line containing multiple words. The text layout stretches those separators, but the SVG writer only starts positioned chunks after JavaScript whitespace, which excludes U+1361. The exported line loses the extra spacing.",
+   "fix": [
+    "packages/text/src/layout/layoutLines.ts"
+   ],
+   "size": "function",
+   "cause": "exporter and layout disagree on word separators",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "Root media queries and percentage lengths use different viewport widths",
+   "where": "packages/svg/src/lengths.ts:44 (viewportFrom)",
+   "severity": "medium",
+   "scenario": "Parse an SVG with width=\"20em\", no viewBox, and a stylesheet setting the root font size to 20px. The media environment calculates a 320px viewport before reading the stylesheet. Percentage geometry later recomputes the viewport against the cascade and resolves 50% to 200 units. The fixed viewport described by the media environment should be used consistently.",
+   "fix": [
+    "packages/svg/src/media.ts"
+   ],
+   "size": "design",
+   "cause": "viewport recomputed using a different font-size source",
+   "confidence": "sure",
+   "recurs": "D31",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -1045,9 +1888,36 @@
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "5871791d48c0d80c29ca8244986a69879edd2163",
    "changed": true
+  },
+  {
+   "id": "D14",
+   "run": null,
+   "verdict": "fixed",
+   "after": 14,
+   "from": "c156de9789b97e5d16a721b5c161049ee38ba073",
+   "to": "d6efe23d2bf9b8993bb4ca8988baff541bc71990",
+   "changed": true
+  },
+  {
+   "id": "D17",
+   "run": null,
+   "verdict": "moved",
+   "after": 14,
+   "from": "d6efe23d2bf9b8993bb4ca8988baff541bc71990",
+   "to": "d6efe23d2bf9b8993bb4ca8988baff541bc71990",
+   "changed": false
+  },
+  {
+   "id": "D36",
+   "run": null,
+   "verdict": "fixed",
+   "after": 19,
+   "from": "b594c42133d52bb73d5f71466745f28a32971fff",
+   "to": "b304d05907f360836880c10dcb00bef01a53d6b1",
+   "changed": true
   }
  ],
- "reviewAt": "c156de9789b97e5d16a721b5c161049ee38ba073",
+ "reviewAt": "b304d05907f360836880c10dcb00bef01a53d6b1",
  "firstArea": "svg.part2_1",
  "fixMoves": [
   {
@@ -1065,6 +1935,14 @@
    "to": "c156de9789b97e5d16a721b5c161049ee38ba073",
    "kept": 0.866,
    "gained": 31
+  },
+  {
+   "after": 14,
+   "from": "d6efe23d2bf9b8993bb4ca8988baff541bc71990",
+   "to": "b594c42133d52bb73d5f71466745f28a32971fff",
+   "kept": 0.976,
+   "gained": 1,
+   "lost": 8
   }
  ]
 }

@@ -2413,9 +2413,27 @@
    "from": "b2532447efd3c634a1d27fb78bcfdd00349651e6",
    "to": "b2532447efd3c634a1d27fb78bcfdd00349651e6",
    "changed": false
+  },
+  {
+   "id": "D71",
+   "run": null,
+   "verdict": "fixed",
+   "after": 39,
+   "from": "27e1d7d090853585d8f6f0943bfef07db2b5c03f",
+   "to": "a0864254e4bdbae024327fc0e99d5fd5496ecab4",
+   "changed": true
+  },
+  {
+   "id": "D73",
+   "run": null,
+   "verdict": "fixed",
+   "after": 39,
+   "from": "a0864254e4bdbae024327fc0e99d5fd5496ecab4",
+   "to": "a0864254e4bdbae024327fc0e99d5fd5496ecab4",
+   "changed": false
   }
  ],
- "reviewAt": "27e1d7d090853585d8f6f0943bfef07db2b5c03f",
+ "reviewAt": "a0864254e4bdbae024327fc0e99d5fd5496ecab4",
  "firstArea": "quantity_4",
  "fixMoves": [
   {

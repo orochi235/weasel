@@ -1,11 +1,11 @@
 # core.canvas.renderWorker: saturation
 
-Repeated blind reviews of the area `core.canvas.renderWorker` (26 files, 2321 lines) at the frozen commit
+Repeated blind reviews of the area `core.canvas.renderWorker` (27 files, 2321 lines) at the frozen commit
 `9c4522d635`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Stopped: D21 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.14. `skulkr scour report core.canvas.renderWorker` rewrites this file from the ledger.
+Not stopped yet. The next defect should cost about $0.16. `skulkr scour report core.canvas.renderWorker` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -31,6 +31,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  14 | codex  |       12 |   3 |       36 |  18 |  12 |       48.5 |   12.5 |    25.5% | $0.48 |    $0.32 |     2.2 |
 |  15 | codex  |       14 |   7 |       43 |  23 |  10 |       67.7 |   24.7 |    27.8% | $0.46 |    $0.28 |     2.1 |
 |  16 | codex  |       11 |   1 |       44 |  20 |  11 |       61.0 |   17.0 |    20.9% | $0.45 |    $0.29 |     1.8 |
+|  17 | codex  |       12 |  12 |       56 |  32 |  11 |       99.8 |   43.8 |    30.4% | $0.80 |    $0.24 |     4.7 |
+|  18 | codex  |       13 |   8 |       64 |  35 |  16 |      100.2 |   36.2 |    29.1% | $0.93 |    $0.22 |     4.9 |
+|  19 | codex  |       15 |  10 |       74 |  44 |  13 |      144.5 |   70.5 |    33.0% | $0.84 |    $0.20 |     5.1 |
+|  20 | codex  |        9 |   4 |       78 |  47 |  13 |      158.7 |   80.7 |    33.1% | $0.74 |    $0.20 |     3.6 |
+|  21 | codex  |       11 |   3 |       81 |  47 |  14 |      156.1 |   75.1 |    30.6% | $0.76 |    $0.21 |     4.4 |
 
 ## Estimates
 
@@ -39,9 +44,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         5 |       28 |       37.7 |    9.7 |    18.6% |       – |
-| all sources    | Chao2     |        16 |       44 |       16.0 |  403.0 |    90.2% |       – |
-| codex × claude | Chapman   |         – |       44 |      447.0 |  403.0 |        – |       0 |
+| all sources    | Chao2     |        21 |       81 |       21.0 |  884.0 |    91.6% |       – |
+| codex × claude | Chapman   |         – |       81 |      965.0 |  884.0 |        – |       0 |
 
 ## Defects
 
@@ -93,3 +97,40 @@ Each source's column counts the occasions that found the defect.
 | D42 | Color sampling drops the worker's custom shader programs                                                                                                                 | packages/core/src/canvas/renderWorker/serveSceneRender.ts:201 (hostSceneRender)                 |    15 |     1 |      0 | medium   |
 | D43 | Queued animation params can change after validation                                                                                                                      | packages/core/src/canvas/renderWorker/workerAnimator.ts:37 (workerAnimator)                     |    15 |     1 |      0 | medium   |
 | D44 | Releasing an SVG while it is still loading can leave the worker's image request pending indefinitely                                                                     | packages/core/src/canvas/renderWorker/workerImages.ts:130 (answerImage)                         |    16 |     1 |      0 | medium   |
+| D45 | A refused or unverifiable frame can silently lose queued animation calls                                                                                                 | packages/core/src/canvas/renderWorker/frameSync.ts:40 (landed)                                  |    17 |     1 |      0 | medium   |
+| D46 | ID reads can report hits after a resize cleared the canvas                                                                                                               | packages/core/src/canvas/renderWorker/paintedFrame.ts:112 (readFrameIds)                        |    17 |     5 |      0 | medium   |
+| D47 | An entirely tiled frame publishes no LOD choices                                                                                                                         | packages/core/src/canvas/renderWorker/paintedFrame.ts:97 (paintScene)                           |    17 |     3 |      0 | medium   |
+| D48 | A frame that arrives before any paint makes LOD reads appear ready                                                                                                       | packages/core/src/canvas/renderWorker/startSceneRenderWorker.ts:228 (onMessage)                 |    17 |     3 |      0 | medium   |
+| D49 | A queued play can observe the wrong pause state of an existing run                                                                                                       | packages/core/src/canvas/renderWorker/foldAnimationOp.ts:40 (programReads)                      |    17 |     5 |      0 | medium   |
+| D50 | Worker steering applies the new animation rate to time before the steering frame                                                                                         | packages/core/src/canvas/renderWorker/serveSceneRender.ts:184 (frame)                           |    17 |     1 |      0 | medium   |
+| D51 | Worker color samples use different texture filtering from the painted frame                                                                                              | packages/core/src/canvas/renderWorker/serveSceneRender.ts:171 (hostSceneRender)                 |    17 |     5 |      0 | medium   |
+| D52 | Lost contexts can leave tiled ID reads describing cleared pixels after restore                                                                                           | packages/core/src/canvas/renderWorker/paintedFrame.ts:113 (readFrameIds)                        |    17 |     1 |      0 | low      |
+| D53 | Sampling drops worker painters registered on the mirrored scene                                                                                                          | packages/core/src/canvas/renderWorker/sampleScene.ts:56 (samplingView)                          |    17 |     1 |      0 | medium   |
+| D54 | Tiled page-layer ID reads can see edits before the page run paints them                                                                                                  | packages/core/src/canvas/renderWorker/workerStack.ts:125 (paintPageRun)                         |    17 |     1 |      0 | medium   |
+| D55 | Disposed render hosts can retain their scenes through a port listener                                                                                                    | packages/core/src/canvas/renderWorker/serveSceneRender.ts:253 (hostSceneRender)                 |    17 |     1 |      0 | low      |
+| D56 | Finishing initialization leaves its watchdog ping armed                                                                                                                  | packages/core/src/canvas/renderWorker/workerHealth.ts:107 (onMessage)                           |    17 |     1 |      0 | low      |
+| D57 | A new run can consume a clock seek that preceded its play                                                                                                                | packages/core/src/canvas/renderWorker/workerAnimations.ts:106 (at)                              |    18 |     1 |      0 | medium   |
+| D58 | Reading a tiled frame's ids gives different results depending on whether it was read before a paint failure                                                              | packages/core/src/canvas/renderWorker/paintedFrame.ts:113 (readFrameIds)                        |    18 |     1 |      0 | low      |
+| D59 | A late image answer can leave a transferred bitmap unclosed                                                                                                              | packages/core/src/canvas/renderWorker/workerImages.ts:71 (loadFromPage)                         |    18 |     1 |      0 | low      |
+| D60 | A clock subscription failure during worker setup leaks an earlier subscription                                                                                           | packages/core/src/canvas/renderWorker/startSceneRenderWorker.ts:108 (watchInputs)               |    18 |     1 |      0 | low      |
+| D61 | A failed tile paint carries the exhausted bake budget into the retry                                                                                                     | packages/core/src/canvas/renderWorker/paintedFrame.ts:97 (paintScene)                           |    18 |     1 |      0 | low      |
+| D62 | Returning one live animation from two plays leaves a stale handle entry                                                                                                  | packages/core/src/canvas/renderWorker/workerAnimations.ts:81 (apply)                            |    18 |     3 |      0 | medium   |
+| D63 | Changing LOD options leaves already baked worker tiles at the old settings                                                                                               | packages/core/src/canvas/renderWorker/paintedFrame.ts:97 (paintScene)                           |    18 |     1 |      0 | medium   |
+| D64 | Worker color sampling draws tiled layers before the tiles show their content                                                                                             | packages/core/src/canvas/renderWorker/paintedFrame.ts:133 (sampleFrame)                         |    18 |     1 |      0 | medium   |
+| D65 | Sanitizing an array drops its serializable metadata                                                                                                                      | packages/core/src/canvas/renderWorker/cloneable.ts:37 (partOf)                                  |    19 |     1 |      0 | low      |
+| D66 | A sample can include an image that has never appeared in the canvas                                                                                                      | packages/core/src/canvas/renderWorker/paintedFrame.ts:61 (replayFrame)                          |    19 |     2 |      0 | medium   |
+| D67 | Relative raster image URLs change meaning when a view moves into a worker                                                                                                | packages/core/src/canvas/renderWorker/workerImages.ts:22 (loadFromPages)                        |    19 |     1 |      0 | medium   |
+| D68 | Cyclic node data crosses the channel but the mirror cannot load it                                                                                                       | packages/core/src/canvas/renderWorker/sceneMirror.ts:46 (reset)                                 |    19 |     1 |      0 | medium   |
+| D69 | A single stack animation can start at different times across its worker canvases                                                                                         | packages/core/src/canvas/renderWorker/useWorkerStack.ts:50 (fanOut)                             |    19 |     1 |      0 | medium   |
+| D70 | Frame replay passes a different view identity to custom LoD painters                                                                                                     | packages/core/src/canvas/renderWorker/paintedFrame.ts:66 (replayFrame)                          |    19 |     1 |      0 | medium   |
+| D71 | Tiled worker reads can use a different LoD rung from the displayed tile                                                                                                  | packages/core/src/canvas/renderWorker/paintedFrame.ts:97 (paintScene)                           |    19 |     1 |      0 | medium   |
+| D72 | Worker mode moves the documented canvas class off the canvas element                                                                                                     | packages/core/src/canvas/renderWorker/WorkerCanvasStack.tsx:42 (WorkerCanvasStack)              |    19 |     1 |      0 | medium   |
+| D73 | A stack snapshot can combine a worker's old view with the page's new overlay                                                                                             | packages/core/src/canvas/renderWorker/workerStack.ts:199 (snapshotStack)                        |    19 |     3 |      0 | medium   |
+| D74 | A refused scene reset discards the previous scene's alpha multipliers                                                                                                    | packages/core/src/canvas/renderWorker/serveSceneRender.ts:115 (takeInputs)                      |    19 |     1 |      0 | medium   |
+| D75 | Cancel-all folding discards the order of cancellation callbacks                                                                                                          | packages/core/src/canvas/renderWorker/foldAnimationOp.ts:32 (supersedes)                        |    20 |     1 |      0 | medium   |
+| D76 | Ending a drag can make the committed node disappear from color sampling                                                                                                  | packages/core/src/canvas/renderWorker/useWorkerStack.ts:198 (useWorkerStack)                    |    20 |     2 |      0 | medium   |
+| D77 | Color reads can return document pixels during context loss                                                                                                               | packages/core/src/canvas/renderWorker/paintedFrame.ts:130 (sampleFrame)                         |    20 |     1 |      0 | medium   |
+| D78 | Startup can stay pending after a lost ready message                                                                                                                      | packages/core/src/canvas/renderWorker/workerHealth.ts:108 (watchWorkerHealth)                   |    20 |     2 |      0 | low      |
+| D79 | Folding queued animation ops discards state that cancellation callbacks can read                                                                                         | packages/core/src/canvas/renderWorker/foldAnimationOp.ts:29 (supersedes)                        |    21 |     1 |      0 | medium   |
+| D80 | Closing a render port can leave the remaining hosts waiting forever for images                                                                                           | packages/core/src/canvas/renderWorker/workerImages.ts:54 (loadFromPage)                         |    21 |     1 |      0 | medium   |
+| D81 | Reusing a mutable view object can leave the worker camera stuck at its old position                                                                                      | packages/core/src/canvas/renderWorker/frameWriter.ts:130 (compose)                              |    21 |     1 |      0 | medium   |

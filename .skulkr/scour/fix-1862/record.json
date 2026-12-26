@@ -1,0 +1,342 @@
+{
+ "run": 1862,
+ "areas": [
+  {
+   "area": "ui.components.part1_2",
+   "ledgerCommit": "7deef059cc6e99d43ab359a90b1eaa82292cdf72",
+   "size": 22,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a2583fc631d92e7fb1c5ff279c282b6a578b3baf",
+     "defects": [
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CodeBlock/literalProperties.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CodeBlock/literalProperties.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/CodeBlock/literalProperties.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CodeBlock/literalProperties.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CodeBlock/literalProperties.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/CodeBlock/literalProperties.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CodeBlock/literalProperties.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CodeBlock/literalProperties.ts"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Callout/Callout.tsx"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Callout/Callout.tsx",
+        "packages/ui/src/components/Callout/useEscapeDismissal.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Callout/Callout.tsx"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Callout/useEscapeDismissal.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Checkbox/Checkbox.tsx"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Checkbox/Checkbox.tsx"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Checkbox/Checkbox.tsx",
+        "packages/ui/src/components/Switch/Switch.tsx"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CodeBlock/CodeBlock.tsx",
+        "packages/ui/src/components/CodeBlock/CodeBlock.module.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] (scour): fixed c467e13a43 (guided)",
+       "sha": "c467e13a43"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] (scour): fixed c467e13a43 (guided)",
+       "sha": "c467e13a43"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] (scour): fixed c467e13a43 (guided)",
+       "sha": "c467e13a43"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] (scour): fixed c467e13a43 (guided)",
+       "sha": "c467e13a43"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] (scour): fixed c467e13a43 (guided)",
+       "sha": "c467e13a43"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] (scour): fixed c467e13a43 (guided)",
+       "sha": "c467e13a43"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] (scour): fixed c467e13a43 (guided)",
+       "sha": "c467e13a43"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] (scour): fixed c467e13a43 (guided)",
+       "sha": "c467e13a43"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] (scour): fixed e362c4578c (guided)",
+       "sha": "e362c4578c"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] (scour): fixed 194c1ee0af (guided)",
+       "sha": "194c1ee0af"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] (scour): fixed 194c1ee0af (guided)",
+       "sha": "194c1ee0af"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] (scour): fixed f1e085c7c0 (guided)",
+       "sha": "f1e085c7c0"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] (scour): fixed 28f0274f46 (guided)",
+       "sha": "28f0274f46"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] (scour): fixed 28f0274f46 (guided)",
+       "sha": "28f0274f46"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] (scour): fixed 28f0274f46 (guided)",
+       "sha": "28f0274f46"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] (scour): fixed 2128e4dcae (guided)",
+       "sha": "2128e4dcae"
+      }
+     ],
+     "commits": 6,
+     "branch": "scour1862-ui.components.part1_2-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 6.093082199999998,
+     "minutes": 17.888716666666667,
+     "guided": true
+    },
+    {
+     "n": 2,
+     "on": "28f0274f465fdf3ce840b64725437656baff13f8",
+     "defects": [
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ColorField/ColorField.tsx"
+       ]
+      },
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ColorField/ColorField.tsx"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ColorField/ColorField.tsx"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CheckboxGroup/CheckboxGroup.tsx"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/CheckboxGroup/CheckboxGroup.module.css"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ColorField/ColorField.module.css"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] (scour): fixed 1f209db494 (guided)",
+       "sha": "1f209db494"
+      },
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] (scour): fixed d7a0745ae6 (guided)",
+       "sha": "d7a0745ae6"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] (scour): fixed d7a0745ae6 (guided)",
+       "sha": "d7a0745ae6"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] (scour): fixed b64e383b93 (guided)",
+       "sha": "b64e383b93"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] (scour): fixed b64e383b93 (guided)",
+       "sha": "b64e383b93"
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] (scour): fixed 789c36b9b6 (guided)",
+       "sha": "789c36b9b6"
+      }
+     ],
+     "commits": 8,
+     "branch": "scour1862-ui.components.part1_2-b2",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 111.25066666666666,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "a2583fc631d92e7fb1c5ff279c282b6a578b3baf",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 2,
+  "at": "2026-12-26T01:39:11.544Z"
+ },
+ "started": "2026-12-26T01:21:18.087Z",
+ "finished": "2026-12-26T01:59:14.000Z",
+ "landing": "main merged f5c377574f by hand",
+ "landedAt": "2026-12-26T01:59:14.000Z"
+}

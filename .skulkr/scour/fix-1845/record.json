@@ -1,0 +1,386 @@
+{
+ "run": 1845,
+ "areas": [
+  {
+   "area": "forge.shell.cssVars",
+   "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+   "size": 15,
+   "batches": [
+    {
+     "n": 1,
+     "on": "83bd5d46953ae489b727ace9aea4310964fdd32e",
+     "defects": [
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/cssVars/saveScales.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/cssVars/saveTokens.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/shell/cssVars/saveTokens.ts",
+        "packages/forge/src/shell/cssVars/useThemeSave.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/cssVars/trialTheme.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/cssVars/useThemeSave.ts",
+        "packages/forge/src/shell/cssVars/saveScales.ts",
+        "packages/forge/src/shell/cssVars/themeScales.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/cssVars/useThemeSave.ts",
+        "packages/forge/src/shell/cssVars/themeScales.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": true,
+       "files": [
+        "packages/forge/src/shell/cssVars/useThemeSave.ts",
+        "packages/forge/src/shell/cssVars/overrides.ts",
+        "packages/forge/src/frame/safeOverride.ts",
+        "packages/forge/src/shell/cssVars/saveTokens.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/cssVars/useThemeSave.ts",
+        "packages/forge/src/shell/cssVars/CssVarsPanel.tsx"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/cssVars/useThemeSave.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/cssVars/useThemeSave.ts",
+        "packages/forge/src/shell/cssVars/CssVarsPanel.tsx"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/cssVars/useThemeTokens.ts",
+        "packages/forge/src/shell/cssVars/CssVarsPanel.tsx",
+        "packages/forge/src/config.ts",
+        "packages/forge/src/shell/cssVars/trialTheme.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/cssVars/useThemeTokens.ts",
+        "packages/forge/src/shell/cssVars/trialTheme.ts",
+        "packages/forge/src/shell/cssVars/CssVarsPanel.tsx"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/cssVars/varsHistory.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/cssVars/varsHistory.ts",
+        "packages/forge/src/shell/cssVars/useVarsEdits.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/forge/src/shell/cssVars/useTrialSelection.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] (scour): fixed fcd680b277 (guided)",
+       "sha": "fcd680b277"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] (scour): fixed 4ac96dc1d3 (guided)",
+       "sha": "4ac96dc1d3"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] (scour): fixed 4ac96dc1d3 (guided)",
+       "sha": "4ac96dc1d3"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] (scour): fixed 4455a337ea (guided)",
+       "sha": "4455a337ea"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] (scour): fixed cf3de4a85f (guided)",
+       "sha": "cf3de4a85f"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] (scour): fixed cf3de4a85f (guided)",
+       "sha": "cf3de4a85f"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] (scour): fixed cf3de4a85f (guided)",
+       "sha": "cf3de4a85f"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] (scour): fixed cf3de4a85f (guided)",
+       "sha": "cf3de4a85f"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] (scour): fixed 890cbf5250 (guided)",
+       "sha": "890cbf5250"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] (scour): fixed 890cbf5250 (guided)",
+       "sha": "890cbf5250"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] (scour): fixed 3286ae9c66 (guided)",
+       "sha": "3286ae9c66"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] (scour): fixed 3286ae9c66 (guided)",
+       "sha": "3286ae9c66"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] (scour): fixed 64898779cc (guided)",
+       "sha": "64898779cc"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] (scour): fixed 64898779cc (guided)",
+       "sha": "64898779cc"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] (scour): fixed 8deb93f323 (guided)",
+       "sha": "8deb93f323"
+      }
+     ],
+     "commits": 21,
+     "branch": "scour1845-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 192.73286666666667,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "cursor",
+   "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+   "size": 9,
+   "batches": [
+    {
+     "n": 1,
+     "on": "83bd5d46953ae489b727ace9aea4310964fdd32e",
+     "defects": [
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/cursorSink.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/cursorSink.ts"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/cursorSink.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/cssMath.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/cssMath.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/bake.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/types.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/paintedCursorState.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/cursor/src/path.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] (scour): fixed d84592b66e (guided)",
+       "sha": "d84592b66e"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] (scour): fixed d84592b66e (guided)",
+       "sha": "d84592b66e"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] (scour): fixed d84592b66e (guided)",
+       "sha": "d84592b66e"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] (scour): fixed 843567d8fa (guided)",
+       "sha": "843567d8fa"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] (scour): fixed 843567d8fa (guided)",
+       "sha": "843567d8fa"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] (scour): fixed 680e51a6fe (guided)",
+       "sha": "680e51a6fe"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] (scour): fixed 680e51a6fe (guided)",
+       "sha": "680e51a6fe"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] (scour): fixed b53cc2fec6 (guided)",
+       "sha": "b53cc2fec6"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] (scour): fixed ef69875944 (guided)",
+       "sha": "ef69875944"
+      }
+     ],
+     "commits": 21,
+     "branch": "scour1845-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 192.73315,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "83bd5d46953ae489b727ace9aea4310964fdd32e",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-26T00:17:40.762Z",
+ "finished": "2026-12-26T01:02:22.000Z",
+ "landing": "main merged f7b882c323 by hand",
+ "landedAt": "2026-12-26T01:02:22.000Z"
+}
