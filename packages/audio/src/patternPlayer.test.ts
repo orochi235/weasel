@@ -454,6 +454,38 @@ describe('createPatternPlayer on a disposed engine', () => {
   });
 });
 
+describe('createPatternPlayer, the engine silenced from its own callbacks', () => {
+  const kills = {
+    dispose: (h: Awaited<ReturnType<typeof harness>>) => h.engine.dispose(),
+    close: (h: Awaited<ReturnType<typeof harness>>) => { void h.ctx.close(); },
+  };
+  for (const [how, kill] of Object.entries(kills)) {
+    for (const where of ['beforeStep', 'detune', 'onStep'] as const) {
+      it(`books, reports and schedules nothing more once ${where} calls ${how}`, async () => {
+        const h = await harness();
+        const playNote = vi.spyOn(h.engine, 'playNote');
+        const schedule = vi.spyOn(h.engine, 'schedule');
+        const steps: number[] = [];
+        const at1 = (count: number) => { if (count === 1) kill(h); };
+        const player = createPatternPlayer(h.engine, {
+          tempo: 120, length: 4,
+          events: [{ step: 0, pitch: 220 }, { step: 0, pitch: 330 }, { step: 1, pitch: 220 }, { step: 1, pitch: 330 }],
+          beforeStep: where === 'beforeStep' ? (_s, _w, count) => at1(count) : undefined,
+          detune: where === 'detune' ? (step) => { at1(step); return 0; } : 0,
+          onStep: (step, _w, count) => { steps.push(step); if (where === 'onStep') at1(count); },
+        });
+        player.start(0);
+        await h.run(400);
+        // Step 1's own onStep ran only where it is what silenced the engine; no step 2 was booked.
+        expect(playNote).toHaveBeenCalledTimes(where === 'onStep' ? 4 : 2);
+        expect(steps).toEqual(where === 'onStep' ? [0, 1] : [0]);
+        expect(schedule).toHaveBeenCalledTimes(2);
+        expect(player.isPlaying()).toBe(false);
+      });
+    }
+  }
+});
+
 describe('createPatternPlayer, a length set in beforeStep', () => {
   it('names and plays this step by the new length', async () => {
     const { engine, run, starts } = await harness();

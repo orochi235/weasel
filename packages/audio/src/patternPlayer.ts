@@ -289,6 +289,9 @@ export function createPatternPlayer(engine: AudioEngine, opts: PatternPlayerOpti
     }
     const asked = count % length;
     const ran = run;
+    // The caller's callbacks may stop the player, stop and start it, or dispose the engine or close its context: once
+    // any has, this step books, reports and schedules nothing more.
+    const live = (): boolean => running && run === ran && !silenced(engine);
     // Every event is tried, and the next step booked, before the first throw is passed on:
     // otherwise one bad event would silence the rest of its step and every step after it.
     let failure: { err: unknown } | null = null;
@@ -299,7 +302,7 @@ export function createPatternPlayer(engine: AudioEngine, opts: PatternPlayerOpti
     }
     // A length set in `beforeStep` applies to this step too.
     if (!loop && count >= length) running = false;
-    if (!running || run !== ran) {
+    if (!live()) {
       if (failure) throw failure.err;
       return;
     }
@@ -307,10 +310,9 @@ export function createPatternPlayer(engine: AudioEngine, opts: PatternPlayerOpti
     // Read once, after `beforeStep`, whose tempo applies to this step: a tempo set while the events are booked, or
     // in `onStep`, starts with the next step, and this one keeps the length its events were gated by.
     const ms = stepMs();
-    const live = (): boolean => running && run === ran;
     const played = playStep(engine, byStep.get(step) ?? [], step, when, drift, ms, voices, live, engine.now());
     failure ??= played;
-    // A detune function that stopped the player, or stopped and started it, ends this step here.
+    // A detune function that stopped the player, stopped and started it, or silenced the engine ends this step here.
     if (!live()) {
       if (failure) throw failure.err;
       return;
@@ -319,7 +321,7 @@ export function createPatternPlayer(engine: AudioEngine, opts: PatternPlayerOpti
       opts.onStep?.(step, when, count);
     } finally {
       // Booked even when `onStep` throws, or `isPlaying()` stays true over a silent player.
-      if (running && run === ran) {
+      if (live()) {
         count += 1;
         nextAt = when + ms;
         book();
