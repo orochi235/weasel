@@ -47,7 +47,8 @@ interface DataGridRowProps<Row> {
   hold: ControlHold;
   /** Present when rows reorder by drag. */
   drag?: ReorderDragHandlers;
-  /** Why the drag handle refuses a move the grid's hold allows: the rows are sorted, so a move would not show. */
+  /** Set while the drag handle refuses moves, the grid's one answer for its handles and its drag: why, or `''` for a
+   *  hold with no reason. */
   dragRefused?: string;
   rowLabel?: (row: Row) => string;
   rowClassName?: (row: Row) => string | undefined;
@@ -111,8 +112,8 @@ export function DataGridRow<Row extends { id: string }>(props: DataGridRowProps<
             label={props.rowLabel?.(row) ?? `row ${i + 1}`}
             onPointerDown={drag.rowProps(row.id, i).onPointerDown}
             onNudge={(delta) => drag.nudge(row.id, i, delta)}
-            disabled={hold.refuses || props.dragRefused !== undefined}
-            disabledReason={hold.refuses ? hold.access.reason : props.dragRefused}
+            disabled={props.dragRefused !== undefined}
+            disabledReason={props.dragRefused || undefined}
           />
         )}
         {detail && (

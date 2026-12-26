@@ -134,11 +134,17 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
     setSort(nextSort(sort, columnId));
   };
 
+  // Why a move is refused beyond the hold: a sorted row would draw back in its sorted place.
+  const sortRefusal = sort ? SORTED_REFUSAL : undefined;
+  // One answer for the handles and the press under way: a hold or a sort arriving mid-drag cancels it for the rest of
+  // the press, ghost, drop line and edge scroll included, and lifting it before release does not revive it.
+  const reorderRefused = hold.refuses || sortRefusal !== undefined;
   // `label` is unused: the hook only reads id and locked.
   const drag = useReorderDragList({
     items: shownRows.map((r) => ({ id: r.id, label: '' })),
     selectedIds: [],
     onReorder: (ids, target) => onReorder?.(ids, target),
+    reorderRefused,
     rowSelector: ':not([data-detail-of], [data-group])',
   });
   const dragEnabled = !!onReorder;
@@ -184,7 +190,7 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
                   colCount={colCount}
                   hold={hold}
                   drag={dragEnabled ? drag : undefined}
-                  dragRefused={sort ? SORTED_REFUSAL : undefined}
+                  dragRefused={reorderRefused ? (hold.refuses ? hold.access.reason : sortRefusal) ?? '' : undefined}
                   rowLabel={rowLabel}
                   rowClassName={rowClassName}
                   clickable={!!props.onRowClick}

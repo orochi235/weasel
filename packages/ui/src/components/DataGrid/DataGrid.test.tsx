@@ -173,6 +173,47 @@ describe('DataGrid reorder', () => {
     expect(onReorder).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['read-only', { readOnly: true }],
+    ['disabled', { disabled: true }],
+  ] as const)('cancels a drag the grid turns %s under, ghost and drop line, even when lifted before release', (_, held) => {
+    const onReorder = vi.fn();
+    const grid = (on: boolean) => <DataGrid<Row> rows={ROWS} columns={COLUMNS} onReorder={onReorder} {...(on ? held : {})} />;
+    const { container, rerender } = render(grid(false));
+    stubGeometry(container);
+    const handle = screen.getAllByRole('button', { name: /^Drag to reorder / })[2]!;
+    fireEvent(handle, pointer('pointerdown', 105));
+    fireEvent(handle, pointer('pointermove', 35));
+    expect(document.querySelector('[class*="_ghost_"]')).not.toBeNull();
+    rerender(grid(true));
+    expect(document.querySelector('[class*="_ghost_"]')).toBeNull();
+    fireEvent(handle, pointer('pointermove', 40));
+    expect(document.querySelector('[class*="_ghost_"]')).toBeNull();
+    expect(container.querySelector('[class*="dropBefore"], [class*="dropAfter"]')).toBeNull();
+    rerender(grid(false));
+    fireEvent(handle, pointer('pointermove', 35));
+    fireEvent(handle, pointer('pointerup', 35));
+    expect(onReorder).not.toHaveBeenCalled();
+  });
+
+  it('cancels a drag when a sort arrives mid-press, so the sorted rows take no move', () => {
+    const onReorder = vi.fn();
+    const { container } = render(<DataGrid<Row> rows={ROWS} columns={COLUMNS} onReorder={onReorder} />);
+    stubGeometry(container);
+    const handle = screen.getAllByRole('button', { name: /^Drag to reorder / })[2]!;
+    fireEvent(handle, pointer('pointerdown', 105));
+    fireEvent(handle, pointer('pointermove', 35));
+    const header = screen.getByRole('button', { name: /^Name/ });
+    fireEvent.click(header);
+    expect(document.querySelector('[class*="_ghost_"]')).toBeNull();
+    // Cleared again before release: the press stays cancelled.
+    fireEvent.click(header);
+    fireEvent.click(header);
+    fireEvent(handle, pointer('pointermove', 35));
+    fireEvent(handle, pointer('pointerup', 35));
+    expect(onReorder).not.toHaveBeenCalled();
+  });
+
   it('reports items.length when the drop lands past the last row', () => {
     const onReorder = vi.fn();
     const { container } = render(<DataGrid<Row> rows={ROWS} columns={COLUMNS} onReorder={onReorder} />);
