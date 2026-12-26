@@ -44,6 +44,9 @@ interface JournalAccess {
   takeBack(ids: readonly string[] | undefined): void;
   /** Let go of the entries and the log without applying anything, and answer what tells the listeners. */
   end(): () => void;
+  /** Let go of the entries, branches and coalescing run without applying or telling anything, as a commit does once
+   *  its parent's entry is captured. */
+  release(): void;
 }
 
 const JOURNAL_ACCESS = new WeakMap<History, JournalAccess>();
@@ -147,12 +150,18 @@ export function createHistory(adapter: unknown, options: CreateHistoryOptions = 
 
 /** What a journal does to the history holding its entries as it closes. */
 function closing(
-  { undoStack, redoStack, clock, selection, logger, writes, stepRuns }: {
-    undoStack: Entry[]; redoStack: Entry[]; clock: ReturnType<typeof createVersionClock>; selection: HistorySelection | undefined;
-    logger: HistoryLogger; writes: WriteScope | undefined; stepRuns: Applier['stepRuns'];
+  { undoStack, redoStack, forks, clock, selection, logger, writes, stepRuns }: {
+    undoStack: Entry[]; redoStack: Entry[]; forks: ReturnType<typeof createForks>; clock: ReturnType<typeof createVersionClock>;
+    selection: HistorySelection | undefined; logger: HistoryLogger; writes: WriteScope | undefined; stepRuns: Applier['stepRuns'];
   },
-): Pick<JournalAccess, 'takeBack' | 'end'> {
+): Pick<JournalAccess, 'takeBack' | 'end' | 'release'> {
   return {
+    release() {
+      undoStack.length = 0;
+      redoStack.length = 0;
+      forks.reset();
+      clock.seal();
+    },
     takeBack(ids) {
       if (!writes) return;
       // With nothing to take back, the selection is left as the user has it.
@@ -305,7 +314,7 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
     pendingOps: () => appliedHalves([...undoStack, ...journals.pending().map((p) => p.halves)]),
     record,
     get writes() { return currentWrites(); },
-    ...closing({ undoStack, redoStack, clock, selection, logger, writes, stepRuns }),
+    ...closing({ undoStack, redoStack, forks, clock, selection, logger, writes, stepRuns }),
   });
   return history;
 }
