@@ -33,7 +33,7 @@ const paintOf = (styled: Paint | null | undefined, preferred: () => string): { p
  *  kit's `insert` preset's component, so it covers that one's dep. An insert of the kind `box` makes a box and its
  *  label on the boxes layer, in the entered group or on the page it was drawn on, as one undo entry; any other kind
  *  goes to the dep it covers, which is how a dropped image becomes a node, and ends up on the boxes layer too. A locked
- *  boxes layer takes no insert of any kind. */
+ *  or hidden boxes layer takes no insert of any kind. */
 export function BoxInsert({ scene }: PresetComponentProps) {
   // The same store Stoat opened: the same storage, prefix, and schema.
   const prefs = useStoatPrefs();
@@ -43,8 +43,10 @@ export function BoxInsert({ scene }: PresetComponentProps) {
     // Another kind's node is the covered dep's answer: the Group action asks it for a group's data.
     peek: (bounds, extras, ends) => (extras.kind === 'box' ? null : below()?.peek?.(bounds, extras, ends) ?? null),
     commit(bounds, extras, ends, select) {
-      // A locked layer takes no insert, and the scene throws on one rather than decline it.
-      if (scene.layers.find((layer) => layer.id === 'boxes')?.locked) return null;
+      // A locked layer takes no insert, and the scene throws on one rather than decline it. A hidden one takes none
+      // either, which would record an edit nobody can see.
+      const boxes = scene.layers.find((layer) => layer.id === 'boxes');
+      if (boxes?.locked || boxes?.visible === false) return null;
       if (extras.kind !== 'box') return onBoxes(scene, extras.kind, () => below()?.commit(bounds, extras, ends, select) ?? null);
       // The box tool's options arrive as params of the insert: a kind of Stoat's own carries every param through, and
       // the kit gathers the style params, the stroke's width among them, under `style`.
