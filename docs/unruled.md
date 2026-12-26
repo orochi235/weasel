@@ -14,6 +14,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-26 (the ruling's direction, scour fix 2038): a whole or partial write to an opaque WebGL target's color works
   and drops the alpha it is given, rather than being refused, so the target's alpha still reads 1
   (`renderer.gpu.webgl` D33, D34).
+- 2026-12-26 (the ruling's direction, scour fix 2038): a registered image past the context's texture limit throws a
+  `RangeError` on WebGL when a draw uploads it, as it does on WebGPU, rather than leaving the old image drawing
+  (`renderer.gpu.webgl` D44).
 
 ## Audit scour fix 1991 (2026-12-26): Stoat steps 20 and 23
 

@@ -34,7 +34,24 @@ export class GlCache {
   private drawBuffers = new WeakMap<WebGLFramebuffer, DrawBuffers | 'single'>();
   private canvasDrawBufferKnown = false;
 
+  /** `MAX_TEXTURE_SIZE`, read at the first upload: `undefined` where it is unread, `null` where the context reports
+   *  nothing usable. */
+  private textureLimit: number | null | undefined;
+
   constructor(private readonly gl: WebGL2RenderingContext) {}
+
+  get maxTextureSize(): number | null {
+    if (this.textureLimit === undefined) {
+      const reported: unknown = this.gl.getParameter(this.gl.MAX_TEXTURE_SIZE);
+      this.textureLimit = typeof reported === 'number' && reported > 0 ? reported : null;
+    }
+    return this.textureLimit;
+  }
+
+  /** Forget the context's limits, which a restored context may report differently. */
+  forgetLimits(): void {
+    this.textureLimit = undefined;
+  }
 
   reset(): void {
     this.drawBuffers = new WeakMap();

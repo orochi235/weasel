@@ -329,8 +329,10 @@ export interface GpuDevice {
   createGeometry(desc: GpuGeometryDesc): GpuGeometry;
   deleteGeometry(geometry: GpuGeometry): void;
 
+  /** Throws a `RangeError` for insufficient packed data or a side past `limits.maxTextureSize`. */
   createTexture(format: GpuTextureFormat, sampling: GpuSampling, data: GpuTextureData): GpuTexture;
-  /** Replace the whole texture's pixels. Throws a `RangeError` for insufficient packed data or a resize of a target attachment. */
+  /** Replace the whole texture's pixels. Throws a `RangeError`, the texture keeping what it held, for insufficient
+   *  packed data, a side past `limits.maxTextureSize`, or a resize of a target attachment. */
   writeTexture(texture: GpuTexture, data: GpuTextureData): void;
   /** Patch `width × height` texels at `x, y` from tightly packed bytes. Throws a `RangeError` for a patch past the
    *  texture or bytes too few for it. */

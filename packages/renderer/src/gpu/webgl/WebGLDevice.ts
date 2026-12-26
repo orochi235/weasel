@@ -29,7 +29,10 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
   private unset: res.GlTexture | null = null;
   private renderers = 0;
   private watchingRestore = false;
-  private readonly onRestore = () => { this.parallel = completionStatusOf(this.gl); };
+  private readonly onRestore = () => {
+    this.parallel = completionStatusOf(this.gl);
+    this.cache.forgetLimits();
+  };
 
   readonly limits: GpuLimits;
   private parallel: number | null;

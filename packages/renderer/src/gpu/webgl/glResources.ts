@@ -214,14 +214,22 @@ function applySampling(gl: WebGL2RenderingContext, sampling: GpuSampling, was?: 
   }
 }
 
+/** Throw for an image past the context's texture limit, which GL drops with an error, leaving the texture as it was. */
+function checkTextureSize(cache: GlCache, width: number, height: number): void {
+  const limit = cache.maxTextureSize;
+  if (limit === null || (width <= limit && height <= limit)) return;
+  throw new RangeError(`weasel: texture size ${width}×${height} exceeds the WebGL limit of ${limit}`);
+}
+
 export function createTexture(
   gl: WebGL2RenderingContext, cache: GlCache, format: GpuTextureFormat, sampling: GpuSampling, data: GpuTextureData,
   storage: GlStorage = format,
 ): GlTexture {
   const source = normalizedTextureData(format, data);
+  const size = textureSize(data);
+  checkTextureSize(cache, size.width, size.height);
   const handle = gl.createTexture();
   if (!handle) throw new Error('createTexture returned null');
-  const size = textureSize(data);
   const texture: GlTexture = {
     kind: 'texture', handle, format, storage, sampling: { ...sampling }, deleted: false, ...size,
     storageWidth: size.width, storageHeight: size.height, mipmapped: false, mipLevels: 1, attachment: false,
@@ -255,6 +263,7 @@ export function dropTextureMips(gl: WebGL2RenderingContext, cache: GlCache, text
 export function writeTexture(gl: WebGL2RenderingContext, cache: GlCache, texture: GlTexture, data: GpuTextureData): void {
   const { width, height } = textureSize(data);
   checkAttachmentWrite(texture, width, height);
+  checkTextureSize(cache, width, height);
   const source = normalizedTextureData(texture.format, data);
   // A zero-area target's attachment has no texel to write, and an upload at its own size would shrink the padded
   // storage its framebuffer needs.
