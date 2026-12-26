@@ -46,7 +46,7 @@ export {
   normalizeAttr, type AttributeSchema,
 } from './edit/kindSchemas';
 export {
-  holdsPages, isLoose, looseKeys, looseTarget, mayUnplace, placedOnly, schemaTarget, topLevelAllows,
+  fitsAmongPages, holdsPages, isLoose, looseKeys, looseTarget, mayUnplace, placedOnly, schemaTarget, topLevelAllows,
 } from './edit/loose';
 export { moveProblem } from './edit/moveRules';
 export { trackOrigins, type NodeOrigins } from './edit/nodeOrigins';

@@ -1,5 +1,5 @@
 import { isPrefLeaf, isPrefSection, prefGroupIsPage, type PrefGroup } from '../index';
-import { nodeAt, type SchemaNode, type SchemaRoot, type SchemaTarget } from './schemaEdit';
+import { fitsUnder, nodeAt, type SchemaNode, type SchemaRoot, type SchemaTarget } from './schemaEdit';
 
 /**
  * Whether a root files what it holds onto pages, so that anything under it that is not a page is on none. A
@@ -14,6 +14,11 @@ export function holdsPages(root: SchemaRoot, pageless = false): root is PrefGrou
 /** Whether a node sitting under a root that holds pages would be on no page: a leaf, or a group that is not a page. */
 export function isLoose(node: SchemaNode): boolean {
   return !isPrefSection(node) && (isPrefLeaf(node) || !prefGroupIsPage(node));
+}
+
+/** Whether `node` may sit among the pages of a root that holds them: it nests there, and would not be loose. */
+export function fitsAmongPages(root: PrefGroup, node: SchemaNode): boolean {
+  return fitsUnder(root, node) && !isLoose(node);
 }
 
 /**
@@ -39,7 +44,7 @@ export function topLevelAllows(root: SchemaRoot, paths: readonly string[], paren
   if (!holdsPages(root, pageless) || parentId !== null) return undefined;
   return paths.every((p) => {
     const node = nodeAt(root, p);
-    return node !== undefined && !isLoose(node);
+    return node !== undefined && fitsAmongPages(root, node);
   });
 }
 

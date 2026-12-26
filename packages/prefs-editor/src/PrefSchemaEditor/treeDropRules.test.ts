@@ -25,6 +25,26 @@ describe('treeDropRulesFor a Bundles tree', () => {
   });
 });
 
+describe('treeDropRulesFor a paged dialog', () => {
+  const on: PrefLeaf = { kind: 'boolean', name: 'On', description: '', default: false };
+  const caps = { name: 'Caps', members: { on } };
+  const schema: PrefGroup = { name: 'R', children: {
+    a: { name: 'A', children: { stroke: { kind: 'object', name: 'Stroke', description: '', default: {}, children: { caps } } as PrefLeaf } },
+    b: { name: 'B', children: {} },
+  } };
+  const rules = treeDropRulesFor(schema, VALUE_LINKS, undefined, false);
+
+  it.each(['move', 'copy'] as const)('refuses to %s a section of an object to the gap between two pages', (effect) => {
+    expect(rules.takesDrag(['a/stroke/caps'], null, effect, null, 1)).toBe(false);
+    expect(rules.takesDrag(['b'], null, effect, null, 0)).toBe(true);
+  });
+
+  it('refuses a new section there too', () => {
+    expect(rules.takesNew(caps, null)).toBe(false);
+    expect(rules.takesNew(caps, 'a/stroke')).toBe(true);
+  });
+});
+
 describe('treeDropRulesFor a schema with an alias', () => {
   const num = (name: string): PrefLeaf => ({ kind: 'number', name, description: '', default: 0 });
   const schema = aliasNodes({ name: 'R', children: {

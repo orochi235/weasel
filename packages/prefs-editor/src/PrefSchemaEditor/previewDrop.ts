@@ -1,7 +1,7 @@
 import { isPrefLeaf, isPrefSection, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs';
 import type { PrefDrop, PrefDropMark } from '@weasel-js/ui';
 import {
-  childrenOf, fitsUnder, holdsPages, isLoose, isUnder, keyOf, moveProblem, nodeAt, parentPath, type SchemaNode,
+  childrenOf, fitsAmongPages, fitsUnder, holdsPages, isUnder, keyOf, moveProblem, nodeAt, parentPath, type SchemaNode,
   type SchemaRoot, type SchemaTarget, treePathOf, valuePathOf, withinDepth,
 } from '@weasel-js/prefs/edit';
 import { sameList } from '@weasel-js/registry';
@@ -29,7 +29,7 @@ export function previewTarget(
   if (!host || !kids) return null;
   if (!nodes.every((n) => fitsUnder(host, n)) || !withinDepth(dest, nodes, maxDepth)) return null;
   // The root takes pages alone: anything else dropped there would be on none.
-  if (dest === null && holdsPages(schema, pageless) && nodes.some(isLoose)) return null;
+  if (dest === null && holdsPages(schema, pageless) && !nodes.every((n) => fitsAmongPages(schema, n))) return null;
   if (dest !== null && paths.some((p) => dest === p || isUnder(dest, p))) return null;
   const keys = Object.keys(kids);
   const target = { parentPath: dest, index: into ? keys.length : keys.indexOf(keyOf(at!)) + (mark.where === 'after' ? 1 : 0) };
@@ -91,7 +91,7 @@ export function sameDrop(a: PrefDrop | null, b: PrefDrop | null): boolean {
 export function treeTakesNew(schema: SchemaRoot, node: SchemaNode, parentId: string | null, maxDepth?: number, pageless = false): boolean {
   if (!withinDepth(parentId, [node], maxDepth)) return false;
   // Under a group root the top level holds the pages alone.
-  if (holdsPages(schema, pageless) && parentId === null) return !isLoose(node);
+  if (holdsPages(schema, pageless) && parentId === null) return fitsAmongPages(schema, node);
   const host = nodeAt(schema, parentId);
   return !!host && !!childrenOf(host) && fitsUnder(host, node);
 }
