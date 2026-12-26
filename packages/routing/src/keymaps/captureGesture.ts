@@ -50,7 +50,10 @@ function chordOf(k: KeyboardEvent): ChordSource & EventModifiers {
  * The next input on `target` of one of `opts.kinds`, as a gesture spec, for a
  * binding editor: its modifiers with the platform's primary one as `mod`. A
  * press is told a click or a drag by the dispatcher's own recognizer, at its
- * drag threshold, and a middle or secondary drag keeps its `button`; a click
+ * drag threshold, and a middle or secondary drag keeps its `button`. The
+ * native menu of a press still held waits on the press: a touch or pen hold's
+ * is its long press, and a mouse's (Ctrl on a Mac) is a context menu if the
+ * press is released in place, a drag if it travels. A click
  * is held back for a double click only when both are asked for, and a key
  * pressed meanwhile, Escape included, settles on it. A bare modifier key, a
  * dead key, a key an IME is composing, and the autorepeat of a key held from

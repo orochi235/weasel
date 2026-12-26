@@ -290,6 +290,9 @@ the kit settings.
 - **Plain Escape, or an abort, resolves `null`.**
 - **A press goes through the dispatcher's own recognizer**, so a click and a drag part where they do on a canvas,
   at its drag threshold. A middle or secondary drag keeps its `button`.
+- **A held press's native menu waits on the press**, matched by the pointer it names or, from a browser that names
+  none, by where it opened: a touch or pen hold's is its long press, and a mouse press's (Ctrl on a Mac) is a
+  context menu if the press is released in place, a drag if it travels. Either way the page never sees it.
 - **A press ends as a drag's does**: on its release anywhere on the page, or, with nothing captured, when the
   browser cancels it, the pointer is pressed again, a move shows its button already up, or the window loses focus.
 - **A click waits for a double click** only when both kinds are asked for; a key pressed meanwhile, Escape

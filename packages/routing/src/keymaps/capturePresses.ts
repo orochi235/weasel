@@ -10,10 +10,13 @@ const TRAILING = ['click', 'auxclick', 'dblclick', 'contextmenu'] as const;
 /** A press a capture took, still held. */
 export interface CapturedPress {
   readonly button: PointerButton;
+  readonly pointerType: string;
   /** The press's `buttons`, to tell a later move that the release was missed. */
   readonly buttons: number;
   /** The press as recognized, once it became a drag. */
   drag: PointerDownEvent | null;
+  /** The native menu a primary mouse press raised while held (Ctrl on a Mac), owed to it if it is released in place. */
+  menu: MouseEvent | null;
 }
 
 /** A press that came up, for as long as what the browser follows it with can still arrive. */
@@ -31,7 +34,10 @@ export interface PressHandlers {
   released(e: PointerEvent, press: CapturedPress): void;
   /** The press ended with no release seen: canceled, pressed again, let go unseen, or the window lost focus. */
   lost(pointerId: number): void;
-  /** A native `contextmenu` that belongs to no secondary press. */
+  /** A native `contextmenu` of a held press, one of `pointerIds` in press order, that no secondary press answers for.
+   *  Already taken: the press decides what it means. */
+  pressMenu(e: MouseEvent, pointerIds: readonly number[]): void;
+  /** A native `contextmenu` that belongs to no press. */
   menu(e: MouseEvent): void;
 }
 
@@ -146,6 +152,13 @@ export function capturedPresses(target: EventTarget, tapPx: () => number, on: Pr
       const e = event as MouseEvent;
       if (type === 'contextmenu') {
         if (menus.take(e)) { take(e); return; }
+        // Any held press's, matched by the pointer it names or, where it names none, by where it opened.
+        const owners = menus.heldFor(e);
+        if (owners.length > 0) {
+          take(e);
+          if (!settled) on.pressMenu(e, owners);
+          return;
+        }
         if (!settled) on.menu(e);
       }
       const named = menuPointerOf(e);
@@ -157,7 +170,7 @@ export function capturedPresses(target: EventTarget, tapPx: () => number, on: Pr
 
   return {
     add: (e, button) => {
-      live.set(e.pointerId, { button, buttons: e.buttons, drag: null });
+      live.set(e.pointerId, { button, pointerType: e.pointerType, buttons: e.buttons, drag: null, menu: null });
       menus.pressed(e, button === 'secondary');
     },
     get: (id) => live.get(id),

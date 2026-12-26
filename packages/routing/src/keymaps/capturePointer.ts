@@ -126,13 +126,33 @@ export function capturePointer(
 
   const presses = capturedPresses(target, () => thresholds.tapPx ?? TAP_THRESHOLD_PX, {
     moved: (e) => { recognizer.move(sampleOf(e)); },
-    released: (e, { drag }) => {
+    released: (e, { drag, menu }) => {
+      // A primary press that raised a menu and stayed put is that menu, where one is asked for, not a click.
+      if (menu && !drag && kinds.has('contextMenu')) {
+        recognizer.cancel(e.pointerId);
+        hold.settle(specOf('contextMenu', menu, apple));
+        return;
+      }
       recognizer.release(sampleOf(e));
       if (!drag || !kinds.has('drag')) return;
       const spec: DragSpec = specOf('drag', drag, apple);
       hold.settle(drag.pointerButton && drag.pointerButton !== 'primary' ? { ...spec, button: drag.pointerButton } : spec);
     },
     lost: (pointerId) => { recognizer.cancel(pointerId); },
+    pressMenu: (e, pointerIds) => {
+      for (const id of pointerIds) {
+        const press = presses.get(id);
+        if (press?.button !== 'primary') continue;
+        // A touch or pen hold the platform reports itself: the recognizer's own long press, ahead of its timer.
+        if (press.pointerType === 'touch' || press.pointerType === 'pen') {
+          if (recognizer.takeHold(id)) return;
+          continue;
+        }
+        // A mouse's (Ctrl on a Mac) waits for the press's release or travel, as a secondary press's does.
+        press.menu = e;
+        return;
+      }
+    },
     menu: (e) => {
       if (!kinds.has('contextMenu') || !e.composedPath().includes(target)) return;
       take(e);

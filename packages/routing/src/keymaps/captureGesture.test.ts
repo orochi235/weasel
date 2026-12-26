@@ -174,6 +174,60 @@ describe('captureGesture', () => {
     fire('pointerup', { ...touch, pointerId: 2 });
   });
 
+  describe("a held primary press's native menu", () => {
+    // A browser that sends `contextmenu` as a plain MouseEvent names no pointer; it opens where the press is.
+    const unnamed = (init: MouseEventInit = {}): MouseEvent => {
+      const e = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 0, clientY: 0, ...init });
+      window.dispatchEvent(e);
+      return e;
+    };
+    const named = (init: PointerEventInit = {}): MouseEvent => fire('contextmenu', { clientX: 0, clientY: 0, ...init });
+
+    for (const [how, menu] of [['naming its pointer', named], ['naming none', unnamed]] as const) {
+      it(`waits for a Ctrl press's travel or release on a Mac, ${how}`, async () => {
+        const dragged = captureGesture(window, { apple: true });
+        fire('pointerdown', { clientX: 0, clientY: 0, ctrlKey: true });
+        expect(menu({ ctrlKey: true }).defaultPrevented).toBe(true);
+        expect(await isSettled(dragged)).toBe(false);
+        fire('pointermove', { clientX: pastDrag, clientY: 0, ctrlKey: true });
+        fire('pointerup', { clientX: pastDrag, clientY: 0, ctrlKey: true });
+        expect(await dragged).toEqual({ kind: 'drag', mods: { ctrl: true } });
+        await new Promise((r) => setTimeout(r, 5));
+
+        const clicked = captureGesture(window, { apple: true });
+        fire('pointerdown', { pointerId: 2, clientX: 0, clientY: 0, ctrlKey: true });
+        expect(menu({ pointerId: 2, ctrlKey: true }).defaultPrevented).toBe(true);
+        fire('pointerup', { pointerId: 2, clientX: 0, clientY: 0, ctrlKey: true });
+        expect(await clicked).toEqual({ kind: 'contextMenu', mods: { ctrl: true } });
+      });
+
+      it(`is a touch hold's long press, kept from the page, ${how}`, async () => {
+        const touch = { pointerType: 'touch', clientX: 0, clientY: 0 };
+        const asked = captureGesture(window, { kinds: ['click', 'contextMenu'] });
+        fire('pointerdown', touch);
+        expect(menu(touch).defaultPrevented).toBe(true);
+        expect(await asked).toEqual({ kind: 'contextMenu' });
+        fire('pointerup', touch);
+        await new Promise((r) => setTimeout(r, 5));
+
+        const unasked = captureGesture(window, { kinds: ['click', 'drag'] });
+        fire('pointerdown', { ...touch, pointerId: 3 });
+        expect(menu({ ...touch, pointerId: 3 }).defaultPrevented).toBe(true);
+        fire('pointerup', { ...touch, pointerId: 3 });
+        expect(await unasked).toEqual({ kind: 'click' });
+      });
+
+      it(`is kept from the page after Escape settles mid-press, ${how}`, async () => {
+        const got = captureGesture(window, { kinds: ['click', 'drag'] });
+        fire('pointerdown', { pointerId: 4, clientX: 0, clientY: 0, ctrlKey: true });
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
+        expect(await got).toBeNull();
+        expect(menu({ pointerId: 4, ctrlKey: true }).defaultPrevented).toBe(true);
+        fire('pointerup', { pointerId: 4, clientX: 0, clientY: 0 });
+      });
+    }
+  });
+
   it('captures a context menu opened from the keyboard, with no press', async () => {
     const got = captureGesture(window, { kinds: ['click', 'contextMenu'] });
     fire('contextmenu', { button: 0, pointerId: -1, pointerType: '' });
@@ -231,11 +285,12 @@ describe('captureGesture', () => {
     expect(heard).toEqual([]);
     expect(click.defaultPrevented).toBe(true);
 
-    // A Control-click settled by its menu, as macOS fires it at the press.
+    // A Control-click, its menu fired at the press as macOS does, settled by Escape before its release.
     const menu = captureGesture(window, { kinds: ['contextMenu'] });
     fire('pointerdown', { pointerId: 2, ctrlKey: true });
-    fire('contextmenu', { pointerId: 2, ctrlKey: true });
-    expect(await menu).toEqual({ kind: 'contextMenu', mods: { mod: true } });
+    expect(fire('contextmenu', { pointerId: 2, ctrlKey: true }).defaultPrevented).toBe(true);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
+    expect(await menu).toBeNull();
     await new Promise((r) => setTimeout(r, 5));
     document.body.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 2 }));
     document.body.dispatchEvent(new MouseEvent('auxclick', { bubbles: true }));
