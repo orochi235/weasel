@@ -37,7 +37,7 @@ export function useColorAtDepSource(source: ColorAtSource): void {
   const { shaders, imageMinification = 'auto', flattenTolerance } = source;
   // By value: a `{ px }` written inline is a new object each render.
   const world = typeof flattenTolerance === 'number' ? flattenTolerance : undefined;
-  const px = world === undefined ? flattenTolerance?.px ?? DEFAULT_FLATTEN_TOLERANCE_PX : undefined;
+  const px = typeof flattenTolerance === 'object' ? flattenTolerance.px : world === undefined ? DEFAULT_FLATTEN_TOLERANCE_PX : undefined;
   const sampler = useMemo(() => createLayerSampler({
     imageMinification,
     ...(shaders ? { shaders } : {}),

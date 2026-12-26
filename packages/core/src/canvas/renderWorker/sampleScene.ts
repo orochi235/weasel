@@ -2,7 +2,7 @@
  * A render worker's answer to `colorAt`: the document's color at a point, the scene drawn again by
  * the worker module's own `drawOne`, as the last frame had it.
  */
-import type { DrawCommand, ShaderProgramHandle } from '@weasel-js/renderer';
+import type { DrawCommand } from '@weasel-js/renderer';
 import type { AnyScene } from '../../core/scene/anyScene';
 import { annotationLayerIds } from '../../core/scene/annotation';
 import { readingWith } from '../../core/scene/editingSession';
