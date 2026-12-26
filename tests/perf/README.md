@@ -1305,3 +1305,29 @@ Medians of five runs a side by turns on msb-uai, 2026-12-18, with the range over
 
 The ranges overlap in every row, so any cost is under what this bench can tell apart. It does not measure memory, or a
 page whose styles change every frame. The runs are in `recorded/chrome-colors-2026-12-18/`.
+
+## Measuring a box under its ancestors' transforms
+
+`bench/layout-box.bench.browser.ts` times one `layoutBoxOf` and one `clientToCanvas` (what a pointer move pays through
+`contentBoxOf`) on a bordered canvas nested 5, 15, and 30 elements deep, with no ancestor transformed and with the
+outermost at `scale(1.5)`, in Chromium. Before and after `layoutBoxOf` read which way each axis runs from the computed
+`transform`, `rotate`, and `scale` of the element and every ancestor (`accumulatedTransformOf`), through `ab.mjs`:
+
+    onto do --kind bench --solo --gui --task layout-box-ab --out layout-box-ab -- sh -c "CI=1 node tests/perf/ab.mjs --base <sha> --packages gestures,routing --runs 3 --out layout-box-ab -- npx vitest run --config tests/perf/vitest.layout-box.config.ts"
+
+Measured on teitou, 2026-12-26, three runs a side by turns; the base is `e206f42baf`. A sample is the mean of 400 calls,
+since `performance.now` is coarse, so the figures step by 0.25 µs. Medians of the runs' medians, in µs per call:
+
+| case | depth 5 before → after | depth 15 | depth 30 |
+|---|---:|---:|---:|
+| `layoutBoxOf`, no transforms | 3.25 → 7.75 | 3.25 → 13.75 | 3.50 → 22.75 |
+| `clientToCanvas`, no transforms | 4.50 → 10.50 | 4.75 → 16.50 | 4.50 → 25.50 |
+| `clientToCanvas` after a style write | 6.50 → 12.25 | 6.50 → 18.50 | 7.00 → 27.25 |
+| `layoutBoxOf`, one ancestor scaled | 3.25 → 8.75 | 3.25 → 14.75 | 3.50 → 24.75 |
+| `clientToCanvas`, one ancestor scaled | 4.50 → 11.25 | 4.75 → 17.75 | 4.75 → 26.25 |
+
+That is about 0.65 µs for each element from the canvas up to `<html>`. Nearly all of it is Chromium's first
+computed-style property read on each element: a probe on the same node (`probe-style-reads.txt`) timed 30 ancestors at
+2.0 µs for `getComputedStyle` alone, 12.75 µs with one property read, and 16.5 µs with all three. Caching each element's
+declaration saved about 1 µs of that. A cache across frames has nothing cheap to check against: a stylesheet, a `:hover`, or an
+animation can mirror an ancestor without touching the DOM. The runs, with p95s, are in `recorded/layout-box-reflection-2026-12-26/`.
