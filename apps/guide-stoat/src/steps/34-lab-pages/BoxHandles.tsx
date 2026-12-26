@@ -19,8 +19,30 @@ const ARROWS: Record<string, [number, number]> = {
 /** The drags in progress over both boxes, which make one undo step between them. */
 interface Drags {
   live: Set<Which>;
-  /** Whether any of them has drafted a state that is still to be settled. */
-  drafted: boolean;
+  /** The step they are drafting, once one of them has drafted: the state they last wrote, and the config it began
+   *  under. Anything else that changes either ends every drag, which then writes nothing more. */
+  step: { wrote: RouteState; config: RoutingConfig } | null;
+  /** Counts the times something else ended the drags, so a drag begun before knows it is over. */
+  ended: number;
+}
+
+/** Whether two plain values hold the same, read through every object in them. */
+function same(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  return [...keys].every((key) => same((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]));
+}
+
+/** Whether the trial still holds what the drags wrote, under the config their step began with. */
+const holds = ({ step }: Drags, state: RouteState, config?: RoutingConfig) =>
+  step === null || (same(state, step.wrote) && (config === undefined || same(config, step.config)));
+
+/** Ends every drag in progress, as something else has changed the trial under them: the next press starts clean. */
+function endAll(drags: Drags) {
+  drags.live.clear();
+  drags.step = null;
+  drags.ended++;
 }
 
 const viewOf = (ctx: Ctx) => as2DView(ctx.trial.view) ?? DEFAULT_VIEW;
@@ -51,6 +73,8 @@ function BoxHandle({ ctx, which, drags }: { ctx: Ctx; which: Which; drags: RefOb
       event.preventDefault();
       handle.current?.focus({ preventScroll: true });
       const start = latest.current.ctx.state[which];
+      const ended = drags.current.ended;
+      const over = () => drags.current.ended !== ended;
       // The page's point where the camera's screen starts, and the pointer's place in the world, read through the
       // camera as it is now, so a zoom partway through a drag keeps the box under the pointer.
       const corner = element.getBoundingClientRect();
@@ -59,25 +83,49 @@ function BoxHandle({ ctx, which, drags }: { ctx: Ctx; which: Which; drags: RefOb
         labScreenToWorld({ x: p.x - origin.x, y: p.y - origin.y }, viewOf(latest.current.ctx));
       const grip = worldAt(press);
       let last = start;
+      // A write puts the box at `last`, unless something else has changed the boxes since the drags last wrote, which
+      // the stored state shows before a render does: then it writes the same state, which records nothing.
+      const write = (how: Ctx['draftState']) => how((state) => {
+        const d = drags.current;
+        if (over()) return state;
+        if (!holds(d, state)) {
+          endAll(d);
+          return state;
+        }
+        const next = placing(which, last)(state);
+        d.step = { wrote: next, config: d.step?.config ?? latest.current.ctx.config };
+        return next;
+      });
       const draft = (p: Point) => {
+        if (over()) return;
         const now = worldAt(p);
         last = { ...start, x: start.x + now.x - grip.x, y: start.y + now.y - grip.y };
-        drags.current.drafted = true;
-        latest.current.ctx.draftState(placing(which, last));
+        write(latest.current.ctx.draftState);
       };
       return {
         move: draft,
         end(how, release, why) {
+          // Ended by another edit, the drag leaves that edit standing and writes nothing.
+          if (over()) return;
+          const d = drags.current;
           live.delete(which);
           if (how === 'cancel') last = start;
           else if (why === 'release' && release?.moved) draft(release.at);
-          if (!drags.current.drafted) return;
+          if (over() || d.step === null) return;
+          if (!holds(d, latest.current.ctx.state, latest.current.ctx.config)) return endAll(d);
           // Each move is a draft, and the last drag to end settles them all into one step. Settled where they
           // began, they record no step at all.
           const { draftState, setState } = latest.current.ctx;
-          if (live.size > 0) return draftState(placing(which, last));
-          drags.current.drafted = false;
-          setState(placing(which, last));
+          if (live.size > 0) return write(draftState);
+          write(setState);
+          d.step = null;
+        },
+        // Asked after each render: an undo, a redo, or a settings write since the drags last wrote ends them all.
+        live() {
+          if (over()) return false;
+          if (holds(drags.current, latest.current.ctx.state, latest.current.ctx.config)) return true;
+          endAll(drags.current);
+          return false;
         },
       };
     },
@@ -117,7 +165,7 @@ export function BoxHandles({ ctx }: { ctx: Ctx }) {
   const autoStub = ctx.config.stub === undefined;
   useEffect(() => reportAuto('side', autoSide ? side : undefined), [reportAuto, autoSide, side]);
   useEffect(() => reportAuto('stub', autoStub ? stub : undefined), [reportAuto, autoStub, stub]);
-  const drags = useRef<Drags>({ live: new Set(), drafted: false });
+  const drags = useRef<Drags>({ live: new Set(), step: null, ended: 0 });
   // Boxes that are not drawn have no handles. Hiding them during a drag cancels it, as its handle goes.
   if (!ctx.trial.visibleLayers.includes('boxes')) return null;
   return (

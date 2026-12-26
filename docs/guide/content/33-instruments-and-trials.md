@@ -157,6 +157,13 @@ the other where the state has it, and the last drag to end settles them both as 
 only its own box, and settling where the drag began records nothing. An arrow key does nothing while either box is
 being dragged: a nudge would settle the drag's drafts early, and the drag's next move would undo it.
 
+Once the drags have drafted, anything else that changes the boxes or the settings ends them, and the other change
+stands. After an Undo the boxes stay where it put them; after a settings write, which closes the drafts' step, the box
+stays where that write found it. Later moves, the release, and Escape write nothing. `live`, which `useControlDrags`
+asks after each render, compares the boxes with what the drags last wrote and the config with the one their step
+began under, by value, so two pointers drafting together never end each other; a move that comes before the render
+makes the same check inside its write, where returning the state unchanged records no draft.
+
 State kept outside the trial, a weasel scene or a store of the app's own, is handed over with
 `useTrialHistory(source)`. The trial's Undo, Redo, and keys then step that history, a settings write is recorded
 onto it, and the trial stops snapshotting `state`. `trialHistoryOf(history)` makes a source from a weasel

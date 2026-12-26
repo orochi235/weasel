@@ -25,6 +25,13 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   their places as the radius changes. Widening the stand-off or moving the turns was the alternative
   (apps.guide-stoat.src.steps.34-lab-pages D18).
 
+- 2026-12-26 (the ruling's direction, scour fix 1981, after scour fix 1706's path edit drags): a box drag in the
+  guide's routing lab that has drafted ends, writing nothing more, once anything but the drags changes the trial's boxes
+  or settings. After an undo or redo the boxes stay where it put them; after a settings write the box stays where it
+  was at that write, the step labkit closed there, and later moves, the release, and Escape write nothing. A change
+  before the first draft does not end the drag. Rolling the box back as a further step was the alternative
+  (apps.guide-stoat.src.steps.34-lab-pages D15, D16).
+
 ## Audit scour fix 1950 (2026-12-26): animator's end delivery
 
 - 2026-12-26 (the ruling's direction, scour fix 1950): a tween's, a spring's, a coast's or a handed-off run's `onDone`
