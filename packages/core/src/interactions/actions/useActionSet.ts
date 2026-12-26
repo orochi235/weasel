@@ -138,16 +138,33 @@ export function useActionSet(actions: readonly Action[], exclude?: Iterable<stri
   }, [reg, depReg, excludeKey, actionsKey, actionsRef, excludedRef]);
 }
 
-/** Keep each of `yielding` registered exactly while the action it yields to is not, wherever that one was
- *  registered from. Returns the release of every registration it holds. */
+/** Whether an id is registered in `reg`'s own scope or one enclosing it, which also answer there; never in a scope
+ *  below, which answers only while it is active. A hand-built registry without `reflection` and `outer` answers from
+ *  its `list()`. */
+function registeredAbove(reg: ActionsRegistry): (id: string) => boolean {
+  if (reg.reflection === undefined || reg.outer === undefined) {
+    const listed = new Set(reg.list().map((a) => a.id));
+    return (id) => listed.has(id);
+  }
+  return (id) => {
+    for (let at: ActionsRegistry | null | undefined = reg; at; at = at.outer) {
+      if (at.reflection === undefined) return at.list().some((a) => a.id === id);
+      if (at.reflection.has(id)) return true;
+    }
+    return false;
+  };
+}
+
+/** Keep each of `yielding` registered exactly while the action it yields to is not, in this scope or one enclosing
+ *  it, wherever that one was registered from. Returns the release of every registration it holds. */
 function yieldWhileRegistered(reg: ActionsRegistry, yielding: readonly Action[]): () => void {
   const held = new Map<string, () => void>();
   let busy = false;
   let again = false;
   const step = () => {
-    const present = new Set(reg.list().map((a) => a.id));
+    const present = registeredAbove(reg);
     for (const a of yielding) {
-      const yields = present.has(getOwn(YIELDS_TO, a.id)!);
+      const yields = present(getOwn(YIELDS_TO, a.id)!);
       const release = held.get(a.id);
       if (yields && release) {
         held.delete(a.id);
