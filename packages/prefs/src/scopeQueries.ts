@@ -15,9 +15,9 @@ export interface PrefOrigin {
   from: 'value' | 'proposed' | 'default' | 'auto';
   /** For each selector met on the way, outermost first, the option that supplied the value, or `PREF_ELSE` for the
    *  shared one, as for each of the pref's own selectors its value is not split by. For a selector read with itself in
-   *  `at`, the option named there too. Read with this as `at`, the pref gives the same value; so in a store of several
-   *  layers, where a nearer layer's walk ended with nothing at an option nearer than the one that supplied the value, it
-   *  is that option. */
+   *  `at`, the option named there too. Read with this as `at`, the pref gives the same value. In a store of several layers,
+   *  read it with `layer` as `layer` too: a nearer layer that held nothing for the option asked may hold a value here.
+   *  Where there is no `layer` to name, that one can answer first. */
   at: PrefSelection;
   /** The layer that supplied the value, or that marks the pref auto, for a store that reads several. Absent where the
    *  schema did. */

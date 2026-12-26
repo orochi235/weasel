@@ -88,6 +88,18 @@ describe('foldLayers', () => {
     expect(met(read, [])).toBe(true);
   });
 
+  it('names an option for a value read there, and for no hidden one', () => {
+    const near = where({ ui: mode({ dark: 1 }, 2) });
+    expect(foldLayers([near, where({ 'ui.Slider': 5 })], where({}, 0), OPEN, chainOf)).toEqual(where({ ui: mode({ dark: 1 }, 2) }, 0));
+    // The nearer two answer together.
+    expect(foldLayers([mode({ dark: where({ ui: 1 }) }, 2), mode({ dark: 3 }), where({ core: 5 })], where({}, 0), OPEN, chainOf))
+      .toEqual(where({ ui: mode({ dark: 1 }, 2) }, mode({ dark: 3 }, 2)));
+    // Its own, though it equals its parent's.
+    expect(foldLayers([where({ ui: 1, 'ui.Slider': 1 }, 1)], where({}, 0), OPEN, chainOf)).toEqual(where({ ui: 1, 'ui.Slider': 1 }, 1));
+    expect(foldLayers([where({ ui: mode({ dark: 1 }, 1) }), where({ 'ui.Slider': 1, core: 0 })], where({}, 0), OPEN, chainOf))
+      .toEqual(where({ ui: mode({ dark: 1 }, 1), core: 0 }, 0));
+  });
+
   it('takes ids that name something every object has', () => {
     const held = [where(Object.fromEntries([['__proto__', 1]])), where({ constructor: 2 }, 3)];
     expect(reads(held, ['__proto__', 'constructor', 'toString'])).toEqual([1, 2, 3]);

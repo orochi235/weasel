@@ -20,12 +20,13 @@ interface LayersAnswer {
   /** Which of those asked answered; -1 for the schema, or for nothing at all. */
   index: number;
   value: unknown;
-  /** The option each selector met was read at: see `PrefOrigin.at`. */
+  /** The option each selector the answer was read through was read at: see `PrefOrigin.at`. */
   at: Record<string, string>;
+  /** For each selector met by any of those asked up to the answer, the nearest option a walk ended at. */
+  reached: Record<string, string>;
 }
 
-/** Of the options several walks ended at for one selector, the one nearest the option asked for. Read there, each walk
- *  ends where it did. */
+/** Of the options several walks ended at for one selector, the one nearest the option asked for. */
 function nearestOf(met: readonly Met[], selection: PrefSelection, chainOf: PrefChainOf | undefined): Record<string, string> {
   const at: Record<string, string> = {};
   for (const [by, option] of met) {
@@ -35,6 +36,8 @@ function nearestOf(met: readonly Met[], selection: PrefSelection, chainOf: PrefC
   }
   return at;
 }
+
+const metAt = (met: readonly Met[]): Record<string, string> => Object.fromEntries(met);
 
 /** Asks each of `held` in turn, nearest first, for the value under `selection`, and then `schema`, what the schema splits
  *  the pref into. The plain reading that `foldLayers` makes one value of, keeping who answered. */
@@ -61,9 +64,9 @@ function askLayers(
       value = step.value;
     }
     met.unshift(...walk);
-    if (value !== FOLD_NOTHING) return { index, value, at: nearestOf(met, selection, chainOf) };
+    if (value !== FOLD_NOTHING) return { index, value, at: metAt(walk), reached: nearestOf(met, selection, chainOf) };
   }
-  return { index: -1, value: last, at: nearestOf([...given, ...met], selection, chainOf) };
+  return { index: -1, value: last, at: metAt(given), reached: nearestOf([...given, ...met], selection, chainOf) };
 }
 
 type LayerRead = Read & { layer?: string };
@@ -120,7 +123,7 @@ export function layerQueries(source: SnapshotSource, snapshots: Snapshots | Laye
       const values = several.asked(path, indexOf(read?.layer)).filter(({ is }) => is === 'value').map(({ value }) => value);
       const selection = selectionOf(source, now, read);
       const answers = options.map((option) => ({ option, ...askLayers(values, scopeGivenBy(source, leaf), { ...selection, [selector]: option }, repairedOverridesOf(leaf, source.validators), chainOf) }));
-      const own = answers.filter(({ option, at }) => getOwn(at, selector) === option);
+      const own = answers.filter(({ option, reached }) => getOwn(reached, selector) === option);
       return [...own.filter(({ index }) => index >= 0), ...own.filter(({ index }) => index < 0)].map(({ option }) => option);
     },
     holding: (path, read) => {

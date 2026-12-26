@@ -199,11 +199,45 @@ describe('a store reading through layers', () => {
     }
   });
 
-  it('origin read back gives the same value where a nearer layer stopped short', () => {
+  it('origin names the option that supplied the value, and is read back with its layer', () => {
     const { store } = make(group({ n: scoped({ defaultScope: where({ ui: 5 }) }) }), { project: { n: where({}, 1) }, user: { n: 2 } });
     const origin = store.origin('n', at('ui'));
-    expect([store.get('n', at('ui')), origin]).toEqual([2, { from: 'value', at: { where: 'ui' }, layer: 'user' }]);
-    expect(store.get('n', { at: origin.at })).toBe(2);
+    expect([store.get('n', at('ui')), origin]).toEqual([2, { from: 'value', at: { where: PREF_ELSE }, layer: 'user' }]);
+    expect(store.get('n', { at: origin.at, layer: origin.layer })).toBe(2);
+    expect(store.overrides('n', 'where', at(PREF_ELSE))).toEqual(['ui']);
+  });
+
+  describe('split by two selectors', () => {
+    const schema = group({ mode: MODE, n: number({ scopes: [{ selector: 'where' }, { selector: 'mode' }] }) });
+    const mode = ($in: Record<string, unknown>, ...rest: [unknown?]) => ({ ...where($in, ...rest), $by: 'mode' });
+
+    it('a value hidden everywhere is told as nothing, and scope does not name its option', () => {
+      for (const [near, far] of [[where({ ui: mode({ dark: 1 }, 2) }), where({ 'ui/a': 5 })], [mode({ dark: 1 }, 2), where({ ui: 5 })]]) {
+        const { store, caches, heard } = make(schema, { project: { n: near } });
+        const before = store.scope('n');
+        caches.user.set('n', far);
+        expect(heard).toEqual([[]]);
+        expect(store.scope('n')).toEqual(before);
+        expect(store.overrides('n', 'where', at(PREF_ELSE))).toEqual(near === before || 'ui' in near.$in ? ['ui'] : []);
+        caches.project.delete('n');
+        expect([heard[1]!.map(({ path }) => path), store.scope('n')]).toEqual([['n'], far]);
+      }
+    });
+
+    it('an option whose split holds only misfits follows its parent', () => {
+      const { store, caches } = make(schema, {
+        project: { n: where({ ui: 1, 'ui/a': mode({ dark: 'x' }), 'ui/b': mode({ dark: 'x', light: 3 }), core: mode({ dark: 'x' }) }) }, user: { n: 9 },
+      });
+      expect(['ui/a', 'ui/b', 'core'].map((id) => store.get('n', at(id)))).toEqual([1, 9, 9]);
+      expect(store.origin('n', at('ui/a'))).toEqual({ from: 'value', at: { where: 'ui', mode: PREF_ELSE }, layer: 'project' });
+      caches.project.set('n', mode({ dark: where({ ui: 'x' }, 'x') }, 4));
+      expect(store.get('n', at('ui'))).toBe(4);
+      // One that was stored holding nothing keeps its place.
+      caches.project.set('n', where({ ui: 1, 'ui/a': mode({}) }));
+      expect(store.get('n', at('ui/a'))).toBe(9);
+      caches.project.set('n', where({ ui: mode({ dark: 'x' }) }, 'x'));
+      expect(store.holding('n')).toEqual(['user']);
+    });
   });
 
   describe('selectors', () => {
@@ -272,6 +306,29 @@ describe('a store reading through layers', () => {
     changed();
     expect([store.get('n', at('x')), store.scope('n')]).toEqual([8, where({ ui: 1, core: 2, x: 8 }, 9)]);
     expect([heard, store.values() === tree]).toEqual([[[], []], true]);
+  });
+
+  it.each([true, false])('a change heard of after the parents changed is told once, several layers: %s', (several) => {
+    let parent: string | undefined;
+    let changed = (): void => {};
+    const lineage: PrefLineage = { where: { parentOf: (id) => (id === 'x' ? parent : undefined), subscribe: (tell) => { changed = tell; return () => {}; } } };
+    const cache = cacheOf({ n: 1 });
+    // Ahead of the store, so it hears of the parents before the write.
+    cache.subscribe(() => changed());
+    const given = several ? { layers: [{ name: 'near', cache: cacheOf(), readOnly: true }, { name: 'far', cache }] } : cache;
+    const store = createPrefsStore(group({ n: scoped() }), given, undefined, undefined, 0, undefined, lineage) as PrefsStore<PrefGroup>;
+    const heard: PrefChange[][] = [];
+    store.subscribe((changes) => heard.push(changes));
+    const told = (value: number) => [[], [{ path: 'n', value, origin: 'local' }]];
+    cache.set('n', 2);
+    expect(heard.splice(0)).toEqual(told(2));
+    cache.set('n', where({ ui: 5 }, 2));
+    expect(heard.splice(0)).toEqual(told(2));
+    parent = 'ui';
+    cache.set('n', where({ ui: 6 }, 3));
+    expect([store.get('n', at('x')), heard.splice(0)]).toEqual([6, told(3)]);
+    cache.set('stray', 1);
+    expect(heard).toEqual([[], []]);
   });
 });
 

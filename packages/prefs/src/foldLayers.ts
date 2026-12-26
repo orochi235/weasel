@@ -2,8 +2,8 @@
 // together. Pure: the store says what each holds and what the schema gives.
 
 import { setOwn } from '@weasel-js/registry';
-import { isPrefScope, PREF_ELSE, prefOverrideOptions, type PrefChainOf, type PrefOverridesLookup, type PrefScope } from '@weasel-js/prefs-schema';
-import { PREF_NO_MEMBER, prefScopeSupplier, prefStoredSelectors } from '@weasel-js/prefs-schema/internal';
+import { isPrefScope, PREF_ELSE, prefOverrideOptions, type PrefChainOf, type PrefOverrides, type PrefOverridesLookup, type PrefScope } from '@weasel-js/prefs-schema';
+import { mapScopeValues, PREF_NO_MEMBER, prefScopeSupplier, prefStoredSelectors } from '@weasel-js/prefs-schema/internal';
 
 /** What a layer that holds nothing for a pref, or for an option of it, holds. */
 export const FOLD_NOTHING: typeof PREF_NO_MEMBER = PREF_NO_MEMBER;
@@ -39,11 +39,83 @@ export function layerStep(
   return { option: PREF_ELSE, value: Object.hasOwn(scope, PREF_ELSE) ? scope[PREF_ELSE] : FOLD_NOTHING };
 }
 
-/** Every option of `by` that `held` holds something for, at any depth. */
+/** Where a value is held. Two that are equal are two places, so a fold can tell an option's own value from the one it
+ *  would read without it. */
+class Place {
+  constructor(readonly value: unknown) {}
+}
+
+const placesOf = (held: unknown): unknown => mapScopeValues(held, (value) => (value === FOLD_NOTHING ? value : new Place(value)));
+
+/** Every option of `by` that `held` names, at any depth. */
 const optionsHeld = (held: unknown, by: string): readonly string[] => {
   if (!isPrefScope(held)) return [];
   return held.$by === by ? Object.keys(held.$in) : [...Object.values(held.$in), held[PREF_ELSE]].flatMap((member) => optionsHeld(member, by));
 };
+
+const restOf = (scope: PrefScope): unknown => (Object.hasOwn(scope, PREF_ELSE) ? scope[PREF_ELSE] : FOLD_NOTHING);
+
+/** Whether two folds of {@link Place}s read the same places. */
+const readsSame = (a: unknown, b: unknown): boolean => {
+  if (!isPrefScope(a) || !isPrefScope(b)) return a === b;
+  const options = Object.keys(a.$in);
+  return a.$by === b.$by && options.length === Object.keys(b.$in).length && readsSame(restOf(a), restOf(b))
+    && options.every((option) => Object.hasOwn(b.$in, option) && readsSame(a.$in[option], b.$in[option]));
+};
+
+const placesIn = (held: unknown): readonly unknown[] =>
+  isPrefScope(held) ? [...Object.values(held.$in), restOf(held)].flatMap(placesIn) : held === FOLD_NOTHING ? [] : [held];
+
+/** The fold of `held` over `schema`, both of {@link Place}s, as are the values `lists` propose: {@link FOLD_NOTHING} where
+ *  nothing answers. A split whose every option reads as its shared value does is that value, but for the outermost. */
+function foldPlaces(held: readonly unknown[], schema: unknown, lists: PrefOverridesLookup, chainOf: PrefChainOf | undefined, isOutermost = false): unknown {
+  const asked = held.filter((value) => value !== FOLD_NOTHING);
+  const outermost = isPrefScope(schema) && (asked.length === 0 || isPrefScope(asked[0])) ? schema : asked.length > 0 ? asked[0] : schema;
+  if (!isPrefScope(outermost)) return outermost;
+  const folded = foldSplit(outermost.$by, asked, schema, lists, chainOf, isOutermost);
+  // A nearest layer that answers nowhere has no say in how the answer is split.
+  const reached = new Set(placesIn(folded));
+  return asked.length === 0 || placesIn(asked[0]).some((place) => reached.has(place)) ? folded : foldPlaces(asked.slice(1), schema, lists, chainOf, isOutermost);
+}
+
+/** {@link foldPlaces}, split by `by` first. */
+function foldSplit(
+  by: string, asked: readonly unknown[], schema: unknown, lists: PrefOverridesLookup, chainOf: PrefChainOf | undefined, isOutermost: boolean,
+): unknown {
+  const list = lists(by);
+  const listed = list && prefOverrideOptions(list);
+  const proposals = list && !Array.isArray(list) ? (list as Readonly<Record<string, unknown>>) : undefined;
+  const isGiven = (option: string): boolean => isPrefScope(schema) && Object.hasOwn(schema.$in, option);
+
+  /** What `value` holds with every split of it by `by` read at `option`. */
+  const readAt = (value: unknown, option: string): unknown => {
+    if (!isPrefScope(value)) return value;
+    if (value.$by === by) return layerStep(value, option, isGiven, lists, chainOf).value;
+    if (!prefStoredSelectors(value).has(by)) return value;
+    // An option left holding nothing stays named: a walk that comes to it goes no further.
+    const $in: Record<string, unknown> = {};
+    for (const [other, member] of Object.entries(value.$in)) setOwn($in, other, readAt(member, option));
+    return { $by: value.$by, $in, [PREF_ELSE]: readAt(restOf(value), option) };
+  };
+  const foldAt = (option: string): unknown => {
+    const last = isPrefScope(schema) ? prefScopeSupplier(schema, option, lists, chainOf).value : schema;
+    return foldPlaces(asked.map((value) => readAt(value, option)), last, lists, chainOf);
+  };
+
+  const named = new Set([...[...asked, schema].flatMap((value) => optionsHeld(value, by)), ...(listed ?? [])]);
+  const reads = new Map([...named].filter((option) => !listed || listed.includes(option)).map((option) => [option, foldAt(option)]));
+  const rest = foldAt(PREF_ELSE);
+  if (!isOutermost && [...reads.values()].every((read) => readsSame(read, rest))) return rest;
+  /** What `option` would read if it were not named. */
+  const without = (option: string): unknown => {
+    if (proposals) return foldPlaces([], proposals[option], lists, chainOf);
+    const above = chainOf?.(by, option).find((id) => id !== option && reads.has(id));
+    return above === undefined ? rest : reads.get(above);
+  };
+  const $in: Record<string, unknown> = {};
+  for (const [option, read] of reads) if (!readsSame(read, without(option))) setOwn($in, option, read);
+  return { $by: by, $in, ...(rest === FOLD_NOTHING ? {} : { [PREF_ELSE]: rest }) };
+}
 
 /**
  * One value that reads, at every option of every selector, as asking each of `held` in turn does. `held` is nearest
@@ -51,66 +123,24 @@ const optionsHeld = (held: unknown, by: string): readonly string[] => {
  * stored, and is asked last. A layer is asked for the option, then each ancestor, then its shared value, and has nothing
  * to say where that comes first to an option the schema proposes a value for on its own way to an answer.
  *
- * It is split as `schema` is, then as the nearest layer that is split further. A layer split in another order is read
- * under each option in turn, so no selector splits the answer twice on the way to a value. An option that only a layer
- * hidden there names is left out, as is one a closed list proposes a value for and no layer supplies. `absent` is
- * held for an option whose walk ends with nothing, short of the shared value.
+ * It is split as `schema` is, then as the nearest layer that answers and is split further. A layer split in another order
+ * is read under each option in turn, so no selector splits the answer twice on the way to a value. It names an option
+ * only where something held is read there that the option would not read by following its parent, so a layer hidden
+ * everywhere leaves no trace. `absent` is held for an option whose walk ends with nothing, short of the shared value.
  */
 export function foldLayers(
   held: readonly unknown[], schema: unknown, overridesOf: PrefOverridesLookup, chainOf: PrefChainOf | undefined, absent: unknown = HOLE,
 ): unknown {
   const asked = held.filter((value) => value !== FOLD_NOTHING);
   if (asked.length === 0) return schema;
-  const nearest = asked[0];
-  if (!isPrefScope(nearest)) return nearest;
-  const by = isPrefScope(schema) ? schema.$by : nearest.$by;
-  const list = overridesOf(by);
-  const isListed = (option: string): boolean => !list || prefOverrideOptions(list).includes(option);
-  const isProposed = (option: string): boolean => !!list && !Array.isArray(list) && Object.hasOwn(list, option);
-  const isGiven = (option: string): boolean => isPrefScope(schema) && Object.hasOwn(schema.$in, option);
-
-  /** What `value` holds with every split of it by `by` read at `option`, and whether any of those walks ends there. */
-  const readAt = (value: unknown, option: string): { value: unknown; endsHere: boolean } => {
-    if (!isPrefScope(value)) return { value, endsHere: false };
-    if (value.$by === by) {
-      const step = layerStep(value, option, isGiven, overridesOf, chainOf);
-      return { value: step.value, endsHere: step.option === option };
+  if (!isPrefScope(asked[0])) return asked[0];
+  const lists = new Map<string, PrefOverrides | undefined>();
+  const listOf = (by: string): PrefOverrides | undefined => {
+    if (!lists.has(by)) {
+      const list = overridesOf(by);
+      lists.set(by, list && !Array.isArray(list) ? Object.fromEntries(Object.entries(list).map(([option, value]) => [option, placesOf(value)])) : list);
     }
-    if (!prefStoredSelectors(value).has(by)) return { value, endsHere: false };
-    let endsHere = false;
-    const memberAt = (member: unknown): unknown => {
-      const read = readAt(member, option);
-      endsHere ||= read.endsHere;
-      return read.value;
-    };
-    // An option left holding nothing stays named: a walk that comes to it goes no further.
-    const $in: Record<string, unknown> = {};
-    for (const [other, member] of Object.entries(value.$in)) setOwn($in, other, memberAt(member));
-    const rest = Object.hasOwn(value, PREF_ELSE) ? memberAt(value[PREF_ELSE]) : FOLD_NOTHING;
-    return { value: { $by: value.$by, $in, ...(rest === FOLD_NOTHING ? {} : { [PREF_ELSE]: rest }) }, endsHere };
+    return lists.get(by);
   };
-  const foldAt = (reads: readonly { value: unknown }[], option: string): unknown => {
-    const last = isPrefScope(schema) ? prefScopeSupplier(schema, option, overridesOf, chainOf).value : schema;
-    return foldLayers(reads.map(({ value }) => value), last, overridesOf, chainOf, absent);
-  };
-
-  const $in: Record<string, unknown> = {};
-  const named = [...asked, schema].flatMap((value) => optionsHeld(value, by));
-  for (const option of new Set([...named, ...(list ? prefOverrideOptions(list) : [])].filter(isListed))) {
-    const reads = asked.map((value) => readAt(value, option));
-    if (isProposed(option)) {
-      if (!isGiven(option) && isPrefScope(schema) && reads.every(({ value }) => value === FOLD_NOTHING)) continue;
-    } else {
-      // Where no layer up to the first that answers in full ends its walk here, it reads as its nearest ancestor does;
-      // but where that first one is split further, what the schema gives here decides where its walks stop.
-      const full = reads.findIndex(({ value }) => value !== FOLD_NOTHING && !isPrefScope(value));
-      const reached = full < 0 ? reads : reads.slice(0, full + 1);
-      const isSettled = full >= 0 && reached.slice(0, -1).every(({ value }) => value === FOLD_NOTHING);
-      if (!reached.some(({ endsHere }) => endsHere) && (isSettled || !isGiven(option))) continue;
-    }
-    const value = foldAt(reads, option);
-    setOwn($in, option, value === FOLD_NOTHING ? absent : value);
-  }
-  const rest = foldAt(asked.map((value) => readAt(value, PREF_ELSE)), PREF_ELSE);
-  return { $by: by, $in, ...(rest === FOLD_NOTHING ? {} : { [PREF_ELSE]: rest }) };
+  return mapScopeValues(foldPlaces(asked.map(placesOf), placesOf(schema), listOf, chainOf, true), (value) => (value instanceof Place ? value.value : absent));
 }
