@@ -47,7 +47,8 @@ function sourceCopy(source: ArrayBufferLike | ArrayBufferView, from: number, len
 export const recordedUpload = (call: object): RecordedUpload | undefined => uploads.get(call);
 export const recordedDraw = (call: object): RecordedDraw | undefined => draws.get(call);
 
-export function recordVertexState() {
+/** `inputs` answers the locations a program's last link gave its inputs, `null` where they are unknown. */
+export function recordVertexState(inputs: (program: unknown) => ReadonlySet<number> | null = () => null) {
   /** The buffer bound to each target but the element array, which belongs to the vertex array. */
   const bound = new Map<unknown, object | null>();
   /** Buffers bound to ARRAY_BUFFER at some point: a write to one through any target is a vertex upload. */
@@ -159,10 +160,13 @@ export function recordVertexState() {
   function draw(call: GLCall) {
     if (DRAW_COUNTS.get(call.name)!.some((i) => Number(call.args[i]) === 0)) return;
     const window = windowOf(call);
+    // WebGL fetches an enabled attribute only where the program has an input at its location.
+    const read = inputs(program);
+    const drawn = read ? { ...layout(), enabled: new Set([...layout().enabled].filter((i) => read.has(i))) } : layout();
     const reads = new Map<object, BufferRead>();
-    for (const { buffer: handle } of layout().pointers.values()) {
-      const stride = strideOf(enabledReaders(layout(), handle));
-      if (stride !== undefined) reads.set(handle, { stride, ranges: readRanges(layout(), handle, window) });
+    for (const { buffer: handle } of drawn.pointers.values()) {
+      const stride = strideOf(enabledReaders(drawn, handle));
+      if (stride !== undefined) reads.set(handle, { stride, ranges: readRanges(drawn, handle, window) });
     }
     draws.set(call, { program, uploads: pending.consume(reads) });
   }
