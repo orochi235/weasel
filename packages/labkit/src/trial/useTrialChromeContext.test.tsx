@@ -1,5 +1,8 @@
 import { act, renderHook } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
+import type { CameraView } from '../canvas/CameraInput';
+import { CameraRegistryContext, createCameraRegistry } from '../canvas/cameraRegistry';
 import type { Instrument } from '../instrument/types';
 import type { LabCommands } from '../lab/LabContext';
 import { createLabStore } from '../state/store';
@@ -7,7 +10,7 @@ import { useTrialChromeContext } from './useTrialChromeContext';
 
 const plain: Instrument = { name: 'Plain', initialState: () => ({}), render: () => null };
 
-function chromeOver(cameraKind: 'canvas' | null) {
+function chromeOver(cameraKind: 'canvas' | null, camera?: CameraView) {
   const store = createLabStore({ instruments: [plain] });
   store
     .getState()
@@ -33,8 +36,13 @@ function chromeOver(cameraKind: 'canvas' | null) {
     setConfig: () => undefined,
     draftConfig: () => undefined,
   } as unknown as Parameters<typeof useTrialChromeContext>[0];
-  const { result } = renderHook(() => useTrialChromeContext(props));
-  return { ctx: result.current, view: () => store.getState().trials[0]?.view };
+  const cameras = createCameraRegistry();
+  if (camera) cameras.register('t', camera);
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <CameraRegistryContext.Provider value={cameras}>{children}</CameraRegistryContext.Provider>
+  );
+  const { result } = renderHook(() => useTrialChromeContext(props), { wrapper });
+  return { ctx: result.current, current: () => result.current, view: () => store.getState().trials[0]?.view };
 }
 
 describe("a trial chrome's zoom over an unplaced view", () => {
@@ -49,3 +57,28 @@ describe("a trial chrome's zoom over an unplaced view", () => {
     expect(view()).toBeNull();
   });
 });
+
+describe("a trial chrome's zoom on a camera that keeps its own view", () => {
+  it('follows the camera zooming with no change to the trial', () => {
+    let zoom = 1;
+    const listeners = new Set<() => void>();
+    const camera = {
+      get: () => ({ x: 0, y: 0, scale: { x: zoom, y: zoom } }),
+      set: () => undefined,
+      zoomRange: () => ({ min: 0.1, max: 10 }),
+      zoomOf: () => zoom,
+      subscribe: (fn: () => void) => {
+        listeners.add(fn);
+        return () => listeners.delete(fn);
+      },
+    } as unknown as CameraView;
+    const { current } = chromeOver('canvas', camera);
+    expect(current().zoom).toBe(1);
+    act(() => {
+      zoom = 2;
+      for (const fn of listeners) fn();
+    });
+    expect(current().zoom).toBe(2);
+  });
+});
+

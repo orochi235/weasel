@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useZoomRange } from '../canvas/cameraRange';
+import { useCameraZoom, useZoomRange } from '../canvas/cameraRange';
 import { useRegisteredCamera } from '../canvas/cameraRegistry';
 import { zoomCameraTo } from '../canvas/cameraZoom';
 import type { ToolSlotContext, TrialChromeContext } from '../chrome/types';
@@ -134,6 +134,8 @@ export function useTrialChromeContext({
   const range = useZoomRange(camera);
   const zoomMin = range?.min;
   const zoomMax = range?.max;
+  // Read live: a camera that keeps its own view, as a scene canvas does, zooms with no change to the record.
+  const cameraZoom = useCameraZoom(camera, drawn);
 
   // The title bar carries the expand toggle, so the lightbox drops its own.
   const lightbox = useLightboxControl();
@@ -153,7 +155,7 @@ export function useTrialChromeContext({
       title,
       setTitle: (next) => writes.setTrialTitle(trialId, next),
       isLastTrial,
-      zoom: camera ? camera.zoomOf(drawn) : (view2d?.zoom ?? null),
+      zoom: camera ? cameraZoom : (view2d?.zoom ?? null),
       setZoom,
       ...(zoomRange ? { zoomRange } : {}),
       zoomIsWorldScale: camera?.zoomIsWorldScale !== false,
@@ -207,5 +209,6 @@ export function useTrialChromeContext({
     camera,
     zoomMin,
     zoomMax,
+    cameraZoom,
   ]);
 }

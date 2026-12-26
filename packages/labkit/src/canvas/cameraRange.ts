@@ -39,3 +39,12 @@ export function useZoomRange(camera: CameraView | null | undefined): ZoomRange |
   const max = useSyncExternalStore(subscribe, camera ? () => camera.zoomRange().max : NONE, NONE);
   return camera ? { min, max } : undefined;
 }
+
+const noZoom = (): null => null;
+
+/** What `camera` reads as its zoom on `drawn` (`zoomOf`), read again whenever it says its view or range moved;
+ *  `null` with no camera. A camera that keeps its own view changes its zoom with no render of the trial. */
+export function useCameraZoom(camera: CameraView | null | undefined, drawn: unknown): number | null {
+  const read = camera ? () => camera.zoomOf(drawn) : noZoom;
+  return useSyncExternalStore(camera?.subscribe ?? noSubscribe, read, read);
+}
