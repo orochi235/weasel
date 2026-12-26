@@ -46,12 +46,14 @@ export function StencilPalette({ canvas }: { canvas: SceneCanvasApi | null }) {
     else next.delete(pointerId);
     return next;
   });
-  // A carry that outlived the palette would still drop its stencil, so unmounting cancels any still open.
-  const live = useRef(new Set<Carry>());
+  // Everything the palette has open for a pointer: each carry, and the session that waits out a canceled carry's
+  // release. One that outlived the palette would still drop its stencil, or keep its document listeners and the row
+  // they hold, so unmounting cancels every one still open.
+  const live = useRef(new Set<{ cancel: () => void }>());
   useEffect(() => {
     const open = live.current;
     return () => {
-      for (const carry of [...open]) carry.cancel();
+      for (const held of [...open]) held.cancel();
     };
   }, []);
 
@@ -93,6 +95,18 @@ export function StencilPalette({ canvas }: { canvas: SceneCanvasApi | null }) {
       live.current.delete(carry);
       setGhost(pointer, null);
     };
+    // Waits for the pointer a canceled carry left down, and swallows the click its release over the row would raise.
+    const awaitRelease = () => {
+      const release = () => {
+        live.current.delete(session);
+        swallowNextClick(window);
+      };
+      const session = openPointerSession(
+        from, e, { onEnd: release, onCancel: () => live.current.delete(session) },
+        { capture: false, escape: false, blur: false },
+      );
+      if (session.active) live.current.add(session);
+    };
     const carry: Carry = startCarry(from, e, { type: STENCIL_TYPE, value: stencil.id }, {
       onMove: (move) => {
         carried ||= pastDragThreshold(origin, move, DRAG_THRESHOLD_PX);
@@ -108,11 +122,7 @@ export function StencilPalette({ canvas }: { canvas: SceneCanvasApi | null }) {
       onCancel: (reason) => {
         done();
         // Both leave the pointer down, and its release over the row would still click it.
-        if (reason === 'escape' || reason === 'blur') {
-          openPointerSession(
-            from, e, { onEnd: () => swallowNextClick(window) }, { capture: false, escape: false, blur: false },
-          );
-        }
+        if (reason === 'escape' || reason === 'blur') awaitRelease();
       },
     }, { slop: DRAG_THRESHOLD_PX });
     live.current.add(carry);

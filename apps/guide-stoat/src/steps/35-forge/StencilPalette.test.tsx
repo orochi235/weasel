@@ -13,7 +13,7 @@ function palette() {
   );
   const cell = (name: string) => view.getByRole('gridcell', { name });
   return {
-    ingest, cell,
+    ingest, cell, unmount: view.unmount,
     press: (name: string, id: number) => fireEvent.pointerDown(cell(name), at(id, 10)),
     move: (id: number, x: number) => fireEvent.pointerMove(document, at(id, x)),
     release: (id: number, x: number) => fireEvent.pointerUp(document, at(id, x, 0)),
@@ -54,4 +54,26 @@ it.each([
   release(1, 10);
   fireEvent.click(cell('Note'));
   expect(ingest).toHaveBeenCalledTimes(1);
+});
+
+it.each([
+  ['Escape', () => fireEvent.keyDown(document, { key: 'Escape' })],
+  ['the window losing focus', () => fireEvent.blur(window)],
+])('leaves no document listener behind when it unmounts after a carry canceled by %s', (_how, cancel) => {
+  const added = vi.spyOn(document, 'addEventListener');
+  const removed = vi.spyOn(document, 'removeEventListener');
+  const listeners = (spy: typeof added) => spy.mock.calls.filter(([type]) => type === 'pointerup').map(([, fn]) => fn);
+  try {
+    const { press, move, unmount } = palette();
+    press('Note', 1);
+    move(1, 200);
+    cancel();
+    // The pointer is still down: its release came up over another window, and this document never hears it.
+    unmount();
+    const gone = new Set(listeners(removed));
+    expect(listeners(added).filter((fn) => !gone.has(fn))).toEqual([]);
+  } finally {
+    added.mockRestore();
+    removed.mockRestore();
+  }
 });
