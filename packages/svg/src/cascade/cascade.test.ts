@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { boundsOfPath } from '@weasel-js/core';
-import type { SvgGroupNode, SvgPathNode } from '../types';
+import type { SvgGroupNode, SvgPathNode, SvgTextNode } from '../types';
 import {
   bindStylesheets, declaredOf, deriveStyle, EMPTY_STYLE, ownProp, parseDeclarations, parseStylesheet, resolveCurrentColor, specificity,
 } from './cascade';
@@ -240,6 +240,13 @@ describe('stylesheet cascade', () => {
         + '<rect id="r" class="a"/></svg>',
     );
     expect(ownProp(get('r'), 'fill')).toBeNull();
+  });
+});
+
+describe('setsOwn', () => {
+  it('takes color: currentColor for the parent\'s color, so a run under it keeps the text\'s fill', () => {
+    const { nodes } = parseSvg('<svg xmlns="http://www.w3.org/2000/svg"><text y="9" color="red" fill="currentColor">a<tspan color="currentColor" font-weight="bold">b</tspan></text></svg>');
+    expect((nodes[0] as SvgTextNode).runs?.find((r) => r.text === 'b')).toEqual({ text: 'b', bold: true });
   });
 });
 

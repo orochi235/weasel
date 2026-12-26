@@ -300,10 +300,14 @@ export function keepsParent(value: string): boolean {
   return word === 'inherit' || word === 'unset';
 }
 
+/** {@link keepsParent} for `prop`: `color: currentColor` is `inherit` by another name (CSS Color 4). */
+const takesParent = (prop: InheritedPropertyName, value: string): boolean =>
+  keepsParent(value) || (prop === 'color' && value.trim().toLowerCase() === 'currentcolor');
+
 /** Whether `el` gives an inherited property a value of its own rather than taking its parent's. */
 export function setsOwn(el: Element, prop: InheritedPropertyName): boolean {
   const own = ownProp(el, prop);
-  return own != null && !keepsParent(own);
+  return own != null && !takesParent(prop, own);
 }
 
 /**
@@ -318,8 +322,7 @@ export function deriveStyle(parent: StyleContext, el: Element): StyleContext {
   for (const [name, own] of cascaded(el)) {
     if (!CARRIED_PROPERTIES.has(name)) continue;
     const prop = name as InheritedPropertyName;
-    // `color: currentColor` is `inherit` by another name (CSS Color 4).
-    if (keepsParent(own) || (prop === 'color' && own.trim().toLowerCase() === 'currentcolor')) continue;
+    if (takesParent(prop, own)) continue;
     if (!next) next = { ...parent };
     if (own.trim().toLowerCase() === 'initial') delete next[prop];
     else next[prop] = own;
