@@ -71,7 +71,7 @@ when a WebGPU canvas will not open a `'webgpu'` context.
 
 | Member | Does |
 |---|---|
-| `render(commands, viewMatrix?, opts?)` | Draws one frame. `viewMatrix` is read only by `units: 'world'` paint. `RenderOptions` is `{ spans?, screen? }`: `spans` are `RenderSpan`s (`{ id, start, end }`, top-level command indexes, in order, not overlapping) accounted separately; `screen` names the frame's screen space ([§4.1](01-draw-commands.md#coordinate-spaces)). |
+| `render(commands, viewMatrix?, opts?)` | Draws one frame. `viewMatrix` is the frame's world→screen transform: pass it whenever the frame has a view. Without it `units: 'world'` paint is measured in screen space, and a retained group holding such paint is drawn again through a pan. `RenderOptions` is `{ spans?, screen? }`: `spans` are `RenderSpan`s (`{ id, start, end }`, top-level command indexes, in order, not overlapping) accounted separately; `screen` names the frame's screen space ([§4.1](01-draw-commands.md#coordinate-spaces)). |
 | `lastFrameStats()` | `RenderStats` of the last `render`: `drawCalls`, `ms` (CPU time issuing them; GPU time is not measured), `spans` (`RenderSpanStats`: `id`, `drawCalls`, `ms`), and `retained`. |
 | `renderIds(commands, viewMatrix?, opts?)` | See [Reading ids](#reading-ids). |
 | `renderIdsAsync(commands, viewMatrix?, opts?)` | The same, as a promise. |

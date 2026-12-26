@@ -227,10 +227,12 @@ export class WeaselRenderer {
   /**
    * Draw one frame.
    *
-   * `viewMatrix` is the frame's world→screen transform. It is only consulted
-   * by `units: 'world'` gradients and patterns, which fall back to screen space without
-   * it — every other command carries its own transform in the stream, so
-   * callers with no view concept can keep calling `render(commands)`.
+   * `viewMatrix` is the frame's world→screen transform. Pass it whenever the
+   * frame has a view, even though every command carries its own transform in
+   * the stream. Without it, paint in `units: 'world'` of any kind is measured
+   * in screen space, and a retained group holding such paint cannot follow a
+   * pan and is drawn again each frame the view moves. Only a caller with no
+   * view at all calls `render(commands)` alone.
    */
   render(commands: DrawCommand[], viewMatrix?: GlMat3, opts?: RenderOptions): void {
     if (this.disposed || this.isContextLost()) return;
