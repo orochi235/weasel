@@ -85,3 +85,19 @@ it.each(['Enter', ' '])('adds one stencil for one press of %j held through its r
   fireEvent.keyDown(cell('Note'), { key, repeat: true });
   expect(ingest).toHaveBeenCalledTimes(1);
 });
+
+it('steps the way the strip runs: under right-to-left text, Left goes to the next stencil', () => {
+  const { cell } = palette();
+  const cells = ['Note', 'Step', 'Risk'].map(cell);
+  // jsdom inherits no `direction`, so each cell is given it.
+  for (const el of cells) el.style.direction = 'rtl';
+  cells[0].focus();
+  const press = (key: string) => {
+    fireEvent.keyDown(document.activeElement!, { key });
+    return cells.indexOf(document.activeElement as HTMLElement);
+  };
+  expect(press('ArrowLeft')).toBe(1);
+  expect(press('ArrowRight')).toBe(0);
+  for (const el of cells) el.style.direction = 'ltr';
+  expect(press('ArrowRight')).toBe(1);
+});
