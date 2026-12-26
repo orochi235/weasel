@@ -1142,9 +1142,12 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   selection, throws partway, the edits already taken back are made again, the journal stays active, suspended journals
   inside it stay suspended, and the throw propagates. A second throw while making the edits again is logged, and the
   rest are still made. It had left a suspended journal inside it resumed.
-- 2026-12-23 (the fixer's call, scour fix 1179): an observer of a journal hears its cancel as one `'goto'` step, once every
-  journal has closed, whose `applied` is what undoing that journal's entries would apply. The ops that ran may be other
-  ones with the same net effect, since a cancel takes back undone and interleaved edits too.
+- 2026-12-23 (the fixer's call, scour fix 1179), corrected 2026-12-26 (the ruling's direction, scour fix 1917,
+  `history_1` D31): an observer of a journal hears its cancel once every journal has closed, as one `'goto'` step per
+  stretch of consecutive writes of that journal the cancel took back, in the order they were taken back, whose
+  `applied` is what was applied. Without interleaving that is one step per journal. One step per journal holding what
+  undoing its entries would apply was the first call; with a child's and the outer journal's edits interleaved, an
+  observer replaying it ended on the wrong value.
 - 2026-11-25 (my call, audit round 89, history lane): `History.restore` refuses a snapshot naming a negative id, floor,
   fork point or `nextEntryId` as malformed, since a history counting up from one could reach the floor's id 0. Lifting
   the counter above 0 on restore and keeping the negative ids was the alternative.

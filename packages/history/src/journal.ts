@@ -1,6 +1,8 @@
 import { createEmitter } from '@weasel-js/registry';
 import type { Op } from './op';
-import { changedIn, closeScope, openScope } from './writeLog';
+import { changedIn, closeScope, openScope, steppedOps, type TakenBack, type WriteScope } from './writeLog';
+import { stepOf } from './entryOps';
+import type { Entry } from './serialized';
 import type { Halves } from './runs';
 import { _createHistoryInternal, _journalAccessInternal, type CreateHistoryOptions, type History, type HistoryEntry, type HistoryStep, type RecordEntryOptions } from './history';
 
@@ -27,7 +29,7 @@ interface Parts {
   /** The selection its commit's entry restores: the one it opened under. */
   selectionBefore: readonly string[] | undefined;
   /** Close it as canceled, along with its entries, and answer what tells its listeners. */
-  end(): () => void;
+  end(): (steps: readonly HistoryStep[]) => void;
 }
 
 const PARTS = new WeakMap<Journal, Parts>();
@@ -83,6 +85,31 @@ export interface PendingCommit {
   selectionBefore?: readonly string[];
   /** The key every entry it holds was recorded under, which its commit continues on the parent. */
   coalesceKey?: string;
+}
+
+/** `taken`, newest first as a take-back moved it, as `'goto'` steps: one per stretch of writes whose scope `owner`
+ *  answers the same, each listing the entries its writes were of, with what was applied for each. A write naming no
+ *  entry counts toward the entry beside it. */
+function cancelSteps(
+  taken: TakenBack, owner: (scope: WriteScope) => WriteScope | undefined,
+): { scope: WriteScope; step: HistoryStep }[] {
+  const steps: { scope: WriteScope; groups: { entry: Entry | undefined; applied: Op[] }[] }[] = [];
+  for (const { runs, back, scope: made, entry } of taken) {
+    const scope = owner(made);
+    if (!scope) continue;
+    let stretch = steps[steps.length - 1];
+    if (stretch?.scope !== scope) steps.push(stretch = { scope, groups: [] });
+    const last = stretch.groups[stretch.groups.length - 1];
+    const ops = steppedOps(runs, back);
+    if (last && (entry === undefined || last.entry === undefined || last.entry === entry)) {
+      last.entry ??= entry;
+      last.applied.push(...ops);
+    } else stretch.groups.push({ entry, applied: ops });
+  }
+  return steps.map(({ scope, groups }) => {
+    const named = groups.filter((g): g is { entry: Entry; applied: Op[] } => g.entry !== undefined);
+    return { scope, step: stepOf('goto', named.map((g) => g.entry), named.map((g) => g.applied)) };
+  });
 }
 
 /** Called by `history.resumeJournal`. Not part of the public API. */
@@ -290,11 +317,22 @@ export function createJournalInternal(
     cancel(): void {
       requireActive();
       const open = openWithin(journal);
+      const scopes = new Map(open.map((parts) => [_journalAccessInternal(parts.inner).writes!, parts]));
       // It rewinds to the state it opened in, so it restores the selection it opened under, as its commit's entry would.
-      _journalAccessInternal(inner).takeBack(selectionBefore);
-      // Innermost first, and none heard of until all have closed: a listener may edit the history around them.
-      const tell = open.reverse().map((parts) => parts.end());
-      for (const each of tell) each();
+      const taken = _journalAccessInternal(inner).takeBack(selectionBefore);
+      // None heard of until all have closed: a listener may edit the history around them.
+      const tells = new Map(open.reverse().map((parts) => [parts, parts.end()]));
+      // Each journal hears the writes taken back of it, a step per stretch of them, in the order they were taken back.
+      const told = new Set<Parts>();
+      for (const { scope, step } of cancelSteps(taken, (made) => {
+        for (let at: WriteScope | undefined = made; at; at = at.within) if (scopes.has(at)) return at;
+        return undefined;
+      })) {
+        const parts = scopes.get(scope)!;
+        told.add(parts);
+        tells.get(parts)!([step]);
+      }
+      for (const [parts, tell] of tells) if (!told.has(parts)) tell([]);
     },
     suspend(): void {
       requireActive();

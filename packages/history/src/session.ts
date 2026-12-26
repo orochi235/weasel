@@ -11,7 +11,7 @@ import { isPlain, plainRun, runsOf, type Run } from './runs';
 import { entryTouchedIds, type Entry, type HistoryLogger } from './serialized';
 import { textOf } from './textOf';
 import type { VersionClock } from './versionClock';
-import { closeScope, openScope, takeBack, type TakenBack, type WriteScope } from './writeLog';
+import { closeScope, openScope, steppedOps, takeBack, type TakenBack, type WriteScope } from './writeLog';
 import type { HistorySelection, HistorySession } from './historyTypes';
 
 /** The label of the entry a discard records for edits the history can no longer reach. */
@@ -68,13 +68,8 @@ export function selectOrPutBack(selection: HistorySelection | undefined, ids: re
   }
 }
 
-/** The ops `runs` stepped `back` or forward apply, in the order they apply. */
-function stepped(runs: readonly Run[], back: boolean): Op[] {
-  return back ? [...runs].reverse().flatMap((run) => inverses(run.baseOps)) : runs.flatMap((run) => [...run.forwardOps]);
-}
-
 /** Every op a take-back applied, in order. */
-const appliedBy = (taken: TakenBack): Op[] => taken.flatMap(({ runs, back }) => stepped(runs, back));
+const appliedBy = (taken: TakenBack): Op[] => taken.flatMap(({ runs, back }) => steppedOps(runs, back));
 
 /** `runs` stepped `back` or forward, each as a run of its own whose forward half is what that step applies and whose
  *  undo makes the step the other way, in the order they apply. A coalesced run's two halves are different edits, so

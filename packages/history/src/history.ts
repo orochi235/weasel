@@ -1,6 +1,6 @@
 import type { Op } from './op';
 import { appliedHalves, stepOf } from './entryOps';
-import { createApplier, inverses, type Applier } from './replay';
+import { createApplier, type Applier } from './replay';
 import type { Halves } from './runs';
 import { createStackView } from './stackView';
 import { createWalk } from './walk';
@@ -9,12 +9,12 @@ import { createForks, refill } from './forks';
 import { createRecorder } from './recording';
 import { projectCommits } from './projectCommits';
 import { createJournalSlot } from './journalSlot';
-import { closeScope, takeBack, wroteIn, type WriteScope } from './writeLog';
+import { closeScope, takeBack, wroteIn, type TakenBack, type WriteScope } from './writeLog';
 import { openSession, selectOrPutBack, type OpenSession } from './session';
 import { snapshot, type Entry, type HistoryLogger, type SerializedHistory } from './serialized';
 import { HistoryRestoreError, rebuilt, type HistoryRestoreReport, type RebuildOp, type RestoreOptions } from './restore';
 import { snapshotFault } from './snapshotShape';
-import type { CreateHistoryOptions, History, HistorySelection, RecordEntryOptions } from './historyTypes';
+import type { CreateHistoryOptions, History, HistorySelection, HistoryStep, RecordEntryOptions } from './historyTypes';
 
 export { touchedIdsOf, withoutSerializedOps } from './serialized';
 export type { HistoryLogger, SerializedHistory, SerializedHistoryEntry, SerializedOp, SerializedRun } from './serialized';
@@ -36,12 +36,13 @@ interface JournalAccess {
   /** `appliedOps`, followed by what the commit of each journal still open here would record. */
   pendingOps(): ReturnType<typeof appliedHalves>;
   /** `applied` is what changed something, when not every forward op did. */
-  record(halves: Halves, label: string, options?: RecordEntryOptions, applied?: readonly Op[]): void;
+  record(halves: Halves, label: string, options?: RecordEntryOptions, applied?: readonly Op[]): Entry | undefined;
   /** Take back every write logged here or in a journal opened inside, all or none, then select `ids` if any write was
    *  taken back. The stacks stay as they are. */
-  takeBack(ids: readonly string[] | undefined): void;
-  /** Let go of the entries and the log without applying anything, and answer what tells the listeners. */
-  end(): () => void;
+  takeBack(ids: readonly string[] | undefined): TakenBack;
+  /** Let go of the entries and the log without applying anything, and answer what tells the listeners: a bump per step
+   *  handed to it, or one plain bump when handed none. */
+  end(): (steps: readonly HistoryStep[]) => void;
   /** Let go of the entries, branches and coalescing run without applying or telling anything, as a commit does once
    *  its parent's entry is captured. */
   release(): void;
@@ -139,19 +140,20 @@ function closing(
       clock.seal();
     },
     takeBack(ids) {
-      if (!writes) return;
+      if (!writes) return [];
       // With nothing to take back, the selection is left as the user has it.
       const chosen = wroteIn(writes) ? ids : undefined;
-      takeBack(writes, stepRuns, () => selectOrPutBack(selection, chosen, logger), logger);
+      return takeBack(writes, stepRuns, () => selectOrPutBack(selection, chosen, logger), logger);
     },
     end() {
-      const undone = [...undoStack].reverse();
       undoStack.length = 0;
       redoStack.length = 0;
+      forks.reset();
       if (writes) closeScope(writes);
-      // The writes taken back may be other entries' and other journals': what each entry's undo applies nets the same.
-      return () => clock.bump(undone.length > 0
-        ? stepOf('goto', undone, clock.observed() ? undone.map((e) => inverses(e.baseOps)) : undefined) : undefined);
+      return (steps) => {
+        if (steps.length === 0) clock.bump();
+        for (const step of steps) clock.bump(step);
+      };
     },
   };
 }
@@ -179,7 +181,7 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
 
   const forks = createForks({ undoStack, redoStack, branching: options.branching ?? false, branchLimit: historyLimit, onEvict: options.onEvict, logger });
 
-  const { applyBatch, stepRuns } = createApplier(adapter, logger);
+  const { applyBatch, stepRuns } = createApplier(adapter, logger, currentWrites);
 
   const { walkTo, walkOrReturn, reported, readSelection } = createWalk({
     undoStack, redoStack, selection, stepRuns, logger, writes: currentWrites, report: clock.bump,

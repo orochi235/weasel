@@ -7,7 +7,7 @@ import type { Op } from './op';
 import { coalesceEntry, foldEntry, recordedOps, sameCoalesceKeys, stepOf } from './entryOps';
 import type { Applier } from './replay';
 import type { Halves } from './runs';
-import { logBatch, logCoalesce, type WriteScope } from './writeLog';
+import { logBatch, logCoalesce, nameEntry, type WriteScope } from './writeLog';
 import { entryTouchedIds, touchedIdsOf, type Entry, type HistoryLogger } from './serialized';
 import type { Forks } from './forks';
 import type { VersionClock } from './versionClock';
@@ -125,8 +125,9 @@ export function createRecorder(env: RecorderEnv) {
     const { ops } = recordedOps(ran, undefined, false);
     if (options?.coalesceByOpKeys && options.coalesceKey === undefined) return void recordAsPushed(ops, label, options);
     const writes = env.writes();
-    if (writes) logBatch(writes, ops);
-    record({ forwardOps: ops, baseOps: ops }, label, options);
+    // Logged before the push, which listeners hear and may write after; named once the entry is known.
+    const write = writes && logBatch(writes, ops);
+    nameEntry(write, record({ forwardOps: ops, baseOps: ops }, label, options));
   }
 
   /** Record ops that already ran under the rule a push of them follows: folded into the top entry when
@@ -150,25 +151,27 @@ export function createRecorder(env: RecorderEnv) {
   }
 
   /** Record ops that already ran and any log already holds, folding them into the top entry when it
-   *  carries the same `coalesceKey` and the window is still open. */
+   *  carries the same `coalesceKey` and the window is still open. Answers the entry that holds them. */
   function record(
     { forwardOps, baseOps, runs }: Halves, label: string, options: RecordEntryOptions = {}, applied: readonly Op[] = forwardOps,
-  ): void {
-    if (forwardOps.length === 0) return;
+  ): Entry | undefined {
+    if (forwardOps.length === 0) return undefined;
     const at = now();
     const key = options.coalesceKey;
     const top = undoStack[undoStack.length - 1];
     if (key !== undefined && top?.coalesceKey === key && clock.anchored() && forwardOps === baseOps) {
       foldEntry(top, forwardOps, at);
       clock.bump(clock.observed() ? coalesceStep(top, applied) : undefined, true);
-      return;
+      return top;
     }
-    push({
+    const entry: Entry = {
       id: nextEntryId++, forwardOps, baseOps, ...(runs ? { runs } : {}), label, timestamp: at, pushes: 1,
       touchedIds: entryTouchedIds(forwardOps, baseOps),
       ...(options.selectionBefore ? { selectionBefore: [...options.selectionBefore] } : {}),
       ...(key !== undefined ? { coalesceKey: key } : {}),
-    }, key !== undefined, applied);
+    };
+    push(entry, key !== undefined, applied);
+    return entry;
   }
 
   return {
