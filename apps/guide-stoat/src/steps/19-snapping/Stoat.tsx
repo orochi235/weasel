@@ -78,6 +78,36 @@ const SNAP_ON = { enabled: true };
 const SNAP_OFF = { enabled: false };
 // --8<-- [end:snap-on]
 
+/** The kit's resize holds a box to at least 60 by 40: a behavior folded into every frame of the drag. */
+const DRAG_OPTIONS: SceneCanvasSelectTool<RectPose> = {
+  resize: { behaviors: [clampMinSize({ minWidth: 60, minHeight: 40 })] },
+};
+
+/** The backdrop's color. */
+export const BACKDROP = '#eef2f7';
+/** The most undo entries Stoat keeps. A push past it drops the oldest. */
+const HISTORY_LIMIT = 20;
+/** The color Paint starts with: a pale yellow no box opens in. */
+const FIRST_PAINT = '#ffeda0';
+
+/** A box's label: a child that fills its box, so its pose is the box's own corner and size, in the box's frame. */
+const label = (parent: NodeId, text: string): AddNodeSpec<StoatData, StoatLayer> => ({
+  id: asNodeId(`${parent}-label`), parent, kind: 'mark', layer: 'boxes', pickable: false,
+  pose: { x: 0, y: 0, width: 120, height: 80 }, data: { role: 'label', text },
+});
+
+/** Node ids are branded strings: `asNodeId` makes one from a name the app chooses. */
+const ID = {
+  backdrop: asNodeId('backdrop'), start: asNodeId('start'), group: asNodeId('group'),
+  work: asNodeId('work'), done: asNodeId('done'),
+};
+
+/** A provider above the app, so the buttons outside the canvas reach the actions the canvas registers. It also
+ *  mounts the registry of the kit's glyphs, where the kit's components look theirs up by name. */
+export function Stoat() {
+  return <WeaselProvider icons={kitIcons}><StoatEditor /></WeaselProvider>;
+}
+
 function StoatEditor() {
   const scene = useScene<StoatData, StoatLayer>({
     systemLayers: [{ id: 'backdrop', locked: true }, { id: 'boxes' }],
