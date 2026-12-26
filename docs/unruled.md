@@ -122,6 +122,14 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   packages are inlined and give their `browser` export, and one that cannot be evaluated in Node fails the build. Node
   itself loads a CommonJS package, so what that package requires still resolves under Node's conditions (the fixer's
   call: `prefs.store` D102).
+
+## Audit scour fix 2059 (2026-12-26): the prefs store
+
+- 2026-12-26 (the ruling's direction, scour fix 2059): a prefs store reads a leaf with an `encoding` that holds nothing as
+  `undefined`, its stored form at its default, where it handed out the `default` its control shows. `PrefValueOf` of one
+  includes `undefined`, and writing `undefined` to one pins it empty. Typing the raw default instead, and storing
+  `encoding.write(default)`, were the alternatives; both disagree with what a reset writes (`prefs.store` D130).
+
 ## Audit scour fix 1979 (2026-12-26): replay records pastes
 
 - 2026-12-26 (the ruling's direction, scour fix 1979): a recording keeps a `paste` the canvas's dispatcher took, with

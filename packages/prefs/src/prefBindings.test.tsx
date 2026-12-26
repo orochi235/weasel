@@ -39,6 +39,48 @@ describe('usePrefToggle and usePrefChoice over an encoded leaf', () => {
   });
 });
 
+describe('an encoded leaf holding nothing', () => {
+  const option = (value: string) => ({ value, label: value });
+  const { italic, weight } = SCHEMA.children;
+  const ON = {
+    name: 'Test',
+    children: {
+      mode: { kind: 'enum', name: 'Mode', description: '', default: 'light', options: [option('light'), option('dark')] },
+      upright: { ...italic, default: true, encoding: { read: (stored: unknown) => stored !== 'italic', write: (on: boolean) => (on ? 'normal' : 'italic') } },
+      scoped: { ...weight, scopes: [{ selector: 'mode' }] },
+      auto: { ...weight, auto: { on: true, value: 700 } },
+    },
+  } as const satisfies PrefGroup;
+  const reopen = (backing: Map<string, unknown>) =>
+    openPrefsSync(ON, { storage: createMemoryAdapter(new Map(JSON.parse(JSON.stringify([...backing])))), prefix: 'p.' });
+
+  it('reads as nothing from the store and as its default from a control', () => {
+    const store = openPrefsSync(ON, { storage: createMemoryAdapter(), prefix: 'p.' });
+    expect(store.get('upright')).toBeUndefined();
+    expect(store.values()).toEqual({ mode: 'light', upright: undefined, scoped: undefined, auto: 700 });
+    expect([store.isSet('upright'), store.isAtReset('upright')]).toEqual([false, true]);
+    expect(renderHook(() => usePrefToggle(store, 'upright')).result.current.isSelected).toBe(true);
+  });
+
+  it('keeps an option with no value of its own at nothing beside one that has one', async () => {
+    const backing = new Map<string, unknown>();
+    const store = openPrefsSync(ON, { storage: createMemoryAdapter(backing), prefix: 'p.' });
+    store.set('scoped', 700, { at: { mode: 'dark' } });
+    await store.flush();
+    for (const s of [store, reopen(backing)]) {
+      expect([s.get('scoped'), s.get('scoped', { at: { mode: 'dark' } })]).toEqual([undefined, 700]);
+    }
+  });
+
+  it('is pinned at nothing, not at its Auto', async () => {
+    const backing = new Map<string, unknown>();
+    const store = openPrefsSync(ON, { storage: createMemoryAdapter(backing), prefix: 'p.' });
+    store.set('auto', undefined);
+    await store.flush();
+    for (const s of [store, reopen(backing)]) expect([s.get('auto'), s.isAuto('auto')]).toEqual([undefined, false]);
+  });
+});
+
 describe('usePrefToggle and usePrefChoice over an auto leaf with no auto value', () => {
   it('show the default, never undefined', () => {
     const store = open();

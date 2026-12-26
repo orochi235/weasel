@@ -27,7 +27,8 @@ export interface PrefChange {
 export interface PrefsStore<S extends PrefGroup> {
   readonly schema: S;
   /**
-   * The leaf's value, repaired against the schema; its default when unset, and while it is auto its
+   * The leaf's value, repaired against the schema; its default when unset (`undefined` for a leaf with an `encoding`,
+   * whose value is its stored form and which stores nothing at its default), and while it is auto its
    * `auto.value` (`undefined` where it declares none). A
    * split value is folded: under the selectors' own values it is the member
    * they name, and under `weights` it is the blend its kind makes of the
@@ -42,8 +43,8 @@ export interface PrefsStore<S extends PrefGroup> {
    *  with `at` the one named with each selector there set to the option given,
    *  making what is stored the shape its `scopes` declare on the way. A
    *  {@link PrefScope} given as the value replaces the whole of what is held. `undefined` on a leaf that may
-   *  read nothing, a clearable one or one whose default is `undefined`, pins it empty; only `reset` stores nothing for
-   *  it. On a scoped one it clears the value it names, and clearing the last pins the leaf empty, unless it reads
+   *  read nothing, a clearable one, one with an `encoding`, or one whose default is `undefined`, pins it empty; only
+   *  `reset` stores nothing for it. On a scoped one it clears the value it names, and clearing the last pins the leaf empty, unless it reads
    *  nothing with nothing stored. */
   set<P extends PrefPath<S>>(path: P, value: PrefValueAt<S, P> | PrefScope, write?: { at?: PrefSelection }): void;
   /** Runs `write`, telling subscribers once, when it ends, of every leaf it changed, at the value each is left at.
@@ -71,8 +72,8 @@ export interface PrefsStore<S extends PrefGroup> {
   /** Whether the leaf is auto now. */
   isAuto(path: PrefPath<S>): boolean;
   /** Unpin the leaf, given true; given false, pin it at the value it reads now. One reading nothing is
-   *  pinned empty where it is clearable or its default is `undefined`, else at its default. A leaf whose schema does not
-   *  declare `auto` is always pinned, and turning it auto warns and does nothing. */
+   *  pinned empty where it is clearable, has an `encoding`, or its default is `undefined`, else at its default. A leaf
+   *  whose schema does not declare `auto` is always pinned, and turning it auto warns and does nothing. */
   setAuto(path: PrefPath<S>, next: boolean): void;
   /** Every leaf's value as a nested tree. The same object until something
    *  changes. With `at`, the tree as it would read with each selector named

@@ -2,7 +2,7 @@ import { codePointFloor, getOwn, isPlainObject, setOwn } from '@weasel-js/regist
 import { prefClampNumber } from './bounds';
 import { sectionLeavesUnchecked } from './helpers';
 import { prefKnownKind } from './kinds';
-import { prefIsClearable, prefValueAbsent } from './leafValue';
+import { prefIsClearable, prefStoredDefault, prefValueAbsent } from './leafValue';
 import { prefLiftScalar, prefObjectField, prefObjectWithField } from './object';
 import { prefChildrenOf, prefLackedField } from './lacks';
 import { prefListHeld, type PrefList } from './list';
@@ -17,7 +17,8 @@ export type PrefValidator = (stored: unknown, leaf: PrefLeaf) => unknown;
 
 /** What `stored` reads as for `leaf`. Never writes anything back: a schema
  *  rolled back finds the original still in storage. A clearable leaf holding
- *  nothing, `null` included, reads as cleared: `undefined`. A registered kind reads what its `check` answers. A `list` or `map` with no `item`, which an app's own
+ *  nothing, `null` included, reads as cleared: `undefined`. One with an `encoding` is read in its stored form, holding
+ *  nothing where a validator refuses what is stored. A registered kind reads what its `check` answers. A `list` or `map` with no `item`, which an app's own
  *  renderer draws, reads as stored, as an app-defined kind does, and so does a leaf that lacks a field its kind
  *  needs ({@link prefLeafLacks}). */
 export function repairPrefValue(
@@ -34,9 +35,9 @@ export function repairPrefValue(
   if (validate) {
     try {
       const out = validate(stored, leaf);
-      return out === undefined ? leaf.default : out;
+      return out === undefined ? prefStoredDefault(leaf) : out;
     } catch {
-      return leaf.default;
+      return prefStoredDefault(leaf);
     }
   }
   const kind = prefKnownKind(leaf.kind);

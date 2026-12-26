@@ -1,6 +1,6 @@
 import { isPlainObject } from '@weasel-js/registry';
 import { isPrefScope, prefValueAbsent, repairPrefValue, type PrefLeaf, type PrefValidator } from '@weasel-js/prefs-schema';
-import { prefIsClearable, prefOverridesLookup, repairScope } from '@weasel-js/prefs-schema/internal';
+import { prefIsClearable, prefOverridesLookup, prefStoredDefault, repairScope } from '@weasel-js/prefs-schema/internal';
 import { prefCanAuto } from './autoReset';
 import { knownSelectorsOf, optionsOf, type SelectorSource } from './selectors';
 import { isAutoRecord, isEmptyRecord, recordValue } from './stamp';
@@ -9,11 +9,11 @@ import { isAutoRecord, isEmptyRecord, recordValue } from './stamp';
  *  without the members no option reads. */
 export type LeafRecord = { is: 'unset' | 'auto' | 'empty' } | { is: 'value'; value: unknown };
 
-/** Whether a leaf may be pinned at no value: a clearable one, or one whose default is none. */
+/** Whether a leaf may be pinned at no value: a clearable one, or one that holds none at its default. */
 export const canPinEmpty = (leaf: PrefLeaf): boolean =>
-  prefIsClearable(leaf) || (leaf as { default?: unknown }).default === undefined;
+  prefIsClearable(leaf) || prefStoredDefault(leaf) === undefined;
 
-/** How an option held empty is stored where `null` is a value of the leaf's, as no paint is. */
+/** How an option held empty is stored where `null` is a value of the leaf's. */
 export interface EmptyMember {
   $empty: true;
 }
@@ -25,12 +25,16 @@ const isEmptyMark = (member: unknown): boolean =>
 
 /** Whether `member`, one option's value in a scope of the leaf's, holds the option empty. */
 export const isEmptyMember = (leaf: PrefLeaf, member: unknown): boolean =>
-  canPinEmpty(leaf) && (prefValueAbsent(leaf, member) || isEmptyMark(member));
+  canPinEmpty(leaf) && (member === undefined || isEmptyMark(member) || (member === null && nullIsEmpty(leaf)));
+
+/** Whether `null` in a scope of the leaf's is no value: not to a paint, nor to an `encoding` that may write it. */
+const nullIsEmpty = (leaf: PrefLeaf): boolean =>
+  (prefIsClearable(leaf) || leaf.default === undefined) && prefValueAbsent(leaf, null);
 
 /** How an option held empty is stored, since JSON drops a member that is `undefined`: `null`, or a mark where that is a
  *  value. `undefined` for a leaf that may not hold one. */
 export const emptyMemberOf = (leaf: PrefLeaf): null | EmptyMember | undefined =>
-  !canPinEmpty(leaf) ? undefined : prefValueAbsent(leaf, null) ? null : EMPTY_MEMBER;
+  !canPinEmpty(leaf) ? undefined : nullIsEmpty(leaf) ? null : EMPTY_MEMBER;
 
 /** What one option's stored value reads as: {@link repairPrefValue}, or nothing for an option held empty. */
 export const repairMember = (leaf: PrefLeaf, member: unknown, validators?: Readonly<Record<string, PrefValidator>>): unknown =>

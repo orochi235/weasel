@@ -3,6 +3,7 @@
 
 import { deepEqual } from '@weasel-js/registry';
 import { type PrefGroup, type PrefSection, isPrefLeaf, isPrefSection, prefHoldsValue, type PrefLeaf, prefValueOrDefault } from '@weasel-js/prefs-schema';
+import { prefStoredDefault } from '@weasel-js/prefs-schema/internal';
 
 /** Whether a leaf can be auto: one holding a value that opts in by declaring `auto`. A leaf without it never is. */
 export function prefCanAuto(leaf: PrefLeaf): boolean {
@@ -39,7 +40,7 @@ export function prefResetOf(leaf: PrefLeaf): PrefReset {
 /** What a holder that keeps a leaf's stored form and no auto state writes to reset it: nothing for a leaf with
  *  an `encoding`, which reads holding nothing as its default; else its default. */
 export function prefStoredReset(leaf: PrefLeaf): unknown {
-  return (leaf as { encoding?: unknown }).encoding !== undefined ? undefined : leaf.default;
+  return prefStoredDefault(leaf);
 }
 
 /**
