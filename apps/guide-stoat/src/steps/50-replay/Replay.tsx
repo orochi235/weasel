@@ -14,6 +14,7 @@ import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
 import { StatRow } from '@weasel-js/ui/components/StatRow';
 import { useSplit } from '../37-views/split';
+import { useSeamWidth } from '../05-tree/sideFit';
 import { ActionButton } from '../31-themes/ActionButton';
 import { AvoidRouting } from '../47-diagram/diagram';
 import { createFirstScene } from '../47-diagram/document';
@@ -86,7 +87,7 @@ export function ReplayApp({ scene, onTarget }: ReplayAppProps) {
   useAction(actions.record);
   useAction(actions.replay);
   const [overlay, setOverlay] = useState(false);
-  const [dragged, setDragged] = useState(HISTORY.value);
+  const { width: dragged, edits: seamEdits } = useSeamWidth(HISTORY.value);
   const { row, width, seam } = useSplit(HISTORY, dragged);
   return (
     <>
@@ -114,7 +115,7 @@ export function ReplayApp({ scene, onTarget }: ReplayAppProps) {
             <AvoidRouting scene={scene} />
           </SceneCanvas>
         </div>
-        <ResizeHandle {...seam} invert onInput={setDragged} onChange={setDragged} aria-label="Resize history" />
+        <ResizeHandle {...seam} invert {...seamEdits} aria-label="Resize history" />
         <SidebarPanel className="replay-history" title="History">
           <Disabled when={phase !== 'idle'} reason={HELD[phase]}>
             <HistoryPanel scene={scene} />

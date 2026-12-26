@@ -219,8 +219,10 @@ The list draws its lock from an icon registry, where the kit's components look t
 mounts one above itself with `IconRegistryProvider`, holding `kitIcons`, the kit's icon tables.
 
 The panel sits in a `Sidebar`, inside a `SidebarPanel` that titles it, and the seam between the canvas and the
-sidebar is a `ResizeHandle`. The handle owns no size. Stoat holds the width in state and hands it to the sidebar
-as a CSS custom property, which `Stoat.css` reads. It measures the body with `useElementSize` and shows no more of
+sidebar is a `ResizeHandle`. The handle owns no size. Stoat holds the width in state, through `useSeamWidth` in
+`sideFit.ts`, and hands it to the sidebar as a CSS custom property, which `Stoat.css` reads. A drag's width shadows
+the chosen one until it ends: the handle's `onChange` keeps it, and its `onCancel` drops it, so an Escape puts the
+width back as it was chosen and not as the frame showed it. It measures the body with `useElementSize` and shows no more of
 that width than the frame leaves beside the canvas, so the seam stays under the pointer and a narrower frame pulls
 the sidebar in. `sideFitIn`, in `sideFit.ts`, does that sum, and when the frame cannot hold the canvas, the seam, and
 the narrowest sidebar side by side, it answers `stacked`: Stoat marks the body `data-stacked`, and `Stoat.css` puts the

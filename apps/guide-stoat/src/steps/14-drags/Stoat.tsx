@@ -35,6 +35,7 @@ import { SelectionList, listedOf } from '../11-save/SelectionList';
 import { TreePanel } from '../06-ops/TreePanel';
 import { PAGE } from '../03-view/page';
 import './Stoat.css';
+import { useSeamWidth } from '../05-tree/sideFit';
 
 /** How far the view may pan: the page with 200 world units around it. */
 const PAN_LIMIT = { x: -200, y: -200, width: 1000, height: 700 };
@@ -166,7 +167,7 @@ function StoatEditor() {
   // The sidebar's width, which the seam beside it sets.
   const body = useRef<HTMLDivElement>(null);
   const { width: bodyWidth } = useElementSize(body);
-  const [side, setSide] = useState(260);
+  const { width: side, edits: sideEdits } = useSeamWidth(260);
   const sideMax = Math.min(SIDE.max, Math.max(SIDE.min, bodyWidth - MIN_STAGE_WIDTH - SEAM_WIDTH));
   const sideWidth = Math.min(side, sideMax);
   return (
@@ -252,7 +253,7 @@ function StoatEditor() {
           <DispatchLog />
         </div>
         {/* The seam between the canvas and the panels: a drag or the arrow keys set the sidebar's width. */}
-        <ResizeHandle className="stoat-seam" invert value={sideWidth} min={SIDE.min} max={sideMax} onInput={setSide} aria-label="Resize panels" />
+        <ResizeHandle className="stoat-seam" invert value={sideWidth} min={SIDE.min} max={sideMax} {...sideEdits} aria-label="Resize panels" />
         <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${sideWidth}px` } as CSSProperties}>
           <SidebarPanel title="Boxes">
             <SelectionList scene={scene} selection={selection} />

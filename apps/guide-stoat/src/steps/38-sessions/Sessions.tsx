@@ -8,6 +8,7 @@ import { HistoryPanel } from '../07-history/HistoryPanel';
 import { ICONS } from '../36-large/icons';
 import { stoatTheme } from '../31-themes/theme';
 import { useSplit } from '../37-views/split';
+import { useSeamWidth, type SeamEdits } from '../05-tree/sideFit';
 import { openDocuments, type StoatScene, type PaneId } from './documents';
 import { Pane } from './Pane';
 import { PANES_KEY, panesOf, readPanes, restoreSelections, viewsOf } from './saved';
@@ -35,20 +36,20 @@ function DocumentHistory({ scene }: { scene: StoatScene }) {
 // --8<-- [end:document-history]
 
 interface PaneRowProps {
-  /** Where the seam was last dragged, held by the app so it outlives the tab. */
+  /** Where the seam was last dragged and its edits, held by the app so they outlive the tab. */
   dragged: number;
-  onDrag: (width: number) => void;
+  edits: SeamEdits;
   left: ReactNode;
   right: ReactNode;
 }
 
 /** Two panes and the seam between them, in a component of its own so the row is measured each time its tab opens. */
-function PaneRow({ dragged, onDrag, left, right }: PaneRowProps) {
+function PaneRow({ dragged, edits, left, right }: PaneRowProps) {
   const { row, width, seam } = useSplit(SPLIT, dragged);
   return (
     <div ref={row} className="sessions-split" style={{ '--sessions-split': `${width}px` } as CSSProperties}>
       {left}
-      <ResizeHandle {...seam} onInput={onDrag} onChange={onDrag} aria-label="Resize panes" />
+      <ResizeHandle {...seam} {...edits} aria-label="Resize panes" />
       {right}
     </div>
   );
@@ -66,7 +67,7 @@ function SessionsEditor() {
   });
   // Each pane's view. A canvas holds an uncontrolled view only while it is mounted, and a tab unmounts its canvases.
   const [views, setViews] = useState(() => viewsOf(saved));
-  const [split, setSplit] = useState(SPLIT.value);
+  const split = useSeamWidth(SPLIT.value);
   // --8<-- [end:sessions-editor]
   // --8<-- [start:use-autosave]
   // Kept when the example unmounts or the page is hidden or left, never after each change.
@@ -92,7 +93,7 @@ function SessionsEditor() {
       </TabList>
       {/* One document, edited from two panes through two sessions. */}
       <TabPanel id="first" className="sessions-panel">
-        <PaneRow dragged={split} onDrag={setSplit} left={pane('left', 'Left', true)} right={pane('right', 'Right')} />
+        <PaneRow dragged={split.width} edits={split.edits} left={pane('left', 'Left', true)} right={pane('right', 'Right')} />
         <DocumentHistory scene={docs.first} />
       </TabPanel>
       {/* Another document, with a history of its own. */}

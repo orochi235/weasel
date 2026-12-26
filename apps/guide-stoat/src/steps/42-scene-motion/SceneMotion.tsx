@@ -14,6 +14,7 @@ import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
 import { icon } from '../../icons.gen';
 import { useSplit } from '../37-views/split';
+import { useSeamWidth } from '../05-tree/sideFit';
 import { ActionButton } from '../31-themes/ActionButton';
 import type { StoatLayer, StoatData } from '../36-large/model';
 import { PAPER, createFirstScene } from '../40-export/document';
@@ -84,7 +85,7 @@ function SceneMotionApp() {
   const [pages] = useState(() => placedPagesOf(scene));
   const paper = usePaperLayer(pages, PAPER);
   const [canvas, setCanvas] = useState<SceneCanvasApi | null>(null);
-  const [dragged, setDragged] = useState(LIST.value);
+  const { width: dragged, edits: seamEdits } = useSeamWidth(LIST.value);
   const { row, width, seam } = useSplit(LIST, dragged);
   // --8<-- [start:pick]
   // A pick in the list selects the box and takes the camera to it. A click on the canvas only selects.
@@ -120,7 +121,7 @@ function SceneMotionApp() {
             claimKeys
           />
         </div>
-        <ResizeHandle {...seam} invert onInput={setDragged} onChange={setDragged} aria-label="Resize list" />
+        <ResizeHandle {...seam} invert {...seamEdits} aria-label="Resize list" />
         <SidebarPanel className="scene-motion-list" title="Boxes">
           <BoxList scene={scene} selection={selection} onPick={pick} />
         </SidebarPanel>

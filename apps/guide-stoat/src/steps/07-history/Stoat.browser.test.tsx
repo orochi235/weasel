@@ -126,3 +126,27 @@ it.each([700, 600])('puts the panels under the canvas in a %ipx frame, and keeps
   expect(panels.getBoundingClientRect().right).toBeLessThanOrEqual(app.getBoundingClientRect().right);
   expect(panels.scrollWidth).toBe(panels.clientWidth);
 });
+
+it('gives the chosen width back after a drag canceled in a narrower frame', async () => {
+  await page.viewport(1000, 700);
+  const view = render(<div style={{ width: 1000, height: 600 }}><Stoat /></div>);
+  const frame = view.container.firstElementChild as HTMLElement;
+  const panels = view.getByRole('complementary', { name: 'Panels' });
+  const seam = view.getByRole('separator', { name: 'Resize panels' });
+  const width = () => panels.getBoundingClientRect().width;
+  await expect.poll(width).toBe(260);
+
+  // The frame narrows until it shows less than the 260 chosen; a drag narrows it further, and Escape cancels it.
+  frame.style.width = '810px';
+  await expect.poll(width).toBeLessThan(260);
+  const shown = width();
+  const from = seam.getBoundingClientRect().left;
+  fireEvent.pointerDown(seam, { clientX: from, clientY: 300, pointerId: 1, button: 0 });
+  fireEvent.pointerMove(seam, { clientX: from + 10, clientY: 300, pointerId: 1 });
+  await expect.poll(width).toBeLessThan(shown);
+  fireEvent.keyDown(seam, { key: 'Escape' });
+  await expect.poll(width).toBe(shown);
+
+  frame.style.width = '1000px';
+  await expect.poll(width).toBe(260);
+});

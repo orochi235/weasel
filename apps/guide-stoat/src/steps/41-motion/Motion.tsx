@@ -14,6 +14,7 @@ import { StatRow } from '@weasel-js/ui/components/StatRow';
 import { ICONS } from '../36-large/icons';
 import { stoatTheme } from '../31-themes/theme';
 import { useSplit } from '../37-views/split';
+import { useSeamWidth } from '../05-tree/sideFit';
 import { useReadout } from './readout';
 import './Motion.css';
 
@@ -52,7 +53,7 @@ function MotionApp() {
   const animator = useAnimator();
   const [preset, setPreset] = useState<SpringPresetName>('gentle');
   const [slow, setSlow] = useState(false);
-  const [dragged, setDragged] = useState(PANEL.value);
+  const { width: dragged, edits: seamEdits } = useSeamWidth(PANEL.value);
   const { row, width, seam } = useSplit(PANEL, dragged);
   const zoom = useReadout(animator, ZOOM, preset);
   const slowMotion = () => {
@@ -93,7 +94,7 @@ function MotionApp() {
             ]}
           />
         </div>
-        <ResizeHandle {...seam} invert onInput={setDragged} onChange={setDragged} aria-label="Resize panel" />
+        <ResizeHandle {...seam} invert {...seamEdits} aria-label="Resize panel" />
         <aside className="motion-side" aria-label="Motion">
           <SidebarPanel bodyClassName="motion-settings" title="Motion" defaultCollapsed easeFold={easePanel}>
             <Field label="Spring">

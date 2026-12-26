@@ -12,6 +12,7 @@ import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
 import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
 import { useSplit } from '../37-views/split';
+import { useSeamWidth } from '../05-tree/sideFit';
 import { HistoryPanel } from '../07-history/HistoryPanel';
 import { ICONS } from '../36-large/icons';
 import { stoatTheme } from '../47-diagram/theme';
@@ -52,7 +53,7 @@ function FeatureApp() {
   const session = useEditingSession(scene, { readOnly: !editing });
   useSyncExternalStore(session.subscribe, session.getVersion, session.getVersion);
   const selection = useSelection({ scene: session, mode: 'multiple' });
-  const [dragged, setDragged] = useState(HISTORY.value);
+  const { width: dragged, edits: seamEdits } = useSeamWidth(HISTORY.value);
   const { row, width, seam } = useSplit(HISTORY, dragged);
   // --8<-- [start:tool-palette]
   return (
@@ -77,7 +78,7 @@ function FeatureApp() {
             claimKeys
           />
         </div>
-        <ResizeHandle {...seam} invert onInput={setDragged} onChange={setDragged} aria-label="Resize history" />
+        <ResizeHandle {...seam} invert {...seamEdits} aria-label="Resize history" />
         <SidebarPanel className="feature-history" title="History">
           <Disabled when={!editing} reason="Editing is off">
             <HistoryPanel scene={session} />

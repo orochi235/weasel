@@ -14,6 +14,7 @@ import { STOAT_TOOLS } from '../32-editor/tools';
 import { useMinimap } from './minimap';
 import { Pane } from './Pane';
 import { useSplit } from './split';
+import { useSeamWidth } from '../05-tree/sideFit';
 import './Views.css';
 
 // --8<-- [start:view-starts]
@@ -46,7 +47,7 @@ function ViewsEditor() {
   // The right canvas's handle, kept for the left one's minimap, which reads and moves its camera through it.
   const [right, setRight] = useState<SceneCanvasApi | null>(null);
   // Where the seam was last dragged. The row shows it as near to there as leaves both views room.
-  const [dragged, setDragged] = useState(SPLIT.value);
+  const { width: dragged, edits: seamEdits } = useSeamWidth(SPLIT.value);
   const { row, width, seam } = useSplit(SPLIT, dragged);
   // Read once: nothing in the example adds, removes, or moves a page.
   const [pages] = useState(() => placedPagesOf(scene));
@@ -59,7 +60,7 @@ function ViewsEditor() {
       <Yoke value={yoke}><ToolPalette include={STOAT_TOOLS} orientation="horizontal" /></Yoke>
       <div ref={row} className="views-split" style={{ '--views-split': `${width}px` } as CSSProperties}>
         <Pane name="Left" side="left" {...shared} defaultView={LEFT_START} ambient={minimap} claimKeys />
-        <ResizeHandle {...seam} onInput={setDragged} onChange={setDragged} aria-label="Resize views" />
+        <ResizeHandle {...seam} {...seamEdits} aria-label="Resize views" />
         <Pane name="Right" side="right" {...shared} defaultView={RIGHT_START} canvasRef={setRight} />
       </div>
     </>

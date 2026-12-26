@@ -28,7 +28,7 @@ import { GROUP_BORDER } from '../18-picking/drawBox';
 import type { StoatData, StoatLayer } from '../18-picking/model';
 import { BoxColorSlider } from '../18-picking/BoxColorSlider';
 import { addBox, canAddBox } from '../18-picking/edits';
-import { DispatchLog, WatchTrace } from '../15-keys/DispatchLog';
+import { DispatchLog } from '../14-drags/DispatchLog';
 import { HistoryPanel } from '../07-history/HistoryPanel';
 import { icon } from '../../icons.gen';
 import { MENU_BAR } from '../17-presets/menus';
@@ -41,6 +41,7 @@ import { STOAT_TOOLS } from '../18-picking/tools';
 import { TreePanel } from '../06-ops/TreePanel';
 import { PAGE } from '../03-view/page';
 import '../16-tools/Stoat.css';
+import { useSeamWidth } from '../05-tree/sideFit';
 
 /** The overview's size in CSS pixels: a second canvas on the same scene, showing the whole page. */
 const OVERVIEW = { width: 240, height: 130 };
@@ -192,7 +193,7 @@ function StoatEditor() {
   useOpeningFit(canvas);
   // The sidebar's width, which the seam beside it sets, held between the overview it holds and the room the canvas
   // leaves as the frame narrows.
-  const [side, setSide] = useState(260);
+  const { width: side, edits: sideEdits } = useSeamWidth(260);
   const body = useRef<HTMLDivElement>(null);
   const bodyWidth = useElementSize(body).width;
   const [sideChrome, setSideChrome] = useState(0);
@@ -279,7 +280,6 @@ function StoatEditor() {
             >
               {/* The kit's list of the open keymap's keys, docked in a corner of this canvas. */}
               <KeymapHint className="stoat-keymap" />
-              <WatchTrace />
             </SceneCanvas>
             {/* The rulers' chrome, over the canvas's top and left edges; the canvas's entry takes the drags. */}
             {/* --8<-- [start:rulers] */}
@@ -291,7 +291,7 @@ function StoatEditor() {
         </div>
         {/* The seam between the canvas and the panels: a drag or the arrow keys set the sidebar's width. */}
         <ResizeHandle
-          className="stoat-seam" invert value={sideWidth} min={bounds.min} max={bounds.max} onInput={setSide} aria-label="Resize panels"
+          className="stoat-seam" invert value={sideWidth} min={bounds.min} max={bounds.max} {...sideEdits} aria-label="Resize panels"
         />
         <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${sideWidth}px` } as CSSProperties}>
           <SidebarPanel title="Overview">
@@ -309,9 +309,7 @@ function StoatEditor() {
                 defaultView={OVERVIEW_FIT}
                 layers={{ page: { layer: pageLayer, before: 'grid' } }}
                 yoke={yoke}
-              >
-                <WatchTrace />
-              </SceneCanvas>
+              />
             </div>
           </SidebarPanel>
           <SidebarPanel title="Boxes">

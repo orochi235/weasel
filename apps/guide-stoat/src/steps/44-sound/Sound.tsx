@@ -15,6 +15,7 @@ import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { SidebarPanel } from '@weasel-js/ui/components/SidebarPanel';
 import { Slider } from '@weasel-js/ui/components/Slider';
 import { useSplit } from '../37-views/split';
+import { useSeamWidth } from '../05-tree/sideFit';
 import { PAPER, createFirstScene } from '../40-export/document';
 import { ICONS } from '../36-large/icons';
 import { stoatPreset } from '../40-export/preset';
@@ -76,7 +77,7 @@ function SoundApp() {
     [sound.engine, sound.life, running, log.record],
   );
   const [height, setHeight] = useState(CANVAS.value);
-  const [dragged, setDragged] = useState(LOG.value);
+  const { width: dragged, edits: seamEdits } = useSeamWidth(LOG.value);
   const { row, width, seam } = useSplit(LOG, dragged);
   const toggle = () => {
     log.clear();
@@ -119,7 +120,7 @@ function SoundApp() {
             <SnapClick engine={sound.engine} record={log.record} />
           </SceneCanvas>
         </section>
-        <ResizeHandle {...seam} invert onInput={setDragged} onChange={setDragged} aria-label="Resize log" />
+        <ResizeHandle {...seam} invert {...seamEdits} aria-label="Resize log" />
         <SidebarPanel className="sound-panel" title="Booked">
           <BookingLog rows={log.rows} />
         </SidebarPanel>

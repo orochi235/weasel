@@ -8,6 +8,7 @@ import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
 import { useSplit } from '../37-views/split';
+import { useSeamWidth } from '../05-tree/sideFit';
 import { ActionButton } from '../31-themes/ActionButton';
 import { AvoidRouting } from '../47-diagram/diagram';
 import { createFirstScene } from '../47-diagram/document';
@@ -59,7 +60,7 @@ export function RegistryApp() {
   const [hand, setHand] = useState(true);
   const tools = useMemo(() => ({ hand }), [hand]);
   const [locked, setLocked] = useState(false);
-  const [dragged, setDragged] = useState(PANEL.value);
+  const { width: dragged, edits: seamEdits } = useSeamWidth(PANEL.value);
   const { row, width, seam } = useSplit(PANEL, dragged);
   return (
     <>
@@ -92,7 +93,7 @@ export function RegistryApp() {
             <AvoidRouting scene={scene} />
           </SceneCanvas>
         </div>
-        <ResizeHandle {...seam} invert onInput={setDragged} onChange={setDragged} aria-label="Resize registry" />
+        <ResizeHandle {...seam} invert {...seamEdits} aria-label="Resize registry" />
         <div className="registry-side">
           <RegistryPanel />
         </div>
