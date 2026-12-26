@@ -160,7 +160,7 @@ function StoatEditor() {
   // less, which only what is shown follows. The canvas takes the rest.
   const { body, stage, canvasSize, measureCanvas, stacked, seam } = useSideFit(prefs);
   // The pages where the page run's layout put them, which one the view is on, and the edits a page takes.
-  const pages = usePages(scene, view, canvasSize, setView, FIT);
+  const pages = usePages(scene, view, canvasSize, setView, { ...FIT, firstPage: PAGE_SIZE });
   // The view fits the first page once the canvas is measured, and again each time the scene is handed another document.
   const [documents, setDocuments] = useState(0);
   usePageFit(canvasSize, documents, pages.placed[0] ?? null, setView, FIT);

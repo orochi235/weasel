@@ -10115,3 +10115,10 @@ Calls the lanes made without a ruling:
   or another Open's completed load, as the ruling has it, but counted by when that document was asked for (an Open's
   by when its file was chosen). So an earlier Open whose file finishes loading while a later picker is up does not
   cancel the later one, whose file was chosen last (`apps.guide-stoat.src.steps.46-chart_2` D26).
+
+## Audit scour fix 1992 (2026-12-26): Chapters 26, 28, and 40
+
+- 2026-12-26 (the ruling's direction, scour fix 1992): Chapter 40's exports write what the canvas draws. Page as SVG
+  and Page as PNG refuse, saying "The page is hidden", while the page in view is hidden (by its own visibility, its
+  layer's, or a hidden page run); Pages as PDF writes the pages that are shown and refuses when none is, rather than
+  write a hidden page as blank paper (`apps.guide-stoat.src.steps.40-export_2` D31).

@@ -201,9 +201,10 @@ File gains an Export submenu, a run of its own between Save and Preferences:
 --8<-- "stoat/src/steps/40-export/menus.ts:file-menu"
 ```
 
-Each command is a `useCommand` (Chapter 28). SVG and PNG write `pages.shown` from Chapter 32: the page in
-view, or the last one that was when the view is off every page. They refuse in a document with no pages; PDF writes
-every page:
+Each command is a `useCommand` (Chapter 28). SVG and PNG write `pages.shown` from Chapter 32, the page in view, and
+refuse while the view is off every page. An export writes what the canvas draws, so a page hidden in Paint order,
+whose paper and contents the canvas leaves out, is never written as blank paper: SVG and PNG refuse while the page in
+view is hidden, and PDF writes the pages that are shown, refusing in a document with no pages or none shown:
 
 ```ts
 --8<-- "stoat/src/steps/40-export/commands.ts:download"

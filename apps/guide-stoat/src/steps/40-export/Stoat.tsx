@@ -27,6 +27,7 @@ import { ARRANGE } from '../32-editor/arrange';
 import { omissionNote, useStoatClipboard } from '../36-large/clipboard';
 import { CommandDialogs } from '../32-editor/CommandDialogs';
 import { useCommands } from './commands';
+import { FIT, ZOOM_LIMITS } from '../36-large/commands';
 import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, PAPER, SESSION, createStoatScene } from './document';
 import { addBox, canAddBox } from '../36-large/edits';
 import { DispatchLog, WatchTrace } from '../15-keys/DispatchLog';
@@ -36,21 +37,21 @@ import { MENUS, TITLES } from './menus';
 import { useOverview } from './overview';
 import { paintAction } from '../36-large/paint';
 import { useShownPages } from '../23-containers/paper';
-import { Panels } from './Panels';
-import { useStoatPrefs, useShellPrefs } from '../36-large/prefs';
+import { Panels } from '../36-large/Panels';
+import { COLLAPSE_BELOW_PX, useStoatPrefs, useShellPrefs } from '../36-large/prefs';
 import { stoatPreset } from './preset';
 import { useRulers } from '../35-forge/rulers';
 import { listedOf } from '../36-large/SelectionList';
 import { listSelectable } from '../36-large/listReach';
 import { DOCKS, OVERVIEW } from '../31-themes/shell';
 import { FrameReadout, READOUT_DEBUG } from '../36-large/FrameReadout';
-import { SESSION_NODE_LIMIT } from './large';
+import { SESSION_NODE_LIMIT } from '../36-large/large';
+import { useSideFit } from '../36-large/sideFit';
 import { StencilPalette } from '../36-large/StencilPalette';
 import { stoatTheme } from '../31-themes/theme';
 import { EditBar, FileBar, HistoryBar, ViewBar, toolbar } from './toolbars';
 import { STOAT_TOOLS } from '../32-editor/tools';
-import { CANVAS } from '../03-view/page';
-import './Stoat.css';
+import '../36-large/Stoat.css';
 
 /** How far past the pages the view may pan, in world units. */
 const PAN_MARGIN = 200;
@@ -77,8 +78,6 @@ const LARGE_SESSION_OPTIONS = {
     description: "It is too large for this browser's storage. Save writes it to a file.",
   }),
 };
-/** A group narrower than this many device pixels is drawn as its box, with nothing in it. */
-const COLLAPSE_BELOW_PX = 96;
 /** Snapping to the other boxes, lanes, and groups: lines through their edges and centers, and the gaps already
  *  between them. Holding Alt over one measures its distance from the selection. The backdrop, links, and the pages
  *  offer nothing. */
@@ -90,6 +89,8 @@ const ALIGNMENT = createSpacingHintsPreset({
   },
 });
 /** The snap settings with snapping on and off. Off, no source answers, as though Ctrl were held. */
+/** One zoom range for the canvas's wheel, keys, and pinch, and the zoom commands. */
+const ZOOM = { zoom: ZOOM_LIMITS, touchZoom: ZOOM_LIMITS };
 const SNAP_ON = { enabled: true };
 const SNAP_OFF = { enabled: false };
 /** The kit's resize holds a box to at least 60 by 40: a behavior folded into every frame of the drag. */
@@ -154,11 +155,15 @@ function StoatEditor() {
   const [large] = usePrefGroup(prefs, 'large');
   // The main canvas's view is state Stoat holds, since the frame's pages need to know which page it is on.
   const [view, setView] = useState<View>(HOME_VIEW);
-  // The pages where the page run's layout put them, which one the view is on, and the edits a page takes.
-  const pages = usePages(scene, view, CANVAS, setView);
-  // The view fits the first page when Stoat mounts, and again each time the scene is handed another document.
+  // The sidebar's width, which the seam beside it sets: a preference, so a reload keeps it. The frame may leave it
+  // less, which only what is shown follows. The canvas takes the rest.
+  const { body, stage, canvasSize, measureCanvas, stacked, seam } = useSideFit(prefs);
+  // The pages where the page run's layout put them, which one the view is on, and the edits a page takes. A document
+  // with no pages gets a Stoat page from Add page.
+  const pages = usePages(scene, view, canvasSize, setView, { ...FIT, firstPage: PAGE_SIZE });
+  // The view fits the first page once the canvas is measured, and again each time the scene is handed another document.
   const [documents, setDocuments] = useState(0);
-  usePageFit(CANVAS, documents, pages.placed[0] ?? null, setView);
+  usePageFit(canvasSize, documents, pages.placed[0] ?? null, setView, FIT);
   // The paper drawn under the pages that are shown, and the box around them all.
   const shownPages = useShownPages(scene, pages.placed);
   const paper = usePaperLayer(shownPages, PAPER);
@@ -233,13 +238,10 @@ function StoatEditor() {
   const { setOverview, viewport: overviewViewport } = useOverview(run);
   // The rest of Stoat's commands: New, Open, Save, and Export, zooming and fitting, recoloring, and moving the group,
   // each an action. New and Open report what they did to the status line, and a document put in the scene's place
-  // counts, so the view goes to its first page, and drops the last one's guides.
+  // counts, so the view goes to its first page, nothing stays selected, and the last one's guides go.
   useCommands({
-    scene, onView: setView, pages, group: ID.group, report: setFileStatus,
-    onDocument: () => {
-      setDocuments((count) => count + 1);
-      clearGuides();
-    },
+    scene, onView: setView, measureCanvas, panLimit, pages, shownPages, group: ID.group, report: setFileStatus,
+    onDocument: () => setDocuments((count) => count + 1), clearGuides,
   });
   // --8<-- [start:register-exports]
   // The formats the Export commands write that `@weasel-js/export` does not build in, for as long as Stoat is mounted.
@@ -265,20 +267,18 @@ function StoatEditor() {
       <ToastRegion />
       {/* The toolbars, in docks along the top and the foot of the workspace, which is everything inside. */}
       <ToolbarDock className="stoat-dock" docks={DOCKS} bars={bars} layout={layout} onLayoutChange={setLayout} movable>
-        <div className="stoat-body">
+        <div className="stoat-body" ref={body} data-stacked={stacked || undefined}>
           <div className="stoat-main">
             {/* The kit's palette: a button for each tool in the set, from the tools the canvases in scope mount. */}
-            <ToolPalette include={STOAT_TOOLS} orientation="horizontal" />
+            <ToolPalette className="stoat-tools" include={STOAT_TOOLS} orientation="horizontal" />
             {/* Box styles to carry onto a page. A click puts one in the middle of this canvas's view. */}
             <StencilPalette canvas={canvas} />
-            <div className="stoat-stage">
+            <div className="stoat-stage" ref={stage}>
               {/* Stoat is the page's canvas, so it takes the keys on mount, and only it has the Arrange keymap. The
                   stage is positioned, and the text editor mounts its overlay there, over the label being edited. */}
               <SceneCanvas
                 ref={setCanvas}
                 className="stoat-workspace"
-                width={CANVAS.width}
-                height={CANVAS.height}
                 scene={scene}
                 selection={selection}
                 features={mainFeatures}
@@ -288,6 +288,7 @@ function StoatEditor() {
                 view={view}
                 onViewChange={setView}
                 viewBounds={panLimit}
+                viewport={ZOOM}
                 layers={layers}
                 debug={large.readout ? READOUT_DEBUG : undefined}
                 claimKeys
@@ -314,7 +315,7 @@ function StoatEditor() {
             <DispatchLog />
           </div>
           <Panels
-            prefs={prefs} scene={scene} selection={selection} pages={pages.placed} features={mainFeatures}
+            prefs={prefs} seam={seam} scene={scene} selection={selection} pages={pages.placed} features={mainFeatures}
             overview={(
               // A second canvas: an input scope of its own, with the scene, selection, history, and active tool
               // shared. Its text editor mounts its overlay in the canvas's containing block, so this box is

@@ -149,7 +149,7 @@ function StoatEditor() {
   // The main canvas's view is state Stoat holds, since the frame's pages need to know which page it is on.
   const [view, setView] = useState<View>(HOME_VIEW);
   // The pages where the page run's layout put them, which one the view is on, and the edits a page takes.
-  const pages = usePages(scene, view, CANVAS, setView);
+  const pages = usePages(scene, view, CANVAS, setView, { firstPage: PAGE_SIZE });
   // The view fits the first page when Stoat mounts, and again each time the scene is handed another document.
   const [documents, setDocuments] = useState(0);
   usePageFit(CANVAS, documents, pages.placed[0] ?? null, setView);

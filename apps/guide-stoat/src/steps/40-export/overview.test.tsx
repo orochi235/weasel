@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createPageRun, pagesBounds, placedPagesOf } from '@weasel-js/core';
 import { createBlankScene } from './document';
-import { LARGE, LARGE_PAGE_SIZE } from './large';
+import { LARGE, LARGE_PAGE_SIZE } from '../36-large/large';
 import { OVERVIEW } from '../31-themes/shell';
 import { Stoat } from './Stoat';
 
