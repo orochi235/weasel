@@ -230,8 +230,8 @@ While the drag runs, the handle proposes a `polyline` overlay with the role `con
 `nodeAtPoint` dep and accepts the topmost hit only if it is another box. Let go over empty page, a group's border,
 or the source itself, and nothing is written. The scene can also change while the drag runs: an undo, or a file that
 finishes opening. So the action keeps the source's `scene.incarnation`, a token that changes whenever an id enters
-the scene again, and shows no line and writes nothing once it differs; until then it reads the source's center
-afresh, so a box moved mid-drag is linked from where it is. The link is added in one batch, at index 0 so every box
+the scene again, and shows no line and writes nothing once it differs, or once the source is hidden or locked; until
+then it reads the source's center afresh, so a box moved mid-drag is linked from where it is. The link is added in one batch, at index 0 so every box
 paints over it:
 
 ```ts

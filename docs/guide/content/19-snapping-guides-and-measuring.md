@@ -216,6 +216,10 @@ candidates. Three rules keep a source honest:
 The reach here is 24 pixels, three times the canvas's, since a center sits deep inside its box. The `mark` is what
 the readout draws when the result lands on the candidate: a `point` mark with the `center` glyph.
 
+`boxCenters` takes the drop's own pick, `boxAt`, and offers a center only where that pick answers the box the center
+belongs to. A box whose center lies under another box offers none, so the line never ends on a mark the release
+would not link. `BOX_CENTERS` is the same source with no pick to agree with.
+
 ## An action that snaps
 
 Chapter 18's connect action took the pointer as it was. Now it opens a session when the drag starts, runs every
@@ -233,11 +237,18 @@ The request says what kind of gesture this is and where it began:
 | `press` | Where the drag began. |
 | `origin` | The fixed end of the line, the source box's center. |
 | `exclude` | The source box, so its own center is not a target. |
-| `sources` | `BOX_CENTERS`, asked for this gesture only, after the canvas's own sources and under the same ranking. |
+| `sources` | `boxCenters(boxAt)`, asked for this gesture only, after the canvas's own sources and under the same ranking. |
 | `omit` | `'grid'`: a connector's end should not jump between grid lines on its way to a box. |
 
 So the box centers are not on the canvas at all: the box tool and the rulers never see them. The alignment
 sources still answer, as they answer any `point` gesture, but a center is a point and beats their lines.
+
+The release links the box at the line's end, so a snap onto another box's center links that box, as the line
+showed, and one onto the source links nothing. A guide can still pull the end just off the box under the pointer,
+which is then the one meant; without Shift, which may hold the line far from the pointer, the release falls back to
+the box under the pointer. The source is checked the way Chapter 18 checks it, and also has to be neither hidden
+nor locked, itself or through a group or its layer: one the reader hides or locks mid-drag shows no line and links
+nothing.
 
 The action declares `SNAP_ROLES` as its `modifierRoles`. The handle claims a press whatever is held, and a spec
 naming no `mods` matches only an unmodified press, so its bindings take `ANY_MODS`; `snapMods` still reads Shift

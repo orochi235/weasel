@@ -59,3 +59,14 @@ it('links nothing on a layer locked mid-drag', () => {
   release();
   expect(links()).toEqual([]);
 });
+
+it.each([
+  ['hidden', (scene: ReturnType<typeof setup>['scene']) => scene.setHidden(START, true)],
+  ['locked', (scene: ReturnType<typeof setup>['scene']) => scene.setLocked(START, true)],
+])('links nothing, and shows no line, from a source %s mid-drag', (_how, change) => {
+  const { scene, overlay, release, links } = setup();
+  change(scene);
+  expect(overlay()).toBeNull();
+  release();
+  expect(links()).toEqual([]);
+});

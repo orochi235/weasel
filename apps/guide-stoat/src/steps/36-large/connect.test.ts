@@ -131,3 +131,14 @@ it('offers a box center only where the drop would pick that box', () => {
   expect([...boxCenters(() => ID.work).collect!(q)]).toHaveLength(1);
   expect([...boxCenters(() => null).collect!(q)]).toHaveLength(0);
 });
+
+it.each([
+  ['hidden', (scene: StoatScene) => scene.setHidden(ID.start, true)],
+  ['locked', (scene: StoatScene) => scene.setLocked(ID.start, true)],
+])('links nothing, and shows no line, from a source %s mid-drag', (_how, change) => {
+  const scene = createFirstScene();
+  const drag = press(scene, { under: overWork });
+  change(scene);
+  expect(drag.handle.overlay?.()).toBeFalsy();
+  expect(drag.release({ x: 260, y: 60 })).toEqual([]);
+});
