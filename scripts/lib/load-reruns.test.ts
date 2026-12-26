@@ -9,7 +9,7 @@ import {
   type ReportedModule,
 } from './load-reruns.mjs';
 
-const mod = (file: string, tests: string[], errors: unknown[] = []): ReportedModule => ({
+const mod = (file: string, tests: string[], errors: Error[] = []): ReportedModule => ({
   moduleId: `/repo/${file}`,
   state: () => (errors.length || tests.includes('failed') ? 'failed' : 'passed'),
   errors: () => errors,
@@ -25,7 +25,7 @@ const timeout = new Error('Test timed out in 20000ms.\nIf this is a long-running
 const hookTimeout = new Error('Hook timed out in 10000ms.');
 
 type Case = [name: string, state: string, ...errors: Error[]];
-const named = (file: string, cases: Case[], errors: unknown[] = [], suiteErrors: unknown[] = []): ReportedModule => ({
+const named = (file: string, cases: Case[], errors: Error[] = [], suiteErrors: Error[] = []): ReportedModule => ({
   moduleId: `/repo/${file}`,
   state: () => (errors.length || suiteErrors.length || cases.some(([, state]) => state === 'failed') ? 'failed' : 'passed'),
   errors: () => errors,

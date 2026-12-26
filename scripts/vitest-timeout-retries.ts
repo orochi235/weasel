@@ -10,11 +10,12 @@
  */
 import type { Plugin } from 'vite';
 import type { Reporter, TestCase, TestModule, Vitest } from 'vitest/node';
+import { TIMEOUT_ERROR } from './lib/load-reruns.mjs';
 
 export const TIMEOUT_BUDGET = 10;
 
 /** What every project's `test.retry` is: once, and only for a timeout. */
-export const RETRY_TIMEOUTS = { count: 1, condition: /^(Test|Hook) timed out in \d+ms/ };
+export const RETRY_TIMEOUTS = { count: 1, condition: TIMEOUT_ERROR };
 
 /** One test that timed out, whether its retry passed, and what its attempt was waiting on, if recorded. */
 export interface TimedOut {

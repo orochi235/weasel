@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { mergeProgress } from './lib/merge-progress.mjs';
 import { roomToOverlap, sampleLoad } from './lib/node-load.mjs';
 import { browserShape } from './lib/browser-shape.mjs';
-import { rerunPlan } from './lib/load-reruns.mjs';
+import { rerunPlan, timeoutRerunArgs } from './lib/load-reruns.mjs';
 import { cli } from './lib/help.mjs';
 
 const { positionals, rest: passed } = cli(import.meta.url, {
@@ -104,8 +104,9 @@ const reports = mkdtempSync(join(tmpdir(), 'weasel-load-'));
 const reportOf = (i) => join(reports, `${i}.json`);
 const exited = (child) => new Promise((resolve) => child.on('close', (code, signal) => resolve(signal ? 1 : (code ?? 1))));
 
+const envOf = (i) => (i === 1 ? { ...env, ...browserEnv } : env);
 const children = runs.map((argv, i) => {
-  const own = { ...(i === 1 ? { ...env, ...browserEnv } : env), WEASEL_LOAD_REPORT: reportOf(i) };
+  const own = { ...envOf(i), WEASEL_LOAD_REPORT: reportOf(i) };
   const child = spawn(process.execPath, [VITEST, ...argv], { env: own, stdio: ['inherit', 'inherit', 'inherit', 'pipe'] });
   createInterface({ input: child.stdio[3] }).on('line', (text) => merge.line(i, text).forEach(emit));
   return child;
@@ -115,8 +116,8 @@ for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => children.fo
 const codes = await Promise.all(children.map(exited));
 merge.finish().forEach(emit);
 
-// Files a macOS network change kept from loading run once more, and their run's verdict stands in for
-// the first one's where nothing else failed (`scripts/lib/load-reruns.mjs`).
+// Files a macOS network change kept from loading, and files where something timed out, run once more, and
+// the second verdict stands in for the first where nothing else failed (`scripts/lib/load-reruns.mjs`).
 const readReport = (i) => {
   try {
     return JSON.parse(readFileSync(reportOf(i), 'utf8'));
@@ -125,16 +126,27 @@ const readReport = (i) => {
   }
 };
 const plan = rerunPlan(runs.map((_, i) => readReport(i)));
-rmSync(reports, { recursive: true, force: true });
+const rerun = (argv, own) => {
+  const child = spawn(process.execPath, [VITEST, ...argv], { env: own, stdio: ['inherit', 'inherit', 'inherit', 'ignore'] });
+  children.push(child);
+  return exited(child);
+};
+const reruns = [];
 if (plan.files.length) {
   console.log(`\nvitest-overlap: the network changed and ${plan.files.length} file(s) loaded no tests; running them again:`);
   for (const f of plan.files) console.log(`  ${f}`);
-  const again = spawn(process.execPath, [VITEST, ...args, ...plan.files], {
-    env: { ...env, ...browserEnv, WEASEL_LOAD_REPORT: '' },
-    stdio: ['inherit', 'inherit', 'inherit', 'ignore'],
-  });
-  children.push(again);
-  for (const i of plan.settles) codes[i] = 0;
-  codes.push(await exited(again));
+  reruns.push(await rerun([...args, ...plan.files], { ...env, ...browserEnv, WEASEL_LOAD_REPORT: '' }));
 }
-process.exit(codes.find((c) => c !== 0) ?? 0);
+// Per process whose timed-out files failed again, so its own verdict stands.
+const stillFailing = new Set();
+for (const { process: i, files, failed } of plan.timeoutRuns) {
+  console.log(`\nvitest-overlap: ${files.length} file(s) timed out; running them again alone:`);
+  for (const f of files) console.log(`  ${f}`);
+  const code = await rerun(timeoutRerunArgs(runs[i], files), { ...envOf(i), WEASEL_LOAD_REPORT: join(reports, `${i}-again.json`) });
+  reruns.push(code);
+  if (code !== 0) stillFailing.add(i);
+  else if (plan.settles.includes(i)) for (const name of failed) console.log(`weasel: load-failure ${name}`);
+}
+rmSync(reports, { recursive: true, force: true });
+for (const i of plan.settles) if (!stillFailing.has(i)) codes[i] = 0;
+process.exit([...codes, ...reruns].find((c) => c !== 0) ?? 0);

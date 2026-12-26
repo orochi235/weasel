@@ -54,6 +54,11 @@ file loaded no tests (measured). `scripts/vitest-overlap.mjs` runs such files on
 `ERR_NETWORK_CHANGED` (`scripts/lib/load-reruns.mjs`), and their second run's verdict stands in for the first
 where nothing else failed (ruled 2026-11-07).
 
+**A timeout fails more than its own test, so its file runs again whole.** What the stuck test left running
+fails the tests behind it. `scripts/vitest-overlap.mjs` reruns each file where a test or a hook timed out,
+with one worker, and takes that verdict where nothing outside those files failed. A rerun that passes prints
+`weasel: load-failure <file> > <test name>` for each test that failed the first time.
+
 **Run vitest with `--reporter=default` to see a passing test's console output.** The
 reporter vitest picks on its own when an agent runs it drops stderr from passing tests, so
 React's "not wrapped in act(...)" warnings looked like they only happened in CI. They
