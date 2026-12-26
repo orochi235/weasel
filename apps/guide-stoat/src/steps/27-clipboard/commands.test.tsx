@@ -1,11 +1,20 @@
 import { act, renderHook } from '@testing-library/react';
-import { expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import {
-  WeaselProvider, createScene, dynamicActionId, pageRunOf, pagesOf, useActionsRegistry, type RectPose,
+  WeaselProvider, createScene, dynamicActionId, encodeSceneDocument, pageRunOf, pagesOf, useActionsRegistry,
+  useEnteredGroup, type RectPose,
 } from '@weasel-js/core';
 import { useCommands } from './commands';
 import { ID, STOAT_SCENE } from './document';
 import type { StoatData, StoatLayer } from './model';
+
+// Open's file picker can't be driven from a test: it gets the next queued file, or none.
+const disk = vi.hoisted(() => ({ picks: [] as unknown[] }));
+vi.mock('@weasel-js/storage', async (real) => ({
+  ...await real<typeof import('@weasel-js/storage')>(),
+  pickFile: () => Promise.resolve(disk.picks.shift() ?? null),
+}));
+afterEach(() => { disk.picks = []; });
 
 type StoatScene = ReturnType<typeof createScene<StoatData, StoatLayer, RectPose>>;
 
@@ -19,7 +28,7 @@ function commands() {
   }, { wrapper: WeaselProvider });
   const run = (id: string) => act(async () => { result.current!.trigger(dynamicActionId(id)); });
   const enabled = (id: string) => result.current!.list().find((action) => action.id === id)?.enabled?.({});
-  return { scene, run, enabled };
+  return { scene, run, enabled, report };
 }
 
 it.each(['stoat.moveGroup', 'stoat.turnGroup'])('%s refuses a mark that holds the group\'s id', async (id) => {
@@ -59,4 +68,22 @@ it.each<[string, (scene: StoatScene) => void]>([
   await run('stoat.addPage');
   expect(pagesOf(scene)?.pages).toHaveLength(3);
   expect(scene.historyEntries()).toHaveLength(before + 1);
+});
+
+it.each([
+  ['opens a document at its outer scope with nothing selected', 'read', null, []],
+  ['leaves the entered group and the selection alone when an Open fails', 'fail', ID.group, [ID.work]],
+] as const)('%s', async (_name, how, wantEntered, wantSelected) => {
+  const { scene, run, report } = commands();
+  const entered = useEnteredGroup(scene);
+  act(() => entered.enter(ID.group));
+  scene.setSelection([ID.work]);
+  const file = how === 'read'
+    ? { name: 'saved.json', text: async () => JSON.stringify(encodeSceneDocument(createScene<StoatData, StoatLayer, RectPose>(STOAT_SCENE))) }
+    : { name: 'saved.json', text: async () => { throw new Error('unreadable'); } };
+  disk.picks.push(file);
+  await run('stoat.open');
+  await vi.waitFor(() => expect(report).toHaveBeenCalled());
+  expect(entered.get()).toBe(wantEntered);
+  expect(scene.getSelection()).toEqual(wantSelected);
 });
