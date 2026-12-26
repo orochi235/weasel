@@ -67,45 +67,10 @@ export function bendSide(shape: TrackShape): -1 | 0 | 1 {
 export function shiftTrack(shape: TrackShape, shift: number): TrackShape | null {
   if (shift === 0) return shape;
   const moved = (s: TrackStation): TrackStation => ({ ...s, point: { x: s.point.x + shift * s.normal.x, y: s.point.y + shift * s.normal.y } });
-  // A corner turning away from the shift parts its two moved stations: a gap in the shifted track that takes up none
-  // of its length, which is a lift. One turning toward it is a center of curvature at distance 0, so the track folds.
-  const turn = (corner: WalkBreak): 'smooth' | 'apart' | 'fold' => {
-    const { before, after } = corner;
-    const gap = Math.abs(shift) * Math.hypot(after.normal.x - before.normal.x, after.normal.y - before.normal.y);
-    if (gap <= 1e-9 * Math.max(1, shape.length, Math.abs(shift))) return 'smooth';
-    const bend = dot({ x: after.tangent.x - before.tangent.x, y: after.tangent.y - before.tangent.y }, before.normal);
-    return bend * shift < 0 ? 'apart' : 'fold';
-  };
-  const parted: TrackCorner[] = [];
-  for (const corner of shape.corners ?? []) {
-    if (!(0 < corner.f && corner.f < 1)) continue;
-    const kind = turn(corner);
-    if (kind === 'fold') return null;
-    if (kind === 'apart') parted.push(corner);
-  }
-  // A closed shape's seam is a corner like any other; the shifted track is closed only if its moved ends still meet.
-  const seam = shape.closed && shape.length > 0
-    ? turn(shape.corners?.find(({ f }) => f === 1) ?? { before: shape.at(1), after: shape.at(0) })
-    : 'smooth';
-  if (seam === 'fold') return null;
-  const closed = shape.closed && seam === 'smooth';
-  const baseBreaks = new Map<number, WalkBreak>([...(shape.lifts ?? []), ...parted].map((entry) => [entry.f, entry]));
-  const fractions = samplesWith(0, 1, SAMPLES, baseBreaks.keys());
+  const bounded = boundedTable(shape, shift, moved);
+  if (!bounded) return null;
+  const { turn, closed, baseBreaks, fractions, table, bend } = bounded;
   const last = fractions.length - 1;
-  const table = [0];
-  const regular = walk(shape, fractions, baseBreaks, (a, b) => {
-    const prev = moved(a);
-    const next = moved(b);
-    const step = { x: next.point.x - prev.point.x, y: next.point.y - prev.point.y };
-    const tangent = { x: prev.tangent.x + next.tangent.x, y: prev.tangent.y + next.tangent.y };
-    if (shape.length > 0 && dot(step, tangent) <= 0) return false;
-    table.push(table.at(-1)! + Math.hypot(step.x, step.y));
-  });
-  if (!regular) return null;
-  // The chord test misses a station that only stops, where the shift meets the radius of curvature exactly; a shape
-  // that knows its curvature is held to that radius itself, at the samples and the sharpest bend between them.
-  const bend = bendOf(shape);
-  if (bend && shape.length > 0 && reachesCenter(peakBend(bend, fractions, shift))) return null;
   const length = table[last]!;
   if (length <= 0 || shape.length <= 0) return withBend(flatShift(shape, moved, closed, length), undefined);
   const boundedToBase = (d: number): number => interpolateTable(table, fractions, d);
@@ -210,6 +175,50 @@ export function shiftTrack(shape: TrackShape, shift: number): TrackShape | null 
     const k = bend(toBase(f));
     return k / (1 - shift * k);
   }));
+}
+
+/** The bounded stretch of `shape` shifted: how each corner reads, whether it stays closed, the breaks it restarts at,
+ *  and its length table over base `fractions`. Null when the shift folds it. */
+function boundedTable(shape: TrackShape, shift: number, moved: (s: TrackStation) => TrackStation) {
+  // A corner turning away from the shift parts its two moved stations: a gap in the shifted track that takes up none
+  // of its length, which is a lift. One turning toward it is a center of curvature at distance 0, so the track folds.
+  const turn = (corner: WalkBreak): 'smooth' | 'apart' | 'fold' => {
+    const { before, after } = corner;
+    const gap = Math.abs(shift) * Math.hypot(after.normal.x - before.normal.x, after.normal.y - before.normal.y);
+    if (gap <= 1e-9 * Math.max(1, shape.length, Math.abs(shift))) return 'smooth';
+    const bend = dot({ x: after.tangent.x - before.tangent.x, y: after.tangent.y - before.tangent.y }, before.normal);
+    return bend * shift < 0 ? 'apart' : 'fold';
+  };
+  const parted: TrackCorner[] = [];
+  for (const corner of shape.corners ?? []) {
+    if (!(0 < corner.f && corner.f < 1)) continue;
+    const kind = turn(corner);
+    if (kind === 'fold') return null;
+    if (kind === 'apart') parted.push(corner);
+  }
+  // A closed shape's seam is a corner like any other; the shifted track is closed only if its moved ends still meet.
+  const seam = shape.closed && shape.length > 0
+    ? turn(shape.corners?.find(({ f }) => f === 1) ?? { before: shape.at(1), after: shape.at(0) })
+    : 'smooth';
+  if (seam === 'fold') return null;
+  const closed = shape.closed && seam === 'smooth';
+  const baseBreaks = new Map<number, WalkBreak>([...(shape.lifts ?? []), ...parted].map((entry) => [entry.f, entry]));
+  const fractions = samplesWith(0, 1, SAMPLES, baseBreaks.keys());
+  const table = [0];
+  const regular = walk(shape, fractions, baseBreaks, (a, b) => {
+    const prev = moved(a);
+    const next = moved(b);
+    const step = { x: next.point.x - prev.point.x, y: next.point.y - prev.point.y };
+    const tangent = { x: prev.tangent.x + next.tangent.x, y: prev.tangent.y + next.tangent.y };
+    if (shape.length > 0 && dot(step, tangent) <= 0) return false;
+    table.push(table.at(-1)! + Math.hypot(step.x, step.y));
+  });
+  if (!regular) return null;
+  // The chord test misses a station that only stops, where the shift meets the radius of curvature exactly; a shape
+  // that knows its curvature is held to that radius itself, at the samples and the sharpest bend between them.
+  const bend = bendOf(shape);
+  if (bend && shape.length > 0 && reachesCenter(peakBend(bend, fractions, shift))) return null;
+  return { turn, closed, baseBreaks, fractions, table, bend };
 }
 
 /** A shifted track of no length: its base's one station, or none of it, moved. */
