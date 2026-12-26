@@ -124,7 +124,9 @@ const MIRRORS: readonly { name: string; css: string; sx: number; sy: number }[] 
 
 for (const { name, css, sx, sy } of MIRRORS) {
   it(`maps a point on a bordered, padded canvas onto the pixel under it under ${name}`, async () => {
-    const { frame, canvas } = mount(false, `position: absolute; left: 400px; top: 300px; transform-origin: 0 0; ${css}`);
+    // On screen whichever way it runs: a reflected x axis draws it leftward from `left`.
+    const left = sx < 0 ? 360 : 20;
+    const { frame, canvas } = mount(false, `position: absolute; left: ${left}px; top: 300px; transform-origin: 0 0; ${css}`);
     const box = contentBoxOf(canvas);
     expect(box.scale.x).toBeCloseTo(sx, 6);
     expect(box.scale.y).toBeCloseTo(sy, 6);
@@ -141,7 +143,7 @@ for (const { name, css, sx, sy } of MIRRORS) {
 }
 
 it('maps the corner of a canvas mirrored by scaleX(-1) to its drawn right edge', () => {
-  const { canvas } = mount(false, 'position: absolute; left: 400px; top: 300px; transform-origin: 0 0; transform: scaleX(-1)');
+  const { canvas } = mount(false, 'position: absolute; left: 360px; top: 300px; transform-origin: 0 0; transform: scaleX(-1)');
   const r = canvas.getBoundingClientRect();
   // Ten client px in from the drawn left edge, inside the 3px border and 7px padding, is 10 px short of the far side.
   const [x] = clientToCanvas(canvas, r.left + 10 + 10, r.top + 20)!;
