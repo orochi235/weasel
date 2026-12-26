@@ -124,7 +124,7 @@ export function capturePointer(
     sink: { dispatch: recognized, multiTouchInFlight: () => false },
   });
 
-  const presses = capturedPresses(target, () => thresholds.tapPx ?? TAP_THRESHOLD_PX, {
+  const presses = capturedPresses(target, { tapPx: () => thresholds.tapPx ?? TAP_THRESHOLD_PX, noPan: kinds.has('drag') }, {
     moved: (e) => { recognizer.move(sampleOf(e)); },
     released: (e, { drag, menu }) => {
       // A primary press that raised a menu and stayed put is that menu, where one is asked for, not a click.

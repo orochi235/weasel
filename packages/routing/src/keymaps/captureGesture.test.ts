@@ -490,6 +490,37 @@ describe('the presses captureGesture takes', () => {
     expect(await got).toBeNull();
   });
 
+  it('keeps a touch on the target from panning while it takes drags, until it settles and the press is up', async () => {
+    const { target, other, send } = page();
+    const touch = (el: Element, type: string): boolean => {
+      const e = new Event(type, { bubbles: true, cancelable: true });
+      el.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    const tapped = captureGesture(target, { kinds: ['click', 'drag'] });
+    expect(touch(target, 'touchstart')).toBe(true);
+    expect(touch(other, 'touchstart')).toBe(false);
+    send(target, 'pointerdown', { pointerType: 'touch', buttons: 1 });
+    expect(touch(target, 'touchmove')).toBe(true);
+    send(target, 'pointerup', { pointerType: 'touch' });
+    expect(await tapped).toEqual({ kind: 'click' });
+    expect(touch(target, 'touchstart')).toBe(false);
+
+    const escaped = captureGesture(target, { kinds: ['drag'] });
+    send(target, 'pointerdown', { pointerId: 2, pointerType: 'touch', buttons: 1 });
+    target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    expect(await escaped).toBeNull();
+    expect(touch(target, 'touchmove')).toBe(true);
+    send(target, 'pointerup', { pointerId: 2, pointerType: 'touch' });
+    expect(touch(target, 'touchmove')).toBe(false);
+
+    const ctl = new AbortController();
+    const clicks = captureGesture(target, { kinds: ['click'], signal: ctl.signal });
+    expect(touch(target, 'touchstart')).toBe(false);
+    ctl.abort();
+    expect(await clicks).toBeNull();
+  });
+
   it('keeps a drag through an element losing focus', async () => {
     const { target, send } = page();
     const got = captureGesture(target, { kinds: ['drag'] });

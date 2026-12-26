@@ -295,6 +295,9 @@ the kit settings.
   context menu if the press is released in place, a drag if it travels. Either way the page never sees it.
 - **A press ends as a drag's does**: on its release anywhere on the page, or, with nothing captured, when the
   browser cancels it, the pointer is pressed again, a move shows its button already up, or the window loses focus.
+- **A touch drag is not a pan**: while `drag` is among the kinds, a touch that starts on `target` has its
+  `touchstart` and `touchmove` `preventDefault`ed, until the capture settles and no press it took is held, as a
+  canvas's `touch-action: none` does. A tap still resolves as a click, from the pointer events.
 - **A click waits for a double click** only when both kinds are asked for; a key pressed meanwhile, Escape
   included, settles on the click.
 - **What it takes is kept from the page** (`preventDefault` and `stopImmediatePropagation`, in the capture phase), so no

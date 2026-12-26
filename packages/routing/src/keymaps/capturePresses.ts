@@ -81,25 +81,50 @@ function releasedPresses(tapPx: () => number, changed: () => void) {
   };
 }
 
+/** How {@link capturedPresses} reads its presses. */
+export interface PressOptions {
+  /** How near a press a native menu from a browser that names no pointer opens to be that press's, in CSS px. */
+  tapPx: () => number;
+  /** Keep the browser from panning on a touch that starts on the target, so a touch drag reaches the capture. */
+  noPan: boolean;
+}
+
+/** Keep a touch on `target` from panning the page; `preventDefault` on `pointerdown` does not, and `touch-action` would
+ *  be a style to restore, and none for a window or a document. Returns the undo. */
+function stopPanning(target: EventTarget): () => void {
+  const hold = (e: Event): void => { if (e.cancelable) e.preventDefault(); };
+  const opts = { capture: true, passive: false } as const;
+  target.addEventListener('touchstart', hold, opts);
+  target.addEventListener('touchmove', hold, opts);
+  return () => {
+    target.removeEventListener('touchstart', hold, opts);
+    target.removeEventListener('touchmove', hold, opts);
+  };
+}
+
 /**
- * Follow the presses a capture on `target` takes, a menu matched to one within `tapPx`. Their moves and releases are
+ * Follow the presses a capture on `target` takes. Their moves and releases are
  * heard at the window, wherever pointer capture or the release went, and a
  * press ends by the rules of `openPointerSession`. That one listens at the
- * document, too late to keep an event from a page listening above it.
+ * document, too late to keep an event from a page listening above it. With
+ * `noPan`, a touch on `target` pans nothing until the capture settles and no
+ * press it took is held.
  */
-export function capturedPresses(target: EventTarget, tapPx: () => number, on: PressHandlers): CapturedPresses {
+export function capturedPresses(target: EventTarget, opts: PressOptions, on: PressHandlers): CapturedPresses {
   const view = viewOf(target);
+  let panning: (() => void) | null = opts.noPan ? stopPanning(target) : null;
   const live = new Map<number, CapturedPress>();
   /** Each held press's last point, which a menu from a browser naming no pointer opens near. */
   const latest = new Map<number, { clientX: number; clientY: number }>();
-  const menus = nativeMenus(latest, tapPx);
+  const menus = nativeMenus(latest, opts.tapPx);
   let settled = false;
   const listeners: [string, (e: Event) => void][] = [];
   const stopWhenIdle = (): void => {
+    if (settled && live.size === 0) { panning?.(); panning = null; }
     if (!settled || live.size > 0 || released.any()) return;
     for (const [type, fn] of listeners) view.removeEventListener(type, fn, true);
   };
-  const released = releasedPresses(tapPx, stopWhenIdle);
+  const released = releasedPresses(opts.tapPx, stopWhenIdle);
 
   /** The one way a press ends; `up` is the event that showed it had come up. */
   const end = (id: number, up?: PointerEvent): CapturedPress | undefined => {
@@ -146,6 +171,7 @@ export function capturedPresses(target: EventTarget, tapPx: () => number, on: Pr
   listenHeld('pointerup', (e, press) => {
     end(e.pointerId, e);
     if (!settled) on.released(e, press);
+    stopWhenIdle();
   });
   listenHeld('pointercancel', (e) => { lose(e.pointerId); });
   // An element's own blur passes here too, on its way down.
