@@ -310,13 +310,14 @@ describe('applyConfigWrite, compound values', () => {
             l: [0, 0],
           };
           let autoPaths: readonly string[] = [];
-          const model = structuredClone(config) as {
+          // Built apart rather than cloned: a clone's records can come from another realm, which a strict match tells.
+          const model: {
             a: number;
             b: number;
             g: Record<string, unknown>;
             o: Record<string, unknown>;
             l: unknown[];
-          };
+          } = { a: 0, b: 0, g: { c: 0 }, o: { x: 0, y: 0 }, l: [0, 0] };
           const unpinned = new Set<string>();
           for (const [path, value] of list) {
             ({ config, autoPaths } = applyConfigWrite(schema, config, autoPaths, path, value));
