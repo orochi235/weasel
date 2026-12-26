@@ -5,7 +5,8 @@ import { capPx, layoutWidth } from '../Along/layoutWidth';
 /**
  * Whether a field down a side bar is too wide for it, and so turns to read
  * along the bar: its upright width past the room inside the bar's `max-inline-size`, less the padding and border a
- * `border-box` bar draws inside it. `barClass` finds the bar; outside one, or with no cap, nothing turns. The
+ * `border-box` bar draws inside it. A wrapping bar's cap is one column's, its `--bar-side-max`, since the bar itself
+ * may take several. `barClass` finds the bar; outside one, or with no cap, nothing turns. The
  * field's turned styles must all key on its `data-turned` attribute.
  */
 export function useTurnToFit(on: boolean, barClass: string): { ref: (el: HTMLElement | null) => void; turned: boolean } {
@@ -41,10 +42,21 @@ export function useTurnToFit(on: boolean, barClass: string): { ref: (el: HTMLEle
   return { ref, turned: on && wide };
 }
 
-/** The px a field may be across inside `bar`: its cap, less what its frame takes there. */
+/** The px a field may be across inside `bar`: its cap, or one column's where it wraps, less what its frame takes there. */
 function roomInside(bar: HTMLElement): number {
   const style = getComputedStyle(bar);
-  const cap = capPx(bar);
+  const cap = style.flexWrap === 'wrap' ? columnCap(bar) : capPx(bar);
   if (style.boxSizing !== 'border-box') return cap;
   return cap - cssPx(style.paddingLeft) - cssPx(style.paddingRight) - cssPx(style.borderLeftWidth) - cssPx(style.borderRightWidth);
+}
+
+/** A wrapping side bar's one column, `--bar-side-max`, read as a cap for one synchronous read and its inline style put
+ *  back. */
+function columnCap(bar: HTMLElement): number {
+  const had = bar.getAttribute('style');
+  bar.style.setProperty('max-inline-size', 'var(--bar-side-max)', 'important');
+  const cap = capPx(bar);
+  if (had === null) bar.removeAttribute('style');
+  else bar.setAttribute('style', had);
+  return cap;
 }

@@ -145,3 +145,22 @@ it('turns a field wider than the room inside a framed menu bar, though narrower 
     sheet.remove();
   }
 });
+
+it('keeps a wrapping vertical bar\'s second column inside its frame, and still turns a field too wide for a column', async () => {
+  const { container } = render(
+    <div style={{ display: 'flex', alignItems: 'flex-start', height: 100 }}>
+      <Bar label="Tall" orientation="vertical" framed wrap>
+        {['a', 'b', 'c', 'd', 'e', 'f'].map((key) => <button key={key} type="button" style={{ height: 28 }}>{key}</button>)}
+        <BarField kind="string" name="Name" value="a" onChange={() => {}} />
+      </Bar>
+    </div>,
+  );
+  await settle();
+  const bar = screen.getByRole('toolbar', { name: 'Tall' });
+  const lefts = new Set(screen.getAllByRole('button').map((b) => Math.round(b.getBoundingClientRect().left)));
+  expect(lefts.size).toBeGreaterThan(1);
+  const right = bar.getBoundingClientRect().right;
+  for (const b of screen.getAllByRole('button')) expect(b.getBoundingClientRect().right).toBeLessThanOrEqual(right);
+  expect(bar.scrollWidth).toBeLessThanOrEqual(bar.clientWidth);
+  expect(container.querySelector('[data-turned]')).not.toBeNull();
+});

@@ -77,6 +77,12 @@
   flex-wrap: wrap;
 }
 
+/* Wrapping down a side, the cells take more than one column, so the bar is not held to one control's width. Each column
+   still is one, and a field turns by it (useTurnToFit). Doubled to outrank the side bar's cap. */
+.wrap.wrap[data-orientation='vertical'] {
+  max-inline-size: none;
+}
+
 /* The buttons inside draw at `sm`; every other control takes the same height. */
 .sm {
   --wzl-control-h-sm: 22px;
