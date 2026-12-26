@@ -3,7 +3,7 @@
 // each locks.
 
 import { getOwn } from '@weasel-js/registry';
-import type { OwnedRecordCache, RecordCache } from '@weasel-js/storage';
+import type { OwnedRecordCache, RecordCache, RecordChange } from '@weasel-js/storage';
 import { LOCKS_RECORD, prefKindOf, prefLeafLacks, prefValueAbsent, type PrefLeaf, type PrefValidator, repairPrefValue } from '@weasel-js/prefs-schema';
 import { prefIsClearable } from '@weasel-js/prefs-schema/internal';
 import { recordValue } from './stamp';
@@ -43,7 +43,9 @@ export interface PrefLayerInfo {
 }
 
 /** What a store uses of a cache. */
-export interface StoreCache extends Pick<OwnedRecordCache, 'revision' | 'writable' | 'has' | 'get' | 'entries' | 'set' | 'delete' | 'subscribe' | 'read' | 'whenRead' | 'flush' | 'close'> {
+export interface StoreCache extends Pick<OwnedRecordCache, 'revision' | 'writable' | 'has' | 'get' | 'entries' | 'set' | 'delete' | 'read' | 'whenRead' | 'flush' | 'close'> {
+  /** Several layers read as one say which of them changed, by its place among them, 0 the nearest. */
+  subscribe(listener: (changes: RecordChange[], layer?: number) => void): () => void;
   detached(): StoreCache;
 }
 

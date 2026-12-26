@@ -147,24 +147,33 @@ type LeafRecords = ReadonlyMap<string, unknown>;
 const sameRecords = (a: LeafRecords, b: LeafRecords): boolean =>
   a.size === b.size && [...a].every(([path, record]) => b.has(path) && Object.is(b.get(path), record));
 
-/** A record that changed, by the leaf it is of where there is one. */
-export interface LeafChange {
-  name: string;
-  origin: 'local' | 'remote';
-}
-
 /** The store's snapshots. */
 export interface Snapshots {
   /** The records as they are now: the same snapshot until a leaf's record changes, whether or not the store has heard
    *  of the change yet. */
   current(): Snapshot;
-  /** `current`, with the snapshot this last answered, or the first read since where it has answered none. */
-  advance(): { before: Snapshot; now: Snapshot };
   /** Read again after `chainOf` changed what it answers: the paths of the leaves whose current value that changed.
    *  With none, `current` stays the same snapshot, less the trees it read under other options. */
   reread(): string[];
-  /** Which leaves subscribers hear of for `changes`. Absent in a store with one layer: every leaf a change names. */
-  told?(changes: readonly LeafChange[], before: Snapshot, now: Snapshot): readonly LeafChange[];
+}
+
+/** The snapshots of a store with one layer. */
+export interface RecordSnapshots extends Snapshots {
+  /** `current`, with the snapshot this last answered, or the first read since where it has answered none. */
+  advance(): { before: Snapshot; now: Snapshot };
+}
+
+/** Adds to `told`, the leaves a change reached and who made it, each leaf split by one of them. */
+export function reachSplit(told: Map<string, 'local' | 'remote'>, before: Snapshot, now: Snapshot): void {
+  // A selector holding a scope by another changes whatever it splits too, so follow each path a change reaches.
+  const reach = (name: string, origin: 'local' | 'remote'): void => {
+    for (const path of [...(before.splitUnder.get(name) ?? []), ...(now.splitUnder.get(name) ?? [])]) {
+      if (told.has(path)) continue;
+      told.set(path, origin);
+      reach(path, origin);
+    }
+  };
+  for (const [name, origin] of [...told]) reach(name, origin);
 }
 
 /** What each leaf holds, which have nothing stored, and which are auto. */
@@ -192,7 +201,7 @@ export function snapshotOf(source: SnapshotSource, { held, unset, auto }: Leaves
   return { byPath, held, selectorsHeld, scopes, selection, splitUnder, tree, unset, auto, underAt: new Map() };
 }
 
-export function createSnapshots(source: SnapshotSource): Snapshots {
+export function createSnapshots(source: SnapshotSource): RecordSnapshots {
   const { leaves, cache } = source;
   let snapshot: Snapshot | null = null;
   let announced: Snapshot | null = null;

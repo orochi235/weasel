@@ -7,10 +7,11 @@ import { isPrefScope, LOCKS_RECORD, PREF_ELSE, type PrefLeaf, type PrefScope, re
 import { prefOverridesLookup, repairScope } from '@weasel-js/prefs-schema/internal';
 import { prefStartsAuto } from './autoReset';
 import { FOLD_NOTHING, foldLayers } from './foldLayers';
+import { createLayerNotices, type LayerNotices, type LayersReading, type NamedRecords } from './layerNotices';
 import { fitsPrefLeaf, isLockedBy, locksIn, mayHold, type PrefCacheLayers, type StoreCache, type StoreLayer, storeLayersOf } from './layers';
 import { leafRecordOf } from './leafRecord';
 import { repairedOverridesOf } from './repairedOverrides';
-import { autoHeldOf, holdersOf, knownSelectorsOf, type LeafChange, type LeavesHeld, pinnedUnsetHeld, type Snapshot, snapshotOf, type Snapshots, type SnapshotSource } from './snapshot';
+import { autoHeldOf, holdersOf, knownSelectorsOf, type LeavesHeld, pinnedUnsetHeld, type Snapshot, snapshotOf, type Snapshots, type SnapshotSource } from './snapshot';
 
 /** Every layer's cache as one. A name's record is that of the nearest layer that may hold it, and a write goes to one. */
 interface JoinedCache extends StoreCache {
@@ -58,7 +59,7 @@ function joinLayers(layers: readonly StoreLayer[], writes: number, holds: (layer
     set: (name, value) => write(name, (cache) => cache.set(name, value)),
     delete: (name) => write(name, (cache) => cache.delete(name)),
     subscribe: (listener) => {
-      const stops = caches.map((cache) => cache.subscribe(listener));
+      const stops = caches.map((cache, i) => cache.subscribe((changes) => listener(changes, i)));
       return () => stops.forEach((stop) => stop());
     },
     read: async () => (await Promise.all(caches.map((cache) => cache.read()))).every(Boolean),
@@ -105,37 +106,34 @@ export interface LayerHolding {
   value?: unknown;
 }
 
-/** What `stored` holds for `leaf` with every value that does not fit it left out, and every split that empties:
- *  {@link FOLD_NOTHING} where no value is left. */
+/** Whether `held` holds a value at any depth. */
+const holdsValue = (held: unknown): boolean =>
+  isPrefScope(held) ? Object.values(held.$in).some(holdsValue) || (Object.hasOwn(held, PREF_ELSE) && holdsValue(held[PREF_ELSE])) : held !== FOLD_NOTHING;
+
+/** What `stored` holds for `leaf` with every value that does not fit it left out, and every split that leaves with no
+ *  value: {@link FOLD_NOTHING} where none is left at all. A split stored holding none keeps its place. */
 function fittingValue(source: SnapshotSource, leaf: PrefLeaf, stored: unknown): unknown {
   const repair = (value: unknown): unknown => (fitsPrefLeaf(leaf, value, source.validators) ? repairPrefValue(leaf, value, source.validators) : FOLD_NOTHING);
   if (!isPrefScope(stored)) return repair(stored);
-  let kept = 0;
-  let misfits = 0;
-  const fitting = (value: unknown): unknown => {
-    if (!isPrefScope(value)) {
-      if (value === FOLD_NOTHING) misfits++;
-      else kept++;
-      return value;
-    }
-    const before = { kept, misfits };
+  /** `read`, what is left of `from` once repaired. */
+  const fitting = (read: unknown, from: unknown): unknown => {
+    if (!isPrefScope(read) || !isPrefScope(from)) return read;
     const $in: Record<string, unknown> = {};
-    for (const [option, member] of Object.entries(value.$in)) {
-      const left = fitting(member);
+    for (const [option, member] of Object.entries(read.$in)) {
+      const left = fitting(member, from.$in[option]);
       if (left !== FOLD_NOTHING) setOwn($in, option, left);
     }
-    const rest = Object.hasOwn(value, PREF_ELSE) ? fitting(value[PREF_ELSE]) : FOLD_NOTHING;
-    if (kept === before.kept && misfits > before.misfits) return FOLD_NOTHING;
-    const out: PrefScope = { $by: value.$by, $in };
-    return rest === FOLD_NOTHING ? out : { ...out, [PREF_ELSE]: rest };
+    const rest = Object.hasOwn(read, PREF_ELSE) ? fitting(read[PREF_ELSE], from[PREF_ELSE]) : FOLD_NOTHING;
+    const out: PrefScope = { $by: read.$by, $in, ...(rest === FOLD_NOTHING ? {} : { [PREF_ELSE]: rest }) };
+    return holdsValue(out) || !holdsValue(from) ? out : FOLD_NOTHING;
   };
-  const read = fitting(repairScope(stored, knownSelectorsOf(source), (path) => holdersOf(source, path), repair, prefOverridesLookup(leaf)) ?? FOLD_NOTHING);
-  return kept === 0 ? FOLD_NOTHING : read;
+  const read = fitting(repairScope(stored, knownSelectorsOf(source), (path) => holdersOf(source, path), repair, prefOverridesLookup(leaf)) ?? FOLD_NOTHING, stored);
+  return holdsValue(read) ? read : FOLD_NOTHING;
 }
 
-function holdingOf(source: SnapshotSource, index: number, cache: StoreCache, path: string, leaf: PrefLeaf): LayerHolding {
-  const record = cache.get(path);
-  const stored = leafRecordOf(cache, path, leaf);
+function holdingOf(source: SnapshotSource, index: number, records: NamedRecords, path: string, leaf: PrefLeaf): LayerHolding {
+  const record = records.get(path);
+  const stored = leafRecordOf(records, path, leaf);
   if (stored.is === 'empty') return { index, record, is: 'value', value: undefined };
   if (stored.is !== 'value') return { index, record, is: stored.is };
   const value = fittingValue(source, leaf, stored.value);
@@ -154,13 +152,18 @@ interface LeafHoldings {
 type Holdings = ReadonlyMap<string, LeafHoldings>;
 type LeafRead = Pick<LayerHolding, 'is' | 'value'>;
 
-/** Reads what `layersNow` hold for every leaf, keeping what the last reading it is handed found in records unchanged since.
+/** What every layer holds for each leaf, and the snapshot of it. */
+interface Reading extends LayersReading {
+  holdings: Holdings;
+}
+
+/** Reads what the records of each of `layers` hold for every leaf, keeping what the last reading it is handed found in records unchanged since.
  *  Warns once of each layer whose locks are ignored. */
-function holdingsReader(source: SnapshotSource, layersNow: () => readonly StoreLayer[]): (last: Holdings) => Holdings {
+function holdingsReader(source: SnapshotSource, layers: readonly StoreLayer[]): (records: readonly NamedRecords[], last: Holdings | undefined) => Holdings {
   const { leaves } = source;
-  const indexes = new Map([...leaves].map(([path, leaf]) => [path, layersNow().flatMap(({ name }, i) => (mayHold(leaf, name) ? [i] : []))]));
+  const indexes = new Map([...leaves].map(([path, leaf]) => [path, layers.flatMap(({ name }, i) => (mayHold(leaf, name) ? [i] : []))]));
   const warned = new Set<string>();
-  const locksOf = ({ name, cache: records, canLock }: StoreLayer): readonly string[] => {
+  const locksOf = ({ name, canLock }: StoreLayer, records: NamedRecords): readonly string[] => {
     if (canLock) return locksIn(records);
     if (records.has(LOCKS_RECORD) && !warned.has(name)) {
       warned.add(name);
@@ -169,15 +172,14 @@ function holdingsReader(source: SnapshotSource, layersNow: () => readonly StoreL
     return [];
   };
 
-  return (last) => {
-    const layers = layersNow();
-    const locks = layers.map(locksOf);
+  return (records, last) => {
+    const locks = layers.map((layer, i) => locksOf(layer, records[i]!));
     return new Map([...leaves].map(([path, leaf]) => {
-      const was = last.get(path);
+      const was = last?.get(path);
       const holders = indexes.get(path)!;
       const all = holders.map((index, i) => {
         const held = was?.all[i];
-        return held && Object.is(held.record, layers[index]!.cache.get(path)) ? held : holdingOf(source, index, layers[index]!.cache, path, leaf);
+        return held && Object.is(held.record, records[index]!.get(path)) ? held : holdingOf(source, index, records[index]!, path, leaf);
       });
       const lock = holders.reduce((farthest, index) => (isLockedBy(locks[index]!, path) ? index : farthest), 0);
       if (was && was.lock === lock && all.every((held, i) => held === was.all[i])) return [path, was];
@@ -187,7 +189,7 @@ function holdingsReader(source: SnapshotSource, layersNow: () => readonly StoreL
 }
 
 /** The snapshots of a store of several layers. */
-export interface LayerSnapshots extends Snapshots {
+export interface LayerSnapshots extends Snapshots, Pick<LayerNotices, 'told'> {
   /** `current` read from the layer at `index` on: one object while `current` is. */
   from(index: number): Snapshot;
   /** What each layer that may hold the leaf at `path` holds, nearest first. */
@@ -200,7 +202,7 @@ export interface LayerSnapshots extends Snapshots {
  *  first change it hears of has something to be told apart from. */
 export function createLayerSnapshots(source: SnapshotSource, layersNow: () => readonly StoreLayer[]): LayerSnapshots {
   const { leaves, cache } = source;
-  const readHoldings = holdingsReader(source, layersNow);
+  const readHoldings = holdingsReader(source, layersNow());
   const unsetHeld = createPart((leaf: PrefLeaf) => ({ value: pinnedUnsetHeld(source, leaf) }));
   const autoHeld = createPart((leaf: PrefLeaf) => ({ value: autoHeldOf(source, leaf) }));
 
@@ -230,71 +232,54 @@ export function createLayerSnapshots(source: SnapshotSource, layersNow: () => re
     return { held, unset, auto };
   };
 
-  let holdings: Holdings = new Map();
-  let snapshot: Snapshot | null = null;
-  let revision = -1;
-  const current = (): Snapshot => {
-    if (snapshot && revision === cache.revision) return snapshot;
-    const at = cache.revision;
-    const next = readHoldings(holdings);
-    const isSame = snapshot !== null && [...next].every(([path, held]) => held === holdings.get(path));
-    holdings = next;
-    if (!snapshot || !isSame) snapshot = snapshotOf(source, leavesFrom(holdings, 0));
-    revision = at;
-    return snapshot;
+  const read = (records: readonly NamedRecords[], last: Reading | undefined): Reading => {
+    const holdings = readHoldings(records, last?.holdings);
+    if (last && [...holdings].every(([path, held]) => held === last.holdings.get(path))) return last;
+    return { holdings, snapshot: snapshotOf(source, leavesFrom(holdings, 0)) };
   };
-  /** What subscribers have been told of: behind `current` from a write until its notice comes. */
-  let announced = { snapshot: current(), holdings };
+  const records = (): readonly StoreCache[] => layersNow().map((layer) => layer.cache);
+  let reading: Reading | undefined;
+  let revision = -1;
+  const current = (): Reading => {
+    if (reading && revision === cache.revision) return reading;
+    const at = cache.revision;
+    reading = read(records(), reading);
+    revision = at;
+    return reading;
+  };
   const viewsOf = createPart((_: Snapshot) => new Map<number, Snapshot>());
-  const differs = (a: ReadonlyMap<string, unknown>, b: ReadonlyMap<string, unknown>, path: string): boolean => !deepEqual(a.get(path), b.get(path));
+
+  const paths = [...leaves.keys()];
+  const refold = (told: Reading): { reading: Reading; changed: string[] } => {
+    const now = current();
+    // Which options a proposal stops a layer's walk at turns on the parents, so nothing folded under the old ones stands.
+    for (const { holdings } of [now, told]) for (const { reads } of holdings.values()) reads.clear();
+    const again = ({ holdings, snapshot: last }: Reading): { reading: Reading; changed: string[] } => {
+      const next = snapshotOf(source, leavesFrom(holdings, 0));
+      const changed = paths.filter((path) => !deepEqual(last.byPath.get(path), next.byPath.get(path)));
+      return { reading: { holdings, snapshot: changed.length > 0 ? next : { ...next, byPath: last.byPath, tree: last.tree } }, changed };
+    };
+    const refolded = again(now);
+    reading = refolded.reading;
+    return told === now ? refolded : again(told);
+  };
+  const { told, reread } = createLayerNotices<Reading>({ paths, records, current, read, refold });
 
   return {
-    current,
-    advance: () => {
-      const now = current();
-      const before = announced.snapshot;
-      announced = { snapshot: now, holdings };
-      return { before, now };
-    },
-    reread: () => {
-      const before = { current: current(), announced: announced.snapshot };
-      // Which options a proposal stops a layer's walk at turns on the parents, so nothing folded under the old ones stands.
-      for (const held of [holdings, announced.holdings]) for (const { reads } of held.values()) reads.clear();
-      const again = (from: Holdings, last: Snapshot): Snapshot => {
-        const now = snapshotOf(source, leavesFrom(from, 0));
-        return [...leaves.keys()].some((path) => differs(last.byPath, now.byPath, path)) ? now : { ...now, byPath: last.byPath, tree: last.tree };
-      };
-      snapshot = again(holdings, before.current);
-      // A write whose notice is still to come is left for that to tell of, so only the parents are new here.
-      announced = { ...announced, snapshot: announced.holdings === holdings ? snapshot : again(announced.holdings, before.announced) };
-      return [...leaves.keys()].filter((path) => differs(before.announced.byPath, announced.snapshot.byPath, path));
-    },
-    told: (changes, before, now) => {
-      const out = new Map<string, LeafChange>();
-      for (const change of changes) {
-        const { name } = change;
-        const isSame = !leaves.has(name) || (!differs(before.held, now.held, name) && before.auto.has(name) === now.auto.has(name) && before.unset.has(name) === now.unset.has(name));
-        if (!isSame) out.set(name, change);
-      }
-      // A lock changes what leaves of other names read.
-      for (const name of leaves.keys()) if (!out.has(name) && differs(before.byPath, now.byPath, name)) out.set(name, { name, origin: changes[0]!.origin });
-      return [...out.values()];
-    },
+    current: () => current().snapshot,
+    told,
+    reread,
     from: (index) => {
-      const now = current();
+      const { holdings, snapshot: now } = current();
       if (index === 0) return now;
       const views = viewsOf(now);
       let view = views.get(index);
       if (!view) views.set(index, (view = snapshotOf(source, leavesFrom(holdings, index), now)));
       return view;
     },
-    holdings: (path) => {
-      current();
-      return holdings.get(path)?.all ?? [];
-    },
+    holdings: (path) => current().holdings.get(path)?.all ?? [],
     asked: (path, index) => {
-      current();
-      const held = holdings.get(path);
+      const held = current().holdings.get(path);
       return held ? askedOf(held, index) : [];
     },
   };

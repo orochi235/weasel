@@ -250,6 +250,18 @@ describe('a store reading through layers', () => {
     });
   });
 
+  it('an option whose split holds only values for options that can hold none follows its parent', () => {
+    const mode = ($in: Record<string, unknown>) => ({ $by: 'mode', $in });
+    const by = (overrides?: string[]) => group({ mode: MODE, n: number({ scopes: [{ selector: 'where' }, { selector: 'mode', ...(overrides ? { overrides } : {}) }] }) });
+    const read = (schema: PrefGroup, project: unknown) => make(schema, { project: { n: project }, user: { n: 9 } }).store.get('n', at('ui/a'));
+    for (const held of [{ dark: 'x' }, { neon: 5 }, { neon: 5, dark: 'x' }]) expect(read(by(), where({ ui: 1, 'ui/a': mode(held) })), JSON.stringify(held)).toBe(1);
+    expect(read(by(['dark']), where({ ui: 1, 'ui/a': mode({ light: 5 }) }))).toBe(1);
+    expect(read(by(), where({ ui: 1, 'ui/a': mode({}) }))).toBe(9);
+    const deep = group({ mode: MODE, size: MODE, n: number({ scopes: [{ selector: 'where' }, { selector: 'size' }, { selector: 'mode' }] }) });
+    expect(read(deep, where({ ui: 1, 'ui/a': { $by: 'size', $in: { dark: mode({ neon: 5 }), gone: 3 } } }))).toBe(1);
+    expect(read(deep, where({ ui: 1, 'ui/a': { $by: 'size', $in: { dark: mode({ neon: 5 }) }, [PREF_ELSE]: 4 } }))).toBe(4);
+  });
+
   describe('selectors', () => {
     const schema = group({ look: { name: 'Look', children: { mode: MODE } }, n: number({ scopes: [{ selector: 'look.mode' }] }) });
     const modes = ($in: Record<string, unknown>, rest?: unknown) => ({ $by: 'look.mode', $in, ...(rest === undefined ? {} : { [PREF_ELSE]: rest }) });

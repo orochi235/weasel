@@ -3,8 +3,10 @@
 
 import { createChangeBatch, createKeyedEmitter } from '@weasel-js/registry';
 import { LOCKS_RECORD, VERSION_RECORD } from '@weasel-js/prefs-schema';
+import type { RecordChange } from '@weasel-js/storage';
 import type { StoreCache } from './layers';
-import type { LeafChange, Snapshot, Snapshots } from './snapshot';
+import type { LayerSnapshots } from './layeredSource';
+import { reachSplit, type RecordSnapshots } from './snapshot';
 
 /** One leaf changing, as a store subscriber hears it: the value readers now
  *  see, and whether this store or another writer made the change. */
@@ -53,18 +55,23 @@ export interface StoreTelling {
 /** Tells of each change `cache` reports to a leaf `holds` says the store has, and of each one `subscribeParents`
  *  reports, as `snapshots` read it. */
 export function createStoreTelling(
-  cache: Pick<StoreCache, 'subscribe'>, holds: (path: string) => boolean, { current, advance, reread, told }: Snapshots,
+  cache: Pick<StoreCache, 'subscribe'>, holds: (path: string) => boolean, snapshots: RecordSnapshots | LayerSnapshots,
   subscribeParents: (changed: () => void) => () => void,
 ): StoreTelling {
-  const telling = createTeller((path) => current().byPath.get(path));
+  const toldOf = (changes: readonly RecordChange[], layer: number): Map<string, PrefChange['origin']> => {
+    if ('told' in snapshots) return snapshots.told(changes, layer);
+    const { before, now } = snapshots.advance();
+    const told = new Map(changes.filter((c) => holds(c.name)).map((c) => [c.name, c.origin]));
+    reachSplit(told, before, now);
+    return told;
+  };
+  const telling = createTeller((path) => snapshots.current().byPath.get(path));
   // The app's own code, which may throw: before the cache, so a store that fails to open leaves nothing on it.
-  const stopParents = subscribeParents(() => telling.changed(new Map(reread().map((path) => [path, 'local']))));
-  const stopCache = cache.subscribe((changes) => {
+  const stopParents = subscribeParents(() => telling.changed(new Map(snapshots.reread().map((path) => [path, 'local']))));
+  const stopCache = cache.subscribe((changes, layer = 0) => {
     // Which layer locks what is read only where there are several.
-    const records = changes.filter((c) => c.name !== VERSION_RECORD && (c.name !== LOCKS_RECORD || told));
-    if (records.length === 0) return;
-    const { before, now } = advance();
-    telling.changed(reachedOrigins(told ? told(records, before, now) : records.filter((c) => holds(c.name)), before, now));
+    const records = changes.filter((c) => c.name !== VERSION_RECORD && (c.name !== LOCKS_RECORD || 'told' in snapshots));
+    if (records.length > 0) telling.changed(toldOf(records, layer));
   });
   return {
     batch: telling.batch,
@@ -75,22 +82,4 @@ export function createStoreTelling(
       telling.close();
     },
   };
-}
-
-function reachedOrigins(
-  changes: readonly LeafChange[],
-  before: Snapshot,
-  now: Snapshot,
-): Map<string, PrefChange['origin']> {
-  const origins = new Map(changes.map((c) => [c.name, c.origin]));
-  // A selector holding a scope by another changes whatever it splits too, so follow each path a change reaches.
-  const reach = (name: string, origin: PrefChange['origin']): void => {
-    for (const path of [...(before.splitUnder.get(name) ?? []), ...(now.splitUnder.get(name) ?? [])]) {
-      if (origins.has(path)) continue;
-      origins.set(path, origin);
-      reach(path, origin);
-    }
-  };
-  for (const c of changes) reach(c.name, c.origin);
-  return origins;
 }
