@@ -100,10 +100,10 @@ export type ChartReplaceLabel = 'New chart' | 'Open chart' | 'Import';
 const REPLACE_LABELS: ReadonlySet<string> = new Set<ChartReplaceLabel>(['New chart', 'Open chart', 'Import']);
 
 /** The history steps that apply an entry's ops, rather than only moving entries between stacks. */
-const APPLYING_STEPS: ReadonlySet<HistoryStep['kind']> = new Set(['push', 'undo', 'redo', 'goto']);
+const APPLYING_STEPS: ReadonlySet<HistoryStep['kind']> = new Set(['push', 'undo', 'redo', 'goto', 'discard']);
 
-/** Calls `listener` each time `scene`'s whole chart is replaced: by New, Open, or Import, and by an undo or redo across
- *  one. Returns the unsubscribe. */
+/** Calls `listener` each time `scene`'s whole chart is replaced: by New, Open, or Import, and by an undo, a redo, or a
+ *  discard across one. Returns the unsubscribe. */
 export function onChartReplaced(scene: ChartScene, listener: () => void): () => void {
   return scene.history.observe((step) => {
     if (APPLYING_STEPS.has(step.kind) && step.entries.some((e) => REPLACE_LABELS.has(e.label))) listener();

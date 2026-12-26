@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// `createHistory`: microseconds per push, coalesced batch, undo and redo, journal edit, journal cancel, serialize and
-// restore. Every variant gets its own process each round and the order rotates, so a shared machine's load falls on all
+// `createHistory`: microseconds per push, coalesced batch, undo and redo, journal edit, journal cancel, session edit and
+// discard, serialize and restore. Every variant gets its own process each round and the order rotates, so a shared machine's load falls on all
 // of them alike. Name one ref twice to read the run's own noise. One JSON line per process goes to --out; keep the rows
 // in scripts/bench-history.runs.jsonl.
 //
@@ -70,6 +70,13 @@ async function measure(module) {
   row['journal push'] = usPer(2000, journal, push);
   row['journal drag/50 ops'] = usPer(300, journal, move);
   row['journal cancel/entry'] = usPer(2000, () => push(journal()), (j) => j.cancel());
+  // A ref from before `beginSession` has no session to time: its rows are null.
+  const sessions = typeof open().beginSession === 'function';
+  const session = () => { const h = open(); h.beginSession(); return h; };
+  row['session push'] = sessions ? usPer(2000, session, push) : null;
+  row['session drag/50 ops'] = sessions ? usPer(300, session, move) : null;
+  row['session discard/entry'] = sessions
+    ? usPer(2000, () => { const h = open(); const s = h.beginSession(); push(h); return s; }, (s) => s.discard()) : null;
   for (const [name, times] of [['plain', 1], ['coalesced', 2]]) {
     row[`undo ${name}/20 ops`] = usPer(300, () => steps(300, times), (h) => { while (h.canUndo()) h.undo(); });
     row[`redo ${name}/20 ops`] = usPer(300, () => { const h = steps(300, times); h.goto(0); return h; }, (h) => { while (h.canRedo()) h.redo(); });

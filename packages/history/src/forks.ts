@@ -100,9 +100,13 @@ export function createForks(env: ForksEnv) {
    *  the last undo entry evicted. */
   let floorId = 0;
   let evictions: Entry[] = [];
+  /** Hears every entry evicted, whether or not anything is told of it, and whether it went off the bottom of the undo
+   *  stack. A session keeps this to know what it can put back. */
+  let tap: ((entries: readonly Entry[], floor: boolean) => void) | undefined;
 
   function evict(entries: Entry[]): void {
     evictTree(forks, entries, (batch) => {
+      tap?.(batch, false);
       if (onEvict) for (const entry of batch) evictions.push(entry);
     });
   }
@@ -113,6 +117,7 @@ export function createForks(env: ForksEnv) {
    *  floor. */
   function evictFloor(entries: Entry[]): void {
     for (const e of entries) {
+      tap?.([e], true);
       if (onEvict) evictions.push(e);
       const stranded = forks.size > 0 ? forks.get(floorId) : undefined;
       if (stranded !== undefined) forks.delete(floorId);
@@ -145,6 +150,15 @@ export function createForks(env: ForksEnv) {
 
   return {
     forkPoint,
+    /** Hear every eviction from now, or none with `undefined`. */
+    setTap(listener: typeof tap): void {
+      tap = listener;
+    },
+    /** Tell `onEvict` of `entries`, once `takeEvictions` hands over its report: they have left the history some way
+     *  of the caller's. */
+    noteEvicted(entries: readonly Entry[]): void {
+      if (onEvict) for (const e of entries) evictions.push(e);
+    },
     takeEvictions(): () => void {
       const entries = evictions;
       evictions = [];

@@ -62,9 +62,11 @@ export interface HistoryBranch {
  * - `'drop'` — the redo entries `dropRedo` took off the redo stack, next redo first, or the kept entries `dropBranch`
  *   evicted, in time order.
  * - `'clear'` / `'restore'` — the stacks were replaced wholesale; no entries.
+ * - `'discard'` — a session's edits were taken back ({@link HistorySession.discard}): the entries it took off the
+ *   stacks for good, each with nothing `applied`, and `applied` beside them holding every op it applied.
  */
 export interface HistoryStep {
-  kind: 'push' | 'coalesce' | 'undo' | 'redo' | 'goto' | 'branch' | 'prune' | 'drop' | 'clear' | 'restore';
+  kind: 'push' | 'coalesce' | 'undo' | 'redo' | 'goto' | 'branch' | 'prune' | 'drop' | 'clear' | 'restore' | 'discard';
   /** Ops are live references — read `name`/`args`, don't mutate. */
   entries: readonly {
     id: number;
@@ -82,6 +84,40 @@ export interface HistoryStep {
   /** The redo entries a push took off the redo stack, next redo first: evicted, or kept as a branch where the
    *  history branches. Absent when it took none. */
   retired?: HistoryStep['entries'];
+  /** For a `'discard'`, what it applied, in order: applying it to a copy of the state the step started from makes the
+   *  step's change. Absent for every other kind, whose entries say what each applied. */
+  applied?: readonly Op[];
+}
+
+/**
+ * What a history records of the edits made on it from one moment, so they can be taken back together: the edits of a
+ * soft mode left unjournaled, which each land on the history as their own entry. Opened by
+ * {@link History.beginSession}.
+ *
+ * The history logs each op that changed something as it runs, before any listener hears of it, whatever made it: a
+ * push, a coalesce, an undo or redo, a journal opened while the session is open.
+ */
+export interface HistorySession {
+  /**
+   * Take back every edit made since the session opened, all of them or none, put the selection back as it was then,
+   * and close the session. The entries pushed since leave the history without passing through its redo stack or a
+   * branch, and the ones it held at the start come back whole, selections included, where they were: the undo and
+   * redo stacks and the kept branches stand as they did, an entry already reported to `onEvict` coming back under a
+   * new id. Listeners hear one `'discard'` step once it is all done, and a discard asked for meanwhile does nothing.
+   *
+   * Where the history cannot reach the start, because the floor beneath its undo stack rose past an edit of the
+   * session's or it was cleared or restored, the edits it cannot reach are taken back by one entry labeled
+   * `Discard`, which one undo makes again, and the redo stack is left empty. Entries the host dropped itself
+   * (`dropRedo`, `dropBranch`) stay dropped.
+   *
+   * Throws while a journal is active, or while one opened since the session began is suspended; it stays open then.
+   * When an op throws, what was taken back is made again and the session stays open.
+   */
+  discard(): void;
+  /** Stop recording and close the session, keeping its edits. */
+  end(): void;
+  /** Whether it is still recording: neither discarded nor ended. */
+  isOpen(): boolean;
 }
 
 /** Op-batched undo/redo controller returned by `createHistory`. */
@@ -207,6 +243,9 @@ export interface History {
    *  affect the same adapter; on commit, the Journal's net forward ops are
    *  flushed to this History as one entry. */
   beginJournal(opts: BeginJournalOptions): Journal;
+  /** Record every edit made on this history from now, so that they can be taken back together. Throws while a
+   *  journal is active or another session is open. */
+  beginSession(): HistorySession;
   /** Re-activate a suspended journal. Throws if the journal was committed or
    *  cancelled (those are terminal), or if a different journal is currently
    *  active — at most one journal writes to the adapter at a time, on resume

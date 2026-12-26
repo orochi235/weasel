@@ -19,6 +19,7 @@ export type {
   SerializedHistory,
   HistoryLogger,
   HistorySelection,
+  HistorySession,
   HistoryBranch,
   HistoryStep,
   RecordEntryOptions,

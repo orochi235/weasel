@@ -9,6 +9,7 @@ import { createForks, refill } from './forks';
 import { createRecorder } from './recording';
 import { createJournalSlot } from './journalSlot';
 import { closeScope, takeBack, type WriteScope } from './writeLog';
+import { openSession, selectOrPutBack, type OpenSession } from './session';
 import {
   entryTouchedIds, snapshot,
   type Entry, type HistoryLogger, type SerializedHistory, type Stacks,
@@ -16,7 +17,6 @@ import {
 import type { PendingCommit } from './journal';
 import { HistoryRestoreError, rebuilt, type HistoryRestoreReport, type RebuildOp, type RestoreOptions } from './restore';
 import { snapshotFault } from './snapshotShape';
-import { textOf } from './textOf';
 import type { CreateHistoryOptions, History, HistorySelection, RecordEntryOptions } from './historyTypes';
 
 export { touchedIdsOf, withoutSerializedOps } from './serialized';
@@ -26,15 +26,15 @@ export type {
   HistoryRecovery, HistoryRestoreReport, RebuildContext, RebuildOp, RestoreOptions, UnresolvableOp, UnresolvedOp,
 } from './restore';
 export type {
-  EvictedEntry, HistoryEntry, HistoryBranch, History, HistorySelection, HistoryStep, RecordEntryOptions,
+  EvictedEntry, HistoryEntry, HistoryBranch, History, HistorySelection, HistorySession, HistoryStep, RecordEntryOptions,
   CreateHistoryOptions,
 } from './historyTypes';
 
 /** What a journal needs from a history beyond its public surface: both halves
  *  of every applied entry, and a way to record both on its parent. */
 interface JournalAccess {
-  /** Where this history logs what it writes; undefined for one no journal holds its entries in. */
-  writes: WriteScope | undefined;
+  /** Where this history logs what it writes now: a journal's always, a base history's while a session is open. */
+  readonly writes: WriteScope | undefined;
   appliedOps(): ReturnType<typeof appliedHalves>;
   /** `appliedOps`, followed by what the commit of each journal still open here would record. */
   pendingOps(): ReturnType<typeof appliedHalves>;
@@ -87,6 +87,7 @@ function limitOf(limit: number | undefined): number {
 
 function retentionActions(
   forks: ReturnType<typeof createForks>, redoStack: Entry[], clock: ReturnType<typeof createVersionClock>,
+  hostDrop: <T>(drop: () => T) => T,
 ): Pick<History, 'prune' | 'branches' | 'dropRedo' | 'dropBranch' | 'switchBranch'> {
   return {
     prune(t) {
@@ -98,13 +99,13 @@ function retentionActions(
     branches: forks.branches,
     dropRedo() {
       if (redoStack.length === 0) return;
-      const dropped = forks.retireRedo(forks.forkPoint());
+      const dropped = hostDrop(() => forks.retireRedo(forks.forkPoint()));
       const notify = forks.takeEvictions();
       clock.bump(stepOf('drop', dropped));
       notify();
     },
     dropBranch(id) {
-      const dropped = forks.discard(id);
+      const dropped = hostDrop(() => forks.discard(id));
       const notify = forks.takeEvictions();
       if (dropped) clock.bump(stepOf('drop', dropped));
       notify();
@@ -153,23 +154,9 @@ function closing(
     logger: HistoryLogger; writes: WriteScope | undefined; stepRuns: Applier['stepRuns'];
   },
 ): Pick<JournalAccess, 'selectionBefore' | 'takeBack' | 'end'> {
-  function select(ids: readonly string[] | undefined): void {
-    if (!selection || !ids) return;
-    const held = [...selection.get()];
-    try {
-      selection.set(ids);
-    } catch (err) {
-      try {
-        selection.set(held);
-      } catch (again) {
-        logger.warn(`cancel: restoring selection threw: ${textOf(again)}`);
-      }
-      throw err;
-    }
-  }
   return {
     selectionBefore: () => undoStack.find((e) => e.selectionBefore)?.selectionBefore,
-    takeBack: (ids) => writes && takeBack(writes, stepRuns, () => select(ids), logger),
+    takeBack: (ids) => void (writes && takeBack(writes, stepRuns, () => selectOrPutBack(selection, ids, logger), logger)),
     end() {
       const undone = [...undoStack].reverse();
       undoStack.length = 0;
@@ -198,16 +185,21 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
     ...(selection ? { selection } : {}),
   }, clock.seal);
 
+  /** The session open on this base history, if any. */
+  let session: OpenSession | undefined;
+  /** Where the history logs what it writes now. */
+  const currentWrites = (): WriteScope | undefined => writes ?? session?.scope;
+
   const forks = createForks({ undoStack, redoStack, branching: options.branching ?? false, branchLimit: historyLimit, onEvict: options.onEvict, logger });
 
   const { applyBatch, stepRuns } = createApplier(adapter, logger);
 
   const { walkTo, walkOrReturn, reported, readSelection } = createWalk({
-    undoStack, redoStack, selection, stepRuns, logger, writes, report: clock.bump,
+    undoStack, redoStack, selection, stepRuns, logger, writes: currentWrites, report: clock.bump,
   });
 
   const recorder = createRecorder({
-    undoStack, forks, clock, applyBatch, readSelection, now, coalesceWindowMs, historyLimit, logger, writes,
+    undoStack, forks, clock, applyBatch, readSelection, now, coalesceWindowMs, historyLimit, logger, writes: currentWrites,
   });
   const { pushOrCoalesce, record, recordRan } = recorder;
 
@@ -238,7 +230,9 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
       const had = undoStack.length > 0 || redoStack.length > 0;
       undoStack.length = 0;
       redoStack.length = 0;
-      if (forks.reset() || had) clock.bump(stepOf('clear'));
+      const changed = forks.reset() || had;
+      session?.replaced();
+      if (changed) clock.bump(stepOf('clear'));
     },
     goto(n) {
       // Total length stays constant during this walk: entries only move between the two stacks.
@@ -247,7 +241,7 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
       if (depth === undoStack.length) return;
       reported('goto', (into) => walkOrReturn(n, into));
     },
-    ...retentionActions(forks, redoStack, clock),
+    ...retentionActions(forks, redoStack, clock, (drop) => (session ? session.dropping(drop) : drop())),
     heldEntryIds: () => new Set(heldEntries().map((e) => e.id)),
     getVersion: clock.current,
     subscribe: clock.subscribe,
@@ -264,6 +258,17 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
     },
     nextEntryId: recorder.nextEntryId,
     beginJournal: (opts) => journals.begin(history, opts),
+    beginSession() {
+      if (writes) throw new Error('beginSession: a journal\'s history takes no session');
+      journals.refuse();
+      if (session) throw new Error('beginSession: a session is already open on this history');
+      session = openSession({
+        undoStack, redoStack, forks, clock, stepRuns, selection, logger, now, historyLimit,
+        takeId: recorder.takeId, held: heldEntries, reportsEvictions: options.onEvict !== undefined, refuseJournal: journals.refuse, unclosedJournals: journals.unclosed,
+        closed: () => { session = undefined; },
+      });
+      return session.handle;
+    },
     activeJournal: journals.active,
     resumeJournal: (journal) => journals.resume(history, journal),
     restore(serialized: SerializedHistory, restoreOptions: RestoreOptions = {}): HistoryRestoreReport {
@@ -285,6 +290,7 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
       refill(redoStack, next.redoStack);
       forks.replace(next);
       recorder.resumeIdsAt(next.nextEntryId);
+      session?.replaced();
       clock.bump(stepOf('restore'));
       return { restored: true, unresolved };
     },
@@ -294,7 +300,7 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
     appliedOps: () => appliedHalves(undoStack),
     pendingOps: () => appliedHalves([...undoStack, ...journals.pending().map((p) => p.halves)]),
     record,
-    writes,
+    get writes() { return currentWrites(); },
     ...closing({ undoStack, redoStack, clock, selection, logger, writes, stepRuns }),
   });
   return history;

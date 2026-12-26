@@ -228,6 +228,22 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
     seal: () => { engine.seal(); journals.target()?.seal(); },
     nextEntryId: () => engine.nextEntryId(),
     beginJournal: journals.begin,
+    beginSession() {
+      refuseInBatch('history.beginSession');
+      if (env.activeJournal()) throw new Error('beginSession: a journal is open — commit, cancel, or suspend it first');
+      const raw = engine.beginSession();
+      // Its discard replays recorded ops, as an undo does, and the scene's subscribers hear of it once.
+      return {
+        discard() {
+          if (!raw.isOpen()) return;
+          refuseInBatch('session.discard');
+          replay(() => raw.discard());
+          notify();
+        },
+        end: () => raw.end(),
+        isOpen: () => raw.isOpen(),
+      };
+    },
     resumeJournal: journals.resume,
     activeJournal: () => env.activeJournal(),
     openJournals: journals.unclosed,
