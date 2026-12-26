@@ -62,9 +62,9 @@ describe('foldAnimationOp', () => {
     expect(ops).toEqual([{ op: 'resumeAll' }, { op: 'cancelKey', key: 'k' }, { op: 'cancel', id: 3 }, { op: 'cancelAll' }, { op: 'pauseAll' }]);
   });
 
-  it('keeps a cancel for a run already sent, and the plays nothing cancelled', () => {
+  it('keeps a cancel for a run already sent, the calls before it, and the plays nothing canceled', () => {
     expect(fold({ op: 'pause', id: 3 }, { op: 'play', id: 4, key: 'a' }, { op: 'cancel', id: 3 }))
-      .toEqual([{ op: 'play', id: 4, key: 'a' }, { op: 'cancel', id: 3 }]);
+      .toEqual([{ op: 'pause', id: 3 }, { op: 'play', id: 4, key: 'a' }, { op: 'cancel', id: 3 }]);
   });
 
   it('keeps an animator-wide or by-key state set before a queued play, which its program can read', () => {

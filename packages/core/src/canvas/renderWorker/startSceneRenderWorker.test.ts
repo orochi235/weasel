@@ -167,19 +167,26 @@ describe('startSceneRenderWorker, the worker animator', () => {
     vi.useFakeTimers();
     try {
       const { client, posted, answer, drawn } = start();
+      answer({ type: 'ready' });
+      /** The worker is busy, not dead: it answers the ping a timeout sends. */
+      const wait = () => {
+        vi.advanceTimersByTime(10_000);
+        const ping = posted.filter((m) => m.type === 'ping').at(-1);
+        if (ping) answer({ type: 'pong', id: ping.id, painting: true });
+      };
       client.animator.pause();
       client.sync();
       const pause = { n: 1, at: AT, op: { op: 'pauseAll' } };
       expect(frames(posted)[0]!.animations).toEqual([pause]);
       // Lost on the way, or its answer lost on the way back: the timeout sends it again, ahead of what came since.
       client.animator.resume();
-      vi.advanceTimersByTime(10_000);
+      wait();
       client.sync();
       const resume = { n: 2, at: AT, op: { op: 'resumeAll' } };
       expect(frames(posted)[1]!.animations).toEqual([pause, resume]);
       // The first frame lands late, having taken the pause in: only the resume goes again.
       answer({ type: 'drawn', id: frames(posted)[0]!.id, taken: 1 });
-      vi.advanceTimersByTime(10_000);
+      wait();
       client.sync();
       expect(frames(posted)[2]!.animations).toEqual([resume]);
       drawn();

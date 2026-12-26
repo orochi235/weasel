@@ -63,7 +63,8 @@ const call: fc.Arbitrary<AnimationOp> = fc.oneof(
 
 /** `calls` as a page could queue them under the contract above. */
 function queueOf(calls: readonly AnimationOp[]): AnimationOp[] {
-  const lastCancelAll = calls.findLastIndex((op) => op.op === 'cancelAll');
+  let lastCancelAll = -1;
+  calls.forEach((op, i) => { if (op.op === 'cancelAll') lastCancelAll = i; });
   const played = new Set<number>();
   return calls.filter((op, i) => {
     if (op.op !== 'play') return true;
