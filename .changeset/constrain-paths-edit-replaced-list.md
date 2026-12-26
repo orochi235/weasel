@@ -1,5 +1,5 @@
 ---
-'@weasel-js/geom': patch
+'@weasel-js/geom': major
 ---
 
 `constrainPathsEdit` reports `converged: false` when a list it `replaces` names an anchor the path lacks, or loses a constraint to the edit

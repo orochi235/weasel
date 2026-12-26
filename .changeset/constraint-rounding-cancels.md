@@ -1,5 +1,5 @@
 ---
-'@weasel-js/geom': patch
+'@weasel-js/geom': major
 ---
 
 Constraint checks on float32 paths no longer allow rounding that cancels, as on an anchor read through two views of its path

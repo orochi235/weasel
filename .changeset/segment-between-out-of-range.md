@@ -1,5 +1,5 @@
 ---
-'@weasel-js/geom': patch
+'@weasel-js/geom': major
 ---
 
 `segmentBetween` answers null for an index the path has no anchor at, rather than a segment to its end

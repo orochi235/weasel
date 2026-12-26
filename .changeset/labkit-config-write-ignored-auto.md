@@ -1,5 +1,5 @@
 ---
-'@weasel-js/labkit': patch
+'@weasel-js/labkit': major
 ---
 
 A config write holding `AUTO` where nothing can be auto leaves that spot as it was: a list entry or absent field stays out, and an auto object written only such sentinels stays auto.

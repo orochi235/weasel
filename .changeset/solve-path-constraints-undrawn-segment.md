@@ -1,5 +1,5 @@
 ---
-'@weasel-js/geom': patch
+'@weasel-js/geom': major
 ---
 
 `solvePathConstraints` leaves out an `onPath` whose two anchors no segment joins, and reports it with `converged: false`

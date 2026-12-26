@@ -1,5 +1,5 @@
 ---
-'@weasel-js/geom': patch
+'@weasel-js/geom': major
 ---
 
 A constraint on a segment an edit splits is dropped, rather than moved onto an edge the same edit draws between its ends

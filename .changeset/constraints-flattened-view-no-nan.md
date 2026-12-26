@@ -1,5 +1,5 @@
 ---
-'@weasel-js/geom': patch
+'@weasel-js/geom': major
 ---
 
 Solving constraints read through a view that flattens an axis no longer writes NaN into an anchor

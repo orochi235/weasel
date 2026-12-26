@@ -1,5 +1,5 @@
 ---
-'@weasel-js/geom': patch
+'@weasel-js/geom': major
 ---
 
 A `tangent` constraint read through a projection is measured in the reference view, like every other kind but `fixed`

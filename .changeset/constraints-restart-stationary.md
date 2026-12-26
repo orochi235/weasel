@@ -1,5 +1,5 @@
 ---
-'@weasel-js/geom': patch
+'@weasel-js/geom': major
 ---
 
 `solveConstraints` gets past more stopping points that are not solutions, and `conflictingConstraints` no longer reports them as conflicts

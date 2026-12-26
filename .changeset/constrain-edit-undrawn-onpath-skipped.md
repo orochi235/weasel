@@ -1,5 +1,5 @@
 ---
-'@weasel-js/geom': patch
+'@weasel-js/geom': major
 ---
 
 An edit that draws a segment between an `onPath` constraint's two anchors no longer brings that constraint into force

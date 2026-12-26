@@ -1,5 +1,5 @@
 ---
-'@weasel-js/geom': patch
+'@weasel-js/geom': major
 ---
 
 An `onPath` naming its segment's anchors against the way the path runs is measured on the curve drawn
