@@ -76,24 +76,6 @@ export interface ControlRowProps<TC extends Record<string, unknown>> {
   over?: PrefGroup | PrefSection;
 }
 
-/** What an action drawn in a row is told it reads: the value at a path as the panel shows it, from the same reading
- *  its source's `valueAt` gives. */
-function rowReader(
-  p: Pick<
-    ControlRowProps<Record<string, unknown>>,
-    'resolved' | 'config' | 'shown' | 'auto' | 'setRowAuto' | 'over'
-  >,
-): (path: string) => unknown {
-  return labReader({
-    resolved: p.resolved,
-    config: p.config,
-    shown: p.shown,
-    ...(p.auto === undefined ? {} : { auto: p.auto }),
-    ...(p.setRowAuto === undefined ? {} : { setRowAuto: p.setRowAuto }),
-    ...(p.over === undefined ? {} : { over: p.over }),
-  });
-}
-
 /** One leaf's row, as the panel draws it. Shared with `ControlMatrix`, whose
  *  popover edits one cell with exactly this row. An alias with no editor of its
  *  own draws the row of the leaf it shows, at that leaf's path, as a row of that
@@ -146,11 +128,8 @@ function TargetRow<TC extends Record<string, unknown>>(
   }
   if (prefDrawsActionRow(leaf) && !custom) {
     // An action's button reads its own label, so it takes the row's whole width with none beside it.
-    const action = boundAction(leaf, {
-      config: props.config,
-      setConfig: props.actionConfig ?? props.setConfig,
-      read: rowReader(props),
-    });
+    const setConfig = props.actionConfig ?? props.setConfig;
+    const action = boundAction(leaf, { config: props.config, setConfig, read: labReader(props) });
     return (
       <PropertySpan className="lk-control-actions">
         {leaf.kind === 'actions' ? (
@@ -280,6 +259,7 @@ function LeafRow<TC extends Record<string, unknown>>({
   const cancel = cancelDraft && ((): void => cancelDraft(path));
   const setting = useLabFieldSetting(leaf);
   const at = { path, leaf, resolved, config, shown, auto, over };
+  const read = labReader({ resolved, config, shown, auto, setRowAuto, over });
   const rowAuto = useRowAuto({ ...at, setRowAuto, setConfig });
   const { value, setAuto, readout: autoReadout, props: autoProps } = rowAuto;
 
@@ -289,11 +269,7 @@ function LeafRow<TC extends Record<string, unknown>>({
   if (custom) {
     // A renderer drawing its own row reads `pref.auto` to decide whether to offer the toggle.
     const offered = autoProps.onAutoChange !== undefined;
-    const bound = boundAction(leaf, {
-      config,
-      setConfig: actionConfig,
-      read: rowReader({ resolved, config, shown, auto, setRowAuto, over }),
-    });
+    const bound = boundAction(leaf, { config, setConfig: actionConfig, read });
     return spanned(
       custom(
         labRowContext(
@@ -307,8 +283,7 @@ function LeafRow<TC extends Record<string, unknown>>({
     );
   }
 
-  const label = leaf.name;
-  const description = leaf.description;
+  const { name: label, description } = leaf;
   const row = { label, description, layout, readout: autoReadout };
   const state = { changed, error, ...autoProps };
 
@@ -316,7 +291,7 @@ function LeafRow<TC extends Record<string, unknown>>({
     return (
       <ActionRow
         {...{ path, leaf, resolved, config, shown, actionConfig, layout, disabled, error, over }}
-        read={rowReader({ resolved, config, shown, auto, setRowAuto, over })}
+        read={read}
         inside={inside}
         label={label}
         description={description}
