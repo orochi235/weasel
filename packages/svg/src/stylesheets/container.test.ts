@@ -111,6 +111,12 @@ describe('@container against the root <svg>', () => {
     expect(fillOf('@container (width = 20em) and (width = 20rem) and (width = 40ex) { rect { fill: red } }', root)).toEqual(RED);
   });
 
+  it('takes a calculated size, an em in it of the root\'s font size', () => {
+    const root = 'container-type: size; font-size: 20px';
+    expect(fillOf('@container (width = calc(10em + 200px)) { rect { fill: red } }', root)).toEqual(RED);
+    expect(fillOf('@container (width > calc(10em + 200px)) { rect { fill: red } }', root)).toEqual(BLACK);
+  });
+
   it('nests with the other conditional rules and keeps the cascade order', () => {
     expect(fillOf('@media screen { @container (min-width: 1px) { rect { fill: red } } }')).toEqual(RED);
     expect(fillOf('@container (min-width: 1px) { @media print { rect { fill: red } } }')).toEqual(BLACK);

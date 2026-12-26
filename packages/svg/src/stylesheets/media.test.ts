@@ -289,6 +289,35 @@ describe('evaluateMediaQuery: features read as CSS tokens', () => {
   });
 });
 
+describe('evaluateMediaQuery: calculated values', () => {
+  const at = (query: string, over: Partial<SvgMediaEnvironment> = {}): boolean => q(query, { width: 800, height: 400, ...over });
+  it('calculates a length in any value position', () => {
+    expect(at('(min-width: calc(40em + 100px))')).toBe(true);
+    expect(at('(min-width: calc(40em + 161px))')).toBe(false);
+    expect(at('(calc(100px * 7) < width <= CALC((1in + 4px) * 2 * (3 + 1)))')).toBe(true);
+    expect(at('(width = max(50vw, min(800px, 100em), 1px))')).toBe(true);
+    expect(at('(width: clamp(100px, 900px, 10in / 1.2))')).toBe(true);
+    expect(at('(width < calc(1px * infinity))')).toBe(true);
+  });
+  it('calculates a ratio, a resolution, and an integer', () => {
+    expect(at('(aspect-ratio: calc(1 + 1))')).toBe(true);
+    expect(at('(aspect-ratio: calc(8 / 2) / max(1, 2))')).toBe(true);
+    expect(at('(resolution: calc(48dpi + 0.5dppx))')).toBe(true);
+    expect(at('(color: calc(17 / 2 - 0.6))')).toBe(true);
+    expect(at('(color: calc(8.0))')).toBe(true);
+  });
+  it('is unknown for a calculation CSS rejects, even under not', () => {
+    for (const value of [
+      '1px + 1', '0 + 1px', '0', '1px * 1px', '1px / 1px', '1px + 1dppx', '1px +1px', '1px+ 1px', '1px/**/+ 1px', '1px, 2px', '', '1px + ', '(1px', '1px 2px',
+      'sin(1) * 1px', '1foo',
+    ]) {
+      expect([value, at(`(min-width: calc(${value}))`), at(`not (min-width: calc(${value}))`)]).toEqual([value, false, false]);
+    }
+    expect(at('(min-width: clamp(1px, 2px))')).toBe(false);
+    expect(at('(min-width: min(1px, 2))')).toBe(false);
+  });
+});
+
 describe('evaluateMediaQuery: names spelled like Object.prototype members', () => {
   it('reads a feature or unit named constructor or __proto__ as unknown', () => {
     expect(() => q('(constructor)')).not.toThrow();
