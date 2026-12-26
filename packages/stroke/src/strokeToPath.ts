@@ -118,7 +118,7 @@ function intoFrame(path: Path, stroke: Stroke, back: Affine): { path: Path; stro
   const cut = cornerResolved(path, stroke.vertexWidths);
   const mapped = transformPath(cut.path, back);
   const { vertexWidths: _widths, trim: _trim, ...rest } = stroke;
-  const widths = cut.vertexWidths ? { vertexWidths: cut.vertexWidths } : {};
+  const widths = cut.vertexWidths ? { vertexWidths: [...cut.vertexWidths] } : {};
   return { path: mapped, stroke: { ...rest, ...widths, ...trimByLength(stroke, mapped, cut.sources) }, sources: cut.sources };
 }
 
