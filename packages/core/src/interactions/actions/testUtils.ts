@@ -71,11 +71,13 @@ export function makeEditAnchorsDep(over: Partial<EditAnchorsDep> = {}): EditAnch
     base,
     Object.getOwnPropertyDescriptors(over),
   ) as EditAnchorsDep;
-  // As the canvas's dep does, an edit given the anchors it leaves selected selects them.
+  // As the canvas's dep does, an edit given the anchors it leaves selected selects them, once it lands: a refused one
+  // (answering false) leaves the selection, and its answer reaches the caller.
   const commit = dep.applyEdit;
   dep.applyEdit = (id, worldPath, label, origins, select, anchors) => {
-    commit.call(dep, id, worldPath, label, origins, select, anchors);
-    if (anchors) dep.setSelectedAnchors(anchors);
+    const landed = commit.call(dep, id, worldPath, label, origins, select, anchors);
+    if (landed !== false && anchors) dep.setSelectedAnchors(anchors);
+    return landed;
   };
   return dep;
 }
