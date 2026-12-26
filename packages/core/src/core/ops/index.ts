@@ -8,10 +8,10 @@ export { createDeleteOp, type DeleteArgs, type PlacedNode } from './delete';
 export { createSetSelectionOp, type SetSelectionArgs } from './select';
 export { createSetTextOp, type SetTextArgs } from './setText';
 export { createSetDataOp, type SetDataArgs } from './setData';
-export { createSetLayerOp, type SetLayerArgs } from './setLayer';
+export { createSetLayerOp, type HeldLayer, type SetLayerArgs } from './setLayer';
 export { createSetDependsOnOp, type SetDependsOnArgs } from './setDependsOn';
 export { createSetHiddenOp, createSetLockedOp, type NodeFlagArgs } from './nodeFlags';
-export { createSetLayoutOp, type SetLayoutArgs, type LayoutRef } from './setLayout';
+export { createSetLayoutOp, type LaidOutPose, type SetLayoutArgs, type LayoutRef } from './setLayout';
 export {
   createReorderOp,
   createMoveToIndexOp,
