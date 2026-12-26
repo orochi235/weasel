@@ -11,8 +11,8 @@ import type { PendingCommit } from './journal';
 const SILENT: HistoryLogger = { log: () => {}, warn: () => {} };
 
 export interface ProjectOptions {
-  /** The time each commit is stamped with. */
-  at: number;
+  /** Reads the clock, asked only for a commit with no time of its own. */
+  now(): number;
   branching: boolean;
   limit: number;
   /** Whether the live history's coalescing run is still open, so a keyed commit folds into its top entry. */
@@ -20,15 +20,15 @@ export interface ProjectOptions {
 }
 
 /** What goes on top of the stacks, in order: a commit recorded as `record` records it, or an entry the stacks held,
- *  pushed back as it is. */
-export type SaveStep = { commit: PendingCommit } | { entry: Entry };
+ *  pushed back as it is. `at` is when the commit's edits were made; without it, the commit is stamped as made now. */
+export type SaveStep = { commit: PendingCommit; at?: number } | { entry: Entry };
 
 /** `stacks` with `steps` recorded on top of them, in order, as `record` would record each commit: pushed with ids from
  *  `stacks.nextEntryId`, or folded into the top entry under a shared `coalesceKey`; the redo stack retired or kept as a
  *  branch, and entries and branches past `limit` evicted. `stacks` is left as it was. */
 export function projectCommits(stacks: Stacks, steps: readonly SaveStep[], options: ProjectOptions): Stacks {
   if (steps.length === 0) return stacks;
-  const { at, branching, limit, anchored } = options;
+  const { now, branching, limit, anchored } = options;
   const undoStack: Entry[] = [...stacks.undoStack];
   // A fold rewrites the entry on top, which is the live history's own.
   if (undoStack.length > 0) undoStack[undoStack.length - 1] = { ...undoStack[undoStack.length - 1]! };
@@ -40,8 +40,9 @@ export function projectCommits(stacks: Stacks, steps: readonly SaveStep[], optio
   });
   const clock = createVersionClock();
   if (anchored) clock.bump(undefined, true);
+  let saved: number | undefined, at: number | undefined;
   const recorder = createRecorder({
-    undoStack, forks, clock, now: () => at, coalesceWindowMs: 0, historyLimit: limit, logger: SILENT, writes: () => undefined,
+    undoStack, forks, clock, now: () => at ?? (saved ??= now()), coalesceWindowMs: 0, historyLimit: limit, logger: SILENT, writes: () => undefined,
     readSelection: () => undefined,
     applyBatch: () => { throw new Error('projectCommits: a commit applies nothing'); },
   });
@@ -52,6 +53,7 @@ export function projectCommits(stacks: Stacks, steps: readonly SaveStep[], optio
       continue;
     }
     const { halves, label, selectionBefore, coalesceKey } = step.commit;
+    at = step.at;
     recorder.record(halves, label, {
       ...(selectionBefore ? { selectionBefore } : {}), ...(coalesceKey !== undefined ? { coalesceKey } : {}),
     });

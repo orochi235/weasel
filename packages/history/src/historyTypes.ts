@@ -221,7 +221,9 @@ export interface History {
    *  a state the document was in: this history's entries keep their ids and labels, a journal that wrote on both sides
    *  of another write is saved as an entry per stretch, and an undo or redo across a journal's edits is saved as the
    *  write it was. The redo stack is then left out if this history wrote after an open journal did, and goes as a push
-   *  would take it if only the journals wrote. The live commit still
+   *  would take it if only the journals wrote. Each journal's entry is stamped with the time of its last edit there,
+   *  held between its neighbors' stamps, and an entry saved below an older one takes that one's stamp, so
+   *  the saved stamps stay in order. The live commit still
    *  records one entry on top, so there a save differs from committing first. The in-memory stacks aren't modified. `options.keepSessionOnly` keeps the `sessionOnly` ops too, saved as any other
    *  op. */
   serialize(options?: SerializeOptions): SerializedHistory;

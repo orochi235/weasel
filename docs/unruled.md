@@ -1426,6 +1426,11 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   an undo entry as `null` where its key would be. Read back from JSON, the step still runs, leaves the field off, and
   warns. Making the entry unresolvable, so a strict restore throws, was the alternative.
 
+- 2026-12-26 (the ruling's direction, scour fix 2017, `history_1` D38): an open journal's edits saved in write order are
+  stamped with the time of their last edit in that stretch, held between the stamps of the entries saved around them,
+  rather than with the time of the save. The fixer's call beside it: an entry saved below an older one (another
+  journal's commit, whose edits came first) is saved with that one's stamp, since `depthAt` needs stamps that never
+  decrease. Keeping its commit time, and letting a restored history seek wrongly, was the alternative.
 - 2026-12-26 (the ruling's direction, scour fix 2017, `history_1` D42): open journals whose writes alternate are saved
   in the order they wrote too. With none of the history's own writes after the first of them, the redo stack goes as a
   push would take it, kept as a branch where the history branches, rather than being left out.

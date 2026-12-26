@@ -50,6 +50,30 @@ function halvesOf(writes: readonly Write[]): Halves {
   return { forwardOps: runs.flatMap((r) => r.forwardOps), baseOps: runs.flatMap((r) => r.baseOps), runs };
 }
 
+/** `steps` over `below`, stamped so that times never decrease going up: a commit at the time given for it, held
+ *  between the step under it and the next entry over it, and an entry recorded after one saved over it (a journal's
+ *  commit, whose edits came first) at that one's time. */
+function inTimeOrder(steps: readonly SaveStep[], below: readonly Entry[]): SaveStep[] {
+  const caps: number[] = [];
+  let cap = Infinity;
+  for (const step of [...steps].reverse()) {
+    caps.push(cap);
+    if ('entry' in step) cap = Math.min(cap, step.entry.timestamp);
+  }
+  caps.reverse();
+  let under = below[below.length - 1]?.timestamp ?? -Infinity;
+  return steps.map((step, i) => {
+    if ('entry' in step) {
+      under = Math.min(step.entry.timestamp, caps[i]!);
+      return under === step.entry.timestamp ? step : { entry: { ...step.entry, timestamp: under } };
+    }
+    const at = Math.min(Math.max(step.at ?? under, under), caps[i]!);
+    if (!Number.isFinite(at)) return { commit: step.commit };
+    under = at;
+    return { commit: step.commit, at };
+  });
+}
+
 /** Whether putting the open journals' commits on top in the order the journals were opened keeps the order of the
  *  writes: each journal's are one stretch, in that order, with no other write after the first. */
 function commitsInOrder(owners: readonly Owner[]): boolean {
@@ -86,15 +110,17 @@ export function interleavedSave(
     if (last && sameOwner(last.owner, owner)) last.writes.push(writes[i]!);
     else stretches.push({ owner, writes: [writes[i]!] });
   });
-  const steps = stretches.map(({ owner, writes: run }): SaveStep => {
+  const steps = inTimeOrder(stretches.map(({ owner, writes: run }): SaveStep => {
     const whole = stretches.filter((s) => sameOwner(s.owner, owner)).length === 1;
-    if (owner === 'write') return { commit: { halves: halvesOf(run), label: labelOf(run[0]!) ?? '' } };
+    const at = run.map((w) => namedBy(w)?.timestamp).filter((t) => t !== undefined).at(-1);
+    const time = at !== undefined ? { at } : {};
+    if (owner === 'write') return { commit: { halves: halvesOf(run), label: labelOf(run[0]!) ?? '' }, ...time };
     if (whole && 'entry' in owner) return { entry: owner.entry };
     const from = 'entry' in owner ? owner.entry : pending[owner.journal]!;
-    if (whole && 'halves' in from) return { commit: from };
+    if (whole && 'halves' in from) return { commit: from, ...time };
     const { label, selectionBefore } = from;
-    return { commit: { halves: halvesOf(run), label, ...(selectionBefore ? { selectionBefore } : {}) } };
-  });
+    return { commit: { halves: halvesOf(run), label, ...(selectionBefore ? { selectionBefore } : {}) }, ...time };
+  }), below);
   // A journal with no write left in the log goes on top, as its commit would.
   pending.forEach((commit, k) => { if (!owners.some((o) => isJournals(o) && o.journal === k)) steps.push({ commit }); });
   // With none of the history's own writes among them, its stacks are what the journals' commits would find.

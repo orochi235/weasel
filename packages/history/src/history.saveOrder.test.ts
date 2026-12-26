@@ -170,6 +170,41 @@ describe('History.serialize saves in the order the writes were made', () => {
     expect(t.h.serialize().undoStack.map((e) => e.label)).toEqual(['j']);
   });
 
+  it('leaves the clock alone with nothing to stamp', () => {
+    let broken = false;
+    const t = open({ now: () => { if (broken) throw new Error('no clock'); return 5; } });
+    t.push(1);
+    broken = true;
+    expect(t.h.serialize().undoStack.map((e) => e.timestamp)).toEqual([5]);
+  });
+
+  it('stamps what it saves in time order, so the restored history seeks by time', () => {
+    let at = 0;
+    const now = () => (at += 10);
+    const t = open({ now });
+    const a = t.h.beginJournal({ label: 'a' });
+    t.edit(a, 1);
+    a.suspend();
+    const b = t.h.beginJournal({ label: 'b' });
+    t.edit(b, 2);
+    b.suspend();
+    t.push(100);
+    // Stamped after the push, but its edit came first.
+    t.h.resumeJournal(b);
+    b.commit();
+    t.h.resumeJournal(a);
+    t.edit(a, 4);
+    a.suspend();
+    const back: Doc = { v: t.doc.v };
+    const again = createHistory(back, { rebuildOp });
+    again.restore(JSON.parse(JSON.stringify(t.h.serialize())));
+    expect(again.entries().undo.map((e) => [e.label, e.timestamp])).toEqual([['a', 10], ['b', 30], ['+100', 30], ['a', 50]]);
+    again.goto(again.depthAt(10));
+    expect(back.v).toBe(1);
+    again.goto(again.depthAt(30));
+    expect(back.v).toBe(103);
+  });
+
   describe('journals that wrote by turns', () => {
     /** Two journals on `h`, `a` writing on both sides of `b`, over a kept redo entry. */
     function byTurns(options: CreateHistoryOptions = {}) {
