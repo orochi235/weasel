@@ -23,8 +23,10 @@ function fitted(run: ReturnType<typeof runOf>, size = SIZE) {
 }
 const minOf = (limit: SceneCanvasViewport['zoom' | 'touchZoom']) => (limit as { min: number }).min;
 
-it.each([SIZE, { width: 180, height: 130 }])('shows the whole run of five pages in a %o overview, and zooms from there', (size) => {
-  const run = runOf(5);
+it.each([
+  [4, SIZE], [5, SIZE], [5, { width: 180, height: 130 }], [12, SIZE],
+])('shows the whole run of %i pages in a %o overview, and zooms from there', (count, size) => {
+  const run = runOf(count);
   const { view, viewport } = fitted(run, size);
   expect((run.x - view.x) * view.scale.x).toBeGreaterThanOrEqual(0);
   expect((run.x + run.width - view.x) * view.scale.x).toBeLessThanOrEqual(size.width);
