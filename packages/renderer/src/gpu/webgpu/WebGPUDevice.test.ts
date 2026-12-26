@@ -541,11 +541,43 @@ describe('a WebGPU canvas read back before and after a resize', () => {
     fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
     const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
     gpu.beginPass({ target: null, viewport: { x: 0, y: 0, width: 64, height: 64 } });
-    const calls = copies(fake);
     gpu.canvasResized();
+    const cleared = fake.passes.at(-1)!.desc;
+    expect([...cleared.colorAttachments][0]!.loadOp).toBe('clear');
+    expect(cleared.depthStencilAttachment!.stencilLoadOp).toBe('clear');
     await gpu.readCanvas({ x: 0, y: 0, width: 2, height: 2 });
-    expect(calls).toEqual([]);
     expect(fake.textures.filter((t) => t.label === 'canvas color').map((t) => t.destroyed)).toEqual([true, false]);
+    gpu.endPass();
+  });
+
+  it('presents what is drawn after a same-size resize during a pass', () => {
+    const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
+    const presented: unknown[] = [];
+    const make = fake.device.createCommandEncoder.bind(fake.device);
+    fake.device.createCommandEncoder = ((desc?: GPUCommandEncoderDescriptor) => {
+      const encoder = make(desc);
+      encoder.copyTextureToTexture = ((from: GPUTexelCopyTextureInfo) => { presented.push(from.texture); }) as typeof encoder.copyTextureToTexture;
+      return encoder;
+    }) as GPUDevice['createCommandEncoder'];
+    const made = vi.spyOn(fake.device, 'createTexture');
+    const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', false);
+    gpu.beginPass({ target: null, viewport: { x: 0, y: 0, width: 64, height: 64 } });
+    gpu.canvasResized();
+    gpu.endPass();
+    const canvases = made.mock.results.filter((_, i) => made.mock.calls[i][0].label === 'canvas color').map((r) => r.value as unknown);
+    expect(canvases).toHaveLength(2);
+    expect(presented).toEqual([canvases[1]]);
+  });
+
+  it('leaves a pass over another target open through a resize', () => {
+    const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
+    const gpu = new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true);
+    gpu.beginPass({ target: gpu.createTarget({ width: 4, height: 4 }), viewport: { x: 0, y: 0, width: 4, height: 4 } });
+    const begun = fake.passes.length;
+    gpu.canvasResized();
+    expect(fake.passes).toHaveLength(begun);
     gpu.endPass();
   });
 });
@@ -777,9 +809,9 @@ describe('a WebGPU resource deleted', () => {
     gpu.beginPass({ target: null, viewport: { x: 0, y: 0, width: 64, height: 64 } });
     gpu.canvasResized();
     gpu.deleteTexture(texture);
-    expect(fake.textures.filter((t) => t.label === 'canvas color').map((t) => t.destroyed)).toEqual([false]);
+    expect(fake.textures.filter((t) => t.label === 'canvas color').map((t) => t.destroyed)).toEqual([false, false]);
     gpu.endPass();
-    expect(fake.textures.filter((t) => t.label === 'canvas color').every((t) => t.destroyed)).toBe(true);
+    expect(fake.textures.filter((t) => t.label === 'canvas color').map((t) => t.destroyed)).toEqual([true, false]);
     expect(made.destroyed).toBe(true);
   });
 });

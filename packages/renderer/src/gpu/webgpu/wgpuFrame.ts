@@ -150,6 +150,15 @@ export class Frame implements ResourceHost {
     this.settleRetired();
   }
 
+  /** Run `replace`, which discards the textures `target` draws into. A pass open on it goes on over the new ones,
+   *  cleared, as nothing drawn before may show: the old are neither finished nor loaded. */
+  replacing(target: PassAttachments, replace: () => void): void {
+    const open = this.pass?.target === target ? this.pass : null;
+    open?.encoder.end();
+    replace();
+    if (open) this.resume(open);
+  }
+
   begin(desc: GpuPassDesc, target: PassAttachments): void {
     if (this.pass) this.end();
     target.markUsed(this.serial);
