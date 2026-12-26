@@ -13,7 +13,7 @@ import { withTextMode } from '../textModes';
 import type { SvgNode, SvgPathNode, SvgStroke } from '../types';
 import { transformSplit } from '../transformTarget';
 import { keysWithin } from './cutKeys';
-import { fineText, numText } from './easing';
+import { fineText, numText, stepsPastBudget, stepsPastBudgetWarning } from './easing';
 import { framedOverPlan } from './framing';
 import { groupReachesIn, type GroupReach } from './reach';
 import { lerpFor } from './lerpFor';
@@ -201,6 +201,9 @@ export function planClip(
       warn(pastEndWarning(target, duration));
       continue;
     }
+    // CSS writes steps as steps(n); the others write them out as points, up to a budget.
+    const many = format === 'CSS' ? null : keys.map((k) => stepsPastBudget(k.easing)).find((n) => n !== null);
+    if (many) warn(stepsPastBudgetWarning(target, many, format));
     const texts = keys.map((k) => valueText(prop, k.value));
     if (texts.some((v) => v === null)) {
       warn(`${target} holds a value ${format} cannot write; it is skipped`);
@@ -260,12 +263,21 @@ function trimRefusal(id: string, node: SvgPathNode | undefined, kind: SvgNode['k
  * rests. A trim on a node that is not one stroked `<path>` is skipped with a warning; one on an id
  * no node has is left for `planClip` to warn about.
  */
-function withTrimsAsDashes(nodes: readonly SvgNode[], given: Clip, duration: number, warn: Warn): { nodes: SvgNode[]; clip: Clip; trimmed: ReadonlySet<string> } {
+function withTrimsAsDashes(
+  nodes: readonly SvgNode[], given: Clip, duration: number, format: ClipFormat, warn: Warn,
+): { nodes: SvgNode[]; clip: Clip; trimmed: ReadonlySet<string> } {
   // An edge that starts after the pass never plays in it: it rests at the node's own trim, as an edge with no track.
   const clip = { ...given, tracks: given.tracks.filter((t) => {
-    const late = trimmedIdOf(t) !== undefined && (t as ClipSampledTrack).keys[0].t > duration;
-    if (late) warn(pastEndWarning((t as ClipSampledTrack).target!, duration));
-    return !late;
+    if (trimmedIdOf(t) === undefined) return true;
+    const { target, keys } = t as ClipSampledTrack;
+    if (keys[0].t > duration) {
+      warn(pastEndWarning(target!, duration));
+      return false;
+    }
+    // The dash is keyed through steps it cannot carry as they are.
+    const many = keys.map((k) => stepsPastBudget(k.easing)).find((n) => n !== null);
+    if (many) warn(stepsPastBudgetWarning(target!, many, format));
+    return true;
   }) };
   const paths = pathsIn(nodes);
   const kinds = nodeKindsIn(nodes);
@@ -327,7 +339,7 @@ export function serializeAnimated(
   const warn = createWarnOnce(opts.onWarn);
   // Timed before any track is lowered or refused, so none of that moves where the pass ends.
   const timing = clipTimingOf(clip);
-  const { nodes, clip: dashed, trimmed } = withTrimsAsDashes(given, clip, timing.duration, warn);
+  const { nodes, clip: dashed, trimmed } = withTrimsAsDashes(given, clip, timing.duration, format, warn);
   const lowered = withoutUnwritableMorphs(nodes, dashed, warn);
   // Text is planned as what it is written as; `serializeSvg` says what that loses.
   const asWritten = withTextMode(nodes, opts.text ?? 'live', () => {}).nodes;

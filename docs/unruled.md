@@ -9,6 +9,15 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1885 (2026-12-25): animated SVG export
+
+- 2026-12-25 (the ruling's direction, scour fix 1885): SMIL and Lottie export write steps out as points only up to
+  `KEY_BUDGET` (10,000 keys, two a step); past it the span is written as a linear tween, off by at most about one step,
+  with a warning. CSS keeps writing `steps(n)`, and a cut keeps steps as runs of whole steps rather than a key each
+  (svg.animate D52).
+- 2026-12-25 (the ruling's direction, scour fix 1885): a clip whose duration is null is written as one pass to its last
+  key, holding its last value, whatever its `loop` says (svg.animate D79).
+
 ## Audit scour fix 1836 (2026-12-25): the schema editor's drags and selection
 
 - 2026-12-25 (the ruling's direction, scour fix 1836): a drag over `PrefSchemaEditor`'s live preview that opened a page

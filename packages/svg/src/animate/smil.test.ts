@@ -21,6 +21,20 @@ const trackIn = (clip: Clip | undefined, target: string) => clip?.tracks.find((t
 const at = (track: ClipSampledTrack, t: number) => sampleTrack({ kind: 'sampled', keys: track.keys } as SampledTrack<unknown>, t);
 
 describe('serializeSmilAnimatedSvg', () => {
+  it('writes steps past its key budget as a linear tween, warning, and cuts a billion steps without a key each', () => {
+    const warnings: string[] = [];
+    const steps = { steps: 1e9 };
+    const out = serializeSmilAnimatedSvg([path('a')], clipOf({
+      'a.stroke-width': [{ t: 0, value: 1 }, { t: 1e12, value: 1e9 + 1, easing: steps }],
+    }, { duration: 1500 }), { onWarn: (m) => warnings.push(m) });
+    expect(out.length).toBeLessThan(5000);
+    expect(animateOf(out, 'stroke-width')?.values.split(';').at(-1)).toBe('2');
+    expect(warnings).toEqual([]);
+    const whole = serializeSmilAnimatedSvg([path('a')], clipOf({ 'a.stroke-width': [{ t: 0, value: 1 }, { t: 1e12, value: 1e9 + 1, easing: steps }] }), { onWarn: (m) => warnings.push(m) });
+    expect(whole.length).toBeLessThan(5000);
+    expect(warnings).toEqual(['a.stroke-width steps 1000000000 times, more than the 10000 keys SMIL writes steps out as; it is written as a linear tween']);
+  });
+
   it('skips, warning, a transform track past an element\'s first of its type as it skips the first', () => {
     const warnings: string[] = [];
     const keys = [{ t: 0, value: [0, 0] }, { t: 1000, value: [5, 0] }];

@@ -1,11 +1,12 @@
 import { isBlitsEasing, resolveKeyEasing, type KeyEasing } from '@weasel-js/animator';
 import { cubicAxisExtremaTs, cubicEvalAt, easingBezier, easingDataOf, maxOf, minOf } from '@weasel-js/geom';
+import { KEY_BUDGET } from '../smilLayout';
 
 type Jump = 'start' | 'end' | 'none' | 'both';
 type Bezier = [number, number, number, number];
 /** A point of an expanded easing, and the bezier easing the segment into it; linear without one. */
 export type Point = { t: number; v: number; ease?: Bezier };
-type Steps = { steps: number; jump?: Jump };
+export type Steps = { steps: number; jump?: Jump };
 
 const SAMPLES = 24;
 
@@ -27,7 +28,7 @@ export function rounded(n: number): number {
 const bezierOf = (easing: KeyEasing | undefined) => (isBlitsEasing(easing) ? null : easingBezier(easing));
 
 /** Steps of at least one; zero steps never move, which reads as linear. */
-function stepsOf(easing: KeyEasing | undefined): Steps | null {
+export function stepsOf(easing: KeyEasing | undefined): Steps | null {
   return isBlitsEasing(easing) && 'steps' in easing && easing.steps !== undefined && easing.steps >= 1 ? easing : null;
 }
 
@@ -46,12 +47,26 @@ function sampled(easing: KeyEasing | undefined): number[] {
   return Array.from({ length: SAMPLES + 1 }, (_, i) => fn(i / SAMPLES));
 }
 
-/** The value held through step `k` of `n`. */
-function stepValue(k: number, n: number, jump: Jump): number {
+/** The value held through step `k` of `n`; past the last, where the steps would go on alike. */
+export function stepValue(k: number, n: number, jump: Jump): number {
   if (jump === 'start') return (k + 1) / n;
   if (jump === 'none') return n > 1 ? k / (n - 1) : 1;
   if (jump === 'both') return (k + 1) / (n + 1);
   return k / n;
+}
+
+/**
+ * The steps of `easing` where they are more than a writer with no form for steps writes out as points: two points a
+ * step, past {@link KEY_BUDGET} keys, the most a SMIL repeat is laid out as. Null where they are not.
+ */
+export function stepsPastBudget(easing: KeyEasing | undefined): number | null {
+  const steps = stepsOf(easing);
+  return steps && steps.steps * 2 > KEY_BUDGET ? steps.steps : null;
+}
+
+/** What a writer says of `target`, whose easing steps `n` times, past what `format` writes out as points. */
+export function stepsPastBudgetWarning(target: string, n: number, format: string): string {
+  return `${target} steps ${n} times, more than the ${KEY_BUDGET} keys ${format} writes steps out as; it is written as a linear tween`;
 }
 
 function staircase({ steps: n, jump = 'end' }: Steps): Point[] {
@@ -136,7 +151,8 @@ export function exactPointsOf(easing: KeyEasing | undefined): readonly Point[] |
 /** Points a writer inserts where its format has no form for the easing. */
 function expandedOf(easing: KeyEasing | undefined): readonly Point[] {
   const steps = stepsOf(easing);
-  if (steps) return staircase(steps);
+  // Past the budget, a straight line, off by at most about one step; writers warn of it.
+  if (steps) return stepsPastBudget(steps) ? [{ t: 0, v: 0 }, { t: 1, v: 1 }] : staircase(steps);
   if (isBlitsEasing(easing) && 'linear' in easing && easing.linear !== undefined) return breakpointsOf(easing.linear);
   return sampled(easing).map((v, i) => ({ t: i / SAMPLES, v }));
 }
@@ -195,6 +211,8 @@ export function lottieTangentsOf(named: KeyEasing | undefined):
 
 /** The least and most an easing reaches on its way from 0 to 1, as every writer writes it. */
 export function easingRange(easing: KeyEasing | undefined): [min: number, max: number] {
+  // Every step holds a value from 0 to 1, read without writing the steps out.
+  if (stepsOf(dataOf(easing))) return [0, 1];
   const form = lottieTangentsOf(easing);
   if ('hold' in form) return [0, 1];
   const values = 'expand' in form ? form.expand.map((p) => p.v)

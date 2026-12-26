@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { easingDataOf } from '@weasel-js/geom';
 import { resolveKeyEasing } from '@weasel-js/animator';
-import { cssTimingOf, exactPointsOf, lottieTangentsOf, numText, rounded, smilTimingOf, type Point } from './easing';
+import { cssTimingOf, easingRange, exactPointsOf, lottieTangentsOf, numText, rounded, smilTimingOf, type Point } from './easing';
 
 /** `points` read as a SMIL linear animation reads its keys, the later of two keys at one time winning. */
 const valueAt = (points: readonly Point[], t: number): number => {
@@ -178,5 +178,14 @@ describe('numText', () => {
   it('rounds as numText writes', () => {
     expect([1.23456, -0.00004].map(rounded)).toEqual([1.2346, 0]);
     expect(Object.is(rounded(-0.00004), 0)).toBe(true);
+  });
+});
+
+describe('steps past the key budget', () => {
+  it('reads their range without writing them out, and writes them out as a straight line', () => {
+    expect(easingRange({ steps: 1e9 })).toEqual([0, 1]);
+    expect(smilTimingOf({ steps: 1e9 }).expand).toEqual([{ t: 0, v: 0 }, { t: 1, v: 1 }]);
+    expect(lottieTangentsOf({ steps: 1e9 })).toEqual({ expand: [{ t: 0, v: 0 }, { t: 1, v: 1 }] });
+    expect(smilTimingOf({ steps: 4 }).expand).toHaveLength(9);
   });
 });
