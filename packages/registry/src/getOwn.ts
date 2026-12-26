@@ -18,7 +18,7 @@ export type NumericKey<K> =
 
 /** Whether a miss on a table keyed by `K` may rule a type out of the probe: not where `K` is a broad `string`, `number` or
  *  `symbol`, which a missed probe of that type can still be, nor where it spells a number no literal type names. */
-type NarrowsBy<K> =
+export type NarrowsBy<K> =
   string extends K ? false
     : number extends K ? false
     : symbol extends K ? false
