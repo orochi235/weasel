@@ -1,5 +1,5 @@
 ---
-"@weasel-js/ui": patch
+"@weasel-js/ui": major
 ---
 
 A pickable chart tile whose title is empty or blank is named by its key, and draws no empty hover text.

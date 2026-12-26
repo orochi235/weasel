@@ -1,5 +1,5 @@
 ---
-"@weasel-js/ui": patch
+"@weasel-js/ui": major
 ---
 
 `TileShelf` group labels and `TileStacks` column numbers keep below the tiles when a theme enlarges their font, their row growing with the font size.

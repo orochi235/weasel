@@ -1,5 +1,5 @@
 ---
-"@weasel-js/ui": patch
+"@weasel-js/ui": major
 ---
 
 A `TileTrace` subscriber hears each traced key once even when another subscriber moves the trace and back, and is not called after it unsubscribes mid-notification.
