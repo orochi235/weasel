@@ -63,6 +63,15 @@ describe('History.beginSession', () => {
     expect(next.holdsEdits()).toBe(false);
   });
 
+  it('holds no edits for what a journal opened before it wrote', () => {
+    const t = open();
+    const journal = t.history.beginJournal({ label: 'j' });
+    journal.applyOps([addOp(1)], 'add1');
+    journal.suspend();
+    const session = t.history.beginSession();
+    expect(session.holdsEdits()).toBe(false);
+  });
+
   it('takes back an edit an earlier observer discards on hearing, which was logged before it heard', () => {
     const t = open();
     let session: HistorySession | undefined;

@@ -12,7 +12,7 @@ import { entryTouchedIds, type Entry, type HistoryLogger } from './serialized';
 import { textOf } from './textOf';
 import { holdingSkips } from './heldSkips';
 import type { VersionClock } from './versionClock';
-import { closeScope, openScope, steppedOps, takeBack, type TakenBack, type WriteScope } from './writeLog';
+import { closeScope, openScope, steppedOps, takeBack, wroteIn, type TakenBack, type WriteScope } from './writeLog';
 import type { HistorySelection, HistorySession } from './historyTypes';
 
 /** The label of the entry a discard records for edits the history can no longer reach. */
@@ -289,7 +289,7 @@ export function openSession(env: SessionEnv): OpenSession {
       if (state === 'open') close();
     },
     isOpen: () => state === 'open',
-    holdsEdits: () => state === 'open' && scope.log.length > 0,
+    holdsEdits: () => state === 'open' && wroteIn(scope),
   };
 
   return {
