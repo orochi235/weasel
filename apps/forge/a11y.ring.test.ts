@@ -60,7 +60,8 @@ describe('unringed', () => {
     // A stop that appears once the first is focused, as a revealed control does.
     ringed.addEventListener('focus', () => { late ??= host.appendChild(button('late', false)); });
     const start = () => [...document.querySelectorAll<HTMLElement>('button')];
-    expect(await unringed(host, keyboard(() => [...start(), ...(late ? [late] : [])]))).toEqual(['<button> "late"']);
+    // Once appended, the late stop is among the buttons in document order, after the first.
+    expect(await unringed(host, keyboard(start))).toEqual(['<button> "late"']);
   });
 
   it('reads each stop unfocused as it is when Tab reaches it, not as it was before tabbing', async () => {
@@ -84,8 +85,8 @@ describe('unringed', () => {
       effect: { getComputedTiming: () => ({ endTime: 100 }) },
       finished: new Promise<void>((resolve) => setTimeout(() => { drawn = true; resolve(); }, 10)),
     } as unknown as Animation;
-    // Only a subtree read lists a pseudo-element's animations, the host's read of everything in it included.
-    host.getAnimations = (options?: GetAnimationsOptions) => (options?.subtree ? [fade] : []);
+    // Only a subtree read lists a pseudo-element's animations.
+    seam.getAnimations = (options?: GetAnimationsOptions) => (options?.subtree ? [fade] : []);
     // The ring's part is drawn differently focused, so the pictures decide.
     seam.addEventListener('focus', () => { seam.style.outlineStyle = 'solid'; });
     seam.addEventListener('blur', () => { seam.style.outlineStyle = 'none'; });
