@@ -13,7 +13,7 @@ export const PREF_SCHEMA_EDITOR_PREFS = {
         selectDropped: {
           kind: 'boolean',
           name: 'Select what is dropped',
-          description: 'A node dropped into the live preview becomes the selection. Off, the selection stays where it was.',
+          description: 'A node dropped into the live preview of a form or a toolbar becomes the selection. Off, the selection stays where it was.',
           default: true,
         },
       },
