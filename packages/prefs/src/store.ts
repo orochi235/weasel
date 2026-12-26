@@ -300,12 +300,15 @@ export function createPrefsStore<S extends PrefGroup>(
     },
     close: () => {
       if (closing) return closing;
+      // Set before anything reaches the storage adapter, which may close the store again.
+      let finish = (_sent: Promise<boolean>): void => {};
+      closing = new Promise((resolve) => { finish = resolve; });
       closed = true;
       holds.drop();
       stopCache();
       telling.close();
       cache = persistent.detached();
-      closing = persistent.close();
+      finish(persistent.close());
       onClose?.();
       return closing;
     },
