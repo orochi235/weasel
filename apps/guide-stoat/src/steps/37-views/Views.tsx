@@ -47,7 +47,7 @@ function ViewsEditor() {
   const [right, setRight] = useState<SceneCanvasApi | null>(null);
   // The seam's width: settled where it was last let go, live while it is dragged, and shown as near to there as
   // leaves both views room.
-  const { row, width, seam } = useSplit(SPLIT);
+  const { row, width, seam } = useSplit(SPLIT, 'leading');
   // Read once: nothing in the example adds, removes, or moves a page.
   const [pages] = useState(() => placedPagesOf(scene));
   const paper = usePaperLayer(pages, PAPER);

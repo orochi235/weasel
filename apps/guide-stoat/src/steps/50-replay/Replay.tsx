@@ -96,7 +96,7 @@ export function ReplayApp({ scene, onTarget }: ReplayAppProps) {
   useAction(actions.record);
   useAction(actions.replay);
   const [overlay, setOverlay] = useState(false);
-  const { row, width, seam } = useSplit(HISTORY);
+  const { row, width, seam } = useSplit(HISTORY, 'trailing');
   return (
     <>
       <Bar label="Replay">
@@ -123,7 +123,7 @@ export function ReplayApp({ scene, onTarget }: ReplayAppProps) {
             <AvoidRouting scene={scene} />
           </SceneCanvas>
         </div>
-        <ResizeHandle {...seam} invert aria-label="Resize history" />
+        <ResizeHandle {...seam} aria-label="Resize history" />
         <SidebarPanel className="replay-history" title="History">
           <Disabled when={phase !== 'idle'} reason={HELD[phase]}>
             <HistoryPanel scene={scene} />

@@ -36,11 +36,12 @@ export interface Split {
   row: RefObject<HTMLDivElement | null>;
   /** The sized pane's width. */
   width: number;
-  /** The seam's size, bounds, and edit callbacks, for its `ResizeHandle`. */
+  /** The seam's size, bounds, direction, and edit callbacks, for its `ResizeHandle`. */
   seam: {
     value: number;
     min: number;
     max: number;
+    invert: boolean;
     onInput(width: number): void;
     onChange(width: number): void;
     onCancel(): void;
@@ -52,9 +53,11 @@ export interface Split {
  * its live width without settling it; letting go settles it, and a drag given up (Escape, or a release in place)
  * goes back to the width settled before. The settled width itself is never rewritten by a narrow row, so a wider
  * frame gives it back: a drag starts from the width drawn, which a narrow row clamps, and a cancel hands that start
- * back, which only clears the live width.
+ * back, which only clears the live width. `sized` says which pane the seam sizes: the `leading` one, first in the
+ * row, or the `trailing` one. `ResizeHandle` reads the row's direction itself, so a right-to-left row, where the
+ * panes trade sides, needs nothing more.
  */
-export function useSplit(range: PaneRange, held?: HeldWidth): Split {
+export function useSplit(range: PaneRange, sized: 'leading' | 'trailing', held?: HeldWidth): Split {
   const row = useRef<HTMLDivElement>(null);
   const [own, setOwn] = useState(range.value);
   const [live, setLive] = useState<number | null>(null);
@@ -68,6 +71,7 @@ export function useSplit(range: PaneRange, held?: HeldWidth): Split {
     seam: {
       value: width,
       ...bounds,
+      invert: sized === 'trailing',
       onInput: setLive,
       onChange: (next) => {
         setLive(null);

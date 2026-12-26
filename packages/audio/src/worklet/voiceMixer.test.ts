@@ -54,6 +54,27 @@ describe('createVoiceMixer', () => {
     expect(left.subarray(301, 400).some((v) => v !== 0)).toBe(true);
   });
 
+  it('starts a voice booked between frames on the first frame after its time, as a source node does', () => {
+    const mixer = createVoiceMixer(RATE);
+    const flat = { pitch: 440, envelope: { attack: 0, release: 0 }, wave: 'square' as const };
+    mixer.receive(note({ at: 300.4 / RATE, patch: flat }), 0);
+    const { left } = run(mixer, 4);
+    expect(left.subarray(0, 301).every((v) => v === 0)).toBe(true);
+    expect(left.subarray(301, 400).some((v) => v !== 0)).toBe(true);
+  });
+
+  it('cuts a voice on the first frame at or after the cut, so a cut a fraction past its start leaves it a frame', () => {
+    const mixer = createVoiceMixer(RATE);
+    const flat = { pitch: 440, envelope: { attack: 0, release: 0 }, wave: 'square' as const };
+    mixer.receive(note({ id: 1, at: 300 / RATE, patch: flat }), 0);
+    mixer.receive({ kind: 'cut', id: 1, at: 300.25 / RATE }, 0);
+    // Three blocks: the third holds frame 301, and `endedMessage` reads the block that ended it.
+    const { left, ended } = run(mixer, 3);
+    expect(left.subarray(301).every((v) => v === 0)).toBe(true);
+    expect(ended.map((e) => e.id)).toEqual([1]);
+    expect(endedMessage(mixer, 1)).toEqual({ kind: 'ended', id: 1 });
+  });
+
   it('pans a centered voice equally, at the kernel times its level and √½', () => {
     const mixer = createVoiceMixer(RATE);
     mixer.receive(note({ level: 0.5 }), 0);
@@ -186,9 +207,21 @@ describe('createVoiceMixer', () => {
     for (const id of [1, 2]) mixer.receive(note({ id, patch: held }), 0);
     mixer.receive(note({ id: 3, at: 1, patch: held }), 0);
     run(mixer, 1);
-    expect(mixer.receive({ kind: 'cut', id: 1, at: 0, by: 2 }, BLOCK)).toEqual({ kind: 'kept', id: 1 });
+    expect(mixer.receive({ kind: 'cut', id: 1, at: 0, by: 2 }, BLOCK)).toEqual({ kind: 'kept', id: 1, by: 2, at: 0 });
     expect(mixer.receive({ kind: 'cut', id: 1, at: 0.5, by: 3 }, BLOCK)).toBeUndefined();
     expect(run(mixer, 1, BLOCK).ended).toEqual([]);
+  });
+
+  it('drops an earlier cut when it answers kept to a later one, as a cut replaces any before it', () => {
+    const mixer = createVoiceMixer(RATE);
+    const held = { pitch: 440, envelope: { attack: 0 } };
+    for (const id of [1, 2]) mixer.receive(note({ id, patch: held }), 0);
+    mixer.receive(note({ id: 3, at: 1, patch: held }), 0);
+    run(mixer, 1);
+    expect(mixer.receive({ kind: 'cut', id: 1, at: 0.01, by: 3 }, BLOCK)).toBeUndefined();
+    expect(mixer.receive({ kind: 'cut', id: 1, at: 0.005, by: 2 }, BLOCK)).toEqual({ kind: 'kept', id: 1, by: 2, at: 0.005 });
+    // The engine records no cut now, so neither may the processor: voice 1 plays past 10 ms.
+    for (let b = 1; b < 8; b += 1) expect(run(mixer, 1, b * BLOCK).ended).toEqual([]);
   });
 
   it('keeps a cut apart from a stop: a later stop leaves the cut, and a withdrawn cut leaves the stop', () => {

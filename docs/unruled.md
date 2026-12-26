@@ -56,6 +56,17 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   baseline loads. A live release off the canvas still reaches the page, so a click on a Stop button works mid-drag, and
   the dispatcher's window-capture modifier listeners, added before the hold, still hear a live modifier key
   (`apps.guide-stoat.src.steps.part4_2` D13).
+## Audit scour fix 1978 (2026-12-26): guide-stoat's sound example
+
+- 2026-12-26 (the ruling's direction, scour fix 1978): step 44's Booked log and the lab's readout show a pattern step
+  at the time its note really starts, `max(step time, now)` read once as the step is booked, with ahead measured
+  from that `now`, so a step fired late but less than a step late shows nothing ahead rather than a negative lead.
+  The audio package's `onStep` still hands the step's own time, which keeps the pattern's phase
+  (`apps.guide-stoat.src.steps.44-sound` D15).
+- 2026-12-26 (the ruling's direction, scour fix 1978): step 44's pattern lab holds one trial: it passes
+  `addTrial={false}` and suppresses the trial's `clone`, rather than labelling the log's rows by trial. A clone a
+  reader stored under `stoat.lab.44` before still opens, and can be closed from its title bar
+  (`apps.guide-stoat.src.steps.44-sound` D14).
 
 ## Audit scour fix 1950 (2026-12-26): animator's end delivery
 

@@ -52,7 +52,7 @@ function MotionApp() {
   const animator = useAnimator();
   const [preset, setPreset] = useState<SpringPresetName>('gentle');
   const [slow, setSlow] = useState(false);
-  const { row, width, seam } = useSplit(PANEL);
+  const { row, width, seam } = useSplit(PANEL, 'trailing');
   const zoom = useReadout(animator, ZOOM, preset);
   const slowMotion = () => {
     animator.setTimeScale(slow ? 1 : SLOW);
@@ -92,7 +92,7 @@ function MotionApp() {
             ]}
           />
         </div>
-        <ResizeHandle {...seam} invert aria-label="Resize panel" />
+        <ResizeHandle {...seam} aria-label="Resize panel" />
         <aside className="motion-side" aria-label="Motion">
           <SidebarPanel bodyClassName="motion-settings" title="Motion" defaultCollapsed easeFold={easePanel}>
             <Field label="Spring">

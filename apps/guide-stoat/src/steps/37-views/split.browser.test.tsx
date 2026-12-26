@@ -12,7 +12,7 @@ const RANGE: PaneRange = { value: 200, min: 100, max: 400 };
 /** A row of a sized pane, the seam, and a pane taking the rest, in a frame whose width the test sets. */
 function Row({ held }: { held: boolean }) {
   const [settled, settle] = useState(RANGE.value);
-  const { row, width, seam } = useSplit(RANGE, held ? { settled, settle } : undefined);
+  const { row, width, seam } = useSplit(RANGE, 'leading', held ? { settled, settle } : undefined);
   return (
     <div ref={row} style={{ display: 'flex', height: 40 }}>
       <div data-testid="pane" style={{ width, flexShrink: 0 } as CSSProperties} />

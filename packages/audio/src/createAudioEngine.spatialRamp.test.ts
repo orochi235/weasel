@@ -49,6 +49,16 @@ describe('a positional voice while the listener moves', () => {
     expect(gain.holds.at(-1)!.value).not.toBeCloseTo(0.5 / 500, 6);
   });
 
+  it('moves the distance gain at once under a running ramp, rather than ramping it in', async () => {
+    const { ctx, engine, voice, gain } = await positionalVoice();
+    voice.setGain(0.5, 200);
+    ctx._advance(50);
+    engine.setListener({ x: 500, y: 0 });
+    // 50 ms into a 1 → 0.5 ramp over 200 ms is 0.875, now at 1/500 of it.
+    expect(gain.holds.at(-1)!.value).toBeCloseTo(0.875 / 500, 9);
+    expect(gain.ramps.at(-1)!.value).toBeCloseTo(0.5 / 500, 9);
+  });
+
   it('writes the level at once when no ramp is running', async () => {
     const { ctx, engine, voice, gain } = await positionalVoice();
     voice.setGain(0.5, 200);
