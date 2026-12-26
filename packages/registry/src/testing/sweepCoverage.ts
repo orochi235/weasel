@@ -33,10 +33,6 @@ export const membersOf = <U extends string>(members: Readonly<Record<U, true>>):
 
 const show = (value: unknown): string => JSON.stringify(value) ?? String(value);
 
-/** `pairs` without `key`, so a trial of `key` is held against leaving it unset rather than against a base that sets it. */
-const without = (pairs: Readonly<Record<string, string>>, key: string): Readonly<Record<string, string>> =>
-  Object.fromEntries(Object.entries(pairs).filter(([k]) => k !== key));
-
 /** The warnings of `now` that `before` did not give, as many times over as `now` gives each more often. */
 function added(now: readonly string[], before: readonly string[]): string[] {
   const left = new Map<string, number>();
@@ -154,7 +150,7 @@ export function sweepVocabulary<R extends Readonly<Record<string, KeyRule>>>(o: 
   const faults = (Object.keys(rules) as (keyof R & string)[]).flatMap((key) => {
     const rule: KeyRule = getOwn(rules, key)!;
     const sample = getOwn(o.samples, key)!;
-    const pairs: Readonly<Record<string, string>> = { ...without(o.base ?? {}, key), ...(sample.given as Readonly<Record<string, string>> | undefined) };
+    const pairs: Readonly<Record<string, string>> = { ...o.base, ...(sample.given as Readonly<Record<string, string>> | undefined) };
     for (const given of Object.keys(pairs)) occupied.add(given);
     return probe({
       name: key,

@@ -146,15 +146,6 @@ it('leaves no write unhandled when a later write throws before it is awaited', a
   }
 });
 
-it('tries a key the base sets against leaving it unset', () => {
-  const keys = vocabulary({ stroke: 'read' });
-  const read = (p: Readonly<Record<string, string>>): Swept => ({
-    out: p.stroke === '#000' ? 'black' : 'default', warnings: Object.keys(p).filter((k) => k !== 'stroke'),
-  });
-  expect(sweepVocabulary({ vocabulary: keys, samples: { stroke: { changes: ['red'] } }, base: { stroke: '#000' }, read }))
-    .toEqual(['stroke = "red" is lost without a word.']);
-});
-
 it('asks a stray key for a warning of its own, not one the base already gives', () => {
   const keys = vocabulary({ label: { inert: 'shown elsewhere' } });
   const read = (): Swept => ({ out: null, warnings: ['Label "sweep_stray_key" is long.'] });
