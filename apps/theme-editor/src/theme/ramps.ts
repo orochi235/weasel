@@ -23,6 +23,8 @@ export interface StepView {
   /** OKLCH lightness; null where the color has none to measure (translucent, or not a color `solidHex` reads). */
   readonly L: number | null;
   readonly pinned: boolean;
+  /** A pin standing alone: the ramp generated nothing here, so there is nothing to compare it with. */
+  readonly authored: boolean;
   /** What the generator made, when a pin replaced it. */
   readonly generated: string | undefined;
 }
@@ -87,10 +89,11 @@ export function rampView(name: string, entry: RampDef, result: DeriveResult, res
     if (!(p?.layer === 'ramps' && p.entry === name) && p?.layer !== 'pins') return [];
     const hex = final[`--wzl-${token}`] ?? String(derived.value);
     const generated = p?.pinned && typeof p.generated?.value === 'string' ? p.generated.value : undefined;
-    return [{ step, token, hex, L: lightnessOf(hex), pinned: p?.pinned ?? false, generated }];
+    return [{ step, token, hex, L: lightnessOf(hex), pinned: p?.pinned ?? false, authored: p?.layer === 'pins', generated }];
   });
   const dL = deltas(steps.map((s) => s.L));
-  const generatedDL = deltas(steps.map((s) => lightnessOf(s.generated ?? s.hex)));
+  // Unpinned, the final color is the generated one; a pin standing alone has none.
+  const generatedDL = deltas(steps.map((s) => (s.pinned ? (s.generated === undefined ? null : lightnessOf(s.generated)) : s.authored ? null : s.L)));
   return {
     name,
     kind: entry.kind,

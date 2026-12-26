@@ -254,7 +254,7 @@ export function RampsLayer({ draft, derived, lookup, highlight, focused, onFocus
         const view = rampView(name, entry, derived.primary.result, derived.primary.resolved, chain, derived.primary.selection);
         const lit = (token: string) => highlight.includes(token);
         const issues = issuesOf(name);
-        const authored = view.steps.some((s) => getOwn(derived.primary.result.provenance, s.token)?.layer === 'pins');
+        const authored = view.steps.some((s) => s.authored);
         // Each step answers for itself: one authored with nothing generated beside it hides no other step's comparison.
         const compared = view.steps.some((s) => s.generated !== undefined);
         const own = Object.hasOwn(draft.ramps ?? {}, name);

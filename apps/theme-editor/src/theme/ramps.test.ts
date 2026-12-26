@@ -52,6 +52,26 @@ describe('rampView where two ramps make one token', () => {
   });
 });
 
+describe('rampView of a pin standing alone between generated steps', () => {
+  it('leaves both generated gaps beside it unmeasured, and the authored ones measured', () => {
+    const def: ThemeDefinition = {
+      name: 'lone',
+      ramps: { r: { kind: 'lightness', steps: ['a', 'b', 'c', 'd'], lightness: [0.9, 0.2] } },
+      pins: { 'r-b': '#808080', 'r-d': '#000000' },
+    };
+    const d = deriveDraft(def, lookupOf(def), {});
+    // r-b as derive leaves a pin whose step another layer failed to make: a token by itself, nothing generated under it.
+    const provenance = { ...d.primary.result.provenance, 'r-b': { layer: 'pins', entry: 'r-b', rule: 'value', pinned: false } } as const;
+    const view = rampView('r', d.merged.ramps!.r!, { ...d.primary.result, provenance }, d.primary.resolved, d.merged, d.primary.selection);
+    expect(view.steps.map((s) => [s.step, s.authored])).toEqual([['a', false], ['b', true], ['c', false], ['d', false]]);
+    expect(view.generatedDL[0]).toBeNull();
+    expect(view.generatedDL[1]).toBeNull();
+    expect(view.generatedDL[2]).not.toBeNull();
+    expect(view.generatedSpread).toBeNull();
+    expect(view.dL.every((g) => g !== null)).toBe(true);
+  });
+});
+
 describe('rampView of a step pinned to shorthand hex', () => {
   it('measures its lightness and both gaps beside it', () => {
     const def = setPin(weasel, 'gray-800', { value: '#fff', type: 'color' });
