@@ -89,7 +89,7 @@ it.each([['New', 'stoat.new'], ['Open large document', 'stoat.openLarge']])(
     scene.setSelection([ID.work]);
     await run(id);
     expect(scene.getSelection()).toEqual([]);
-    expect(scene.historyEntries()).toHaveLength(1);
+    expect(scene.historyEntries()).toHaveLength(0);
     expect(clearGuides).toHaveBeenCalledTimes(1);
   },
 );

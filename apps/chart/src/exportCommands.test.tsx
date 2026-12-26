@@ -104,8 +104,9 @@ describe('File › Export', () => {
   });
 
   it('names the PNG for the page as the export drew it, renamed while the export waited', async () => {
+    let chart: Scene<unknown, string> | undefined;
     png.mockImplementationOnce(async (scene, page, opts) => {
-      const chart = scene as Scene<unknown, string>;
+      chart = scene as Scene<unknown, string>;
       renamePage(chart, placedPagesOf(chart)[0]!.id, 'Renamed');
       readPages([scene, page]);
       return new Blob([`png@${opts.scale}`], { type: 'image/png' });
@@ -113,6 +114,8 @@ describe('File › Export', () => {
     exportAs('Page as PNG (2×)');
     await waitFor(() => expect(saved).toHaveLength(1));
     expect(saved[0]!.name).toBe('Renamed@2x.png');
+    // The chart outlives the test: the next reads its page by its first name.
+    renamePage(chart!, placedPagesOf(chart!)[0]!.id, 'Page 1');
   });
 
   it('downloads every page as one PDF', async () => {

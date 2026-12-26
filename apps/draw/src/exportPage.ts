@@ -55,11 +55,13 @@ export function exportPagesFile(scene: DrawScene, format: ExportFormat, pages: r
   // The export reads the pages from the revision it draws, a later one than `pages` came from if the document changed
   // while it loaded; the file is named from that same read, so a page renamed meanwhile is named anew.
   const source = pageRegionsSource(pages);
-  let drawn: readonly ExportRegion[] = [];
+  // Named for the pages as the export drew them; a format that never read its regions keeps the name they had.
+  let drawn: readonly ExportRegion[] | null = null;
+  const title = nameFor(pages.map((page) => ({ name: pageName(page, page.index) })));
   return writeExport(
-    format, nameFor(pages.map((page) => ({ name: pageName(page, page.index) }))), doc,
+    format, title, doc,
     (opts) => exportRegions(scene, (read) => (drawn = source(read)), format.id, opts),
-    () => nameFor(drawn),
+    () => (drawn ? nameFor(drawn) : title),
   );
 }
 
