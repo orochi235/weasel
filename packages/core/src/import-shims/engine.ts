@@ -9,7 +9,7 @@ export { CANVAS_CONTEXT_ATTRIBUTES } from '../canvas/contextAttributes';
 export { createEnteredGroup, isEnterable, reachableInGroup, useEnteredGroup } from '../canvas/deps/enteredGroup';
 export type { EnteredGroupApi } from '../canvas/deps/enteredGroup';
 export type { GesturePreviewSource } from '../canvas/gestureBounds';
-export { insertPreviewExtent } from '../canvas/insertPreviewExtent';
+export { insertPreviewExtent, isInsertPreviewDrawn } from '../canvas/insertPreviewExtent';
 export type { InsertPreviewExtent, InsertPreviewGeometry, InsertPreviewLike, InsertPreviewOverlay } from '../canvas/insertPreviewExtent';
 export { pressTarget } from '../canvas/pressTarget';
 export type { PressTargetTree } from '../canvas/pressTarget';

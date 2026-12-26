@@ -1,5 +1,5 @@
 import type { DragSample } from '@weasel-js/routing';
-import { insertPreviewExtent, type InsertPoint, type InsertEnds, type InsertExtras } from '@weasel-js/core/engine';
+import type { InsertPoint, InsertEnds, InsertExtras } from '@weasel-js/core/engine';
 import { applyUserRotation, buildExtras, leastRadius, raiseRadius } from './extras';
 import { insertRectFor, effectiveOriginMode } from './geometry';
 import type { InsertFrame } from './session';
@@ -128,23 +128,4 @@ export function insertShape(
 function endLandings(start: unknown, end: unknown): InsertEnds['landings'] | undefined {
   if (start === undefined && end === undefined) return undefined;
   return { ...(start !== undefined ? { start } : {}), ...(end !== undefined ? { end } : {}) };
-}
-
-/** Whether a drag produced enough extent to be worth committing. The test
- *  is kind-aware because "zero size" isn't one shape:
- *   - pencil: a sample trail can be meaningful even when start ≈ end
- *     (a closed loop), so only a trail with no samples is degenerate.
- *   - line: has no area by construction. An axis-aligned line has a
- *     zero-height (or zero-width) AABB and is perfectly valid — only
- *     a zero-LENGTH drag is degenerate. (Shift-constrain makes
- *     axis-aligned the common case, which is how this surfaced.)
- *   - everything else: a zero extent in either axis is degenerate, the
- *     extent being the shape the preview draws and the dep mints
- *     (`insertPreviewExtent`): a from-center polygon's is its radius, not the box. */
-export function isCommittableExtent(bounds: Rect, extras: InsertExtras): boolean {
-  const kind = extras.kind;
-  if (kind === 'pencil') return ((extras as { samples?: readonly unknown[] }).samples?.length ?? 0) > 0;
-  if (kind === 'line') return bounds.width !== 0 || bounds.height !== 0;
-  const { width, height } = insertPreviewExtent({ shape: kind, bounds, extras }).bounds;
-  return width !== 0 && height !== 0;
 }

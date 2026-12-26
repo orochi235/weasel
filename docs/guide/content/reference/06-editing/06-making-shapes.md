@@ -95,9 +95,11 @@ thunk or a tool option changed mid-drag reaches both.
    start the shape is drawn from, those answers included. Behaviors are [§5.8](../05-input/08-behaviors.md).
 6. **Each move is a frame.** A frame with a non-finite point is dropped. A release past the last move gets a
    frame of its own, so the shape lands where it let go. The view auto-pans at the edge.
-7. **Release commits** if the extent is not degenerate: a pencil needs one sample, a line some length, and every
-   other kind width and height, measured on the shape the dep would make (`insertPreviewExtent`), not the drag
-   box. The dep's `commit` answering `null` is a commit of nothing.
+7. **Release commits** through the dep, which judges whether the shape is worth a node. The kit's 2D dep declines
+   a gesture's insert with nothing to draw (`isInsertPreviewDrawn`, the rule the preview paints by): a pencil
+   needs two samples, a line some length, and every other kind width and height, measured on the shape it would
+   make (`insertPreviewExtent`), not the drag box. A 3D host's dep sizes its footprint from the ends instead, so a
+   level drag across the ground commits there. The dep's `commit` answering `null` is a commit of nothing.
 8. **With behaviors, the release is theirs first.** The first answer wins: `null` aborts, and an `Op[]` is
    committed in place of the insert, with the selection clear prepended, through the scene (or through
    `applyOps` when there is no scene). An empty `Op[]` commits nothing.

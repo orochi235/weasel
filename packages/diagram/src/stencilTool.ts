@@ -3,7 +3,7 @@
  * drag to core's `insert` action, and the `insert` dep that builds the body.
  */
 import { useMemo } from 'react';
-import { commitOps, defineTool, insertLayerOf, createCommitSelectionOps, insertSite, scenePoseFrame, useDepRegistry, useDepSource, useLatest, type ActionDeps, type AnyScene, type CanDropIntoDep, type InsertDep, type NodeId, type Op, type PoseComposition, type RectPose, type Tool, type Vec2 } from '@weasel-js/core';
+import { commitOps, defineTool, insertLayerOf, insertPreviewExtent, isInsertPreviewDrawn, createCommitSelectionOps, insertSite, scenePoseFrame, useDepRegistry, useDepSource, useLatest, type ActionDeps, type AnyScene, type CanDropIntoDep, type InsertDep, type NodeId, type Op, type PoseComposition, type RectPose, type Tool, type Vec2 } from '@weasel-js/core';
 import type { MeasureRowText } from './body';
 import { diagramDropParentAt, type DropParentScene } from './containers/canDropInto';
 import { containerBuild, type ContainerStencil } from './containers/containerStencils';
@@ -139,6 +139,8 @@ export function useStencilInsert(stencils: readonly DiagramStencil[], opts: Sten
       commit(bounds, extras, ends, select) {
         const stencil = stencilOf(extras.kind);
         if (stencil === undefined) return fallback?.commit(bounds, extras, ends, select) ?? null;
+        // A drag that made a box with no area makes no stencil, as the kit's dep makes no node.
+        if (ends && !isInsertPreviewDrawn(insertPreviewExtent({ shape: extras.kind, bounds, extras }))) return null;
         const built = build(bounds, extras, ends);
         if (built === null) return null;
         const deps = { scene, applyOps: registry.get('applyOps'), operands: registry.get('operands') };

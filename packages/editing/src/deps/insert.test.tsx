@@ -253,6 +253,31 @@ describe('useInsertDepSource', () => {
     expect(applyOps.mock.calls[1][0][0].args.node.data.stroke.width).toBe(2);
   });
 
+  it('declines a gesture that drew nothing (one pencil sample, no area, a line of no length), but takes a pen path with no height', () => {
+    const applyOps = vi.fn();
+    let reg!: DepRegistry;
+    function Wire() {
+      useInsertDepSource(makeScene(), { applyOps });
+      return null;
+    }
+    render(
+      <DepRegistryProvider>
+        <Wire />
+        <Capture onR={(r) => { reg = r; }} />
+      </DepRegistryProvider>,
+    );
+    const dep = (reg.get as any)('insert');
+    const box = { x: 0, y: 0, width: 10, height: 10 };
+    const ends = { start: { x: 0, y: 0 }, end: { x: 10, y: 10 } };
+    expect(dep.commit(box, { kind: 'pencil', samples: [{ x: 5, y: 5 }] }, ends)).toBeNull();
+    expect(dep.commit({ x: 0, y: 0, width: 10, height: 0 }, { kind: 'rect' }, ends)).toBeNull();
+    expect(dep.commit({ x: 0, y: 0, width: 0, height: 0 }, { kind: 'line', a: { x: 0, y: 0 }, b: { x: 0, y: 0 } }, ends)).toBeNull();
+    expect(applyOps).not.toHaveBeenCalled();
+    const flat = pathFromD('M0 0 L10 0');
+    expect(dep.commit({ x: 0, y: 0, width: 10, height: 0 }, { kind: 'path', path: flat, closed: false })).not.toBeNull();
+    expect(applyOps).toHaveBeenCalledTimes(1);
+  });
+
   it('commits a short pencil trail open, as its preview draws it', () => {
     const applyOps = vi.fn();
     let reg!: DepRegistry;

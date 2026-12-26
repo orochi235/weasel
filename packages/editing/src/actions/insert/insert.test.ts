@@ -140,14 +140,14 @@ describe('insertAction descriptor', () => {
     expect(dep.calls[0].kind).toBe('rect');
   });
 
-  it('onEnd("commit") is a no-op for zero-size drag (sub-threshold)', () => {
+  it('onEnd("commit") hands a zero-size drag to the dep, which judges what is worth a node', () => {
     const invoker = getOngoingInvoker(insertAction);
     const dep = makeInsertDep();
     const ctx = makeCtx({ world: { x: 10, y: 10 }, dep });
     const handle = invoker.start(ctx, undefined);
     // No onMove → start === current → zero-size.
     handle.onEnd!({ ...ctx }, 'commit');
-    expect(dep.calls).toHaveLength(0);
+    expect(dep.calls.map((c) => c.bounds)).toEqual([{ x: 10, y: 10, width: 0, height: 0 }]);
   });
 
   it('onEnd("cancel") does not call dep.commit', () => {

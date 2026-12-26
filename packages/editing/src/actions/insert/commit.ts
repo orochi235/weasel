@@ -3,7 +3,7 @@ import { resolveParams } from '@weasel-js/routing';
 import { defaultCommitAdapter, operandMethods } from '@weasel-js/core/engine';
 import { commitRunOps, type NodeId, type Op, readRunLifecycle, reduceBehaviorEnd, runBehaviorSettled } from '@weasel-js/core';
 import { clearedSelection, restoreSelection, type InsertFrame, type InsertSession } from './session';
-import { insertShape, isCommittableExtent } from './shape';
+import { insertShape } from './shape';
 import * as ops from '@weasel-js/core/ops';
 
 /** Close the insert: put the selection the draw cleared back unless it
@@ -61,9 +61,8 @@ export function commitInsert(
     }
   }
 
+  // The dep judges whether the shape is worth a node: a 3D host sizes its own footprint from the ends.
   const { bounds, extras, ends } = insertShape(resolved, frame, points, userRotation, session.snap.landingAt, session.place.site);
-  // Sub-threshold drag — no insert.
-  if (!isCommittableExtent(bounds, extras)) return false;
 
   const id = session.dep.commit(bounds, extras, parent === undefined ? ends : { ...ends, parent }, clearedSelection(session.priorSelection));
   return id !== null;

@@ -13,7 +13,7 @@ import { useLatest } from '@weasel-js/react';
 import type { InsertDep, InsertEnds, InsertExtras, InsertLive, PolygonGenerator, StarGenerator } from '@weasel-js/core/engine';
 import { paletteColorAt, solid, solidStroke, strokeWith } from '@weasel-js/paint';
 import { insertSite, minSizeOf } from '@weasel-js/core';
-import { poseDescriptorOf, createCommitSelectionOps, insertPreviewExtent } from '@weasel-js/core/engine';
+import { poseDescriptorOf, createCommitSelectionOps, insertPreviewExtent, isInsertPreviewDrawn } from '@weasel-js/core/engine';
 import type { Scene, NodeId, OpsApplier, Op, InsertNodeFactories, InsertNodeFactory, InsertedNode, MinSize } from '@weasel-js/core';
 import {
   rectPath,
@@ -206,6 +206,9 @@ export function useInsertDepSource(
         // The nascent node's extent — drag AABB reconciled with whatever
         // richer geometry `extras` carries.
         const extent = insertPreviewExtent({ shape: kind, bounds, extras });
+        // A drag that made nothing to draw (no area, a line of no length, a pencil short of two samples) makes no
+        // node. Only a gesture's: a pen path or a paste arrives with no ends, and a straight one has no height.
+        if (ends && !isInsertPreviewDrawn(extent)) return null;
         const pose: unknown = extent.bounds;
 
         // Consumer factory wins over the kit default for this kind. It owns the node's

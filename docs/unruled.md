@@ -9478,3 +9478,11 @@ Calls the lanes made without a ruling:
   sides, except that a line may be 0 on one side, never both and never negative. A minimum applies by the drag's rule
   (`takesMinimum`): a line or pencil is not floored and carries no `minSize`, since a line has no area and flooring a
   100 by 0 line would make it a diagonal. Flooring the line and keeping the minimum on it was the alternative.
+- 2026-12-25 (the ruling's direction, editing.actions.insert D51 D48): the insert and place actions no longer judge
+  a shape's extent (`isCommittableExtent` is gone). A custom `insert` dep now receives degenerate boxes, a zero-height
+  screen box from a level drag included, and decides for itself. The kit's 2D dep declines what
+  `isInsertPreviewDrawn(insertPreviewExtent(…))` calls undrawn, the preview's own rule (two samples for a pencil),
+  and only when `ends` is given, so the pen's and spiro's straight paths, which arrive with a zero-height box and no
+  ends, still commit. The diagram stencil dep declines the same. `createInsert3dDep` keeps its footprint and
+  `minExtent`. Keeping the action's screen-space check, which refused a 3D host's valid footprints, was the
+  alternative.
