@@ -259,7 +259,7 @@ function LeafRow<TC extends Record<string, unknown>>({
   const cancel = cancelDraft && ((): void => cancelDraft(path));
   const setting = useLabFieldSetting(leaf);
   const at = { path, leaf, resolved, config, shown, auto, over };
-  const read = labReader({ resolved, config, shown, auto, setRowAuto, over });
+  const panelRead = labReader({ resolved, config, shown, auto, setRowAuto, over });
   const rowAuto = useRowAuto({ ...at, setRowAuto, setConfig });
   const { value, setAuto, readout: autoReadout, props: autoProps } = rowAuto;
 
@@ -269,7 +269,7 @@ function LeafRow<TC extends Record<string, unknown>>({
   if (custom) {
     // A renderer drawing its own row reads `pref.auto` to decide whether to offer the toggle.
     const offered = autoProps.onAutoChange !== undefined;
-    const bound = boundAction(leaf, { config, setConfig: actionConfig, read });
+    const bound = boundAction(leaf, { config, setConfig: actionConfig, read: panelRead });
     return spanned(
       custom(
         labRowContext(
@@ -291,7 +291,7 @@ function LeafRow<TC extends Record<string, unknown>>({
     return (
       <ActionRow
         {...{ path, leaf, resolved, config, shown, actionConfig, layout, disabled, error, over }}
-        read={read}
+        read={panelRead}
         inside={inside}
         label={label}
         description={description}
