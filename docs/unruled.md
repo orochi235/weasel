@@ -8108,6 +8108,13 @@ Calls the lanes made without a ruling:
   ratio, and step when its base differs by an axis, as the font scale's does by density. A definition holds one rule
   for every density, so the switch would regenerate the others from bases set for the old rule
   (`forge.shell.cssVars~b1` D32).
+- 2026-12-25 (the ruling's direction, built by the fixer, scour fix 1845): an edit of the same kind to a scale whose
+  base differs by an axis branches the edited factor list, ratio, or step on that axis, keeping the old value at every
+  other axis value, rather than refusing; likewise the base where the rule differs by an axis. The axes are those the
+  param reads along the trial's path, through seeds; a param naming a seed is branched instead of writing the shared
+  seed. A rule the definition already generates the same steps with at the edited base is not written, so switching
+  the rule away and back saves nothing. A change of kind is still refused, since a kind cannot branch
+  (`forge.shell.cssVars` D44).
 - 2026-12-23 (the ruling's direction, built by the fixer): saving an edited scale removes a pin on any step the scale
   generated, for the density or other axis values the trial shows, so the theme gives what the trial showed. Writing
   the generated value as another pin was the alternative, and would detach the step from its scale for good (D21).

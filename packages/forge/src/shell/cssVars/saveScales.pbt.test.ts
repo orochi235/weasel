@@ -144,4 +144,49 @@ describe('applyScaleEdits', () => {
     seen.atLeast('saved', 40);
     seen.atLeast('untouched scale kept', 10);
   }, timeoutFor(RUNS, 30));
+
+  it('changes no step at an axis value whose steps differ from the edited one\'s by that axis, and the rest only to the edit', async () => {
+    const seen = tally();
+    /** `value` with every branch on one of `axes` replaced by its branch at `at`. */
+    const collapse = (value: unknown, axes: ReadonlySet<string>, at: AxisChoice): unknown => {
+      if (Array.isArray(value)) return value.map((v) => collapse(v, axes, at));
+      if (value === null || typeof value !== 'object') return value;
+      const record = value as Record<string, unknown>;
+      if (typeof record.by === 'string' && axes.has(record.by) && Object.hasOwn(record, at[record.by]!)) return collapse(record[at[record.by]!], axes, at);
+      const out: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(record)) Object.defineProperty(out, k, { value: collapse(v, axes, at), enumerable: true, writable: true, configurable: true });
+      return out;
+    };
+    await fc.assert(
+      fc.property(
+        theme.chain((g) => fc.tuple(fc.constant(g), fc.constantFrom(...g.seedsOf.keys()), edit, fc.constantFrom(...selections(g.def.axes ?? {})))),
+        ([{ def, seedsOf }, name, e, at]) => {
+          const result = applyScaleEdits(def, { [name]: e }, at);
+          if (!result.ok) {
+            seen.count('refused');
+            return;
+          }
+          const edited = stepsOf({ ...def, scales: { [name]: plain(e) } } as ThemeDefinition, name, at);
+          for (const s of selections(def.axes ?? {})) {
+            const now = stepsOf(result.definition, name, s);
+            const was = stepsOf(def, name, s);
+            const apart = new Set(Object.keys(s).filter((axis) => s[axis] !== at[axis]));
+            const collapsed = { ...def, seeds: collapse(def.seeds, apart, at), scales: collapse(def.scales, apart, at) } as ThemeDefinition;
+            if (JSON.stringify(stepsOf(collapsed, name, s)) !== JSON.stringify(was)) {
+              expect(now).toEqual(was);
+              seen.count('kept apart');
+            } else {
+              expect([JSON.stringify(was), JSON.stringify(edited)]).toContain(JSON.stringify(now));
+              seen.count('beside');
+            }
+          }
+          expect(seedsOf.has(name)).toBe(true);
+          seen.count('saved');
+        },
+      ),
+      runs(RUNS),
+    );
+    seen.atLeast('saved', 40);
+    seen.atLeast('kept apart', 20);
+  }, timeoutFor(RUNS, 40));
 });
