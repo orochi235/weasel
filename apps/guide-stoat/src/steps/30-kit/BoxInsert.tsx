@@ -15,6 +15,13 @@ declare module '@weasel-js/core' {
   }
 }
 
+/** Whether a box may land on `layer`: not on a locked one, where it could not be edited, nor on a hidden one, where an
+ *  entry would add a box nobody sees until the layer is shown. */
+export function takesBox(scene: PresetComponentProps['scene'], layer: string): boolean {
+  const on = scene.layers.find((l) => l.id === layer);
+  return !on?.locked && on?.visible !== false;
+}
+
 /** Stoat's `insert` dep, as a component of Stoat's preset: the canvas renders it with the scene it draws, after the
  *  kit's `insert` preset's component, so it covers that one's dep. An insert of the kind `box` makes a box and its
  *  label, in the entered group or on the page it was drawn on, as one undo entry; any other kind goes to the dep it
@@ -42,9 +49,9 @@ export function BoxInsert({ scene }: PresetComponentProps) {
       const { label: text, style } = extras as { label?: unknown; style?: InsertStyle };
       const { x, y, width, height } = bounds;
       const { site, layer } = siteFor(ends?.site ?? ends?.start ?? { x, y });
-      // A locked layer takes no box: null tells the insert it was refused, and the selection the press cleared comes
-      // back.
-      if (scene.layers.find((l) => l.id === layer)?.locked) return null;
+      // A locked or hidden layer takes no box: null tells the insert it was refused, and the selection the press
+      // cleared comes back.
+      if (!takesBox(scene, layer)) return null;
       const id = scene.mintId();
       const pose = site.local({ x, y, width, height }) as RectPose;
       // Painted in the colors the insert carries, as a stencil's does, and otherwise in the preferences' colors, read
