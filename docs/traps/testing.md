@@ -48,17 +48,30 @@ were different experiments. Use one probe across the whole range.
 **A browser test file that loads no tests, beside `weasel-request … net::ERR_NETWORK_CHANGED`
 lines, lost its imports to the node's network and not to the change under test.** Chromium on
 macOS drops every request in flight when the network changes, those to vite on localhost included;
-headless Chromium has no switch to ignore it, and vitest retries tests, never a file's import. On studio
+headless Chromium has no switch to ignore it, and vitest never runs a file's import again. On studio
 on 2026-10-28, 66 ms after configd logged `IPMonitor] network changed`, 376 module requests failed and one
 file loaded no tests (measured). `scripts/vitest-overlap.mjs` runs such files once more when the run logged
 `ERR_NETWORK_CHANGED` (`scripts/lib/load-reruns.mjs`), and their second run's verdict stands in for the first
 where nothing else failed (ruled 2026-11-07).
 
-**A timeout fails more than its own test, so its file runs again whole.** What the stuck test left running
-fails the tests behind it. `scripts/vitest-overlap.mjs` reruns each file where a test or a hook timed out,
+**A timeout fails more than its own test, so its file runs again whole.** The tests behind the stuck
+one fail by containment (below). `scripts/vitest-overlap.mjs` reruns each file where a test or a hook timed out,
 with one worker, and takes that verdict where nothing outside those files failed. A rerun that passes prints
 `weasel: load-failure <file> > <test name>` for each test that failed the first time, or
 `weasel: load-failure <file>` where none did, as when a `beforeAll` timed out.
+
+**A timed-out test fails the rest of its file at once, and its leftover body stops at its next wait.**
+`scripts/vitest-timeout-contain.setup.ts`, in every project's `setupFiles`, fails each later test in a file where a
+test, or a `describe`'s `beforeAll` or `afterAll`, timed out, before its own hooks run, with one error:
+`weasel: contained: an earlier test in this file timed out (<its full name>)`. It wraps Testing Library's
+`asyncWrapper` and `eventWrapper` to throw the same error, so the body vitest left running stops at its next
+`findBy*`, `waitFor`, `fireEvent`, or user-event call instead of acting in a test it was never part of. A timed-out
+file then shows one timeout and its contained tests, rather than a dozen failures each reading like a bug of its
+own, and the rerun above decides it. No project retries a timeout in its worker (`retry: 0`): a retry ran beside its own
+attempt's leftover body. A contained test carries no timeout error, so it counts toward neither the run's
+timeout budget (`scripts/vitest-timeout-retries.ts`) nor a rerun of its own. A test marked `fails` that times out
+contains nothing. A leftover body that drives the page through `vitest/browser` rather than Testing Library is not
+stopped, though the tests after it are still contained.
 
 **Run vitest with `--reporter=default` to see a passing test's console output.** The
 reporter vitest picks on its own when an agent runs it drops stderr from passing tests, so
@@ -97,11 +110,11 @@ not dirty the surface, so the loop reports zero uploads as though the caches had
 the work, and a cache that does nothing scores the same as one that works. Count draw
 calls alongside whatever else the loop counts.
 
-**A timed-out test keeps running, and its retry gets its aborted `signal`.** vitest 5.0.2 moves on at
+**A timed-out test keeps running, and a retry gets its aborted `signal`.** vitest 5.0.2 moves on at
 the timeout without stopping the test body, so whatever it still posts reaches the next test's
 mounts: in `Lab.messages.test.tsx` that read as a play rate of 0 and one state report too many
-(2026-10-27). The retry is handed the attempt's already-aborted `context.signal`, so guarding on it
-fails every retry at once; guard on a per-test fixture that ends with the attempt instead: labkit's
+(2026-10-27). A test given a `retry` of its own is handed the attempt's already-aborted `context.signal`, so guarding
+on it fails every retry at once; guard on a per-test fixture that ends with the attempt instead: labkit's
 `live` (`packages/labkit/src/testing/liveTest.ts`), which also logs the stack of each step a failed
 test was still waiting on.
 

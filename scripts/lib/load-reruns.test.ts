@@ -75,7 +75,15 @@ describe('loadReport of timed-out files', () => {
     expect(r.otherFailures).toBe(true);
   });
 
-  it('leaves out a file whose only timeout passed on a retry', () => {
+  it('counts a file whose later tests failed by containment as timed out, with their failures', () => {
+    const contained = new Error('weasel: contained: an earlier test in this file timed out (s > slow)');
+    const r = loadReport([named('a.test.ts', [['s > slow', 'failed', timeout], ['s > next', 'failed', contained], ['s > last', 'failed', contained]])], opts);
+    expect(r.timedOut).toEqual([stuckEntry]);
+    expect(r.otherFailures).toBe(false);
+    expect(TIMEOUT_ERROR.test(contained.message)).toBe(false);
+  });
+
+  it('leaves out a file whose only timeout is on a test that passed', () => {
     const r = loadReport([named('a.test.ts', [['slow', 'passed', timeout], ['bad', 'failed', new Error('no')]])], opts);
     expect(r.timedOut).toEqual([]);
     expect(r.otherFailures).toBe(true);

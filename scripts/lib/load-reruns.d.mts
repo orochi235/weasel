@@ -29,7 +29,7 @@ export interface ReportedModule {
   };
 }
 
-export const TIMEOUT_ERROR: RegExp;
+export { TIMEOUT_ERROR } from './timeout-error.mjs';
 
 export function loadReport(
   modules: Iterable<ReportedModule>,

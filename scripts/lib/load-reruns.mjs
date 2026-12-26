@@ -1,9 +1,12 @@
 // What a loaded or flaky machine does to a run, and the second run that settles it. A browser test file
 // whose import Chromium dropped on a macOS network change (`net::ERR_NETWORK_CHANGED`) loads no tests and
-// fails whole; vitest retries tests, never a file's import. A file with a timeout in it fails again in the
-// tests behind the stuck one. A vitest process writes one report of its run
+// fails whole; vitest never runs a file's import again. A file with a timeout in it fails the tests behind the
+// stuck one too, by containment (`scripts/vitest-timeout-contain.setup.ts`). A vitest process writes one report of its run
 // (`scripts/vitest-load-reruns.ts`), and `scripts/vitest-overlap.mjs` reruns those files.
 import { relative } from 'node:path';
+import { TIMEOUT_ERROR } from './timeout-error.mjs';
+
+export { TIMEOUT_ERROR };
 
 // Set by `watchRequests` (`scripts/vitest-browser-commands.ts`) in the vitest process, read by its reporter
 // (`scripts/vitest-load-reruns.ts`); the config, and so each module it imports, may be evaluated more than once.
@@ -18,9 +21,6 @@ export function noteNetworkChanged() {
 export function networkChanged() {
   return globalThis[NETWORK_CHANGED] === true;
 }
-
-/** The message vitest gives a test or a hook that ran out of time. */
-export const TIMEOUT_ERROR = /^(Test|Hook) timed out in \d+ms/;
 
 const hasTimeout = (errors = []) => errors.some((e) => TIMEOUT_ERROR.test(e.message ?? ''));
 

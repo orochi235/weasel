@@ -13,6 +13,6 @@ export default defineConfig({
     pool: 'vmThreads',
     globals: true,
     include: ['cascade.test.ts'],
-    setupFiles: [join(scripts, 'vitest-act-guard.setup.ts')],
+    setupFiles: [join(scripts, 'vitest-act-guard.setup.ts'), join(scripts, 'vitest-timeout-contain.setup.ts')],
   },
 });

@@ -25,7 +25,7 @@ import { browserPrebundle } from './scripts/vitest-browser-prebundle.ts';
 import { keepErrorsHome } from './scripts/vitest-browser-overlay.ts';
 import { branchChanges, checksSkipped, selection } from './scripts/lib/fleet-tree.mjs';
 import { SCOPED, TREE_READERS, TRIGGERS } from './scripts/lib/fleet-triggers.mjs';
-import { RETRY_TIMEOUTS, timeoutRetries } from './scripts/vitest-timeout-retries.ts';
+import { timeoutRetries } from './scripts/vitest-timeout-retries.ts';
 import { loadReruns } from './scripts/vitest-load-reruns.ts';
 import { devWatch } from './scripts/vite-watch.ts';
 import { relatedAsSource } from './scripts/vitest-related-as-source.ts';
@@ -55,7 +55,11 @@ assertOwnInstall(import.meta.dirname);
 const vm = { environments: { __vitest_vm__: { optimizeDeps: { noDiscovery: true, include: [] } } } };
 
 const BROWSER_TESTS = ['packages/**/*.browser.test.{ts,tsx}', 'apps/**/*.browser.test.{ts,tsx}'];
-const BROWSER_SETUP = './vitest.browser.setup.ts';
+// In every project: once a test times out, the rest of its file fails at once and its leftover body stops at its next
+// Testing Library wait (see the file). A timeout is never retried in its worker: `scripts/vitest-overlap.mjs` runs
+// the file again whole.
+const CONTAIN_SETUP = './scripts/vitest-timeout-contain.setup.ts';
+const BROWSER_SETUP = ['./vitest.browser.setup.ts', CONTAIN_SETUP];
 // Every WebGPU file, in a Chromium of its own: a WebGPU device lost there takes every tab of its
 // process with it (docs/traps/testing.md).
 // forge's axe sweep runs every story through axe twice; out of every run unless asked for (`npm run test:a11y`).
@@ -67,12 +71,10 @@ const WEBGPU_TESTS = ['packages/renderer/src/gpu/webgpu/**/*.browser.test.ts', '
 // WebGPU on the node's GPU; without them headless Chromium draws both on SwiftShader.
 const BROWSER_ARGS = [...new Set(['--disable-audio-output', ...HOST_GPU_ARGS])];
 const BROWSER_SHAPE = browserShape(cpus().length);
-const withPrebundle = browserPrebundle(import.meta.dirname, { name: 'browser', tests: BROWSER_TESTS, setupFiles: [BROWSER_SETUP] });
+const withPrebundle = browserPrebundle(import.meta.dirname, { name: 'browser', tests: BROWSER_TESTS, setupFiles: BROWSER_SETUP });
 // Both browser projects print every module load that fails: see the command it calls.
 const REQUEST_LOG_SETUP = './scripts/vitest-request-log.setup.ts';
 const RESIZE_LOOPS_SETUP = './scripts/vitest-resize-loops.setup.ts';
-// Every vmThreads project needs it: see the file.
-const RETRY_REALM_SETUP = './scripts/vitest-retry-realm.setup.ts';
 // First in every jsdom project: it has to patch React before anything imports it. See the file.
 const ACT_GUARD_SETUP = './scripts/vitest-act-guard.setup.ts';
 const PBT_SEED_SETUP = './scripts/vitest-pbt-seed.setup.ts';
@@ -132,11 +134,11 @@ export default defineConfig({
       {
         test: {
           name: 'core',
-          retry: RETRY_TIMEOUTS,
+          retry: 0,
           environment: 'jsdom',
           pool: 'vmThreads',
           globals: true,
-          setupFiles: [ACT_GUARD_SETUP, './vitest.setup.ts', RETRY_REALM_SETUP, PBT_SEED_SETUP],
+          setupFiles: [ACT_GUARD_SETUP, CONTAIN_SETUP, './vitest.setup.ts', PBT_SEED_SETUP],
           include: [
             'packages/core/src/**/*.test.{ts,tsx}',
             'tests/e2e/helpers/**/*.test.{ts,tsx}',
@@ -163,11 +165,11 @@ export default defineConfig({
         ],
         test: {
           name: 'site',
-          retry: RETRY_TIMEOUTS,
+          retry: 0,
           environment: 'jsdom',
           pool: 'vmThreads',
           globals: true,
-          setupFiles: [ACT_GUARD_SETUP, './vitest.setup.ts', RETRY_REALM_SETUP, PBT_SEED_SETUP],
+          setupFiles: [ACT_GUARD_SETUP, CONTAIN_SETUP, './vitest.setup.ts', PBT_SEED_SETUP],
           include: ['apps/site/**/*.test.{ts,tsx}'],
           exclude: ['**/*.smoke.test.{ts,tsx}', '**/*.browser.test.{ts,tsx}', '**/node_modules/**', ...PBT_EXCLUDED],
         },
@@ -175,11 +177,11 @@ export default defineConfig({
       {
         test: {
           name: 'smoke',
-          retry: RETRY_TIMEOUTS,
+          retry: 0,
           environment: 'jsdom',
           pool: 'vmThreads',
           globals: true,
-          setupFiles: [ACT_GUARD_SETUP, './vitest.setup.ts', RETRY_REALM_SETUP, PBT_SEED_SETUP],
+          setupFiles: [ACT_GUARD_SETUP, CONTAIN_SETUP, './vitest.setup.ts', PBT_SEED_SETUP],
           include: [
             'packages/**/*.smoke.test.{ts,tsx}',
             'apps/**/*.smoke.test.{ts,tsx}',
@@ -191,11 +193,11 @@ export default defineConfig({
       {
         test: {
           name: 'weasel-ui',
-          retry: RETRY_TIMEOUTS,
+          retry: 0,
           environment: 'jsdom',
           pool: 'vmThreads',
           globals: true,
-          setupFiles: [ACT_GUARD_SETUP, './vitest.setup.ts', RETRY_REALM_SETUP, PBT_SEED_SETUP],
+          setupFiles: [ACT_GUARD_SETUP, CONTAIN_SETUP, './vitest.setup.ts', PBT_SEED_SETUP],
           include: ['packages/**/*.test.{ts,tsx}', 'tests/consumers/*.test.{ts,tsx}'],
           // labkit runs in its own project below (own setup + css handling).
           // core runs in the `core` project above — it lived at the repo root
@@ -207,14 +209,14 @@ export default defineConfig({
       {
         test: {
           name: 'labkit',
-          retry: RETRY_TIMEOUTS,
+          retry: 0,
           environment: 'jsdom',
           pool: 'vmThreads',
           globals: true,
           // labkit ships its own setup (jest-dom matchers, cleanup, storage
           // hoist) and imports component CSS, so it needs css handling — the
           // root setup/projects don't provide either.
-          setupFiles: [ACT_GUARD_SETUP, './packages/labkit/src/test-setup.ts', RETRY_REALM_SETUP, PBT_SEED_SETUP],
+          setupFiles: [ACT_GUARD_SETUP, CONTAIN_SETUP, './packages/labkit/src/test-setup.ts', PBT_SEED_SETUP],
           css: true,
           // A test that mounts a whole lab takes up to ~0.5 s alone and blows the 5 s default under a full fleet run.
           testTimeout: 20_000,
@@ -225,11 +227,11 @@ export default defineConfig({
       {
         test: {
           name: 'forge',
-          retry: RETRY_TIMEOUTS,
+          retry: 0,
           environment: 'jsdom',
           pool: 'vmThreads',
           globals: true,
-          setupFiles: [ACT_GUARD_SETUP, './vitest.setup.ts', RETRY_REALM_SETUP, PBT_SEED_SETUP],
+          setupFiles: [ACT_GUARD_SETUP, CONTAIN_SETUP, './vitest.setup.ts', PBT_SEED_SETUP],
           // A test that mounts the whole workshop takes ~1 s alone and blows the 5 s default under a full fleet run.
           testTimeout: 20_000,
           include: ['packages/forge/src/**/*.test.{ts,tsx}', 'apps/forge/*.test.{ts,tsx}'],
@@ -242,9 +244,10 @@ export default defineConfig({
           // rejects a RegExp made in another realm, so they cannot run in a VM
           // context the way every jsdom project does.
           name: 'forge-node',
-          retry: RETRY_TIMEOUTS,
+          retry: 0,
           environment: 'node',
           pool: 'threads',
+          setupFiles: [CONTAIN_SETUP],
           testTimeout: 20_000,
           include: [...VITE_SERVER_TESTS, 'packages/icons-plugin/src/**/*.build.test.ts'],
         },
@@ -259,11 +262,11 @@ export default defineConfig({
         plugins: [traitSchemasPlugin({ repoRoot: import.meta.dirname }), sourceIndexPlugin({ repoRoot: import.meta.dirname }), weaselIcons.vite({ mode: 'app' })],
         test: {
           name: 'draw',
-          retry: RETRY_TIMEOUTS,
+          retry: 0,
           environment: 'jsdom',
           pool: 'vmThreads',
           globals: true,
-          setupFiles: [ACT_GUARD_SETUP, './vitest.setup.ts', RETRY_REALM_SETUP, PBT_SEED_SETUP],
+          setupFiles: [ACT_GUARD_SETUP, CONTAIN_SETUP, './vitest.setup.ts', PBT_SEED_SETUP],
           // `apps/shared/` holds modules both in-repo apps import (buildInfo),
           // and `scripts/` the build-time plugins that feed them. Both ride
           // with the draw project rather than getting one of their own — same
@@ -278,7 +281,8 @@ export default defineConfig({
             'apps/shared/**/*.test.{ts,tsx}',
             'scripts/**/*.test.ts',
           ],
-          exclude: [...VITE_SERVER_TESTS, '**/*.browser.test.{ts,tsx}', '**/node_modules/**', ...PBT_EXCLUDED],
+          // A fixture is run only by the test that spawns vitest on it (scripts/lib/vitest-files.mjs).
+          exclude: [...VITE_SERVER_TESTS, 'scripts/fixtures/**', '**/*.browser.test.{ts,tsx}', '**/node_modules/**', ...PBT_EXCLUDED],
         },
       },
       // The typecheck, lint, and check:* steps CI runs, as tests, so a fleet
@@ -287,9 +291,10 @@ export default defineConfig({
       {
         test: {
           name: 'gate',
-          retry: RETRY_TIMEOUTS,
+          retry: 0,
           environment: 'node',
           pool: 'threads',
+          setupFiles: [CONTAIN_SETUP],
           testTimeout: 900_000,
           // The browser project starts only once this group ends, so a serial gate held it back by a
           // minute. Uncached, lint and check:needs beside typecheck slowed labkit's storyArgs.test.tsx
@@ -312,11 +317,11 @@ export default defineConfig({
         logLevel: 'info',
         optimizeDeps: {
           entries: BROWSER_TESTS,
-          include: browserDeps(import.meta.dirname, { entries: BROWSER_TESTS, setupFiles: [BROWSER_SETUP] }),
+          include: browserDeps(import.meta.dirname, { entries: BROWSER_TESTS, setupFiles: BROWSER_SETUP }),
         },
         test: {
           name: 'browser',
-          retry: RETRY_TIMEOUTS,
+          retry: 0,
           include: BROWSER_TESTS,
           // The default second is not enough on a fleet node running eight other projects: a smooth
           // scroll or a dialog's close outlasts it there, and a poll that is going to pass costs nothing.
@@ -324,7 +329,7 @@ export default defineConfig({
           // Browser mode's default is 15 s. A chart test drawing its shapes through the canvas takes 3.5 s
           // alone, passed at up to 14 s in full fleet runs, and was cut off at 15 s in the busiest ones.
           testTimeout: 45_000,
-          setupFiles: [BROWSER_SETUP],
+          setupFiles: BROWSER_SETUP,
           // After every other project in one process: a browser test's clicks and screenshots stall
           // when the node's cores are taken, and time out. `npm test` and the fleet run it beside
           // them instead, with the rest held to fewer workers (scripts/vitest-overlap.mjs).
@@ -362,17 +367,17 @@ export default defineConfig({
         optimizeDeps: {
           include: browserDeps(import.meta.dirname, {
             entries: forgeStories,
-            setupFiles: [forgeFrameConfig, ...forgeOwnEntries(['test'])],
+            setupFiles: [forgeFrameConfig, ...forgeOwnEntries(['test']), CONTAIN_SETUP],
           }),
         },
         test: {
           name: 'forge-stories',
-          retry: RETRY_TIMEOUTS,
+          retry: 0,
           include: forgeStories,
           // Isolated, every story file's iframe imported ~2,850 modules from source again, and Linux Chromium
           // dropped every socket of the tab mid-import (VITEST_BROWSER_CONNECTION_CLOSED) within ~20 files a tab.
           isolate: false,
-          setupFiles: [REQUEST_LOG_SETUP, RESIZE_LOOPS_SETUP],
+          setupFiles: [REQUEST_LOG_SETUP, RESIZE_LOOPS_SETUP, CONTAIN_SETUP],
           browser: {
             enabled: true,
             provider: playwright(),
