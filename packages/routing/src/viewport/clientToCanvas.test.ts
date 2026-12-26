@@ -153,14 +153,15 @@ describe('contentBoxOf', () => {
 
   it('keeps the fractional size of an element with no scrollbar, which whole-px client sizes round', () => {
     const el = shown(1, { width: 300.6, height: 150 });
-    el.style.border = '0.5px solid';
-    for (const [k, v] of Object.entries({ clientWidth: 300, clientHeight: 149, clientLeft: 0, clientTop: 0 })) {
+    el.style.border = '1px solid';
+    // 298.6 rounded: the offset and client sizes differ by the borders' 2 px and a rounding, no scrollbar.
+    for (const [k, v] of Object.entries({ clientWidth: 299, clientHeight: 148, clientLeft: 1, clientTop: 1 })) {
       Object.defineProperty(el, k, { value: v });
     }
     document.body.append(el);
     const box = contentBoxOf(el);
-    expect(box.width).toBeCloseTo(299.6, 9);
-    expect(box.height).toBe(149);
+    expect(box.width).toBeCloseTo(298.6, 9);
+    expect(box.height).toBe(148);
   });
 
   it('reads an object that is not an element as having no inset', () => {
