@@ -229,8 +229,7 @@ export function resolve(gl: WebGL2RenderingContext, cache: GlCache, source: GlTa
   // Before anything else changes: it throws where the copy cannot be allocated, leaving the source's samples whole.
   const via = indirect ? ensureResolved(gl, cache, source) : null;
   if (indirect && !via) return;
-  const scissor = cache.scissorRect();
-  cache.setScissor(null);
+  const scissor = cache.suspendScissor();
   gl.bindFramebuffer(gl.READ_FRAMEBUFFER, source.fbo);
   gl.readBuffer(gl.COLOR_ATTACHMENT0);
   if (via) {

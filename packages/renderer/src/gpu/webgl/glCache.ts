@@ -189,10 +189,14 @@ export class GlCache {
     this.scissorOn = true;
   }
 
-  /** The scissor as set, for a caller that has to put it back. */
-  scissorRect(): GpuRect | null | undefined {
-    if (this.scissorOn === undefined) return undefined;
-    return this.scissorOn ? this.scissor ?? null : null;
+  /** Turn the scissor test off whatever the cache believes, for a call that may come between frames, and answer the
+   *  scissor it was thought to hold, for `setScissor` to put back. */
+  suspendScissor(): GpuRect | null {
+    const was = this.scissorOn ? this.scissor ?? null : null;
+    this.gl.disable(this.gl.SCISSOR_TEST);
+    this.scissorOn = false;
+    this.scissor = undefined;
+    return was;
   }
 
   /** Forget the scissor test, after a caller toggled it directly. */

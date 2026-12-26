@@ -608,6 +608,21 @@ describe('WebGLDevice resolve', () => {
     expect(argsOf(rec, 'blitFramebuffer')).toHaveLength(2);
   });
 
+  it('copies the whole rect past a scissor another user of the context turned on since the last pass', () => {
+    const { rec, gpu } = setup();
+    const { gl } = rec;
+    const scratch = gpu.createTarget({ width: 8, height: 8 });
+    const tile = gpu.createTarget({ width: 8, height: 8 });
+    gpu.beginPass({ target: scratch, viewport: { x: 0, y: 0, width: 8, height: 8 } });
+    gpu.endPass();
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(0, 0, 2, 2);
+    rec.reset();
+    gpu.resolve(scratch, tile, 8, 8, 0, 0);
+    expect(argsOf(rec, 'disable')).toEqual([[gl.SCISSOR_TEST]]);
+    expect(names(rec).indexOf('disable')).toBeLessThan(names(rec).indexOf('blitFramebuffer'));
+  });
+
   it('rebinds the pass target and its scissor after a resolve', () => {
     const { rec, gpu } = setup();
     const scratch = gpu.createTarget({ width: 8, height: 8, samples: 4, stencil: true });
