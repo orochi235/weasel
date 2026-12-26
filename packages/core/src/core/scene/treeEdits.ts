@@ -13,6 +13,7 @@ import { SceneMembershipError } from './staleReplay';
 import { statedFields } from './statedFields';
 import { slotIndex } from './treeOrder';
 import { isPageStructure } from './nodeGates';
+import { refuseTiltedPage } from './uprightPages';
 import type { AddNodeSpec, Node, NodeId, Scene } from './types';
 
 export interface TreeEditsEnv<TData, TLayer extends string, TPose> {
@@ -83,11 +84,12 @@ export function createTreeEdits<TData, TLayer extends string, TPose>(
   /** Check that `spec` can be placed, and answer with the `kit:add` payload
    *  that places it. Throws on an id collision, an unknown layer, a locked
    *  one (unless `spec` is a page or the page run, which ignore layer locks),
-   *  a locked parent, and a layer below the parent's. */
+   *  a locked parent, a layer below the parent's, and page structure with a turned pose (`uprightPages`). */
   function addPayload(spec: AddNodeSpec<TData, TLayer, TPose>) {
     const id = spec.id ?? env.generateId();
     if (nodes.has(id)) throw new SceneMembershipError(`Scene: id collision on "${id}"`);
     requireLayerIndex(spec.layer);
+    refuseTiltedPage('add', id, spec.pose, spec);
     if (!isPageStructure(spec)) refuseLayer(spec.layer, 'add to');
     const parent = spec.parent ?? null;
     if (parent !== null) {
