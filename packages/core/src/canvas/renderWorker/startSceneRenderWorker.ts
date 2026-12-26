@@ -107,11 +107,22 @@ function watchInputs(
   inputs: SceneRenderInputs<unknown, string, unknown>, due: () => void, overridesChanged: () => void,
 ): () => void {
   const { scene, clock } = inputs;
-  const offClock = clock ? [clock.clock.subscribe(due), clock.onFrame(due)] : [];
-  const offScene = scene.subscribe(due);
-  const offOverrides = scene.overrides.subscribe(() => { overridesChanged(); due(); });
-  const offScroll = scene.scroll.subscribe(due);
-  return () => { offScene(); offOverrides(); offScroll(); for (const off of offClock) off(); };
+  const offs: (() => void)[] = [];
+  const unwatch = () => { for (const off of offs.splice(0)) off(); };
+  // Each subscription goes in as it is taken, so one that throws lets go of those before it.
+  try {
+    if (clock) {
+      offs.push(clock.clock.subscribe(due));
+      offs.push(clock.onFrame(due));
+    }
+    offs.push(scene.subscribe(due));
+    offs.push(scene.overrides.subscribe(() => { overridesChanged(); due(); }));
+    offs.push(scene.scroll.subscribe(due));
+  } catch (e) {
+    unwatch();
+    throw e;
+  }
+  return unwatch;
 }
 
 /** Answer the worker's request for an image from the page's cache, unless `onDispose` fires first. */
