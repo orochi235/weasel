@@ -1,5 +1,5 @@
 ---
-"@weasel-js/geom": patch
+"@weasel-js/geom": major
 ---
 
 A shifted track read open past its ends follows its base's continuation, spaced by its own length, and holds where it would fold.

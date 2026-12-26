@@ -1,5 +1,5 @@
 ---
-"@weasel-js/geom": patch
+"@weasel-js/geom": major
 ---
 
 `runPlaceAt` and `placeAlongRun` hold items at a zero-width run's one station under `past: 'follow'` or `'hold'`, rather than carrying them on along its tangent.
