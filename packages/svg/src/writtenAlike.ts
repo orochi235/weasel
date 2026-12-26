@@ -5,6 +5,7 @@
  * draft would not keep leaves the group the group it now is.
  */
 import { boundsOfPath, type Path } from '@weasel-js/core';
+import { getOwn } from '@weasel-js/registry';
 import { asPolygonPath, uniformScaleOf, worldCoords } from '@weasel-js/geom';
 import { withFrame } from './framedPath';
 import type { Matrix, SvgNode, SvgPathNode } from './types';
@@ -81,9 +82,9 @@ function alike(a: unknown, b: unknown, key?: string): boolean {
   if (a !== null && b !== null && typeof a === 'object' && typeof b === 'object') {
     const ra = a as Record<string, unknown>;
     const rb = b as Record<string, unknown>;
-    const keys = new Set([...Object.keys(ra), ...Object.keys(rb)].filter((k) => ra[k] !== undefined || rb[k] !== undefined));
+    const keys = new Set([...Object.keys(ra), ...Object.keys(rb)].filter((k) => getOwn(ra, k) !== undefined || getOwn(rb, k) !== undefined));
     for (const k of keys) {
-      const same = k === 'units' && userSpaced(ra) && userSpaced(rb) ? unitsAsRead(ra.units) === unitsAsRead(rb.units) : alike(ra[k], rb[k], k);
+      const same = k === 'units' && userSpaced(ra) && userSpaced(rb) ? unitsAsRead(ra.units) === unitsAsRead(rb.units) : alike(getOwn(ra, k), getOwn(rb, k), k);
       if (!same) return false;
     }
     return true;

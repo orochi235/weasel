@@ -9,4 +9,4 @@ which a positioned tspan never wraps at and so never shows. The line now ends in
 tspan marked `data-weasel-hyphen`, which the reader takes back as the soft hyphen, so the text reopens unchanged. A
 soft hyphen the line runs past is written as it was.
 
-<!-- entry: fix text visual -->
+<!-- entry: breaking fix visual -->

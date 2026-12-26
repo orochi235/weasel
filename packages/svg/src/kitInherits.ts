@@ -1,4 +1,5 @@
 /** How `svgNodesFromKit` carries a container's paint to the leaves that inherit it. */
+import { getOwn } from '@weasel-js/registry';
 import { INHERIT, isSolidPaint, resolveFill, resolveStroke, type Fill, type Stroke } from '@weasel-js/core';
 import type { SvgKitLeafData } from './fromKit';
 import { hasWidth, svgPaintFromKit, svgStrokeFromKit, type SvgKitPose } from './kitPaint';
@@ -74,6 +75,6 @@ function sameValue(a: unknown, b: unknown): boolean {
   const ra = a as Record<string, unknown>;
   const rb = b as Record<string, unknown>;
   const keys = new Set([...Object.keys(ra), ...Object.keys(rb)]);
-  for (const k of keys) if (!sameValue(ra[k], rb[k])) return false;
+  for (const k of keys) if (!sameValue(getOwn(ra, k), getOwn(rb, k))) return false;
   return true;
 }

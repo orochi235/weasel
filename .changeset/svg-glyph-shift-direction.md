@@ -12,4 +12,4 @@ as before with no face loaded. A leading shift that opens the text moves the who
 measured or not, even where the rest of the list is refused. `@weasel-js/text` exports `holdsRtl(text)`, whether a
 string holds anything a bidi engine could read right to left.
 
-<!-- entry: fix api text -->
+<!-- entry: breaking fix api -->

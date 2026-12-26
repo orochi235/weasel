@@ -10,4 +10,4 @@ separators, among them U+1361 ETHIOPIC WORDSPACE and three outside the BMP, so a
 justification in SVG. The writer now starts a chunk after each run of the separators the layout widens.
 `@weasel-js/text` exports that test as `separatesWords(codePoint)`.
 
-<!-- entry: fix api text -->
+<!-- entry: breaking fix api -->
