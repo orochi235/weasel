@@ -66,6 +66,8 @@ The engine also listens on `window` for presses and keys while its context is no
 first, so an engine made earlier starts on the reader's first click anywhere. The example waits for its own button
 so the page says plainly why it is silent and how to start it. A browser may refuse the resume, which rejects
 `unlock()`; the example keeps the engine, whose listeners try again on each later press, and says so in the status.
+A browser may also refuse to make a context at all, as when the page already holds as many as it allows; then
+`createAudioEngine` throws, and the example leaves Sound unpressed and says in the status to press it again.
 A second press disposes of the engine, which stops
 every voice, ends the timer's Worker, and closes the context it made.
 

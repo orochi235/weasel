@@ -117,6 +117,17 @@ it('books the step after a tempo change at the new tempo, from the commit that s
   expect(made[0].booked()).toEqual([second + 500]);
 });
 
+it('says so when the browser will not make an engine at all', () => {
+  render(<Example />);
+  const make = audio.make;
+  audio.make = () => { throw new Error('too many contexts'); };
+  press('Sound');
+  expect(status()).toBe('Could not start: press Sound to try again');
+  audio.make = make;
+  press('Sound');
+  expect(status()).toBe('Waiting for a press');
+});
+
 it('holds Play until the context runs, then books from the first note', () => {
   render(<Example />);
   press('Sound');
