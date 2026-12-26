@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest';
+import { createScene } from 'core/scene/scene';
+import { sceneMutators } from 'core/scene/sceneMutators';
+import { asNodeId, type RectPose } from 'core/scene/types';
+import type { LayoutStrategy } from '../../layout/types';
+import { createHistory } from './createHistory';
+import { defaultOpRegistry } from './registry';
+import { createSetLayoutOp } from './setLayout';
+
+/** Children stacked top to bottom in child order, each 10 tall and as wide as the container; `free` places none. */
+function strategy(free = false): LayoutStrategy<RectPose> {
+  return {
+    snap: { pickTarget: () => null },
+    childPoses(container, children) {
+      const out = new Map<string, RectPose>();
+      if (free) return out;
+      children.forEach((c, i) => {
+        out.set(c.id, { x: container.bounds.x, y: container.bounds.y + i * 10, width: container.bounds.width, height: 10 });
+      });
+      return out;
+    },
+    getDropTargets: () => [],
+    reflowPoses: () => new Map(),
+    commitDrop: () => [],
+  };
+}
+
+const LOOSE: RectPose = { x: 30, y: 40, width: 5, height: 5 };
+const C = asNodeId('C');
+const B = asNodeId('b');
+
+function sceneWith(layout?: LayoutStrategy<RectPose>) {
+  return createScene<null, 'l', RectPose>({
+    systemLayers: [{ id: 'l' }],
+    registry: { layout: { stack: strategy() } },
+    initial: [
+      { id: C, kind: 'group', layer: 'l', pose: { x: 0, y: 0, width: 50, height: 200 }, data: null, ...(layout ? { layout } : {}) },
+      { id: B, kind: 'mark', layer: 'l', pose: LOOSE, data: null, parent: C },
+    ],
+  });
+}
+
+describe('createSetLayoutOp in a direct op history', () => {
+  it('undoes to no layout with the arranged child back where it was', () => {
+    const scene = sceneWith();
+    const history = createHistory(sceneMutators(scene));
+    history.apply(createSetLayoutOp({ id: C, from: null, to: 'stack' }));
+    expect(scene.get(B)!.pose).not.toEqual(LOOSE);
+    const arranged = scene.get(B)!.pose;
+    history.undo();
+    expect(scene.layoutOf(C)).toBeNull();
+    expect(scene.get(B)!.pose).toEqual(LOOSE);
+    history.redo();
+    expect(scene.get(B)!.pose).toEqual(arranged);
+  });
+
+  it('undoes to another strategy with a child moved by hand back at its pose', () => {
+    const free = strategy(true);
+    const scene = sceneWith(free);
+    const moved = { ...LOOSE, x: 12 };
+    scene.setPose(B, moved);
+    const history = createHistory(sceneMutators(scene));
+    history.apply(createSetLayoutOp({ id: C, from: free, to: 'stack' }));
+    history.undo();
+    expect(scene.layoutOf(C)).toBe(free);
+    expect(scene.get(B)!.pose).toEqual(moved);
+  });
+
+  it('restores the arranged poses from a rebuilt op', () => {
+    const scene = sceneWith();
+    const op = createSetLayoutOp({ id: C, from: null, to: 'stack' });
+    op.apply(sceneMutators(scene));
+    const rebuilt = defaultOpRegistry.rebuild(op.name!, JSON.parse(JSON.stringify(op.args)))!;
+    rebuilt.invert().apply(sceneMutators(scene));
+    expect(scene.get(B)!.pose).toEqual(LOOSE);
+  });
+
+  it('records nothing of the arrangement inside an open scene batch, where the scene records it', () => {
+    const scene = sceneWith();
+    scene.applyBatch([createSetLayoutOp({ id: C, from: null, to: 'stack' })], 'Lay out', sceneMutators(scene));
+    scene.undo();
+    expect(scene.get(B)!.pose).toEqual(LOOSE);
+  });
+});
