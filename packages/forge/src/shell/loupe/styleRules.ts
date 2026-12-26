@@ -95,7 +95,7 @@ export function scopeOf(el: Element): StyleScope {
 
 /** Every block of declarations `scope` applies to its own elements, in source order. */
 export function styleRulesOf(scope: StyleScope): StyleRule[] {
-  const doc = scope.nodeType === Node.DOCUMENT_NODE ? (scope as Document) : scope.ownerDocument;
+  const doc = scope.nodeType === Node.DOCUMENT_NODE ? (scope as Document) : (scope as ShadowRoot).ownerDocument;
   const top = scope.nodeType === Node.DOCUMENT_NODE ? doc.documentElement : (scope as ShadowRoot).host;
   const out: StyleRule[] = [];
   for (const sheet of sheetsOf(scope)) {
