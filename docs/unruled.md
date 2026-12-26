@@ -25,6 +25,8 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   uint32 (`renderer.gpu.webgl` D46).
 - 2026-12-26 (the ruling's direction, scour fix 2038): a fractional viewport is truncated toward zero on WebGPU, as GL
   does and as scissors already were, which moves what WebGPU draws under one (`renderer.gpu.webgl` D45).
+- 2026-12-26 (the ruling's direction, scour fix 2038): `WeaselRenderer` refuses a WebGL2 context made with
+  `premultipliedAlpha: false`, unless it has no alpha, rather than converting its pixels (`renderer.gpu.webgl` D36).
 
 ## Audit scour fix 1991 (2026-12-26): Stoat steps 20 and 23
 
