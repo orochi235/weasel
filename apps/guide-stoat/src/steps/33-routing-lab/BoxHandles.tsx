@@ -1,4 +1,4 @@
-import { useLatest } from '@weasel-js/core';
+import { clientToCanvas, useLatest } from '@weasel-js/core';
 import { as2DView, DEFAULT_VIEW, labScreenToWorld, labWorldToScreen, type RenderContext } from '@weasel-js/labkit';
 import { useControlDrags } from '@weasel-js/routing/react';
 import { useEffect, useRef, type CSSProperties, type KeyboardEvent, type RefObject } from 'react';
@@ -38,7 +38,7 @@ function BoxHandle({ ctx, which, drags }: { ctx: Ctx; which: Which; drags: RefOb
     '--routing-w': `${box.width * view.zoom}px`, '--routing-h': `${box.height * view.zoom}px`,
   } as CSSProperties;
   const handle = useRef<HTMLDivElement>(null);
-  const latest = useLatest({ ctx, at });
+  const latest = useLatest({ ctx });
 
   // --8<-- [start:handle-drag]
   useControlDrags(handle, [{
@@ -48,20 +48,25 @@ function BoxHandle({ ctx, which, drags }: { ctx: Ctx; which: Which; drags: RefOb
     begin({ element, at: press, event }) {
       const { live } = drags.current;
       if (live.has(which)) return null;
+      // The pointer's place in the world, read on every move through the stage the handles are placed in and the
+      // camera as they are now: a scroll or a zoom partway through a drag keeps the box under the pointer, and a stage
+      // shown scaled has its scale divided out.
+      const stage = element.parentElement;
+      const worldAt = (p: Point): Point | null => {
+        const local = stage && clientToCanvas(stage, p.x, p.y);
+        return local && labScreenToWorld({ x: local[0], y: local[1] }, viewOf(latest.current.ctx));
+      };
+      const grip = worldAt(press);
+      if (!grip) return null;
       live.add(which);
       event.preventDefault();
       handle.current?.focus({ preventScroll: true });
       const start = latest.current.ctx.state[which];
-      // The page's point where the camera's screen starts, and the pointer's place in the world, read through the
-      // camera as it is now, so a zoom partway through a drag keeps the box under the pointer.
-      const corner = element.getBoundingClientRect();
-      const origin = { x: corner.left - latest.current.at.x, y: corner.top - latest.current.at.y };
-      const worldAt = (p: Point) =>
-        labScreenToWorld({ x: p.x - origin.x, y: p.y - origin.y }, viewOf(latest.current.ctx));
-      const grip = worldAt(press);
       let last = start;
       const draft = (p: Point) => {
         const now = worldAt(p);
+        // A stage a transform flattens has no point under the pointer: the box stays where the last move put it.
+        if (!now) return;
         last = { ...start, x: start.x + now.x - grip.x, y: start.y + now.y - grip.y };
         drags.current.drafted = true;
         latest.current.ctx.draftState(placing(which, last));
