@@ -7,6 +7,7 @@ import { textOf } from './textOf';
 import { rollbackSkipCount, rollBack } from './rollback';
 import { movedRun, passMemory, type Run } from './runs';
 import type { HistoryLogger } from './serialized';
+import { logBatch, type WriteScope } from './writeLog';
 
 export interface ApplyTrace {
   applied: Op[];
@@ -27,8 +28,8 @@ export interface SteppedRun {
 /** `ops` inverted, newest first. */
 export const inverses = (ops: readonly Op[]): Op[] => ops.map((op) => op.invert()).reverse();
 
-/** Build what a history applies ops through, against `adapter`. */
-export function createApplier(adapter: unknown, logger: HistoryLogger) {
+/** Build what a history applies ops through, against `adapter`; `writes` answers where it logs what it writes now. */
+export function createApplier(adapter: unknown, logger: HistoryLogger, writes?: () => WriteScope | undefined) {
   function apply(op: Op, trace?: ApplyTrace): boolean {
     const skips = rollbackSkipCount();
     const result = op.apply(adapter);
@@ -71,9 +72,17 @@ export function createApplier(adapter: unknown, logger: HistoryLogger) {
     return moved;
   }
 
-  /** Apply a batch or none of it, answering the indices of the ops that changed something. */
+  /** Apply a batch or none of it, answering the indices of the ops that changed something. When putting back the
+   *  ops before one that threw fails too, what is left of them is logged to `writes`, where a cancel finds it. */
   function applyBatch(ops: readonly Op[]): number[] {
-    return applyOr(ops, (moved) => applyUnwinding(moved.map((i) => ops[i]!), true));
+    const trace: ApplyTrace = { applied: [], recovered: true };
+    try {
+      return applyOr(ops, (moved) => applyUnwinding(moved.map((i) => ops[i]!), true, trace), trace);
+    } catch (err) {
+      const scope = writes?.();
+      if (!trace.recovered && scope) logBatch(scope, trace.applied);
+      throw err;
+    }
   }
 
   /** Apply `ops` as they are, in order, best-effort. */

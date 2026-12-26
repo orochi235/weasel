@@ -10,7 +10,7 @@ import type { Entry, HistoryLogger } from './serialized';
 import type { HistorySelection, HistoryStep } from './historyTypes';
 import { stepOf } from './entryOps';
 import { rollBack } from './rollback';
-import { logStep, type WriteScope } from './writeLog';
+import { logBatch, logStep, type WriteScope } from './writeLog';
 
 /** The entries a walk moved, in the order moved, and what it applied for each. */
 export interface Walked {
@@ -66,7 +66,8 @@ export function createWalk(env: WalkEnv) {
   }
 
   /** Step `runs` of `entry` `back` or forward, log what moved, and record it in `into`; answer what moved. A recovering
-   *  step that moves less than all of `runs` leaves `into` unrecovered. */
+   *  step that moves less than all of `runs` leaves `into` unrecovered. When the step throws and putting it back
+   *  fails too, what is left of it is logged as written, where a cancel finds it. */
   function applyMove(entry: Entry, runs: readonly Run[], into: Walked, back: boolean, recovering: boolean): Run[] {
     const trace: ApplyTrace = { applied: [], recovered: true };
     let moved: Run[];
@@ -78,7 +79,11 @@ export function createWalk(env: WalkEnv) {
         into.recovered = false;
       }
     } catch (err) {
-      if (!trace.recovered) into.recovered = false;
+      if (!trace.recovered) {
+        into.recovered = false;
+        const writes = env.writes();
+        if (writes) logBatch(writes, trace.applied);
+      }
       if (trace.applied.length > 0) {
         into.walked.push(entry);
         into.applied.push(trace.applied);
