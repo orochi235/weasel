@@ -2,6 +2,7 @@ import type { ShaderProgram } from './shaders/ShaderProgram';
 import type { GpuDevice, GpuPassDesc } from './gpu/types';
 import { openWebGL } from './gpu/webgl/openWebGL';
 import { openWebGPU } from './gpu/webgpu/openWebGPU';
+import { onDeviceLost } from './gpu/webgpu/deviceLoss';
 import { resetBakeBudget, DEFAULT_BAKE_BUDGET } from '@weasel-js/font';
 import { PaintScratch } from './paintScratch';
 import type { ImageMinification } from './cache/GLImageCache';
@@ -67,6 +68,8 @@ export class WeaselRenderer {
   /** True after `dispose()`. A disposed renderer ignores further `render()`
    *  calls and `registerProgram()` calls. */
   private disposed = false;
+  /** Stops hearing a WebGPU device's loss; null on WebGL, whose loss `loss` hears. */
+  private unwatchDevice: (() => void) | null = null;
 
   constructor(opts: WeaselRendererOptions) {
     const { device, lossTarget } = opts.gpu ? { ...openWebGPU(opts.gpu), lossTarget: null } : openWebGL(opts);
@@ -120,7 +123,9 @@ export class WeaselRenderer {
       res.registerParts(this, this.groupState);
       // Last: a constructor that throws (a lost context fails the compile above) must leave no listener to rebuild it.
       // A context lost before this was built sent its loss event to no one.
-      this.loss = watchContextLoss(opts.gpu ? null : this.canvas ?? lossTarget, () => this.onContextRestored(), !opts.gpu && this.gpu.isContextLost(), () => this.res.contextLost());
+      const onLost = () => this.onContextLost();
+      this.loss = watchContextLoss(opts.gpu ? null : this.canvas ?? lossTarget, () => this.onContextRestored(), !opts.gpu && this.gpu.isContextLost(), onLost);
+      this.unwatchDevice = opts.gpu ? onDeviceLost(opts.gpu.device, onLost) : null;
     } catch (error) {
       device.dispose?.();
       throw error;
@@ -182,6 +187,13 @@ export class WeaselRenderer {
   /** The GPU API this renderer draws with. */
   get backend(): RendererBackend { return this.gpu.language === 'wgsl' ? 'webgpu' : 'webgl2'; }
 
+  /** At a loss, on either backend: every texture and target the pools hold died with it, so they are forgotten
+   *  now, and a tile holder sees `tiles.generation` move without waiting for a restore WebGPU never sends. */
+  private onContextLost(): void {
+    this.res.contextLost();
+    this.releasePools();
+  }
+
   private onContextRestored(): void {
     this.gpu.beginFrame();
     // Every target and texture the pool held died with the context. `releaseAll` deletes handles that are already gone, which is a
@@ -208,6 +220,7 @@ export class WeaselRenderer {
     if (this.disposed) return;
     this.disposed = true;
     this.loss?.detach();
+    this.unwatchDevice?.();
     try {
       this.res.dispose();
     } finally {

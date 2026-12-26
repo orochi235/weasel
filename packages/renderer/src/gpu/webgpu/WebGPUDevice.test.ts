@@ -445,6 +445,35 @@ describe('WebGPU renderers built and freed on one shared device', () => {
   });
 });
 
+describe('a WebGPU renderer whose device is lost', () => {
+  const tile = { kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 4, height: 4 }, fill: { paint: { kind: 'solid', color: '#f00' } } } as const;
+
+  it('forgets its baked tiles at the loss, with no restore to wait for', async () => {
+    const { fake, r } = renderer();
+    expect(r.tiles.bake([tile], 8)).not.toBeNull();
+    expect(r.tiles.count).toBe(1);
+    const generation = r.tiles.generation;
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    fake.lose();
+    await new Promise((res) => setTimeout(res, 0));
+    error.mockRestore();
+    expect([r.tiles.count, r.tiles.bytes]).toEqual([0, 0]);
+    expect(r.tiles.generation).not.toBe(generation);
+    r.dispose();
+  });
+
+  it('is not called once disposed', async () => {
+    const { fake, r } = renderer();
+    r.dispose();
+    const generation = r.tiles.generation;
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    fake.lose();
+    await new Promise((res) => setTimeout(res, 0));
+    error.mockRestore();
+    expect(r.tiles.generation).toBe(generation);
+  });
+});
+
 describe('a WebGPU canvas with no area', () => {
   it('keeps the buffers it made for it from pass to pass rather than making new ones each time', () => {
     const fake = fakeGpuDevice(0, 0);
