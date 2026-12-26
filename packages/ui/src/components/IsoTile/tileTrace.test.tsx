@@ -1,9 +1,10 @@
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { TileShelf, type TileShelfProps } from './TileShelf';
 import { TileStacks } from './TileStacks';
-import { useTileTrace } from './tileTrace';
+import { useTileTrace, type TileTrace } from './tileTrace';
 
 const KEYS = ['a', 'b', 'c'];
 const COLUMNS = [KEYS.map((key) => ({ key }))];
@@ -233,5 +234,80 @@ describe('a trace\'s subscribers', () => {
     release();
     expect(trace.current()).toBeNull();
     error.mockRestore();
+  });
+});
+
+describe('a tile\'s holders', () => {
+  const shelf = (props: Partial<TileShelfProps>): ReactNode => <TileShelf aria-label="shelf" groups={GROUPS} onPick={pick} {...props} />;
+
+  it.each([[1, 2], [2, 1]])('keeps a tile traced while a second pointer is over it, pointer %i leaving first', (first, second) => {
+    render(shelf({}));
+    fireEvent.pointerEnter(tile('shelf', 'a'), { pointerId: 1 });
+    fireEvent.pointerEnter(tile('shelf', 'a'), { pointerId: 2 });
+    fireEvent.pointerLeave(tile('shelf', 'a'), { pointerId: first });
+    expect(shown('shelf')).toEqual(['a']);
+    fireEvent.pointerLeave(tile('shelf', 'a'), { pointerId: second });
+    expect(shown('shelf')).toEqual([]);
+  });
+
+  it('lets go of every pointer\'s claim when it unmounts', () => {
+    function Host() {
+      const trace = useTileTrace();
+      const [on, setOn] = useState(true);
+      return (
+        <>
+          <button type="button" onClick={() => setOn(false)}>drop</button>
+          {on && <TileShelf aria-label="shelf" groups={GROUPS} trace={trace} onPick={pick} />}
+          <TileStacks aria-label="stacks" columns={COLUMNS} trace={trace} onPick={pick} />
+        </>
+      );
+    }
+    render(<Host />);
+    fireEvent.pointerEnter(tile('shelf', 'a'), { pointerId: 1 });
+    fireEvent.pointerEnter(tile('shelf', 'a'), { pointerId: 2 });
+    fireEvent.click(screen.getByRole('button', { name: 'drop' }));
+    expect(shown('stacks')).toEqual([]);
+  });
+
+  it('lets go of a hovered tile removed synchronously from inside onTrace', () => {
+    let shared: TileTrace | undefined;
+    function Filtered() {
+      const trace = useTileTrace();
+      shared = trace;
+      const [keys, setKeys] = useState(KEYS);
+      const onTrace = (key: string | null) => {
+        if (key === 'b') flushSync(() => setKeys((k) => k.filter((x) => x !== 'b')));
+      };
+      return <TileShelf aria-label="shelf" trace={trace} onTrace={onTrace} onPick={pick}
+        groups={[{ key: 'g', label: 'g', items: keys.map((key) => ({ key })) }]} />;
+    }
+    render(<Filtered />);
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    act(() => { fireEvent.pointerEnter(tile('shelf', 'b')); });
+    error.mockRestore();
+    expect(shared!.current()).toBeNull();
+  });
+
+  it.each(['blur', 'unmount'])('releases a focus claim made inside its own release\'s notification on a later %s', (end) => {
+    let shared: TileTrace | undefined;
+    function Refocus({ on }: { on: boolean }) {
+      const trace = useTileTrace();
+      shared = trace;
+      const root = useRef<HTMLDivElement>(null);
+      const refocused = useRef(false);
+      const onTrace = (key: string | null) => {
+        if (key !== null || refocused.current) return;
+        refocused.current = true;
+        root.current!.querySelector<SVGGElement>('[role="button"]')!.focus();
+      };
+      return <div ref={root}>{on && <TileShelf aria-label="shelf" groups={GROUPS} trace={trace} onTrace={onTrace} onPick={pick} />}</div>;
+    }
+    const { rerender } = render(<Refocus on />);
+    act(() => (tile('shelf', 'a') as SVGGElement).focus());
+    act(() => (tile('shelf', 'a') as SVGGElement).blur());
+    expect(shared!.current()).toBe('a');
+    if (end === 'blur') act(() => (tile('shelf', 'a') as SVGGElement).blur());
+    else rerender(<Refocus on={false} />);
+    expect(shared!.current()).toBeNull();
   });
 });

@@ -9692,3 +9692,10 @@ Calls the lanes made without a ruling:
   `modeTerms` / `capabilityTerms`, so they cannot disagree; an untyped object carrying both keys ANDs them, as a
   selector's keys AND, and one carrying neither matches nothing. Keys are tested by value, so an explicit `undefined`
   is no key. Picking one key's precedence for untyped input, as each reader used to on its own, was the alternative.
+- 2026-12-26 (the ruling's direction, ui.components.IsoTile D31 D27 D36): a tile chart's tile keeps a hold record
+  per holder, focus and each pointer by its `pointerId`, filed before its claim on the trace and taken out and
+  marked ended before its release, so a claim's synchronous notification can end, replace or unmount it safely. A
+  tile stays traced until the last pointer over it leaves. To know the pointers, `IsoTile` holds a set of pointer
+  ids, passes each enter and leave its `pointerId` (`onPointerEnter(pointerId)`, `onPointerLeave(pointerId)`), and on
+  unmount sends a leave for each pointer still in. Keeping one hover slot per tile, which let a second pointer's
+  leave drop the first's claim, was the alternative.

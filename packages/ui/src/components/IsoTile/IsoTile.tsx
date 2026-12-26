@@ -1,4 +1,4 @@
-import { type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode, useEffect, useRef } from 'react';
+import { type FocusEvent, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactElement, type ReactNode, useEffect, useRef } from 'react';
 import { isInControlWithin, pressedElementOf } from '@weasel-js/gestures';
 import { sideFaceOf, topFaceOf } from './isoGeometry';
 import { usableText } from './usableText';
@@ -29,9 +29,11 @@ export type IsoTileProps = {
   tone?: string;
   /** Marks the tile `data-traced`, so a tone can restyle the traced tile (`.mine[data-traced]`). */
   traced?: boolean;
-  onPointerEnter?: () => void;
-  /** The pointer leaving, or the tile unmounting while hovered. */
-  onPointerLeave?: () => void;
+  /** A pointer coming over the tile, given its `pointerId`: each pointer enters, and leaves, on its own. */
+  onPointerEnter?: (pointerId: number) => void;
+  /** A pointer leaving, given its `pointerId`, or the tile unmounting while hovered, once for each pointer still over
+   *  it. */
+  onPointerLeave?: (pointerId: number) => void;
   /** Keyboard focus arriving on the tile itself, on a tile that has `onClick`; not focus on a control among its
    *  children. */
   onFocus?: () => void;
@@ -102,13 +104,14 @@ type TileHandlers = Pick<IsoTileProps, 'onPointerEnter' | 'onPointerLeave' | 'on
  *  never fires for a tile removed while hovered or focused, nor the browser for one that stops being a button. */
 function useHeld(pickable: boolean, { onPointerEnter, onPointerLeave, onFocus, onBlur }: TileHandlers) {
   const root = useRef<SVGGElement>(null);
-  const held = useRef({ hovered: false, focused: false, onPointerLeave, onFocus, onBlur });
+  const held = useRef({ hovered: new Set<number>(), focused: false, onPointerLeave, onFocus, onBlur });
   useEffect(() => { Object.assign(held.current, { onPointerLeave, onFocus, onBlur }); });
   useEffect(() => {
     const h = held.current;
     return () => {
-      if (h.hovered) h.onPointerLeave?.();
-      h.hovered = false;
+      const still = [...h.hovered];
+      h.hovered.clear();
+      for (const id of still) h.onPointerLeave?.(id);
     };
   }, []);
   useEffect(() => {
@@ -124,19 +127,23 @@ function useHeld(pickable: boolean, { onPointerEnter, onPointerLeave, onFocus, o
       h.focused = false;
     };
   }, [pickable]);
-  const mark = (key: 'hovered' | 'focused', on: boolean, then?: () => void) => () => {
-    held.current[key] = on;
+  const focus = (on: boolean, then?: () => void) => (e: FocusEvent) => {
+    // Focus events bubble from a child control: only the tile's own focus is the tile's.
+    if (e.target !== e.currentTarget) return;
+    held.current.focused = on;
     then?.();
-  };
-  // Focus events bubble from a child control: only the tile's own focus is the tile's.
-  const own = (then: () => void) => (e: FocusEvent) => {
-    if (e.target === e.currentTarget) then();
   };
   return {
     root,
-    enter: mark('hovered', true, onPointerEnter),
-    leave: mark('hovered', false, onPointerLeave),
-    gain: own(mark('focused', true, onFocus)),
-    lose: own(mark('focused', false, onBlur)),
+    enter: (e: PointerEvent) => {
+      held.current.hovered.add(e.pointerId);
+      onPointerEnter?.(e.pointerId);
+    },
+    leave: (e: PointerEvent) => {
+      held.current.hovered.delete(e.pointerId);
+      onPointerLeave?.(e.pointerId);
+    },
+    gain: focus(true, onFocus),
+    lose: focus(false, onBlur),
   };
 }
