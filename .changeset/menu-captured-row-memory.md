@@ -1,5 +1,5 @@
 ---
-"@weasel-js/menu": major
+"@weasel-js/menu": patch
 ---
 
 Keeping a captured value row no longer keeps every row it was redrawn as in memory
