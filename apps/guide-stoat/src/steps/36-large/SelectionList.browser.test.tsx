@@ -1,5 +1,6 @@
 import '@weasel-js/theme/tokens.css';
 import './Stoat.css';
+import { useState } from 'react';
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { asNodeId, type PlacedPage } from '@weasel-js/core';
@@ -13,10 +14,13 @@ const LONG = 'A page title written out at length, much wider than the sidebar ca
 
 /** The Boxes list at the sidebar's least width, 240px, its first page titled `title`, and Start labeled `label`. */
 function List({ title, label }: { title: string; label?: string }) {
-  const scene = createFirstScene();
-  const labelId = asNodeId(`${ID.start}-label`);
-  const data = scene.get(labelId)?.data;
-  if (label !== undefined && data?.role === 'label') scene.update(labelId, { data: { ...data, text: label } });
+  const [scene] = useState(() => {
+    const made = createFirstScene();
+    const labelId = asNodeId(`${ID.start}-label`);
+    const data = made.get(labelId)?.data;
+    if (label !== undefined && data?.role === 'label') made.update(labelId, { data: { ...data, text: label } });
+    return made;
+  });
   const selection = useSelection({ scene, mode: 'multiple', order: () => listedOf(scene).map((n) => n.id) });
   const pages = [{ id: 'page-1', index: 0, x: 0, y: 0, width: 600, height: 300, name: title }] as unknown as PlacedPage[];
   return <div style={{ width: 240 }}><SelectionList scene={scene} selection={selection} pages={pages} /></div>;
