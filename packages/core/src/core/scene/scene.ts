@@ -193,9 +193,12 @@ function buildScene<TData, TLayer extends string, TPose>(
 
   const doc = createSceneState<TData, TLayer, TPose>(registry, layers, () => arrivals.layoutDeclared(), initialDoc);
   const { state, locks, reads } = doc;
-  const notifier = createNotifier();
+  // The notifier calls its subscribers with no session acting; the sessions are made over it, so it reads them late.
+  let outside = (fn: () => void): void => fn();
+  const notifier = createNotifier((fn) => outside(fn));
   const mode = createEditMode();
   const sessions = sceneSessions(doc, notifier);
+  outside = sessions.outside;
   const composition = options.composition ?? (RIGID_POSE_COMPOSITION as PoseComposition<TPose>);
   const poseWrites = scenePoseWrites(() => scene, sessions, notifier, mode.untracked, composition, (id) => state.nodes.get(id));
   const writePose = (id: string, pose: unknown): void => poseWrites.layout(() => scene.setPose(asNodeId(id), pose as TPose));
@@ -207,6 +210,7 @@ function buildScene<TData, TLayer extends string, TPose>(
       runLayoutPass(sceneLayoutSource(scene), reads.layoutOf, arrived, touched, layoutFrame, departed, before),
     recordsBareEdits: () => !mode.open(),
     writePose,
+    outside: sessions.outside,
   });
 
   // `recording` is assigned below, before anything mints an id.
@@ -231,6 +235,7 @@ function buildScene<TData, TLayer extends string, TPose>(
     preimage: (kind, payload, forward) => edits.preimage(kind, payload, forward),
     poseWrites,
     config: options,
+    outside: sessions.outside,
   });
 
   const edits = createSceneEdits<TData, TLayer, TPose>({
