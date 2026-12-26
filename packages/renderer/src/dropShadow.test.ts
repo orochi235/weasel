@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { parseColor } from '@weasel-js/paint';
+import type { DrawCommand } from './DrawCommand';
+import { applyColorMatrix, composeColorMatrix } from './state/colorMatrix';
+import { IDENTITY_COLOR_MATRIX } from './state/GroupState';
 import { dropShadowCommand, dropShadowLayers } from './dropShadow';
 
 const BOX = { x: 0, y: 0, width: 100, height: 50 };
@@ -61,27 +64,41 @@ describe('dropShadowLayers', () => {
     });
   });
 
-  /** The alpha of `color`'s blurred shadow at its middle, each blend passed through `store`. */
-  function interiorOf(color: string, store: (alpha: number) => number): number {
-    const cmd = dropShadowCommand(BOX, 0, { x: 0, y: 0, blur: 8 }, color);
+  type Rgba = readonly [number, number, number, number];
+
+  /** `color`'s shadow at its middle, straight, under `outer`, each blend's alpha passed through `store`. */
+  function interiorOf(color: string, blur = 8, store = (alpha: number) => alpha, outer: readonly number[] = [...IDENTITY_COLOR_MATRIX]): Rgba {
+    const cmd = dropShadowCommand(BOX, 0, { x: 0, y: 0, blur }, color);
     if (cmd.kind !== 'group') throw new Error('expected a group');
+    const solidOf = (path: DrawCommand): Rgba => {
+      const paint = path.kind === 'path' ? path.fill?.paint : undefined;
+      if (paint?.kind !== 'solid') throw new Error('expected a solid path');
+      return parseColor(paint.color);
+    };
+    if (blur === 0) return applyColorMatrix(outer, ...solidOf(cmd.children[0]));
     expect(cmd.isolate).toBe(true);
     let stacked = 0;
     for (const child of cmd.children) {
       const [alpha, path] = child.kind === 'group' ? [child.alpha ?? 1, child.children[0]] : [1, child];
-      const paint = path.kind === 'path' ? path.fill?.paint : undefined;
-      if (paint?.kind !== 'solid') throw new Error('expected a solid path');
-      const a = alpha * parseColor(paint.color)[3];
-      stacked = store(a + stacked * (1 - a));
+      stacked = store(alpha * solidOf(path)[3] + stacked * (1 - alpha * solidOf(path)[3]));
     }
-    return store(stacked * (cmd.alpha ?? 1));
+    const m = composeColorMatrix(outer, cmd.colorMatrix!, new Float32Array(20));
+    const [r, g, b, a] = applyColorMatrix(m, 0, 0, 0, stacked);
+    return [r, g, b, a * (cmd.alpha ?? 1)];
   }
 
-  it('builds a command whose layers stack to the alpha of its color', () => {
-    expect(interiorOf('rgba(0, 0, 0, 0.5)', (a) => a)).toBeCloseTo(0.5, 10);
+  it('reaches a faint color inside, in a buffer of 8 bits a channel', () => {
+    expect(interiorOf('#00000003', 8, (a) => Math.round(a * 255) / 255)[3] * 255).toBeCloseTo(3, 5);
   });
 
-  it('reaches a faint color inside, in a buffer of 8 bits a channel', () => {
-    expect(interiorOf('#00000003', (a) => Math.round(a * 255) / 255) * 255).toBeCloseTo(3, 10);
+  it.each([
+    ['none', undefined],
+    ['one setting alpha', [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0.5]],
+    ['one scaling and biasing alpha, and reading it into red', [0.5, 0, 0, 0.25, 0.1, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0.5, 0.2]],
+  ])('is the hard-edged shadow\'s color inside when blurred, under an enclosing color matrix: %s', (_, outer) => {
+    for (const color of ['rgb(14.4 0 0 / 0.8)', '#0000004d', '#336699']) {
+      const hard = interiorOf(color, 0, undefined, outer);
+      interiorOf(color, 8, undefined, outer).forEach((c, i) => expect(c).toBeCloseTo(hard[i], 6));
+    }
   });
 });

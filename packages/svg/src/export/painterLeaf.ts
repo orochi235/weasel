@@ -22,6 +22,7 @@ import type { SvgKitInherited } from './kitInherits';
 import { svgPaintFromKit, svgStrokeFromKit, type SvgKitPose } from './kitPaint';
 import { documentPaintThrough, inDocumentSpace } from '../geometry/paintThroughMatrix';
 import { fadeFill, fadeStroke } from '../paint/fadePaint';
+import { constantColorOf, inConstantColor } from './constantColor';
 import { imageLeavesOf, textLeafOf } from './commandLeaves';
 import { VERTEX_COLORS } from '../write/coverage';
 import type { SvgGroupNode, SvgNode, SvgPaint, SvgPathNode } from '../types';
@@ -113,15 +114,17 @@ const isolates = (cmd: GroupDrawCommand): boolean =>
 
 function lowerGroup(cmd: GroupDrawCommand, frame: Frame, pose: SvgKitPose, painter: string, warn: PainterWarn): SvgGroupNode | null {
   if (cmd.effects?.length) warn('effects', `group effects from painter ${painter} are not written; its children are, unfiltered`);
-  if (cmd.colorMatrix) warn('colorMatrix', `a group color matrix from painter ${painter} is not written`);
+  const constant = constantColorOf(cmd.colorMatrix);
+  const recolored = constant && inConstantColor(cmd.children, constant.color);
+  if (cmd.colorMatrix && !recolored) warn('colorMatrix', `a group color matrix from painter ${painter} is not written`);
   if (cmd.composite && cmd.composite !== 'source-over') {
     warn('composite', `a group composite operator from painter ${painter} is not written; its children draw source-over`);
   }
   const transform = cmd.transform ? mat3.toAffine(cmd.transform) : null;
   const toDoc = transform ? multiply(frame.toDoc, transform) : frame.toDoc;
-  const alpha = frame.alpha * (cmd.alpha ?? 1);
+  const alpha = frame.alpha * (cmd.alpha ?? 1) * (recolored ? constant.alpha : 1);
   const isolated = isolates(cmd);
-  const children = lowerCommands(cmd.children, { toDoc, alpha: isolated ? 1 : alpha }, pose, painter, warn);
+  const children = lowerCommands(recolored || cmd.children, { toDoc, alpha: isolated ? 1 : alpha }, pose, painter, warn);
   if (children.length === 0) return null;
   return {
     kind: 'group',
