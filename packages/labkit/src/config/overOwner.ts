@@ -49,7 +49,7 @@ export const overOnlyPathsOf = createPart((resolved: ConfigLeafSchema): readonly
   const out: string[] = [];
   const visit = (path: string, leaf: PrefLeaf): void => {
     const own = schemaNodeAt(group, path);
-    if (own !== undefined && 'children' in own) return;
+    if (own !== undefined && !isPrefLeaf(own)) return;
     if (writesOver(resolved, path)) out.push(path);
     else if (leaf.kind === 'object') {
       for (const [key, field] of prefSectionLeaves(prefChildrenOf(leaf as PrefObject)))
