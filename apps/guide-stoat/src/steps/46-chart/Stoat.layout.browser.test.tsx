@@ -123,9 +123,14 @@ it.each(['ltr', 'rtl'] as const)('moves the seam the way it is arrowed in a %s l
 });
 
 it('leaves the overview its whole width at the least sidebar, under classic scrollbars and panels that scroll', async () => {
-  // A scrollbar that takes room, as a system set to always show them draws one.
+  // A scrollbar that takes room, as a system set to always show them draws one. Chromium styles a scroller's bar with
+  // `::-webkit-scrollbar` only while its `scrollbar-width` and `scrollbar-color` are `auto`, and the theme sets both.
   const classic = document.createElement('style');
-  classic.textContent = '.stoat-side::-webkit-scrollbar { width: 16px; }';
+  classic.textContent = [
+    '.stoat-side { scrollbar-width: auto !important; scrollbar-color: auto !important; }',
+    '.stoat-side::-webkit-scrollbar { width: 16px; }',
+    '.stoat-side::-webkit-scrollbar-thumb { background: gray; }',
+  ].join('\n');
   document.head.append(classic);
   try {
     localStorage.setItem(WIDTH_RECORD, JSON.stringify({ $at: 0, value: 240 }));
