@@ -73,8 +73,11 @@ it('slides nothing where the theme sets --wzl-motion-fast to zero, and for 120 m
       const style = computed(el, pseudo);
       const fast = el.getAttribute('data-fast');
       if (fast === null) return style;
-      return Object.assign(Object.create(style) as CSSStyleDeclaration, {
-        getPropertyValue: (name: string) => (name === '--wzl-motion-fast' ? fast : style.getPropertyValue(name)),
+      // A Proxy reading through to the real style: jsdom's getters (`rotate`, which layoutBoxOf reads) refuse an
+      // `Object.create` of it as their receiver.
+      const getPropertyValue = (name: string) => (name === '--wzl-motion-fast' ? fast : style.getPropertyValue(name));
+      return new Proxy(style, {
+        get: (target, key) => (key === 'getPropertyValue' ? getPropertyValue : Reflect.get(target, key)),
       });
     });
     try {
