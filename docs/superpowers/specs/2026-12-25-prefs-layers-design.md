@@ -1,6 +1,6 @@
 # Prefs: one store over several sources
 
-Status: proposed, 2026-12-25. Joins the approved `2026-12-24-prefs-lineage-design.md` ("the lineage spec"), which is not
+Status: approved by Mike, 2026-12-25. Joins the approved `2026-12-24-prefs-lineage-design.md` ("the lineage spec"), which is not
 built yet. The two are built together, lineage first. "Changes to the lineage spec" below lists what this alters there.
 
 ## Intent
