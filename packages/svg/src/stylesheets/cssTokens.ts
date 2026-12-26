@@ -48,11 +48,17 @@ function nameEnd(s: string, i: number): number {
   }
 }
 
-/** The string whose quote is at `start`, which runs to the end of the input where none closes it. */
+/** The string whose quote is at `start`, which runs to the end of the input where none closes it. A backslash that
+ *  ends the input inside a string is dropped, as CSS drops it there. */
 function stringToken(s: string, start: number): CssToken {
   let j = start + 1;
-  while (j < s.length && s[j] !== s[start]) j = s[j] === '\\' ? escapeEnd(s, j) : j + 1;
-  return { kind: 'string', value: cssUnescape(s.slice(start + 1, j)), start, end: Math.min(j + 1, s.length) };
+  let body = s.length;
+  while (j < s.length && s[j] !== s[start]) {
+    if (s[j] !== '\\') j++;
+    else if (j + 1 === s.length) body = j++;
+    else j = escapeEnd(s, j);
+  }
+  return { kind: 'string', value: cssUnescape(s.slice(start + 1, Math.min(j, body))), start, end: Math.min(j + 1, s.length) };
 }
 
 /** The end of the unquoted `url(` whose contents start at `i`, or null where they are a string. */

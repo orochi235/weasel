@@ -77,7 +77,9 @@ describe('plane scheme levels deep past exact tile indices', () => {
 
   it('keeps the level where every tile index on screen is an exact integer', () => {
     for (const [x, ppu] of [[1, 2 ** 62], [1e6, 2 ** 50], [10, Infinity]] as const) {
-      const box = [x, x, x + 800 / ppu, x + 600 / ppu];
+      // At least an ulp across, so the box still has area where the screen's span rounds away: a box of none wants nothing.
+      const across = (span: number) => Math.max(span, Math.abs(x) * 2 ** -50);
+      const box = [x, x, x + across(800 / ppu), x + across(600 / ppu)];
       const z = scheme.levelFor({ box, pxPerUnit: ppu }, undefined);
       expect(Number.isFinite(z)).toBe(true);
       const keys = scheme.wanted({ box, pxPerUnit: ppu }, z);
@@ -128,4 +130,14 @@ describe('boxes with a side of no length', () => {
     expect(boxesMeet([0, 0, 512, 512], [10, 10, 10, 20], 2)).toBe(false);
     expect(boxesMeet([10, 10, 11, 20], [0, 0, 512, 512], 2)).toBe(true);
   });
+});
+
+describe('createPlaneScheme.wanted for a collapsed view', () => {
+  const plane = createPlaneScheme(256);
+  for (const [name, box] of [['zero width', [10, 10, 10, 250]], ['zero height', [10, 10, 250, 10]], ['both', [10, 10, 10, 10]]] as const) {
+    it(`wants no tile, ring or none, for a box of ${name}`, () => {
+      expect(plane.wanted({ box, pxPerUnit: 1 }, 0)).toEqual([]);
+      expect(plane.wanted({ box, pxPerUnit: 1, motion: [5, 0], ring: 2 }, 0)).toEqual([]);
+    });
+  }
 });

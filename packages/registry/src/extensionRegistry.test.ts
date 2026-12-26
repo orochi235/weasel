@@ -496,3 +496,60 @@ describe('a hold through a parent that replaces its value', () => {
     expect([child.get('x'), child.own.has('x')]).toEqual(['new', false]);
   });
 });
+
+it('ends a hold on a foreign parent\'s replacement once a lookup has seen it, though the parent then drops the id', () => {
+  const made = make();
+  const parent = foreign(made);
+  const child = make(parent);
+  made.register('x', 'old');
+  const read: unknown[] = [];
+  parent.subscribe(() => {
+    if (parent.get('x') !== 'new') return;
+    read.push(child.get('x'));
+    parent.clear();
+  });
+  child.register('x', 'old');
+  parent.register('x', 'new', { replace: true });
+  expect(read).toEqual(['new']);
+  expect([child.get('x'), child.own.has('x')]).toEqual([undefined, false]);
+});
+
+it('keeps the identity it last inherited for an id it took over, when the parent registers an equivalent and drops it in the tick', async () => {
+  const same = (a: { v: number }, b: { v: number }) => a.v === b.v;
+  const parent = createExtensionRegistry<{ v: number }>({ kind: 'thing', same });
+  const child = createExtensionRegistry({ kind: 'thing', parent, same });
+  const first = { v: 1 };
+  const second = { v: 1 };
+  const off = parent.register('a', first);
+  parent.subscribe(() => { if (parent.get('a') === second) parent.clear(); });
+  child.register('a', first);
+  off();
+  parent.register('a', second);
+  expect([child.get('a'), child.entries().map((e) => e.value)]).toEqual([second, [second]]);
+  expect(child.get('a')).toBe(second);
+  expect(child.entries()[0]!.value).toBe(second);
+  await Promise.resolve();
+  await Promise.resolve();
+  expect(child.get('a')).toBe(second);
+  expect(child.entries()[0]!.value).toBe(second);
+});
+
+it('keeps a taken-over id at its hold\'s place, not at a place its own earlier registration left reserved', async () => {
+  const parent = make();
+  const child = make(parent);
+  parent.register('x', 'p')();
+  child.register('y', 'c');
+  const releaseOwn = child.register('x', 'c');
+  const releaseParent = parent.register('x', 'p');
+  releaseOwn();
+  child.register('x', 'p');
+  const before = child.entries().map((e) => e.key);
+  releaseParent();
+  const taken = child.entries().map((e) => e.key);
+  await Promise.resolve();
+  await Promise.resolve();
+  const kept = child.entries().map((e) => e.key);
+  child.register('z', 'c');
+  expect([before, taken, kept]).toEqual([['x', 'y'], ['x', 'y'], ['x', 'y']]);
+  expect(child.entries().map((e) => e.key)).toEqual(['x', 'y', 'z']);
+});

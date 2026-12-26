@@ -263,3 +263,117 @@ describe('TileStream.onChange', () => {
     expect(seen.at(-1)).toEqual({ count: 0, inFlight: 0 });
   });
 });
+
+describe('TileStream trimming past a throwing release', () => {
+  it('releases down to its bound, notifies, and then rethrows the first error', async () => {
+    const released: string[] = [];
+    let changes = 0;
+    const stream = new TileStream<PlaneTileKey, PlaneTileView, string>({
+      scheme, level: 0, maxHeld: 3,
+      load: (k) => Promise.resolve(scheme.idOf(k)),
+      release: (k) => {
+        released.push(scheme.idOf(k));
+        if (released.length === 1) throw new Error('release');
+      },
+      onChange: () => { changes++; },
+    });
+    // Three tiles on screen and three where a fling lands: six held under a bound of three while both are wanted.
+    const shown: PlaneTileView = { box: [10, 10, 290, 90], pxPerUnit: 1, ring: 0 };
+    stream.update(shown, { box: [1010, 10, 1290, 90], pxPerUnit: 1 });
+    await flush();
+    expect(stream.count).toBe(6);
+    changes = 0;
+    expect(() => stream.update(shown)).toThrow('release');
+    expect(released).toHaveLength(3);
+    expect(stream.count).toBe(3);
+    expect(stream.payloadOf({ z: 0, x: 0, y: 0 })).toBe('0/0/0');
+    expect(changes).toBe(1);
+  });
+});
+
+describe('TileStream.waiting', () => {
+  it('counts a wanted tile whose load failed until an update asks for it again, and nothing after dispose', async () => {
+    const seen: { count: number; inFlight: number; waiting: number }[] = [];
+    let fail = true;
+    const stream: TileStream<PlaneTileKey, PlaneTileView, string> = new TileStream({
+      scheme, level: 0,
+      load: (k) => (fail ? Promise.reject(new Error('net')) : Promise.resolve(scheme.idOf(k))),
+      release: () => {},
+      onError: () => {},
+      onChange: () => { seen.push({ count: stream.count, inFlight: stream.inFlight, waiting: stream.waiting }); },
+    });
+    const one: PlaneTileView = { box: [10, 10, 20, 20], pxPerUnit: 1, ring: 0 };
+    stream.update(one);
+    await flush();
+    expect(seen.at(-1)).toEqual({ count: 0, inFlight: 0, waiting: 1 });
+    fail = false;
+    stream.update(one);
+    await flush();
+    expect(seen.at(-1)).toEqual({ count: 1, inFlight: 0, waiting: 0 });
+    stream.dispose();
+    expect(stream.waiting).toBe(0);
+  });
+});
+
+describe('TileStream fling destinations near the cap', () => {
+  it('counts only what a destination shows when choosing its level, not the ring it never loads', () => {
+    const plane = createPlaneScheme(256);
+    const started: string[] = [];
+    const stream = new TileStream<PlaneTileKey, PlaneTileView, string>({
+      scheme: plane, level: 0, maxConcurrent: 100, maxHeld: 9,
+      load: (k) => { started.push(plane.idOf(k)); return new Promise(() => {}); },
+      release: () => {},
+    });
+    stream.update({ box: [100_010, 100_010, 100_020, 100_020], pxPerUnit: 1, ring: 0 }, { box: [10, 10, 300, 100], pxPerUnit: 1 });
+    expect(started.filter((id) => !id.startsWith('0/390/'))).toEqual(['0/0/0', '0/1/0']);
+  });
+});
+
+describe('TileStream level under fractional rings', () => {
+  const plane = createPlaneScheme(256);
+  /** The level loads land at for `view` under `maxHeld`. */
+  const levelLoaded = (v: PlaneTileView, maxHeld: number): number => {
+    const started: PlaneTileKey[] = [];
+    const stream = new TileStream<PlaneTileKey, PlaneTileView, string>({
+      scheme: plane, level: 0, maxConcurrent: 1000, maxHeld,
+      load: (k) => { started.push(k); return new Promise(() => {}); },
+      release: () => {},
+    });
+    stream.update(v);
+    return started[0]!.z;
+  };
+
+  it('passes a coarser level wanting more tiles to reach one that fits', () => {
+    // Level 0 wants two tiles here, level -1 four, and level -4 one.
+    const v: PlaneTileView = { box: [1561.1, 1125.9, 1562.1, 1126.9], pxPerUnit: 1, ring: 0.25 };
+    expect(plane.wanted(v, 0)).toHaveLength(2);
+    expect(plane.wanted(v, -1)).toHaveLength(4);
+    expect(levelLoaded(v, 1)).toBe(bruteForce(v, 1));
+    expect(levelLoaded(v, 1)).toBeLessThan(-1);
+  });
+
+  /** The finest level at or coarser than 0 whose wanted tiles fit `cap`. */
+  function bruteForce(v: PlaneTileView, cap: number): number {
+    for (let z = 0; z >= -64; z--) if (plane.wanted(v, z).length <= cap) return z;
+    throw new Error('no level fits');
+  }
+
+  it('picks the finest level that fits, as a search of every level does, over varied views and rings', () => {
+    let seed = 0x9e3779b9;
+    const rand = () => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    for (let i = 0; i < 300; i++) {
+      // Clear of the axes, so some coarse level holds the view and its ring in a few tiles.
+      const x = 100 + rand() * 20000, y = 100 + rand() * 20000;
+      const w = 0.5 + rand() * 2000, h = 0.5 + rand() * 2000;
+      const v: PlaneTileView = { box: [x, y, x + w, y + h], pxPerUnit: 2 ** (rand() * 4 - 3), ring: Math.round(rand() * 8) / 8 };
+      const cap = 9 + Math.floor(rand() * 40);
+      // + 0 reads a level of -0, which `Math.ceil` gives for a scale just under 1, as 0.
+      expect(levelLoaded(v, cap) + 0, JSON.stringify({ v, cap })).toBe(bruteForce(v, cap) + 0);
+    }
+  });
+});
