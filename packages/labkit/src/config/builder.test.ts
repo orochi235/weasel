@@ -161,6 +161,26 @@ describe('builder', () => {
     expect(refused).toBeTypeOf('function');
   });
 
+  it('relabels some choices and keeps the rest, in the declared order', () => {
+    const r = resolveConfigSchema(
+      f.schema({
+        speed: f
+          .enum('fast', ['fast', 'accurate', 'slow'])
+          .labels([
+            { value: 'slow', label: 'Slow' },
+            { value: 'accurate', label: 'Accurate' },
+          ])
+          .labels([{ value: 'fast', label: 'Fast' }]),
+      }),
+      [],
+    );
+    expect((r.group.children.speed as { options: unknown }).options).toEqual([
+      { value: 'fast', label: 'Fast' },
+      { value: 'accurate', label: 'Accurate' },
+      { value: 'slow', label: 'Slow' },
+    ]);
+  });
+
   it('relabels only the declared choices', () => {
     f.enum('fast', ['fast', 'accurate']).labels([{ value: 'accurate', label: 'Accurate' }]);
     f.enum('fast', ['fast', 'accurate']).labels([
