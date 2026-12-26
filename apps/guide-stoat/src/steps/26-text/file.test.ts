@@ -92,3 +92,14 @@ it('opens a save of its own as it was, history and all', async () => {
   expect(await openFromFile(scene)).toBe('Opened chapter-26.json, history restored');
   expect(scene.get(asNodeId('start-label'))?.data).toEqual(saved.get(asNodeId('start-label'))?.data);
 });
+
+it('opens a Chapter 25 save whose labeled boxes were all deleted, and keeps no history that would undo one back', async () => {
+  const earlier = createScene<EarlierData, EarlierLayer, RectPose>(EARLIER_SCENE);
+  const labeled = [...earlier.nodes.values()].filter((node) => node.data?.role === 'label').map((node) => node.parent!);
+  earlier.batch('Delete', () => { for (const id of labeled) earlier.remove(id); });
+  expect([...earlier.nodes.values()].some((node) => node.data?.role === 'label')).toBe(false);
+  disk.picks.push(new File([JSON.stringify(encodeSceneDocument(earlier))], 'chapter-25-unlabeled.json'));
+  const scene = sceneOf();
+  expect(await openFromFile(scene)).toBe('Opened chapter-25-unlabeled.json, history mismatched');
+  expect(scene.canUndo()).toBe(false);
+});

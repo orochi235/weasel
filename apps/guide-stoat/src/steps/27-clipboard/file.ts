@@ -1,10 +1,10 @@
 import {
-  decodeSceneDocument, encodeSceneDocument, restorePairedHistory, type RectPose, type Scene, type SceneDocument,
+  decodeSceneDocument, encodeSceneDocument, type RectPose, type Scene, type SceneDocument,
 } from '@weasel-js/core';
 import { createLatest, createPart } from '@weasel-js/registry';
 import { downloadBlob, pickFile } from '@weasel-js/storage';
 import type { StoatData, StoatLayer } from './model';
-import { upgradeSaved } from '../26-text/saved';
+import { restoreSavedHistory, upgradeSaved } from '../26-text/saved';
 
 type StoatScene = Scene<StoatData, StoatLayer>;
 
@@ -45,7 +45,7 @@ export async function openFromFile(scene: StoatScene, loaded: () => void = () =>
   // The document has loaded by now, whatever its history does.
   loaded();
   try {
-    return `Opened ${file.name}, history ${restorePairedHistory(scene, saved.history).status}`;
+    return `Opened ${file.name}, history ${restoreSavedHistory(scene, saved.history).status}`;
   } catch (error) {
     return `Opened ${file.name}, without its history: ${messageOf(error)}`;
   }

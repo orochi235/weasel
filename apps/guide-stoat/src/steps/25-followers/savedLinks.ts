@@ -1,3 +1,4 @@
+import { restorePairedHistory, type HistoryRestore, type PersistedScene } from '@weasel-js/core';
 import { LINK_KEY, LINK_STROKE } from './link';
 
 /** What the upgrade reads of a saved node: its place in the tree, whether it is a page or the page run, and its data. */
@@ -10,7 +11,7 @@ interface SavedNode {
 }
 
 /** A link as Chapters 18 to 23 save it: the two boxes it joins, and a line drawn across its own pose. */
-function isEarlierLink(data: unknown): data is { role: 'link'; from: string; to: string } {
+export function isEarlierLink(data: unknown): data is { role: 'link'; from: string; to: string } {
   if (typeof data !== 'object' || data === null) return false;
   const link = data as { role?: unknown; from?: unknown; to?: unknown };
   return link.role === 'link' && typeof link.from === 'string' && typeof link.to === 'string';
@@ -62,4 +63,26 @@ export function withDerivedLinks<TSaved extends { readonly nodes: readonly Saved
     return [node, ...(under.get(node.id) ?? [])];
   });
   return { ...saved, nodes } as unknown as TSaved;
+}
+
+/** Whether any object in `value`, plain JSON such as a saved history, is one `test` picks out. */
+export function holdsAny(value: unknown, test: (data: unknown) => boolean): boolean {
+  const open: unknown[] = [value];
+  while (open.length > 0) {
+    const at = open.pop();
+    if (typeof at !== 'object' || at === null) continue;
+    if (test(at)) return true;
+    open.push(...(Array.isArray(at) ? at : Object.values(at)));
+  }
+  return false;
+}
+
+/** The history saved beside a scene put back, as `restorePairedHistory` does, unless an op in it would write back data
+ *  an upgrade rewrites, which `isEarlier` picks out: a history whose deletions took away every earlier node leaves
+ *  the scene unchanged and its fingerprint matching, and its undo would then bring that node back as it was saved.
+ *  Such a history is reported mismatched, as it is for a scene the upgrade changed. */
+export function restoreUpgradedHistory(
+  scene: PersistedScene<unknown, string, unknown>, paired: unknown, isEarlier: (data: unknown) => boolean,
+): HistoryRestore {
+  return holdsAny(paired, isEarlier) ? { status: 'mismatched' } : restorePairedHistory(scene, paired);
 }

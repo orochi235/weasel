@@ -10145,3 +10145,8 @@ Calls the lanes made without a ruling:
   and Page as PNG refuse, saying "The page is hidden", while the page in view is hidden (by its own visibility, its
   layer's, or a hidden page run); Pages as PDF writes the pages that are shown and refuses when none is, rather than
   write a hidden page as blank paper (`apps.guide-stoat.src.steps.40-export_2` D31).
+- 2026-12-26 (the ruling's direction, scour fix 1992): Open keeps no history whose ops would write back a label (or a
+  link) in an earlier chapter's form, even when the scene saved beside it holds none and so matches its fingerprint:
+  the history is reported mismatched and left out, as for an upgraded scene, rather than rewriting its ops
+  (`restoreSavedHistory` in `26-text/saved.ts`, `restoreUpgradedHistory` in `25-followers/savedLinks.ts`; Chapters 25
+  to 47) (`apps.guide-stoat.src.steps.26-text` D27).
