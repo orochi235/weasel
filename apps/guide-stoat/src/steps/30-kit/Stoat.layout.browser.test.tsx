@@ -34,11 +34,13 @@ function showsPage(canvas: HTMLCanvasElement): boolean {
 }
 
 it.each([1024, 832, 768, 420])('keeps the widest sidebar inside a %ipx frame, and shows the whole page beside it', async (width) => {
-  const { view, app, seam, panels, canvas, settled } = await inFrame(width);
+  const { view, app, body, stage, seam, panels, canvas, settled } = await inFrame(width);
   // The view it opens in, at the size the canvas has.
   await expect.poll(() => showsPage(canvas)).toBe(true);
   fireEvent.keyDown(seam, { key: 'End' });
   await settled();
+  // Beside the panels, the canvas keeps the least width it was promised, the seam's border counted.
+  if (!body.hasAttribute('data-stacked')) expect(stage.getBoundingClientRect().width).toBeGreaterThanOrEqual(160);
   expect(panels.getBoundingClientRect().right).toBeLessThanOrEqual(app.getBoundingClientRect().right);
   expect(panels.scrollWidth).toBe(panels.clientWidth);
   fireEvent.click(view.getByRole('button', { name: 'Fit page' }));
