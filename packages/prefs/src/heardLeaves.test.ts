@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { VERSION_RECORD, type PrefGroup } from '@weasel-js/prefs-schema';
+import { createMemoryAdapter, createRecordCache } from '@weasel-js/storage';
 import { openPrefsSync } from './open';
 import { testStorage } from './openLayers.fixture';
 import { createPrefsStore, type PrefChange, type PrefsStore } from './store';
@@ -142,6 +143,24 @@ describe('in a store of one layer whose writes wait to be told of as the layer i
     store.set('k', 1);
     expect([changesIn(heard).filter((each) => each.startsWith('n')), store.get('n')]).toEqual([['n 5', 'n 7'], 7]);
   });
+});
+
+it('a store of one layer whose cache does not count its notices is told of another writer\'s change once, as it comes', async () => {
+  const cache = createRecordCache({ storage: createMemoryAdapter(), prefix: '' });
+  // Tells of a change to `n` some time after it shows, as a cache several holders share does of another's.
+  const subscribe = (listener: Parameters<typeof cache.subscribe>[0]) => cache.subscribe((changes) => {
+    if (changes[0]!.name === 'n') queueMicrotask(() => listener(changes));
+    else listener(changes);
+  });
+  const uncounted = new Proxy(cache, { get: (_, key) => (key === 'notices' ? undefined : key === 'subscribe' ? subscribe : Reflect.get(cache, key)) });
+  const store = createPrefsStore(SCHEMA, uncounted) as Store;
+  expect(store.get('n')).toBe(0);
+  onNotices(store, [() => store.set('m', 2)]);
+  const heard = hearing(store);
+  cache.set('n', 5);
+  store.batch(() => store.set('k', 1));
+  await Promise.resolve();
+  expect(heard).toEqual(['k 1', 'm 2', 'n 5']);
 });
 
 it('tells once of each write made hearing another, where every notice says what the store reads', () => {

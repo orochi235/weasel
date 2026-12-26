@@ -6,7 +6,7 @@ import type { PrefLeaf, PrefSelection } from '@weasel-js/prefs-schema';
 import { prefCanAuto } from './autoReset';
 import type { LayerQueries, LayerRead, PrefReading } from './layerQueries';
 import type { OpenedLayers } from './layeredSource';
-import { canWriteTo, leavesUnder, lockerOf, locksIn, mayHold, type PrefBlock, type StoreLayer } from './layers';
+import { canWriteTo, type LayerCache, leavesUnder, lockerOf, locksIn, mayHold, type PrefBlock, type StoreLayer } from './layers';
 import { readValue } from './readAt';
 import type { SnapshotSource } from './snapshot';
 import type { LeafEdits } from './storeResets';
@@ -20,6 +20,8 @@ export interface LayerWritesSource {
   layersNow: () => readonly StoreLayer[];
   /** The edits of each layer, nearest first. */
   edits: readonly LeafEdits[];
+  /** The records of each layer as it is by then: a closed store's own once it closes. */
+  caches: readonly LayerCache[];
   /** Tells subscribers once of all a function writes. */
   batch: (write: () => void) => void;
   warnIfClosed: (path: string | undefined) => void;
@@ -72,8 +74,18 @@ function layerChoice({ layers, writes }: LayerWritesSource['opened'], layersNow:
   return { indexOf, targetOf, blockOf };
 }
 
+/** Stores records in the source the layer at `index` has now, for good: whoever hears of one may replace it before the next. */
+function storesIn(layers: readonly StoreLayer[], caches: readonly LayerCache[], index: number): (path: string, record: unknown) => void {
+  const began = layers[index]!;
+  return (path, record) => {
+    const cache = layers[index] === began ? caches[index]! : began.cache;
+    if (record === undefined) cache.delete(path);
+    else cache.set(path, record);
+  };
+}
+
 /** The {@link LayerWrites} of a store. */
-export function layerWrites({ source, layered, opened, layersNow, edits, batch, warnIfClosed }: LayerWritesSource): LayerWrites {
+export function layerWrites({ source, layered, opened, layersNow, edits, caches, batch, warnIfClosed }: LayerWritesSource): LayerWrites {
   const { leaves } = source;
   const { layers } = opened;
   const { indexOf, targetOf, blockOf } = layerChoice(opened, layersNow);
@@ -150,14 +162,16 @@ export function layerWrites({ source, layered, opened, layersNow, edits, batch, 
         warnOfLacking(path ?? '', layer!);
         return;
       }
-      const made = new Map<number, ReturnType<LeafEdits['resets']>>();
+      const made = new Map<number, { after: ReturnType<LeafEdits['resets']>; store: ReturnType<typeof storesIn> }>();
       // Settled for every leaf before any is written: the check of a kind the app registered may throw.
       const changes = under.flatMap((p) => {
         const each = leaves.get(p)!;
         if (!leaf && blockOf(p, each, layer)) return [];
         const index = targetOf(each, layer);
-        if (!made.has(index)) made.set(index, edits[index]!.resets(write?.at, write?.cascade));
-        return made.get(index)!(p, each) ?? [];
+        if (!made.has(index)) made.set(index, { after: edits[index]!.resets(write?.at, write?.cascade), store: storesIn(layers, caches, index) });
+        const { after, store } = made.get(index)!;
+        const left = after(p, each);
+        return left ? [() => store(p, left.record)] : [];
       });
       const change = (): void => changes.forEach((each) => each());
       if (write?.at || edits.length > 1) batch(change);

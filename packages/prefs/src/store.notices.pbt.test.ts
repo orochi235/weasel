@@ -85,6 +85,8 @@ it('each write to a layer is told in its own notice, with its origin, of every l
       let told = { ...look(now(), known) };
       /** Each leaf as it read when a notice naming it last went out, which may be after the change it was raised for. */
       let heard = { ...told };
+      /** The leaves not told of since a notice of a lock, which names a leaf only where its value changed. */
+      const lockedSince = new Set<string>();
       const locked = ops.some((each) => [each.write, ...each.fromCache, ...each.fromStore].some(({ name }) => name === LOCKS_RECORD));
       const part = locked ? 'value' : 'everywhere';
       /** Checks a notice no change raised: it names only leaves last heard of as something else. */
@@ -95,6 +97,7 @@ it('each write to a layer is told in its own notice, with its origin, of every l
           expect(deepEqual(heard[path], reads[path]), `${path} put right for nothing`).toBe(false);
           expect(value).toEqual(store.get(path));
           told[path] = reads[path]!;
+          lockedSince.delete(path);
         }
         t.count('put right');
       };
@@ -115,13 +118,13 @@ it('each write to a layer is told in its own notice, with its origin, of every l
           const isSplit = path === 'n' && splitByMode && (name === 'mode' || paths.includes('mode'));
           const wasSplit = path === 'n' && records.some((each) => prefStoredSelectors(each.n).has('mode')) && paths.includes('mode');
           const isLate = !deepEqual(told[path], reads[path]);
-          // A lock is told of where it changes a leaf's value, so what else it changed is told with the next write to the leaf, or lock.
-          const isLockedSince = locked && [path, LOCKS_RECORD].includes(name);
           if (paths.includes(path) && !isChanged && !isSplit && !wasSplit) {
-            if (!isLockedSince) expect(isLate, `${path} told for nothing ${say}`).toBe(true);
+            if (!lockedSince.has(path)) expect(isLate, `${path} told for nothing ${say}`).toBe(true);
             if (isLate) t.count('told late');
           }
           if (paths.includes(path)) told[path] = reads[path]!;
+          if (paths.includes(path)) lockedSince.delete(path);
+          else if (name === LOCKS_RECORD) lockedSince.add(path);
         }
         for (const { path, value: read, origin } of changes) {
           expect([origin, read], say).toEqual([isRemote(layer) ? 'remote' : 'local', store.get(path)]);

@@ -87,8 +87,8 @@ export interface PrefWritesSource {
 export function prefWrites({ cache, selectors, readSelectors, admitted, groups, chainOf, version, selection, autoHeld }: PrefWritesSource): {
   set: (path: string, leaf: PrefLeaf, value: unknown, write?: LeafWrite) => void;
   pin: (path: string, leaf: PrefLeaf, held: unknown) => void;
-  /** Store `stored`, already as a record holds it. */
-  store: (path: string, stored: unknown) => void;
+  /** The record of `stored`, already as a record holds it: none, `undefined`, for nothing. */
+  recordOf: (stored: unknown) => unknown;
   /** The leaf's split default as a record holds it, where it has one it can hold. */
   unsetScope: (leaf: PrefLeaf) => unknown;
 } {
@@ -106,10 +106,9 @@ export function prefWrites({ cache, selectors, readSelectors, admitted, groups, 
     const read = repairScope(stored, knownSelectorsOf({ selectors, readSelectors, admitted }), (by) => holdersOf({ selectors, readSelectors, admitted, groups }, by), (member) => member, prefOverridesLookup(leaf));
     return read === undefined ? unsetScope(leaf) : stored;
   };
-  const store = (path: string, stored: unknown): void => {
-    // Unset is stored as nothing, which a stamp would turn into something.
-    cache.set(path, stored === undefined ? undefined : stampRecord(stored, version));
-  };
+  // Unset is stored as nothing, which a stamp would turn into something.
+  const recordOf = (stored: unknown): unknown => (stored === undefined ? undefined : stampRecord(stored, version));
+  const store = (path: string, stored: unknown): void => cache.set(path, recordOf(stored));
   const unsetReadsEmpty = (leaf: PrefLeaf): boolean =>
     !prefStartsAuto(leaf) && leaf.default === undefined && dropCleared(unsetScope(leaf), prefOverridesLookup(leaf)) === undefined;
   /** Store `held` with its cleared members left out, pinning the leaf empty where none is left and holding nothing
@@ -156,7 +155,7 @@ export function prefWrites({ cache, selectors, readSelectors, admitted, groups, 
   };
   return {
     set,
-    store,
+    recordOf,
     unsetScope,
     pin: (path, leaf, held) => {
       if (held === undefined && canPinEmpty(leaf)) cache.set(path, emptyRecord(version));

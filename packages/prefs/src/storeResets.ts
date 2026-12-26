@@ -22,9 +22,9 @@ import { canClearOption, type LeafWrite, ownHeldOf, type OwnHeld, ownWrites, typ
 export interface LeafEdits {
   set(path: string, leaf: PrefLeaf, value: unknown, write?: LeafWrite): void;
   setAuto(path: string, leaf: PrefLeaf, next: boolean): void;
-  /** What a reset does to a leaf, whole or, with `at`, at the options it names: worked out as each leaf is asked for, and
-   *  done once called. Nothing for one it does not reach. */
-  resets(at: PrefSelection | undefined, cascade?: boolean): (path: string, leaf: PrefLeaf) => (() => void) | undefined;
+  /** The record a reset leaves a leaf, whole or, with `at`, at the options it names: none for `undefined`. Nothing for a
+   *  leaf it does not reach. */
+  resets(at: PrefSelection | undefined, cascade?: boolean): (path: string, leaf: PrefLeaf) => { record: unknown } | undefined;
   /** Whether that reset would change nothing. */
   areAtReset(at: PrefSelection | undefined): (path: string, leaf: PrefLeaf) => boolean;
   /** What a read answers after a reset at what it names. */
@@ -102,7 +102,7 @@ export function storeResets({ source, cache, current, version, writes }: StoreRe
       const reachOf = at && reachAt(current(), at, cascade);
       return (path) => {
         const left: AfterReset | undefined = reachOf ? storedAfter(path, reachOf) : { unset: true };
-        return left && (() => (left.unset ? cache.delete(path) : writes.store(path, left.held)));
+        return left && { record: left.unset ? undefined : writes.recordOf(left.held) };
       };
     },
     areAtReset: (at) => {
@@ -191,13 +191,7 @@ export function layerEdits({ index, snapshots, layered, ...own }: LayerEditsSour
       if (next) cache.set(path, autoRecord(version));
       else pin(path, leaf, now.held.get(path));
     },
-    resets: (at, cascade) => {
-      const after = recordAfter(at, cascade);
-      return (path, leaf) => {
-        const change = after(path, leaf);
-        return change && (() => cache.set(path, change.record));
-      };
-    },
+    resets: recordAfter,
     areAtReset: (at) => {
       const leaves = at && leavesAt(at);
       return (path, leaf) => {

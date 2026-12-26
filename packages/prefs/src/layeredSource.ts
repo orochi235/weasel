@@ -30,8 +30,9 @@ export interface OpenedLayers {
   isHeld(path: string): boolean;
   /** Hear each change to a layer's cache with the layer's index, whichever cache it has by then. */
   subscribe(listener: (changes: RecordChange[], layer: number) => void): () => void;
-  /** Whether a layer's cache has raised a notice the listener has still to hear. */
-  isAwaited(): boolean;
+  /** Whether a layer's cache has raised a notice the listener has still to hear. `undefined` for a lone layer whose cache
+   *  doesn't count them. */
+  isAwaited(): boolean | undefined;
   /** Give the layer at `index` another source. Answers what puts back the one it had. */
   replace(index: number, next: LayerState): () => void;
 }
@@ -84,7 +85,8 @@ export function openLayers(given: OwnedRecordCache | PrefCacheLayers, leaves: Re
         stops.forEach((stop) => stop());
       };
     },
-    isAwaited: () => layers.some(({ cache: { notices } }, index) => notices !== undefined && notices.raised > Math.max(notices.told, heard[index] ?? 0)),
+    isAwaited: () => (layers.length === 1 && !layers[0]!.cache.notices ? undefined
+      : layers.some(({ cache: { notices } }, index) => notices !== undefined && notices.raised > Math.max(notices.told, heard[index] ?? 0))),
     replace: (index, { cache, readOnly, isEmpty, source, stop }) => {
       const [was, wroteTo] = [layers[index]!, writes];
       const next = { ...was, cache, readOnly, isEmpty, source, stop };

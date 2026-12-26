@@ -3,8 +3,9 @@
  * turns, some sharing storage, with writes and locks between, in batches, and from inside the first of several subscribers as
  * it hears one notice after another. What a store says at the end is what one opened over the same sources says, a lone write is
  * told of as in a store just opened, and what each subscriber last heard of a leaf is what the store reads, one that came
- * partway through too. What a replacement told of is not told again by a notice raised before it, and a notice raised by no
- * change names only leaves some subscriber last heard of as something else.
+ * partway through too. What is left of a reset leaves a source given partway alone. What a replacement told of is not told
+ * again by a notice raised before it, and a notice raised by no change names only leaves some subscriber last heard of as
+ * something else.
  */
 import * as fc from 'fast-check';
 import { deepEqual } from '@weasel-js/registry';
@@ -56,6 +57,9 @@ type Act = typeof act extends fc.Arbitrary<infer T> ? T : never;
 const inside = fc.array(fc.oneof({ weight: 12, arbitrary: act }, { weight: 1, arbitrary: fc.constant({ do: 'join' as const }) }), { maxLength: 4 });
 const step = fc.record({ acts: fc.array(act, { minLength: 1, maxLength: 3 }), isBatch: fc.boolean(), nested: fc.oneof(fc.constant([]), fc.tuple(inside), fc.array(inside, { minLength: 2, maxLength: 3 })) });
 
+/** Which storage of the pool a source is over; -1 for none. */
+const storageAt = (given: Source): number => (given && 'at' in given ? given.at : -1);
+
 type Storages = readonly ReturnType<typeof testStorage>[];
 const sourceOf = (given: Source, pool: Storages): PrefLayerSource | undefined =>
   (given && 'at' in given ? { storage: pool[given.at]!.storage, readOnly: given.readOnly } : given);
@@ -63,9 +67,7 @@ const sourceOf = (given: Source, pool: Storages): PrefLayerSource | undefined =>
 function run(store: PrefsStore<PrefGroup>, each: Exclude<Act, { do: 'replace' }>): void {
   if (each.do === 'set') store.set(each.path, each.value, { layer: each.layer, ...(each.path === 'n' && each.where !== undefined ? { at: { where: each.where } } : {}) });
   else if (each.do === 'mode') store.set('mode', each.value, { layer: each.layer });
-  // A store of one layer tells of each leaf reset by itself, and resets the rest in whatever a subscriber put in the layer's
-  // place on hearing the first. As one change, there is no such moment.
-  else if (each.do === 'reset') store.batch(() => store.reset(undefined, { layer: each.layer }));
+  else if (each.do === 'reset') store.reset(undefined, { layer: each.layer });
   else store[each.do](each.path, { layer: each.layer });
 }
 
@@ -151,13 +153,30 @@ it('a store whose layers were replaced reads as one opened over what they are no
     const now = Array.from({ length: layerCount }, (_, at): Source => ({ at, readOnly: false }));
     const store = opened(now, pool, layerCount > 1 ? 'l1' : 'l0');
     const onLayer = <T extends Act>(each: T): T => (NAMES.indexOf(each.layer) < layerCount ? each : { ...each, layer: 'l0' });
-    const does = (given: Act | { do: 'join' }): void => {
-      if (given.do === 'join') return join();
-      const each = onLayer(given);
-      if (each.do !== 'replace') return run(store, each);
+    /** The cache a layer was last given, and what it held then; none once anything was written since. */
+    const given: { cache: LayerCache; records: ReadonlyMap<string, unknown> }[] = [];
+    let layersNow: readonly StoreLayer[] = [];
+    const does = (next: Act | { do: 'join' }): void => {
+      if (next.do === 'join') return join();
+      const each = onLayer(next);
       const index = NAMES.indexOf(each.layer);
+      const began = now[index];
+      given.length = 0;
+      if (each.do !== 'replace') {
+        run(store, each);
+        // Unless it was given its own storage back, what a subscriber put in the layer's place holds what it did then.
+        const [taken] = given;
+        if (each.do !== 'reset' || !taken || storageAt(began) === storageAt(now[index])) return;
+        expect(new Map(taken.cache.entries())).toEqual(taken.records);
+        t.count('replaced partway through a reset');
+        return;
+      }
       if (each.source !== SAME) now[index] = each.source;
+      // Given the source it has, a layer is not replaced.
+      layersNow = [];
       store.setLayer(each.layer, sourceOf(now[index], pool));
+      const cache = layersNow[index]?.cache;
+      if (cache) given.push({ cache, records: new Map(cache.entries()) });
     };
     /** All a leaf says, and all the selector it is split by does. */
     const stateOf = (path: string): unknown => [store.get(path), store.scope(path), store.isAuto(path), store.isSet(path), path === 'n' && stateOf('mode')];
@@ -165,6 +184,7 @@ it('a store whose layers were replaced reads as one opened over what they are no
     let last = { told: new Map<string, unknown>(), raised: new Map<LayerCache, number>() };
     const raised: Raised[] = [];
     watch.replaced = (paths, layers) => {
+      layersNow = layers;
       last = { told: new Map(paths.map((path) => [path, stateOf(path)])), raised: new Map(layers.map(({ cache }) => [cache, cache.notices?.raised ?? 0])) };
       raised.push({ isReplacement: true, known: new Set() });
     };
@@ -232,15 +252,16 @@ it('a store whose layers were replaced reads as one opened over what they are no
         wanted = await freshly(now, pool, first);
         Object.assign(watch, watching);
       }
-      const settling = (make: () => void): void => {
+      const settling = (make: () => void, isOne = true): void => {
         states.clear();
         const before = notices.length;
         make();
         // Told alone, a replacement says nothing of a leaf that only its state changed for.
-        if (notices.length - before > 1) expect([...states.keys()].map(heldState)).toEqual([...states.values()]);
+        if (isOne && notices.length - before > 1) expect([...states.keys()].map(heldState)).toEqual([...states.values()]);
       };
       if (isBatch) settling(() => store.batch(() => acts.forEach(does)));
-      else for (const each of acts) settling(() => does(each));
+      // A store of one layer tells of each leaf reset by itself, and a replacement is alone after any of them.
+      else for (const each of acts) settling(() => does(each), layerCount > 1 || each.do !== 'reset');
       if (wanted) {
         // A batch is one notice, where the writes in it may each be told in their own.
         if (isBatch) expect(notices.flat()).toEqual([...new Set(wanted.flat())].sort());
@@ -270,4 +291,5 @@ it('a store whose layers were replaced reads as one opened over what they are no
   }), runs(800));
   const labels = ['replaced by the same', 'replaced, and changed', 'replaced by what reads the same', 'replaced from a subscriber', 'raised before a replacement, and told after', 'a selector told with what it splits', 'put right'];
   for (const label of labels) t.atLeast(label, 5);
+  t.atLeast('replaced partway through a reset', 1);
 }, timeoutFor(800, 30));

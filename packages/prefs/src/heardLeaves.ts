@@ -28,8 +28,8 @@ export interface HeardLeaves {
 }
 
 /** For the subscribers of the store `current` reads, who know `from`. `isAwaited` says whether a cache has raised a notice
- *  the store has not heard. */
-export function createHeardLeaves(current: () => Snapshot, isAwaited: () => boolean, from: Snapshot | undefined): HeardLeaves {
+ *  the store has not heard; while it can't say, answering `undefined`, no leaf is late. */
+export function createHeardLeaves(current: () => Snapshot, isAwaited: () => boolean | undefined, from: Snapshot | undefined): HeardLeaves {
   let known: Known[] = [{ from, told: new Map() }];
   /** How many notices went out since every subscriber was up to date. */
   let notices = 0;
@@ -44,14 +44,15 @@ export function createHeardLeaves(current: () => Snapshot, isAwaited: () => bool
       if (notices > 0 || isAwaited()) known.push({ from: current(), told: new Map() });
     },
     late: () => {
-      if (notices === 0 || isAwaited()) return [];
+      const awaited = isAwaited();
+      if (notices === 0 || awaited) return [];
       const now = current();
       const isLate = (path: string): boolean => known.some(({ from: first, told }) => {
         const last = told.get(path);
         return last ? isApart(last, now, path) : first !== undefined && readsApart(first, now, path);
       });
       // Any change after the first notice would have raised a second.
-      const late = notices > 1 ? [...now.byPath.keys()].filter(isLate) : [];
+      const late = notices > 1 && awaited !== undefined ? [...now.byPath.keys()].filter(isLate) : [];
       if (late.length === 0) {
         known = [{ from: now, told: new Map() }];
         notices = 0;

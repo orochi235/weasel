@@ -125,6 +125,9 @@ export interface PrefsStore<S extends PrefGroup> {
    *  whose current value changed, which may be none. Writes made to the storage it had are sent there now, and again until
    *  they land or the store closes; none goes to the new. Storage that can't be read at once says nothing until it is.
    *
+   *  Called inside a `batch`, it leaves the writes made before it in the storage the layer had, and those after go to the
+   *  new. A reset under way, whose first leaf a subscriber calls it on hearing of, goes on in the storage the layer had.
+   *
    *  Writes that would go to a layer with none, or with fixed values, are refused, but for a leaf whose own `layers` lists
    *  another that can be written. Given the storage, prefix, and `readOnly` the layer has, it does nothing. What throws leaves
    *  the layer as it was. Ignored, with a warning, for a layer the store lacks, a closed store, and one made by
@@ -312,8 +315,9 @@ export function createPrefsStore<S extends PrefGroup>(
       autoHeld: (path) => (current().auto.has(path) ? { held: current().held.get(path) } : undefined),
     }),
   });
-  const edits = layersNow().map((_, index) => (several ? layerEdits({ source, cache: cacheOf(index), current, version, index, snapshots: several, layered }) : editsOfOne(cacheOf(index))));
-  const written = layerWrites({ source, layered, opened, layersNow, edits, batch: telling.batch, warnIfClosed });
+  const caches = layersNow().map((_, index) => cacheOf(index));
+  const edits = caches.map((cache, index) => (several ? layerEdits({ source, cache, current, version, index, snapshots: several, layered }) : editsOfOne(cache)));
+  const written = layerWrites({ source, layered, opened, layersNow, edits, caches, batch: telling.batch, warnIfClosed });
   const locks = storeLocks({ leaves, layersNow, version, warnIfClosed });
   const sources = layerReplacing({ opened, open: 'layers' in given ? given.open : undefined, snapshots, tell: telling.tellReplaced, isClosed: () => closed });
   let closing: Promise<boolean> | undefined;
