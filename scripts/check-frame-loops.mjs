@@ -34,6 +34,7 @@ const ALLOWED = new Map([
   ['packages/forge/src/vite/gitRefs.ts', ['not a frame loop: an unref\'d timer in the dev server\'s Node process stats git\'s refs for a move no file event reported', 2]],
   ['packages/devtools/src/page/hook.ts', ['not a loop: a devtools session waits one frame to send the change notices that frame gathered as one, where the platform has frames', 2]],
   ['apps/chart/src/testing/pointer.ts', 'test helper, not a loop: waits a given number of frames for a dispatched pointer event to paint'],
+  ['apps/guide-stoat/src/steps/37-views/testing/seamDirection.tsx', 'test helper, not a loop: waits one frame for a seam to settle on its side after the row\'s direction changes'],
   ['packages/hud/src/textInputHost.ts', 'not React-owned: while a HUD text edit runs, its hidden input reads the canvas\'s rect once a frame to follow a move no event reports, and stops with the edit'],
   ['packages/replay/src/replay.ts', ['not a loop: a recording replays one event per frame, and finishes', 2]],
 ]);
