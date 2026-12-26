@@ -9692,6 +9692,15 @@ Calls the lanes made without a ruling:
   answers the frame on screen; `renderIds` without it still draws as `render` would now. Dropping the refresh for every
   id frame was the alternative.
 
+## Audit scour fix 1974 (2026-12-26): audio.part1 and audio.part2_1
+
+- 2026-12-26 (the ruling's direction, audio.part2_1 D88): a restream hands the element to the new voice without
+  pausing it. The earlier voice ends as any end does (its wait, listeners, chain and slot let go, its `onDone` or
+  `onDrop` reported) but the element plays straight on, and the new voice's `play()` refused while the element plays
+  (autoplay policy, say) is not a failure; it carries on a playback already heard, so its end is `onDone`. What can
+  still end both is an error of the element itself. Documenting that a refused restream loses the earlier stream was
+  the alternative; running both voices until the promise settled was ruled out, since they share one playhead.
+
 ## Audit scour fix 1905 (2026-12-25): audio.part2_1 and audio.part1
 
 - 2026-12-25 (the ruling's direction, audio.part1 D78): the pattern event kinds exclude one another's fields, following
@@ -9738,8 +9747,9 @@ Calls the lanes made without a ruling:
   disposed engine or a closed context does nothing) leaves `state()` on the last bar booked.
 - 2026-12-25 (the ruling's direction, audio.part2_1 D50): a stream whose element refuses `play()` or errors before
   playback began reports `onDrop('failed')`, never `onDone`; one stopped, paused, stolen or reset before `play()`
-  resolved reports `onDrop('stopped')`; an error after playback began stays `onDone`. 'Began' means `play()` resolved,
-  the only signal a media element gives. Keeping `onDone` for every stream end, against `types.ts`'s split between
+  resolved reports `onDrop('stopped')`; an error after playback began stays `onDone`. 'Began' means the element was
+  seen playing: its `playing` event, which comes first, or `play()` resolving (corrected by scour fix 1974,
+  audio.part2_1 D72 D89; the entry said `play()` resolving was the only signal). Keeping `onDone` for every stream end, against `types.ts`'s split between
   `onDone` (ended after it started) and `onDrop` (never began sounding), was the alternative.
 - 2026-12-26 (the ruling's direction, audio.part1 D75 D82): every harmonic wave in a kernel goes through one band
   limit, `bandLimitedSum`: each partial's weight falls along a raised cosine to 0 between 0.373 and 0.47 cycles a

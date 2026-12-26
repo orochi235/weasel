@@ -132,6 +132,36 @@ describe('engine.stream', () => {
     expect(sources[0].connectedTo).toHaveLength(1);
   });
 
+  it('hands the element over without pausing it, so a restream whose play() is refused carries it on', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { engine, sources, tick } = await harness();
+    const el = createFakeMediaElement();
+    const firstDone = vi.fn();
+    const first = engine.stream(el as never, { onDone: firstDone });
+    tick();
+    await flush();
+    const pause = vi.spyOn(el, 'pause');
+    el._rejectPlay = new Error('NotAllowedError');
+    const onDone = vi.fn();
+    const onDrop = vi.fn();
+    const second = engine.stream(el as never, { onDone, onDrop });
+    tick();
+    await flush();
+    expect(pause).not.toHaveBeenCalled();
+    expect(el.paused).toBe(false);
+    expect(first.isPlaying()).toBe(false);
+    expect(firstDone).toHaveBeenCalledTimes(1);
+    expect(second.isPlaying()).toBe(true);
+    expect(sources[0].connectedTo).toHaveLength(1);
+    // It carries on a playback already heard: its end is onDone.
+    second.stop();
+    await flush();
+    expect(el.paused).toBe(true);
+    expect(onDrop).not.toHaveBeenCalled();
+    expect(onDone).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+
   it('keeps the earlier stream playing when an untyped restream throws on its time', async () => {
     const { engine, tick } = await harness();
     const el = createFakeMediaElement();
