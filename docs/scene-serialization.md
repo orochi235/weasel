@@ -229,7 +229,11 @@ A scene with no function fields needs no registry: omit it from both calls.
 
 A key the registry lacks makes the load throw. `loadScene(json, { unknownKeys: 'skip' })`, and
 `scene.loadState(json, { unknownKeys: 'skip' })`, load such a node without that function instead, for a save
-that outlived the code that registered it; `onSkip` hears each key left out, as `{ id, field, key }`.
+that outlived the code that registered it; `onSkip` hears each key left out, as `{ id, field, key }`. A
+`derivePose` left out of a container that derives from its children (`dependsOn: 'children'`) is the one exception:
+leaving the field empty would make the container a frame and move its children, which are stored in the frame above
+it. It gets a stand-in that derives nothing instead, so it stays an envelope and draws at its stored pose, and a save
+writes the original key back. A replayed op naming such a key gets the same stand-in, with its warning.
 
 ## What is NOT serialized
 

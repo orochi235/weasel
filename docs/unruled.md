@@ -9821,3 +9821,7 @@ Calls the lanes made without a ruling:
   old journal must close before the new one opens. An unmount, and a machine remade over another history, close in a
   layout cleanup and log nothing. Silencing it fully needs a way to hold a scene's notices across React's commit
   phases, which no scene API offers.
+- 2026-12-26 (the ruling's direction, scour fix 1963): a load with `unknownKeys: 'skip'`, or a replayed op, that lacks
+  the `derivePose` of a container deriving from its children gives it a stand-in answering null, so it stays an
+  envelope and its children keep their placement; the stand-in saves the original key back. Children's poses are not
+  rebased (`core.core.scene.serialization` D37).
