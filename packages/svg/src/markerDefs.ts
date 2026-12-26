@@ -101,7 +101,8 @@ export function markerDefXml(id: string, def: MarkerDef, onWarn?: (m: string) =>
   const unit = size === undefined ? 1 : resolveMarkerSize({ key, size }, 1);
   const path = entry.path({ size: unit, stroke: { paint: { kind: 'solid', color: '#000' } } });
   const d = pathToD(path);
-  const fill = markerPaintAttrs('fill', entry.fill, id, onWarn);
+  const rule = path.kind === 'polygon' && path.fillRule === 'evenodd' ? ' fill-rule="evenodd"' : '';
+  const fill = markerPaintAttrs('fill', entry.fill, id, onWarn) + rule;
   const outline = entry.outline
     ? ` ${markerPaintAttrs('stroke', entry.outline.paint, id, onWarn)} stroke-width="${trimNumber(entry.outline.width * unit)}"`
       + ' stroke-linecap="round" stroke-linejoin="round"'

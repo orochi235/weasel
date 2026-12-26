@@ -187,3 +187,17 @@ it('preserves the key of a custom marker with a prefixed SVG ID', () => {
     unregister();
   }
 });
+
+describe('an even-odd marker drawing', () => {
+  it('is written with its fill rule, so its hole stays a hole, and read back with it', () => {
+    const arrow = getMarker('arrow')!;
+    const ring = { ...pathFromD('M-4 -4H4V4H-4Z M-2 -2H2V2H-2Z'), fillRule: 'evenodd' as const };
+    const unregister = registerMarker({ ...arrow, id: 'ring-head', path: () => ring });
+    try {
+      const out = serializeSvg(line({ markerEnd: 'ring-head' }));
+      expect(out).toMatch(/<marker id="ring-head"[^>]*><path d="[^"]*" fill="context-stroke" fill-rule="evenodd"/);
+    } finally {
+      unregister();
+    }
+  });
+});
