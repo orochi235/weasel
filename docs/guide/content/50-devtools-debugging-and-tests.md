@@ -137,7 +137,9 @@ subscriber as that changes, which is what Events reads while a recording runs:
 
 `start` takes a **baseline**: the state the recording replays from. The recorder never reads it; the host makes it
 and the host restores it. Stoat's is everything its input is read against: the document and its undo history,
-encoded as Chapter 11's saves are, what is selected, the camera, and the active tool:
+encoded as Chapter 11's saves are, the group entered in it, what Transform Again would repeat, what is selected, the
+camera, and the active tool. Each is a part in one table, which taking a baseline and restoring one both walk, so no
+part can be recorded without being put back:
 
 ```ts
 --8<-- "stoat/src/steps/50-replay/baseline.ts:baseline-of"
@@ -169,7 +171,11 @@ over its own baseline. Restoring it is the host's job, in `beforeFirstEvent`:
 ```
 
 `loadState` loads the document in place, as Chapter 11's Open did, and `restorePairedHistory` puts back the history
-saved with it, so a recorded Undo finds its entry. However the replay ends, finished or stopped through `signal`,
+saved with it, so a recorded Undo finds its entry. Two parts live beside the scene, so a load leaves them as they were
+unless the restore puts them back: the entered group, the store `useEnteredGroup(scene)` shares with the canvas, where
+a press moves a child rather than taking its group; and Transform Again's memory, which core's `readTransformMemory`
+reads whole and `writeTransformMemory` puts back, the ids it left selected included, since a move of a duplicate's
+copies folds into it. A baseline that lacks a part keeps what the host has. However the replay ends, finished or stopped through `signal`,
 it then cancels every press and releases every key it still holds, so the next real press does not land inside a
 replayed drag.
 

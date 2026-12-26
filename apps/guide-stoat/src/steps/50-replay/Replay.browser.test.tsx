@@ -234,6 +234,42 @@ it('replays a drag under the tool it was recorded with', async () => {
   expect(worldPoseOf(app.scene, ID.start)).toEqual(moved);
 });
 
+it('replays a drag begun inside an entered group on the child, as it was recorded', async () => {
+  const app = mount();
+  await app.painted();
+  act(() => app.target().entered.enter(ID.group));
+  const group = worldPoseOf(app.scene, ID.group)!;
+  const work = worldPoseOf(app.scene, ID.work)!;
+  const from = { x: work.x + work.width / 2, y: work.y + work.height / 2 };
+  const to = { x: from.x + work.width / 4, y: from.y };
+  await app.record(() => app.drag(app.client(from), app.client(to)));
+  const moved = worldPoseOf(app.scene, ID.work)!;
+  expect(moved.x).toBeGreaterThan(work.x);
+  expect(worldPoseOf(app.scene, ID.group)).toEqual(group);
+
+  act(() => app.target().entered.leaveAll());
+  await app.replay();
+  expect(app.target().entered.get()).toBe(ID.group);
+  expect(worldPoseOf(app.scene, ID.work)).toEqual(moved);
+  expect(worldPoseOf(app.scene, ID.group)).toEqual(group);
+});
+
+it('replays Transform Again with the transform in effect as the recording began, not one made since', async () => {
+  const app = mount();
+  await app.painted();
+  act(() => app.scene.setSelection([ID.start]));
+  app.key('ArrowRight', 'ArrowRight');
+  const nudged = worldPoseOf(app.scene, ID.start)!;
+  await app.record(() => app.key('d', 'KeyD', true));
+  const repeated = worldPoseOf(app.scene, ID.start)!;
+  expect(repeated.x).toBeGreaterThan(nudged.x);
+  expect(repeated.y).toBe(nudged.y);
+
+  app.key('ArrowUp', 'ArrowUp');
+  await app.replay();
+  expect(worldPoseOf(app.scene, ID.start)).toEqual(repeated);
+});
+
 it('holds the history while a recording runs, and lets it go after', async () => {
   const app = mount();
   await app.painted();

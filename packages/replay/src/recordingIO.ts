@@ -84,10 +84,28 @@ const isGuides = (v: unknown): boolean => Array.isArray(v) && v.every((g) => {
   return typeof id === 'string' && (axis === 'x' || axis === 'y') && Number.isFinite(offset) && isSpan(span);
 });
 
+const isTransform = (v: unknown): boolean => isObject(v) && typeof (v as { kind?: unknown }).kind === 'string';
+const isPlacement = (v: unknown): boolean => {
+  if (!isObject(v)) return false;
+  const { transform, poses } = v as { transform?: unknown; poses?: unknown };
+  return isTransform(transform) && (poses === null
+    || (Array.isArray(poses) && poses.every((p) => Array.isArray(p) && p.length === 2 && typeof p[0] === 'string')));
+};
+/** Whether `v` is what Transform Again remembered: `null` for nothing, or a transform with a kind, the ids it left
+ *  selected, and for a duplicate its placements. The transforms are the host's, and its restore reads them. */
+const isTransformMemory = (v: unknown): boolean => {
+  if (v === null) return true;
+  if (!isObject(v)) return false;
+  const { transform, subject, placements } = v as { transform?: unknown; subject?: unknown; placements?: unknown };
+  return isTransform(transform) && isIds(subject)
+    && (placements === undefined || (Array.isArray(placements) && placements.every(isPlacement)));
+};
+
 /** Whether `s` is a baseline replay can restore: none, or a version 2 snapshot holding a scene and a view, with,
  *  where it names them, a tool's id or `null` (and the same for the tool its mode returns to, its entered group and
  *  its symmetry group), a list of selected ids, an object of option values per owner, a mode, a list of anchor
- *  indices, an object of preference values, a list of guides, and an undo stack as an object. The scene, the view,
+ *  indices, an object of preference values, a list of guides, an undo stack as an object, and what Transform Again
+ *  remembered. The scene, the view,
  *  each preference's value and the undo stack are the host's, of any JSON shape, and its restore checks them. */
 const isSceneSnapshot = (s: unknown): boolean => {
   if (s === null) return true;
@@ -101,7 +119,8 @@ const isSceneSnapshot = (s: unknown): boolean => {
     && (b.anchors === undefined || isIndices(b.anchors))
     && (b.prefs === undefined || isObject(b.prefs))
     && (b.guides === undefined || isGuides(b.guides))
-    && (b.history === undefined || isObject(b.history));
+    && (b.history === undefined || isObject(b.history))
+    && (b.transformAgain === undefined || isTransformMemory(b.transformAgain));
 };
 
 /** RFC 1952 gzip identification: every gzip stream starts with these bytes. */

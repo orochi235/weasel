@@ -69,6 +69,7 @@ interface RecordingBaseline<TView = unknown> {
   prefs?: Readonly<Record<string, unknown>>;
   guides?: readonly RecordedGuide[];
   history?: unknown;
+  transformAgain?: RecordedTransformMemory | null;
 }
 ```
 
@@ -88,6 +89,7 @@ interface RecordingBaseline<TView = unknown> {
 | `prefs` | Preference values that change what a gesture or a key does, by path, held over the user's own while the replay runs. |
 | `guides` | The guide lines snapping reads, `{ id, axis, offset, span? }` each, which live outside the scene. |
 | `history` | The undo stack paired with `scene`, in the host's form, so an Undo the recording holds reaches edits made before it began. Absent, a replay starts with an empty one. |
+| `transformAgain` | What Transform Again would repeat, as core's `readTransformMemory` reads it: `{ transform, subject, placements? }`, the transform, the ids it left selected, and for a duplicate each placement of its copies with their poses as `[id, pose]` pairs. `null` for nothing, which a restore puts back with `forgetTransform`; core's `writeTransformMemory` puts back the rest. Kept beside the scene, so a load leaves it as it was. Absent, a replay keeps the host's. |
 
 Every field past `view` is optional, so a file made before a field existed still plays; an absent one means the
 host's own, as the table says.
@@ -230,7 +232,9 @@ string `key` (keys), or that holds a number, string, or boolean field of the wro
 missing, or is neither `null` nor a version 2 baseline holding `scene` and `view`, or one whose `tool`, `returnTool`,
 `enteredGroup` or `symmetry` is neither a string nor `null`, whose `selection` is not a list of strings, whose
 `toolOptions` is not an object of objects, whose `mode` lacks a string `id` or has a `target` that is not one, whose
-`anchors` are not whole numbers from 0, whose `prefs` or `history` is not an object, or whose `guides` are not each a string `id`,
+`anchors` are not whole numbers from 0, whose `prefs` or `history` is not an object, whose `transformAgain` is neither `null` nor a `transform` object with a
+string `kind`, a `subject` list of strings, and `placements`, if it has them, each a transform and `poses` of `null` or
+`[id, pose]` pairs with a string id, or whose `guides` are not each a string `id`,
 an `axis` of `'x'` or `'y'`, a finite `offset`, and a `span`, if it has one, of a finite `min` and `max`. It rejects an `origin` without a finite `left` and `top`. A file whose viewport names its size `w` and `h`, as
 files saved before 2026-11-17 do, is read as `width` and `height`; a missing size reads as 0.
 
@@ -353,7 +357,9 @@ const recording = createRecordingContribution(createRecordingSession(host, { rec
 `apps/draw/src/recording/useRecording.ts` builds draw's session in a `useMemo` with `recordKey: 'F9'` and
 `filePrefix: 'weaseldraw-recording'`, saves with `downloadBlob`, picks with `pickFile`, reads the profile from a
 preference, and returns `createRecordingContribution` of it. `apps/draw/src/recording/baseline.ts` makes the host's
-`snapshot` and `restore`: the scene encoded with core's `encodeSnapshot`, the view, and the tool, and a restore that
+`snapshot` and `restore` over one table of parts, `REPLAY_PARTS` in `recording/replayState.ts`, which both walk: the
+scene encoded with core's `encodeSnapshot`, the view, the tool, the entered group, Transform Again's memory, and the
+rest of the fields above, and a restore that
 checks the view, loads the scene, and returns the put-back unless the "When a replay ends" preference says to keep the
 replay's drawing.
 

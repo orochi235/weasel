@@ -39,6 +39,8 @@ export function useRecording(target: RecordingTarget): SurfaceContribution {
       returnTool: () => live.current.returnTool(),
       enteredGroup: () => live.current.enteredGroup(),
       enterGroup: (id) => live.current.enterGroup(id),
+      transformMemory: () => live.current.transformMemory(),
+      setTransformMemory: (memory) => live.current.setTransformMemory(memory),
       anchors: () => live.current.anchors(),
       selectAnchors: (indices) => live.current.selectAnchors(indices),
       symmetry: () => live.current.symmetry(),

@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import {
-  HOME_VIEW, SceneCanvas, WeaselProvider, useAction, useLatest,
+  HOME_VIEW, SceneCanvas, WeaselProvider, useAction, useEnteredGroup, useLatest,
   type DebugFlags, type FeaturePreset, type SceneCanvasApi,
 } from '@weasel-js/core';
 import { useSelection } from '@weasel-js/editing';
@@ -68,12 +68,15 @@ export function ReplayApp({ scene, onTarget }: ReplayAppProps) {
   const canvas = useRef<SceneCanvasApi | null>(null);
   // The tools the canvas publishes, for the one that is active.
   const tools = useLatest(useScopedTools());
+  // The scene's shared entered group, which the canvas uses, given none of its own.
+  const entered = useEnteredGroup(scene);
   const target = useCallback((): ReplayTarget | null => canvas.current && {
     scene,
     canvas: canvas.current,
+    entered,
     tool: () => tools.current?.activeNow() ?? null,
     setTool: (id) => tools.current?.setActive(id),
-  }, [scene, tools]);
+  }, [scene, entered, tools]);
   useLayoutEffect(() => onTarget?.(target), [onTarget, target]);
   // One recorder a document. Handed another scene, the app starts a new one, and what the old one was doing ends with
   // the commit that swaps them, before another event can reach the new document.

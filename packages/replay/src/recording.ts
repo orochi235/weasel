@@ -41,6 +41,23 @@ export interface RecordingBaseline<TView = unknown> {
   /** The undo stack paired with `scene`, in the host's form, so an Undo the recording holds reaches edits made before
    *  it began. Absent, a replay starts with an empty one. */
   history?: unknown;
+  /** What Transform Again would repeat at `start()`, as core's `readTransformMemory` reads it, `null` for nothing, so
+   *  a recorded repeat does what it did rather than whatever transform the host made since. Absent, a replay keeps
+   *  the host's. */
+  transformAgain?: RecordedTransformMemory | null;
+}
+
+/** What a scene remembers for Transform Again, as a recording keeps it: core's `TransformMemory`, whose transforms
+ *  the recorder reads only as far as their `kind`. */
+export interface RecordedTransformMemory {
+  readonly transform: { readonly kind: string };
+  /** The ids selected once the transform landed. */
+  readonly subject: readonly string[];
+  /** For a duplicate, each placement of its copies: the duplicate landing them there, and each copy's pose there. */
+  readonly placements?: readonly {
+    readonly transform: { readonly kind: string };
+    readonly poses: readonly (readonly [string, unknown])[] | null;
+  }[];
 }
 
 /** A guide line a recording began with: `axis` `'x'` is a vertical line at `x = offset`, and `span` the stretch on

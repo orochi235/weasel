@@ -11,7 +11,8 @@ const target = (over: Pick<RecordingTarget, 'scene' | 'view' | 'setView'> & Part
   toolOptions: () => ({}), holdToolOptions: () => () => {},
   mode: () => ({ id: 'normal' }), leaveMode: () => {}, enterMode: () => false, modeHoldsEdits: () => false,
   pairHistory: () => null, restoreHistory: () => {}, holdSave: () => () => {},
-  returnTool: () => undefined, enteredGroup: () => null, enterGroup: () => {}, anchors: () => [], selectAnchors: () => {},
+  returnTool: () => undefined, enteredGroup: () => null, enterGroup: () => {}, transformMemory: () => null, setTransformMemory: () => {},
+  anchors: () => [], selectAnchors: () => {},
   symmetry: () => null, holdSymmetry: () => {}, prefs: () => ({}), holdPrefs: () => () => {}, guides: () => [], setGuides: () => {},
   ...over,
 });
