@@ -31,10 +31,11 @@ export { axisAlignedBounds, positiveBox, unionAabb, unionBounds } from '../core/
 export type { Dims, LayerDims } from '../core/layers/dims';
 export type { HeldModifiers } from '../core/modifierState';
 export type { ArrangeArgs, ArrangedPose } from '../core/ops/arrange';
+export type { PlacedNode } from '../core/ops/cascade';
 export type { InsertArgs, InsertOp } from '../core/ops/create';
 export { createHistory } from '../core/ops/createHistory';
 export type { CreateHistoryOptions } from '../core/ops/createHistory';
-export type { DeleteArgs, PlacedNode } from '../core/ops/delete';
+export type { DeleteArgs } from '../core/ops/delete';
 export type { NodeFlagArgs } from '../core/ops/nodeFlags';
 export { createOpRegistry, defaultOpRegistry, registerOpFactory } from '../core/ops/registry';
 export type { CreateOpRegistryOptions, OpFactory, OpRegistry } from '../core/ops/registry';
