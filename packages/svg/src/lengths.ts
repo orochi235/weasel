@@ -9,7 +9,7 @@
 
 import { isLengthUnit } from './lengthUnits';
 import { emsPer, fixedPx, fontSizeOf } from './fontSize';
-import { mediaOf } from './cascade';
+import { mediaOf, rootFontSizeOf } from './cascade';
 import { geometryAttribute } from './cssGeometry';
 import { styleAt } from './styleAt';
 import { parseViewBoxAttr } from './viewBox';
@@ -41,7 +41,8 @@ function viewportFrom(start: Element | null): Viewport | undefined {
     const box = parseViewBoxAttr(e.getAttribute('viewBox'));
     if (box) return { width: box.width, height: box.height };
     if (tag === 'marker') return markerViewport(e);
-    if (tag === 'svg' && !hasSvgAbove(e)) return orUndefined(outerViewportOf(e));
+    // The root's font size is settled with its stylesheets, as the media environment reads it (`rootFontSizeOf`).
+    if (tag === 'svg' && !hasSvgAbove(e)) return orUndefined(outerViewportOf(e, e === e.ownerDocument.documentElement ? rootFontSizeOf(e.ownerDocument) : undefined));
     let outer: Viewport | undefined | null = null;
     const around = (): Viewport | undefined => {
       if (outer === null) outer = viewportOf(e);

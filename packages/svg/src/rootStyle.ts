@@ -1,5 +1,8 @@
 /** What the outermost `<svg>` states of itself in its `style` attribute, which the media environment and the root viewport read
- *  before any stylesheet can: the cascade reads that environment, so a rule hung on a media query cannot size it. */
+ *  before any stylesheet can: the cascade reads that environment, so a rule hung on a media query cannot size it. The
+ *  root's font size, which an `em` side is of, is the one exception, and the cycle is cut once (`settledSheet` in
+ *  `cascade.ts`): a stylesheet's font size is read under the rules the root's own size selects, and a size that itself
+ *  hangs on a media query is taken from that first pass, not iterated. */
 import { parseDeclarations } from './cssScan';
 import { isDeclarationInvalid } from './properties';
 

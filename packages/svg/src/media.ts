@@ -76,12 +76,14 @@ export const DEFAULT_MEDIA_ENVIRONMENT: SvgMediaEnvironment = {
  * The environment a parse of this `<svg>` evaluates media against: the
  * defaults, with the viewport its percentages read (`outerViewportOf`), which
  * is 300 × 150 on a side nothing sizes. `overrides` win over all of it.
+ * `fontSize` is the root's computed font size, for an `em` side; without it, its own `style` or attribute's.
  */
 export function mediaEnvironmentFor(
   root: Element,
   overrides: Partial<SvgMediaEnvironment> = {},
+  fontSize = fontSizeOf({ 'font-size': rootFontSize(root) ?? undefined }),
 ): SvgMediaEnvironment {
-  const { width, height } = outerViewportOf(root, fontSizeOf({ 'font-size': rootFontSize(root) ?? undefined }));
+  const { width, height } = outerViewportOf(root, fontSize);
   return {
     ...DEFAULT_MEDIA_ENVIRONMENT,
     width,
