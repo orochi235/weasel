@@ -6,7 +6,7 @@
 
 import { CONSTRAINT_TOLERANCE } from './check';
 import { constraintApplies, type ConstraintPoint } from './points';
-import { projectionKey, projectPoint, scaleAlong, type ConstraintProjections } from './projection';
+import { projectionKey, projectPoint, unprojectDelta, type ConstraintProjections } from './projection';
 import { frameAt } from './residuals';
 import type { SolveConstraintsOptions } from './solve';
 import { mobilityOf, type Tiers } from './system';
@@ -107,7 +107,7 @@ export function turnedStart(
     const turn = (i: number, r: Place, map: ConstraintProjections[number]) => {
       const [u, v] = [r.x - pivot.x, r.y - pivot.y];
       const w = at(i);
-      moved.set(i, { x: w.x + (u * cos - v * sin) / scaleAlong(map, 0), y: w.y + (u * sin + v * cos) / scaleAlong(map, 1) });
+      moved.set(i, { x: w.x + unprojectDelta(map, 0, u * cos - v * sin), y: w.y + unprojectDelta(map, 1, u * sin + v * cos) });
     };
     if (free(a)) turn(a, p, s.maps[0]);
     if (free(b)) turn(b, q, s.maps[1]);

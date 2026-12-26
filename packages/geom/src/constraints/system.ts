@@ -4,7 +4,7 @@
  */
 
 import type { ConstraintPoint } from './points';
-import { scaleAlong } from './projection';
+import { unprojectDelta } from './projection';
 import {
   frameAt, handleAt, nearestParam, residualRows, spaceSize, writeResiduals, type ResidualSpace,
 } from './residuals';
@@ -207,7 +207,7 @@ function startOnPaths(sys: System, y: Float64Array, count: number, opts: SolveCo
       const [{ c, space, param }] = bound;
       const off = new Float64Array(2);
       writeResiduals(c, at, space, off, 0, undefined, param);
-      for (let k = 0; k < 2; k++) y[2 * a + k] -= off[k] / scaleAlong(space.maps?.[0], k);
+      for (let k = 0; k < 2; k++) y[2 * a + k] -= unprojectDelta(space.maps?.[0], k, off[k]);
       continue;
     }
     const own = slidingSystem(sys, bound, a, count);
