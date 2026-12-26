@@ -49,7 +49,9 @@ export function useIdReaders(
       return last && !last.renderer.isContextLost() ? last : null;
     };
     const args = (last: IdFrame, rect: Rect, options?: CanvasIdReadOptions) =>
-      [last.commands() as DrawCommand[], viewToMat3(last.view), { rect, minAlpha: options?.minAlpha, exclude: options?.exclude }] as const;
+      // The programs the frame was painted with, not a shader re-registered since that the next paint will show.
+      [last.commands() as DrawCommand[], viewToMat3(last.view),
+        { rect, minAlpha: options?.minAlpha, exclude: options?.exclude, drawnPrograms: true }] as const;
     return {
       readIds: (rect, options) => {
         const last = live();

@@ -30,7 +30,8 @@ const STATE: { -readonly [K in keyof GpuDrawState]: GpuDrawState[K] } = {
 };
 
 /** Every draw the renderer issues goes through here, so the frame's
- *  draw-call count cannot miss one, and an id frame's id reaches every draw. */
+ *  draw-call count cannot miss one, and an id frame's id reaches every draw.
+ *  It counts the draws the backend issued, not those it declined. */
 export function drawTriangles(
   ctx: DrawContext, program: ShaderProgram, geometry: GpuGeometry, count: number,
   options: DrawOptions = NO_OPTIONS,
@@ -41,6 +42,6 @@ export function drawTriangles(
   STATE.colorWrite = colorWrite;
   STATE.stencil = options.stencil ?? null;
   STATE.ids = options.ids ?? (ctx.ids !== undefined && colorWrite && idDrawn(ctx, ctx.ids, program));
-  ctx.gpu.draw(STATE, geometry, count, options.firstIndex, options.instances);
-  if (ctx.stats) ctx.stats.drawCalls++;
+  const issued = ctx.gpu.draw(STATE, geometry, count, options.firstIndex, options.instances);
+  if (issued && ctx.stats) ctx.stats.drawCalls++;
 }

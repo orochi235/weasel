@@ -74,8 +74,8 @@ export class WgpuProgram implements GpuProgram {
   readonly groups: readonly (readonly Binding[])[];
   readonly usesNdc: boolean;
   readonly pipelines = new Map<string, PipelineSlot>();
-  /** Pipelines whose error scope has not settled, each drawn in a submit of its own until it does, with a promise
-   *  of the GPU's answer, which settles once any refusal is recorded. */
+  /** Pipelines whose error scope has not settled, each drawn in a submit of its own until it does, with the promise
+   *  of its scopes, which resolves once the GPU has answered (a refusal included) and never rejects. */
   readonly unsettled = new Map<GPURenderPipeline, Promise<void>>();
   /** The GPU refused the module: a draw with it would void every command
    *  submitted beside it. */

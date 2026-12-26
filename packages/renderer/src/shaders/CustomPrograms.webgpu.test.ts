@@ -80,6 +80,13 @@ describe('a custom program replaced on WebGPU', () => {
     expect(now).not.toBe(working);
   });
 
+  it('resolves registerProgramAsync for a replacement superseded while it waits', async () => {
+    const { r } = await drawing();
+    const first = r.registerProgramAsync(registerProgram('fx', source('vec4f(0.5)'), { replace: true }));
+    r.registerProgram(registerProgram('fx', source('vec4f(0.25)'), { replace: true }));
+    await expect(first).resolves.toBeUndefined();
+  });
+
   it('reports a source that fails its first compile once', async () => {
     const { fake, frame } = await drawing();
     _resetProgramRegistryForTests();

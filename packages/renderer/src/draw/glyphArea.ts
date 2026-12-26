@@ -1,6 +1,6 @@
 import { glyphNeedsArea, GLYPH_AREA_MARGIN, type GlyphPxPerUv } from '@weasel-js/font';
 import type { GlMat3 } from '@weasel-js/geom';
-import { glyphUvAxes, screenUvAxes } from '../glyphCorners';
+import { glyphUvAxes, screenUvAxes, type AxisScale } from '../glyphCorners';
 
 /** Relative difference under which two glyph quads' texture scales count as one size. */
 const SAME_SCALE = 1e-4;
@@ -20,26 +20,28 @@ export function sameUvMapping(quads: ArrayLike<number>, a: number, b: number): b
 }
 
 /**
- * How far each glyph quad of a group grows for area coverage, in screen units:
+ * How far each glyph quad of a group grows for area coverage, in device pixels:
  * 0 unless the glyph is small enough on screen to need it. Asked quad by quad,
  * since a group merges runs of one face and paint whatever their sizes; a quad
  * mapped as the last one asked reuses its answer. Device pixels decide it, not
- * CSS ones.
+ * CSS ones, along each axis at its own scale; `placeGlyph` takes the growth
+ * with `scale` to grow each pair of edges by it.
  */
 export class QuadGrowth {
   private quads: ArrayLike<number> = [];
   private m: GlMat3 = new Float64Array(9);
-  private dpr = 1;
   private tanItalic = 0;
   private fieldScale: readonly [number, number] = [1, 1];
   private last = -1;
   private grow = 0;
+  /** Device pixels a CSS one along each axis, as `begin` was given them. */
+  scale: AxisScale = { x: 1, y: 1 };
 
-  /** Start on `quads`, drawn through `m` at `dpr` device pixels a CSS one. */
+  /** Start on `quads`, drawn through `m` at `scale` device pixels a CSS one. */
   begin(
-    quads: ArrayLike<number>, m: GlMat3, dpr: number, tanItalic: number, fieldScale: readonly [number, number],
+    quads: ArrayLike<number>, m: GlMat3, scale: AxisScale, tanItalic: number, fieldScale: readonly [number, number],
   ): this {
-    this.quads = quads; this.m = m; this.dpr = dpr; this.tanItalic = tanItalic; this.fieldScale = fieldScale;
+    this.quads = quads; this.m = m; this.scale = scale; this.tanItalic = tanItalic; this.fieldScale = fieldScale;
     this.last = -1;
     return this;
   }
@@ -48,8 +50,8 @@ export class QuadGrowth {
   at(at: number): number {
     if (this.last >= 0 && sameUvMapping(this.quads, at, this.last)) return this.grow;
     this.last = at;
-    const pxPerUv = screenUvAxes(this.m, this.dpr, glyphUvAxes(this.quads, at, this.tanItalic));
-    this.grow = glyphNeedsArea(this.fieldScale, pxPerUv) ? GLYPH_AREA_MARGIN / this.dpr : 0;
+    const pxPerUv = screenUvAxes(this.m, this.scale, glyphUvAxes(this.quads, at, this.tanItalic));
+    this.grow = glyphNeedsArea(this.fieldScale, pxPerUv) ? GLYPH_AREA_MARGIN : 0;
     return this.grow;
   }
 }

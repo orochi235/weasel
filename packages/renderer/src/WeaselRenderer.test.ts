@@ -252,6 +252,19 @@ describe('WeaselRenderer context loss', () => {
     expect(names).toContain('compileShader');
   });
 
+  it('forgets its baked tiles at a context loss, before any restore', () => {
+    const canvas = makeFakeCanvas();
+    const r = new WeaselRenderer({ canvas, width: 100, height: 100, dpr: 1 });
+    const image = { width: 2, height: 2 } as ImageBitmap;
+    expect(r.tiles.bake([{ kind: 'image', image, x: 0, y: 0, width: 2, height: 2 }], 8)).not.toBeNull();
+    expect(r.tiles.count).toBe(1);
+    const generation = r.tiles.generation;
+    canvas.dispatchEvent('webglcontextlost');
+    expect([r.tiles.count, r.tiles.bytes]).toEqual([0, 0]);
+    expect(r.tiles.generation).not.toBe(generation);
+    r.dispose();
+  });
+
   it('holds no context-loss listener on a canvas whose renderer failed mid-construction', () => {
     const lost = new Proxy(recorder.gl, {
       get(target, prop) {

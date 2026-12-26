@@ -604,6 +604,12 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 
 ## Renderer (2026-12-22)
 
+- 2026-12-26 (the ruling's direction, scour fix 1926, renderer.shaders.glsl D30): the kit evaluates a GLSL
+  preprocessor condition three ways, in 32-bit signed integers, in 32-bit integers where an unsigned operand makes an
+  operation unsigned, and in 64-bit integers so. Where they disagree on whether it holds, the shader is left
+  unwrapped (no group color, no pick id) rather than wrapped by a guess at the driver's arithmetic. Picking one model,
+  32-bit unsigned as the defect asked, was the alternative.
+
 - 2026-12-24 (the ruling's direction, scour fix 1735, renderer.paints D66): `MeshPatch.points` is a readonly tuple of
   exactly twelve or exactly sixteen points (`MeshPatchPoints`), so a patch the evaluators would throw on does not
   typecheck. `isValidPatch` is a type guard over any value, which document and SVG readers narrow through, and
@@ -9655,6 +9661,11 @@ Calls the lanes made without a ruling:
   own start (`BusState.rampFrom`, `rampStart`, set by `setGain` from the level the previous ramp had reached, heard or
   not), not from the fader, which a mute or another bus's solo holds at 0. Voices and buses share one helper,
   `rampedValue` (`packages/audio/src/ramp.ts`). A second gain node as the audibility gate was the alternative.
+- 2026-12-26 (the ruling's direction, renderer.api D52): an id frame keeps the shader programs the last `render` drew
+  with when asked (`RenderIdsOptions.drawnPrograms`), skipping the program refresh (pending replacements and the source
+  scan) while still compiling a program never built. Core's `useIdReaders` asks on both readers, so a canvas pick
+  answers the frame on screen; `renderIds` without it still draws as `render` would now. Dropping the refresh for every
+  id frame was the alternative.
 
 ## Audit scour fix 1905 (2026-12-25): audio.part2_1 and audio.part1
 

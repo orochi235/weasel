@@ -106,7 +106,7 @@ leaves them as given; a gradient or pattern fill contributes only its opacity.
 | `children` | `DrawCommand[]` | | Drawn in order. |
 | `transform` | `GlMat3` | identity | Maps the children into the parent's space. |
 | `alpha` | `number` | 1 | Multiplies every child's alpha. |
-| `colorMatrix` | `number[]` | identity | A 4×5 matrix, row-major, 20 numbers: `out = M₄ₓ₄ · in + bias`, on straight RGBA in 0..1. |
+| `colorMatrix` | `Float32Array \| readonly number[]` | identity | A 4×5 matrix, row-major, 20 numbers: `out = M₄ₓ₄ · in + bias`, on straight RGBA in 0..1. |
 | `clip` | `Path` | none | The children paint only inside it. On a group with `effects`, `isolate`, or its own `composite`, it cuts the finished surface instead. |
 | `effects` | `readonly Effect[]` | none | Full-screen passes over this group's own pixels, in order, before it is composited. |
 | `isolate` | `boolean` | `false` | Draw the children into a buffer of their own and composite it once. |
@@ -114,8 +114,10 @@ leaves them as given; a gradient or pattern fill contributes only its opacity.
 | `retain` | `string` | none | Keep this group's pixels in a texture under this id and composite it on later frames. |
 | `pickId` | `number` | inherited | The id this group's pixels carry into an id frame. See [Pick ids](#pick-ids). |
 
-- **Clips nest at most 7 deep.** Each clip is rasterized into the stencil buffer before the children draw,
-  and the renderer throws past the seventh level.
+- **Clips nest at most 7 deep in one render target.** Each clip is rasterized into the stencil buffer before
+  the children draw, and the renderer throws past the seventh level. A group with `effects`, `isolate`, or its
+  own `composite` draws its children into a target of their own, which starts a new count for them; the
+  group's own clip counts against its parent's target.
 - **`effects` make a render-target boundary.** The children draw into a buffer of their own, each effect
   reads the previous one's output, and the result is composited back under the group's `transform`,
   `alpha`, `colorMatrix`, its own `clip`, and the clip around it. A blur there blurs this group and nothing
@@ -170,7 +172,9 @@ caching strategy is §4.12.
   (default `1 / 255`). Effects claim what they paint: a blur claims the pixels it spreads into, with the id its
   children left there, else its own group's.
 - **A custom shader claims what it paints** where it is a WGSL `fragment()`, or GLSL with one `main` and a single
-  `vec4` output. Any other, a whole WGSL module included, writes no id and leaves the ids beneath.
+  `vec4` output. Any other, a whole WGSL module included, writes no id and leaves the ids beneath it in the
+  target it draws into. Inside a group with a buffer of its own (`effects`, `isolate`, or its own
+  `composite`), that group's composite claims the pixels it painted with the group's id, if it has one.
 - **An ordinary frame ignores it.** Reading ids back (`renderIds`, `renderIdsAsync`, the `exclude` set) is §4.2.
 
 ## Text

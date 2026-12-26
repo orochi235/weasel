@@ -38,6 +38,12 @@ export interface RenderIdsOptions extends Pick<RenderOptions, 'screen'> {
   /** Groups whose `pickId` is in this set are left out of the frame, children
    *  and all, so a read shows what is beneath them. */
   exclude?: ReadonlySet<number>;
+  /** Draw with the shader programs the last `render` drew with, rather than
+   *  picking up a source re-registered (`replace: true`) or a WebGPU
+   *  replacement that has passed its trial since: what reading back the ids of
+   *  the frame on screen needs. A program never built is still compiled.
+   *  Default `false`, drawing as `render` would now. */
+  drawnPrograms?: boolean;
 }
 
 /** What an id frame read back: for each device pixel, the `pickId` of the

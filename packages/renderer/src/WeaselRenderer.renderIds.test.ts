@@ -1,10 +1,11 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect } from 'vitest';
 import { createGLRecorder } from './testing/glRecorder';
 import { WeaselRenderer } from './WeaselRenderer';
 import type { DrawCommand } from './DrawCommand';
 import { ID_UNIFORM } from './shaders/idOutput';
 import { glUniformLocation } from './gpu/webgl/GlProgram';
 import { idMask } from './draw/idRender';
+import { registerProgram, _resetProgramRegistryForTests } from './shaders/registerProgram';
 
 const rect = (x: number): DrawCommand => ({
   kind: 'path',
@@ -80,5 +81,73 @@ describe('WeaselRenderer.renderIdsAsync', () => {
     let result: Promise<unknown> | undefined;
     expect(() => { result = r.renderIdsAsync(bad); }).not.toThrow();
     await expect(result).rejects.toThrow(RangeError);
+  });
+});
+
+describe('WeaselRenderer.renderIds with drawnPrograms', () => {
+  const frag = (marker: string) => `#version 300 es
+precision highp float;
+out vec4 outColor;
+void main() { outColor = vec4(${marker}); }
+`;
+  const compiledSince = (rec: ReturnType<typeof createGLRecorder>, from: number, marker: string) =>
+    rec.calls.slice(from).some((c) => c.name === 'shaderSource' && String(c.args[1]).includes(marker));
+
+  afterEach(() => _resetProgramRegistryForTests());
+
+  it('draws with the program the last render drew, leaving a replacement for the next render', () => {
+    const { rec, r } = setup();
+    const program = registerProgram('ids-hot', { glsl: { frag: frag('1.0') } });
+    const frame = [tagged(1, { kind: 'shader', program, uniforms: {}, bounds: { x: 0, y: 0, width: 10, height: 10 } })];
+    r.render(frame);
+    registerProgram('ids-hot', { glsl: { frag: frag('0.5') } }, { replace: true });
+    let from = rec.calls.length;
+    r.renderIds(frame, undefined, { drawnPrograms: true });
+    expect(compiledSince(rec, from, 'vec4(0.5)')).toBe(false);
+    from = rec.calls.length;
+    r.render(frame);
+    expect(compiledSince(rec, from, 'vec4(0.5)')).toBe(true);
+  });
+
+  it('still compiles a program no frame has drawn yet', () => {
+    const { rec, r } = setup();
+    const program = registerProgram('ids-new', { glsl: { frag: frag('0.25') } });
+    const from = rec.calls.length;
+    r.renderIds([tagged(1, { kind: 'shader', program, uniforms: {}, bounds: { x: 0, y: 0, width: 10, height: 10 } })], undefined, { drawnPrograms: true });
+    expect(compiledSince(rec, from, 'vec4(0.25)')).toBe(true);
+  });
+
+  it('without it, draws with the replacement as render would now', () => {
+    const { rec, r } = setup();
+    const program = registerProgram('ids-now', { glsl: { frag: frag('1.0') } });
+    const frame = [tagged(1, { kind: 'shader', program, uniforms: {}, bounds: { x: 0, y: 0, width: 10, height: 10 } })];
+    r.render(frame);
+    registerProgram('ids-now', { glsl: { frag: frag('0.75') } }, { replace: true });
+    const from = rec.calls.length;
+    r.renderIds(frame);
+    expect(compiledSince(rec, from, 'vec4(0.75)')).toBe(true);
+  });
+});
+
+describe('WeaselRenderer.renderIds over an opaque canvas', () => {
+  function opaqueSetup(alpha: boolean) {
+    const rec = createGLRecorder({ contextAttributes: { stencil: true, alpha } });
+    const r = new WeaselRenderer({ gl: rec.gl, width: 100, height: 50, dpr: 1 });
+    rec.reset();
+    return { rec, r };
+  }
+  const rgb8Colors = (rec: ReturnType<typeof createGLRecorder>) =>
+    rec.calls.filter((c) => c.name === 'texImage2D' && c.args[2] === rec.gl.RGB8).length;
+
+  it('draws into a root whose color has no alpha, and keeps group buffers transparent', () => {
+    const { rec, r } = opaqueSetup(false);
+    r.renderIds([tagged(1, { kind: 'group', isolate: true, children: [rect(0)] })]);
+    expect(rgb8Colors(rec)).toBe(1);
+  });
+
+  it('draws into an ordinary root over a canvas with alpha', () => {
+    const { rec, r } = opaqueSetup(true);
+    r.renderIds([tagged(1, rect(0))]);
+    expect(rgb8Colors(rec)).toBe(0);
   });
 });

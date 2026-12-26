@@ -278,7 +278,7 @@ function settle(step: () => void): () => void {
 
 /** What every frame does before it draws. A frame that threw part-way never unwound: its group stack, transient meshes,
  *  and staged vertices are still here. */
-export function startFrame(res: ContextResources, programs: CustomPrograms, groupState: GroupState): void {
+export function startFrame(res: ContextResources, programs: CustomPrograms, groupState: GroupState, refreshPrograms = true): void {
   // Free GPU resources whose Mesh was GC'd since the last frame. Done here, before any draws:
   // deleting from the FinalizationRegistry callback directly races a draw in flight.
   res.meshCache.drainPendingDeletes();
@@ -286,7 +286,7 @@ export function startFrame(res: ContextResources, programs: CustomPrograms, grou
   // A renderer that only bakes tiles never opens an image-cache frame, which is what drains it otherwise.
   res.imageCache.drainPendingDeletes();
   res.textureCache.sweep(textureRegistry);
-  programs.refresh();
+  if (refreshPrograms) programs.refresh();
   groupState.reset();
   res.drawBatch.reset();
   // A frame that threw part-way left its clip here.

@@ -15,7 +15,7 @@ export interface GroupFrame {
   transform?: GlMat3;
   alpha?: number;
   /** Row-major 4×5 color matrix (20 floats). Absent leaves the stack unchanged. */
-  colorMatrix?: Float32Array | number[];
+  colorMatrix?: Float32Array | readonly number[];
   /** The id the frame's pixels carry into an id frame. Absent inherits. */
   pickId?: number;
   /** Move what draws but not the frame a `'local'` paint is measured in: a
@@ -62,7 +62,7 @@ export class GroupState {
           this.colorMatrix,
           frame.colorMatrix instanceof Float32Array
             ? frame.colorMatrix
-            : new Float32Array(frame.colorMatrix),
+            : Float32Array.from(frame.colorMatrix),
           new Float32Array(20),
         )
       : this.colorMatrix;

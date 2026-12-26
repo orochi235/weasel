@@ -2,6 +2,7 @@ import type { ShaderProgram } from './shaders/ShaderProgram';
 import type { GpuDevice, GpuPassDesc } from './gpu/types';
 import { openWebGL } from './gpu/webgl/openWebGL';
 import { openWebGPU } from './gpu/webgpu/openWebGPU';
+import { onDeviceLost } from './gpu/webgpu/deviceLoss';
 import { resetBakeBudget, DEFAULT_BAKE_BUDGET } from '@weasel-js/font';
 import { PaintScratch } from './paintScratch';
 import type { ImageMinification } from './cache/GLImageCache';
@@ -67,6 +68,8 @@ export class WeaselRenderer {
   /** True after `dispose()`. A disposed renderer ignores further `render()`
    *  calls and `registerProgram()` calls. */
   private disposed = false;
+  /** Stops hearing a WebGPU device's loss; null on WebGL, whose loss `loss` hears. */
+  private unwatchDevice: (() => void) | null = null;
 
   constructor(opts: WeaselRendererOptions) {
     const { device, lossTarget } = opts.gpu ? { ...openWebGPU(opts.gpu), lossTarget: null } : openWebGL(opts);
@@ -120,7 +123,9 @@ export class WeaselRenderer {
       res.registerParts(this, this.groupState);
       // Last: a constructor that throws (a lost context fails the compile above) must leave no listener to rebuild it.
       // A context lost before this was built sent its loss event to no one.
-      this.loss = watchContextLoss(opts.gpu ? null : this.canvas ?? lossTarget, () => this.onContextRestored(), !opts.gpu && this.gpu.isContextLost(), () => this.res.contextLost());
+      const onLost = () => this.onContextLost();
+      this.loss = watchContextLoss(opts.gpu ? null : this.canvas ?? lossTarget, () => this.onContextRestored(), !opts.gpu && this.gpu.isContextLost(), onLost);
+      this.unwatchDevice = opts.gpu ? onDeviceLost(opts.gpu.device, onLost) : null;
     } catch (error) {
       device.dispose?.();
       throw error;
@@ -150,7 +155,9 @@ export class WeaselRenderer {
    * failed compile on either backend, and with the error `registerProgram` throws for a missing registration or
    * source. A replacement for a program already drawn resolves only once the GPU has accepted it in every state the
    * program it replaces draws in, and rejects with the GPU's refusal of any, the replaced program still drawing; on
-   * WebGPU that wait needs no frame drawn. A disposed renderer resolves at once and compiles nothing.
+   * WebGPU that wait needs no frame drawn, and a first registration resolves on the shader module alone, as its
+   * pipelines are made by the draws that need them. A replacement superseded or released while waiting resolves. A
+   * disposed renderer resolves at once and compiles nothing.
    */
   async registerProgramAsync(handle: ShaderProgramHandle): Promise<void> {
     if (this.disposed) return;
@@ -168,7 +175,10 @@ export class WeaselRenderer {
 
   /** Confine this renderer to a rect of its drawing buffer. `null` removes the offset and the scissor: it draws at its
    *  own `width` and `height`, which only `resize()` changes, from the buffer's bottom left (the canvas's top left too
-   *  where the two are one size), and its clear covers the whole buffer. Takes effect from the next `render()`. */
+   *  where the two are one size), and its clear covers the whole buffer. Takes effect from the next `render()`.
+   *
+   *  On WebGPU the renderer still presents the whole canvas each frame, so whatever else was drawn on it, outside
+   *  the rect as well, is replaced: share a canvas between renderers only on WebGL. */
   setTarget(target: RenderTarget | null): void {
     this.target = target;
   }
@@ -180,6 +190,13 @@ export class WeaselRenderer {
 
   /** The GPU API this renderer draws with. */
   get backend(): RendererBackend { return this.gpu.language === 'wgsl' ? 'webgpu' : 'webgl2'; }
+
+  /** At a loss, on either backend: every texture and target the pools hold died with it, so they are forgotten
+   *  now, and a tile holder sees `tiles.generation` move without waiting for a restore WebGPU never sends. */
+  private onContextLost(): void {
+    this.res.contextLost();
+    this.releasePools();
+  }
 
   private onContextRestored(): void {
     this.gpu.beginFrame();
@@ -195,9 +212,11 @@ export class WeaselRenderer {
   }
 
   /** Free every GPU resource this renderer created and detach its
-   *  context-loss listeners. Idempotent. The context itself is left alone, so
-   *  a caller-owned context can host renderer after renderer without
-   *  accumulating anything.
+   *  context-loss listeners. Idempotent. A WebGL context is left alone, so a
+   *  caller-owned context can host renderer after renderer without
+   *  accumulating anything. A WebGPU canvas context is unconfigured, even one
+   *  passed in `gpu.context`, and must be configured again before any other
+   *  use; a new renderer on it does that itself.
    *
    *  A disposed renderer ignores further `render()`, `registerProgram()` and `setImageMinification()`
    *  calls. */
@@ -205,6 +224,7 @@ export class WeaselRenderer {
     if (this.disposed) return;
     this.disposed = true;
     this.loss?.detach();
+    this.unwatchDevice?.();
     try {
       this.res.dispose();
     } finally {
@@ -224,10 +244,12 @@ export class WeaselRenderer {
   /**
    * Draw one frame.
    *
-   * `viewMatrix` is the frame's world→screen transform. It is only consulted
-   * by `units: 'world'` gradients and patterns, which fall back to screen space without
-   * it — every other command carries its own transform in the stream, so
-   * callers with no view concept can keep calling `render(commands)`.
+   * `viewMatrix` is the frame's world→screen transform. Pass it whenever the
+   * frame has a view, even though every command carries its own transform in
+   * the stream. Without it, paint in `units: 'world'` of any kind is measured
+   * in screen space, and a retained group holding such paint cannot follow a
+   * pan and is drawn again each frame the view moves. Only a caller with no
+   * view at all calls `render(commands)` alone.
    */
   render(commands: DrawCommand[], viewMatrix?: GlMat3, opts?: RenderOptions): void {
     if (this.disposed || this.isContextLost()) return;
@@ -310,7 +332,7 @@ export class WeaselRenderer {
   private idFrame(commands: DrawCommand[], viewMatrix: GlMat3 | undefined, opts: RenderIdsOptions, sync: boolean): IdBuffer | Promise<IdBuffer> {
     if (this.disposed || this.isContextLost()) return { x: 0, y: 0, width: 0, height: 0, data: new Uint32Array(0) };
     const device = this.deviceRect();
-    this.beginFrame();
+    this.beginFrame(opts.drawnPrograms !== true);
     const gpu = this.gpu;
     gpu.beginFrame();
     const res = this.res;
@@ -333,10 +355,11 @@ export class WeaselRenderer {
     }
   }
 
-  /** What every frame does before it draws: see `startFrame`. */
-  private beginFrame(): void {
+  /** What every frame does before it draws: see `startFrame`. `refreshPrograms` false keeps the programs the last
+   *  frame drew with. */
+  private beginFrame(refreshPrograms = true): void {
     resetBakeBudget(this.bakeBudget);
-    startFrame(this.res, this.programs, this.groupState);
+    startFrame(this.res, this.programs, this.groupState, refreshPrograms);
   }
 
   /** The draw context of one frame; `target` says where it draws. */
@@ -373,14 +396,22 @@ export class WeaselRenderer {
   /** Tiles baked for `TileDrawCommand`s: see `RendererTiles`. */
   readonly tiles: RendererTiles;
 
-  /** What the last `render()` cost: GL draw calls issued and CPU milliseconds
+  /** What the last `render()` cost: GPU draw calls issued and CPU milliseconds
    *  spent issuing them, in total and per requested span. GPU time is not
    *  measured; the GPU runs asynchronously. */
   lastFrameStats(): RenderStats {
     return this.stats;
   }
 
-  /** Whether every program started compiling has finished, asked without waiting; a frame drawn sooner waits. */
+  /**
+   * Whether every program started compiling has finished, asked without
+   * waiting: on WebGL, whether every program has compiled and linked; on
+   * WebGPU, whether the GPU has answered for every shader module and pipeline
+   * started. A frame drawn sooner waits for the compile only on WebGL. On
+   * WebGPU it does not wait: a draw whose pipeline is still unsettled goes in a
+   * submit of its own, and one the GPU then refuses is missing from the frame.
+   * Await {@link registerProgramAsync} to know a program draws.
+   */
   programsReady(): boolean { return this.res.programsReady() && this.programs.programsReady(); }
 
   /** Change `flattenTolerance` after construction; `undefined` restores the default. */

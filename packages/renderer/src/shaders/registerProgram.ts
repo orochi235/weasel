@@ -70,8 +70,9 @@ export interface ShaderSource {
  * where set, `fn vertex(v: KitVertex) -> Varyings`; the kit's prelude
  * declares both types and the entry points (`gpu/webgpu/wgsl/customPrelude.ts`).
  * A `frag` containing a whole module with both `@vertex` and `@fragment`
- * entry points is compiled as is, and `vert` is ignored. Other sources must
- * provide `fn fragment`.
+ * entry points is compiled as is and takes no `vert`: passing one with it is an
+ * error, and the program does not compile. Other sources must provide
+ * `fn fragment`.
  */
 export type ProgramSource =
   | { glsl: ShaderSource; wgsl?: ShaderSource }
@@ -169,11 +170,14 @@ export function getProgramSource(id: string): ProgramSource | null {
  * - The registration lasts for the module's lifetime. To remove it later,
  *   register through `programSourceRegistry.register`, which returns the release.
  *
- * Nothing compiles here. A renderer compiles the source the first time it
- * draws with it and reports a failure to the console, drawing nothing for
- * that command; `WeaselRenderer.registerProgram()` compiles ahead of that and
- * throws `ShaderCompileError` for GLSL failures. WGSL compilation failures are logged asynchronously.
- * Missing registrations or source for the active backend throw immediately.
+ * Nothing compiles here, and nothing checks the source against a backend. A
+ * renderer compiles the source the first time it draws with it and reports a
+ * failure to the console, drawing nothing for that command, as it does for a
+ * program with no source in its backend's language. Only
+ * `WeaselRenderer.registerProgram()`, compiling ahead of the draw, throws: at
+ * once for a missing registration or a missing source for its backend, and
+ * `ShaderCompileError` for a GLSL failure. WGSL compilation failures are logged
+ * asynchronously; `registerProgramAsync` rejects with them.
  */
 export function registerProgram(id: string, source: ProgramSource, options?: ExtensionRegisterOptions): ShaderProgramHandle {
   if (!source.glsl && !source.wgsl) {

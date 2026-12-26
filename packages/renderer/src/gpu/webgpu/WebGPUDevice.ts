@@ -195,16 +195,16 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
     this.frame.clearStencilBits(mask);
   }
 
-  draw(state: GpuDrawState, geometry: GpuGeometry, count: number, firstIndex = 0, instances = 1): void {
+  draw(state: GpuDrawState, geometry: GpuGeometry, count: number, firstIndex = 0, instances = 1): boolean {
     const frame = this.frame;
-    if (!frame.pass || frame.pass.skip || count === 0 || instances === 0) return;
+    if (!frame.pass || frame.pass.skip || count === 0 || instances === 0) return false;
     const program = state.program as WgpuProgram;
-    if (program.refused) return;
+    if (program.refused) return false;
     const geom = geometry as res.WgpuGeometry;
     program.setTargetHeight(frame.pass.target.height);
     this.uploadUniforms(program);
     const pipeline = ensurePipeline(this.device, program, geom, frame.pass.target, state);
-    if (!pipeline) return;
+    if (!pipeline) return false;
     // Until the GPU answers for a pipeline, it may be one it refuses, which would void every command submitted beside it.
     const unsettled = program.unsettled.has(pipeline);
     if (unsettled) frame.flush();
@@ -235,6 +235,7 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
     if (target.stencil) encoder.setStencilReference(state.stencil?.ref ?? 0);
     encoder.drawIndexed(count, instances, firstIndex);
     if (unsettled) frame.flush();
+    return true;
   }
 
   /** Put the program's changed blocks, and the pass's viewport fold, in the
