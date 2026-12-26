@@ -80,3 +80,17 @@ it('moves the seam the way it is dragged or arrowed, as the direction of the lay
     await expect.poll(left).toBeCloseTo(from + 15, 1);
   }
 });
+
+it("cuts a long page's name short in the Boxes list at half the row, with the box's name still in view", async () => {
+  const { view, tab } = await atHome();
+  fireEvent.keyDown(view.getByRole('separator', { name: 'Resize panels' }), { key: 'Home' });
+  tab('Boxes');
+  await view.findByRole('listbox', { name: 'Boxes' });
+  const row = [...view.container.querySelectorAll<HTMLElement>('.stoat-list-row')].find((el) => el.textContent?.startsWith('Start'))!;
+  const [name, pageName] = [...row.children] as HTMLElement[];
+  pageName.textContent = 'A page name far longer than the sidebar is wide, which has to be cut short somewhere';
+  const bounds = row.getBoundingClientRect();
+  expect(pageName.getBoundingClientRect().width).toBeLessThanOrEqual(bounds.width / 2 + 0.5);
+  expect(name.getBoundingClientRect().width).toBeGreaterThan(0);
+  expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth);
+});
