@@ -54,7 +54,6 @@ export function pendingUploads() {
 
   return {
     clear() { pending = new WeakMap(); },
-    drop(buffer: object) { pending.delete(buffer); },
 
     add(buffer: object, upload: RecordedUpload, at: number, layout: RecordedLayout | undefined) {
       const entry = { upload, order: order++, layout, known: upload.stride ?? undefined, pieces: [{ at, data: upload.data }] };

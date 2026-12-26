@@ -155,15 +155,18 @@ export function recordVertexState() {
           if (args[0] === ARRAY_BUFFER) buffer = args[1] as object | null;
           else if (args[0] === ELEMENT_ARRAY_BUFFER) layout().elements = args[1] as object | null;
           break;
-        case 'deleteBuffer':
-          if (buffer === args[0]) buffer = null;
-          if (layout().elements === args[0]) layout().elements = null;
-          indexBytes.delete(args[0] as object);
+        case 'deleteBuffer': {
+          // WebGL detaches a deleted buffer from the current bindings only: a vertex array that is not bound keeps
+          // it, and what it holds, alive.
+          const gone = args[0] as object;
+          if (buffer === gone) buffer = null;
+          if (layout().elements === gone) layout().elements = null;
           for (const [index, pointer] of layout().pointers) {
-            if (pointer.buffer === args[0]) layout().pointers.delete(index);
+            if (pointer.buffer === gone) layout().pointers.delete(index);
           }
-          pending.drop(args[0] as object);
+          if (![defaultLayout, ...layouts.values()].some((held) => held.elements === gone)) indexBytes.delete(gone);
           break;
+        }
         case 'useProgram':
           program = args[0] ?? null;
           break;

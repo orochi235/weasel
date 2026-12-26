@@ -333,4 +333,31 @@ describe('a draw', () => {
     gl.drawElements(gl.TRIANGLES, 1, gl.UNSIGNED_SHORT, 0);
     expect(recorder.calls.flatMap((call) => recordedDraw(call)?.uploads.map((u) => [...u]) ?? [])).toEqual([[2, 2], [1, 1]]);
   });
+
+  /** A triangle uploaded under its own vertex array, its buffer deleted while `bound` is bound, then drawn through
+   *  its own vertex array again. */
+  function deletedUnder(bound: 'own' | 'other') {
+    const recorder = createGLRecorder();
+    const { gl } = recorder;
+    const own = gl.createVertexArray();
+    const buffer = gl.createBuffer();
+    gl.bindVertexArray(own);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(0);
+    gl.bufferData(gl.ARRAY_BUFFER, floats(1, 1, 2, 2, 3, 3), gl.STATIC_DRAW);
+    gl.bindVertexArray(bound === 'own' ? own : null);
+    gl.deleteBuffer(buffer);
+    gl.bindVertexArray(own);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    return recorder.calls.flatMap((call) => recordedDraw(call)?.uploads.map((u) => [...u]) ?? []);
+  }
+
+  it('reads an upload whose buffer was deleted while another vertex array held it', () => {
+    expect(deletedUnder('other')).toEqual([[1, 1, 2, 2, 3, 3]]);
+  });
+
+  it('reads nothing of a buffer deleted while its own vertex array was bound', () => {
+    expect(deletedUnder('own')).toEqual([]);
+  });
 });
