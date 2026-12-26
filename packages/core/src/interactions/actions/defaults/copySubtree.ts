@@ -23,6 +23,13 @@ export interface CopyPlacement {
  *  as the plain node its copy will be (`standalone`), at the pose and with the path it shows. */
 export type PlaceCopy = (id: NodeId, node: AnyNode, isRoot: boolean) => CopyPlacement;
 
+/** `node` following nothing: without `derivePose`, `derivePath`, or a `dependsOn` beyond `kept`, the ids it still
+ *  names for what it reads at render. What a copy given geometry of its own is stored as. */
+export function withoutDerivation<T extends AnyNode>(node: T, kept: readonly string[] = []): T {
+  const { derivePose: _pose, derivePath: _path, dependsOn: _deps, ...plain } = node;
+  return (kept.length > 0 ? { ...plain, dependsOn: kept } : plain) as T;
+}
+
 /** `node` as a copy stores it when what it derives from is not all in `copied`: a plain node at the pose it shows,
  *  holding the path it shows as `data.path` where it derived its path, following nothing, and naming in `dependsOn`
  *  only what is copied with it. `node` itself when it derives nothing or everything it derives from is copied. */
@@ -30,9 +37,7 @@ function standalone(scene: AnyScene, node: AnyNode, copied: ReadonlySet<string>)
   const deps = node.dependsOn;
   if ((node.derivePose === undefined && node.derivePath === undefined) || !Array.isArray(deps)) return node;
   if (deps.every((dep) => copied.has(dep))) return node;
-  const { derivePose: _pose, derivePath: _path, dependsOn: _deps, ...plain } = node;
-  const kept = deps.filter((dep) => copied.has(dep));
-  const out = { ...plain, pose: effectivePose(scene, node), ...(kept.length > 0 ? { dependsOn: kept } : {}) } as AnyNode;
+  const out = { ...withoutDerivation(node, deps.filter((dep) => copied.has(dep))), pose: effectivePose(scene, node) } as AnyNode;
   return node.derivePath === undefined ? out : withShownPath(scene, node, out);
 }
 

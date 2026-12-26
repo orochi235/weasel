@@ -3,7 +3,7 @@ import { PathBuilder, boundsOfPath, countPathAnchors, pathToAnchors, rectPath, t
 import type { ImmediateInvoker, InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
 import { ActionDisabledReason } from '@weasel-js/routing';
 import type { Op } from '@weasel-js/core';
-import { asNodeId, type NodeId } from '@weasel-js/core';
+import { asNodeId, createScene, defaultCommitAdapter, type NodeId } from '@weasel-js/core';
 import { simplifyPathAction, offsetPathAction } from './simplifyOffset';
 import { createJoinPathsAction, joinPathsAction, snipAtCrossingsAction } from './cutJoin';
 
@@ -128,6 +128,27 @@ describe('offsetPathAction', () => {
     expect(path.kind).toBe('polygon');
     expect(copy.pose).toMatchObject({ x: 5, y: 5, width: 30, height: 30 });
     expect(boundsOfPath(path)).toMatchObject({ width: 30, height: 30 });
+  });
+
+  it('gives a copy of a mark whose pose is derived its own outline, deriving nothing', () => {
+    const scene = createScene<{ path: PolygonPath }, 'main', { x: number; y: number; width: number; height: number }>({ systemLayers: [{ id: 'main' }] });
+    const at = { x: 10, y: 10, width: 20, height: 20 };
+    const source = scene.add({ kind: 'mark', layer: 'main', pose: at, data: { path: rectPath(0, 0, 20, 20) as unknown as PolygonPath } });
+    const derived = scene.add({
+      kind: 'mark', layer: 'main', pose: at, data: { path: rectPath(0, 0, 20, 20) as unknown as PolygonPath },
+      dependsOn: [source], derivePose: () => at,
+    });
+    let held: string[] = [derived];
+    const adapter = defaultCommitAdapter(scene as never, { getSelection: () => held, setSelection: (next) => { held = [...next]; } });
+    const applyOps = vi.fn((ops: Op[], label: string) => scene.applyBatch(ops, label, adapter));
+    const deps = { scene, operands: { get: () => held, set: (next: string[]) => { held = next; } }, applyOps } as unknown as InvocationCtx['deps'];
+    const handle = ongoing.start(ctx(deps, { distance: 5 }), {});
+    handle.onEnd!(ctx(deps), 'commit');
+    const copy = scene.get(asNodeId(held[0]!))!;
+    expect(copy.id).not.toBe(derived);
+    expect(copy.derivePose).toBeUndefined();
+    expect(copy.dependsOn).toBeUndefined();
+    expect(copy.pose).toMatchObject({ x: 5, y: 5, width: 30, height: 30 });
   });
 
   it('puts a shrunk copy in front of its source', () => {

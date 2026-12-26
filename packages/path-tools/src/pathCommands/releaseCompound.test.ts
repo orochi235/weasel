@@ -43,6 +43,25 @@ function setup(compoundData: Partial<Data> = {}) {
 }
 
 describe('releaseCompoundAction', () => {
+  it('gives each piece of a compound whose pose is derived its own subpath, deriving nothing', () => {
+    const { scene, release } = setup();
+    // The compound's box follows `top`, where it is already stored: each piece must not draw the whole again.
+    const compound = scene.get(asNodeId('compound'))!;
+    scene.add({
+      kind: 'mark', layer: 'default', id: asNodeId('derived'), pose: compound.pose, data: compound.data,
+      dependsOn: [asNodeId('top')], derivePose: () => ({ x: 20, y: 0, width: 30, height: 10 }),
+    });
+    const out = release('derived');
+    expect(out).toHaveLength(2);
+    for (const piece of out) {
+      const node = scene.get(piece)!;
+      expect(node.derivePose).toBeUndefined();
+      expect(node.derivePath).toBeUndefined();
+      expect(node.dependsOn).toBeUndefined();
+    }
+    expect(out.map((id) => scene.get(id)!.pose)).toEqual([box(20), box(40)]);
+  });
+
   it('leaves the pieces in the group, where the compound path was in the stack, and selects them', () => {
     const { scene, g, release } = setup();
     const out = release('compound');
