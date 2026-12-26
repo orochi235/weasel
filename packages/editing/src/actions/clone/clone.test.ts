@@ -72,6 +72,7 @@ function makeStubScene(
       return id;
     },
     remove() { /* unused */ },
+    removalClosure(ids: readonly NodeId[]) { return ids; },
     move() { /* unused */ },
     update() { /* unused */ },
     setLayer() { /* unused */ },

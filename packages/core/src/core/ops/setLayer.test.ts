@@ -53,7 +53,7 @@ describe('createSetLayerOp', () => {
       systemLayers: [{ id: 'l1' }, { id: 'l2' }, { id: 'l3' }],
       initial: [node('g', 'l1', undefined, 'group'), node('inner', 'l1', 'g', 'group'), node('c', 'l2', 'inner'), node('d', 'l1', 'inner')],
     });
-    const layers = () => ['g', 'inner', 'c', 'd'].map((id) => sc.get(asNodeId(id))!.layer);
+    const layers = () => ['g', 'inner', 'c', 'd'].map((id) => sc.get(asNodeId(id))?.layer);
     return { sc, layers };
   }
 
@@ -83,6 +83,6 @@ describe('createSetLayerOp', () => {
     history.apply(createSetLayerOp({ id: 'g', from: 'l1', to: 'l3' }));
     sc.untracked(() => sc.remove(asNodeId('c')));
     history.undo();
-    expect(layers().filter((_, i) => i !== 2)).toEqual(['l1', 'l1', 'l1']);
+    expect(layers()).toEqual(['l1', 'l1', undefined, 'l1']);
   });
 });
