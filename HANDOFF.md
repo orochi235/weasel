@@ -6,7 +6,7 @@ For the session picking this up: what is in flight and what has no other home. O
 
 ## Fifty more delves are running (2026-12-25, msb account, from 18:28 EST), start here
 
-Mike, word for word, 2026-12-25 ~18:25: "push, and then let's delve another 50 areas". `main` was pushed through 8bd3dd740f; that approval covers nothing later.
+Mike, word for word, 2026-12-25 ~18:25: "push, and then let's delve another 50 areas". `main` is pushed through 6f7ec61cb1, on their go of ~21:25; it covers nothing later.
 The fifty rank highest by priority weight (6 minus the tier) times estimated unseen defects per thousand lines, the order the twelve below used, leaving those twelve out. What is left of the cut: `skulkr scour delve ls --tenant weasel`.
 - One drain, pid 22920, 3 at a time. The first four areas ran on Claude opus medium on msb, and every one started since 23:58 UTC runs on Codex; this session did not switch it. Never start a second one or reset the cut.
 - Delves pause at 60% of msb's week (29% at the start; it resets 2026-12-26 21:00 EST). The guided session's watcher does that, `ctl/delve-cap60.sh` in that session's scratchpad (find it with `ps ax | grep cap60`): if that session ends, its successor relaunches it.
@@ -14,7 +14,9 @@ The fifty rank highest by priority weight (6 minus the tier) times estimated uns
 - Their defects go to the guided session's pools.
 - `node ~/.local/state/weasel-skulkr/round50/watch50.mjs ~/.local/state/weasel-skulkr/round50`, in the background, exits with a digest at each tenth area ended, on trouble, or when the drain goes; run it again after each exit. Mike gets a report at each ten and a full table at the end.
 
-**Asked of Mike, not answered:** whether to move `packages/svg/src`'s flat files into topic folders (`smil/`, `css/`, `read/`, `serialize/`), which would give `smil` its own areas. Don't start it without a yes, nor before the `svg.groups` and `svg.animate` delves end and their fixes land.
+**Next, once two sets of fixes land: split `packages/svg/src`.** Mike, word for word, ~18:25: "also should we split smil into several areas?", and ~21:25: "yes split svg once the fixes land".
+Move its flat files (about 185) into topic folders (`smil/`, `css/`, `read/`, `serialize/`, and so on), then recut the svg areas so `smil` has its own. It waits for `svg.groups` (in batch 27, scour1858) and `svg.animate` (26 defects ruled fix, on the fix queue, not started at 21:28).
+Before moving anything, check that no open branch touches `packages/svg/src`. It is a move only: no behavior change, and the package's exports stay as they are.
 
 ## Guided fix drives on the fifty-delve round (2026-12-25, msb account, from ~18:45 EST), start here too
 
@@ -28,11 +30,11 @@ Mike, word for word, carried from earlier batons: "we should be running multiple
 
 **Four fixer subagents of the parent session were running at the pass** (they die when its tab closes; their guided runs stay open and resume): font.outline.parser, audio.engine, modes, ui.components.part2_2. `skulkr scour drive ls --tenant weasel` lists open guided runs; relaunch one fixer per open run with the standard brief (it reopens the run). A run whose branch tip is already green just needs its report.
 
-**Green, not sent anywhere: the merger (76740) exited and Mike has not said who merges now.** Each has my changeset raise on top (behavior a caller can see = major; opt-in API minor; docs-only patch). Details per branch in the green ledger: 1841 scour1841-group-b1 cadb7c3e63, 1847 scour1847-routing.keymaps-b2 0c6c7fcf93, 1845 scour1845-group-b1 f7b882c323, 1843 scour1843-ui.components.Bar-b3 e16e682d8d, 1862 scour1862-ui.components.part1_2-b2 f5c377574f, 1857 scour1857-core.canvas.renderWorker-b2 d0823ed956 (benched: tiled no-host frame within noise, toJSON 20-35% faster, snapshot +0.33 ms), 1858 scour1858-svg.groups-b2 aa6948c073.
+**The guided session merges now (Mike, ~21:15: "You merge them"; still never pushes).** The twenty-seventh batch holds all seven below: worktree `.worktrees/batch-2026-12-25-hand27`, branch `batch/2026-12-25-hand27`, its scripts (`*27.sh`) and conflict notes in the guided session's scratchpad (green-ledger.md tail). Steps as in "Merging weasel by hand". Each has my changeset raise on top (behavior a caller can see = major; opt-in API minor; docs-only patch). Details per branch in the green ledger: 1841 scour1841-group-b1 cadb7c3e63, 1847 scour1847-routing.keymaps-b2 0c6c7fcf93, 1845 scour1845-group-b1 f7b882c323, 1843 scour1843-ui.components.Bar-b3 e16e682d8d, 1862 scour1862-ui.components.part1_2-b2 f5c377574f, 1857 scour1857-core.canvas.renderWorker-b2 d0823ed956 (benched: tiled no-host frame within noise, toJSON 20-35% faster, snapshot +0.33 ms), 1858 scour1858-svg.groups-b2 aa6948c073.
 
 **Next pools when slots free:** renderer.testing.parity (16) alone; core.core.scene.recording (15) + core.core.scene.serialization (6); renderer.gpu (11) + core.canvas.viewHooks (9). renderer.images, editing.actions.insert, and tiles were still under delve.
 
-**Asked of Mike, open:** who merges now; guides.guides D44/D45, whether alignment and spacing tolerances scale with the view (my pick, a fraction of a screen pixel), the boxes, or tighten to 1e-6.
+**Asked of Mike, open:** guides.guides D44/D45, whether alignment and spacing tolerances scale with the view (my pick, a fraction of a screen pixel), the boxes, or tighten to 1e-6.
 
 **The 60% delve watcher** (`ctl/delve-cap60.sh` in the controller's scratchpad, pid 39911) dies with the parent session: the successor relaunches it at once and tells the "Weasel delve round by priority" session, which relies on it.
 
@@ -140,7 +142,7 @@ S = `/private/tmp/claude-501/s/454743705953/scratchpad/`, which holds each batch
 `$S/mergeall21.sh <branch>@<10-digit sha>...`, run in the batch worktree, merges pinned tips; `$S/half21.sh <name> <command...>` runs a command there with `$S/<name>.log` and `.exit`;
 `$S/pre21.sh <gen|gate|jsdom|browser|pbt>` runs its preflight on the fleet, each on a node of its own (`jsdom` skips the property suites, so run `pbt` when one changed); `NODE="--node studio" $S/r21.sh <name> <expect> <dir> <command>` runs one fleet job, on a named node if given, and prints its failures;
 `$S/start-halves21.sh` starts both halves detached; `$S/watch.sh $S half21.sh hand21-full hand21-postbuild`, under a Monitor, prints each new failure and then the exits. Read a job's `.exit` file, never the exit code of a script or a `grep` that ran after it. For the
-next batch, copy them with `sed s/hand21/hand22/g`. `checks:gate` goes to studio or keiei (`GATE_NODE=studio $S/pre21.sh gate`; four minutes on either when idle), after a vitest start: four of its checks read stale packages on any node without `CI=1`, so run the gate with it. Run the property and browser jobs on keiei (`PBT_NODE`, `JSDOM_NODE`, and `BROWSER_NODE` choose): studio would not admit a browser job beside its render service. The full half goes the other way: on keiei it ran at 25 tests a second, and on teitou
+next batch, copy them with `sed s/hand21/hand22/g`. `checks:gate` (about four minutes) goes to whichever node onto picks, never a named one (Mike, 2026-12-25: a job must not get stuck on one machine), after a vitest start: four of its checks read stale packages on any node without `CI=1`, so run the gate with it. Run the property and browser jobs on keiei (`PBT_NODE`, `JSDOM_NODE`, and `BROWSER_NODE` choose): studio would not admit a browser job beside its render service. The full half goes the other way: on keiei it ran at 25 tests a second, and on teitou
 (`npm run test:fleet -- HEAD --node teitou`) the whole of it, 27,447 tests, took 5.6 minutes; studio took about 17 for 43,398. `BASE=<sha>` limits `pre21.sh`'s jsdom, browser, and pbt jobs to what changed since that commit, and `EXTRA="<files>"` adds test files to the first two. `check:unnameable` runs only in the post-build half, so a type declared but not exported shows up there first.
 A batch worktree has no install, so no vitest runs in it here: send even one file to the fleet with `r21.sh`, but not to a node a run of the batch is on, since it ships the working tree. An `index.lock` that is empty, minutes old, and held by no process (`lsof`) was left by a killed git and can be removed.
 
