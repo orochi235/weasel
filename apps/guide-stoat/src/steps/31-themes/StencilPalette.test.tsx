@@ -163,3 +163,19 @@ it('adds one box for a held Enter or Space, not one for each repeat', () => {
   }
   expect(ingest).toHaveBeenCalledTimes(2);
 });
+
+it('starts no search with a letter it hands back to the page', () => {
+  const { cells } = mount();
+  cells[0].focus();
+  fireEvent.keyDown(cells[0], { key: 'x' });
+  fireEvent.keyDown(cells[0], { key: 'r' });
+  expect(document.activeElement).toBe(cells[2]);
+});
+
+it('activates on a Space just after a letter it handed back to the page', () => {
+  const { cells, ingest } = mount();
+  cells[0].focus();
+  fireEvent.keyDown(cells[0], { key: 'x' });
+  fireEvent.keyDown(cells[0], { key: ' ' });
+  expect(ingest).toHaveBeenCalledWith([expect.objectContaining({ text: STENCILS[0].id })]);
+});

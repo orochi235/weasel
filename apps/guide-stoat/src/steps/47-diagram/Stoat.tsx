@@ -162,13 +162,15 @@ function StoatEditor() {
   // less, which only what is shown follows. The canvas takes the rest.
   const { body, stage, canvasSize, measureCanvas, stacked, seam } = useSideFit(prefs);
   // The pages where the page run's layout put them, which one the view is on, and the edits a page takes.
-  const pages = usePages(scene, view, canvasSize, setView, FIT);
+  // A document with no pages gets one of Stoat's own size from 'Add page', not the kit's Letter.
+  const pages = usePages(scene, view, canvasSize, setView, { ...FIT, firstPage: PAGE_SIZE });
   // The view fits the first page once the canvas is measured, and again each time the scene is handed another
   // document.
   const [documents, setDocuments] = useState(0);
-  usePageFit(canvasSize, documents, pages.placed[0] ?? null, setView, FIT);
-  // The paper drawn under the pages that are shown, and the box around them all.
   const shownPages = useShownPages(scene, pages.placed);
+  // The first page shown, so a document whose first page is hidden opens on one that is not.
+  usePageFit(canvasSize, documents, shownPages[0] ?? pages.placed[0] ?? null, setView, FIT);
+  // The paper drawn under the pages that are shown, and the box around them all.
   const paper = usePaperLayer(shownPages, PAPER);
   // Both canvases' layers: the paper, and the scene's own slot, which culls through the visibility index and collapses
   // small groups as the preferences say. The slot's other settings keep their defaults.

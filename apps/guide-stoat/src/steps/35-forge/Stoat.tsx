@@ -145,9 +145,10 @@ function StoatEditor() {
   // The view fits the first page once the canvas has a size, and again each time the scene is handed another document.
   // A later resize keeps the view.
   const [documents, setDocuments] = useState(0);
-  usePageFit(canvasSize, documents, pages.placed[0] ?? null, setView);
-  // The paper drawn under the pages that are shown, and the box around them all.
   const shownPages = useShownPages(scene, pages.placed);
+  // The first page shown, so a document whose first page is hidden opens on one that is not.
+  usePageFit(canvasSize, documents, shownPages[0] ?? pages.placed[0] ?? null, setView);
+  // The paper drawn under the pages that are shown, and the box around them all.
   const paper = usePaperLayer(shownPages, PAPER);
   // The box is a new object only when its numbers change, so renaming a page does not fit the overview again.
   const { x, y, width, height } = pagesBounds(pages.placed) ?? NO_PAGES;

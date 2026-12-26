@@ -1,7 +1,7 @@
 import { SINGULAR_RATIO } from '@weasel-js/geom';
 import { ActionDisabledReason, defineAction, type Action, type ActionParamsOf, type BoundGesture } from '@weasel-js/routing';
 import type { ViewApi } from '../depSchema';
-import { axisZoomFactor, holdViewToAxis, zoomAt, type ZoomAxis } from 'core/viewport/zoomAt';
+import { axisZoomFactor, holdViewToAxis, widenZoomClamp, zoomAt, type ZoomAxis } from 'core/viewport/zoomAt';
 import { wheelZoomFactor } from 'core/viewport/wheelHandler';
 import { DEFAULT_MIN_ZOOM, DEFAULT_MAX_ZOOM } from 'core/viewport/zoomBounds';
 import { viewToTransform, type View } from 'core/viewport/view';
@@ -43,9 +43,11 @@ export interface ViewportZoomOptions {
    *   since plain wheel otherwise drives pan and the two would compete.
    */
   wheel?: 'plain' | 'mod';
-  /** Lower clamp on the resulting view scale, forwarded to `zoomAt`. Default 0.1. */
+  /** Lower clamp on the resulting view scale, forwarded to `zoomAt`. Default 0.1. A view a fit left below it is not
+   *  brought up by a zoom out: the zoom holds its scale, and a zoom in rises from there. */
   min?: number;
-  /** Upper clamp on the resulting view scale, forwarded to `zoomAt`. Default 8. */
+  /** Upper clamp on the resulting view scale, forwarded to `zoomAt`. Default 8. Likewise, a view above it is not
+   *  brought down by a zoom in. */
   max?: number;
   /** Hold wheel, trackpad-pinch, key zoom, and Fit Content to one axis; the other
    *  keeps its scale and its translation, even a scale outside `min`–`max`. Default `'both'`. Cmd+0 still resets both;
@@ -188,7 +190,10 @@ export function createViewportZoomAction(
         });
         const scaleBy = (factor: number) => {
           if (!(factor > 0) || !Number.isFinite(factor)) return;
-          const next = holdViewToAxis(zoomAt(current, focal(), axisZoomFactor(factor, axis), clamp), current, axis);
+          // A scale a fit left past a limit is a limit of its own, so a zoom never moves against its direction.
+          const next = holdViewToAxis(
+            zoomAt(current, focal(), axisZoomFactor(factor, axis), widenZoomClamp(clamp, current)), current, axis,
+          );
           view.set(next);
           record(current, next, focal());
         };
@@ -204,7 +209,7 @@ export function createViewportZoomAction(
           case 'out': {
             const from = stepFrom();
             const step = axisZoomFactor(kind === 'in' ? KEY_STEP : 1 / KEY_STEP, axis);
-            const target = holdViewToAxis(zoomAt(from, keyAnchor(view), step, clamp), from, axis);
+            const target = holdViewToAxis(zoomAt(from, keyAnchor(view), step, widenZoomClamp(clamp, from)), from, axis);
             stepTo(target);
             record(from, target, keyAnchor(view));
             break;

@@ -10124,3 +10124,17 @@ Calls the lanes made without a ruling:
 - 2026-12-26 (the ruling's direction, scour fix 1985): a connect drag in Chapter 30 whose source became locked or hidden
   mid-drag links nothing at the release, since the kit gives a locked node no selection chrome and the handle the drag
   came from is gone (`apps.guide-stoat.src.steps.30-kit_2` D26). Chapter 36 does not check either of these yet.
+## Audit scour fix 1982 (2026-12-26): Stoat's editor frame and the kit's zoom gestures
+
+- 2026-12-26 (the ruling's direction, scour fix 1982): the stencil palette in Stoat's Chapters 31 and 32 settles each
+  pointer press from its own carry: a press that never passed the drag threshold adds its stencil only when let go on
+  the cell it began on, and the cell's click handler answers only a click no pointer raised (`detail` 0, what assistive
+  tech and `element.click()` send). `swallowNextClick` and its replacement pointer session are gone from those steps
+  (`apps.guide-stoat.src.steps.32-editor_1` D15, D10, D8).
+- 2026-12-26 (the ruling's direction, scour fix 1982): Stoat's box insert declines, before minting an id, while the
+  boxes layer is hidden as well as locked, rather than insert a box nobody can see; Chapters 32, 35, and 36
+  (`apps.guide-stoat.src.steps.32-editor_1` D9).
+- 2026-12-26 (the ruling's direction, scour fix 1982): `viewport.zoom` and `viewport.touchZoom` measure their limits from
+  the view each zoom starts from, widened to take in the scale it already has (`widenZoomClamp`), so a zoom gesture
+  never moves against its direction; a view past a limit stays past it until zoomed back. `zoomAt` still brings a view
+  into the clamp it is given (`apps.guide-stoat.src.steps.32-editor_2` D17).
