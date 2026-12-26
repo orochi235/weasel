@@ -86,3 +86,16 @@ it.each([['an image', IMAGE], ['a box', { kind: 'box' }]] as const)(
     expect(scene.history.entries().undo).toHaveLength(before);
   },
 );
+
+it.each([
+  ['no height', { x: 40, y: 200, width: 60, height: 0 }],
+  ['no width', { x: 40, y: 200, width: 0, height: 60 }],
+])('makes no box from a drag with %s, and records nothing', (_, bounds) => {
+  const scene = createFirstScene();
+  const count = scene.nodes.size;
+  const before = scene.history.entries().undo.length;
+  const ends = { start: { x: bounds.x, y: bounds.y }, end: { x: bounds.x + bounds.width, y: bounds.y + bounds.height } };
+  expect(insertOf(scene).commit(bounds, { kind: 'box' }, ends)).toBeNull();
+  expect(scene.nodes.size).toBe(count);
+  expect(scene.history.entries().undo).toHaveLength(before);
+});

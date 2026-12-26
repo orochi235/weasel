@@ -46,8 +46,11 @@ export function BoxInsert({ scene }: PresetComponentProps) {
       // The box tool's options arrive as params of the insert: a kind of Stoat's own carries every param through, and
       // the kit gathers the style params, the stroke's width among them, under `style`.
       const { label: text, style } = extras as { label?: unknown; style?: InsertStyle };
-      const id = scene.mintId();
       const { x, y, width, height } = bounds;
+      // A drag with no area makes no box, as the kit's dep makes no rect from one: the preview drew nothing for it.
+      // Only a gesture's: a stencil or a paste arrives with no ends and a size of its own.
+      if (ends && !(width > 0 && height > 0)) return null;
+      const id = scene.mintId();
       // Where a new node lands: the group this canvas has entered, if it takes one, else the page under the point the
       // drag began at. It also answers the way a world pose becomes a pose in that parent's frame. Off every page, the
       // box lands at the top of the tree, and the pose stays as it is.
