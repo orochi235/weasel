@@ -189,10 +189,12 @@ describe('a context the renderer refuses', () => {
     const canvas = document.createElement('canvas');
     const size = { width: 10, height: 10, dpr: 1 };
     expect(lease.bind(canvas, size)).toBeNull();
+    const built = rec.calls.length;
+    expect(rec.calls.some((c) => c.name === 'getContextAttributes')).toBe(true);
     expect(lease.bind(canvas, size)).toBeNull();
+    expect(rec.calls).toHaveLength(built);
     expect(warn).toHaveBeenCalledTimes(1);
     expect(String(warn.mock.calls[0][1])).toContain('no stencil buffer');
-    expect(rec.calls.filter((c) => c.name === 'getContextAttributes')).toHaveLength(1);
     warn.mockRestore();
   });
 });
