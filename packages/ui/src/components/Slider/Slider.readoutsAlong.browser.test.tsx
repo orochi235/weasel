@@ -164,3 +164,48 @@ test('readouts with no stop labels restack when the line height they hang past s
   expect(cover(a!, b!)).toBe(false);
   expect([a!.style.getPropertyValue('--drop'), b!.style.getPropertyValue('--drop')]).not.toEqual(['0px', '0px']);
 });
+
+/** A 15px ring, its normal pointing inward, with dot thumbs at `values`; `rerender` moves them. */
+async function smallRing(values: number[]) {
+  const ui = (vs: number[]) => (
+    <div style={{ position: 'relative', width: 30, height: 30, margin: 100 }}>
+      <Along arc={{ start: 0, end: 360 }}>
+        <Slider min={0} max={100} thumbFit="overhang" thumbShape="dot" readoutPlacement="below-thumb" thumbs={vs.map((value) => ({ value }))} onInput={() => {}} />
+      </Along>
+    </div>
+  );
+  const view = render(ui(values));
+  await document.fonts.ready;
+  await frame();
+  await frame();
+  const parts = () => ({
+    thumbs: [...view.container.querySelectorAll<HTMLElement>('[role="slider"]')],
+    readouts: [...view.container.querySelectorAll<HTMLElement>('[data-readout="below"]')],
+  });
+  return {
+    parts,
+    move: async (vs: number[]) => {
+      view.rerender(ui(vs));
+      await frame();
+      await frame();
+    },
+  };
+}
+
+test("a readout on a small inward ring clears the thumb across from it, and its own row stays under its own thumb", async () => {
+  const { parts } = await smallRing([25, 75]);
+  const { thumbs, readouts } = parts();
+  expect(cover(readouts[0]!, thumbs[1]!)).toBe(false);
+  expect(cover(readouts[1]!, thumbs[0]!)).toBe(false);
+  expect(cover(readouts[0]!, thumbs[0]!)).toBe(false);
+});
+
+test("a thumb moved under another's readout on a small inward ring pushes that readout past it", async () => {
+  const ring = await smallRing([25, 50]);
+  const before = ring.parts();
+  expect(before.readouts[0]!.style.getPropertyValue('--drop')).toBe('0px');
+  await ring.move([25, 75]);
+  const { thumbs, readouts } = ring.parts();
+  expect(readouts[0]!.style.getPropertyValue('--drop')).not.toBe('0px');
+  expect(cover(readouts[0]!, thumbs[1]!)).toBe(false);
+});
