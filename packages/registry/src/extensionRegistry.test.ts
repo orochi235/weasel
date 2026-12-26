@@ -513,3 +513,23 @@ it('ends a hold on a foreign parent\'s replacement once a lookup has seen it, th
   expect(read).toEqual(['new']);
   expect([child.get('x'), child.own.has('x')]).toEqual([undefined, false]);
 });
+
+it('keeps the identity it last inherited for an id it took over, when the parent registers an equivalent and drops it in the tick', async () => {
+  const same = (a: { v: number }, b: { v: number }) => a.v === b.v;
+  const parent = createExtensionRegistry<{ v: number }>({ kind: 'thing', same });
+  const child = createExtensionRegistry({ kind: 'thing', parent, same });
+  const first = { v: 1 };
+  const second = { v: 1 };
+  const off = parent.register('a', first);
+  parent.subscribe(() => { if (parent.get('a') === second) parent.clear(); });
+  child.register('a', first);
+  off();
+  parent.register('a', second);
+  expect([child.get('a'), child.entries().map((e) => e.value)]).toEqual([second, [second]]);
+  expect(child.get('a')).toBe(second);
+  expect(child.entries()[0]!.value).toBe(second);
+  await Promise.resolve();
+  await Promise.resolve();
+  expect(child.get('a')).toBe(second);
+  expect(child.entries()[0]!.value).toBe(second);
+});
