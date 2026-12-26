@@ -25,14 +25,10 @@ function emptyTexture(
 ): GlTexture {
   // Clamped, so a kernel reaching past the edge repeats the border instead of
   // wrapping the opposite side of the buffer into frame.
-  const texture = createTexture(gl, cache, 'rgba8', { min: filter, mag: filter, wrapS: 'clamp', wrapT: 'clamp' },
-    { width: storageWidth, height: storageHeight, data: null });
   // RGB8: blending reads its destination alpha as 1, and sampling its alpha as 1, after any draw, a `copy` or a
-  // zero factor included, as an opaque canvas's. An attachment takes no upload, so its RGBA8 `format` misleads no one.
-  if (opaque) {
-    cache.withTexture(texture.handle, () => gl.texImage2D(
-      gl.TEXTURE_2D, 0, gl.RGB8, storageWidth, storageHeight, 0, gl.RGB, gl.UNSIGNED_BYTE, null));
-  }
+  // zero factor included, as an opaque canvas's, and after a write to it, which drops the alpha given.
+  const texture = createTexture(gl, cache, 'rgba8', { min: filter, mag: filter, wrapS: 'clamp', wrapT: 'clamp' },
+    { width: storageWidth, height: storageHeight, data: null }, opaque ? 'rgb8' : 'rgba8');
   texture.attachment = true;
   texture.width = width;
   texture.height = height;

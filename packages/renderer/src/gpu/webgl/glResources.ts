@@ -24,9 +24,15 @@ export interface GlGeometry extends GpuGeometry {
   readonly indexBuffer: GlBuffer;
 }
 
+/** A texture's storage. `rgb8` has no alpha: blending and sampling read it as 1 whatever is written. */
+export type GlStorage = GpuTextureFormat | 'rgb8';
+
 export interface GlTexture extends GpuTexture {
   readonly handle: WebGLTexture;
   readonly format: GpuTextureFormat;
+  /** What level 0 is stored as, which every upload is sent in: `rgb8` for an opaque target's color, whose `format`
+   *  is `rgba8`, so callers still write it four bytes a texel. */
+  readonly storage: GlStorage;
   /** The sampling last set, so an unchanged one is not sent again. */
   sampling: GpuSampling;
   deleted: boolean;
@@ -146,12 +152,33 @@ function resetUnpack(gl: WebGL2RenderingContext): void {
   gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, 0);
 }
 
+/** The internal format, transfer format and row alignment of texels sent into `storage`. */
+function transferOf(gl: WebGL2RenderingContext, storage: GlStorage): { internal: number; texels: number; alignment: number } {
+  switch (storage) {
+    case 'r8': return { internal: gl.R8, texels: gl.RED, alignment: 1 };
+    case 'rgb8': return { internal: gl.RGB8, texels: gl.RGB, alignment: 1 };
+    case 'rgba8': return { internal: gl.RGBA, texels: gl.RGBA, alignment: 4 };
+  }
+}
+
+/** The first `count` texels of `bytes`, packed in their format, as `storage` holds them. */
+function storedBytes(storage: GlStorage, bytes: ArrayBufferView, count: number): ArrayBufferView {
+  if (storage !== 'rgb8') return bytes;
+  const rgba = new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const out = new Uint8Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    out[i * 3] = rgba[i * 4];
+    out[i * 3 + 1] = rgba[i * 4 + 1];
+    out[i * 3 + 2] = rgba[i * 4 + 2];
+  }
+  return out;
+}
+
 /** Send a whole image, raw texels already bytes by `normalizedTextureData`: `UNSIGNED_BYTE` refuses a wider view. */
-function upload(gl: WebGL2RenderingContext, format: GpuTextureFormat, data: GpuTextureData): void {
+function upload(gl: WebGL2RenderingContext, storage: GlStorage, data: GpuTextureData): void {
   resetUnpack(gl);
+  const { internal, texels, alignment } = transferOf(gl, storage);
   if ('source' in data) {
-    const internal = format === 'r8' ? gl.R8 : gl.RGBA;
-    const texels = format === 'r8' ? gl.RED : gl.RGBA;
     const { premultiply } = data;
     const send = (source: TexImageSource) => gl.texImage2D(gl.TEXTURE_2D, 0, internal, texels, gl.UNSIGNED_BYTE, source);
     if (premultiply) gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
@@ -165,14 +192,10 @@ function upload(gl: WebGL2RenderingContext, format: GpuTextureFormat, data: GpuT
     return;
   }
   const { width, height } = data;
-  if (format === 'r8') {
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, width, height, 0, gl.RED, gl.UNSIGNED_BYTE, data.data);
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
-    return;
-  }
-  const internal = data.data === null ? gl.RGBA8 : gl.RGBA;
-  gl.texImage2D(gl.TEXTURE_2D, 0, internal, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, data.data);
+  const bytes = data.data && storedBytes(storage, data.data, width * height);
+  if (alignment !== 4) gl.pixelStorei(gl.UNPACK_ALIGNMENT, alignment);
+  gl.texImage2D(gl.TEXTURE_2D, 0, storage === 'rgba8' && !bytes ? gl.RGBA8 : internal, width, height, 0, texels, gl.UNSIGNED_BYTE, bytes);
+  if (alignment !== 4) gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
 }
 
 function applySampling(gl: WebGL2RenderingContext, sampling: GpuSampling, was?: GpuSampling): void {
@@ -193,18 +216,19 @@ function applySampling(gl: WebGL2RenderingContext, sampling: GpuSampling, was?: 
 
 export function createTexture(
   gl: WebGL2RenderingContext, cache: GlCache, format: GpuTextureFormat, sampling: GpuSampling, data: GpuTextureData,
+  storage: GlStorage = format,
 ): GlTexture {
   const source = normalizedTextureData(format, data);
   const handle = gl.createTexture();
   if (!handle) throw new Error('createTexture returned null');
   const size = textureSize(data);
   const texture: GlTexture = {
-    kind: 'texture', handle, format, sampling: { ...sampling }, deleted: false, ...size,
+    kind: 'texture', handle, format, storage, sampling: { ...sampling }, deleted: false, ...size,
     storageWidth: size.width, storageHeight: size.height, mipmapped: false, mipLevels: 1, attachment: false,
   };
   try {
     cache.withTexture(handle, () => {
-      upload(gl, format, source);
+      upload(gl, storage, source);
       applySampling(gl, sampling);
       // GL's default of 1000 leaves a mipmap filter reading levels nothing has filled, which samples black; WebGPU reads level 0.
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 0);
@@ -236,7 +260,7 @@ export function writeTexture(gl: WebGL2RenderingContext, cache: GlCache, texture
   // storage its framebuffer needs.
   if (texture.attachment && (width === 0 || height === 0)) return;
   cache.withTexture(texture.handle, () => {
-    upload(gl, texture.format, source);
+    upload(gl, texture.storage, source);
     dropMips(gl, texture);
   });
   if (width !== texture.storageWidth || height !== texture.storageHeight) texture.mipLevels = 1;
@@ -252,13 +276,10 @@ export function writeSubTexture(
   if (width === 0 || height === 0) return;
   cache.withTexture(texture.handle, () => {
     resetUnpack(gl);
-    if (texture.format === 'r8') {
-      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, width, height, gl.RED, gl.UNSIGNED_BYTE, bytes);
-      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
-    } else {
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, width, height, gl.RGBA, gl.UNSIGNED_BYTE, bytes);
-    }
+    const { texels, alignment } = transferOf(gl, texture.storage);
+    if (alignment !== 4) gl.pixelStorei(gl.UNPACK_ALIGNMENT, alignment);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, width, height, texels, gl.UNSIGNED_BYTE, storedBytes(texture.storage, bytes, width * height));
+    if (alignment !== 4) gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
     dropMips(gl, texture);
   });
 }

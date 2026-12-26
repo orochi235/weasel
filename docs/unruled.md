@@ -9,6 +9,12 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 2038 (2026-12-26): renderer GPU backends
+
+- 2026-12-26 (the ruling's direction, scour fix 2038): a whole or partial write to an opaque WebGL target's color works
+  and drops the alpha it is given, rather than being refused, so the target's alpha still reads 1
+  (`renderer.gpu.webgl` D33, D34).
+
 ## Audit scour fix 1991 (2026-12-26): Stoat steps 20 and 23
 
 - 2026-12-26 (the ruling's direction, scour fix 1991): unticking "To other boxes" in Stoat (steps 20 to 47) turns off
