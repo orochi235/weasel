@@ -533,3 +533,23 @@ it('keeps the identity it last inherited for an id it took over, when the parent
   expect(child.get('a')).toBe(second);
   expect(child.entries()[0]!.value).toBe(second);
 });
+
+it('keeps a taken-over id at its hold\'s place, not at a place its own earlier registration left reserved', async () => {
+  const parent = make();
+  const child = make(parent);
+  parent.register('x', 'p')();
+  child.register('y', 'c');
+  const releaseOwn = child.register('x', 'c');
+  const releaseParent = parent.register('x', 'p');
+  releaseOwn();
+  child.register('x', 'p');
+  const before = child.entries().map((e) => e.key);
+  releaseParent();
+  const taken = child.entries().map((e) => e.key);
+  await Promise.resolve();
+  await Promise.resolve();
+  const kept = child.entries().map((e) => e.key);
+  child.register('z', 'c');
+  expect([before, taken, kept]).toEqual([['x', 'y'], ['x', 'y'], ['x', 'y']]);
+  expect(child.entries().map((e) => e.key)).toEqual(['x', 'y', 'z']);
+});
