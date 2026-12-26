@@ -64,6 +64,7 @@
 
 /* The sidebar is as wide as its seam was last dragged, and its panels scroll when they outgrow it. */
 .stoat-side {
+  box-sizing: border-box;
   width: var(--stoat-side);
   flex-shrink: 0;
   overflow-y: auto;
