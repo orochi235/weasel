@@ -338,9 +338,11 @@ function modsSource(r: ParsedRoute): string {
   return out;
 }
 
-/** A target as a route writes it before `after`: raw where that reads back, escaped where it would not. */
+/** A target as a route writes it before `after`: raw where that reads back, escaped where it would not. A target
+ *  ending the route reads back with whitespace after it too, since that whitespace is the route's own: a final
+ *  backslash, which a following space would make an escape, is escaped. */
 function targetSource(target: string, after: string): string {
-  const back = readTarget(target + after);
+  const back = readTarget(target + (after === '' ? ' ' : after));
   return back.end === target.length && back.value === target ? target : escapeTarget(target);
 }
 
