@@ -207,3 +207,26 @@ describe('an achromatic anchor', () => {
     for (const step of ['300', '500', '700']) expect(toLch(anchored[step]).C).toBeCloseTo(toLch(free[step]).C, 3);
   });
 });
+
+describe('a repeated ramp', () => {
+  it('answers a repeat as the first call did, with a copy of its own that a change to an earlier answer leaves alone', () => {
+    const steps = ['a', 'b', 'c'];
+    const first = categoricalRamp(steps, DEFAULT_CONSTRAINTS, []);
+    const fresh = generate({ ...DEFAULT_CONSTRAINTS, count: 3, anchors: [] }).swatches.map((s) => s.hex.toLowerCase());
+    first.colors.a = '#000000';
+    const again = categoricalRamp(steps, DEFAULT_CONSTRAINTS, []);
+    expect(again).not.toBe(first);
+    expect(Object.values(again.colors)).toEqual(fresh);
+
+    const gray = lightnessRamp(GRAY);
+    const lightest = gray['50'];
+    gray['50'] = '#000000';
+    expect(lightnessRamp(GRAY)['50']).toBe(lightest);
+    expect(lightest).not.toBe('#000000');
+  });
+
+  it('answers a call that differs in any parameter afresh', () => {
+    expect(lightnessRamp({ ...GRAY, hue: 30 })['500']).not.toBe(lightnessRamp(GRAY)['500']);
+    expect(categoricalRamp(['a', 'b', 'c'], { ...DEFAULT_CONSTRAINTS, lightnessTarget: 0.4 }, [])).not.toEqual(categoricalRamp(['a', 'b', 'c'], DEFAULT_CONSTRAINTS, []));
+  });
+});

@@ -3,7 +3,7 @@
  * two readers that turn one back into layer records and node specs.
  */
 import {
-  NODE_FN_FIELDS, fnKeysOf, type FnBearingNode, type NodeFnField, type NodeFnFieldName,
+  NODE_FN_FIELDS, derivePoseStandIn, fnKeysOf, takesDerivePoseStandIn, type FnBearingNode, type NodeFnField, type NodeFnFieldName,
 } from './nodeFnFields';
 import type { SerializedDoc } from './docValues';
 import { treePreorder } from './treeOrder';
@@ -218,6 +218,8 @@ function currentSpecs<TData, TLayer extends string, TPose>(
       const fn = getOwn(named, key);
       if (!fn && opts.unknownKeys === 'skip') {
         opts.onSkip?.({ id: spec.id!, field: field.field, key });
+        // A container that derives from its children keeps them where the save stored them.
+        if (takesDerivePoseStandIn(field.field, spec)) (spec as unknown as Record<string, unknown>)[field.field] = derivePoseStandIn(key);
         continue;
       }
       if (!fn) throw new SnapshotKeyError(spec.id as string, field.field, key);

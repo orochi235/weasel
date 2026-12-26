@@ -35,6 +35,26 @@ export function anchorSetsHueAndPeak(anchor: Readonly<Record<string, unknown>>):
   });
 }
 
+/**
+ * A ramp generator answering a repeat of a recent call from memory. Both generators are pure, and the editor derives the
+ * same theme many times over with only a semantic changed (each candidate rule it judges, at each selection), so the
+ * palette search, the costliest step of a derive, would otherwise run again for every one. Each hit is a fresh copy.
+ */
+function remembered<A extends unknown[], R>(make: (...args: A) => R, copy: (r: R) => R, size = 64): (...args: A) => R {
+  const held = new Map<string, R>();
+  return (...args) => {
+    const key = JSON.stringify(args);
+    let r = held.get(key);
+    if (r === undefined) {
+      r = make(...args);
+      if (held.size >= size) held.delete(held.keys().next().value!);
+    } else held.delete(key);
+    // Most recently used last, so the oldest is the first key.
+    held.set(key, r);
+    return copy(r);
+  };
+}
+
 const smoothstep = (t: number) => t * t * (3 - 2 * t);
 const envelope = (t: number, lightBias: number, darkBias: number) => Math.sin(Math.PI * t) + lightBias * (1 - t) + darkBias * t;
 
@@ -54,7 +74,9 @@ function envelopeMax(lightBias: number, darkBias: number): number {
  * A neutral anchor (white, black, a gray) says nothing of the ramp's color: it takes its nearest chromatic anchor's hue
  * and peak, or `hue` and `peak`.
  */
-export function lightnessRamp(p: LightnessParams): Record<string, string> {
+export const lightnessRamp: (p: LightnessParams) => Record<string, string> = remembered(makeLightnessRamp, (r) => ({ ...r }));
+
+function makeLightnessRamp(p: LightnessParams): Record<string, string> {
   const n = p.steps.length;
   const at = (i: number) => (n === 1 ? 0 : i / (n - 1));
   const lightBias = p.lightBias ?? 0;
@@ -103,7 +125,13 @@ export function lightnessRamp(p: LightnessParams): Record<string, string> {
  * remaining steps in palette order. Anchors past the last step are left out. `feasible` is false when no palette met
  * the gates; the colors are then the palette that came closest to them.
  */
-export function categoricalRamp(
+export const categoricalRamp: (
+  steps: readonly string[],
+  gates: Partial<Constraints>,
+  given: readonly Anchor[],
+) => { colors: Record<string, string>; feasible: boolean } = remembered(makeCategoricalRamp, (r) => ({ colors: { ...r.colors }, feasible: r.feasible }));
+
+function makeCategoricalRamp(
   steps: readonly string[],
   gates: Partial<Constraints>,
   given: readonly Anchor[],

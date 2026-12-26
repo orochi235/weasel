@@ -24,6 +24,8 @@ import type { NodeId, RegisteredOp, Scene } from './types';
 
 export interface SceneRecordingEnv {
   notifier: Notifier;
+  /** Run a call out to a history or journal listener with no session acting (`SessionHost.outside`). */
+  outside?(fn: () => void): void;
   /** The notifier's version less the selection's own changes, as `getContentVersion` answers it. */
   contentVersion(): number;
   mode: EditMode;
@@ -74,7 +76,7 @@ export interface SceneRecording {
 /** Listeners added through `scene.history` and its journals, held back while an engine applies or replays ops: what
  *  one writes then would run in the engine's mode and be recorded nowhere. Each hears every notice, in order, once the
  *  outermost bracket has closed, whether its step landed or was taken back. */
-function createListenerGate() {
+function createListenerGate(outside: (fn: () => void) => void) {
   let open = 0;
   const queued: (() => void)[] = [];
   const drain = (): void => {
@@ -97,9 +99,11 @@ function createListenerGate() {
     },
     deliver<A extends unknown[]>(listener: (...args: A) => void, subscribe: (heard: (...args: A) => void) => () => void): () => void {
       let off = false;
+      // A notice runs outside the call that caused it, with no session acting.
+      const hear = (args: A): void => outside(() => listener(...args));
       const unsubscribe = subscribe((...args) => {
-        if (open === 0) listener(...args);
-        else queued.push(() => { if (!off) listener(...args); });
+        if (open === 0) hear(args);
+        else queued.push(() => { if (!off) hear(args); });
       });
       return () => {
         off = true;
@@ -110,7 +114,7 @@ function createListenerGate() {
 }
 
 export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
-  const gate = createListenerGate();
+  const gate = createListenerGate((fn) => (env.outside ? env.outside(fn) : fn()));
   const { notifier, mode, stale, lifted, selection, arrivals, config, poseWrites, memory: { lineage } } = env;
   const { notify } = notifier;
   const passes = createEditPasses({

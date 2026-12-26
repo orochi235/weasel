@@ -24,15 +24,27 @@ export type FieldRule<V, T> =
     readonly unless?: (value: V, item: T) => boolean;
   };
 
-/** A rule for every own enumerable field of `T`. A field `T` gains, or loses, fails to typecheck. */
-export type Coverage<T extends object> = { readonly [K in keyof T]-?: FieldRule<Exclude<T[K], undefined>, T> };
+/** Every field of every member of `T`, a union read member by member rather than as the fields all members share. */
+export type FieldOf<T> = T extends unknown ? keyof T : never;
 
-/** One table per member of a union told apart by `kind`, whose own field needs no rule. A new kind fails to typecheck. */
-export type CoverageByKind<U extends { kind: string }> = { readonly [K in U['kind']]: Coverage<Omit<Extract<U, { kind: K }>, 'kind'>> };
+/** What the members of `T` that hold field `K` give it, `undefined` left out. */
+export type FieldValue<T, K extends PropertyKey> = T extends unknown ? K extends keyof T ? Exclude<T[K], undefined> : never : never;
+
+/** A rule for every own enumerable field of `T`, and of every member where `T` is a union. A field `T` gains, or loses,
+ *  fails to typecheck. */
+export type Coverage<T extends object> = { readonly [K in FieldOf<T>]-?: FieldRule<FieldValue<T, K>, T> };
+
+/** The members of `U` whose `kind` includes `K`, without their `kind`: those of a kind several members share, and a member
+ *  whose `kind` is itself a union counting under each of its kinds. */
+export type KindFields<U extends { kind: string }, K extends string> =
+  U extends { kind: infer M } ? K extends M ? Omit<U, 'kind'> : never : never;
+
+/** One table per kind of a union told apart by `kind`, whose own field needs no rule. A new kind fails to typecheck. */
+export type CoverageByKind<U extends { kind: string }> = { readonly [K in U['kind']]: Coverage<KindFields<U, K>> };
 
 /** What a family of formats shares: rules for some fields, none of them `'kept'`. Check one with `satisfies`, so a table
  *  that spreads it is still missing the fields it leaves out. */
-export type SharedLosses<T extends object> = { readonly [K in keyof T]?: Exclude<FieldRule<Exclude<T[K], undefined>, T>, 'kept'> };
+export type SharedLosses<T extends object> = { readonly [K in FieldOf<T>]?: Exclude<FieldRule<FieldValue<T, K>, T>, 'kept'> };
 
 /** A field an item sets that its format drops, and the sentence saying so. */
 export interface Loss {

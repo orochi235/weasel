@@ -62,4 +62,27 @@ describe('hasOwnKey', () => {
       expectTypeOf(stringProbe).toEqualTypeOf<'0' | '-2.5' | '01' | '-0'>();
     }
   });
+
+  it('keeps a numeric probe that misses a table keyed by an infinity a number, since a finite one misses too', () => {
+    const table = { Infinity: 'Unlimited' };
+    const key = 42 as string | number;
+    expect(hasOwnKey(table, key)).toBe(false);
+    if (hasOwnKey(table, key)) expectTypeOf(key).toEqualTypeOf<string | number>();
+    else expectTypeOf(key).toEqualTypeOf<string | number>();
+  });
+
+  it('narrows nothing on a table keyed by a broad type, so a missed string stays a string', () => {
+    const table: Record<string, number> = { a: 1 };
+    const key: string = 'b';
+    expect(hasOwnKey(table, key)).toBe(false);
+    if (hasOwnKey(table, key)) expectTypeOf(key).toEqualTypeOf<string>();
+    else expectTypeOf(key).toEqualTypeOf<string>();
+  });
+
+  it('still narrows both branches on a table of literal keys', () => {
+    const table = { light: 1, dark: 2 } as const;
+    const key = 'light' as 'light' | 'dark' | 'dim';
+    if (hasOwnKey(table, key)) expectTypeOf(key).toEqualTypeOf<'light' | 'dark'>();
+    else expectTypeOf(key).toEqualTypeOf<'dim'>();
+  });
 });

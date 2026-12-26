@@ -3,6 +3,7 @@ export * from './engine/color/generate.ts';
 export { axisDependencies, type AxisDependency } from './engine/deps.ts';
 export { bake, bakeChain, type BakedTheme } from './engine/bake.ts';
 export { derive } from './engine/derive.ts';
+export { finalSolidHex } from './engine/semantics.ts';
 export { ThemeReferenceError } from './engine/referenceError.ts';
 export { foldChain, mergeChain, stepKey, type Lookup, type MergedChain } from './engine/merge.ts';
 export { anchorSetsHueAndPeak, lightnessRamp, categoricalRamp, type LightnessParams } from './engine/ramps.ts';

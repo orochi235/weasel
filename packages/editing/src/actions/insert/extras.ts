@@ -121,6 +121,14 @@ export function leastRadius(extras: InsertExtras, min: MinSize): number | null {
   return Math.max(min.width / width, min.height / height);
 }
 
+/** The radius a polygon's or star's extras hold, or undefined where they hold none (the box sets it) or are of
+ *  another kind. */
+export function heldRadius(extras: InsertExtras): number | undefined {
+  const field = radiusField(extras);
+  const r = field ? (extras as { radius?: unknown; outerRadius?: unknown })[field] : undefined;
+  return typeof r === 'number' ? r : undefined;
+}
+
 /** Raise the radius a polygon's or star's extras hold to at least `least`. */
 export function raiseRadius(extras: InsertExtras, least: number): void {
   const field = radiusField(extras);

@@ -42,6 +42,8 @@ interface Env {
   readonly solid: (name: string) => string | undefined;
   /** The ramp step a reference to `name` ends on, wherever its pin, rule, or alias leads; undefined for anything else. */
   readonly positionAt: (name: string) => Position | undefined;
+  /** Whether a semantic or component of this selection is named `token`, which then takes the name from any ramp step. */
+  readonly entryNamed: (token: string) => boolean;
 }
 
 const isRecord = isPlainObject;
@@ -122,7 +124,8 @@ export function deriveSemantics(
     const f = finalOf(name, producerOf);
     return f ? ctx.steps.get(f.name) : undefined;
   };
-  const env: Env = { get, solid, positionAt };
+  const entryNamed = (token: string) => Object.hasOwn(rules, token) || ctx.component(token) !== undefined;
+  const env: Env = { get, solid, positionAt, entryNamed };
 
   for (const name of Object.keys(rules)) get(name);
 
@@ -159,7 +162,7 @@ function deriveOne(name: string, r: SemanticRule, ctx: SemanticContext, env: Env
       ctx.issues.push({ kind: 'missing-axis-value', path: `semantics.${name}.step`, axis: picked.axis, value: picked.value });
       return undefined;
     }
-    return atStep(name, r.ramp, (getOwn(ctx.ramps, r.ramp) ?? []).indexOf(picked.value), 'step', description, ctx);
+    return atStep(name, r.ramp, (getOwn(ctx.ramps, r.ramp) ?? []).indexOf(picked.value), 'step', description, ctx, env.entryNamed);
   }
 
   const rampColor = (ramp: string, step: string) => env.solid(`${ramp}-${step}`);
@@ -181,7 +184,7 @@ function deriveOne(name: string, r: SemanticRule, ctx: SemanticContext, env: Env
     const steps = getOwn(ctx.ramps, ramp)!;
     const last = steps.length - 1;
     // Zero steps lands on the source whichever way the ramp runs, so it needs no direction.
-    if (r.offset === 0) return atStep(name, ramp, index, 'offset', description, ctx);
+    if (r.offset === 0) return atStep(name, ramp, index, 'offset', description, ctx, env.entryNamed);
     let sign: number;
     if (r.dir === 'darker' || r.dir === 'lighter') {
       const darker = darkening(ramp, steps);
@@ -192,7 +195,7 @@ function deriveOne(name: string, r: SemanticRule, ctx: SemanticContext, env: Env
     }
     const target = index + sign * r.offset;
     if (target < 0 || target > last) invalid(`offset ${r.offset} runs off ramp "${ramp}"`);
-    return atStep(name, ramp, Math.max(0, Math.min(last, target)), 'offset', description, ctx);
+    return atStep(name, ramp, Math.max(0, Math.min(last, target)), 'offset', description, ctx, env.entryNamed);
   }
 
   if ('contrast' in r) {
@@ -228,7 +231,7 @@ function deriveOne(name: string, r: SemanticRule, ctx: SemanticContext, env: Env
     const walked = [...walk(sign > 0), ...walk(sign < 0)];
     const between = steps.map((_, i) => i).filter((i) => !walked.includes(i)).sort((a, b) => worst(b) - worst(a));
     for (const i of [...walked, ...between]) {
-      if (worst(i) >= r.contrast.min) return atStep(name, r.ramp, i, 'contrast', description, ctx);
+      if (worst(i) >= r.contrast.min) return atStep(name, r.ramp, i, 'contrast', description, ctx, env.entryNamed);
     }
     let best = { index: sign > 0 ? 0 : last, ratio: -1 };
     for (const i of steps.map((_, k) => (sign > 0 ? k : last - k))) {
@@ -243,7 +246,7 @@ function deriveOne(name: string, r: SemanticRule, ctx: SemanticContext, env: Env
       picked: steps[best.index],
       ratio: best.ratio,
     });
-    return atStep(name, r.ramp, best.index, 'contrast', description, ctx);
+    return atStep(name, r.ramp, best.index, 'contrast', description, ctx, env.entryNamed);
   }
 
   return invalid('unrecognized rule');
@@ -260,6 +263,21 @@ function requireKnown(owner: string, name: string, known: (name: string) => bool
   }
 }
 
+/** A name's final solid color among derived tokens, as hex; null when its chain reaches a name nothing produced. */
+function finalSolid(tokens: Readonly<Record<string, RawToken>>, name: string): string | null | undefined {
+  const f = finalOf(name, (n) => (Object.hasOwn(tokens, n) ? tokens[n] : undefined));
+  return f === null ? null : solidOf(f);
+}
+
+/**
+ * The solid color, as hex, that a reference to `name` ends on among `tokens` (a derivation's, pins applied): each alias
+ * followed, and an alpha below 1 anywhere on the way counting as translucent. Undefined when the chain ends on something
+ * that is not a solid color, on a translucent one, or on a name `tokens` lacks. This is how derive measures contrast.
+ */
+export function finalSolidHex(tokens: Readonly<Record<string, RawToken>>, name: string): string | undefined {
+  return finalSolid(tokens, name) ?? undefined;
+}
+
 /** Audits every semantic's `check` against final tokens, so components and pins count. Run after references are checked, so every chain ends. */
 export function checkSemantics(
   rules: Readonly<Record<string, Varying<SemanticRule>>>,
@@ -268,12 +286,8 @@ export function checkSemantics(
   known: (name: string) => boolean,
   issues: Issue[],
 ): void {
-  const producerOf: Producer = (n) => (Object.hasOwn(tokens, n) ? tokens[n] : undefined);
-  /** A name's final solid color as hex; null when its chain reaches a name whose production failed, which was reported then. */
-  const solid = (name: string): string | null | undefined => {
-    const f = finalOf(name, producerOf);
-    return f === null ? null : solidOf(f);
-  };
+  // null when a name's chain reaches a name whose production failed, which was reported then.
+  const solid = (name: string) => finalSolid(tokens, name);
 
   for (const name of Object.keys(rules)) {
     const p = pick(rules[name], sel);
@@ -313,6 +327,7 @@ export function atStep(
   rule: string,
   description: string | undefined,
   ctx: SemanticContext,
+  entryNamed: (token: string) => boolean,
 ): DerivedSemantic | undefined {
   const steps = getOwn(ctx.ramps, ramp);
   if (!steps || !Number.isInteger(index) || index < 0 || index >= steps.length) {
@@ -321,8 +336,10 @@ export function atStep(
   }
   const token = `${ramp}-${steps[index]}`;
   const at = ctx.steps.get(token);
-  // A step the ramp failed to produce is reported at the ramp; one another entry produced is not this ramp's.
-  if (Object.hasOwn(ctx.tokens, token) && (at?.ramp !== ramp || at.index !== index)) {
+  // A step the ramp failed to produce is reported at the ramp; one another entry produced is not this ramp's, nor one a
+  // semantic or component of the name took over, as a child's does from an inherited ramp.
+  const mine = at?.ramp === ramp && at.index === index;
+  if (!mine && (Object.hasOwn(ctx.tokens, token) || entryNamed(token))) {
     ctx.issues.push({ kind: 'invalid', path: `semantics.${name}`, message: `"${token}" is not produced by ramp "${ramp}"` });
     return undefined;
   }

@@ -23,6 +23,55 @@ describe('rampView', () => {
   });
 });
 
+describe('rampView where two ramps make one token', () => {
+  const lightness: [number, number] = [0.9, 0.2];
+  const viewOf = (def: ThemeDefinition, ramp: string, ...defs: ThemeDefinition[]) => {
+    const d = deriveDraft(def, lookupOf(...defs, def), {});
+    return rampView(ramp, d.merged.ramps![ramp]!, d.primary.result, d.primary.resolved, d.merged, d.primary.selection).steps.map((s) => s.step);
+  };
+  const pin = { 'brand-blue-soft': '#000000', 'brand-warm-soft': '#000000' };
+
+  it('shows the step only in the ramp that made it, pinned or not', () => {
+    const both: ThemeDefinition = {
+      name: 'both',
+      ramps: { brand: { kind: 'lightness', steps: ['blue-soft', 'x'], lightness }, 'brand-blue': { kind: 'lightness', steps: ['soft', 'y'], lightness } },
+    };
+    for (const def of [both, { ...both, pins: pin }]) {
+      expect(viewOf(def, 'brand')).toEqual(['blue-soft', 'x']);
+      expect(viewOf(def, 'brand-blue')).toEqual(['y']);
+    }
+  });
+
+  it("leaves out of an inherited ramp the step a child's ramp replaced, pinned or not", () => {
+    const parent: ThemeDefinition = { name: 'p', ramps: { brand: { kind: 'lightness', steps: ['warm-soft', 'cool'], lightness } } };
+    const child: ThemeDefinition = { name: 'k', extends: 'p', ramps: { 'brand-warm': { kind: 'lightness', steps: ['soft'], lightness } } };
+    for (const def of [child, { ...child, pins: pin }]) {
+      expect(viewOf(def, 'brand', parent)).toEqual(['cool']);
+      expect(viewOf(def, 'brand-warm', parent)).toEqual(['soft']);
+    }
+  });
+});
+
+describe('rampView of a pin standing alone between generated steps', () => {
+  it('leaves both generated gaps beside it unmeasured, and the authored ones measured', () => {
+    const def: ThemeDefinition = {
+      name: 'lone',
+      ramps: { r: { kind: 'lightness', steps: ['a', 'b', 'c', 'd'], lightness: [0.9, 0.2] } },
+      pins: { 'r-b': '#808080', 'r-d': '#000000' },
+    };
+    const d = deriveDraft(def, lookupOf(def), {});
+    // r-b as derive leaves a pin whose step another layer failed to make: a token by itself, nothing generated under it.
+    const provenance = { ...d.primary.result.provenance, 'r-b': { layer: 'pins', entry: 'r-b', rule: 'value', pinned: false } } as const;
+    const view = rampView('r', d.merged.ramps!.r!, { ...d.primary.result, provenance }, d.primary.resolved, d.merged, d.primary.selection);
+    expect(view.steps.map((s) => [s.step, s.authored])).toEqual([['a', false], ['b', true], ['c', false], ['d', false]]);
+    expect(view.generatedDL[0]).toBeNull();
+    expect(view.generatedDL[1]).toBeNull();
+    expect(view.generatedDL[2]).not.toBeNull();
+    expect(view.generatedSpread).toBeNull();
+    expect(view.dL.every((g) => g !== null)).toBe(true);
+  });
+});
+
 describe('rampView of a step pinned to shorthand hex', () => {
   it('measures its lightness and both gaps beside it', () => {
     const def = setPin(weasel, 'gray-800', { value: '#fff', type: 'color' });
@@ -200,5 +249,27 @@ describe('an axis with no values', () => {
 
   it('keeps the hue and peak sliders for a ramp with only a neutral anchor', () => {
     expect(anchorSetsHueAndPeakEverywhere({ ...lightness, anchor: { '50': '#ffffff' } } as unknown as LightnessRampDef, empty)).toBe(false);
+  });
+});
+
+describe('rampView of a step pinned to a reference at an alpha', () => {
+  const viewWith = (alpha: number) => {
+    const def = setPin(weasel, 'gray-500', { value: '{gray-900}', type: 'color', alpha });
+    const d = deriveDraft(def, lookupOf(), {});
+    const view = rampView('gray', d.merged.ramps!.gray, d.primary.result, d.primary.resolved, d.merged, d.primary.selection);
+    return { view, at: view.steps.findIndex((s) => s.step === '500') };
+  };
+
+  it('measures an alpha of 1 as opaque, at the lightness of the step it refers to', () => {
+    const { view, at } = viewWith(1);
+    expect(view.steps[at]!.L).toBeCloseTo(view.steps.find((s) => s.step === '900')!.L!, 6);
+    expect(view.dL[at - 1]).not.toBeNull();
+    expect(view.dL[at]).not.toBeNull();
+  });
+
+  it('leaves a translucent one unmeasured', () => {
+    const { view, at } = viewWith(0.5);
+    expect(view.steps[at]!.L).toBeNull();
+    expect(view.dL[at - 1]).toBeNull();
   });
 });

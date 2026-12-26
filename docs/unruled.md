@@ -9909,3 +9909,37 @@ Calls the lanes made without a ruling:
   `Retagged`: a literal or branded number comes back as `number`, and a tagged value as a tag around a plain number.
   `onAddThumb` still returns `T`. A plain `Thumb` or `Thumb<Tagged>` list still takes the result through a plain
   `setState`; a narrower value type no longer does, since an edit never kept it (ui.components.Slider.geometry D59).
+
+## Audit scour fix 1963 (2026-12-26): modes, scene serialization, and the insert action
+
+- 2026-12-26 (the ruling's direction, scour fix 1963): the mode with id `normal` is the resting mode whatever its
+  `kind`. The machine, `canEnterModeOn` and the mode shortcuts all ask `isRestingMode`, so a `normal` declared
+  `strict` opens no transaction and every entry key works from it; every other strict mode still binds no entry key
+  (`modes` D50).
+- 2026-12-26 (the ruling's direction, scour fix 1963): `useModeMachine` attaches in an insertion effect, so a child's
+  mount-time edit is the initial mode's, and stops in a layout effect's cleanup; the accessor follows the host and
+  the recording the machine, so a new host wrapper over the same history leaves the mode open (`modes` D32, D39, D42).
+- 2026-12-26 (the ruling's direction, scour fix 1963): unmounting `useModeMachine` over a journal still open inside
+  the mode's lands that journal in the mode's, keeping its edits, through the new `commitJournalsWithin` in
+  `@weasel-js/history`, and then the mode's on the history. `ModeMachine.detach()` still refuses, so a caller can
+  retry (`modes` D38).
+- 2026-12-26 (scour fix 1963, found while testing `modes` D39): attaching in an insertion effect opens the initial
+  mode's journal there, and a scene notifies as a journal opens, so a component already subscribed to the scene through
+  `useSyncExternalStore` makes React log "useInsertionEffect must not schedule updates" (dev only; the update still
+  lands). It happens only for a non-normal `initial`, or a machine remade over the same history with new modes, whose
+  old journal must close before the new one opens. An unmount, and a machine remade over another history, close in a
+  layout cleanup and log nothing. Silencing it fully needs a way to hold a scene's notices across React's commit
+  phases, which no scene API offers.
+- 2026-12-26 (the ruling's direction, scour fix 1963): a load with `unknownKeys: 'skip'`, or a replayed op, that lacks
+  the `derivePose` of a container deriving from its children gives it a stand-in answering null, so it stays an
+  envelope and its children keep their placement; the stand-in saves the original key back. Children's poses are not
+  rebased (`core.core.scene.serialization` D37).
+- 2026-12-26 (the ruling's direction, scour fix 1963): `changesSince` and `childrenVersion` take the conservative
+  reach for derivations: a change reaches the direct dependents of every ancestor of the changed node, whether or not
+  the derivation reads through `DerivedDep.children`, since the scene cannot tell which do. Over-reporting is accepted;
+  a missed node is not (`core.core.scene.serialization` D38). Measured (`tests/perf/scene/changes-reach.bench.ts`,
+  `tests/perf/ab.mjs`, 5 runs a side on teitou, medians of an edit plus `changesSince` and `childrenVersion`): no
+  derivations 0.017 → 0.018 ms and a 20-mark scene 0.017 → 0.017 ms (noise); 1000 connectors over marks 6 or 12 groups
+  deep 0.032 → 0.050 and 0.035 → 0.053 ms (+50%, the ancestor climb itself); 100 readers of a container 0.021 → 0.039
+  ms, now reaching 40 nodes rather than 20; a 1000-child group drag 0.145 → 0.159 ms. The added ~0.02 ms a frame is
+  kept: skipping it needs a cache of which sources have descendants, kept true across every structural edit.

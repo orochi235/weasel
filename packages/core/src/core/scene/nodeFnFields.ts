@@ -72,6 +72,33 @@ export const NODE_FN_FIELDS: readonly NodeFnFieldSpec[] = [
   },
 ];
 
+/** The key a {@link derivePoseStandIn} stands for, on the stand-in itself. */
+const STANDS_FOR = Symbol('weasel.derivePoseStandsFor');
+
+/**
+ * A `derivePose` standing in for the one registered under `key`, for a node that derives its pose from its children
+ * (`dependsOn: 'children'`) when the registry lacks that key. Leaving the field out would make the container define a
+ * frame, and its children, stored in the frame above it, would move under it. The stand-in derives nothing, so the
+ * container stays an envelope and draws at its stored pose, its children where they were, and a save writes `key`
+ * back, so a build that registers the function gets the envelope again.
+ */
+export function derivePoseStandIn(key: string): NodeFn {
+  const standIn = (): null => null;
+  Object.defineProperty(standIn, STANDS_FOR, { value: key });
+  return standIn;
+}
+
+/** The key `fn` stands for when it is a {@link derivePoseStandIn}. */
+function standsFor(fn: NodeFn): string | undefined {
+  return typeof fn === 'function' ? (fn as unknown as { [STANDS_FOR]?: string })[STANDS_FOR] : undefined;
+}
+
+/** Whether a node missing its `derivePose` under a key takes a {@link derivePoseStandIn}: one that derives its pose
+ *  from its children. */
+export function takesDerivePoseStandIn(field: NodeFnFieldName, node: { dependsOn?: unknown }): boolean {
+  return field === 'derivePose' && node.dependsOn === 'children';
+}
+
 /** One field's per-scene state. */
 export interface NodeFnField {
   readonly spec: NodeFnFieldSpec;
@@ -96,7 +123,7 @@ export function createNodeFnFields<TPose>(
     if (table) for (const [key, fn] of Object.entries(table)) reverse.set(fn, key);
     return {
       spec,
-      keyOf: (fn) => reverse.get(fn),
+      keyOf: (fn) => reverse.get(fn) ?? standsFor(fn),
       fnOf: (key) => (table ? getOwn(table, key) : undefined),
       read: (node) => node[spec.field],
       write: (node, fn) => {
@@ -136,6 +163,8 @@ export function restoreFn(
         `restored without its ${field.spec.lost}. Register a function with this key in the ` +
         `registry option to restore it.`,
     );
+    // A container that derives from its children stays an envelope, so they do not move.
+    if (takesDerivePoseStandIn(field.spec.field, node as { dependsOn?: unknown })) field.write(node, derivePoseStandIn(key));
     return;
   }
   field.write(node, fn);

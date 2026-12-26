@@ -3,24 +3,16 @@
  * undos re-enter scene mutation the way the facade's do, and tracked while
  * open, so the scene's edits go to the innermost.
  */
-import { _journalUnclosedInternal, type BeginJournalOptions, type Journal } from '@weasel-js/history';
+import {
+  _journalUnclosedInternal, _ownJournalInternal as engineJournal, _standingForInternal, type BeginJournalOptions, type Journal,
+} from '@weasel-js/history';
 import type { SceneHistoryEnv } from './historyFacade';
 
-/** Each journal handle that stands in for another → the one it stands in for: a scene's over the engine's own, an
- *  editing session's over its scene's. One map for every scene and session, so any of them resumes what another gave out. */
-const STANDS_FOR = new WeakMap<Journal, Journal>();
-
-/** Note that `handle` stands in for `journal`, and answer `handle`. */
+/** Note that `handle` stands in for `journal`, a scene's over the engine's own or an editing session's over its
+ *  scene's, and answer `handle`. The history keeps the one map for every scene and session, so any of them resumes
+ *  what another gave out, and `commitJournalsWithin` finds a handle's journals. */
 export function standingFor(handle: Journal, journal: Journal): Journal {
-  STANDS_FOR.set(handle, journal);
-  return handle;
-}
-
-/** The engine's own journal under `handle`, which it knows journals by. */
-function engineJournal(handle: Journal): Journal {
-  let at = handle;
-  for (let next = STANDS_FOR.get(at); next !== undefined; next = STANDS_FOR.get(at)) at = next;
-  return at;
+  return _standingForInternal(handle, journal);
 }
 
 interface OpenJournals {

@@ -1,4 +1,4 @@
-import { modeLabel, shortcutOn, type ModeDefinition, type ModeMachine, type ReadonlyModeRegistry } from '@weasel-js/modes';
+import { isRestingMode, modeLabel, shortcutOn, type ModeDefinition, type ModeMachine, type ReadonlyModeRegistry } from '@weasel-js/modes';
 import { isApplePlatform, key, type KeySpec } from '@weasel-js/gestures';
 import { ActionDisabledReason, type Action } from '../interactions/actions/action';
 import type { ActionDeps } from '../interactions/actions/invoker';
@@ -46,8 +46,9 @@ export function modeShortcutSpec(shortcut: string): KeySpec {
  * The registry's declared mode shortcuts as an always-on contribution: one
  * action per shortcut this platform has a chord for, bound to its chord and gated on the mode it acts on —
  * `exit` / `discard` / `commit` / `cancel` while that mode is active, `entry`
- * while another soft mode is. A strict mode is left only by its commit or
- * cancel, so no entry key is live inside one. Install it with `<SceneCanvas ambient>`.
+ * while another soft mode or the resting mode (`isRestingMode`) is. A strict mode is left only by its commit or
+ * cancel, so no entry key is live inside one; the resting mode opens no transaction, so it counts as soft here
+ * whatever its `kind`. Install it with `<SceneCanvas ambient>`.
  *
  * An entry key one mode shares with a soft mode's leaving key is reported as
  * a route conflict unless `canEnter` is given: that is what keeps the entry
@@ -69,7 +70,8 @@ export function createModeShortcutsContribution(
 ): Contribution<never> {
   const actions: Action[] = [];
   const apple = isApplePlatform();
-  const soft = registry.list().filter((m) => m.kind !== 'strict');
+  // The resting mode opens no transaction whatever its kind, so entry keys work from it even when it is declared strict.
+  const soft = registry.list().filter((m) => m.kind !== 'strict' || isRestingMode(m.id));
   for (const mode of registry.list()) {
     const entry = shortcutOn(mode.entry?.shortcut, apple);
     const enter = handlers.enter;
@@ -113,7 +115,7 @@ export function createModeMachineShortcuts(
 ): Contribution<never> {
   const { target } = opts;
   const targetOf = (id: string): string | null | undefined =>
-    target && machine.registry.current().id === 'normal' ? target(id) : undefined;
+    target && isRestingMode(machine.registry.current().id) ? target(id) : undefined;
   return createModeShortcutsContribution(machine.registry, {
     ...(target ? {
       canEnter: (id: string) => targetOf(id) !== undefined,

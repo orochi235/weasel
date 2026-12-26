@@ -76,20 +76,22 @@ export function createScrollOffsets(announce: (emit: () => void) => void = (emit
   };
 }
 
-type Scroll = (frame: never, offset: ScrollOffset) => unknown;
-const memos = createPart((_scroll: Scroll) => new WeakMap<object, { offset: ScrollOffset; edits: number; out: unknown }>());
+/** A composition that can scroll: `scroll` is a method of it and may read `this`. */
+type Scrolling<TPose> = PoseComposition<TPose> & { scroll: NonNullable<PoseComposition<TPose>['scroll']> };
+const memos = createPart((_composition: object) => new WeakMap<object, { offset: ScrollOffset; edits: number; out: unknown }>());
 
-/** `scroll(frame, offset)`, answering the same object while the frame and the
+/** `composition.scroll(frame, offset)`, answering the same object while the frame and the
  *  offset objects are the same and the frame has not been edited in place: a
  *  paint memo keys on the pose a child is composed to, and an unchanged child
- *  in an unscrolled-since container must keep its key from one walk to the next. */
-function memoScroll<TPose>(scroll: (frame: TPose, offset: ScrollOffset) => TPose, frame: TPose, offset: ScrollOffset): TPose {
-  if (typeof frame !== 'object' || frame === null) return scroll(frame, offset);
-  const byFrame = memos(scroll as Scroll);
+ *  in an unscrolled-since container must keep its key from one walk to the next. Kept per composition, not per
+ *  method, since two compositions sharing a prototype's `scroll` answer it by their own settings. */
+function memoScroll<TPose>(composition: Scrolling<TPose>, frame: TPose, offset: ScrollOffset): TPose {
+  if (typeof frame !== 'object' || frame === null) return composition.scroll(frame, offset);
+  const byFrame = memos(composition);
   const held = byFrame.get(frame);
   const edits = poseEditsOf(frame);
   if (held !== undefined && held.offset === offset && held.edits === edits) return held.out as TPose;
-  const out = scroll(frame, offset);
+  const out = composition.scroll(frame, offset);
   byFrame.set(frame, { offset, edits, out });
   return out;
 }
@@ -112,12 +114,13 @@ export function scrolledFrames<TPose>(
   scene: ScrollSource<TPose>,
 ): ((id: string, world: TPose) => TPose) | undefined {
   const store = scene.scroll;
-  const scroll = scene.composition?.scroll;
-  if (store === undefined || scroll === undefined) return undefined;
+  const composition = scene.composition;
+  if (store === undefined || composition?.scroll === undefined) return undefined;
   if (scene.overrides !== undefined && isDocument(scene as { overrides: unknown })) return undefined;
+  const scrolling = composition as Scrolling<TPose>;
   return (id, world) => {
     const offset = store.get(id as NodeId);
-    return offset === undefined ? world : memoScroll(scroll, world, offset);
+    return offset === undefined ? world : memoScroll(scrolling, world, offset);
   };
 }
 

@@ -2,7 +2,7 @@ import { defineAction, type Action, type ImmediateParams, type ModifierState } f
 import { SNAP_ROLES, snapMods } from '@weasel-js/core/engine';
 import { gesturePlaneReader, inPlane, insertLayer, insertSite, minSizeOf } from '@weasel-js/core';
 import { insertKind, insertShape, placeableSize, takesMinimum } from './shape';
-import { fitRadialExtras, leastRadius, raiseRadius } from './extras';
+import { fitRadialExtras, heldRadius, leastRadius, raiseRadius } from './extras';
 import { clearedSelection, restoreSelection, viewPlaneOf } from './session';
 import type {} from '@weasel-js/core';
 import { INSERT_GROUP } from '../../actionGroups';
@@ -87,7 +87,7 @@ export const placeAction: Action = inPlane(defineAction({
         // A radial kind reads a turn off the drag's direction, which a click has none of.
         if (binding['kind'] === 'polygon' || binding['kind'] === 'star') binding['rotation'] ??= 0;
         const landing = out?.landing;
-        const { bounds, extras, ends } = insertShape(
+        const shape = insertShape(
           binding,
           {
             shaped: { start: at, current: { x: at.x + size.width / 2, y: at.y + size.height / 2 } },
@@ -97,12 +97,22 @@ export const placeAction: Action = inPlane(defineAction({
           null, 0,
           { x, y },
         );
+        const { extras } = shape;
+        let { bounds, ends } = shape;
         fitRadialExtras(extras, size);
         const least = min && leastRadius(extras, min);
-        if (least !== null) raiseRadius(extras, least);
+        // The drag the click stands for reads its diagonal as the radius, so the box is grown here, about the click,
+        // to hold a radius the fit to the size left short of the minimum.
+        if (least !== null && (heldRadius(extras) ?? least) < least) {
+          raiseRadius(extras, least);
+          const hw = Math.max(bounds.width / 2, least);
+          const hh = Math.max(bounds.height / 2, least);
+          bounds = { x: at.x - hw, y: at.y - hh, width: hw * 2, height: hh * 2 };
+          ends = { ...ends, end: { x: at.x + hw, y: at.y + hh } };
+        }
         // The click was carried into the plane of the layer under it; the dep finds where it lands from there.
         const plane = gesturePlaneReader(deps)();
-        committed = dep.commit(bounds, extras, plane ? { ...ends, plane } : ends, clearedSelection(prior)) !== null;
+        committed = dep.commit(bounds, extras, plane ? { ...ends, plane } : ends, clearedSelection({ priorSelection: prior, selection: deps.operands })) !== null;
       } finally {
         if (!committed) restoreSelection({ priorSelection: prior, selection: deps.operands });
       }

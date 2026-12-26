@@ -21,6 +21,16 @@ describe('createModeRegistry', () => {
       .toThrow(/duplicate mode id "normal"/);
   });
 
+  it('leaves a list it refuses unfrozen, so it can be corrected and tried again', () => {
+    const second = { id: 'normal', kind: 'soft' as const, allows: ['anchors.edit'] as CapabilityPattern[], scoping: false };
+    const modes = [{ ...NORMAL, allows: { except: ['text.edit'] as CapabilityPattern[] } }, second];
+    expect(() => createModeRegistry({ modes, initial: 'normal' })).toThrow(/duplicate mode id/);
+    expect(Object.isFrozen(modes[0])).toBe(false);
+    second.id = 'edit';
+    expect(createModeRegistry({ modes, initial: 'normal' }).byId('edit')).toBe(second);
+    expect(() => createModeRegistry({ modes: [{ ...NORMAL }], initial: 'missing' })).toThrow(/not in modes list/);
+  });
+
   it('freezes the patterns inside an `allows` that arrives frozen itself', () => {
     const except: CapabilityPattern[] = ['text.edit'];
     createModeRegistry({ modes: [{ ...NORMAL, allows: Object.freeze({ except }) }], initial: 'normal' });

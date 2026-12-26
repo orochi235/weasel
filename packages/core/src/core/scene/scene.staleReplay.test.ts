@@ -156,6 +156,28 @@ describe('Scene — replaying an entry whose node an untracked edit took', () =>
     expect(scene.roots).toEqual([A]);
   });
 
+  it('skips a sibling reorder whose node an untracked edit moved to another parent or to the root', () => {
+    for (const to of ['b', null] as const) {
+      const { scene, spec, add } = makeScene();
+      add('a', 'group');
+      add('b', 'group');
+      scene.add({ ...spec('x'), parent: A });
+      scene.add({ ...spec('y'), parent: A });
+      const X = asNodeId('x');
+      scene.reorder(X, 1);
+      scene.untracked(() => scene.move(X, to === null ? null : asNodeId(to)));
+      const where = () => scene.get(X)!.parent;
+      const settled = to === null ? null : asNodeId(to);
+      scene.undo();
+      expect(where()).toBe(settled);
+      scene.redo();
+      expect(where()).toBe(settled);
+      scene.undo();
+      expect(where()).toBe(settled);
+      expect(scene.childrenOf(A)).toEqual([asNodeId('y')]);
+    }
+  });
+
   it('skips a move under a node an untracked edit put beneath it', () => {
     const { scene, add } = makeScene();
     add('a', 'group');

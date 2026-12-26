@@ -32,19 +32,22 @@ export interface ModeRegistry extends ReadonlyModeRegistry {
 }
 
 /** Build a mode registry. Throws if two of `modes` share an id, if a mode's `allows` holds a malformed pattern, or if
- *  `initial` does not name one of them. Each definition is frozen, deeply and
- *  in place, as it is registered: what a mode allows changes only by
+ *  `initial` does not name one of them; a list it refuses is left as it was. Each definition is frozen, deeply and
+ *  in place, once the list passes: what a mode allows changes only by
  *  registering a changed copy. */
 export function createModeRegistry(opts: CreateModeRegistryOptions): ModeRegistry {
   const modes = createReflectable<ModeDefinition>({ name: 'modes' });
-  const list: readonly ModeDefinition[] = Object.freeze(opts.modes.map(frozen));
-  for (const m of list) {
+  // Every check runs before anything is frozen, so a list refused here can still be corrected in place and retried.
+  const ids = new Set<string>();
+  for (const m of opts.modes) {
     checkCapabilities('except' in m.allows ? m.allows.except : m.allows, `mode "${m.id}"`, true);
-    if (modes.get(m.id)) throw new Error(`createModeRegistry: duplicate mode id "${m.id}"`);
-    modes.set(m.id, m);
+    if (ids.has(m.id)) throw new Error(`createModeRegistry: duplicate mode id "${m.id}"`);
+    ids.add(m.id);
   }
-  const initial = modes.get(opts.initial);
-  if (!initial) throw new Error(`Initial mode "${opts.initial}" not in modes list`);
+  if (!ids.has(opts.initial)) throw new Error(`Initial mode "${opts.initial}" not in modes list`);
+  const list: readonly ModeDefinition[] = Object.freeze(opts.modes.map(frozen));
+  for (const m of list) modes.set(m.id, m);
+  const initial = modes.get(opts.initial)!;
 
   let active: ModeDefinition = initial;
 

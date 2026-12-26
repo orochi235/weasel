@@ -29,7 +29,8 @@ export interface Notifier {
   whenSettled(fn: () => void): void;
 }
 
-export function createNotifier(): Notifier {
+/** `around` runs each call out to a subscriber or a settled callback: a scene runs them with no session acting. */
+export function createNotifier(around: (fn: () => void) => void = (fn) => fn()): Notifier {
   const changed = createEmitter();
   let version = 1;
   let held = 0;
@@ -40,7 +41,7 @@ export function createNotifier(): Notifier {
   const settled = new Set<() => void>();
   const run = (fn: () => void): void => {
     try {
-      fn();
+      around(fn);
     } catch (err) {
       console.error('weasel: a settled callback threw', err);
     }
@@ -48,7 +49,7 @@ export function createNotifier(): Notifier {
   const emit = (): void => {
     emitting++;
     try {
-      changed.emit();
+      around(changed.emit);
     } finally {
       emitting--;
     }

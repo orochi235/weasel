@@ -8,11 +8,10 @@ import { useState } from 'react';
 import styles from '../ThemeEditor.module.css';
 import { ratioText } from '../theme/issues';
 import { ruleProblemOf } from '../theme/model';
-import { defaultRule, ruleKind, ruleKindOptions, type RuleTargets, type SemanticRowView } from '../theme/semantics';
+import { ruleKindOptions, writeLeaf, type RuleSearch, type Where } from '../theme/ruleSearch';
+import { ruleKind, type SemanticRowView } from '../theme/semantics';
 
 type Ramps = Readonly<Record<string, readonly string[]>>;
-/** Axis values a rule applies under, axis to value. */
-type Where = Readonly<Record<string, string>>;
 /** Each ramp's steps wherever a rule applies. */
 type RampsWhere = (where: Where) => Ramps;
 
@@ -30,11 +29,13 @@ export interface SemanticDrawerProps {
   readonly row: SemanticRowView;
   /** The draft's axes, which may be newer than the last derivation. */
   readonly axes: AxisDefs;
-  /** Each ramp's steps where the edited rule applies: at its branch's axis value, or at every selection for a flat rule. */
+  /** Each ramp's steps the definition declares where the edited rule applies: at its branch's axis value, or at every
+   *  selection for a flat rule. */
   readonly ramps: RampsWhere;
   readonly semantics: readonly string[];
-  /** What each rule kind can point at where the edited rule applies, which the Rule picker offers and starts a rule on. */
-  readonly targets: (where: Where) => RuleTargets;
+  /** What each rule kind starts on where the edited rule applies, and the steps a step rule can take there, as derive
+   *  judges them. */
+  readonly search: (where: Where) => RuleSearch;
   /** Described issues this semantic's rule raised, in any mode. */
   readonly issues: readonly string[];
   readonly onRule: (rule: Varying<SemanticRule>, key: string) => void;
@@ -54,6 +55,9 @@ function stepOn(step: Varying<string>, ramp: string, where: Where, ramps: RampsW
   const steps = getOwn(ramps(where), ramp) ?? [];
   return steps.includes(step) ? step : (steps[0] ?? '');
 }
+
+/** A plain step on a ramp whose steps here are `steps`: kept where the ramp has it, else its first. */
+const stepFor = (step: string, steps: readonly string[]) => (steps.includes(step) ? step : (steps[0] ?? ''));
 
 /** A step field's choices: the ramp's steps where the rule applies, and the rule's own step, so the field never misreports it. */
 const stepOptions = (steps: readonly string[], held: string) =>
@@ -87,12 +91,14 @@ function RuleFields({
   rule,
   where,
   ramps,
+  search,
   semantics,
   onChange,
 }: {
   rule: SemanticRule;
   where: Where;
   ramps: RampsWhere;
+  search: RuleSearch;
   semantics: readonly string[];
   onChange: (next: SemanticRule, field: string) => void;
 }) {
@@ -162,7 +168,7 @@ function RuleFields({
           label="Ramp"
           value={rule.ramp}
           options={rampOptions}
-          onChange={(ramp) => onChange({ ...rule, ramp, step: stepOn(rule.step, ramp, where, ramps) }, 'ramp')}
+          onChange={(ramp) => onChange({ ...rule, ramp, step: isByAxis(rule.step) ? stepOn(rule.step, ramp, where, ramps) : stepFor(rule.step, search.steps(ramp)) }, 'ramp')}
         />
         {isByAxis(rule.step) ? (
           <p className={styles.paramNote}>The step varies by {rule.step.by}; edit it in the definition file.</p>
@@ -171,7 +177,7 @@ function RuleFields({
             kind="enum"
             label="Step"
             value={rule.step}
-            options={stepOptions(getOwn(here, rule.ramp) ?? [], rule.step)}
+            options={stepOptions(search.steps(rule.ramp), rule.step)}
             onChange={(step) => onChange({ ...rule, step }, 'step')}
           />
         )}
@@ -188,7 +194,7 @@ function RuleFields({
   );
 }
 
-export function SemanticDrawer({ name, rule, row, axes, ramps, semantics, targets, issues, onRule, onRevert, onClose }: SemanticDrawerProps) {
+export function SemanticDrawer({ name, rule, row, axes, ramps, semantics, search, issues, onRule, onRevert, onClose }: SemanticDrawerProps) {
   const modeValues = Object.keys(axes.mode?.values ?? {});
   const varies = isByAxis(rule);
   // The variations Varies by turned off, newest last, each with the branch kept in its place, so turning them on again
@@ -204,16 +210,11 @@ export function SemanticDrawer({ name, rule, row, axes, ramps, semantics, target
   const others = semantics.filter((n) => n !== name);
   // Where the rule edited applies: its branch's axis value, or every selection for a flat rule.
   const where: Where = varies ? plus({}, rule.by, branch) : {};
-  const here = ramps(where);
-  const pointable = targets(where);
+  const found = search(where);
   const presentEntry = varies ? Object.entries(rule).find(([k]) => k !== 'by') : undefined;
   const present = presentEntry?.[1];
 
-  const write = (next: SemanticRule, field: string) =>
-    onRule(
-      varies ? ({ ...(rule as object), [branch]: next } as Varying<SemanticRule>) : next,
-      `semantics.${name}.${varies ? `${branch}.` : ''}${field}`,
-    );
+  const write = (next: SemanticRule, field: string) => onRule(writeLeaf(rule, where, next), `semantics.${name}.${varies ? `${branch}.` : ''}${field}`);
   // Turning a variation on puts the rule as it stands back in the branch the newest shelved one kept.
   const vary = () => {
     const restored = top
@@ -262,7 +263,10 @@ export function SemanticDrawer({ name, rule, row, axes, ramps, semantics, target
           )}
           {varies && <PropertyField kind="enum" control="toggle" label="Editing" value={branch} options={values.map((v) => ({ value: v, label: v }))} onChange={setBranch} />}
           {current !== undefined && !isByAxis(current) && ruleProblemOf(current) === undefined && (
-            <PropertyField kind="enum" label="Rule" value={ruleKind(current)} options={ruleKindOptions(here, pointable)} onChange={(kind) => write(defaultRule(kind, current, here, pointable, row.type), 'kind')} />
+            <PropertyField kind="enum" label="Rule" value={ruleKind(current)} options={ruleKindOptions(found)} onChange={(kind) => {
+              const next = found.start(kind);
+              if (next) write(next, 'kind');
+            }} />
           )}
         </PropertyGroup>
         <PropertyGroup title="Fields">
@@ -280,7 +284,7 @@ export function SemanticDrawer({ name, rule, row, axes, ramps, semantics, target
           ) : ruleProblemOf(current) !== undefined ? (
             <p className={styles.paramNote}>This rule cannot be read ({ruleProblemOf(current)}); fix it in the definition file.</p>
           ) : (
-            <RuleFields rule={current} where={where} ramps={ramps} semantics={others} onChange={write} />
+            <RuleFields rule={current} where={where} ramps={ramps} search={found} semantics={others} onChange={write} />
           )}
         </PropertyGroup>
       </PropertyPanel>

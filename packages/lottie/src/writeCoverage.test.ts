@@ -8,7 +8,8 @@ import type { SvgGroupNode, SvgNode, SvgPaint, SvgPathNode, SvgStroke } from '@w
 import { writeLottie } from './write';
 import { CLIP, CLIP_KEY, CLIP_TRACK, GROUP, PATH, SOLID, STROKE } from './writeCoverage';
 
-type Plain<T> = Omit<T, 'kind'>;
+/** A node without its `kind`, a union's members each on their own. */
+type Plain<T> = T extends unknown ? Omit<T, 'kind'> : never;
 const CANVAS = { viewBox: { x: 0, y: 0, width: 100, height: 100 } };
 const still: Clip = { version: 1, loop: true, duration: 1000, tracks: [] };
 const red: SvgPaint = { kind: 'solid', color: '#ff0000' };
