@@ -66,16 +66,18 @@ function openWithin(j: Journal): Parts[] {
 /**
  * Commit every journal still open inside `journal`, innermost first and each under the label it was opened with,
  * resuming a suspended one to commit it, so that `journal` itself can commit: their edits are kept, landing in
- * `journal`, which stays open. `journal` may be a handle that stands in for one, as a scene's does. A journal that
- * refuses to commit throws, and those not reached yet stay open.
+ * `journal`, which stays open. `journal` may be a handle that stands in for one, as a scene's does. Throws, having
+ * committed none, when `journal` is suspended with one open inside it: resume it first. A journal that refuses to
+ * commit throws, and those not reached yet stay open.
  */
 export function commitJournalsWithin(journal: Journal): void {
-  const parts = PARTS.get(_ownJournalInternal(journal));
+  const own = _ownJournalInternal(journal);
+  const parts = PARTS.get(own);
   if (!parts) return;
   // Newest first, but the active one before any: a suspended one resumes only once none beside it is active.
   const children = [...parts.children].reverse().sort((a, b) => Number(b.isActive()) - Number(a.isActive()));
   for (const child of children) {
-    if (!child.isActive()) parts.inner.resumeJournal(child);
+    if (!child.isActive()) own.resumeJournal(child);
     commitJournalsWithin(child);
     child.commit();
   }
