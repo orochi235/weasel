@@ -85,11 +85,23 @@ export class GlCache {
     if (this.vao === vao) this.vao = undefined;
   }
 
-  /** `force` binds whatever the cache believes, for a call that may come between frames. */
-  bindFramebuffer(fbo: WebGLFramebuffer | null, force = false): void {
-    if (!force && this.framebuffer === fbo) return;
+  bindFramebuffer(fbo: WebGLFramebuffer | null): void {
+    if (this.framebuffer === fbo) return;
     this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, fbo);
     this.framebuffer = fbo;
+  }
+
+  /** Run `read` with `fbo` bound for reading, then put back the read binding it found. It may come between frames,
+   *  so it trusts nothing the cache holds, and it leaves the draw binding, which may be another user's, alone. */
+  readingFrom(fbo: WebGLFramebuffer | null, read: () => void): void {
+    const gl = this.gl;
+    const bound = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING) as WebGLFramebuffer | null | undefined;
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fbo);
+    try {
+      read();
+    } finally {
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, bound ?? null);
+    }
   }
 
   setBlend(blend: BlendFactors | null): void {

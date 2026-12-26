@@ -475,15 +475,16 @@ describe('WebGLDevice calls that rebind the framebuffer inside a pass', () => {
     const target = gpu.createTarget({ width: 4, height: 4, stencil: true, ids: true });
     const rect = { x: 0, y: 0, width: 1, height: 1 };
     gpu.beginPass({ target, viewport: { x: 0, y: 0, width: 4, height: 4 } });
-    const bound = () => argsOf(rec, 'bindFramebuffer').at(-1);
+    const bound = () => rec.gl.getParameter(rec.gl.DRAW_FRAMEBUFFER_BINDING);
     const passFbo = bound();
+    expect(passFbo).not.toBeNull();
     for (const rebind of [() => gpu.readCanvasSync(rect), () => gpu.createTarget({ width: 2, height: 2 })]) {
       rebind();
       gpu.clearStencilBits(0x01);
-      expect(bound()).toEqual(passFbo);
+      expect(bound()).toBe(passFbo);
       rebind();
       gpu.draw(state({ ids: true }), geometry, 3);
-      expect(bound()).toEqual(passFbo);
+      expect(bound()).toBe(passFbo);
     }
   });
 });

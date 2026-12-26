@@ -256,10 +256,11 @@ export function resolve(gl: WebGL2RenderingContext, cache: GlCache, source: GlTa
 export function readIds(gl: WebGL2RenderingContext, cache: GlCache, target: GlTarget, rect: GpuRect): Uint8Array {
   const bytes = new Uint8Array(rect.width * rect.height * 4);
   if (!target.ids) return bytes;
-  cache.bindFramebuffer(target.fbo, true);
-  gl.readBuffer(gl.COLOR_ATTACHMENT1);
-  readRgba(gl, rect, bytes);
-  gl.readBuffer(gl.COLOR_ATTACHMENT0);
+  cache.readingFrom(target.fbo, () => {
+    gl.readBuffer(gl.COLOR_ATTACHMENT1);
+    readRgba(gl, rect, bytes);
+    gl.readBuffer(gl.COLOR_ATTACHMENT0);
+  });
   return bytes;
 }
 

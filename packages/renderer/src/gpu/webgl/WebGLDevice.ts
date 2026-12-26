@@ -261,7 +261,7 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
     cache.useProgram(program.handle);
     cache.setBlend(state.blend);
     const target = this.target;
-    // A read-back or a new target inside the pass binds another framebuffer.
+    // A new target inside the pass binds another framebuffer.
     cache.bindFramebuffer(target ? target.fbo : null);
     if (target?.ids && (state.colorWrite || state.ids)) {
       cache.setColorMask(true);
@@ -342,9 +342,10 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
         + '`CANVAS_CONTEXT_ATTRIBUTES` from `@weasel-js/core`.');
     }
     const bytes = new Uint8Array(rect.width * rect.height * 4);
-    this.cache.bindFramebuffer(null, true);
-    gl.readBuffer(gl.BACK);
-    readRgba(gl, rect, bytes);
+    this.cache.readingFrom(null, () => {
+      gl.readBuffer(gl.BACK);
+      readRgba(gl, rect, bytes);
+    });
     return bytes;
   };
 }
