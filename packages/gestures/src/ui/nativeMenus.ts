@@ -1,4 +1,4 @@
-/** Which press a native `contextmenu` belongs to: a touch or pen hold, or a secondary press the pointer channel took. */
+// Which press a native `contextmenu` belongs to: a touch or pen hold, or a secondary press still held or just released.
 
 /**
  * The pointer a native `contextmenu` names: its `pointerId` where the browser
@@ -26,34 +26,46 @@ export function menuIsOf(e: MouseEvent, pointerId: number, points: readonly (Cli
 /** How long after a release what the browser raises for it can still arrive: a secondary press's menu, a tap's click. */
 export const MENU_AFTER_RELEASE_MS = 500;
 
+/** The presses a surface holds, as {@link nativeMenus} tracks them to tell which one a native `contextmenu` is for. */
+export interface NativeMenus {
+  /** Pointer `pointerId` pressed at its client point; `secondary` when with the secondary button. */
+  pressed(press: ClientPoint & { pointerId: number }, secondary: boolean): void;
+  /** The press of `pointerId` ended: released by `up`, or, with no `up`, canceled, which leaves no menu to come. */
+  ended(pointerId: number, up?: PointerEvent): void;
+  /** A fresh press of `pointerId` began, taken or not: a menu of that pointer is now the new press's. */
+  forget(pointerId: number): void;
+  /** The held pointers `e` could stand for, in press order. */
+  heldFor(e: MouseEvent): number[];
+  /** Whether `e` is a secondary press's. A released press answers for one menu. */
+  take(e: MouseEvent): boolean;
+}
+
 /**
  * Which held press, or secondary press just released, a native `contextmenu` belongs to. A secondary press raises one
  * while it is held on macOS and Linux, just after its release on Windows; either is that press's, which has already
- * opened its menu or dragged instead. `latest` holds each held pointer's last sample.
+ * opened its menu or dragged instead. `latest` holds each held pointer's last sample; `tapPx` is how far from a press a
+ * menu that names no pointer may open and still be its.
  */
-export function nativeMenus(latest: ReadonlyMap<number, ClientPoint>, tapPx: () => number) {
+export function nativeMenus(latest: ReadonlyMap<number, ClientPoint>, tapPx: () => number): NativeMenus {
   const held = new Map<number, { origin: ClientPoint; secondary: boolean }>();
   let released: { pointerId: number; at: ClientPoint; time: number } | null = null;
   const heldFor = (e: MouseEvent) =>
     [...held].filter(([id, { origin }]) => menuIsOf(e, id, [origin, latest.get(id)], tapPx()));
   return {
-    pressed({ pointerId, clientX, clientY }: ClientPoint & { pointerId: number }, secondary: boolean): void {
+    pressed({ pointerId, clientX, clientY }, secondary) {
       held.set(pointerId, { origin: { clientX, clientY }, secondary });
       if (secondary) released = null;
     },
-    ended(pointerId: number, up?: PointerEvent): void {
+    ended(pointerId, up) {
       const secondary = held.get(pointerId)?.secondary;
       held.delete(pointerId);
       if (secondary && up) released = { pointerId, at: { clientX: up.clientX, clientY: up.clientY }, time: up.timeStamp };
     },
-    /** A fresh press of `pointerId` began, taken or not: a menu of that pointer is now the new press's. */
-    forget(pointerId: number): void {
+    forget(pointerId) {
       if (released?.pointerId === pointerId) released = null;
     },
-    /** The held pointers `e` could stand for, in press order. */
-    heldFor: (e: MouseEvent): number[] => heldFor(e).map(([id]) => id),
-    /** Whether `e` is a secondary press's. A released press answers for one menu. */
-    take(e: MouseEvent): boolean {
+    heldFor: (e) => heldFor(e).map(([id]) => id),
+    take(e) {
       if (heldFor(e).some(([, { secondary }]) => secondary)) return true;
       const r = released;
       if (r === null || e.timeStamp - r.time >= MENU_AFTER_RELEASE_MS || !menuIsOf(e, r.pointerId, [r.at], tapPx())) return false;

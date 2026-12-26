@@ -1,6 +1,5 @@
 import { afterEach, describe, it, expect, onTestFinished, vi } from 'vitest';
-import { DOUBLE_CLICK_MAX_MS, DRAG_THRESHOLD_PX, key } from '@weasel-js/gestures';
-import { MENU_AFTER_RELEASE_MS } from '../interactions/dispatcher/channels/nativeMenus';
+import { DOUBLE_CLICK_MAX_MS, DRAG_THRESHOLD_PX, MENU_AFTER_RELEASE_MS, key } from '@weasel-js/gestures';
 import { captureGesture } from './captureGesture';
 
 const fire = (type: string, init: PointerEventInit = {}): PointerEvent => {

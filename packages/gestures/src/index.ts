@@ -182,6 +182,8 @@ export { instanceRootOf, ownClosest, ownMatches } from './ui/ownElements';
 export { isPrimaryPress, pressButtonOf } from './ui/pressButton';
 export { heldPointers, type HeldPointers } from './ui/heldPointers';
 export { onPointerEnd } from './ui/pointerEnd';
+export { MENU_AFTER_RELEASE_MS, menuIsOf, menuPointerOf, nativeMenus } from './ui/nativeMenus';
+export type { ClientPoint, NativeMenus } from './ui/nativeMenus';
 export { activatesFocusedControl, focusedControlOwnsKey, isEditableTarget, menuOwnsKeys, textOwnsChord } from './ui/keyOwner';
 
 export { eventTaken, takeEvent } from './ui/eventTaken';
