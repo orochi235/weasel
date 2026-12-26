@@ -116,6 +116,8 @@ export function createPlaneScheme(tilePx = 512): TileScheme<PlaneTileKey, PlaneT
       const s = side(z);
       const cx = (b[0]! + b[2]!) / 2, cy = (b[1]! + b[3]!) / 2;
       const on = keysMeeting(b, z);
+      // A view with nothing on screen wants nothing: its ring would give a box of no area some.
+      if (on.length === 0) return [];
       const out: WantedTile<PlaneTileKey>[] = on.map((k) => {
         const dx = (k.x + 0.5) * s - cx, dy = (k.y + 0.5) * s - cy;
         return { key: k, priority: Math.hypot(dx, dy) / s };

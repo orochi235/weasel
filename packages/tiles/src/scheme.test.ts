@@ -129,3 +129,13 @@ describe('boxes with a side of no length', () => {
     expect(boxesMeet([10, 10, 11, 20], [0, 0, 512, 512], 2)).toBe(true);
   });
 });
+
+describe('createPlaneScheme.wanted for a collapsed view', () => {
+  const plane = createPlaneScheme(256);
+  for (const [name, box] of [['zero width', [10, 10, 10, 250]], ['zero height', [10, 10, 250, 10]], ['both', [10, 10, 10, 10]]] as const) {
+    it(`wants no tile, ring or none, for a box of ${name}`, () => {
+      expect(plane.wanted({ box, pxPerUnit: 1 }, 0)).toEqual([]);
+      expect(plane.wanted({ box, pxPerUnit: 1, motion: [5, 0], ring: 2 }, 0)).toEqual([]);
+    });
+  }
+});
