@@ -121,8 +121,16 @@ export function useActionSet(actions: readonly Action[], exclude?: Iterable<stri
     const out = new Set(excludedRef.current);
     const live = actionsRef.current.filter((a) => !out.has(a.id));
     const yielding = live.filter((a) => getOwn(YIELDS_TO, a.id) !== undefined);
-    const unregisters = live.filter((a) => !yielding.includes(a)).map((a) => reg.register(a));
-    const stopYielding = yielding.length > 0 ? yieldWhileRegistered(reg, yielding) : () => {};
+    const unregisters: Array<() => void> = [];
+    let stopYielding = () => {};
+    try {
+      for (const a of live) if (!yielding.includes(a)) unregisters.push(reg.register(a));
+      if (yielding.length > 0) stopYielding = yieldWhileRegistered(reg, yielding);
+    } catch (error) {
+      // A rejected action throws before React has a cleanup to call: release what went in ahead of it.
+      for (const u of unregisters) u();
+      throw error;
+    }
     return () => {
       stopYielding();
       for (const u of unregisters) u();
