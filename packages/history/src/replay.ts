@@ -5,7 +5,7 @@
 import type { Op } from './op';
 import { textOf } from './textOf';
 import { rollbackSkipCount, rollBack } from './rollback';
-import { movedRun, passMemory, type Run } from './runs';
+import { isPlain, movedRun, passMemory, type Run } from './runs';
 import type { HistoryLogger } from './serialized';
 import { logBatch, type WriteScope } from './writeLog';
 
@@ -135,7 +135,11 @@ export function createApplier(adapter: unknown, logger: HistoryLogger, writes?: 
     const last = run.baseOps.length - 1;
     const ops = back ? inverses(run.baseOps) : run.forwardOps;
     const inHalf = (i: number): number => (back ? last - i : i);
-    const moved = applyOr(ops, (done) => putBack(run, back, done.map(inHalf), trace), trace);
+    // A plain run's ops are their own partners: inverting the instances that ran takes back exactly what each did,
+    // where replaying the far half would write what it recorded over what the step found.
+    const moved = applyOr(ops, (done) => (isPlain(run)
+      ? applyUnwinding(done.map((i) => ops[i]!), true, trace)
+      : putBack(run, back, done.map(inHalf), trace)), trace);
     const at = moved.map(inHalf);
     return { run, moved: movedRun(run, back, at), at };
   }

@@ -168,7 +168,7 @@ describe('History.observe and ops that report a no-op', () => {
   /** Writes `key` to `to` only when it holds `from`, reporting a no-op otherwise. */
   const guarded = (key: keyof Pair, from: number, to: number): Op => ({
     name: `set:${key}`, args: { key, from, to }, coalesceKey: key,
-    apply(a: Pair) { if (a[key] !== from) return 'noop'; a[key] = to; },
+    apply(a: Pair) { if (a[key] !== from) return 'noop'; a[key] = to; return undefined; },
     invert: () => guarded(key, to, from),
   } as Op);
 
