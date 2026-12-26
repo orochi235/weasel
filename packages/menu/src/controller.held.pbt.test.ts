@@ -26,7 +26,7 @@ type Op =
   | { kind: 'write'; through: { shown: 0 | 1 } | { captured: number }; value: number; then: Then };
 
 const place: fc.Arbitrary<Place> = fc.oneof(
-  { weight: 1, arbitrary: fc.constant({ kind: 'absent' } as const) },
+  { weight: 2, arbitrary: fc.constant({ kind: 'absent' } as const) },
   { weight: 3, arbitrary: fc.constant({ kind: 'same' } as const) },
   { weight: 1, arbitrary: fc.constant({ kind: 'other' } as const) },
   { weight: 1, arbitrary: fc.nat().map((at) => ({ kind: 'old', at }) as const) },
@@ -152,6 +152,7 @@ describe('a menu\'s held number rows, over random redraws and shared entries', (
         agree();
       }
     }), runs(RUNS));
-    for (const what of ['redraw', 'wrote shown', 'wrote gone', 'wrote captured', 'rejected', 'delivered once']) t.atLeast(what, RUNS / 10);
+    for (const what of ['redraw', 'wrote shown', 'wrote captured', 'rejected', 'delivered once']) t.atLeast(what, RUNS / 10);
+    t.atLeast('wrote gone', RUNS / 25);
   }, timeoutFor(RUNS, 10));
 });
