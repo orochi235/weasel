@@ -10,12 +10,16 @@ export const BAR_LEAD = 'data-bar-lead';
 export const BAR_LANE = 'data-bar-lane';
 
 /**
- * Whether `record` only moves a bar's items about inside it, between its line and its lane, or adds or takes away its
- * lane or More button: no item changes length for it. `root` is the bar's element.
+ * Whether `record` only moves a bar's items about inside it, between its line and its lane, adds or takes away its
+ * lane or More button, or changes what the More button holds, whose menu draws elsewhere: no item on the line or in the
+ * lane changes length for it. `root` is the bar's element.
  */
 export function foldMoved(record: MutationRecord, root: Element | null): boolean {
-  if (record.type !== 'childList' || root === null) return false;
+  if (root === null) return false;
   const target = record.target;
+  const more = target instanceof Element ? target.closest(`[${BAR_MORE}]`) : target.parentElement?.closest(`[${BAR_MORE}]`);
+  if (more != null && more.parentElement === root) return true;
+  if (record.type !== 'childList') return false;
   const inBar = target === root || (target instanceof Element && target.parentElement === root && target.hasAttribute(BAR_LANE));
   const part = (node: Node): boolean => node instanceof Element && (node.hasAttribute(BAR_ITEM) || node.hasAttribute(BAR_MORE) || node.hasAttribute(BAR_LANE));
   return inBar && [...record.addedNodes, ...record.removedNodes].every(part);

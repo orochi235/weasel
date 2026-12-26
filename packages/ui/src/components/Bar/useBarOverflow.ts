@@ -1,8 +1,9 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import { cssPx, useCommittedElement, useLatest, watchResize } from '@weasel-js/react';
+import { cssPx, useCommittedElement, useLatest } from '@weasel-js/react';
 import { compositeKey } from '@weasel-js/registry';
 import { hasLayoutBox } from '../Slider/useBoxes';
 import { contentLength, gapPx, laidOut, layoutLength } from '../Along/layoutWidth';
+import { rewatch, type Watch } from '../Along/useItemLengths';
 import { watchStyled } from '../../watchStyled';
 import type { LineItem } from './barItems';
 import { BAR_ITEM, BAR_LANE, BAR_LEAD, BAR_MORE, BAR_SPACER } from './barMarks';
@@ -71,23 +72,35 @@ export function useBarOverflow(on: boolean, items: readonly LineItem[], vertical
   // The host may swap its root element (a status bar's footer), which the ref object alone would not tell the effect.
   const el = useCommittedElement(bar);
 
-  // `settled` too: the bar takes its natural length once every item is measured, which gives its line that room.
+  const atFull = useLatest(step === 0);
+  // One observer for the bar's life, pointed at what is drawn after each change: a new observer made while a fit scope
+  // steps inside a resize notice would report the bar itself again in the same frame, a ResizeObserver loop.
+  const watching = useRef<{ watch: Watch | null; measure: () => void } | null>(null);
   useLayoutEffect(() => {
     if (!on || el === null) return;
     const measure = (): void => {
       // Hidden, every length reads 0, which would fold every cell and remount it; shown again, it resizes and reads.
       if (!laidOut(el)) return;
       const read = readLine(el, vertical);
-      setLast((prev) => merged(prev?.vertical === vertical ? prev : null, read, keys.current, step === 0));
+      setLast((prev) => merged(prev?.vertical === vertical ? prev : null, read, keys.current, atFull.current));
     };
-    measure();
-    const unresized = watchResize([el, ...el.children, ...el.querySelectorAll(`:scope > [${BAR_LANE}] > *`)], measure);
+    const watch = typeof ResizeObserver === 'undefined' ? null : { observer: new ResizeObserver(measure), watched: new Set<Element>() };
+    watching.current = { watch, measure };
     const unstyled = watchStyled(el, measure);
     return () => {
-      unresized();
+      watch?.observer.disconnect();
       unstyled();
+      watching.current = null;
     };
-  }, [on, el, drawn, fold.settled, vertical, keys, lead, step]);
+  }, [on, el, vertical, keys, atFull]);
+  // `settled` too: the bar takes its natural length once every item is measured, which gives its line that room. Each
+  // step of a fit scope reads the line again at the forms it shows.
+  useLayoutEffect(() => {
+    const now = watching.current;
+    if (now === null || el === null) return;
+    if (now.watch !== null) rewatch(now.watch, [el, ...el.children, ...el.querySelectorAll(`:scope > [${BAR_LANE}] > *`)]);
+    now.measure();
+  }, [on, el, drawn, fold.settled, vertical, lead, step]);
 
   if (!on || measured === null) return { ...fold, bar, natural: undefined, least: undefined, sizes: undefined };
   const { sizes, full, more, room, lead: ahead, frame } = measured;
