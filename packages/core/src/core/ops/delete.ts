@@ -1,7 +1,7 @@
 import type { Op } from './types';
 import { createInsertOp } from './create';
 import { captureCascade, removeKeeping, treeParent, type CascadeAdapter, type PlacedNode } from './cascade';
-import { captureSlot, parentOf, slotFromIndex, type CapturedSiblingSlot, type SiblingSlot } from './slot';
+import { captureSlot, parentOf, serialSlot, slotFromIndex, type CapturedSiblingSlot, type SiblingSlot } from './slot';
 
 export type { PlacedNode } from './cascade';
 
@@ -52,7 +52,7 @@ function answersForWhatItHolds(a: DeleteAdapter<unknown>): boolean {
 export function createDeleteOp<TNode extends { id: string }>(args: DeleteArgs<TNode>): Op {
   const { label } = args;
   let node = args.node;
-  let slot: SiblingSlot = args.slot ?? slotFromIndex(args.index);
+  let slot: SiblingSlot = args.slot ? serialSlot(args.slot) : slotFromIndex(args.index);
   const keep = new Set(args.keep);
   const argsForSerial: DeleteArgs<TNode> = { node, label, slot, cascaded: args.cascaded, ...(args.keep ? { keep: args.keep } : {}) };
   let captured: PlacedNode<TNode>[] = args.cascaded ?? [];

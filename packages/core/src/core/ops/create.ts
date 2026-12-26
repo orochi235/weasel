@@ -2,7 +2,7 @@ import { writeWithRollback } from './writeWithRollback';
 import type { Op } from './types';
 import { createDeleteOp } from './delete';
 import { placeOf, removeKeeping, type PlacedNode } from './cascade';
-import { parentOf, resolveSlot, slotFromIndex, type CapturedSiblingSlot, type OrderedReader, type SiblingSlot } from './slot';
+import { parentOf, resolveSlot, serialSlot, slotFromIndex, type CapturedSiblingSlot, type OrderedReader, type SiblingSlot } from './slot';
 
 interface InsertAdapter<TNode> extends OrderedReader {
   removeNode(id: string): void;
@@ -59,7 +59,7 @@ function removalIds<TNode>(a: InsertAdapter<TNode>, rootIds: readonly string[]):
  *  of `node`. */
 export function createInsertOp<TNode extends { id: string }>(args: InsertArgs<TNode>): InsertOp {
   const { node, label, cascaded } = args;
-  const slot: CapturedSiblingSlot = args.slot ?? slotFromIndex(args.index);
+  const slot: CapturedSiblingSlot = args.slot ? serialSlot(args.slot) : slotFromIndex(args.index);
   const self: InsertArgs<TNode> = {
     node, label, slot,
     ...(cascaded ? { cascaded } : {}),

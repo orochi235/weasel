@@ -10,6 +10,7 @@ import {
 } from './algorithms';
 
 import { createSetChildOrderOp } from './setChildOrder';
+import { serialIndex } from '../slot';
 
 export { canBringForward, canSendBackward } from './algorithms';
 export { createSetChildOrderOp, type ChildOrder, type SetChildOrderArgs } from './setChildOrder';
@@ -215,11 +216,4 @@ export function createMoveToIndexOp(args: MoveToIndexArgs): Op {
       };
     },
   };
-}
-
-/** `index` as a finite integer `moveToIndex` places alike, since JSON writes `Infinity` and `NaN` as `null`, which
- *  a rebuilt op reads as 0: a move to the top would reload as a move to the bottom. */
-function serialIndex(index: number): number {
-  if (index === Infinity) return Number.MAX_SAFE_INTEGER;
-  return Number.isFinite(index) ? Math.trunc(index) : 0;
 }
