@@ -1,4 +1,4 @@
-import { countPathAnchors, type PointOrigin, type PolygonPath } from '@weasel-js/geom';
+import { countPathAnchors, editAnchorSetTracked, type PointOrigin, type PolygonPath } from '@weasel-js/geom';
 import { type Fill, type Stroke, tryParseColor, vertexWidthFallbackOf, type VertexWidth } from '@weasel-js/paint';
 import { anchorDataPatch, type AnyScene, inheritedPaintIn, type PathNode, withInheritedPaint } from '@weasel-js/core';
 
@@ -30,6 +30,26 @@ function solidRgba(paint: unknown): number[] | null {
 }
 
 /**
+ * `node`'s shown data and anchor count with its per-anchor arrays renumbered to its path written out again from its
+ * anchors, as a join of two paths writes both before joining: a subpath a drawing command opened after a `Z` gains the
+ * `M` its start lacked, so an array counted on the stored commands would miss that anchor.
+ */
+function rewritten(node: PathNode, scene: AnyScene | undefined): { data: Carrier; anchors: number } {
+  const shown = shownData(node, scene);
+  const n = countPathAnchors(node.path);
+  // An array of another length names no anchors of this path; `joinedArray` fills over it.
+  const fitting = <T>(values: T[] | undefined, stride: number) => (values?.length === n * stride ? values : undefined);
+  const stroke = strokeOf(shown);
+  const data: Carrier = {
+    ...shown,
+    vertexColors: fitting(shown.vertexColors, COLOR_STRIDE),
+    ...(stroke ? { stroke: { ...stroke, vertexWidths: fitting(stroke.vertexWidths, 1), vertexColors: fitting(stroke.vertexColors, COLOR_STRIDE) } } : {}),
+  };
+  const again = editAnchorSetTracked(node.path, () => true)!;
+  return { data: { ...data, ...anchorDataPatch(data, node.path, again.path, again.origins) }, anchors: countPathAnchors(again.path) };
+}
+
+/**
  * One per-anchor array for the paths joined, each path's own or, where it has none, its anchors filled
  * with `base` of it; null when neither has one, or a path without one has no base to fill from.
  */
@@ -56,7 +76,7 @@ function joinedArray<T>(
 
 /**
  * The per-anchor widths and colors of `keep` and `drop` through their join from `before` (the two paths' subpaths,
- * `keep`'s first) to `after`, with `origins` as `editAnchorSetTracked` answered: each anchor takes its own path's
+ * `keep`'s first, written out again from their anchors when there are two) to `after`, with `origins` as `editAnchorSetTracked` answered: each anchor takes its own path's
  * value, a reversed one's sides traded, a merged end the anchor that stays. A path without an array fills its anchors
  * with its own width or solid paint; a channel that cannot be joined so is dropped, as a stroke's is where `keep`
  * shows no stroke. Paint is read as it shows, inherited through `scene`; an inherited stroke is written out where it
@@ -71,8 +91,9 @@ export function joinedAnchorData(
   origins: readonly (PointOrigin | null)[],
   scene: AnyScene | undefined,
 ): Record<string, unknown> {
-  const sources = [keep, ...(drop ? [drop] : [])]
-    .map((node) => ({ data: shownData(node, scene), anchors: countPathAnchors(node.path) }));
+  const sources = drop
+    ? [rewritten(keep, scene), rewritten(drop, scene)]
+    : [{ data: shownData(keep, scene), anchors: countPathAnchors(keep.path) }];
   const data = sources[0]!.data;
   const stroke = strokeOf(data);
   const widths = joinedArray<VertexWidth>(
