@@ -61,8 +61,10 @@ export function interleavedSave(
   // An entry written before the first journal write stays where the undo stack has it.
   const before = new Set(owners.slice(0, first).flatMap((o) => (o && 'entry' in o ? [o.entry] : [])));
   const stretches: { owner: Owner; writes: Write[] }[] = [];
-  owners.forEach((owner, i) => {
-    if (i < first || owner === null || ('entry' in owner && before.has(owner.entry))) return;
+  owners.forEach((found, i) => {
+    if (i < first || found === null) return;
+    // An entry that stays below takes none of its later writes with it: those go in as the writes they were.
+    const owner: Owner = 'entry' in found && before.has(found.entry) ? { write: found.entry } : found;
     const last = stretches[stretches.length - 1];
     if (last && sameOwner(last.owner, owner)) last.writes.push(writes[i]!);
     else stretches.push({ owner, writes: [writes[i]!] });
