@@ -67,6 +67,11 @@
   font-size: var(--wzl-font-size-sm);
 }
 
+.fg-css-vars__left-out {
+  padding-inline-start: var(--wzl-space-md);
+  color: var(--wzl-fg-muted);
+}
+
 .fg-css-vars__notice--saved {
   color: var(--wzl-fg-muted);
 }

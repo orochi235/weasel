@@ -2,7 +2,7 @@ import { isByAxis, serializeTokenValue, textTypeOf, THEME_SOURCES, type ThemeDef
 import { describe, expect, it } from 'vitest';
 import { derive } from '@weasel-js/theme/engine';
 import { applyScaleEdits } from './saveScales';
-import { applyTokenEdits, canSave, unpinTokens } from './saveTokens';
+import { applyTokenEdits, unpinTokens } from './saveTokens';
 
 const theme: ThemeDefinition = {
   name: 't',
@@ -180,15 +180,6 @@ describe('unpinTokens', () => {
   it('refuses a pin when the selection does not say which branch', () => {
     const pins = { 'space-1': { by: 'density', compact: '7px', comfortable: '9px' } };
     expect(refusal(unpinTokens({ ...theme, pins }, ['space-1'], { mode: 'dark' }))).toMatch(/pins\.space-1 differs by density/);
-  });
-});
-
-describe('canSave', () => {
-  it('says whether a save has a place for a token', () => {
-    expect(canSave(theme, 'gray-50', dark)).toBe(true);
-    expect(canSave(theme, 'space-2', dark)).toBe(true);
-    expect(canSave(theme, 'accent', { density: 'comfortable' })).toBe(false);
-    expect(canSave(theme, 'nowhere', dark)).toBe(false);
   });
 });
 

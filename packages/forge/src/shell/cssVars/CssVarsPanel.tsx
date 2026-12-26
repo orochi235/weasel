@@ -221,9 +221,9 @@ interface SaveRowProps extends Omit<ThemeSave, 'save'> {
   readonly onSave: () => void;
 }
 
-/** The Save to theme button while there is something to save, or why it cannot be, and what the last save said. */
-function SaveRow({ pending, unsavable, saving, notice, onSave }: SaveRowProps) {
-  if (!pending && !unsavable && !notice) return null;
+/** The Save to theme button while there is something to save, the edits a save leaves out and why, and what the last save said. */
+function SaveRow({ pending, leftOut, unsavable, saving, notice, onSave }: SaveRowProps) {
+  if (!pending && leftOut.length === 0 && !notice) return null;
   return (
     <div className="fg-css-vars__save">
       {pending ? (
@@ -231,7 +231,17 @@ function SaveRow({ pending, unsavable, saving, notice, onSave }: SaveRowProps) {
           Save to theme
         </Button>
       ) : null}
-      {unsavable ? <p className="fg-css-vars__notice">This theme has no file to save to.</p> : null}
+      {unsavable ? (
+        <p className="fg-css-vars__notice">This theme has no file to save to.</p>
+      ) : leftOut.length > 0 ? (
+        <ul className="fg-css-vars__notice fg-css-vars__left-out" aria-label={pending ? 'Not saved with the rest' : 'Not saved'}>
+          {leftOut.map(({ names, reason }) => (
+            <li key={names.join(' ')}>
+              {names.join(', ')}: {reason}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {notice ? (
         <p className={`fg-css-vars__notice fg-css-vars__notice--${notice.outcome}`} role={notice.outcome === 'error' ? 'alert' : 'status'}>
           {notice.text}

@@ -202,8 +202,3 @@ export function applyTokenEdits(
     for (const [token, value] of Object.entries(edits)) writeEdit(root, token, value, selection);
   });
 }
-
-/** Whether a save has a place for `token` under `selection`. */
-export function canSave(definition: ThemeDefinition, token: string, selection: AxisChoice): boolean {
-  return applyTokenEdits(definition, { [token]: '' }, selection).ok;
-}
