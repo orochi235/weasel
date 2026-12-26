@@ -1,6 +1,6 @@
 import type { DragSample } from '@weasel-js/routing';
 import type { InsertPoint, InsertEnds, InsertExtras } from '@weasel-js/core/engine';
-import { applyUserRotation, buildExtras, leastRadius, raiseRadius } from './extras';
+import { applyUserRotation, buildExtras, heldRadius, leastRadius, raiseRadius } from './extras';
 import { insertRectFor, effectiveOriginMode } from './geometry';
 import type { InsertFrame } from './session';
 import { minSizeOf, type MinSize } from '@weasel-js/core';
@@ -56,6 +56,26 @@ function reachMinimum(
   };
 }
 
+/** The box a minimum holds an insert's drag to: `min` itself, but for a radial shape, which is held to the minimum
+ *  by its radius. That is the radius its extras hold, else half the drag box's shorter side, which the shape is
+ *  inscribed in. One that already meets the minimum changes nothing, box or center, so the box is the plain drag
+ *  box, which `InsertEnds.bounds` is: the shape's own extent is read from its extras. One that falls short is
+ *  raised to the least radius that meets it, and the box grows to twice that. */
+function radialReach(
+  extras: InsertExtras,
+  min: MinSize,
+  start: InsertPoint,
+  aim: InsertPoint,
+  mode: 'corner' | 'center',
+): MinSize | null {
+  const least = leastRadius(extras, min);
+  if (least === null) return min;
+  const box = insertRectFor(start.x, start.y, aim.x, aim.y, mode);
+  if ((heldRadius(extras) ?? Math.min(box.width, box.height) / 2) >= least) return null;
+  raiseRadius(extras, least);
+  return { width: least * 2, height: least * 2 };
+}
+
 /** Kinds a minimum size does not apply to: a line has no area, and a pencil
  *  trail is drawn where the pointer went. */
 const NO_MINIMUM = new Set(['line', 'pencil']);
@@ -109,10 +129,7 @@ export function insertShape(
   );
   applyUserRotation(extras, userRotation);
   const min = takesMinimum(kind) ? minSizeOf(resolved) : null;
-  // A radial shape is held to its minimum as drawn, so its box grows to hold the radius that takes.
-  const least = min && leastRadius(extras, min);
-  if (least !== null) raiseRadius(extras, least);
-  const reach = least === null ? min : { width: least * 2, height: least * 2 };
+  const reach = min && radialReach(extras, min, start, aim, mode);
   const current = reach ? reachMinimum(start, aim, reach, mode) : aim;
   // A line's resolved ends are already its box's corners, from center or not.
   const bounds = insertRectFor(start.x, start.y, current.x, current.y, kind === 'line' ? 'corner' : mode);
