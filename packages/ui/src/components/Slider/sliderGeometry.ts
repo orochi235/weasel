@@ -96,10 +96,18 @@ function thicknessOf(band: SVGElement | null): number {
   return Number.isFinite(w) ? w : UNSTYLED_THICKNESS;
 }
 
+/** A stop tick's length as the stylesheet draws it, in px whatever unit `--rp-tick-length` is given in: the computed
+ *  height of one of the ticks on the root `band` is drawn in. Where none is laid out, a px `--rp-tick-length`, or null. */
+function tickLengthOf(band: SVGElement): number | null {
+  const tick = band.ownerSVGElement?.parentElement?.querySelector(':scope > [data-slider-ticks] > [data-slider-tick]');
+  const drawn = tick ? getComputedStyle(tick).height.trim() : '';
+  if (/^[\d.]+px$/.test(drawn)) return Number.parseFloat(drawn);
+  return pxProperty(getComputedStyle(band), '--rp-tick-length');
+}
+
 /** What a curved slider reaches across its run: its band, or its stop ticks where they are longer. */
 function reachOf(band: SVGElement | null, thickness: number): number {
-  const tick = band ? pxProperty(getComputedStyle(band), '--rp-tick-length') : null;
-  return Math.max(thickness, tick ?? UNSTYLED_TICK);
+  return Math.max(thickness, (band && tickLengthOf(band)) ?? UNSTYLED_TICK);
 }
 
 /** A geometry along `run`, in the coordinates of the box `band` is drawn across: parts are tipped to the run, pointers

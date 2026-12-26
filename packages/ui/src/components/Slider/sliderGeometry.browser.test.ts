@@ -57,3 +57,10 @@ test("the trackHeight prop's height is read ahead of a caller's --rp-track-heigh
   expect(measured('2rem', undefined, { own: true }).thickness).toBe(32);
 });
 
+test('a drop clears a stop tick of any unit at its drawn length', () => {
+  document.documentElement.style.fontSize = '16px';
+  expect(measured('7px', '3rem', { ticked: true }).reach).toBe(48);
+  expect(measured('7px', 'calc(1rem + 2px)', { ticked: true }).reach).toBe(18);
+  expect(measured('7px', '48px', { ticked: true }).reach).toBe(48);
+  document.documentElement.style.fontSize = '';
+});
