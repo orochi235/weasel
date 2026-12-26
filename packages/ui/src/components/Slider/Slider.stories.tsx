@@ -11,6 +11,7 @@ import { paintGradientTrack } from '@weasel-js/ui/paint-gradient-track';
 import { oklchDegToHex } from '@weasel-js/paint';
 import st from './Slider.stories.module.css';
 import { clamp, lerp, trimNumber } from '@weasel-js/geom';
+import { attract, evenMap, usableStops } from '@weasel-js/ui-input';
 
 const meta: Meta<typeof Slider> = {
   title: 'ui/Slider',
@@ -60,15 +61,23 @@ const meta: Meta<typeof Slider> = {
 export default meta;
 type Story = StoryObj<typeof Slider>;
 
-type SliderControls = Pick<Parameters<typeof Slider>[0], 'min' | 'max' | 'constraint' | 'endless'>;
+type SliderControls = Pick<Parameters<typeof Slider>[0], 'min' | 'max' | 'constraint' | 'endless' | 'stops' | 'spacing' | 'snap'>;
 
-/** `thumbs` kept to a story's controls: each inside `min`–`max`, or at infinity past an endless end, and in value order
- *  under `ordered`. The same list when nothing changes. */
-function keptTo(thumbs: Thumb[], { min, max, constraint, endless }: SliderControls): Thumb[] {
-  const lo = endlessAt(endless, -1) ? -Infinity : min;
-  const hi = endlessAt(endless, 1) ? Infinity : max;
+/** `thumbs` kept to a story's controls by the slider's own rule: each inside the span the track runs over (`min`–`max`,
+ *  or first usable stop to last under `spacing: 'even'`), or at infinity past an endless end; on the stop nearest along
+ *  the track under `snap: 'strict'`; and in value order under `ordered`. The same list when nothing changes. */
+function keptTo(thumbs: Thumb[], { min, max, constraint, endless, stops, spacing, snap }: SliderControls): Thumb[] {
+  const usable = usableStops(stops, min, max).map((stop) => stop.value);
+  const even = spacing === 'even' && usable.length >= 2;
+  const from = even ? usable[0]! : min;
+  const to = even ? usable[usable.length - 1]! : max;
+  const along = even ? evenMap(usable).toFraction : undefined;
+  const lo = endlessAt(endless, -1) ? -Infinity : from;
+  const hi = endlessAt(endless, 1) ? Infinity : to;
   let next = thumbs.map((t) => {
-    const value = t.value === lo || t.value === hi ? t.value : clamp(t.value, min, max);
+    if (!Number.isFinite(t.value) && (t.value === lo || t.value === hi)) return t;
+    const inside = clamp(t.value, from, to);
+    const value = snap === 'strict' && usable.length > 0 ? attract(inside, usable, Infinity, along) : inside;
     return value === t.value ? t : { ...t, value };
   });
   if (constraint === 'ordered') next = next.sort((a, b) => a.value - b.value);

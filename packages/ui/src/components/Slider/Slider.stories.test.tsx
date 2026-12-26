@@ -8,7 +8,7 @@ let updateArgs: (patch: { thumbCount: number }) => void = () => {};
 vi.mock('@weasel-js/forge/preview-api', () => ({ useArgs: () => [{}, (patch: { thumbCount: number }) => updateArgs(patch)] }));
 
 const stories = await import('./Slider.stories');
-const { default: meta, ActiveRangeHatch, EndlessEnd, Pair, Playground, RegionsOnALogScale, Single } = stories;
+const { default: meta, ActiveRangeHatch, EndlessEnd, EvenMagneticStops, EvenStrictStops, Pair, Playground, RegionsOnALogScale, Single, StrictStopsLinearSpacing } = stories;
 
 /** The Playground with its thumb count held as forge would hold the arg, and other args as its controls set them. */
 function PlaygroundHost(controls: Record<string, unknown> = {}) {
@@ -36,6 +36,29 @@ describe('Slider stories, their controls edited', () => {
     expect(values()).toEqual([1, 0.75]);
     rerender(drawn(story, { constraint: 'ordered' }));
     expect(values()).toEqual([0.75, 1]);
+  });
+
+  it('puts the thumb on the stop nearest along the track when switched to strict', () => {
+    const { rerender } = render(drawn(EvenMagneticStops));
+    expect(values()).toEqual([1.3]);
+    rerender(drawn(EvenMagneticStops, { snap: 'strict' }));
+    expect(values()).toEqual([1]);
+  });
+
+  it('keeps the thumb inside the even span when Min cuts off the stops below it', () => {
+    const { rerender } = render(drawn(EvenMagneticStops));
+    rerender(drawn(EvenMagneticStops, { min: 1.2 }));
+    expect(values()).toEqual([2]);
+  });
+
+  it.each([
+    ['EvenStrictStops', EvenStrictStops, { min: 1.5 }, 2],
+    ['StrictStopsLinearSpacing', StrictStopsLinearSpacing, { max: 0.75 }, 0.5],
+  ] as const)('moves the thumb of %s to a stop left inside bounds that cut off its own', (_, story, bounds, want) => {
+    const { rerender } = render(drawn(story));
+    expect(values()).toEqual([1]);
+    rerender(drawn(story, bounds));
+    expect(values()).toEqual([want]);
   });
 
   it('leaves a thumb at the endless end at infinity', () => {
