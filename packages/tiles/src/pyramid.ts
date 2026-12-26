@@ -113,7 +113,9 @@ export class TilePyramid<K, V, P> {
     this.bakes.restart(this.opts.scheme.idOf(key));
   }
 
-  /** Plan and run one frame under `view`: bake what the budget allows with `bake`, and answer what to draw. */
+  /** Plan and run one frame under `view`: bake what the budget allows with `bake`, and answer what to draw.
+   *  `bake` answers a payload, or null for a bake still out that a later frame polls again; a `bake` that throws
+   *  has started nothing, and the throw ends the frame. */
   run(view: V, now: number, bake: (key: K) => P | null, budget: TileBudget): TileFrame<K, P> {
     const { scheme } = this.opts;
     const frame = ++this.frameNo;
@@ -167,8 +169,16 @@ export class TilePyramid<K, V, P> {
         skipped++;
         continue;
       }
-      this.bakes.ask(scheme.idOf(key), key);
-      const payload = bake(key);
+      const id = scheme.idOf(key);
+      const made = this.bakes.ask(id, key);
+      let payload: P | null;
+      try {
+        payload = bake(key);
+      } catch (error) {
+        // A bake that throws started nothing; a bake already out from an earlier null answer may still arrive.
+        if (made) this.bakes.restart(id);
+        throw error;
+      }
       baked++;
       if (payload === null) unfinished++;
       else if (this.arrive(key, payload, frame, now)) unfinished++;

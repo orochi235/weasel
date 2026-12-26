@@ -109,6 +109,29 @@ describe('TilePyramid bakes out, judged by their own tiles', () => {
     near.run(view(10, 10), 20, () => 1, many);
     expect(near.cache.get(A)?.stale).toBe(true);
   });
+
+  it('keeps no record of a bake whose first ask threw, so an edit after it leaves the next bake fresh', () => {
+    const pyramid = setup();
+    expect(() => pyramid.run(view(10, 10), 0, (k) => {
+      if (scheme.idOf(k) === A) throw new Error('alloc');
+      return null;
+    }, many)).toThrow('alloc');
+    pyramid.dirtyAll();
+    pyramid.run(view(10, 10), 1, () => 1, many);
+    expect(pyramid.cache.get(A)?.stale).toBe(false);
+  });
+
+  it('keeps the record of a bake already out when a later poll of it throws', () => {
+    const pyramid = setup();
+    pyramid.run(view(10, 10), 0, () => null, many);
+    expect(() => pyramid.run(view(10, 10), 1, (k) => {
+      if (scheme.idOf(k) === A) throw new Error('poll');
+      return null;
+    }, many)).toThrow('poll');
+    pyramid.dirtyAll();
+    pyramid.run(view(10, 10), 2, () => 1, many);
+    expect(pyramid.cache.get(A)?.stale).toBe(true);
+  });
 });
 
 describe('TilePyramid arrivals whose release runs caller code', () => {

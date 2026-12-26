@@ -26,9 +26,12 @@ export class BakeLedger<K> {
     for (const b of this.out.values()) if (meets === undefined || meets(b.key)) b.dirtiedAt = frame;
   }
 
-  /** A bake of `key` is asked for, before the caller's code runs, so an edit it makes counts. */
-  ask(id: string, key: K): void {
-    if (!this.out.has(id)) this.out.set(id, { key, dirtiedAt: -1 });
+  /** A bake of `key` is asked for, before the caller's code runs, so an edit it makes counts. Answers whether
+   *  this ask made the record, rather than polling one already out. */
+  ask(id: string, key: K): boolean {
+    if (this.out.has(id)) return false;
+    this.out.set(id, { key, dirtiedAt: -1 });
+    return true;
   }
 
   /** The bake of `id` answered a payload: the frame an edit last met it in, or -1 for a fresh one. */
@@ -39,7 +42,7 @@ export class BakeLedger<K> {
     return b.dirtiedAt;
   }
 
-  /** The bake of `id` was thrown away: nothing of it will arrive, and its next bake is a new one. */
+  /** The bake of `id` was thrown away, or never started: nothing of it will arrive, and its next bake is a new one. */
   restart(id: string): void {
     this.out.delete(id);
   }
