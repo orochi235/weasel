@@ -9,8 +9,8 @@ import type { StoatData, StoatLayer } from '../36-large/model';
 import { HistoryPanel } from '../07-history/HistoryPanel';
 import { Inspector } from './Inspector';
 import { LIST_NODE_LIMIT } from './large';
-import { useSideWidth, type StoatPrefs } from './prefs';
-import { SelectionList } from './SelectionList';
+import { useSideWidth, type StoatPrefs } from '../36-large/prefs';
+import { SelectionList } from '../36-large/SelectionList';
 import { TABS, type TabId } from '../31-themes/shell';
 import { TreePanel } from '../23-containers/TreePanel';
 

@@ -4,7 +4,7 @@ import { downloadExport, useNewCommand, useOpenCommand, useSaveCommand, type Doc
 import { icon } from '../../icons.gen';
 import type { StoatLayer, StoatData } from '../36-large/model';
 import { loadFirstDocument } from './document';
-import { canRecolor, recolor } from './edits';
+import { canRecolor, recolor } from '../36-large/edits';
 import { exportBoxes, type StoatFormat } from './exporting';
 import { dropOpens, openFromFile, saveToFile } from '../36-large/file';
 import { loadLargeDocument } from './large';

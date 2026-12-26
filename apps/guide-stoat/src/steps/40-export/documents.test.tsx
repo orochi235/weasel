@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, waitFor, within } from '@testing-libra
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { encodeSceneDocument } from '@weasel-js/core';
 import { createFirstScene } from './document';
-import { addBox } from './edits';
+import { addBox } from '../36-large/edits';
 import { Stoat } from './Stoat';
 
 const held = vi.hoisted(() => ({
