@@ -32,21 +32,21 @@ export type ReplayPreimage = (kind: string, payload: unknown, forward: boolean) 
 
 type Payload = Record<string, unknown>;
 
-const NODE_FIELD: Readonly<Record<string, (node: Payload) => unknown>> = {
-  'kit:setPose': (n) => n.pose,
-  'kit:setData': (n) => n.data,
-  'kit:setLayer': (n) => n.layer,
-  'kit:setDependsOn': (n) => n.dependsOn,
-  'kit:setHidden': (n) => n.hidden === true,
-  'kit:setLocked': (n) => n.locked === true,
-};
+const NODE_FIELD: ReadonlyMap<string, (node: Payload) => unknown> = new Map([
+  ['kit:setPose', (n) => n.pose],
+  ['kit:setData', (n) => n.data],
+  ['kit:setLayer', (n) => n.layer],
+  ['kit:setDependsOn', (n) => n.dependsOn],
+  ['kit:setHidden', (n) => n.hidden === true],
+  ['kit:setLocked', (n) => n.locked === true],
+]);
 
-const LAYER_FIELD: Readonly<Record<string, (record: Payload) => unknown>> = {
-  'kit:setLayerVisible': (r) => r.visible,
-  'kit:setLayerLocked': (r) => r.locked,
-  'kit:setLayerParallax': (r) => r.parallax,
-  'kit:renameLayer': (r) => r.name,
-};
+const LAYER_FIELD: ReadonlyMap<string, (record: Payload) => unknown> = new Map([
+  ['kit:setLayerVisible', (r) => r.visible],
+  ['kit:setLayerLocked', (r) => r.locked],
+  ['kit:setLayerParallax', (r) => r.parallax],
+  ['kit:renameLayer', (r) => r.name],
+]);
 
 export function createReplayPreimage<TData, TLayer extends string, TPose>(
   env: ReplayPreimageEnv<TData, TLayer, TPose>,
@@ -88,11 +88,11 @@ export function createReplayPreimage<TData, TLayer extends string, TPose>(
     if (raw === null || typeof raw !== 'object') return undefined;
     const payload = raw as Payload;
     const side = forward ? 'from' : 'to';
-    const read = NODE_FIELD[kind];
+    const read = NODE_FIELD.get(kind);
     if (read) return nodeField(read, payload, side);
     const declared = DECLARED_FIELD_OF.get(kind);
     if (declared !== undefined) return nodeField((n) => getOwn(n, declared), payload, side);
-    const layerRead = LAYER_FIELD[kind];
+    const layerRead = LAYER_FIELD.get(kind);
     if (layerRead) {
       const at = layerAt(payload.layer);
       return at === undefined ? undefined : { ...payload, [side]: layerRead(env.layers[at] as unknown as Payload) };
