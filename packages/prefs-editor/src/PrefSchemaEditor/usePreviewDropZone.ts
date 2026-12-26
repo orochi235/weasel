@@ -31,11 +31,13 @@ export function usePreviewDropZone({ assetId, schema, selected, maxDepth, pagele
   pageless?: boolean;
   /** Nothing lands: the schema takes no edit. */
   locked?: boolean;
-  /** A drag rested on a rail entry: select these, the group whose page it is, or nothing for the root's. */
-  onOpen(paths: readonly string[]): void;
+  /** A drag rested on a rail entry: select these, the group whose page it is, or nothing for the root's.
+   *  `first` for the first page the drag opens. */
+  onOpen(paths: readonly string[], first: boolean): void;
   /** Whether a drop leaves the selection as it was before the drag. */
   keeps(): boolean;
-  /** A drop that keeps the selection landed after opening a page selected its group: select `paths` again. */
+  /** A drag that opened a page, which selected its group, landed a drop that keeps the selection, or landed none:
+   *  select `paths` again. */
   restore(paths: readonly string[]): void;
 }): PreviewDropZone {
   const stage = useRef<HTMLDivElement | null>(null);
@@ -73,8 +75,9 @@ export function usePreviewDropZone({ assetId, schema, selected, maxDepth, pagele
             timer: setTimeout(() => {
               const page = path === '' ? null : treePathOf(schema(), path);
               if (page === undefined) return;
+              const first = beforeOpening.current === null;
               beforeOpening.current ??= selected();
-              onOpen(page === null ? [] : [page]);
+              onOpen(page === null ? [] : [page], first);
             }, RAIL_OPEN_MS),
           };
         }
@@ -95,6 +98,8 @@ export function usePreviewDropZone({ assetId, schema, selected, maxDepth, pagele
     end() {
       stopOpening();
       setDrop(null);
+      // Nothing landed, so the drag leaves what it found, whatever a drop does with the selection.
+      if (beforeOpening.current !== null && !dropping.current) restore(beforeOpening.current);
       // A preview drag ends before its drop is committed, in the same task.
       queueMicrotask(() => { beforeOpening.current = null; });
     },

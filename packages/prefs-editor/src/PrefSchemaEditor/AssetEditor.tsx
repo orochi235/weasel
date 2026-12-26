@@ -162,9 +162,18 @@ function ShownAssetEditor(
   const [shelfSlot, setShelfSlot] = useState<HTMLDivElement | null>(null);
 
   const latest = useLatest({ assetSet, schema, paths: selection.paths });
+  // The actions selected when a drag opened a page, whose group's selection takes over from theirs.
+  const actionsBefore = useRef<readonly string[]>([]);
   const { stage, drop, outside, dropping, beforeOpening } = usePreviewDropZone({
-    assetId, schema: () => latest.current.schema, selected: () => latest.current.paths, maxDepth, pageless, locked: readOnly, onOpen: (paths) => select(paths),
-    keeps: () => !editorPrefs.selectDropped, restore: (paths) => selection.set(paths),
+    assetId, schema: () => latest.current.schema, selected: () => latest.current.paths, maxDepth, pageless, locked: readOnly,
+    onOpen: (paths, first) => {
+      if (first) actionsBefore.current = ofActions ? catalog.selected : [];
+      select(paths);
+    },
+    keeps: () => !editorPrefs.selectDropped, restore: (paths) => {
+      selection.set(paths);
+      if (paths.length === 0) catalog?.pick(actionsBefore.current);
+    },
   });
   const doc = useDocument<AssetSet>({
     value: assetSet, onChange: (next) => onChange(withRoots(latest.current.assetSet, next)), base, same, codec, opened, draftKey, draftStorage, taken, onCommit: (before, after) => changedAssets.follow(before, after),

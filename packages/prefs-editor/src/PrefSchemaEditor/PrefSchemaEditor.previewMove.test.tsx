@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import type { PrefGroup } from '@weasel-js/prefs';
+import type { EditorAction } from './editorActions';
 import { PrefSchemaEditor } from './PrefSchemaEditor';
 import { keyedRow, rowKey } from './treeRows.fixture';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
@@ -25,9 +26,9 @@ const START: PrefGroup = {
   },
 };
 
-function Live() {
+function Live({ actions }: { actions?: readonly EditorAction[] }) {
   const [schema, setSchema] = useState(START);
-  return <PrefSchemaEditor schema={schema} onChange={setSchema} />;
+  return <PrefSchemaEditor schema={schema} onChange={setSchema} actions={actions} />;
 }
 
 const structure = () => screen.getByRole('tree', { name: 'Schema structure' });
@@ -46,6 +47,43 @@ describe('PrefSchemaEditor moves from the live preview', () => {
     fireEvent.pointerUp(preview.querySelector('[data-pref-path]')!, { clientX: 60, clientY: 60 });
     expect(item('grid')).toHaveAttribute('aria-selected', 'true');
     expect(rowKey(item('grid')!.closest('[role="group"]')!.closest('[role="treeitem"]')!)).toBe('panels');
+  });
+
+  it('leaves the selection as it was when a drag that opened a page is canceled', () => {
+    vi.useFakeTimers();
+    try {
+      renderWithIcons(<Live />);
+      const label = within(screen.getByRole('region', { name: 'Live preview' })).getByText('Grid color');
+      fireEvent.pointerDown(label, { button: 0, clientX: 5, clientY: 5 });
+      fireEvent.pointerMove(label, { clientX: 60, clientY: 60 });
+      act(() => { vi.advanceTimersByTime(1000); });
+      expect(item('panels')).toHaveAttribute('aria-selected', 'true');
+      fireEvent.keyDown(document.body, { key: 'Escape' });
+      expect(item('grid')).toHaveAttribute('aria-selected', 'true');
+      expect(item('panels')).toHaveAttribute('aria-selected', 'false');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('leaves an action selected when a drag of it that opened a page is canceled', () => {
+    vi.useFakeTimers();
+    try {
+      renderWithIcons(<Live actions={[{ key: 'edit.undo', label: 'Undo it' }]} />);
+      const actions = screen.getByRole('tree', { name: 'Actions' });
+      const row = () => within(actions).getByText('Undo it').closest('[role="treeitem"]')!;
+      fireEvent.click(row().firstElementChild!);
+      expect(row()).toHaveAttribute('aria-selected', 'true');
+      fireEvent.pointerDown(row().firstElementChild!, { button: 0, buttons: 1, pointerId: 1, clientX: 5, clientY: 5 });
+      fireEvent.pointerMove(document, { buttons: 1, pointerId: 1, clientX: 600, clientY: 600 });
+      act(() => { vi.advanceTimersByTime(1000); });
+      expect(item('panels')).toHaveAttribute('aria-selected', 'true');
+      fireEvent.keyDown(document.body, { key: 'Escape' });
+      expect(item('panels')).toHaveAttribute('aria-selected', 'false');
+      expect(row()).toHaveAttribute('aria-selected', 'true');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('steps back from a move through a rail entry to the selection the drag began with', () => {

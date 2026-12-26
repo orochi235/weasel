@@ -43,9 +43,29 @@ describe('usePreviewDropZone', () => {
   it('puts back the selection a rail page\'s opening changed, when a drop keeps the selection', () => {
     const { result, onOpen, restore, hold } = setUp();
     hold(600);
-    expect(onOpen).toHaveBeenCalledWith(['panels']);
+    expect(onOpen).toHaveBeenCalledWith(['panels'], true);
     expect(result.current.outside.target([leaf], [], POINT)).not.toBeNull();
     expect(restore).toHaveBeenCalledWith(['view/grid']);
+  });
+
+  it.each([true, false])('puts it back when the drag ends with nothing landed, whether a drop keeps the selection (%s) or not', (keeps) => {
+    const { result, restore, hold } = setUp({ keeps: () => keeps });
+    hold(600);
+    act(() => { result.current.outside.end(); });
+    expect(restore.mock.calls).toEqual([[['view/grid']]]);
+  });
+
+  it('leaves the selection to a drop that landed, and what it was to the step it makes', async () => {
+    const { result, restore, hold } = setUp({ keeps: () => false });
+    hold(600);
+    act(() => {
+      result.current.outside.target([leaf], [], POINT);
+      result.current.outside.end();
+      expect(result.current.beforeOpening.current).toEqual(['view/grid']);
+    });
+    await act(async () => { await Promise.resolve(); });
+    expect(result.current.beforeOpening.current).toBeNull();
+    expect(restore).not.toHaveBeenCalled();
   });
 
   it.each<[string, Partial<Zone>]>([
