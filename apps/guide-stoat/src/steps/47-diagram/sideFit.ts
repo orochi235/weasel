@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { contentBoxOf } from '@weasel-js/routing';
 import { useElementSize, type ElementSize } from '@weasel-js/routing/react';
 import { SIDE, useSideWidth, type StoatPrefs } from '../46-chart/prefs';
 
@@ -17,6 +18,10 @@ export interface SideFit {
   /** The canvas's size in CSS pixels, 0 by 0 until the panels are fitted, so a view fitted to it is never fitted to
    *  the room it had before. */
   canvasSize: ElementSize;
+  /** The canvas's size read from layout now, for a command that fits the view: `canvasSize` reaches Stoat a task
+   *  after a resize, so a command run in between would fit the canvas as it was. It is `canvasSize` where layout
+   *  reads nothing (the panels not fitted yet, or no layout at all). */
+  measureCanvas: () => { width: number; height: number };
   /** The body is too narrow for the least canvas beside the narrowest panels, so the panels go under the canvas. */
   stacked: boolean;
   /** What the kit's `ResizeHandle` takes: the preferred width, held to what the body has room for. */
@@ -40,8 +45,12 @@ export function useSideFit(prefs: StoatPrefs): SideFit {
   const room = bodyWidth - LEAST_STAGE - SEAM - (chrome ?? 0);
   // A body not measured yet, at 0, gives the full range.
   const max = bodyWidth === 0 ? SIDE.max : Math.min(SIDE.max, Math.max(SIDE.min, room));
+  const measureCanvas = () => {
+    const box = chrome === null || stage.current === null ? null : contentBoxOf(stage.current);
+    return box !== null && box.width > 0 && box.height > 0 ? { width: box.width, height: box.height } : canvasSize;
+  };
   return {
-    body, stage, canvasSize, stacked: bodyWidth > 0 && room < SIDE.min,
+    body, stage, canvasSize, measureCanvas, stacked: bodyWidth > 0 && room < SIDE.min,
     seam: { ...side, value: Math.min(side.value, max), max },
   };
 }
