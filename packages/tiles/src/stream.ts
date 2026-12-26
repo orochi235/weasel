@@ -19,7 +19,7 @@ export interface TileStreamOptions<K, V, P> {
   maxConcurrent?: number;
   /** Tiles held at once; never fewer than the view wants. Default 256. */
   maxHeld?: number;
-  /** A load that fails is reported here, and asked for again on a later update. */
+  /** A load that fails is reported here, and asked for again on a later update; until then it counts as `waiting`. */
   onError?(key: K, error: unknown): void;
   /** The counts changed, and have settled: at the end of each `update`, after a load lands, fails or is released,
    *  and on `dispose`. Read `count`, `inFlight` and `waiting` here; calling `update` from it recurses. */
@@ -52,9 +52,12 @@ export class TileStream<K, V, P> {
     return this.loading.size;
   }
 
-  /** Tiles wanted and neither held nor loading. */
+  /** Tiles wanted and neither held nor loading. A tile whose load failed counts until a later update asks for it
+   *  again. */
   get waiting(): number {
-    return this.queue.length;
+    let n = 0;
+    for (const id of this.wantedIds.keys()) if (!this.held.has(id) && !this.loading.has(id)) n++;
+    return n;
   }
 
   /** The payload held for `key`, if any. */

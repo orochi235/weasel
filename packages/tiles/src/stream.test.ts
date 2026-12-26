@@ -288,3 +288,27 @@ describe('TileStream trimming past a throwing release', () => {
     expect(changes).toBe(1);
   });
 });
+
+describe('TileStream.waiting', () => {
+  it('counts a wanted tile whose load failed until an update asks for it again, and nothing after dispose', async () => {
+    const seen: { count: number; inFlight: number; waiting: number }[] = [];
+    let fail = true;
+    const stream: TileStream<PlaneTileKey, PlaneTileView, string> = new TileStream({
+      scheme, level: 0,
+      load: (k) => (fail ? Promise.reject(new Error('net')) : Promise.resolve(scheme.idOf(k))),
+      release: () => {},
+      onError: () => {},
+      onChange: () => { seen.push({ count: stream.count, inFlight: stream.inFlight, waiting: stream.waiting }); },
+    });
+    const one: PlaneTileView = { box: [10, 10, 20, 20], pxPerUnit: 1, ring: 0 };
+    stream.update(one);
+    await flush();
+    expect(seen.at(-1)).toEqual({ count: 0, inFlight: 0, waiting: 1 });
+    fail = false;
+    stream.update(one);
+    await flush();
+    expect(seen.at(-1)).toEqual({ count: 1, inFlight: 0, waiting: 0 });
+    stream.dispose();
+    expect(stream.waiting).toBe(0);
+  });
+});
