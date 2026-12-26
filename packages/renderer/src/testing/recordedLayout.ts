@@ -26,7 +26,32 @@ interface Reader extends RecordedPointer {
 /** Floats per vertex, or `null` where the attributes reading a buffer do not settle on one. */
 export type RecordedStride = number | null;
 
-export const newLayout = (): RecordedLayout => ({ pointers: new Map(), enabled: new Set(), divisors: new Map(), elements: null });
+const newLayout = (): RecordedLayout => ({ pointers: new Map(), enabled: new Set(), divisors: new Map(), elements: null });
+
+/** The context's vertex arrays: each one's layout, and which is bound. */
+export function vertexArrays() {
+  let bound: object | null = null;
+  let fallback = newLayout();
+  const layouts = new Map<object, RecordedLayout>();
+  return {
+    /** The bound one's layout, or the default one's where none is bound. */
+    current: (): RecordedLayout => (bound && layouts.get(bound)) || fallback,
+    all: (): RecordedLayout[] => [fallback, ...layouts.values()],
+    bind(vao: object | null) {
+      bound = vao;
+      if (vao && !layouts.has(vao)) layouts.set(vao, newLayout());
+    },
+    remove(vao: object) {
+      if (bound === vao) bound = null;
+      layouts.delete(vao);
+    },
+    lose() {
+      bound = null;
+      fallback = newLayout();
+      layouts.clear();
+    },
+  };
+}
 
 const COMPONENT_BYTES: ReadonlyMap<number, number> = new Map([
   [0x1400, 1], [0x1401, 1], // BYTE, UNSIGNED_BYTE

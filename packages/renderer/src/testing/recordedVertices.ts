@@ -1,9 +1,9 @@
 import { bufferContents } from './bufferContents';
 import type { GLCall } from './glRecorder';
-import { attributeReads, indexedVertices, indexSize, type DrawnWindow } from './drawnReads';
+import { attributeReads, windowOf } from './drawnReads';
 import { pendingUploads, type BufferRead, type RecordedUpload } from './pendingUploads';
 import {
-  enabledReaders, holds, newLayout, readersOf, strideOf, uploadStride, type RecordedLayout,
+  enabledReaders, holds, readersOf, strideOf, uploadStride, vertexArrays,
 } from './recordedLayout';
 
 const ARRAY_BUFFER = 0x8892;
@@ -38,36 +38,14 @@ export function recordVertexState(inputs: (program: unknown) => ReadonlySet<numb
   /** Buffers bound to ARRAY_BUFFER at some point: floats in one, whatever wrote them, are a vertex upload. */
   let vertexBuffers = new WeakSet<object>();
   let program: unknown = null;
-  let vao: object | null = null;
-  let defaultLayout = newLayout();
-  const layouts = new Map<object, RecordedLayout>();
+  const arrays = vertexArrays();
   const pending = pendingUploads();
   /** A log reset keeps these: the buffers do. */
   const contents = bufferContents();
-  const layout = () => (vao && layouts.get(vao)) || defaultLayout;
+  const layout = arrays.current;
   const arrayBuffer = () => bound.get(ARRAY_BUFFER) ?? null;
   /** The buffer a call on `target` reaches. */
   const bufferAt = (target: unknown): object | null => (target === ELEMENT_ARRAY_BUFFER ? layout().elements : bound.get(target) ?? null);
-
-  /** The vertices and instances `call` draws, its indices read from the bound index buffer where it holds them. */
-  function windowOf({ name, args }: GLCall): DrawnWindow {
-    const n = (i: number) => Number(args[i]);
-    const indexed = (count: number, type: number, offset: number) => {
-      const elements = layout().elements;
-      const bytes = elements && contents.read(elements, offset, count * indexSize(type));
-      return bytes ? indexedVertices(bytes, type) : undefined;
-    };
-    /** The vertices a ranged draw promises to stay within, where its indices are unknown. */
-    const ranged = (vertices: DrawnWindow['vertices']) => vertices ?? { first: n(1), count: n(2) - n(1) + 1 };
-    switch (name) {
-      case 'drawArrays': return { vertices: { first: n(1), count: n(2) }, instances: 1 };
-      case 'drawArraysInstanced': return { vertices: { first: n(1), count: n(2) }, instances: n(3) };
-      case 'drawElements': return { vertices: indexed(n(1), n(2), n(3)), instances: 1 };
-      case 'drawRangeElements': return { vertices: ranged(indexed(n(3), n(4), n(5))), instances: 1 };
-      case 'drawElementsInstanced': return { vertices: indexed(n(1), n(2), n(3)), instances: n(4) };
-      default: return { vertices: undefined, instances: 1 };
-    }
-  }
 
   function setPointer(index: number, components: number, type: number, byteStride: number, offset: number) {
     const buffer = arrayBuffer();
@@ -93,7 +71,7 @@ export function recordVertexState(inputs: (program: unknown) => ReadonlySet<numb
   }
 
   /** The stride the recorded layouts give what is written to `buffer` now. */
-  const strideNow = (buffer: object) => uploadStride(buffer, layout(), [defaultLayout, ...layouts.values()]);
+  const strideNow = (buffer: object) => uploadStride(buffer, layout(), arrays.all());
 
   /** A buffer write: its contents change whichever target it went through. */
   function writeBuffer(call: GLCall) {
@@ -117,9 +95,21 @@ export function recordVertexState(inputs: (program: unknown) => ReadonlySet<numb
     pending.restride(target, strideNow(target));
   }
 
+  /** WebGL detaches a deleted buffer from the current bindings only: a vertex array that is not bound keeps it, and
+   *  what it holds, alive. */
+  function deleteBuffer(gone: object) {
+    for (const [target, handle] of bound) if (handle === gone) bound.set(target, null);
+    if (layout().elements === gone) layout().elements = null;
+    for (const [index, pointer] of layout().pointers) {
+      if (pointer.buffer === gone) layout().pointers.delete(index);
+    }
+    if (!arrays.all().some((held) => holds(held, gone))) contents.remove(gone);
+  }
+
   function draw(call: GLCall) {
     if (DRAW_COUNTS.get(call.name)!.some((i) => Number(call.args[i]) === 0)) return;
-    const window = windowOf(call);
+    const { elements } = layout();
+    const window = windowOf(call, (offset, size) => (elements ? contents.read(elements, offset, size) : undefined));
     // WebGL fetches an enabled attribute only where the program has an input at its location.
     const read = inputs(program);
     const drawn = read ? { ...layout(), enabled: new Set([...layout().enabled].filter((i) => read.has(i))) } : layout();
@@ -138,9 +128,8 @@ export function recordVertexState(inputs: (program: unknown) => ReadonlySet<numb
     lose() {
       bound.clear();
       vertexBuffers = new WeakSet();
-      program = vao = null;
-      defaultLayout = newLayout();
-      layouts.clear();
+      program = null;
+      arrays.lose();
       pending.clear();
       contents.lose();
     },
@@ -160,28 +149,17 @@ export function recordVertexState(inputs: (program: unknown) => ReadonlySet<numb
           }
           break;
         }
-        case 'deleteBuffer': {
-          // WebGL detaches a deleted buffer from the current bindings only: a vertex array that is not bound keeps
-          // it, and what it holds, alive.
-          const gone = args[0] as object;
-          for (const [target, handle] of bound) if (handle === gone) bound.set(target, null);
-          if (layout().elements === gone) layout().elements = null;
-          for (const [index, pointer] of layout().pointers) {
-            if (pointer.buffer === gone) layout().pointers.delete(index);
-          }
-          if (![defaultLayout, ...layouts.values()].some((held) => holds(held, gone))) contents.remove(gone);
+        case 'deleteBuffer':
+          deleteBuffer(args[0] as object);
           break;
-        }
         case 'useProgram':
           program = args[0] ?? null;
           break;
         case 'bindVertexArray':
-          vao = args[0] as object | null;
-          if (vao && !layouts.has(vao)) layouts.set(vao, newLayout());
+          arrays.bind(args[0] as object | null);
           break;
         case 'deleteVertexArray':
-          if (vao === args[0]) vao = null;
-          layouts.delete(args[0] as object);
+          arrays.remove(args[0] as object);
           break;
         case 'enableVertexAttribArray':
           setEnabled(args[0] as number, true);
