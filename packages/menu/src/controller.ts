@@ -153,11 +153,18 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
     closed = true; cancel(); onClose();
   };
   const choose = (level: number, index: number) => {
-    const e = entryAt(level, index);
+    let e = entryAt(level, index);
     if (e?.kind !== 'item' || e.disabled) return;
+    if (e.keepOpen && (stack[level] !== index || stack.length !== level + 1)) {
+      // Highlighted, so a pointer press leaves the keyboard on the row it ran. A subscriber hearing that may close,
+      // disable or redraw the menu: the row runs only if the menu is open and its level still highlights it, by key
+      // as a redraw matches rows, as an enabled item, and it is the entry drawn now whose action runs.
+      set([...stack.slice(0, level), index]);
+      const now = closed || closing ? undefined : rowAt(root, stack, level);
+      if (now?.kind !== 'item' || now.key !== e.key || now.disabled) return;
+      e = now;
+    }
     if (e.keepOpen) {
-      // Highlighted, so a pointer press leaves the keyboard on the row it ran.
-      if (stack[level] !== index || stack.length !== level + 1) set([...stack.slice(0, level), index]);
       e.run();
       notify();
       return;

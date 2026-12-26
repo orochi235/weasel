@@ -68,6 +68,31 @@ describe('createMenuController', () => {
     expect(c.stack()).toEqual([0]);
   });
 
+  it('runs a pressed keep-open item only if a subscriber hearing its highlight leaves it to run', () => {
+    const keep = (run: () => void, extra: Partial<MenuEntry> = {}): MenuEntry =>
+      ({ kind: 'item', key: 'k', label: 'K', keepOpen: true, run, ...extra }) as MenuEntry;
+    const other: MenuEntry = { kind: 'item', key: 'o', label: 'O', run: () => {} };
+    const first = vi.fn();
+    const newer = vi.fn();
+    const reactions: [string, (c: ReturnType<typeof createMenuController>) => void, number, number][] = [
+      ['disposes', (c) => { c.dispose(); }, 0, 0],
+      ['disables the row', (c) => { c.setEntries([other, keep(first, { disabled: true })]); }, 0, 0],
+      ['replaces the row', (c) => { c.setEntries([other, keep(newer)]); }, 0, 1],
+      ['moves the row', (c) => { c.setEntries([keep(newer), other]); }, 0, 1],
+      ['removes the row', (c) => { c.setEntries([other]); }, 0, 0],
+    ];
+    for (const [, react, firstRuns, newerRuns] of reactions) {
+      first.mockClear();
+      newer.mockClear();
+      const c = createMenuController({ entries: [other, keep(first)], onClose: () => {} });
+      let once = false;
+      c.subscribe(() => { if (!once) { once = true; react(c); } });
+      c.press(0, 1);
+      expect(first).toHaveBeenCalledTimes(firstRuns);
+      expect(newer).toHaveBeenCalledTimes(newerRuns);
+    }
+  });
+
   it('ignores a press on a disabled item', () => {
     const { c, ran, onClose } = setup();
     c.press(0, 1);
