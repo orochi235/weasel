@@ -1,0 +1,741 @@
+{
+ "area": "apps.guide-stoat.src.steps.47-diagram_1",
+ "commit": "dc9b47f41c42ed78735b0acf9c824c69a783095b",
+ "files": [
+  "apps/guide-stoat/src/steps/47-diagram/BoxColorSlider.tsx",
+  "apps/guide-stoat/src/steps/47-diagram/BoxInsert.tsx",
+  "apps/guide-stoat/src/steps/47-diagram/Inspector.tsx",
+  "apps/guide-stoat/src/steps/47-diagram/Panels.tsx",
+  "apps/guide-stoat/src/steps/47-diagram/SelectionList.tsx",
+  "apps/guide-stoat/src/steps/47-diagram/StencilPalette.tsx",
+  "apps/guide-stoat/src/steps/47-diagram/Stoat.css",
+  "apps/guide-stoat/src/steps/47-diagram/Stoat.tsx",
+  "apps/guide-stoat/src/steps/47-diagram/StylePanel.tsx",
+  "apps/guide-stoat/src/steps/47-diagram/autoLayout.ts",
+  "apps/guide-stoat/src/steps/47-diagram/chart.ts",
+  "apps/guide-stoat/src/steps/47-diagram/clipboard.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.5798344,
+   "minutes": 2.6159166666666667,
+   "at": "2026-12-26T08:43:47.254Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.7337770000000001,
+   "minutes": 3.7263166666666665,
+   "at": "2026-12-26T08:47:42.439Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.7897472000000001,
+   "minutes": 3.5303333333333335,
+   "at": "2026-12-26T08:51:23.954Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.737736,
+   "minutes": 3.4187333333333334,
+   "at": "2026-12-26T08:54:55.017Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.560295,
+   "minutes": 2.8947166666666666,
+   "at": "2026-12-26T08:57:54.251Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The overview bypasses the main canvas's minimum resize dimensions",
+   "where": "apps/guide-stoat/src/steps/47-diagram/Stoat.tsx:320 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Draw a box and select it, then resize it with the Select tool in the overview. Both canvases edit the same poses, but only the main canvas receives the behavior enforcing a minimum of 60 by 40.",
+   "size": "line",
+   "cause": "resize behavior configured on only one canvas",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.47-diagram",
+    "commit": "0d1061d4153a5610cc906af93a4bf69f7886f49c",
+    "id": "D3",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Releasing one stencil drag hides a second active drag's ghost",
+   "where": "apps/guide-stoat/src/steps/47-diagram/StencilPalette.tsx:84 (StencilPalette)",
+   "severity": "low",
+   "scenario": "On a touchscreen, drag two stencil rows using two fingers. Each starts its own carry and the latest move sets the shared ghost. Release the first finger while holding the second still. The first carry clears the second carry's ghost even though that carry can still drop.",
+   "size": "function",
+   "cause": "multiple carries share one unowned ghost state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.47-diagram",
+    "commit": "0d1061d4153a5610cc906af93a4bf69f7886f49c",
+    "id": "D11",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Auto layout validates moves that locks prevent it from applying",
+   "where": "apps/guide-stoat/src/steps/47-diagram/autoLayout.ts:39 (autoLayout)",
+   "severity": "medium",
+   "scenario": "Lock Work in Paint order and run Auto layout on the first page. The fit and lane checks use the proposed position for Work even though applyLayout discards its pose write. The command can apply the rest of a plan whose spacing and routes assume Work moved. Validate and apply the same positions, or refuse a plan that would move locked boxes.",
+   "size": "design",
+   "cause": "validation runs before lock filtering",
+   "confidence": "sure",
+   "fix": [
+    "packages/diagram/src/layoutAction.ts",
+    "apps/guide-stoat/src/steps/47-diagram/autoLayout.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.47-diagram",
+    "commit": "0d1061d4153a5610cc906af93a4bf69f7886f49c",
+    "id": "D12",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The overview crops the large document to part of one page",
+   "where": "apps/guide-stoat/src/steps/47-diagram/Stoat.tsx:227 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Choose Open large document. Each page alone is 4,816 world units wide, while the 240 pixel overview at the default 0.1 minimum scale can show at most 2,400 world units across. Its attempted fit centers a cropped view of the page run instead of showing all ten pages.",
+   "size": "function",
+   "cause": "overview fit uses the default minimum zoom",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.47-diagram",
+    "commit": "0d1061d4153a5610cc906af93a4bf69f7886f49c",
+    "id": "D15",
+    "sightings": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Drawing a box ignores the group the canvas has entered",
+   "where": "apps/guide-stoat/src/steps/47-diagram/BoxInsert.tsx:30 (BoxInsert)",
+   "severity": "medium",
+   "scenario": "Enter a group and draw a box within its visible bounds with the Box tool. The custom commit looks up insertion by point alone, so it parents the box to the page and leaves it behind when the group moves. The entered group should supply the insertion parent, as it does for the canvas's standard inserts.",
+   "size": "function",
+   "cause": "custom insert commit omits the insertInto dep",
+   "confidence": "sure",
+   "fix": [
+    "apps/guide-stoat/src/steps/47-diagram/BoxInsert.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.47-diagram",
+    "commit": "0d1061d4153a5610cc906af93a4bf69f7886f49c",
+    "id": "D16",
+    "sightings": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "History's last-step readout survives document replacement",
+   "where": "apps/guide-stoat/src/steps/47-diagram/HistoryPanel.tsx:15 (HistoryPanel)",
+   "severity": "low",
+   "scenario": "Undo a Recolor and then choose New. The history list is cleared, but the readout still reports the undo from the discarded document because the scene identity and panel state are reused.",
+   "fix": [
+    "apps/guide-stoat/src/steps/47-diagram/Stoat.tsx",
+    "apps/guide-stoat/src/steps/47-diagram/Panels.tsx"
+   ],
+   "size": "function",
+   "cause": "last-step state has no document lifecycle",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.47-diagram",
+    "commit": "0d1061d4153a5610cc906af93a4bf69f7886f49c",
+    "id": "D18",
+    "sightings": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Canceling a stencil carry can still insert a stencil",
+   "where": "apps/guide-stoat/src/steps/47-diagram/StencilPalette.tsx:100 (StencilPalette)",
+   "severity": "medium",
+   "scenario": "Start dragging a stencil and press Escape while the pointer is held, then release over the original row. Cancellation clears the ghost but leaves the row's click handler armed, so the release can insert a box even though the user canceled the gesture.",
+   "fix": [
+    "apps/guide-stoat/src/steps/47-diagram/StencilPalette.tsx"
+   ],
+   "size": "function",
+   "cause": "click suppression exists only on normal carry completion",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.47-diagram",
+    "commit": "0d1061d4153a5610cc906af93a4bf69f7886f49c",
+    "id": "D19",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A drawn box keeps its original label bounds after resizing",
+   "where": "apps/guide-stoat/src/steps/47-diagram/BoxInsert.tsx:53 (BoxInsert)",
+   "severity": "medium",
+   "scenario": "Draw a labeled box and use its right resize handle to make it much wider. The label's fixed child width remains the initial width, so its text stays centered in the original rectangle. Shrinking the box can leave the label outside the box.",
+   "fix": [
+    "apps/guide-stoat/src/steps/47-diagram/document.ts",
+    "apps/guide-stoat/src/steps/47-diagram/edits.ts"
+   ],
+   "size": "design",
+   "cause": "a static child pose captures dimensions once",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.47-diagram",
+    "commit": "0d1061d4153a5610cc906af93a4bf69f7886f49c",
+    "id": "D20",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Resizing the sidebar can put its controls outside the workspace",
+   "where": "apps/guide-stoat/src/steps/47-diagram/Stoat.css:65 (.stoat-body)",
+   "severity": "medium",
+   "scenario": "Open Stoat in a frame narrower than the fixed 560-pixel canvas plus the configured sidebar, or widen the sidebar to 480 pixels in a 900-pixel frame. The stage and sidebar retain their widths and the body provides no horizontal scroll or responsive arrangement, so the right-hand sidebar extends outside the frame.",
+   "fix": [
+    "apps/guide-stoat/src/steps/47-diagram/Stoat.css"
+   ],
+   "size": "design",
+   "cause": "fixed canvas and sidebar widths exceed the flex row's available width",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.47-diagram",
+    "commit": "0d1061d4153a5610cc906af93a4bf69f7886f49c",
+    "id": "D21",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A mixed paste omission gives one reason for every omitted node",
+   "where": "apps/guide-stoat/src/steps/47-diagram/clipboard.ts:18 (omissionNote)",
+   "severity": "low",
+   "scenario": "Paste a selection containing a connector with an uncopied endpoint and a child label whose connector was omitted. The status gives the total omitted count with only the first omission's reason, so it attributes the missing container case to the missing endpoint.",
+   "fix": [
+    "apps/guide-stoat/src/steps/47-diagram/clipboard.ts"
+   ],
+   "size": "function",
+   "cause": "aggregate count paired with a single item's reason",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.47-diagram",
+    "commit": "0d1061d4153a5610cc906af93a4bf69f7886f49c",
+    "id": "D22",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Replaying a box insert can put it in a different container",
+   "where": "apps/guide-stoat/src/steps/47-diagram/BoxInsert.tsx:44 (BoxInsert)",
+   "severity": "medium",
+   "scenario": "Replay a box insert whose recorded ends name its original parent after entering another group. The override reads the currently entered group and ignores ends.parent, so replay can insert in the new group. The kit insert dep honors the recorded parent and refuses if that parent is gone.",
+   "size": "function",
+   "cause": "recorded insertion site discarded",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Stencil arrow navigation is reversed in right-to-left layouts",
+   "where": "apps/guide-stoat/src/steps/47-diagram/StencilPalette.tsx:70 (StencilPalette)",
+   "severity": "low",
+   "scenario": "In a right-to-left embedding, focus the middle stencil and press Left. The flex strip places the next stencil to the left, but rowKey receives no direction and moves to the previous stencil on the right.",
+   "size": "function",
+   "cause": "row key handling defaults to left-to-right",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A straight box drag can insert an invisible box",
+   "where": "apps/guide-stoat/src/steps/47-diagram/BoxInsert.tsx:35 (BoxInsert)",
+   "severity": "medium",
+   "scenario": "Use the Box tool and drag horizontally past the drag threshold with the start and end at the same world y. The insert action delegates the extent check to its dep. Stoat inserts and selects a zero-height box and records an undo entry, while the standard dep declines a rectangular drag with no area.",
+   "size": "function",
+   "cause": "box commit bypasses the insert extent check",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Auto layout tests lane overlap against an unrotated rectangle",
+   "where": "apps/guide-stoat/src/steps/47-diagram/autoLayout.ts:68 (autoLayout)",
+   "severity": "medium",
+   "scenario": "Rotate the wide lane through 90 degrees, then lay out boxes where a destination falls inside the lane's painted vertical footprint but outside its original horizontal footprint. The lane's world pose retains rotation, but rectsOverlap reads only x, y, width, and height. Auto layout can accept a destination that covers the lane or refuse a destination that clears it.",
+   "size": "function",
+   "cause": "overlap test ignores the lane's world rotation",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The overview overflows the sidebar on narrow stacked layouts",
+   "where": "apps/guide-stoat/src/steps/47-diagram/Stoat.tsx:328 (StoatEditor)",
+   "severity": "low",
+   "scenario": "Embed Stoat in a 240-pixel-wide frame. The stacked sidebar is narrower than the frame after app padding, but the overview canvas still receives a fixed 240-pixel width. Its rightmost area requires horizontal scrolling inside the sidebar instead of fitting the available space.",
+   "fix": [
+    "apps/guide-stoat/src/steps/36-large/overview.ts"
+   ],
+   "size": "function",
+   "cause": "overview fit uses fixed dimensions after the sidebar stacks",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A Style edit can outlive the selection it represents",
+   "where": "apps/guide-stoat/src/steps/47-diagram/StylePanel.tsx:24 (PaintRow)",
+   "severity": "medium",
+   "scenario": "Begin dragging the Fill control for one box, then select a different box with a second pointer before releasing the first. Both selections keep the same PaintRow mounted. Its in-progress value remains visible for the newly selected box, but the paint action holds the original target ids, so releasing commits to the now-unselected box. The selection change should end the old control edit and show the new selection's fill.",
+   "size": "function",
+   "cause": "edit ownership does not include the selected box ids",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The chart insertion helper throws for a locked destination",
+   "where": "apps/guide-stoat/src/steps/47-diagram/chart.ts:81 (addChart)",
+   "severity": "low",
+   "scenario": "Call the exported addChart helper with a live page after locking the boxes layer in the tree. canAddChart reports a refusal for that same scene and page, but addChart checks only page existence and calls scene.add, which throws on a locked destination. A direct caller should get a refusal without a mutation attempt.",
+   "size": "line",
+   "cause": "mutation helper omits its eligibility check",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The release listener installed after Escape outlives the stencil palette",
+   "where": "apps/guide-stoat/src/steps/47-diagram/StencilPalette.tsx:115 (press onCancel)",
+   "severity": "low",
+   "scenario": "Start a stencil drag, press Escape while holding the pointer, then unmount the palette. The carry has already been removed from live and the replacement pointer session has no tracked handle. Its document and window listeners survive unmount and can still arm global click suppression on release.",
+   "size": "function",
+   "cause": "replacement pointer session has no unmount cleanup",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A long box name pushes the page name out of its list row",
+   "where": "apps/guide-stoat/src/steps/47-diagram/Stoat.css:195 (.stoat-list-row)",
+   "severity": "low",
+   "scenario": "Rename a box to a multiword title wider than the sidebar, then open Boxes. ItemList makes the row nowrap, and the first flex child keeps its automatic minimum width. The page name is pushed past the clipping boundary, so the row no longer shows which page the box is on. The page name needs reserved space while the box name truncates.",
+   "size": "line",
+   "cause": "flex label keeps its min-content width",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The docked workspace overflows the bottom toolbars in short, wide frames",
+   "where": "apps/guide-stoat/src/steps/47-diagram/Stoat.css:68 (.stoat-body)",
+   "severity": "medium",
+   "scenario": "Open Stoat in a wide 400-pixel-tall frame, such as a wide browser window with developer tools docked below. The dock's middle track has only the space left by the toolbars, while the main column has a nonshrinking 320-pixel stage plus the palette and page strip. The side-by-side body has no scroll container for that column, so its controls spill into the bottom dock instead of remaining reachable by scrolling the workspace.",
+   "size": "line",
+   "cause": "short side-by-side workspace lacks overflow handling",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A narrow workspace clips the Last Operation controls",
+   "where": "apps/guide-stoat/src/steps/47-diagram/Stoat.css:188 (.stoat-last-operation)",
+   "severity": "medium",
+   "scenario": "Leave the main workspace about 160 CSS pixels wide by widening the sidebar, then draw a box. LastOperationPanel has a 260-pixel inline size before padding and borders. Right anchoring places its left side outside the stage, whose overflow is clipped. The panel's title and the left parts of its parameter fields are inaccessible within the canvas area. The panel should fit the available stage width.",
+   "size": "line",
+   "cause": "fixed-width overlay in a narrower clipped stage",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Changing Start's swatch erases its fill opacity",
+   "where": "apps/guide-stoat/src/steps/47-diagram/BoxColorSlider.tsx:35 (BoxColorSlider)",
+   "severity": "medium",
+   "scenario": "Set Start's solid fill to half opacity in the Style panel, then choose a different hue with Start's color slider. Both preview and commit call boxWithColor, which builds a new solid paint with just the color. The color change also makes the box opaque, whereas a palette hue with no alpha should preserve the fill's existing opacity, as the kit's color-only fill edit does.",
+   "fix": [
+    "apps/guide-stoat/src/steps/47-diagram/edits.ts"
+   ],
+   "size": "line",
+   "cause": "replacing paint instead of recoloring it",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A route-only Auto layout reports that the page was already laid out",
+   "where": "apps/guide-stoat/src/steps/47-diagram/autoLayout.ts:80 (autoLayout)",
+   "severity": "low",
+   "scenario": "Connect two boxes that are already in the layout's positions using body endpoints, so the connector has no named ports. Auto layout can assign its facing ports and write an undo entry without moving any box. applyLayout returns only the moved node count and Stoat reports “The page is already laid out” even though the command just changed the document.",
+   "fix": [
+    "apps/guide-stoat/src/steps/47-diagram/commands.ts"
+   ],
+   "size": "function",
+   "cause": "route writes omitted from the command result",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Box insertion paints a fill or stroke explicitly set to None",
+   "where": "apps/guide-stoat/src/steps/47-diagram/BoxInsert.tsx:49 (BoxInsert)",
+   "severity": "low",
+   "scenario": "Call the registered box insert with the documented InsertStyle value { fill: null, stroke: null }. Both nulls fall through to the preference colors. The InsertStyle contract assigns defaults only to omitted keys and defines null as no paint.",
+   "size": "line",
+   "cause": "explicit None treated as a missing option",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "The color slider announces the original swatch throughout a drag",
+   "where": "apps/guide-stoat/src/steps/47-diagram/BoxColorSlider.tsx:25 (BoxColorSlider)",
+   "severity": "low",
+   "scenario": "Drag Start's color thumb from blue to yellow while inspecting its accessibility value. The Slider's internal edit moves the thumb and Stoat previews yellow on the box, but the explicit aria-valuetext keeps naming the stored blue until release. The spoken value should follow the previewed swatch.",
+   "size": "function",
+   "cause": "value text computed only from committed data",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Add chart accepts a hidden page as its destination",
+   "where": "apps/guide-stoat/src/steps/47-diagram/chart.ts:57 (canAddChart)",
+   "severity": "low",
+   "scenario": "Hide the current page from the Order panel and invoke Add chart while still viewing that page's bounds. Hidden pages remain in the placed-page list, so the command is enabled and adds an invisible chart underneath the hidden page. The command should refuse that destination as normal insertion does.",
+   "size": "line",
+   "cause": "destination checked for locks but not visibility",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "apps.guide-stoat.src.steps.47-diagram",
+ "carried": {
+  "area": "apps.guide-stoat.src.steps.47-diagram",
+  "commit": "0d1061d4153a5610cc906af93a4bf69f7886f49c",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.3154627,
+    "minutes": 1.6412833333333334,
+    "at": "2026-12-24T10:23:18.148Z",
+    "findings": 11
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.530446,
+    "minutes": 2.0220166666666666,
+    "at": "2026-12-24T10:25:22.774Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.4472695,
+    "minutes": 1.6280666666666666,
+    "at": "2026-12-24T10:27:02.339Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.470993,
+    "minutes": 1.7999166666666668,
+    "at": "2026-12-24T10:28:51.574Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 11
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.6460237,
+    "minutes": 2.8549,
+    "at": "2026-12-24T10:31:47.002Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 15
+   }
+  ],
+  "after": 0,
+  "lines": 3225
+ },
+ "reviewAt": "96b94ff6c906ca94a112867bad075b4c5cd4c486",
+ "fixMoves": [
+  {
+   "run": 1811,
+   "after": 0,
+   "from": "dc9b47f41c42ed78735b0acf9c824c69a783095b",
+   "to": "96b94ff6c906ca94a112867bad075b4c5cd4c486",
+   "changed": true
+  }
+ ],
+ "lines": 1229
+}

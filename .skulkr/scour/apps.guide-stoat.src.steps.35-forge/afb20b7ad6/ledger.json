@@ -2,52 +2,27 @@
  "area": "apps.guide-stoat.src.steps.35-forge",
  "commit": "afb20b7ad65c28d6eb288d80da352019dcf950d0",
  "files": [
-  "apps/guide-stoat/src/steps/35-forge/ActionButton.tsx",
   "apps/guide-stoat/src/steps/35-forge/BoxInsert.tsx",
-  "apps/guide-stoat/src/steps/35-forge/CommandDialogs.tsx",
-  "apps/guide-stoat/src/steps/35-forge/DispatchLog.tsx",
-  "apps/guide-stoat/src/steps/35-forge/GridField.tsx",
-  "apps/guide-stoat/src/steps/35-forge/HistoryPanel.tsx",
   "apps/guide-stoat/src/steps/35-forge/Inspector.css",
   "apps/guide-stoat/src/steps/35-forge/Inspector.stories.css",
   "apps/guide-stoat/src/steps/35-forge/Inspector.stories.tsx",
   "apps/guide-stoat/src/steps/35-forge/Inspector.tsx",
   "apps/guide-stoat/src/steps/35-forge/Panels.tsx",
-  "apps/guide-stoat/src/steps/35-forge/SelectionList.tsx",
   "apps/guide-stoat/src/steps/35-forge/StencilPalette.tsx",
   "apps/guide-stoat/src/steps/35-forge/Stoat.css",
   "apps/guide-stoat/src/steps/35-forge/Stoat.tsx",
   "apps/guide-stoat/src/steps/35-forge/StylePanel.tsx",
-  "apps/guide-stoat/src/steps/35-forge/TreePanel.tsx",
-  "apps/guide-stoat/src/steps/35-forge/arrange.ts",
-  "apps/guide-stoat/src/steps/35-forge/centers.ts",
-  "apps/guide-stoat/src/steps/35-forge/clipboard.ts",
   "apps/guide-stoat/src/steps/35-forge/commands.ts",
   "apps/guide-stoat/src/steps/35-forge/connect.ts",
-  "apps/guide-stoat/src/steps/35-forge/cursors.ts",
   "apps/guide-stoat/src/steps/35-forge/document.ts",
-  "apps/guide-stoat/src/steps/35-forge/drawBox.ts",
-  "apps/guide-stoat/src/steps/35-forge/edits.ts",
-  "apps/guide-stoat/src/steps/35-forge/file.ts",
-  "apps/guide-stoat/src/steps/35-forge/fonts.ts",
-  "apps/guide-stoat/src/steps/35-forge/handle.ts",
   "apps/guide-stoat/src/steps/35-forge/icons.ts",
-  "apps/guide-stoat/src/steps/35-forge/label.ts",
-  "apps/guide-stoat/src/steps/35-forge/lane.ts",
   "apps/guide-stoat/src/steps/35-forge/link.ts",
   "apps/guide-stoat/src/steps/35-forge/menus.ts",
-  "apps/guide-stoat/src/steps/35-forge/paint.ts",
   "apps/guide-stoat/src/steps/35-forge/prefs.ts",
   "apps/guide-stoat/src/steps/35-forge/preset.ts",
-  "apps/guide-stoat/src/steps/35-forge/properties.ts",
   "apps/guide-stoat/src/steps/35-forge/rulers.ts",
-  "apps/guide-stoat/src/steps/35-forge/shell.ts",
-  "apps/guide-stoat/src/steps/35-forge/stencilDrop.ts",
-  "apps/guide-stoat/src/steps/35-forge/stencilHandler.ts",
-  "apps/guide-stoat/src/steps/35-forge/stencils.ts",
-  "apps/guide-stoat/src/steps/35-forge/theme.ts",
-  "apps/guide-stoat/src/steps/35-forge/toolbars.tsx",
-  "apps/guide-stoat/src/steps/35-forge/tools.ts"
+  "apps/guide-stoat/src/steps/35-forge/sideFit.ts",
+  "apps/guide-stoat/src/steps/35-forge/toolbars.tsx"
  ],
  "occasions": [
   {
@@ -103,6 +78,66 @@
    "at": "2026-12-24T10:12:03.798Z",
    "matcher": "claude-opus-5-6",
    "findings": 15
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 1.0372341,
+   "minutes": 4.528433333333333,
+   "at": "2026-12-26T08:44:27.792Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.6869391,
+   "minutes": 3.16355,
+   "at": "2026-12-26T08:47:50.274Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.7379042,
+   "minutes": 3.2623666666666664,
+   "at": "2026-12-26T08:51:18.648Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.6528807999999999,
+   "minutes": 3.1711,
+   "at": "2026-12-26T08:54:36.527Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.7057623999999999,
+   "minutes": 3.1562833333333336,
+   "at": "2026-12-26T08:57:56.797Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -705,13 +740,19 @@
    "confidence": "sure",
    "firstOccasion": 5,
    "sightings": [
-    5
+    5,
+    9
    ],
    "sources": {
     "codex": [
-     5
+     5,
+     9
     ]
-   }
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/35-forge/Inspector.stories.tsx",
+    "apps/guide-stoat/src/steps/35-forge/StylePanel.tsx"
+   ]
   },
   {
    "id": "D28",
@@ -731,6 +772,448 @@
      5
     ]
    }
+  },
+  {
+   "id": "D29",
+   "claim": "Canceling a stencil carry can leave document listeners behind after the palette unmounts",
+   "where": "apps/guide-stoat/src/steps/35-forge/StencilPalette.tsx:112 (StencilPalette)",
+   "severity": "medium",
+   "scenario": "Press a stencil, switch to another browser window while holding the pointer, release outside the original document, then unmount the chapter using the keyboard. The blur callback removes the carry from the tracked set and opens a second pointer session with blur and Escape disabled. If the original document sees no release or further events from that pointer, the replacement session keeps its document listeners and the detached stencil alive. Unmount should cancel both sessions.",
+   "size": "function",
+   "cause": "untracked replacement pointer session",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/35-forge/StencilPalette.tsx"
+   ]
+  },
+  {
+   "id": "D30",
+   "claim": "A box drag with no height or width creates an invisible box",
+   "where": "apps/guide-stoat/src/steps/35-forge/BoxInsert.tsx:48 (BoxInsert)",
+   "severity": "medium",
+   "scenario": "Drag the box tool horizontally with both ends on the same snapped grid row. The insert preview suppresses this zero-height rectangle, but release creates a box and label, changes the selection, and adds a history entry. A box drag with no area should decline the insert, as the covered kit dep does.",
+   "size": "line",
+   "cause": "missing extent validation in custom insert dep",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/35-forge/BoxInsert.tsx"
+   ]
+  },
+  {
+   "id": "D31",
+   "claim": "The inspector stories have different IDs from the chapter's example URLs",
+   "where": "apps/guide-stoat/src/steps/35-forge/Inspector.stories.tsx:51 (meta)",
+   "severity": "low",
+   "scenario": "Open the chapter's example route #/stoat-inspector--mixed-selection?startFill=%23fd8d3c. Forge derives boxes-inspector--mixed-selection from the title boxes/Inspector, so the route does not open the configured trial. The same prefix mismatch breaks the example index route.",
+   "fix": [
+    "docs/guide/content/35-forge.md"
+   ],
+   "size": "line",
+   "cause": "documented routes use a stale title prefix",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Long box labels push the page name out of the Boxes list",
+   "where": "apps/guide-stoat/src/steps/35-forge/Stoat.css:195 (.stoat-list-row)",
+   "severity": "medium",
+   "scenario": "Open a document with Start renamed to a long sentence, or edit its label on the canvas, then open Boxes at the default sidebar width. The nonwrapping name span retains its intrinsic minimum width as a flex item and pushes Page 1 past the clipped row. Chapter 32's existing state test exercises this same list and expects the box name to shorten while the page name stays in view.",
+   "size": "line",
+   "cause": "missing shrink and overflow rules on label spans",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "The wheel and Zoom In command enforce different maximum scales",
+   "where": "apps/guide-stoat/src/steps/35-forge/Stoat.tsx:252 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Wheel-zoom the main canvas past 400%, then press Zoom In. SceneCanvas uses the kit's 800% maximum because Stoat supplies no viewport zoom options. The command clamps the existing scale down to 400%, visibly zooming out. Wheel, keyboard, and toolbar zoom should use the same bounds, as Chapter 32's existing zoom state test expects.",
+   "fix": [
+    "apps/guide-stoat/src/steps/35-forge/commands.ts"
+   ],
+   "size": "line",
+   "cause": "command zoom limits missing from canvas input configuration",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Connection drags still snap to boxes with Snap to other boxes turned off",
+   "where": "apps/guide-stoat/src/steps/35-forge/connect.ts:81 (connectAction)",
+   "severity": "medium",
+   "scenario": "Leave Snap on, uncheck Snap to other boxes in the View menu, and drag a connection end within reach of another box's center. The preference drops ALIGNMENT, but Connect passes BOX_CENTERS directly to its snap session and still jumps onto the other box. The View menu switch should also govern this box target, or identify its narrower scope.",
+   "fix": [
+    "apps/guide-stoat/src/steps/35-forge/Stoat.tsx",
+    "apps/guide-stoat/src/steps/35-forge/preset.ts"
+   ],
+   "size": "function",
+   "cause": "connection snap source bypasses preference",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Holding Enter or Space on a stencil inserts boxes repeatedly",
+   "where": "apps/guide-stoat/src/steps/35-forge/StencilPalette.tsx:72 (StencilPalette)",
+   "severity": "medium",
+   "scenario": "Focus Note and hold Space through the keyboard repeat delay. Each repeated keydown takes the activate branch and ingests another stencil, creating overlapping boxes and undo entries at the same spot. One physical key press should insert one stencil.",
+   "size": "line",
+   "cause": "activation processes repeated keydowns",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Stencil arrow navigation runs backward in a right-to-left frame",
+   "where": "apps/guide-stoat/src/steps/35-forge/StencilPalette.tsx:67 (StencilPalette)",
+   "severity": "low",
+   "scenario": "Mount the chapter in a right-to-left frame, focus Note at the right of Step, and press Left. The row helper gets horizontal orientation with its default left-to-right direction, so Left tries to go to the previous item instead of focusing Step, which is visibly to the left.",
+   "size": "line",
+   "cause": "omitted row direction",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "The sidebar seam resizes in the opposite direction in a right-to-left frame",
+   "where": "apps/guide-stoat/src/steps/35-forge/Panels.tsx:38 (Panels)",
+   "severity": "low",
+   "scenario": "Mount the chapter in a right-to-left frame wide enough for side-by-side layout. The sidebar sits to the left of the seam. Drag the seam to the right to widen the sidebar and the fixed invert prop reduces its width, moving the seam away from the pointer. The drag sign should follow the layout direction, as in Chapter 30.",
+   "fix": [
+    "apps/guide-stoat/src/steps/35-forge/Stoat.tsx"
+   ],
+   "size": "function",
+   "cause": "fixed resize sign in a directional flex row",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Zoom Out can enlarge the page after Fit Page",
+   "where": "apps/guide-stoat/src/steps/35-forge/commands.ts:59 (useCommands)",
+   "severity": "medium",
+   "scenario": "Fit the stock 600-unit page in a 180-pixel workspace. The page fit allows a scale below 25%. Press Zoom Out and zoomAt clamps the new scale up to 25%, enlarging the page even though the command asks to shrink it.",
+   "fix": [
+    "apps/guide-stoat/src/steps/35-forge/Stoat.tsx"
+   ],
+   "size": "function",
+   "cause": "page fitting and zoom commands use different minimum scales",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Box replay reselects the insertion parent",
+   "where": "apps/guide-stoat/src/steps/35-forge/BoxInsert.tsx:52 (BoxInsert)",
+   "severity": "medium",
+   "scenario": "Draw a box while editing inside a group, then replay the draw through the last-operation control after leaving that group. The insert action supplies the original group in ends.parent, but BoxInsert asks the live insertInto dep again and can land the replacement on the page. A replay should keep its original parent or decline if that parent can no longer accept it.",
+   "size": "function",
+   "cause": "replay parent and refused site are ignored",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/35-forge/BoxInsert.tsx"
+   ]
+  },
+  {
+   "id": "D40",
+   "claim": "Box inserts can write to a hidden layer",
+   "where": "apps/guide-stoat/src/steps/35-forge/BoxInsert.tsx:42 (BoxInsert)",
+   "severity": "medium",
+   "scenario": "Hide the boxes layer through Paint order, then click a stencil or draw with the box tool. The guard checks only the layer's lock flag and the custom commit writes to boxes regardless of visibility. This adds invisible content and an undo entry where the layer should refuse the insert.",
+   "size": "line",
+   "cause": "forced destination bypasses the normal shown-layer check",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "New and Open can carry an entered group into the replacement document",
+   "where": "apps/guide-stoat/src/steps/35-forge/Stoat.tsx:218 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Enter the starter group and choose File → New. The new document has another group with the same ID. The entered-group store is shared by the canvases and keyed by the scene instance, which the command reuses. The store still resolves the old ID, so selection remains scoped to the new group and a stencil activated from the palette can be inserted into it. The replacement document should start at the top level.",
+   "size": "line",
+   "cause": "document replacement leaves the entered-group chain intact",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A short side-by-side workspace lets canvas controls overflow into the bottom dock",
+   "where": "apps/guide-stoat/src/steps/35-forge/Stoat.css:127 (.stoat-main)",
+   "severity": "medium",
+   "scenario": "Mount Stoat in a wide, 400-pixel-tall frame and move a toolbar into the bottom dock. The top and bottom docks consume height, then the tools, stencils, fixed 320-pixel stage and page strip exceed what remains. The dispatch log can shrink to zero, but the main column has no scrolling overflow in this layout, so canvas content and controls extend into the bottom dock or beyond the frame. The main column needs a way to reach those controls within the workspace.",
+   "size": "function",
+   "cause": "fixed-height content exceeds the workspace without a scroll container",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A missed pointer release can connect to the box under the returning pointer",
+   "where": "apps/guide-stoat/src/steps/35-forge/connect.ts:95 (connectAction)",
+   "severity": "medium",
+   "scenario": "Drag from Start's connection handle, release outside the document where the dispatcher misses the release, then return over Work with the button up. The dispatcher can end the drag at that returning position with `unseenRelease` set. Connect treats it as a known drop, samples Work, and adds a link even though the pointer was released elsewhere.",
+   "size": "line",
+   "cause": "synthetic release used as drop position",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Explicit no-paint styles fall back to the new-box preferences",
+   "where": "apps/guide-stoat/src/steps/35-forge/BoxInsert.tsx:60 (BoxInsert)",
+   "severity": "low",
+   "scenario": "A consumer of the chapter's box insert extension supplies style.fill or style.stroke as null, the documented InsertStyle value for painting none. The custom dep uses the saved preference color for that channel. The same style sent to the built-in insert dep leaves the channel unpainted.",
+   "fix": [
+    "apps/guide-stoat/src/steps/35-forge/BoxInsert.tsx"
+   ],
+   "size": "line",
+   "cause": "nullish fallback collapses explicit none and omitted paint",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A new document can inherit the overview's pan and zoom",
+   "where": "apps/guide-stoat/src/steps/35-forge/Stoat.tsx:210 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Pan or zoom the overview, then choose New while the default two-page run still has its original bounds. The main view resets, but the overview stays panned or zoomed because the memoized run and overview API are unchanged. The overview can open the new document showing only part of its pages or empty workspace.",
+   "fix": [
+    "apps/guide-stoat/src/steps/35-forge/Stoat.tsx"
+   ],
+   "size": "line",
+   "cause": "overview fit keyed only on bounds and canvas identity",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "The paint editor keeps the previous selection's paint memory",
+   "where": "apps/guide-stoat/src/steps/35-forge/StylePanel.tsx:31 (PaintRow)",
+   "severity": "low",
+   "scenario": "A caller of Inspector keeps the Fill editor open while updating its selection prop from Done, whose fill is a gradient, to Start, whose fill is solid. PaintField receives the new paint but no subject change. Choosing the gradient kind for Start restores Done's remembered gradient. The same missing subject lets a pending paint image read complete against a later selection.",
+   "fix": [
+    "apps/guide-stoat/src/steps/35-forge/StylePanel.tsx"
+   ],
+   "size": "function",
+   "cause": "selection identity is omitted from PaintField",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Add Page uses the editor's portrait default in a pageless Stoat document",
+   "where": "apps/guide-stoat/src/steps/35-forge/Stoat.tsx:143 (StoatEditor)",
+   "severity": "low",
+   "scenario": "Open a pageless Stoat file from an earlier chapter and press Add Page → with no prior page to copy, `usePages` uses its portrait paper default because Stoat supplies no `firstPage`. The added page should have the 600×300 size declared for Stoat's first page and still used by its pageless grid.",
+   "size": "line",
+   "cause": "missing app-specific first-page size",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "The overview clips pages once a document has four standard pages",
+   "where": "apps/guide-stoat/src/steps/35-forge/Stoat.tsx:211 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Use the page strip to add two pages to the starting two → the horizontal run is at least 2,400 world units wide, and the overview has only 208 CSS pixels after its fit padding. The default 10% zoom floor forces the run to at least 240 CSS pixels before padding or gaps, so the overview fails to show all the pages it claims to fit. Its fit and zoom range should accommodate the full run.",
+   "size": "function",
+   "cause": "default zoom floor applied to the overview fit",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": null,
@@ -744,6 +1227,16 @@
    "from": "afb20b7ad65c28d6eb288d80da352019dcf950d0",
    "to": "afb20b7ad65c28d6eb288d80da352019dcf950d0",
    "changed": false
+  }
+ ],
+ "reviewAt": "96b94ff6c906ca94a112867bad075b4c5cd4c486",
+ "fixMoves": [
+  {
+   "run": 1705,
+   "after": 5,
+   "from": "afb20b7ad65c28d6eb288d80da352019dcf950d0",
+   "to": "96b94ff6c906ca94a112867bad075b4c5cd4c486",
+   "changed": true
   }
  ]
 }

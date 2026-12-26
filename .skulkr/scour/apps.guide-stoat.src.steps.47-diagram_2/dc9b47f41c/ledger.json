@@ -1,0 +1,779 @@
+{
+ "area": "apps.guide-stoat.src.steps.47-diagram_2",
+ "commit": "dc9b47f41c42ed78735b0acf9c824c69a783095b",
+ "files": [
+  "apps/guide-stoat/src/steps/47-diagram/commands.ts",
+  "apps/guide-stoat/src/steps/47-diagram/cursors.ts",
+  "apps/guide-stoat/src/steps/47-diagram/diagram.ts",
+  "apps/guide-stoat/src/steps/47-diagram/document.ts",
+  "apps/guide-stoat/src/steps/47-diagram/drawBox.ts",
+  "apps/guide-stoat/src/steps/47-diagram/edits.ts",
+  "apps/guide-stoat/src/steps/47-diagram/exporting.ts",
+  "apps/guide-stoat/src/steps/47-diagram/file.ts",
+  "apps/guide-stoat/src/steps/47-diagram/large.ts",
+  "apps/guide-stoat/src/steps/47-diagram/menus.ts",
+  "apps/guide-stoat/src/steps/47-diagram/model.ts",
+  "apps/guide-stoat/src/steps/47-diagram/paint.ts",
+  "apps/guide-stoat/src/steps/47-diagram/preset.ts",
+  "apps/guide-stoat/src/steps/47-diagram/sideFit.ts",
+  "apps/guide-stoat/src/steps/47-diagram/theme.ts",
+  "apps/guide-stoat/src/steps/47-diagram/toolbars.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.5630159,
+   "minutes": 2.6354166666666665,
+   "at": "2026-12-26T08:45:30.396Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.5208184,
+   "minutes": 2.3977,
+   "at": "2026-12-26T08:48:00.207Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.6418425000000001,
+   "minutes": 3.0084833333333334,
+   "at": "2026-12-26T08:51:11.979Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.7547151999999999,
+   "minutes": 3.846033333333333,
+   "at": "2026-12-26T08:55:13.894Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.6897877,
+   "minutes": 3.195383333333333,
+   "at": "2026-12-26T08:58:30.649Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "An ordinary connector prevents a self-loop at either endpoint",
+   "where": "apps/guide-stoat/src/steps/47-diagram/diagram.ts:36 (canConnectIn)",
+   "severity": "medium",
+   "scenario": "Drag from Start's north port to its south port in the opening document. The base policy allows different ports on one box, but the existing Start-to-Work connector satisfies both membership checks for Start and causes an already-connected refusal.",
+   "size": "line",
+   "cause": "unordered pair comparison ignores endpoint multiplicity",
+   "confidence": "sure",
+   "fix": [
+    "apps/guide-stoat/src/steps/47-diagram/diagram.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.47-diagram",
+    "commit": "0d1061d4153a5610cc906af93a4bf69f7886f49c",
+    "id": "D1",
+    "sightings": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The Start color slider offers an edit after Start is gone",
+   "where": "apps/guide-stoat/src/steps/47-diagram/toolbars.tsx:90 (HistoryBar)",
+   "severity": "low",
+   "scenario": "Open the built-in large document or delete Start. The slider remains enabled and reports the first swatch, but dragging it cannot change anything because setBoxColor returns when Start is absent. The control should be unavailable.",
+   "size": "function",
+   "cause": "missing target treated as the first swatch",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.47-diagram",
+    "commit": "0d1061d4153a5610cc906af93a4bf69f7886f49c",
+    "id": "D2",
+    "sightings": [
+     1,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The Start color slider attempts to edit locked content",
+   "where": "apps/guide-stoat/src/steps/47-diagram/toolbars.tsx:103 (HistoryBar)",
+   "severity": "medium",
+   "scenario": "Lock Start in Paint order, then drag its color slider. The active slider calls setBoxColor, which calls scene.update and hits the scene lock guard. The slider should refuse edits while Start or its layer is locked.",
+   "fix": [
+    "apps/guide-stoat/src/steps/47-diagram/edits.ts",
+    "apps/guide-stoat/src/steps/47-diagram/toolbars.tsx"
+   ],
+   "size": "function",
+   "cause": "slider and write helper omit lock checks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.47-diagram",
+    "commit": "0d1061d4153a5610cc906af93a4bf69f7886f49c",
+    "id": "D4",
+    "sightings": [
+     1,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Add box is enabled for a locked lane",
+   "where": "apps/guide-stoat/src/steps/47-diagram/edits.ts:32 (canAddBox)",
+   "severity": "medium",
+   "scenario": "Lock the opening lane in Paint order while it has a free slot, then click Add box. The capacity check enables the action, and scene.add refuses to insert under the locked parent. The action should report the lock before attempting insertion.",
+   "size": "function",
+   "cause": "eligibility checks capacity but omits parent lock",
+   "confidence": "sure",
+   "fix": [
+    "apps/guide-stoat/src/steps/47-diagram/edits.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.47-diagram",
+    "commit": "0d1061d4153a5610cc906af93a4bf69f7886f49c",
+    "id": "D5",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Add chart attempts insertion on a locked page",
+   "where": "apps/guide-stoat/src/steps/47-diagram/commands.ts:72 (useCommands)",
+   "severity": "medium",
+   "scenario": "Lock the first page in Paint order while it is in view, then choose Add chart. The command checks only that a page is shown, and addChart attempts to insert under that locked page, which the scene guard rejects by throwing.",
+   "size": "function",
+   "cause": "page presence used as the whole insert eligibility check",
+   "confidence": "sure",
+   "fix": [
+    "apps/guide-stoat/src/steps/47-diagram/chart.ts",
+    "apps/guide-stoat/src/steps/47-diagram/commands.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.47-diagram",
+    "commit": "0d1061d4153a5610cc906af93a4bf69f7886f49c",
+    "id": "D6",
+    "sightings": [
+     1,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "One locked box prevents recoloring the entire document",
+   "where": "apps/guide-stoat/src/steps/47-diagram/edits.ts:63 (recolor)",
+   "severity": "medium",
+   "scenario": "Lock Work and choose Recolor. The rotation generates a write for Work as well as every unlocked box. The scene rejects the locked write and rolls back the batch. Recolor should operate on editable boxes or refuse up front with a reason.",
+   "fix": [
+    "apps/guide-stoat/src/steps/47-diagram/commands.ts"
+   ],
+   "size": "function",
+   "cause": "recolor targets include locked nodes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.47-diagram",
+    "commit": "0d1061d4153a5610cc906af93a4bf69f7886f49c",
+    "id": "D7",
+    "sightings": [
+     1,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Auto layout claims a locked document is already arranged",
+   "where": "apps/guide-stoat/src/steps/47-diagram/commands.ts:83 (useCommands)",
+   "severity": "low",
+   "scenario": "Move Work slightly out of its opening row, then lock the boxes layer and run Auto layout. The plan can fit, but applyLayout filters out all locked moves and returns zero. The status says the page is already laid out instead of reporting that the locks prevent the moves.",
+   "fix": [
+    "apps/guide-stoat/src/steps/47-diagram/autoLayout.ts"
+   ],
+   "size": "function",
+   "cause": "zero writes conflates an unchanged plan and blocked moves",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.47-diagram",
+    "commit": "0d1061d4153a5610cc906af93a4bf69f7886f49c",
+    "id": "D8",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The 100% command returns to the first page from another page",
+   "where": "apps/guide-stoat/src/steps/47-diagram/commands.ts:96 (useCommands)",
+   "severity": "medium",
+   "scenario": "Visit page two using its tab and choose 100%. Assigning HOME_VIEW replaces both scale and translation with the world origin, so the view switches to page one. Setting the zoom to 100% should preserve the point in view, as the adjacent zoom commands do.",
+   "size": "line",
+   "cause": "full viewport reset used for a zoom command",
+   "confidence": "sure",
+   "fix": [
+    "apps/guide-stoat/src/steps/47-diagram/commands.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.47-diagram",
+    "commit": "0d1061d4153a5610cc906af93a4bf69f7886f49c",
+    "id": "D9",
+    "sightings": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The small-box painter uses an invisible stroke as visible fill",
+   "where": "apps/guide-stoat/src/steps/47-diagram/drawBox.ts:132 (BOX_PAINTER)",
+   "severity": "low",
+   "scenario": "Set a box's stroke width to zero in the inspector, then zoom out until the block rung is drawn. The outline disappears at full size, but the block uses the stroke paint across its entire area. It should use the visible fill when the outline is disabled.",
+   "size": "line",
+   "cause": "block rung checks paint presence without checking stroke width",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.47-diagram",
+    "commit": "0d1061d4153a5610cc906af93a4bf69f7886f49c",
+    "id": "D10",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The history slider presents a blue fill when Start has a gradient",
+   "where": "apps/guide-stoat/src/steps/47-diagram/toolbars.tsx:90 (HistoryBar)",
+   "severity": "low",
+   "scenario": "Run Recolor twice on the opening document to move Done's gradient to Start. The slider displays the blue stop and reports blue as its value even while Start has the gradient. The same fallback leaves an apparently active slider when Start is deleted or the large document is opened, although its handler can no longer change a box.",
+   "size": "function",
+   "cause": "missing or unmatched fills are coerced to the first stop",
+   "confidence": "sure",
+   "fix": [
+    "apps/guide-stoat/src/steps/47-diagram/toolbars.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.47-diagram",
+    "commit": "0d1061d4153a5610cc906af93a4bf69f7886f49c",
+    "id": "D13",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Successful auto layout leaves old failure text in the status line",
+   "where": "apps/guide-stoat/src/steps/47-diagram/commands.ts:81 (useCommands)",
+   "severity": "low",
+   "scenario": "Move the opening boxes near the right edge until Auto layout refuses to fit, then move them back and run Auto layout again. When the second run moves boxes, the toolbar still reports that Auto layout would not fit. Clear the old refusal or report the successful move.",
+   "size": "line",
+   "cause": "successful moves skip the status update",
+   "confidence": "sure",
+   "fix": [
+    "apps/guide-stoat/src/steps/47-diagram/commands.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.47-diagram",
+    "commit": "0d1061d4153a5610cc906af93a4bf69f7886f49c",
+    "id": "D14",
+    "sightings": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "An earlier Open can overwrite a newer document command",
+   "where": "apps/guide-stoat/src/steps/47-diagram/file.ts:35 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Pick a large JSON file and choose New or Open large document while the asynchronous file read is still pending. The previous Open can finish afterward and replace the newly created document, including any edits made since New. The later document command should supersede the pending load.",
+   "fix": [
+    "apps/guide-stoat/src/steps/47-diagram/commands.ts"
+   ],
+   "size": "function",
+   "cause": "asynchronous load has no invalidation check",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.47-diagram",
+    "commit": "0d1061d4153a5610cc906af93a4bf69f7886f49c",
+    "id": "D17",
+    "sightings": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Grouping a connector lets a second connector join the same boxes",
+   "where": "apps/guide-stoat/src/steps/47-diagram/diagram.ts:36 (canConnectIn)",
+   "severity": "medium",
+   "scenario": "Select an existing connector together with its endpoints and group them on their original page. Enter the group and connect the same boxes using different ports. Group reparents the selected connector into the new group, while the duplicate check scans only direct children of the page, so it accepts a second connector despite Stoat's one-connector rule.",
+   "size": "function",
+   "cause": "duplicate lookup assumes canonical follower parent",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/47-diagram/diagram.ts"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "Page commands operate on the previous page when the canvas shows only the pasteboard",
+   "where": "apps/guide-stoat/src/steps/47-diagram/commands.ts:68 (useCommands)",
+   "severity": "medium",
+   "scenario": "View a page, then pan until every page is outside the canvas. Page as SVG, Page as PNG, Add chart, and Auto layout remain enabled and target the last page. These commands describe the page in view, so they should refuse here. In particular, Add chart and Auto layout can change a page the user cannot see. The frame exposes `pages.current` separately from `pages.shown`, which falls back to the last or first page.",
+   "size": "function",
+   "cause": "in-view commands use the page navigation fallback",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "PDF export is enabled for a document with no pages",
+   "where": "apps/guide-stoat/src/steps/47-diagram/commands.ts:76 (useCommands)",
+   "severity": "medium",
+   "scenario": "Save the initial document in Chapter 11 and open it in Chapter 47. It has the same layers and can load through the older-label upgrade, but has no page run. Pages as PDF is still available and passes an empty page list to the writer, which rejects zero regions. The command should be disabled with a reason until a page exists.",
+   "size": "line",
+   "cause": "missing page-count eligibility check",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/47-diagram/commands.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "Fit page silently does nothing in a document with no pages",
+   "where": "apps/guide-stoat/src/steps/47-diagram/commands.ts:101 (useCommands)",
+   "severity": "medium",
+   "scenario": "Open the unpaged document saved by Chapter 11 and invoke Fit page from the View menu or toolbar. The action is enabled but takes no action because `pages.shown` is null. It should be disabled with a reason, as Chapter 46's action was.",
+   "size": "line",
+   "cause": "removed eligibility check",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/47-diagram/commands.ts"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "Fit page can use the canvas width from before a sidebar resize",
+   "where": "apps/guide-stoat/src/steps/47-diagram/sideFit.ts:39 (useSideFit)",
+   "severity": "low",
+   "scenario": "Widen the sidebar with the keyboard seam and immediately invoke Fit page, before the stage's deferred size measurement has reached Stoat. Fit page computes the scale and center from the old, wider canvas, leaving the page clipped or off-center on the new canvas until the user fits again. The layout browser test explicitly retries the Fit page click to get past this window.",
+   "size": "line",
+   "cause": "deferred stage measurement used by the fit command",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "An earlier Open can replace a newer document while its picker is pending",
+   "where": "apps/guide-stoat/src/steps/47-diagram/file.ts:40 (openFromFile)",
+   "severity": "medium",
+   "scenario": "A browser returns focus before delivering the file selection, a delay explicitly supported by pickFile. Run Open, choose a file, then run New or Open large document before that selection arrives. The old Open takes a fresh ticket after the replacement and loads the file over it. The replacement should invalidate Opens that are still waiting for a selected file, as well as those already reading one.",
+   "size": "function",
+   "cause": "invalidation starts after file selection",
+   "confidence": "sure",
+   "recurs": "D12",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The Paint context menu depends on which member of a mixed selection is clicked",
+   "where": "apps/guide-stoat/src/steps/47-diagram/menus.ts:26 (CONTEXT_MENUS)",
+   "severity": "low",
+   "scenario": "Select Start and the lane together. Right-click Start and Paint appears and can recolor Start. Right-click the selected lane with the same operands and Paint disappears. Stoat's menu declares that a mixed selection should get the generic selection menu, but bodyKind describes only the hit node.",
+   "size": "design",
+   "cause": "hit-node kind used as selection kind",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Resizing a box leaves its label in the old box",
+   "where": "apps/guide-stoat/src/steps/47-diagram/document.ts:69 (label)",
+   "severity": "medium",
+   "scenario": "Drag Start's right resize handle substantially to the right → its rounded rectangle grows, but Start's text remains centered within the original 120-unit label width. Shrinking the box can leave the label over the surrounding page. The label should track its box's center and wrap width. A plain child pose supplies the initial label bounds, and the stock resize action does not resize that child's text box.",
+   "fix": [
+    "apps/guide-stoat/src/steps/47-diagram/BoxInsert.tsx",
+    "apps/guide-stoat/src/steps/47-diagram/edits.ts"
+   ],
+   "size": "design",
+   "cause": "static label bounds",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Small filled boxes lose visibly thick borders",
+   "where": "apps/guide-stoat/src/steps/47-diagram/drawBox.ts:83 (BOX_PAINTER)",
+   "severity": "low",
+   "scenario": "Draw a small box with the Box tool and set its Stroke width to 8, then zoom until the box enters the sub-12-device-pixel rung → its border disappears as soon as it enters the rung, even at a view scale where its outline would still be several device pixels thick. The cheaper rectangular drawing should retain the outline when it is still a substantial part of the box's ink.",
+   "fix": [
+    "apps/guide-stoat/src/steps/47-diagram/drawBox.ts"
+   ],
+   "size": "function",
+   "cause": "block painter treats every visible fill as a reason to omit its stroke",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A Chapter 46 document with a link fails to open",
+   "where": "apps/guide-stoat/src/steps/47-diagram/document.ts:119 (createBlankScene)",
+   "severity": "medium",
+   "scenario": "Connect two boxes in Chapter 46, save, and open that JSON in Chapter 47. Chapter 46 saves both derivations under `stoat:link`. Chapter 47 installs the diagram registry and lane layout, and its Open migration only upgrades text. The missing registry key causes loadState to throw before replacing the current document. The saved document and its connection should open.",
+   "fix": [
+    "apps/guide-stoat/src/steps/47-diagram/file.ts"
+   ],
+   "size": "design",
+   "cause": "missing migration for the previous connector representation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Connector previews in the overview omit obstacle rerouting",
+   "where": "apps/guide-stoat/src/steps/47-diagram/diagram.ts:89 (AvoidRouting)",
+   "severity": "medium",
+   "scenario": "In the editable overview, drag an obstacle into the path of a connector whose avoid route has been computed. The overview runs its own transform follower deps, and only the main canvas registers the avoid follower. The connector keeps its cached route through the moving box until the release triggers the shared scene's edit pass. The overview should preview the reroute just as the main canvas does.",
+   "fix": [
+    "apps/guide-stoat/src/steps/47-diagram/Stoat.tsx"
+   ],
+   "size": "design",
+   "cause": "scene edit pass and canvas-local preview installed together",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Boxes from older saved documents cannot be connected",
+   "where": "apps/guide-stoat/src/steps/47-diagram/file.ts:50 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Save the untouched Chapter 46 document and open it in Chapter 47. Its Start and Work boxes still draw, but their data lacks the diagram participant trait. The diagram package provides no ports for them, so a user must redraw the boxes to connect them even though newly drawn Chapter 47 boxes connect.",
+   "size": "function",
+   "cause": "missing migration for legacy box data",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Zoom In can zoom out after a wheel or pinch zoom",
+   "where": "apps/guide-stoat/src/steps/47-diagram/commands.ts:96 (useCommands)",
+   "severity": "medium",
+   "scenario": "Use the main canvas's wheel or pinch to zoom to 500%, within its default 800% maximum, then click Zoom In. The command multiplies by 1.25 and clamps the result to its separate 400% maximum, moving the view farther away.",
+   "fix": [
+    "apps/guide-stoat/src/steps/47-diagram/commands.ts",
+    "apps/guide-stoat/src/steps/47-diagram/Stoat.tsx"
+   ],
+   "size": "line",
+   "cause": "inconsistent zoom maxima",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A narrow lane's title extends beyond its culling bounds",
+   "where": "apps/guide-stoat/src/steps/47-diagram/drawBox.ts:122 (LANE_PAINTER.bounds)",
+   "severity": "low",
+   "scenario": "Resize the empty opening lane to about 20 units wide. Its painter starts the 11-unit-font title “Lane” 8 units from the left. The layout allows an unbreakable word to overflow the available width, so the title extends past the lane. Pan so the right-hand glyphs would still be visible but the stated lane bounds are offscreen. With culling enabled the title disappears early.",
+   "size": "function",
+   "cause": "bounds include the title row's height but omit its horizontal ink",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "apps.guide-stoat.src.steps.47-diagram",
+ "carried": {
+  "area": "apps.guide-stoat.src.steps.47-diagram",
+  "commit": "0d1061d4153a5610cc906af93a4bf69f7886f49c",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.3154627,
+    "minutes": 1.6412833333333334,
+    "at": "2026-12-24T10:23:18.148Z",
+    "findings": 11
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.530446,
+    "minutes": 2.0220166666666666,
+    "at": "2026-12-24T10:25:22.774Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.4472695,
+    "minutes": 1.6280666666666666,
+    "at": "2026-12-24T10:27:02.339Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.470993,
+    "minutes": 1.7999166666666668,
+    "at": "2026-12-24T10:28:51.574Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 11
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.6460237,
+    "minutes": 2.8549,
+    "at": "2026-12-24T10:31:47.002Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 15
+   }
+  ],
+  "after": 0,
+  "lines": 3225,
+  "kept": 0.988
+ },
+ "reviewAt": "96b94ff6c906ca94a112867bad075b4c5cd4c486",
+ "fixMoves": [
+  {
+   "run": 1811,
+   "after": 0,
+   "from": "dc9b47f41c42ed78735b0acf9c824c69a783095b",
+   "to": "96b94ff6c906ca94a112867bad075b4c5cd4c486",
+   "changed": true
+  }
+ ],
+ "lines": 1223
+}
