@@ -174,8 +174,9 @@ from its own `pointerdown`:
 --8<-- "stoat/src/steps/27-clipboard/StencilPalette.tsx:press"
 ```
 
-`startCarry(origin, down, payload, callbacks, options)` captures the press to `origin`, so nothing the pointer
-crosses sees a press of its own. The payload is a `type`, which a `CarrySpec`'s `types` filter, and a `value`,
+`startCarry(origin, down, payload, callbacks, options)` captures the pointer to `origin`, so nothing the pointer
+crosses sees a press of its own; with a `slop`, it captures once the pointer has moved that far, leaving a press
+short of it the click it is. The payload is a `type`, which a `CarrySpec`'s `types` filter, and a `value`,
 here the stencil's id. Each canvas's dispatcher is a **carry surface**, and the innermost one under the pointer
 that nothing covers hears the carry come over, move, drop, or leave. `slop` is how far the pointer travels before
 any surface hears of it: a release short of that is a click. Exactly one of `onEnd` and `onCancel` fires.
@@ -185,8 +186,7 @@ kit's `DragGhost` (`@weasel-js/ui/components/DragGhost`) at the pointer: a porta
 client point it is given and takes no pointer events, so the canvas under it still counts as uncovered. The
 palette keeps one ghost per pointer, so two fingers carrying at once each move their own, and a carry ending drops
 only its own. **Each press is settled once, by its own carry.** `onEnd` adds a box only for a press that never
-passed the slop and was let go inside the button it began on, a hit test on the release's point, since the
-captured release always targets the button. The click the browser raises after a release is left alone: `onClick`
+passed the slop and was let go inside the button it began on, a hit test on the release's point. The click the browser raises after a release is left alone: `onClick`
 adds only for a click no pointer made (`event.detail === 0`), as Enter, Space, and assistive tech send. So a carry
 that moved, one canceled by Escape or by the window losing focus, and a press let go just off the button add
 nothing, with no click to swallow and no listener left waiting for one, and one finger's carry cannot eat another
