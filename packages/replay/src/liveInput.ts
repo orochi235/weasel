@@ -1,6 +1,5 @@
 /** Who live input belongs to, and holding it off a canvas while a replay plays there. */
-import { fieldChord, focusedControlOwnsKey, focusedElementOf, isEditableTarget, isNode, menuOwnsKeys } from '@weasel-js/gestures';
-import { inModalOver } from '@weasel-js/routing';
+import { fieldChord, focusedControlOwnsKey, focusedElementOf, inModalOver, isEditableTarget, isNode, menuOwnsKeys } from '@weasel-js/gestures';
 
 /** Whom `e` belongs to, by the rules the gesture dispatcher uses to ignore it: what it was typed on (a menu, a control
  *  the key activates, or a text field), the page, or for a chord typed in a text field, a binding if one takes it. */
