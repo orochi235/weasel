@@ -1,5 +1,3 @@
-const CLOSERS: Readonly<Record<string, string>> = { ')': '(', ']': '[' };
-
 /**
  * Whether a CSS variable override can be declared as given: a custom property name, and a value that cannot close
  * the declaration or the rule around it, nor reach past its own end. A value that could would let whoever sets it
@@ -25,8 +23,8 @@ export function isSafeOverride(name: string, value: string): boolean {
       i = end + 1;
     } else if (c === '(' || c === '[') {
       open.push(c);
-    } else if (c in CLOSERS) {
-      if (open.pop() !== CLOSERS[c]) return false;
+    } else if (c === ')' || c === ']') {
+      if (open.pop() !== (c === ')' ? '(' : '[')) return false;
     }
   }
   return open.length === 0 && !value.endsWith('\\');

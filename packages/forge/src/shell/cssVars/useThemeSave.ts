@@ -1,7 +1,7 @@
 import type { AxisChoice, ThemeDefinition } from '@weasel-js/theme';
 import { httpThemeApi, type ThemeApi } from '@weasel-js/theme/engine';
 import { useCallback, useEffect, useId, useMemo, useSyncExternalStore } from 'react';
-import { deepEqual, getOwn } from '@weasel-js/registry';
+import { deepEqual, getOwn, setOwn } from '@weasel-js/registry';
 import type { TokenScale } from '@weasel-js/labkit';
 import { inForce, isUnset } from './overrides';
 import { applyScaleEdits, type ScaleEditResult } from './saveScales';
@@ -119,11 +119,11 @@ export function editsIn(
   const hand = named.filter(([name, value]) => inForce(name, value) && !held.has(name)).map(([name, value]) => [name.slice(TOKEN_PREFIX.length), value] as const);
   const tokens: Record<string, string> = {};
   const all = applyTokenEdits(root, Object.fromEntries(hand), selection);
-  if (all.ok) for (const [token, value] of hand) tokens[token] = value;
+  if (all.ok) for (const [token, value] of hand) setOwn(tokens, token, value);
   else {
     for (const [token, value] of hand) {
       const one = applyTokenEdits(root, { [token]: value }, selection);
-      if (one.ok) tokens[token] = value;
+      if (one.ok) setOwn(tokens, token, value);
       else leftOut.push({ names: [`${TOKEN_PREFIX}${token}`], reason: one.message.replace(/^Cannot save: /, '').replace(/\.$/, '') });
     }
   }
