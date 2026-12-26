@@ -166,11 +166,14 @@ export interface CanvasProps<TPose = unknown> extends SurfaceSizeProps {
   inputElement?: HTMLElement | null;
 
   /** Class for the `<canvas>` this component renders. Under `paintInto` it
-   *  renders none, and the input element is the caller's to style. */
+   *  renders none, and the input element is the caller's to style. In worker
+   *  mode it goes on the box around the stack of canvases, which takes the lone
+   *  canvas's place in the layout, so a `canvas.name` selector does not match. */
   className?: string;
   /** Inline style for the `<canvas>` this component renders; a tool's cursor
    *  is merged over it. Not applied under `paintInto`, where only that cursor
-   *  is written, onto the input element. */
+   *  is written, onto the input element. In worker mode it goes on the box
+   *  around the stack, as `className` does. */
   style?: React.CSSProperties;
   /** Tab order of the `<canvas>` this component renders. Default 0, so the
    *  canvas is focusable. Not applied under `paintInto`: whether the input

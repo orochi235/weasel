@@ -220,6 +220,10 @@ each run is its own canvas in one stack, sized as a lone canvas would be:
 | the scene layers | `scene:<layerId>` (or `scene`) | the worker's, transferred |
 | above the scene | ghosts of removed and in-flight nodes, selection and path-edit chrome, snap readout, consumer layers after `scene`, devtools overlays | the page's: the canvas that takes input, always on top |
 
+The stack's box takes the lone canvas's place in the layout, so the canvas's `className` and `style` go on the
+box: whatever sizes, borders or positions the canvas lands there, and the canvases inside fill it. A selector
+written for the canvas element (`canvas.diagram:focus-visible`) does not match in worker mode.
+
 A page layer between two scene layers (`after: 'scene:a'`) cuts the scene in two, and each part
 gets a worker of its own, painting only its scene layers; `worker` is called once per part, and
 the ref's animator plays an animation in every one. Hiding a layer does not cut a run, so the
