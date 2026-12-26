@@ -27,7 +27,15 @@ export interface Crossings {
   sought(landed: Landing): void;
   /** After the entry's clock restarted at 0. */
   rearm(): void;
+  /** Where the event cursor stands, for {@link Crossings.restored}. */
+  mark(): CrossingsMark;
+  /** After the playhead was put back at a checkpoint: the cursor goes back to `mark`, so nothing fired before it
+   *  fires again, and what is booked ahead is booked again from there. Ends the frame's crossings, as a seek does. */
+  restored(mark: CrossingsMark): void;
 }
+
+/** Where a timeline's event cursor stood. */
+export interface CrossingsMark { readonly at: number; readonly open: boolean }
 
 /** `gone` says the timeline was canceled, which stops its firing as a handler's seek does. */
 export function createCrossings(
@@ -75,5 +83,11 @@ export function createCrossings(
       booker?.seek();
     },
     rearm() { booker?.rearm(); },
+    mark: () => events.mark(),
+    restored(mark) {
+      seekedInFrame = true;
+      events.place(mark.at, mark.open);
+      booker?.seek();
+    },
   };
 }

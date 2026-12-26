@@ -65,6 +65,9 @@ function lapsCrossed(playhead: number, duration: number, loopsLeft: number, lap:
     : playhead < 0 ? -Math.min(Math.ceil(lapsIn(-playhead, duration)), lap) : 0;
 }
 
+/** Where a playhead stood, as {@link Playhead.mark} took it. */
+export interface PlayheadMark { readonly t: number; readonly lap: number; readonly lapsLeft: number }
+
 /** A timeline's position: where its playhead stands against the animator entry's clock, and the
  *  laps it has taken and has left. */
 export interface Playhead {
@@ -92,6 +95,10 @@ export interface Playhead {
   place(landed: Landing, virtualNow: number): void;
   /** Keeps it where it stands across the entry's clock restarting at 0. */
   rebase(): void;
+  /** Where it stands, with the lap it is in and the laps it has left. */
+  mark(): PlayheadMark;
+  /** Puts it back where `mark` was taken, its lap and laps left included, against the entry's clock at `virtualNow`. */
+  restore(mark: PlayheadMark, virtualNow: number): void;
 }
 
 export function createPlayhead(duration: number, loop: boolean | number): Playhead {
@@ -130,5 +137,12 @@ export function createPlayhead(duration: number, loop: boolean | number): Playhe
       if (landed.laps > 0) take(landed.laps);
     },
     rebase() { offset = t; },
+    mark: () => ({ t, lap, lapsLeft: loopsLeft }),
+    restore(mark, virtualNow) {
+      t = mark.t;
+      offset = mark.t - virtualNow;
+      lap = mark.lap;
+      loopsLeft = mark.lapsLeft;
+    },
   };
 }

@@ -226,6 +226,12 @@ export interface TimelineHandle extends AnimationHandle {
    *  `duration`, `n` for n passes left counting the one under way. A finite
    *  count falls as passes end, matching what `setLoop` takes. */
   loop(): boolean | number;
+  /** Takes a checkpoint of the whole position and answers a function putting the timeline back at it, as often as
+   *  it is called: the playhead, the lap it is in and the laps it has left, whether it has finished (so a timeline
+   *  that had finished does not call `onDone` again), and how far its events have fired (so an event at the restored
+   *  time does not fire again). Its tracks are sampled there at once, as after `seek`. A run of seeks that each start
+   *  from the checkpoint measures every time from the same lap. Pausing, resuming and the time scale are not undone. */
+  checkpoint(): () => void;
   /** Current playhead in ms. */
   time(): number;
   duration(): number;
