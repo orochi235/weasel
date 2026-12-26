@@ -172,7 +172,7 @@ export function themePrefsValues(
       copied.add(group);
       setOwn(values, group, { ...(getOwn(values, group) as Record<string, unknown>) });
     }
-    setOwn(getOwn(values, group) as Record<string, unknown>, themeTokenOf(path), value);
+    setOwn(getOwn(values, group) as Record<string, unknown>, path.slice(dot + 1), value);
   }
   return { values, scopes };
 }

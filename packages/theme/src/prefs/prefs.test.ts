@@ -291,6 +291,21 @@ describe('a theme that extends another', () => {
   });
 });
 
+describe('a token named so prefs would refuse its group or its name as a key', () => {
+  it('keys it where prefs accepts it, labels an unnamed group, and reads the token back from the path', () => {
+    const theme = defineTheme({ name: 'odd', extends: weaselTheme, pins: { '-brand': '#102030', '2-up': '#203040', '42': '#304050' } });
+    const schema = themePrefsSchema(theme);
+    const leaves = prefLeaves(schema);
+    expect(schema.children['-tokens']).toMatchObject({ name: 'Ungrouped' });
+    expect(leaves.get('-tokens.-brand')).toMatchObject({ kind: 'color', default: '#102030' });
+    expect(leaves.get('2-tokens.2-up')).toMatchObject({ kind: 'color', default: '#203040' });
+    expect(leaves.get('42-tokens.~42')).toMatchObject({ kind: 'color', default: '#304050' });
+    const store = open(schema);
+    store.set('42-tokens.~42', '#ff3366');
+    expect(themePrefsPins(store)).toEqual({ '42': '#ff3366' });
+  });
+});
+
 describe('a hook whose value may be a gradient', () => {
   it('is edited as CSS text where the theme sets it to a color', () => {
     const solid = defineTheme({ name: 'solid', pins: { 'titlebar-surface': '#334455' } });

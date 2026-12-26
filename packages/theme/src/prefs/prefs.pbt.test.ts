@@ -1,8 +1,8 @@
 /**
  * Property tests of a theme as a prefs schema and a store over it back as a theme, for random themes and chains
  * whose token names include `Object.prototype` members: the schema builds for any theme that resolves; a store
- * nothing was written to reads the theme and pins nothing; and writing back what a leaf reads changes nothing the
- * theme resolves.
+ * nothing was written to reads the theme and pins nothing; writing back what a leaf reads changes nothing the
+ * theme resolves; and any name a token may take gives a schema that opens and round-trips a pin.
  */
 import { parseColor, rgbaToHex } from '@weasel-js/paint';
 import { openPrefsSync, prefLeaves, type PrefGroup } from '@weasel-js/prefs';
@@ -12,9 +12,9 @@ import { describe, expect, it } from 'vitest';
 import { enumerateAxisChoices } from '../model/axes';
 import { chainTheme, outcome, runs, tally, timeoutFor } from '../pbt.fixture';
 import { resolveTheme, themeAxes } from '../model/resolveTheme';
-import type { Theme } from '../model/theme';
+import { defineTheme, type Theme } from '../model/theme';
 import { prefOfCss } from './leaf';
-import { themeFromPrefs, themePrefsPins } from './pins';
+import { themeFromPrefs, themePrefsPins, themePrefsValues } from './pins';
 import { themeAxisOf, themeAxisPath, themePrefsSchema, themeTokenOf } from './schema';
 
 const RUNS = 120;
@@ -95,5 +95,26 @@ describe('themePrefsSchema and a store over it', () => {
       }
     }), runs(RUNS));
     t.atLeast('written', 100);
+  }, timeoutFor(RUNS, 40));
+
+  it('opens over a token of any name a theme accepts, and round-trips a pin of it', async () => {
+    const t = tally();
+    // Names prefs would refuse as keys: an empty group, a group or a whole name of digits, the axes' own key.
+    const edge = fc.constantFrom('-brand', '-', '--x', '2-up', '42', '0', '4294967295', 'axis', 'axis-x', '_', 'constructor-x');
+    const safe = fc.stringMatching(/^[A-Za-z0-9_-]{1,8}$/).filter((name) => name !== '__proto__');
+    await fc.assert(fc.property(fc.oneof(edge, safe), (name) => {
+      const theme = defineTheme({ name: 'odd', extends: null, pins: { [name]: { value: '#102030', type: 'color' } } });
+      const schema = themePrefsSchema(theme);
+      const store = open(schema);
+      const path = [...prefLeaves(schema).keys()].find((key) => themeAxisOf(key) === undefined && themeTokenOf(key) === name);
+      expect(path, name).toBeDefined();
+      store.set(path!, '#405060');
+      expect(themePrefsPins(store)[name]).toBe('#405060');
+      expect(resolveTheme(themeFromPrefs(store, theme))[`--wzl-${name}` as '--wzl-accent']).toBe('#405060');
+      const group = themePrefsValues(store, theme).values[path!.slice(0, path!.indexOf('.'))] as Record<string, unknown>;
+      expect(group[path!.slice(path!.indexOf('.') + 1)]).toBe('#405060');
+      t.count('name');
+    }), runs(RUNS));
+    t.atLeast('name', RUNS);
   }, timeoutFor(RUNS, 40));
 });
