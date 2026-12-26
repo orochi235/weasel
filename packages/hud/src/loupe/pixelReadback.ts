@@ -1,4 +1,4 @@
-import { canvasPaintsWith, createCanvasReader, regionOnCanvas } from '@weasel-js/core';
+import { canvasPaintsWith, createCanvasReader, devicePointOnCanvas, regionOnCanvas } from '@weasel-js/core';
 import { releaseImageSource, type DrawCommand } from '@weasel-js/core/renderer';
 import { createSampler } from '@weasel-js/loupe';
 import type { HudContentCtx } from '../widget';
@@ -37,7 +37,8 @@ function bitmapOf(image: ImageData): Promise<ImageBitmap> {
   return createImageBitmap(new ImageData(bytes, image.width, image.height));
 }
 
-function framebufferCrop(
+/** The device-px crop of `canvas` around `aim` (CSS px in `pane`), and where it goes in the lens. Exported for tests. */
+export function framebufferCrop(
   canvas: HTMLCanvasElement, pane: Rect | undefined, aim: Point, width: number, height: number, factor: number,
 ) {
   let dx = 1, dy = 1, w = 1, h = 1;
@@ -52,11 +53,7 @@ function framebufferCrop(
     },
   );
   if (!region) return null;
-  const center = {
-    x: Math.round((pane?.x ?? 0) * dx) + Math.round(aim.x * dx),
-    y: Math.round((pane?.y ?? 0) * dy) + Math.round(aim.y * dy),
-  };
-  return { region, place: placementFor(region, center, w, h) };
+  return { region, place: placementFor(region, devicePointOnCanvas(pane, aim, { x: dx, y: dy }), w, h) };
 }
 
 /** What a pixel-mode lens reads off its canvas's framebuffer: the picture it magnifies, and the color at a point. */
