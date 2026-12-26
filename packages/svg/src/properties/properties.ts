@@ -176,12 +176,6 @@ export function isDeclarationInvalid(prop: string, value: string): boolean {
   return invalid ? invalid(v) : false;
 }
 
-/** An element's own presentation attribute for `prop`, as written; null when absent or CSS would drop it. */
-export function presentationAttribute(el: Element, prop: ReadPropertyName): string | null {
-  const raw = el.getAttribute(prop);
-  return raw == null || isDeclarationInvalid(prop, raw) ? null : raw;
-}
-
 /** The properties whose one reader is handed `currentColor` already resolved against `color` (`readStops`). */
 const RESOLVES_CURRENT_COLOR: ReadonlySet<string> = new Set(['stop-color']);
 

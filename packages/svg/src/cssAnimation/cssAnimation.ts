@@ -6,7 +6,7 @@
  */
 import type { ClipTrack } from '@weasel-js/animator';
 import { declaredOf, keyframesOf } from '../cascade/cascade';
-import { pathDataOfCss } from './cssGeometry';
+import { pathDataOfCss } from '../properties/geometryProperties';
 import { underlyingValueOf } from '../cascade/underlyingValue';
 import type { CssAnimation } from './cssTiming';
 import { animationsOf } from './cssAnimationList';

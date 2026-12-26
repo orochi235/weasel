@@ -1,7 +1,8 @@
 /** The value an animated property shows where no animation sets it, as an animation reads it. */
 import { getOwn } from '@weasel-js/registry';
 import { declaredOf, keepsParent, resolveCurrentColor } from './cascade';
-import { CSS_GEOMETRY, geometryAttribute } from '../cssAnimation/cssGeometry';
+import { geometryAttribute } from '../cssAnimation/cssGeometry';
+import { CSS_GEOMETRY } from '../properties/geometryProperties';
 import { lengthAxisOf, shapeGeometry } from '../read/lowerLeaf';
 import { CSS_WIDE_KEYWORDS, PROPERTIES, type InheritedPropertyName } from '../properties/properties';
 import { autoRadii, parsePoints } from '../read/shapes';

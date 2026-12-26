@@ -11,7 +11,6 @@ import { ConditionSyntaxError, evaluateCondition, triAnd, triNot, type Tri } fro
 import { splitTopLevel, stripComments } from './cssScan';
 import { fontSizeOf } from '../properties/fontSize';
 import { outerViewportOf } from '../properties/lengths';
-import { presentationAttribute } from '../properties/properties';
 import { rootStyleOf } from '../cascade/rootStyle';
 import { viewportUnitPx } from './viewportUnits';
 import { FEATURES, type Feature, type RangeType } from './mediaFeatures';
@@ -81,7 +80,7 @@ export const DEFAULT_MEDIA_ENVIRONMENT: SvgMediaEnvironment = {
 export function mediaEnvironmentFor(
   root: Element,
   overrides: Partial<SvgMediaEnvironment> = {},
-  fontSize = fontSizeOf({ 'font-size': rootFontSize(root) ?? undefined }),
+  fontSize = fontSizeOf({ 'font-size': rootStyleOf(root, 'font-size') ?? undefined }),
 ): SvgMediaEnvironment {
   const { width, height } = outerViewportOf(root, fontSize);
   return {
@@ -91,9 +90,6 @@ export function mediaEnvironmentFor(
     ...Object.fromEntries(Object.entries(overrides).filter(([, v]) => v !== undefined)),
   };
 }
-
-/** The root's own `font-size`, from its `style` attribute over its presentation attribute. */
-const rootFontSize = (root: Element): string | null => rootStyleOf(root, 'font-size') ?? presentationAttribute(root, 'font-size');
 
 type Op = '<' | '<=' | '>' | '>=' | '=';
 

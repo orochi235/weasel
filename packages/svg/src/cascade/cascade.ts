@@ -190,6 +190,9 @@ interface Cascade { readonly values: ReadonlyMap<string, string>; readonly other
 
 const cascadeOf = createPart((el: Element): Cascade => cascadeWith(el, el.ownerDocument && documentSheet(el.ownerDocument)));
 
+/** What `el` sets by itself, in its `style` attribute over its presentation attributes, no stylesheet asked. */
+export const statedOf = createPart((el: Element): ReadonlyMap<string, string> => cascadeWith(el, null).values);
+
 /** What `el` sets under `sheet`'s rules. */
 function cascadeWith(el: Element, sheet: BoundSheet | null): Cascade {
   const matched = (sheet ? sheet.rules : []).filter((r) => matches(el, r.selector)

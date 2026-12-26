@@ -20,6 +20,15 @@ describe('a shape sized and placed in CSS', () => {
     expect(boxOf('<path d="M0 0H1V1Z" style="d:path(\'M0 0H6V7Z\')"/>')).toMatchObject({ width: 6, height: 7 });
   });
 
+  it.each([
+    ['width: 40px; width: 5', { width: 40 }], ['width: 40px; width: bogus', { width: 40 }], ['width: 40px; width: -5px', { width: 40 }],
+    ['x: 7px; x: 1e1', { x: 7 }], ['x: 7px; x: auto', { x: 7 }], ['x: 7px; x: -2px', { x: -2 }],
+    ['transform: translate(3px); transform: left', { x: 3 }],
+  ])('keeps the last declaration CSS takes of %s', (style, box) => {
+    const { nodes } = read(`<rect width="10" height="10" style="${style}"/>`);
+    expect(boundsOfPath((nodes[0] as SvgPathNode).path)).toMatchObject(box);
+  });
+
   it('keeps the attribute under a CSS-wide keyword', () => {
     expect(boxOf('<rect width="5" height="10" style="width:revert"/>')).toMatchObject({ width: 5 });
   });
