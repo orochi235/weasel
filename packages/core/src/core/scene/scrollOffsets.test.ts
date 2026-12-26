@@ -137,6 +137,29 @@ describe('the view-side fold', () => {
     expectSamePose(composeWorldPose(view, s, scene.composition.compose), box(110, 120, 10, 10, 0));
   });
 
+  it('calls a class composition\'s scroll on its instance, and keeps each instance\'s frames apart', () => {
+    class Scaled {
+      readonly factor: number;
+      constructor(factor: number) { this.factor = factor; }
+      readonly compose = RIGID_POSE_COMPOSITION.compose;
+      readonly decompose = RIGID_POSE_COMPOSITION.decompose;
+      scaled(offset: { x: number; y: number }) { return { x: offset.x * this.factor, y: offset.y * this.factor }; }
+      scroll(frame: RectPose, offset: { x: number; y: number }): RectPose {
+        return scrollRigidPose(frame, this.scaled(offset));
+      }
+    }
+    const offset = { x: 0, y: 10 };
+    const frame = box(0, 0, 50, 50);
+    // One frame and one offset object, read through two instances: a memo kept per method would hand the second the
+    // first's frame.
+    const read = (factor: number) =>
+      scrolledFrames<RectPose>({ scroll: { get: () => offset } as never, composition: new Scaled(factor) as never })!('c', frame);
+    const one = read(1);
+    const two = read(2);
+    expectSamePose(one, scrollRigidPose(frame, { x: 0, y: 10 }));
+    expectSamePose(two, scrollRigidPose(frame, { x: 0, y: 20 }));
+  });
+
   it('is absent for a documentOf view, which reads as the document holds it', () => {
     const { scene, c } = sceneWith();
     scene.scroll.set(c, { x: 0, y: 40 });

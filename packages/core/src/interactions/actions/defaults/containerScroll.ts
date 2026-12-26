@@ -143,11 +143,12 @@ export function scrollableAt(
 
 /** The wheel delta expressed in the container's scroll axes. */
 function localScrollDelta(scene: AnyScene, pose: unknown, by: { x: number; y: number }): { x: number; y: number } {
-  const scroll = scene.composition.scroll;
-  if (!scroll) return by;
+  const { composition } = scene;
+  if (!composition.scroll) return by;
   const at = pose as Partial<Rect> | null;
   const basis = (offset: { x: number; y: number }) => {
-    const moved = scroll(pose, offset) as Partial<Rect> | undefined;
+    // Called on its composition, whose `scroll` may read `this`.
+    const moved = composition.scroll?.(pose, offset) as Partial<Rect> | undefined;
     return [(at?.x ?? NaN) - (moved?.x ?? NaN), (at?.y ?? NaN) - (moved?.y ?? NaN)] as const;
   };
   const [ax, ay] = basis({ x: 1, y: 0 });
