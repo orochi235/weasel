@@ -14,7 +14,8 @@ export interface Cut<P> {
 const ON = 1e-6;
 
 /**
- * Cuts a convex polygon in two where `side` changes sign: `over` keeps what is at or above 0, `under` the rest. `mix`
+ * Cuts a convex polygon in two where `side` changes sign: `over` keeps what is at or above 0, `under` the rest. A side
+ * holds something only when a corner is strictly on it, so a polygon lying in the plane goes to `over` alone. `mix`
  * answers the point a fraction of the way between two others. The edges the cut makes are marked, so an outline can
  * leave them out.
  */
@@ -25,6 +26,8 @@ export function cutPolygon<P>(
     const d = side(c.at);
     return Math.abs(d) < ON ? 0 : d;
   });
+  if (!distances.some((d) => d < 0)) return { over: corners.length < 3 ? [] : [...corners], under: [] };
+  if (!distances.some((d) => d > 0)) return { over: [], under: corners.length < 3 ? [] : [...corners] };
   const over: Corner<P>[] = [];
   const under: Corner<P>[] = [];
   corners.forEach((a, i) => {
