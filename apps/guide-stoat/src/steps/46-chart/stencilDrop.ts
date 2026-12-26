@@ -1,5 +1,5 @@
 import { ANY_MODS, defineAction, type OngoingOverlay } from '@weasel-js/core';
-import { STENCIL_TYPE, insertStencil, stencilBoundsAt, stencilNamed } from './stencils';
+import { STENCIL_TYPE, insertStencil, stencilBoundsAt, stencilInsert, stencilNamed } from './stencils';
 
 /** Lands a stencil carried in from the palette. A carry is a gesture, so the action is bound to one: a carry of the
  *  stencil type, with any modifiers held. It runs from the moment the pointer comes over a canvas until the release,
@@ -28,10 +28,16 @@ export const dropStencilAction = defineAction({
         onMove(move) {
           at = move.world;
         },
-        // The drop target: the outline a box being drawn shows, centered on the pointer.
-        overlay: (): OngoingOverlay | null => (
-          open ? { kind: 'insertPreview', shape: 'box', bounds: stencilBoundsAt(at), extras: null } : null
-        ),
+        // The drop target: the outline a box being drawn shows, centered on the pointer. Asked of the insert each frame
+        // with what a release would commit, so where the release would be refused, a locked layer's among them, it
+        // shows none, and it comes back once the layer is unlocked mid-carry.
+        overlay: (): OngoingOverlay | null => {
+          if (!open) return null;
+          const bounds = stencilBoundsAt(at);
+          const { extras, ends } = stencilInsert(stencil, bounds);
+          if (!insert.peek?.(bounds, extras, ends)) return null;
+          return { kind: 'insertPreview', shape: 'box', bounds, extras: null };
+        },
         onEnd(end, reason) {
           open = false;
           // `cancel` is the carry leaving this canvas, or ending without a release.

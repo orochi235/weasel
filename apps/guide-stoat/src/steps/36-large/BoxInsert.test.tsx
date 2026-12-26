@@ -23,7 +23,7 @@ function insertOf(scene: StoatScene, into: NodeId | null = null): InsertDep {
   }
   function Read() {
     const deps = useDepRegistry();
-    insert = { commit: (...args) => deps.get('insert')!.commit(...args) };
+    insert = { commit: (...args) => deps.get('insert')!.commit(...args), peek: (...args) => deps.get('insert')!.peek?.(...args) ?? null };
     return null;
   }
   render(
@@ -80,4 +80,23 @@ it('keeps the minimum size a box was drawn to, and none when it was drawn to non
   expect(scene.get(held)!.data).toMatchObject({ minSize: { width: 60, height: 40 } });
   const free = insert.commit(BOX, { kind: 'box' })!;
   expect(scene.get(free)!.data).not.toHaveProperty('minSize');
+});
+
+it('answers a peek for a box with the box a commit would make, and none while the layer that takes it is locked', () => {
+  const scene = createFirstScene();
+  const insert = insertOf(scene);
+  const ends = { start: { x: BOX.x, y: BOX.y }, end: { x: BOX.x + BOX.width, y: BOX.y + BOX.height } };
+  const peeked = insert.peek!(BOX, { kind: 'box', label: 'Note' }, ends)!;
+  const id = insert.commit(BOX, { kind: 'box', label: 'Note' }, ends)!;
+  expect(peeked).toEqual({ kind: 'mark', parent: scene.get(id)!.parent, layer: 'boxes', pose: scene.get(id)!.pose, data: scene.get(id)!.data });
+  // Peeking makes nothing.
+  const count = scene.nodes.size;
+  insert.peek!(BOX, { kind: 'box' }, ends);
+  expect(scene.nodes.size).toBe(count);
+  // Locked partway through, as a carry may find it, and unlocked again.
+  scene.setLayerLocked('boxes', true);
+  expect(insert.peek!(BOX, { kind: 'box' }, ends)).toBeNull();
+  expect(insert.peek!(PASTEBOARD, IMAGE)).toBeNull();
+  scene.setLayerLocked('boxes', false);
+  expect(insert.peek!(BOX, { kind: 'box' }, ends)).not.toBeNull();
 });

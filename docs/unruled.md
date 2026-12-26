@@ -10150,3 +10150,10 @@ Calls the lanes made without a ruling:
   the history is reported mismatched and left out, as for an upgraded scene, rather than rewriting its ops
   (`restoreSavedHistory` in `26-text/saved.ts`, `restoreUpgradedHistory` in `25-followers/savedLinks.ts`; Chapters 25
   to 47) (`apps.guide-stoat.src.steps.26-text` D27).
+- 2026-12-26 (the ruling's direction, scour fix 1992): a stencil's drop outline asks Stoat's `insert` dep each frame,
+  with the bounds, extras, and ends its release would commit (`stencilInsert` in `stencils.ts`), and draws nothing
+  where `peek` answers `null`, so a locked layer shows no outline from the start of the carry, or from the moment it
+  locks during one, and the outline comes back on an unlock. Stoat's `peek` for a box answers the box alone, through
+  the same site and lock checks its commit runs (`boxMade` in each `BoxInsert.tsx` from Chapter 27 on), though the
+  insert makes a label too, where `InsertPeek` says a dep making more than one node answers `null`; declining the
+  carry outright was the alternative (`apps.guide-stoat.src.steps.28-menus` D29).

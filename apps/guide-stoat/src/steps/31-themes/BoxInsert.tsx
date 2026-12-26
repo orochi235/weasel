@@ -1,6 +1,7 @@
 import {
   asNodeId, createCommitSelectionOps, defaultCommitAdapter, insertSite, minSizeOf, useDepRegistry, useDepSource,
-  type InsertDep, type InsertExtrasCommon, type Paint, type PresetComponentProps, type RectPose,
+  type InsertDep, type InsertEnds, type InsertExtras, type Rect,
+  type InsertExtrasCommon, type Paint, type PresetComponentProps, type RectPose,
 } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
 import type { InsertStyle } from '@weasel-js/editing';
@@ -35,32 +36,46 @@ export function BoxInsert({ scene }: PresetComponentProps) {
     const site = insertSite(scene, { at, into: deps.get('insertInto')?.get(), canDropInto: deps.get('canDropInto') });
     return { site, layer: site.parent === null ? 'boxes' : site.layer };
   };
+  // What an insert of a box makes, minting nothing and inserting nothing: where it lands, its pose there, and its
+  // data, or `null` where it is refused. Commit makes the box from it, and peek answers it, so a preview and a
+  // release agree.
+  const boxMade = (bounds: Rect, extras: InsertExtras, ends?: InsertEnds) => {
+    // The box tool's options arrive as params of the insert: a kind of Stoat's own carries every param through, and
+    // the kit gathers the style params, the stroke's width among them, under `style`.
+    const { label: text, style } = extras as { label?: unknown; style?: InsertStyle };
+    const { x, y, width, height } = bounds;
+    const { site, layer } = siteFor(ends?.site ?? ends?.start ?? { x, y });
+    // A locked layer takes no box: null tells the insert it was refused, and the selection the press cleared comes
+    // back.
+    if (scene.layers.find((l) => l.id === layer)?.locked) return null;
+    const pose = site.local({ x, y, width, height }) as RectPose;
+    // Painted in the colors the insert carries, as a stencil's does, and otherwise in the preferences' colors, read
+    // as the box is made. A color the style sets to None paints nothing. The minimum the box was drawn to, if any, is
+    // kept, so a resize holds to it as it does for the kit's own kinds.
+    const minSize = minSizeOf(extras);
+    const box: BoxData = {
+      role: 'box',
+      fill: paintOf(style?.fill, () => prefs.get('newBox.fill')),
+      stroke: { ...paintOf(style?.stroke, () => prefs.get('newBox.stroke')), width: style?.strokeWidth ?? 2 },
+      ...(minSize ? { minSize } : {}),
+    };
+    return { site, layer, pose, box, text, x, y, width, height };
+  };
   useDepSource('insert', (below): InsertDep => ({
     layer: () => siteFor().layer,
-    // Another kind's node is the covered dep's answer: the Group action asks it for a group's data.
-    peek: (bounds, extras, ends) => (extras.kind === 'box' ? null : below()?.peek?.(bounds, extras, ends) ?? null),
+    // A box's answer is the box alone, posed where it lands, so a drop preview draws nothing where a release would be
+    // refused. Another kind's node is the covered dep's answer: the Group action asks it for a group's data.
+    peek(bounds, extras, ends) {
+      if (extras.kind !== 'box') return below()?.peek?.(bounds, extras, ends) ?? null;
+      const made = boxMade(bounds, extras, ends);
+      return made && { kind: 'mark', parent: made.site.parent, layer: made.layer, pose: made.pose, data: made.box };
+    },
     commit(bounds, extras, ends, select) {
       if (extras.kind !== 'box') return below()?.commit(bounds, extras, ends, select) ?? null;
-      // The box tool's options arrive as params of the insert: a kind of Stoat's own carries every param through, and
-      // the kit gathers the style params, the stroke's width among them, under `style`.
-      const { label: text, style } = extras as { label?: unknown; style?: InsertStyle };
-      const { x, y, width, height } = bounds;
-      const { site, layer } = siteFor(ends?.site ?? ends?.start ?? { x, y });
-      // A locked layer takes no box: null tells the insert it was refused, and the selection the press cleared comes
-      // back.
-      if (scene.layers.find((l) => l.id === layer)?.locked) return null;
+      const made = boxMade(bounds, extras, ends);
+      if (!made) return null;
+      const { site, layer, pose, box, text } = made;
       const id = scene.mintId();
-      const pose = site.local({ x, y, width, height }) as RectPose;
-      // Painted in the colors the insert carries, as a stencil's does, and otherwise in the preferences' colors, read
-      // as the box is made. A color the style sets to None paints nothing. The minimum the box was drawn to, if any, is
-      // kept, so a resize holds to it as it does for the kit's own kinds.
-      const minSize = minSizeOf(extras);
-      const box: BoxData = {
-        role: 'box',
-        fill: paintOf(style?.fill, () => prefs.get('newBox.fill')),
-        stroke: { ...paintOf(style?.stroke, () => prefs.get('newBox.stroke')), width: style?.strokeWidth ?? 2 },
-        ...(minSize ? { minSize } : {}),
-      };
       const label = labelData(typeof text === 'string' ? text : 'Drawn');
       const applied = scene.applyBatch([
         ops.insert({ node: { id, kind: 'mark', layer, parent: site.parent, pose, data: box } }),
