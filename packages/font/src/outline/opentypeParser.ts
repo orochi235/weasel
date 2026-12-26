@@ -22,9 +22,11 @@ import { checkCmap } from './cmapCheck';
 import { isWoff, sfntFromWoff } from './woff';
 import { gposPairKerning, legacyPairKerning, type PairKerning } from './gposKerning';
 import { faceMetricsFromTables, type FaceMetricTables } from '../faceMetrics';
-import { hasReadableAvar } from './variation/coordinates';
 import { type FontInstance, isDefaultInstance, openInstance } from './variation/fontInstance';
 import { drawOutline, outlineOf, type PathSink } from './variation/glyphOutline';
+import type { GlyfInstance } from './variation/glyfInstance';
+import { type Cff2Outlines, cff2Outlines, cff2TableOf } from './variation/cff2Outline';
+import type { CubicSink } from './variation/cff2Charstring';
 import { withMetricDeltas } from './variation/metricDeltas';
 import { longMetrics } from './variation/advances';
 import { requiredSubstitution } from './variation/requiredSubstitution';
@@ -91,11 +93,6 @@ function assertSameFont(parsed: OpenTypeFont, sfnt: ArrayBuffer): void {
   }
 }
 
-/** opentype.js 2's variation support, which its 1.x typings lack. */
-interface Variation {
-  getTransform(glyph: OpenTypeGlyph, coords: Record<string, number>): OpenTypeGlyph;
-}
-
 type OpenTypeGlyph = ReturnType<OpenTypeFont['glyphs']['get']>;
 
 /**
@@ -113,6 +110,7 @@ type OpenTypeGlyph = ReturnType<OpenTypeFont['glyphs']['get']>;
  */
 function createOutlineFace(
   font: OpenTypeFont, kern: PairKerning, sfnt: ArrayBuffer, instance: FontInstance | null, Path: PathClass,
+  cff2: Cff2Outlines | null,
 ): OutlineFace {
   const upem = font.unitsPerEm;
   if (!(Number.isFinite(upem) && upem > 0)) {
@@ -164,7 +162,8 @@ function createOutlineFace(
       if (!index) return null;
       // Unoptimized: opentype.js's optimizer drops a contour's last line when it ends within one *unit* of the
       // start, and at one unit per em that is every last line; a CFF contour, which closes implicitly, loses a vertex.
-      const path = instance ? instancePath(font, index, instance, Path) : emPath(font.glyphs.get(index));
+      const path = instance?.glyf ? glyfPath(instance.glyf, index, upem, Path)
+        : cff2 ? cff2Path(cff2, index, upem, Path) : emPath(font.glyphs.get(index));
       // A damaged CFF charstring reads past its operand stack, and opentype.js writes the coordinates it lacks as NaN.
       if (!path.commands.every(finiteCommand)) throw new Error('its outline holds a coordinate that is not a finite number');
       const d = path.toPathData({ decimalPlaces: OUTLINE_PRECISION, optimize: false, flipY: false });
@@ -192,35 +191,28 @@ interface PathData {
 }
 
 /** opentype.js 2's `Path`. */
-type PathClass = new () => PathData & PathSink;
+type PathClass = new () => PathData & PathSink & CubicSink;
 
 const emPath = (glyph: OpenTypeGlyph): PathData => glyph.getPath(0, 0, 1) as unknown as PathData;
 
 /**
- * A glyph's em-space path at `instance`. `glyf` outlines are varied here: opentype.js drops every region's change to a
- * composite's offsets but the last, and rounds each point once a region. `CFF2` ones it blends.
+ * A glyph's em-space path at a `glyf` instance, varied here: opentype.js drops every region's change to a composite's
+ * offsets but the last, and rounds each point once a region.
  */
-function instancePath(font: OpenTypeFont, index: number, { glyf, coordinates }: FontInstance, Path: PathClass): PathData {
-  if (glyf) {
-    const points = outlineOf(glyf, index);
-    if (!points) throw new Error('its outline, or that of a glyph it is built from, cannot be read');
-    const path = new Path();
-    drawOutline(points, 1 / font.unitsPerEm, path);
-    return path;
-  }
-  const glyph = font.glyphs.get(index);
-  const { variation } = font as OpenTypeFont & { variation?: Variation };
-  if (!variation) return emPath(glyph);
-  // opentype.js blends a glyph only once it has read its charstring, and draws the default instance before that.
-  void glyph.path;
-  // Where the font has an `HVAR`, opentype.js writes the instance's metrics onto the glyph, which other faces share.
-  const { advanceWidth, leftSideBearing } = glyph;
-  try {
-    // Copied per call: opentype.js pads the tags of the coordinates it is handed in place.
-    return emPath(variation.getTransform(glyph, { ...coordinates }));
-  } finally {
-    Object.assign(glyph, { advanceWidth, leftSideBearing });
-  }
+function glyfPath(glyf: GlyfInstance, index: number, upem: number, Path: PathClass): PathData {
+  const points = outlineOf(glyf, index);
+  if (!points) throw new Error('its outline, or that of a glyph it is built from, cannot be read');
+  const path = new Path();
+  drawOutline(points, 1 / upem, path);
+  return path;
+}
+
+/** A `CFF2` glyph's em-space path, at the default instance or a named one alike: opentype.js would blend it from user
+ *  coordinates it normalizes itself, with state the parsed font and its glyphs share between faces. */
+function cff2Path(cff2: Cff2Outlines, index: number, upem: number, Path: PathClass): PathData {
+  const path = new Path();
+  cff2.draw(index, 1 / upem, path);
+  return path;
 }
 
 const COORDINATES = ['x', 'y', 'x1', 'y1', 'x2', 'y2'] as const;
@@ -269,7 +261,7 @@ export function createOpenTypeParser(postScriptName?: string, parsed?: OpenTypeF
     } else {
       const ns = openTypeModuleOf(await loadOpenType());
       Path = ns.Path;
-      parse = (single) => ns.parse(withTablesHidden(single, unreadVariationTables(single)));
+      parse = (single) => ns.parse(withTablesHidden(single, UNREAD_VARIATION_TABLES));
     }
     assertOpenType2(Path);
     const { bytes: single, coordinates } = faceNamed(isWoff(bytes) ? await sfntFromWoff(bytes) : bytes, postScriptName);
@@ -284,18 +276,17 @@ export function createOpenTypeParser(postScriptName?: string, parsed?: OpenTypeF
     const named = coordinates && openInstance(single, coordinates, postScriptName!);
     const instance = named && isDefaultInstance(named) ? null : named;
     const kern = gposPairKerning(single, instance?.valueDelta, instance?.normalized) ?? legacyPairKerning(font);
-    return createOutlineFace(font, kern, single, instance, Path as PathClass);
+    const cff2Table = cff && cff2TableOf(single);
+    const cff2 = cff2Table ? cff2Outlines(cff2Table, instance?.normalized) : null;
+    return createOutlineFace(font, kern, single, instance, Path as PathClass, cff2);
   };
 }
 
 /**
- * The variation tables of `sfnt` opentype.js is not shown. It parses each whole, refusing the font when one is damaged,
- * and the face reads what it needs of them itself. A `CFF2` font keeps the `avar` its blending reads, unless damaged.
+ * The variation tables opentype.js is not shown. It parses each whole, refusing the font when one is damaged, and the
+ * face reads what it needs of them itself, a `CFF2` font's outlines included.
  */
-function unreadVariationTables(sfnt: ArrayBuffer): string[] {
-  const tables = ['gvar', 'cvar', 'HVAR', 'STAT'];
-  return hasTrueTypeOutlines(sfnt) || !hasReadableAvar(sfnt) ? [...tables, 'avar'] : tables;
-}
+const UNREAD_VARIATION_TABLES = ['gvar', 'cvar', 'HVAR', 'STAT', 'avar'];
 
 /** The parser used when a registration supplies none of its own. */
 export const openTypeParser: OutlineParser = createOpenTypeParser();
