@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { resolveKeyEasing, sampleTrack, type Clip, type ClipKey, type ClipSampledTrack, type SampledTrack } from '@weasel-js/animator';
 import { pathFromD } from '@weasel-js/core';
+import { pathLengthTable } from '@weasel-js/geom';
+import { resolveTrim } from '@weasel-js/stroke';
 import type { SvgPathNode, SvgStroke } from '../types';
 import { dashTracksOf, trimEdgesOf, trimsByLength } from './trim';
 
@@ -67,6 +69,7 @@ function drawnAt(clip: Clip, t: number): [number, number] | null {
   const [length, gap] = read('a.stroke-dasharray') as number[];
   const start = -(read('a.stroke-dashoffset') as number);
   if (!(start + length + gap > 1)) throw new Error(`the dash repeats on the path at ${t}: ${start} + ${length} + ${gap}`);
+  if (!(start - gap < 0)) throw new Error(`the dash's repeat before it ends on the path at ${t}: ${start} - ${gap}`);
   const [from, to] = [Math.max(0, start), Math.min(1, start + length)];
   return start + length < 0 || start > 1 ? null : [from, to];
 }
@@ -93,7 +96,10 @@ describe('dashTracksOf through a trim that is empty for part of its time', () =>
   it('draws what the edges enclose at every time, whatever they ease by', () => {
     let seed = 7;
     const random = (): number => (seed = (seed * 48271) % 2147483647) / 2147483647;
-    const easings: ClipKey['easing'][] = [undefined, 'easeInBack', 'easeOutBounce', { bezier: [0.4, 0, 0.2, 1] }, { steps: 3 }, { steps: 1 }, { linear: [0, 0.9, 1] }];
+    const easings: ClipKey['easing'][] = [
+      undefined, 'easeInBack', 'easeOutBack', 'easeOutBounce', { bezier: [0.4, 0, 0.2, 1] }, { steps: 3 }, { steps: 1 }, { linear: [0, 0.9, 1] },
+      { linear: [0, [0, 0.5], [1.5, 0.51], [0, 0.52], 1] },
+    ];
     const edge = (): ClipKey[] => [0, 300 + 400 * random(), 1000].map((t) => ({ t, value: random() * 1.4 - 0.2, easing: easings[Math.floor(random() * easings.length)] }));
     const valueOf = (keys: ClipKey[], t: number) => sampleTrack({ kind: 'sampled', keys } as SampledTrack<number>, t) as number;
     // Gathered and asserted once: an `expect` and its message for each of 2,000 samples cost more than what they check.
@@ -111,6 +117,42 @@ describe('dashTracksOf through a trim that is empty for part of its time', () =>
       }
     }
     expect(wrong).toEqual([]);
+  });
+});
+
+describe('dashTracksOf through easings that turn between keys', () => {
+  const drawn = (tracks: Record<string, ClipKey[]>, times: number[]) => {
+    const { clip } = dashTracksOf(clipOf(tracks));
+    return times.map((t) => drawnAt(clip, t)?.map((v) => Number(v.toFixed(3))) ?? null);
+  };
+
+  it('draws the flash of a linear() spike that no even sample lands on', () => {
+    const tracks = { 'a.trim.start': [{ t: 0, value: 0.9 }], 'a.trim.end': [{ t: 0, value: 0 }, { t: 1000, value: 0.8, easing: { linear: [0, [0, 0.5], [1.5, 0.51], [0, 0.52], 1] } as never }] };
+    expect(drawn(tracks, [500, 510, 530])).toEqual([null, [0.9, 1], null]);
+  });
+
+  it('stops drawing where an eased edge crosses the other just before its key', () => {
+    const easing = { bezier: [0.42, 0, 1, 1] as [number, number, number, number] };
+    const crossing = (() => {
+      const ease = resolveKeyEasing(easing);
+      let t = 0;
+      while (ease((t + 1) / 1000) < 0.99) t++;
+      return t + 1;
+    })();
+    const tracks = { 'a.trim.start': [{ t: 0, value: 0 }, { t: 1000, value: 1, easing }], 'a.trim.end': [{ t: 0, value: 0.99 }] };
+    expect(crossing).toBeLessThan(1000);
+    const [before, after] = drawn(tracks, [crossing - 30, Math.min(999, crossing + 1)]);
+    expect(before?.[1]).toBe(0.99);
+    expect(after).toBeNull();
+  });
+
+  it('keeps the repeat before the dash off the path while both edges overshoot its end', () => {
+    const tracks = {
+      'a.trim.start': [{ t: 0, value: 0.2 }, { t: 1000, value: 0.99, easing: 'easeOutBack' }],
+      'a.trim.end': [{ t: 0, value: 0.3 }, { t: 1000, value: 1, easing: 'easeOutBack' }],
+    } as Record<string, ClipKey[]>;
+    const times = Array.from({ length: 50 }, (_, k) => k * 20);
+    expect(() => drawn(tracks, times)).not.toThrow();
   });
 });
 
@@ -141,6 +183,34 @@ describe('trimsByLength', () => {
     expect(endAt([keys[0], { ...keys[1], easing: { bezier: [0.9, 0, 1, 0.1] } }], 900)).toBeCloseTo(eased < 0.5 ? eased / 5 : 0.1 + (eased - 0.5) * 1.8, 2);
   });
 
+  it('takes a brief easing peak past an anchor through the anchors', () => {
+    const keys = [{ t: 0, value: 0 }, { t: 1000, value: 0.25, easing: { linear: [0, [4, 0.01], [0, 0.02], 1] } }] as ClipKey[];
+    expect(endAt(keys, 10)).toBeCloseTo(1, 6);
+    expect(endAt(keys, 5)).toBeCloseTo((resolveKeyEasing(keys[1].easing)(0.005) * 0.25 - 0.5) * 1.8 + 0.1, 6);
+  });
+
+  it('goes by length within a curved segment, as the anchor pace does', () => {
+    const curve = { ...node, path: pathFromD('M0 0 C1 0 2 0 100 0') } as SvgPathNode;
+    const table = pathLengthTable(curve.path);
+    const keys = [{ t: 0, value: 0 }, { t: 1000, value: 1 }];
+    for (const t of [250, 470, 500, 800]) {
+      const right = resolveTrim(table, { end: t / 1000, pace: 'anchor' })!.to / table.total;
+      expect(endAt(keys, t, curve), String(t)).toBeCloseTo(right, 6);
+    }
+  });
+
+  it('follows the length of the path at each time while its d morphs', () => {
+    const d: ClipKey[] = [{ t: 0, value: 'M0 0L10 0L100 0' }, { t: 1000, value: 'M0 0L90 0L100 0' }];
+    const morphing = trimsByLength(clipOf({ 'a.trim.end': [{ t: 0, value: 0.5 }, { t: 1000, value: 0.5 }] }), () => node, () => d);
+    const end = keysOf(morphing, 'a.trim.end')!;
+    const at = (t: number) => sampleTrack({ kind: 'sampled', keys: end } as SampledTrack<number>, t) as number;
+    expect([0, 500, 1000].map((t) => Number(at(t).toFixed(6)))).toEqual([0.1, 0.5, 0.9]);
+    // An edge resting at an anchor moves with it too, as a track of its own.
+    const resting = { ...node, stroke: { ...node.stroke!, trim: { pace: 'anchor', start: 0.5 } } } as SvgPathNode;
+    const start = keysOf(trimsByLength(clipOf({ 'a.trim.end': [{ t: 0, value: 1 }] }), () => resting, () => d), 'a.trim.start')!;
+    expect(Number((sampleTrack({ kind: 'sampled', keys: start } as SampledTrack<number>, 1000) as number).toFixed(6))).toBe(0.9);
+  });
+
   it('keeps a jump, stepped or held, a jump', () => {
     const held = [{ t: 0, value: 0 }, { t: 1000, value: 1, easing: { steps: 1 } }];
     expect([999, 1000].map((t) => endAt(held, t))).toEqual([0, 1]);
@@ -163,5 +233,14 @@ describe('trimEdgesOf', () => {
     expect(trimEdgesOf(node())).toEqual([0, 1]);
     expect(trimEdgesOf(node({ start: 0.25 }))).toEqual([0.25, 1]);
     expect(trimEdgesOf(node({ start: { length: 10 }, end: { anchor: 1 } }))).toEqual([0.25, 0.75]);
+  });
+
+  it("measures an absolute trim on a framed path where its stroke is drawn, in the frame's own coordinates", () => {
+    // Under a frame of uneven scale 2 by 1, lengths scale by its uniform part, √2; the path is 20 long in the frame.
+    const framed = {
+      kind: 'path', path: pathFromD('M0 0 L40 0'), frame: [2, 0, 0, 1, 0, 0], fill: { kind: 'none' },
+      stroke: { paint: { kind: 'solid', color: '#000' }, width: 1, trim: { start: { length: 20 } } },
+    } as SvgPathNode;
+    expect(trimEdgesOf(framed)[0]).toBeCloseTo(20 / Math.SQRT2 / 20, 9);
   });
 });

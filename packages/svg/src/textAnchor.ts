@@ -36,6 +36,24 @@ function lineDirections(text: string): TextDirection[] {
   }
 }
 
+/** Which point of a line, from its left edge at 0 to its right at 1, an anchor at `edge` holds. */
+const HELD = { left: 0, center: 0.5, right: 1 } as const;
+
+/**
+ * Which point of each chunk of `node`'s text, from its left edge at 0 to its right at 1, the `<text>` written for it
+ * anchors, so it stays put as the type grows: the edge `align` and the direction resolve to. Written with no layout,
+ * line `i` of the text split at its hard breaks; a paragraph reading the other way under an auto direction holds its
+ * own edge, as {@link lineStarts} writes it. A laid-out chunk takes the node's edge, as `laidLinesXml` anchors it.
+ */
+export function heldOf(node: SvgTextNode, laid: boolean): (line: number) => number {
+  const direction = svgDirection(node.style, node.text);
+  const align = node.style?.align ?? 'left';
+  const own = HELD[resolveAlign(align, direction)];
+  if (laid || (node.style?.direction ?? 'auto') !== 'auto') return () => own;
+  const dirs = lineDirections(node.text);
+  return (line) => HELD[resolveAlign(align, dirs[line] ?? direction)];
+}
+
 /**
  * Where each line of `node`'s text opens, written with no layout, where its paragraph reads in another direction
  * than `direction`, the text's: an `auto` direction resolves per paragraph, as the canvas lays it out, so the

@@ -70,7 +70,8 @@ export const CLIP_TRACK: CoverageByKind<ClipSampledTrack>['sampled'] = {
   interpolate: { lost: 'goes between its keys by a function of its own, which Lottie cannot; it goes straight' },
   weight: { lost: 'is weighed against other tracks, which Lottie cannot; it is written whole', unless: (v) => v === 1 },
   axes: { inert: 'an opacity and a trim edge have one axis' },
-  composite: { lost: 'adds to what is under it, which Lottie cannot; it is written as the whole value', unless: (v) => v === 'replace' },
+  // A track that adds is skipped by the plan, which warns of it.
+  composite: 'warned',
   pace: { lost: 'moves at one speed along its keys, which Lottie cannot; each key keeps its own time', unless: (v) => v === 'stop' },
   face: { inert: 'turns a position as it moves, and one that moves is reported' },
 };

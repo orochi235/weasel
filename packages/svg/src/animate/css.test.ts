@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { sampleTrack, type Clip, type ClipKey, type ClipSampledTrack, type SampledTrack } from '@weasel-js/animator';
 import { pathFromD } from '@weasel-js/core';
 import { parseSvg } from '../parse';
+import { serializeSvg } from '../serialize';
 import type { SvgNode } from '../types';
 import { serializeCssAnimatedSvg } from './css';
 import { dashTracksOf } from './trim';
@@ -56,6 +57,13 @@ describe('serializeCssAnimatedSvg', () => {
       'a.opacity': [{ t: 0, value: 0 }, { t: 500, value: 0 }, { t: 500, value: 1 }, { t: 1000, value: 1 }],
     }));
     expect(keyframes(out, 'a-opacity')).toMatch(/ 50% \{ opacity: 0;[^}]*\} 50.0001% \{ opacity: 1;/);
+  });
+
+  it('writes a jump at the start as its later key at 0%, the state the clip starts in', () => {
+    const out = serializeCssAnimatedSvg([path('a')], clipOf({
+      'a.opacity': [{ t: 0, value: 0 }, { t: 0, value: 1 }, { t: 1000, value: 0.5 }],
+    }));
+    expect(keyframes(out, 'a-opacity')).toBe(' 0% { opacity: 1; animation-timing-function: linear } 100% { opacity: 0.5 }');
   });
 
   it('writes a jump at the end with the earlier key just before 100%', () => {
@@ -146,6 +154,20 @@ describe('serializeCssAnimatedSvg', () => {
     expect(keyframes(out, 'a-d')).toContain('d: path("M0 0L5 0")');
   });
 
+  it('gives a signed length its px as it does an unsigned one', () => {
+    const out = serializeCssAnimatedSvg([path('a')], clipOf({ 'a.stroke-width': [{ t: 0, value: '+20' }, { t: 1000, value: '30' }] }));
+    expect(keyframes(out, 'a-stroke-width')).toMatch(/0% \{ stroke-width: \+20px;.*100% \{ stroke-width: 30px \}/);
+  });
+
+  it('cuts a color or length tween at the value it shows there, rather than holding its first', () => {
+    const out = serializeCssAnimatedSvg([path('a')], clipOf({
+      'a.stroke': [{ t: 0, value: '#ff0000' }, { t: 1000, value: '#0000ff' }],
+      'a.stroke-width': [{ t: 0, value: '2px' }, { t: 1000, value: '10px' }],
+    }, { duration: 500 }));
+    expect(keyframes(out, 'a-stroke')).toMatch(/0% \{ stroke: #ff0000;[^}]*\} 100% \{ stroke: rgba\(127.5, 0, 127.5, 1\) \}/);
+    expect(keyframes(out, 'a-stroke-width')).toMatch(/0% \{ stroke-width: 2px;[^}]*\} 100% \{ stroke-width: 6px \}/);
+  });
+
   it('shows a viewer asking for reduced motion each property at its end, by a later rule', () => {
     const clip = clipOf({ 'a.trim.end': [{ t: 0, value: 0 }, { t: 1000, value: 1 }], 'a.opacity': [{ t: 0, value: 0.5 }] });
     expect(serializeCssAnimatedSvg([path('a')], clip)).not.toContain('prefers-reduced-motion');
@@ -164,6 +186,87 @@ describe('serializeCssAnimatedSvg', () => {
     expect(out).toMatch(/<path id="a" [^>]*pathLength="1"/);
     expect(out).not.toMatch(/stroke-dasharray="/);
     expect(warnings).toEqual(["#a's stroke has dashes, which this writer does not write; the stroke is written without"]);
+  });
+
+  it('times the pass from the clip as given, before any track is refused or lowered', () => {
+    const outlined = { ...path('o', 'M0 0 L10 0 L10 10 L0 10 Z'), stroke: { paint: { kind: 'solid', color: '#000' }, width: 2, align: 'inner' } } as SvgNode;
+    const out = serializeCssAnimatedSvg([path('a'), outlined], clipOf({
+      'a.opacity': [{ t: 0, value: 0 }, { t: 1000, value: 1 }], 'o.d': [{ t: 0, value: 'M0 0L10 0' }, { t: 2000, value: 'M0 0L20 0' }],
+    }, { loop: true }), { onWarn: () => {} });
+    expect(out).toContain('a-opacity 2000ms linear infinite both');
+    expect(keyframes(out, 'a-opacity')).toMatch(/ 50% \{ opacity: 1;[^}]*\} 100% \{ opacity: 1 \}$/);
+  });
+
+  it('writes a clip that runs for good as one pass to its last key, whatever its loop says', () => {
+    const out = serializeCssAnimatedSvg([path('a')], clipOf({ 'a.opacity': [{ t: 0, value: 0 }, { t: 500, value: 1 }] }, { duration: null, loop: true }));
+    expect(out).toContain('a-opacity 500ms linear 1 both');
+  });
+
+  it("leaves a node's own trim where its only trim track starts after the pass", () => {
+    const warnings: string[] = [];
+    const own = { ...path('a'), stroke: { paint: { kind: 'solid', color: '#000' }, width: 2, trim: { start: 0.2, end: 0.8 } } } as SvgNode;
+    const out = serializeCssAnimatedSvg([own], clipOf({ 'a.trim.end': [{ t: 1000, value: 1 }, { t: 1500, value: 0.5 }] }, { duration: 500 }), { onWarn: (m) => warnings.push(m) });
+    expect(out).not.toContain('pathLength');
+    expect(out).not.toContain('stroke-dash');
+    const element = (svg: string) => /<path id="a"[^>]*>/.exec(svg)?.[0];
+    expect(element(out)).toBe(element(serializeSvg([own])));
+    expect(warnings).toEqual(['a.trim.end has no key before the clip ends at 500 ms; it is skipped']);
+  });
+
+  it("rests an edge that starts after the pass at the node's own trim while the other moves", () => {
+    const own = { ...path('a'), stroke: { paint: { kind: 'solid', color: '#000' }, width: 2, trim: { start: 0.25, end: 1 } } } as SvgNode;
+    const out = serializeCssAnimatedSvg([own], clipOf({
+      'a.trim.end': [{ t: 0, value: 0.5 }, { t: 1000, value: 1 }], 'a.trim.start': [{ t: 1500, value: 0.9 }],
+    }, { duration: 1000 }), { onWarn: () => {} });
+    expect([...keyframes(out, 'a-stroke-dashoffset').matchAll(/stroke-dashoffset: ([-\d.]+)/g)].map((m) => m[1])).toEqual(['-0.25', '-0.25']);
+  });
+
+  it('skips, warning, a dash track on a node whose trim is drawn as the dash, and keeps it where the trim is refused', () => {
+    const warnings: string[] = [];
+    const dash = [{ t: 0, value: [4, 2] }, { t: 1000, value: [8, 2] }];
+    const marked = { ...path('m'), stroke: { paint: { kind: 'solid', color: '#000' }, width: 2, markerEnd: 'arrow' } } as SvgNode;
+    const out = serializeCssAnimatedSvg([path('a'), marked], clipOf({
+      'a.trim.end': [{ t: 0, value: 0 }, { t: 1000, value: 1 }], 'a.stroke-dasharray': dash, 'a.stroke-dashoffset': [{ t: 0, value: 0 }, { t: 1000, value: 3 }],
+      'm.trim.end': [{ t: 0, value: 0 }, { t: 1000, value: 1 }], 'm.stroke-dasharray': dash,
+    }), { onWarn: (m) => warnings.push(m) });
+    expect(warnings).toContain("#a's stroke-dasharray track gives way to its trim, which is drawn as a dash; it is skipped");
+    expect(warnings).toContain("#a's stroke-dashoffset track gives way to its trim, which is drawn as a dash; it is skipped");
+    expect(out.match(/@keyframes a-stroke-dasharray/g)).toHaveLength(1);
+    expect(keyframes(out, 'a-stroke-dasharray')).not.toContain('stroke-dasharray: 4 2');
+    expect(keyframes(out, 'm-stroke-dasharray')).toContain('stroke-dasharray: 4 2');
+  });
+
+  it("states SVG's initial value of a paint property animated on a group on each child that does not take the group's paint", () => {
+    const own = { ...path('own', 'M0 0 L50 0'), stroke: { paint: { kind: 'solid', color: '#000' }, width: 20 } } as SvgNode;
+    const takes = { ...path('takes', 'M0 10 L50 10'), stroke: undefined, inherits: { stroke: true } } as SvgNode;
+    const group = { kind: 'group', id: 'g', children: [own, takes] } as SvgNode;
+    const out = serializeCssAnimatedSvg([group], clipOf({ 'g.stroke-linecap': [{ t: 0, value: 'butt' }, { t: 1000, value: 'square' }] }));
+    expect(/<path id="own"[^>]*>/.exec(out)?.[0]).toContain('stroke-linecap="butt"');
+    expect(/<path id="takes"[^>]*>/.exec(out)?.[0]).not.toContain('stroke-linecap');
+  });
+
+  it('writes a track that adds onto the one beneath it with animation-composition, and skips one whose kind does not add', () => {
+    const warnings: string[] = [];
+    const clip: Clip = { version: 1, tracks: [
+      { kind: 'sampled', target: 'a.opacity', keys: [{ t: 0, value: 0.2 }, { t: 1000, value: 0.4 }] },
+      { kind: 'sampled', target: 'a.opacity', composite: 'add', keys: [{ t: 0, value: 0 }, { t: 1000, value: 0.2 }] },
+      { kind: 'sampled', target: 'a.stroke-width', composite: 'add', keys: [{ t: 0, value: 3 }] },
+      { kind: 'sampled', target: 'a.fill', composite: 'add', keys: [{ t: 0, value: '#000' }, { t: 1000, value: '#fff' }] },
+    ] };
+    const out = serializeCssAnimatedSvg([path('a')], clip, { onWarn: (m) => warnings.push(m), reducedMotion: 'end' });
+    expect(out).toContain('animation: a-opacity 1000ms linear 1 both, a-opacity-2 1000ms linear 1 both, a-stroke-width 1000ms linear 1 both; animation-composition: replace, add, add');
+    expect(keyframes(out, 'a-stroke-width')).toBe(' 0% { stroke-width: 3px; animation-timing-function: linear } 100% { stroke-width: 3px }');
+    expect(warnings).toEqual(['a.fill adds onto the fill beneath it, which CSS cannot add for it; it is skipped']);
+    expect(out).toContain('@media (prefers-reduced-motion: reduce) { #a { animation-delay: -1000ms; animation-iteration-count: 1 } }');
+  });
+
+  it('skips with a warning a trim on a path a d track gives several subpaths', () => {
+    const warnings: string[] = [];
+    const out = serializeCssAnimatedSvg([path('a')], clipOf({
+      'a.trim.end': [{ t: 0, value: 0 }, { t: 1000, value: 0.5 }], 'a.d': [{ t: 0, value: 'M0 0L50 0' }, { t: 1000, value: 'M0 0L20 0M30 0L50 0' }],
+    }), { onWarn: (m) => warnings.push(m) });
+    expect(warnings).toEqual(["#a's trim is drawn as a dash along one <path>, which SVG starts again on each of its subpaths; its trim tracks are skipped"]);
+    expect(out).not.toContain('pathLength');
   });
 
   it('skips with a warning a trim on a node not written as one path', () => {
@@ -268,6 +371,20 @@ describe('serializeCssAnimatedSvg', () => {
       const back = played(keys);
       for (const t of [0, 130, 330, 610, 930]) expect(at(back, t), JSON.stringify([keys, t])).toBeCloseTo(at({ kind: 'sampled', keys }, t) as number, 2);
     }
+  });
+
+  it('keeps the turn a bezier makes before the cut, where both cut ends show one value', () => {
+    const keys: ClipKey[] = [{ t: 0, value: 0.5 }, { t: 1000, value: 1, easing: { bezier: [1 / 3, 0, 2 / 3, -1 / 3] } }];
+    const back = trackIn(parseSvg(serializeCssAnimatedSvg([path('a')], clipOf({ 'a.opacity': keys }, { duration: 500 }))).clip, 'a.opacity');
+    for (const t of [100, 250, 333, 400, 500]) expect(at(back, t), String(t)).toBeCloseTo(at({ kind: 'sampled', keys }, t) as number, 3);
+    expect(at(back, 333) as number).toBeLessThan(0.49);
+  });
+
+  it('starts a cut curve whose linear() stops lie outside its span where the curve is at the start', () => {
+    const keys: ClipKey[] = [{ t: 0, value: 0 }, { t: 1000, value: 1, easing: { linear: [[0, -0.2], [1, 1.2]] } }];
+    const back = trackIn(parseSvg(serializeCssAnimatedSvg([path('a')], clipOf({ 'a.opacity': keys }, { duration: 500 }))).clip, 'a.opacity');
+    // At 0 itself the clip holds two keys, 0 and the 1/7 the curve starts at; the later shows, as written.
+    for (const t of [1, 250, 500]) expect(at(back, t), String(t)).toBeCloseTo(at({ kind: 'sampled', keys }, t) as number, 3);
   });
 
   it('writes a trim edge to 7 decimals of the path, finer than other values', () => {

@@ -95,7 +95,7 @@ describe('writeLottie', () => {
   it('warns of what a track it writes sets that a keyframe does not hold, and not of one it skips', () => {
     const track = { kind: 'sampled', target: 'a.opacity', composite: 'add', keys: [{ t: 0, value: 0 }, { t: 1000, value: 1 }] } as const;
     const tracks = (target: string): Clip => ({ ...clip, tracks: [{ ...track, keys: [...track.keys], target }] });
-    expect(written(path({}), tracks('a.opacity')).warnings).toEqual(['a.opacity adds to what is under it, which Lottie cannot; it is written as the whole value']);
+    expect(written(path({}), tracks('a.opacity')).warnings).toEqual(['a.opacity adds onto the opacity beneath it, which Lottie cannot add for it; it is skipped']);
     expect(written(path({}), tracks('a.stroke-width')).warnings).toHaveLength(1);
   });
 });

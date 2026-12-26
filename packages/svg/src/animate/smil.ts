@@ -69,7 +69,7 @@ function keyTimeText(t: number, duration: number): string {
 }
 
 /** One track as an `<animate>`, or a `<set>` where it never moves. */
-function animateOf({ id, prop, still, frames }: PlannedTrack, duration: number, timing: string, warn: Warn): string {
+function animateOf({ id, prop, still, frames, composite }: PlannedTrack, duration: number, timing: string, warn: Warn): string {
   if (still !== undefined) return `<set attributeName="${escapeAttr(prop)}" to="${escapeAttr(still.text)}"${timing}/>`;
   let lossy = false;
   const { points, mode } = pointsOf(prop, frames, () => { lossy = true; });
@@ -78,6 +78,7 @@ function animateOf({ id, prop, still, frames }: PlannedTrack, duration: number, 
   if (mode !== 'linear') attrs.push(['calcMode', mode]);
   attrs.push(['values', points.map((p) => p.frame.text).join(';')], ['keyTimes', points.map((p) => keyTimeText(p.frame.t, duration)).join(';')]);
   if (mode === 'spline') attrs.push(['keySplines', points.slice(1).map((p) => p.into.keySpline ?? LINEAR_SPLINE).join(';')]);
+  if (composite === 'add') attrs.push(['additive', 'sum']);
   return `<animate ${attrs.map(([k, v]) => `${k}="${escapeAttr(v)}"`).join(' ')}${timing}/>`;
 }
 

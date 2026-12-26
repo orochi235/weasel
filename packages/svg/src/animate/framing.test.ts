@@ -70,10 +70,28 @@ describe('the frame of an animated document', () => {
     const turned = framed([path(SQUARE, { rotation: Math.PI / 2 })], long);
     expect([turned.left, turned.top, turned.right, turned.bottom].map(Math.round)).toEqual([0, 0, 10, 30]);
     // Its key is in the frame, which stretches it to twice as wide.
-    const stretched = path('M0 0L20 0L20 10L0 10Z', { frame: [2, 0, 0, 1, 0, 0], fill: none, stroke: { paint: black, width: 2 } });
+    const stretched = path('M0 0L20 0L20 10L0 10Z', { frame: [2, 0, 0, 1, 0, 0], fill: none, stroke: { paint: black, width: 2, join: 'round' } });
     expect(framed([stretched], long).right).toBeCloseTo(60 + Math.SQRT2, 3);
     const group: SvgNode = { kind: 'group', transform: [2, 0, 0, 2, 5, 0], clip: pathFromD('M0 0L20 0L20 20L0 20Z'), children: [path(SQUARE)] };
     expect(framed([group], long)).toEqual(box(5, 0, 45, 20));
+  });
+
+  it('holds a miter that forms between two keys that bevel', () => {
+    const stroke = { paint: black, width: 10 };
+    const morph = { 'a.d': to('M80 14L100 0L80 26', 'M80 -26L100 0L80 -14') };
+    // Halfway, M80 -6 L100 0 L80 6 miters to x ≈ 117.4 under the default limit of 4.
+    expect(framed([path('M80 14L100 0L80 26', { fill: none, stroke })], morph).right).toBeGreaterThanOrEqual(117.4);
+    expect(framed([path('M80 14L100 0L80 26', { fill: none, stroke: { ...stroke, join: 'round' } })], morph).right).toBeLessThan(110);
+  });
+
+  it('holds a stroke widened by a track that adds onto its width', () => {
+    const tracks = (composite?: 'add'): Clip => ({ version: 1, duration: 1000, tracks: [
+      { kind: 'sampled', target: 'a.stroke-width', ...(composite ? { composite } : {}), keys: to(0, 6) },
+    ] });
+    const frameOf = (clip: Clip) => boxOf(serializeCssAnimatedSvg([path('M0 0L10 0', LINE)], clip));
+    // Onto its own width of 2, adding 6 makes 8.
+    expect(frameOf(tracks('add'))).toEqual(box(0, -4, 10, 4));
+    expect(frameOf(tracks())).toEqual(box(0, -3, 10, 3));
   });
 
   it('holds a hidden node only where a track shows it', () => {
@@ -95,12 +113,54 @@ describe('the frame of an animated document', () => {
     expect(framed([text()], { 'a.letter-spacing': to(0, 30) }).right).toBeGreaterThan(60);
   });
 
+  it('holds text grown by relative lengths as by the sizes they resolve to', () => {
+    expect(framed([text()], { 'a.font-size': to('1em', '3em') })).toEqual(framed([text()], { 'a.font-size': to(16, 48) }));
+    expect(framed([text()], { 'a.font-size': to('100%', 'larger') })).toEqual(framed([text()], { 'a.font-size': to(16, 19.2) }));
+    expect(framed([text()], { 'a.letter-spacing': to('0em', '1em') })).toEqual(framed([text()], { 'a.letter-spacing': to(0, 16) }));
+    const group: SvgNode = { kind: 'group', id: 'g', children: [text({ style: {} })] };
+    expect(framed([group], { 'g.font-size': to('16px', '2em') })).toEqual(framed([group], { 'g.font-size': to(16, 32) }));
+    expect(framed([path('M0 0L10 0', LINE)], { 'a.stroke-width': to('2px', '0.5em') })).toEqual(box(0, -4, 10, 4));
+  });
+
+  it('warns of a length in a unit it cannot resolve, and leaves it out of the frame', () => {
+    const warnings: string[] = [];
+    const out = serializeCssAnimatedSvg([text()], clipOf({ 'a.font-size': to('16px', '10vw') }), { onWarn: (m) => warnings.push(m) });
+    expect(warnings).toEqual(['font-size "10vw" is in a unit the automatic viewBox cannot resolve; the frame leaves it out']);
+    expect(boxOf(out)).toEqual(framed([text()], { 'a.font-size': to(16, 16) }));
+  });
+
   it('holds laid-out text growing from its baseline, and never wrapped again', () => {
     const cells = [{ srcIndex: 0, x: 0, advance: 10 }, { srcIndex: 1, x: 10, advance: 10 }];
     const lines = [{ x0: 0, y0: 0, x1: 20, y1: 16, baselineY: 12, cells, srcEnd: 2, justified: false }];
     const textLayout = () => ({ x: 0, y: 0, laid: { lines, bounds: { width: 20, height: 16 } } }) as unknown as TextPoseLayout;
     const out = framed([text({ style: { fontSize: 16, wrap: true } })], { 'a.font-size': to(16, 64) }, { textLayout });
     expect(out).toEqual(box(0, -36, 80, 28));
+    // A layout kept by the caller's own node reaches the copies framing measures in each state.
+    const node = text({ style: { fontSize: 16, wrap: true } });
+    const byNode = new Map([[node, textLayout()]]);
+    expect(framed([node], { 'a.font-size': to(16, 64) }, { textLayout: (n: SvgTextNode) => byNode.get(n) })).toEqual(box(0, -36, 80, 28));
+  });
+
+  it('grows a line from the advances of its glyphs, its x, and its spacings in user units', () => {
+    const laid = (text: string, cells: { srcIndex: number; x: number; advance: number }[], x1: number, justified = false) => () => ({
+      x: 0, y: 0, laid: { lines: [{ x0: cells[0].x, y0: 0, x1, y1: 16, baselineY: 12, cells, srcEnd: text.length, justified }], bounds: { width: x1, height: 16 } },
+    }) as unknown as TextPoseLayout;
+    const even = (n: number, step: number, from = 0) => Array.from({ length: n }, (_, i) => ({ srcIndex: i, x: from + i * step, advance: step }));
+    // Four glyphs advancing 12 each, tracked by -2: doubled, the advances are 96 and the tracking stays -8.
+    const tight = text({ text: 'abcd', width: 30, style: { fontSize: 16, letterSpacing: -2 } });
+    expect(framed([tight], { 'a.font-size': to(16, 32) }, { textLayout: laid('abcd', even(4, 10), 40) }).right).toBe(88);
+    // Word spacing widens each space.
+    const words = text({ text: 'a b', width: 10 });
+    expect(framed([words], { 'a.word-spacing': to(0, 40) }, { textLayout: laid('a b', even(3, 10), 30) }).right).toBe(70);
+    // A left-anchored line grows from its left, though it lies at its box's center.
+    const centered = text({ text: 'abc', width: 40, style: { fontSize: 16, align: 'left' } });
+    const mid = framed([centered], { 'a.font-size': to(16, 32) }, { textLayout: laid('abc', even(3, 12, 2), 38) });
+    expect([mid.left, mid.right]).toEqual([0, 74]);
+    // A justified line writes each word at its own x, from which it grows.
+    const justified = text({ text: 'ab cd', width: 50, style: { fontSize: 16, align: 'justify' } });
+    const cells = [0, 10, 20, 30, 40].map((x, i) => ({ srcIndex: i, x, advance: 10 }));
+    const both = framed([justified], { 'a.font-size': to(16, 32) }, { textLayout: laid('ab cd', cells, 50, true) });
+    expect(both.right).toBe(70);
   });
 
   it('is the box at rest where no track moves ink, and the one the caller gives where it gives one', () => {

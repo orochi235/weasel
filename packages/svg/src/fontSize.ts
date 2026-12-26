@@ -54,7 +54,7 @@ type FontRelativeStyle = { [K in 'font-size' | (typeof LENGTH_PROPERTIES)[number
 
 /** A `font-size` value in user units, a relative one taken against
  *  `parentSize`; `undefined` for a unit that is not converted. */
-function computedFontSize(raw: string, parentSize: number): number | undefined {
+export function computedFontSize(raw: string, parentSize: number): number | undefined {
   const word = fontSizeKeyword(raw);
   if (word) return 'size' in word ? word.size : word.scale * parentSize;
   const m = DIMENSION.exec(raw);

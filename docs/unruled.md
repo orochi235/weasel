@@ -34,6 +34,25 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   live `<tr>`s, taken again when the columns change, not a second rendering of their cells: a cell's component mounts
   once, the copy carries no `id`, `name`, or `form`, and its fields show their values as they stood when the copy was
   taken (D46, D50, D54, D61).
+## Audit scour fix 1885 (2026-12-25): animated SVG export
+
+- 2026-12-25 (the ruling's direction, scour fix 1885): SMIL and Lottie export write steps out as points only up to
+  `KEY_BUDGET` (10,000 keys, two a step); past it the span is written as a linear tween, off by at most about one step,
+  with a warning. CSS keeps writing `steps(n)`, and a cut keeps steps as runs of whole steps rather than a key each
+  (svg.animate D52).
+- 2026-12-25 (the ruling's direction, scour fix 1885): a clip whose duration is null is written as one pass to its last
+  key, holding its last value, whatever its `loop` says (svg.animate D79).
+- 2026-12-25 (the ruling's direction, scour fix 1885): where a node's trim is drawn as a dash, its own
+  stroke-dasharray and stroke-dashoffset tracks are skipped with a warning, as its static dash is; where the trim is
+  refused or starts after the pass, they stay (svg.animate D60).
+- 2026-12-25 (the ruling's direction, scour fix 1885): a paint property animated on a group does not reach a child
+  that does not take its group's paint (`inherits`): that child states its own value, or SVG's initial one, as it
+  does for what the group sets statically, rather than the frame widening to the cascade (svg.animate D59).
+- 2026-12-25 (the ruling's direction, scour fix 1885): a sampled track that adds (`composite: 'add'`) is written with
+  CSS's `animation-composition: add` or SMIL's additive="sum", for the kinds that sum (`STACKS`); for any other
+  property, and in Lottie, it is skipped with a warning. One that never moves is written as an animation holding its
+  value. Under reduced motion, a node with one is shown its end by running its animations to the end of one pass
+  (`animation-delay`), since an amount added is no value by itself (svg.animate D55).
 
 ## Audit scour fix 1836 (2026-12-25): the schema editor's drags and selection
 

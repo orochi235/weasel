@@ -97,5 +97,11 @@ export interface SerializeOptions {
     style?: string;
     attrsOf?(id: string): Readonly<Record<string, string>> | undefined;
     childrenOf?(id: string): string | undefined;
+    /**
+     * Per group id, the paint properties (`stroke-linecap`, `fill-opacity`, …) an animation sets on its `<g>`. SVG
+     * cascades an animated value into every child that does not state its own, so each child that does not take its
+     * group's paint (`inherits`) states these at its own value or SVG's initial one, as it does those the group sets.
+     */
+    paintedOf?(id: string): readonly string[] | undefined;
   };
 }
