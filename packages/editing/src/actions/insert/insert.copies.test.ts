@@ -62,7 +62,7 @@ describe('insertAction preview under a container that draws copies', () => {
     });
     const group = scene.add({ kind: 'group', layer: 'main', parent: outer, pose: { x: 0, y: 0, width: 0, height: 0 }, data: {} });
     // The far plane's world is the insert's scaled by 2, so its 30-unit copy moves the insert's world by 15.
-    const view = { planeOf: (layer: string) => (layer === 'far' ? { scale: { x: 2, y: 2 }, offset: { x: 0, y: 0 } } : null) };
+    const view = { get: () => ({ x: 0, y: 0, scale: { x: 1, y: 1 } }), planeOf: (layer: string) => (layer === 'far' ? { scale: { x: 2, y: 2 }, offset: { x: 0, y: 0 } } : null) };
     const ctx: InvocationCtx = {
       world: { x: 5, y: 10 }, screen: { x: 5, y: 10 }, modifiers: { alt: false, ctrl: false, meta: false, shift: false },
       deps: { insert: { commit: () => 'n' as NodeId }, scene, view, insertInto: { get: () => group } } as never,

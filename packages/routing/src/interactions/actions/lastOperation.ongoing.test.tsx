@@ -79,6 +79,7 @@ function stretch(doc: Doc, history: History, opts: StretchOptions): Action {
             if (factorOf(params) === opts.declines) return false;
             journal = own();
             commit(factorOf(params));
+            return undefined;
           };
         }
         if (opts.reports !== undefined) handle.params = () => ({ factor: opts.reports });

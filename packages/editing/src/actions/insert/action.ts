@@ -152,7 +152,7 @@ export const insertAction: Action = inPlane(defineAction({
           replay(params) {
             // A dep that declines the new params committed nothing, so the keeper brings the original back.
             const again = { ...session, opts: { ...session.opts, params } };
-            if (!commitInsert(again, frame, trail, gesture.userRotation, landed === undefined ? {} : { parent: landed })) return false;
+            return commitInsert(again, frame, trail, gesture.userRotation, landed === undefined ? {} : { parent: landed }) ? undefined : false;
           },
         } : {}),
       };
