@@ -236,7 +236,7 @@ function StoatEditor() {
   const yoke = useYoke();
   // The overview shows every page, and fits them again when the pages change.
   const [overview, setOverview] = useState<SceneCanvasApi | null>(null);
-  const overviewViewport = useOverviewFit(overview, run);
+  const overviewViewport = useOverviewFit(overview, run, documents);
   // The rest of Stoat's commands: New, Open, and Save, zooming and fitting, recoloring, and moving the group, each an
   // action. New and Open report what they did to the status line, and a document put in the scene's place counts,
   // so the view goes to its first page, nothing stays selected, and the last one's guides go.

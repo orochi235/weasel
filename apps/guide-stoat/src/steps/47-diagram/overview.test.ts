@@ -16,7 +16,7 @@ const runOf = (count: number, size: { width: number; height: number }) => (
 function fitted(run: ReturnType<typeof runOf>) {
   const setView = vi.fn<(view: View) => void>();
   const overview = { setView } as unknown as SceneCanvasApi;
-  const { result } = renderHook(() => useOverviewFit(overview, run));
+  const { result } = renderHook(() => useOverviewFit(overview, run, 0));
   expect(setView).toHaveBeenCalledTimes(1);
   return { view: setView.mock.calls[0]![0], viewport: result.current };
 }

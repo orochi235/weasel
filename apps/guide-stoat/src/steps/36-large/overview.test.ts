@@ -16,7 +16,7 @@ const runOf = (count: number, size: { width: number; height: number }) => (
 function fitted(run: ReturnType<typeof runOf>) {
   const setView = vi.fn<(view: View) => void>();
   const overview = { setView } as unknown as SceneCanvasApi;
-  const { result } = renderHook(() => useOverviewFit(overview, run));
+  const { result } = renderHook(() => useOverviewFit(overview, run, 0));
   expect(setView).toHaveBeenCalledTimes(1);
   return { view: setView.mock.calls[0]![0], viewport: result.current };
 }
@@ -39,4 +39,21 @@ it("keeps the canvas's own zoom limit for a document that fits above it", () => 
   const { view, viewport } = fitted(runOf(2, PAGE_SIZE));
   expect(view.scale.x).toBeGreaterThan(DEFAULT_MIN_ZOOM);
   expect([viewport.zoom, viewport.touchZoom].map(minOf)).toEqual([DEFAULT_MIN_ZOOM, DEFAULT_MIN_ZOOM]);
+});
+
+it('fits again for another document over the same pages, and not for a change that moves none', () => {
+  const setView = vi.fn<(view: View) => void>();
+  const overview = { setView } as unknown as SceneCanvasApi;
+  const run = runOf(2, PAGE_SIZE);
+  const { rerender } = renderHook(({ documents, box }) => useOverviewFit(overview, box, documents), {
+    initialProps: { documents: 0, box: run },
+  });
+  expect(setView).toHaveBeenCalledTimes(1);
+  // A rename hands the hook the same box.
+  rerender({ documents: 0, box: run });
+  expect(setView).toHaveBeenCalledTimes(1);
+  // New puts another document in the scene's place, its pages where the last one's were.
+  rerender({ documents: 1, box: run });
+  expect(setView).toHaveBeenCalledTimes(2);
+  expect(setView.mock.calls[1]![0]).toEqual(setView.mock.calls[0]![0]);
 });

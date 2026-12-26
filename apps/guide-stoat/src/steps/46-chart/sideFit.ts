@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { useElementSize, type ElementSize } from '@weasel-js/routing/react';
-import { SIDE, useSideWidth, type StoatPrefs } from '../46-chart/prefs';
+import { SIDE, useSideWidth, type StoatPrefs } from './prefs';
 
 /** The least canvas the panels leave beside them, and the seam's own width, in CSS pixels. */
 const LEAST_STAGE = 160;

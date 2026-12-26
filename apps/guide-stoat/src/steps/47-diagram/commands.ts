@@ -1,5 +1,7 @@
 import type { Dispatch, SetStateAction } from 'react';
-import { HOME_VIEW, useCommand, zoomAt, type NodeId, type PlacedPage, type Scene, type View } from '@weasel-js/core';
+import {
+  HOME_VIEW, pageAt, useCommand, zoomAt, type NodeId, type PlacedPage, type Scene, type View,
+} from '@weasel-js/core';
 import { downloadExport, useNewCommand, useOpenCommand, useSaveCommand, type DocPages } from '@weasel-js/editor';
 import { icon } from '../../icons.gen';
 import type { StoatLayer, StoatData } from './model';
@@ -74,11 +76,23 @@ export function useCommands({ scene, onView, canvasSize, pages, group, report, o
     if (pages.shown) download('png', [pages.shown]);
   }, { enabled: shown });
   useCommand('stoat.export.pdf', 'Pages as PDF', () => download('pdf', pages.placed));
-  // A chart in the middle of the page in view: its root, holding the spec, and the marks under it, in one entry. It
-  // refuses a locked page, and the boxes layer locked, which exporting a page does not, since it writes nothing.
-  useCommand('stoat.addChart', 'Add chart', () => {
-    if (pages.shown) addChart(scene, pages.shown);
-  }, { enabled: () => (pages.shown ? canAddChart(scene, pages.shown) : shown()) });
+  // The page a chart goes on: from a context menu, the one under the point it opened at, which either canvas's menu
+  // passes as `world`; from anywhere else, or off every page, the page in view.
+  const chartPage = (params?: Readonly<Record<string, unknown>>): PlacedPage | null => {
+    const world = params?.world as { x: number; y: number } | undefined;
+    return (world ? pageAt(pages.placed, world) : null) ?? pages.shown;
+  };
+  // A chart in the middle of that page: its root, holding the spec, and the marks under it, in one entry. It refuses
+  // a page locked or hidden, and the boxes layer so, which exporting a page does not, since it writes nothing.
+  useCommand('stoat.addChart', 'Add chart', (params) => {
+    const page = chartPage(params);
+    if (page) addChart(scene, page);
+  }, {
+    enabled: (params) => {
+      const page = chartPage(params);
+      return page ? canAddChart(scene, page) : shown();
+    },
+  });
   // --8<-- [start:auto-layout-command]
   // The boxes on the page in view, and the connectors between them, placed by the diagram package's layout: every
   // pose it writes is one entry, so one Undo puts every box back. The status line says what each run did: how many

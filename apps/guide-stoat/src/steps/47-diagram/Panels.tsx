@@ -12,7 +12,7 @@ import { LIST_NODE_LIMIT } from './large';
 import type { StoatPrefs } from '../46-chart/prefs';
 import { SelectionList } from './SelectionList';
 import { TABS, type TabId } from '../32-editor/shell';
-import type { SideFit } from './sideFit';
+import type { SideFit } from '../46-chart/sideFit';
 import { TreePanel } from '../23-containers/TreePanel';
 import { useRtl } from '../10-deps/useRtl';
 
