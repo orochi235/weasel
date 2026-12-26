@@ -23,8 +23,8 @@ function nameOf(scene: StoatScene, node: StoatNode): string {
 }
 
 /** Every box and group, as the kit's item list. A click on a row, or Enter or Space on it, goes to the selection's
- *  click policy with the modifiers that were held; a row the scene would not select, being hidden or locked, declines
- *  a click, though a Shift-click on it still ends a range. */
+ *  click policy with the modifiers that were held; a row the scene would not select, being hidden or locked, declines a
+ *  click, though a Shift-click on it still ends a range. */
 export function SelectionList({ scene, selection }: { scene: StoatScene; selection: SelectionApi }) {
   /** The rows from `from` to `to` that a Shift-click on a row out of reach selects: those between it would select,
    *  else the selection as it is, so a range with none of them changes nothing. */
