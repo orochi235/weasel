@@ -225,3 +225,47 @@ it('records each pass with the descriptor it began with and its own calls', () =
   expect([one.calls, two.calls]).toEqual([[['draw', 6]], [['draw', 3]]]);
   expect(fake.passCalls).toEqual([['draw', 3], ['draw', 6]]);
 });
+
+describe('creation records', () => {
+  it.each<[string, () => GPUExtent3D, (s: GPUExtent3D) => void]>([
+    ['an object', () => ({ width: 64, height: 64 }), (s) => { (s as GPUExtent3DDict).width = 128; }],
+    ['an array', () => [64, 64], (s) => { (s as number[])[0] = 128; }],
+  ])('keep the extent a texture was made with when the caller reuses it as %s', (_, make, grow) => {
+    const fake = fakeGpuDevice();
+    const size = make();
+    const desc: GPUTextureDescriptor = { size, format: 'rgba8unorm', usage: 1, viewFormats: ['rgba8unorm'] };
+    const first = fake.device.createTexture(desc);
+    grow(size);
+    (desc.viewFormats as GPUTextureFormat[]).push('rgba8unorm-srgb');
+    fake.device.createTexture(desc);
+    expect(first.width).toBe(64);
+    const recorded = fake.textures[0].desc as unknown as GPUTextureDescriptor;
+    expect(recorded.size).toEqual(Array.isArray(size) ? [64, 64] : { width: 64, height: 64 });
+    expect(recorded.viewFormats).toEqual(['rgba8unorm']);
+  });
+
+  it('keep the descriptor a view was made with, and none for a view made with none', () => {
+    const fake = fakeGpuDevice();
+    const texture = fake.device.createTexture({ size: [8, 8], format: 'rgba8unorm', usage: TextureUsage.RENDER_ATTACHMENT });
+    const desc: GPUTextureViewDescriptor = { baseMipLevel: 0, mipLevelCount: 1 };
+    const view = texture.createView(desc);
+    fake.device.createCommandEncoder().beginRenderPass({ colorAttachments: [{ view, loadOp: 'load', storeOp: 'store' }] });
+    desc.baseMipLevel = 1;
+    texture.createView(desc);
+    expect((view as unknown as { desc: GPUTextureViewDescriptor }).desc.baseMipLevel).toBe(0);
+    expect([...fake.passes[0].desc.colorAttachments][0]?.view).toBe(view);
+    expect((texture.createView() as unknown as { desc: unknown }).desc).toBeUndefined();
+  });
+
+  it('keep the buffer descriptor and the canvas configuration, the device by identity', () => {
+    const fake = fakeGpuDevice();
+    const desc: GPUBufferDescriptor = { size: 16, usage: BufferUsage.COPY_DST };
+    fake.device.createBuffer(desc);
+    desc.size = 32;
+    expect(fake.buffers[0].desc.size).toBe(16);
+    const config: GPUCanvasConfiguration = { device: fake.device, format: 'bgra8unorm', usage: TextureUsage.COPY_SRC };
+    fake.context.configure(config);
+    config.usage = TextureUsage.RENDER_ATTACHMENT;
+    expect(fake.context.getCurrentTexture().usage).toBe(TextureUsage.COPY_SRC);
+  });
+});

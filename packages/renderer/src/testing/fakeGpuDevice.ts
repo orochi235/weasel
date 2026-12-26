@@ -8,7 +8,7 @@
 
 import { TextureUsage } from '../gpu/webgpu/flags';
 import { fakeMappings } from './fakeMapping';
-import { recordedArg } from './recordedArg';
+import { recordedArg, recordedDescriptor } from './recordedArg';
 import { NOT_METHODS } from './standInKeys';
 
 export interface FakeGpuObject {
@@ -69,7 +69,7 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
   const { raise, ...errors } = fakeErrors();
 
   const buffer = (desc: GPUBufferDescriptor) => {
-    const record: FakeGpuObject = { label: desc.label ?? 'buffer', desc: { ...desc }, destroyed: false };
+    const record: FakeGpuObject = { label: desc.label ?? 'buffer', desc: recordedDescriptor({ ...desc }), destroyed: false };
     const mapping = mappings.open(desc, () => record.destroyed);
     buffers.push(record);
     return Object.assign(mapping, {
@@ -82,7 +82,7 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
   };
 
   const texture = (desc: GPUTextureDescriptor) => {
-    const record: FakeGpuObject = { label: desc.label ?? 'texture', desc: { ...desc }, destroyed: false };
+    const record: FakeGpuObject = { label: desc.label ?? 'texture', desc: recordedDescriptor({ ...desc }), destroyed: false };
     textures.push(record);
     const size = desc.size;
     const [width, height = 1, depthOrArrayLayers = 1] = Symbol.iterator in size
@@ -91,14 +91,14 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
     return {
       label: desc.label ?? '', width, height, depthOrArrayLayers, format: desc.format, usage: desc.usage,
       sampleCount: desc.sampleCount ?? 1, mipLevelCount: desc.mipLevelCount ?? 1, dimension: desc.dimension ?? '2d',
-      createView: (view?: GPUTextureViewDescriptor) => ({ texture: record, desc: view }),
+      createView: (view?: GPUTextureViewDescriptor) => ({ texture: record, desc: view && recordedDescriptor(view) }),
       destroy: () => { record.destroyed = true; },
     } as unknown as GPUTexture;
   };
 
   const renderPass = (desc: GPURenderPassDescriptor) => {
     const calls: unknown[][] = [];
-    passes.push({ desc: recordedPass(desc), calls });
+    passes.push({ desc: recordedDescriptor(desc), calls });
     return new Proxy({}, {
       get: (_, method: string | symbol) => (typeof method !== 'string' || NOT_METHODS.has(method)
         ? undefined
@@ -179,21 +179,6 @@ function fakeErrors() {
   };
 }
 
-function recordedPass(desc: GPURenderPassDescriptor): GPURenderPassDescriptor {
-  const { depthStencilAttachment: depth, timestampWrites: times } = desc;
-  return {
-    ...desc,
-    colorAttachments: Array.from(desc.colorAttachments, (color) => color && {
-      ...color,
-      ...(color.clearValue && { clearValue: recordedColor(color.clearValue) }),
-    }),
-    ...(depth && { depthStencilAttachment: { ...depth } }),
-    ...(times && { timestampWrites: { ...times } }),
-  };
-}
-
-const recordedColor = (color: GPUColor): GPUColor => (Symbol.iterator in color ? Array.from(color) : { ...color });
-
 function fakeContexts(make: (descriptor: GPUTextureDescriptor) => GPUTexture) {
   const presents = new Set<() => void>();
   const contexts = new WeakMap<object, GPUCanvasContext>();
@@ -212,7 +197,7 @@ function fakeContexts(make: (descriptor: GPUTextureDescriptor) => GPUTexture) {
       get configured() { return configuration !== null; },
       configure(descriptor: GPUCanvasConfiguration) {
         drop();
-        configuration = { ...descriptor };
+        configuration = recordedDescriptor(descriptor);
       },
       unconfigure() {
         drop();
