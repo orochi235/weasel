@@ -12,6 +12,8 @@ describe('createAudioEngine shipped timer defaults', () => {
   it('keeps one timer live however many passes run, and none after dispose', () => {
     vi.useFakeTimers();
     const ctx = createFakeAudioContext();
+    // Passes run only while the clock does.
+    ctx.state = 'running';
     const engine = createAudioEngine({ context: ctx as never });
     expect(vi.getTimerCount()).toBe(1);
     vi.advanceTimersByTime(25 * 8);
