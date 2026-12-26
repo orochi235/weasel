@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { act } from '@testing-library/react';
 import { linear } from '@weasel-js/geom';
+import type { PhysicsHandle } from '../../types';
 import { createElementTarget, type ElementStyle } from '../../elementTarget';
 import { FakeAnimation, setup } from './testing/fakeAnimate';
 
@@ -89,8 +90,8 @@ describe('a handed-off spring redirected to where its style needs the main threa
   it("is taken back to the main thread under 'auto', and goes where it was sent", () => {
     const { timeline, animator, step } = setup();
     const e = styled(timeline, tall);
-    let h!: ReturnType<typeof animator.spring>;
-    act(() => { h = animator.spring({ target: e.target, to: 100, compositor: 'auto' }); });
+    let h!: PhysicsHandle<number>;
+    act(() => { h = animator.physics({ target: e.target, to: 100, compositor: 'auto' }); });
     expect(e.made).toHaveLength(1);
     step(0);
     step(50);
@@ -105,8 +106,8 @@ describe('a handed-off spring redirected to where its style needs the main threa
   it("throws under 'require', and leaves the run as it was", () => {
     const { timeline, animator, step } = setup();
     const e = styled(timeline, tall);
-    let h!: ReturnType<typeof animator.spring>;
-    act(() => { h = animator.spring({ target: e.target, to: 100, compositor: 'require' }); });
+    let h!: PhysicsHandle<number>;
+    act(() => { h = animator.physics({ target: e.target, to: 100, compositor: 'require' }); });
     step(0);
     step(50);
     expect(() => h.setTarget(200)).toThrow(/backgroundColor/);
