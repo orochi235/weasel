@@ -1,5 +1,5 @@
 import {
-  ellipsePath, rotatedRectCorners, worldPoseOf,
+  ellipsePath, nodeGates, rotatedRectCorners, worldPoseOf,
   type DrawCommand, type NodeId, type RectPose, type Scene, type SceneNode,
 } from '@weasel-js/core';
 import { isConnector, type PathData } from './document';
@@ -22,12 +22,16 @@ const RADIUS = 5;
 export const PORT_FILL = '#f59e0b';
 const PORT_EDGE = '#78350f';
 
-/** The shapes that offer ports: every node with a fill that is not a connector. A drawing with no fill, or a
- *  group, offers none. */
+/** The shapes that offer ports: every shown node with a fill that is not a connector. A drawing with no fill, a
+ *  group, or a node hidden by its own flag, a group's, or its layer's offers none. A locked shape still does: a
+ *  connector does not edit the shape it joins. */
 export function shapesOf<TLayer extends string>(
   scene: PortsScene<TLayer>,
 ): readonly SceneNode<PathData, TLayer, RectPose>[] {
-  return scene.renderOrderNodes().filter((node) => node.data.fill != null && !isConnector(node));
+  const gates = nodeGates(scene);
+  return scene.renderOrderNodes().filter((node) => (
+    node.data.fill != null && !isConnector(node) && !gates.hidden(node)
+  ));
 }
 
 // --8<-- [start:ports-of]
@@ -45,17 +49,23 @@ export function portsOf<TLayer extends string>(scene: PortsScene<TLayer>): Port[
   });
 }
 
-/** The port nearest `at` and within reach of it, leaving out the ports of `except`. */
-export function portNear<TLayer extends string>(scene: PortsScene<TLayer>, at: At, except?: NodeId): Port | null {
+/** The port nearest `at` and within reach of it, leaving out the ports of `except`'s node and any port lying on
+ *  `except` itself, which would join it by a line of no length. */
+export function portNear<TLayer extends string>(scene: PortsScene<TLayer>, at: At, except?: Port): Port | null {
   let found: Port | null = null;
   let reach = REACH;
   for (const port of portsOf(scene)) {
     const distance = Math.hypot(port.at.x - at.x, port.at.y - at.y);
-    if (port.node === except || distance > reach) continue;
+    if (except && (port.node === except.node || coincide(port.at, except.at))) continue;
+    if (distance > reach) continue;
     found = port;
     reach = distance;
   }
   return found;
+}
+
+function coincide(a: At, b: At): boolean {
+  return Math.hypot(a.x - b.x, a.y - b.y) < 1e-6;
 }
 
 /** A dot on every port, as draw commands in world coordinates: what connect mode's decoration painter returns. */

@@ -31,6 +31,24 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   was at that write, the step labkit closed there, and later moves, the release, and Escape write nothing. A change
   before the first draft does not end the drag. Rolling the box back as a further step was the alternative
   (apps.guide-stoat.src.steps.34-lab-pages D15, D16).
+## Audit scour fix 1983 (2026-12-26): Stoat's connect drag
+
+- 2026-12-26 (the ruling's direction, scour fix 1983): Stoat's connect drag (steps 19 and 22) draws its line to the
+  center of the box a release would link whenever there is one, Shift-constrained or not, so the line shown is the
+  link made; under Shift only a box the constrained line's end lands on is a target. The alternative, leaving the
+  preview at the constrained ray's end while the link goes to the box's center, was not taken
+  (`apps.guide-stoat.src.steps.part3_1` D25).
+- 2026-12-26 (the ruling's direction, scour fix 1983): in steps 20 to 28, the panels' width preference and the seam
+  mean the room the panels get inside the sidebar's border and scrollbar, and the least of it is the overview's 240px
+  (`SIDE.min = OVERVIEW.width`, one constant Stoat.tsx also reads), as steps 30, 36, and 46 already did. `useSideFit`
+  adds the measured chrome only to the sidebar's CSS width and to the room it computes. A narrower stored width reads
+  as 240 and is not rewritten (`apps.guide-stoat.src.steps.part3_1` D44).
+- 2026-12-26 (the ruling's direction, scour fix 1983): the routing lab's straight route (steps 33 and 34), and a curve
+  at tension 0, which is the same segment, keeps a pinned Leaves by side only while the segment from it stays out of
+  both boxes as drawn. Otherwise it leaves by the first side whose segment does, the side facing the second box
+  first, and reports that side in `Route.side`; where no side is clear, as with overlapping boxes, it keeps the pin.
+  An elbow still keeps a pinned side (scour fix 1677), since it can go around. The alternatives, drawing the segment
+  through its own box and hiding Leaves by for Straight, were not taken (`apps.guide-stoat.src.steps.part3_2` D18).
 ## Audit scour fix 1975 (2026-12-26): the prefs store
 
 - 2026-12-26 (the ruling's direction, scour fix 1975): an option of a scoped pref that Auto, a default, or an empty pin

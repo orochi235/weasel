@@ -177,7 +177,10 @@ never worth keeping. The example keeps its panes under one key of its own:
 on. A selection goes back in through `setSelection`, which keeps only the ids the document holds, so a box deleted
 since is left out. The write is Chapter 32's `useAutosave` with an infinite delay, which saves only when the example
 unmounts or the page is hidden or left: session state changes on every click and pan, and only its last value
-matters.
+matters. Without a `revision`, `useAutosave` schedules its save each time the component calling it renders, and a
+save on leaving clears the one pending. The views are held here, so a pan renders the editor, but the selections live
+on the sessions, where only each `Pane` hears them. So the editor subscribes to all three selections as `useSelection`
+does, and a click that selects and leaves the view alone still leaves a save pending for the next hide:
 
 ```tsx
 --8<-- "stoat/src/steps/38-sessions/Sessions.tsx:use-autosave"

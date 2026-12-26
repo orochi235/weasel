@@ -37,7 +37,7 @@ import { MENU_BAR } from './menus';
 import { PageCaption } from './PageCaption';
 import { paintAction } from './paint';
 import { useShownPages } from './paper';
-import { useStoatPrefs, useSideWidth } from '../22-editing/prefs';
+import { OVERVIEW, useStoatPrefs, useSideWidth } from '../22-editing/prefs';
 import { PREFS_ID, Preferences } from '../22-editing/Preferences';
 import { stoatPreset } from './preset';
 import { DOCUMENT_UNITS, useRulers } from './rulers';
@@ -48,8 +48,6 @@ import { TreePanel } from './TreePanel';
 import { useSideFit } from './sideFit';
 import './Stoat.css';
 
-/** The overview's size in CSS pixels: a second canvas on the same scene, showing every page. */
-const OVERVIEW = { width: 240, height: 130 };
 /** How far past the pages the view may pan, in world units. */
 const PAN_MARGIN = 200;
 /** Where the grid is drawn in a document with no pages: one page's rect at the world origin. */
@@ -113,21 +111,20 @@ function StoatEditor() {
     x: run.x - PAN_MARGIN, y: run.y - PAN_MARGIN, width: run.width + 2 * PAN_MARGIN, height: run.height + 2 * PAN_MARGIN,
   }), [run]);
   // --8<-- [end:pages]
+  const { rulers, preset: rulersPreset, guides } = useRulers();
   // What each canvas does beyond drawing: every kit behavior, Stoat's own, alignment where the preferences ask for it,
-  // and the grid, drawn across the pages and snapped to, a darker line every `accentEvery`. The main canvas adds its
-  // rulers while the preferences show them.
+  // and the grid, drawn across the pages and snapped to, a darker line every `accentEvery`. Both take the document's
+  // guides, drawn and snapped to. The main canvas adds its rulers while the preferences show them.
   const features = useMemo(
     () => [
       presets.draw, stoatPreset, ...(snap.toBoxes ? [ALIGNMENT] : []),
-      createGridPreset({ spacing, accentEvery, bounds: () => run }),
+      createGridPreset({ spacing, accentEvery, bounds: () => run }), guides,
     ],
-    [spacing, accentEvery, snap.toBoxes, run],
+    [spacing, accentEvery, snap.toBoxes, run, guides],
   );
-  const { rulers, preset: rulersPreset, guides } = useRulers();
-  // The guides stay, drawn and snapped to, while the rulers are hidden.
   const mainFeatures = useMemo(
-    () => [...features, guides, ...(showRulers ? [rulersPreset] : [])],
-    [features, guides, rulersPreset, showRulers],
+    () => [...features, ...(showRulers ? [rulersPreset] : [])],
+    [features, rulersPreset, showRulers],
   );
   // Where the tools' options are kept: one store both canvases tune their actions from and the options bar writes.
   const [toolOptions] = useState(createToolOptionValues);
@@ -258,7 +255,7 @@ function StoatEditor() {
         <ResizeHandle
           className="stoat-seam" invert {...side} value={fit.width} min={fit.min} max={fit.max} aria-label="Resize panels"
         />
-        <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${fit.width}px` } as CSSProperties}>
+        <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${fit.outer}px` } as CSSProperties}>
           <SidebarPanel title="Overview">
             {/* A second canvas: an input scope of its own, with the scene, selection, history, and active tool shared. */}
             <div aria-label="Overview" role="group">

@@ -3,7 +3,7 @@ import {
   ANY_MODS, ActionDisabledReason, SNAP_ROLES, defineAction, followerHome, gesturing, not, snapMods, worldPoseOf,
   type DepName, type FeaturePreset, type InvocationCtx, type NodeId, type RectPose, type Scene, type SurfaceContribution,
 } from '@weasel-js/core';
-import { BOX_CENTERS } from '../19-snapping/centers';
+import { boxCenters } from '../21-surfaces/centers';
 import { LINK_CURSOR } from '../31-themes/cursors';
 import type { StoatData } from '../27-clipboard/model';
 import { CONNECT_CURSOR, CONNECT_HANDLE, createConnectLayer, type ConnectScratch } from '../32-editor/handle';
@@ -88,11 +88,11 @@ export const connectAction = defineAction({
         return id;
       };
       // A point gesture drawn from the source box's center, which offers no target. It asks the canvas's sources
-      // and, while the preferences snap to other boxes, the box centers, but not the grid.
+      // and, while the preferences snap to other boxes, the centers of the boxes a release would link, but not the grid.
       const toBoxes = ctx.deps['stoat.snapToBoxes'] !== false;
       const snap = ctx.deps.snap?.begin({
         gesture: 'point', press: ctx.drag?.start ?? ctx.world, origin: start, exclude: [from],
-        sources: toBoxes ? [BOX_CENTERS] : [], omit: ['grid'],
+        sources: toBoxes ? [boxCenters(boxAt)] : [], omit: ['grid'],
       }) ?? null;
       let at = ctx.world;
       // Where the line's end lands for the pointer now, with the snap modifiers held now.

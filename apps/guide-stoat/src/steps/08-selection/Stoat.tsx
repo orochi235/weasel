@@ -50,7 +50,7 @@ const gridLayer = createGridLayer({ spacing: 20, accentEvery: 5, bounds: () => P
 const FEATURES = [outline];
 
 /** How narrow and how wide the sidebar may be dragged, in CSS pixels, and the width of the seam that drags it. */
-const SIDE = { min: 200, max: 480, seam: 5 };
+const SIDE = { min: 200, max: 480, seam: 4 };
 
 /** The widest the sidebar may be in a body `bodyWidth` wide: what the canvas and the seam leave, within `SIDE`. A body
  *  not measured yet, at 0, leaves it at its own maximum. */

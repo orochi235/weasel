@@ -4,9 +4,13 @@ import { pref, type PrefsStore } from '@weasel-js/prefs';
 import { usePref, usePrefsStore } from '@weasel-js/prefs/react';
 import { localStorageAdapter } from '@weasel-js/storage';
 
-/** How narrow and how wide the panels beside the canvas may be, in CSS pixels: the width leaf's range. The seam that
- *  drags it keeps within this, and within what the frame leaves. */
-export const SIDE = { min: 200, max: 480 };
+/** The overview's size in CSS pixels: a second canvas on the same scene, which the panels hold. */
+export const OVERVIEW = { width: 240, height: 130 };
+
+/** How narrow and how wide the panels beside the canvas may be, in CSS pixels: the width leaf's range. It is the room
+ *  inside the sidebar's border and scrollbar, so at the least the overview still fits. The seam that drags it keeps
+ *  within this, and within what the frame leaves. */
+export const SIDE = { min: OVERVIEW.width, max: 480 };
 
 /** Stoat's preferences: how this person likes to work, kept across reloads. What the document holds, such as the
  *  grid's spacing, stays in the document. The root's name titles the dialog that draws them. */

@@ -5,7 +5,7 @@ import { page } from 'vitest/browser';
 import { viewWorldToScreen, type View } from '@weasel-js/core';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
 import { START_VIEWS } from './documents';
-import { PANES_KEY } from './saved';
+import { PANES_KEY, readPanes } from './saved';
 import { Sessions } from './Sessions';
 import { expectPanesFit } from '../37-views/testing/narrowFrame';
 
@@ -158,6 +158,21 @@ it("keeps each pane's view and selection apart from the document, and puts them 
   expect(next.pane('Right').selected()).toBe('Selected: start');
   expect(next.pane('Left').selected()).toBe('Selected: nothing');
   await expect.poll(() => colors(next.pane('Right').canvas)).toEqual(panned);
+});
+
+it('keeps a selection made after the page was first hidden', async () => {
+  const { pane } = mount();
+  const right = pane('Right');
+  await painted(right.canvas, START_VIEWS.right);
+  // The first hide saves the panes and leaves nothing pending.
+  window.dispatchEvent(new PageTransitionEvent('pagehide'));
+  await expect.poll(() => localStorage.getItem(PANES_KEY)).not.toBeNull();
+
+  // A click that leaves the view alone changes only the right session's selection.
+  click(right.canvas, viewWorldToScreen(START_VIEWS.right, IN_START));
+  await expect.poll(right.selected).toBe('Selected: start');
+  window.dispatchEvent(new PageTransitionEvent('pagehide'));
+  await expect.poll(() => readPanes().right.selection).toEqual(['start']);
 });
 
 it('keeps both panes inside a narrow frame, wherever the seam goes', async () => {

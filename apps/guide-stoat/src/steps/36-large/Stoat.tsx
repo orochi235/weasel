@@ -196,22 +196,21 @@ function StoatEditor() {
   // Registered at the root. The frame runs its key ahead of every canvas, except where a keymap open on the canvas
   // holding the keys binds it: B inside the Arrange keymap is Align Bottom.
   useAction(addBoxAction);
+  const { rulers, preset: rulersPreset, guides, clearGuides } = useRulers();
   // What each canvas does beyond drawing: every kit behavior, Stoat's own, alignment where the preferences ask for it,
-  // and the grid, drawn across the pages and snapped to, a darker line every `accentEvery`. The main canvas adds its
-  // rulers while the preferences show them. Stoat's preset includes the kit's text preset, so each canvas paints the
-  // labels and has an editor of its own for them.
+  // and the grid, drawn across the pages and snapped to, a darker line every `accentEvery`. Both take the document's
+  // guides, drawn and snapped to. The main canvas adds its rulers while the preferences show them. Stoat's preset
+  // includes the kit's text preset, so each canvas paints the labels and has an editor of its own for them.
   const features = useMemo(
     () => [
       presets.draw, stoatPreset, ...(snap.toBoxes ? [ALIGNMENT] : []),
-      createGridPreset({ spacing, accentEvery, bounds: () => run }),
+      createGridPreset({ spacing, accentEvery, bounds: () => run }), guides,
     ],
-    [spacing, accentEvery, snap.toBoxes, run],
+    [spacing, accentEvery, snap.toBoxes, run, guides],
   );
-  const { rulers, preset: rulersPreset, guides, clearGuides } = useRulers();
-  // The guides stay, drawn and snapped to, while the rulers are hidden.
   const mainFeatures = useMemo(
-    () => [...features, guides, ...(showRulers ? [rulersPreset] : [])],
-    [features, guides, rulersPreset, showRulers],
+    () => [...features, ...(showRulers ? [rulersPreset] : [])],
+    [features, rulersPreset, showRulers],
   );
   // Where the tools' options are kept: one store both canvases tune their actions from and the options bar writes.
   const [toolOptions] = useState(createToolOptionValues);

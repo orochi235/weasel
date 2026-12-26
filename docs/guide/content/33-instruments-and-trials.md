@@ -41,7 +41,8 @@ edge was before the turn.
 
 An elbow is three legs, out, across, and in, wherever those clear both boxes. A side pinned away from the second box,
 or a stub pinned past its near side, would send them through a box. The route keeps what is pinned, then goes around,
-by the first way that never runs into itself, where one does:
+by the first way that never runs into itself, where one does. A straight line cannot go around, so it keeps a pinned
+side only where it can leave by it:
 
 ```ts
 --8<-- "stoat/src/steps/33-routing-lab/route.ts:elbow"

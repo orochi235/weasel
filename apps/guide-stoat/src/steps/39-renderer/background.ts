@@ -16,8 +16,11 @@ export const BACKGROUND_TOKENS = { ground: 'workspace-surface', dot: 'border-str
 // --8<-- [start:background-glsl]
 // A dot at every multiple of the spacing in the world. The world point is read as the prelude advises for a pattern
 // that repeats: the origin wrapped to one period, plus the point measured from it, which keeps its precision far from
-// the world's origin. fwidth is how far the distance moves across one pixel, so the edge stays about a pixel either
-// side at any zoom.
+// the world's origin. The pixel's footprint is measured from that point before it is wrapped to a cell, since the
+// wrapped distance jumps between neighboring pixels in different cells. The edge is a footprint either side of the
+// radius, about a pixel. Once a pixel spans half a period its neighbors sample cells too far apart to draw dots, so
+// from there the ink blends toward the grid's average coverage, the dot's area over the cell's, and is all of it by
+// the time a pixel spans a whole period.
 const BACKGROUND_GLSL = /* glsl */ `#version 300 es
 precision highp float;
 in vec2 v_worldLocal;
@@ -30,10 +33,12 @@ out vec4 outColor;
 
 void main() {
   vec2 p = mod(u_worldOrigin, u_spacing) + v_worldLocal;
+  float footprint = max(max(length(dFdx(p)), length(dFdy(p))), 1e-4);
   vec2 cell = p - u_spacing * floor(p / u_spacing + 0.5);
   float d = length(cell);
-  float aa = max(fwidth(d), 1e-4);
-  float ink = 1.0 - smoothstep(u_radius - aa, u_radius + aa, d);
+  float edge = 1.0 - smoothstep(u_radius - footprint, u_radius + footprint, d);
+  float average = min(3.14159265 * u_radius * u_radius / (u_spacing * u_spacing), 1.0);
+  float ink = mix(edge, average, smoothstep(0.5, 1.0, footprint / u_spacing));
   outColor = mix(u_ground, u_dot, ink);
 }
 `;
@@ -41,7 +46,8 @@ void main() {
 
 // --8<-- [start:background-wgsl]
 // The same program for WebGPU, against the kit's prelude: its varyings arrive as in, its uniforms as kit, and the
-// program's own are a struct at group 1. WGSL's % keeps the sign of what it divides, so the wrap is written out.
+// program's own are a struct at group 1. WGSL's % keeps the sign of what it divides, so the wrap is written out. The
+// math is the GLSL program's, line for line.
 const BACKGROUND_WGSL = /* wgsl */ `
 struct Params {
   u_ground: vec4f,
@@ -53,11 +59,14 @@ struct Params {
 
 fn fragment(in: Varyings) -> vec4f {
   let s = params.u_spacing;
+  let r = params.u_radius;
   let p = kit.worldOrigin - s * floor(kit.worldOrigin / s) + in.worldLocal;
+  let footprint = max(max(length(dpdx(p)), length(dpdy(p))), 1e-4);
   let cell = p - s * floor(p / s + 0.5);
   let d = length(cell);
-  let aa = max(fwidth(d), 1e-4);
-  let ink = 1.0 - smoothstep(params.u_radius - aa, params.u_radius + aa, d);
+  let edge = 1.0 - smoothstep(r - footprint, r + footprint, d);
+  let average = min(3.14159265 * r * r / (s * s), 1.0);
+  let ink = mix(edge, average, smoothstep(0.5, 1.0, footprint / s));
   return mix(params.u_ground, params.u_dot, ink);
 }
 `;
