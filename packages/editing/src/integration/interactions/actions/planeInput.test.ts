@@ -405,4 +405,21 @@ describe('inPlane', () => {
     expect(asked[0]).toEqual({ at: { x: 120, y: 120 }, view: { x: 100, y: 0, scale: { x: 1, y: 1 } } });
     expect(asked[1].at).toBeUndefined();
   });
+
+  it('carries an immediate action into the plane of the affordance it grabbed, over the selection\'s', () => {
+    const ran: unknown[] = [];
+    const action = inPlane({
+      id: 'probe', label: 'Probe',
+      invoker: { timing: 'immediate', run: (_deps: unknown, params?: Record<string, unknown>) => { ran.push(params?.['world']); } },
+      enabled: (_deps, at) => { ran.push(at); return true; },
+    } as Action, selectionLayer);
+    const deps = { ...selecting(['moon']), scene: twoPlaneScene(), view: viewDep() };
+    const affordance = { kind: 'handle:custom', targetIds: ['sun'] };
+    const run = action.invoker;
+    if (run?.timing !== 'immediate') throw new Error('expected immediate');
+    run.run(deps as never, { world: { x: 110, y: 60 }, affordance });
+    action.enabled!(deps as never, { x: 110, y: 60 }, undefined, { affordance });
+    // Into the sun's sky, not the moon's camera layer.
+    expect(ran).toEqual([{ x: 120, y: 120 }, { x: 120, y: 120 }]);
+  });
 });

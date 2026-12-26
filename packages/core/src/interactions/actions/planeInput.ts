@@ -96,10 +96,10 @@ export function inPlane<A extends Action>(action: A, layerOf: EditedLayerOf): A 
   const declared = action.requires ?? [];
   const requires = [...new Set([...declared, 'scene', 'operands', 'view'])];
   const gate = action.enabled;
-  const enabled: Action['enabled'] = gate && ((deps, at, ...rest) => {
-    const plane = deps ? livePlane(deps, layerOf(deps), declared, null) : null;
-    if (plane === null) return gate(deps, at, ...rest);
-    return gate(plane.deps, at && toPlane(plane.map(), at), ...rest);
+  const enabled: Action['enabled'] = gate && ((deps, at, carried, params, ...rest) => {
+    const plane = deps ? livePlane(deps, layerOf(deps, affordanceIn(params)), declared, null) : null;
+    if (plane === null) return gate(deps, at, carried, params, ...rest);
+    return gate(plane.deps, at && toPlane(plane.map(), at), carried, params, ...rest);
   });
   if (inner.timing === 'immediate') {
     return {
@@ -109,7 +109,8 @@ export function inPlane<A extends Action>(action: A, layerOf: EditedLayerOf): A 
       invoker: {
         timing: 'immediate',
         run(deps: ActionDeps, params?: Readonly<Pick<ImmediateParams, 'world' | 'press'>> & Record<string, unknown>): void | 'pass' {
-          const plane = livePlane(deps, layerOf(deps), declared, null);
+          // The grabbed affordance names the layer as it does for an ongoing invocation.
+          const plane = livePlane(deps, layerOf(deps, affordanceIn(params)), declared, null);
           if (plane === null) return inner.run(deps, params);
           const { world, press } = params ?? {};
           if (!world && !press) return inner.run(plane.deps, params);
@@ -140,6 +141,14 @@ export function inPlane<A extends Action>(action: A, layerOf: EditedLayerOf): A 
       },
     },
   } as A;
+}
+
+/** The affordance an immediate invocation's params carry (`ImmediateParams.affordance`), when they carry one. */
+function affordanceIn(params: Readonly<Record<string, unknown>> | undefined): AffordanceHit | undefined {
+  const a = params?.['affordance'];
+  return a !== null && typeof a === 'object' && typeof (a as { kind?: unknown }).kind === 'string'
+    ? a as AffordanceHit
+    : undefined;
 }
 
 interface LivePlane {
