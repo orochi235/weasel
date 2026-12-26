@@ -25,7 +25,7 @@ function stubContext() {
         draws.push(rest);
       },
     } as unknown as CanvasRenderingContext2D;
-  } as typeof HTMLCanvasElement.prototype.getContext);
+  } as unknown as typeof HTMLCanvasElement.prototype.getContext);
   return draws;
 }
 
