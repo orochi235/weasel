@@ -6,20 +6,16 @@
   "apps/guide-stoat/src/steps/03-view/PageCaption.tsx",
   "apps/guide-stoat/src/steps/03-view/Stoat.css",
   "apps/guide-stoat/src/steps/03-view/Stoat.tsx",
-  "apps/guide-stoat/src/steps/04-paint/PageCaption.tsx",
-  "apps/guide-stoat/src/steps/04-paint/Stoat.css",
+  "apps/guide-stoat/src/steps/03-view/page.ts",
   "apps/guide-stoat/src/steps/04-paint/Stoat.tsx",
   "apps/guide-stoat/src/steps/04-paint/drawBox.ts",
-  "apps/guide-stoat/src/steps/05-tree/PageCaption.tsx",
   "apps/guide-stoat/src/steps/05-tree/Stoat.css",
   "apps/guide-stoat/src/steps/05-tree/Stoat.tsx",
   "apps/guide-stoat/src/steps/05-tree/TreePanel.tsx",
   "apps/guide-stoat/src/steps/05-tree/drawBox.ts",
-  "apps/guide-stoat/src/steps/06-ops/PageCaption.tsx",
-  "apps/guide-stoat/src/steps/06-ops/Stoat.css",
+  "apps/guide-stoat/src/steps/05-tree/model.ts",
   "apps/guide-stoat/src/steps/06-ops/Stoat.tsx",
-  "apps/guide-stoat/src/steps/06-ops/TreePanel.tsx",
-  "apps/guide-stoat/src/steps/06-ops/drawBox.ts"
+  "apps/guide-stoat/src/steps/06-ops/TreePanel.tsx"
  ],
  "occasions": [
   {
@@ -53,6 +49,54 @@
    "at": "2026-12-24T10:32:05.927Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.4256358,
+   "minutes": 1.9355333333333333,
+   "at": "2026-12-26T09:01:14.838Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.44286879999999995,
+   "minutes": 2.0031666666666665,
+   "at": "2026-12-26T09:03:16.890Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.47540029999999994,
+   "minutes": 1.98735,
+   "at": "2026-12-26T09:05:23.180Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5204462999999999,
+   "minutes": 2.28945,
+   "at": "2026-12-26T09:07:48.272Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -236,9 +280,148 @@
      3
     ]
    }
+  },
+  {
+   "id": "D8",
+   "claim": "The minimum sidebar width makes the layout overflow ordinary narrow frames",
+   "where": "apps/guide-stoat/src/steps/05-tree/Stoat.tsx:48 (sideMaxIn); apps/guide-stoat/src/steps/06-ops/Stoat.tsx:50 (sideMaxIn)",
+   "severity": "medium",
+   "scenario": "Open chapter 5 or 6 with a 700px-wide body. A 560px canvas and 5px seam leave 135px, but the sidebar is still at least 200px and cannot shrink. Its rightmost 65px lie outside the visible frame, so reaching the panel controls can require scrolling the entire chapter sideways. The guide says the sidebar shows only the space the frame leaves beside the canvas.",
+   "fix": [
+    "apps/guide-stoat/src/steps/05-tree/Stoat.css",
+    "apps/guide-stoat/src/steps/06-ops/Stoat.tsx"
+   ],
+   "size": "design",
+   "cause": "fixed pane minima exceed the available width",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Canceling a sidebar drag can permanently discard the width set before the frame narrowed",
+   "where": "apps/guide-stoat/src/steps/05-tree/Stoat.tsx:146 (StoatEditor); apps/guide-stoat/src/steps/06-ops/Stoat.tsx:144 (StoatEditor)",
+   "severity": "low",
+   "scenario": "Start with the default 260px sidebar, narrow the frame until it displays 220px, drag the seam to 210px, and press Escape. ResizeHandle sends the starting displayed width of 220px through onInput. Stoat stores that as the requested width, so widening the frame leaves the sidebar at 220px. Canceling should preserve the 260px preference that existed before the drag.",
+   "size": "function",
+   "cause": "drag rollback restores the displayed width into preference state",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/06-ops/Stoat.tsx"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "Soloing a child on a higher layer can hide the child itself",
+   "where": "apps/guide-stoat/src/steps/05-tree/TreePanel.tsx:26 (layerRow); apps/guide-stoat/src/steps/06-ops/TreePanel.tsx:26 (layerRow)",
+   "severity": "medium",
+   "scenario": "Use the cross-layer parenting described in chapter 5, with a group on a lower layer and a box child on an upper layer. Alt-click the box's visibility checkbox. The box is a root in the upper layer's list, so LayerList's solo keeps the box and upper layer but writes hidden to the group on the lower layer. The scene inherits that hidden flag through the actual parent, so the box disappears when it should be shown alone.",
+   "size": "design",
+   "cause": "visibility solo uses paint-order row ancestry in place of scene ancestry",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/05-tree/TreePanel.tsx"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "Zooming out and back in shifts the page away from its original position",
+   "where": "apps/guide-stoat/src/steps/03-view/Stoat.tsx:39 (Stoat)",
+   "severity": "low",
+   "scenario": "Press 100%, Zoom out three times, and Zoom in three times. The third zoom out makes the visible world wider than the 1,000-unit pan rectangle, so the camera centers on world x=300 instead of preserving world x=280 at the canvas center. Zooming back in keeps x=300 at the center. The page ends up 20 pixels left of where it started, despite the documented center anchor.",
+   "fix": [
+    "apps/guide-stoat/src/steps/04-paint/Stoat.tsx",
+    "apps/guide-stoat/src/steps/05-tree/Stoat.tsx",
+    "apps/guide-stoat/src/steps/06-ops/Stoat.tsx",
+    "docs/guide/content/03-where-things-are.md"
+   ],
+   "size": "design",
+   "cause": "pan clamping overrides the zoom anchor",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Move group can strand both boxes outside the reachable view",
+   "where": "apps/guide-stoat/src/steps/05-tree/Stoat.tsx:107 (moveGroup)",
+   "severity": "low",
+   "scenario": "In Chapter 5, press Move group 20 times. Work and Done now start at world y=840. Even at 25%, the farthest bottom the camera can show is y=790 because it centers the 1,280-unit viewport on the fixed pan rectangle. Fit page fits the paper, and the chapter has no reverse move or undo control, so the boxes can only be recovered by reloading. The same sequence is available in Chapter 6. Keep the moved group reachable or provide a way to bring it back.",
+   "fix": [
+    "apps/guide-stoat/src/steps/06-ops/Stoat.tsx",
+    "apps/guide-stoat/src/steps/06-ops/edits.ts"
+   ],
+   "size": "design",
+   "cause": "unbounded movement with fixed camera bounds",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
   }
  ],
  "target": 1000,
  "parent": "apps.guide-stoat.src.steps.part1",
- "lines": 998
+ "lines": 998,
+ "reviewAt": "a291b0ec49b9c7622b1c1e394c6c667c2c966761",
+ "fixMoves": [
+  {
+   "run": 1804,
+   "after": 3,
+   "from": "c0e78a8ecf82bff2722074829ffea4c212a4f0d9",
+   "to": "a291b0ec49b9c7622b1c1e394c6c667c2c966761",
+   "changed": true
+  }
+ ]
 }

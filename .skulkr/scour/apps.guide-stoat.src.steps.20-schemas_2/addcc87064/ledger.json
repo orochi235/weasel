@@ -2,21 +2,11 @@
  "area": "apps.guide-stoat.src.steps.20-schemas_2",
  "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
  "files": [
-  "apps/guide-stoat/src/steps/20-schemas/TreePanel.tsx",
-  "apps/guide-stoat/src/steps/20-schemas/arrange.ts",
-  "apps/guide-stoat/src/steps/20-schemas/centers.ts",
-  "apps/guide-stoat/src/steps/20-schemas/commands.ts",
   "apps/guide-stoat/src/steps/20-schemas/connect.ts",
   "apps/guide-stoat/src/steps/20-schemas/drawBox.ts",
-  "apps/guide-stoat/src/steps/20-schemas/edits.ts",
-  "apps/guide-stoat/src/steps/20-schemas/file.ts",
-  "apps/guide-stoat/src/steps/20-schemas/handle.ts",
-  "apps/guide-stoat/src/steps/20-schemas/menus.ts",
-  "apps/guide-stoat/src/steps/20-schemas/paint.ts",
   "apps/guide-stoat/src/steps/20-schemas/prefs.ts",
   "apps/guide-stoat/src/steps/20-schemas/preset.ts",
-  "apps/guide-stoat/src/steps/20-schemas/rulers.ts",
-  "apps/guide-stoat/src/steps/20-schemas/tools.ts"
+  "apps/guide-stoat/src/steps/20-schemas/sideFit.ts"
  ],
  "occasions": [
   {
@@ -72,6 +62,66 @@
    "at": "2026-12-24T09:08:33.496Z",
    "matcher": "claude-opus-5-6",
    "findings": 7
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4435276,
+   "minutes": 2.132816666666667,
+   "at": "2026-12-26T06:06:13.500Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.505479,
+   "minutes": 2.5518666666666667,
+   "at": "2026-12-26T06:08:52.196Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4991609,
+   "minutes": 2.5751333333333335,
+   "at": "2026-12-26T06:11:32.271Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3812087,
+   "minutes": 1.6904833333333333,
+   "at": "2026-12-26T06:13:21.190Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3967134,
+   "minutes": 1.9732,
+   "at": "2026-12-26T06:15:30.988Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -104,6 +154,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "apps.guide-stoat.src.steps.23-containers_2",
+    "id": "D16"
    }
   },
   {
@@ -135,6 +189,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "apps.guide-stoat.src.steps.23-containers_2",
+    "id": "D17"
    }
   },
   {
@@ -166,6 +224,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "apps.guide-stoat.src.steps.23-containers_2",
+    "id": "D18"
    }
   },
   {
@@ -239,6 +301,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "apps.guide-stoat.src.steps.23-containers_2",
+    "id": "D19"
    }
   },
   {
@@ -407,6 +473,198 @@
      4
     ]
    }
+  },
+  {
+   "id": "D15",
+   "claim": "A Shift-constrained connection can commit a line at an unconstrained angle",
+   "where": "apps/guide-stoat/src/steps/20-schemas/connect.ts:84 (connectAction.onEnd)",
+   "severity": "medium",
+   "scenario": "Hold Shift and release a horizontal connect drag inside a box whose center is vertically offset from the source center. The horizontal preview endpoint hits the box, so the drop succeeds, but the committed link uses the box center and becomes diagonal. A target whose center cannot satisfy the held angle should not be accepted for a center-to-center link.",
+   "size": "function",
+   "cause": "drop tests the constrained pointer but commits a different endpoint",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/20-schemas/connect.test.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "The sidebar fit budgets one pixel less than the resize seam occupies",
+   "where": "apps/guide-stoat/src/steps/20-schemas/sideFit.ts:7 (useSideFit)",
+   "severity": "low",
+   "scenario": "In the standalone guide, widen the sidebar to its allowed maximum in a 420px body. The hook allows 256px for the sidebar, but the vertical ResizeHandle has a 4px content width and a 1px border. Its 5px outer width leaves the canvas 159px instead of the promised 160px. At the stacking threshold the same error keeps the layout side by side one pixel too long.",
+   "size": "line",
+   "cause": "seam budget excludes its border",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/ResizeHandle/ResizeHandle.module.css",
+    "apps/guide-stoat/src/steps/20-schemas/Stoat.layout.browser.test.tsx",
+    "apps/guide-stoat/src/steps/20-schemas/Stoat.css"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "Connecting boxes with the same center creates an invisible link",
+   "where": "apps/guide-stoat/src/steps/20-schemas/connect.ts:21 (addLink)",
+   "severity": "low",
+   "scenario": "Use the Box tool to draw a second box directly over Start, select either box from the Boxes list, and drag its handle onto their common center. The picker excludes the source, so it accepts the other box. The action writes a Connect entry and a zero-width, zero-height link. The link painter strokes a segment with identical endpoints and no visible ink. The action should reject a drop it cannot represent as a visible link.",
+   "size": "line",
+   "cause": "identical endpoints accepted",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A connection drag can commit after its source box has been removed",
+   "where": "apps/guide-stoat/src/steps/20-schemas/connect.ts:79 (connectAction)",
+   "severity": "medium",
+   "scenario": "Start connecting from a newly drawn box, then undo the box insertion before releasing over another box. The overlay keeps its cached start and releasing can add a link with a missing source ID. If a file load replaces the source with another box of the same ID, the link can instead refer to that replacement. The drag should stop drawing and decline the commit once the original source leaves the scene.",
+   "fix": [
+    "apps/guide-stoat/src/steps/20-schemas/connect.test.ts"
+   ],
+   "size": "function",
+   "cause": "source incarnation is unchecked",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A connection starts from a stale center when its source moves mid-drag",
+   "where": "apps/guide-stoat/src/steps/20-schemas/connect.ts:48 (connectAction)",
+   "severity": "medium",
+   "scenario": "Move a box, start a connection from it, then undo that move while the connection is active. The source still exists, but the overlay, Shift rays, and committed link all start at the box's pre-undo center. The connection should start from the box's current center, as the guide describes for a source that moves during the drag.",
+   "fix": [
+    "apps/guide-stoat/src/steps/20-schemas/connect.test.ts"
+   ],
+   "size": "function",
+   "cause": "source center captured once",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A guide can redirect a connection drop from one box to its neighbor",
+   "where": "apps/guide-stoat/src/steps/20-schemas/connect.ts:83 (connectAction)",
+   "severity": "medium",
+   "scenario": "With Shift released, drop just inside box A's edge while a nearby guide pulls the preview endpoint across the gap into box B. The action commits to B because it tries the snapped pick first. Its drop rule says a guide that pulls the end off the box under the pointer should preserve that box as the intended target. The raw pick is only consulted when the snapped pick finds no box.",
+   "size": "function",
+   "cause": "the drop treats a guide snap and a box-center snap as interchangeable",
+   "confidence": "sure",
+   "recurs": "D12",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A scrollbar gutter change can leave the overview wider than its sidebar",
+   "where": "apps/guide-stoat/src/steps/20-schemas/sideFit.ts:32 (useSideFit)",
+   "severity": "low",
+   "scenario": "Put the sidebar at its minimum with overlay scrollbars in a fixed-width guide frame, then change macOS to always show scrollbars. A classic scrollbar can reserve a gutter inside the sidebar without changing the body width. The hook keeps the old chrome measurement and the 240 px overview no longer fits the sidebar's client width. The fit needs to react to the sidebar's own available width changing.",
+   "size": "function",
+   "cause": "the chrome measurement only tracks body width",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A resize in progress can save the stacked layout's forced width",
+   "where": "apps/guide-stoat/src/steps/20-schemas/sideFit.ts:37 (useSideFit)",
+   "severity": "low",
+   "scenario": "Begin dragging the seam from a 320 px sidebar, then narrow the containing frame below the stacking threshold while the pointer is held. The seam is hidden with CSS but remains mounted with a live edit. If the drag releases after the layout switches, its live bounds have collapsed to the sidebar minimum and the release can persist that forced width. Widening the frame then restores the minimum instead of the prior preference. Entering the stacked layout should end the seam edit without persisting a width.",
+   "fix": [
+    "apps/guide-stoat/src/steps/20-schemas/Stoat.tsx"
+   ],
+   "size": "line",
+   "cause": "stacking hides the control without canceling the active edit",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -421,6 +679,52 @@
    "from": "addcc87064ebb10d857a19a42bc0e61933352c4c",
    "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
    "changed": false
+  },
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "134fcfcf3e2ddad45f3477d4c0bf084abaa1913f",
+   "to": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "changed": false
+  },
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "filed",
+   "after": 5,
+   "from": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "to": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "changed": false
+  },
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "to": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "changed": false
+  }
+ ],
+ "reviewAt": "ed2ccd38ec0c980215d2b09a74b776d2b1006a8e",
+ "fixMoves": [
+  {
+   "run": 1606,
+   "after": 5,
+   "from": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "to": "134fcfcf3e2ddad45f3477d4c0bf084abaa1913f",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "to": "ed2ccd38ec0c980215d2b09a74b776d2b1006a8e",
+   "kept": 0.979,
+   "lost": 11
   }
  ]
 }

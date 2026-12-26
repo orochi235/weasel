@@ -2,14 +2,10 @@
  "area": "apps.guide-stoat.src.steps.20-schemas_1",
  "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
  "files": [
-  "apps/guide-stoat/src/steps/20-schemas/ActionButton.tsx",
   "apps/guide-stoat/src/steps/20-schemas/BoxInsert.tsx",
   "apps/guide-stoat/src/steps/20-schemas/DispatchLog.tsx",
   "apps/guide-stoat/src/steps/20-schemas/GridField.tsx",
-  "apps/guide-stoat/src/steps/20-schemas/HistoryPanel.tsx",
-  "apps/guide-stoat/src/steps/20-schemas/PageCaption.tsx",
   "apps/guide-stoat/src/steps/20-schemas/PrefsBar.tsx",
-  "apps/guide-stoat/src/steps/20-schemas/SelectionList.tsx",
   "apps/guide-stoat/src/steps/20-schemas/Stoat.css",
   "apps/guide-stoat/src/steps/20-schemas/Stoat.tsx"
  ],
@@ -67,6 +63,66 @@
    "at": "2026-12-24T09:03:12.798Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4235772,
+   "minutes": 1.8884,
+   "at": "2026-12-26T06:19:46.138Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5951662999999999,
+   "minutes": 2.9063,
+   "at": "2026-12-26T06:22:48.162Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4881064,
+   "minutes": 2.662266666666667,
+   "at": "2026-12-26T06:25:31.681Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.6234182,
+   "minutes": 3.0050166666666667,
+   "at": "2026-12-26T06:28:41.522Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.43819129999999995,
+   "minutes": 2.1132833333333334,
+   "at": "2026-12-26T06:30:59.962Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -349,16 +405,379 @@
    "confidence": "sure",
    "firstOccasion": 5,
    "sightings": [
-    5
+    5,
+    8,
+    9
    ],
    "sources": {
     "codex": [
-     5
+     5,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Grid spacing documentation promises CSS units the field does not support",
+   "where": "apps/guide-stoat/src/steps/30-kit/GridField.tsx:4 (GridField)",
+   "severity": "low",
+   "scenario": "A reader enters `2rem` based on the claim that any CSS length unit is accepted. The field rejects the entry because its table contains only absolute units. The documentation should describe the supported absolute units.",
+   "size": "line",
+   "cause": "absolute unit table described as all CSS units",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.30-kit_1",
+    "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+    "id": "D5",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The dispatch log drops Escape when it closes Arrange",
+   "where": "apps/guide-stoat/src/steps/20-schemas/DispatchLog.tsx:96 (DispatchLog)",
+   "severity": "medium",
+   "scenario": "Open Arrange on the main canvas with A and press Escape. The dispatcher closes Arrange and records a handled dispatch with `skipped: 'keymap'`, but Escape matches none of Arrange's L/R/T/B bindings, so the log keeps showing the previous input. It should show that Escape was handled by the keymap.",
+   "size": "function",
+   "cause": "uses a binding match as the condition for logging any dispatch",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Box insertion ignores its declared label option",
+   "where": "apps/guide-stoat/src/steps/20-schemas/BoxInsert.tsx:35 (BoxInsert)",
+   "severity": "low",
+   "scenario": "Use the declared insert kind to commit `{ kind: 'box', label: 'Review' }`. The child is labeled `Drawn` instead of `Review`. The stencil builder in chapter 27 already produces this exact shape of insert parameters, and the chapter 20 insert dep accepts the same type.",
+   "size": "line",
+   "cause": "hard-coded label text",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Turning off box snapping also removes Alt-hover distance measurements",
+   "where": "apps/guide-stoat/src/steps/20-schemas/Stoat.tsx:142 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Select Start, hold Alt over another box, and observe the distance readout. Untick To other boxes and repeat. The readout disappears along with drag snapping, although the preference describes aligning dragged boxes and the measurement is a separate hover contribution.",
+   "size": "function",
+   "cause": "the snapping preference gates the entire spacing hints preset",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The overview overflows its panel in narrow stacked frames",
+   "where": "apps/guide-stoat/src/steps/20-schemas/Stoat.tsx:272 (StoatEditor)",
+   "severity": "low",
+   "scenario": "Host Stoat in a 240 CSS pixel frame. The panels stack and their width follows the padded app content, but the overview canvas still reserves 240 pixels before panel borders or scrollbar space. The sidebar acquires sideways overflow and the whole overview is no longer visible at once. Its width and page fit should follow the available width.",
+   "fix": [
+    "apps/guide-stoat/src/steps/20-schemas/Stoat.tsx",
+    "apps/guide-stoat/src/steps/20-schemas/Stoat.css"
+   ],
+   "size": "function",
+   "cause": "fixed overview width in the responsive layout",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Drawing inside an entered group inserts the box at the scene root",
+   "where": "apps/guide-stoat/src/steps/20-schemas/BoxInsert.tsx:37 (BoxInsert)",
+   "severity": "medium",
+   "scenario": "Double-click the initial group with Select, switch to Box, and draw inside it. The insert gesture resolves the entered group as its destination, but the box is inserted at the root. The new box stays behind when the group moves and falls outside the entered group's selection scope.",
+   "size": "function",
+   "cause": "custom insert hardcodes a root parent",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Dispatch log leaves the Space key blank",
+   "where": "apps/guide-stoat/src/steps/20-schemas/DispatchLog.tsx:13 (inputOf)",
+   "severity": "low",
+   "scenario": "Hold Space on the main canvas to temporarily switch to Hand. The held-key dispatch records the browser key value as a literal space, so the input heading displays only `keyHeld`. It should identify Space as the input that switched tools.",
+   "size": "line",
+   "cause": "raw whitespace key rendered in collapsing HTML text",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The grid snaps boxes to lines it does not draw",
+   "where": "apps/guide-stoat/src/steps/20-schemas/Stoat.tsx:143 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Pan to expose the striped workspace left of the page, then drag Start there with Snap enabled and no nearby alignment target. The box can still jump to the 20-unit lattice in the striped area even though there are no grid lines there. The preset uses PAGE bounds for painting alone and offers unbounded fallback snap targets. The visible grid and its snap targets should cover the same area.",
+   "fix": [
+    "packages/guides/src/grid/preset.ts",
+    "packages/guides/src/sources/grid.ts"
+   ],
+   "size": "design",
+   "cause": "page bounds constrain only grid painting",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Dispatch records can grow the entire editor instead of scrolling in the log",
+   "where": "apps/guide-stoat/src/steps/20-schemas/Stoat.css:57 (.stoat-body)",
+   "severity": "low",
+   "scenario": "In a side-by-side frame tall enough for the stage and a short log, fill the log with dispatches that each have several candidate rows. The body's min-content height includes the main column's min-content height, which includes the log's contents because the log has only inline-size containment. The editor can grow past its frame and scroll as a whole instead of keeping the canvas and sidebar in place while the log scrolls.",
+   "size": "line",
+   "cause": "log block size contributes to ancestor minimum height",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Box insertion loses the minimum size before subsequent resizes",
+   "where": "apps/guide-stoat/src/steps/20-schemas/BoxInsert.tsx:29 (BoxInsert)",
+   "severity": "low",
+   "scenario": "A box tool binding supplies `minSize: { width: 100, height: 60 }`. The insert action applies the minimum during drawing and passes it to the dep. The dep drops it when creating the box data, so a later Select resize can shrink the box to the demo's 60-by-40 floor. The inserted box should retain its own minimum for future resizes.",
+   "fix": [
+    "apps/guide-stoat/src/steps/18-picking/model.ts"
+   ],
+   "size": "function",
+   "cause": "per-box constraint omitted from stored data",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Box insertion ignores an explicit stroke width",
+   "where": "apps/guide-stoat/src/steps/20-schemas/BoxInsert.tsx:32 (BoxInsert)",
+   "severity": "low",
+   "scenario": "A box insert binding supplies a stroke width of 6. The insert action puts it in `extras.style.strokeWidth`, but the dep always commits a 2-unit outline. A supplied width should reach the stored stroke, with 2 as the fallback.",
+   "size": "line",
+   "cause": "hard-coded stroke width",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "The major-line control can display a count different from the grid's",
+   "where": "apps/guide-stoat/src/steps/20-schemas/PrefsBar.tsx:22 (AccentField)",
+   "severity": "low",
+   "scenario": "Type 2.5 into Major line every and press Enter. The number field accepts the fractional value inside its range and the preference keeps it, but the grid floors the count and accents every second line. The field and renderer should use the same whole-number count.",
+   "fix": [
+    "apps/guide-stoat/src/steps/20-schemas/prefs.ts"
+   ],
+   "size": "line",
+   "cause": "a step of one affects nudges but does not validate typed counts",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "The dispatch log can be unreachable for keyboard scrolling",
+   "where": "apps/guide-stoat/src/steps/20-schemas/DispatchLog.tsx:106 (DispatchLog)",
+   "severity": "low",
+   "scenario": "In Safari, generate several dispatches in a short frame, then try to Tab into the log and scroll to an older record. The overflow list has no tab stop and its read-only tables have no focusable controls. The user can tab past the log but cannot focus it to scroll its contents with the keyboard.",
+   "size": "line",
+   "cause": "unfocusable overflow container",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Drawing on the locked boxes layer throws on release",
+   "where": "apps/guide-stoat/src/steps/20-schemas/BoxInsert.tsx:36 (BoxInsert)",
+   "severity": "medium",
+   "scenario": "Lock the boxes layer in Paint order, then drag with the Box tool → the custom commit calls scene.add through the insert op and hits the scene's throwing layer-lock guard. A refused insert should return null, as the preceding chapter's BoxInsert does.",
+   "size": "line",
+   "cause": "missing destination-layer lock check",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Re-entering the displayed grid spacing can change the saved spacing",
+   "where": "apps/guide-stoat/src/steps/20-schemas/GridField.tsx:7 (SPACING_DISPLAY)",
+   "severity": "low",
+   "scenario": "Enter 5mm and commit → the document stores about 18.897638 world units and the field shows 18.9px. Select all, type that displayed 18.9px, and commit → a second Grid history entry changes the spacing to 18.9 even though the field shows the same text. The editable value should round-trip to the stored spacing.",
+   "size": "line",
+   "cause": "editable display rounds more than the commit path",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
     ]
    }
   }
  ],
  "target": 1000,
  "parent": "apps.guide-stoat.src.steps.20-schemas",
- "lines": 806
+ "lines": 806,
+ "reviewAt": "0982c4dc7c15d1d7b831c4d068b58622a2554e32",
+ "fixMoves": [
+  {
+   "run": 1606,
+   "after": 5,
+   "from": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "to": "134fcfcf3e2ddad45f3477d4c0bf084abaa1913f",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "134fcfcf3e2ddad45f3477d4c0bf084abaa1913f",
+   "to": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "changed": true
+  },
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "to": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "to": "0982c4dc7c15d1d7b831c4d068b58622a2554e32",
+   "kept": 0.941,
+   "lost": 5
+  }
+ ]
 }

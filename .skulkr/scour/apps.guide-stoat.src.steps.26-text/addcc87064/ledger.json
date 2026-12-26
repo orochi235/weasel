@@ -2,20 +2,12 @@
  "area": "apps.guide-stoat.src.steps.26-text",
  "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
  "files": [
-  "apps/guide-stoat/src/steps/26-text/ActionButton.tsx",
+  "apps/guide-stoat/src/steps/26-text/BoxColorSlider.tsx",
   "apps/guide-stoat/src/steps/26-text/BoxInsert.tsx",
-  "apps/guide-stoat/src/steps/26-text/DispatchLog.tsx",
-  "apps/guide-stoat/src/steps/26-text/GridField.tsx",
-  "apps/guide-stoat/src/steps/26-text/HistoryPanel.tsx",
-  "apps/guide-stoat/src/steps/26-text/PageCaption.tsx",
-  "apps/guide-stoat/src/steps/26-text/Preferences.tsx",
   "apps/guide-stoat/src/steps/26-text/SelectionList.tsx",
   "apps/guide-stoat/src/steps/26-text/Stoat.css",
   "apps/guide-stoat/src/steps/26-text/Stoat.tsx",
   "apps/guide-stoat/src/steps/26-text/StylePanel.tsx",
-  "apps/guide-stoat/src/steps/26-text/TreePanel.tsx",
-  "apps/guide-stoat/src/steps/26-text/arrange.ts",
-  "apps/guide-stoat/src/steps/26-text/centers.ts",
   "apps/guide-stoat/src/steps/26-text/commands.ts",
   "apps/guide-stoat/src/steps/26-text/connect.ts",
   "apps/guide-stoat/src/steps/26-text/document.ts",
@@ -23,18 +15,11 @@
   "apps/guide-stoat/src/steps/26-text/edits.ts",
   "apps/guide-stoat/src/steps/26-text/file.ts",
   "apps/guide-stoat/src/steps/26-text/fonts.ts",
-  "apps/guide-stoat/src/steps/26-text/handle.ts",
   "apps/guide-stoat/src/steps/26-text/label.ts",
-  "apps/guide-stoat/src/steps/26-text/lane.ts",
   "apps/guide-stoat/src/steps/26-text/link.ts",
-  "apps/guide-stoat/src/steps/26-text/menus.ts",
-  "apps/guide-stoat/src/steps/26-text/pages.ts",
+  "apps/guide-stoat/src/steps/26-text/model.ts",
   "apps/guide-stoat/src/steps/26-text/paint.ts",
-  "apps/guide-stoat/src/steps/26-text/prefs.ts",
-  "apps/guide-stoat/src/steps/26-text/preset.ts",
-  "apps/guide-stoat/src/steps/26-text/properties.ts",
-  "apps/guide-stoat/src/steps/26-text/rulers.ts",
-  "apps/guide-stoat/src/steps/26-text/tools.ts"
+  "apps/guide-stoat/src/steps/26-text/preset.ts"
  ],
  "occasions": [
   {
@@ -90,6 +75,54 @@
    "at": "2026-12-24T09:27:16.223Z",
    "matcher": "claude-opus-5-6",
    "findings": 10
+  },
+  {
+   "n": 6,
+   "source": "carryover",
+   "kind": "ingest",
+   "file": "reviews/06-carryover.md",
+   "costUsd": 0.17324119999999998,
+   "minutes": 0.24426666666666666,
+   "at": "2026-12-26T05:28:34.212Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "13589236311870eab1e9e5a4afb62f2d2110f5d5",
+   "findings": 2
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.7717262,
+   "minutes": 4.052983333333334,
+   "at": "2026-12-26T05:32:49.484Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5501184,
+   "minutes": 2.91685,
+   "at": "2026-12-26T05:36:00.178Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.7547990000000001,
+   "minutes": 3.8120833333333333,
+   "at": "2026-12-26T05:40:09.005Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -391,7 +424,8 @@
    "fix": [
     "apps/guide-stoat/src/steps/26-text/BoxInsert.tsx",
     "apps/guide-stoat/src/steps/26-text/edits.ts",
-    "apps/guide-stoat/src/steps/26-text/label.ts"
+    "apps/guide-stoat/src/steps/26-text/label.ts",
+    "apps/guide-stoat/src/steps/26-text/document.ts"
    ],
    "size": "design",
    "cause": "Child label dimensions are captured only at insertion",
@@ -399,12 +433,18 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    5
+    5,
+    7,
+    8,
+    9
    ],
    "sources": {
     "codex": [
      2,
-     5
+     5,
+     7,
+     8,
+     9
     ]
    }
   },
@@ -624,6 +664,252 @@
      5
     ]
    }
+  },
+  {
+   "id": "D24",
+   "claim": "The connection handle claims modified clicks and drags that its bindings do not match, so the press is dropped with a dev warning",
+   "where": "apps/guide-stoat/src/steps/26-text/connect.ts:116 (connectContribution)",
+   "severity": "low",
+   "scenario": "Select a box so its connection handle shows, then Shift-click the handle: the press is claimed, no binding takes it, and it is dropped with a development warning",
+   "fix": [
+    "apps/guide-stoat/src/steps/26-text/connect.ts"
+   ],
+   "cause": "handle bindings do not take mods: ANY_MODS",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "carryover": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A connection dropped on a touching or overlapping box writes a link that is never drawn and cannot be picked",
+   "where": "apps/guide-stoat/src/steps/26-text/connect.ts:84 (connectAction onEnd)",
+   "severity": "medium",
+   "scenario": "Place two boxes so they touch or overlap, drag from one's connection handle and let go over the other: a link node is added whose linkPath is null, so it is saved and undoable but invisible and unselectable",
+   "fix": [
+    "apps/guide-stoat/src/steps/26-text/connect.ts",
+    "apps/guide-stoat/src/steps/26-text/link.ts"
+   ],
+   "cause": "onEnd calls addLink without checking that the link would have a line",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "carryover": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Drawing a box while inside a group inserts it outside that group",
+   "where": "apps/guide-stoat/src/steps/26-text/BoxInsert.tsx:38 (BoxInsert)",
+   "severity": "medium",
+   "scenario": "Double-click the opening group to enter it, switch to the Box tool, and draw on Page 1 beside a group member. The kit computes the insert's snap scope using the entered group, but BoxInsert only gives insertSite the press point. The committed box and label go under Page 1, outside the entered group. They should land in the same admitted container the gesture used.",
+   "size": "function",
+   "cause": "custom insert dep drops the entered container",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Open can restore pre-text labels through Undo without upgrading them",
+   "where": "apps/guide-stoat/src/steps/26-text/file.ts:45 (openFromFile)",
+   "severity": "medium",
+   "scenario": "In Chapter 25, delete every labeled box and save while those deletions are still undoable. Chapter 26 finds no labels in the current snapshot, so it leaves the fingerprint intact and restores the paired history. Undo then inserts a label carrying only the old role and text, bypassing the Chapter 26 typography, padding, and vertical alignment applied when the same box survives in the snapshot.",
+   "fix": [
+    "apps/guide-stoat/src/steps/26-text/label.ts"
+   ],
+   "size": "design",
+   "cause": "legacy data check covers snapshot nodes only",
+   "confidence": "sure",
+   "recurs": "D17",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Add box puts new boxes in a hidden lane",
+   "where": "apps/guide-stoat/src/steps/26-text/edits.ts:39 (canAddBox)",
+   "severity": "medium",
+   "scenario": "Hide Lane in Paint order, then press Add box or B. The command remains enabled and fills an invisible slot, with no new box on either canvas. It should refuse the hidden lane, including when the page that contains it is hidden.",
+   "size": "line",
+   "cause": "lane availability omits effective visibility",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Long labels paint beyond the edges of their boxes",
+   "where": "apps/guide-stoat/src/steps/26-text/label.ts:21 (labelData)",
+   "severity": "medium",
+   "scenario": "Edit Start and enter eight short lines using Shift+Enter. At 16 world units per font em, the block is taller than the 80-unit box. The text painter defaults to visible overflow, so the centered label spills into the surrounding diagram. The label should stay inside the box used for its layout.",
+   "size": "line",
+   "cause": "label opts into wrapping without bounding overflow",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "The palette slider reports a translucent fill as its opaque swatch",
+   "where": "apps/guide-stoat/src/steps/26-text/edits.ts:94 (colorIndexOf)",
+   "severity": "low",
+   "scenario": "Select Start and use the Style panel's Fill color editor to reduce the opacity of its opening blue. The slider still announces the blue palette swatch when the paint carries the same RGB and separate opacity, though no palette step produces that translucent fill. The slider should show its outside-the-palette position. The color-only equality in boxWithColor likewise treats the translucent fill as already equal to the opaque blue.",
+   "size": "function",
+   "cause": "palette equality compares the color string alone",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Box names in the list wrap instead of truncating with an ellipsis",
+   "where": "apps/guide-stoat/src/steps/26-text/Stoat.css:197 (.stoat-list-name)",
+   "severity": "low",
+   "scenario": "Give Start a multiword name wider than its column in the Boxes list. The name can wrap onto multiple lines because the style leaves normal whitespace wrapping enabled. The row grows instead of cutting the name short as specified by the list stylesheet.",
+   "size": "line",
+   "cause": "missing single-line overflow styling",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Changing Start's palette color resets its fill opacity",
+   "where": "apps/guide-stoat/src/steps/26-text/edits.ts:105 (boxWithColor)",
+   "severity": "low",
+   "scenario": "Select Start and set its solid fill to 50% opacity in the Style panel. Move Start's color slider one swatch. Both the preview and commit replace the paint with a bare color and make the fill fully opaque. A hue change on this color control should preserve the solid fill's opacity, as the kit's color-only fill edit does.",
+   "size": "line",
+   "cause": "solid paint is rebuilt without its opacity",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "The color slider announces the previous swatch during a drag",
+   "where": "apps/guide-stoat/src/steps/26-text/BoxColorSlider.tsx:31 (BoxColorSlider)",
+   "severity": "low",
+   "scenario": "Drag Start's slider from blue to orange without releasing → the thumb and canvas preview advance but the thumb's aria-valuetext still says the stored blue hex. The slider prefers the supplied thumb valueText over its current numeric value.",
+   "size": "function",
+   "cause": "accessible value text tracks the stored value only",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Clearing a box label leaves its list row without a box name",
+   "where": "apps/guide-stoat/src/steps/26-text/SelectionList.tsx:29 (nameOf)",
+   "severity": "low",
+   "scenario": "Double-click Start, select all of its label, delete it, and press Enter → the Start row contains only its page caption. A box whose label has actually been removed gets its node ID as a fallback, but a committed empty or whitespace-only label suppresses that fallback.",
+   "size": "line",
+   "cause": "existing blank label bypasses fallback naming",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "The box insert type advertises fill and stroke overrides that it drops",
+   "where": "apps/guide-stoat/src/steps/26-text/BoxInsert.tsx:15 (InsertExtrasByKind.box)",
+   "severity": "low",
+   "scenario": "Use the insert dep's documented style contract with `{ kind: 'box', style: { fill: null, stroke: null } }` → it typechecks, but the box still receives both preference paints. Stroke width is read from the same options record, so a style mixing width and paint overrides is only partly honored.",
+   "size": "design",
+   "cause": "broad shared extras type for a partially implemented style contract",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -664,7 +950,25 @@
    "from": "c45dfb317c1be5db9d8ec574d8bb4dae1bda6cf3",
    "to": "c45dfb317c1be5db9d8ec574d8bb4dae1bda6cf3",
    "changed": false
+  },
+  {
+   "id": "D13",
+   "run": null,
+   "verdict": "filed",
+   "after": 9,
+   "from": "02aa3ebe7062fd925f5eb6a3ae1bd3126bee5161",
+   "to": "02aa3ebe7062fd925f5eb6a3ae1bd3126bee5161",
+   "changed": false
   }
  ],
- "reviewAt": "c45dfb317c1be5db9d8ec574d8bb4dae1bda6cf3"
+ "reviewAt": "02aa3ebe7062fd925f5eb6a3ae1bd3126bee5161",
+ "fixMoves": [
+  {
+   "run": 1804,
+   "after": 5,
+   "from": "c45dfb317c1be5db9d8ec574d8bb4dae1bda6cf3",
+   "to": "02aa3ebe7062fd925f5eb6a3ae1bd3126bee5161",
+   "changed": true
+  }
+ ]
 }

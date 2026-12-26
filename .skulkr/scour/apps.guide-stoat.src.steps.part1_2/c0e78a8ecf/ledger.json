@@ -4,18 +4,14 @@
  "files": [
   "apps/guide-stoat/src/steps/06-ops/edits.ts",
   "apps/guide-stoat/src/steps/07-history/HistoryPanel.tsx",
-  "apps/guide-stoat/src/steps/07-history/PageCaption.tsx",
+  "apps/guide-stoat/src/steps/07-history/StartColor.tsx",
   "apps/guide-stoat/src/steps/07-history/Stoat.css",
   "apps/guide-stoat/src/steps/07-history/Stoat.tsx",
-  "apps/guide-stoat/src/steps/07-history/TreePanel.tsx",
-  "apps/guide-stoat/src/steps/07-history/drawBox.ts",
   "apps/guide-stoat/src/steps/07-history/edits.ts",
-  "apps/guide-stoat/src/steps/08-selection/HistoryPanel.tsx",
-  "apps/guide-stoat/src/steps/08-selection/PageCaption.tsx",
   "apps/guide-stoat/src/steps/08-selection/SelectionList.tsx",
+  "apps/guide-stoat/src/steps/08-selection/StartColor.tsx",
   "apps/guide-stoat/src/steps/08-selection/Stoat.css",
-  "apps/guide-stoat/src/steps/08-selection/Stoat.tsx",
-  "apps/guide-stoat/src/steps/08-selection/TreePanel.tsx"
+  "apps/guide-stoat/src/steps/08-selection/Stoat.tsx"
  ],
  "occasions": [
   {
@@ -71,6 +67,66 @@
    "at": "2026-12-24T10:36:14.299Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5052447,
+   "minutes": 2.65945,
+   "at": "2026-12-26T05:57:42.043Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5441267,
+   "minutes": 2.794033333333333,
+   "at": "2026-12-26T06:00:47.428Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4527893,
+   "minutes": 2.0956,
+   "at": "2026-12-26T06:03:00.563Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5017150000000001,
+   "minutes": 2.617283333333333,
+   "at": "2026-12-26T06:05:49.774Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4221171,
+   "minutes": 1.8703,
+   "at": "2026-12-26T06:07:48.008Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -447,9 +503,309 @@
      4
     ]
    }
+  },
+  {
+   "id": "D15",
+   "claim": "Last step can show an edit from the previous document",
+   "where": "apps/guide-stoat/src/steps/36-large/HistoryPanel.tsx:15 (HistoryPanel)",
+   "severity": "low",
+   "scenario": "Recolor and then choose New. The scene stays mounted and loadState replaces its history, but the panel's last-step state is only set by the step observer and still describes the old document's edit.",
+   "fix": [
+    "apps/guide-stoat/src/steps/36-large/Panels.tsx",
+    "apps/guide-stoat/src/steps/36-large/Stoat.tsx",
+    "apps/guide-stoat/src/steps/36-large/HistoryPanel.tsx"
+   ],
+   "size": "function",
+   "cause": "last-step state is keyed to scene identity rather than document identity",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.36-large.part1_1",
+    "commit": "6865f7e18642146550a01723deef2cbcf72ad9b1",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "apps.guide-stoat.src.steps.36-large",
+     "commit": "afb20b7ad65c28d6eb288d80da352019dcf950d0",
+     "id": "D12",
+     "sightings": [
+      1,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "New documents show a last history step from the previous document",
+   "where": "apps/guide-stoat/src/steps/46-chart/HistoryPanel.tsx:15 (HistoryPanel)",
+   "severity": "low",
+   "scenario": "Draw a box, undo it, and choose New. The scene loads in place and clears its history, while the panel retains its observed undo label. The new document shows Start of history beside the old document's last step.",
+   "fix": [
+    "apps/guide-stoat/src/steps/46-chart/Stoat.tsx",
+    "apps/guide-stoat/src/steps/46-chart/Panels.tsx"
+   ],
+   "size": "function",
+   "cause": "last-step state follows scene identity across document replacement",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.46-chart_1",
+    "commit": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+    "id": "D16",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Canceling a color drag permanently trims undo or redo history",
+   "where": "apps/guide-stoat/src/steps/07-history/StartColor.tsx:40 (StartColor), apps/guide-stoat/src/steps/08-selection/StartColor.tsx:40 (StartColor)",
+   "severity": "medium",
+   "scenario": "Add a box and undo it, then move the color slider and cancel. The first preview retires the existing Add box redo entry. Cancel undoes the preview and drops its redo entry, leaving Add box no longer redoable. A preview at the 20-entry undo limit can likewise evict the oldest entry before cancel. A canceled drag should preserve the history available when it began.",
+   "fix": [
+    "apps/guide-stoat/src/steps/07-history/edits.ts",
+    "apps/guide-stoat/src/steps/08-selection/edits.ts",
+    "apps/guide-stoat/src/steps/07-history/StartColor.tsx",
+    "apps/guide-stoat/src/steps/08-selection/StartColor.tsx"
+   ],
+   "size": "design",
+   "cause": "live previews push into the main history and cancellation only reverses the newest entry",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Color previews survive cancellation after a lock is recorded",
+   "where": "apps/guide-stoat/src/steps/07-history/StartColor.tsx:40 (StartColor), apps/guide-stoat/src/steps/08-selection/StartColor.tsx:40 (StartColor)",
+   "severity": "medium",
+   "scenario": "Hold a color drag after changing Start's fill and use a second touch to lock the boxes layer in Paint order. The lock becomes the newest entry and disables the slider, which cancels its active edit. The cancel handler refuses to roll back the earlier Color entry, so Start stays recolored under the lock. Canceling should restore the pre-drag fill while preserving the lock.",
+   "size": "design",
+   "cause": "rollback only handles a preview at the top of the undo stack",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/07-history/StartColor.tsx",
+    "apps/guide-stoat/src/steps/08-selection/StartColor.tsx",
+    "apps/guide-stoat/src/steps/07-history/edits.ts",
+    "apps/guide-stoat/src/steps/08-selection/edits.ts"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "Repeated Move group clicks can leave the group permanently out of view in the Ops demo",
+   "where": "apps/guide-stoat/src/steps/06-ops/edits.ts:90 (moveGroup)",
+   "severity": "low",
+   "scenario": "Press Move group 25 times. Its top moves from y=30 to y=1030, beyond the scene the demo can show even at its minimum zoom. The button still moves it farther down, and this chapter has no Undo or move-up control. The user should be able to keep the group in reach or bring it back without reloading the demo.",
+   "fix": [
+    "apps/guide-stoat/src/steps/06-ops/Stoat.tsx"
+   ],
+   "size": "design",
+   "cause": "unbounded translation in a demo with bounded navigation and no reverse motion",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The color slider keeps the preview color when dragged back onto the outside-palette stop",
+   "where": "apps/guide-stoat/src/steps/07-history/StartColor.tsx:34 (StartColor)",
+   "severity": "medium",
+   "scenario": "Recolor once to give Start the gradient. Drag from the leftmost stop to orange, then back into the leftmost stop's range before releasing. While the pointer is on that stop, Start stays orange and the controlled thumb stays on orange. Releasing there takes the edit back, so the gradient only reappears after release. The preview should track the stop while dragging.",
+   "fix": [
+    "apps/guide-stoat/src/steps/07-history/StartColor.tsx",
+    "apps/guide-stoat/src/steps/08-selection/StartColor.tsx",
+    "apps/guide-stoat/src/steps/07-history/edits.ts",
+    "apps/guide-stoat/src/steps/08-selection/edits.ts"
+   ],
+   "size": "function",
+   "cause": "The gesture preserves the negative stop in its scale but discards input at that stop.",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Repeated Move group clicks in the history chapter can put Work and Done beyond both the viewport and the retained undo history",
+   "where": "apps/guide-stoat/src/steps/07-history/Stoat.tsx:140 (StoatEditor)",
+   "severity": "low",
+   "scenario": "Press Move group 40 times. Work and Done start at world y=40 and move down 40 units each time. Even after undoing all 20 retained moves, their top is at y=840. The maximum visible bottom is y=790 at 25% zoom with the 320-pixel canvas centered on the pan bounds, so the user cannot view the boxes or undo far enough to retrieve them. The move and view limits should keep the boxes reachable.",
+   "fix": [
+    "apps/guide-stoat/src/steps/07-history/Stoat.tsx",
+    "apps/guide-stoat/src/steps/08-selection/Stoat.tsx"
+   ],
+   "size": "function",
+   "cause": "Move group has no positional limit and the viewport bounds are fixed.",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "The last-step readout carries over when the history panel receives a different scene",
+   "where": "apps/guide-stoat/src/steps/07-history/HistoryPanel.tsx:15 (HistoryPanel)",
+   "severity": "low",
+   "scenario": "In a mounted ReplayApp, perform an edit in the first scene, then supply a new scene through its scene prop. The panel shows the new scene's entries alongside the old scene's last edit until the new scene produces a history event. The fresh scene's readout should start at none.",
+   "fix": [
+    "apps/guide-stoat/src/steps/07-history/HistoryPanel.tsx"
+   ],
+   "size": "line",
+   "cause": "The observer changes scenes but the state holding its last report survives.",
+   "confidence": "sure",
+   "recurs": "D15",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Canceling a sidebar resize can overwrite the preferred width",
+   "where": "apps/guide-stoat/src/steps/07-history/Stoat.tsx:149 (StoatEditor), apps/guide-stoat/src/steps/08-selection/Stoat.tsx:161 (StoatEditor)",
+   "severity": "low",
+   "scenario": "Open Stoat wide enough for its default 260px sidebar, narrow the window until the sidebar is capped at about 230px, drag it narrower, and press Escape. The handle restores the displayed 230px by calling setSide, overwriting the saved 260px. On widening the window again, the sidebar stays at 230px, even though the resize was canceled.",
+   "size": "function",
+   "cause": "drag previews and rollback both overwrite the preferred width",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Canceling a color drag also undoes a selection change made after the drag began",
+   "where": "apps/guide-stoat/src/steps/08-selection/StartColor.tsx:42 (StartColor)",
+   "severity": "low",
+   "scenario": "Select Start, drag its color to a new stop, then select Work from the list with the keyboard or a second touch while the drag is held. Selection adds no history entry, so on Escape the Color entry is still newest. The handler calls scene.undo(), which restores the entry's selectionBefore and selects Start again. Cancel should restore Start's fill and keep Work selected.",
+   "size": "function",
+   "cause": "cancel uses history traversal that restores selection",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Consecutive edits with the same label can leave a standalone history list stale",
+   "where": "apps/guide-stoat/src/steps/07-history/HistoryPanel.tsx:15 (HistoryPanel)",
+   "severity": "low",
+   "scenario": "Use the standalone mount from apps/guide-stoat/src/steps/40-export/HistoryPanel.test.tsx and call addBox(scene) twice in separate acts. Both observer notifications set the same `push: Add box` string. React can bail out on the second state update, leaving the history list with one Add box row and the old current index until a different notification triggers a render. The two entries should appear as soon as they are pushed.",
+   "size": "function",
+   "cause": "history list refresh depends on changes to the status string",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
  "target": 1000,
  "parent": "apps.guide-stoat.src.steps.part1",
- "lines": 974
+ "lines": 974,
+ "reviewAt": "c2830e862d227ec36caadd0187e0f5397aaf3306",
+ "fixMoves": [
+  {
+   "run": 1680,
+   "after": 5,
+   "from": "c0e78a8ecf82bff2722074829ffea4c212a4f0d9",
+   "to": "7e350bc851071e97bab6b578642ee5b916ca3a5e",
+   "changed": true
+  },
+  {
+   "run": 1704,
+   "after": 5,
+   "from": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "to": "c2830e862d227ec36caadd0187e0f5397aaf3306",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "7e350bc851071e97bab6b578642ee5b916ca3a5e",
+   "to": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "changed": false
+  }
+ ]
 }

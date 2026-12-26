@@ -2,24 +2,22 @@
  "area": "apps.guide-stoat.src.steps.23-containers_2",
  "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
  "files": [
-  "apps/guide-stoat/src/steps/23-containers/arrange.ts",
-  "apps/guide-stoat/src/steps/23-containers/centers.ts",
   "apps/guide-stoat/src/steps/23-containers/commands.ts",
   "apps/guide-stoat/src/steps/23-containers/connect.ts",
   "apps/guide-stoat/src/steps/23-containers/document.ts",
   "apps/guide-stoat/src/steps/23-containers/drawBox.ts",
   "apps/guide-stoat/src/steps/23-containers/edits.ts",
   "apps/guide-stoat/src/steps/23-containers/file.ts",
-  "apps/guide-stoat/src/steps/23-containers/handle.ts",
   "apps/guide-stoat/src/steps/23-containers/lane.ts",
   "apps/guide-stoat/src/steps/23-containers/menus.ts",
+  "apps/guide-stoat/src/steps/23-containers/model.ts",
   "apps/guide-stoat/src/steps/23-containers/pages.ts",
   "apps/guide-stoat/src/steps/23-containers/paint.ts",
-  "apps/guide-stoat/src/steps/23-containers/prefs.ts",
+  "apps/guide-stoat/src/steps/23-containers/paper.ts",
   "apps/guide-stoat/src/steps/23-containers/preset.ts",
   "apps/guide-stoat/src/steps/23-containers/properties.ts",
   "apps/guide-stoat/src/steps/23-containers/rulers.ts",
-  "apps/guide-stoat/src/steps/23-containers/tools.ts"
+  "apps/guide-stoat/src/steps/23-containers/sideFit.ts"
  ],
  "occasions": [
   {
@@ -75,6 +73,66 @@
    "at": "2026-12-24T09:18:26.466Z",
    "matcher": "claude-opus-5-6",
    "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "carryover",
+   "kind": "ingest",
+   "file": "reviews/06-carryover.md",
+   "costUsd": 0.1625772,
+   "minutes": 0.20993333333333333,
+   "at": "2026-12-26T08:14:45.746Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "13589236311870eab1e9e5a4afb62f2d2110f5d5",
+   "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.49980879999999994,
+   "minutes": 2.593483333333333,
+   "at": "2026-12-26T08:17:32.842Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.6380117000000001,
+   "minutes": 3.25055,
+   "at": "2026-12-26T08:20:55.752Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.7597476,
+   "minutes": 3.320516666666667,
+   "at": "2026-12-26T08:24:22.932Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.5975359,
+   "minutes": 2.77635,
+   "at": "2026-12-26T08:27:14.764Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
   }
  ],
  "defects": [
@@ -245,12 +303,18 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    3
+    3,
+    7,
+    9,
+    10
    ],
    "sources": {
     "codex": [
      1,
-     3
+     3,
+     7,
+     9,
+     10
     ]
    }
   },
@@ -576,6 +640,393 @@
      3
     ]
    }
+  },
+  {
+   "id": "D22",
+   "claim": "A modified click on the connection handle, or a drag with a modifier outside the snap roles, is claimed by the handle's surface but matches no binding, so it is dropped with a dev warning",
+   "where": "apps/guide-stoat/src/steps/23-containers/connect.ts:109 (click binding)",
+   "severity": "low",
+   "scenario": "Select a box so its connection handle shows, then Shift-click the handle, or click it with any modifier the bindings do not name: the press is claimed, no binding takes it, and it is dropped with a development warning. A drag with a modifier outside SNAP_ROLE_MODS is likewise claimed and dropped.",
+   "fix": [
+    "apps/guide-stoat/src/steps/23-containers/connect.ts"
+   ],
+   "size": "line",
+   "cause": "handle bindings do not take mods: ANY_MODS while the surface claims every press",
+   "confidence": "sure",
+   "recurs": "D14",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "carryover": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Zoom Out can zoom in after Fit page",
+   "where": "apps/guide-stoat/src/steps/23-containers/commands.ts:59 (commandsOf)",
+   "severity": "medium",
+   "scenario": "Fit a 600-unit page in a 170 CSS-pixel-wide stage with enough height. The fit uses 16 pixels of padding on each side and sets the scale to 0.23. Zoom Out multiplies by 0.8 and clamps the result to 0.25, increasing the scale and clipping the page.",
+   "fix": [
+    "apps/guide-stoat/src/steps/23-containers/pages.ts",
+    "apps/guide-stoat/src/steps/23-containers/commands.ts"
+   ],
+   "size": "function",
+   "cause": "page fitting and incremental zoom use different lower bounds",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Next page can navigate to paper the canvas deliberately hides",
+   "where": "apps/guide-stoat/src/steps/23-containers/commands.ts:107 (commandsOf)",
+   "severity": "medium",
+   "scenario": "Hide page 2 and invoke Next page from page 1. The command uses the full placed-page array and fits page 2, even though the canvas filters that page out of the paper and caption layers and suppresses its contents. Fit page then fits the same blank location.",
+   "fix": [
+    "apps/guide-stoat/src/steps/23-containers/Stoat.tsx",
+    "apps/guide-stoat/src/steps/23-containers/commands.ts",
+    "apps/guide-stoat/src/steps/23-containers/pages.ts"
+   ],
+   "size": "function",
+   "cause": "navigation receives a different page set from the paper layer",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Opening a document leaves the previous document's guides active after clearing their undo entries",
+   "where": "apps/guide-stoat/src/steps/23-containers/file.ts:37 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Save a file, place a ruler guide, and reopen the saved file. The guide stays visible and attracts snaps in the reopened document, but the scene load discarded the history entry that placed it. The same file opened in a fresh Stoat starts without that guide.",
+   "fix": [
+    "apps/guide-stoat/src/steps/23-containers/rulers.ts",
+    "apps/guide-stoat/src/steps/23-containers/Stoat.tsx",
+    "apps/guide-stoat/src/steps/23-containers/commands.ts",
+    "apps/guide-stoat/src/steps/23-containers/file.ts"
+   ],
+   "size": "design",
+   "cause": "document replacement clears scene history while retaining the session guide store",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Lane slots allow ordinary widened boxes to overlap their neighbors",
+   "where": "apps/guide-stoat/src/steps/23-containers/lane.ts:14 (LANE_LAYOUT)",
+   "severity": "medium",
+   "scenario": "Add four boxes to the 560-unit lane, then widen one to 200 units using its resize handle. Adjacent slot centers are only 140 units apart. The widened box extends 100 units from its center and an ordinary neighbor extends 60, so their painted bodies overlap by 20 units. The layout uses child count alone and keeps accepting a layout that no longer has room for its children.",
+   "fix": [
+    "apps/guide-stoat/src/steps/23-containers/edits.ts"
+   ],
+   "size": "design",
+   "cause": "slot spacing ignores child widths",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Rounded boxes intercept clicks in their empty corners",
+   "where": "apps/guide-stoat/src/steps/23-containers/drawBox.ts:22 (BOX_PAINTER)",
+   "severity": "low",
+   "scenario": "At high zoom, move or connect through the empty corner of a rounded box with another box underneath. The top box can win the pick even when the pointer is outside its rounded body and the screen-space pick tolerance. Shape picking falls back to the pose rectangle because this painter dropped the rounded silhouette supplied in chapter 18.",
+   "fix": [
+    "apps/guide-stoat/src/steps/23-containers/drawBox.ts"
+   ],
+   "size": "function",
+   "cause": "missing rounded silhouette",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Links between boxes in the same lane disappear on release",
+   "where": "apps/guide-stoat/src/steps/23-containers/connect.ts:23 (addLink)",
+   "severity": "medium",
+   "scenario": "Use Add box twice, then connect the two lane boxes. The draft shows the connection, but the committed link is entirely behind the lane's opaque body. Both centers and the segment between them are inside that body, so the user sees the line disappear even though Connect adds a history entry.",
+   "fix": [
+    "apps/guide-stoat/src/steps/23-containers/connect.ts"
+   ],
+   "size": "function",
+   "cause": "links are always inserted below all page content",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Group can put a non-box child in a lane slot",
+   "where": "apps/guide-stoat/src/steps/23-containers/lane.ts:14 (LANE_LAYOUT)",
+   "severity": "medium",
+   "scenario": "Add two boxes to the lane, select both in the selection list, and press Group. The new group's parent is the shared lane, and the layout accepts the group as a single slot occupant because it checks only the count. Dropping that same group into a lane is rejected by the box-only rule. The layout should enforce the same restriction on structural edits.",
+   "fix": [
+    "apps/guide-stoat/src/steps/23-containers/lane.ts",
+    "apps/guide-stoat/src/steps/23-containers/edits.ts",
+    "packages/editing/src/actions/edit/group.ts"
+   ],
+   "size": "design",
+   "cause": "child role checked only during drag admission",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Add box can silently add to a hidden lane",
+   "where": "apps/guide-stoat/src/steps/23-containers/edits.ts:34 (laneOf)",
+   "severity": "medium",
+   "scenario": "Hide the lane in the Paint order tree and press Add box. The command remains enabled and consumes a slot with an invisible box because render order includes hidden nodes. With no visible lane to receive it, the command should report that it cannot add a box.",
+   "fix": [
+    "apps/guide-stoat/src/steps/23-containers/edits.ts"
+   ],
+   "size": "function",
+   "cause": "lane search ignores inherited visibility",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Opening fit can capture the canvas before the sidebar settles",
+   "where": "apps/guide-stoat/src/steps/23-containers/commands.ts:47 (useOpeningFit)",
+   "severity": "medium",
+   "scenario": "Open Stoat in a roughly 420-pixel frame with the default 260-pixel sidebar preference. The unmeasured layout starts side by side. If the canvas handle becomes available in that layout, the first fit uses the narrow column and marks the element as fitted. The measured layout then stacks the sidebar and widens the canvas, leaving the first page fitted to the earlier width.",
+   "fix": [
+    "apps/guide-stoat/src/steps/23-containers/commands.ts",
+    "apps/guide-stoat/src/steps/23-containers/sideFit.ts",
+    "apps/guide-stoat/src/steps/23-containers/Stoat.tsx"
+   ],
+   "size": "function",
+   "cause": "one-shot fit does not wait for measured sidebar layout",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Releasing a connector over its source can link to a box covered by the source",
+   "where": "apps/guide-stoat/src/steps/23-containers/connect.ts:54 (boxAt)",
+   "severity": "medium",
+   "scenario": "Move Start so it partially covers another box, bring Start to the front, and drag Start's handle back into that overlap with snapping suspended. The picker excludes Start before the first hit, so the release links to the box behind the visible source. A release on the source should leave no link.",
+   "size": "function",
+   "cause": "source excluded before determining the topmost box",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Connecting to a box can fail when a guide snaps the release point just outside it",
+   "where": "apps/guide-stoat/src/steps/23-containers/connect.ts:88 (connectAction)",
+   "severity": "medium",
+   "scenario": "Drag a connection from Start and release several pixels inside Work's edge with a ruler guide several pixels outside that edge. When the guide wins, the action picks only at the snapped point and creates nothing, though the pointer was released over Work as the action describes.",
+   "size": "function",
+   "cause": "target selection uses only the snapped point",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A connector can snap to the center of a box it cannot link to",
+   "where": "apps/guide-stoat/src/steps/23-containers/connect.ts:68 (connectAction)",
+   "severity": "medium",
+   "scenario": "Cover Work's center with another box whose center lies outside snap reach, then drag from Start near Work's center. The shared center source can show Work's center snap mark, but release picks the covering box and the committed endpoint jumps to that box's center.",
+   "fix": [
+    "apps/guide-stoat/src/steps/19-snapping/centers.ts"
+   ],
+   "size": "function",
+   "cause": "snap candidate collection ignores drop hit order",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Holding Shift leaves the connector preview unconstrained",
+   "where": "apps/guide-stoat/src/steps/23-containers/connect.ts:67 (connectAction)",
+   "severity": "low",
+   "scenario": "Hold Shift while dragging a connector diagonally across empty space. The preview follows the raw angle because the point session receives no constraint. The action advertises Shift constraint, and the snap resolver returns the whole plane when `constrain` is absent.",
+   "size": "line",
+   "cause": "missing point-session constraint",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A connection in progress can attach to a replacement box that has the same id as its source",
+   "where": "apps/guide-stoat/src/steps/23-containers/connect.ts:75 (source)",
+   "severity": "medium",
+   "scenario": "Choose a saved Stoat file and start dragging from Start's handle before the asynchronous file read finishes. The load reconstructs Start with the same ID but a new incarnation. The drag's source lookup accepts the replacement, so releasing over Work can add a link to the newly opened document from a press made on the previous document.",
+   "size": "function",
+   "cause": "captured ID checked without node incarnation",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Fit page and Next page stay enabled after opening a Stoat file with no pages",
+   "where": "apps/guide-stoat/src/steps/23-containers/commands.ts:97 (commandsOf)",
+   "severity": "low",
+   "scenario": "Save a document in chapter 11 and open the resulting stoat.json in chapter 23. It has no page run. Fit page and Next page remain enabled but silently return the unchanged view. The commands should be unavailable until the document has a page to navigate to.",
+   "size": "function",
+   "cause": "missing availability predicates for page navigation",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Fit page can use the canvas width from before a resize",
+   "where": "apps/guide-stoat/src/steps/23-containers/commands.ts:33 (sizeOf)",
+   "severity": "low",
+   "scenario": "Narrow the sidebar's containing frame and invoke Fit page before the canvas's resize observation updates its dimensions. The old positive surface width wins over the element's current layout width, so the command can crop or miscenter the page in the resized stage. The fit is never recomputed once the new dimensions arrive.",
+   "size": "function",
+   "cause": "stale measured dimensions preferred for a synchronous fit",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -599,6 +1050,25 @@
    "from": "addcc87064ebb10d857a19a42bc0e61933352c4c",
    "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
    "changed": false
+  },
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "filed",
+   "after": 10,
+   "from": "27c5b4b17300d20412152882414f0cda406acb2c",
+   "to": "27c5b4b17300d20412152882414f0cda406acb2c",
+   "changed": false
+  }
+ ],
+ "reviewAt": "27c5b4b17300d20412152882414f0cda406acb2c",
+ "fixMoves": [
+  {
+   "run": 1807,
+   "after": 5,
+   "from": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "to": "27c5b4b17300d20412152882414f0cda406acb2c",
+   "changed": true
   }
  ]
 }

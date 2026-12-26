@@ -527,13 +527,24 @@
  "target": 1000,
  "parent": "apps.guide-stoat.src.steps.31-themes",
  "lines": 1011,
- "reviewAt": "d58582cf7ecaab58c25c11d4a6a159bd5b1983db",
+ "reviewAt": "3f3a4dcf6b9e5c8af061dd0b8ccf9cda372f9ca2",
  "fixMoves": [
   {
    "run": 1614,
    "after": 3,
    "from": "addcc87064ebb10d857a19a42bc0e61933352c4c",
    "to": "d58582cf7ecaab58c25c11d4a6a159bd5b1983db",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D9",
+   "run": null,
+   "verdict": "fixed",
+   "after": 9,
+   "from": "d58582cf7ecaab58c25c11d4a6a159bd5b1983db",
+   "to": "3f3a4dcf6b9e5c8af061dd0b8ccf9cda372f9ca2",
    "changed": true
   }
  ]

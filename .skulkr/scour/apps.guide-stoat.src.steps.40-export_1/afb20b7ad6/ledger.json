@@ -2,14 +2,9 @@
  "area": "apps.guide-stoat.src.steps.40-export_1",
  "commit": "afb20b7ad65c28d6eb288d80da352019dcf950d0",
  "files": [
-  "apps/guide-stoat/src/steps/40-export/ActionButton.tsx",
+  "apps/guide-stoat/src/steps/40-export/BoxColorSlider.tsx",
   "apps/guide-stoat/src/steps/40-export/BoxInsert.tsx",
-  "apps/guide-stoat/src/steps/40-export/CommandDialogs.tsx",
-  "apps/guide-stoat/src/steps/40-export/DispatchLog.tsx",
   "apps/guide-stoat/src/steps/40-export/FrameReadout.tsx",
-  "apps/guide-stoat/src/steps/40-export/GridField.tsx",
-  "apps/guide-stoat/src/steps/40-export/HistoryPanel.tsx",
-  "apps/guide-stoat/src/steps/40-export/Inspector.css",
   "apps/guide-stoat/src/steps/40-export/Inspector.tsx",
   "apps/guide-stoat/src/steps/40-export/Panels.tsx",
   "apps/guide-stoat/src/steps/40-export/SelectionList.tsx",
@@ -70,6 +65,54 @@
    "at": "2026-12-24T10:10:23.511Z",
    "matcher": "claude-opus-5-6",
    "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5266343,
+   "minutes": 2.903383333333333,
+   "at": "2026-12-26T06:22:32.586Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 15
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.6055782999999999,
+   "minutes": 3.0750166666666665,
+   "at": "2026-12-26T06:25:40.069Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.447507,
+   "minutes": 1.97995,
+   "at": "2026-12-26T06:27:51.024Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.6217191,
+   "minutes": 3.2306833333333334,
+   "at": "2026-12-26T06:31:06.726Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -99,7 +142,8 @@
    "severity": "low",
    "scenario": "Enable the frame readout and zoom in until a box straddles the workspace edge but its short centered label is off screen. A label whose node bounds still intersect the view can reach the painter and leave an origin even though final draw-command culling discards its text. The readout counts it as painted. The origin count measures nodes submitted to the painter, so the readout should describe that measure or count nodes with surviving draw commands.",
    "fix": [
-    "packages/core/src/canvas/buildSceneLayer.ts"
+    "packages/core/src/canvas/buildSceneLayer.ts",
+    "apps/guide-stoat/src/steps/40-export/FrameReadout.tsx"
    ],
    "size": "design",
    "cause": "origin records precede final command culling",
@@ -107,12 +151,14 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    5
+    5,
+    7
    ],
    "sources": {
     "codex": [
      1,
-     5
+     5,
+     7
     ]
    }
   },
@@ -349,9 +395,466 @@
      5
     ]
    }
+  },
+  {
+   "id": "D13",
+   "claim": "Canceling a stencil drag with Escape leaves a pointer session after palette teardown",
+   "where": "apps/guide-stoat/src/steps/40-export/StencilPalette.tsx:117 (StencilPalette)",
+   "severity": "low",
+   "scenario": "Start carrying a stencil, press Escape with the pointer still down, and unmount Stoat before releasing. The original carry is removed from the cleanup set and the replacement session is never added. It keeps its document and window listeners after teardown, and its eventual pointerup can still arm click suppression on the window. Unmounting the palette should end all sessions it opened.",
+   "size": "function",
+   "cause": "untracked Escape release session",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/40-export/StencilPalette.tsx"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "Frame readout keeps displaying the previous canvas's count when its canvas is removed",
+   "where": "apps/guide-stoat/src/steps/40-export/FrameReadout.tsx:23 (FrameReadout)",
+   "severity": "low",
+   "scenario": "Let a canvas report a frame, then pass null through the nullable canvas prop. The old subscription stops, but its count stays on screen indefinitely and can be combined with a new total. A readout without a current frame should display “Waiting for a frame”.",
+   "size": "function",
+   "cause": "frame count retained across canvas changes",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/40-export/FrameReadout.tsx"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "Drawing in an entered group inserts the box on the page outside the group",
+   "where": "apps/guide-stoat/src/steps/40-export/BoxInsert.tsx:38 (BoxInsert)",
+   "severity": "medium",
+   "scenario": "Enter an unlocked group with the canvas, then draw a box inside it. The insert action resolves snapping relative to the entered group, but the commit chooses a parent using only the page at the press point. Moving the group afterward leaves the new box and label behind.",
+   "size": "function",
+   "cause": "commit drops insertInto and canDropInto",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/40-export/BoxInsert.tsx"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "Locking the boxes layer does not gate all insert paths",
+   "where": "apps/guide-stoat/src/steps/40-export/BoxInsert.tsx:29 (BoxInsert)",
+   "severity": "medium",
+   "scenario": "Use the Order tab to unlock the backdrop and lock the boxes layer, then drop an image on the pasteboard. The delegated insert selects the unlocked backdrop instead of refusing the insert. A box committed directly through the dep under the same lock still attempts to insert onto the locked boxes layer, which the scene rejects. The boxes layer lock should make both commits return null without editing the document.",
+   "size": "line",
+   "cause": "missing commit-time layer lock check",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/40-export/BoxInsert.tsx"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "Pasteboard image drops can disappear from the Boxes list",
+   "where": "apps/guide-stoat/src/steps/40-export/BoxInsert.tsx:30 (BoxInsert)",
+   "severity": "medium",
+   "scenario": "Unlock the backdrop in the Order tab and drop a picture on the pasteboard while Boxes is unlocked. The default insert uses the first unlocked layer, Backdrop. The image is visible on the canvas but SelectionList only reads the boxes layer, so the picture has no row and is missing from list-based range selection.",
+   "size": "function",
+   "cause": "delegated inserts keep the default layer",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/40-export/BoxInsert.tsx"
+   ]
+  },
+  {
+   "id": "D18",
+   "claim": "Box insertion turns explicit None paints into preference colors",
+   "where": "apps/guide-stoat/src/steps/40-export/BoxInsert.tsx:43 (BoxInsert)",
+   "severity": "low",
+   "scenario": "Commit a box with the declared InsertDep input `{ kind: 'box', style: { fill: null, stroke: null } }`, the style exercised by the previous chapter's insert test. Both null paints become preference colors through nullish coalescing. Only omitted paints should use preferences, and explicit None should produce no fill or outline.",
+   "size": "function",
+   "cause": "null and absent paint conflated",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Box insertion drops the minimum size used to draw the box",
+   "where": "apps/guide-stoat/src/steps/40-export/BoxInsert.tsx:41 (BoxInsert)",
+   "severity": "low",
+   "scenario": "Commit a box with `minSize: { width: 60, height: 40 }` through InsertDep, as the preceding chapter's insert test does. The insertion action honors the minimum when drawing the box, but the commit omits it from BoxData, so the saved box has no such resize constraint.",
+   "size": "line",
+   "cause": "minSize discarded during data construction",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The color slider announces the old swatch during preview",
+   "where": "apps/guide-stoat/src/steps/40-export/BoxColorSlider.tsx:31 (BoxColorSlider)",
+   "severity": "medium",
+   "scenario": "Drag Start's color slider from blue to purple and hold the pointer down. The slider's working numeric value moves and the box previews purple, but aria-valuetext still comes from the stored blue fill until release. The accessible value should describe the swatch the slider is previewing.",
+   "size": "function",
+   "cause": "value text is derived only from committed data",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/40-export/BoxColorSlider.tsx"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "Holding Enter or Space on a stencil inserts a box on every repeat",
+   "where": "apps/guide-stoat/src/steps/40-export/StencilPalette.tsx:76 (StencilPalette)",
+   "severity": "medium",
+   "scenario": "Focus a stencil and hold Space or Enter for a second. The browser repeats keydown, rowKey reports activation each time, and each activation ingests another box at the same location. One sustained press should insert a single box.",
+   "size": "line",
+   "cause": "repeated activation keydowns are treated as new presses",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A stencil drag canceled by window blur can still insert through click",
+   "where": "apps/guide-stoat/src/steps/40-export/StencilPalette.tsx:116 (StencilPalette)",
+   "severity": "low",
+   "scenario": "Move a pressed stencil past drag slop, blur the window with the button down, then release over the original row when the page receives the release and click. Blur removes the carry and ghost, but the row's click handler still ingests the stencil. The preceding chapter exercised this sequence in its blur regression test.",
+   "size": "function",
+   "cause": "release suppression handles Escape alone",
+   "confidence": "sure",
+   "recurs": "D4",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Resizing the sidebar moves the seam against the pointer in RTL",
+   "where": "apps/guide-stoat/src/steps/40-export/Panels.tsx:42 (Panels)",
+   "severity": "medium",
+   "scenario": "Mount Stoat in an RTL frame and drag the seam right to expand the sidebar on the left. The flex row puts the sidebar on the left, but the unconditional invert prop makes rightward movement shrink it. ArrowRight likewise moves the seam in the opposite direction.",
+   "size": "function",
+   "cause": "resize direction hard-coded for LTR",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A narrow frame pushes the sidebar and resize seam beyond the workspace",
+   "where": "apps/guide-stoat/src/steps/40-export/Stoat.css:65 (.stoat-body)",
+   "severity": "medium",
+   "scenario": "Open the export step in a 600 px-wide frame, the width used by the preceding chapter's layout test. The fixed 560 px canvas, the seam, and the nonshrinking sidebar with a minimum 240 px content width stay in one row. Part of the sidebar is pushed beyond the visible frame even at its minimum width. The layout should keep both the workspace and panels usable at that width.",
+   "fix": [
+    "apps/guide-stoat/src/steps/40-export/Stoat.tsx",
+    "apps/guide-stoat/src/steps/40-export/Panels.tsx"
+   ],
+   "size": "design",
+   "cause": "fixed minimum widths with no narrow layout",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Group names in the Boxes list include raw IDs of connections",
+   "where": "apps/guide-stoat/src/steps/40-export/SelectionList.tsx:33 (nameOf)",
+   "severity": "low",
+   "scenario": "Connect two boxes and group them with their link. The group's Boxes row recursively names the link, which has no label child and falls back to its internal id, yielding a row like “Group (Work, Done, link-id)”. The list excludes link rows, so the group summary should use its listed members as in the preceding chapter.",
+   "size": "function",
+   "cause": "group naming bypasses the row filter",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/40-export/SelectionList.tsx"
+   ]
+  },
+  {
+   "id": "D26",
+   "claim": "Long page titles can hide both the box name and the page name in a row",
+   "where": "apps/guide-stoat/src/steps/40-export/Stoat.css:186 (.stoat-list-page)",
+   "severity": "low",
+   "scenario": "Rename a page to a descriptive title wider than the Boxes tab, then open that tab at the minimum sidebar width. The page span refuses to shrink, the box name can collapse to zero width, and ItemList clips the overflowing page title without ellipsis. Both fields should retain readable space and indicate truncation where needed.",
+   "size": "line",
+   "cause": "unbounded nonshrinking page label",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/40-export/Stoat.css"
+   ]
+  },
+  {
+   "id": "D27",
+   "claim": "The color slider gives a translucent swatch the same value text as an opaque swatch",
+   "where": "apps/guide-stoat/src/steps/40-export/BoxColorSlider.tsx:13 (boxColorOf)",
+   "severity": "low",
+   "scenario": "Select Start and change only fill opacity in the Style inspector, leaving its palette color intact. The slider still reports only the hex value, so a screen reader receives the same description at 30% and 100% opacity. The earlier chapter's control reports the opacity alongside the swatch when it differs from full opacity.",
+   "size": "line",
+   "cause": "swatch text omits paint opacity",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Changing the Start box's color with the color slider resets its fill opacity",
+   "where": "apps/guide-stoat/src/steps/40-export/BoxColorSlider.tsx:43 (BoxColorSlider)",
+   "severity": "medium",
+   "scenario": "Set Start's solid fill to 50% opacity in the inspector, then change the swatch using Start's color slider. Both preview and commit replace the paint with a color-only value, making the box opaque. The color slider should change the swatch while retaining the opacity the inspector set.",
+   "fix": [
+    "apps/guide-stoat/src/steps/40-export/edits.ts"
+   ],
+   "size": "line",
+   "cause": "color replacement rebuilds the entire fill",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Switching from Shift-click to Shift-arrow in the Boxes list moves the range anchor",
+   "where": "apps/guide-stoat/src/steps/40-export/SelectionList.tsx:79 (SelectionList)",
+   "severity": "medium",
+   "scenario": "With four consecutive selectable rows A through D, click B, Shift-click D, then press Shift+Up with focus on D. Shift-click selects B through D using the selection API's anchor at B. ItemList moved its own anchor to D on the click, so Shift+Up selects C through D instead of shrinking the range to B through C.",
+   "fix": [
+    "apps/guide-stoat/src/steps/40-export/SelectionList.tsx",
+    "packages/ui/src/components/ItemList/useRowInput.ts"
+   ],
+   "size": "design",
+   "cause": "separate anchors for pointer and keyboard range selection",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A locked endpoint blocks Shift-click ranges in the Boxes list that keyboard ranges can select",
+   "where": "apps/guide-stoat/src/steps/40-export/SelectionList.tsx:81 (SelectionList)",
+   "severity": "low",
+   "scenario": "Lock Later from the Order tab, open Boxes, click Start, and Shift-click Later. The early return leaves only Start selected. With Start focused, Shift+End over the same rows selects the eligible boxes and groups through the end of the list, skipping Later. The Shift-click range should likewise skip the locked endpoint while including the eligible intermediate rows.",
+   "size": "function",
+   "cause": "Endpoint eligibility is checked before resolving click intent",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
  "target": 1600,
  "parent": "apps.guide-stoat.src.steps.40-export",
- "lines": 905
+ "lines": 905,
+ "reviewAt": "73370bcc1ad3d8087ad499feeaf8f616892c589b",
+ "fixMoves": [
+  {
+   "run": 1583,
+   "after": 5,
+   "from": "afb20b7ad65c28d6eb288d80da352019dcf950d0",
+   "to": "5429be94683ad1bae4e60ac9ab2ba513f8d6a5f3",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "5429be94683ad1bae4e60ac9ab2ba513f8d6a5f3",
+   "to": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "changed": false
+  },
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "to": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "to": "73370bcc1ad3d8087ad499feeaf8f616892c589b",
+   "kept": 0.972,
+   "lost": 6
+  }
+ ]
 }

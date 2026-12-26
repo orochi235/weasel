@@ -2,24 +2,24 @@
  "area": "apps.guide-stoat.src.steps.part1_3",
  "commit": "2a9e52eb172c08cc90b536911084b959c1b23a01",
  "files": [
-  "apps/guide-stoat/src/steps/08-selection/drawBox.ts",
   "apps/guide-stoat/src/steps/08-selection/edits.ts",
   "apps/guide-stoat/src/steps/08-selection/groups.ts",
-  "apps/guide-stoat/src/steps/24-paths/PathReadout.tsx",
-  "apps/guide-stoat/src/steps/24-paths/Paths.css",
-  "apps/guide-stoat/src/steps/24-paths/Paths.tsx",
-  "apps/guide-stoat/src/steps/24-paths/document.ts",
-  "apps/guide-stoat/src/steps/33-routing-lab/BoxHandles.tsx",
-  "apps/guide-stoat/src/steps/33-routing-lab/RoutingLab.css",
-  "apps/guide-stoat/src/steps/33-routing-lab/RoutingLab.tsx",
-  "apps/guide-stoat/src/steps/33-routing-lab/config.ts",
-  "apps/guide-stoat/src/steps/33-routing-lab/layers.ts",
-  "apps/guide-stoat/src/steps/33-routing-lab/route.ts",
-  "apps/guide-stoat/src/steps/33-routing-lab/routeInstrument.tsx",
-  "apps/guide-stoat/src/steps/33-routing-lab/routingScene.ts",
-  "apps/guide-stoat/src/steps/33-routing-lab/sceneInstrument.tsx",
-  "apps/guide-stoat/src/steps/37-views/Pane.tsx",
-  "apps/guide-stoat/src/steps/37-views/Views.css"
+  "apps/guide-stoat/src/steps/11-save/SelectionList.tsx",
+  "apps/guide-stoat/src/steps/11-save/Stoat.css",
+  "apps/guide-stoat/src/steps/11-save/Stoat.tsx",
+  "apps/guide-stoat/src/steps/11-save/commands.ts",
+  "apps/guide-stoat/src/steps/11-save/edits.ts",
+  "apps/guide-stoat/src/steps/11-save/file.ts",
+  "apps/guide-stoat/src/steps/11-save/menus.ts",
+  "apps/guide-stoat/src/steps/11-save/paint.ts",
+  "apps/guide-stoat/src/steps/12-gestures/GestureLog.tsx",
+  "apps/guide-stoat/src/steps/12-gestures/Stoat.css",
+  "apps/guide-stoat/src/steps/12-gestures/Stoat.tsx",
+  "apps/guide-stoat/src/steps/12-gestures/commands.ts",
+  "apps/guide-stoat/src/steps/12-gestures/edits.ts",
+  "apps/guide-stoat/src/steps/12-gestures/file.ts",
+  "apps/guide-stoat/src/steps/12-gestures/watchGestures.ts",
+  "apps/guide-stoat/src/steps/13-bindings/DispatchLog.tsx"
  ],
  "occasions": [
   {
@@ -75,6 +75,42 @@
    "at": "2026-12-24T10:40:42.932Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 1.0283178000000002,
+   "minutes": 5.64995,
+   "at": "2026-12-26T07:08:59.642Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.9759949,
+   "minutes": 4.845116666666667,
+   "at": "2026-12-26T07:13:59.681Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 1.1252892,
+   "minutes": 5.354433333333334,
+   "at": "2026-12-26T07:19:33.151Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -166,6 +202,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "apps.guide-stoat.src.steps.part3_1",
+    "id": "D1"
    }
   },
   {
@@ -188,6 +228,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "apps.guide-stoat.src.steps.part3_1",
+    "id": "D2"
    }
   },
   {
@@ -218,6 +262,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "apps.guide-stoat.src.steps.part3_1",
+    "id": "D3"
    }
   },
   {
@@ -241,6 +289,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "apps.guide-stoat.src.steps.part3_1",
+    "id": "D4"
    }
   },
   {
@@ -267,6 +319,10 @@
      1,
      5
     ]
+   },
+   "movedTo": {
+    "area": "apps.guide-stoat.src.steps.part3_2",
+    "id": "D1"
    }
   },
   {
@@ -290,6 +346,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "apps.guide-stoat.src.steps.part3_2",
+    "id": "D2"
    }
   },
   {
@@ -321,6 +381,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "apps.guide-stoat.src.steps.part3_2",
+    "id": "D3"
    }
   },
   {
@@ -345,6 +409,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.guide-stoat.src.steps.part3_1",
+    "id": "D5"
    }
   },
   {
@@ -367,6 +435,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "apps.guide-stoat.src.steps.part3_1",
+    "id": "D6"
    }
   },
   {
@@ -391,6 +463,10 @@
      1,
      2
     ]
+   },
+   "movedTo": {
+    "area": "apps.guide-stoat.src.steps.part3_1",
+    "id": "D7"
    }
   },
   {
@@ -413,6 +489,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.guide-stoat.src.steps.part3_1",
+    "id": "D8"
    }
   },
   {
@@ -432,6 +512,10 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "apps.guide-stoat.src.steps.part3_1",
+    "id": "D9"
    }
   },
   {
@@ -451,10 +535,1535 @@
     "codex": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "apps.guide-stoat.src.steps.part3_1",
+    "id": "D10"
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The second view runs out of canvas when the split exceeds the available width",
+   "where": "apps/guide-stoat/src/steps/37-views/Views.tsx:22 (SPLIT)",
+   "severity": "medium",
+   "scenario": "Open the demo in a 375 px viewport or drag the left pane to 600 px in a narrower embed → the left pane alone exceeds the available width and the right view loses its usable canvas. The split needs to account for both panes and the handle.",
+   "fix": [
+    "apps/guide-stoat/src/steps/37-views/Views.css"
+   ],
+   "size": "design",
+   "cause": "fixed pixel split independent of container width",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part2",
+    "commit": "2a9e52eb172c08cc90b536911084b959c1b23a01",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "apps.guide-stoat.src.steps.part3_2",
+    "id": "D4"
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Deleting an added box can make the next box overlap an occupied slot",
+   "where": "apps/guide-stoat/src/steps/11-save/edits.ts:30 (addBox)",
+   "severity": "medium",
+   "scenario": "Add Box 1 and Box 2, delete Box 1, then add again. The surviving count is one, so the new Box 2 lands over the existing Box 2 while the first slot stays empty.",
+   "fix": [
+    "apps/guide-stoat/src/steps/11-save/Stoat.tsx"
+   ],
+   "size": "function",
+   "cause": "box count used as slot index",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.11-save",
+    "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The Start color slider reports blue for fills outside its palette",
+   "where": "apps/guide-stoat/src/steps/11-save/Stoat.tsx:193 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Invoke Recolor in the opening scene. Start inherits Done's gradient, but the slider announces and displays the first solid blue swatch as its current value.",
+   "size": "design",
+   "cause": "unmatched fill mapped to first swatch",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.11-save",
+    "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Start's color control remains enabled after Start is deleted",
+   "where": "apps/guide-stoat/src/steps/11-save/Stoat.tsx:190 (StoatEditor)",
+   "severity": "low",
+   "scenario": "Delete Start and use its color slider. The slider still presents a color and accepts input, but setBoxColor returns without changing anything.",
+   "size": "function",
+   "cause": "missing target availability check",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.11-save",
+    "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+    "id": "D3",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Duplicating opening boxes can disable Add box while the whole row is empty",
+   "where": "apps/guide-stoat/src/steps/11-save/edits.ts:24 (addedBoxesOf)",
+   "severity": "medium",
+   "scenario": "Duplicate Start four times via the selection and toolbar without using Add box. The copies have fresh IDs, so all four count against the row capacity even though the copies are near Start and the dedicated row is empty.",
+   "fix": [
+    "apps/guide-stoat/src/steps/11-save/Stoat.tsx"
+   ],
+   "size": "design",
+   "cause": "original IDs used to infer row occupancy",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.11-save",
+    "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+    "id": "D4",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Locking the boxes layer leaves Add box enabled",
+   "where": "apps/guide-stoat/src/steps/11-save/Stoat.tsx:138 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Lock the boxes layer in Paint order while the row has space, then press Add box. The capacity check permits the action and scene.add refuses the locked destination by throwing.",
+   "size": "line",
+   "cause": "destination lock omitted from action enablement",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.11-save",
+    "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+    "id": "D5",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Moving or turning a locked group invokes a forbidden pose edit",
+   "where": "apps/guide-stoat/src/steps/11-save/commands.ts:35 (commandsOf)",
+   "severity": "medium",
+   "scenario": "Lock the opening group in Paint order and invoke Move group or Turn group. Both remain enabled because the group exists, and setPose throws because the group is locked.",
+   "size": "line",
+   "cause": "existence check omits effective lock",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.11-save",
+    "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+    "id": "D6",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "The Start color slider attempts to recolor a locked box",
+   "where": "apps/guide-stoat/src/steps/11-save/Stoat.tsx:194 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Lock Start in Paint order and move its color slider. The input calls setBoxColor, which calls scene.update, and the scene rejects the edit by throwing.",
+   "size": "function",
+   "cause": "slider remains interactive under a scene lock",
+   "confidence": "sure",
+   "fix": [
+    "apps/guide-stoat/src/steps/11-save/edits.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.11-save",
+    "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+    "id": "D7",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Recolor attempts to write locked boxes",
+   "where": "apps/guide-stoat/src/steps/11-save/edits.ts:47 (recolor)",
+   "severity": "medium",
+   "scenario": "Lock Work and invoke Recolor. Recolor includes Work in its write batch, so the default adapter attempts an update that the scene's lock guard refuses. The menu offers the command without any lock-based refusal.",
+   "fix": [
+    "apps/guide-stoat/src/steps/11-save/commands.ts"
+   ],
+   "size": "function",
+   "cause": "recolor operands ignore locks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.11-save",
+    "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+    "id": "D8",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "One Alt-click in Paint order creates multiple undo steps",
+   "where": "apps/guide-stoat/src/steps/11-save/TreePanel.tsx:43 (TreePanel)",
+   "severity": "medium",
+   "scenario": "Alt-click Work's visibility checkbox in the opening scene. LayerList asks to hide several other rows, and each setter records its own undo entry. A single Undo leaves part of the visibility change applied.",
+   "size": "function",
+   "cause": "one toggle gesture writes outside a shared scene batch",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.11-save",
+    "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+    "id": "D9",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A history restore error reports a failed open after replacing the document",
+   "where": "apps/guide-stoat/src/steps/11-save/file.ts:24 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Open a saved scene whose matching history has a malformed entry or an op unavailable in this build. loadState replaces the current scene before strict restore throws. The status says “Could not open” even though the previous document and its undo stack have already been replaced.",
+   "size": "function",
+   "cause": "scene load commits before history restore and shares its error path",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.11-save",
+    "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+    "id": "D10",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "History keeps showing the previous document's last step after Open",
+   "where": "apps/guide-stoat/src/steps/11-save/HistoryPanel.tsx:15 (HistoryPanel)",
+   "severity": "low",
+   "scenario": "Undo an edit, then open a saved document. Open loads in place with the same scene object, so the history list switches documents while Last step retains the earlier document's undo message until another step is observed.",
+   "fix": [
+    "apps/guide-stoat/src/steps/11-save/Stoat.tsx",
+    "apps/guide-stoat/src/steps/11-save/file.ts"
+   ],
+   "size": "function",
+   "cause": "last-step state lives across in-place document replacement",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.11-save",
+    "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+    "id": "D11",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Boxes at depth four lose all indentation",
+   "where": "apps/guide-stoat/src/steps/11-save/Stoat.css:85 (.stoat-list)",
+   "severity": "low",
+   "scenario": "Group the opening group with Start, then group the result with an added box twice. Work now has four ancestors, and its row falls back to root padding while its parent is indented.",
+   "fix": [
+    "apps/guide-stoat/src/steps/11-save/SelectionList.tsx"
+   ],
+   "size": "function",
+   "cause": "indentation stops at three ancestors",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.11-save",
+    "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+    "id": "D12",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Open can replace the current scene with data Stoat cannot render",
+   "where": "apps/guide-stoat/src/steps/11-save/file.ts:29 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Save a Stoat file, remove the Start node's fill in a JSON editor, and open it → the generic decoder accepts the envelope because it does not validate application data. The in-place load replaces the current document, then colorIndexOf reads `data.fill.paint` during the next render and throws. Open should report the invalid box and preserve the current document.",
+   "fix": [
+    "apps/guide-stoat/src/steps/11-save/drawBox.ts",
+    "apps/guide-stoat/src/steps/11-save/Stoat.tsx",
+    "apps/guide-stoat/src/steps/11-save/commands.ts",
+    "apps/guide-stoat/src/steps/11-save/file.ts",
+    "apps/guide-stoat/src/steps/12-gestures/file.ts",
+    "apps/guide-stoat/src/steps/11-save/edits.ts",
+    "apps/guide-stoat/src/steps/12-gestures/edits.ts"
+   ],
+   "size": "design",
+   "cause": "generic document validation leaves Stoat data unchecked",
+   "confidence": "sure",
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   },
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.11-save",
+    "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+    "id": "D13",
+    "sightings": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "firstOccasion": 6
+  },
+  {
+   "id": "D30",
+   "claim": "An earlier Open that finishes late can overwrite a later Open",
+   "where": "apps/guide-stoat/src/steps/11-save/file.ts:29 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Choose a large local document, then use Open again and select a small document while the first file's text is still being read → if the first read finishes last, it replaces the second document and its status, potentially discarding intervening edits. The latest Open should determine which document is applied.",
+   "fix": [
+    "apps/guide-stoat/src/steps/11-save/commands.ts",
+    "apps/guide-stoat/src/steps/11-save/file.ts"
+   ],
+   "size": "function",
+   "cause": "overlapping asynchronous reads have no ownership check",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.11-save",
+    "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+    "id": "D14",
+    "sightings": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Save can persist a slider preview without its undo entry",
+   "where": "apps/guide-stoat/src/steps/11-save/file.ts:18 (saveToFile)",
+   "severity": "medium",
+   "scenario": "Preview a new Start color by holding the slider with one touch, tap Save with a second touch, then cancel the slider edit → the file contains the canceled color because the journal writes it to the live scene, but serializeHistory only exports the main stack. Loading reports paired history even though the saved color has no corresponding undo entry. Save should take the last committed state or wait for the journal to close.",
+   "fix": [
+    "apps/guide-stoat/src/steps/11-save/Stoat.tsx",
+    "apps/guide-stoat/src/steps/11-save/commands.ts",
+    "apps/guide-stoat/src/steps/11-save/file.ts"
+   ],
+   "size": "design",
+   "cause": "live scene snapshot paired with committed history during a journal",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.11-save",
+    "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+    "id": "D15",
+    "sightings": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Rounded boxes register their empty corners as hits",
+   "where": "apps/guide-stoat/src/steps/11-save/drawBox.ts:45 (BOX_PAINTER)",
+   "severity": "low",
+   "scenario": "Click just inside an unrotated Start box's top-left pose corner, in the backdrop-colored wedge outside its rounded stroke → the box registers a hit because its painter supplies no silhouette and the picker accepts the pose rectangle. Picking should follow the rounded path and its stroke within the normal pick tolerance.",
+   "size": "function",
+   "cause": "painter defines a rounded draw path without its picking silhouette",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.11-save",
+    "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+    "id": "D16",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "The color slider changes scale during a drag that starts from a custom fill",
+   "where": "apps/guide-stoat/src/steps/11-save/Stoat.tsx:209 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Paint Start a custom color outside the palette, then slowly drag its color slider until the first palette color is previewed → the rendered range switches from -1–5 to 0–5, so the thumb jumps back to the start of the rail. The active drag still maps pointer coordinates against its captured -1–5 range, leaving the thumb and pointer out of alignment. Keep the displayed and input scales in agreement throughout the edit.",
+   "size": "function",
+   "cause": "slider minimum derived from the live preview",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.11-save",
+    "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+    "id": "D17",
+    "sightings": [
+     4,
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A narrow frame puts the sidebar offscreen",
+   "where": "apps/guide-stoat/src/steps/11-save/Stoat.css:22 (.stoat-stage)",
+   "severity": "medium",
+   "scenario": "Open the chapter in a 600px-wide frame. The 560px canvas stage and the 260px initial sidebar both refuse to shrink, so the sidebar extends past the frame and requires horizontal scrolling to reach. The chapter needs a layout that keeps the panels reachable within a narrow frame.",
+   "fix": [
+    "apps/guide-stoat/src/steps/11-save/Stoat.tsx"
+   ],
+   "size": "design",
+   "cause": "fixed-width flex children without a narrow layout",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.11-save",
+    "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+    "id": "D18",
+    "sightings": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Move group and Turn group move locked members of the group",
+   "where": "apps/guide-stoat/src/steps/11-save/commands.ts:37 (canPoseGroup)",
+   "severity": "medium",
+   "scenario": "Lock Work in Paint order while leaving its parent group unlocked, then choose Move group or Turn group. The command checks only the group's effective lock. Changing its frame changes Work's world position even though Work is locked. The command should refuse a transform affecting locked members.",
+   "size": "function",
+   "cause": "lock check omits affected descendants",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.11-save",
+    "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+    "id": "D19",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Add box stays enabled when the loaded scene has no boxes layer",
+   "where": "apps/guide-stoat/src/steps/11-save/edits.ts:32 (canAddBox)",
+   "severity": "medium",
+   "scenario": "Open a valid scene document containing just the backdrop layer. Once the snapshot replaces the layer stack, canAddBox finds a free slot and no locked boxes layer. Add box then attempts to write to the absent boxes layer and the scene rejects the insertion. The action should report the missing destination or the file should be refused before loading.",
+   "fix": [
+    "apps/guide-stoat/src/steps/11-save/file.ts"
+   ],
+   "size": "line",
+   "cause": "missing layer treated as an unlocked layer",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.11-save",
+    "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+    "id": "D20",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A node ID starting with a colon-delimited layer prefix aliases a layer control in the tree panel",
+   "where": "apps/guide-stoat/src/steps/11-save/TreePanel.tsx:46 (TreePanel)",
+   "severity": "low",
+   "scenario": "Open a document from a typed scene producer with a box whose node ID is layer:boxes. Its row shares the Boxes layer row's ID. Clicking the box row's visibility control changes the entire layer instead of the box. Row IDs and routing should distinguish arbitrary node IDs from layer IDs.",
+   "fix": [
+    "apps/guide-stoat/src/steps/11-save/TreePanel.tsx"
+   ],
+   "size": "function",
+   "cause": "layer prefix shares the raw node ID namespace",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.11-save",
+    "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+    "id": "D21",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Older Stoat saves lose their occupied Add box slots, so nextSlot does not count boxes loaded from them as taking a slot",
+   "where": "apps/guide-stoat/src/steps/11-save/edits.ts:29 (nextSlot)",
+   "severity": "medium",
+   "scenario": "Open a file made by this chapter before commit 1e1241c15c after pressing Add box once. The saved Box 1 has an automatically generated ID and already sits at (40, 180). Press Add box in the current chapter and a second Box 1 is placed exactly over it because row-0 is absent. The existing box should still occupy the first slot, including after loading an older save.",
+   "fix": [
+    "apps/guide-stoat/src/steps/11-save/edits.ts",
+    "apps/guide-stoat/src/steps/11-save/file.ts"
+   ],
+   "size": "design",
+   "cause": "slot occupancy switched to fixed IDs without a legacy read path",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.11-save",
+    "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+    "id": "D22",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Adding a box after deleting an earlier one overlaps a surviving box",
+   "where": "apps/guide-stoat/src/steps/12-gestures/edits.ts:30 (addBox)",
+   "severity": "medium",
+   "scenario": "Add Box 1 and Box 2, delete Box 1, then add again. The surviving count is one, so the new box gets Box 2's name and position while the first slot stays empty.",
+   "fix": [
+    "apps/guide-stoat/src/steps/12-gestures/Stoat.tsx"
+   ],
+   "size": "design",
+   "cause": "live box count used as slot identity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.12-gestures",
+    "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "The Start color slider offers an edit after Start is deleted",
+   "where": "apps/guide-stoat/src/steps/12-gestures/Stoat.tsx:183 (StoatEditor)",
+   "severity": "low",
+   "scenario": "Delete Start, then use the enabled color slider. It announces the first palette color as the current value even though Start is absent, and every edit silently returns from setBoxColor. The control should reflect that its target is unavailable.",
+   "size": "line",
+   "cause": "missing target availability check",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.12-gestures",
+    "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+    "id": "D2",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "The Start color slider reports blue for off-palette fills",
+   "where": "apps/guide-stoat/src/steps/12-gestures/Stoat.tsx:186 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Recolor the opening scene so Start receives Done's gradient, or Paint Start with a custom color. colorIndexOf returns -1 and the slider presents the first palette color as the current fill. It should expose that the current fill is outside the palette.",
+   "size": "function",
+   "cause": "unknown color mapped to the first palette entry",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.12-gestures",
+    "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+    "id": "D3",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Move group and Turn group remain enabled for a locked group",
+   "where": "apps/guide-stoat/src/steps/12-gestures/commands.ts:35 (commandsOf)",
+   "severity": "medium",
+   "scenario": "Lock the opening group in Paint order, then choose Move group or Turn group. The enabled predicate checks only existence and the command reaches scene.setPose, which throws for an effectively locked node. Both commands should be disabled with a reason.",
+   "size": "function",
+   "cause": "command eligibility omits the lock guard",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.12-gestures",
+    "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+    "id": "D5",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Add box remains enabled when the destination layer is locked",
+   "where": "apps/guide-stoat/src/steps/12-gestures/Stoat.tsx:131 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Lock the boxes layer with the row still empty, then invoke Add box. Its capacity check passes and scene.add refuses insertion into the locked layer. The action should show the lock as its disabled reason.",
+   "size": "line",
+   "cause": "capacity is the only eligibility check",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.12-gestures",
+    "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+    "id": "D6",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "The Start color slider attempts to edit a locked box",
+   "where": "apps/guide-stoat/src/steps/12-gestures/Stoat.tsx:187 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Lock Start or its layer, then move the slider. setBoxColor finds the box and calls scene.update, which throws for an effectively locked node. The slider should be disabled while that lock applies.",
+   "fix": [
+    "apps/guide-stoat/src/steps/12-gestures/edits.ts",
+    "apps/guide-stoat/src/steps/12-gestures/Stoat.tsx"
+   ],
+   "size": "line",
+   "cause": "color control omits the lock guard",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.12-gestures",
+    "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+    "id": "D7",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Recolor includes locked boxes in its write batch",
+   "where": "apps/guide-stoat/src/steps/12-gestures/edits.ts:52 (recolor)",
+   "severity": "medium",
+   "scenario": "Lock Work and choose Edit → Recolor. Its op still goes through the default adapter to scene.update, where the lock guard refuses it. The command should either disable with a reason or define a recolor over editable boxes.",
+   "fix": [
+    "apps/guide-stoat/src/steps/12-gestures/commands.ts"
+   ],
+   "size": "function",
+   "cause": "unfiltered recolor targets",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.12-gestures",
+    "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+    "id": "D8",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "The layout forces the sidebar outside a narrow frame",
+   "where": "apps/guide-stoat/src/steps/12-gestures/Stoat.css:53 (.stoat-body)",
+   "severity": "medium",
+   "scenario": "Open the chapter in a frame narrower than the 560px canvas and the default 260px sidebar combined. The fixed-width stage and nonshrinking sidebar stay side by side without a local horizontal scroll container or a stacked layout. The sidebar and resize seam extend beyond the frame.",
+   "size": "design",
+   "cause": "fixed minimum content widths in a single flex row",
+   "confidence": "sure",
+   "fix": [
+    "apps/guide-stoat/src/steps/12-gestures/Stoat.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.12-gestures",
+    "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+    "id": "D10",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Duplicating an opening box consumes an Add box slot",
+   "where": "apps/guide-stoat/src/steps/12-gestures/edits.ts:24 (addedBoxesOf)",
+   "severity": "medium",
+   "scenario": "Duplicate Start, then use Add box for the first time → the first actual addition lands in slot two and is called Box 2. Four duplicates exhaust Add box before it has filled any slots.",
+   "fix": [
+    "apps/guide-stoat/src/steps/12-gestures/Stoat.tsx"
+   ],
+   "size": "design",
+   "cause": "every non-opening box counted as an Add box result",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.12-gestures",
+    "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+    "id": "D11",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Replacing the canvas handle reuses keys still held by the gesture log",
+   "where": "apps/guide-stoat/src/steps/12-gestures/GestureLog.tsx:49 (GestureLog)",
+   "severity": "low",
+   "scenario": "Collect rows, then replace the canvas handle while the log stays mounted. The watch starts numbering from zero again while the previous rows remain. A different next route can insert a duplicate React key, leaving row reconciliation ambiguous. Keep the counter for the component's lifetime or reset the rows with the watch.",
+   "size": "line",
+   "cause": "key counter lifetime shorter than log state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.12-gestures",
+    "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+    "id": "D15",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Deeply nested box rows lose all indentation",
+   "where": "apps/guide-stoat/src/steps/12-gestures/Stoat.css:75 (.stoat-list)",
+   "severity": "low",
+   "scenario": "Add and group boxes, repeatedly grouping the resulting group with another box until an inner box reaches depth four. SelectionList supplies that depth, but the stylesheet stops at depth three, so the inner row returns to root indentation and misrepresents the hierarchy.",
+   "fix": [
+    "apps/guide-stoat/src/steps/12-gestures/SelectionList.tsx"
+   ],
+   "size": "function",
+   "cause": "indentation rules cover only three depths",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.12-gestures",
+    "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+    "id": "D16",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Short editor frames can hide the gesture log",
+   "where": "apps/guide-stoat/src/steps/12-gestures/Stoat.css:91 (.stoat-main)",
+   "severity": "medium",
+   "scenario": "In a short, wide guide frame, the wrapped toolbar leaves less than 320px for the body. The fixed-height, nonshrinking stage consumes the remaining space and the log's scrolling list shrinks to zero. The desktop body provides no vertical scroll path to recover the log.",
+   "size": "function",
+   "cause": "fixed-height stage in a shrinking column without a scroll fallback",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.12-gestures",
+    "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+    "id": "D17",
+    "sightings": [
+     4,
+     5,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "The color slider changes its scale during the same drag",
+   "where": "apps/guide-stoat/src/steps/12-gestures/Stoat.tsx:207 (StoatEditor)",
+   "severity": "low",
+   "scenario": "Choose a paint color outside the palette and Paint Start, then drag Start's color thumb. The first palette preview writes a color immediately and changes the slider's minimum from -1 to 0. This moves the detents while the pointer is still down, so the thumb can jump and the same track position can map to a different color within the edit.",
+   "size": "function",
+   "cause": "live preview value controls the slider domain",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.12-gestures",
+    "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+    "id": "D19",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "The history readout retains an undo from the previous document",
+   "where": "apps/guide-stoat/src/steps/12-gestures/HistoryPanel.tsx:15 (HistoryPanel)",
+   "severity": "low",
+   "scenario": "Save an untouched document, add a box, undo it, and open the saved document. Open loads into the same scene object, so the HistoryPanel observer stays mounted and its previous “undo: Add box” readout persists below the newly loaded empty history. The new document should start with no last step.",
+   "fix": [
+    "apps/guide-stoat/src/steps/12-gestures/Stoat.tsx",
+    "apps/guide-stoat/src/steps/12-gestures/commands.ts"
+   ],
+   "size": "function",
+   "cause": "readout lifetime follows scene identity across document replacement",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.12-gestures",
+    "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+    "id": "D20",
+    "sightings": [
+     4,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "The canvas stops fitting the page once the sidebar clips its viewport",
+   "where": "apps/guide-stoat/src/steps/12-gestures/Stoat.tsx:235 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Use the editor in a 500px pane or widen the sidebar on a larger pane, then choose Fit page → the physical canvas is still 560px wide and its stage scrolls, so Fit leaves the right side of the page offscreen. Fit should size the view for the visible canvas area, and Zoom in and Zoom out should anchor to its visible center.",
+   "fix": [
+    "apps/guide-stoat/src/steps/12-gestures/Stoat.css",
+    "apps/guide-stoat/src/steps/12-gestures/commands.ts"
+   ],
+   "size": "design",
+   "cause": "fixed canvas size used as the visible viewport",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.12-gestures",
+    "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+    "id": "D21",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Activating a locked or hidden box row clears a valid selection",
+   "where": "apps/guide-stoat/src/steps/12-gestures/SelectionList.tsx:40 (SelectionList)",
+   "severity": "medium",
+   "scenario": "Lock Work in Paint order, select Start, then click Work's row in Boxes without modifiers → the list sends a replace-selection click, the scene filters out Work, and Start is deselected. A row for a node the scene will refuse should prevent activation and preserve the current selection.",
+   "fix": [
+    "apps/guide-stoat/src/steps/12-gestures/Stoat.tsx"
+   ],
+   "size": "function",
+   "cause": "row activation bypasses scene selection eligibility",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.12-gestures",
+    "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+    "id": "D22",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Wildcard drag queries miss secondary and middle drags",
+   "where": "apps/guide-stoat/src/steps/12-gestures/GestureLog.tsx:28 (readRoute)",
+   "severity": "medium",
+   "scenario": "Make a secondary-button drag, then enter `[*:*] drag(*)` in Match route → the field accepts the wildcard, but the row is unmarked. The route converter drops the wildcard argument and matchPress defaults the missing button to primary.",
+   "fix": [
+    "packages/gestures/src/grammar/routeToSpec.ts"
+   ],
+   "size": "line",
+   "cause": "wildcard button converted to primary default",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.12-gestures",
+    "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+    "id": "D23",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Earlier file reads can overwrite a more recent Open",
+   "where": "apps/guide-stoat/src/steps/12-gestures/commands.ts:52 (commandsOf)",
+   "severity": "medium",
+   "scenario": "Choose a large saved document, then use Open again while its file text is still loading and pick a small document → the small document can load first, then the older request replaces it, including any intervening edits, and overwrites the status. The earlier request should be superseded or the second Open should wait.",
+   "fix": [
+    "apps/guide-stoat/src/steps/12-gestures/file.ts",
+    "apps/guide-stoat/src/steps/12-gestures/commands.ts"
+   ],
+   "size": "function",
+   "cause": "no ordering guard across asynchronous opens",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.12-gestures",
+    "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+    "id": "D26",
+    "sightings": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "The canvas caption can extend the stage's scrollable area",
+   "where": "apps/guide-stoat/src/steps/12-gestures/Stoat.css:31 (.stoat-stage)",
+   "severity": "low",
+   "scenario": "Pan the page origin to the right or below the canvas → the absolutely positioned caption translates beyond the canvas and contributes to scrollable overflow, letting the stage scroll into space beyond the drawing. The overlay should be clipped at the canvas edge while the stage can still scroll through the canvas on a narrow screen.",
+   "fix": [
+    "apps/guide-stoat/src/steps/12-gestures/Stoat.tsx"
+   ],
+   "size": "design",
+   "cause": "caption and canvas share the scroll container without an overlay clip",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.12-gestures",
+    "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+    "id": "D27",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Paint stays enabled for a selection that contains only locked boxes",
+   "where": "apps/guide-stoat/src/steps/12-gestures/paint.ts:35 (paintAction)",
+   "severity": "medium",
+   "scenario": "Select Start in the Boxes list and lock it in Paint order. Paint's eligibility still accepts the selection because it tests only the node's role. The action should refuse the locked selection, as the Start color slider and Recolor do.",
+   "size": "function",
+   "cause": "operand filter ignores scene locks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.12-gestures",
+    "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+    "id": "D28",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Open can replace the scene and then report that it failed",
+   "where": "apps/guide-stoat/src/steps/12-gestures/file.ts:24 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Open a document whose scene is valid and whose paired history refers to an operation this canvas cannot restore. loadState replaces the live document before strict restorePairedHistory throws. The status says “Could not open” even though the previous scene has already been replaced.",
+   "size": "function",
+   "cause": "scene committed before fallible history restore",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part2_1",
+    "commit": "963a8f1e8017250ce85eb472c1f9693c918d72d5",
+    "id": "D17",
+    "sightings": [],
+    "from": {
+     "area": "apps.guide-stoat.src.steps.12-gestures",
+     "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+     "id": "D4",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Opening another Weasel document can load data the Stoat panels cannot read",
+   "where": "apps/guide-stoat/src/steps/12-gestures/file.ts:23 (openFromFile)",
+   "severity": "high",
+   "scenario": "Pick a scene document exported through encodeSceneDocument by a Weasel caller that uses null node data on the boxes layer → the envelope decoder accepts its generic scene shape and loadState installs it, then SelectionList reads node.data.role during render. Open should reject incompatible app data before replacing the current scene.",
+   "size": "design",
+   "cause": "decoder type arguments substitute for runtime app data validation",
+   "confidence": "sure",
+   "fix": [
+    "packages/core/src/core/persistence/sceneDocument.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part2_1",
+    "commit": "963a8f1e8017250ce85eb472c1f9693c918d72d5",
+    "id": "D20",
+    "sightings": [],
+    "from": {
+     "area": "apps.guide-stoat.src.steps.12-gestures",
+     "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+     "id": "D13",
+     "sightings": [
+      2,
+      4,
+      5,
+      6,
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "The gesture log drops multitouch movement updates",
+   "where": "apps/guide-stoat/src/steps/12-gestures/watchGestures.ts:44 (watchGestures)",
+   "severity": "medium",
+   "scenario": "Put two fingers on the canvas and move them repeatedly before lifting. The recognizer dispatches at contact and release, but its move path requires multiTouchInFlight to return true. The logger hardcodes false, so the log's count does not advance as the fingers move.",
+   "size": "function",
+   "cause": "active multitouch always reported as false",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part2_1",
+    "commit": "963a8f1e8017250ce85eb472c1f9693c918d72d5",
+    "id": "D18",
+    "sightings": [],
+    "from": {
+     "area": "apps.guide-stoat.src.steps.12-gestures",
+     "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+     "id": "D9",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Releasing a mouse press outside the canvas leaves the gesture log tracking it",
+   "where": "apps/guide-stoat/src/steps/12-gestures/watchGestures.ts:50 (watchGestures)",
+   "severity": "medium",
+   "scenario": "Press near a canvas edge, move onto the sidebar and release there with a mouse press that has no canvas capture → the watcher drops the move and release, so its recognizer retains the press and can fire a phantom hold or report a drag on reentry.",
+   "size": "function",
+   "cause": "target containment required for tracked pointer endings",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part2_1",
+    "commit": "963a8f1e8017250ce85eb472c1f9693c918d72d5",
+    "id": "D19",
+    "sightings": [],
+    "from": {
+     "area": "apps.guide-stoat.src.steps.12-gestures",
+     "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+     "id": "D12",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "A two-finger gesture is counted twice when the first finger lifts",
+   "where": "apps/guide-stoat/src/steps/12-gestures/watchGestures.ts:38 (watchGestures)",
+   "severity": "low",
+   "scenario": "Put two fingers on the canvas and move them together, then lift one. The recognizer emits a multitouch start and a commit for the same episode. Both are forwarded, and the route formatter drops the end marker, so the log shows one multitouch route with a count of two. Count the start once and handle the commit as the end of that gesture.",
+   "size": "line",
+   "cause": "lifecycle events counted as new gestures",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part2_1",
+    "commit": "963a8f1e8017250ce85eb472c1f9693c918d72d5",
+    "id": "D21",
+    "sightings": [],
+    "from": {
+     "area": "apps.guide-stoat.src.steps.12-gestures",
+     "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+     "id": "D14",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "The gesture log drops bindable modifier-key presses",
+   "where": "apps/guide-stoat/src/steps/12-gestures/watchGestures.ts:83 (watchGestures)",
+   "severity": "low",
+   "scenario": "Focus the canvas and press Shift alone. The kit supports a key binding naming Shift, including matching it with its own modifier flag set, but the watcher's keydown filter prevents the gesture log from showing or matching that event.",
+   "size": "line",
+   "cause": "unconditional modifier-key filtering",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part2_1",
+    "commit": "963a8f1e8017250ce85eb472c1f9693c918d72d5",
+    "id": "D22",
+    "sightings": [],
+    "from": {
+     "area": "apps.guide-stoat.src.steps.12-gestures",
+     "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+     "id": "D18",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "The gesture watcher keeps a pending press after the canvas window loses focus",
+   "where": "apps/guide-stoat/src/steps/12-gestures/watchGestures.ts:65 (watchGestures)",
+   "severity": "low",
+   "scenario": "Start a touch or pen hold and switch windows before it reaches the hold threshold. If the browser blurs the window without delivering pointercancel or pointerup, the log still fires the long-press timer and may show a context-menu gesture. The canvas dispatcher cancels its held pointers on blur.",
+   "size": "function",
+   "cause": "missing focus-loss reset",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part2_1",
+    "commit": "963a8f1e8017250ce85eb472c1f9693c918d72d5",
+    "id": "D23",
+    "sightings": [],
+    "from": {
+     "area": "apps.guide-stoat.src.steps.12-gestures",
+     "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+     "id": "D24",
+     "sightings": [
+      5,
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "Keyboard context menus are absent from the gesture log",
+   "where": "apps/guide-stoat/src/steps/12-gestures/watchGestures.ts:65 (watchGestures)",
+   "severity": "low",
+   "scenario": "With the canvas focused, use Shift+F10 on a browser that raises a native contextmenu for that shortcut → the dispatcher receives a context-menu gesture, but the watcher only records keydown because its recognizer synthesizes context menus from pointer samples alone.",
+   "size": "function",
+   "cause": "no listener for context menus without a pointer press",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part2_1",
+    "commit": "963a8f1e8017250ce85eb472c1f9693c918d72d5",
+    "id": "D24",
+    "sightings": [],
+    "from": {
+     "area": "apps.guide-stoat.src.steps.12-gestures",
+     "commit": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+     "id": "D25",
+     "sightings": [
+      5,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "Returning the color slider to the outside-palette stop leaves the wrong live preview",
+   "where": "apps/guide-stoat/src/steps/11-save/Stoat.tsx:165 (previewColor)",
+   "severity": "medium",
+   "scenario": "Recolor puts Done's gradient on Start. Drag Start's slider into the palette, then back to the left endpoint and hold it there. The box continues to show the last palette color until the gesture ends, although that endpoint represents the gradient.",
+   "fix": [
+    "apps/guide-stoat/src/steps/12-gestures/Stoat.tsx"
+   ],
+   "size": "function",
+   "cause": "preview ignores the outside-palette stop after a journal starts",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "Open calls the loaded callback before restoring the saved history",
+   "where": "apps/guide-stoat/src/steps/11-save/file.ts:48 (openFromFile)",
+   "severity": "low",
+   "scenario": "Open a saved scene with undo entries and pass an onLoaded callback that reads scene.canUndo() to initialize its controls. The callback sees the empty history from loadState even though the command then reports history restored.",
+   "size": "line",
+   "cause": "completion callback precedes history restore",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "Save can export an uncommitted color preview without its undo entry",
+   "where": "apps/guide-stoat/src/steps/12-gestures/file.ts:17 (saveToFile)",
+   "severity": "medium",
+   "scenario": "Keep a color slider drag active with a touch pointer, then activate Save with another pointer. The snapshot contains the previewed fill, while serializeHistory reads the main history and omits the open journal. Reopening the download cannot undo the preview as a Color edit. The Save action in step 11 already refuses this state.",
+   "fix": [
+    "apps/guide-stoat/src/steps/12-gestures/commands.ts"
+   ],
+   "size": "function",
+   "cause": "missing active-journal save gate",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "The sidebar can take the canvas's entire width",
+   "where": "apps/guide-stoat/src/steps/11-save/Stoat.tsx:155 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Open step 11 in a 220 CSS-pixel-wide docked browser pane. Once padding leaves at most 205 pixels in the body, sideMin and sideMax both become the body width minus the seam. The stage can shrink to zero, leaving no canvas to draw on or interact with.",
+   "fix": [
+    "apps/guide-stoat/src/steps/11-save/Stoat.css"
+   ],
+   "size": "function",
+   "cause": "sidebar bounds reserve no space for the stage",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "A missed pointer release lets the gesture log report a drag with no button held",
+   "where": "apps/guide-stoat/src/steps/12-gestures/watchGestures.ts:94 (watchGestures)",
+   "severity": "low",
+   "scenario": "Start a mouse press on the canvas, lose its release outside the watched document without a window blur, then move the mouse over the canvas. The watcher still has the pointer id and feeds the button-up move to the recognizer as travel from the old press. A buffered press can then appear in the log as a drag although the mouse button is already up.",
+   "size": "function",
+   "cause": "held-pointer tracking ignores moves that reveal a lost release",
+   "confidence": "likely",
+   "recurs": "D62",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "Canceling a color drag can undo a separate toolbar command",
+   "where": "apps/guide-stoat/src/steps/11-save/Stoat.tsx:168 (previewColor)",
+   "severity": "medium",
+   "scenario": "On a touchscreen laptop, drag Start's color by touch and click Add box with the mouse while the drag is held. The new box's batch is recorded in the active Color journal. Canceling the drag removes the added box too. Finishing the drag instead folds Add box into the Color undo step. The same journal setup is in Chapter 12.",
+   "fix": [
+    "apps/guide-stoat/src/steps/12-gestures/Stoat.tsx",
+    "apps/guide-stoat/src/steps/11-save/edits.ts",
+    "apps/guide-stoat/src/steps/12-gestures/edits.ts"
+   ],
+   "size": "design",
+   "cause": "slider holds a scene-wide recording journal while unrelated commands remain enabled",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "Zoom out can enlarge the page after Fit page",
+   "where": "apps/guide-stoat/src/steps/12-gestures/commands.ts:61 (zoomBy)",
+   "severity": "medium",
+   "scenario": "Fit the 600-unit page in a 160-CSS-pixel stage beside the sidebar. After 32 pixels of fit padding the scale is about 21%, below the toolbar's 25% minimum. Zoom out multiplies by 0.8 and then clamps the result up to 25%, enlarging the page. Chapter 11 uses the same conflicting limits.",
+   "fix": [
+    "apps/guide-stoat/src/steps/11-save/commands.ts"
+   ],
+   "size": "function",
+   "cause": "fit and incremental zoom use different scale bounds",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "An unnamed keyboard context menu can be mistaken for a recent right-click",
+   "where": "apps/guide-stoat/src/steps/12-gestures/watchGestures.ts:77 (fromPress)",
+   "severity": "low",
+   "scenario": "In a browser that reports context menus as MouseEvents, right-click on the focused canvas at a point away from its keyboard menu anchor, then immediately press the context-menu key or Shift+F10. If the mouse menu arrived while the button was held, pointerup still records a release. The keyboard menu within the next 500 ms is then suppressed even at unrelated coordinates. The canvas dispatcher checks coordinates for unnamed menus and can distinguish the two.",
+   "size": "function",
+   "cause": "unnamed menus match every held or recently released pointer",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "The route log merges distinct dead-key shortcuts and matches only the last one",
+   "where": "apps/guide-stoat/src/steps/12-gestures/GestureLog.tsx:57 (GestureLog)",
+   "severity": "low",
+   "scenario": "With a Mac keyboard layout where Option+E and Option+U both produce dead keys, press them consecutively on the canvas. Both events render as keyDown(Dead) +alt, so the log turns them into one row and overwrites the first event. The matcher can distinguish the two using KeyE and KeyU. Typing [*:*] keyDown(e) +alt should still find the first event, but the combined row now tests only the second.",
+   "size": "function",
+   "cause": "formatted route equality is used as matcher equivalence",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "Group accepts a backdrop selection that the scene cannot reparent",
+   "where": "apps/guide-stoat/src/steps/08-selection/groups.ts:12 (groupMembersOf)",
+   "severity": "low",
+   "scenario": "With the Chapter 8 scene, unlock the backdrop layer and select its backdrop node through the documented selection API. The helper accepts that root and creates a group on the boxes layer, then scene.move throws because the backdrop's layer is below the new parent's. Eligibility should reject the edit or grouping should choose a compatible layer.",
+   "size": "function",
+   "cause": "the hard-coded destination layer is ignored by the grouping check",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
    }
   }
  ],
  "target": 1000,
  "parent": "apps.guide-stoat.src.steps.part1",
- "lines": 1027
+ "lines": 1027,
+ "reviewAt": "f7d46da3e008559ed20f60bbebd71c9a0a938cc2",
+ "fixMoves": [
+  {
+   "run": 1677,
+   "after": 5,
+   "from": "2a9e52eb172c08cc90b536911084b959c1b23a01",
+   "to": "efb9341753a395d1cece2d0939e7ad27b7ab6a91",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "efb9341753a395d1cece2d0939e7ad27b7ab6a91",
+   "to": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "changed": false
+  },
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "to": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "changed": false
+  },
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "to": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "changed": false
+  },
+  {
+   "id": "D9",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 5,
+   "from": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "to": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "to": "f7d46da3e008559ed20f60bbebd71c9a0a938cc2",
+   "kept": 0.985,
+   "gained": 18,
+   "lost": 20
+  }
+ ]
 }

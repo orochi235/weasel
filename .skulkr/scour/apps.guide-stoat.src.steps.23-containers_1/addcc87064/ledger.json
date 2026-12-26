@@ -2,18 +2,15 @@
  "area": "apps.guide-stoat.src.steps.23-containers_1",
  "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
  "files": [
-  "apps/guide-stoat/src/steps/23-containers/ActionButton.tsx",
+  "apps/guide-stoat/src/steps/23-containers/BoxColorSlider.tsx",
   "apps/guide-stoat/src/steps/23-containers/BoxInsert.tsx",
-  "apps/guide-stoat/src/steps/23-containers/DispatchLog.tsx",
-  "apps/guide-stoat/src/steps/23-containers/GridField.tsx",
-  "apps/guide-stoat/src/steps/23-containers/HistoryPanel.tsx",
   "apps/guide-stoat/src/steps/23-containers/PageCaption.tsx",
-  "apps/guide-stoat/src/steps/23-containers/Preferences.tsx",
   "apps/guide-stoat/src/steps/23-containers/SelectionList.tsx",
   "apps/guide-stoat/src/steps/23-containers/Stoat.css",
   "apps/guide-stoat/src/steps/23-containers/Stoat.tsx",
   "apps/guide-stoat/src/steps/23-containers/StylePanel.tsx",
-  "apps/guide-stoat/src/steps/23-containers/TreePanel.tsx"
+  "apps/guide-stoat/src/steps/23-containers/TreePanel.tsx",
+  "apps/guide-stoat/src/steps/23-containers/canAddPage.ts"
  ],
  "occasions": [
   {
@@ -80,6 +77,77 @@
    "at": "2026-12-24T09:18:48.975Z",
    "matcher": "claude-opus-5-6",
    "findings": 7
+  },
+  {
+   "n": 7,
+   "source": "carryover",
+   "kind": "ingest",
+   "file": "reviews/07-carryover.md",
+   "costUsd": 0,
+   "minutes": 0,
+   "at": "2026-12-26T06:23:43.815Z",
+   "reviewed": "13589236311870eab1e9e5a4afb62f2d2110f5d5",
+   "findings": 0
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5433547000000001,
+   "minutes": 2.66475,
+   "at": "2026-12-26T06:26:40.715Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5602022,
+   "minutes": 2.752066666666667,
+   "at": "2026-12-26T06:29:35.415Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.504983,
+   "minutes": 2.378816666666667,
+   "at": "2026-12-26T06:32:04.765Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.618639,
+   "minutes": 2.8278166666666666,
+   "at": "2026-12-26T06:34:59.109Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.6634956000000001,
+   "minutes": 3.2247166666666667,
+   "at": "2026-12-26T06:38:21.255Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -424,9 +492,295 @@
      5
     ]
    }
+  },
+  {
+   "id": "D15",
+   "claim": "Next Page navigates to hidden paper",
+   "where": "apps/guide-stoat/src/steps/23-containers/Stoat.tsx:157 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "On Page 1, hide Page 2 through the Paint order checkbox, then click Next page. The action fits Page 2's empty workspace because it receives both placed pages, while the paper and caption use only shown pages. Page navigation should use the pages the editor can display.",
+   "fix": [
+    "apps/guide-stoat/src/steps/23-containers/commands.ts"
+   ],
+   "size": "function",
+   "cause": "navigation uses unfiltered pages",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Drawing on a locked page can commit a fully clipped box on another page",
+   "where": "apps/guide-stoat/src/steps/23-containers/BoxInsert.tsx:37 (BoxInsert)",
+   "severity": "medium",
+   "scenario": "Lock the Page 1 node in Paint order and draw a small box wholly inside Page 1. The insert site falls back to Page 2, where the stored pose retains its Page 1 world position because Stoat has the pasteboard on. Page 2 clips the entire box and its label, but Draw box still records a successful edit. A draw should either produce a visible box or decline the edit.",
+   "fix": [
+    "packages/core/src/canvas/deps/insertSite.ts"
+   ],
+   "size": "function",
+   "cause": "fallback page clips the preserved world pose",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The Box tool inserts outside an entered group",
+   "where": "apps/guide-stoat/src/steps/23-containers/BoxInsert.tsx:37 (BoxInsert)",
+   "severity": "medium",
+   "scenario": "Double-click the seeded Work/Done group to enter it, switch to Box, and draw inside the group. The insert action uses the entered group as the parent for snapping, but BoxInsert supplies only the press point to insertSite and creates the box directly under Page 1. Leaving the group and moving it leaves the new box behind.",
+   "size": "function",
+   "cause": "commit omits the canvas insertInto and canDropInto deps",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The color slider announces the old color during a preview",
+   "where": "apps/guide-stoat/src/steps/23-containers/BoxColorSlider.tsx:31 (BoxColorSlider)",
+   "severity": "low",
+   "scenario": "Drag Start's slider from the initial blue to purple and keep holding. The Slider updates the thumb's numeric value and Stoat previews purple on the canvas, but the thumb still exposes blue in aria-valuetext until release. The spoken value should follow the previewed thumb value.",
+   "size": "function",
+   "cause": "thumb text is derived only from committed scene data",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    12
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "At 100 percent the page caption overlays the ruler markings",
+   "where": "apps/guide-stoat/src/steps/23-containers/Stoat.tsx:249 (StoatEditor)",
+   "severity": "low",
+   "scenario": "Enable rulers and click the 100% toolbar command. Page 1's corner is at the stage origin, so the caption is drawn into the ruler corner and top strip. The caption comes after the ruler in paint order and obscures markings where they overlap. Ruler chrome should cover page overlays in the ruler strips.",
+   "size": "line",
+   "cause": "page caption paints above ruler chrome",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The Box tool inserts invisible boxes when the Boxes layer is hidden",
+   "where": "apps/guide-stoat/src/steps/23-containers/BoxInsert.tsx:47 (BoxInsert)",
+   "severity": "medium",
+   "scenario": "Unlock Backdrop and hide Boxes in Paint order, then draw a box in the workspace. The hidden pages refuse the insert and the top-level insertion site chooses the visible, unlocked Backdrop layer. The custom commit discards that site's layer and writes both nodes to the hidden Boxes layer, so the preview vanishes on release even though history records a Draw box entry.",
+   "size": "function",
+   "cause": "hard-coded destination layer overrides the insertion site",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The last-operation panel covers the open keymap on narrow canvases",
+   "where": "apps/guide-stoat/src/steps/23-containers/Stoat.css:172 (.stoat-last-operation)",
+   "severity": "low",
+   "scenario": "With the sidebar leaving about 160px for the stage, draw a box to show its operation panel and press A to open Arrange. The panel's 260px preferred width shrinks to the entire stage minus its two margins. Both overlays occupy the same bottom edge and the later panel covers the keymap labels. The two overlays need distinct space when shown together.",
+   "size": "design",
+   "cause": "corner overlays share a bottom edge without a joint width constraint",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Adding a fourth default page cuts off the overview's end pages",
+   "where": "apps/guide-stoat/src/steps/23-containers/Stoat.tsx:163 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Click Add page twice in a fresh document. The run is at least 2,400 world units wide and includes gaps, so at the default fit minimum of 0.1 it exceeds the entire 240px overview. The fit centers the run and cuts off both ends even though this canvas is meant to show every page.",
+   "size": "line",
+   "cause": "overview fit inherits the interactive canvas zoom floor",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A long box label pushes its page name out of the Boxes list",
+   "where": "apps/guide-stoat/src/steps/23-containers/Stoat.css:188",
+   "severity": "low",
+   "scenario": "Set the Box tool's label to a long sentence and draw a box on Page 2. The Boxes row's flex children inherit the ItemList row's nowrap rule and retain their minimum content widths, so the long label pushes Page 2 beyond the clipped label cell. The row needs to keep its page visible when the box name exceeds the available width.",
+   "size": "line",
+   "cause": "the box name has no independent shrink and truncation rule",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Drawing a box while the Boxes layer is locked throws on release",
+   "where": "apps/guide-stoat/src/steps/23-containers/BoxInsert.tsx:45 (BoxInsert)",
+   "severity": "medium",
+   "scenario": "Lock the Boxes layer from Paint order, then select the Box tool and drag over Page 1. The insert action still previews the drag. On release the custom commit asks the scene to add an ordinary mark to the locked layer, which the scene rejects by throwing. The insert should refuse cleanly before applying the batch.",
+   "size": "function",
+   "cause": "custom insert skips the layer lock check",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "The Start color slider resets the fill's opacity when it changes the color",
+   "where": "apps/guide-stoat/src/steps/23-containers/BoxColorSlider.tsx:35 (BoxColorSlider)",
+   "severity": "medium",
+   "scenario": "Use Style to set Start's solid fill to 50% opacity, then step Start's color to the next swatch. The slider previews and installs the helper's fresh fill with no paint opacity, so the box becomes fully opaque. The palette step should change the color and keep the existing solid's opacity, as the kit's color-edit action does.",
+   "fix": [
+    "apps/guide-stoat/src/steps/23-containers/edits.ts"
+   ],
+   "size": "function",
+   "cause": "palette step replaces the entire fill",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
   }
  ],
  "target": 1000,
  "parent": "apps.guide-stoat.src.steps.23-containers",
- "lines": 994
+ "lines": 994,
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "to": "a1acfba6f41c2e1b52900fa31a0c642590b16074",
+   "changed": true
+  },
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "a1acfba6f41c2e1b52900fa31a0c642590b16074",
+   "to": "a1acfba6f41c2e1b52900fa31a0c642590b16074",
+   "changed": false
+  },
+  {
+   "id": "D7",
+   "run": null,
+   "verdict": "fixed",
+   "after": 6,
+   "from": "a1acfba6f41c2e1b52900fa31a0c642590b16074",
+   "to": "a1acfba6f41c2e1b52900fa31a0c642590b16074",
+   "changed": false
+  }
+ ],
+ "reviewAt": "73370bcc1ad3d8087ad499feeaf8f616892c589b",
+ "drifts": [
+  {
+   "after": 6,
+   "from": "a1acfba6f41c2e1b52900fa31a0c642590b16074",
+   "to": "73370bcc1ad3d8087ad499feeaf8f616892c589b",
+   "kept": 1,
+   "gained": 2,
+   "lost": 5
+  }
+ ]
 }

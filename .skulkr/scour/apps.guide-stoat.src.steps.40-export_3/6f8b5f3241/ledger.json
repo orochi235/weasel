@@ -3,27 +3,13 @@
  "commit": "6f8b5f3241d5c515927841d4fc8e33cf979516a9",
  "files": [
   "apps/guide-stoat/src/steps/40-export/exporting.ts",
-  "apps/guide-stoat/src/steps/40-export/file.ts",
-  "apps/guide-stoat/src/steps/40-export/fonts.ts",
-  "apps/guide-stoat/src/steps/40-export/handle.ts",
-  "apps/guide-stoat/src/steps/40-export/icons.ts",
-  "apps/guide-stoat/src/steps/40-export/label.ts",
-  "apps/guide-stoat/src/steps/40-export/lane.ts",
   "apps/guide-stoat/src/steps/40-export/large.ts",
   "apps/guide-stoat/src/steps/40-export/link.ts",
   "apps/guide-stoat/src/steps/40-export/menus.ts",
-  "apps/guide-stoat/src/steps/40-export/paint.ts",
+  "apps/guide-stoat/src/steps/40-export/overview.ts",
   "apps/guide-stoat/src/steps/40-export/prefs.ts",
   "apps/guide-stoat/src/steps/40-export/preset.ts",
-  "apps/guide-stoat/src/steps/40-export/properties.ts",
-  "apps/guide-stoat/src/steps/40-export/rulers.ts",
-  "apps/guide-stoat/src/steps/40-export/shell.ts",
-  "apps/guide-stoat/src/steps/40-export/stencilDrop.ts",
-  "apps/guide-stoat/src/steps/40-export/stencilHandler.ts",
-  "apps/guide-stoat/src/steps/40-export/stencils.ts",
-  "apps/guide-stoat/src/steps/40-export/theme.ts",
-  "apps/guide-stoat/src/steps/40-export/toolbars.tsx",
-  "apps/guide-stoat/src/steps/40-export/tools.ts"
+  "apps/guide-stoat/src/steps/40-export/toolbars.tsx"
  ],
  "occasions": [
   {
@@ -55,6 +41,54 @@
    "costUsd": 0.3393016,
    "minutes": 1.2971666666666666,
    "at": "2026-12-24T10:16:18.974Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.6225914,
+   "minutes": 3.0573166666666665,
+   "at": "2026-12-26T05:23:27.155Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.48752400000000007,
+   "minutes": 2.2273,
+   "at": "2026-12-26T05:26:12.572Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4506462,
+   "minutes": 2.4667166666666667,
+   "at": "2026-12-26T05:28:54.047Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5010398,
+   "minutes": 2.4522666666666666,
+   "at": "2026-12-26T05:31:37.627Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
   }
@@ -232,9 +266,191 @@
      2
     ]
    }
+  },
+  {
+   "id": "D9",
+   "claim": "The built-in large document cannot export to PNG on common GPU configurations",
+   "where": "apps/guide-stoat/src/steps/40-export/exporting.ts:24 (OWN_OPTIONS, used by exportBoxes)",
+   "severity": "medium",
+   "scenario": "Open large document, then choose File → Export → Page as PNG on a device with an 8192-pixel drawing-buffer width limit. The generated page is 4,816 × 1,816, so the fixed 2× scale requests a 9,632 × 3,632 buffer. The raster target rejects the export and the UI offers no smaller scale. The generated document should be exportable on that device.",
+   "fix": [
+    "packages/export/src/regionPng.ts"
+   ],
+   "size": "design",
+   "cause": "fixed raster scale with a single drawing buffer",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Connector endpoints ignore the transform of a box",
+   "where": "apps/guide-stoat/src/steps/40-export/link.ts:34 (edgeToward)",
+   "severity": "medium",
+   "scenario": "A linked box has the affine pose covered by the Chapter 36 link test: x=0, width=100, and transform [2, 0, 0, 1]. For a target directly to the right, the connector starts at x=100, inside the drawn box, instead of at x=150. The same missed transform can draw a connector through two boxes whose drawn outlines overlap.",
+   "size": "function",
+   "cause": "rotation-only outline calculation for an affine pose",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A flat box loses its link when the other box is aligned with it",
+   "where": "apps/guide-stoat/src/steps/40-export/link.ts:17 (shareToOutline)",
+   "severity": "low",
+   "scenario": "Resize a linked 100-wide box to zero height at y=50 and keep the other box's center at y=50, as in the Chapter 36 flat-box regression test. The zero-height axis divides 0 by 0 and the resulting NaN suppresses the link. Moving the other box a unit off the line brings it back. The horizontal ray should leave at the flat box's end.",
+   "size": "line",
+   "cause": "division on an axis the ray does not travel along",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A selected connector jumps to its parent's origin when the boxes overlap",
+   "where": "apps/guide-stoat/src/steps/40-export/link.ts:62 (linkPose)",
+   "severity": "medium",
+   "scenario": "Move two linked boxes away from the page origin until they overlap, then use Edit → Select All with both boxes and their link reachable on the page. Select All includes the link even while it draws no path. Its stored zero pose at the parent origin can pull the selection frame out to that origin. With both boxes still present, the collapsed link pose should stay between them, as in Chapter 36.",
+   "size": "function",
+   "cause": "missing overlap pose distinct from missing endpoint",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A PNG can download under the name of an earlier page revision",
+   "where": "apps/guide-stoat/src/steps/40-export/exporting.ts:70 (exportBoxes)",
+   "severity": "low",
+   "scenario": "Start a PNG export of a page named Draft, then rename it to Final while the export is waiting for an image to load. The export retries with the current revision and resolves the page by id, but the download still uses the original PlacedPage and is named stoat - Draft.png. The filename should use the name of the page revision the PNG draws.",
+   "fix": [
+    "packages/export/src/exportPages.ts",
+    "packages/export/src/captureExport.ts"
+   ],
+   "size": "design",
+   "cause": "filename reads the original page while the exporter resolves the captured page by id",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The PDF export menu offers a command that always fails for a pageless document",
+   "where": "apps/guide-stoat/src/steps/40-export/menus.ts:62 (MENUS)",
+   "severity": "low",
+   "scenario": "Open a pageless Stoat JSON file saved by Chapter 11. File → Export enables Pages as PDF even though no pages exist. Choosing it sends an empty list to the export registry, which rejects and produces a failure toast. The row should be disabled with a no-pages reason, as the SVG and PNG rows already are.",
+   "fix": [
+    "apps/guide-stoat/src/steps/40-export/commands.ts"
+   ],
+   "size": "line",
+   "cause": "PDF command has no page availability guard",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The connector can disappear while there is still a gap between the painted box outlines",
+   "where": "apps/guide-stoat/src/steps/40-export/link.ts:20 (shareToOutline)",
+   "severity": "low",
+   "scenario": "Connect two boxes diagonally, with the center line crossing a rounded corner between two adjacent samples of the box painter's eight-segment corner. The analytic circular intersection lies outside the painted polygon. Bring the boxes almost into contact along that line and the circular shares can sum to at least one while the actual polygons still leave a gap. The connector disappears before the painted outlines meet.",
+   "fix": [
+    "apps/guide-stoat/src/steps/40-export/drawBox.ts"
+   ],
+   "size": "function",
+   "cause": "connector clips against a circle while the painter draws straight chords",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
   }
  ],
  "target": 1600,
  "parent": "apps.guide-stoat.src.steps.40-export",
- "lines": 1103
+ "lines": 1103,
+ "reviewAt": "bb04e809398e554d2fc487749d149f19326f1681",
+ "fixMoves": [
+  {
+   "run": 1583,
+   "after": 3,
+   "from": "6f8b5f3241d5c515927841d4fc8e33cf979516a9",
+   "to": "5429be94683ad1bae4e60ac9ab2ba513f8d6a5f3",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 3,
+   "from": "5429be94683ad1bae4e60ac9ab2ba513f8d6a5f3",
+   "to": "bb04e809398e554d2fc487749d149f19326f1681",
+   "kept": 0.913,
+   "gained": 1,
+   "lost": 15
+  }
+ ]
 }
