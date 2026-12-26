@@ -1842,6 +1842,7 @@
     "drawnBoxesIn": "function",
     "drawnParts": "function",
     "drawnPose": "function",
+    "drawnRectOf": "function",
     "dropOpsFor": "function",
     "dwarn": "function",
     "dynamicActionId": "function",
