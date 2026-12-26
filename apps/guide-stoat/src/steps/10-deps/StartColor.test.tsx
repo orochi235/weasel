@@ -80,7 +80,7 @@ it('records one Color entry for a committed drag', () => {
   const scene = sceneWith({ paint: { color: BOX_COLORS[0] } });
   const slider = mount(scene);
   slider.drag(0, 40);
-  slider.drag(0, 120);
+  fireEvent.pointerMove(document, { clientX: 120, clientY: 12, pointerId: 1 });
   slider.release(120);
   expect(fillOf(scene)).toEqual({ color: BOX_COLORS[3] });
   expect(history(scene).undo).toEqual(['Color']);
