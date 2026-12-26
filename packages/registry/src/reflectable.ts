@@ -177,10 +177,11 @@ function keyText(key: unknown): string {
 function createChanges() {
   const listeners = createEmitter();
   let version = 0;
+  // Nested: a registry over this one drops its caches in a listener, and must do so before the write that asked returns.
   const { changed, batch } = createChangeBatch(() => {
     version++;
     listeners.emit();
-  });
+  }, { nested: true });
   return {
     changed,
     batch,
