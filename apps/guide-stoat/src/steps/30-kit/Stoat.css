@@ -73,9 +73,11 @@
 }
 
 /* The sidebar's panels are as wide as its seam was last dragged, and scroll when they outgrow its height. Its own
-   width is theirs with its border and scrollbar added, and the scrollbar's room is kept while there is none. */
+   width is theirs with its border and scrollbar added, and the scrollbar's room is kept while there is none. Its
+   border is on its start edge, beside the seam, whichever way the row runs. */
 .stoat-side {
   flex-shrink: 0;
+  border-inline-start: var(--wzl-border-w) solid var(--wzl-border);
   overflow-y: auto;
   scrollbar-gutter: stable;
 }
@@ -118,13 +120,14 @@
   font-size: var(--wzl-font-size-xs);
 }
 
-/* The list of boxes, lanes, and groups: a row is indented a step for each ancestor it has. */
+/* The list of boxes, lanes, and groups: a row is indented a step for each ancestor it has, up to half the list's
+   width, so a deep row still has room for its name. */
 .stoat-list [data-depth]:not([data-depth='0']) {
-  padding-inline-start: calc(var(--wzl-space-4) + var(--stoat-depth) * var(--wzl-space-7));
+  padding-inline-start: min(calc(var(--wzl-space-4) + var(--stoat-depth) * var(--wzl-space-7)), 50%);
 }
 
 /* The canvas, with the dispatch log under it, in the width the sidebar leaves. The log takes the height the canvas
-   leaves. */
+   leaves, and in a frame too short to leave it a few lines the column scrolls. */
 .stoat-main {
   display: flex;
   flex-direction: column;
@@ -132,6 +135,7 @@
   flex: 1;
   min-width: 0;
   min-height: 0;
+  overflow-y: auto;
 }
 
 /* Beside wide panels the tools take a second row rather than run under them, as the stencils do. */
@@ -139,11 +143,12 @@
   flex-wrap: wrap;
 }
 
-/* The log scrolls in its own box, newest record first. Contained, its grids never widen the column past the canvas. */
+/* The log scrolls in its own box, newest record first, and keeps room for a record or two. Contained, its grids never
+   widen the column past the canvas. */
 .stoat-dispatches {
   contain: inline-size;
   flex: 1;
-  min-height: 0;
+  min-height: calc(var(--wzl-space-8) * 5);
   margin: 0;
   padding: 0;
   overflow: auto;
@@ -168,6 +173,19 @@
 .stoat-dispatches th,
 .stoat-dispatches td {
   white-space: nowrap;
+}
+
+/* What the last Open or paste reported: one line, always as tall whatever it says, cut short when too long, with the
+   whole of it in the accessible text. */
+.stoat-file-status {
+  display: block;
+  flex-shrink: 0;
+  min-height: 1lh;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--wzl-fg-muted);
+  font-size: var(--wzl-font-size-xs);
 }
 
 /* A binding a filter removed before ranking. */
@@ -214,7 +232,8 @@
   justify-content: space-between;
 }
 
-/* A name too long for its row is cut short, so the page stays in view. */
+/* A name too long for its row is cut short, so the page stays in view. A page's name is cut short too, at half the
+   row, so the node's name always keeps the other half. */
 .stoat-list-name {
   min-width: 0;
   overflow: hidden;
@@ -223,6 +242,10 @@
 
 .stoat-list-page {
   flex-shrink: 0;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--wzl-fg-muted);
   font-size: var(--wzl-font-size-xs);
 }

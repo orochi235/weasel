@@ -10115,3 +10115,12 @@ Calls the lanes made without a ruling:
   or another Open's completed load, as the ruling has it, but counted by when that document was asked for (an Open's
   by when its file was chosen). So an earlier Open whose file finishes loading while a later picker is up does not
   cancel the later one, whose file was chosen last (`apps.guide-stoat.src.steps.46-chart_2` D26).
+## Audit scour fix 1985 (2026-12-26): Chapter 30's connect drag
+
+- 2026-12-26 (the ruling's direction, scour fix 1985): a connect drag in Chapter 30 let go outside the canvas it began
+  on links nothing, though the world point there may lie over a box: the box is clipped from view at that point, so
+  linking it is the less correct behavior (`apps.guide-stoat.src.steps.30-kit_2` D20). A release with no client point,
+  or a drag with no input surface, counts as inside.
+- 2026-12-26 (the ruling's direction, scour fix 1985): a connect drag in Chapter 30 whose source became locked or hidden
+  mid-drag links nothing at the release, since the kit gives a locked node no selection chrome and the handle the drag
+  came from is gone (`apps.guide-stoat.src.steps.30-kit_2` D26). Chapter 36 does not check either of these yet.

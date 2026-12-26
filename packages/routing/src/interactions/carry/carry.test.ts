@@ -40,6 +40,26 @@ describe('startCarry', () => {
     expect(heard).toEqual(['enter', 'move', 'drop']);
   });
 
+  it('captures the press only once it passes its slop, so a click let go off the origin is not retargeted', () => {
+    const origin = document.createElement('button');
+    document.body.append(origin);
+    cleanups.push(() => origin.remove());
+    const capture = vi.fn();
+    origin.setPointerCapture = capture;
+    const at = (type: string, x: number) => new PointerEvent(type, { pointerId: 3, bubbles: true, buttons: 1, clientX: x, clientY: 40 });
+    startCarry(origin, at('pointerdown', 40), { type: 't', value: 1 }, {}, { slop: 5 });
+    document.dispatchEvent(at('pointermove', 42));
+    expect(capture).not.toHaveBeenCalled();
+    document.dispatchEvent(at('pointermove', 50));
+    expect(capture).toHaveBeenCalledWith(3);
+    document.dispatchEvent(at('pointerup', 50));
+    capture.mockClear();
+    // With no slop the carry is a drag from the press.
+    startCarry(origin, at('pointerdown', 40), { type: 't', value: 1 });
+    expect(capture).toHaveBeenCalledWith(3);
+    document.dispatchEvent(at('pointerup', 40));
+  });
+
   it('cancels on a window blur', () => {
     surface();
     const origin = document.createElement('button');
