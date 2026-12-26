@@ -3,7 +3,7 @@ import {
   type View,
 } from '@weasel-js/core';
 import * as corePresets from '@weasel-js/core/presets';
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactElement } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore, type ReactElement } from 'react';
 import { createTextPreset } from '@weasel-js/text-tools';
 import { createPlotEditingContribution } from './editing/createPlotEditingContribution';
 import { usePlotTextEdit } from './editing/textEdit';
@@ -137,15 +137,15 @@ function Inner(props: PlotViewProps): ReactElement {
   }), measure);
 
   // Read on each scene change, so an edit or a new size that makes the chart summarize, or stop, is seen.
-  const latestRoot = useLatest(rootId);
-  const summarizing = useCallback(
-    () => plotSummarizes(scene.get(latestRoot.current as never), { ...(latestMeasure.current ? { measure: latestMeasure.current } : {}), pixelRatio: pixelRatio() }),
-    [scene, latestRoot, latestMeasure],
-  );
+  const summarizing = () => plotSummarizes(scene.get(rootId as never), { ...(measure ? { measure } : {}), pixelRatio: pixelRatio() });
   const summarizes = useSyncExternalStore(scene.subscribe, summarizing, summarizing);
   const [view, setView] = useState<View>(HOME_VIEW);
-  // A chart that stops summarizing is shown whole again, with nothing left to zoom it back.
-  useEffect(() => { if (!summarizes) setView(HOME_VIEW); }, [summarizes]);
+  // A chart that starts or stops summarizing is shown whole: one that stops has nothing left to zoom it back.
+  const [wasSummarizing, setWasSummarizing] = useState(summarizes);
+  if (wasSummarizing !== summarizes) {
+    setWasSummarizing(summarizes);
+    setView(HOME_VIEW);
+  }
   const bounds = useMemo(() => (size === null ? undefined : { x: 0, y: 0, width: size.width, height: size.height }), [size]);
 
   const features = useMemo(

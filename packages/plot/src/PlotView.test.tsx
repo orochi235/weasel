@@ -1,7 +1,7 @@
 import { act, render } from '@testing-library/react';
-import { SceneCanvas } from '@weasel-js/core';
 import * as corePresets from '@weasel-js/core/presets';
 import type { XyChartData } from './xychart/types';
+import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { PlotMeasure } from './measure';
 import type { PieData } from './pie/types';
@@ -10,9 +10,16 @@ import { plotRootOf, plotRootsIn, plotSpecs, replacePlotData } from './plotScene
 import { PLOT_THEME } from './theme';
 import { createPlotEditingContribution } from './editing/createPlotEditingContribution';
 
+/** The props of every `SceneCanvas` a view rendered, last last. */
+const canvasProps = vi.hoisted(() => [] as Record<string, unknown>[]);
+
 vi.mock('@weasel-js/core', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@weasel-js/core')>();
-  return { ...actual, SceneCanvas: vi.fn(actual.SceneCanvas) };
+  const Real = actual.SceneCanvas as unknown as (props: Record<string, unknown>) => ReactElement;
+  return {
+    ...actual,
+    SceneCanvas: (props: Record<string, unknown>) => { canvasProps.push(props); return <Real {...props} />; },
+  };
 });
 
 vi.mock('./editing/createPlotEditingContribution', async (importOriginal) => {
@@ -60,7 +67,7 @@ describe('PlotView on a chart that summarizes', () => {
     kind: 'xychart', title: 'Daily', x: { kind: 'range', min: 0, max: n },
     series: [{ kind: 'line', name: 'v', values: Array.from({ length: n }, (_, i) => 50 + 40 * Math.sin(i / 20)) }],
   } as XyChartData);
-  const lastProps = () => vi.mocked(SceneCanvas).mock.lastCall![0] as { features: readonly unknown[]; viewport?: { zoom?: { min?: number } }; viewBounds?: unknown };
+  const lastProps = () => canvasProps.at(-1) as { features: readonly unknown[]; viewport?: { zoom?: { min?: number } }; viewBounds?: unknown };
 
   it('pans and zooms, from the whole chart in, only while its values stand too close to tell apart', () => {
     const { rerender } = render(<PlotView data={line(4000)} width={600} height={300} measure={measure} />);
