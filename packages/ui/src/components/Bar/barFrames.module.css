@@ -56,8 +56,9 @@
   border-top: 1px solid var(--wzl-border);
 }
 
-/* A divider sits halfway between two readouts, so each side keeps half the gap. */
-.footer:has(> [role='separator']) {
+/* A divider sits halfway between two readouts, so each side keeps half the gap. Keyed on the strip holding dividers,
+   not on one being on its line: a gap that changed with what a fold left there would be measured wrong. */
+.footer[data-divided] {
   --bar-gap: calc(var(--wzl-space-8) / 2);
 }
 

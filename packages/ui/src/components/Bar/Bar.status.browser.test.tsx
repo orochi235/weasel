@@ -50,3 +50,28 @@ test('a titled readout shows the help cursor, and a plain one does not', () => {
   expect(getComputedStyle(screen.getByText('short')).cursor).toBe('help');
   expect(getComputedStyle(screen.getByText('plain')).cursor).not.toBe('help');
 });
+
+test('a divided strip with a menu, squeezed and given its whole length back, holds every readout again', async () => {
+  const room = document.createElement('div');
+  room.style.width = '1000px';
+  document.body.append(room);
+  try {
+    const { container } = render(
+      <Bar framed="status" divided overflow="menu">
+        <Bar.Readout>first readout</Bar.Readout>
+        <Bar.Readout>second readout</Bar.Readout>
+      </Bar>,
+      { container: room },
+    );
+    const bar = container.querySelector('footer') as HTMLElement;
+    const shown = () => bar.querySelectorAll(':scope > [data-bar-item]:not([role="separator"])').length;
+    await expect.poll(shown).toBe(2);
+    const whole = bar.getBoundingClientRect().width;
+    room.style.width = `${Math.floor(whole - 20)}px`;
+    await expect.poll(shown).toBeLessThan(2);
+    room.style.width = `${Math.ceil(whole)}px`;
+    await expect.poll(shown).toBe(2);
+  } finally {
+    room.remove();
+  }
+});

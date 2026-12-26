@@ -76,6 +76,7 @@ export function BarLine(props: BarLineProps) {
       {...{ [BAR_ROOT]: props.onReorder && '' }}
       data-orientation={orientation}
       data-overflow={menu ? 'menu' : undefined}
+      data-divided={items.some((item) => item.divider) ? '' : undefined}
       style={natural === undefined ? undefined : ({ '--bar-natural': `${natural}px` } as CSSProperties)}
       role={root.role}
       aria-label={label}
