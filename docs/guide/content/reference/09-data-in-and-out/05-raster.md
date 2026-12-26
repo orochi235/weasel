@@ -71,7 +71,7 @@ Every route answers this shape, which is structurally `ImageData`'s and carries 
 | An output larger than the WebGL context's drawing buffer (`RasterSession.bufferSize`, 8,192 pixels a side on many GPUs) | The render | `renderSceneToPixels` and a session's renders throw, saying to lower `scale` or render in tiles. `exportRegionPng` draws it in tiles. |
 | No WebGL 2 context, or a lost one | The render | Throws. |
 | No 2D canvas, or no 2D context | `rasterToPng` | Throws `rasterToPng: no canvas in this environment`, or `rasterToPng: no 2D context for a W × H image`. |
-| A raster larger than the browser's 2D canvas (a side and an area each browser caps: 32,767 pixels a side in Chromium, about 16.7 million pixels in all on iOS Safari) | `rasterToPng`, after the image is drawn | Rejects with `rasterToPng: a W × H image is larger than this browser's 2D canvas can encode`. |
+| A raster larger than the browser's 2D canvas (a side or an area each browser caps; iOS Safari's is about 16.7 million pixels in all) | `rasterToPng`, after the image is drawn, where the canvas refuses the size | Rejects with `rasterToPng: a W × H image is larger than this browser's 2D canvas can encode`. |
 | A result past `MAX_RESULT_BYTES` (401,866,734 bytes) | The Node host: in Node for RGBA, from the rect and scale; in the page for PNG, on the encoded bytes | Rejects, saying to lower `scale` or render in tiles. |
 
 `MAX_RESULT_BYTES` is `floor((2^29 − 24 − 2^20) / 4) × 3`: a result crosses from the page as base64 inside one

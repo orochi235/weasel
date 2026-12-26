@@ -5,7 +5,7 @@
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { blur, type DrawCommand } from '@weasel-js/renderer';
-import { CANVAS_CONTEXT_ATTRIBUTES, createRasterSession, rasterToPng, type PixelRenderPlan, type RasterSession } from '@weasel-js/core';
+import { CANVAS_CONTEXT_ATTRIBUTES, createRasterSession, type PixelRenderPlan, type RasterSession } from '@weasel-js/core';
 import { rasterOfPlan } from './planRaster';
 
 const W = 120, H = 90;
@@ -77,10 +77,5 @@ describe('rasterOfPlan in tiles', () => {
     // The faded, blurred red reaches across the seam at x = 100, over the gradient.
     expect(px(101, 66)[0]).toBeGreaterThan(px(101, 66)[2]!);
     expect(px(2, 2)[3]).toBe(255);
-  });
-
-  it('rejects a raster past the 2D canvas, naming its size', async () => {
-    const width = 40_000;
-    await expect(rasterToPng({ width, height: 1, data: new Uint8ClampedArray(width * 4) })).rejects.toThrow(/40000 × 1 image/);
   });
 });

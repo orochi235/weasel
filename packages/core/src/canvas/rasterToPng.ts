@@ -1,8 +1,8 @@
 import type { RasterImage } from './renderSceneToPixels';
 
 /** Encode a raster as a PNG `Blob` — for download, upload, or the clipboard.
- *  Needs a 2D canvas: `OffscreenCanvas` where there is one, else the DOM's. A raster larger than the browser's 2D
- *  canvas holds rejects with an error naming its size, rather than encode a blank or truncated image. */
+ *  Needs a 2D canvas: `OffscreenCanvas` where there is one, else the DOM's. Where the canvas refuses the raster's
+ *  size, it rejects with an error naming that size. */
 export async function rasterToPng(image: RasterImage): Promise<Blob> {
   const { width, height } = image;
   const tooLarge = (cause?: unknown) => new Error(

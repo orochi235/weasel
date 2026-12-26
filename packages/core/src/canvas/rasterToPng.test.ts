@@ -25,4 +25,20 @@ describe('rasterToPng', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((done) => done(null));
     await expect(rasterToPng({ width: 2, height: 1, data: new Uint8ClampedArray(8) })).rejects.toThrow(/2 × 1 image is larger than/);
   });
+
+  it('rejects naming the size where an OffscreenCanvas refuses to encode it, keeping its reason', async () => {
+    const refused = new DOMException('The canvas is too large', 'IndexSizeError');
+    vi.stubGlobal('OffscreenCanvas', class {
+      constructor(public width: number, public height: number) {}
+      getContext() { return { putImageData() {} }; }
+      convertToBlob() { return Promise.reject(refused); }
+    });
+    try {
+      const out = rasterToPng({ width: 3, height: 2, data: new Uint8ClampedArray(24) });
+      await expect(out).rejects.toThrow(/3 × 2 image is larger than this browser's 2D canvas/);
+      await expect(out).rejects.toMatchObject({ cause: refused });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
