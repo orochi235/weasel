@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { PATH_L, PATH_M, PATH_Z, PathBuilder, boundsOfPath, countPathAnchors, pathToAnchors, rectPath, type PolygonPath } from '@weasel-js/geom';
 import type { ImmediateInvoker, InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
+import { tryParseColor } from '@weasel-js/paint';
 import { ActionDisabledReason } from '@weasel-js/routing';
 import type { Op } from '@weasel-js/core';
 import { asNodeId, type NodeId } from '@weasel-js/core';
@@ -374,13 +375,46 @@ describe('per-anchor stroke data through Join', () => {
     expect(joinedData(batches).stroke.vertexWidths).toEqual([6, 10, 1, 1]);
   });
 
-  it('fills a path with no vertex colors from its solid fill', () => {
+  /** Each anchor's color as the renderer shows it: its entry times the solid paint's color and opacity. */
+  const shown = (colors: readonly number[], paint: { color: string; opacity?: number }) => {
+    const [r, g, b, a] = tryParseColor(paint.color)!;
+    const base = [r, g, b, a * (paint.opacity ?? 1)];
+    return colors.map((v, i) => v * base[i % 4]!);
+  };
+
+  it('shows a path with no vertex colors in its solid fill, where the fills differ', () => {
     const a = { pose: line(0, 0, 10, 0), data: { vertexColors: [1, 0, 0, 1, 0, 1, 0, 1], fill: { paint: { color: '#ff0000' } } } };
     const b = { pose: line(12, 0, 30, 0), data: { fill: { paint: { kind: 'solid', color: '#0000ff' } } } };
     const { deps, batches } = setup({ a, b }, ['a', 'b']);
     run(deps);
-    const data = args(batches[0].ops.find((o) => o.name === 'setData')!).to as { vertexColors?: number[] };
-    expect(data.vertexColors).toEqual([1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1, 0, 0, 1, 1]);
+    const data = args(batches[0].ops.find((o) => o.name === 'setData')!).to as { vertexColors: number[]; fill: { paint: { color: string } } };
+    expect(shown(data.vertexColors, data.fill.paint)).toEqual([
+      ...shown([1, 0, 0, 1, 0, 1, 0, 1], { color: '#ff0000' }), ...shown([1, 1, 1, 1, 1, 1, 1, 1], { color: '#0000ff' }),
+    ]);
+  });
+
+  it('keeps a stroke paint both paths share, filling the path with no colors with white', () => {
+    const gray = { color: '#808080', opacity: 0.5 };
+    const a = { pose: line(0, 0, 10, 0), data: { stroke: { width: 2, paint: gray, vertexColors: [1, 0, 0, 1, 1, 1, 1, 1] } } };
+    const b = { pose: line(10, 0, 30, 0), data: { stroke: { width: 2, paint: { ...gray } } } };
+    const { deps, batches } = setup({ a, b }, ['a', 'b']);
+    run(deps);
+    const stroke = joinedData(batches).stroke as { paint: typeof gray; vertexColors: number[] };
+    expect(stroke.paint).toEqual(gray);
+    expect(shown(stroke.vertexColors, stroke.paint)).toEqual(shown([1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1], gray));
+  });
+
+  it('shows each path\'s own stroke colors over its own paint, where the paints differ', () => {
+    const red = { color: '#ff0000' };
+    const blue = { color: '#0000ff', opacity: 0.5 };
+    const a = { pose: line(0, 0, 10, 0), data: { stroke: { width: 2, paint: red, vertexColors: [1, 1, 1, 1, 0.5, 0.5, 0.5, 1] } } };
+    const b = { pose: line(12, 0, 30, 0), data: { stroke: { width: 2, paint: blue, vertexColors: [1, 1, 1, 0.5, 1, 1, 1, 1] } } };
+    const { deps, batches } = setup({ a, b }, ['a', 'b']);
+    run(deps);
+    const stroke = joinedData(batches).stroke as { paint: { color: string }; vertexColors: number[] };
+    expect(shown(stroke.vertexColors, stroke.paint)).toEqual([
+      ...shown([1, 1, 1, 1, 0.5, 0.5, 0.5, 1], red), ...shown([1, 1, 1, 0.5, 1, 1, 1, 1], blue),
+    ]);
   });
 
   it('drops a channel the other path cannot fill while another channel joins', () => {

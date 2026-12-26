@@ -24,13 +24,15 @@ function joined(group: object, a: object, b: object) {
   expect(joinPathsAction.enabled!(deps)).toBe(true);
   (joinPathsAction.invoker as ImmediateInvoker).run(deps);
   expect(scene.get(asNodeId('b'))).toBeUndefined();
-  return scene.get(asNodeId('a'))!.data as { stroke?: unknown; vertexColors?: number[] };
+  return scene.get(asNodeId('a'))!.data as { stroke?: unknown; fill?: unknown; vertexColors?: number[] };
 }
 
 describe('Join of paths that inherit their paint', () => {
-  it('fills a path with no vertex colors from the solid fill it inherits', () => {
+  it('shows a path with no vertex colors in the solid fill it inherits', () => {
     const made = joined({ fill: { paint: { color: '#0000ff' } } }, { vertexColors: RED_TO_GREEN, fill: { paint: RED } }, { fill: 'inherit' });
-    expect(made.vertexColors).toEqual([...RED_TO_GREEN, 0, 0, 1, 1, 0, 0, 1, 1]);
+    // The fills differ, so each anchor stores the color it showed, over white.
+    expect(made.fill).toEqual({ paint: { color: '#ffffff' } });
+    expect(made.vertexColors).toEqual([1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 1]);
   });
 
   it('writes the kept path\'s inherited stroke out with the widths it takes on', () => {
