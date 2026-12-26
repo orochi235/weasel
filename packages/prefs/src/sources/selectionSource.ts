@@ -1,8 +1,12 @@
+import { paintsEqual, type Paint } from '@weasel-js/paint';
 import { getOwn } from '@weasel-js/registry';
 import { prefIsAtReset, type ResetWrite } from '../autoReset';
 import { type PrefSection, prefValueOrDefault, type PrefLeaf } from '@weasel-js/prefs-schema';
 import { sourceResetPlan } from './policy';
 import { FREE_LEAF_STATUS, sharedReading, type PrefLeafStatus, type PrefsSource, type SourceWriteOptions } from './prefsSource';
+
+/** Two targets' paints agree where they paint the same. */
+const samePaint = (a: unknown, b: unknown) => paintsEqual(a as Paint | null | undefined, b as Paint | null | undefined);
 
 /** What a selection source reads and writes: several targets, each holding its own value at every path. */
 export interface SelectionSourceInput {
@@ -42,7 +46,9 @@ export function createSelectionSource(input: SelectionSourceInput): SelectionSou
     schema,
     valueAt: (path) => {
       const leaf = getOwn(leaves, path);
-      return sharedReading(read(path).map((held) => (leaf ? shown(leaf, held) : held)));
+      const each = read(path).map((held) => (leaf ? shown(leaf, held) : held));
+      // A paint may leave out its kind, its opacity, or an alpha it writes in its color, and paints the same.
+      return leaf?.kind === 'paint' ? sharedReading(each, samePaint) : sharedReading(each);
     },
     write: (path, value, options) => write(path, () => value, options),
     update: (path, fn, options) => write(path, fn, options),
