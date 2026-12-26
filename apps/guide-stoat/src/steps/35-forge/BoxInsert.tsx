@@ -39,7 +39,9 @@ export function BoxInsert({ scene }: PresetComponentProps) {
     peek: (bounds, extras, ends) => (extras.kind === 'box' ? null : below()?.peek?.(bounds, extras, ends) ?? null),
     commit(bounds, extras, ends, select) {
       // A locked layer takes no insert, and the scene throws on one rather than decline it.
-      if (scene.layers.find((layer) => layer.id === 'boxes')?.locked) return null;
+      // A hidden one would take it and show nothing, so it declines too.
+      const boxes = scene.layers.find((layer) => layer.id === 'boxes');
+      if (boxes && (boxes.locked || !boxes.visible)) return null;
       if (extras.kind !== 'box') return onBoxes(scene, extras.kind, () => below()?.commit(bounds, extras, ends, select) ?? null);
       // The box tool's options arrive as params of the insert: a kind of Stoat's own carries every param through, and
       // the kit gathers the style params, the stroke's width among them, under `style`.
