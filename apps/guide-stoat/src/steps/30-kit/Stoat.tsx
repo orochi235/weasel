@@ -189,7 +189,7 @@ function StoatEditor() {
     toolbar('edit', (orientation) => <EditBar orientation={orientation} color={paintColor} onColor={setPaintColor} />),
     toolbar('history', (orientation) => <HistoryBar orientation={orientation} scene={scene} />),
     toolbar('file', (orientation) => (
-      <FileBar orientation={orientation} spacing={spacing} onSpacing={setSpacing} status={fileStatus} />
+      <FileBar orientation={orientation} spacing={spacing} onSpacing={setSpacing} />
     )),
   ];
   // --8<-- [end:toolbars]
@@ -247,6 +247,9 @@ function StoatEditor() {
             {/* The active tool's options, under the canvas so the canvas stays put as the bar comes and goes. */}
             <ActiveToolOptionsBar values={toolOptions} />
             <DispatchLog />
+            {/* What the last Open or paste reported: always in view, announced as it changes, and last in the column on
+                a line of its own, so its changing words move nothing. */}
+            <output className="stoat-file-status" aria-label="File status">{fileStatus}</output>
           </div>
           <Panels
             prefs={prefs} seam={seam} row={body} scene={scene} selection={selection} pages={pages}

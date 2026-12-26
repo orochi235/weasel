@@ -175,6 +175,19 @@
   white-space: nowrap;
 }
 
+/* What the last Open or paste reported: one line, always as tall whatever it says, cut short when too long, with the
+   whole of it in the accessible text. */
+.stoat-file-status {
+  display: block;
+  flex-shrink: 0;
+  min-height: 1lh;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--wzl-fg-muted);
+  font-size: var(--wzl-font-size-xs);
+}
+
 /* A binding a filter removed before ranking. */
 .stoat-dispatches .stoat-dropped {
   color: var(--wzl-fg-subtle);
