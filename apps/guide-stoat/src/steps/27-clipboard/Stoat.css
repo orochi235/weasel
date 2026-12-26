@@ -159,13 +159,26 @@
   color: var(--wzl-fg-subtle);
 }
 
-/* The open keymap's keys, docked at the canvas's bottom-left corner. It catches no pointer, so a press on it reaches
-   the canvas under it. */
-.stoat-keymap {
+/* Along the canvas's bottom edge, the open keymap's keys at the start and the last operation's panel at the end, side
+   by side where there is room and stacked where there is not, so neither covers the other. The row catches no
+   pointer, so a press beside them reaches the canvas; the panel takes its own. */
+.stoat-canvas-foot {
   position: absolute;
+  right: 0;
   bottom: 0;
   left: 0;
-  margin: var(--wzl-space-2);
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--wzl-space-2);
+  padding: var(--wzl-space-2);
+  pointer-events: none;
+}
+
+/* The open keymap's keys. It catches no pointer, so a press on it reaches the canvas under it. */
+.stoat-keymap {
   pointer-events: none;
 }
 
@@ -176,13 +189,15 @@
   font-size: var(--wzl-font-size-sm);
 }
 
-/* The last operation's panel floats over the canvas's bottom-right corner, clear of the keymap's keys. */
+/* The last operation's panel, at the end of the canvas's bottom row, no wider than a narrowed canvas, and scrolling
+   within a height that keeps it and the keys above it inside the stage. */
 .stoat-last-operation {
-  position: absolute;
-  right: var(--wzl-space-2);
-  bottom: var(--wzl-space-2);
   box-sizing: border-box;
-  max-width: calc(100% - 2 * var(--wzl-space-2));
+  max-width: 100%;
+  max-height: 160px;
+  margin-left: auto;
+  overflow: auto;
+  pointer-events: auto;
 }
 
 /* The style panel: a name and a paint field to a row. */

@@ -271,13 +271,15 @@ function StoatEditor() {
                 yoke={yoke}
                 toolOptionValues={toolOptions}
               >
-                {/* The kit's list of the open keymap's keys, docked in a corner of this canvas. */}
-                <KeymapHint className="stoat-keymap" />
+                {/* Along the canvas's bottom edge, side by side where there is room and stacked where there is not: the kit's
+                    list of the open keymap's keys, and the last command run with params, which a change here reruns in place. */}
+                <div className="stoat-canvas-foot">
+                  <KeymapHint className="stoat-keymap" />
+                  <LastOperationPanel className="stoat-last-operation" />
+                </div>
               </SceneCanvas>
               {/* The rulers' chrome, over the canvas's top and left edges; the canvas's entry takes the drags. */}
               {showRulers && <Rulers rulers={rulers} />}
-              {/* The last command run with params, which a change here reruns in place: over a corner of the canvas. */}
-              <LastOperationPanel className="stoat-last-operation" />
             </div>
             {/* The frame's page strip: a tab for each page, which goes to it, and a button that adds one. It
                 registers the page commands the Page menu and a tab's own menu name. */}

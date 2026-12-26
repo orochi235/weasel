@@ -140,3 +140,39 @@ it.each([700, 420])('keeps the dispatch log and the panels in reach in a short f
     expect(heights).toEqual([heights[0], heights[0], heights[0]]);
   }
 });
+
+it.each([560, 160])('keeps the open keymap and the last operation clear of each other on a %ipx stage', async (width) => {
+  const { view, stage, canvas } = await inFrame(1280);
+  const key = (k: string) => {
+    for (const type of ['keydown', 'keyup']) {
+      const code = `Key${k.toUpperCase()}`;
+      window.dispatchEvent(new KeyboardEvent(type, { key: k, code, bubbles: true, cancelable: true }));
+    }
+  };
+  const rect = canvas.getBoundingClientRect();
+  const pointer = (type: string, x: number, y: number) => canvas.dispatchEvent(new PointerEvent(type, {
+    bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', isPrimary: true,
+    button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: rect.left + x, clientY: rect.top + y,
+  }));
+  // R is the box tool's key; a drag on the page draws a box, which makes the draw the last operation.
+  key('r');
+  pointer('pointerdown', 200, 120);
+  for (let i = 1; i <= 10; i++) pointer('pointermove', 200 + 8 * i, 120 + 5 * i);
+  pointer('pointerup', 280, 170);
+  const panel = await view.findByRole('region', { name: 'Draw box' });
+  // A opens the Arrange keymap, whose keys the canvas lists along its bottom edge.
+  key('a');
+  const keymap = view.container.querySelector<HTMLElement>('.stoat-keymap')!;
+  await expect.poll(() => keymap.textContent).toContain('Arrange');
+  stage.style.flex = 'none';
+  stage.style.width = `${width}px`;
+  const apart = () => {
+    const a = keymap.getBoundingClientRect();
+    const b = panel.getBoundingClientRect();
+    const s = stage.getBoundingClientRect();
+    const inside = (r: DOMRect) => r.left >= s.left - 0.5 && r.right <= s.right + 0.5 && r.bottom <= s.bottom + 0.5;
+    const overlap = a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    return !overlap && inside(a) && inside(b);
+  };
+  await expect.poll(apart).toBe(true);
+});
