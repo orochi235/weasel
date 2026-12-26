@@ -17,7 +17,7 @@ import { after } from '@weasel-js/registry';
 import { moveEndsPress } from './moveSampler';
 import { keyReleases, physicalKeyOf, type RecordedKey } from './eventRecords';
 import { holdLiveInput } from './liveInput';
-import { decodeModifiers, type Recording, type RecordedEvent } from './recorder';
+import { decodeModifiers, type RecordedClipboardItem, type Recording, type RecordedEvent } from './recorder';
 
 /** Options for {@link replayRecording}: where events land, how they are paced, and how to stop. */
 export interface ReplayOptions {
@@ -214,6 +214,44 @@ function buildKeyboardEvent(rec: Extract<RecordedEvent, { key: string }>): Keybo
   });
 }
 
+/** The clipboard a replayed paste carries: a `DataTransfer` holding `items`, or where there is none (jsdom), a
+ *  stand-in that answers the same reads. */
+function clipboardOf(items: readonly RecordedClipboardItem[]): DataTransfer {
+  const strings = items.filter((i) => i.kind === 'string');
+  const files = items.flatMap((i) => (i.kind === 'file' ? [fileOf(i)] : []));
+  if (typeof DataTransfer === 'function') {
+    const dt = new DataTransfer();
+    for (const { type, data } of strings) dt.setData(type, data);
+    for (const file of files) dt.items.add(file);
+    return dt;
+  }
+  const types = [...strings.map((s) => s.type), ...(files.length ? ['Files'] : [])];
+  return {
+    types, files, getData: (type: string) => strings.find((s) => s.type === type)?.data ?? '',
+  } as unknown as DataTransfer;
+}
+
+/** A recorded file as a `File`, which a recording loaded from disk already holds. */
+function fileOf(item: Extract<RecordedClipboardItem, { kind: 'file' }>): File {
+  return item.file instanceof File ? item.file : new File([item.file], item.name, { type: item.type });
+}
+
+/** A paste carrying `items`, bubbling and cancelable as a live one is. */
+function buildPasteEvent(items: readonly RecordedClipboardItem[]): Event {
+  const clipboardData = clipboardOf(items);
+  // Where there is no DataTransfer (jsdom), the event cannot be handed the stand-in in its init.
+  if (typeof ClipboardEvent === 'function' && typeof DataTransfer === 'function') {
+    const e = new ClipboardEvent('paste', { bubbles: true, cancelable: true, composed: true, clipboardData });
+    // A browser that ignores the init's clipboard still reads the one given.
+    if (e.clipboardData === clipboardData || e.clipboardData?.types.length) return e;
+    Object.defineProperty(e, 'clipboardData', { value: clipboardData, configurable: true });
+    return e;
+  }
+  const e = new Event('paste', { bubbles: true, cancelable: true, composed: true });
+  Object.defineProperty(e, 'clipboardData', { value: clipboardData, configurable: true });
+  return e;
+}
+
 function buildEvent(rec: RecordedEvent, held: HeldPresses, shift: Shift): Event {
   switch (rec.type) {
     case 'pointerdown':
@@ -234,6 +272,8 @@ function buildEvent(rec: RecordedEvent, held: HeldPresses, shift: Shift): Event 
     case 'keydown':
     case 'keyup':
       return buildKeyboardEvent(rec);
+    case 'paste':
+      return buildPasteEvent(rec.items);
   }
 }
 
@@ -297,7 +337,7 @@ async function play(
   let origin = rec.origin;
   const keys = new HeldKeys();
   const fire = (ev: RecordedEvent, eventOrigin: Recording['origin'], stamp?: number): void => {
-    const shift = shiftOf(ev.type === 'keydown' || ev.type === 'keyup' ? undefined : eventOrigin, opts.canvas);
+    const shift = shiftOf('clientX' in ev ? eventOrigin : undefined, opts.canvas);
     const native = buildEvent(ev, held, shift);
     if (stamp !== undefined) stampEvent(native, stamp);
     held.track(ev, eventOrigin);

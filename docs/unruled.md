@@ -9,6 +9,17 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1979 (2026-12-26): replay records pastes
+
+- 2026-12-26 (the ruling's direction, scour fix 1979): a recording keeps a `paste` the canvas's dispatcher took, with
+  its clipboard's string flavors and files copied during the event, heard on the window in the capture phase. A paste
+  into an editable field or a modal is left out, as the paste channel leaves it, and one whose default no binding
+  prevented by the end of its dispatch is dropped, so a recording never keeps clipboard content the canvas did not
+  use. Replay sends it as a bubbling, cancelable `ClipboardEvent` with a `DataTransfer` of those items. A recording
+  holds a pasted file as the `Blob` in memory; `serializeRecording` writes its bytes as base64 and
+  `deserializeRecording` makes it a `File` again. Older versions refuse a file holding a paste. OS drops stay out
+  (`apps.guide-stoat.src.steps.part4_2` D18).
+
 ## Audit scour fix 1979 (2026-12-26): replay holds live input
 
 - 2026-12-26 (the ruling's direction, scour fix 1979): `replayRecording` holds live input off its canvas from before

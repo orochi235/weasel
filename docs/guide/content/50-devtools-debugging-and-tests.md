@@ -152,12 +152,13 @@ part can be recorded without being put back:
 | `version`, `startedAt`, `profile` | `1`, when `start()` ran, and which moves were kept |
 | `viewport`, `origin` | The window's size, and the canvas's corner in it, at `start()` |
 | `scene` | The baseline, or `null` when `start` was given none |
-| `events` | Each event in order: its `type`, its time `t` in ms since `start()`, its `target` (`'canvas'`, `'document'`, or `'other'`), and the fields needed to fire it again, such as its client point, buttons, key, and a bitmask `m` of modifiers |
+| `events` | Each event in order: its `type`, its time `t` in ms since `start()`, its `target` (`'canvas'`, `'document'`, or `'other'`), and the fields needed to fire it again, such as its client point, buttons, key, a bitmask `m` of modifiers, and a paste's clipboard |
 
 A **profile** says which pointer moves are kept: `'gesture-only'`, the default, keeps a pointer's moves between its
 press and its release; `'full'` keeps hovers too; `'events-only'` keeps none. Moves are also throttled to one each 16
 ms per pointer, which the example turns off with `throttleMs: 0`. Keys the dispatcher would ignore, such as typing in
-a text field, are left out. `serializeRecording` writes a recording to a gzipped Blob, and `deserializeRecording`
+a text field, are left out. A paste the canvas took is kept with its clipboard, copied while the paste runs, since a
+replayed Cmd+V is synthetic and the browser fires no paste for it; a pasted image's bytes go into the saved file. `serializeRecording` writes a recording to a gzipped Blob, and `deserializeRecording`
 reads one back, rejecting a file that is not a recording.
 
 `replayRecording(recording, { canvas, mode, beforeFirstEvent, onEvent, signal })` plays it. `mode: 'realtime'`, the

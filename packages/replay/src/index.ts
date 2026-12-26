@@ -2,6 +2,7 @@ export {
   createInputRecorder, decodeModifiers, MOD_ALT, MOD_ALTGRAPH, MOD_CTRL, MOD_META, MOD_SHIFT,
   type InputRecorder, type RecordedEvent, type RecordedEventFields, type RecordedPointer, type Recording,
   type RecordedGuide, type RecordedMode, type RecordedTransformMemory, type RecordingBaseline, type RecordingProfile,
+  type RecordedClipboardItem, type RecordedPaste,
 } from './recorder';
 export { replayRecording, type ReplayOptions } from './replay';
 export { deserializeRecording, RECORDING_EXTENSION, serializeRecording } from './recordingIO';

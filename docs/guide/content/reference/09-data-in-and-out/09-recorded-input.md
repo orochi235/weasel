@@ -4,7 +4,7 @@ packages: [replay]
 
 # 9.9 Recorded input
 
-`@weasel-js/replay` records the DOM input a surface receives, as pointer, wheel, and key events, into a file, with a
+`@weasel-js/replay` records the DOM input a surface receives, as pointer, wheel, key, and paste events, into a file, with a
 **baseline** of the scene, the camera, and the active tool to restore first. It replays the file by building the same
 DOM events again and dispatching them at the canvas, where the gesture dispatcher hears them as it hears live input.
 It records input, not edits: what an edit changed is history's record ([§2.4](../02-foundations/04-history.md),
@@ -100,14 +100,15 @@ is what checks the scene and view.
 
 ### Events
 
-Positioned events require both client coordinates, and keyboard events require a key.
+Positioned events require both client coordinates, keyboard events require a key, and a paste its clipboard's
+`items`.
 
 `RecordedEvent` holds one event: its `type`, its time `t`, its `target`, and the fields replay needs to fire it
 again. A field the event did not have, or that holds its default, is omitted, so a file stays small.
 
 | Field | On | Meaning |
 |---|---|---|
-| `type` | all | `'pointerdown'`, `'pointermove'`, `'pointerup'`, `'pointercancel'`, `'pointerleave'`, `'contextmenu'`, `'wheel'`, `'keydown'`, or `'keyup'`. |
+| `type` | all | `'pointerdown'`, `'pointermove'`, `'pointerup'`, `'pointercancel'`, `'pointerleave'`, `'contextmenu'`, `'wheel'`, `'keydown'`, `'keyup'`, or `'paste'`. |
 | `t` | all | Milliseconds since `start()`, from the recorder's clock. Monotonic; the first is near 0. |
 | `target` | all | `'canvas'` (the recorder's `canvas` element), `'document'` (its document), or `'other'`. A target is classified, since an `EventTarget` cannot be saved. |
 | `clientX`, `clientY` | pointer, wheel, context menu | Client pixels. |
@@ -121,6 +122,7 @@ again. A field the event did not have, or that holds its default, is omitted, so
 | `key` | keys | `KeyboardEvent.key`. |
 | `code` | keys | `KeyboardEvent.code`, the physical key, which a binding may match where `key` differs (Option+0 on macOS). |
 | `repeat` | keys | `true` on an auto-repeated keydown. |
+| `items` | paste | The clipboard as it was during the paste, a `RecordedClipboardItem` each: `{ kind: 'string', type, data }` for each string flavor `DataTransfer.types` listed, its text from `getData`, and `{ kind: 'file', type, name, file }` for each file, the `Blob` itself in memory. |
 | `m` | all | The modifier bitmask; omitted when none was held. |
 | `altKey`, `ctrlKey`, `metaKey`, `shiftKey` | | Deprecated. Read only from recordings made before `m`. |
 
@@ -177,6 +179,12 @@ An event heard on both is recorded once.
 
 A buttonless move ends a hold whose press reported buttons. Replay delivers that move as recorded.
 
+**Pastes.** A paste is heard on the window, in the capture phase, and its clipboard copied at once, since its data
+is readable only while the event runs. One whose target is an editable field, or inside a modal the canvas is not
+in, is left out, as the dispatcher's paste channel leaves it, and so is one whose clipboard holds nothing. A kept
+paste is dropped again once its dispatch ends unless a binding took it, its default prevented, so a recording never
+keeps clipboard content the canvas did not use. OS drops are not recorded.
+
 **Focus.** Window blur records a keyup for every held key with the remaining modifiers. It records a
 `pointercancel` with `buttons: 0` for each held pointer.
 
@@ -221,14 +229,16 @@ held, and its `pointerType` unless it is a mouse.
 
 | Name | Shape | Rule |
 |---|---|---|
-| `serializeRecording(rec)` | `Promise<Blob>` | `JSON.stringify(rec)`, gzipped where `CompressionStream` exists, as a Blob of type `'application/gzip'`; elsewhere plain JSON, type `'application/json'`. |
-| `deserializeRecording(blob)` | `Promise<Recording>` | Reads a gzipped or plain JSON file, told apart by the gzip magic bytes, so files saved before gzip still load. Rejects a file that is not a recording, saying what it lacks. |
+| `serializeRecording(rec)` | `Promise<Blob>` | `JSON.stringify(rec)`, each pasted file's bytes first read into its item as base64 `data` in place of `file`, gzipped where `CompressionStream` exists, as a Blob of type `'application/gzip'`; elsewhere plain JSON, type `'application/json'`. |
+| `deserializeRecording(blob)` | `Promise<Recording>` | Reads a gzipped or plain JSON file, told apart by the gzip magic bytes, so files saved before gzip still load, and makes each pasted file's `data` a `File` again. Rejects a file that is not a recording, saying what it lacks. |
 | `RECORDING_EXTENSION` | `'json.gz'` | The suffix of a gzipped recording, without its dot. |
 
 `deserializeRecording` rejects when the file is gzipped and `DecompressionStream` is missing, or the file is not JSON,
 not an object, lacks `version: 1`, or lacks an `events` list. It rejects on the first event, naming its position from
 1, whose `type` or `target` is unknown, whose `t` is not finite, that lacks a finite position (pointer and wheel) or a
-string `key` (keys), or that holds a number, string, or boolean field of the wrong type. It rejects a `scene` that is
+string `key` (keys), that lacks an `items` list (paste) each of whose items is a string flavor with a string `type`
+and `data` or a file with a string `type`, `name`, and base64 `data`, or that holds a number, string, or boolean
+field of the wrong type. A version of the package from before pastes were kept refuses a file holding one. It rejects a `scene` that is
 missing, or is neither `null` nor a version 2 baseline holding `scene` and `view`, or one whose `tool`, `returnTool`,
 `enteredGroup` or `symmetry` is neither a string nor `null`, whose `selection` is not a list of strings, whose
 `toolOptions` is not an object of objects, whose `mode` lacks a string `id` or has a `target` that is not one, whose
@@ -269,8 +279,10 @@ it still reads as a pause; if it still does not fit, the replay waits until it d
 long-press is timed in real time rather than from stamps, so while a touch or pen press is held the replay waits out
 each recorded gap; no other gap is slowed. `realtime` already keeps the spacing and stamps nothing.
 
-**How events reach the canvas.** Each recorded event becomes a native `PointerEvent`, `WheelEvent`, or
-`KeyboardEvent`, with `bubbles`, `cancelable`, and `composed` set, dispatched at the canvas, or at its document for
+**How events reach the canvas.** Each recorded event becomes a native `PointerEvent`, `WheelEvent`,
+`KeyboardEvent`, or, for a paste, a `ClipboardEvent` whose `clipboardData` is a `DataTransfer` holding its items (a
+stand-in answering `types`, `files`, and `getData` where there is no `DataTransfer`), with `bubbles`, `cancelable`,
+and `composed` set, dispatched at the canvas, or at its document for
 `target: 'document'`. An event recorded at `'other'`, whose target was neither the canvas nor its document, goes to the
 canvas and bubbles from there. The gesture dispatcher's listeners hear these events as they hear live input, so they are
 recognized, matched, and routed as [§5.6](../05-input/06-the-dispatcher.md) describes.

@@ -1,11 +1,11 @@
 import '@weasel-js/theme/tokens.css';
 import { act, cleanup, fireEvent, render, within } from '@testing-library/react';
-import { afterEach, beforeAll, expect, it } from 'vitest';
+import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { WeaselProvider, useMenuHost, viewWorldToScreen, worldPoseOf, type View } from '@weasel-js/core';
 import { lerpPoint } from '@weasel-js/geom';
 import { isApplePlatform } from '@weasel-js/gestures';
-import type { RecordedEvent, Recording } from '@weasel-js/replay';
+import { deserializeRecording, serializeRecording, type RecordedEvent, type Recording } from '@weasel-js/replay';
 import { ID, createFirstScene } from '../47-diagram/document';
 import { ICONS } from '../36-large/icons';
 import { baselineOf, playBack, type ReplayTarget } from './baseline';
@@ -28,7 +28,10 @@ const FRAME_MS = 16;
 beforeAll(async () => {
   await page.viewport(1200, 900);
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 /** The example on Stoat's first document, with what its recorder records, ways to place a world point in the window, to
  *  drag on the canvas, and to read and press the bar. Every control is found afresh on each use. */
@@ -124,6 +127,23 @@ function mount() {
     press,
     figure: (label: string) => within(readout()).getByText(label).nextElementSibling!.textContent,
   };
+}
+
+/** A paste on the canvas carrying `fill`'s clipboard, as the browser sends one. */
+function pasteOn(canvas: Element, fill: (data: DataTransfer) => void): void {
+  const clipboardData = new DataTransfer();
+  fill(clipboardData);
+  canvas.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, composed: true, clipboardData }));
+}
+
+/** A small PNG, as a file pasted from the clipboard. */
+async function pngFile(): Promise<File> {
+  const c = document.createElement('canvas');
+  c.width = 8;
+  c.height = 8;
+  c.getContext('2d')!.fillRect(0, 0, 8, 8);
+  const blob = await new Promise<Blob>((resolve) => c.toBlob((b) => resolve(b!), 'image/png'));
+  return new File([blob], 'dot.png', { type: 'image/png' });
 }
 
 /** Start's center, and the point half its height below it, in world units: a drag between them stays on the page,
@@ -353,6 +373,51 @@ it('stops a replay from its Stop replay button, by click and by key', async () =
     await expect.poll(() => app.enabled('Replay'), { timeout: 1000 }).toBe(true);
     expect(startAt()).toEqual(worldPoseOf(opened, ID.start));
   }
+});
+
+it('replays a copy and a paste, the paste with the clipboard it carried', async () => {
+  const app = mount();
+  await app.painted();
+  let written: ClipboardItem[] = [];
+  vi.spyOn(navigator.clipboard, 'write').mockImplementation(async (items) => { written = [...items]; });
+  act(() => app.scene.setSelection([ID.start]));
+  const count = () => app.scene.toJSON().nodes.length;
+  const opened = count();
+  await expect.poll(() => app.enabled('Record')).toBe(true);
+  app.press('Record');
+  await expect.poll(() => app.enabled('Stop')).toBe(true);
+  app.key('c', 'KeyC', true);
+  await expect.poll(() => written.length).toBeGreaterThan(0);
+  const text = await (await written[0]!.getType('text/plain')).text();
+  pasteOn(app.canvas().element!, (data) => data.setData('text/plain', text));
+  await expect.poll(count).toBeGreaterThan(opened);
+  const pasted = count();
+  app.press('Stop');
+  await expect.poll(() => app.enabled('Replay')).toBe(true);
+
+  await app.replay();
+  await expect.poll(count).toBe(pasted);
+});
+
+it('replays a pasted image, from the recording and from the file it is saved as', async () => {
+  const app = mount();
+  await app.painted();
+  const count = () => app.scene.toJSON().nodes.length;
+  const opened = count();
+  const file = await pngFile();
+  const recording: Recording<View> = {
+    version: 1, startedAt: new Date(0).toISOString(), viewport: { width: window.innerWidth, height: window.innerHeight },
+    scene: baselineOf(app.target()),
+    events: [{ type: 'paste', t: 0, target: 'canvas', items: [{ kind: 'file', type: file.type, name: file.name, file }] }],
+  };
+  await playBack(recording, app.target(), { mode: 'flush' });
+  await expect.poll(count).toBe(opened + 1);
+
+  act(() => app.scene.undo());
+  expect(count()).toBe(opened);
+  const loaded = await deserializeRecording(await serializeRecording(recording)) as Recording<View>;
+  await playBack(loaded, app.target(), { mode: 'flush' });
+  await expect.poll(count).toBe(opened + 1);
 });
 
 it('holds the history while a recording runs, and lets it go after', async () => {
