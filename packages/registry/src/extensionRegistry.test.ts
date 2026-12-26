@@ -496,3 +496,20 @@ describe('a hold through a parent that replaces its value', () => {
     expect([child.get('x'), child.own.has('x')]).toEqual(['new', false]);
   });
 });
+
+it('ends a hold on a foreign parent\'s replacement once a lookup has seen it, though the parent then drops the id', () => {
+  const made = make();
+  const parent = foreign(made);
+  const child = make(parent);
+  made.register('x', 'old');
+  const read: unknown[] = [];
+  parent.subscribe(() => {
+    if (parent.get('x') !== 'new') return;
+    read.push(child.get('x'));
+    parent.clear();
+  });
+  child.register('x', 'old');
+  parent.register('x', 'new', { replace: true });
+  expect(read).toEqual(['new']);
+  expect([child.get('x'), child.own.has('x')]).toEqual([undefined, false]);
+});

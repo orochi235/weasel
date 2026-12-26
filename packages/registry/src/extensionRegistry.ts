@@ -178,6 +178,9 @@ function createAnswers<V>(
     const lean = leans?.get(id);
     if (!lean && own.store.has(id)) return own.store.get(id);
     const inherited = parent?.get(id);
+    // A replacement this read sees ends the hold, as any other look at the parent does, so the parent dropping the id
+    // later cannot hand back the value it displaced.
+    if (lean) leans!.isLive(id, lean);
     return inherited === undefined && lean && !lean.displaced ? lean.value : inherited;
   };
   return { get, holdingOf, orderOf };
