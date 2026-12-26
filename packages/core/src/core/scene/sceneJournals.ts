@@ -79,7 +79,7 @@ function wrapJournal(raw: Journal, env: SceneHistoryEnv, open: OpenJournals): Jo
     canRedo: () => raw.canRedo(),
     entries: () => raw.entries(),
     seal: () => raw.seal(),
-    observe: (listener) => raw.observe(listener),
+    observe: (listener) => env.deliver(listener, (heard) => raw.observe(heard)),
     beginJournal(opts) {
       env.refuseInBatch('journal.beginJournal');
       const begun = open.driving(() => open.wrap(raw.beginJournal(opts), wrapped));
@@ -92,7 +92,7 @@ function wrapJournal(raw: Journal, env: SceneHistoryEnv, open: OpenJournals): Jo
       notify();
     },
     getVersion: () => raw.getVersion(),
-    subscribe: (listener) => raw.subscribe(listener),
+    subscribe: (listener) => env.deliver(listener, (heard) => raw.subscribe(heard)),
     commit(label) {
       // Flushes the session's net ops to the parent stack — no apply, but
       // the parent's undo depth changes and listeners read that.

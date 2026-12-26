@@ -69,7 +69,46 @@ export interface SceneRecording {
   >;
 }
 
+/** Listeners added through `scene.history` and its journals, held back while an engine applies or replays ops: what
+ *  one writes then would run in the engine's mode and be recorded nowhere. Each hears every notice, in order, once the
+ *  outermost bracket has closed, whether its step landed or was taken back. */
+function createListenerGate() {
+  let open = 0;
+  const queued: (() => void)[] = [];
+  const drain = (): void => {
+    for (let next = queued.shift(); next !== undefined; next = queued.shift()) {
+      try {
+        next();
+      } catch (err) {
+        console.error('weasel: a history listener threw', err);
+      }
+    }
+  };
+  return {
+    bracket<T>(fn: () => T): T {
+      open++;
+      try {
+        return fn();
+      } finally {
+        if (--open === 0) drain();
+      }
+    },
+    deliver<A extends unknown[]>(listener: (...args: A) => void, subscribe: (heard: (...args: A) => void) => () => void): () => void {
+      let off = false;
+      const unsubscribe = subscribe((...args) => {
+        if (open === 0) listener(...args);
+        else queued.push(() => { if (!off) listener(...args); });
+      });
+      return () => {
+        off = true;
+        unsubscribe();
+      };
+    },
+  };
+}
+
 export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
+  const gate = createListenerGate();
   const { notifier, mode, stale, lifted, selection, arrivals, config, poseWrites, memory: { lineage } } = env;
   const { notify } = notifier;
   const passes = createEditPasses({
@@ -107,7 +146,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
       const version = env.contentVersion();
       const stackVersion = stack.getVersion();
       notifier.deferred(() => {
-        mode.during('engine', () => atomically(step, () => true));
+        gate.bracket(() => mode.during('engine', () => atomically(step, () => true)));
         // An entry of adapter ops alone wrote no content that notified, but `canUndo` answers differently now. A
         // selection notice is not content, and this one goes out inside the same hold, so subscribers hear once.
         if (env.contentVersion() === version && stack.getVersion() !== stackVersion) notify();
@@ -171,14 +210,15 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
   /** Run `step` as an engine's, all or nothing: the rollback of one that throws runs inside the step's 'engine' mode
    *  and notifier hold too, so a revert that writes through scene methods records nothing, and a removed node's view
    *  state is forgotten only once the rollback has decided whether it stays gone. */
-  const engineStep = (step: () => void): void => engineDriven(() => atomically(step, () => true));
+  const engineStep = (step: () => void): void => gate.bracket(() => engineDriven(() => atomically(step, () => true)));
 
   /** Run an engine step that replays recorded ops — undo, redo, goto, a
    *  journal stepping. The engine inverts whole ops when one throws; this
    *  also reverts the scene writes of the op that threw partway. Another
    *  scene's ops replay `fresh`: one that does not fit throws, not skips. */
   function replay(step: () => void, fresh = false): void {
-    poseWrites.replaying(() => engineStep(() => lifted(() => (fresh ? stale.fromPeer(() => lineage.fromPeer(step)) : stale.during(step)))));
+    // Its listeners hear once its pose writes are no longer reported as the replay's.
+    gate.bracket(() => poseWrites.replaying(() => engineStep(() => lifted(() => (fresh ? stale.fromPeer(() => lineage.fromPeer(step)) : stale.during(step))))));
   }
 
   const refuseUntracked = (verb: string): void => { if (mode.untracked()) throw new Error(`Scene: cannot ${verb} inside untracked() — it records`); };
@@ -202,6 +242,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
     runArrivalEdit: runEdit,
     labeled: (label, fn) => poseWrites.labeled(label, 'ops', fn),
     activeJournal: outer.activeJournal,
+    deliver: gate.deliver,
   });
 
   return {

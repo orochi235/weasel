@@ -20,6 +20,11 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   suspended (so `loadState` refuses), journals opened inside it close with it, and the scene's subscribers hear when
   any tracked journal's lifecycle moves by a step that is not the scene's own. `@weasel-js/history` says closed from
   suspended through the internal `_journalUnclosedInternal` (`core.core.scene.recording` D41, D46).
+- 2026-12-26 (the ruling's direction, scour fix 1917): a listener added through `scene.history.subscribe` or
+  `observe`, or a scene journal's, is held back while an engine applies or replays ops (an undo, redo, jump, cancel,
+  discard, replay, or apply) and hears each notice once that step has closed, in order, before the scene's own
+  subscribers; so a write it makes is an ordinary, undoable edit on the stack current then, as `loadState`'s already
+  was. One that throws is logged (`core.core.scene.recording` D48).
 
 ## Audit scour fix 1917 (2026-12-26): history replay
 

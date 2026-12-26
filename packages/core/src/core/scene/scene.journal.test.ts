@@ -354,3 +354,76 @@ describe('Scene — a journal the accessor answers is tracked until it closes', 
     expect(heard).toBe(3);
   });
 });
+
+describe('Scene — a history listener that writes while a step replays', () => {
+  const B = asNodeId('b');
+  const setup = () => {
+    const made = makeScene();
+    made.scene.add({ id: B, kind: 'mark', layer: 'default', pose: { ...POSE }, data: { label: 'b' } });
+    made.scene.history.clear();
+    const bx = () => made.scene.get(B)!.pose.x;
+    /** A listener that writes `b` the first time it is called once armed. */
+    const writer = () => {
+      const state = { armed: false, wrote: false };
+      const listen = () => {
+        if (!state.armed || state.wrote) return;
+        state.wrote = true;
+        made.scene.setPose(B, { ...POSE, x: 7 });
+      };
+      return { state, listen };
+    };
+    return { ...made, bx, writer };
+  };
+
+  it('a journal cancel: the write is one undoable entry on the stack current after it', () => {
+    const { scene, move, x, bx, writer } = setup();
+    const journal = scene.history.beginJournal({ label: 'session' });
+    move(0, 5);
+    const w = writer();
+    journal.subscribe(w.listen);
+    w.state.armed = true;
+    journal.cancel();
+    expect([x(), bx()]).toEqual([0, 7]);
+    expect(scene.history.undoDepth()).toBe(1);
+    scene.undo();
+    expect(bx()).toBe(0);
+  });
+
+  it('a journal undo: the write is one undoable entry on the journal', () => {
+    const { scene, move, x, bx, writer } = setup();
+    const journal = scene.history.beginJournal({ label: 'session' });
+    move(0, 5);
+    const w = writer();
+    journal.subscribe(w.listen);
+    w.state.armed = true;
+    journal.undo();
+    expect([x(), bx()]).toEqual([0, 7]);
+    expect(journal.entries().undo).toHaveLength(1);
+    journal.undo();
+    expect(bx()).toBe(0);
+  });
+
+  it.each(['undo', 'jumpToHistoryIndex'] as const)('scene.%s: the write is one undoable entry on the scene history', (verb) => {
+    const { scene, move, x, bx, writer } = setup();
+    move(0, 5);
+    const w = writer();
+    scene.history.subscribe(w.listen);
+    w.state.armed = true;
+    if (verb === 'undo') scene.undo();
+    else scene.jumpToHistoryIndex(0);
+    expect([x(), bx()]).toEqual([0, 7]);
+    expect(scene.history.undoDepth()).toBe(1);
+    scene.undo();
+    expect(bx()).toBe(0);
+  });
+
+  it('hears each notice once, in order, after the step', () => {
+    const { scene, move } = setup();
+    move(0, 5);
+    move(5, 6);
+    const heard: number[] = [];
+    scene.history.observe((step) => heard.push(step.entries.length));
+    scene.jumpToHistoryIndex(0);
+    expect(heard).toEqual([2]);
+  });
+});
