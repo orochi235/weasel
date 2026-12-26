@@ -1,6 +1,6 @@
 import { ActionDisabledReason, type Action, type ActionDeps, type ActionUnavailable } from '@weasel-js/routing';
 import { commitOps, leadUnder, nodeDescriptors, poseDescriptorOf, translatePoseViaDescriptor, scenePoseFrame, type TranslateLead } from '@weasel-js/core/engine';
-import { copyOps, leadingTarget, translateLead, translateTargets, requiresContent, storedDelta, recordTransform, DUPLICATE_OFFSET } from '@weasel-js/core';
+import { copyOps, leadingTarget, translateLead, translateTargets, requiresContent, storedDelta, recordTransform, DUPLICATE_OFFSET, planeScaleBetween, type NodeId } from '@weasel-js/core';
 import { icon } from '../../icons.gen';
 import { BETWEEN_GESTURES } from '@weasel-js/routing';
 import { pref } from '@weasel-js/prefs-schema';
@@ -54,13 +54,22 @@ export function copySelection(
   const moved = new Set(targets);
   const first = leadingTarget(ids, targets);
   const lead = given ?? (first === undefined ? undefined : translateLead(frame, descriptorOf(first), first, dx, dy));
+  // The offset is measured in the first node's plane; a copy on another parallax plane takes it carried into its own,
+  // and the lead only where that leaves its step the first's. Asked with `in`: a dev deps bag throws on an undeclared read.
+  const view = 'view' in deps ? deps.view : undefined;
+  const layerOf = (id: string | undefined) => (id === undefined ? undefined : scene.get(id as NodeId)?.layer as string | undefined);
+  const stepOf = (id: string): { dx: number; dy: number } => {
+    const k = view === undefined ? null : planeScaleBetween(view, scene, layerOf(first), layerOf(id));
+    return k === null ? { dx, dy } : { dx: dx * k.x, dy: dy * k.y };
+  };
   const { ops, copies } = copyOps(
     scene,
     ids,
     (id, node) => {
-      const l = moved.has(id) ? storedDelta(frame, descriptorOf(id), id, dx, dy) : null;
+      const step = stepOf(id);
+      const l = moved.has(id) ? storedDelta(frame, descriptorOf(id), id, step.dx, step.dy) : null;
       if (l === null) return { pose: node.pose };
-      const under = lead && leadUnder(frame.pc, frame.parentWorld(id), lead);
+      const under = lead && step.dx === dx && step.dy === dy ? leadUnder(frame.pc, frame.parentWorld(id), lead) : undefined;
       const pose = translatePoseViaDescriptor(node.pose, l.dx, l.dy, descriptorOf(id), under);
       const data = deps.geometryProjection?.transform(
         { id, data: node.data, pose: node.pose }, [1, 0, 0, 1, l.dx, l.dy], { from: node.pose, to: pose },
@@ -108,7 +117,7 @@ export const duplicateAction: Action & { requires: string[] } = {
   // `operands` is read by the `enabled` gate as well as the invoker. An
   // undeclared read throws inside the dev-build deps Proxy before the gate can
   // answer, which is how this action spent a while doing nothing at all.
-  requires: ['scene', 'operands', 'applyOps', 'poseDescriptor', 'geometryProjection'],
+  requires: ['scene', 'operands', 'applyOps', 'poseDescriptor', 'geometryProjection', 'view'],
   params: DUPLICATE_PARAMS,
   invoker: {
     timing: 'immediate',

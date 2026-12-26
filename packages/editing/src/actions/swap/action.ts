@@ -28,7 +28,7 @@ export const swapAction = defineAction({
   icon: icon('swap'),
   tags: ['exchange', 'trade places'],
   eligible: { capability: 'selection.transform' },
-  requires: ['operands', 'scene', 'applyOps', 'geometryProjection', 'poseDescriptor', 'canSwap', 'canDropInto', 'transformFollowers'],
+  requires: ['operands', 'scene', 'applyOps', 'geometryProjection', 'poseDescriptor', 'canSwap', 'canDropInto', 'transformFollowers', 'view'],
   invoker: {
     timing: 'immediate',
     run: (deps) => {

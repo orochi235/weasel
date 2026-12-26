@@ -88,7 +88,7 @@ function arm(session: MoveSession, id: string, target: string): Armed {
   // The slide is written in the target's plane.
   const home = across ? rectToPlane(across, homeOwn) : homeOwn;
   const bounds = descriptorOf(target as NodeId).getBounds(world(target));
-  const ops = moveEachOps(doc, [{ ids: [target], dx: home.x - bounds.x, dy: home.y - bounds.y }], { poseDescriptor: session.projection });
+  const ops = moveEachOps(doc, [{ ids: [target], dx: home.x - bounds.x, dy: home.y - bounds.y }], { poseDescriptor: session.projection, view: session.view });
   const poses = new Map(ops.filter((op) => op.name === 'transform')
     .map((op) => [(op.args as { id: string }).id, (op.args as { to: unknown }).to]));
   return { id: target, bounds: theirs ? rectFromPlane(theirs, bounds) : bounds, poses };

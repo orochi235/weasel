@@ -19,7 +19,7 @@ function makeNudgeAction(dir: NudgeDirection): Action & { requires: string[] } {
     ],
     eligible: { capability: 'selection.transform' },
     // `editAnchors` for the gate below: with anchors or a mark selected in an open path, the arrows are theirs.
-    requires: ['operands', 'scene', 'applyOps', 'geometryProjection', 'poseDescriptor', 'transformFollowers', 'editAnchors'],
+    requires: ['operands', 'scene', 'applyOps', 'geometryProjection', 'poseDescriptor', 'transformFollowers', 'editAnchors', 'view'],
     invoker: {
       timing: 'immediate',
       run: (deps, params) => {

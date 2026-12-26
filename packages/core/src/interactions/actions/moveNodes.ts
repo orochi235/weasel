@@ -14,6 +14,7 @@ import { scenePoseFrame, type PoseFrame } from './poseFrame';
 import { composesFrames } from 'core/scene/composeFrame';
 import { moveSources, rootsAmong, storedDelta, subtreeIds, translateTargets } from './selectionSubtree';
 import { commitTransformOps } from './transformFinish';
+import { planeScaleBetween } from './planeScale';
 import type { AnyScene } from 'core/scene/anyScene';
 
 /** `id`'s world pose now and moved by `(dx, dy)`: what leads the rest of a move, copy or repeat it is the first of. */
@@ -47,7 +48,7 @@ export function moveLead(
 
 /** The deps {@link moveNodes} reads; an action calling it declares these. */
 export const MOVE_NODES_REQUIRES = [
-  'scene', 'operands', 'applyOps', 'poseDescriptor', 'geometryProjection', 'transformFollowers',
+  'scene', 'operands', 'applyOps', 'poseDescriptor', 'geometryProjection', 'transformFollowers', 'view',
 ] as const;
 
 /**
@@ -101,7 +102,7 @@ export function moveNodesOps(
   scene: AnyScene,
   ids: readonly string[],
   delta: { dx: number; dy: number; lead?: TranslateLead<unknown> | undefined },
-  deps?: Pick<ActionDeps, 'poseDescriptor' | 'geometryProjection'>,
+  deps?: Pick<ActionDeps, 'poseDescriptor' | 'geometryProjection' | 'view'>,
   label = 'Move',
 ): Op[] {
   return moveEachOps(scene, [{ ids, ...delta }], deps, label);
@@ -109,7 +110,9 @@ export function moveNodesOps(
 
 /**
  * The ops that move each entry of `moves` by its own delta, each as
- * {@link moveNodesOps} moves it. Every node takes the world delta of the first
+ * {@link moveNodesOps} moves it. An entry's delta is measured in the plane of its leading node's layer, and a node it
+ * reaches on another parallax plane takes it carried into its own (`deps.view`), with the lead only where its step is
+ * the leader's. Every node takes the world delta of the first
  * entry that reaches it, whether that entry names it, holds it, or carries it
  * in a frame, so a child named after its moving group moves with the group and
  * one named before it keeps its own delta. A move that goes nowhere reaches
@@ -121,32 +124,36 @@ export function moveNodesOps(
 export function moveEachOps(
   scene: AnyScene,
   moves: readonly { ids: readonly string[]; dx: number; dy: number; lead?: TranslateLead<unknown> | undefined }[],
-  deps?: Pick<ActionDeps, 'poseDescriptor' | 'geometryProjection'>,
+  deps?: Pick<ActionDeps, 'poseDescriptor' | 'geometryProjection' | 'view'>,
   label = 'Move',
 ): Op[] {
   const descriptorOf = nodeDescriptors(scene, poseDescriptorOf(deps?.poseDescriptor));
   const frame = scenePoseFrame(scene);
   const reached = reachedByEntry(scene, moves);
+  // Asked with `in`: a dispatcher's dev deps bag throws on reading a dep its action did not declare.
+  const deltaIn = entryDeltas(scene, moves, reached, deps !== undefined && 'view' in deps ? deps.view : undefined);
   const ops: Op[] = [];
-  moves.forEach(({ dx, dy, lead: given }, entry) => {
+  moves.forEach(({ lead: given }, entry) => {
     const own = reached.nodes[entry]!;
     if (own.length === 0) return;
-    const deltaOf = (id: NodeId) => moves[reached.entryOf.get(id)!]!;
     // Each node this entry reached whose stored frame does not carry it there: stored in no moving frame, or in one
     // moving by another delta.
     const written: { id: NodeId; dx: number; dy: number; under: boolean }[] = [];
     // A frame carries what is stored in it only under a composition that composes frames.
     const carries = composesFrames(frame.pc);
     for (const id of own) {
+      const d = deltaIn(entry, id);
       const storedIn = carries ? frame.frame(id) : null;
-      const carrier = storedIn === null || !reached.entryOf.has(storedIn) ? undefined : deltaOf(storedIn);
-      if (carrier === undefined) written.push({ id, dx, dy, under: false });
-      else if (carrier.dx !== dx || carrier.dy !== dy) written.push({ id, dx: dx - carrier.dx, dy: dy - carrier.dy, under: true });
+      const by = storedIn === null ? undefined : reached.entryOf.get(storedIn);
+      const carrier = by === undefined ? undefined : deltaIn(by, storedIn!);
+      if (carrier === undefined) written.push({ id, ...d, under: false });
+      else if (carrier.dx !== d.dx || carrier.dy !== d.dy) written.push({ id, dx: d.dx - carrier.dx, dy: d.dy - carrier.dy, under: true });
     }
     // The first one leads the rest, as in a drag: each is moved by its world change.
     const sources = reached.sources[entry]!;
     const first = leadingTarget(sources, written.filter((w) => !w.under).map((w) => w.id));
-    const lead = given ?? (first === undefined ? undefined : translateLead(frame, descriptorOf(first), first, dx, dy));
+    const leadStep = first === undefined ? undefined : deltaIn(entry, first);
+    const lead = given ?? (first === undefined ? undefined : translateLead(frame, descriptorOf(first), first, leadStep!.dx, leadStep!.dy));
     const byId = new Map(written.map((w) => [w.id, w]));
     // One by one: a spread into `push` passes every op as an argument, and a large enough selection passes the
     // runtime's argument limit.
@@ -157,8 +164,8 @@ export function moveEachOps(
         const w = byId.get(id)!;
         const stored = storedDelta(frame, descriptorOf(id), id, w.dx, w.dy);
         // A node its moving frame already carries part of the way takes the rest as a plain translation: the lead
-        // is a world change for the whole delta.
-        if (stored === null || !lead || w.under) return stored;
+        // is a world change for the whole delta. So does one on another plane, whose step is not the lead's.
+        if (stored === null || !lead || w.under || w.dx !== leadStep?.dx || w.dy !== leadStep.dy) return stored;
         const under = leadUnder(frame.pc, frame.parentWorld(id), lead);
         return under ? { ...stored, lead: under } : stored;
       },
@@ -169,6 +176,24 @@ export function moveEachOps(
   });
   // A move carrying any pose past the double range cannot land, so none of it does.
   return ops.every((op) => op.name !== 'transform' || finiteThroughout((op.args as { to: unknown }).to)) ? ops : [];
+}
+
+/** Each entry's step for each node it reaches, in the world that node's layer stores it in: the entry's `(dx, dy)` is
+ *  measured in its leading node's plane, and a node on another plane takes it scaled into its own, as a drag carries
+ *  it. Without a `view` every node takes the entry's step as it is. */
+function entryDeltas(
+  scene: AnyScene,
+  moves: readonly { dx: number; dy: number }[],
+  reached: { sources: string[][]; nodes: NodeId[][] },
+  view: unknown,
+): (entry: number, id: NodeId) => { dx: number; dy: number } {
+  const layerOf = (id: string | undefined) => (id === undefined ? undefined : scene.get(id as NodeId)?.layer as string | undefined);
+  const leadLayers = moves.map((_, entry) => layerOf(leadingTarget(reached.sources[entry]!, reached.nodes[entry]!)));
+  return (entry, id) => {
+    const { dx, dy } = moves[entry]!;
+    const k = view === undefined ? null : planeScaleBetween(view, scene, leadLayers[entry], layerOf(id));
+    return k === null ? { dx, dy } : { dx: dx * k.x, dy: dy * k.y };
+  };
 }
 
 /** For each entry of `moves`, its move sources and the nodes it is the first to reach (each root among its sources

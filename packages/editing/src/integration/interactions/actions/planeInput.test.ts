@@ -9,11 +9,11 @@ import type {
 } from '@weasel-js/routing';
 import { createActionDeps } from '@weasel-js/routing';
 import { createScene } from '@weasel-js/core/engine';
-import { asNodeId, type NodeId, type RectPose, type Scene, inPlane, selectionLayer, planeMap, toPlane } from '@weasel-js/core';
+import { asNodeId, type NodeId, type RectPose, type Scene, inPlane, selectionLayer, planeMap, toPlane, recordTransform } from '@weasel-js/core';
 import type { SelectionApi } from '@weasel-js/routing';
 import type { View } from '@weasel-js/core';
 import type { InsertDep, SnapDep, ViewApi, SnapBegin } from '@weasel-js/core/engine';
-import { nudgeRightAction } from '@weasel-js/editing';
+import { nudgeRightAction, transformAgainAction, duplicateAction } from '@weasel-js/editing';
 import { moveAction } from '../../../actions/move/action';
 import { insertAction } from '../../../actions/insert/action';
 import { resizeAction } from '../../../actions/resize/action';
@@ -673,5 +673,64 @@ describe('a drag on an unselected body on another plane', () => {
     const handle = (declines.invoker as OngoingInvoker).start(ctxOf(scene, { x: 110, y: 60 }, { x: 110, y: 60 }, { deps }));
     expect(handle).toEqual({});
     expect(selection()).toEqual(['moon']);
+  });
+});
+
+/** A step given in numbers (a nudge, Transform Again, a duplicate's offset) is measured in the leading node's plane,
+ *  and a node on another plane takes it carried into its own, so their spacing on screen holds as a drag's does. */
+describe('a step of a selection that spans planes', () => {
+  const run = (action: { invoker?: unknown }, deps: Record<string, unknown>) => {
+    const invoker = action.invoker as { timing: string; run(d: unknown, p?: unknown): void };
+    invoker.run(deps);
+  };
+  const depsFor = (scene: S, ids: string[]) => {
+    let sel = [...ids];
+    return {
+      scene, view: viewDep(),
+      operands: { get: () => sel, set: (next: string[]) => { sel = [...next]; }, clear: () => { sel = []; } },
+    };
+  };
+
+  for (const [order, sun, moon] of [[['sun', 'moon'], 101, 60.5], [['moon', 'sun'], 102, 61]] as const) {
+    it(`nudges each node one step of the ${order[0]}'s plane`, () => {
+      const scene = twoPlaneScene();
+      run(nudgeRightAction, depsFor(scene, [...order]));
+      // The sky is the camera's world doubled: one sky unit is half a camera unit.
+      expect(poseOf(scene, 'sun').x).toBeCloseTo(sun, 9);
+      expect(poseOf(scene, 'moon').x).toBeCloseTo(moon, 9);
+    });
+  }
+
+  it('repeats a move on both planes as one step on screen', () => {
+    const scene = twoPlaneScene();
+    recordTransform(scene, { kind: 'translate', dx: 10, dy: 0 }, ['moon']);
+    run(transformAgainAction, { ...depsFor(scene, ['moon', 'sun']), resizePolicy: { constraints: [], expandIds: (x: string[]) => x } });
+    expect(poseOf(scene, 'moon').x).toBe(70);
+    expect(poseOf(scene, 'sun').x).toBe(120);
+  });
+
+  it('offsets a duplicate on both planes as one step on screen', () => {
+    const scene = twoPlaneScene();
+    run(duplicateAction, depsFor(scene, ['moon', 'sun']));
+    const copies = scene.renderOrderNodes().filter((n) => !['sun', 'moon', 'box'].includes(n.id));
+    expect((copies.find((n) => n.layer === 'main')!.pose as RectPose).x).toBe(72);
+    expect((copies.find((n) => n.layer === 'sky')!.pose as RectPose).x).toBe(124);
+  });
+
+  it('carries a child on another plane by the step of its own plane under its moving group', () => {
+    const scene = twoPlaneScene();
+    const kid = scene.add({ kind: 'mark', layer: 'sky', parent: asNodeId('box'), data: {}, pose: { x: 10, y: 10, width: 10, height: 10 } } as never);
+    run(nudgeRightAction, depsFor(scene, ['box']));
+    expect(poseOf(scene, 'box').x).toBe(201);
+    // The group carries it one; it takes the other of its two sky units itself.
+    expect(poseOf(scene, kid as string).x).toBe(11);
+  });
+
+  it('steps as it did with no view to read planes from', () => {
+    const scene = twoPlaneScene();
+    const deps: Record<string, unknown> = depsFor(scene, ['sun', 'moon']);
+    delete deps['view'];
+    run(nudgeRightAction, deps);
+    expect(poseOf(scene, 'moon').x).toBe(61);
   });
 });
