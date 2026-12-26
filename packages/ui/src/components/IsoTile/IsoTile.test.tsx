@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { IsoTile, type IsoTileProps } from './IsoTile';
 import { outlineOf, sideFaceOf, topFaceOf } from './isoGeometry';
@@ -122,6 +122,20 @@ describe('IsoTile', () => {
     expect(click).not.toHaveBeenCalled();
     fireEvent.click(shadow.querySelector('span')!);
     expect(click).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports focus on itself only, not on a control among its children', () => {
+    const focus = vi.fn();
+    const blur = vi.fn();
+    const g = draw({ title: 'd1', onClick: () => {}, onFocus: focus, onBlur: blur, children: <a href="#there" tabIndex={0}><circle r={1} /></a> });
+    const link = g.querySelector('a')!;
+    act(() => link.focus());
+    expect([focus, blur].map((f) => f.mock.calls.length)).toEqual([0, 0]);
+    act(() => g.focus());
+    act(() => link.focus());
+    expect([focus, blur].map((f) => f.mock.calls.length)).toEqual([1, 1]);
+    act(() => link.blur());
+    expect([focus, blur].map((f) => f.mock.calls.length)).toEqual([1, 1]);
   });
 
   it('draws its children after the faces', () => {

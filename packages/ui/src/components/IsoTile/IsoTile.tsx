@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode, useEffect, useRef } from 'react';
+import { type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode, useEffect, useRef } from 'react';
 import { isInControlWithin, pressedElementOf } from '@weasel-js/gestures';
 import { sideFaceOf, topFaceOf } from './isoGeometry';
 import { usableText } from './usableText';
@@ -32,9 +32,11 @@ export type IsoTileProps = {
   onPointerEnter?: () => void;
   /** The pointer leaving, or the tile unmounting while hovered. */
   onPointerLeave?: () => void;
-  /** Keyboard focus arriving, on a tile that has `onClick`. */
+  /** Keyboard focus arriving on the tile itself, on a tile that has `onClick`; not focus on a control among its
+   *  children. */
   onFocus?: () => void;
-  /** Keyboard focus leaving, or the tile unmounting or losing its `onClick` while focused. */
+  /** Keyboard focus leaving the tile itself (to a child control too), or the tile unmounting or losing its `onClick`
+   *  while focused. */
   onBlur?: () => void;
   /** Drawn after the faces, in the same coordinates: a marker on the tile. A link or other control among them keeps its
    *  own clicks and keys. */
@@ -126,11 +128,15 @@ function useHeld(pickable: boolean, { onPointerEnter, onPointerLeave, onFocus, o
     held.current[key] = on;
     then?.();
   };
+  // Focus events bubble from a child control: only the tile's own focus is the tile's.
+  const own = (then: () => void) => (e: FocusEvent) => {
+    if (e.target === e.currentTarget) then();
+  };
   return {
     root,
     enter: mark('hovered', true, onPointerEnter),
     leave: mark('hovered', false, onPointerLeave),
-    gain: mark('focused', true, onFocus),
-    lose: mark('focused', false, onBlur),
+    gain: own(mark('focused', true, onFocus)),
+    lose: own(mark('focused', false, onBlur)),
   };
 }
