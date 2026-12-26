@@ -162,7 +162,11 @@ Leave the vertex stage out, as the source recommends, and the kit's covers `boun
 `v_uv` (0 to 1 across the bounds), `v_screen`, `v_world`, and `v_worldLocal`. `v_world` is the world point under the
 pixel, through the groups around the command, which for a world-space layer is the view. Far from the origin it is as
 coarse as any 32-bit float that size, so a pattern that repeats reads `mod(u_worldOrigin, period) + v_worldLocal`,
-which stays exact. The example's dots:
+which stays exact. A pattern also has to say what it draws once a pixel covers more than a cell of it: a derivative
+of anything wrapped to a cell jumps between neighboring pixels in different cells, so the dots measure a pixel's
+footprint from the unwrapped point and, as it nears the spacing, fade to the grid's average coverage. Zoomed to 10% at
+a spacing of 8, a pixel spans more than a period, and the ground shows one even tint that holds still as you pan,
+where it would otherwise show a moving false pattern. The example's dots:
 
 ```ts
 --8<-- "stoat/src/steps/39-renderer/background.ts:background-glsl"
@@ -267,5 +271,6 @@ The test reads the theme's colors the way the example does, then reads pixels wi
 through the view the example opens at. The first test finds the background's ground midway between four dots and
 the dot color at a dot's center, as the program's uniforms and formula put them. The second finds pixels three
 units past the page's right and bottom edges darker than the ground, and pixels ten units past its left and top
-edges untouched. It runs in a real browser because the shadow and the background are shaders, which only a GPU
+edges untouched. The third draws the background alone at a spacing of 8 and 10% zoom, far from the page, and finds
+every probe at the dots' average coverage, before and after a pan of less than a period. It runs in a real browser because the shadow and the background are shaders, which only a GPU
 context runs.

@@ -22,7 +22,9 @@ export const connectAction = defineAction({
       // An empty handle declines a drag that did not start on a port.
       if (!scene || !from) return {};
       let at = ctx.world;
-      const portAt = (point: { x: number; y: number }) => portNear(scene, point, from.node);
+      // A port of another shape lying on the source's would join them by a line of no length: declined here, so the
+      // overlay and the commit agree.
+      const portAt = (point: { x: number; y: number }) => portNear(scene, point, from);
       return {
         kind: 'connect',
         onMove(move) {

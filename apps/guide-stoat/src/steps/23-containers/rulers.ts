@@ -6,11 +6,12 @@ import { createGuidesLayer, createRulers, guideSnapSource, useGuides, type Ruler
  *  so does the inspector for a node in no container that says otherwise. */
 export const DOCUMENT_UNITS: UnitScope = { system: PIXELS };
 
-/** Rulers for one canvas, and two presets for it. `preset` holds the rulers' entry, which turns a drag off a ruler
- *  into a guide, so it goes with the strips. `guides` holds the layer that draws the guides and the snap source that
- *  makes them targets, which stay while the strips are hidden. The guides live in a store of their own, outside the
- *  document, and an opened document replaces the scene in place without touching it, so the app drops them with
- *  `clearGuides` once it loads one: no undo step, as the load is none. */
+/** Rulers for one canvas, and two presets. `preset` holds the rulers' entry, which turns a drag off a ruler into a
+ *  guide, so it goes with the strips on that canvas. `guides` holds the layer that draws the guides and the snap source
+ *  that makes them targets, which stay while the strips are hidden, and which any other canvas on the same document
+ *  can mount too, so a move there snaps to them as well. The guides live in a store of their own, outside the
+ *  document, so a document put in the scene's place does not touch them: an app that opens one calls `clearGuides`,
+ *  which is no undo step, as the load is none. */
 export function useRulers(): { rulers: Rulers; preset: FeaturePreset; guides: FeaturePreset; clearGuides: () => void } {
   const { addGuide, removeGuide, clearGuides, getGuides, subscribe } = useGuides();
   return useMemo(() => {

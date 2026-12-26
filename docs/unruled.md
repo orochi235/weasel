@@ -9,6 +9,14 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1993 (2026-12-26): Stoat's followers and surfaces
+
+- 2026-12-26 (the ruling's direction, scour fix 1993): a swap between a full container and a node outside it is
+  allowed when the result keeps the container's rule. `CanDropIntoDep` takes an optional `leaving`, the ids leaving the
+  parent in the same edit, and `swappable` passes the node each side trades away; Stoat's lanes in Chapters 23, 25 and
+  46 count it out, so a full lane trades one box for another. Refusing any arrival into a full container, a swap
+  included, was the alternative (`apps.guide-stoat.src.steps.25-followers_2` D20).
+
 ## Audit scour fix 1981 (2026-12-26): the guide's routing lab
 
 - 2026-12-26 (the ruling's direction, scour fix 1981): an elbow's automatic stub that would run into the second box
@@ -31,6 +39,24 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   was at that write, the step labkit closed there, and later moves, the release, and Escape write nothing. A change
   before the first draft does not end the drag. Rolling the box back as a further step was the alternative
   (apps.guide-stoat.src.steps.34-lab-pages D15, D16).
+## Audit scour fix 1983 (2026-12-26): Stoat's connect drag
+
+- 2026-12-26 (the ruling's direction, scour fix 1983): Stoat's connect drag (steps 19 and 22) draws its line to the
+  center of the box a release would link whenever there is one, Shift-constrained or not, so the line shown is the
+  link made; under Shift only a box the constrained line's end lands on is a target. The alternative, leaving the
+  preview at the constrained ray's end while the link goes to the box's center, was not taken
+  (`apps.guide-stoat.src.steps.part3_1` D25).
+- 2026-12-26 (the ruling's direction, scour fix 1983): in steps 20 to 28, the panels' width preference and the seam
+  mean the room the panels get inside the sidebar's border and scrollbar, and the least of it is the overview's 240px
+  (`SIDE.min = OVERVIEW.width`, one constant Stoat.tsx also reads), as steps 30, 36, and 46 already did. `useSideFit`
+  adds the measured chrome only to the sidebar's CSS width and to the room it computes. A narrower stored width reads
+  as 240 and is not rewritten (`apps.guide-stoat.src.steps.part3_1` D44).
+- 2026-12-26 (the ruling's direction, scour fix 1983): the routing lab's straight route (steps 33 and 34), and a curve
+  at tension 0, which is the same segment, keeps a pinned Leaves by side only while the segment from it stays out of
+  both boxes as drawn. Otherwise it leaves by the first side whose segment does, the side facing the second box
+  first, and reports that side in `Route.side`; where no side is clear, as with overlapping boxes, it keeps the pin.
+  An elbow still keeps a pinned side (scour fix 1677), since it can go around. The alternatives, drawing the segment
+  through its own box and hiding Leaves by for Straight, were not taken (`apps.guide-stoat.src.steps.part3_2` D18).
 ## Audit scour fix 1975 (2026-12-26): the prefs store
 
 - 2026-12-26 (the ruling's direction, scour fix 1975): an option of a scoped pref that Auto, a default, or an empty pin
@@ -9685,7 +9711,8 @@ Calls the lanes made without a ruling:
 
 - 2026-12-25 (the ruling's direction): Chapter 36's `box` insert keeps a `minSize` its extras carry as the box's
   `data.minSize`, as the kit's own kinds do, so a resize and the W/H fields hold to it. Narrowing the kind's declared
-  type to drop `minSize` was the alternative (apps.guide-stoat.src.steps.36-large D56).
+  type to drop `minSize` was the alternative (apps.guide-stoat.src.steps.36-large D56). Chapter 27's `box` insert, and
+  those of 30, 31, 32, 35, 40, 46, and 47, do the same (scour fix 1984, apps.guide-stoat.src.steps.27-clipboard_1 D34).
 - 2026-12-25 (the ruling's direction): a Stoat box drawn as a block below 12 device pixels (Chapters 36, 40, and 47)
   is a rect in its fill when the fill shows, outlined in its stroke too while that outline is at least one device pixel
   wide (2026-12-26, apps.guide-stoat.src.steps.47-diagram_2 D21), a rect outlined in its stroke when only the stroke
@@ -10115,3 +10142,38 @@ Calls the lanes made without a ruling:
   or another Open's completed load, as the ruling has it, but counted by when that document was asked for (an Open's
   by when its file was chosen). So an earlier Open whose file finishes loading while a later picker is up does not
   cancel the later one, whose file was chosen last (`apps.guide-stoat.src.steps.46-chart_2` D26).
+## Audit scour fix 1985 (2026-12-26): Chapter 30's connect drag
+
+- 2026-12-26 (the ruling's direction, scour fix 1985): a connect drag in Chapter 30 let go outside the canvas it began
+  on links nothing, though the world point there may lie over a box: the box is clipped from view at that point, so
+  linking it is the less correct behavior (`apps.guide-stoat.src.steps.30-kit_2` D20). A release with no client point,
+  or a drag with no input surface, counts as inside.
+- 2026-12-26 (the ruling's direction, scour fix 1985): a connect drag in Chapter 30 whose source became locked or hidden
+  mid-drag links nothing at the release, since the kit gives a locked node no selection chrome and the handle the drag
+  came from is gone (`apps.guide-stoat.src.steps.30-kit_2` D26). Chapter 36 does not check either of these yet.
+## Audit scour fix 1982 (2026-12-26): Stoat's editor frame and the kit's zoom gestures
+
+- 2026-12-26 (the ruling's direction, scour fix 1982): the stencil palette in Stoat's Chapters 31 and 32 settles each
+  pointer press from its own carry: a press that never passed the drag threshold adds its stencil only when let go on
+  the cell it began on, and the cell's click handler answers only a click no pointer raised (`detail` 0, what assistive
+  tech and `element.click()` send). `swallowNextClick` and its replacement pointer session are gone from those steps
+  (`apps.guide-stoat.src.steps.32-editor_1` D15, D10, D8).
+- 2026-12-26 (the ruling's direction, scour fix 1982): Stoat's box insert declines, before minting an id, while the
+  boxes layer is hidden as well as locked, rather than insert a box nobody can see; Chapters 32, 35, and 36
+  (`apps.guide-stoat.src.steps.32-editor_1` D9).
+- 2026-12-26 (the ruling's direction, scour fix 1982): `viewport.zoom` and `viewport.touchZoom` measure their limits from
+  the view each zoom starts from, widened to take in the scale it already has (`widenZoomClamp`), so a zoom gesture
+  never moves against its direction; a view past a limit stays past it until zoomed back. `zoomAt` still brings a view
+  into the clamp it is given (`apps.guide-stoat.src.steps.32-editor_2` D17).
+## Audit scour fix 1984 (2026-12-26): Chapter 27's clipboard, drop, and paste
+
+- 2026-12-26 (the ruling's direction): a stencil carried over a canvas shows no landing outline while the layer its box
+  would land on is locked, read every frame, so a lock taken or lifted mid-carry shows. Showing the outline and
+  refusing at the release, or showing a refusal mark in its place, were the alternatives
+  (apps.guide-stoat.src.steps.27-clipboard_2 D22).
+- 2026-12-26 (the ruling's direction, its break the fixer's call): the open keymap's keys and the last operation's panel
+  share one dock along the stage's bottom edge in Chapters 21 to 47, the keys at the start and the panel at the end.
+  On a stage under 520px the panel goes under the keys and scrolls in the height they leave. The break is a container
+  query on the stage's width, with the keys held to 220px beside the 260px panel, rather than a wrap decided by what
+  each holds, since a wrapped row cannot shrink the panel to the stage's height
+  (apps.guide-stoat.src.steps.27-clipboard_1 D28).

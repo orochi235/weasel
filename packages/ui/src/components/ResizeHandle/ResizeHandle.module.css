@@ -1,12 +1,13 @@
 .handle {
   position: relative;
+  box-sizing: border-box;
   flex-shrink: 0;
   width: 4px;
   align-self: stretch;
   cursor: ew-resize;
   background: transparent;
   border-left: 1px solid var(--wzl-border);
-  /* The bar is 4px of hit area — thin enough to read as a seam, wide
+  /* The bar is 4px of hit area, its border included — thin enough to read as a seam, wide
      enough to grab. `touch-action: none` keeps a touch drag from being
      stolen by the scroll container it usually sits inside. */
   touch-action: none;
@@ -22,12 +23,13 @@
 }
 
 /* The seam lit on hover and while dragged: an accent bar wider than the hit area, drawn over both panes so it
-   moves no layout. The delay keeps a pointer passing over the seam from flashing it. */
+   moves no layout. The delay keeps a pointer passing over the seam from flashing it. It is inset from the padding
+   box, which the border leaves 3px across, so it runs from 1px before the handle to 2px past it, 7px in all. */
 .handle::after {
   content: '';
   position: absolute;
   z-index: 1;
-  inset: 0 -1px 0 -2px;
+  inset: 0 -2px 0 -2px;
   background: var(--wzl-accent);
   opacity: 0;
   pointer-events: none;
@@ -35,7 +37,7 @@
 }
 
 .handle.horizontal::after {
-  inset: -2px 0 -1px 0;
+  inset: -2px 0 -2px 0;
 }
 
 .handle:hover::after {

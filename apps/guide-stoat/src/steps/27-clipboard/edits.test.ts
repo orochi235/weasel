@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
 import { asNodeId, createScene } from '@weasel-js/core';
 import { labelData } from '../26-text/label';
-import { STOAT_SCENE } from './document';
-import { addBox } from './edits';
+import { ID, STOAT_SCENE } from './document';
+import { addBox, canAddBox } from './edits';
 import type { StoatData, StoatLayer } from './model';
 
 const sceneOf = () => createScene<StoatData, StoatLayer>(STOAT_SCENE);
@@ -51,4 +51,14 @@ it("skips a number a copy's label still reads after its original is deleted", ()
   scene.remove(scene.childrenOf(asNodeId('lane'))[0]);
   addBox(scene);
   expect(inLane(scene)).toEqual([['Box 2', '#fdd0a2']]);
+});
+
+it('refuses to add a box to a lane whose page is hidden, and adds nothing', () => {
+  const scene = sceneOf();
+  scene.setHidden(ID.page1, true);
+  expect(canAddBox(scene)).toBe('The lane is hidden');
+  const entries = scene.historyEntries().length;
+  addBox(scene);
+  expect(inLane(scene)).toEqual([]);
+  expect(scene.historyEntries()).toHaveLength(entries);
 });

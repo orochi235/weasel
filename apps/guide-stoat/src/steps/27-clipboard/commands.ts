@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import {
-  HOME_VIEW, addPage, adjacentPage, defineAction, nextPageId, pagesOf, useActionsRegistry, zoomAt, type Action,
-  type NodeId, type PlacedPage, type Scene, type SceneCanvasApi,
+  HOME_VIEW, addPage, adjacentPage, defineAction, nextPageId, pagesOf, useActionsRegistry, useEnteredGroup, zoomAt,
+  type Action, type EnteredGroupApi, type NodeId, type PlacedPage, type Scene, type SceneCanvasApi,
 } from '@weasel-js/core';
 import { icon } from '../../icons.gen';
 import { canAddPage } from '../23-containers/canAddPage';
@@ -20,8 +20,8 @@ interface CommandsOf {
   scene: Scene<StoatData, StoatLayer>;
   /** The canvas whose view the View commands set, once it has mounted. */
   canvas: SceneCanvasApi | null;
-  /** The shown pages, where the page run's layout put them, which Fit page and Next page choose from: a hidden page
-   *  has no paper or content to show. */
+  /** The shown pages, where the page run's layout put them, which Fit page and Next page choose from. A hidden page,
+   *  or one under a hidden page run or layer, is left out, so neither command goes to one. */
   pages: readonly PlacedPage[];
   /** The group "Move group" and "Turn group" write to. */
   group: NodeId;
@@ -33,7 +33,7 @@ interface CommandsOf {
 
 /** Stoat's own commands, each an action: the menu bar's rows and the toolbar's buttons name them by id, and neither
  *  holds a click handler. One with a glyph is drawn by it on the toolbar. */
-function commandsOf({ scene, canvas, pages, group, report, clearGuides }: CommandsOf): Action[] {
+function commandsOf({ scene, canvas, pages, group, report, clearGuides }: CommandsOf, entered: EnteredGroupApi): Action[] {
   // The zoom commands zoom about the canvas's center, at the size the canvas has now.
   const zoomBy = (factor: number) => {
     if (!canvas) return;
@@ -57,6 +57,14 @@ function commandsOf({ scene, canvas, pages, group, report, clearGuides }: Comman
     const pose = scene.get(group)!.pose;
     scene.batch(label, () => scene.setPose(group, { ...pose, ...change(pose) }));
   };
+  // The entered group, the selection, and the guides live outside the document, and a load keeps the ids it still
+  // finds. Every Stoat document has the same ids, each another node after a load, so a newly opened one starts at its
+  // outer scope with nothing selected, and with no guides, as Chapter 19 has it.
+  const opened = () => {
+    entered.leaveAll();
+    scene.setSelection([]);
+    clearGuides();
+  };
   return [
     defineAction({
       id: 'stoat.save', label: 'Save', icon: icon('ui:save'),
@@ -64,7 +72,7 @@ function commandsOf({ scene, canvas, pages, group, report, clearGuides }: Comman
     }),
     defineAction({
       id: 'stoat.open', label: 'Open', icon: icon('ui:open'),
-      invoker: { timing: 'immediate', run: () => void openFromFile(scene, clearGuides).then((status) => { if (status !== null) report(status); }) },
+      invoker: { timing: 'immediate', run: () => void openFromFile(scene, opened).then((status) => { if (status !== null) report(status); }) },
     }),
     defineAction({
       id: 'stoat.zoomIn', label: 'Zoom in', icon: icon('ui:zoomIn'),
@@ -122,9 +130,12 @@ function commandsOf({ scene, canvas, pages, group, report, clearGuides }: Comman
  *  pages move. */
 export function useCommands({ scene, canvas, pages, group, report, clearGuides }: CommandsOf): void {
   const registry = useActionsRegistry();
+  // The store both canvases over the scene share.
+  const entered = useEnteredGroup(scene);
   useEffect(() => {
     if (!registry) return;
-    const disposers = commandsOf({ scene, canvas, pages, group, report, clearGuides }).map((action) => registry.register(action));
+    const actions = commandsOf({ scene, canvas, pages, group, report, clearGuides }, entered);
+    const disposers = actions.map((action) => registry.register(action));
     return () => disposers.forEach((dispose) => { dispose(); });
-  }, [registry, scene, canvas, pages, group, report, clearGuides]);
+  }, [registry, scene, canvas, pages, group, report, clearGuides, entered]);
 }

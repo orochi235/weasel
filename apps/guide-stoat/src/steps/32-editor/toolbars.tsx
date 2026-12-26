@@ -104,12 +104,11 @@ interface FileBarProps {
   /** The grid's spacing, which the document holds. */
   spacing: number;
   onSpacing(next: number): void;
-  /** What the last New, Open, or paste reported. */
-  status: string;
 }
 
-/** New, Open, Save, and Preferences, the grid's spacing, the color mode, and the status line. */
-export function FileBar({ orientation, prefs, spacing, onSpacing, status }: FileBarProps) {
+/** New, Open, Save, and Preferences, the grid's spacing, and the color mode. What they report goes to the status line
+ *  under the canvas, which no toolbar can fold away. */
+export function FileBar({ orientation, prefs, spacing, onSpacing }: FileBarProps) {
   // The mode is a preference: this control, the View menu's rows, and the preferences dialog edit the one leaf.
   const [mode, setMode] = usePref(prefs, 'appearance.mode');
   return (
@@ -125,10 +124,6 @@ export function FileBar({ orientation, prefs, spacing, onSpacing, status }: File
       <GridField spacing={spacing} onSpacing={onSpacing} />
       {/* The kit's switch for it: system, light, or dark, each a glyph from the kit's table. */}
       <ColorModeControl value={mode} onChange={setMode} />
-      {/* What the last New or Open did: last in its row, so its changing words move nothing. */}
-      <Bar.Readout muted>
-        <output aria-label="File status">{status}</output>
-      </Bar.Readout>
     </Toolbar>
   );
 }

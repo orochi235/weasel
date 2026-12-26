@@ -40,15 +40,16 @@ function fitPage(canvas: SceneCanvasApi): void {
   if (size.width > 0 && size.height > 0) canvas.setView((view) => fitViewToPage(PAGE, size, view) ?? view);
 }
 
-/** Opens the canvas on the whole page. The canvas fills its stage, so its size is known only once it is laid out. A
- *  later resize keeps the view, and so does a new handle on the same canvas. */
-export function useOpeningFit(canvas: SceneCanvasApi | null): void {
+/** Opens the canvas on the whole page. The canvas fills its stage, so its size is known only once it is laid out,
+ *  and only once `settled` says the panels beside it have been fitted into the frame. A later resize keeps the view,
+ *  and so does a new handle on the same canvas. */
+export function useOpeningFit(canvas: SceneCanvasApi | null, settled = true): void {
   const fitted = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
-    if (!canvas?.element || canvas.element === fitted.current) return;
+    if (!settled || !canvas?.element || canvas.element === fitted.current) return;
     fitted.current = canvas.element;
     fitPage(canvas);
-  }, [canvas]);
+  }, [canvas, settled]);
 }
 
 /** Stoat's own commands, each an action: the menu bar's rows and the toolbar's buttons name them by id, and neither

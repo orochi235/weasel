@@ -211,7 +211,7 @@ export {
   ANY_MODS, DRAG_THRESHOLD_PX, pastDragThreshold, CONTROL_SELECTOR, isInControlWithin, isPrimaryPress, pressedElementOf,
 } from '@weasel-js/gestures';
 export { DEFAULT_KEYMAP_UNBOUND, gestureKitSettingsSchema, type GestureKitSettings } from './kitSettings';
-export { heldWithin, openPointerSession, swallowClick, swallowNextClick } from './interactions/pointerSession';
+export { heldWithin, openPointerSession, swallowClick, swallowNextClick, swallowRelease } from './interactions/pointerSession';
 export { startThresholdDrag } from './interactions/thresholdDrag';
 export { tuneToolOptions } from './tools/tuneToolOptions';
 export type { ThresholdDragOptions, ThresholdDragHandle } from './interactions/thresholdDrag';
@@ -225,6 +225,7 @@ export { createSweepAction, createSweepDrag, SWEEP_SPEC } from './interactions/s
 export type { SweepItem, SweepOptions, SweepPress, SweepRun } from './interactions/sweep';
 export type {
   PointerSession, PointerSessionOptions, PointerSessionCallbacks, PointerSessionCancelReason, SwallowClickOptions,
+  SwallowReleaseOptions,
 } from './interactions/pointerSession';
 
 // ─── eligibility rule algebra ─────────────────────────────────────────────

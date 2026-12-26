@@ -40,12 +40,14 @@ function followerPages(scene: ChildReader, parent: NodeId, ids: readonly string[
  *  takes none, nor does a hidden one, which would put what lands in it out of sight, nor one whose frame is
  *  singular, where nothing can keep its place (`frameInverts`). The page run takes only nodes that follow others across pages, and no insert; a page, and a
  *  container on one, takes a node following others only when everything it follows is on that page. Otherwise `canDropInto` decides
- *  when present, else a group does and a mark does not. */
+ *  when present, else a group does and a mark does not. `leaving` names children of `parent` that leave it in
+ *  the same edit, passed on to `canDropInto`. */
 export function childVerdict(
   scene: ChildReader,
   parent: NodeId,
   ids: readonly string[],
   canDropInto: CanDropIntoDep | undefined,
+  leaving?: readonly string[],
 ): DropVerdict {
   const target = scene.get(parent);
   // A parent removed since it was picked (a hover kept across a deletion) takes nothing.
@@ -58,7 +60,7 @@ export function childVerdict(
   if (own !== null && followerPages(scene, parent, ids).some((page) => page !== undefined && page !== own)) {
     return false;
   }
-  if (canDropInto !== undefined) return canDropInto(parent as string, ids);
+  if (canDropInto !== undefined) return leaving === undefined ? canDropInto(parent as string, ids) : canDropInto(parent as string, ids, leaving);
   return target.kind === 'group';
 }
 
@@ -68,6 +70,7 @@ export function admitsChild(
   parent: NodeId,
   ids: readonly string[],
   canDropInto: CanDropIntoDep | undefined,
+  leaving?: readonly string[],
 ): boolean {
-  return childVerdict(scene, parent, ids, canDropInto) === true;
+  return childVerdict(scene, parent, ids, canDropInto, leaving) === true;
 }

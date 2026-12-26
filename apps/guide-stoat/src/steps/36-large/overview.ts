@@ -4,7 +4,8 @@ import {
   type RectPose, type SceneCanvasApi, type SceneCanvasViewport,
 } from '@weasel-js/core';
 
-/** The overview's size in CSS pixels: a second canvas on the same scene, showing every page. */
+/** The overview's largest size in CSS pixels: a second canvas on the same scene, showing every page. Its box is this
+ *  size where the sidebar has room, and narrower where a stacked sidebar leaves less. */
 export const OVERVIEW = { width: 240, height: 130 };
 
 /** Fits the overview, at `size` (its own, unless the room for it is less), to the box around the pages, again whenever

@@ -8,7 +8,6 @@ import type { StoatLayer, StoatData } from '../27-clipboard/model';
 import { loadFirstDocument } from './document';
 import { canRecolor, recolor } from '../27-clipboard/edits';
 import { dropOpens, openFromFile, saveToFile } from './file';
-import { CANVAS } from '../03-view/page';
 
 /** How far the main canvas may zoom: 25% to 400%. */
 const ZOOM_LIMITS = { min: 0.25, max: 4 };
@@ -21,6 +20,8 @@ interface CommandsOf {
   scene: Scene<StoatData, StoatLayer>;
   /** Sets the main canvas's view, which Stoat holds. */
   onView: Dispatch<SetStateAction<View>>;
+  /** The main canvas's size in CSS pixels: the zoom commands zoom about its center. */
+  canvasSize: { width: number; height: number };
   /** The scene's pages, from the frame. Fit page fits the one the view is on. */
   pages: DocPages;
   /** The group "Move group" and "Turn group" write to. */
@@ -29,13 +30,23 @@ interface CommandsOf {
   report: (status: string) => void;
   /** Told that the scene holds another document: a new one, or a file's. */
   onDocument: () => void;
+  /** Drops the ruler guides, which live outside the document, so none placed over one document draws in another. */
+  clearGuides: () => void;
 }
 
 // --8<-- [start:use-commands]
 /** Stoat's own commands, each an action registered at the app's root: the menu bar's rows and the toolbars' buttons
  *  name them by id, and neither holds a click handler. One with a glyph is drawn by it on a toolbar. A command reads
  *  its callback afresh each time it runs, so it acts on the pages as they are then. */
-export function useCommands({ scene, onView, pages, group, report, onDocument }: CommandsOf): void {
+export function useCommands({ scene, onView, canvasSize, pages, group, report, onDocument, clearGuides }: CommandsOf): void {
+  // What New and a loaded Open leave behind them. A load keeps the selected ids the new document has too, and every
+  // Stoat document starts from the same ones; each is another node now, so nothing stays selected. The guides are
+  // dropped outside the history, as the load is.
+  const replaced = () => {
+    scene.setSelection([]);
+    clearGuides();
+    onDocument();
+  };
   // The frame's file hooks are `useCommand` with the usual key bound: Alt+N, Mod+O, and Mod+S. What each command
   // does is still Stoat's: the frame knows nothing of the file's format, or of where it is kept.
   useNewCommand('stoat.new', 'New', () => {
@@ -43,13 +54,13 @@ export function useCommands({ scene, onView, pages, group, report, onDocument }:
     dropOpens(scene);
     loadFirstDocument(scene);
     report('New document');
-    onDocument();
+    replaced();
   }, { icon: icon('ui:page') });
   useOpenCommand('stoat.open', 'Open', () => void openFromFile(scene).then((opened) => {
     // Another document has been asked for since, and it reports for itself.
     if (!opened) return;
     report(opened.status);
-    if (opened.loaded) onDocument();
+    if (opened.loaded) replaced();
   }), { icon: icon('ui:open') });
   useSaveCommand('stoat.save', 'Save', () => saveToFile(scene), { icon: icon('ui:save') });
   // --8<-- [end:use-commands]
@@ -57,7 +68,7 @@ export function useCommands({ scene, onView, pages, group, report, onDocument }:
   const zoomBy = (factor: number) => onView((view) => {
     // Fitting a large page can leave the view past a limit, and clamping it from there would zoom the other way.
     const past = factor > 1 ? view.scale.x >= ZOOM_LIMITS.max : view.scale.x <= ZOOM_LIMITS.min;
-    return past ? view : zoomAt(view, { x: CANVAS.width / 2, y: CANVAS.height / 2 }, factor, ZOOM_LIMITS);
+    return past ? view : zoomAt(view, { x: canvasSize.width / 2, y: canvasSize.height / 2 }, factor, ZOOM_LIMITS);
   });
   useCommand('stoat.zoomIn', 'Zoom in', () => zoomBy(1.25), { icon: icon('ui:zoomIn') });
   useCommand('stoat.zoomOut', 'Zoom out', () => zoomBy(1 / 1.25), { icon: icon('ui:zoomOut') });

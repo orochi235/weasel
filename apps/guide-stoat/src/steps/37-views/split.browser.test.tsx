@@ -64,3 +64,13 @@ it.each([['its own', false], ['an owner\'s', true]])(
     await expect.poll(app.width).toBe(360);
   },
 );
+
+it('leaves the far pane its least width with the seam at End', async () => {
+  const app = mount(false);
+  // 304 wide less the 4-pixel seam leaves 300: the far pane keeps its 100, so the sized one gets 200.
+  app.resize(304);
+  fireEvent.keyDown(app.handle(), { key: 'End' });
+  await expect.poll(app.width).toBe(200);
+  const far = app.handle().nextElementSibling as HTMLElement;
+  expect(far.getBoundingClientRect().width).toBe(100);
+});

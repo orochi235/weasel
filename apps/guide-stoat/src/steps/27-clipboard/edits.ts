@@ -1,5 +1,6 @@
-import { asNodeId, defaultCommitAdapter, isSolidPaint, type NodeId, type Scene } from '@weasel-js/core';
+import { asNodeId, defaultCommitAdapter, isSolidPaint, nodeGates, type NodeId, type Scene } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
+import { paintWithColor } from '@weasel-js/paint';
 import type { StoatData, StoatLayer } from './model';
 import { labelData } from '../26-text/label';
 import { LANE_FULL, LANE_SLOTS } from '../25-followers/lane';
@@ -35,10 +36,12 @@ function laneOf(scene: StoatScene) {
   return scene.renderOrderNodes().find((n) => n.data?.role === 'lane');
 }
 
-/** Whether "Add box" can run, or why not: it needs an unlocked lane with a free slot. */
+/** Whether "Add box" can run, or why not: it needs a shown, unlocked lane with a free slot. A lane hidden by its
+ *  page, group, or layer counts as hidden. */
 export function canAddBox(scene: StoatScene): true | string {
   const lane = laneOf(scene);
   if (!lane) return 'There is no lane to add to';
+  if (nodeGates(scene).hidden(lane.id)) return 'The lane is hidden';
   if (scene.isLocked(lane.id)) return 'The lane is locked';
   return scene.childrenOf(lane.id).length < LANE_SLOTS || LANE_FULL;
 }
@@ -97,10 +100,12 @@ export function colorIndexOf(scene: StoatScene, id: NodeId): number {
   return isSolidPaint(paint) ? BOX_COLORS.indexOf(paint.color) : -1;
 }
 
-/** The box's stored data with its fill replaced by `color`, or undefined when it is gone, locked, or already has it. */
+/** The box's stored data with its fill's color replaced by `color`, its opacity kept, or undefined when it is gone,
+ *  locked, or already has that color. */
 export function boxWithColor(scene: StoatScene, id: NodeId, color: string | undefined): StoatData | undefined {
   const data = scene.get(id)?.data;
   if (color === undefined || data?.role !== 'box' || scene.isLocked(id)) return undefined;
   if (isSolidPaint(data.fill.paint) && data.fill.paint.color === color) return undefined;
-  return { ...data, fill: { paint: { color } } };
+  // A color control changes the color and leaves the opacity alone.
+  return { ...data, fill: { ...data.fill, paint: paintWithColor(data.fill.paint, color) } };
 }

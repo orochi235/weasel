@@ -37,10 +37,13 @@ describe.each<[string, Slider]>([
     const r = render(<Live scene={scene} />);
     const thumb = () => r.container.querySelector<HTMLElement>('[role="slider"]')!;
     const rect = { x: 0, y: 0, width: 200, height: 24, top: 0, left: 0, right: 200, bottom: 24, toJSON: () => ({}) };
-    thumb().parentElement!.getBoundingClientRect = () => rect;
+    // Set again on each drag: a box replaced under its id remounts the slider, and the new track has no stub.
+    const measure = () => { thumb().parentElement!.getBoundingClientRect = () => rect; };
+    measure();
     return {
       thumb,
       drag: (from: number, to: number) => {
+        measure();
         fireEvent.pointerDown(thumb(), { clientX: from, clientY: 12, pointerId: 1, button: 0 });
         fireEvent.pointerMove(document, { clientX: to, clientY: 12, pointerId: 1 });
       },

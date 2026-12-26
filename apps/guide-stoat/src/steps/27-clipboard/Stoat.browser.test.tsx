@@ -420,6 +420,26 @@ it.each([
   await expect.poll(captions).toEqual(['Page 1', 'Page 2']);
 });
 
+it('steps Next page and Fit page among the shown pages only', async () => {
+  const { view, button } = await atHome();
+  fireEvent.click(view.getByRole('checkbox', { name: 'Show page-1 (page)' }));
+  const caption = () => view.container.querySelector<HTMLElement>('.stoat-page-caption');
+  await expect.poll(() => caption()?.textContent).toBe('Page 2');
+  const at = () => caption()!.style.getPropertyValue('--at-x');
+  fireEvent.click(button('Next page'));
+  await expect.poll(at).not.toBe('');
+  const onPage2 = at();
+  // With Page 1 hidden, Page 2 is the only page to go to, so the next one is Page 2 again, and so is the one fitted.
+  fireEvent.click(button('Next page'));
+  await frame();
+  await frame();
+  expect(at()).toBe(onPage2);
+  fireEvent.click(button('Fit page'));
+  await frame();
+  await frame();
+  expect(at()).toBe(onPage2);
+});
+
 it.each<[string, Mods]>([
   ['Shift', { shiftKey: true }], ['Alt', { altKey: true }], ['Ctrl', { ctrlKey: true }], ['Meta', { metaKey: true }],
 ])('takes a press on a connection handle with %s held: a click links nothing, and a drag links', async (_key, mods) => {
@@ -473,10 +493,87 @@ it.each([832, 420])('keeps the widest sidebar inside a %ipx frame, and fits the 
   }
 });
 
+// A 600px frame with the widest sidebar leaves the least stage beside it; a 1200px frame with the narrowest, the most.
+it.each([[600, 'End', 160], [1200, 'Home', 560]] as const)(
+  'keeps the Arrange keys and the last operation apart and on the stage in a %ipx frame',
+  async (width, key, stageWidth) => {
+    const { view, stage, canvas } = await inFrame(width, key);
+    expect(Math.abs(stage.getBoundingClientRect().width - stageWidth)).toBeLessThanOrEqual(1);
+    const tap = (letter: string) => {
+      for (const type of ['keydown', 'keyup']) {
+        window.dispatchEvent(new KeyboardEvent(type, {
+          key: letter, code: `Key${letter.toUpperCase()}`, bubbles: true, cancelable: true,
+        }));
+      }
+    };
+    // A box drawn with the box tool, R, is the last operation, so its panel shows.
+    tap('r');
+    await expect.poll(() => view.getByRole('button', { name: 'Box' }).getAttribute('aria-current')).toBe('true');
+    const rect = canvas.getBoundingClientRect();
+    const at = (x: number, y: number) => ({
+      bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0,
+      clientX: rect.left + x, clientY: rect.top + y,
+    });
+    canvas.dispatchEvent(new PointerEvent('pointerdown', { ...at(20, 200), buttons: 1 }));
+    for (let i = 1; i <= 10; i++) {
+      canvas.dispatchEvent(new PointerEvent('pointermove', { ...at(20 + 12 * i, 200 + 8 * i), buttons: 1 }));
+    }
+    canvas.dispatchEvent(new PointerEvent('pointerup', { ...at(140, 280), buttons: 0 }));
+    await expect.poll(() => view.container.querySelector('.stoat-last-operation')).not.toBeNull();
+    tap('a');
+    const keys = view.container.querySelector<HTMLElement>('.stoat-keymap')!;
+    await expect.poll(() => keys.textContent).toContain('Arrange');
+    const panel = view.container.querySelector<HTMLElement>('.stoat-last-operation')!;
+    const on = stage.getBoundingClientRect();
+    const [a, b] = [keys.getBoundingClientRect(), panel.getBoundingClientRect()];
+    for (const rect of [a, b]) {
+      expect(rect.width * rect.height).toBeGreaterThan(0);
+      expect(rect.left).toBeGreaterThanOrEqual(on.left - 0.5);
+      expect(rect.right).toBeLessThanOrEqual(on.right + 0.5);
+      expect(rect.top).toBeGreaterThanOrEqual(on.top - 0.5);
+      expect(rect.bottom).toBeLessThanOrEqual(on.bottom + 0.5);
+    }
+    const overlap = a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    expect(overlap).toBe(false);
+  },
+);
+
+it('fits the overview to the stacked sidebar of a 240px frame, every page inside it', async () => {
+  await page.viewport(240, 800);
+  const view = render(<div style={{ width: 240, height: 800 }}><Stoat /></div>);
+  const body = view.container.querySelector<HTMLElement>('.stoat-body')!;
+  await expect.poll(() => body.hasAttribute('data-stacked')).toBe(true);
+  const panels = view.getByRole('complementary', { name: 'Panels' });
+  const box = view.getByRole('group', { name: 'Overview' });
+  const overview = box.querySelector('canvas')!;
+  expect(box.clientWidth).toBeLessThan(240);
+  await expect.poll(() => overview.width).toBe(Math.round(box.clientWidth * devicePixelRatio));
+  expect(panels.scrollWidth).toBe(panels.clientWidth);
+  expect(overview.getBoundingClientRect().right).toBeLessThanOrEqual(panels.getBoundingClientRect().right);
+  // Along the middle row the paper starts and ends inside the canvas: no page runs off either edge.
+  const { width: w, height: h } = overview.getBoundingClientRect();
+  const paper = () => {
+    const xs = Array.from({ length: Math.floor(w) }, (_, x) => x)
+      .filter((x) => colorAt(overview, { x, y: h / 2 }) === '#ffffff');
+    return xs.length > 0 && xs[0] > 0 && xs[xs.length - 1] < Math.floor(w) - 1;
+  };
+  await expect.poll(paper).toBe(true);
+});
+
 it('keeps the whole overview in the sidebar at its narrowest', async () => {
   const { panels } = await inFrame(832, 'Home');
   expect(panels.clientWidth).toBeGreaterThanOrEqual(240);
   expect(panels.scrollWidth).toBe(panels.clientWidth);
+});
+
+it("keeps a group's page in its row of the list at the narrowest sidebar", async () => {
+  const { panels } = await inFrame(832, 'Home');
+  const name = [...panels.querySelectorAll<HTMLElement>('.stoat-list-name')].find((el) => el.textContent === GROUP)!;
+  const pageName = name.parentElement!.querySelector<HTMLElement>('.stoat-list-page')!;
+  // The option clips what overflows it, so the page is seen only while it lies inside.
+  const option = name.closest<HTMLElement>('[role="option"]')!;
+  expect(pageName.textContent).toBe('Page 1');
+  expect(pageName.getBoundingClientRect().right).toBeLessThanOrEqual(option.getBoundingClientRect().right);
 });
 
 it('keeps the log and the sidebar their height in a short frame, and scrolls to them', async () => {

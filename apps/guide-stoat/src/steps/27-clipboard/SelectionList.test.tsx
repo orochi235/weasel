@@ -51,7 +51,7 @@ it('extends the selection with Shift and the arrows, Home, and End, leaving hidd
   expect(selected()).toEqual(['two']);
   shift('ArrowDown');
   shift('ArrowDown');
-  expect(selected()).toEqual(['two', 'five']);
+  expect(selected()).toEqual(['five', 'two']);
   shift('ArrowUp');
   shift('ArrowUp');
   shift('ArrowUp');
@@ -59,7 +59,8 @@ it('extends the selection with Shift and the arrows, Home, and End, leaving hidd
   shift('Home');
   expect(selected()).toEqual(['one', 'two']);
   shift('End');
-  expect(selected()).toEqual(['two', 'five']);
+  // The range's anchor goes last, where the selection's Shift+click ranges from.
+  expect(selected()).toEqual(['five', 'two']);
 });
 
 it('leaves the selection alone when a range holds only rows the scene will not select', () => {
@@ -82,3 +83,49 @@ for (const name of ['locked', 'hidden', 'member']) {
     expect(rowOf(name).closest('[aria-disabled]')?.getAttribute('aria-disabled')).toBe('true');
   });
 }
+
+/** The list over five plain boxes, a to e, pressed as a pointer presses: down, focus, then the click. */
+function mountPlain() {
+  const scene = createScene<StoatData, StoatLayer>({
+    systemLayers: [{ id: 'boxes' }],
+    initial: ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id: asNodeId(id), kind: 'mark' as const, layer: 'boxes', pose, data: box })),
+  });
+  let selected: readonly NodeId[] = [];
+  render(<List scene={scene} onSelection={(ids) => { selected = ids; }} />);
+  const rowOf = (name: string) => screen.getByText(name).closest<HTMLElement>('[tabindex]')!;
+  const press = (name: string, shiftKey = false) => {
+    fireEvent.pointerDown(rowOf(name), { pointerId: 1, button: 0, shiftKey });
+    rowOf(name).focus();
+    fireEvent.click(rowOf(name), { shiftKey });
+  };
+  const shift = (key: string) => fireEvent.keyDown(document.activeElement!, { key, shiftKey: true });
+  return { press, shift, selected: () => [...selected].sort() };
+}
+
+it('ranges Shift+Down from the row first clicked, after a Shift+click', () => {
+  const { press, shift, selected } = mountPlain();
+  press('a');
+  press('c', true);
+  expect(selected()).toEqual(['a', 'b', 'c']);
+  shift('ArrowDown');
+  expect(selected()).toEqual(['a', 'b', 'c', 'd']);
+});
+
+it('ranges Shift+Up from the row first clicked, after a Shift+click upward', () => {
+  const { press, shift, selected } = mountPlain();
+  press('d');
+  press('b', true);
+  expect(selected()).toEqual(['b', 'c', 'd']);
+  shift('ArrowUp');
+  expect(selected()).toEqual(['a', 'b', 'c', 'd']);
+});
+
+it('ranges a Shift+click from the anchor of the Shift+Down before it', () => {
+  const { press, shift, selected } = mountPlain();
+  press('b');
+  shift('ArrowDown');
+  shift('ArrowDown');
+  expect(selected()).toEqual(['b', 'c', 'd']);
+  press('a', true);
+  expect(selected()).toEqual(['a', 'b']);
+});

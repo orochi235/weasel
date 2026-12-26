@@ -1,13 +1,17 @@
 import '@weasel-js/theme/tokens.css';
-import { useLayoutEffect } from 'react';
+import { useLayoutEffect, useMemo, useState } from 'react';
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, beforeAll, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import { parseColorBytes, placedPagesOf, viewWorldToScreen } from '@weasel-js/core';
+import {
+  SceneCanvas, WeaselProvider, parseColorBytes, placedPagesOf, viewWorldToScreen, type View,
+} from '@weasel-js/core';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
 import { ThemeProvider } from '@weasel-js/theme/react';
 import { createFirstScene } from '../36-large/document';
+import { ICONS } from '../36-large/icons';
 import { stoatTheme } from '../31-themes/theme';
+import { BACKGROUND_PROGRAM, DOTS, backgroundUniforms, createBackgroundLayer } from './background';
 import { START, Shading, useShadingColors, type ShadingColors } from './Shading';
 
 type At = { x: number; y: number };
@@ -84,4 +88,52 @@ it('casts the page shadow below and to the right, and none above or to the left'
   await expect.poll(() => darker(below)).toBeGreaterThanOrEqual(8);
   expect(apart(rgbAt(canvas, left), ground)).toBeLessThanOrEqual(1);
   expect(apart(rgbAt(canvas, above), ground)).toBeLessThanOrEqual(1);
+});
+
+/** The background alone at the slider's least spacing, under a view held by the test. */
+const FINE = { ...DOTS, spacing: 8 };
+const WHITE = '#ffffff';
+const BLACK = '#000000';
+function FineDots({ view }: { view: View }) {
+  const [scene] = useState(createFirstScene);
+  const layer = useMemo(() => createBackgroundLayer(backgroundUniforms(WHITE, BLACK, FINE)), []);
+  return (
+    <WeaselProvider icons={ICONS}>
+      <div style={{ width: 400 }}>
+        <SceneCanvas
+          height={200}
+          scene={scene}
+          shaders={[BACKGROUND_PROGRAM]}
+          layers={{ background: { layer, before: 'scene' } }}
+          view={view}
+          onViewChange={() => {}}
+        />
+      </div>
+    </WeaselProvider>
+  );
+}
+
+it('fades the dots to their average coverage where a pixel spans a whole period, however the view pans', async () => {
+  // At 10% on a 1x display a pixel spans 10 world units, more than the period of 8; on a denser display the view is
+  // zoomed out by its ratio too, so a device pixel spans as much. It is far from the document, so only the background
+  // shows.
+  const zoom = 0.1 / window.devicePixelRatio;
+  const zoomed: View = { x: -20000, y: -20000, scale: { x: zoom, y: zoom } };
+  const app = render(<FineDots view={zoomed} />);
+  const canvas = app.container.querySelector('canvas')!;
+  // The dot's area over its cell's, of black on white.
+  const coverage = (Math.PI * FINE.radius * FINE.radius) / (FINE.spacing * FINE.spacing);
+  const average = Math.round(255 * (1 - coverage));
+  const probes = [0.15, 0.4, 0.65, 0.9].flatMap((fx) => [0.2, 0.5, 0.8].map((fy) => ({ fx, fy })));
+  /** The largest distance from that average of any probe, read in the canvas's own pixels. */
+  const farthest = () => Math.max(...probes.map(({ fx, fy }) => apart(
+    pixelAt(canvas, Math.round(canvas.width * fx), Math.round(canvas.height * fy)).slice(0, 3),
+    [average, average, average],
+  )));
+  await expect.poll(farthest).toBeLessThanOrEqual(3);
+
+  // Panned by less than a period, 3.3 world units across and 2 down.
+  app.rerender(<FineDots view={{ ...zoomed, x: zoomed.x + 3.3, y: zoomed.y + 2 }} />);
+  await new Promise((done) => setTimeout(done, 100));
+  await expect.poll(farthest).toBeLessThanOrEqual(3);
 });

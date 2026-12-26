@@ -1,0 +1,21 @@
+import { useEffect, useMemo } from 'react';
+import {
+  DEFAULT_MIN_ZOOM, HOME_VIEW, ZOOM_FLOOR, fitViewToBounds,
+  type RectPose, type SceneCanvasApi, type SceneCanvasViewport,
+} from '@weasel-js/core';
+
+/** The overview's size in CSS pixels: a second canvas on the same scene, showing every page. */
+export const OVERVIEW = { width: 240, height: 130 };
+
+/** Fits the overview to the box around the pages, again whenever that box changes, and again each time the scene is
+ *  handed another document, counted by `documents`, whose pages may sit where the last one's did. Four ordinary pages
+ *  fit below the 10% a canvas's zoom stops at, so the fit has no such floor, and the answer, the overview's
+ *  `viewport`, lets the wheel, the keys, and a pinch out as far as the fit went. */
+export function useOverviewFit(overview: SceneCanvasApi | null, run: RectPose, documents: number): SceneCanvasViewport {
+  const fit = useMemo(() => fitViewToBounds(run, OVERVIEW, HOME_VIEW, { minScale: ZOOM_FLOOR }) ?? HOME_VIEW, [run]);
+  useEffect(() => overview?.setView(fit), [overview, fit, documents]);
+  return useMemo(() => {
+    const limits = { min: Math.min(DEFAULT_MIN_ZOOM, fit.scale.x) };
+    return { zoom: limits, touchZoom: limits };
+  }, [fit]);
+}

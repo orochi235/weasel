@@ -41,8 +41,9 @@ pieces, never farther from the curve than `flattenTolerance` units, 0.5 unless t
 An editor works on a path as **anchors**. `pathToAnchors(path)` gives each subpath as a list of points on the
 outline, each with an optional `inHandle` and `outHandle`: the control points of the segments on either side. A
 segment with no handle at either end is straight. geom's `anchorsToPath` is the way back, and `countPathAnchors`
-counts them. The example's readout runs these functions on the selected node's path, and shows the answers in the
-kit's `DetailList`, a list of names and values:
+counts them. The example's readout runs these functions on the selected node's path (the open path when it is among
+the selected nodes, whose anchors the canvas then shows, and otherwise the first selected), and shows the answers in
+the kit's `DetailList`, a list of names and values:
 
 ```tsx
 --8<-- "stoat/src/steps/24-paths/PathReadout.tsx:path-readout"

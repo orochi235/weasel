@@ -47,11 +47,17 @@ export interface PrefsSource {
   reset(paths: readonly string[]): void;
 }
 
-/** The reading of several targets' values, in target order: the one they share, or mixed. A target holding
- *  nothing and one holding `undefined` agree. */
-export function sharedReading(each: readonly unknown[]): LeafReading {
+/** Whether two targets' values are one value: equal in structure, a field holding `undefined` read as absent. */
+const sameValue = (a: unknown, b: unknown) => deepEqual(a, b, { undefinedAsAbsent: true });
+
+/** The reading of several targets' values, in target order: the one they share, or mixed. Values agree by `same`,
+ *  structural by default, where a target holding nothing and one holding `undefined` agree; a leaf whose values have
+ *  defaults they may leave out passes its own (`paintsEqual` for a paint). */
+export function sharedReading(
+  each: readonly unknown[], same: (a: unknown, b: unknown) => boolean = sameValue,
+): LeafReading {
   const [first, ...rest] = each;
-  return rest.every((v) => deepEqual(v, first, { undefinedAsAbsent: true }))
+  return rest.every((v) => same(v, first))
     ? { value: first, mixed: false, each }
     : { value: undefined, mixed: true, each };
 }

@@ -63,9 +63,9 @@
   min-height: min-content;
 }
 
-/* The sidebar is as wide as its seam was last dragged, border included, and its panels scroll when they outgrow it.
-   The scrollbar's room is kept whether or not it shows, so what the panels get stays the same. Sized apart from its
-   panels, it takes the body's height rather than setting it. */
+/* The sidebar is as wide as its seam was last dragged plus its border and scrollbar, and its panels scroll when they
+   outgrow it. The scrollbar's room is kept whether or not it shows, so what the panels get stays the same. Sized apart
+   from its panels, it takes the body's height rather than setting it. */
 .stoat-side {
   box-sizing: border-box;
   width: var(--stoat-side);
@@ -156,14 +156,61 @@
   color: var(--wzl-fg-subtle);
 }
 
-/* The open keymap's keys, docked at the canvas's bottom-left corner. It catches no pointer, so a press on it reaches
-   the canvas under it. */
-.stoat-keymap {
+/* The open keymap's keys and the last operation's panel share one dock over the canvas's bottom edge, so neither
+   covers the other: the keys at the start and the panel at the end, and on a narrow stage the panel under the keys,
+   scrolling in the height they leave. The dock lies over the captions and the rulers. Only the panel takes the
+   pointer, so a press anywhere else in the dock reaches what is under it. */
+.stoat-stage {
+  container: stoat-stage / inline-size;
+}
+
+.stoat-stage-dock {
   position: absolute;
-  bottom: 0;
-  left: 0;
-  margin: var(--wzl-space-2);
+  inset: 0;
+  z-index: 1;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
+  gap: var(--wzl-space-2);
+  padding: var(--wzl-space-2);
   pointer-events: none;
+}
+
+.stoat-keymap {
+  flex: none;
+  max-width: 100%;
+  pointer-events: none;
+}
+
+.stoat-last-operation {
+  align-self: flex-end;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: 0;
+  overflow: auto;
+  pointer-events: auto;
+}
+
+/* Side by side on a stage with room for both: the panel is 260px and the keys are held to 220px, which leaves 40px
+   of 520 for the dock's padding and gap. */
+@container stoat-stage (inline-size >= 520px) {
+  .stoat-stage-dock {
+    flex-direction: row;
+    align-items: flex-end;
+  }
+
+  .stoat-keymap {
+    flex: 0 1 auto;
+    max-width: 220px;
+    max-height: 100%;
+  }
+
+  .stoat-last-operation {
+    max-height: 100%;
+    margin-inline-start: auto;
+  }
 }
 
 /* The inspector's line while nothing is selected. */
@@ -171,15 +218,6 @@
   margin: 0;
   color: var(--wzl-fg-subtle);
   font-size: var(--wzl-font-size-sm);
-}
-
-/* The last operation's panel floats over the canvas's bottom-right corner, clear of the keymap's keys. */
-.stoat-last-operation {
-  position: absolute;
-  right: var(--wzl-space-2);
-  bottom: var(--wzl-space-2);
-  box-sizing: border-box;
-  max-width: calc(100% - 2 * var(--wzl-space-2));
 }
 
 /* The style panel: a name and a paint field to a row. */
@@ -197,14 +235,26 @@
   justify-content: space-between;
 }
 
+/* A name too long for its row is cut short, so the page stays in view. */
+.stoat-list-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .stoat-list-page {
+  flex-shrink: 0;
   color: var(--wzl-fg-muted);
   font-size: var(--wzl-font-size-xs);
 }
 
-/* The overview's text editor places its overlay against this box. */
+/* The overview's box: the sidebar's width up to 240 by 130, and the canvas fills it. The overview's text editor places
+   its overlay against it. */
 .stoat-overview {
   position: relative;
+  width: 100%;
+  max-width: 240px;
+  height: 130px;
 }
 
 /* A stencil's button. A press on one may become a carry, so it shows a hand, and touch must not scroll the page from
