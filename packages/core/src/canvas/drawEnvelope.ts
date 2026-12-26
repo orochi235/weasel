@@ -10,7 +10,7 @@ import { paintsLayer, type ChromeState } from 'core/selection/chromeState';
 import type { OngoingOverlay } from '@weasel-js/routing';
 import type { GesturePreviewSource } from './gestureBounds';
 import type { DebugSink } from '../debug/types';
-import type { LodState } from './lod/lodState';
+import { viewKeyOf, type LodState } from './lod/lodState';
 import type { CanvasSurfaceHelpers, CanvasViewHelpers } from './useViewHelpers';
 
 type PartialEnvelope = Partial<CanvasViewHelpers<unknown>>;
@@ -61,7 +61,7 @@ export function slotViewFacts(state: LodState | undefined, data: unknown, frame 
 
 /** The `viewKey` a node painted at `rung` is handed: the view's own record, and none for a node the walk gave no rung. */
 export function viewKeyAt(facts: SlotViewFacts, rung: string | undefined): object | undefined {
-  return rung === undefined ? undefined : facts.lodState;
+  return rung === undefined || !facts.lodState ? undefined : viewKeyOf(facts.lodState);
 }
 
 /** Where this view shows `id` this frame, in-flight preview included, or

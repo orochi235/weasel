@@ -63,6 +63,12 @@ export type AnimationOp =
  *  position and rate, which it follows backward as well as forward. */
 export type FrameTime = { time: number } | { elapsed: number; rate: number };
 
+/** An animator call as it crosses: numbered in the order the page made it, and stamped with the time it was made,
+ *  which the worker's animator reaches before applying it. `resumed`: the page's frames came back at `at` after time
+ *  nobody saw, which the animator does not count. The page sends each again with every frame until a `drawn` says
+ *  the worker took it in, and the worker skips a number it already took. */
+export type WireAnimation = { n: number; at: FrameTime } & ({ op: AnimationOp } | { resumed: true });
+
 /** Everything a frame reads beside the scene, each field present only when it changed. */
 export interface FrameInputs {
   view?: View;
@@ -83,15 +89,18 @@ export interface FrameInputs {
   scroll?: WireScroll[];
   /** Each node whose `alphaFor` changed, with its new alpha; an alpha of 1 drops the entry. */
   alpha?: [string, number][];
+  /** The nodes the page hides from this frame to paint their ghosts itself, each with the alpha it has as committed,
+   *  which a color sample of the frame reads it at; `null` for none. Sent when they change. */
+  ghosts?: [string, number][] | null;
   /** Sent every frame. */
   at?: FrameTime;
-  /** The page's frames are back after time nobody saw. */
-  resumed?: true;
-  animations?: AnimationOp[];
+  /** Every animator call the worker has not said it took, oldest first. */
+  animations?: WireAnimation[];
 }
 
 export type ToWorker =
-  | { type: 'init'; canvas: OffscreenCanvas; width: number; height: number; dpr: number }
+  /** `baseURI`: the page document's, which a relative raster `src` is resolved against, as the page's renderer does. */
+  | { type: 'init'; canvas: OffscreenCanvas; width: number; height: number; dpr: number; baseURI?: string }
   /** `id` comes back on the frame's `drawn`. */
   | ({ type: 'frame'; id: number; scene?: SceneDelta; overrides?: WireOverride[]; proposed?: WireProposed[] } & FrameInputs)
   | { type: 'snapshot'; id: number }
@@ -101,9 +110,9 @@ export type ToWorker =
   | { type: 'image'; id: number; src: string; bitmap?: ImageBitmap; error?: string }
   /** The ids the last frame painted over `rect`, CSS pixels from the canvas's top-left. */
   | { type: 'readIds'; id: number; rect: Rect; minAlpha?: number; exclude?: number[] }
-  /** The document's color at `point`, CSS pixels from the canvas's top-left, as of the last frame. `alpha` is laid
-   *  over the alphas the worker holds: what a node the page is ghosting has as committed. */
-  | { type: 'sample'; id: number; point: { x: number; y: number }; alpha?: [string, number][] };
+  /** The document's color at `point`, CSS pixels from the canvas's top-left, as of the last frame, the nodes that
+   *  frame's `ghosts` names at their committed alphas. */
+  | { type: 'sample'; id: number; point: { x: number; y: number } };
 
 /** The rung the worker's view drew each node at, against what it last sent, for every node at a rung other than a
  *  plain `full`: each that entered one or changed, with its rung and whether it skips its children, and each that
@@ -118,10 +127,12 @@ export interface LodSkipsDelta {
 export type FromWorker =
   /** The worker took the canvas and can paint. */
   | { type: 'ready' }
-  /** Frame `id` landed, or failed to paint. `lost`: some of what it carried failed to land, so
-   *  the page sends everything next. `lod` is present when the collapsed nodes moved. */
-  | { type: 'drawn'; id: number; lost?: true; lod?: LodSkipsDelta }
-  | { type: 'pong'; id: number }
+  /** Frame `id` landed, or failed to paint. `painted`: it painted. `lost`: some of what it carried failed to land,
+   *  so the page sends everything next. `lod` is present when the collapsed nodes moved, only on a frame that painted.
+   *  `taken`: the number of the last animator call the worker has taken in, present when the frame carried any. */
+  | { type: 'drawn'; id: number; painted?: true; lost?: true; lod?: LodSkipsDelta; taken?: number }
+  /** `painting`: whether the host holds a canvas it can paint, which settles a start whose `ready` was lost. */
+  | { type: 'pong'; id: number; painting: boolean }
   /** Something the worker owns changed its pixels: an image or glyph landed, or a lost context
    *  came back. The page schedules a frame. */
   | { type: 'dirty' }

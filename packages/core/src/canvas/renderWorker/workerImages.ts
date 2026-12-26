@@ -13,16 +13,37 @@ import type { FromWorker, ToWorker } from './protocol';
 type Waiter = { resolve: (b: ImageBitmap) => void; reject: (e: Error) => void };
 type Ask = (src: string, size: ImageRasterSize | undefined) => Promise<ImageBitmap>;
 
-/** Every page this realm's hosts serve, oldest first. The image cache is the realm's, so a load
- *  asks each page in turn until one answers: a `bitmapSrc` name is only the page that minted it's. */
-const pages: Ask[] = [];
+/** Every page this realm's hosts serve, oldest first, with the base its document resolves a relative `src`
+ *  against. The image cache is the realm's, so a load asks each page in turn until one answers: a `bitmapSrc` name is
+ *  only the page that minted it's. */
+const pages: { ask: Ask; base: string | undefined }[] = [];
 /** The loader the first host found in place, which loads what no page has to serve. */
 let before: ImageLoader = loadImageBitmap;
 
+/** Whether `src` names its own scheme, so no base changes what it names. */
+const absolute = (src: string): boolean => /^[a-z][a-z\d+.-]*:/i.test(src);
+
+/** A raster the worker fetches itself, a relative `src` resolved against each page's base in turn, oldest first,
+ *  as the page's own renderer resolves it against its document. A loader the worker module set is handed `src` as
+ *  written: its naming is its own. */
+async function loadRaster(src: string, size: ImageRasterSize | undefined): Promise<ImageBitmap> {
+  const bases = before === loadImageBitmap && !absolute(src) ? pages.flatMap((p) => (p.base ? [p.base] : [])) : [];
+  if (bases.length === 0) return before(src, size);
+  let failure: unknown;
+  for (const base of bases) {
+    try {
+      return await before(new URL(src, base).href, size);
+    } catch (e) {
+      failure = e;
+    }
+  }
+  throw failure;
+}
+
 const loadFromPages: ImageLoader = async (src, size) => {
-  if (!isVectorImageSrc(src) && !isBitmapSrc(src)) return before(src, size);
+  if (!isVectorImageSrc(src) && !isBitmapSrc(src)) return loadRaster(src, size);
   let failure: unknown = new Error(`weasel render worker: no page to load ${src} from`);
-  for (const ask of [...pages]) {
+  for (const { ask } of [...pages]) {
     try {
       return await ask(src, size);
     } catch (e) {
@@ -36,6 +57,8 @@ const loadFromPages: ImageLoader = async (src, size) => {
 export interface PageImages {
   /** Hand the page's answer to the request it answers. */
   answer(answer: Extract<ToWorker, { type: 'image' }>): void;
+  /** The base the page's document resolves a relative `src` against, once the page says it. */
+  setBase(base: string | undefined): void;
   /** Stop asking this page: what still waits on it is asked of the next. */
   dispose(): void;
 }
@@ -43,7 +66,7 @@ export interface PageImages {
 /** Route the worker's loads of what only the page can serve through `ask`, beside any other
  *  host's page in this realm. Each request carries an id its answer echoes: the page answers a
  *  request for a sharper raster only once that raster lands, so answers come out of order. */
-export function loadFromPage(ask: (request: Extract<FromWorker, { type: 'image' }>) => void): PageImages {
+export function loadFromPage(ask: (request: Extract<FromWorker, { type: 'image' }>) => void, base?: string): PageImages {
   const waiting = new Map<number, Waiter>();
   let next = 0;
   let closed = false;
@@ -60,21 +83,24 @@ export function loadFromPage(ask: (request: Extract<FromWorker, { type: 'image' 
       reject(e);
     }
   });
-  pages.push(askPage);
+  const page = { ask: askPage, base };
+  pages.push(page);
   if (pages.length === 1) {
     before = imageLoader();
     setImageLoader(loadFromPages);
   }
   return {
+    setBase(next) { page.base = next; },
     answer(answer) {
       const waiter = waiting.get(answer.id);
-      if (!waiter) return;
+      // An answer nothing waits for (it came after the page closed) still holds a bitmap: close it.
+      if (!waiter) return answer.bitmap?.close();
       waiting.delete(answer.id);
       if (answer.bitmap) waiter.resolve(answer.bitmap);
       else waiter.reject(new Error(answer.error ?? `weasel render worker: the page could not load ${answer.src}`));
     },
     dispose() {
-      const at = pages.indexOf(askPage);
+      const at = pages.indexOf(page);
       if (at < 0) return;
       closed = true;
       pages.splice(at, 1);

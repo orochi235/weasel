@@ -5,9 +5,9 @@ import type { RenderLayer } from 'core/layers/render';
 import type { LayerSampleArgs } from '../layerSample';
 import { useColorAtDepSource, type ColorAtSource } from './colorAt';
 
-const sampled = vi.hoisted(() => ({ calls: [] as unknown[], disposed: 0 }));
+const sampled = vi.hoisted(() => ({ calls: [] as unknown[], disposed: 0, opened: [] as unknown[] }));
 vi.mock('../layerSample', () => ({
-  createLayerSampler: () => ({
+  createLayerSampler: (options: unknown) => (sampled.opened.push(options), {
     sample: (args: LayerSampleArgs) => {
       sampled.calls.push(args);
       return '#336699';
@@ -19,6 +19,7 @@ vi.mock('../layerSample', () => ({
 beforeEach(() => {
   sampled.calls = [];
   sampled.disposed = 0;
+  sampled.opened = [];
 });
 
 function Capture({ onR }: { onR: (r: DepRegistry) => void }) {
@@ -54,6 +55,18 @@ describe('useColorAtDepSource', () => {
     expect(reg().get('colorAt')?.({ x: 4, y: 5 })).toBe('#336699');
     expect(sampled.calls).toEqual([
       { layers: [layer], data: undefined, view, dims: { width: 100, height: 50, dpr: 2 }, point: { x: 4, y: 5 } },
+    ]);
+  });
+
+  it("opens its sampler with the canvas renderer's filtering and flatness, its defaults spelled out", () => {
+    const base = { layers: () => [layer], view: () => view, dims: () => ({ width: 100, height: 50, dpr: 2 }) };
+    mount(base).unmount();
+    mount({ ...base, imageMinification: 'linear', flattenTolerance: { px: 1 } }).unmount();
+    mount({ ...base, flattenTolerance: 0.1 }).unmount();
+    expect(sampled.opened).toEqual([
+      { imageMinification: 'auto', flattenTolerance: { px: 0.5 } },
+      { imageMinification: 'linear', flattenTolerance: { px: 1 } },
+      { imageMinification: 'auto', flattenTolerance: 0.1 },
     ]);
   });
 

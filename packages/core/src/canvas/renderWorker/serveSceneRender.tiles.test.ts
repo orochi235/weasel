@@ -64,10 +64,18 @@ function rig() {
 describe('tiled scene layers in a render worker', () => {
   it('bakes a few tiles a frame, asking the page for the next, and stops once they are all in', () => {
     const w = rig();
-    expect(w.frame({ tiles: TILES, tileBudget: { tiles: 2, ms: 1000 } })).toEqual([{ type: 'dirty' }, { type: 'drawn', id: 1 }]);
+    expect(w.frame({ tiles: TILES, tileBudget: { tiles: 2, ms: 1000 } })).toEqual([{ type: 'dirty' }, { type: 'drawn', id: 1, painted: true }]);
     expect(w.settle({ tiles: TILES, tileBudget: { tiles: 2, ms: 1000 } })).toBeGreaterThan(5);
     expect(quadsIn(drawn.at(-1)!)).toBeGreaterThan(0);
     expect(live()).toBe(false);
+  });
+
+  it('bakes its tiles again when the collapse size changes, and not for the same lod sent again', () => {
+    const w = rig();
+    const at = (collapseBelowPx: number) => ({ tiles: TILES, tileBudget: { tiles: 2, ms: 1000 }, lod: { collapseBelowPx } });
+    w.settle(at(4));
+    expect(w.settle(at(4))).toBe(1);
+    expect(w.settle(at(400))).toBeGreaterThan(1);
   });
 
   it('is told of its tiles once, and tells the page nothing of them', () => {

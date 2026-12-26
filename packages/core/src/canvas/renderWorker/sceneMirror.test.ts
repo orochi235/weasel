@@ -32,6 +32,29 @@ function pair() {
 }
 
 describe('the render worker scene copy', () => {
+  it('loads node data that refers back to itself, at the first load and in a later change', () => {
+    type Linked = { name: string; next?: Linked };
+    const linked = (name: string): Linked => {
+      const a: Linked = { name };
+      a.next = { name: `${name}'`, next: a };
+      return a;
+    };
+    const page = createScene<Linked, 'main', RectPose>({
+      systemLayers: [{ id: 'main' }],
+      initial: [{ id: id('a'), kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 10, height: 10 }, data: linked('one') }],
+    });
+    const diff = createSceneDiff();
+    const mirror = createSceneMirror();
+    const sync = () => mirror.apply(structuredClone(diff.next(page as unknown as Scene<unknown, string, unknown>)!));
+    sync();
+    const read = () => mirror.scene!.get(id('a'))!.data as Linked;
+    expect(read().next!.next).toBe(read());
+    page.update(id('a'), { data: linked('two') });
+    sync();
+    expect(read().name).toBe('two');
+    expect(read().next!.next).toBe(read());
+  });
+
   it("reads every reset under the mirror's unknownKeys policy, not only the first", () => {
     const skipped: unknown[] = [];
     const mirror = createSceneMirror({ unknownKeys: 'skip', onSkip: (s) => skipped.push(s) });

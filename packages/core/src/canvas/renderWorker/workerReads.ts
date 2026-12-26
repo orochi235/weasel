@@ -29,12 +29,9 @@ export function createWorkerReads(at: {
         ...(options?.exclude && options.exclude.size > 0 ? { exclude: [...options.exclude] } : {}),
       }));
     },
-    sampleColor(point, alpha) {
+    sampleColor(point) {
       if (stopped()) return Promise.resolve(null);
-      return colors.ask((id) => post({
-        type: 'sample', id, point: { x: point.x, y: point.y },
-        ...(alpha && alpha.length > 0 ? { alpha: alpha.map(([node, a]) => [node, a]) } : {}),
-      }));
+      return colors.ask((id) => post({ type: 'sample', id, point: { x: point.x, y: point.y } }));
     },
     snapshot: () => (stopped() ? Promise.resolve(null) : snapshots.ask((id) => post({ type: 'snapshot', id }))),
     settle(msg) {

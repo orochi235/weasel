@@ -137,7 +137,7 @@ function CanvasInner<TPose>(
   });
 
   const { stack, stackRef, handleWorker } = useCanvasWorker(props.worker, layersWithDebug, layerOrder, {
-    top: { canvas: ownCanvasRef, lease }, viewRef, dims: () => dimsRef.current, requestRedraw, subscribeResume,
+    top: { canvas: ownCanvasRef, lease }, viewRef, dims: () => dimsRef.current, requestRedraw, subscribeResume, paintNow, contentPending,
   });
   const readIdsRef = useCanvasHandle(ref, { ...elements, inputElement, paintCanvas: paintInto?.canvas }, frame, {
     hitTestExtrasIn, clientToWorld: toWorld, requestRedraw, subscribeFrame, subscribeBeforePaint,

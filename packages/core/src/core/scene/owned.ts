@@ -22,20 +22,42 @@ export function own<T>(value: T): T {
 /**
  * A copy of an owned value for a snapshot: its plain objects, arrays and typed
  * arrays copied, so the snapshot is the caller's to edit and nothing written to
- * the scene's values afterward reaches it. Class instances are shared.
+ * the scene's values afterward reaches it. Class instances are shared. A value
+ * reached twice, a cycle included, is copied once, so the copy has the shape of
+ * the original.
  */
 export function detach<T>(value: T): T {
   if (typeof value !== 'object' || value === null) return value;
+  return detachIn(value, new Map()) as T;
+}
+
+function detachIn(value: unknown, copies: Map<object, unknown>): unknown {
+  if (typeof value !== 'object' || value === null) return value;
+  const known = copies.get(value);
+  if (known !== undefined) return known;
   if (ArrayBuffer.isView(value)) {
-    if (value instanceof DataView) return new DataView(value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength)) as T;
-    return (value as unknown as Uint8Array).slice() as T;
+    const copy = value instanceof DataView
+      ? new DataView(value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength))
+      : (value as unknown as Uint8Array).slice();
+    copies.set(value, copy);
+    return copy;
   }
-  if (Array.isArray(value)) return value.map(detach) as T;
+  if (Array.isArray(value)) {
+    const out: unknown[] = new Array(value.length);
+    copies.set(value, out);
+    for (let i = 0; i < value.length; i++) out[i] = detachIn(value[i], copies);
+    return out;
+  }
   if (!isPlain(value)) return value;
-  // `fromEntries` defines keys, so an own `__proto__` stays a key rather than setting the prototype.
-  const out = Object.fromEntries(Object.keys(value).map((k) => [k, detach((value as Record<string, unknown>)[k])]));
-  if (Object.getPrototypeOf(value) === null) Object.setPrototypeOf(out, null);
-  return out as T;
+  const out: Record<string, unknown> = Object.getPrototypeOf(value) === null ? Object.create(null) as Record<string, unknown> : {};
+  copies.set(value, out);
+  for (const k of Object.keys(value)) {
+    const v = detachIn((value as Record<string, unknown>)[k], copies);
+    // Defined, so an own `__proto__` stays a key rather than setting the prototype.
+    if (k === '__proto__') Object.defineProperty(out, k, { value: v, enumerable: true, writable: true, configurable: true });
+    else out[k] = v;
+  }
+  return out;
 }
 
 function isPlain(value: object): boolean {

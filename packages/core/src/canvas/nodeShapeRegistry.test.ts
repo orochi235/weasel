@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { createScene } from 'core/scene/scene';
 import { documentOf } from 'core/scene/documentOf';
-import { createEditingSession } from 'core/scene/editingSession';
+import { createEditingSession, readingWith } from 'core/scene/editingSession';
 import { asNodeId } from 'core/scene/types';
 import { findNodeShape, findShapeSilhouette, nodeShapeEntries, registerNodeShape, shapeCoversPoint } from './NodeShape';
 import { createNodeShapes, defaultNodeShapes, nodeShapesOf, resetNodeShapesForTests, scopedShapeClaims } from './nodeShapeRegistry';
@@ -15,6 +15,13 @@ const gem: NodeShapeEntry = { id: 'test:gem', matches: (n) => isGem(n.data), pai
 const node = { id: asNodeId('g'), kind: 'mark', layer: 'default', pose: { x: 0, y: 0, width: 100, height: 100 }, data: { gem: {} } } as never;
 
 describe('scene-scoped node shapes', () => {
+  it("answers a reading of a scene through other overrides with the scene's painters, as a worker's color sample reads", () => {
+    const a = createScene({ systemLayers: [{ id: 'default' }] });
+    const release = nodeShapesOf(a).register(gem);
+    expect(findNodeShape(node, nodeShapesOf(readingWith(a, { ...a.overrides })))).toBe(gem);
+    release();
+  });
+
   it("resolves a scene's own painter for that scene only", () => {
     const a = createScene({ systemLayers: [{ id: 'default' }] });
     const b = createScene({ systemLayers: [{ id: 'default' }] });

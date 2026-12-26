@@ -224,14 +224,14 @@ export function createRasterSession(options: RasterSessionOptions = {}): RasterS
   ): { ctx: WebGL2RenderingContext; renderer: WeaselRenderer } {
     if (disposed) throw new Error(`raster session: ${call}() on a disposed session`);
     const ctx = target.sized(width, height);
-    const flattenTolerance = { px: flattenTolerancePx ?? 0.25 };
+    const flattenTolerance = flattenTolerancePx !== undefined ? { px: flattenTolerancePx } : options.flattenTolerance ?? { px: 0.25 };
     if (!renderer) {
       renderer = new WeaselRenderer({
         gl: ctx,
         width,
         height,
         dpr: 1,
-        imageMinification: 'mipmap',
+        imageMinification: options.imageMinification ?? 'mipmap',
         flattenTolerance,
         // Dynamic canvas-SDF glyphs must all bake inline — this path is
         // synchronous with no notify-and-redraw, and print must be complete.

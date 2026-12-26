@@ -4,12 +4,15 @@ import { createGLRecorder } from '@weasel-js/renderer/testing/glRecorder';
 import { createScene } from '../../core/scene/scene';
 import { asNodeId, type RectPose, type Scene } from '../../core/scene/types';
 import { createFrameWriter } from './frameWriter';
-import type { FromWorker, ToWorker } from './protocol';
+import type { AnimationOp, FromWorker, ToWorker, WireAnimation } from './protocol';
 import { registerNodeShape } from '../NodeShape';
 import { hostSceneRender, type RenderPort } from './serveSceneRender';
 import type { WorkerAnimation } from './workerAnimations';
 
 const VIEW = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+let made = 0;
+/** Animator calls as the page sends them: numbered in order, made at time 0. */
+const calls = (...ops: AnimationOp[]): WireAnimation[] => ops.map((op) => ({ n: ++made, at: { time: 0 }, op }));
 
 /** A worker host on a port the test speaks for the page, painting through a recorded context. */
 function host(animations: Record<string, WorkerAnimation> = {}, shaders?: readonly ShaderProgramHandle[]) {
@@ -72,18 +75,18 @@ describe('hostSceneRender', () => {
     const render = vi.spyOn(WeaselRenderer.prototype, 'render');
     const played = vi.fn();
     const { frame, out } = host({ glow: () => { played(); } });
-    frame({ animations: [{ op: 'play', id: 1, key: 'nope' }, { op: 'play', id: 2, key: 'glow' }] });
+    frame({ animations: calls({ op: 'play', id: 1, key: 'nope' }, { op: 'play', id: 2, key: 'glow' }) });
     expect(played).toHaveBeenCalledTimes(1);
     expect(render).toHaveBeenCalledTimes(1);
-    expect(out).toContainEqual({ type: 'drawn', id: 1 });
+    expect(out).toContainEqual({ type: 'drawn', id: 1, painted: true, taken: expect.any(Number) });
     expect(out).toContainEqual({ type: 'error', message: expect.stringMatching(/nope/) });
   });
 
   it('runs animator calls that arrived before the scene loaded once it has', () => {
     const played = vi.fn();
     const { send, frame, out } = host({ glow: () => { played(); } });
-    send({ type: 'frame', id: 99, at: { time: 0 }, scene: { removed: ['x'] }, animations: [{ op: 'play', id: 1, key: 'glow' }] });
-    expect(out).toContainEqual({ type: 'drawn', id: 99, lost: true });
+    send({ type: 'frame', id: 99, at: { time: 0 }, scene: { removed: ['x'] }, animations: calls({ op: 'play', id: 1, key: 'glow' }) });
+    expect(out).toContainEqual({ type: 'drawn', id: 99, lost: true, taken: expect.any(Number) });
     expect(played).not.toHaveBeenCalled();
     frame();
     expect(played).toHaveBeenCalledTimes(1);
@@ -91,7 +94,7 @@ describe('hostSceneRender', () => {
 
   it('reports every animator call in a frame that failed, not only the first', () => {
     const { frame, out } = host();
-    frame({ animations: [{ op: 'play', id: 1, key: 'nope' }, { op: 'play', id: 2, key: 'gone' }] });
+    frame({ animations: calls({ op: 'play', id: 1, key: 'nope' }, { op: 'play', id: 2, key: 'gone' }) });
     expect(out.filter((m) => m.type === 'error')).toEqual([
       { type: 'error', message: expect.stringMatching(/nope/) },
       { type: 'error', message: expect.stringMatching(/gone/) },
@@ -112,7 +115,7 @@ describe('hostSceneRender', () => {
     const { send, out } = host();
     expect(out[0]).toEqual({ type: 'ready' });
     send({ type: 'ping', id: 7 });
-    expect(out.at(-1)).toEqual({ type: 'pong', id: 7 });
+    expect(out.at(-1)).toEqual({ type: 'pong', id: 7, painting: true });
   });
 
   it('reports a canvas it cannot open a context on as fatal, and is never ready', () => {
@@ -177,10 +180,10 @@ describe('hostSceneRender', () => {
     const bad = (id: number) => send({
       type: 'frame', id, at: { time: 0 },
       scene: { nodes: [{ id: 'b', kind: 'mark', layer: 'nowhere', pose: {}, data: {} } as never], order: ['a', 'b'] },
-      view: VIEW, size: { width: 30, height: 30, dpr: 1 }, animations: [{ op: 'play', id, key: 'glow' }],
+      view: VIEW, size: { width: 30, height: 30, dpr: 1 }, animations: calls({ op: 'play', id, key: 'glow' }),
     });
     bad(2);
-    expect(out).toContainEqual({ type: 'drawn', id: 2, lost: true });
+    expect(out).toContainEqual(expect.objectContaining({ type: 'drawn', id: 2, lost: true, taken: expect.any(Number) }));
     expect(out.filter((m) => m.type === 'error')).toHaveLength(1);
     expect(resize).toHaveBeenCalledWith({ width: 30, height: 30, dpr: 1 });
     // The play waits for the scene it was asked on.
@@ -201,11 +204,11 @@ describe('hostSceneRender', () => {
         return animator.tween({ from: 0, to: 1, ms: 1000, onTick: () => {}, onCancel: () => seen.push('canceled') });
       },
     });
-    frame({ animations: [{ op: 'play', id: 1, key: 'spin' }] });
+    frame({ animations: calls({ op: 'play', id: 1, key: 'spin' }) });
     send({
       type: 'frame', id: 50, at: { time: 0 },
       scene: { nodes: [{ id: 'b', kind: 'mark', layer: 'nowhere', pose: {}, data: {} } as never], order: ['a', 'b'] },
-      animations: [{ op: 'cancel', id: 1 }, { op: 'play', id: 2, key: 'spin' }],
+      animations: calls({ op: 'cancel', id: 1 }, { op: 'play', id: 2, key: 'spin' }),
     });
     expect(seen).toEqual(['a', 'canceled']);
     frame();
@@ -250,7 +253,7 @@ describe('hostSceneRender', () => {
     const stop = hostSceneRender(channel.port1 as unknown as RenderPort);
     const pong = new Promise<unknown>((resolve) => { channel.port2.onmessage = (e) => resolve(e.data); });
     channel.port2.postMessage({ type: 'ping', id: 9 });
-    expect(await pong).toEqual({ type: 'pong', id: 9 });
+    expect(await pong).toEqual({ type: 'pong', id: 9, painting: false });
     stop();
     channel.port1.close();
     channel.port2.close();
@@ -261,7 +264,7 @@ describe('hostSceneRender', () => {
     const { frame, out, stop } = host({
       spin: ({ animator }) => animator.tween({ from: 0, to: 1, ms: 1000, onTick: () => {}, onCancel: canceled }),
     });
-    frame({ animations: [{ op: 'play', id: 1, key: 'spin' }] });
+    frame({ animations: calls({ op: 'play', id: 1, key: 'spin' }) });
     const before = out.length;
     stop();
     expect(canceled).toHaveBeenCalledTimes(1);
@@ -324,10 +327,139 @@ describe('hostSceneRender', () => {
     // Another host in the worker painted at another density since.
     (globalThis as { devicePixelRatio?: number }).devicePixelRatio = 3;
     seen.length = 0;
-    send({ type: 'sample', id: 2, point: { x: 1, y: 1 }, alpha: [['a', 1]] });
-    expect(seen[0]).toEqual({ dpr: 2, x: 0 });
-    seen.length = 0;
     send({ type: 'sample', id: 3, point: { x: 1, y: 1 } });
     expect(seen[0]).toEqual({ dpr: 2, x: 9 });
+    (globalThis as { devicePixelRatio?: number }).devicePixelRatio = 2;
+    // A frame that hides the node for the page to ghost: a sample reads it where the scene holds it.
+    send({ ...writer.write({ scene: scene as unknown as Scene<unknown, string, unknown>, view: VIEW, width: 20, height: 20, dpr: 2, ghosts: [['a', 1]] }), id: 2, at: { time: 0 } });
+    (globalThis as { devicePixelRatio?: number }).devicePixelRatio = 3;
+    seen.length = 0;
+    send({ type: 'sample', id: 4, point: { x: 1, y: 1 } });
+    expect(seen[0]).toEqual({ dpr: 2, x: 0 });
+  });
+
+  it('keeps the alphas of the scene it shows when a reset to another is refused', () => {
+    const render = vi.spyOn(WeaselRenderer.prototype, 'render');
+    const { send, frame } = host();
+    frame();
+    const plain = render.mock.calls.at(-1)![0];
+    frame({ alpha: [['a', 0.5]] });
+    const dimmed = render.mock.calls.at(-1)![0];
+    expect(dimmed).not.toEqual(plain);
+    // A nested pose the worker's composition reads as NaN: the load refuses it and keeps the scene it had.
+    const refused = {
+      version: 2, systemLayers: [{ id: 'main' }],
+      nodes: [
+        { id: 'g', kind: 'group', layer: 'main', parent: null, children: ['c'], pose: { x: 0, y: 0, width: 50, height: 50 }, data: {} },
+        { id: 'c', kind: 'mark', layer: 'main', parent: 'g', pose: { cx: 5, cy: 5, width: 2, height: 2 }, data: {} },
+      ],
+    };
+    send({ type: 'frame', id: 40, at: { time: 0 }, scene: { reset: refused as never } });
+    expect(render.mock.calls.at(-1)![0]).toEqual(dimmed);
+  });
+
+  it('reads nothing of a canvas a resize emptied, a lost context holds, or a restored one shows before its repaint', async () => {
+    vi.stubGlobal('createImageBitmap', async () => ({ close() {} }) as unknown as ImageBitmap);
+    const renderIds = vi.spyOn(WeaselRenderer.prototype, 'renderIds').mockImplementation(() => ({ data: new Uint32Array(1) }) as never);
+    const { send, frame, out, canvas } = host();
+    Object.assign(canvas, { width: 20, height: 20 });
+    let asked = 100;
+    /** Each read of the canvas, answered: whether it found the frame. */
+    const reads = async () => {
+      const ids = ++asked, color = ++asked, shot = ++asked;
+      send({ type: 'readIds', id: ids, rect: { x: 0, y: 0, width: 2, height: 2 } });
+      send({ type: 'sample', id: color, point: { x: 1, y: 1 } });
+      send({ type: 'snapshot', id: shot });
+      await new Promise((r) => setTimeout(r, 0));
+      const answer = (id: number) => out.find((m) => 'id' in m && m.id === id && m.type !== 'drawn');
+      return {
+        ids: (answer(ids) as { ids: unknown }).ids !== null,
+        color: (answer(color) as { rgba: unknown }).rgba !== null,
+        snapshot: (answer(shot) as { bitmap: unknown }).bitmap !== null,
+      };
+    };
+    const none = { ids: false, color: false, snapshot: false };
+    frame();
+    expect((await reads()).ids).toBe(true);
+    const render = vi.spyOn(WeaselRenderer.prototype, 'render').mockImplementationOnce(() => { throw new Error('bad node'); });
+    frame({ size: { width: 30, height: 30, dpr: 1 } });
+    renderIds.mockClear();
+    expect(await reads()).toEqual(none);
+    expect(renderIds).not.toHaveBeenCalled();
+    render.mockRestore();
+    frame();
+    expect((await reads()).ids).toBe(true);
+    const lost = vi.spyOn(WeaselRenderer.prototype, 'isContextLost').mockReturnValue(true);
+    canvas.dispatchEvent(new Event('webglcontextlost'));
+    expect(await reads()).toEqual(none);
+    lost.mockReturnValue(false);
+    canvas.dispatchEvent(new Event('webglcontextrestored'));
+    expect(await reads()).toEqual(none);
+    frame();
+    expect((await reads()).ids).toBe(true);
+    vi.unstubAllGlobals();
+  });
+
+  it('runs an animator call the page sends again once, and says which it took in, held ones among them', () => {
+    const played = vi.fn();
+    const { send, frame, out } = host({ glow: () => { played(); } });
+    const glow = calls({ op: 'play', id: 1, key: 'glow' });
+    frame({ animations: glow });
+    // Its answer was lost: the page sends it again with the next frame.
+    frame({ animations: glow });
+    expect(played).toHaveBeenCalledTimes(1);
+    expect(out.filter((m) => m.type === 'drawn').map((m) => (m as { taken?: number }).taken)).toEqual([glow[0]!.n, glow[0]!.n]);
+    // Held for a refused scene, a play still counts as taken in, and runs once the scene lands.
+    const held = calls({ op: 'play', id: 2, key: 'glow' });
+    send({
+      type: 'frame', id: 60, at: { time: 0 }, animations: held,
+      scene: { nodes: [{ id: 'b', kind: 'mark', layer: 'nowhere', pose: {}, data: {} } as never], order: ['a', 'b'] },
+    });
+    expect(played).toHaveBeenCalledTimes(1);
+    expect(out.at(-1)).toMatchObject({ type: 'drawn', id: 60, lost: true, taken: held[0]!.n });
+    frame({ animations: held });
+    expect(played).toHaveBeenCalledTimes(2);
+  });
+
+  it('says which frames painted', () => {
+    const { send, frame, out } = host();
+    send({ type: 'frame', id: 70, at: { time: 0 } });
+    expect(out.at(-1)).toEqual({ type: 'drawn', id: 70 });
+    vi.spyOn(WeaselRenderer.prototype, 'render').mockImplementationOnce(() => { throw new Error('bad node'); });
+    frame();
+    expect(out.filter((m) => m.type === 'drawn').at(-1)).not.toHaveProperty('painted');
+    frame();
+    expect(out.filter((m) => m.type === 'drawn').at(-1)).toMatchObject({ painted: true });
+  });
+
+  it('closes the bitmap of an image answer that comes after the stop, holding nothing of the host', () => {
+    for (const removable of [true, false]) {
+      const listeners: ((e: MessageEvent) => void)[] = [];
+      const port: RenderPort = {
+        postMessage: () => {},
+        addEventListener: (type, fn) => { if (type === 'message') listeners.push(fn); },
+        ...(removable ? { removeEventListener: (_type, fn) => { listeners.splice(listeners.indexOf(fn), 1); } } : {}),
+      };
+      hostSceneRender(port)();
+      const bitmap = { close: vi.fn() } as unknown as ImageBitmap;
+      for (const fn of [...listeners]) fn({ data: { type: 'image', id: 1, src: 'late.svg', bitmap } } as MessageEvent);
+      expect(bitmap.close).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it('stops when the page closes its port', async () => {
+    const channel = new MessageChannel();
+    const removed: string[] = [];
+    const stop = hostSceneRender({
+      postMessage: (m) => channel.port1.postMessage(m),
+      addEventListener: (type, fn) => channel.port1.addEventListener(type, fn as never),
+      removeEventListener: (type, fn) => { removed.push(type); channel.port1.removeEventListener(type, fn as never); },
+      start: () => channel.port1.start(),
+    });
+    channel.port2.close();
+    await vi.waitFor(() => expect(removed).toEqual(['close', 'message']));
+    stop();
+    expect(removed).toEqual(['close', 'message']);
+    channel.port1.close();
   });
 });

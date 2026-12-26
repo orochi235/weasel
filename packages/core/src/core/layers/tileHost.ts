@@ -41,6 +41,11 @@ export interface TileHost {
   ): DrawCommand[];
   /** Close a frame: free the pyramids of layers it did not draw, and the scratch buffer if it finished no tile. */
   endFrame(): void;
+  /** Close a frame whose build threw before it finished, as if it had not begun: the next frame gets the whole budget
+   *  and reads damage afresh, while every layer keeps its tiles, those the frame never reached included, and damage it
+   *  drained from a feed still reaches every layer of that feed. Call it where the build throws, in place of
+   *  `endFrame`. A host holding nothing per frame can leave it out. */
+  abandonFrame?(): void;
   /** Tiles are still wanted or fading: the canvas should draw another frame. */
   owesFrame(): boolean;
   /** Share `budget` from the next frame on; what it leaves unset is `DEFAULT_TILE_BUDGET`'s. Tiles held stay. */
@@ -189,7 +194,17 @@ export function createTileHost(
   let reserved: string | undefined;
   /** Each damage feed's boxes this frame: `since()` drains a feed, so layers sharing one read it once. */
   const damageRead = new Map<TileDamage, ReturnType<TileDamage['since']>>();
-  const damageOf = (feed: TileDamage) => damageRead.get(feed) ?? damageRead.set(feed, feed.since()).get(feed)!;
+  /** What an abandoned frame drained from each feed, which the next frame that reads the feed takes with what is new. */
+  const carried = new Map<TileDamage, ReturnType<TileDamage['since']>>();
+  const damageOf = (feed: TileDamage) => {
+    let read = damageRead.get(feed);
+    if (read === undefined) {
+      read = joinDamage(carried.get(feed), feed.since());
+      carried.delete(feed);
+      damageRead.set(feed, read);
+    }
+    return read;
+  };
 
   const open = () => {
     if (opened) return;
@@ -279,6 +294,14 @@ export function createTileHost(
       if (stats.baked === 0) baker.idle();
       stats.bytes = baker.bytes;
     },
+    abandonFrame() {
+      if (!opened) return;
+      opened = false;
+      for (const [feed, read] of damageRead) carried.set(feed, joinDamage(carried.get(feed), read));
+      damageRead.clear();
+      // As the last frame closed them: none counts as drawn until a frame that finishes draws it.
+      for (const l of layers.values()) l.seen = false;
+    },
     owesFrame: () => owes,
     setBudget(next) {
       if (next !== share.given) share = shareOf(next);
@@ -288,6 +311,7 @@ export function createTileHost(
       for (const l of layers.values()) clearLayer(l);
       layers.clear();
       waiting.clear();
+      carried.clear();
       baker.idle();
     },
   };
@@ -311,6 +335,15 @@ function createLayerTiles(baker: TileBaker, maxBytes: () => number, tilePx: numb
     },
   });
   return { bakeFrame: 0, backdrop: false, pyramid, bakes: createTileBakes(baker, scheme, tilePx, clock, (k) => pyramid.restartBake(k)), tilePx, live, seen: true, last: null, deps: undefined };
+}
+
+/** Damage read at two times as one read. */
+function joinDamage(
+  a: ReturnType<TileDamage['since']> | undefined, b: ReturnType<TileDamage['since']>,
+): ReturnType<TileDamage['since']> {
+  if (a === undefined || (a !== 'all' && a.length === 0)) return b;
+  if (a === 'all' || b === 'all') return 'all';
+  return b.length === 0 ? a : [...a, ...b];
 }
 
 /** Free what a layer's tiles hold. */

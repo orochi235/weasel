@@ -34,6 +34,21 @@ function pair() {
 }
 
 describe('frameWriter', () => {
+  it('sends the nodes a frame hides for the page to ghost when they change, and again after a lost frame', () => {
+    const scene = createScene<D, 'main', RectPose>({ systemLayers: [{ id: 'main' }] }) as unknown as AnyScene;
+    const writer = createFrameWriter();
+    const write = (ghosts?: [string, number][]) => writer.write({ scene, view: VIEW, width: 10, height: 10, dpr: 1, ...(ghosts ? { ghosts } : {}) });
+    // The worker starts with none.
+    expect(write()).not.toHaveProperty('ghosts');
+    expect(write([['a', 0.5]]).ghosts).toEqual([['a', 0.5]]);
+    expect(write([['a', 0.5]])).not.toHaveProperty('ghosts');
+    writer.lost();
+    expect(write([['a', 0.5]]).ghosts).toEqual([['a', 0.5]]);
+    expect(write([]).ghosts).toBeNull();
+    writer.lost();
+    expect(write().ghosts).toBeNull();
+  });
+
   it('carries the nodes a gesture would add, and takes them back when it ends', () => {
     const { page, sync, copy } = pair();
     const hold = page.overrides.hold();
@@ -157,5 +172,18 @@ describe('a frame whose write throws', () => {
     page.overrides.clear(id('a'), throwing);
     sync();
     expect(copy().nodes.get(id('a'))?.data).toEqual({ fill: 'red' });
+  });
+
+  it('sends a view the page moved by writing to the object it passed before', () => {
+    const page = createScene<D, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const writer = createFrameWriter();
+    const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+    const write = () => writer.write({ scene: page as unknown as AnyScene, view, width: 10, height: 10, dpr: 1 });
+    expect(write().view).toEqual({ x: 0, y: 0, scale: { x: 1, y: 1 } });
+    expect(write().view).toBeUndefined();
+    view.x = 5;
+    view.scale.y = 2;
+    expect(write().view).toEqual({ x: 5, y: 0, scale: { x: 1, y: 2 } });
+    expect(write().view).toBeUndefined();
   });
 });

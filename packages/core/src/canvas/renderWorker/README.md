@@ -62,18 +62,18 @@ A host that is not React calls `startSceneRenderWorker(worker, canvas, inputs)` 
 | Whether the reader asks for reduced motion, which stops a level-of-detail fade | a frame where it changed, and never while it has been off |
 | Which layers are tiled and how (`tiles`, data only), and `tileBudget` | a frame where one changed |
 | `extraCommands` | a frame where the array changed |
-| Animator calls (`play`, `cancel`, `pause`, `setTimeScale`, by id or by key) | the next frame, after its scene changes |
+| Animator calls (`play`, `cancel`, `pause`, `setTimeScale`, by id or by key), each numbered and stamped with the time it was made: the page's time, or the `clock`'s position and rate | the next frame, after its scene changes, and every frame after until a `drawn` says the worker took it in |
 | The frame's time: the page's frame time, or the `clock`'s position and rate | every frame |
-| That the page's frames are back after time nobody saw | the first frame after |
+| That the page's frames are back after time nobody saw, numbered and stamped with the time they came back as a call is | with the animator calls |
 | A copy of an SVG raster, or of a `bitmapSrc` bitmap, the worker asked for, transferred | on request |
 | A ping | when a request has gone unanswered for the timeout |
 
 | Crosses worker → page | |
 |---|---|
 | `ready` | once it holds the canvas and a context on it |
-| `drawn` | after each frame, naming it; the page sends no frame while one is in flight |
+| `drawn` | after each frame, naming it, and the number of the last animator call taken in; the page sends no frame while one is in flight |
 | The rung each node was drawn at, for every node at a rung other than a plain `full`: those that entered one or changed, with the rung and whether it skips the node's children, and those that left; after a reset, the whole record, replacing what the page holds | on the `drawn` of a frame that painted a change, and of the first frame to paint after a reset |
-| `pong` | for each ping |
+| `pong`, saying whether the worker holds a canvas it paints | for each ping |
 | `dirty` | an image or glyph landed in the worker, its context came back, its animator has something running, or a node is between two level-of-detail rungs |
 | an image request | for an SVG source or a `bitmapSrc` name |
 | a snapshot | on request |
@@ -119,12 +119,24 @@ does: the clock's pause holds it, its rate scales it, and a seek back plays the 
 backward. The page asks for a frame whenever the clock moves or is sought; whoever owns the clock
 syncs it, as on the page.
 
+An animator call applies at the time it was made, not the time of the frame that carries it: the worker's animator
+reaches the call's time, applies it, and only then goes on to the frame's time, so a pause charges the time before
+it at the old rate and a play starts where the clock stood when it was asked. Calls made at one time share one step,
+and every canvas of a stack takes one time for a call fanned out over it, so a run starts at one position on each
+whichever frame carries it. Calls made while the frame loop was stopped count as made when it resumed, so hidden
+time stays uncharged, one time for the whole stack. A call held for a scene that was refused never moves the
+animator back on the page's timeline: it applies where the animator stands. A pause, resume or scale call folded
+into a later one while no frame goes nets out to the later one, at its own time.
+
 ## Assets
 
 **Images.** The worker's image cache decodes rasters itself, with `fetch` and
 `createImageBitmap`. An SVG needs an `<img>` to rasterize from, so the worker's loader
 (`setImageLoader`) asks the page, which answers from its own image cache with a clone of the
-raster. An SVG raster is then held in both caches.
+raster. An SVG raster is then held in both caches. A raster `src` with no scheme names what it names on the page:
+the page sends its `document.baseURI` with `init`, and the worker resolves the `src` against it before fetching
+(with several pages, each one's base in turn, oldest first), where `fetch` alone would resolve it against the worker
+script. The cache keeps the `src` as written. A loader the worker module set itself is handed the `src` as written.
 
 **Bitmaps the page made.** A `bitmapSrc` name carries a token of the realm that minted it, so the
 page's names and the worker's never collide. A name the worker's cache does not hold and did not
@@ -185,6 +197,9 @@ carries everything. A timeout also sends a ping, which a busy worker answers onc
 | An uncaught error after it started, or a message the page cannot read | no | answered as missing, since the error may have eaten an answer; later frames go | `running` |
 | An error the worker caught and reported (a paint, an animation that is not registered) | no | answered by the worker | `running` |
 | A frame whose scene changes, overrides or size the worker could not take in | no | answered by the worker as lost: the next frame carries everything, and the worker asks for it once | `running` |
+| A frame lost on the way, or its `drawn` lost on the way back | no | the animator calls it carried go again with the next frame; the worker skips those it already took in, so none runs twice | `running` |
+| No `ready`, but a ping answered by a worker holding the canvas | no | nothing | `running` |
+| A ping answered by a worker that never took the canvas: its `init` was lost | yes | answered as missing | `failed`, `init` |
 
 A fatal failure terminates the worker and stops watching the scene, and the client answers
 everything after it as missing. A canvas can be handed to a worker only once, so recovery means a
@@ -208,6 +223,10 @@ each run is its own canvas in one stack, sized as a lone canvas would be:
 | the scene layers | `scene:<layerId>` (or `scene`) | the worker's, transferred |
 | above the scene | ghosts of removed and in-flight nodes, selection and path-edit chrome, snap readout, consumer layers after `scene`, devtools overlays | the page's: the canvas that takes input, always on top |
 
+The stack's box takes the lone canvas's place in the layout, so the canvas's `className` and `style` go on the
+box: whatever sizes, borders or positions the canvas lands there, and the canvases inside fill it. A selector
+written for the canvas element (`canvas.diagram:focus-visible`) does not match in worker mode.
+
 A page layer between two scene layers (`after: 'scene:a'`) cuts the scene in two, and each part
 gets a worker of its own, painting only its scene layers; `worker` is called once per part, and
 the ref's animator plays an animation in every one. Hiding a layer does not cut a run, so the
@@ -228,7 +247,10 @@ a pick rarely needs, so the reads stay on demand.
 
 **So are colors.** The `colorAt` dep, and `ref.worker.colorAt(point)`, have each worker draw its scene layers again around
 the point with its own `drawOne`, offscreen, as its last frame had them, and the page lays the answers over each
-other. Annotation layers are left out, as on the page, and a node a gesture is ghosting is sampled where the scene holds it.
+other. Annotation layers are left out, as on the page, and a node a gesture is ghosting is sampled where the scene holds it,
+at its committed alpha. Which nodes those are is the shown frame's: each frame carries the nodes it hides for the page to
+ghost (`ghosts`, sent when they change), and a sample reads the list the frame it draws again was painted with, so one
+taken between a drop and the next frame still finds the node.
 
 **Every prop either works or is a type error.** The props are a union (`SceneCanvas/workerProps.ts`),
 with `worker` required in its branch: ruled over an optional `worker` (2026-11-06), so `clock` without

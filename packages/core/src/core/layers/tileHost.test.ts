@@ -382,3 +382,69 @@ it('finishes split bakes in three layers sharing a single tile slot', () => {
   }
   expect(finished.size).toBe(3);
 });
+
+describe('a frame whose build threw', () => {
+  const view = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+  const opts = (damage?: TileOptions['damage']): TileOptions => ({ tilePx: 64, fadeMs: 0, bounds: () => [0, 0, 2000, 2000], ...(damage ? { damage } : {}) });
+  const draw = () => [RECT];
+
+  it('leaves the frame after it a whole bake budget once abandoned', () => {
+    const baker = fakeBaker();
+    const host = createTileHost(baker, { ms: Infinity, tiles: 1 }, () => 0);
+    host.layerFrame('a', opts(), view, DIMS, draw, undefined);
+    expect(baker.baked).toBe(1);
+    host.abandonFrame!();
+    host.layerFrame('a', opts(), view, DIMS, draw, undefined);
+    expect(baker.baked).toBe(2);
+    host.endFrame();
+  });
+
+  it('keeps the tiles of the layers it never reached', () => {
+    const baker = fakeBaker();
+    const host = createTileHost(baker, { ms: Infinity, tiles: 100 }, () => 0);
+    for (let f = 0; f < 3; f++) {
+      host.layerFrame('a', opts(), view, DIMS, draw, undefined);
+      host.layerFrame('b', opts(), view, DIMS, draw, undefined);
+      host.endFrame();
+    }
+    const held = baker.held.size;
+    const baked = baker.baked;
+    host.layerFrame('a', opts(), view, DIMS, draw, undefined);
+    host.abandonFrame!();
+    expect(baker.held.size).toBe(held);
+    host.layerFrame('a', opts(), view, DIMS, draw, undefined);
+    host.layerFrame('b', opts(), view, DIMS, draw, undefined);
+    host.endFrame();
+    expect(baker.baked).toBe(baked);
+    expect(host.stats().held).toBe(held);
+  });
+
+  it('hands the damage it drained to the layers of that feed the next frame reaches', () => {
+    const host = createTileHost(fakeBaker(), { ms: Infinity, tiles: 100 }, () => 0);
+    let pending: 'all' | [number, number, number, number][] = [];
+    const damage = { since: () => { const d = pending; pending = []; return d; } };
+    const both = () => {
+      host.layerFrame('a', opts(damage), view, DIMS, draw, undefined);
+      host.layerFrame('b', opts(damage), view, DIMS, draw, undefined);
+      host.endFrame();
+    };
+    for (let f = 0; f < 5; f++) both();
+    pending = [[10, 10, 20, 20]];
+    host.layerFrame('a', opts(damage), view, DIMS, draw, undefined);
+    host.abandonFrame!();
+    both();
+    expect(host.stats().liveDraws).toBe(2);
+  });
+
+  it('is abandoned by drawLayers when its walk throws', () => {
+    const baker = fakeBaker();
+    const host = createTileHost(baker, { ms: Infinity, tiles: 1 }, () => 0);
+    const tiled = tiledLayer(opts(), []);
+    const bad: RenderLayer<null> = { id: 'bad', label: 'bad', draw: () => { throw new Error('bad layer'); } };
+    const report = () => { throw new Error('report'); };
+    expect(() => drawLayers([tiled, bad], null, {}, undefined, view, DIMS, undefined, report, undefined, undefined, false, host)).toThrow('report');
+    expect(baker.baked).toBe(1);
+    frame(tiled, host, view);
+    expect(baker.baked).toBe(2);
+  });
+});

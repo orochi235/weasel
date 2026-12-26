@@ -38,6 +38,15 @@ describe('startSceneRenderWorker, when setup throws', () => {
     expect(terminate).toHaveBeenCalledTimes(1);
   });
 
+  it("lets go of the clock it subscribed to when the clock's frame subscription throws", () => {
+    const { inputs, worker, terminate, live } = setup();
+    const error = new Error('no frames');
+    const clock = { ...inputs.clock!, onFrame: () => { throw error; } };
+    expect(() => startSceneRenderWorker(worker, fakeCanvas(), { ...inputs, clock })).toThrow(error);
+    expect(live()).toBe(0);
+    expect(terminate).toHaveBeenCalledTimes(1);
+  });
+
   it('watches the scene once it is running, and stops on dispose', () => {
     const { inputs, worker, live, listeners } = setup();
     const client = startSceneRenderWorker(worker, fakeCanvas(), inputs);

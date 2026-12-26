@@ -11,9 +11,11 @@ const scene = createScene({ systemLayers: [{ id: 'main' }] }) as unknown as Scen
 describe('what a worker frame reads of a scene canvas', () => {
   it('hides a node an in-flight gesture ghosts, over the caller alphaFor', () => {
     const inputs = workerInputs({
-      scene, alphaFor: (id) => (id === 'b' ? 0.5 : 1), sceneSlot: { cull: true }, clock: undefined, previewIds: () => ['a'],
+      scene, alphaFor: (id) => (id === 'a' ? 0.75 : id === 'b' ? 0.5 : 1), sceneSlot: { cull: true }, clock: undefined, previewIds: () => ['a'],
     });
     expect(inputs.alphaFor!('a')).toBe(0);
+    // A sample of the frame reads the hidden node at its committed alpha.
+    expect(inputs.ghosts).toEqual([['a', 0.75]]);
     expect(inputs.alphaFor!('b')).toBe(0.5);
     expect(inputs.cull).toBe(true);
   });
