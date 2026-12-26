@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { pathFromD, type Affine, type Path } from '@weasel-js/geom';
 import { clipRibbon, strokeMetricOf, tessellateStroke, type StrokeMetric } from '@weasel-js/stroke';
-import type { Stroke } from '@weasel-js/paint';
+import type { Stroke, StrokeTrim } from '@weasel-js/paint';
 import { trimCutBands } from './trimCutBands';
 
 const STRETCH: Affine = [0.8, 0, 0.25, 0.95, 0, 0];
@@ -36,4 +36,35 @@ it('outlines a cap built in the view’s metric where the view draws it', () => 
 
 it('outlines a cut at the path’s stored origin', () => {
   expect(offMesh({ ...LINE, origin: { x: 1000, y: 400 } } as Path, 'round', [1, 0, 0, 1, -1000, -400])).toBeLessThan(1e-3);
+});
+
+/** How far the farthest point of the rebuilt end's outline, the first half of a band's outlines, lies from any
+ *  vertex of the mesh `tessellateStroke` builds for the trimmed stroke, insets included. */
+function rebuiltOffMesh(path: Path, trim: StrokeTrim, cap: 'butt' | 'square', insets: { startInset?: number; endInset?: number } = {}): number {
+  const stroke: Stroke = { width: 12, cap, paint: { color: '#fff' } };
+  const { vertices, origin } = tessellateStroke(path, { ...stroke, trim }, insets);
+  const drawn = Array.from({ length: vertices.length / 2 }, (_, i) => [vertices[i * 2] + (origin?.x ?? 0), vertices[i * 2 + 1] + (origin?.y ?? 0)]);
+  const bands = trimCutBands(path, trim, clipRibbon(path, stroke, insets), [1, 0, 0, 1, 0, 0]);
+  expect(bands).toHaveLength(1);
+  const { outlines } = bands[0];
+  let worst = 0;
+  for (let i = 0; i < outlines.length / 2; i += 2) {
+    worst = Math.max(worst, Math.min(...drawn.map(([x, y]) => Math.hypot(x - outlines[i], y - outlines[i + 1]))));
+  }
+  return worst;
+}
+
+it('outlines a curve’s rebuilt end along the chord it ends on, between flattening vertices', () => {
+  const curve = pathFromD('M20 30 C60 -20 120 120 160 40');
+  for (const end of [0.37, 0.52, 0.81]) expect(rebuiltOffMesh(curve, { end }, 'square'), String(end)).toBeLessThan(1e-3);
+});
+
+it('outlines a cut starting at a sharp anchor along the segment leaving it', () => {
+  const elbow = pathFromD('M20 30 C50 30 80 30 110 30 C110 60 110 90 110 120');
+  expect(rebuiltOffMesh(elbow, { start: 0.5, pace: 'anchor' }, 'square')).toBeLessThan(1e-3);
+});
+
+it('outlines a cut where the ribbon’s insets hold it back', () => {
+  expect(rebuiltOffMesh(LINE, { end: 0.5 }, 'square', { endInset: 10 })).toBeLessThan(1e-3);
+  expect(rebuiltOffMesh(LINE, { start: 0.5 }, 'butt', { startInset: 7 })).toBeLessThan(1e-3);
 });
