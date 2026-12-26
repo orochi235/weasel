@@ -72,7 +72,7 @@ export const LANE_PAINTER: NodeShapeEntry<StoatData, RectPose> = {
   },
   paint(node, pose) {
     if (node.data?.role !== 'lane') return [];
-    const { x, y, width, height } = pose;
+    const { x, y, width } = pose;
     const { title, fill, stroke } = node.data;
     const body: DrawCommand = {
       kind: 'path',
