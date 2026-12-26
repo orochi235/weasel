@@ -4,7 +4,7 @@ import { documentReads, sceneMutators } from './sceneMutators';
 import { registerLayoutBracket } from './layoutWriters';
 import { createNotifier, type Notifier } from './notifier';
 import type { SerializedDoc } from './docValues';
-import { sceneChanges } from './sceneChanges';
+import { contentVersionOf, sceneChanges } from './sceneChanges';
 import { createSceneTouches, type SceneTouchesEnv } from './sceneTouches';
 import { createTouchJournal } from './touchJournal';
 import { createPoseWriteLog } from './poseWrites';
@@ -216,6 +216,7 @@ function buildScene<TData, TLayer extends string, TPose>(
 
   const recording = createSceneRecording({
     notifier,
+    contentVersion: contentVersionOf(notifier, selection),
     mode,
     passAdapter: () => ({ ...sceneMutators(scene), ...documentReads(scene) }),
     stale: doc.stale, memory: doc.memory,

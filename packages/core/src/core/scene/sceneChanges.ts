@@ -14,11 +14,17 @@ export interface SceneChanges extends SceneTouchesMembers {
   getContentVersion(): number;
 }
 
+/** {@link SceneChanges.getContentVersion} over a notifier and its selection's own count of changes: the one answer
+ *  to whether a notice changed anything but the selection. */
+export function contentVersionOf(notifier: Pick<Notifier, 'version'>, selection: { changes(): number }): () => number {
+  return () => notifier.version() - selection.changes();
+}
+
 /** A scene's change members, over its notifier and its selection's own count of changes. */
 export function sceneChanges(notifier: Notifier, selection: { changes(): number }): Omit<SceneChanges, 'changesSince' | 'childrenVersion'> {
   return {
     subscribe: notifier.subscribe,
     getVersion: notifier.version,
-    getContentVersion: () => notifier.version() - selection.changes(),
+    getContentVersion: contentVersionOf(notifier, selection),
   };
 }

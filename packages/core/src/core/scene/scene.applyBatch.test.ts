@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createScene } from './scene';
 import type { Op } from 'core/ops/types';
 import { POSE, makeScene, type Data, type Layer } from './testing/makeScene';
+import { createEditingSession } from './editingSession';
+import type { NodeId } from './types';
 
 describe('untracked', () => {
   it('refuses applyBatch, which exists to record', () => {
@@ -246,5 +248,38 @@ describe('applyBatch tells the scene subscribers of an entry of adapter ops alon
     s.applyBatch([op], 'nothing', null);
     s.batch('Edit', () => { s.applyBatch([op], 'nothing', null); });
     expect(notified).toBe(0);
+  });
+});
+
+describe('an entry of adapter ops that also select, heard through an editing session', () => {
+  const selecting = (s: ReturnType<typeof makeScene>, id: NodeId) => {
+    const cell = { x: 0 };
+    const mk = (to: number, ids: readonly NodeId[]): Op => {
+      const was = { x: cell.x, ids: s.getSelection() };
+      return {
+        apply: () => { cell.x = to; s.setSelection(ids); },
+        invert: () => mk(was.x, was.ids),
+      };
+    };
+    return mk(5, [id]);
+  };
+
+  it('tells the session the shared undo is available, and the scene subscribers once', () => {
+    for (const inBatch of [false, true]) {
+      const s = makeScene();
+      const id = s.add({ kind: 'mark', layer: 'structures', pose: POSE, data: { label: 'a' } });
+      s.history.clear();
+      const session = createEditingSession(s);
+      const sessionHeard: boolean[] = [];
+      session.subscribe(() => sessionHeard.push(s.canUndo()));
+      let sceneHeard = 0;
+      s.subscribe(() => { sceneHeard++; });
+      const op = selecting(s, id);
+      if (inBatch) s.batch('Edit', () => { s.applyBatch([op], 'select', null); });
+      else s.applyBatch([op], 'select', null);
+      expect(s.getSelection()).toEqual([id]);
+      expect(sessionHeard).toEqual([true]);
+      expect(sceneHeard).toBe(1);
+    }
   });
 });

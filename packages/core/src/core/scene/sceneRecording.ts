@@ -24,6 +24,8 @@ import type { NodeId, RegisteredOp, Scene } from './types';
 
 export interface SceneRecordingEnv {
   notifier: Notifier;
+  /** The notifier's version less the selection's own changes, as `getContentVersion` answers it. */
+  contentVersion(): number;
   mode: EditMode;
   stale: StaleReplay;
   memory: OpMemoryEnv;
@@ -102,11 +104,14 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
     // Deferred rather than muted, so a throwing op cannot strand subscribers
     // after earlier ops in the batch already mutated state.
     driving(step, stack) {
-      const version = notifier.version();
+      const version = env.contentVersion();
       const stackVersion = stack.getVersion();
-      notifier.deferred(() => mode.during('engine', () => atomically(step, () => true)));
-      // An entry of adapter ops alone wrote nothing that notified, but `canUndo` answers differently now.
-      if (notifier.version() === version && stack.getVersion() !== stackVersion) notify();
+      notifier.deferred(() => {
+        mode.during('engine', () => atomically(step, () => true));
+        // An entry of adapter ops alone wrote no content that notified, but `canUndo` answers differently now. A
+        // selection notice is not content, and this one goes out inside the same hold, so subscribers hear once.
+        if (env.contentVersion() === version && stack.getVersion() !== stackVersion) notify();
+      });
     },
     getActiveJournal: config.getActiveJournal ?? null, openJournal: () => openJournal(),
   });
@@ -142,6 +147,7 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
 
   const recorder = createRecorder({
     notifier,
+    contentVersion: env.contentVersion,
     mode,
     engine,
     journal: () => targetJournal(),
