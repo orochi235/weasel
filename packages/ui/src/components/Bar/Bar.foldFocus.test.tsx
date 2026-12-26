@@ -61,3 +61,29 @@ describe('Alt+Right on a control past a group the line cuts', () => {
     expect(document.body).toHaveFocus();
   });
 });
+
+describe('Alt+Shift+Right on a group holding a disabled control', () => {
+  /** A group of Undo, disabled, Redo and Clear, then `x`, on a divided bar whose moved group is measured afresh. */
+  function Grouped() {
+    const [order, setOrder] = useState<PrefOrder>();
+    const cells = {
+      g: (
+        <Bar.Group key="g" aria-label="Edit">
+          <button type="button" disabled>Undo</button>
+          <button type="button">Redo</button>
+          <button type="button">Clear</button>
+        </Bar.Group>
+      ),
+      x: <button key="x" type="button">x</button>,
+    };
+    const keys = order?.[''] ?? ['g', 'x'];
+    return <Bar label="Tools" overflow="menu" divided order={order} onReorder={setOrder}>{keys.map((key) => cells[key as 'g' | 'x'])}</Bar>;
+  }
+
+  it('leaves focus on the control that had it, counting the same controls on both sides of the move', () => {
+    render(<Grouped />);
+    button('Redo').focus();
+    fireEvent.keyDown(button('Redo'), { key: 'ArrowRight', altKey: true, shiftKey: true });
+    expect(button('Redo')).toHaveFocus();
+  });
+});

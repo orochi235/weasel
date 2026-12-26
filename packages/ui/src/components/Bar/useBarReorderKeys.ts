@@ -48,6 +48,11 @@ function controlsOf(unit: Element): HTMLElement[] {
   return controls;
 }
 
+/** The controls of `unit` focus can land on: a refocus counts its place among these on both sides of a move. */
+function focusableControlsOf(unit: Element): HTMLElement[] {
+  return controlsOf(unit).filter((control) => !control.matches(':disabled'));
+}
+
 function controlName(control: HTMLElement): string | undefined {
   const root = rootOf(control);
   const refs = control.getAttribute('aria-labelledby')?.trim().split(/\s+/) ?? [];
@@ -102,7 +107,7 @@ export function useBarReorderKeys({ root, order, onReorder, vertical, dir, fold,
       refocus.current = null;
       const found = ownUnits(el).find((unit) => unit.getAttribute(BAR_UNIT) === want.key && (unit.getAttribute(BAR_IN) ?? '') === want.container);
       if (found && focusIsNowhere(found)) {
-        const controls = controlsOf(found).filter((control) => !control.matches(':disabled'));
+        const controls = focusableControlsOf(found);
         controls[Math.min(want.index, controls.length - 1)]?.focus();
       } else if (!found && fold.rest.some((item) => item.key === want.item) && focusIsNowhere(el)) {
         el.querySelector<HTMLElement>(`:scope > [${BAR_MORE}] button`)?.focus();
@@ -161,7 +166,7 @@ export function useBarReorderKeys({ root, order, onReorder, vertical, dir, fold,
     if (neighbor === undefined) return;
     const next = movedInto(was, container, listOf?.(container), units, from, { unit: neighbor, after: !back });
     if (next === was) return;
-    const index = controlsOf(grabbed).indexOf(activeNear(grabbed) as HTMLElement);
+    const index = focusableControlsOf(grabbed).indexOf(activeNear(grabbed) as HTMLElement);
     if (index >= 0) refocus.current = { container: grabbed.getAttribute(BAR_IN) ?? '', key: grabbed.getAttribute(BAR_UNIT)!, item: grabbed.closest(`[${BAR_ITEM}]`)?.getAttribute(BAR_ITEM) ?? null, index };
     pending.current = { container, key, from, name: nameOf(units[from]!.els[0]!) };
     setMoves((n) => n + 1);
