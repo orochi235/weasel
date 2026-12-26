@@ -119,9 +119,11 @@ function toldApart(held: unknown, optionsOf: (selector: string) => readonly stri
       if (member !== PREF_NO_MEMBER) walk(member, at);
       else if (at.length > 0) out.push({ under: at, value: absent });
     };
-    // An admitted selector has no attribute to match, and a scope holding no value of an option's own tells none apart:
-    // what no option is named for stands for all of them.
-    if (options.length === 0 || Object.keys(value.$in).length === 0) {
+    const overrides = overridesOf?.(value.$by) ?? [];
+    const proposes = !Array.isArray(overrides) && Object.keys(overrides).length > 0;
+    // An admitted selector has no attribute to match, and a scope with no value of an option's own, held or proposed,
+    // tells none apart: what no option is named for stands for all of them.
+    if (options.length === 0 || (Object.keys(value.$in).length === 0 && !proposes)) {
       step(undefined, under);
       return;
     }
