@@ -77,7 +77,9 @@ describe('plane scheme levels deep past exact tile indices', () => {
 
   it('keeps the level where every tile index on screen is an exact integer', () => {
     for (const [x, ppu] of [[1, 2 ** 62], [1e6, 2 ** 50], [10, Infinity]] as const) {
-      const box = [x, x, x + 800 / ppu, x + 600 / ppu];
+      // At least an ulp across, so the box still has area where the screen's span rounds away: a box of none wants nothing.
+      const across = (span: number) => Math.max(span, Math.abs(x) * 2 ** -50);
+      const box = [x, x, x + across(800 / ppu), x + across(600 / ppu)];
       const z = scheme.levelFor({ box, pxPerUnit: ppu }, undefined);
       expect(Number.isFinite(z)).toBe(true);
       const keys = scheme.wanted({ box, pxPerUnit: ppu }, z);

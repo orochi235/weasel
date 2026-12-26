@@ -161,7 +161,7 @@ describe('TileStream disposed from its own callbacks', () => {
       release: () => { if (disposeOnRelease) stream.dispose(); },
       onChange: () => { calls++; },
     });
-    stream.update({ box: [50, 0, 150, 50], pxPerUnit: 1, ring: 0 });
+    stream.update({ box: [10, 10, 20, 20], pxPerUnit: 1, ring: 0 }, { box: [510, 10, 520, 20], pxPerUnit: 1 });
     await new Promise<void>((r) => setTimeout(r, 0));
     expect(stream.count).toBe(2);
     disposeOnRelease = true;

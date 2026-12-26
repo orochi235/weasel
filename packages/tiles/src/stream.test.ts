@@ -269,7 +269,7 @@ describe('TileStream trimming past a throwing release', () => {
     const released: string[] = [];
     let changes = 0;
     const stream = new TileStream<PlaneTileKey, PlaneTileView, string>({
-      scheme, level: 0, maxHeld: 1,
+      scheme, level: 0, maxHeld: 3,
       load: (k) => Promise.resolve(scheme.idOf(k)),
       release: (k) => {
         released.push(scheme.idOf(k));
@@ -277,13 +277,15 @@ describe('TileStream trimming past a throwing release', () => {
       },
       onChange: () => { changes++; },
     });
-    stream.update({ box: [0, 0, 200, 200], pxPerUnit: 1, ring: 0 });
+    // Three tiles on screen and three where a fling lands: six held under a bound of three while both are wanted.
+    const shown: PlaneTileView = { box: [10, 10, 290, 90], pxPerUnit: 1, ring: 0 };
+    stream.update(shown, { box: [1010, 10, 1290, 90], pxPerUnit: 1 });
     await flush();
-    expect(stream.count).toBe(4);
+    expect(stream.count).toBe(6);
     changes = 0;
-    expect(() => stream.update({ box: [10, 10, 20, 20], pxPerUnit: 1, ring: 0 })).toThrow('release');
+    expect(() => stream.update(shown)).toThrow('release');
     expect(released).toHaveLength(3);
-    expect(stream.count).toBe(1);
+    expect(stream.count).toBe(3);
     expect(stream.payloadOf({ z: 0, x: 0, y: 0 })).toBe('0/0/0');
     expect(changes).toBe(1);
   });
@@ -370,7 +372,8 @@ describe('TileStream level under fractional rings', () => {
       const w = 0.5 + rand() * 2000, h = 0.5 + rand() * 2000;
       const v: PlaneTileView = { box: [x, y, x + w, y + h], pxPerUnit: 2 ** (rand() * 4 - 3), ring: Math.round(rand() * 8) / 8 };
       const cap = 9 + Math.floor(rand() * 40);
-      expect(levelLoaded(v, cap), JSON.stringify({ v, cap })).toBe(bruteForce(v, cap));
+      // + 0 reads a level of -0, which `Math.ceil` gives for a scale just under 1, as 0.
+      expect(levelLoaded(v, cap) + 0, JSON.stringify({ v, cap })).toBe(bruteForce(v, cap) + 0);
     }
   });
 });
