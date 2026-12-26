@@ -1,10 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { SyncStorageAdapter } from '@weasel-js/storage';
 import type { PrefsMigration } from './migrate';
-import { openPrefs, openPrefsSync, type PrefsOptions } from './open';
+import { openPrefs, openPrefsSync } from './open';
+import type { PrefsOptions } from './openLayers';
 import { lateStorage, settle, testStorage } from './openLayers.fixture';
 import { autoRecord, stampRecord } from './stamp';
 import type { PrefChange, PrefsStore } from './store';
 import { group, number } from './store.notices.fixture';
+import type { UsePrefsStoreOptions } from './usePrefsStore';
 
 const SCHEMA = group({ n: number(), m: number({ auto: {} }) });
 type SyncOptions = Parameters<typeof openPrefsSync>[1];
@@ -59,6 +62,7 @@ describe('what a store is opened over', () => {
   const user = { name: 'user', storage };
   it.each<[string, object, RegExp]>([
     ['both forms', { storage, prefix: 'p.', layers: [user] }, /`storage`.*`layers`/],
+    ['writes with storage and prefix', { storage, prefix: 'p.', writes: 'user', migrations: [() => {}] }, /`storage`.*`layers`/],
     ['neither form', {}, /`storage`.*`layers`/],
     ['no layers', { layers: [] }, /no layers/],
     ['two layers of one name', { layers: [user, { name: 'user', values: {} }] }, /two layers named "user"/],
@@ -72,6 +76,17 @@ describe('what a store is opened over', () => {
     expect(() => openPrefsSync(SCHEMA, given as SyncOptions)).toThrow(text);
     await expect(openPrefs(SCHEMA, given as PrefsOptions)).rejects.toThrow(text);
     expect(seen).toEqual({ reads: 0, live: 0, writes: 0 });
+  });
+
+  it('the types take what extends PrefsOptions, and refuse `writes` or `layers` beside storage', () => {
+    interface Own extends PrefsOptions { storage: SyncStorageAdapter; extra: string }
+    interface OwnHook extends UsePrefsStoreOptions { extra: string }
+    const own: Own & OwnHook = { storage, prefix: 'p.', extra: '' };
+    expect(openPrefsSync(SCHEMA, own).get('n')).toBe(0);
+    // @ts-expect-error `writes` names one of `layers`
+    expect(() => openPrefsSync(SCHEMA, { storage, prefix: 'p.', writes: 'user' })).toThrow();
+    // @ts-expect-error one form or the other
+    expect(() => openPrefsSync(SCHEMA, { storage, prefix: 'p.', layers: [user] })).toThrow();
   });
 
   it('openPrefsSync refuses a layer for writes that cannot be read at once, by its name', async () => {

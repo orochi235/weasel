@@ -51,6 +51,7 @@ it('opens another store for another array, over the same records', async () => {
 });
 
 it('stores of other schemas, other arrays, and the other form hear each other over one storage and prefix', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   const { layers, live, user } = setup();
   const { storage } = user;
   const a = renderHook(() => usePrefsStore(SCHEMA, { layers }));
@@ -67,6 +68,7 @@ it('stores of other schemas, other arrays, and the other form hear each other ov
   await settle();
   act(() => a.result.current.set('n', 9));
   expect(b.result.current.get('n')).toBe(9);
+  expect(warn.mock.calls).toEqual([[expect.stringContaining('the nearer layer "repo" holds a value')]]);
   // One the stores opened, moved to by another.
   act(() => b.result.current.setLayer('file', { values: {} }));
   a.unmount();

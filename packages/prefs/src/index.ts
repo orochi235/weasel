@@ -237,8 +237,8 @@ export {
   type ParamValues,
 } from '@weasel-js/prefs-schema';
 export type { PrefsMigration } from './migrate';
-export { openPrefs, openPrefsSync, type PrefsOptions, type PrefsStorageOptions, type PrefsSyncOptions } from './open';
-export type { PrefsCommonOptions, PrefsLayersOptions } from './openLayers';
+export { openPrefs, openPrefsSync } from './open';
+export type { PrefsLayersOptions, PrefsOptions } from './openLayers';
 export type { PrefOrigin } from './scopeQueries';
 export type { PrefChange, PrefsStore } from './store';
 export type { PrefBlock, PrefLayer, PrefLayerInfo, PrefLayerSource } from './layers';

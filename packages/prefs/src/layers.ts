@@ -46,8 +46,8 @@ export const isFixedSource = (source: PrefLayerSource): boolean => !('storage' i
 export interface OpenedSource {
   cache: OwnedRecordCache;
   /** Called once the store reads the layer no more. What `cache` still has to write is sent all the same, and again until
-   *  it lands. */
-  stop: () => void;
+   *  it lands. Calls `drained` when nothing is left to send: all of it landed, or never will. */
+  stop: (drained?: () => void) => void;
 }
 
 /** One set of records a store reads through. */
@@ -115,7 +115,7 @@ export interface LayerState {
   /** It has no storage, and holds nothing. */
   isEmpty: boolean;
   source?: PrefLayerSource;
-  stop?: () => void;
+  stop?: OpenedSource['stop'];
 }
 
 /** A {@link PrefCacheLayer} with what it leaves out filled in. */

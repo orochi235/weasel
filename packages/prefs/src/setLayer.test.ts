@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { registerPrefKind, type PrefGroup } from '@weasel-js/prefs-schema';
-import { createMemoryAdapter, createRecordCache } from '@weasel-js/storage';
+import { createMemoryAdapter, createRecordCache, type SyncStorageAdapter } from '@weasel-js/storage';
 import type { PrefLayerSource } from './layers';
 import { openPrefsSync } from './open';
+import { createOpenCaches } from './openCaches';
+import type { PrefsLayersOptions } from './openLayers';
 import { lateStorage, settle, testStorage } from './openLayers.fixture';
 import { createPrefsStore, type PrefChange, type PrefsStore } from './store';
 import { at, scoped, where } from './store.layerWrites.fixture';
@@ -29,6 +31,14 @@ function opened(repo: PrefLayerSource, user: Record<string, unknown> = {}, shipp
   const heard: PrefChange[][] = [];
   store.subscribe((changes) => heard.push(changes));
   return { store, user: own, heard };
+}
+
+/** A store of one layer over `storage`. */
+function alone(storage: SyncStorageAdapter, schema: PrefGroup = SCHEMA) {
+  const store = openPrefsSync(schema, { storage, prefix: '' }) as PrefsStore<PrefGroup>;
+  const heard: PrefChange[][] = [];
+  store.subscribe((changes) => heard.push(changes));
+  return { store, heard };
 }
 
 describe('replacing a layer', () => {
@@ -155,6 +165,69 @@ it('emptying one of two layers over one storage, before it is told of a write, t
   expect([store.get('m'), heard.flat()]).toEqual([0, told({ m: 0 })]);
 });
 
+describe('writes whose notices are still to come when a layer is replaced', () => {
+  const scopedSchema = group({ n: scoped(), m: number() });
+  const pathsIn = (heard: PrefChange[][]): string[] => heard.flat().map(({ path }) => path);
+  /** Runs `then` once, as the first change is heard. */
+  const onFirst = (store: PrefsStore<PrefGroup>, then: () => void): void => {
+    const stop = store.subscribe(() => {
+      stop();
+      then();
+    });
+  };
+
+  it('are not told of again where the replacement told of them', () => {
+    const { store, heard } = opened({ values: { n: 5 } });
+    onFirst(store, () => {
+      store.set('n', 7, { layer: 'user' });
+      store.setLayer('repo', undefined);
+    });
+    store.set('m', 1, { layer: 'user' });
+    expect(heard).toEqual([told({ m: 1 }), told({ n: 7 }), []]);
+    store.set('n', 8, { layer: 'user' });
+    expect(heard[3]).toEqual(told({ n: 8 }));
+  });
+
+  it.each([true, false])('nor where the layer goes back to the storage it had, several layers: %s', (several) => {
+    const { storage } = testStorage();
+    const { store, heard } = several ? opened({ storage }) : alone(storage);
+    const layer = several ? 'repo' : 'user';
+    onFirst(store, () => {
+      store.set('n', 3, { layer });
+      store.set('n', 4, { layer });
+      store.setLayer(layer, undefined);
+      store.setLayer(layer, { storage });
+    });
+    store.set('m', 1, { layer });
+    const inOrder = heard.map((changes) => [...changes].sort((a, b) => a.path.localeCompare(b.path)));
+    expect(inOrder).toEqual([told({ m: 1 }), told({ m: 0 }), told({ m: 1, n: 4 }), [], []]);
+  });
+
+  it.each([true, false])('are still told of where it did not, several layers: %s', (several) => {
+    const { storage } = testStorage();
+    const { store, heard } = several ? opened({ storage }, {}, {}, scopedSchema) : alone(storage, scopedSchema);
+    const layer = several ? 'repo' : 'user';
+    onFirst(store, () => {
+      store.set('n', 3, { layer, ...at('ui') });
+      store.setLayer(layer, undefined);
+      store.setLayer(layer, { storage });
+    });
+    store.set('m', 1, { layer });
+    expect([store.get('n', at('ui')), pathsIn(heard)]).toEqual([3, ['m', 'm', 'm', 'n']]);
+  });
+
+  it('are told of by the replacement where they waited on the layer it emptied', () => {
+    const { storage } = testStorage();
+    const { store, heard } = opened({ values: {} }, {}, {}, scopedSchema);
+    store.setLayer('user', { storage });
+    store.setLayer('repo', { storage });
+    heard.length = 0;
+    onFirst(store, () => store.setLayer('repo', undefined));
+    store.set('n', 3, { layer: 'user', ...at('ui') });
+    expect([store.get('n', at('ui')), pathsIn(heard)]).toEqual([3, ['n']]);
+  });
+});
+
 describe('emptying a layer', () => {
   it('reads fall through, and writes to it are refused', () => {
     const { store, heard } = opened({ values: { n: 1 }, locks: ['k'] }, { n: 5 });
@@ -212,6 +285,24 @@ describe('emptying a layer', () => {
   });
 });
 
+describe('a second layer given storage to write to', () => {
+  it.each<[string, (user: SyncStorageAdapter) => PrefsLayersOptions]>([
+    ['`writes` names', (storage) => ({ layers: [{ name: 'repo', values: {} }, { name: 'user', storage }], writes: 'user' })],
+    ['was the only one at open', (storage) => ({ layers: [{ name: 'repo', values: {} }, { name: 'user', storage }] })],
+    ['was the first given storage', () => ({ layers: [{ name: 'repo', values: {} }, { name: 'user', values: {} }] })],
+  ])('leaves plain writes going to the one that %s', async (_, options) => {
+    const [user, repo] = [testStorage(), testStorage()];
+    const store = openPrefsSync(SCHEMA, options(user.storage));
+    store.setLayer('user', { storage: user.storage });
+    store.setLayer('repo', { storage: repo.storage });
+    store.set('n', 3);
+    expect([await store.flush(), repo.held('n'), user.held('n'), store.layers().map(({ writable }) => writable)]).toEqual([true, undefined, 3, [true, true]]);
+    store.setLayer('user', undefined);
+    store.set('n', 4);
+    expect([store.blocked('n'), await store.flush(), repo.held('n')]).toEqual([{ why: 'empty' }, true, undefined]);
+  });
+});
+
 describe('writes queued for the storage a layer had', () => {
   it('still reach it, and none reach the new', async () => {
     const [a, b, c] = [testStorage(), testStorage(), testStorage()];
@@ -240,6 +331,27 @@ describe('writes queued for the storage a layer had', () => {
     a.gate.ready = async () => {};
     await vi.advanceTimersByTimeAsync(30_000);
     expect([a.held('here'), a.seen.live, await store.flush()]).toEqual([1, 0, true]);
+  });
+
+  it.each<[string, Record<string, unknown>, boolean]>([
+    ['have landed, on a later try', {}, true],
+    ['never will, their storage being newer than this build', { $version: 9 }, false],
+  ])('are asked of no more once they %s', async (_, records, lands) => {
+    vi.useFakeTimers();
+    const a = testStorage(records);
+    a.gate.ready = async () => { throw new Error('away'); };
+    const caches = createOpenCaches({ areLent: false });
+    const held = caches.hold({ storage: a.storage, prefix: '', readOnly: false }, []);
+    const store = createPrefsStore(SCHEMA, { layers: [{ name: 'user', ...held }], open: () => caches.hold({ storage: testStorage().storage, prefix: '', readOnly: false }, []) });
+    store.set('n', 1);
+    store.setLayer('user', { storage: testStorage().storage });
+    expect(await store.flush()).toBe(false);
+    a.gate.ready = async () => {};
+    await vi.advanceTimersByTimeAsync(30_000);
+    const asked = vi.spyOn(held.cache, 'flush');
+    const closed = vi.spyOn(held.cache, 'close');
+    expect([await store.flush(), await store.flush(), a.held('n')]).toEqual([lands, lands, lands ? 1 : undefined]);
+    expect([await store.close(), asked.mock.calls.length, closed.mock.calls.length, a.seen.live]).toEqual([lands, 0, 0, 0]);
   });
 
   it('are waited for by close, which answers whether they landed', async () => {
@@ -362,15 +474,6 @@ describe('what leaves the old source in place', () => {
     expect([store.get('n'), heard, b.seen.live]).toEqual([1, [], 0]);
     store.set('n', 3);
     expect([heard, await store.flush(), a.held('n')]).toEqual([[told({ n: 3 })], true, 3]);
-  });
-
-  it('a second layer to write to where nothing says which is', () => {
-    const [a, b] = [testStorage(), testStorage()];
-    const store = openPrefsSync(SCHEMA, { layers: [{ name: 'near', values: {} }, { name: 'far', values: {} }] });
-    store.setLayer('near', { storage: a.storage });
-    expect(store.blocked('n')).toBeUndefined();
-    expect(() => store.setLayer('far', { storage: b.storage })).toThrow(/near, far/);
-    expect(store.layers().map(({ writable }) => writable)).toEqual([true, false]);
   });
 
   it('a name the store has no layer for, a closed store, and one made without open: it warns', async () => {

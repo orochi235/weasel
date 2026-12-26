@@ -1,27 +1,13 @@
-import type { StorageAdapter, SyncStorageAdapter } from '@weasel-js/storage';
+import type { SyncStorageAdapter } from '@weasel-js/storage';
 import { prefLeaves, type PrefGroup } from '@weasel-js/prefs-schema';
 import { createOpenCaches } from './openCaches';
-import { holdLayers, layersNamed, type PrefsCommonOptions, type PrefsLayersOptions, storedIn, storeOverLayers, syncLayersNamed } from './openLayers';
+import { holdLayers, layersNamed, type PrefsLayersOptions, type PrefsOptions, storedIn, storeOverLayers, syncLayersNamed } from './openLayers';
 import type { PrefsStore } from './store';
-
-/** A store's records in one set of storage, its only layer, called `user`. */
-export interface PrefsStorageOptions {
-  storage: StorageAdapter;
-  /** Prepended to every record's key: `'myapp.prefs.'`. */
-  prefix: string;
-}
-
-/** Options for `openPrefs`: `storage` and `prefix`, or `layers`. */
-export type PrefsOptions = PrefsCommonOptions & (PrefsStorageOptions | PrefsLayersOptions);
-
-/** Options for `openPrefsSync` and `usePrefsStore`: as `openPrefs` takes, with storage that can be read at once. Of several
- *  layers only the one written to needs such storage; another says nothing until it has been read. */
-export type PrefsSyncOptions = PrefsCommonOptions & ((PrefsStorageOptions & { storage: SyncStorageAdapter }) | PrefsLayersOptions);
 
 /** Load every stored value for `schema`, migrate it, and return the store. It waits for every layer to be read. */
 export async function openPrefs<S extends PrefGroup>(
   schema: S,
-  options: PrefsOptions,
+  options: PrefsOptions | PrefsLayersOptions,
 ): Promise<PrefsStore<S>> {
   // A schema, or layers, it refuses throw before storage is opened or migrated.
   prefLeaves(schema);
@@ -42,10 +28,12 @@ export async function openPrefs<S extends PrefGroup>(
 }
 
 /** `openPrefs` for an adapter that reads synchronously: the store is ready
- *  on return, so values can be read before anything renders. */
+ *  on return, so values can be read before anything renders. Of several layers
+ *  only the one written to needs such an adapter; another says nothing until it
+ *  has been read. */
 export function openPrefsSync<S extends PrefGroup>(
   schema: S,
-  options: PrefsSyncOptions,
+  options: (PrefsOptions & { storage: SyncStorageAdapter }) | PrefsLayersOptions,
 ): PrefsStore<S> {
   prefLeaves(schema);
   const layers = syncLayersNamed(options);

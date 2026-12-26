@@ -4,9 +4,9 @@
 import { createChangeBatch, createKeyedEmitter } from '@weasel-js/registry';
 import { LOCKS_RECORD, VERSION_RECORD } from '@weasel-js/prefs-schema';
 import type { RecordChange } from '@weasel-js/storage';
-import type { OpenedLayers } from './layeredSource';
-import type { LayerSnapshots } from './layeredSource';
-import { reachSplit, type RecordSnapshots } from './snapshot';
+import { isApart } from './layerNotices';
+import type { LayerSnapshots, OpenedLayers } from './layeredSource';
+import { reachSplit, type RecordSnapshots, type Snapshot } from './snapshot';
 
 /** One leaf changing, as a store subscriber hears it: the value readers now
  *  see, and whether this store or another writer made the change. */
@@ -48,9 +48,9 @@ export interface StoreTelling {
   /** Run `write`, telling of every change in it at once. */
   batch<T>(write: () => T): T;
   subscribe(listener: (changes: PrefChange[]) => void): () => void;
-  /** Tell, or have a batch running tell, that something this store did changed the current value of the leaves at `paths`,
-   *  which may be none. */
-  tell(paths: readonly string[]): void;
+  /** Tell, or have a batch running tell, of the leaves at `paths`, maybe none, that replacing a layer changed. A notice still
+   *  to come of a write this told of already does not tell of it again. */
+  tellReplaced(paths: readonly string[]): void;
   /** Hear no more changes and tell no one. */
   close(): void;
 }
@@ -69,17 +69,33 @@ export function createStoreTelling(
     return told;
   };
   const telling = createTeller((path) => snapshots.current().byPath.get(path));
-  // The app's own code, which may throw: before the cache, so a store that fails to open leaves nothing on it.
   const tell = (paths: readonly string[]): void => telling.changed(new Map(paths.map((path) => [path, 'local'])));
+  /** Each leaf a replacement told of, as all of it was then, until a notice tells of it. */
+  const toldBy = new Map<string, Snapshot>();
+  const forgetTold = (told: Map<string, PrefChange['origin']>): Map<string, PrefChange['origin']> => {
+    if (toldBy.size === 0) return told;
+    const now = snapshots.current();
+    for (const path of [...told.keys()]) {
+      const then = toldBy.get(path);
+      if (then && !isApart(then, now, path)) told.delete(path);
+      else toldBy.delete(path);
+    }
+    return told;
+  };
+  // The app's own code, which may throw: before the cache, so a store that fails to open leaves nothing on it.
   const stopParents = subscribeParents(() => tell(snapshots.reread()));
   const stopCache = layers.subscribe((changes, layer) => {
     const records = changes.filter((c) => c.name !== VERSION_RECORD && (c.name !== LOCKS_RECORD || canLock));
-    if (records.length > 0) telling.changed(toldOf(records, layer));
+    if (records.length > 0) telling.changed(forgetTold(toldOf(records, layer)));
   });
   return {
     batch: telling.batch,
     subscribe: telling.subscribe,
-    tell,
+    tellReplaced: (paths) => {
+      const now = snapshots.current();
+      for (const path of paths) toldBy.set(path, now);
+      tell(paths);
+    },
     close: () => {
       stopCache();
       stopParents();

@@ -310,7 +310,7 @@ export function createPrefsStore<S extends PrefGroup>(
   const edits = layersNow().map((_, index) => (several ? layerEdits({ source, cache: cacheOf(index), current, version, index, snapshots: several, layered }) : editsOfOne(cacheOf(index))));
   const written = layerWrites({ source, layered, opened, layersNow, edits, batch: telling.batch, warnIfClosed });
   const locks = storeLocks({ leaves, layersNow, version, warnIfClosed });
-  const sources = layerReplacing({ opened, open: 'layers' in given ? given.open : undefined, snapshots, tell: telling.tell, isClosed: () => closed });
+  const sources = layerReplacing({ opened, open: 'layers' in given ? given.open : undefined, snapshots, tell: telling.tellReplaced, isClosed: () => closed });
   let closing: Promise<boolean> | undefined;
   return {
     schema,

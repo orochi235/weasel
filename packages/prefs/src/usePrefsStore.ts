@@ -1,8 +1,8 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { prefLeaves, type PrefGroup } from '@weasel-js/prefs-schema';
-import type { PrefsStorageOptions, PrefsSyncOptions } from './open';
+import type { SyncStorageAdapter } from '@weasel-js/storage';
 import { createOpenCaches } from './openCaches';
-import { holdLayers, type PrefsLayersOptions, storeOverLayers, syncLayersNamed } from './openLayers';
+import { holdLayers, type PrefsLayersOptions, type PrefsOptions, storeOverLayers, syncLayersNamed } from './openLayers';
 import type { PrefsStore } from './store';
 
 /** The store open for one schema, and how many mounted components hold it. */
@@ -11,20 +11,19 @@ interface Held {
   holders: number;
 }
 
-/** The store options `usePrefsStore` takes: a store's, with the synchronous storage it reads at once. */
-export type UsePrefsStoreOptions = PrefsSyncOptions;
+/** The store options `usePrefsStore` takes, or `PrefsLayersOptions`: a store's, with the synchronous storage it reads at once. */
+export type UsePrefsStoreOptions = PrefsOptions & { storage: SyncStorageAdapter };
 
 /** What a store is opened over, as components are compared by it: the `layers` array, or the storage and prefix. */
 interface Origin {
   over: object;
   prefix: string;
 }
-function originOf(options: UsePrefsStoreOptions): Origin {
-  const { layers, storage, prefix } = options as Partial<PrefsLayersOptions & PrefsStorageOptions>;
-  if (layers) return { over: layers, prefix: '' };
+function originOf(options: UsePrefsStoreOptions | PrefsLayersOptions): Origin {
+  if (options.storage) return { over: options.storage, prefix: options.prefix };
   // Neither form: say so, rather than fail to look it up.
-  if (!storage) syncLayersNamed(options);
-  return { over: storage!, prefix: prefix! };
+  if (!options.layers) syncLayersNamed(options);
+  return { over: options.layers, prefix: '' };
 }
 
 const caches = createOpenCaches({ areLent: true });
@@ -55,7 +54,7 @@ function closeUnheldSoon({ over, prefix }: Origin, schema: PrefGroup, entry: Hel
   });
 }
 
-function acquire<S extends PrefGroup>(schema: S, options: UsePrefsStoreOptions): PrefsStore<S> {
+function acquire<S extends PrefGroup>(schema: S, options: UsePrefsStoreOptions | PrefsLayersOptions): PrefsStore<S> {
   prefLeaves(schema);
   const origin = originOf(options);
   const entry = heldOf(origin, schema);
@@ -96,7 +95,7 @@ function acquire<S extends PrefGroup>(schema: S, options: UsePrefsStoreOptions):
  * What `setLayer` gives a layer is seen by every component sharing the store, and lasts as long as it does: the store
  * opened after the last of them unmounts starts from `layers` again.
  */
-export function usePrefsStore<S extends PrefGroup>(schema: S, options: UsePrefsStoreOptions): PrefsStore<S> {
+export function usePrefsStore<S extends PrefGroup>(schema: S, options: UsePrefsStoreOptions | PrefsLayersOptions): PrefsStore<S> {
   const { over, prefix } = originOf(options);
   const hold = useCallback(() => {
     const entry = heldOf({ over, prefix }, schema);

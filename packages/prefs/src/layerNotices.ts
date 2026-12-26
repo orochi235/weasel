@@ -45,13 +45,15 @@ export const withRecords = (under: NamedRecords, moved: ReadonlyMap<string, unkn
 const readsApart = (a: Heard, b: Heard, path: string): boolean => !deepEqual(a.byPath.get(path), b.byPath.get(path));
 const holdsApart = (a: Heard, b: Heard, path: string): boolean =>
   !deepEqual(a.held.get(path), b.held.get(path)) || a.auto.has(path) !== b.auto.has(path) || a.unset.has(path) !== b.unset.has(path);
+/** Whether anything about the leaf at `path` differs: its current value, or what is held for any option. */
+export const isApart = (a: Heard, b: Heard, path: string): boolean => readsApart(a, b, path) || holdsApart(a, b, path);
 
 /** Which leaves the subscribers of a store of several layers hear of. */
 export interface LayerNotices {
   /** The leaves subscribers hear of for `changes` to the layer at `layer`, each with who made the change. */
   told(changes: readonly RecordChange[], layer: number): Map<string, RecordChange['origin']>;
   /** Read again after the layer at `layer` was given another cache: the paths of the leaves whose current value that
-   *  changed. A notice of the old cache's still to come is not awaited. */
+   *  changed, and of those left untold until a notice of the old cache's, which is not awaited. */
   replaced(layer: number): string[];
   /** Read again after the parents changed: the paths of the leaves whose current value that changed. */
   reread(): string[];
@@ -89,8 +91,9 @@ export function createLayerNotices<R extends LayersReading>({ paths, records, cu
     return out;
   };
 
-  /** The leaves `changes` to one layer reach, and those of them whose current value is not as last heard. */
-  const hear = (changes: readonly RecordChange[], layer: number): { reached: Map<string, RecordChange['origin']>; changed: string[] } => {
+  /** The leaves to tell of for `changes` to one layer. Those of a cache put in its place are told of only where the current
+   *  value changed, or where the notice they waited on will not come now. */
+  const hear = (changes: readonly RecordChange[], layer: number, isReplaced: boolean): Map<string, RecordChange['origin']> => {
     const now = current();
     const own = announcedRecords[layer]!;
     const named = new Map(changes.map((change) => [change.name, change]));
@@ -118,19 +121,27 @@ export function createLayerNotices<R extends LayersReading>({ paths, records, cu
     reachSplit(out, before, after);
 
     const last = heard;
+    if (isReplaced) {
+      for (const path of [...out.keys()]) {
+        const wasOwed = owed.has(path) && !isPending(path) && holdsApart(last, now.snapshot, path);
+        if (!wasOwed && !readsApart(last, now.snapshot, path)) out.delete(path);
+      }
+    }
     owed = new Set(paths.filter((path) => (named.has(path) || owed.has(path)) && !out.has(path) && isPending(path)));
-    heard = announced === now ? now.snapshot : hearing((path) => (out.has(path) || !isPending(path) ? now.snapshot : last));
-    return { reached: out, changed: [...out.keys()].filter((path) => readsApart(last, now.snapshot, path)) };
+    // What a replacement leaves untold is still to be told of, by a notice of the same change if one comes.
+    if (isReplaced) heard = hearing((path) => (out.has(path) ? now.snapshot : last));
+    else heard = announced === now ? now.snapshot : hearing((path) => (out.has(path) || !isPending(path) ? now.snapshot : last));
+    return out;
   };
 
   return {
-    told: (changes, layer) => hear(changes, layer).reached,
+    told: (changes, layer) => hear(changes, layer, false),
     replaced: (layer) => {
       const [own, next] = [announcedRecords[layer]!, records()[layer]!];
       const names = new Set([...own.keys(), ...[...next.entries()].map(([name]) => name)]);
       const changes = [...names].filter((name) => !Object.is(own.get(name), next.get(name))).map((name): RecordChange => ({ name, value: next.get(name), origin: 'local' }));
       // With none, a leaf may still be owed that waited on a notice of the old cache's.
-      return hear(changes, layer).changed;
+      return [...hear(changes, layer, true).keys()];
     },
     reread: () => {
       const now = current();

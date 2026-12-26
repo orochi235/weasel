@@ -9,7 +9,7 @@ import { prefStartsAuto } from './autoReset';
 import { FOLD_NOTHING, foldLayers } from './foldLayers';
 import { type JoinedCache, joinLayers } from './joinedCache';
 import { createLayerNotices, type LayerNotices, type LayersReading, type NamedRecords, withRecords } from './layerNotices';
-import { fitsPrefLeaf, type LayerCache, type LayerState, lockerOf, locksIn, mayHold, type PrefCacheLayers, type StoreCache, type StoreLayer, storeLayersOf, writesOf } from './layers';
+import { canWriteTo, fitsPrefLeaf, type LayerCache, type LayerState, lockerOf, locksIn, mayHold, type PrefCacheLayers, type StoreCache, type StoreLayer, storeLayersOf } from './layers';
 import { leafRecordOf } from './leafRecord';
 import { repairedOverridesOf } from './repairedOverrides';
 import { autoHeldOf, holdersOf, knownSelectorsOf, type LeavesHeld, pinnedUnsetHeld, type Snapshot, snapshotOf, type Snapshots, type SnapshotSource } from './snapshot';
@@ -30,23 +30,27 @@ export interface OpenedLayers {
   isHeld(path: string): boolean;
   /** Hear each change to a layer's cache with the layer's index, whichever cache it has by then. */
   subscribe(listener: (changes: RecordChange[], layer: number) => void): () => void;
-  /** Give the layer at `index` another source. Throws, changing nothing, where that leaves two to write to and nothing says
-   *  which. */
-  replace(index: number, next: LayerState): void;
+  /** Give the layer at `index` another source. Answers what puts back the one it had. */
+  replace(index: number, next: LayerState): () => void;
 }
 
 /** The layers `given` names for a store over `leaves`. Warns of a leaf that may be held in none of them. */
 export function openLayers(given: OwnedRecordCache | PrefCacheLayers, leaves: ReadonlyMap<string, PrefLeaf>): OpenedLayers {
   const { layers, writes: chosen } = storeLayersOf(given);
+  // A store with no layer to write to when it opened writes to the first given storage, from then on.
+  let writes = chosen;
   const nowhere = new Set([...leaves].filter(([, leaf]) => !layers.some(({ name }) => mayHold(leaf, name))).map(([path]) => path));
   for (const path of nowhere) {
     console.warn(`[prefs] "${path}" may be held only in layers the store does not have (${leaves.get(path)!.layers!.join(', ')}), so it reads as its schema starts it`);
   }
   const isPlain = layers.length === 1 && !layers[0]!.readOnly && nowhere.size === 0;
-  // A store none of whose layers could be written to when it opened writes to the first that can.
-  let writes = chosen;
   const joined = isPlain ? undefined : joinLayers(layers, () => writes, (layer, record) => mayHold(leaves.get(record), layer));
   const listening = new Set<(index: number) => void>();
+  const put = (index: number, layer: StoreLayer, writesTo: number): void => {
+    layers[index] = layer;
+    writes = writesTo;
+    for (const move of listening) move(index);
+  };
   return {
     layers,
     cacheNow: () => joined ?? layers[0]!.cache,
@@ -68,10 +72,10 @@ export function openLayers(given: OwnedRecordCache | PrefCacheLayers, leaves: Re
       };
     },
     replace: (index, { cache, readOnly, isEmpty, source, stop }) => {
-      const next = { ...layers[index]!, cache, readOnly, isEmpty, source, stop };
-      if (chosen < 0) writes = writesOf(layers.map((layer, i) => (i === index ? next : layer)));
-      layers[index] = next;
-      for (const move of listening) move(index);
+      const [was, wroteTo] = [layers[index]!, writes];
+      const next = { ...was, cache, readOnly, isEmpty, source, stop };
+      put(index, next, writes < 0 && canWriteTo(next) ? index : writes);
+      return () => put(index, was, wroteTo);
     },
   };
 }

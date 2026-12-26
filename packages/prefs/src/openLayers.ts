@@ -2,7 +2,7 @@
 // any storage is opened, and the cache each is read through.
 
 import type { PrefGroup, PrefLineage, PrefValidator } from '@weasel-js/prefs-schema';
-import type { SyncStorageAdapter } from '@weasel-js/storage';
+import type { StorageAdapter, SyncStorageAdapter } from '@weasel-js/storage';
 import type { PrefBlend } from './blend';
 import { checkLayerNames, isFixedSource, type OpenedSource, type PrefCacheLayer, type PrefLayer, type PrefLayerSource, writesOf } from './layers';
 import type { PrefsMigration } from './migrated';
@@ -10,8 +10,11 @@ import type { CacheRequest, HeldCache, OpenCaches } from './openCaches';
 import { fixedCache } from './readOnlyCaches';
 import { createPrefsStore, type PrefsStore } from './store';
 
-/** What `openPrefs` takes however a store's records are kept. */
-export interface PrefsCommonOptions {
+/** Options for `openPrefs` and `openPrefsSync`: a store's records in one set of storage, its only layer, called `user`. */
+export interface PrefsOptions {
+  storage: StorageAdapter;
+  /** Prepended to every record's key: `'myapp.prefs.'`. */
+  prefix: string;
   /** `migrations[i]` takes stored records from version `i` to `i + 1`. The
    *  current version is `migrations.length`. Each layer is migrated by itself, from its own version. */
   migrations?: readonly PrefsMigration[];
@@ -28,20 +31,25 @@ export interface PrefsCommonOptions {
   lineage?: PrefLineage;
 }
 
-/** A store's records in several layers. */
-export interface PrefsLayersOptions {
+/** Options for `openPrefs`, `openPrefsSync`, and `usePrefsStore` in place of `PrefsOptions`: a store's records in several
+ *  layers. */
+export interface PrefsLayersOptions extends Pick<PrefsOptions, 'migrations' | 'validators' | 'blends' | 'lineage'> {
+  storage?: undefined;
+  prefix?: undefined;
   /** Nearest first: the first one holding a value for what is read answers, and the schema where none does. */
   layers: readonly PrefLayer[];
   /** The layer a write goes to that names none, unless the leaf's own `layers` lists one that can be written. Required where
-   *  more than one can be. */
+   *  more than one can be. Where none can, it is the first that `setLayer` gives storage to write to. */
   writes?: string;
 }
 
 /** The layers a store's options name, `storage` and `prefix` alone being one called `user`, and the index of the one it
  *  writes to, -1 for none. Throws where they can't be opened. */
 export function layersNamed(options: object): { layers: readonly PrefLayer[]; writes: number } {
-  const { storage, prefix, layers, writes } = options as Partial<PrefsLayersOptions> & Partial<Extract<PrefLayerSource, { storage: unknown }>>;
-  if ((storage === undefined) === (layers === undefined)) throw new Error('[prefs] a store is opened over `storage` and `prefix`, or over `layers`: give one of the two');
+  const { storage, prefix, layers, writes } = options as Partial<PrefsOptions> & Pick<Partial<PrefsLayersOptions>, 'layers' | 'writes'>;
+  if ((storage === undefined) === (layers === undefined) || (storage && writes !== undefined)) {
+    throw new Error('[prefs] a store is opened over `storage` and `prefix`, or over `layers` and the one it `writes` to: give one of the two');
+  }
   if (storage) return { layers: [{ name: 'user', storage, prefix }], writes: 0 };
   checkLayerNames(layers!.map(({ name }) => name));
   for (const layer of layers!) checkSource(layer.name, layer);
@@ -74,7 +82,7 @@ function openSource(name: string, source: PrefLayerSource, caches: OpenCaches, m
   checkSource(name, source);
   const stored = storedIn(source);
   if (stored) return caches.hold(stored, migrations);
-  return { cache: fixedCache(name, source as Extract<PrefLayerSource, { values: unknown }>, migrations), stop: () => {}, migrated: false };
+  return { cache: fixedCache(name, source as Extract<PrefLayerSource, { values: unknown }>, migrations), stop: (drained) => drained?.(), migrated: false };
 }
 
 /** Every one of `layers` open, and what of the records migrated is still to be sent. */
@@ -108,7 +116,7 @@ export function holdLayers(layers: readonly PrefLayer[], caches: OpenCaches, mig
 
 /** A store over the layers `held`, which opens those `setLayer` gives it through `caches`. They are let go of where it throws. */
 export function storeOverLayers<S extends PrefGroup>(
-  schema: S, held: HeldLayers, caches: OpenCaches, options: PrefsCommonOptions & { writes?: string }, onClose?: () => void,
+  schema: S, held: HeldLayers, caches: OpenCaches, options: Omit<PrefsLayersOptions, 'storage' | 'prefix' | 'layers'>, onClose?: () => void,
 ): PrefsStore<S> {
   const { migrations = [], validators, blends, lineage, writes } = options;
   const open = (name: string, source: PrefLayerSource): OpenedSource => {

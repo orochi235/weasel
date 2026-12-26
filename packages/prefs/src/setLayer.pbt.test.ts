@@ -1,7 +1,8 @@
 /**
  * Property test of `setLayer`: layers given storage, fixed values, and nothing in random turns, some sharing storage, with
  * writes and locks between, in batches, and from inside a subscriber. What a store says at the end is what one opened over
- * the same sources says, and what its subscribers last heard of each leaf is always what it reads.
+ * the same sources says, and what its subscribers last heard of each leaf is always what it reads. What a replacement told
+ * of is not told again while nothing about the leaf changes.
  */
 import * as fc from 'fast-check';
 import { deepEqual } from '@weasel-js/registry';
@@ -82,14 +83,32 @@ it('a store whose layers were replaced reads as one opened over what they are no
       if (each.do !== 'replace') return run(store, each);
       const index = NAMES.indexOf(each.layer);
       if (each.source !== SAME) now[index] = each.source;
+      isReplacing = true;
       store.setLayer(each.layer, sourceOf(now[index], pool));
+      isReplacing = false;
     };
+    /** By leaf, all there was to it when a replacement last told of it, until something else does. */
+    const toldBy = new Map<string, unknown>();
+    const stateOf = (path: string): unknown => [store.get(path), store.scope(path), store.isAuto(path), store.isSet(path)];
+    let isReplacing = false;
+    let isBatching = false;
     const heard = new Map(PATHS.map((path) => [path, store.get(path)]));
     const nested: Act[] = [];
     const notices: string[][] = [];
+    /** The leaves told of again for nothing. */
+    const again: string[] = [];
     store.subscribe((changes) => {
       notices.push(changes.map(({ path }) => path));
-      for (const { path, value } of changes) heard.set(path, value);
+      const isReplacement = isReplacing;
+      isReplacing = false;
+      for (const { path, value } of changes) {
+        heard.set(path, value);
+        // A batch may put back what it changed, and still tells of it.
+        if (!(isBatching && notices.length === 1) && toldBy.has(path) && deepEqual(toldBy.get(path), stateOf(path))) again.push(path);
+        toldBy.delete(path);
+        if (isReplacement) toldBy.set(path, stateOf(path));
+      }
+      if (isReplacement && notices.length > 1) t.count('replaced from a subscriber');
       const next = nested.shift();
       if (next) does(next);
     });
@@ -98,6 +117,7 @@ it('a store whose layers were replaced reads as one opened over what they are no
       const before = valuesOf(store);
       const was = now[NAMES.indexOf(acts[0]!.layer)];
       notices.length = 0;
+      isBatching = isBatch;
       if (isBatch) store.batch(() => acts.forEach(does));
       else acts.forEach(does);
       const [first] = acts;
@@ -109,6 +129,7 @@ it('a store whose layers were replaced reads as one opened over what they are no
         t.count(isSame ? 'replaced by the same' : changed.length > 0 ? 'replaced, and changed' : 'replaced by what reads the same');
       }
       expect(PATHS.map((path) => heard.get(path))).toEqual(valuesOf(store));
+      expect(again).toEqual([]);
       nested.length = 0;
     }
     expect(await store.flush()).toBe(true);
@@ -122,6 +143,6 @@ it('a store whose layers were replaced reads as one opened over what they are no
     await Promise.all([store.close(), fresh.close()]);
     expect(pool.map(({ seen }) => seen.live)).toEqual(pool.map(() => 0));
   }), runs(400));
-  for (const label of ['replaced by the same', 'replaced, and changed', 'replaced by what reads the same']) t.atLeast(label, 5);
+  for (const label of ['replaced by the same', 'replaced, and changed', 'replaced by what reads the same', 'replaced from a subscriber']) t.atLeast(label, 5);
   warn.mockRestore();
 }, timeoutFor(400, 20));

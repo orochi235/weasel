@@ -37,13 +37,15 @@ interface Entry {
   holders: number;
   /** How many of them write to it. */
   writers: number;
+  /** What those who let go of it asked to have called once nothing is left to send. */
+  drained: (() => void)[];
   stopWatch?: () => void;
 }
 
 const canListNow = (storage: StorageAdapter): storage is SyncStorageAdapter => storage.listSync !== undefined;
 
 /** `cache` for one of the stores that share it: closing it sends queued writes and lets go, leaving it open for the others. */
-const lent = (cache: OwnedRecordCache, stop: () => void): OwnedRecordCache => {
+const lent = (cache: OwnedRecordCache, stop: OpenedSource['stop']): OwnedRecordCache => {
   const close = (): Promise<boolean> => {
     const sent = cache.flush();
     stop();
@@ -72,6 +74,7 @@ export function createOpenCaches({ areLent }: { areLent: boolean }): OpenCaches 
     const open = byPrefix.get(prefix);
     if (open) return { entry: open, isNew: false };
     const onWritesDrained = (): void => {
+      for (const drained of entry.drained.splice(0)) drained();
       if (entry.holders === 0) retire(storage, prefix, entry);
       else if (entry.writers === 0) {
         entry.stopWatch?.();
@@ -79,7 +82,7 @@ export function createOpenCaches({ areLent }: { areLent: boolean }): OpenCaches 
       }
     };
     const cache = now && canListNow(storage) ? openRecordsSync({ storage, prefix }, onWritesDrained) : openRecordsUnread({ storage, prefix }, onWritesDrained);
-    const entry: Entry = { cache, holders: 0, writers: 0 };
+    const entry: Entry = { cache, holders: 0, writers: 0, drained: [] };
     byPrefix.set(prefix, entry);
     return { entry, isNew: true };
   };
@@ -92,8 +95,9 @@ export function createOpenCaches({ areLent }: { areLent: boolean }): OpenCaches 
       let isHeld = true;
       entry.holders++;
       if (isWriter) entry.writers++;
-      const letGo = (): void => {
+      const letGo: OpenedSource['stop'] = (drained) => {
         if (!isHeld) return;
+        if (drained) entry.drained.push(drained);
         isHeld = false;
         entry.holders--;
         if (isWriter) entry.writers--;
@@ -109,9 +113,9 @@ export function createOpenCaches({ areLent }: { areLent: boolean }): OpenCaches 
           migrated = runPrefsMigrations(cache, migrations);
         }
         const view = isWriter ? cache : migratedView(cache, migrations);
-        const stop = (): void => {
+        const stop: OpenedSource['stop'] = (drained) => {
           if (!isWriter) void view.close();
-          letGo();
+          letGo(drained);
         };
         return { cache: areLent ? lent(view, stop) : view, stop, migrated };
       } catch (error) {

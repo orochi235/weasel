@@ -25,23 +25,25 @@ const isSameSource = (a: PrefLayerSource | undefined, b: PrefLayerSource): boole
   a !== undefined && 'storage' in a && 'storage' in b && a.storage !== undefined && a.storage === b.storage && (a.prefix ?? '') === (b.prefix ?? '') && isFixedSource(a) === isFixedSource(b);
 
 export function layerReplacing({ opened, open, snapshots, tell, isClosed }: LayerReplacingSource): LayerReplacing {
-  /** The caches of replaced layers, each until what was written to it has landed. */
+  /** The caches of replaced layers, each until it has nothing left to send. */
   const left = new Set<{ cache: LayerCache }>();
+  /** Whether one of them was left with a write that will never land. */
+  let isLost = false;
   /** What waits on layers that may be replaced before it is done. */
   const waiting = new Set<() => void>();
   let replaced = 0;
 
-  const send = async (leaving: { cache: LayerCache }): Promise<boolean> => {
-    const landed = await leaving.cache.flush();
-    if (landed) left.delete(leaving);
-    return landed;
-  };
   const leave = ({ cache, stop }: LayerState): void => {
+    // An emptied layer was sent nothing.
+    if (!stop) return;
     const leaving = { cache };
     left.add(leaving);
-    void send(leaving);
-    stop?.();
+    stop(() => void cache.flush().then((landed) => {
+      isLost ||= !landed;
+      left.delete(leaving);
+    }));
   };
+  const allLanded = async (answers: Promise<boolean>[]): Promise<boolean> => (await Promise.all(answers)).every(Boolean) && !isLost;
 
   /** What `ask` answers of the layers there are by the time it does: it is asked again whenever one is replaced. */
   const ofLayersNow = <T>(ask: () => Promise<T>): Promise<T> => {
@@ -81,12 +83,12 @@ export function layerReplacing({ opened, open, snapshots, tell, isClosed }: Laye
       // Nothing may have been read yet, and what the new source changes is told by comparing with this.
       snapshots.current();
       const next: LayerState = source ? { ...open!(name, source), readOnly: isFixedSource(source), isEmpty: false, source } : emptyLayer();
+      const putBack = opened.replace(index, next);
       let changed: string[];
       try {
-        opened.replace(index, next);
         changed = snapshots.replaced(index);
       } catch (error) {
-        opened.replace(index, was);
+        putBack();
         next.stop?.();
         throw error;
       }
@@ -97,11 +99,11 @@ export function layerReplacing({ opened, open, snapshots, tell, isClosed }: Laye
     },
     read: () => ofLayersNow(() => opened.cacheNow().read()),
     whenRead: () => ofLayersNow(() => opened.cacheNow().whenRead()),
-    flush: async () => (await Promise.all([opened.cacheNow().flush(), ...[...left].map(send)])).every(Boolean),
-    close: async () => {
+    flush: () => allLanded([opened.cacheNow().flush(), ...[...left].map(({ cache }) => cache.flush())]),
+    close: () => {
       const closing = [opened.cacheNow().close(), ...[...left].map(({ cache }) => cache.close())];
       for (const { stop } of opened.layers) stop?.();
-      return (await Promise.all(closing)).every(Boolean);
+      return allLanded(closing);
     },
   };
 }
