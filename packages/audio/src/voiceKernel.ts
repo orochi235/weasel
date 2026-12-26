@@ -169,11 +169,13 @@ export function createNoteKernel(note: KernelNote, sampleRate: number): VoiceKer
     let sum = 0;
     for (const tone of tones) {
       const dt = cycles * tone.ratio;
+      const phase = tone.phase;
+      // Advanced whether it sounds or not, as an oscillator's phase runs on past Nyquist.
+      tone.phase = (phase + dt) % 1;
       // An oscillator at or past Nyquist is silent, not folded back.
       if (dt >= 0.5) continue;
       const level = tone.decay === undefined ? tone.gain : tone.gain * Math.exp(-t / tone.decay);
-      sum += level * shape(tone.phase, dt);
-      tone.phase = (tone.phase + dt) % 1;
+      sum += level * shape(phase, dt);
     }
     return sum;
   });

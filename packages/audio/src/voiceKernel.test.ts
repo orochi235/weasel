@@ -181,6 +181,26 @@ describe('createNoteKernel', () => {
     voice.render(out);
     expect(crossingsHz(out, 0, out.length)).toBeCloseTo(600, -1);
   });
+
+  it('runs a partial\'s phase on while a retune holds it past Nyquist', () => {
+    const voice = createNoteKernel({ pitch: 5000, wave: { partials: [{ ratio: 4 }] }, envelope: FLAT }, RATE);
+    const bend = 2 ** (400 / 1200);
+    const before = 100;
+    const above = 37;
+    voice.render(new Float32Array(before));
+    voice.retune(1, 400);
+    const silent = new Float32Array(above);
+    voice.render(silent);
+    expect(silent.every((v) => v === 0)).toBe(true);
+    voice.retune(1, 0);
+    const out = new Float32Array(16);
+    voice.render(out);
+    const dt = (5000 * 4) / RATE;
+    const phase = before * dt + above * dt * bend;
+    for (let i = 0; i < out.length; i += 1) {
+      expect(out[i]).toBeCloseTo(Math.sin(2 * Math.PI * ((phase + i * dt) % 1)), 4);
+    }
+  });
 });
 
 describe('renderNoise', () => {
