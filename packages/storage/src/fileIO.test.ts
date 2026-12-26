@@ -198,4 +198,28 @@ describe('pickFile', () => {
     await expect(second).resolves.toBe(file);
     vi.restoreAllMocks();
   });
+
+  it.each(['click', 'pointerdown'])('after a pick made in a %s, opens again on a click no press made', async (type) => {
+    vi.useFakeTimers();
+    const open = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const listen = vi.spyOn(window, 'addEventListener');
+    const button = document.body.appendChild(document.createElement('button'));
+    button.addEventListener(type, () => void pickFile('.json'), { once: true });
+    button.dispatchEvent(new Event(type));
+    expect(open).toHaveBeenCalledTimes(1);
+    // A script cannot dispatch a trusted event, so the listener is handed one.
+    const click = listen.mock.calls.find(([t]) => t === 'click')![1] as (e: { isTrusted: boolean }) => void;
+    // The pick's own gesture sends one more click: a label's in the same task, or a press's in a later one.
+    if (type === 'pointerdown') vi.runAllTimers();
+    click({ isTrusted: true });
+    vi.runAllTimers();
+    await expect(pickFile('.json')).resolves.toBeNull();
+    click({ isTrusted: true });
+    void pickFile('.json');
+    expect(open).toHaveBeenCalledTimes(2);
+    button.remove();
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
 });

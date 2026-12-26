@@ -73,19 +73,36 @@ export function downloadBlob(blob: Blob, filename: string): void {
 /** Ends the hold of the pick that has the current user gesture; undefined while none does. */
 let releaseGesture: (() => void) | undefined;
 
-/** Claim the current user gesture, until the answer is called or the user makes another. */
+/** The events of a press, which the click it makes comes after. */
+const PRESS = /^(?:pointer|mouse|touch|key)/;
+
+/** Claim the current user gesture, until the answer is called or the user makes another: a press, or a click that no
+ *  press made, as assistive technology sends. */
 function holdGesture(): () => void {
+  // A pick made during a press is followed by that press's own click.
+  let clickDue = PRESS.test(window.event?.type ?? '');
+  // One made during a click may be followed by another in the same task, which a label sends its control.
+  let sameTask = true;
+  const taskEnd = setTimeout(() => (sameTask = false));
   const release = (): void => {
     if (releaseGesture !== release) return;
     releaseGesture = undefined;
     window.removeEventListener('pointerdown', onGesture, true);
     window.removeEventListener('keydown', onGesture, true);
+    window.removeEventListener('click', onClick, true);
+    clearTimeout(taskEnd);
   };
   const onGesture = (e: Event): void => {
     if (e.isTrusted) release();
   };
+  const onClick = (e: Event): void => {
+    if (!e.isTrusted) return;
+    if (!sameTask && !clickDue) release();
+    clickDue = false;
+  };
   window.addEventListener('pointerdown', onGesture, true);
   window.addEventListener('keydown', onGesture, true);
+  window.addEventListener('click', onClick, true);
   releaseGesture = release;
   return release;
 }
