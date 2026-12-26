@@ -7,7 +7,7 @@ import { boxCenters } from './centers';
 import { LINK_CURSOR } from '../31-themes/cursors';
 import type { StoatData } from './model';
 import { CONNECT_CURSOR, CONNECT_HANDLE, createConnectLayer, type ConnectScratch } from './handle';
-import { LINK_STROKE, linkPath, linkPose } from './link';
+import { LINK_STROKE, linkDraws, linkPath, linkPose } from './link';
 
 /** The `scene` dep erases the scene's types; Stoat's poses are rects, so the action casts it back. */
 type LinkedScene = Scene<StoatData, string, RectPose>;
@@ -36,6 +36,12 @@ function addLink(scene: LinkedScene, from: NodeId, to: NodeId): void {
     pose: { x: 0, y: 0, width: 0, height: 0 },
     data: { role: 'link', stroke: LINK_STROKE },
   }));
+}
+
+/** Whether a link between two boxes would show. Boxes that touch or overlap leave it no line to draw or pick. */
+function canLink(scene: LinkedScene, from: NodeId, to: NodeId): boolean {
+  const [a, b] = [worldPoseOf(scene, from), worldPoseOf(scene, to)];
+  return a !== undefined && b !== undefined && linkDraws(a, b);
 }
 
 /** Drags a line from a box's handle and, let go over another box, links the two. While the drag runs, the handle
@@ -78,10 +84,11 @@ export const connectAction = defineAction({
         return id;
       };
       // The box a release at a point links: the topmost one, unless that is the source, which links nothing rather
-      // than reach a box it covers.
+      // than reach a box it covers, or one the link would have no line to reach, and none once the source is gone.
       const boxAt = (at: At): NodeId | null => {
+        if (scene.incarnation(from) !== pressed) return null;
         const id = topBoxAt(at);
-        return id === from ? null : id;
+        return id && id !== from && canLink(scene, from, id) ? id : null;
       };
       // A point gesture drawn from the source box's center, which offers no target. It asks the canvas's sources
       // and the centers of the boxes a release would link, but not the grid. Shift holds the line to steps of 15
@@ -111,7 +118,7 @@ export const connectAction = defineAction({
             // another box's center links that box, as the line showed, and one onto the source links nothing. Under
             // Shift the pointer may be far from the line, so only the line's end counts.
             const hit = topBoxAt(at) ?? (snapMods(end).constrain ? null : topBoxAt(end.drag?.current ?? end.world));
-            if (hit && hit !== from) addLink(scene, from, hit);
+            if (hit && hit !== from && canLink(scene, from, hit)) addLink(scene, from, hit);
           } finally {
             // Ending the session clears its marks from the readout.
             snap?.end();
