@@ -533,9 +533,9 @@ describe('CssVarsPanel', () => {
     expect(cleared.map((m) => m.name).sort()).toEqual(fontSteps.map((s) => `--wzl-font-size-${s}`).sort());
   });
 
-  it('drops a scale edit a save leaves no step of, so a later step edit shows the scale the steps stand at', async () => {
+  it('offers no save for a scale edit with a step reset, names it and its steps, and pins none of them', async () => {
     location.hash = '#/x--a';
-    stubStore({ status: 200, body: { status: 'saved', hash: 'h2', issues: [], regenerated: true, problems: [] } });
+    const calls = stubStore({ status: 200, body: { status: 'saved', hash: 'h2', issues: [], regenerated: true, problems: [] } });
     renderWithIcons(<Workshop index={[a]} frameUrl="/frame.html" storage={createMemoryAdapter()} />);
     await openTrial('A');
     await editFontBase(String(editedBase));
@@ -543,16 +543,12 @@ describe('CssVarsPanel', () => {
     fireEvent.click(row(vars(), step).getByRole('button', { name: `Reset ${step}` }));
     await flush();
 
-    fireEvent.click(vars().getByRole('button', { name: 'Save to theme' }));
-    await waitFor(() => expect(vars().getByRole('status')).toHaveTextContent('Saved to themes/weasel.json.'));
-    await flush();
-    const field = row(vars(), 'font').getByRole('textbox', { name: `${step} value` });
-    act(() => {
-      fireEvent.change(field, { target: { value: '9' } });
-      fireEvent.blur(field);
-    });
-    await flush();
-    expect(row(vars(), 'font').getByRole('textbox', { name: 'font base' })).toHaveValue(String(fontBase));
+    expect(vars().queryByRole('button', { name: 'Save to theme' })).toBeNull();
+    const left = vars().getByRole('list', { name: 'Not saved' });
+    expect(left).toHaveTextContent('font-size scale');
+    expect(left).toHaveTextContent('reset or emptied');
+    expect(left).toHaveTextContent(`--wzl-font-size-${fontSteps[1]}`);
+    expect(calls.some((c) => c.init?.method === 'PUT')).toBe(false);
   });
 
   it('saves a token edited by hand where the theme writes its value out, and pins one it derives', async () => {

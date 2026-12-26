@@ -214,7 +214,8 @@ describe('applyTokenEdits stores edited text in the shape the token type stores'
     expect(next.components?.['panel-title-font']).toEqual({ value: ['Oswald', 'serif'], type: 'fontFamily' });
     expect(next.pins?.['panel-title-font']).toBeUndefined();
     expect(next.components?.['title-font']).toEqual(typed.components?.['title-font']);
-    expect(next.pins?.['title-font']).toEqual(['Lato']);
+    // Its reference varies by mode, so the pin covers only the mode the trial shows.
+    expect(next.pins?.['title-font']).toEqual({ by: 'mode', dark: ['Lato'] });
   });
 
   it('pins a derived token in its type\'s shape', () => {
