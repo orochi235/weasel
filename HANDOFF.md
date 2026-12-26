@@ -9,12 +9,34 @@ For the session picking this up: what is in flight and what has no other home. O
 Mike, word for word, 2026-12-25 ~18:25: "push, and then let's delve another 50 areas". `main` was pushed through 8bd3dd740f; that approval covers nothing later.
 The fifty rank highest by priority weight (6 minus the tier) times estimated unseen defects per thousand lines, the order the twelve below used, leaving those twelve out. What is left of the cut: `skulkr scour delve ls --tenant weasel`.
 - One drain, pid 22920, 3 at a time. The first four areas ran on Claude opus medium on msb, and every one started since 23:58 UTC runs on Codex; this session did not switch it. Never start a second one or reset the cut.
-- Delves pause at 60% of msb's week (29% at the start; it resets 2026-12-26 21:00 EST). The guided session's watcher does that, `ctl/delve-cap60.sh`, pid 39911: if that session ends, start another.
+- Delves pause at 60% of msb's week (29% at the start; it resets 2026-12-26 21:00 EST). The guided session's watcher does that, `ctl/delve-cap60.sh`, pid 39911: if that session ends, its successor relaunches it.
 - **The number to move:** areas ended of fifty, from `grep started ~/.local/state/weasel-skulkr/scour/delve-drain.log` since 23:28 UTC and each `delve-<area>.log`'s "stopped" line. Report what they found when all have ended.
 - Their defects go to the guided session's pools.
 - `node ~/.local/state/weasel-skulkr/round50/watch50.mjs ~/.local/state/weasel-skulkr/round50`, in the background, exits with a digest at each tenth area ended, on trouble, or when the drain goes; run it again after each exit. Mike gets a report at each ten and a full table at the end.
 
 **Asked of Mike, not answered:** whether to move `packages/svg/src`'s flat files into topic folders (`smil/`, `css/`, `read/`, `serialize/`), which would give `smil` its own areas. Don't start it without a yes, nor before the `svg.groups` and `svg.animate` delves end and their fixes land.
+
+## Guided fix drives on the fifty-delve round (2026-12-25, msb account, from ~18:45 EST), start here too
+
+Mike, word for word, carried from earlier batons: "we should be running multiple parallel guided fix rounds and passing the baton until the queue is empty", "let's keep the fix runs going, 4 at a time. landing doesn't count", "what are these fucking guided fix rounds with one fix? we're supposed to be batching by default", "make sure we don't spawn any more small batches", "you can batch areas into one fix round", "12? i thought the number was either 16 or 32 lol" (16 is the floor). Today:
+- ~18:45 "pool the new delve defects as they land"
+- ~19:00 "let's do a triage pass", then "that's what i'm asking for when i ask for a triage round": a triage round means `skulkr scour triage run` over the defects triage has not read (the topbar's awaiting-triage count), not a table of the asks.
+- ~19:05 "all as recommended": 17 rulings recorded (seven filed in docs/TODO.md "Scour filings", 5ea0253f90; the rest fix).
+- ~20:45 "no need to stop it. keep going and pass the baton when appropriate", about the unattended `skulkr scour fix drain` (pid 60785, started by no session) that fixed and is landing kernel3d.snap and prefs-editor.PrefSchemaEditor.model. Leave it running.
+
+**The number to move:** fixable defects on the queue: `skulkr scour fix ls --tenant weasel`, then `skulkr scour fix <area> --dry` per area (asks-only areas show 0). Skip prefs-editor, ui.components.transport, and areas held by a delve or triage (`skulkr scour triage ls`, "held by").
+
+**Four fixer subagents of the parent session were running at the pass** (they die when its tab closes; their guided runs stay open and resume): font.outline.parser, audio.engine, modes, ui.components.part2_2. `skulkr scour drive ls --tenant weasel` lists open guided runs; relaunch one fixer per open run with the standard brief (it reopens the run). A run whose branch tip is already green just needs its report.
+
+**Green, not sent anywhere: the merger (76740) exited and Mike has not said who merges now.** Each has my changeset raise on top (behavior a caller can see = major; opt-in API minor; docs-only patch). Details per branch in the green ledger: 1841 scour1841-group-b1 cadb7c3e63, 1847 scour1847-routing.keymaps-b2 0c6c7fcf93, 1845 scour1845-group-b1 f7b882c323, 1843 scour1843-ui.components.Bar-b3 e16e682d8d, 1862 scour1862-ui.components.part1_2-b2 f5c377574f, 1857 scour1857-core.canvas.renderWorker-b2 d0823ed956 (benched: tiled no-host frame within noise, toJSON 20-35% faster, snapshot +0.33 ms), 1858 scour1858-svg.groups-b2 aa6948c073.
+
+**Next pools when slots free:** renderer.testing.parity (16) alone; core.core.scene.recording (15) + core.core.scene.serialization (6); renderer.gpu (11) + core.canvas.viewHooks (9). renderer.images, editing.actions.insert, and tiles were still under delve.
+
+**Asked of Mike, open:** who merges now; guides.guides D44/D45, whether alignment and spacing tolerances scale with the view (my pick, a fraction of a screen pixel), the boxes, or tighten to 1e-6.
+
+**The 60% delve watcher** (`ctl/delve-cap60.sh` in the controller's scratchpad, pid 39911) dies with the parent session: the successor relaunches it at once and tells the "Weasel delve round by priority" session, which relies on it.
+
+**skulkr fixed today, local, not pushed:** c2986bb4 (hand-landed runs stayed open), 40b0024f (asked questions re-offered as fixable), 86978e23 (revert-then-cherry-pick read as reverted), c5d31b28 (triage ask list kept moved defects), 94653f01 (`rule` refuses a moved defect's old id).
 
 ## The round of delves by priority and what is left to find is done (2026-12-25, msb account, 12:55 to about 14:30 EST)
 
