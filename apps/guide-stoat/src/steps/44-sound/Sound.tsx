@@ -77,7 +77,7 @@ function SoundApp() {
   );
   const [height, setHeight] = useState(CANVAS.value);
   const [dragged, setDragged] = useState(LOG.value);
-  const { row, width, seam } = useSplit(LOG, dragged);
+  const { row, width, seam } = useSplit(LOG, dragged, 'trailing');
   const toggle = () => {
     log.clear();
     sound.toggle();
@@ -119,7 +119,7 @@ function SoundApp() {
             <SnapClick engine={sound.engine} record={log.record} />
           </SceneCanvas>
         </section>
-        <ResizeHandle {...seam} invert onInput={setDragged} onChange={setDragged} aria-label="Resize log" />
+        <ResizeHandle {...seam} onInput={setDragged} onChange={setDragged} aria-label="Resize log" />
         <SidebarPanel className="sound-panel" title="Booked">
           <BookingLog rows={log.rows} />
         </SidebarPanel>

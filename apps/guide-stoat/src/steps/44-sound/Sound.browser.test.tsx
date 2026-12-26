@@ -14,6 +14,7 @@ import { patternInstrument } from './patternInstrument';
 import { STORAGE_KEY } from './PatternLab';
 import { START_VIEW, Sound } from './Sound';
 import { expectPanesFit } from '../37-views/testing/narrowFrame';
+import { expectSeamFollows } from '../37-views/testing/seamDirection';
 
 type At = { x: number; y: number };
 
@@ -200,4 +201,8 @@ it('offers no way to add a second trial or clone this one', async () => {
   const app = await mount();
   expect(within(app.trial).queryByRole('button', { name: 'Clone trial' })).toBeNull();
   expect(document.querySelector('[aria-label="Add trial"]')).toBeNull();
+});
+
+it('moves the log\'s seam the way the pointer and the arrows go, in either direction', async () => {
+  await expectSeamFollows(<Sound />, 'Resize log');
 });

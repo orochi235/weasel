@@ -212,7 +212,9 @@ from `theme.ts`. Each view opens at a fixed camera, so the test knows where ever
 ```
 
 The seam's range assumes a row wide enough for both views, so `useSplit` measures the row and narrows it. The width
-last dragged is kept as it was, and a wider frame gives it back:
+last dragged is kept as it was, and a wider frame gives it back. The caller says whether the sized pane leads the row
+or trails it, and `useSplit` reads the row's direction with step 10's `useRtl` and answers the seam's `invert`, so a
+drag or an arrow moves the seam the way it goes in a right-to-left layout too, where the panes trade sides:
 
 ```tsx
 --8<-- "stoat/src/steps/37-views/split.ts:pane-bounds"
@@ -229,5 +231,6 @@ opening camera. The first drags Work in the left view and waits for the right vi
 second pans the left view with the wheel and finds four points of the right view unchanged. The third grabs the
 right view's outline in the minimap and drags it 13 pixels left, which moves the right view by that distance over
 the minimap's scale, and waits for Start to appear where Work was. The fourth mounts the example in a frame 375
-pixels wide and sends the seam to each end: both views keep a width inside the frame. They run in a real browser
+pixels wide and sends the seam to each end: both views keep a width inside the frame. The fifth drags the seam and
+arrows it in a left-to-right layout, then a right-to-left one, then the first again, and finds it follows each way. They run in a real browser
 because the canvases need WebGL and the dispatcher measures real pointer events against each canvas's rect.

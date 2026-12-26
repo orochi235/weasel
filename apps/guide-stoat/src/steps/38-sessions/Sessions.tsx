@@ -44,7 +44,7 @@ interface PaneRowProps {
 
 /** Two panes and the seam between them, in a component of its own so the row is measured each time its tab opens. */
 function PaneRow({ dragged, onDrag, left, right }: PaneRowProps) {
-  const { row, width, seam } = useSplit(SPLIT, dragged);
+  const { row, width, seam } = useSplit(SPLIT, dragged, 'leading');
   return (
     <div ref={row} className="sessions-split" style={{ '--sessions-split': `${width}px` } as CSSProperties}>
       {left}
