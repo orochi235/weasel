@@ -109,4 +109,32 @@ describe("the lab's zoom on a scene canvas", () => {
     expect(camera.zoomOf(null)).toBe(2);
     expect(camera.zoomRange()).toEqual({ min: 2, max: 2 });
   });
+
+  it('tells its listeners when only the zoom axis moves, which moves the reading', () => {
+    const view: View = { x: 0, y: 0, scale: { x: 2, y: 1 } };
+    const api = { getView: () => view, subscribeView: () => () => {} } as unknown as SceneCanvasApi;
+    let published: CameraView | null = null;
+    const publish = (camera: CameraView) => {
+      published = camera;
+      return () => {};
+    };
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <CameraPublishContext.Provider value={publish}>{children}</CameraPublishContext.Provider>
+    );
+    const { rerender } = renderHook(
+      ({ axis }: { axis: 'x' | 'y' }) => useSceneCamera({ current: api }, { current: null }, { axis }),
+      { wrapper, initialProps: { axis: 'x' } },
+    );
+    const camera = published as unknown as CameraView;
+    let told = 0;
+    camera.subscribe?.(() => {
+      told += 1;
+    });
+    expect(camera.zoomOf(null)).toBe(2);
+    rerender({ axis: 'y' });
+    expect(told).toBe(1);
+    expect(camera.zoomOf(null)).toBe(1);
+    rerender({ axis: 'y' });
+    expect(told).toBe(1);
+  });
 });

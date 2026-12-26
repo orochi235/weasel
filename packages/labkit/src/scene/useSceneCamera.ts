@@ -28,7 +28,11 @@ export function useSceneCamera(
   zoom?: SceneCanvasViewport['zoom'],
 ): void {
   const options = useLatest(zoom);
-  const rangeChanges = useRangeChanges(() => rangeNow(api, options));
+  // The lab's zoom reads along the axis the canvas zooms, so moving it moves the reading.
+  const rangeChanges = useRangeChanges(
+    () => rangeNow(api, options),
+    () => limitsOf(options.current).axis,
+  );
   const camera = useMemo<CameraView>(() => {
     const get = (): View => api.current?.getView() ?? HOME;
     const limits = (): ZoomLimits => limitsOf(options.current);

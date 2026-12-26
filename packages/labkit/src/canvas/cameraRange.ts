@@ -8,19 +8,22 @@ export interface RangeChanges {
 }
 
 /**
- * Tells the returned listeners after a commit that moved `range()`'s min or max, for a camera whose limits arrive
- * as props: `zoomRange` reads them from a ref the commit writes, so a render beside the camera can read them a
- * change late, and only a notice after the commit puts that right. A commit that leaves both where they were tells
- * no one.
+ * Tells the returned listeners after a commit that moved `range()`'s min or max, or `basis()`, for a camera whose
+ * limits arrive as props: `zoomRange` reads them from a ref the commit writes, so a render beside the camera can read
+ * them a change late, and only a notice after the commit puts that right. `basis` is anything else the camera's zoom
+ * readings are measured by, such as the axis it reads its zoom along, compared by identity. A commit that leaves all
+ * of them where they were tells no one.
  */
-export function useRangeChanges(range: () => ZoomRange): RangeChanges {
+export function useRangeChanges(range: () => ZoomRange, basis?: () => unknown): RangeChanges {
   const [changes] = useState(createEmitter);
-  const last = useRef<ZoomRange | null>(null);
+  const last = useRef<{ min: number; max: number; basis: unknown } | null>(null);
   useEffect(() => {
     const { min, max } = range();
+    const now = { min, max, basis: basis?.() };
     const was = last.current;
-    last.current = { min, max };
-    if (was && (was.min !== min || was.max !== max)) changes.emit();
+    last.current = now;
+    if (was && (was.min !== min || was.max !== max || !Object.is(was.basis, now.basis)))
+      changes.emit();
   });
   return changes;
 }
