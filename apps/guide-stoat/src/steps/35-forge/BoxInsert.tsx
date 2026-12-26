@@ -62,11 +62,14 @@ export function BoxInsert({ scene }: PresetComponentProps) {
       });
       if (site.refused) return null;
       // Painted in the colors the insert carries, as a stencil's does, and otherwise in the preferences' colors, read
-      // as the box is made.
+      // as the box is made. A style naming `null` for a channel paints none there, as the kit's dep reads it.
       const box: BoxData = {
         role: 'box',
-        fill: { paint: style?.fill ?? { color: prefs.get('newBox.fill') } },
-        stroke: { paint: style?.stroke ?? { color: prefs.get('newBox.stroke') }, width: style?.strokeWidth ?? 2 },
+        fill: style?.fill === null ? {} : { paint: style?.fill ?? { color: prefs.get('newBox.fill') } },
+        stroke: {
+          ...(style?.stroke === null ? {} : { paint: style?.stroke ?? { color: prefs.get('newBox.stroke') } }),
+          width: style?.strokeWidth ?? 2,
+        },
       };
       const label = labelData(typeof text === 'string' ? text : 'Drawn');
       const applied = scene.applyBatch([

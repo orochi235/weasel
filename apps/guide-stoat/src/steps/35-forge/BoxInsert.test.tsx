@@ -116,3 +116,12 @@ it('declines a replay whose parent is gone, rather than land it elsewhere', () =
   expect(insertOf(scene, null).commit(DRAWN, { kind: 'box' }, { ...DRAWN_ENDS, parent: 'gone' })).toBeNull();
   expect(scene.nodes.size).toBe(count);
 });
+
+it('paints no fill or stroke where the insert style names none', () => {
+  const scene = createFirstScene();
+  const id = insertOf(scene).commit(DRAWN, { kind: 'box', style: { fill: null, stroke: null } }, DRAWN_ENDS)!;
+  const data = scene.get(id)!.data as { fill: { paint?: unknown }; stroke: { paint?: unknown; width?: unknown } };
+  expect(data.fill.paint).toBeUndefined();
+  expect(data.stroke.paint).toBeUndefined();
+  expect(data.stroke.width).toBe(2);
+});
