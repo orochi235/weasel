@@ -25,7 +25,7 @@ export type ModSpec = Partial<{
 }>;
 
 /** Every modifier held or not: a binding that reads its modifiers as data, or answers whatever is held. */
-export const ANY_MODS: Readonly<ModSpec> = Object.freeze({ alt: 'optional', ctrl: 'optional', meta: 'optional', shift: 'optional' });
+export const ANY_MODS: Readonly<Record<'alt' | 'ctrl' | 'meta' | 'shift', 'optional'>> = Object.freeze({ alt: 'optional', ctrl: 'optional', meta: 'optional', shift: 'optional' });
 
 /** The predicate form of {@link TargetSpec}. `hit` is the affordance hit
  *  under the pointer, for every gesture kind; `bodyTarget` is the optional
@@ -98,9 +98,10 @@ export interface KeySpec {
    *  `shift`: `?` on a US keyboard is `{ key: '?', mods: { shift: true } }`. */
   key: string | string[];
   /** The physical key, as `KeyboardEvent.code` (`'BracketRight'`), or several.
-   *  Tried before `key`, and either matching is enough: the binding then holds
-   *  on that key whatever a layout or a held modifier makes it type, and still
-   *  on any key that types `key`. `key` is what a route names the binding by. */
+   *  Tried before `key`, and either matching is enough: that key then matches
+   *  whatever character a layout or a held modifier makes it type, and so does
+   *  any key that types `key`. `mods` must still allow each modifier held, as
+   *  `{ shift: 'optional' }` does. `key` is what a route names the binding by. */
   code?: string | string[];
   mods?: ModSpec;
   phase?: PhaseSpec;
@@ -300,11 +301,13 @@ export interface CarrySpec {
 }
 
 /** System-clipboard paste of external content. Same `types` semantics as
- *  {@link DropSpec} — omitted or empty = matches any paste. */
+ *  {@link DropSpec} — omitted or empty = matches any paste. A paste event says
+ *  nothing of the modifiers held, so `mods` can require none: each is
+ *  `'optional'` or `false`, and {@link ANY_MODS} fits. */
 export interface PasteSpec {
   kind: 'paste';
   types?: string[];
-  mods?: ModSpec;
+  mods?: { [M in keyof ModSpec]: false | 'optional' };
   phase?: PhaseSpec;
 }
 

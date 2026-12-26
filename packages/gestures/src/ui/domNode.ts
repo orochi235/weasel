@@ -9,6 +9,13 @@ export function isElement(target: EventTarget | null | undefined): target is Ele
   return typeof target === 'object' && target !== null && (target as Partial<Node>).nodeType === 1;
 }
 
+/** The document `target` belongs to: a node's own, a document itself, or a window's; null for any other target. */
+export function documentOf(target: EventTarget | null | undefined): Document | null {
+  if (isNode(target)) return target.nodeType === 9 ? (target as Document) : target.ownerDocument;
+  const doc = (target as Partial<Window> | null | undefined)?.document;
+  return isNode(doc) && doc.nodeType === 9 ? doc : null;
+}
+
 const HTML_NS = 'http://www.w3.org/1999/xhtml';
 
 /** Whether `target` is the HTML element named `localName` (lowercase), in an HTML or an XHTML document, from any window. */

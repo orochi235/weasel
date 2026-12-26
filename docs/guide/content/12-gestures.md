@@ -166,7 +166,7 @@ names none, a press it opens within a tap's distance of. So a keyboard menu just
 logged. Hovers come from the dispatcher, which knows what the pointer is over, so the log has none.
 
 A release can go missing: the button comes up over another window, and the document never hears it. The canvas reads
-a move with no button down as that release, and so does the log, which ends the press there rather than log the next
+a move holding none of the press's buttons as that release, and so does the log, which ends the press there rather than log the next
 moves as a drag. Synthesized events report no buttons at all, so this holds only for a press that reported some. A new
 press of a pointer the log still thinks is held stands for the missed release too.
 

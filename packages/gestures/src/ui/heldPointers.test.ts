@@ -190,6 +190,16 @@ describe('heldPointers subscribe', () => {
     expect(later).toEqual([]);
   });
 
+  it('ends a press whose button comes up while another stays down, which the browser reports as a move', () => {
+    const el = mount();
+    const held = read(el);
+    send(el, 'pointerdown', { button: 0, buttons: 1 });
+    send(document, 'pointermove', { button: 2, buttons: 3 });
+    expect(held.count()).toBe(1);
+    send(document, 'pointermove', { button: 0, buttons: 2 });
+    expect(held.count()).toBe(0);
+  });
+
   it('reports a release read from a move with nothing held, and a window blur', () => {
     const el = mount();
     const held = read(el);

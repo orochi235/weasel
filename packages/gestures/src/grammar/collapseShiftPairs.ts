@@ -4,6 +4,7 @@ import { decodeMimeList } from './routeEscape';
 import { VALID_MOD_NAMES } from './modifierNames';
 import { formatRoute, parseRoute, type ParsedModifiers, type ParsedRoute, type PhaseAtom } from './routeGrammar';
 import { matchPhase, modRequirements, type KeyRequirements } from '../ui/match';
+import { foldKey } from '../ui/keyLetter';
 import { isCatchAllGlob, mimeEssence, mimeMatchesGlob } from '../ui/ingestTypes';
 import type { ModSpec } from '../ui/spec';
 
@@ -96,7 +97,7 @@ function keysBesideShift(mods: ParsedModifiers, apple: boolean): KeyRequirements
 function canonicalArg(r: Folded): string | undefined {
   const arg = r.folded.arg;
   if (arg === undefined) return undefined;
-  if (isKeyGesture(r.p.gesture)) return arg.toLowerCase();
+  if (isKeyGesture(r.p.gesture)) return foldKey(arg);
   if (isMimeGesture(r.p.gesture)) {
     const globs = decodeMimeList(arg);
     if (globs.some(isCatchAllGlob)) return '*';

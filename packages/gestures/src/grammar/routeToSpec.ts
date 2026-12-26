@@ -19,7 +19,7 @@ import { decodeMimeList } from './routeEscape';
  * `*` takes either button rather than being dropped.
  *
  * Throws on a route no spec can express: `keyUp`, a key, finger-count or
- * hover-motion wildcard, a target that is not a `TargetSpec` form, or a slot
+ * hover-motion wildcard, a paste requiring a modifier, a target that is not a `TargetSpec` form, or a slot
  * the gesture lacks — `held` on anything but `hover`, an `arg` where the
  * descriptor has none, a `target` where it has no target — which a spec could
  * only drop, matching more than the route says. An undefined slot is absent.
@@ -100,7 +100,9 @@ export function routeToSpec(parsed: ParsedRoute): GestureSpec {
     case 'carry':
       return withMods({ kind, ...mimeTypes(arg, fail), ...t });
     case 'drop':
+      return withMods({ kind, ...mimeTypes(arg, fail) });
     case 'paste':
+      if (Object.values(mods).includes(true)) return fail('a paste event reports no modifiers, so a spec can require none');
       return withMods({ kind, ...mimeTypes(arg, fail) });
   }
 }

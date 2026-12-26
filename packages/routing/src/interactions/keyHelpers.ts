@@ -55,7 +55,7 @@ export interface KeyBinding {
  * gesture dispatcher so the rules can't drift.
  */
 export function matchesKeyBinding(e: KeyBindingEvent, b: KeyBinding, apple = isApplePlatform()): boolean {
-  if (!matchKeyEvent(e, b.key)) return false;
+  if (!matchKeyEvent(e, b.key, apple)) return false;
   return matchKeystrokeModifiers(e, { mod: b.mod === true, alt: b.alt === true, shift: b.shift ?? false }, apple);
 }
 

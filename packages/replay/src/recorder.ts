@@ -83,6 +83,7 @@ function captureKeys(
   drop: (rec: RecordedEvent) => void,
   now: () => number,
   classifyTarget: (target: EventTarget | null) => Target,
+  canvas: () => Element | null,
   skipKey?: (e: KeyboardEvent) => boolean,
 ) {
   /** The physical keys whose press was recorded and not yet released: their release is recorded wherever it lands. */
@@ -96,7 +97,7 @@ function captureKeys(
     const ke = e as KeyboardEvent;
     const physical = physicalKeyOf(ke);
     const releasing = type === 'keyup' && keysDown.delete(physical);
-    const owner = releasing ? 'page' : skipKey?.(ke) ? null : ownerOf(ke);
+    const owner = releasing ? 'page' : skipKey?.(ke) ? null : ownerOf(ke, canvas());
     if (owner === null || owner === 'focus' || (owner === 'binding' && type === 'keyup')) return;
     const addedKey = type === 'keydown' && !keysDown.has(physical) ? physical : undefined;
     const rec = keyRecordOf(type, ke, now(), classifyTarget(ke.target));
@@ -205,7 +206,7 @@ export function createInputRecorder<TView = unknown>(opts: {
   const keys = captureKeys(add, (rec) => {
     const at = events.indexOf(rec);
     if (at >= 0) events.splice(at, 1);
-  }, now, classifyTarget, opts.skipKey);
+  }, now, classifyTarget, opts.canvas, opts.skipKey);
 
   return {
     isRecording() {

@@ -134,6 +134,12 @@ describe('focusedControlOwnsKey', () => {
     }
   });
 
+  it('gives a select the character AltGr typed, and no real Ctrl+Alt chord', () => {
+    const chord = { ctrlKey: true, altKey: true };
+    expect(focusedControlOwnsKey(keyOn(select(), 'ł', { ...chord, code: 'KeyL', modifierAltGraph: true }))).toBe(true);
+    expect(focusedControlOwnsKey(keyOn(select(), 'k', { ...chord, code: 'KeyK' }))).toBe(false);
+  });
+
   it('leaves a select no claim on Delete, Escape, or a modifier chord', () => {
     expect(focusedControlOwnsKey(keyOn(select(), 'Delete'))).toBe(false);
     expect(focusedControlOwnsKey(keyOn(select(), 'Backspace'))).toBe(false);
@@ -144,6 +150,45 @@ describe('focusedControlOwnsKey', () => {
     expect(focusedControlOwnsKey(keyOn(select(), ' ', { metaKey: true }))).toBe(false);
     expect(focusedControlOwnsKey(keyOn(select(), 'Enter'))).toBe(true);
     expect(focusedControlOwnsKey(keyOn(select(), ' '))).toBe(true);
+  });
+});
+
+describe('focusedControlOwnsKey around the focus', () => {
+  /** The verdict for `key` typed on the `[data-focus]` element of `html`, asked by the handler on `within`. */
+  function owns(html: string, key: string, init: KeyboardEventInit = {}, within?: string): boolean {
+    const root = document.body.appendChild(el(html));
+    const e = new KeyboardEvent('keydown', { key, bubbles: true, ...init });
+    (root.matches('[data-focus]') ? root : root.querySelector('[data-focus]')!).dispatchEvent(e);
+    const verdict = focusedControlOwnsKey(e, within === undefined ? null : root.closest(within) ?? root.querySelector(within));
+    root.remove();
+    return verdict;
+  }
+
+  it('gives Space and Enter to the nearest control around a focused child that either activates', () => {
+    for (const html of ['<details><summary><span tabindex="0" data-focus></span></summary></details>',
+      '<div role="button"><span tabindex="0" data-focus></span></div>']) {
+      expect(owns(html, ' ')).toBe(true);
+      expect(owns(html, 'Enter')).toBe(true);
+      expect(owns(html, 'x')).toBe(false);
+    }
+    expect(owns('<div role="option"><a href="#x" data-focus></a></div>', ' ')).toBe(false);
+    expect(owns('<div role="option"><input data-focus></div>', 'Enter', { ctrlKey: true })).toBe(false);
+  });
+
+  it.each(['tablist', 'menubar', 'listbox', 'radiogroup', 'tree', 'treegrid', 'grid', 'toolbar'])(
+    'gives the unmodified arrows, Home, and End to a %s around the focus', (role) => {
+      const html = `<div role="${role}"><div tabindex="0" data-focus></div></div>`;
+      for (const key of ['ArrowLeft', 'ArrowDown', 'Home', 'End']) expect(owns(html, key), key).toBe(true);
+      for (const mod of ['shiftKey', 'altKey', 'ctrlKey', 'metaKey']) expect(owns(html, 'ArrowLeft', { [mod]: true }), mod).toBe(false);
+      expect(owns(html, 'Delete')).toBe(false);
+      expect(owns(html, 'Escape')).toBe(role === 'menubar');
+    });
+
+  it('leaves the keys of a composite to a handler on it or inside it', () => {
+    const html = '<div role="grid"><canvas tabindex="0" data-focus></canvas></div>';
+    expect(owns(html, 'ArrowLeft')).toBe(true);
+    expect(owns(html, 'ArrowLeft', {}, 'canvas')).toBe(false);
+    expect(owns(html, 'ArrowLeft', {}, '[role="grid"]')).toBe(false);
   });
 });
 
@@ -179,6 +224,12 @@ describe('an element in an XHTML document', () => {
     expect(isEditableTarget(xhtml('<textarea></textarea>'))).toBe(true);
     expect(focusedControlOwnsKey(key(xhtml('<input type="range"/>'), 'ArrowLeft'))).toBe(true);
     expect(focusedControlOwnsKey(key(xhtml('<select></select>'), 'a'))).toBe(true);
+  });
+
+  it('owns its activation keys however its type is spelled', () => {
+    expect(focusedControlOwnsKey(key(xhtml('<input type="CHECKBOX"/>'), ' '))).toBe(true);
+    expect(focusedControlOwnsKey(key(xhtml('<input type="CHECKBOX"/>'), 'Enter'))).toBe(false);
+    expect(focusedControlOwnsKey(key(xhtml('<input type="SUBMIT"/>'), 'Enter'))).toBe(true);
   });
 });
 

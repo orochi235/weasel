@@ -127,6 +127,11 @@ describe('routeToSpec', () => {
     expect(() => spec('[*:*] drop(image/*|)')).toThrow(/MIME/);
   });
 
+  it('rejects a paste that requires a modifier, which no paste event reports', () => {
+    expect(() => spec('[*:*] paste(text/plain) +shift')).toThrow(/paste/);
+    expect(spec('[*:*] paste ?shift')).toEqual({ kind: 'paste', mods: { shift: 'optional' } });
+  });
+
   it('refuses a hand-built route that fills a slot its gesture lacks', () => {
     const base = { phases: [{ channel: '*', phase: '*' }] as const, modifiers: {} };
     expect(() => routeToSpec({ ...base, gesture: 'click', arg: undefined, target: '*', held: 'required' })).toThrow(/held/);

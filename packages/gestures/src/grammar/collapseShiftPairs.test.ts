@@ -88,8 +88,8 @@ describe('collapseShiftPairs', () => {
   });
 
   it('folds MIME filters the matcher reads alike: parameters dropped, catch-alls one, a covered glob nothing', () => {
-    expect(collapseShiftPairs(['[*:*] paste(text/plain;charset=utf-8)', '[*:*] paste(text/plain) +shift']))
-      .toEqual(['[*:*] paste(text/plain;charset=utf-8) ?shift']);
+    expect(collapseShiftPairs(['[*:*] drop(text/plain;charset=utf-8)', '[*:*] drop(text/plain) +shift']))
+      .toEqual(['[*:*] drop(text/plain;charset=utf-8) ?shift']);
     expect(collapseShiftPairs(['[*:*] drop(*/*)', '[*:*] drop(*|image/png) +shift'])).toHaveLength(1);
     expect(collapseShiftPairs(['[*:*] drop(image/*)', '[*:*] drop(image/png|image/*) +shift'])).toHaveLength(1);
     expect(collapseShiftPairs(['[*:*] drop(image/*)', '[*:*] drop(image/png) +shift'])).toHaveLength(2);

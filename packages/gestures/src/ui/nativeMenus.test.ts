@@ -13,9 +13,9 @@ function setup() {
       latest.set(pointerId, { clientX: x, clientY: 50 });
     },
     move: (pointerId: number, x: number) => { latest.set(pointerId, { clientX: x, clientY: 50 }); },
-    release(pointerId: number, x: number) {
+    release(pointerId: number, x: number, type = 'pointerup', init: PointerEventInit = {}) {
       latest.delete(pointerId);
-      menus.ended(pointerId, new PointerEvent('pointerup', { pointerId, pointerType: 'mouse', clientX: x, clientY: 50 }));
+      menus.ended(pointerId, new PointerEvent(type, { pointerId, pointerType: 'mouse', clientX: x, clientY: 50, ...init }));
     },
   };
 }
@@ -80,5 +80,35 @@ describe('a native menu after a secondary release', () => {
     release(2, 50);
     menus.forget(1);
     expect(menus.take(named(2, 50))).toBe(true);
+  });
+
+  it('still waits for its menu while another pointer makes a secondary press', () => {
+    const { menus, press, release } = setup();
+    press(1, 50);
+    release(1, 50);
+    press(2, 200);
+    expect(menus.take(named(1, 50))).toBe(true);
+  });
+
+  it('waits beside another pointer\'s release, each answering for its own menu', () => {
+    const { menus, press, release } = setup();
+    press(1, 50);
+    press(2, 200);
+    release(1, 50);
+    release(2, 200);
+    expect(menus.take(named(1, 50))).toBe(true);
+    expect(menus.take(named(1, 50))).toBe(false);
+    expect(menus.take(unnamed(200))).toBe(true);
+    expect(menus.take(unnamed(200))).toBe(false);
+  });
+
+  it('is awaited after a release reported as a move of the secondary button, and not after one only missed', () => {
+    const { menus, press, release } = setup();
+    press(1, 50);
+    release(1, 50, 'pointermove', { button: 2, buttons: 1 });
+    expect(menus.take(unnamed(50))).toBe(true);
+    press(1, 50);
+    release(1, 50, 'pointermove', { button: -1, buttons: 0 });
+    expect(menus.take(unnamed(50))).toBe(false);
   });
 });

@@ -50,7 +50,7 @@ export function walkControls(
     controls[0].focus();
     return true;
   }
-  if (by !== 0 && (isEditableTarget(e.target) || focusedControlOwnsKey(e.nativeEvent))) return false;
+  if (by !== 0 && (isEditableTarget(e.target) || focusedControlOwnsKey(e.nativeEvent, controlCell))) return false;
   e.preventDefault();
   const at = controls.findIndex((c) => c.contains(e.target as Node));
   if (by === 1) controls[at + 1]?.focus();

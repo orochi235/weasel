@@ -1,4 +1,4 @@
-import { composedParentOf, isElement } from './domNode';
+import { composedParentOf, isElement, isHtmlElementNamed } from './domNode';
 
 /** The nearest element strictly above `el`, as laid out, that matches `boundary`: the instance `el` belongs to. An
  *  element that is itself an instance's root belongs to the instance around it. The walk leaves a shadow root by its
@@ -16,10 +16,32 @@ function isOwn(root: Element, el: Element, boundary: string): boolean {
   return at === root;
 }
 
-/** The elements under `root` matching `selector` that belong to `root` and not to an instance nested in it, in
- *  document order. `boundary` is a selector every instance's root matches. Does not look into shadow roots. */
+const isSlot = (el: Element): el is HTMLSlotElement => isHtmlElementNamed(el, 'slot');
+
+/** Adds to `into` what lies under `el`, in order, with what a slot is assigned in the place of its fallback content. */
+function collectSlotted(el: Element, into: Element[]): Element[] {
+  const assigned = isSlot(el) ? el.assignedElements() : [];
+  for (const child of assigned.length > 0 ? assigned : el.children) {
+    into.push(child);
+    collectSlotted(child, into);
+  }
+  return into;
+}
+
+/** The elements under `root` matching `selector`, those slotted into it included. */
+function matchesUnder<E extends Element>(root: Element, selector: string): E[] {
+  const held = Array.from(root.querySelectorAll<E>(selector));
+  if (!isSlot(root) && !root.querySelector('slot')) return held;
+  // A selector reads `:scope` as `root` in the query and as the element itself in `matches`.
+  const inTree = new Set<Element>(held);
+  return collectSlotted(root, []).filter((el): el is E => (root.contains(el) ? inTree.has(el) : el.matches(selector)));
+}
+
+/** The elements under `root` matching `selector` that belong to `root` and not to an instance nested in it, in the
+ *  order they are laid out: what is slotted into `root` stands where its slot does. `boundary` is a selector every
+ *  instance's root matches. Does not look into the shadow roots of elements under `root`. */
 export function ownMatches<E extends Element = HTMLElement>(root: Element, selector: string, boundary: string): E[] {
-  return Array.from(root.querySelectorAll<E>(selector)).filter((el) => isOwn(root, el, boundary));
+  return matchesUnder<E>(root, selector).filter((el) => isOwn(root, el, boundary));
 }
 
 /** `root`'s own element matching `selector` that `target` lies in or is. A target in a nested instance answers with

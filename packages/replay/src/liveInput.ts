@@ -3,8 +3,8 @@ import { fieldChord, focusedControlOwnsKey, focusedElementOf, inModalOver, isEdi
 
 /** Whom `e` belongs to, by the rules the gesture dispatcher uses to ignore it: what it was typed on (a menu, a control
  *  the key activates, or a text field), the page, or for a chord typed in a text field, a binding if one takes it. */
-export function ownerOf(e: KeyboardEvent): 'focus' | 'page' | 'binding' {
-  if (focusedControlOwnsKey(e) || menuOwnsKeys(e.target)) return 'focus';
+export function ownerOf(e: KeyboardEvent, canvas: Element | null): 'focus' | 'page' | 'binding' {
+  if (focusedControlOwnsKey(e, canvas) || menuOwnsKeys(e.target)) return 'focus';
   if (!isEditableTarget(e.target)) return 'page';
   return fieldChord(e) ? 'binding' : 'focus';
 }
@@ -51,7 +51,7 @@ export function holdLiveInput(canvas: Element, holds: (pointerId: number) => boo
   const heard = (e: Event): void => {
     if (ours > 0) return;
     if (e.type === 'keydown' || e.type === 'keyup') {
-      if (ownerOf(e as KeyboardEvent) !== 'focus') stop(e);
+      if (ownerOf(e as KeyboardEvent, canvas) !== 'focus') stop(e);
     } else if (e.type === 'paste') {
       if (!pasteOwnedElsewhere(e, canvas)) stop(e);
     } else if (onCanvas(e) || (e.type === 'pointermove' && holds((e as PointerEvent).pointerId))) stop(e);

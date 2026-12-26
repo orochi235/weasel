@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chordKey, codeLetter } from './keyLetter';
+import { chordKey, codeLetter, foldKey } from './keyLetter';
 
 describe('chordKey', () => {
   it('reads a chord that typed no Latin character by the letter or digit its key bears', () => {
@@ -17,11 +17,33 @@ describe('chordKey', () => {
     expect(chordKey({ key: '&', code: 'Digit1' })).toBe('&');
   });
 
+  it('reads what Option typed on a Mac as the letter or digit of its key, ASCII or not, shifted or not', () => {
+    expect(chordKey({ key: '@', code: 'KeyL', altKey: true }, true)).toBe('L');
+    expect(chordKey({ key: '‹', code: 'Digit3', altKey: true, shiftKey: true }, true)).toBe('3');
+    expect(chordKey({ key: '#', code: 'Digit3', metaKey: true, shiftKey: true }, true)).toBe('#');
+    expect(chordKey({ key: '@', code: 'KeyL', altKey: true }, false)).toBe('@');
+  });
+
+  it('reads a shifted digit-row key as what it typed, ASCII or not', () => {
+    expect(chordKey({ key: '£', code: 'Digit3', ctrlKey: true, shiftKey: true }, false)).toBe('£');
+    expect(chordKey({ key: 'é', code: 'Digit2', ctrlKey: true }, false)).toBe('2');
+  });
+
   it('reads a key alone, a Latin character, or a key bearing no letter as what it typed', () => {
     expect(chordKey({ key: 'я', code: 'KeyZ' })).toBe('я');
     expect(chordKey({ key: 'a', code: 'KeyQ', ctrlKey: true })).toBe('a');
     expect(chordKey({ key: 'ж', code: 'Semicolon', ctrlKey: true })).toBe('ж');
     expect(chordKey({ key: 'Enter', code: 'Enter', ctrlKey: true })).toBe('Enter');
+  });
+});
+
+describe('foldKey', () => {
+  it('spells every case of a character alike, and no other character with it', () => {
+    expect(new Set(['Σ', 'σ', 'ς'].map(foldKey)).size).toBe(1);
+    expect(foldKey('ẞ')).toBe(foldKey('ß'));
+    expect(foldKey('ı')).not.toBe(foldKey('i'));
+    expect(foldKey('İ')).not.toBe(foldKey('i'));
+    expect(foldKey('Enter')).toBe('enter');
   });
 });
 

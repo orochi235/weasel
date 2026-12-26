@@ -1,5 +1,5 @@
 import { isElement } from './domNode';
-import { containsComposed, flatParentOf } from './composedTree';
+import { containsComposed, flatParentOf, flatParentSeenFrom } from './composedTree';
 /** Whether a key or a paste landed in a modal dialog that the canvas sits behind. */
 
 const DIALOG = '[role="dialog"], [role="alertdialog"]';
@@ -21,13 +21,13 @@ function isModalDialog(el: Element): boolean {
 }
 
 const HIDDEN = '[inert], [aria-hidden="true"]';
-// Never hidden by a modal, so neither shows that one is open.
+// Never hidden by a modal, so none shows whether one is open.
 const INERT_TAGS = new Set(['script', 'style', 'template', 'link', 'meta', 'noscript']);
 
 /** The nearest element `el` is laid out in that is not a slot, which draws nothing itself. */
-function drawnParentOf(el: Element): Element | null {
-  let parent = flatParentOf(el);
-  while (parent?.localName === 'slot') parent = flatParentOf(parent);
+function drawnParentOf(el: Element, parentOf: (n: Node) => Element | null): Element | null {
+  let parent = parentOf(el);
+  while (parent?.localName === 'slot') parent = parentOf(parent);
   return parent;
 }
 
@@ -37,10 +37,11 @@ function drawnParentOf(el: Element): Element | null {
  */
 function hiddenBy(dialog: Element, canvas: Element): boolean {
   let ownAria = false;
+  const parentOf = flatParentSeenFrom(dialog);
   // Out through each shadow root to its host: a modal hides the host, not what its shadow root holds.
-  for (let a: Element | null = canvas; a; a = flatParentOf(a)) {
-    if (!a.matches(HIDDEN)) continue;
-    const parent = drawnParentOf(a);
+  for (let a: Element | null = canvas; a; a = parentOf(a)) {
+    if (!a.matches(HIDDEN) || containsComposed(a, dialog)) continue;
+    const parent = drawnParentOf(a, parentOf);
     if (parent === null || !containsComposed(parent, dialog)) continue;
     if (a !== canvas || a.matches('[inert]')) return true;
     ownAria = true;
@@ -52,7 +53,7 @@ function hiddenBy(dialog: Element, canvas: Element): boolean {
 const laidOutIn = (slot: HTMLSlotElement): Iterable<Element> =>
   slot.assignedNodes().length > 0 ? slot.assignedElements() : slot.children;
 
-/** Whether every one of `els` is hidden from interaction; `null` when none of them says either way. */
+/** Whether every one of `els` is hidden from interaction; `null` when none of them says either way, as one that is not drawn does not. */
 function allHidden(els: Iterable<Element>): boolean | null {
   let all: boolean | null = null;
   for (const el of els) {
@@ -63,8 +64,12 @@ function allHidden(els: Iterable<Element>): boolean | null {
   return all;
 }
 
+/** Whether `el` is left out of the page's drawing: a closed native dialog, a `hidden` element, a closed popover. */
+const isUndrawn = (el: Element): boolean =>
+  el.matches('dialog:not([open])') || el.ownerDocument.defaultView?.getComputedStyle(el).display === 'none';
+
 function isHidden(el: Element): boolean | null {
-  if (INERT_TAGS.has(el.localName) || el.matches('[aria-live]')) return null;
+  if (INERT_TAGS.has(el.localName) || el.matches('[aria-live]') || isUndrawn(el)) return null;
   if (el.matches(HIDDEN)) return true;
   return el.localName === 'slot' ? allHidden(laidOutIn(el as HTMLSlotElement)) : false;
 }
@@ -87,11 +92,16 @@ function hiddenOutside(dialog: Element): boolean {
  * has made the page around it inert or `aria-hidden`, as React Aria's modals do in place of
  * `aria-modal`: the canvas, through an element beside one holding the dialog, or with no canvas,
  * everything outside the dialog. A canvas inside the dialog keeps its keys.
+ *
+ * A dialog in a closed shadow root around a slot `target` is assigned to is found only where `canvas` is inside that
+ * root too. From outside, nothing on the page can see it, so a component with a closed root puts `role="dialog"` and
+ * `aria-modal` on its host.
  */
 export function inModalOver(target: EventTarget | null, canvas: HTMLElement | null): boolean {
   if (!isElement(target)) return false;
   // Out through each shadow root to its host: a field inside one names its host as the event's target.
-  for (let el: Element | null = target; el; el = flatParentOf(el)) {
+  const parentOf = flatParentSeenFrom(canvas);
+  for (let el: Element | null = target; el; el = parentOf(el)) {
     if (!isDialog(el)) continue;
     if (canvas && containsComposed(el, canvas)) return false;
     if (isModalDialog(el) || el.getAttribute('aria-modal') === 'true') return true;

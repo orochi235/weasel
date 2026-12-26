@@ -23,6 +23,17 @@ describe('inModalOver for a dialog that hides the page instead of setting aria-m
     expect(inModalOver(button, null)).toBe(true);
   });
 
+  it.each([
+    ['a closed native dialog', () => document.createElement('dialog')],
+    ['a hidden element', () => Object.assign(document.createElement('div'), { hidden: true })],
+  ])('takes nothing from %s beside the dialog', (_what, make) => {
+    const { button } = page({ inert: '' });
+    document.body.append(make());
+    expect(inModalOver(button, null)).toBe(true);
+    document.body.firstElementChild!.remove();
+    expect(inModalOver(button, null)).toBe(false);
+  });
+
   it('is not modal with no canvas when the page outside the dialog is visible', () => {
     const { button } = page({});
     expect(inModalOver(button, null)).toBe(false);
@@ -35,6 +46,18 @@ describe('inModalOver for a dialog that hides the page instead of setting aria-m
     canvas.replaceWith(wrap);
     wrap.append(canvas);
     expect(inModalOver(button, canvas)).toBe(false);
+  });
+
+  it.each(['aria-hidden', 'inert'])('is not modal when an %s wrapper holds both, until a hidden branch inside it holds the canvas alone', (attr) => {
+    const { canvas, button, dialog } = page({});
+    const wrap = document.createElement('div');
+    wrap.setAttribute(attr, 'true');
+    const branch = canvas.parentElement!;
+    branch.before(wrap);
+    wrap.append(branch, dialog);
+    expect(inModalOver(button, canvas)).toBe(false);
+    branch.setAttribute(attr, 'true');
+    expect(inModalOver(button, canvas)).toBe(true);
   });
 
   it('counts as modal when the hidden element holding the canvas sits beside the dialog', () => {
@@ -139,6 +162,29 @@ describe('inModalOver around slots', () => {
     made.append(...children);
     return made;
   }
+
+  it('finds the modal around a slot in a closed shadow root that also holds the canvas', () => {
+    const button = el('button');
+    const canvas = el('canvas');
+    const dialog = el('div', { role: 'dialog', 'aria-modal': 'true' }, el('slot'));
+    const host = el('div', {}, button);
+    host.attachShadow({ mode: 'closed' }).append(canvas, dialog);
+    document.body.append(host);
+    expect(inModalOver(button, canvas)).toBe(true);
+    dialog.append(canvas);
+    expect(inModalOver(button, canvas)).toBe(false);
+  });
+
+  it('finds that modal through a slot forwarded from one closed shadow root to another', () => {
+    const button = el('button');
+    const canvas = el('canvas');
+    const outer = el('div', {}, button);
+    const inner = el('div', {}, el('slot'));
+    outer.attachShadow({ mode: 'closed' }).append(inner);
+    inner.attachShadow({ mode: 'closed' }).append(canvas, el('div', { role: 'dialog', 'aria-modal': 'true' }, el('slot')));
+    document.body.append(outer);
+    expect(inModalOver(button, canvas)).toBe(true);
+  });
 
   it('counts the hidden page around a dialog forwarded through two slots', () => {
     const button = el('button');

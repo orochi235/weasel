@@ -36,6 +36,6 @@ const UNSHIFT: Readonly<Record<string, string>> = { '+': '=', _: '-' };
 export function toggleForKey(e: KeyboardEvent, apple?: boolean): StyleToggle | null {
   if ((!e.metaKey && !e.ctrlKey) || e.altKey || textOwnsChord(e, apple)) return null;
   const unshifted = getOwn(UNSHIFT, e.key);
-  const named = (key: string): boolean => unshifted === key || matchKeyEvent(e, key);
+  const named = (key: string): boolean => unshifted === key || matchKeyEvent(e, key, apple);
   return STYLE_SHORTCUTS.find((s) => s.shift === e.shiftKey && named(s.key))?.toggle ?? null;
 }

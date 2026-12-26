@@ -10297,3 +10297,18 @@ Calls the lanes made without a ruling:
 - 2026-12-26 (the ruling's direction, scour fix 1997): a sample value `KindEditor`'s edited attributes no longer allow is
   shown repaired and kept as it was, so widening the attribute brings it back. Writing the repaired value into the
   attribute's undo step was the alternative (`prefs-editor.KindEditor` D16).
+
+## Audit scour fix 2054 (2026-12-26): the gestures package's input rules
+
+- 2026-12-26 (the ruling's direction, scour fix 2054): `PasteSpec.mods` admits no required modifier, `ANY_MODS` has an
+  exact type, and `routeToSpec` throws on a `paste` route requiring one. Inferring the modifiers from the last keydown
+  was the alternative (`gestures.ui_2` D43).
+- 2026-12-26 (the ruling's direction, scour fix 2054): the unmodified arrows, Home, and End typed inside any tab list,
+  menu bar, list box, radio group, tree, grid, or toolbar are its own, and a menu bar's Escape, so a canvas shortcut on
+  them does not run while a toolbar button has focus, whether or not that widget moves by them. An arrow held with
+  Shift stays the page's, though some lists extend their selection with it. `focusedControlOwnsKey` and
+  `activatesFocusedControl` take `within`, the element whose handler asks, and look only inside it; the dispatcher
+  passes its canvas, so a canvas in a grid keeps its arrows (`gestures.ui_2` D34, D47, D48).
+- 2026-12-26 (the ruling's direction, scour fix 2054): on a Mac an Option chord typing anything but a Latin letter or
+  digit reads as its key's letter or digit, shifted or not, beside the character it typed. Elsewhere a shifted digit-row
+  key reads as what it typed alone, a dead key included (`gestures.ui_2` D28, D46).

@@ -1,6 +1,6 @@
 import {
-  createPointerRecognizer, nativeMenus, pressButtonOf, TAP_THRESHOLD_PX, type EventModifiers, type InputEvent,
-  type PointerSample, type RecognizerClock,
+  createPointerRecognizer, isMissedRelease, nativeMenus, pressButtonOf, reportsButtons, TAP_THRESHOLD_PX,
+  type EventModifiers, type InputEvent, type PointerSample, type RecognizerClock,
 } from '@weasel-js/gestures';
 import { after } from '@weasel-js/registry';
 
@@ -32,8 +32,8 @@ export function watchGestures(
   toWorld: (clientX: number, clientY: number) => { x: number; y: number } | null,
   heard: (event: InputEvent) => void,
 ): () => void {
-  /** The held pointers, each with whether its press reported which buttons were down. */
-  const pressed = new Map<number, boolean>();
+  /** The held pointers, each with the buttons its press reported down. */
+  const pressed = new Map<number, Pick<PointerEvent, 'buttons'>>();
   /** Each held pointer's last sample. */
   const latest = new Map<number, PointerSample>();
   // The canvas's own rule for which press a native `contextmenu` is for, so the log and the canvas agree on it.
@@ -86,15 +86,14 @@ export function watchGestures(
       const button = pressButtonOf(e);
       const at = toWorld(e.clientX, e.clientY);
       if (button === null || !at) return;
-      pressed.set(e.pointerId, !!e.buttons);
+      pressed.set(e.pointerId, { buttons: e.buttons });
       latest.set(e.pointerId, sampleOf(e));
       menus.pressed(e, button === 'secondary');
       recognizer.press({ ...sampleOf(e), ...at, pointerType: e.pointerType, pointerButton: button });
     }),
     on('pointermove', (e) => {
-      // A move with no button down is the release the document never saw. Synthesized events report no buttons, so
-      // this is read only for a press that reported some.
-      if (pressed.get(e.pointerId) && e.buttons === 0) {
+      const press = pressed.get(e.pointerId);
+      if (press && reportsButtons(press) && isMissedRelease(e, press)) {
         lose(e.pointerId);
         return;
       }

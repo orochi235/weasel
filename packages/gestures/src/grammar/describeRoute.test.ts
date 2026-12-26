@@ -120,7 +120,7 @@ describe('describeRoute — modifiers', () => {
   it('names modifiers on targetless gestures instead of dropping them', () => {
     expect(action('[initial] multiTouchTap(3) +shift')).toBe('the user Shift-taps with 3 fingers');
     expect(action('[*:*] drop +alt')).toBe('the user Alt-drops any content onto the canvas');
-    expect(action('[*:*] paste +shift +alt')).toBe('the user holds Shift and Alt and pastes any content');
+    expect(action('[*:*] drop +shift +alt')).toBe('the user holds Shift and Alt and drops any content onto the canvas');
   });
 
   it('reads a key route\'s optional modifiers as optional, not as part of the key', () => {
