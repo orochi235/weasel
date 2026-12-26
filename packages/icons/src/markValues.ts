@@ -3,6 +3,7 @@
  * viewport mappings. A reader answers undefined, or an inexact result, for a value it cannot resolve.
  */
 import { identity, multiply, rotate, scale, translate, type Affine } from '@weasel-js/geom';
+import { getOwn } from '@weasel-js/registry';
 
 /** A width and height to resolve a percentage against. */
 export interface Viewport {
@@ -92,7 +93,7 @@ export function readTransform(v: string | undefined): ReadTransform {
       return 0;
     };
     const ang = (i: number) => {
-      const k = ANGLE[ds[i]!.unit];
+      const k = getOwn(ANGLE, ds[i]!.unit);
       if (k !== undefined) return ds[i]!.n * k;
       exact = false;
       return 0;

@@ -1,3 +1,4 @@
+import { getOwn } from '@weasel-js/registry';
 import { COMPOSITOR_PROPERTIES, type ElementBinding, type ElementStyle } from '../../elementTarget';
 import type { TargetState } from '../../target';
 import { keptSamples, sampleTimes, type Motion } from './motion';
@@ -51,7 +52,7 @@ export function keyframesOf(p: Planned): Record<string, string | number>[] {
 export function keptFrames(times: readonly number[], css: readonly ElementStyle[]): number[] {
   const keys = [...new Set(css.flatMap((c) => Object.keys(c)))].sort();
   const parsed = css.map((c) => keys.map((key) => {
-    const v = c[key];
+    const v = getOwn(c, key);
     if (v === undefined) return { text: '\u0000', nums: [] as number[] };
     const s = String(v);
     return { text: s.replace(NUMBER, '#'), nums: (s.match(NUMBER) ?? []).map(Number) };
