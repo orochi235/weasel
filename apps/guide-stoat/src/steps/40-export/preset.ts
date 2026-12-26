@@ -3,7 +3,7 @@ import { insert } from '@weasel-js/editing/presets';
 import { text } from '@weasel-js/text-tools/presets';
 import { BoxInsert } from './BoxInsert';
 import { connectPreset } from '../36-large/connect';
-import { GROUP_FACTORIES, STOAT_PAINTERS } from './drawBox';
+import { GROUP_FACTORIES, STOAT_PAINTERS } from '../36-large/drawBox';
 import { LaneDrops } from '../25-followers/lane';
 import { CONTEXT_MENUS } from './menus';
 import { BOX_PROPERTIES, BOX_ROUTING } from '../25-followers/properties';

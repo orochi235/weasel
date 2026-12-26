@@ -6,7 +6,7 @@ import { registerSvgExport } from '@weasel-js/svg';
 import { TEXT_PAINTER } from '@weasel-js/text-tools';
 import type { StoatLayer, StoatData } from './model';
 import { PAPER } from './document';
-import { STOAT_PAINTERS } from './drawBox';
+import { STOAT_PAINTERS } from '../36-large/drawBox';
 
 type StoatScene = Scene<StoatData, StoatLayer>;
 

@@ -41,32 +41,38 @@ function drawsStroke({ paint, width = 1 }: Stroke): boolean {
   return paintShows(paint) && (typeof width === 'number' ? width : width.px) > 0;
 }
 
+/** A box's outline: the rounded rect it is painted as and picked by, so a press in a corner's empty curve misses. */
+const boxOutline = ({ x, y, width, height }: RectPose) => roundRectPath(x, y, width, height, CORNER);
+
+// --8<-- [start:bounds]
+/** Every pixel a box's drawing can put down: the pose box and the stroke's reach past it. A canvas that culls skips the
+ *  box when this misses the view, and the visibility index files the box by it. */
+const boxBounds: NonNullable<NodeShapeEntry<StoatData, RectPose>['bounds']> = (node, pose, ctx) => {
+  if (node.data?.role !== 'box') return null;
+  const reach = strokeReach(node.data.stroke, ctx);
+  if (!Number.isFinite(reach)) return null;
+  return { x: pose.x - reach, y: pose.y - reach, width: pose.width + 2 * reach, height: pose.height + 2 * reach };
+};
+// --8<-- [end:bounds]
+
 /** The painter for Stoat's boxes: a rounded rect in the box's fill and stroke. */
 export const BOX_PAINTER: NodeShapeEntry<StoatData, RectPose> = {
   id: 'stoat:box',
   matches: (node) => node.data?.role === 'box',
   paint(node, pose) {
     if (node.data?.role !== 'box') return [];
-    const { x, y, width, height } = pose;
     const { fill, stroke } = node.data;
     const body: DrawCommand = {
       kind: 'path',
-      path: roundRectPath(x, y, width, height, CORNER),
+      path: boxOutline(pose),
       fill: commandFill(fill, pose) ?? undefined,
       stroke: commandStroke(stroke, pose) ?? undefined,
     };
     return [body];
   },
-  // --8<-- [start:bounds]
-  // Every pixel `paint` can put down: the pose box and the stroke's reach past it. A canvas that culls skips the box
-  // when this misses the view, and the visibility index files the box by it.
-  bounds(node, pose, ctx) {
-    if (node.data?.role !== 'box') return null;
-    const reach = strokeReach(node.data.stroke, ctx);
-    if (!Number.isFinite(reach)) return null;
-    return { x: pose.x - reach, y: pose.y - reach, width: pose.width + 2 * reach, height: pose.height + 2 * reach };
-  },
-  // --8<-- [end:bounds]
+  bounds: boxBounds,
+  // What a press picks: the same rounded rect `paint` draws.
+  silhouette: (_node, pose) => boxOutline(pose),
   // --8<-- [start:ladder]
   // Two ways to draw a box, by its size on screen. Below `FULL_FROM_PX` it is one plain rect, with no corners to round,
   // that looks like its full drawing made cheap. A stroke in world units shrinks with the box, so a box is nearly all
@@ -77,6 +83,8 @@ export const BOX_PAINTER: NodeShapeEntry<StoatData, RectPose> = {
       {
         id: 'block',
         fromPx: 0,
+        // The rect and, when it is outlined, the stroke's reach: within the box's own bounds, so culling can skip it.
+        bounds: boxBounds,
         paint(node, pose) {
           if (node.data?.role !== 'box') return [];
           const { x, y, width, height } = pose;
@@ -94,8 +102,11 @@ export const BOX_PAINTER: NodeShapeEntry<StoatData, RectPose> = {
   // --8<-- [end:ladder]
 };
 
+/** The height of the row along a lane's top that its title is centered in, in world units. A lane's layout keeps its
+ *  boxes below it. */
+export const LANE_TITLE_HEIGHT = 20;
 /** How far a lane's title sits in from its top-left corner, and the row it is centered in, in world units. */
-const TITLE = { inset: 8, height: 20 };
+const TITLE = { inset: 8, height: LANE_TITLE_HEIGHT };
 /** The title's typography, in the family Stoat registers, and its paint: a fill, as a node's would be. */
 const TITLE_STYLE = { fontFamily: STOAT_FONT, fontSize: 11 };
 const TITLE_PAINT = { fill: { paint: { color: '#1f2933' } } };
@@ -130,3 +141,7 @@ export const LANE_PAINTER: NodeShapeEntry<StoatData, RectPose> = {
     return { x: pose.x - reach, y: pose.y - reach, width: pose.width + 2 * reach, height: height + 2 * reach };
   },
 };
+
+/** Stoat's own painters: what its preset installs in a scene's registry while a canvas runs it, and what an export
+ *  registers there itself, since one may run with no canvas mounted. */
+export const STOAT_PAINTERS = [BOX_PAINTER, LANE_PAINTER];

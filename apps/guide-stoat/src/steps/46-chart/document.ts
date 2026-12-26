@@ -3,7 +3,7 @@ import {
   type AddNodeSpec, type InitialPages, type NodeId, type Page, type Paint, type RectPose, type SavedScene, type Scene,
 } from '@weasel-js/core';
 import { readStored } from '@weasel-js/editor';
-import { GROUP_BORDER } from './drawBox';
+import { GROUP_BORDER } from '../36-large/drawBox';
 import type { StoatData, StoatLayer } from './model';
 import { labelData } from '../26-text/label';
 import { LANE_LAYOUT, LANE_LAYOUT_KEY } from './lane';

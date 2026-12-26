@@ -43,3 +43,19 @@ it('bounds a lane by its body, its stroke, and its title, so culling can skip it
   expect(bounds(lane, { x: 10, y: 10, width: 200, height: 100 }, undefined as never)).toEqual({ x: 8, y: 8, width: 204, height: 104 });
   expect(bounds(lane, { x: 10, y: 10, width: 200, height: 5 }, undefined as never)).toEqual({ x: 8, y: 8, width: 204, height: 24 });
 });
+
+it('picks a box by the rounded rect it is drawn as, so an empty corner misses', () => {
+  const node = { data: { role: 'box', fill: FILL, stroke: { paint: PAINT, width: 2 } } } as unknown as SceneNode<StoatData, StoatLayer>;
+  const painter = BOX_PAINTER as NodeShapeEntry<StoatData, RectPose>;
+  const drawn = painter.paint(node, POSE)[0];
+  expect(drawn?.kind === 'path' && drawn.path).toEqual(painter.silhouette!(node, POSE, undefined as never));
+});
+
+it('bounds the far-away block by its rect and its outline, so culling can skip it', () => {
+  const rung = BOX_PAINTER.ladder!.rungs.find((r) => r.id === 'block')!;
+  const at = { x: 10, y: 10, width: 120, height: 80 };
+  const outlined = { data: { role: 'box', fill: {}, stroke: { paint: PAINT, width: 2 } } } as unknown as SceneNode<StoatData, StoatLayer>;
+  expect(rung.bounds!(outlined, at)).toEqual({ x: 8, y: 8, width: 124, height: 84 });
+  const filled = { data: { role: 'box', fill: FILL, stroke: { width: 0 } } } as unknown as SceneNode<StoatData, StoatLayer>;
+  expect(rung.bounds!(filled, at)).toEqual(at);
+});
