@@ -99,3 +99,27 @@ describe('createElementTarget writing through setProperty', () => {
     expect(Object.fromEntries(props)).toEqual({ opacity: '0' });
   });
 });
+
+describe('createElementTarget holding a value that may be undefined', () => {
+  const axes = {
+    count: 2,
+    to: (v: number | undefined): number[] => (v === undefined ? [0, 0] : [1, v]),
+    from: (a: ArrayLike<number>): number | undefined => (a[0]! >= 0.5 ? a[1]! : undefined),
+  };
+  const style = (v: number | undefined) => ({ opacity: v ?? 1 });
+
+  it('takes `value: undefined`, and shows it', () => {
+    const element = fakeElement();
+    const t = createElementTarget<number | undefined>({ element, value: undefined, axes, style });
+    expect(t.read()).toBeUndefined();
+    expect(element.style.opacity).toBe('1');
+    t.commit(0.25);
+    expect(element.style.opacity).toBe('0.25');
+  });
+
+  it('still refuses options with no `value` and no `get` and `set`', () => {
+    const element = fakeElement();
+    // @ts-expect-error -- `value`, or `get` and `set`, is required.
+    expect(() => createElementTarget<number | undefined>({ element, axes, style })).toThrow(/give `value`/);
+  });
+});

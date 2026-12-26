@@ -126,7 +126,8 @@ export function createElementTarget<T>(opts: ElementTargetOptions<T>): Target<T>
   if (!opts.get !== !opts.set) {
     throw new Error(`createElementTarget: give \`get\` and \`set\` together, not \`${opts.get ? 'get' : 'set'}\` alone`);
   }
-  if (!opts.get && opts.value === undefined) {
+  // Held, `value` may itself be undefined, where `T` admits it: only its absence is refused.
+  if (!opts.get && !('value' in opts)) {
     throw new Error('createElementTarget: give `value`, or `get` and `set`');
   }
   if (opts.get && opts.value !== undefined) {
