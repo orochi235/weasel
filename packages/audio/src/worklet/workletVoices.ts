@@ -16,6 +16,8 @@ export interface WorkletVoices {
   loaded: Promise<void>;
   note(note: NoteOptions): Starter;
   noise(noise: NoiseOptions): Starter;
+  /** The context closed: no processor's `ended` can arrive, so let go of every bus and the voices booked on it. */
+  closed(): void;
   dispose(): void;
 }
 
@@ -226,6 +228,9 @@ export function createWorkletVoices(ctx: BaseAudioContext, deps: WorkletVoicesDe
       return starter((voice, at, level, pan) => ({
         kind: 'noise', id: voice.id, at, level, pan, rate: voice.rate, detune: voice.detune, patch, seed,
       }), patch);
+    },
+    closed() {
+      for (const [name, bus] of [...buses]) close(name, bus, null);
     },
     dispose() {
       for (const [name, bus] of [...buses]) {

@@ -18,6 +18,9 @@ export interface Voices {
    */
   launch(common: VoiceOptions, starter: Starter): VoiceHandle;
   stopAll(reason: VoiceDropReason): void;
+  /** The context closed: stop every voice, and end each one still waiting on a source's `onended`, which a closed
+   *  context never delivers. */
+  close(): void;
   /** Stop every voice booked under `key`. */
   cancelKey(key: string): void;
   /** Re-spatialize every voice with a position, after the listener moved. */
@@ -44,8 +47,8 @@ export interface VoicesDeps {
 }
 
 interface VoiceOps {
-  /** `unheard` says the voice made no sound, whatever the clock says. */
-  teardown(voice: LiveVoice, reason?: VoiceDropReason, unheard?: boolean): void;
+  /** `heard` is the verdict when the caller has the final evidence; otherwise {@link heardOf} gives it. */
+  teardown(voice: LiveVoice, reason?: VoiceDropReason, heard?: boolean): void;
   /** Whether `voice` has been heard: see {@link heardOf}. */
   heard(voice: LiveVoice): boolean;
   applySpatial(voice: LiveVoice): void;
@@ -136,8 +139,8 @@ function startVoice(
   scheduledWhen: number,
   staleFloor: number,
   now: number,
-  sampleRate: number,
   teardown: VoiceOps['teardown'],
+  ended: (voice: LiveVoice, source: SourceLike) => void,
   allocate: () => VoiceOut,
 ): void {
   // A source already: `catchUp` started it ahead of this pass.
@@ -174,13 +177,7 @@ function startVoice(
   voice.catchUp = null;
   voice.source = source;
   settle(voice);
-  source.onended = () => {
-    // The final evidence: the source's own word, or a cut at its start. A voice torn down earlier left its reason.
-    const heard = !source.unheard && !cutAtStart(voice, sampleRate);
-    const reason = source.unheard === 'failed' ? 'failed' : voice.endReason ?? 'stopped';
-    teardown(voice, reason, !heard);
-    report(voice, heard, reason);
-  };
+  source.onended = () => ended(voice, source);
   // Already ended on the worklet: it must not evict a sounding voice.
   if (source.ended) return;
 
@@ -373,20 +370,32 @@ export function createVoices(deps: VoicesDeps): Voices {
     else voice.out.pan(pan);
   };
 
+  /** Voices torn down while heard, their report left to a source's `onended`. */
+  const ending = new Set<LiveVoice>();
   const heard = (voice: LiveVoice): boolean => heardOf(voice, ctx.currentTime * 1000, ctx.sampleRate);
-  const teardown = (voice: LiveVoice, reason: VoiceDropReason = 'stopped', silent = false): void => {
+  const teardown = (voice: LiveVoice, reason: VoiceDropReason = 'stopped', verdict?: boolean): void => {
     const { source } = voice;
     if (source !== null) {
       // Not heard, and proven so now: dropped, as before it started. Otherwise its `onended` reports, from the final
       // evidence (a processor can still answer that it cut the voice before its first sample), with this reason.
-      if (silent || !heard(voice)) {
+      if (!(verdict ?? heard(voice))) {
         source.onended = null;
         report(voice, false, reason);
       } else {
         voice.endReason ??= reason;
+        ending.add(voice);
       }
     }
     teardownVoice(voice, reason, live);
+  };
+  const ended = (voice: LiveVoice, source: SourceLike): void => {
+    // The final evidence: the source's own word, or a cut at its start; the clock has nothing to add once it has
+    // ended. A voice torn down earlier left its reason.
+    const heardIt = !source.unheard && !cutAtStart(voice, ctx.sampleRate);
+    const reason = source.unheard === 'failed' ? 'failed' : voice.endReason ?? 'stopped';
+    teardown(voice, reason, heardIt);
+    ending.delete(voice);
+    report(voice, heardIt, reason);
   };
   const end = (voice: LiveVoice, reason?: VoiceDropReason): void => {
     voice.catchUp?.();
@@ -431,7 +440,7 @@ export function createVoices(deps: VoicesDeps): Voices {
       };
       const begin = (): void => {
         voice.unqueue = null;
-        startVoice(voice, starter, bookedAt, when, deps.staleFloor(), ctx.currentTime * 1000, ctx.sampleRate, teardown, allocate);
+        startVoice(voice, starter, bookedAt, when, deps.staleFloor(), ctx.currentTime * 1000, teardown, ended, allocate);
       };
       if (due) {
         begin();
@@ -450,6 +459,12 @@ export function createVoices(deps: VoicesDeps): Voices {
     },
     stopAll(reason) {
       for (const voice of [...live.values()]) end(voice, reason);
+    },
+    close() {
+      for (const voice of [...live.values()]) end(voice, 'stopped');
+      // Heard, by the evidence teardown had: nothing more will come.
+      for (const voice of ending) report(voice, true, voice.endReason ?? 'stopped');
+      ending.clear();
     },
     cancelKey(key) {
       for (const voice of [...live.values()]) if (voice.key === key) end(voice);

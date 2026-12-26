@@ -380,6 +380,29 @@ describe("synthVoices: 'worklet'", () => {
     expect(onDrop).toHaveBeenCalledWith('stopped');
   });
 
+  it('ends each held voice once when a context of the caller\'s is closed directly, and stays safe to dispose', async () => {
+    const { ctx, engine, run, flush } = await harness();
+    const note = { onDone: vi.fn(), onDrop: vi.fn() };
+    const buffer = { onDone: vi.fn(), onDrop: vi.fn() };
+    const waiting = { onDone: vi.fn(), onDrop: vi.fn() };
+    engine.playNote({ pitch: 440, ...note });
+    engine.play(engine.register({ duration: 10 } as never), { loop: true, ...buffer });
+    engine.playNote({ pitch: 440, when: 5000, ...waiting });
+    await run(50);
+    await ctx.close();
+    await flush();
+    // A closed context renders nothing more: no processor's ended, and no source's onended, is coming.
+    for (const cb of [note, buffer]) {
+      expect(cb.onDone).toHaveBeenCalledTimes(1);
+      expect(cb.onDrop).not.toHaveBeenCalled();
+    }
+    expect(waiting.onDrop.mock.calls).toEqual([['stopped']]);
+    expect(engine.activeVoices()).toBe(0);
+    engine.dispose();
+    await flush();
+    for (const cb of [note, buffer, waiting]) expect(cb.onDone.mock.calls.length + cb.onDrop.mock.calls.length).toBe(1);
+  });
+
   it('ends a voice the processor finished before the scheduler reached it', async () => {
     const { engine, run, node, flush } = await harness();
     const onDone = vi.fn();

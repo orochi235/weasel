@@ -183,6 +183,7 @@ function engineSynth(
     note: (note: NoteOptions) => pick(note.bus).note(note),
     noise: (noise: NoiseOptions) => pick(noise.bus).noise(noise),
     loaded: worklet?.loaded,
+    closed: () => worklet?.closed(),
     dispose: () => worklet?.dispose(),
   };
 }
@@ -289,10 +290,12 @@ export function createAudioEngine(opts: AudioEngineOptions = {}): AudioEngine {
       warn.rearmLocked();
     },
     onClose: () => {
-      // For good: the voices waiting in the queue are dropped before it is emptied, so each hears its onDrop.
-      voices.stopAll('stopped');
+      // For good: the voices waiting in the queue are dropped before it is emptied, so each hears its onDrop, and the
+      // rest end now, since no source's end can arrive from a closed clock.
+      voices.close();
       scheduler.stop();
       scheduler.clear();
+      synth.closed();
     },
   });
   const voices = createVoices({
