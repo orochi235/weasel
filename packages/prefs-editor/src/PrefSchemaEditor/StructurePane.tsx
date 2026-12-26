@@ -28,7 +28,8 @@ import { icon } from '../icons.gen';
 
 export interface StructurePaneProps {
   schema: SchemaRoot;
-  onChange(next: SchemaRoot): void;
+  /** Answers whether the schema took `next`: nothing is opened or selected for one it refused. */
+  onChange(next: SchemaRoot): boolean;
   /** The selected paths; empty is the root. */
   selected: readonly string[];
   /** The path that stands for the selection: where an add lands and which row is brought into view. */

@@ -45,7 +45,7 @@ export function useNodeAdder(schema: SchemaRoot, lead: string | null, pageless: 
     const node: SchemaNode = { ...(kind !== undefined ? leafOf(kind, types, custom) : blankBranch()), name };
     setAdding(null);
     const { parent, index } = target;
-    landing.onChange(addNode(schema, parent, key, node, index));
+    if (!landing.onChange(addNode(schema, parent, key, node, index))) return;
     if (parent !== null) landing.onExpandedChange((e) => new Set([...e, ...ancestorsOf(parent), parent]));
     landing.onSelect([joinPath(parent, key)]);
   };

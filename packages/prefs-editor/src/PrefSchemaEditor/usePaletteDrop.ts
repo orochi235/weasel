@@ -16,7 +16,8 @@ export const ancestorsOf = (path: string): string[] =>
 
 /** What a drop does to the schema and the tree: write the schema, move what it holds, open rows and select one. */
 export interface PaletteLanding {
-  onChange(next: SchemaRoot): void;
+  /** Answers whether the schema took `next`: an asset refuses one that breaks its shape. */
+  onChange(next: SchemaRoot): boolean;
   move(paths: readonly string[], target: SchemaTarget): void;
   onExpandedChange: Dispatch<SetStateAction<Set<string>>>;
   onSelect(paths: readonly string[]): void;
@@ -57,7 +58,7 @@ export function usePaletteDrop(schema: SchemaRoot, pageless: boolean, outside: D
     // A dotted key is a value path, which may not lie inside another leaf's value, nor around it.
     const dotted = takesDottedKey(nodeAt(schema, target.parentPath) ?? schema, d.node);
     const key = dotted ? uniqueLeafKey(taken, d.item.key) : uniqueKey(taken, d.item.key);
-    landing.onChange(addNode(schema, target.parentPath, key, d.node, target.index));
+    if (!landing.onChange(addNode(schema, target.parentPath, key, d.node, target.index))) return;
     const path = joinPath(target.parentPath, key);
     landing.onExpandedChange((e) => new Set([...e, ...ancestorsOf(path), path]));
     landing.onSelect([path]);
