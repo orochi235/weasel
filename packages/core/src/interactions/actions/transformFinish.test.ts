@@ -96,5 +96,42 @@ describe('createTransformPreview', () => {
     expect([...preview.previewIds()]).toEqual(['a']);
     expect(preview.poses().has('link' as NodeId)).toBe(false);
   });
-});
 
+  describe('a removal reaches every output', () => {
+    const badge = { id: 'badge', kind: 'mark', layer: 'main', pose: { x: 4 }, data: null } as const;
+    const follow = (out: readonly unknown[]): TransformFollower =>
+      ({ preview: () => out as never, finish: (ops) => [...ops] });
+    const run = (...followers: TransformFollower[]) => {
+      const frame = new Map<NodeId, unknown>([['a' as NodeId, { x: 9 }], ['kid' as NodeId, { x: 2 }]]);
+      const preview = createTransformPreview({ transformFollowers: followers } as never, scene({ a: { x: 0 }, kid: { x: 1 } }), () => frame);
+      const adds = preview.previewAdds().map((n) => n.id);
+      const removes = [...preview.previewRemoves()];
+      expect(adds.filter((id) => removes.includes(id))).toEqual([]);
+      return { preview, adds, removes };
+    };
+
+    it('drops an addition a later follower removes', () => {
+      const { adds, removes } = run(follow([badge]), follow([{ id: 'badge', remove: true }]));
+      expect(adds).toEqual([]);
+      expect(removes).toEqual(['badge']);
+    });
+
+    it('refuses an addition of an id an earlier follower removed', () => {
+      const { adds } = run(follow([{ id: 'badge', remove: true }]), follow([badge]));
+      expect(adds).toEqual([]);
+    });
+
+    it('keeps an id removed through add, remove, and add again', () => {
+      const { adds, removes } = run(follow([badge]), follow([{ id: 'badge', remove: true }]), follow([badge]));
+      expect(adds).toEqual([]);
+      expect(removes).toEqual(['badge']);
+    });
+
+    it('hides a removed node from the frame later followers read', () => {
+      const frames: string[][] = [];
+      const third: TransformFollower = { preview: (f) => { frames.push([...f.keys()]); return []; }, finish: (ops) => [...ops] };
+      run(follow([{ id: 'kid', pose: { x: 3 } }]), follow([{ id: 'kid', remove: true }]), third);
+      expect(frames).toEqual([['a']]);
+    });
+  });
+});

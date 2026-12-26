@@ -124,17 +124,21 @@ function previewFollowers(
     if (more.length === 0) continue;
     const next = new Map(seen);
     for (const node of more) {
-      const stored = storedPose(node.id);
-      if ('layer' in node && stored === undefined) {
-        adds.push(node);
-        continue;
-      }
+      // No later follower's answer for a node one removes is shown, an addition included.
       if (removes.has(node.id)) continue;
       if (isRemoval(node)) {
+        // One step, out of every accumulator, so no output or later follower still sees it.
         removes.add(node.id);
         out.delete(node.id);
         data.delete(node.id);
         pins.delete(node.id);
+        next.delete(node.id);
+        for (let i = adds.length - 1; i >= 0; i--) if (adds[i]!.id === node.id) adds.splice(i, 1);
+        continue;
+      }
+      const stored = storedPose(node.id);
+      if ('layer' in node && stored === undefined) {
+        adds.push(node);
         continue;
       }
       const had = out.get(node.id);
