@@ -128,9 +128,9 @@ export function createHistory(adapter: unknown, options: CreateHistoryOptions = 
 
 /** What a journal does to the history holding its entries as it closes. */
 function closing(
-  { undoStack, redoStack, forks, clock, selection, logger, writes, stepRuns }: {
+  { undoStack, redoStack, forks, clock, selection, logger, writes, applier }: {
     undoStack: Entry[]; redoStack: Entry[]; forks: ReturnType<typeof createForks>; clock: ReturnType<typeof createVersionClock>;
-    selection: HistorySelection | undefined; logger: HistoryLogger; writes: WriteScope | undefined; stepRuns: Applier['stepRuns'];
+    selection: HistorySelection | undefined; logger: HistoryLogger; writes: WriteScope | undefined; applier: Applier;
   },
 ): Pick<JournalAccess, 'takeBack' | 'end' | 'release'> {
   return {
@@ -144,7 +144,7 @@ function closing(
       if (!writes) return [];
       // With nothing to take back, the selection is left as the user has it.
       const chosen = wroteIn(writes) ? ids : undefined;
-      return takeBack(writes, stepRuns, () => selectOrPutBack(selection, chosen, logger), logger);
+      return takeBack(writes, applier, () => selectOrPutBack(selection, chosen, logger), logger);
     },
     end() {
       undoStack.length = 0;
@@ -182,7 +182,8 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
 
   const forks = createForks({ undoStack, redoStack, branching: options.branching ?? false, branchLimit: historyLimit, onEvict: options.onEvict, logger });
 
-  const { applyBatch, stepRuns } = createApplier(adapter, logger, currentWrites);
+  const applier = createApplier(adapter, logger, currentWrites);
+  const { applyBatch, stepRuns } = applier;
 
   const { walkTo, walkOrReturn, reported, readSelection } = createWalk({
     undoStack, redoStack, selection, stepRuns, logger, writes: currentWrites, report: clock.bump, later: clock.later,
@@ -253,7 +254,7 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
       journals.refuse();
       if (session) throw new Error('beginSession: a session is already open on this history');
       session = openSession({
-        undoStack, redoStack, forks, clock, stepRuns, selection, logger, now, historyLimit,
+        undoStack, redoStack, forks, clock, applier, selection, logger, now, historyLimit,
         takeId: recorder.takeId, held: heldEntries, reportsEvictions: options.onEvict !== undefined, refuseJournal: journals.refuse, unclosedJournals: journals.unclosed,
         closed: () => { session = undefined; },
       });
@@ -297,7 +298,7 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
     ]),
     record,
     get writes() { return currentWrites(); },
-    ...closing({ undoStack, redoStack, forks, clock, selection, logger, writes, stepRuns }),
+    ...closing({ undoStack, redoStack, forks, clock, selection, logger, writes, applier }),
   });
   return history;
 }

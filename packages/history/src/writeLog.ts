@@ -3,7 +3,7 @@
  * cancel takes back, whichever of them made it and whatever their stacks hold since.
  */
 import type { Op } from './op';
-import { inverses, type Applier } from './replay';
+import { inverses, type Applier, type SteppedRun } from './replay';
 import { rollBack } from './rollback';
 import { coalescedRun, pairedRun, passMemory, plainRun, type Run } from './runs';
 import type { Entry, HistoryLogger } from './serialized';
@@ -124,30 +124,65 @@ export type TakenBack = readonly {
   readonly runs: readonly Run[]; readonly back: boolean; readonly scope: WriteScope; readonly entry: Entry | undefined;
 }[];
 
-/** Take back, newest first, every write made in `scope` or inside it, then run `after`, and answer what moved. When
- *  either throws, the writes taken back are made again and the throw propagates, with the log as it was. */
-export function takeBack(scope: WriteScope, stepRuns: Applier['stepRuns'], after: () => void, logger: HistoryLogger): TakenBack {
-  const { log } = scope;
-  const taken: { at: number; runs: readonly Run[]; back: boolean; scope: WriteScope; entry: Entry | undefined }[] = [];
-  const step = (runs: readonly Run[], back: boolean, done?: (moved: readonly Run[]) => void): void => {
-    const moved = stepRuns(runs, back, { applied: [], recovered: true });
-    done?.(moved);
-    for (const run of runs) passMemory(run, back);
+/** Make again what a take-back's step `back` or forward over `run` did, `at` being the indices, in the half it ran
+ *  and in the order they ran, of the ops that changed something: exactly in reverse, op by op. An op that moved is
+ *  made again as logged, through `putBack`, which follows the run's pairs and hands replay memory over. An op that
+ *  reported a no-op found the state already holding what it writes, so the same take-back op runs again at its place,
+ *  rather than the logged one, which would write over what came after. */
+function remake(applier: Applier, run: Run, back: boolean, at: readonly number[], logger: HistoryLogger): void {
+  const n = run.baseOps.length;
+  const order = back ? [...Array(n).keys()].reverse() : [...Array(n).keys()];
+  const moved = new Set(at);
+  const trace = { applied: [], recovered: true };
+  let segment: number[] = [];
+  const flush = (): void => {
+    // Given newest first; putBack takes them in the order they ran.
+    if (segment.length > 0) applier.putBack(run, back, segment.reverse(), trace);
+    segment = [];
   };
+  for (const k of [...order].reverse()) {
+    if (moved.has(k)) {
+      segment.push(k);
+      continue;
+    }
+    flush();
+    try {
+      applier.applyBatch([back ? run.baseOps[k]!.invert() : run.forwardOps[k]!]);
+    } catch (again) {
+      logger.warn(`cancel: running a take-back again after a throw threw: ${textOf(again)}`);
+    }
+  }
+  flush();
+  passMemory(run, !back);
+}
+
+/** Take back, newest first, every write made in `scope` or inside it, then run `after`, and answer what moved. When
+ *  either throws, what the take-back did is made again, exactly in reverse (`remake`), and the throw propagates, with
+ *  the log as it was. */
+export function takeBack(scope: WriteScope, applier: Applier, after: () => void, logger: HistoryLogger): TakenBack {
+  const { log } = scope;
+  const taken: {
+    at: number; runs: readonly Run[]; back: boolean; scope: WriteScope; entry: Entry | undefined; stepped: readonly SteppedRun[];
+  }[] = [];
   try {
     for (let at = log.length - 1; at >= 0; at--) {
       const { scope: made, runs, back, entry, of } = log[at]!;
-      if (isInside(made, scope)) step(runs, !back, (moved) => taken.push({ at, runs: moved, back: !back, scope: made, entry: entry ?? of }));
+      if (!isInside(made, scope)) continue;
+      const stepped = applier.steppedRuns(runs, !back, { applied: [], recovered: true });
+      taken.push({ at, runs: stepped.map((s) => s.moved), back: !back, scope: made, entry: entry ?? of, stepped });
+      for (const run of runs) passMemory(run, !back);
     }
     after();
   } catch (err) {
     rollBack(() => {
-      for (const { at } of taken.reverse()) {
-        try {
-          // As logged, not as taken back: an op that found nothing to take back here still wrote the later value.
-          step(log[at]!.runs, log[at]!.back);
-        } catch (again) {
-          logger.warn(`cancel: making an edit again after a throw threw: ${textOf(again)}`);
+      for (const { back, stepped } of [...taken].reverse()) {
+        // The runs in the reverse of the order the take-back stepped them.
+        for (const { run, at } of back ? stepped : [...stepped].reverse()) {
+          try {
+            remake(applier, run, back, at, logger);
+          } catch (again) {
+            logger.warn(`cancel: making an edit again after a throw threw: ${textOf(again)}`);
+          }
         }
       }
     });

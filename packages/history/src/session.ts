@@ -23,7 +23,7 @@ export interface SessionEnv {
   redoStack: Entry[];
   forks: Forks;
   clock: VersionClock;
-  stepRuns: Applier['stepRuns'];
+  applier: Applier;
   selection: HistorySelection | undefined;
   logger: HistoryLogger;
   now(): number;
@@ -269,7 +269,7 @@ export function openSession(env: SessionEnv): OpenSession {
     state = 'discarding';
     let taken: TakenBack;
     try {
-      taken = takeBack(scope, env.stepRuns, () => selectOrPutBack(selection, selectionAtStart, logger), logger);
+      taken = takeBack(scope, env.applier, () => selectOrPutBack(selection, selectionAtStart, logger), logger);
     } catch (err) {
       state = 'open';
       throw err;

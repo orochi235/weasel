@@ -1155,6 +1155,12 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   journal opened under, which its committed entry would restore, rather than the selection from before the first edit
   still on its stacks; the two differ when the user reselected in between. A cancel with nothing to take back leaves the
   selection alone.
+- 2026-12-26 (the ruling's direction, scour fix 1917, `history_2` D21): when a cancel or a session's discard throws,
+  what it took back is made again exactly in reverse, op by op: an op that moved is made again as logged, and an op
+  that reported a no-op on the take-back runs that same take-back op again at its place, since it found the state
+  already holding what it writes. Replaying every write as logged overwrote a value the host had set back; replaying
+  only the moved runs was the rejected alternative, which ends on the wrong value when a take-back that changed
+  nothing sits between writes that did.
 - 2026-12-23 (the fixer's call, scour fix 1179): `Journal.cancel` is all or nothing. When an op, or writing the
   selection, throws partway, the edits already taken back are made again, the journal stays active, suspended journals
   inside it stay suspended, and the throw propagates. A second throw while making the edits again is logged, and the

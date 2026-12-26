@@ -158,7 +158,7 @@ export function createApplier(adapter: unknown, logger: HistoryLogger, writes?: 
     return steppedRuns(runs, back, trace).map((stepped) => stepped.moved);
   }
 
-  return { applyBatch, stepRuns, steppedRuns };
+  return { applyBatch, stepRuns, steppedRuns, putBack };
 }
 
 export type Applier = ReturnType<typeof createApplier>;

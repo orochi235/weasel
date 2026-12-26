@@ -58,3 +58,75 @@ describe('Journal.cancel when an op throws', () => {
     expect(h.activeJournal?.()).toBeNull();
   });
 });
+
+describe('a failed cancel puts back only what it changed', () => {
+  interface Cells { x: number; y: number }
+  /** Sets `key` to `to`, reporting a no-op when it already holds it. */
+  const set = (key: keyof Cells, from: number, to: number): Op => ({
+    apply(a: Cells) { if (a[key] === to) return 'noop'; a[key] = to; return undefined; },
+    invert: () => set(key, to, from),
+  });
+  let stuck = true;
+  const stuckOp: Op = { apply() {}, invert: () => ({ apply() { if (stuck) throw new Error('cannot undo'); }, invert: () => stuckOp }) };
+
+  it('leaves a value the host set back outside the history', () => {
+    stuck = true;
+    const cells: Cells = { x: 0, y: 0 };
+    const j = createHistory(cells).beginJournal({ label: 'j' });
+    j.applyOps([stuckOp], 'stuck');
+    j.applyOps([set('x', 0, 1)], 'x1');
+    cells.x = 0;
+    expect(() => j.cancel()).toThrow(/cannot undo/);
+    expect(cells).toEqual({ x: 0, y: 0 });
+  });
+
+  it('does the same for a session discard', () => {
+    stuck = true;
+    const cells: Cells = { x: 0, y: 0 };
+    const h = createHistory(cells);
+    const session = h.beginSession();
+    h.applyOps([stuckOp], 'stuck');
+    h.applyOps([set('x', 0, 1)], 'x1');
+    cells.x = 0;
+    expect(() => session.discard()).toThrow(/cannot undo/);
+    expect(cells).toEqual({ x: 0, y: 0 });
+  });
+
+  it('makes again the op that moved in a write whose other op found nothing to take back', () => {
+    stuck = true;
+    const cells: Cells = { x: 0, y: 0 };
+    const j = createHistory(cells).beginJournal({ label: 'j' });
+    j.applyOps([stuckOp], 'stuck');
+    j.applyOps([set('x', 0, 1), set('y', 0, 1)], 'both');
+    cells.x = 0;
+    expect(() => j.cancel()).toThrow(/cannot undo/);
+    expect(cells).toEqual({ x: 0, y: 1 });
+  });
+
+  it('ends where it began after taking back a coalesced undo that changed nothing', () => {
+    stuck = true;
+    let t = 0;
+    const cells: Cells = { x: 0, y: 0 };
+    const h = createHistory(cells, { coalesceWindowMs: 100, now: () => t });
+    const outer = h.beginJournal({ label: 'outer' });
+    outer.applyOps([stuckOp], 'stuck');
+    const child = outer.beginJournal({ label: 'child' });
+    const keyed = (from: number, to: number): Op => ({ ...set('x', from, to), coalesceKey: 'x', invert: () => keyed(to, from) });
+    child.applyOps([keyed(0, 1)], 'x');
+    t += 1;
+    child.applyOps([keyed(1, 0)], 'x');
+    expect(child.entries().undo).toHaveLength(1);
+    child.suspend();
+    outer.applyOps([set('x', 0, 2)], 'x2');
+    outer.applyOps([set('x', 2, 5)], 'x5');
+    outer.resumeJournal(child);
+    child.undo();
+    expect(cells.x).toBe(0);
+
+    expect(() => outer.cancel()).toThrow(/cannot undo/);
+    expect(cells.x).toBe(0);
+    stuck = false;
+    outer.cancel();
+    expect(cells).toEqual({ x: 0, y: 0 });
+  });
+});
