@@ -22,7 +22,9 @@ export function IdentityForm({ icon, ...form }: PrefsFormProps & { icon: ReactNo
     const measure = (): void => {
       if (rows.length === 0) return setBox(null);
       const at = el.getBoundingClientRect();
-      const scale = clientScaleOf(el, at);
+      // Sizes: how much the form is enlarged, whichever way a reflection runs it.
+      const signed = clientScaleOf(el, at);
+      const scale = { x: Math.abs(signed.x), y: Math.abs(signed.y) };
       const bottom = maxOf(rows, (r) => (r.firstElementChild ?? r).getBoundingClientRect().bottom);
       // Where a slot's content ends, inside the inset the form gives it: the edge every other row's control ends at.
       const slot = rows[0]!;

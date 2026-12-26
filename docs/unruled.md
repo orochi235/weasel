@@ -9699,3 +9699,14 @@ Calls the lanes made without a ruling:
   ids, passes each enter and leave its `pointerId` (`onPointerEnter(pointerId)`, `onPointerLeave(pointerId)`), and on
   unmount sends a leave for each pointer still in. Keeping one hover slot per tile, which let a second pointer's
   leave drop the first's claim, was the alternative.
+- 2026-12-26 (the ruling's direction, routing D74): a client scale is signed. `shownLayoutOf`, `clientScaleOf` and
+  `LayoutBox.scale` are negative on an axis a reflection runs backward (`scaleX(-1)`, `scale: -1 1`, a half turn),
+  read from the transforms on the element and every element it is drawn inside (`accumulatedTransformOf` in
+  gestures, which labkit's `elementMapOf` now uses too), the magnitude still the client rect over the layout box. A
+  `LayoutBox`'s `left`/`top` is where the element's own (0, 0) is drawn, the far edge on a reflected axis, as
+  `fixedSeat` adopted in 2e1bdf4263; `width`/`height` stay positive. So `clientToCanvasRect`, `canvasToClient` and
+  `contentBoxOf` map unchanged, and `clientToCanvasRect` refuses only a zero or non-finite scale. A reader that uses
+  the scale as a size takes its absolute value; one that wants the visual corner takes `drawnRectOf(box)`. A turn
+  that lays one axis across the other reads as forward, the bounding-box approximation. The walk reads one computed
+  style per ancestor on each measurement. Keeping a positive scale and mapping mirrored pointers backward was the
+  alternative.

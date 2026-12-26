@@ -53,13 +53,18 @@ export function bordersOf(el: HTMLElement): { left: number; top: number; x: numb
 export function hostBox(el: HTMLElement | null | undefined): HostBox | null {
   if (!el) return null;
   const r = el.getBoundingClientRect();
-  const { x: scaleX, y: scaleY } = clientScaleOf(el, r);
+  const signed = clientScaleOf(el, r);
+  // The box as drawn: sizes scale by the absolute value, and a reflected axis draws its far border on the near side.
+  const scaleX = Math.abs(signed.x);
+  const scaleY = Math.abs(signed.y);
   if (!(scaleX > 0 && scaleY > 0 && Number.isFinite(scaleX) && Number.isFinite(scaleY)))
     return null;
   const border = bordersOf(el);
+  const nearX = signed.x < 0 ? border.x - border.left : border.left;
+  const nearY = signed.y < 0 ? border.y - border.top : border.top;
   return {
-    left: r.left + border.left * scaleX,
-    top: r.top + border.top * scaleY,
+    left: r.left + nearX * scaleX,
+    top: r.top + nearY * scaleY,
     width: r.width / scaleX - border.x,
     height: r.height / scaleY - border.y,
     scaleX,
@@ -96,8 +101,9 @@ export function embedScale(win: Window | null | undefined): { x: number; y: numb
       },
       r,
     );
-    x *= scale.x;
-    y *= scale.y;
+    // An enlargement: a reflected frame enlarges as much.
+    x *= Math.abs(scale.x);
+    y *= Math.abs(scale.y);
     w = el.ownerDocument.defaultView;
   }
   return { x, y };

@@ -275,7 +275,8 @@ function useDiagramApi(
       const rect = viewRectToScreen(canvas.getView(), world);
       const [x0, y0] = canvasToClient(el, rect.x, rect.y);
       const [x1, y1] = canvasToClient(el, rect.x + rect.width, rect.y + rect.height);
-      return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
+      // A reflected canvas draws the rect's far edge first on screen.
+      return { x: Math.min(x0, x1), y: Math.min(y0, y1), width: Math.abs(x1 - x0), height: Math.abs(y1 - y0) };
     },
     subscribeFrame: (fn) => canvasRef.current?.subscribeFrame(() => fn()) ?? (() => {}),
   }), [canvasRef, live, scene, setRun, fitNow]);

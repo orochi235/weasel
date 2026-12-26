@@ -21,12 +21,13 @@ afterEach(() => {
 });
 
 /** A bordered, padded canvas of 200 × 100 CSS px with a 400 × 200 buffer, green but for a red 4 × 4 CSS px square at
- *  (60, 40), in a frame an ancestor transform may scale. */
-function mount(scaled: boolean): { frame: HTMLElement; canvas: HTMLCanvasElement } {
+ *  (60, 40), in a frame an ancestor transform may scale, or `css` may transform otherwise. */
+function mount(scaled: boolean, css = ''): { frame: HTMLElement; canvas: HTMLCanvasElement } {
   const style = document.createElement('style');
   style.textContent = RULES;
   const frame = document.createElement('div');
   frame.className = scaled ? 'frame scaled' : 'frame';
+  if (css) frame.style.cssText = css;
   const canvas = document.createElement('canvas');
   canvas.className = 'surface';
   canvas.width = 400;
@@ -111,3 +112,38 @@ for (const border of [0, 4]) {
     expect(y).toBeCloseTo(20, 6);
   });
 }
+
+// A reflection: the scale is negative on the axis it runs backward, and the box's left/top is where the canvas's own
+// (0, 0) is drawn, so the same formulas map. The pixel under the mapped point is still the browser's answer.
+const MIRRORS: readonly { name: string; css: string; sx: number; sy: number }[] = [
+  { name: 'scaleX(-1)', css: 'transform: scaleX(-1)', sx: -1, sy: 1 },
+  { name: 'scaleY(-1)', css: 'transform: scaleY(-1)', sx: 1, sy: -1 },
+  { name: 'scale: -1 1', css: 'scale: -1 1', sx: -1, sy: 1 },
+  { name: 'a mirror and a zoom', css: 'transform: scale(-1.5, 1.5)', sx: -1.5, sy: 1.5 },
+];
+
+for (const { name, css, sx, sy } of MIRRORS) {
+  it(`maps a point on a bordered, padded canvas onto the pixel under it under ${name}`, async () => {
+    const { frame, canvas } = mount(false, `position: absolute; left: 400px; top: 300px; transform-origin: 0 0; ${css}`);
+    const box = contentBoxOf(canvas);
+    expect(box.scale.x).toBeCloseTo(sx, 6);
+    expect(box.scale.y).toBeCloseTo(sy, 6);
+    expect(box.width).toBeCloseTo(200, 6);
+    expect(box.height).toBeCloseTo(100, 6);
+    const client = canvasToClient(canvas, 62, 42);
+    const img = await shot(frame);
+    expect(rgbAt(img, frame, client)).toSatisfy((rgb: number[]) => near(rgb, RED));
+    expect(rgbAt(img, frame, canvasToClient(canvas, 52, 34))).toSatisfy((rgb: number[]) => near(rgb, GREEN));
+    const [x, y] = clientToCanvas(canvas, ...client)!;
+    expect(x).toBeCloseTo(62, 6);
+    expect(y).toBeCloseTo(42, 6);
+  });
+}
+
+it('maps the corner of a canvas mirrored by scaleX(-1) to its drawn right edge', () => {
+  const { canvas } = mount(false, 'position: absolute; left: 400px; top: 300px; transform-origin: 0 0; transform: scaleX(-1)');
+  const r = canvas.getBoundingClientRect();
+  // Ten client px in from the drawn left edge, inside the 3px border and 7px padding, is 10 px short of the far side.
+  const [x] = clientToCanvas(canvas, r.left + 10 + 10, r.top + 20)!;
+  expect(x).toBeCloseTo(190, 6);
+});

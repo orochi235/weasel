@@ -1,4 +1,4 @@
-import { contentBoxOf, type TraceRing } from '@weasel-js/routing';
+import { contentBoxOf, drawnRectOf, type TraceRing } from '@weasel-js/routing';
 import type { View } from 'core/viewport/view';
 
 /** One `clientToWorld` call, so a cursor position can be reconciled with the
@@ -35,7 +35,7 @@ export function traceConversion(
   const box = contentBoxOf(canvas);
   ring.push({
     ts: Date.now(), clientX, clientY,
-    rect: { left: box.left, top: box.top, width: box.width * box.scale.x, height: box.height * box.scale.y },
+    rect: drawnRectOf(box),
     view: { x: view.x, y: view.y, scaleX: view.scale.x, scaleY: view.scale.y },
     world, fallback: false,
   });

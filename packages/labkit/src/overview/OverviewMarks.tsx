@@ -42,7 +42,7 @@ export function localRectOf(
 /** How wide `el` is in its own layout px, border included, whatever an ancestor's transform makes of it. */
 function layoutWidth(el: HTMLElement): number {
   const r = el.getBoundingClientRect();
-  return r.width / clientScaleOf(el, r).x;
+  return r.width / Math.abs(clientScaleOf(el, r).x);
 }
 
 /** The element a target's marks sit on. The capability's targets carry their

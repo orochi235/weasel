@@ -1,3 +1,5 @@
+import { accumulatedTransformOf } from './elementTransform';
+
 /** What a client-to-layout conversion reads off an element: any `Element` is one, and an `HTMLElement` also reports its layout size. */
 export interface ShownElement {
   getBoundingClientRect(): { left: number; top: number; width?: number; height?: number };
@@ -64,8 +66,17 @@ export interface ShownLayout {
   /** 0 on an axis whose layout size is unknown. */
   width: number;
   height: number;
-  /** As {@link clientScaleOf} answers it. */
+  /** As {@link clientScaleOf} answers it: negative on an axis a reflection runs backward. */
   scale: { x: number; y: number };
+}
+
+/** Which way `el`'s own axes run on screen: -1 on one a reflection (a `scaleX(-1)`, `scale: -1 1`, a half turn) runs
+ *  backward, from the transforms on it and every element it is drawn inside. 1 for an object that is not an element.
+ *  An axis a turn lays across the other reads as forward, as a turned box reads as its bounding box. */
+function orientationOf(el: ShownElement): { x: number; y: number } {
+  if ((el as Partial<Element>).nodeType !== 1) return { x: 1, y: 1 };
+  const m = accumulatedTransformOf(el as Element);
+  return { x: m[0] < 0 ? -1 : 1, y: m[3] < 0 ? -1 : 1 };
 }
 
 /** `el`'s layout size, to the fraction its computed style keeps where that was read, with {@link clientScaleOf}'s scale. */
@@ -85,15 +96,21 @@ export function shownLayoutOf(
   const style = measured ? styleOf(el) : undefined;
   const x = svg ? svgAxis(style, X) : exactAxis(style, X, w ?? 0);
   const y = svg ? svgAxis(style, Y) : exactAxis(style, Y, h ?? 0);
-  return { width: x.px, height: y.px, scale: { x: axisScale(client.x, x), y: axisScale(client.y, y) } };
+  const way = orientationOf(el);
+  return { width: x.px, height: y.px, scale: { x: way.x * axisScale(client.x, x), y: way.y * axisScale(client.y, y) } };
 }
 
 /**
  * How much ancestor transforms (a `scale()`, a zoomed stage) enlarge `el` on
- * screen, per axis: its client rect over its own layout box. 1 on an axis
- * whose layout or client size is unknown, as for an element that is not an
- * `HTMLElement` or a `rect` that leaves it out, and 0 on one a transform
- * flattens. A rotated ancestor reads as the scale of its bounding box.
+ * screen, per axis: its client rect over its own layout box, negative on an
+ * axis a reflection runs backward (`scaleX(-1)` gives `x: -1`), so a size
+ * scales by its absolute value. 1 on an axis whose layout or client size is
+ * unknown, as for an element that is not an `HTMLElement` or a `rect` that
+ * leaves it out, and 0 on one a transform flattens. A rotated ancestor reads
+ * as the scale of its bounding box.
+ *
+ * Reads the computed transform of `el` and every element it is drawn inside,
+ * for the direction.
  */
 export function clientScaleOf(
   el: ShownElement,
