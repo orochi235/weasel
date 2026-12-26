@@ -117,3 +117,22 @@ describe('an option JSON storage could lose', () => {
     expect([store.get('gap'), store.get('gap', at('light'))]).toEqual([undefined, undefined]);
   });
 });
+
+describe('clearing the last option of a closed scope', () => {
+  const clearBoth = (overrides: unknown) => {
+    const made = make({ default: undefined, clearable: true, scopes: [{ selector: 'mode', overrides }] }, byMode({ dark: 1, light: 2 }));
+    made.store.set('gap', undefined, at('light'));
+    made.store.set('gap', undefined);
+    return made;
+  };
+
+  it('stores nothing where the list names options without proposing a value', () => {
+    const { store, cache } = clearBoth(['dark', 'light']);
+    expect([store.isSet('gap'), cache.has('gap')]).toEqual([false, false]);
+  });
+
+  it('keeps the record where the list proposes one', () => {
+    const { store, cache } = clearBoth({ dark: 3, light: 4 });
+    expect([store.isSet('gap'), recordValue(cache.get('gap'))]).toEqual([true, byMode({})]);
+  });
+});

@@ -7,7 +7,7 @@ import { dropUnlisted, mapScopeValues, writeDeclared, prefOverridesLookup, decla
 import { autoHeldOf, type SnapshotSource } from './snapshot';
 import { prefStartsAuto } from './autoReset';
 import { canPinEmpty, emptyMemberOf, isEmptyMember, leafRecordOf, readableScope, type LeafRecord } from './leafRecord';
-import { mapProposed } from './repairedOverrides';
+import { mapProposed, proposes } from './repairedOverrides';
 import { emptyRecord, stampRecord } from './stamp';
 
 /** JSON storage cannot keep an infinity; `repairPrefValue` reads these back. */
@@ -38,7 +38,7 @@ const encodeInfinity = (leaf: PrefLeaf, value: unknown): unknown => {
 const encodeMember = (leaf: PrefLeaf, member: unknown): unknown => (member === undefined ? emptyMemberOf(leaf) : encodeInfinity(leaf, member));
 
 /** `held` with every member `gone` of left out, `undefined` unless told: an option written clear reads as one never written.
- *  `undefined` where nothing is left. */
+ *  `undefined` where nothing is left, unless a closed list would then answer with a value it proposes. */
 const dropCleared = (held: unknown, overrides?: PrefOverridesLookup, gone = (member: unknown): boolean => member === undefined): unknown => {
   if (!isPrefScope(held)) return gone(held) ? undefined : held;
   const $in: Record<string, unknown> = {};
@@ -47,7 +47,7 @@ const dropCleared = (held: unknown, overrides?: PrefOverridesLookup, gone = (mem
     if (kept !== undefined) setOwn($in, option, kept);
   }
   const rest = Object.hasOwn(held, PREF_ELSE) ? dropCleared(held[PREF_ELSE], overrides, gone) : undefined;
-  if (Object.keys($in).length === 0 && rest === undefined && overrides?.(held.$by) === undefined) return undefined;
+  if (Object.keys($in).length === 0 && rest === undefined && !proposes(overrides?.(held.$by))) return undefined;
   const out: PrefScope = { $by: held.$by, $in };
   return rest === undefined ? out : { ...out, [PREF_ELSE]: rest };
 };

@@ -12,8 +12,8 @@ type Validators = Readonly<Record<string, PrefValidator>>;
 const NONE: Validators = {};
 
 /** Whether an override list proposes values, rather than naming options alone. */
-const proposes = (overrides: PrefOverrides | undefined): overrides is Readonly<Record<string, unknown>> =>
-  overrides !== undefined && !Array.isArray(overrides);
+export const proposes = (overrides: PrefOverrides | undefined): overrides is Readonly<Record<string, unknown>> =>
+  overrides !== undefined && !Array.isArray(overrides) && Object.keys(overrides).length > 0;
 
 /** Whether a value `leaf` proposes for `selector` is split by neither it nor a selector outside it. One that is would
  *  be read by the proposal it came from again, without end. */
