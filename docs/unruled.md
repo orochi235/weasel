@@ -17,6 +17,10 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-25 (the ruling's direction, scour fix 1887): `Journal.dropRedo` runs on a suspended journal, since it applies
   nothing, and throws only once the journal is closed; a trial's new mark drops every open journal's redo, suspended
   and nested ones included, so resuming one brings back no redo over the later change (`labkit.scene` D27).
+- 2026-12-25 (the ruling's direction, scour fix 1887): a scene trial saved mid-journal keeps the journal's edits in its
+  saved scene, beside the undo that holds them as one step, so the two always describe the live document: every step
+  inside an open journal writes `state.scene`, and a cancel writes its edits back out. Saving only committed edits was
+  the alternative, which a scene cannot produce with a suspended journal beneath later edits (`labkit.scene` D26, D42).
 
 ## Audit scour fix 1836 (2026-12-25): the schema editor's drags and selection
 

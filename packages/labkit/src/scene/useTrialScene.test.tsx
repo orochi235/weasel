@@ -135,4 +135,98 @@ describe('useTrialScene', () => {
     await act(async () => journal.commit());
     expect(scene.nodes.size).toBe(3);
   });
+
+  describe('saves a scene and undo that describe one document, mid-journal', () => {
+    /** A trial with one committed edit of its own (two nodes), and what it saves now. */
+    function trial() {
+      const { result } = renderHook(useHarness);
+      const { scene } = result.current;
+      const source = sceneTrialHistory(scene);
+      const add = (n: number) =>
+        act(() => void scene.add({ kind: 'mark', layer: 'main', data: { n }, pose: POSE }));
+      add(9);
+      const save = () => ({ scene: result.current.state.scene, undo: source.serialize?.() });
+      return { result, scene, add, save };
+    }
+
+    /** The saved pair restored into a fresh scene. */
+    function reload(saved: { scene: State['scene']; undo: unknown }) {
+      const fresh = create();
+      if (saved.scene) fresh.loadState(saved.scene);
+      sceneTrialHistory(fresh).restore?.(saved.undo, () => null);
+      return fresh;
+    }
+
+    it.each([
+      ['active', () => {}],
+      ['suspended', (j: { suspend(): void }) => j.suspend()],
+    ] as const)('with the journal %s, undoing the reload takes the journal back', (_, after) => {
+      const { scene, add, save } = trial();
+      const journal = scene.history.beginJournal({ label: 'drag' });
+      add(10);
+      add(11);
+      after(journal);
+      const fresh = reload(save());
+      expect(fresh.nodes.size).toBe(4);
+      fresh.undo();
+      expect(fresh.nodes.size).toBe(2);
+    });
+
+    it('with a journal open inside another, undoing the reload takes both back', () => {
+      const { scene, add, save } = trial();
+      const outer = scene.history.beginJournal({ label: 'outer' });
+      add(10);
+      outer.beginJournal({ label: 'inner' });
+      add(11);
+      const fresh = reload(save());
+      expect(fresh.nodes.size).toBe(4);
+      fresh.undo();
+      expect(fresh.nodes.size).toBe(2);
+    });
+
+    it('with an edit undone inside the journal, the reload holds the rest', () => {
+      const { scene, add, save } = trial();
+      scene.history.beginJournal({ label: 'drag' });
+      add(10);
+      add(11);
+      act(() => void scene.undo());
+      const fresh = reload(save());
+      expect(fresh.nodes.size).toBe(3);
+      fresh.undo();
+      expect(fresh.nodes.size).toBe(2);
+    });
+
+    it.each([
+      ['committed', 'commit', 3],
+      ['canceled', 'cancel', 2],
+    ] as const)('with the journal %s, the reload is the document it left', (_, close, size) => {
+      const { scene, add, save } = trial();
+      const journal = scene.history.beginJournal({ label: 'drag' });
+      add(10);
+      act(() => journal[close]());
+      const fresh = reload(save());
+      expect(fresh.nodes.size).toBe(size);
+      fresh.undo();
+      expect(fresh.nodes.size).toBe(size - 1);
+    });
+
+    it("leaves out a suspended journal's edits once it is canceled, after a parent edit saved them", () => {
+      const { scene, add, save, result } = trial();
+      const journal = scene.history.beginJournal({ label: 'drag' });
+      add(10);
+      act(() => journal.suspend());
+      add(11);
+      expect(result.current.state.scene?.nodes).toHaveLength(4);
+      act(() => {
+        scene.history.resumeJournal(journal);
+        journal.cancel();
+      });
+      expect(result.current.state.scene?.nodes).toHaveLength(3);
+      const fresh = reload(save());
+      expect(fresh.nodes.size).toBe(3);
+      fresh.undo();
+      expect(fresh.nodes.size).toBe(2);
+    });
+  });
 });
+

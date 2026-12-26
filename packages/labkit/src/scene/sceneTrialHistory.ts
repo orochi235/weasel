@@ -13,9 +13,9 @@ export const editStampsOf = createPart((_scene: object) => new Map<number, numbe
 /** The stamps kept for one journal's own entries, whose ids are numbered apart from its history's. */
 const journalStampsOf = createPart((_journal: Journal) => new Map<number, number>());
 
-/** Stamps each entry `scene`, or a journal open on it, records or merges into, as `stampEdits` does. Returns the
- *  stop. */
-export function stampSceneEdits(scene: AnyScene, stamps: Map<number, number>): () => void {
+/** Calls `each` with every journal open on `scene` as it opens, and the stop `each` returns as it closes. Returns the
+ *  stop, which stops every journal still followed. */
+export function followJournals(scene: AnyScene, each: (journal: Journal) => () => void): () => void {
   const journals = new Map<Journal, () => void>();
   // The scene notifies as a journal opens and closes.
   const follow = (): void => {
@@ -26,15 +26,26 @@ export function stampSceneEdits(scene: AnyScene, stamps: Map<number, number>): (
       stop();
       journals.delete(journal);
     }
-    for (const journal of open) {
-      if (!journals.has(journal))
-        journals.set(journal, stampEdits(journal, journalStampsOf(journal)));
-    }
+    for (const journal of open) if (!journals.has(journal)) journals.set(journal, each(journal));
   };
   follow();
-  const stops = [stampEdits(scene.history, stamps), scene.subscribe(follow)];
+  const off = scene.subscribe(follow);
   return () => {
-    for (const stop of [...stops, ...journals.values()]) stop();
+    off();
+    for (const stop of journals.values()) stop();
+    journals.clear();
+  };
+}
+
+/** Stamps each entry `scene`, or a journal open on it, records or merges into, as `stampEdits` does. Returns the
+ *  stop. */
+export function stampSceneEdits(scene: AnyScene, stamps: Map<number, number>): () => void {
+  const stops = [
+    stampEdits(scene.history, stamps),
+    followJournals(scene, (journal) => stampEdits(journal, journalStampsOf(journal))),
+  ];
+  return () => {
+    for (const stop of stops) stop();
   };
 }
 
