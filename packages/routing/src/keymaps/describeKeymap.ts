@@ -5,7 +5,7 @@
 import { detectPlatform, formatShortcut, keyLegendsFromMods, modKey, type GestureSpec, type ModifierKey, type Platform, type ShortcutInput } from '@weasel-js/gestures';
 import type { Action } from '../interactions/actions/action';
 import { actionBindings, type GestureBinding } from '../interactions/actions/binding';
-import { bindingShortcuts, boundVariant, keycapsOf, keySpecShortcut, keySpecShortcuts } from '../interactions/actions/actionShortcuts';
+import { bindingShortcuts, boundVariant, keySpecKeycaps, keySpecShortcut, keySpecShortcuts } from '../interactions/actions/actionShortcuts';
 import { NO_OVERRIDES, overriddenBindings, overrideActionBindings, withoutOwnerChannel, type ResolvedBindingOverrides } from '../interactions/actions/bindingOverrides';
 import { keymapLeaderId, leaderBindings, type KeymapDef } from './createKeymapContribution';
 import type { OpenKeymap } from './keymapStack';
@@ -102,11 +102,13 @@ export interface DescribeKeymapOptions {
   platform?: Platform;
 }
 
-/** `spec` once per keycap it names, so that each gets a row; a spec that is no key as it is. */
-export const perKeycap = (spec: GestureSpec): GestureSpec[] =>
-  spec.kind === 'key' || spec.kind === 'keyHeld'
-    ? keycapsOf(spec.key, Boolean('mods' in spec && spec.mods?.alt)).map((key) => ({ ...spec, key }))
-    : [spec];
+/** `spec` once per keycap it names, by `key` or by `code` alone, so that each gets a row; a spec that is no key as it
+ *  is. Each names its keycap alone, without the `code` that would name the others again. */
+export function perKeycap(spec: GestureSpec): GestureSpec[] {
+  if (spec.kind !== 'key' && spec.kind !== 'keyHeld') return [spec];
+  const { code: _code, ...rest } = spec;
+  return keySpecKeycaps(spec).map((key) => ({ ...rest, key }));
+}
 
 /**
  * The bindings that can run in `keymap` under `overrides`: its own, overridden, less the plain Escape an override may

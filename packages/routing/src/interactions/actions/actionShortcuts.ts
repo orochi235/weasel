@@ -34,41 +34,37 @@ export function keySpecShortcut(spec: GestureSpec): ActionShortcut | undefined {
 
 const NON_ASCII = /^[^\x00-\x7f]$/u;
 
-/** The chip forms of a gesture spec, one per keycap that fires it. First those its `key` names: `['Delete', 'Backspace']`
- *  is two keys and two chips, `['[', '{']` one keycap, a US keyboard's, and one chip named for its first spelling. In a
- *  spec whose `mods` admit Alt, a lone non-ASCII character after the first key (`[']', '‘']`) is that key's Option or
- *  AltGr spelling. Then any keycap only its `code` names: `ShiftLeft` beside `F13` adds Shift, and `BracketRight`
- *  beside `]` nothing. Beside a non-ASCII character, a `code` that types one says where that character's key sits. */
+/** The chip forms of a gesture spec, one per keycap that fires it, as {@link keySpecKeycaps} names them. A required
+ *  `ctrl` or `meta` leaves none. */
 export function keySpecShortcuts(spec: GestureSpec): readonly ActionShortcut[] {
   if (spec.kind !== 'key' && spec.kind !== 'keyHeld') return [];
   const mods = 'mods' in spec ? spec.mods : undefined;
   // Beside `mod` too: the matcher reads each from its own field.
   if (mods?.ctrl === true || mods?.meta === true) return [];
-  const keycaps = new Set<string>();
-  const out: ActionShortcut[] = [];
-  const add = (key: string): void => {
-    if (keycaps.has(usKeycapOf(key))) return;
-    keycaps.add(usKeycapOf(key));
-    out.push({ key, mod: mods?.mod === true, alt: mods?.alt === true, shift: mods?.shift === true });
-  };
-  for (const key of keycapsOf(spec.key, Boolean(mods?.alt))) add(key);
-  const placed = out.some((chip) => NON_ASCII.test(String(chip.key)));
-  for (const code of [spec.code ?? []].flat()) {
-    if (!(placed && isLayoutKey(code))) add(usKeyNameOf(code));
-  }
-  return out;
+  return keySpecKeycaps(spec).map((key) => ({ key, mod: mods?.mod === true, alt: mods?.alt === true, shift: mods?.shift === true }));
 }
 
-/** The distinct keycaps a key spec's `key` names, each by its first spelling. Where the spec's `mods` admit Alt
- *  (`alt`), a lone non-ASCII character after the first key is that key's Option or AltGr spelling, not a keycap. */
-export function keycapsOf(keys: string | readonly string[], alt = false): string[] {
+/** The distinct keycaps a key spec names, each once and by its first spelling. First those its `key` names:
+ *  `['Delete', 'Backspace']` is two keys, `['[', '{']` one keycap, a US keyboard's. In a spec whose `mods` admit Alt, a
+ *  lone non-ASCII character after the first key (`[']', '‘']`) is that key's Option or AltGr spelling, not a keycap.
+ *  Then any keycap only its `code` names: `ShiftLeft` beside `F13` adds Shift, and `BracketRight` beside `]` nothing.
+ *  Beside a non-ASCII character, a `code` that types one says where that character's key sits, and adds nothing. */
+export function keySpecKeycaps(spec: GestureSpec & { kind: 'key' | 'keyHeld' }): string[] {
+  const alt = 'mods' in spec && Boolean(spec.mods?.alt);
   const seen = new Set<string>();
   const out: string[] = [];
-  for (const key of [keys].flat()) {
-    if (key.length === 0 || seen.has(usKeycapOf(key))) continue;
-    if (alt && out.length > 0 && NON_ASCII.test(key)) continue;
+  const add = (key: string): void => {
+    if (key.length === 0 || seen.has(usKeycapOf(key))) return;
     seen.add(usKeycapOf(key));
     out.push(key);
+  };
+  for (const key of [spec.key].flat()) {
+    if (alt && out.length > 0 && NON_ASCII.test(key)) continue;
+    add(key);
+  }
+  const placed = out.some((key) => NON_ASCII.test(key));
+  for (const code of [spec.code ?? []].flat()) {
+    if (!(placed && isLayoutKey(code))) add(usKeyNameOf(code));
   }
   return out;
 }

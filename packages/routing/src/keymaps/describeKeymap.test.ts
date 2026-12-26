@@ -107,6 +107,24 @@ describe('describeKeymap', () => {
       .toEqual(['Escape', 'Delete', 'Backspace', '[', 'Hold X', 'Hold Y', 'Ctrl-1', 'Ctrl-2']);
   });
 
+  it('lists the keys a menu draws for each binding, those only its code names included', () => {
+    const specs: GestureSpec[] = [
+      { kind: 'key', key: 'F13', code: ['F13', 'ShiftLeft'] },
+      { kind: 'key', key: [], code: 'KeyX' },
+      { kind: 'key', key: ['Delete', 'Backspace'] },
+      { kind: 'key', key: ['[', '{'], code: 'BracketLeft' },
+      { kind: 'key', key: [']', '‘'], mods: { alt: true } },
+      { kind: 'key', key: 'é', code: 'Digit2' },
+      { kind: 'key', key: 'q', code: ['KeyQ', 'KeyW'], mods: { mod: true, shift: 'optional' } },
+    ];
+    for (const spec of specs) {
+      const def: KeymapDef = { id: 'loupe', label: 'Loupe', leader: key('L'), bindings: [{ spec, actionId: 'zoom' }] };
+      const hint = describeKeymap({ ...level, bindings: def.bindings }, actions).rows.slice(1).map((r) => r.shortcut);
+      const menu = (keymapShortcuts(def).get('zoom') ?? []).map(({ leader: _leader, ...chip }) => chip);
+      expect(hint, JSON.stringify(spec)).toEqual(menu);
+    }
+  });
+
   it("names a binding that picks a variant by the variant's label", () => {
     const flip: Action = { id: 'flip', label: 'Flip', variants: [
       { key: 'x', label: 'Flip Horizontal', params: { axis: 'x' } },
