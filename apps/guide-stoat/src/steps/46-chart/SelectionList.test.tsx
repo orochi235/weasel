@@ -37,8 +37,9 @@ function mount() {
   let selected: readonly NodeId[] = [];
   render(<List scene={scene} onSelection={(ids) => { selected = ids; }} />);
   const row = (name: string) => screen.getByText(name).closest<HTMLElement>('[tabindex]')!;
+  // A plain click focuses its row, as a press does; a Shift-click leaves focus, and so the range's anchor, alone.
   const click = (name: string, shiftKey = false) => {
-    row(name).focus();
+    if (!shiftKey) row(name).focus();
     fireEvent.click(row(name), { shiftKey });
   };
   const shift = (key: string) => fireEvent.keyDown(document.activeElement!, { key, shiftKey: true });
@@ -55,8 +56,9 @@ it('extends the selection by key, Shift with Down, Home, or End, leaving a locke
   expect(selected()).toEqual(['four', 'two']);
   shift('End');
   expect(selected()).toEqual(['five', 'four', 'two']);
+  // The group's row takes its members with it, so `two`, inside it, is not selected apart from it.
   shift('Home');
-  expect(selected()).toEqual(['g', 'one', 'two']);
+  expect(selected()).toEqual(['g', 'one']);
 });
 
 it('declines a row outside the entered group, by click, by Shift-click, and by key', () => {

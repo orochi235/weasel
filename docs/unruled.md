@@ -9975,8 +9975,8 @@ Calls the lanes made without a ruling:
   declines a click, a Shift-click, and a range by key, by one test in `36-large/listReach.ts` (the scene's
   `selectable` and `reachableInGroup`) that Chapters 36, 40, 46, and 47 share. The order a Shift-click range walks
   reads it too, so a range never crosses those rows (`apps.guide-stoat.src.steps.46-chart_1` D34).
-- 2026-12-26 (scour fix 1976, a choice within the ruling's direction): an Open gives up when a document was asked for
-  while its picker was up. The count it reads advances at New, at Open large document, and when an Open's file is
-  chosen, not when an Open's load completes as the ruling put it, so that of two Opens the one whose file was chosen
-  last still loads even when the earlier one finishes reading while the later picker is up
-  (`apps.guide-stoat.src.steps.46-chart_2` D26).
+- 2026-12-26 (scour fix 1976, a choice within the ruling's direction): an Open gives up, once its picker answers,
+  when a document asked for after the Open began has been put in the scene's place: a New, an Open large document,
+  or another Open's completed load, as the ruling has it, but counted by when that document was asked for (an Open's
+  by when its file was chosen). So an earlier Open whose file finishes loading while a later picker is up does not
+  cancel the later one, whose file was chosen last (`apps.guide-stoat.src.steps.46-chart_2` D26).

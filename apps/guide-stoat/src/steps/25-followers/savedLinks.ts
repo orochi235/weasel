@@ -33,22 +33,33 @@ export function withDerivedLinks<TSaved extends { readonly nodes: readonly Saved
     return null;
   };
   const run = saved.nodes.find((node) => node.parent === undefined && node.pageRun !== undefined)?.id;
-  const nodes = saved.nodes.flatMap((node) => {
-    if (!isEarlierLink(node.data)) return [node];
+  // Each upgraded link by the node it now goes under, `undefined` for one left at the top of the tree.
+  const under = new Map<string | undefined, SavedNode[]>();
+  for (const node of saved.nodes) {
+    if (!isEarlierLink(node.data)) continue;
     const { from, to } = node.data;
-    if (!byId.has(from) || !byId.has(to)) return [];
+    if (!byId.has(from) || !byId.has(to)) continue;
     const pages = new Set([pageOf(from), pageOf(to)]);
     const [only] = pages;
     const home = run === undefined ? undefined : pages.size === 1 && only !== null ? only : run;
     const { parent: _parent, ...rest } = node;
-    return [{
+    const link = {
       ...rest,
       ...(home === undefined ? {} : { parent: home }),
       dependsOn: [from, to],
       derivePathKey: LINK_KEY,
       derivePoseKey: LINK_KEY,
       data: { role: 'link', stroke: LINK_STROKE },
-    }];
+    };
+    under.set(home, [...(under.get(home) ?? []), link]);
+  }
+  // A snapshot lists a parent ahead of its children, so each link goes straight after its new parent, its first
+  // child, painted under its siblings as Chapter 23 painted it under everything. One going to the top of the tree
+  // stays where it was in the list.
+  const roots = new Map((under.get(undefined) ?? []).map((link) => [link.id, link]));
+  const nodes = saved.nodes.flatMap((node): SavedNode[] => {
+    if (isEarlierLink(node.data)) return roots.has(node.id) ? [roots.get(node.id)!] : [];
+    return [node, ...(under.get(node.id) ?? [])];
   });
   return { ...saved, nodes } as unknown as TSaved;
 }
