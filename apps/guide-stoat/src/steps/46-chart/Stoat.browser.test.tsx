@@ -4,7 +4,7 @@ import { afterEach, beforeAll, beforeEach, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { asNodeId, encodeSnapshot, pagesBounds, placedPagesOf } from '@weasel-js/core';
 import { writeSession } from '@weasel-js/editor';
-import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
+import { pixelAt, readCanvas } from '@weasel-js/core/testing/canvasPixels';
 import { compileXyChart, plotMarkOf, plotRootOf, seriesColor, textMeasure, xyValueAt } from '@weasel-js/plot';
 import { Stoat } from './Stoat';
 import { CHART_THEME, FIRST_CHART, addChart, chartBoxFor } from './chart';
@@ -95,12 +95,16 @@ function atHome() {
       }));
     }
   };
-  /** Whether a color is painted anywhere along a row of the canvas, read every 4 px. */
-  const rowHas = (y: number, wanted: string) => {
-    for (let x = 0; x < rect.width; x += 4) if (color({ x, y }) === wanted) return true;
+  /** Whether any of `wanted`, as `#rrggbb`, is painted anywhere on the canvas. */
+  const shows = (...wanted: string[]) => {
+    const rgb = wanted.map((hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)));
+    const pixels = readCanvas(canvas, 0, 0, canvas.width, canvas.height);
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (rgb.some(([r, g, b]) => pixels[i] === r && pixels[i + 1] === g && pixels[i + 2] === b)) return true;
+    }
     return false;
   };
-  return { toolbar, choose, drag, entries, color, pan, rowHas };
+  return { toolbar, choose, drag, entries, color, pan, shows };
 }
 
 it('adds a chart as a group holding its spec, a mark for each part under it, each bar as tall as the scale says', () => {
@@ -166,12 +170,14 @@ it('drags a bar\'s top to the value the scale reads there, as one entry, drawn a
 });
 
 it('pans the main canvas to a box far off the pages, and around the pages of a document with none off them', async () => {
+  // The first page's Start box and the second's Later box: one of them is in view wherever the pages are.
+  const content = ['#9ecae1', '#fcbba1'];
   const empty = atHome();
-  // Far left, then far right: the pages stay in reach, the paper in view at each end.
+  // Far left, then far right: the pages stay in reach.
   empty.pan(-400, 50);
-  await expect.poll(() => empty.rowHas(120, '#ffffff')).toBe(true);
+  await expect.poll(() => empty.shows(...content)).toBe(true);
   empty.pan(400, 50);
-  await expect.poll(() => empty.rowHas(120, '#ffffff')).toBe(true);
+  await expect.poll(() => empty.shows(...content)).toBe(true);
   cleanup();
   await pause(50);
   forgetRecords();
@@ -186,8 +192,9 @@ it('pans the main canvas to a box far off the pages, and around the pages of a d
   });
   expect(saved.get(ID.start)).toBeDefined();
   await writeSession([SESSION.sceneKey, encodeSnapshot(saved.toJSON())]);
-  const { pan, rowHas } = atHome();
-  expect(rowHas(120, far)).toBe(false);
+  const { pan, shows } = atHome();
+  await expect.poll(() => shows(content[0]!)).toBe(true);
+  expect(shows(far)).toBe(false);
   pan(400, 50);
-  await expect.poll(() => rowHas(120, far)).toBe(true);
+  await expect.poll(() => shows(far)).toBe(true);
 });
