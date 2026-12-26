@@ -242,3 +242,47 @@ describe('Journal.cancel over edits a journal inside it interleaved with its own
     expect(ids).toEqual(['start']);
   });
 });
+
+describe('Journal.cancel and the selection', () => {
+  interface Cells { x: number; y: number }
+  const set = (key: keyof Cells, from: number, to: number): Op => ({
+    apply(a: Cells) { a[key] = to; }, invert: () => set(key, to, from),
+  });
+  function open() {
+    let ids: readonly string[] = ['A'];
+    const cells: Cells = { x: 0, y: 0 };
+    const h = createHistory(cells, { selection: { get: () => ids, set: (next) => { ids = next; } } });
+    return { cells, h, select: (next: string[]) => { ids = next; }, selected: () => ids };
+  }
+
+  it('restores the selection it opened under after its first edit was undone', () => {
+    const { cells, h, select, selected } = open();
+    const j = h.beginJournal({ label: 'j' });
+    j.applyOps([set('x', 0, 1)], 'x');
+    j.undo();
+    select(['B']);
+    j.applyOps([set('y', 0, 1)], 'y');
+    j.cancel();
+    expect([cells, selected()]).toEqual([{ x: 0, y: 0 }, ['A']]);
+  });
+
+  it('restores it when a suspended child wrote first', () => {
+    const { cells, h, select, selected } = open();
+    const outer = h.beginJournal({ label: 'outer' });
+    const child = outer.beginJournal({ label: 'child' });
+    child.applyOps([set('x', 0, 1)], 'x');
+    child.suspend();
+    select(['B']);
+    outer.applyOps([set('y', 0, 1)], 'y');
+    outer.cancel();
+    expect([cells, selected()]).toEqual([{ x: 0, y: 0 }, ['A']]);
+  });
+
+  it('leaves the selection alone when there is nothing to take back', () => {
+    const { h, select, selected } = open();
+    const j = h.beginJournal({ label: 'j' });
+    select(['B']);
+    j.cancel();
+    expect(selected()).toEqual(['B']);
+  });
+});

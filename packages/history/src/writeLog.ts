@@ -41,6 +41,11 @@ function isInside(scope: WriteScope, outer: WriteScope): boolean {
   return false;
 }
 
+/** Whether anything written in `scope` or inside it is still logged, so a take-back of it would move something. */
+export function wroteIn(scope: WriteScope): boolean {
+  return scope.log.some((w) => isInside(w.scope, scope));
+}
+
 /** Log `ops`, which have just run and all changed something; `entry` when a push or a coalesce made it. */
 export function logBatch(scope: WriteScope, ops: readonly Op[], entry?: Entry): void {
   if (ops.length > 0) scope.log.push({ scope, runs: [plainRun(ops)], back: false, ...(entry ? { entry } : {}) });

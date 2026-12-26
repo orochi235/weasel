@@ -8,7 +8,7 @@ import { createVersionClock } from './versionClock';
 import { createForks, refill } from './forks';
 import { createRecorder } from './recording';
 import { createJournalSlot } from './journalSlot';
-import { closeScope, takeBack, type WriteScope } from './writeLog';
+import { closeScope, takeBack, wroteIn, type WriteScope } from './writeLog';
 import { openSession, selectOrPutBack, type OpenSession } from './session';
 import {
   entryTouchedIds, snapshot,
@@ -39,10 +39,8 @@ interface JournalAccess {
   /** `appliedOps`, followed by what the commit of each journal still open here would record. */
   pendingOps(): ReturnType<typeof appliedHalves>;
   record(halves: Halves, label: string, options?: RecordEntryOptions): void;
-  /** The selection from before the oldest applied entry that has one. */
-  selectionBefore(): readonly string[] | undefined;
-  /** Take back every write logged here or in a journal opened inside, all or none, then select `ids`. The stacks stay
-   *  as they are. */
+  /** Take back every write logged here or in a journal opened inside, all or none, then select `ids` if any write was
+   *  taken back. The stacks stay as they are. */
   takeBack(ids: readonly string[] | undefined): void;
   /** Let go of the entries and the log without applying anything, and answer what tells the listeners. */
   end(): () => void;
@@ -153,10 +151,14 @@ function closing(
     undoStack: Entry[]; redoStack: Entry[]; clock: ReturnType<typeof createVersionClock>; selection: HistorySelection | undefined;
     logger: HistoryLogger; writes: WriteScope | undefined; stepRuns: Applier['stepRuns'];
   },
-): Pick<JournalAccess, 'selectionBefore' | 'takeBack' | 'end'> {
+): Pick<JournalAccess, 'takeBack' | 'end'> {
   return {
-    selectionBefore: () => undoStack.find((e) => e.selectionBefore)?.selectionBefore,
-    takeBack: (ids) => void (writes && takeBack(writes, stepRuns, () => selectOrPutBack(selection, ids, logger), logger)),
+    takeBack(ids) {
+      if (!writes) return;
+      // With nothing to take back, the selection is left as the user has it.
+      const chosen = wroteIn(writes) ? ids : undefined;
+      takeBack(writes, stepRuns, () => selectOrPutBack(selection, chosen, logger), logger);
+    },
     end() {
       const undone = [...undoStack].reverse();
       undoStack.length = 0;

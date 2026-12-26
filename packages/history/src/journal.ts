@@ -279,8 +279,8 @@ export function createJournalInternal(
     cancel(): void {
       requireActive();
       const open = openWithin(journal);
-      const selected = open.map((parts) => _journalAccessInternal(parts.inner).selectionBefore()).find((ids) => ids !== undefined);
-      _journalAccessInternal(inner).takeBack(selected);
+      // It rewinds to the state it opened in, so it restores the selection it opened under, as its commit's entry would.
+      _journalAccessInternal(inner).takeBack(selectionBefore);
       // Innermost first, and none heard of until all have closed: a listener may edit the history around them.
       const tell = open.reverse().map((parts) => parts.end());
       for (const each of tell) each();
