@@ -114,10 +114,19 @@ function pathStates(node: SvgPathNode, moves: Moves): SvgNode[] {
   return [...states, { kind: 'group', transform: rotateAboutPoint(b.x + b.width / 2, b.y + b.height / 2, rotation), children: morphed }];
 }
 
-function textStates(node: SvgTextNode, moves: Moves, layoutOf: TextLayoutOf | undefined): SvgNode[] {
+/** Each text node framing copies, to the node the caller laid out: a caller's layout is keyed by its own nodes. */
+type Origins = WeakMap<SvgTextNode, SvgTextNode>;
+
+/** `copy`, made from `node`, remembered as the node the caller gave. */
+function copied<T extends SvgNode>(origins: Origins, node: SvgNode, copy: T): T {
+  if (node.kind === 'text' && copy.kind === 'text') origins.set(copy, origins.get(node) ?? node);
+  return copy;
+}
+
+function textStates(node: SvgTextNode, moves: Moves, layoutOf: TextLayoutOf | undefined, origins: Origins): SvgNode[] {
   const base = node.stroke?.paint ? node.stroke : paints(moves, 'stroke') ? { ...node.stroke, paint: BLACK } : undefined;
   const strokes = base ? widestOf(base, moves) : [node.stroke];
-  const states = strokes.map((stroke): SvgTextNode => ({ ...node, stroke }));
+  const states = strokes.map((stroke): SvgTextNode => copied(origins, node, { ...node, stroke }));
   const [sizes, spacings] = [numbersOf(moves, 'font-size'), numbersOf(moves, 'letter-spacing')];
   if (sizes.length === 0 && spacings.length === 0) return states;
   const frame = poseFrameOf(node);
@@ -145,15 +154,17 @@ function inheritedBy(node: SvgNode, above: Moves): Moves {
 }
 
 /** `nodes` with each leaf the clip moves followed by copies of it in the states that bound what it inks. */
-function withStates(nodes: readonly SvgNode[], movesOf: ReadonlyMap<string, Moves>, layoutOf: TextLayoutOf | undefined, above: Moves = STILL): SvgNode[] {
+function withStates(
+  nodes: readonly SvgNode[], movesOf: ReadonlyMap<string, Moves>, layoutOf: TextLayoutOf | undefined, origins: Origins, above: Moves = STILL,
+): SvgNode[] {
   return nodes.flatMap((given): SvgNode[] => {
     const own = movesOf.get(given.id ?? '') ?? STILL;
     const moves: Moves = new Map([...inheritedBy(given, above), ...own]);
     if (moves.size === 0 && given.kind !== 'group') return [given];
-    const node = given.hidden && shows(own) ? { ...given, hidden: false } : given;
-    if (node.kind === 'group') return [{ ...node, children: withStates(node.children, movesOf, layoutOf, moves) } satisfies SvgGroupNode];
+    const node = given.hidden && shows(own) ? copied(origins, given, { ...given, hidden: false }) : given;
+    if (node.kind === 'group') return [{ ...node, children: withStates(node.children, movesOf, layoutOf, origins, moves) } satisfies SvgGroupNode];
     if (node.hidden || node.kind === 'image') return [node];
-    return [node, ...(node.kind === 'path' ? pathStates(node, moves) : textStates(node, moves, layoutOf))];
+    return [node, ...(node.kind === 'path' ? pathStates(node, moves) : textStates(node, moves, layoutOf, origins))];
   });
 }
 
@@ -170,5 +181,7 @@ export function framedOverPlan(nodes: readonly SvgNode[], { tracks }: ClipPlan, 
     moves.set(track.prop, [...(moves.get(track.prop) ?? []), ...valuesOf(track)]);
   }
   if (movesOf.size === 0) return undefined;
-  return svgBoundsOf(strokesAsWritten(withStates(withFramesWrapped(nodes), movesOf, layoutOf)), layoutOf);
+  const origins: Origins = new WeakMap();
+  const traced = layoutOf && ((node: SvgTextNode) => layoutOf(origins.get(node) ?? node));
+  return svgBoundsOf(strokesAsWritten(withStates(withFramesWrapped(nodes), movesOf, traced, origins)), traced);
 }

@@ -109,6 +109,10 @@ describe('the frame of an animated document', () => {
     const textLayout = () => ({ x: 0, y: 0, laid: { lines, bounds: { width: 20, height: 16 } } }) as unknown as TextPoseLayout;
     const out = framed([text({ style: { fontSize: 16, wrap: true } })], { 'a.font-size': to(16, 64) }, { textLayout });
     expect(out).toEqual(box(0, -36, 80, 28));
+    // A layout kept by the caller's own node reaches the copies framing measures in each state.
+    const node = text({ style: { fontSize: 16, wrap: true } });
+    const byNode = new Map([[node, textLayout()]]);
+    expect(framed([node], { 'a.font-size': to(16, 64) }, { textLayout: (n: SvgTextNode) => byNode.get(n) })).toEqual(box(0, -36, 80, 28));
   });
 
   it('is the box at rest where no track moves ink, and the one the caller gives where it gives one', () => {
