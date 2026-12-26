@@ -61,7 +61,16 @@ function entryPoints(tokens: GlslToken[], globals: number[]): GlslToken[] | null
   return definitions === 1 ? names : null;
 }
 
-function colorOutput(tokens: GlslToken[], globals: number[]): { color: string; insertAt?: number } | null {
+/** Where `layout(location = 0) ` goes before a declaration starting at `first`: before the outermost macro call it
+ *  is the first thing of, else where it is spelled if that spelling becomes no other token. */
+function layoutAt(first: GlslToken, uses: ReadonlyMap<number, number>): number | null {
+  if (first.call && first.first) return first.call.start;
+  return uses.get(first.start) === 1 ? first.start : null;
+}
+
+function colorOutput(
+  tokens: GlslToken[], globals: number[], uses: ReadonlyMap<number, number>,
+): { color: string; insertAt?: number } | null {
   const outputs = globals.filter((i) => tokens[i].text === 'out');
   if (outputs.length !== 1) return null;
   const [out] = outputs;
@@ -71,23 +80,44 @@ function colorOutput(tokens: GlslToken[], globals: number[]): { color: string; i
   if (tokens[type]?.text !== 'vec4' || !/^[A-Za-z_]\w*$/.test(color) || tokens[type + 2]?.text !== ';') return null;
   let start = out;
   while (/^(?:flat|smooth|centroid|invariant)$/.test(tokens[start - 1]?.text ?? '')) start--;
-  if (tokens[start - 1]?.text !== ')') return { color, insertAt: tokens[start].start };
+  if (tokens[start - 1]?.text !== ')') {
+    const insertAt = layoutAt(tokens[start], uses);
+    return insertAt === null ? null : { color, insertAt };
+  }
   const layout = globals[globals.indexOf(start) - 2];
   if (tokens[layout]?.text !== 'layout' || tokens[layout + 2]?.text !== 'location' || tokens[layout + 3]?.text !== '=') return null;
   const location = tokens.slice(layout + 4, start - 1).map(({ text }) => text);
-  return glslInteger(location, tokens[layout].macros) === 0 ? { color } : null;
+  return glslInteger(location) === 0 ? { color } : null;
 }
 
-/** Identify the one color output and rename the entry point without moving source lines. */
-export function wrappableFrag(source: string, base: string): { frag: string; color: string; main: string } | null {
-  const tokens = scanGlsl(source);
-  if (!tokens) return null;
+/** A wrapper's code appended to `frag`, behind an `#undef` of every macro still defined that it names. */
+function appender(frag: string, defined: ReadonlySet<string>): (code: string) => string {
+  return (code) => {
+    const undefs = [...new Set(code.match(/[A-Za-z_]\w*/g))].filter((name) => defined.has(name));
+    return `${frag}\n\n${undefs.map((name) => `#undef ${name}\n`).join('')}${code}`;
+  };
+}
+
+/**
+ * Identify the one color output and rename the entry point without moving source lines, judged on the expanded
+ * tokens, so a macro may name the type, the qualifier, the output or `main`. `main` is renamed where it is spelled,
+ * and only where every token that spelling becomes is an entry point's name.
+ */
+export function wrappableFrag(
+  source: string, base: string,
+): { frag: string; color: string; main: string; append: (code: string) => string } | null {
+  const scan = scanGlsl(source);
+  if (!scan) return null;
+  const { tokens, uses } = scan;
   const globals = globalTokens(tokens);
   const entries = entryPoints(tokens, globals);
-  const output = colorOutput(tokens, globals);
+  const output = colorOutput(tokens, globals, uses);
   if (!entries || !output) return null;
+  const spellings = new Map<number, GlslToken[]>();
+  for (const entry of entries) spellings.set(entry.start, [...(spellings.get(entry.start) ?? []), entry]);
+  for (const [start, named] of spellings) if (uses.get(start) !== named.length) return null;
   const main = freeName(glslNames(source), base);
-  const edits = entries.map(({ start, end }) => ({
+  const edits = [...spellings.values()].map(([{ start, end }]) => ({
     start, end, text: main + (source.slice(start, end).match(/\\(?:\r\n|\r|\n)/g) ?? []).join(''),
   }));
   if (output.insertAt !== undefined) edits.push({ start: output.insertAt, end: output.insertAt, text: 'layout(location = 0) ' });
@@ -95,7 +125,7 @@ export function wrappableFrag(source: string, base: string): { frag: string; col
   for (const { start, end, text } of edits.sort((a, b) => b.start - a.start)) {
     frag = frag.slice(0, start) + text + frag.slice(end);
   }
-  return { frag, color: output.color, main };
+  return { frag, color: output.color, main, append: appender(frag, scan.defined) };
 }
 
 /** `base`, or `base` numbered, whichever the shader does not already use. */
@@ -111,11 +141,11 @@ export function freeName(used: ReadonlySet<string>, base: string): string {
  * writes no ids, and an id frame draws it with attachment 1 switched off.
  */
 export function withIdOutput(vert: string, source: string): { vert: string; frag: string; uniforms: ReadonlyMap<string, string> } | null {
-  const tokens = scanGlsl(vert);
-  if (!tokens || !entryPoints(tokens, globalTokens(tokens))) return null;
+  const scan = scanGlsl(vert);
+  if (!scan || !entryPoints(scan.tokens, globalTokens(scan.tokens))) return null;
   const shape = wrappableFrag(source, 'weasel_main');
   if (!shape) return null;
-  const { frag, main, color } = shape;
+  const { frag, main, color, append } = shape;
   const names = glslNames(vert + '\n\n' + frag);
   const idOut = freeName(names, 'weasel_idOut');
   const id = freeName(names, ID_UNIFORM);
@@ -123,9 +153,7 @@ export function withIdOutput(vert: string, source: string): { vert: string; frag
   return {
     vert,
     uniforms: new Map([[ID_UNIFORM, id], [ID_MAP_UNIFORM, map]]),
-    frag: `${frag}
-
-uniform highp vec4 ${id};
+    frag: append(`uniform highp vec4 ${id};
 uniform highp vec4 ${map};
 layout(location = 1) out highp vec4 ${idOut};
 void main() {
@@ -133,7 +161,7 @@ void main() {
   ${idOut} = ${color}.a > 0.0
     && ${color}.a + dot(${map}, vec4(${color}.rgb / ${color}.a, ${color}.a)) >= ${id}.a ? vec4(${id}.rgb, 1.0) : vec4(0.0);
 }
-`,
+`),
   };
 }
 

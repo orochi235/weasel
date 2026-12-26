@@ -130,12 +130,17 @@ describe('a fragment position read hidden behind a GLSL macro', () => {
     ['a function-like macro given the corrected read', '#define TWICE(x) 2.0 * x\nvoid main() { o = vec4(TWICE(gl_FragCoord.x - u_fragOrigin.x)); }'],
     ['a macro standing for an operator beside the read', '#define SCALE 2.0 *\nvoid main() { o = vec4(SCALE gl_FragCoord.x - u_fragOrigin.x); }'],
     ['a macro redefining u_fragOrigin', '#define u_fragOrigin vec2(0.0)\nvoid main() { o = vec4(gl_FragCoord.x - u_fragOrigin.x); }'],
+    ['a function-like macro given a macro for gl_FragCoord', '#define PIXEL gl_FragCoord\n#define X(p) ((p).x)\nvoid main() { o = vec4(X(PIXEL)); }'],
   ])('reads raw for %s', (label, body) => {
     expect(read(`macro-${label}`, ORIGIN + body)).toBe(true);
   });
 
   it('stays corrected for a parenthesized macro', () => {
     expect(read('macro-paren', `${ORIGIN}#define X (gl_FragCoord.x - u_fragOrigin.x)\nvoid main() { o = vec4(2.0 * X); }`)).toBe(false);
+  });
+
+  it('stays corrected for a function-like macro subtracting the origin from its argument', () => {
+    expect(read('macro-fn-corrected', `${ORIGIN}#define X(p) (p.x - u_fragOrigin.x)\nvoid main() { o = vec4(2.0 * X(gl_FragCoord)); }`)).toBe(false);
   });
 
   it('ignores a raw read inside an inactive branch', () => {

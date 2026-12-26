@@ -24,7 +24,7 @@ const BIAS = 'weasel_colorBias';
 export function withKitColor(vert: string, source: string): { frag: string; uniforms: ReadonlyMap<string, string> } | null {
   const shape = wrappableFrag(source, 'weasel_kitMain');
   if (!shape) return null;
-  const { frag, main, color: c } = shape;
+  const { frag, main, color: c, append } = shape;
   const names = glslNames(vert + '\n\n' + frag);
   const m = freeName(names, 'weasel_m');
   const fade = freeName(names, FADE);
@@ -32,9 +32,7 @@ export function withKitColor(vert: string, source: string): { frag: string; unif
   const bias = freeName(names, BIAS);
   return {
     uniforms: new Map([[FADE, fade], [DELTA, delta], [BIAS, bias]]),
-    frag: `${frag}
-
-uniform highp float ${fade};
+    frag: append(`uniform highp float ${fade};
 uniform highp mat4 ${delta};
 uniform highp vec4 ${bias};
 void main() {
@@ -45,7 +43,7 @@ void main() {
   }
   ${c} *= 1.0 - ${fade};
 }
-`,
+`),
   };
 }
 

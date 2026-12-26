@@ -533,6 +533,12 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 
 ## Renderer (2026-12-22)
 
+- 2026-12-26 (the ruling's direction, scour fix 1926, renderer.shaders.glsl D30): the kit evaluates a GLSL
+  preprocessor condition three ways, in 32-bit signed integers, in 32-bit integers where an unsigned operand makes an
+  operation unsigned, and in 64-bit integers so. Where they disagree on whether it holds, the shader is left
+  unwrapped (no group color, no pick id) rather than wrapped by a guess at the driver's arithmetic. Picking one model,
+  32-bit unsigned as the defect asked, was the alternative.
+
 - 2026-12-24 (the ruling's direction, scour fix 1735, renderer.paints D66): `MeshPatch.points` is a readonly tuple of
   exactly twelve or exactly sixteen points (`MeshPatchPoints`), so a patch the evaluators would throw on does not
   typecheck. `isValidPatch` is a type guard over any value, which document and SVG readers narrow through, and

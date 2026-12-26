@@ -165,9 +165,12 @@ export interface GroupDrawCommand {
    * least the frame's `minAlpha`. Effects claim what they paint: a blur claims
    * the pixels it spreads into, with the id its children left there, else this
    * group's. So does a custom shader written as a WGSL `fragment()` or as GLSL
-   * with one `main` and a single `vec4` output. Any other, a whole WGSL module
-   * included, is one the kit cannot wrap: it writes no id and leaves the ids
-   * beneath it within the target it draws into. Where it draws inside a group
+   * with one `main` and a single `vec4` output, as the preprocessor leaves it, so
+   * macros may spell either. Any other, a whole WGSL module included, is one the
+   * kit cannot wrap, as is GLSL that uses a macro the kit cannot expand (one
+   * built with `#` or `##`) or a condition drivers could decide differently:
+   * it writes no id and leaves the ids beneath it within the target it draws
+   * into. Where it draws inside a group
    * with a buffer of its own (`effects`, `isolate` or its own `composite`),
    * that group's composite claims the pixels it painted with the group's id,
    * if the group has one. An ordinary frame ignores it.
