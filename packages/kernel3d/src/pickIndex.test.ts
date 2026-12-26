@@ -4,10 +4,10 @@ import {
   intersectRayAabb, invert, normalize, quatFromAxisAngle, sub, transformPoint, type Aabb, type Ray,
 } from '@weasel-js/geom/3d';
 import { createCamera } from './camera';
-import { createAreaSelect3dDep, createNodeAtPoint3dDep, screenBoxOf } from './deps';
+import { createAreaSelect3dDep, createNodeAtPoint3dDep, createPickNearest, screenBoxOf } from './deps';
 import { worldPickIndex } from './pickIndex';
 import { aabbOfPose as aabbOf, pose3, poseMatrix, type Pose3 } from './pose3';
-import { rayAt, type Viewport3d } from './project';
+import { projectPoint, rayAt, type Viewport3d } from './project';
 import type { ScreenRect } from './screen';
 import { boundsOfTestNode, type TestData, type TestLayer, type TestNode, type TestScene } from './testScene';
 import { withDescendants, type World3d } from './world';
@@ -532,5 +532,69 @@ describe('a mark in a world with no bounds', () => {
     expect(worldPickIndex(world).nearestOnRay(down(0.9, 0.9), null)).toBe(ids[0]);
     hold.set([]);
     expect(worldPickIndex(world).nearestOnRay(down(0.9, 0.9), null)).toBeNull();
+  });
+});
+
+describe('a ray stopped by a node that blocks it', () => {
+  /** A floor that takes no press, its top at height 0, and boxes buried in it, half sunk, flush, and standing on it. */
+  function floorWorld(floor: { hidden?: boolean } = {}) {
+    const scene = createScene<TestData, TestLayer, Pose3>({ composition: IDENTITY_POSE_COMPOSITION,
+      systemLayers: [{ id: 'solids' }],
+    });
+    const mark = (pose: Pose3, extra: object = {}) => scene.add({ kind: 'mark', layer: 'solids', pose, data: {}, ...extra });
+    const ground = mark(pose3({ x: 0, y: -0.05, z: 0 }, { x: 8, y: 0.1, z: 6 }), { pickable: false, ...floor });
+    const buried = mark(pose3({ x: 0, y: -1, z: 0 }));
+    const sunk = mark(pose3({ x: 2, y: 0, z: 0 }));
+    const flush = mark(pose3({ x: 0, y: -0.5, z: 2 }));
+    const standing = mark(pose3({ x: -2, y: 0.5, z: 0 }));
+    const vp: Viewport3d = {
+      camera: createCamera({ target: { x: 0, y: 0, z: 0 }, pitch: 1.2, distance: 12 }), width: WIDTH, height: HEIGHT,
+    };
+    const world: World3d<TestData, TestLayer> = { scene, viewport: () => vp };
+    const blocks = (node: TestNode) => node.id === ground;
+    return { scene, world, vp, blocks, ground, buried, sunk, flush, standing };
+  }
+  const down = (x: number, z: number): Ray => ({ origin: { x, y: 5, z }, direction: { x: 0, y: -1, z: 0 } });
+  // Meets the floor's top beside the sunk box at x = 2.7, then its side below the floor at x = 2.5.
+  const underSunk: Ray = { origin: { x: 7.7, y: 5, z: 0 }, direction: { x: -1, y: -1, z: 0 } };
+
+  it('does not pick a box wholly under the floor from above, though a ray with nothing blocking it does', () => {
+    const { world, blocks, buried } = floorWorld();
+    const index = worldPickIndex(world);
+    expect(index.nearestOnRay(down(0, 0), null)).toBe(buried);
+    expect(index.nearestOnRay(down(0, 0), null, Infinity, undefined, undefined, blocks as never)).toBeNull();
+    expect(index.onRay(down(0, 0), null, Infinity, undefined, undefined, blocks as never)).toEqual([]);
+  });
+
+  it('picks a half-sunk box only on the part above the floor', () => {
+    const { world, blocks, sunk } = floorWorld();
+    const index = worldPickIndex(world);
+    expect(index.nearestOnRay(down(2, 0), null, Infinity, undefined, undefined, blocks as never)).toBe(sunk);
+    expect(index.nearestOnRay(underSunk, null)).toBe(sunk);
+    expect(index.nearestOnRay(underSunk, null, Infinity, undefined, undefined, blocks as never)).toBeNull();
+  });
+
+  it('still picks a box standing on the floor, and gives a box flush with it the tie', () => {
+    const { world, blocks, standing, flush } = floorWorld();
+    const index = worldPickIndex(world);
+    expect(index.nearestOnRay(down(-2, 0), null, Infinity, undefined, undefined, blocks as never)).toBe(standing);
+    expect(index.nearestOnRay(down(0, 2), null, Infinity, undefined, undefined, blocks as never)).toBe(flush);
+  });
+
+  it('is not stopped by a blocker the view does not show', () => {
+    const { world, blocks, buried } = floorWorld({ hidden: true });
+    expect(worldPickIndex(world).nearestOnRay(down(0, 0), null, Infinity, undefined, undefined, blocks as never)).toBe(buried);
+  });
+
+  it('is stopped in createPickNearest and createNodeAtPoint3dDep given `blocks`, and only then', () => {
+    const { world, vp, blocks, buried, standing } = floorWorld();
+    const overBuried = projectPoint({ x: 0, y: 0, z: 0 }, vp)!;
+    const overStanding = projectPoint({ x: -2, y: 1, z: 0 }, vp)!;
+    expect(createPickNearest(world)(overBuried)).toEqual([buried]);
+    expect(createPickNearest(world, { blocks })(overBuried)).toEqual([]);
+    expect(createNodeAtPoint3dDep(world)(overBuried)).toBe(buried);
+    expect(createNodeAtPoint3dDep(world, null, { blocks })(overBuried)).toBeNull();
+    expect(createPickNearest(world, { blocks })(overStanding).at(-1)).toBe(standing);
+    expect(createNodeAtPoint3dDep(world, null, { blocks })(overStanding)).toBe(standing);
   });
 });

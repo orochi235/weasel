@@ -19,10 +19,13 @@ import { nodeAsShown } from '@weasel-js/core/engine';
 import type { Pose3 } from './pose3';
 import { rectOf, viewProjectionOf, type Viewport3d } from './project';
 import { projectAabbToScreen, screenToNdc, type ScreenRect } from './screen';
-import { boxAt, boxIndexable, foldedIn, inWorld, type Node3d, type World3d } from './world';
+import { boxAt, boxIndexable, foldedIn, inWorld, worldBoxes, type Node3d, type World3d } from './world';
 
 /** Whether the asking view draws `layer`. */
 type LayerGate = (layer: string) => boolean;
+
+/** Whether a node stops a ray without being answered, as an opaque floor that takes no press does. */
+type Blocks = (node: Node3d<never, never>) => boolean;
 
 /**
  * Every query passes over what core's pick walk does before its shape test (`passesPickGates`): a node hidden by its
@@ -32,13 +35,18 @@ type LayerGate = (layer: string) => boolean;
  */
 export interface WorldPickIndex {
   /** The nearest node the ray enters no further along it than `maxT`; a tie on
-   *  distance goes to the first in render order. */
+   *  distance goes to the first in render order. With `blocks`, no further than the nearest node it names that the
+   *  ray enters and the view shows either, a tie going to the hit. */
   nearestOnRay(
     ray: Ray, excluded: ReadonlySet<NodeId> | null, maxT?: number, layerIsPainted?: LayerGate, lod?: LodState,
+    blocks?: Blocks,
   ): NodeId | null;
   /** Every node the ray enters no further along it than `maxT`, back to front: the nearest last, and of a tie on
-   *  distance, the first in render order last. */
-  onRay(ray: Ray, excluded: ReadonlySet<NodeId> | null, maxT?: number, layerIsPainted?: LayerGate, lod?: LodState): NodeId[];
+   *  distance, the first in render order last. `blocks` as for `nearestOnRay`. */
+  onRay(
+    ray: Ray, excluded: ReadonlySet<NodeId> | null, maxT?: number, layerIsPainted?: LayerGate, lod?: LodState,
+    blocks?: Blocks,
+  ): NodeId[];
   /** The nodes whose projected box overlaps `rect`, in render order. */
   inScreenRect(vp: Viewport3d, rect: ScreenRect, layerIsPainted?: LayerGate, lod?: LodState): NodeId[];
   /** The world box of a node and everything under it, or null when nothing there occupies any, or a box is not finite. */
@@ -105,6 +113,9 @@ function sidePlanes(vp: Viewport3d, rect: ScreenRect): HalfSpace[] {
     plane(1, hi.y + NDC_SLACK, -1),
   ];
 }
+
+/** How near a blocker, relative to the distance, a hit counts as level with it. */
+const TIE_SLACK = 1e-9;
 
 /** Every node carries tag bit 0, mask 1: a layer gate is the caller's, applied to each hit. */
 const EVERY = 1;
@@ -232,16 +243,56 @@ class WorldIndex<TData, TLayer extends string> implements WorldPickIndex {
     const box = this.exact.get(id);
     const node = this.world.scene.get(id as NodeId);
     if (!box || !node || excluded?.has(id as NodeId) || !admits(node)) return null;
+    return this.enters(id, box, ray);
+  }
+
+  /** Where the ray enters the shape of `id`, whose exact box is `box`: that box, or the cube its pose carries. */
+  private enters(id: string, box: Aabb, ray: Ray): number | null {
     const t = intersectRayAabb(ray, box);
     const cube = t === null ? undefined : this.cubes.get(id);
     return cube ? enterPosedCube(ray, cube) : t;
   }
 
+  /**
+   * How far along the ray, at most `maxT`, it enters the nearest node `blocks` names that the view shows: not hidden,
+   * on a layer it paints, faded to nothing, or left out of what it drew. Neither `pickable` nor a lock matters, since
+   * a blocker is never answered, only seen.
+   */
+  private blockedAt(
+    ray: Ray, excluded: ReadonlySet<NodeId> | null, maxT: number, layerIsPainted: LayerGate | undefined,
+    drawn: AsDrawn | null, blocks: Blocks,
+  ): number {
+    const src = scenePickSource(this.world.scene, layerIsPainted ? { layerIsPainted } : {});
+    const stops = (id: string): boolean => {
+      const node = this.world.scene.get(id as NodeId);
+      return node !== undefined && !excluded?.has(id as NodeId) && blocks(node as never)
+        && passesPickGates(src, node as never, true, true);
+    };
+    let near = maxT;
+    for (const [id, box] of drawn?.folded ?? []) {
+      const t = stops(id) ? intersectRayAabb(ray, box) : null;
+      if (t !== null && t < near) near = t;
+    }
+    const probe = rayProbe(ray, maxT);
+    this.tree.collect({ wanted: EVERY, regions: [{ ray: probe }] }, (id) => {
+      const box = this.exact.get(id);
+      if (!box || drawn?.itself(id) === false || !stops(id)) return;
+      const t = this.enters(id, box, ray);
+      if (t === null || t >= near) return;
+      near = t;
+      if (boxIndexable(box)) probe.tMax = near * (1 + 1e-12) + 1e-12;
+    });
+    // A hit level with the blocker, to rounding, is a tie, and goes to the hit: a box flush with a floor's top.
+    return near === maxT ? maxT : near + TIE_SLACK * (1 + Math.abs(near));
+  }
+
   nearestOnRay(
     ray: Ray, excluded: ReadonlySet<NodeId> | null, maxT = Infinity, layerIsPainted?: LayerGate, lod?: LodState,
+    blocks?: Blocks,
   ): NodeId | null {
     const admits = this.admitsFor(layerIsPainted);
     const drawn = this.asDrawn(lod);
+    if (blocks) maxT = this.blockedAt(ray, excluded, maxT, layerIsPainted, drawn, blocks);
     const probe = rayProbe(ray, maxT);
     let best: string | null = null;
     let bestRank = Infinity;
@@ -271,9 +322,11 @@ class WorldIndex<TData, TLayer extends string> implements WorldPickIndex {
 
   onRay(
     ray: Ray, excluded: ReadonlySet<NodeId> | null, maxT = Infinity, layerIsPainted?: LayerGate, lod?: LodState,
+    blocks?: Blocks,
   ): NodeId[] {
     const admits = this.admitsFor(layerIsPainted);
     const drawn = this.asDrawn(lod);
+    if (blocks) maxT = this.blockedAt(ray, excluded, maxT, layerIsPainted, drawn, blocks);
     const hits: { id: NodeId; t: number; rank: number }[] = [];
     for (const [id, box] of this.foldedHits(drawn, excluded, admits)) {
       const t = intersectRayAabb(ray, box);
