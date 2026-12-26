@@ -80,4 +80,12 @@ describe('envelope', () => {
       { at: 0, value: 1 }, { at: 50, value: 1 }, { at: 60, value: 0 },
     ]);
   });
+
+  it('is silent before the onset, with or without an attack or a gate', () => {
+    for (const attack of [5, 0]) {
+      const e = resolveEnvelope({ attack });
+      expect(envelopeLevel(e, -1)).toBe(0);
+      expect(envelopeLevel(e, -1, 100)).toBe(0);
+    }
+  });
 });
