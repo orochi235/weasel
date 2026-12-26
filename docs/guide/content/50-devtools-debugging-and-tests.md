@@ -162,7 +162,8 @@ reads one back, rejecting a file that is not a recording.
 
 `replayRecording(recording, { canvas, mode, beforeFirstEvent, onEvent, signal })` plays it. `mode: 'realtime'`, the
 default, dispatches each event at its recorded time after the start; `'flush'` dispatches one event a frame, so
-effects and the canvas's paints run between them and nothing depends on a clock. Events carry client pixels, moved by
+effects and the canvas's paints run between them and no wait depends on a clock; each event still carries its recorded
+spacing as its `timeStamp`, so two clicks recorded a second apart do not become a double-click. Events carry client pixels, moved by
 however far the canvas's corner has moved since `origin`, never world points, so a recording plays as it was made only
 over its own baseline. Restoring it is the host's job, in `beforeFirstEvent`:
 

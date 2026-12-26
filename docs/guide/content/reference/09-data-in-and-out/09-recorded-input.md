@@ -247,7 +247,7 @@ function replayRecording(rec: Recording, opts: ReplayOptions): Promise<void>
 | `ReplayOptions` | Default | Meaning |
 |---|---|---|
 | `canvas` | required | Where events recorded at `'canvas'` or `'other'` are dispatched. |
-| `mode` | `'realtime'` | `'realtime'` dispatches each event at its recorded `t` after the start. `'flush'` dispatches one event a frame: it waits one animation frame between events, so React effects and the canvas's frame-scheduled paints run before the next input lands. |
+| `mode` | `'realtime'` | `'realtime'` dispatches each event at its recorded `t` after the start. `'flush'` dispatches one event a frame: it waits one animation frame between events, so React effects and the canvas's frame-scheduled paints run before the next input lands. Each event's `timeStamp` keeps its recorded spacing ([Flush and the clock](#flush-and-the-clock)). |
 | `beforeFirstEvent` | none | Runs once before the first event, and is awaited if it returns a promise, until `signal` aborts. Where the host restores the baseline. |
 | `onEvent` | none | `(e, i) => void`, called just before each event is dispatched. |
 | `signal` | none | An `AbortSignal`. Once it aborts no further event is dispatched and a wait in progress ends. |
@@ -257,6 +257,17 @@ already aborted, before `beforeFirstEvent` runs. A throw from `beforeFirstEvent`
 runs to the event's time measured from the start, so time spent in handlers does not pile up. A `flush` wait falls
 back to a zero-delay timer where there is no `requestAnimationFrame`, and ends when `signal` aborts, since a hidden
 tab runs no frames.
+
+### Flush and the clock
+
+A recognizer measures the window between two inputs, a double-click's among them, from each event's `timeStamp`, and
+ignores one that is ahead of `performance.now()` or not above 0. So in `flush` every event is given a `timeStamp` at
+its recorded spacing, ending at the moment the replay starts: two clicks recorded 700 ms apart are 700 ms apart to the
+recognizer, though they land a frame apart, and stay two clicks. When the recording spans more time than the page has
+been open, each gap longer than twice the longer of `DOUBLE_CLICK_MAX_MS` and `LONG_PRESS_MS` is shortened to that, so
+it still reads as a pause; if it still does not fit, the replay waits until it does before the first event. A
+long-press is timed in real time rather than from stamps, so while a touch or pen press is held the replay waits out
+each recorded gap; no other gap is slowed. `realtime` already keeps the spacing and stamps nothing.
 
 **How events reach the canvas.** Each recorded event becomes a native `PointerEvent`, `WheelEvent`, or
 `KeyboardEvent`, with `bubbles`, `cancelable`, and `composed` set, dispatched at the canvas, or at its document for
