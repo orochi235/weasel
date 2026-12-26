@@ -19,11 +19,15 @@ export interface ProjectOptions {
   anchored: boolean;
 }
 
-/** `stacks` with `pending` committed on top of them, in order, as `record` would commit each: pushed with ids from
+/** What goes on top of the stacks, in order: a commit recorded as `record` records it, or an entry the stacks held,
+ *  pushed back as it is. */
+export type SaveStep = { commit: PendingCommit } | { entry: Entry };
+
+/** `stacks` with `steps` recorded on top of them, in order, as `record` would record each commit: pushed with ids from
  *  `stacks.nextEntryId`, or folded into the top entry under a shared `coalesceKey`; the redo stack retired or kept as a
  *  branch, and entries and branches past `limit` evicted. `stacks` is left as it was. */
-export function projectCommits(stacks: Stacks, pending: readonly PendingCommit[], options: ProjectOptions): Stacks {
-  if (pending.length === 0) return stacks;
+export function projectCommits(stacks: Stacks, steps: readonly SaveStep[], options: ProjectOptions): Stacks {
+  if (steps.length === 0) return stacks;
   const { at, branching, limit, anchored } = options;
   const undoStack: Entry[] = [...stacks.undoStack];
   // A fold rewrites the entry on top, which is the live history's own.
@@ -42,7 +46,12 @@ export function projectCommits(stacks: Stacks, pending: readonly PendingCommit[]
     applyBatch: () => { throw new Error('projectCommits: a commit applies nothing'); },
   });
   recorder.resumeIdsAt(stacks.nextEntryId);
-  for (const { halves, label, selectionBefore, coalesceKey } of pending) {
+  for (const step of steps) {
+    if ('entry' in step) {
+      recorder.pushEntry(step.entry);
+      continue;
+    }
+    const { halves, label, selectionBefore, coalesceKey } = step.commit;
     recorder.record(halves, label, {
       ...(selectionBefore ? { selectionBefore } : {}), ...(coalesceKey !== undefined ? { coalesceKey } : {}),
     });

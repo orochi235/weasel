@@ -38,6 +38,8 @@ export interface SessionEnv {
   refuseJournal(): void;
   /** The journals opened on the history and not yet closed. */
   unclosedJournals(): ReadonlySet<object>;
+  /** The log the history keeps from its first journal or session until none is open. */
+  within: WriteScope;
   /** Called once the session stops recording, whichever way. */
   closed(): void;
 }
@@ -123,7 +125,8 @@ function reachableForks(forks: Map<number, Entry[][]>, reachable: Set<number>, f
 
 export function openSession(env: SessionEnv): OpenSession {
   const { undoStack, redoStack, forks, clock, selection, logger } = env;
-  const scope = openScope(undefined);
+  // Inside the log the history keeps while a journal is open, so neither closing empties a log the other needs.
+  const scope = openScope(env.within);
   const undoAtStart = [...undoStack];
   /** Next redo first. */
   const redoAtStart = [...redoStack].reverse();

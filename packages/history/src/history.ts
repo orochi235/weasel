@@ -9,8 +9,9 @@ import { createForks, refill } from './forks';
 import { createRecorder } from './recording';
 import { inWriteOrder } from './writeOrder';
 import { projectCommits } from './projectCommits';
+import { interleavedSave } from './saveOrder';
 import { createJournalSlot } from './journalSlot';
-import { closeScope, takeBack, wroteIn, type TakenBack, type WriteScope } from './writeLog';
+import { closeScope, openScope, takeBack, wroteIn, type TakenBack, type WriteScope } from './writeLog';
 import { openSession, selectOrPutBack, type OpenSession } from './session';
 import { snapshot, type Entry, type HistoryLogger, type SerializedHistory } from './serialized';
 import { HistoryRestoreError, rebuilt, type HistoryRestoreReport, type RebuildOp, type RestoreOptions } from './restore';
@@ -170,15 +171,25 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
   const selection = options.selection;
   const logger = options.debug ?? SILENT;
   const clock = createVersionClock();
+  /** The session open on this base history, if any. */
+  let session: OpenSession | undefined;
+  /** A base history's log of every write, kept from the first journal or session opened until none is open: where a
+   *  write of its own falls among a journal's, which a save follows. */
+  let base: WriteScope | undefined;
+  /** How much of `base` comes before the last clear or restore, which left no entry those writes could belong to. */
+  let horizon = 0;
+  const holdBase = (): WriteScope => (base ??= (horizon = 0, openScope(undefined)));
+  const releaseBase = (): void => {
+    if (!base || session || journals.unclosed().size > 0) return;
+    closeScope(base);
+    base = undefined;
+  };
   const journals = createJournalSlot(adapter, {
     coalesceWindowMs, now, debug: logger,
     ...(selection ? { selection } : {}),
-  }, clock.seal);
-
-  /** The session open on this base history, if any. */
-  let session: OpenSession | undefined;
+  }, clock.seal, releaseBase);
   /** Where the history logs what it writes now. */
-  const currentWrites = (): WriteScope | undefined => writes ?? session?.scope;
+  const currentWrites = (): WriteScope | undefined => writes ?? session?.scope ?? base;
 
   const forks = createForks({ undoStack, redoStack, branching: options.branching ?? false, branchLimit: historyLimit, onEvict: options.onEvict, logger });
 
@@ -222,6 +233,7 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
       undoStack.length = 0;
       redoStack.length = 0;
       const changed = forks.reset() || had;
+      if (base) horizon = base.log.length;
       session?.replaced();
       if (changed) clock.bump(stepOf('clear'));
     },
@@ -238,25 +250,40 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
     subscribe: clock.subscribe,
     observe: clock.observe,
     // A journal still open has written to the adapter, so the document saved beside this holds its edits: they are
-    // saved as the entries its commit would record, and the state before them stays one undo away.
-    serialize: () => snapshot(projectCommits(
-      { undoStack, redoStack, ...forks.state(), nextEntryId: recorder.nextEntryId() }, journals.pending(),
-      { at: now(), branching: options.branching ?? false, limit: historyLimit, anchored: clock.anchored() },
-    ), logger),
+    // saved as the entries its commit would record, and the state before them stays one undo away. Where the history
+    // wrote after a journal did, the save follows the order the writes were made instead, so every undo of it lands on
+    // a state the document was in; the live commit still records one entry on top.
+    serialize() {
+      const stacks = { undoStack, redoStack, ...forks.state(), nextEntryId: recorder.nextEntryId() };
+      const pending = journals.pending();
+      const project = { at: now(), branching: options.branching ?? false, limit: historyLimit, anchored: clock.anchored() };
+      const ordered = base && pending.length > 0 ? interleavedSave(base.log, horizon, stacks, pending, new Set(heldEntries())) : undefined;
+      return snapshot(ordered
+        ? projectCommits(ordered.stacks, ordered.steps, { ...project, anchored: false })
+        : projectCommits(stacks, pending.map((commit) => ({ commit })), project), logger);
+    },
     recordEntry(ops: Op[], label: string, options?: RecordEntryOptions): void {
       journals.refuse();
       recordRan(ops, label, options);
     },
     nextEntryId: recorder.nextEntryId,
-    beginJournal: (opts) => journals.begin(history, opts),
+    beginJournal(opts) {
+      if (!writes) holdBase();
+      try {
+        return journals.begin(history, opts);
+      } catch (err) {
+        releaseBase();
+        throw err;
+      }
+    },
     beginSession() {
       if (writes) throw new Error('beginSession: a journal\'s history takes no session');
       journals.refuse();
       if (session) throw new Error('beginSession: a session is already open on this history');
       session = openSession({
-        undoStack, redoStack, forks, clock, applier, selection, logger, now, historyLimit,
+        undoStack, redoStack, forks, clock, applier, selection, logger, now, historyLimit, within: holdBase(),
         takeId: recorder.takeId, held: heldEntries, reportsEvictions: options.onEvict !== undefined, refuseJournal: journals.refuse, unclosedJournals: journals.unclosed,
-        closed: () => { session = undefined; },
+        closed: () => { session = undefined; releaseBase(); },
       });
       return session.handle;
     },
@@ -283,6 +310,7 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
       refill(redoStack, next.redoStack);
       forks.replace(next);
       recorder.resumeIdsAt(next.nextEntryId);
+      if (base) horizon = base.log.length;
       session?.replaced();
       clock.bump(stepOf('restore'));
       return { restored: true, unresolved };

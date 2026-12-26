@@ -1161,6 +1161,13 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   already holding what it writes. Replaying every write as logged overwrote a value the host had set back; replaying
   only the moved runs was the rejected alternative, which ends on the wrong value when a take-back that changed
   nothing sits between writes that did.
+- 2026-12-26 (the ruling's direction, scour fix 1917, `history_1` D32): `History.serialize` saves in the order writes
+  were made once the history wrote after an open journal did: its entries keep their ids, a journal that wrote on both
+  sides of one of its writes becomes an entry per stretch, an undo or redo across a journal's edits is saved as the
+  write it was, and the redo stack is left out. The live `Journal.commit` still records one entry on top, as
+  `resumeJournal` leaves staleness to the caller. Saving each journal as its commit would, on top, was the
+  alternative; undoing the reloaded history then passed through states the document never held. A base history
+  keeps the log this reads from its first journal or session until none is open.
 - 2026-12-23 (the fixer's call, scour fix 1179): `Journal.cancel` is all or nothing. When an op, or writing the
   selection, throws partway, the edits already taken back are made again, the journal stays active, suspended journals
   inside it stay suspended, and the throw propagates. A second throw while making the edits again is logged, and the

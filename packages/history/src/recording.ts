@@ -176,6 +176,8 @@ export function createRecorder(env: RecorderEnv) {
 
   return {
     pushOrCoalesce,
+    /** Push an entry made elsewhere, as it is: a save that reorders entries puts one back this way. */
+    pushEntry: (entry: Entry): void => push(entry, false),
     record,
     recordRan,
     nextEntryId: () => nextEntryId,

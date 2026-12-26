@@ -213,7 +213,12 @@ export interface History {
    *  the branches forking from an entry it kept. The rest is counted in
    *  `droppedEntries`. A `sessionOnly` op is left out and cuts nothing. A journal still open, active or suspended,
    *  is saved as the entry its commit would record, with any journal open inside it folded in, and the redo stack
-   *  goes as that commit's push would take it. The in-memory stacks aren't modified. */
+   *  goes as that commit's push would take it. Where this history wrote after an open journal did, the save instead
+   *  follows the order the writes were made, so every undo of the restored history lands on a state the document was
+   *  in: its entries keep their ids and labels, a journal that wrote on both sides of one of its writes is saved as an
+   *  entry per stretch, an undo or redo across a journal's edits is saved as the write it was, and the redo stack is
+   *  left out. The live commit still records one entry on top, so there a save differs from committing first. The
+   *  in-memory stacks aren't modified. */
   serialize(): SerializedHistory;
   /** Replace the current undo + redo stacks with the deserialized contents
    *  of `snapshot`, each op rebuilt through the `rebuildOp` option. An op
