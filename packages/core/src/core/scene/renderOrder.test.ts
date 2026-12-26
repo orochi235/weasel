@@ -9,7 +9,10 @@
  * render order drives painting and hit-testing: a divergence surfaces as a
  * z-order bug or a node that cannot be clicked, not as a crash.
  */
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
+import { createRenderOrder } from './renderOrder';
 import { IDENTITY_POSE_COMPOSITION } from './composeFrame';
 import { createScene } from './scene';
 import { asNodeId } from './types';
@@ -349,5 +352,43 @@ describe('nodesOnLayer', () => {
 
     s.remove(a);
     expect(s.nodesOnLayer('L1')).toEqual([]);
+  });
+});
+
+describe('invalidate', () => {
+  it('lets go of the nodes it cached at once, before any read', async () => {
+    setFlagsFromString('--expose-gc');
+    const gc = runInNewContext('gc') as () => void;
+    type N = { id: NodeId; layer: string; data: object };
+    const state = {
+      nodes: new Map<NodeId, N>(),
+      roots: [] as NodeId[],
+      layers: [{ id: 'a' }, { id: 'b' }],
+      layerIndex: new Map([['a', 0], ['b', 1]]),
+    };
+    // The cast: the walks read only id, layer and children of a node.
+    const order = createRenderOrder(state as never);
+    const fill = (): WeakRef<object> => {
+      const data = {};
+      for (const [i, layer] of ['a', 'b'].entries()) {
+        const id = asNodeId(`n${i}`);
+        state.nodes.set(id, { id, layer, data });
+        state.roots.push(id);
+      }
+      expect(order.ids()).toHaveLength(2);
+      expect(order.nodes()).toHaveLength(2);
+      expect(order.nodesOnLayer('a')).toHaveLength(1);
+      return new WeakRef(data);
+    };
+    const ref = fill();
+    state.nodes.clear();
+    state.roots.length = 0;
+    order.invalidate();
+    for (let i = 0; i < 10 && ref.deref(); i++) {
+      await new Promise((r) => setTimeout(r, 0));
+      gc();
+    }
+    expect(ref.deref()).toBeUndefined();
+    expect(order.nodes()).toEqual([]);
   });
 });

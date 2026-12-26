@@ -28,44 +28,40 @@ export function createRenderOrder<TData, TLayer extends string, TPose>(
 ): RenderOrder<TData, TLayer, TPose> {
   /**
    * Render order survives everything except a structural edit, so both walks
-   * are cached against a counter the structural writers bump. Pose and data
+   * are cached until a structural writer calls `invalidate`. Pose and data
    * edits leave order alone and must NOT invalidate — they fire per frame
    * during a drag, which is exactly when the cache pays.
    *
-   * A missed bump is a silent wrong answer: nodes painted in the wrong z-order,
+   * `invalidate` drops the cached walks there and then rather than marking
+   * them stale for the next read: a scene nobody paints again (a closed canvas,
+   * a headless host) would otherwise hold every removed node, and its data,
+   * through the old arrays for as long as the scene lives.
+   *
+   * A missed call is a silent wrong answer: nodes painted in the wrong z-order,
    * or unpickable. `renderOrder.test.ts` walks each structural op and asserts
    * the order moved.
    */
-  let structureGeneration = 0;
   let orderCache: {
-    gen: number;
     ids?: NodeId[];
     nodes?: Node<TData, TLayer, TPose>[];
     byLayer?: Map<TLayer, Node<TData, TLayer, TPose>[]>;
-  } = { gen: 0 };
+  } = {};
 
   function invalidate(): void {
-    structureGeneration++;
-  }
-
-  function currentOrderCache(): typeof orderCache {
-    if (orderCache.gen !== structureGeneration) {
-      orderCache = { gen: structureGeneration };
-    }
-    return orderCache;
+    if (orderCache.ids || orderCache.nodes || orderCache.byLayer) orderCache = {};
   }
 
   return {
     ids() {
-      const c = currentOrderCache();
+      const c = orderCache;
       return (c.ids ??= walkIds(state));
     },
     nodes() {
-      const c = currentOrderCache();
+      const c = orderCache;
       return (c.nodes ??= walkNodes(state));
     },
     nodesOnLayer(layer) {
-      const c = currentOrderCache();
+      const c = orderCache;
       let byLayer = c.byLayer;
       if (!byLayer) {
         byLayer = new Map();
