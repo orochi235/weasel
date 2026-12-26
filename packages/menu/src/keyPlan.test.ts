@@ -26,6 +26,14 @@ function type(keys: string[], step = 50, rows: readonly MenuEntry[] = root) {
 }
 
 describe('planKey', () => {
+  it('starts a fresh search with a letter that does not extend the running one', () => {
+    const rows: MenuEntry[] = [{ kind: 'item', key: 's', label: 'Save', run }, { kind: 'item', key: 'p', label: 'Print', run }];
+    let plan = planKey(rows, [null], EMPTY_TYPEAHEAD, 's', 1000)!;
+    expect(plan.stack).toEqual([0]);
+    plan = planKey(rows, plan.stack, plan.typed, 'p', 1100)!;
+    expect(plan.stack).toEqual([1]);
+    expect(plan.typed.text).toBe('p');
+  });
   it('types a space mid-search, as a list does, so a label with one is found', () => {
     const r = type([...'save a']);
     expect(r.effects).not.toContain('choose');

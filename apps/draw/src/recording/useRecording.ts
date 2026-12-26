@@ -2,9 +2,8 @@ import { useLatest, type SurfaceContribution, type View } from '@weasel-js/core'
 import { toast } from '@weasel-js/ui/components/Toast';
 import { useMemo, useReducer } from 'react';
 import { downloadBlob, pickFile } from '@weasel-js/editor';
-import { baselineOf, type RecordingTarget } from './baseline';
+import { baselineOf, countingReplacements, type RecordingTarget } from './baseline';
 import { drawPrefs } from '../prefs';
-import { documentReplacements } from '../svgOpenOrder';
 import { createRecordingSession } from '@weasel-js/replay';
 import { createRecordingContribution } from '@weasel-js/replay/canvas';
 
@@ -21,13 +20,7 @@ export function useRecording(target: RecordingTarget): SurfaceContribution {
   const live = useLatest(target);
   return useMemo(() => createRecordingContribution(createRecordingSession<View>({
     ...baselineOf({
-      scene: {
-        toJSON: () => live.current.scene.toJSON(),
-        loadState: (json, opts) => {
-          documentReplacements(live.current.scene).advance();
-          live.current.scene.loadState(json, opts);
-        },
-      },
+      scene: countingReplacements(() => live.current.scene),
       view: () => live.current.view(),
       setView: (view) => live.current.setView(view),
       tool: () => live.current.tool(),
@@ -39,10 +32,21 @@ export function useRecording(target: RecordingTarget): SurfaceContribution {
       mode: () => live.current.mode(),
       leaveMode: () => live.current.leaveMode(),
       enterMode: (mode) => live.current.enterMode(mode),
-      journalOpen: () => live.current.journalOpen(),
+      modeHoldsEdits: () => live.current.modeHoldsEdits(),
       pairHistory: () => live.current.pairHistory(),
-      restoreHistory: (paired) => live.current.restoreHistory(paired),
+      restoreHistory: (paired, of) => live.current.restoreHistory(paired, of),
       holdSave: () => live.current.holdSave(),
+      returnTool: () => live.current.returnTool(),
+      enteredGroup: () => live.current.enteredGroup(),
+      enterGroup: (id) => live.current.enterGroup(id),
+      anchors: () => live.current.anchors(),
+      selectAnchors: (indices) => live.current.selectAnchors(indices),
+      symmetry: () => live.current.symmetry(),
+      holdSymmetry: (id) => live.current.holdSymmetry(id),
+      prefs: () => live.current.prefs(),
+      holdPrefs: (values) => live.current.holdPrefs(values),
+      guides: () => live.current.guides(),
+      setGuides: (list) => live.current.setGuides(list),
     }, () => drawPrefs().get('recording.afterPlay')),
     profile: () => drawPrefs().get('recording.profile'),
     save: downloadBlob,
@@ -52,5 +56,10 @@ export function useRecording(target: RecordingTarget): SurfaceContribution {
       const title = { record: 'The recording could not start', play: 'The recording could not be played', save: 'The recording could not be saved' }[during];
       toast.danger(title, { description: message });
     },
-  }, { recordKey: RECORD_KEY, filePrefix: 'weaseldraw-recording' })), [live]);
+  }, {
+    recordKey: RECORD_KEY,
+    filePrefix: 'weaseldraw-recording',
+    // "All of it" promises every move, which the recorder's default spacing would thin out.
+    throttleMs: (profile) => (profile === 'full' ? 0 : undefined),
+  })), [live]);
 }

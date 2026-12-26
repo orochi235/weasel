@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { createHistory } from '@weasel-js/history';
-import { createAddGuideOp, createRemoveGuideOp, createReplaceGuideOp } from './ops';
+import { createAddGuideOp, createRemoveGuideOp, createReplaceGuideOp, rebuildGuideOp } from './ops';
 import { useGuides } from './useGuides';
 
 function setup() {
@@ -110,5 +110,39 @@ describe('an inverse inverted again before it is applied', () => {
     expect(store.getGuides()).toEqual([a, b, c]);
     act(() => { redo.apply(null); });
     expect(store.getGuides()).toEqual([d, b, c]);
+  });
+});
+
+describe('guide ops in a history kept with its session-only ops', () => {
+  const [a, b] = ['a', 'b'].map((id, i) => ({ id, axis: 'x' as const, offset: i }));
+
+  it('are rebuilt by name over the live store, and undo and redo as the originals would', () => {
+    const { store, history } = setup();
+    const offsets = () => store.getGuides().map((g) => `${g.id}${g.offset}`);
+    act(() => {
+      history.apply(createAddGuideOp(store, a));
+      history.apply(createAddGuideOp(store, b));
+      history.apply(createReplaceGuideOp(store, a, { ...a, offset: 9 }));
+      history.apply(createRemoveGuideOp(store, b));
+      history.apply(createReplaceGuideOp(store, { ...a, offset: 9 }, { ...b, offset: 4 }));
+    });
+    expect(offsets()).toEqual(['b4']);
+    const saved = JSON.parse(JSON.stringify(history.serialize({ keepSessionOnly: true })));
+    expect(saved.undoStack.map((e: { forwardOps: { name: string }[] }) => e.forwardOps[0]!.name))
+      .toEqual(['guides.add', 'guides.add', 'guides.replace', 'guides.remove', 'guides.replace']);
+    const back = createHistory(null, { rebuildOp: (name, args) => rebuildGuideOp(store, name, args) });
+    back.restore(saved);
+    const seen: string[][] = [];
+    act(() => {
+      for (let i = 0; i < 5; i++) { back.undo(); seen.push(offsets()); }
+    });
+    expect(seen).toEqual([['a9'], ['a9', 'b1'], ['a0', 'b1'], ['a0'], []]);
+    act(() => { while (back.canRedo()) back.redo(); });
+    expect(offsets()).toEqual(['b4']);
+  });
+
+  it('rebuild nothing from a name or args they do not know', () => {
+    const { store } = setup();
+    expect([rebuildGuideOp(store, 'other', {}), rebuildGuideOp(store, 'guides.add', { guide: { id: 1 } })]).toEqual([null, null]);
   });
 });

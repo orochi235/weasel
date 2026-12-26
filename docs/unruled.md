@@ -6878,6 +6878,16 @@ Calls the lanes made without a ruling:
 - 2026-12-25 (the ruling's direction, scour fix 1794): a held number carried to a redrawn row is clamped to that row's
   bounds, an endless infinity it still allows kept, without calling the row's `set`, since a redraw is not a user's
   write; the clamped value is not yet the host's, so a later `setNumber` of it still reaches `set` (menu D14).
+- 2026-12-26 (the ruling's direction, scour fix 1933): one entry object shown in several submenus. A captured entry
+  still shown anywhere is itself, and every occurrence redrawn as another row gives that row the held value in a row
+  of its own. When every occurrence was redrawn, a captured entry means the row they were all redrawn as, or with
+  different rows the one in the submenus the stack had open, since only those were drawn; when that is not exactly one,
+  its row is gone and it writes through its own setter. `onCarry` and the pointer pair rows by the same rule. A captured
+  entry whose row was removed acts on itself thereafter, and is itself again when shown again (menu D40, D36, D42).
+- 2026-12-26 (the ruling's direction, scour fix 1933): a rejected write restores what its row held, refit to the row's
+  bounds as they are after any redraw the setter made, unless a nested later write or a redraw bringing a newer value
+  has replaced it; a text row redrawn with a shorter `maxLength` holds its text cut to it, untold, as a clamped number
+  is (menu D33, D31).
 
 ## Audit scour fix 735 (2026-12-10): replay
 
@@ -9735,3 +9745,22 @@ Calls the lanes made without a ruling:
   shift stayed, was the alternative; it made a behavior that answers relative to what it is handed add its shift
   again on every carry frame. On resume the end's offset from the pointer is the carried end as the snap left it,
   before the behaviors, less the pointer, and it applies to every later move of the gesture.
+## Audit scour fix 1933 (2026-12-26): draw's recording replay
+
+- 2026-12-26 (the ruling's direction): Play is refused, as it is for an open journal, while a mode that records to the
+  document history (Undo inside a mode: The document's history) holds edits its Discard would take back
+  (`ModeMachine.holdsEdits`, from `HistorySession.holdsEdits`). Leaving it for the load would end its session, and the
+  put-back's new one would begin after those edits. A soft mode with no edits of its own still plays and is entered
+  again afterwards. Carrying the session across the load was the alternative, which its log of live entries rules out
+  (apps.draw.src.recording D26).
+- 2026-12-26 (the ruling's direction): a replay runs under the recorded preferences that change what a gesture or a
+  key does (`view.snapping`, `view.grid`, `view.spacingHints`, `view.rulers`, `view.boundToContent`, `view.symmetry`,
+  `view.pathEditing`, `modes.undo`), held in memory over the user's own by `PrefsStore.hold` until the replay ends, so a
+  toggle inside it never reaches storage; and under the recorded guides, which `'restore'` puts back and `'keep'`
+  leaves. The live state a replay depends on is one table of parts in `apps/draw/src/recording/replayState.ts`,
+  which the snapshot, the load and the put-back all walk (apps.draw.src.recording D25, D27, D28, D29, D31, D33, D35).
+- 2026-12-26 (the ruling's direction): a recording carries its undo stack, and the put-back restores one, serialized
+  with `keepSessionOnly`, so guide steps stay in it: the guide ops carry a name and args (`GUIDE_OP_NAMES`) and are
+  rebuilt over the live guide store by `rebuildGuideOp`, the guides being put back first. A saved document still
+  leaves them out, as the 2026-12-16 `sessionOnly` ruling has it, since a reload has no guides. A recording whose
+  drawing loads migrated plays without its stack, with a warning (apps.draw.src.recording D24, D34).

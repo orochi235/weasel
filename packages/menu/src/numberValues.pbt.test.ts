@@ -79,12 +79,19 @@ class Spin implements fc.Command<Model, Real> {
     const from = m.nums[i] ?? (e.min === undefined ? 0 : e.min - (e.step ?? 1));
     const bounds = { step: e.step ?? 1, min: e.min, max: e.max, endless: e.endless };
     const next = spinKey(this.key, from, bounds);
-    if (this.key === 'ArrowUp' || this.key === 'ArrowDown') {
-      expect(menuNumberCanStep(e, from, this.key === 'ArrowUp' ? 1 : -1)).toBe(!e.disabled && next !== null && next !== from);
-    }
+    const arrow = this.key === 'ArrowUp' || this.key === 'ArrowDown';
+    const blank = m.nums[i] === undefined;
+    // A blank row changes on any number it lands on; one holding a value only when the step moves it.
+    const can = arrow && menuNumberCanStep(e, m.nums[i], this.key === 'ArrowUp' ? 1 : -1);
+    if (arrow) expect(can).toBe(!e.disabled && next !== null && (blank || next !== from));
     const landed = next !== null && !Number.isNaN(clampToBounds(next, bounds)) && land(m, m.nums, i, e, clampToBounds(next, bounds));
     const taken = next !== null && !Number.isNaN(clampToBounds(next, bounds)) && !m.closed && !e.disabled && !!e.set;
     expect(r.num.spin(e, this.key)).toBe(taken);
+    // On a blank row the predicate says whether a spin changes what the row holds.
+    if (arrow && blank && !m.closed) {
+      expect(r.num.numberValue(e) !== undefined).toBe(can);
+      t.count('blank step');
+    }
     if (landed) t.count('spun');
     check(m, r);
   }

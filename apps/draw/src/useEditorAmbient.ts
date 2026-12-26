@@ -1,4 +1,4 @@
-import { type Contribution, type SurfaceContribution, type ToolsApi, useLatest, type View } from '@weasel-js/core';
+import { asNodeId, type Contribution, type NodeId, type SurfaceContribution, type ToolsApi, useLatest, type View } from '@weasel-js/core';
 import { useHudContribution } from '@weasel-js/hud/react';
 import { createEmitter } from '@weasel-js/registry';
 import type { ModeMachine } from '@weasel-js/modes';
@@ -7,7 +7,7 @@ import { type AppCommands, appCommandsContribution } from './appCommands';
 import type { GridCommand } from './useGrid';
 import type { DrawScene } from './drawDocument';
 import { useRecording } from './recording/useRecording';
-import { editorRecordingParts } from './recording/editorTarget';
+import { editorRecordingParts, type EditorRecordingSources } from './recording/editorTarget';
 import { CHROME_ITEMS } from './surfaces/chrome';
 import { useChromeCommands } from './surfaces/surfaceState';
 import { createActivePaintsContribution, PATHFINDER_KEYMAP, useActivePaints, usePaintSelection } from '@weasel-js/editing';
@@ -21,11 +21,17 @@ export interface EditorAmbientArgs {
   bounds: Pick<AppCommands, 'boundToContent' | 'toggleBoundToContent'>;
   /** The entry sourcing the `chromeRules` dep path edit's overlay toggles write, from `usePathOverlays`. */
   pathOverlays: Contribution;
-  /** Live symmetry, from `useSymmetry`: its canvas entry and its toggle. */
+  /** Live symmetry, from `useSymmetry`: its canvas entry, its toggle, the group it holds, and what holds another. */
   symmetry: {
     contribution: SurfaceContribution;
     commands: Pick<AppCommands, 'symmetryOn' | 'toggleSymmetry'>;
+    held: string | null;
+    hold: (id: NodeId | null) => void;
   };
+  /** The entered group, the path-edit host and the ruler guides, which a recording carries and a replay sets. */
+  entered: EditorRecordingSources['entered'];
+  pathEdit: EditorRecordingSources['pathEdit'];
+  guides: EditorRecordingSources['guides'];
   view: View;
   setView: (view: View) => void;
   /** The canvas's tools, once it has built them; a recording begins under the active one. */
@@ -74,7 +80,10 @@ export function useEditorAmbient(args: EditorAmbientArgs): readonly SurfaceContr
     scene,
     view: () => view,
     setView,
-    ...editorRecordingParts(scene, args.machine, args.tools, args.holdSave),
+    ...editorRecordingParts(scene, args.machine, {
+      tools: args.tools, holdSave: args.holdSave, entered: args.entered, pathEdit: args.pathEdit, guides: args.guides,
+      symmetry: { held: args.symmetry.held, hold: (id) => args.symmetry.hold(id === null ? null : asNodeId(id)) },
+    }),
   });
   const symmetry = args.symmetry.contribution;
   const { pathOverlays } = args;

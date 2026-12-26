@@ -10,7 +10,7 @@ import { useContributions } from '../contributions/useContributions';
 import type { Contribution, Eligibility, OverlayPosition } from '../contributions/types';
 import type { KernelOverlay } from '../index';
 import { sameList, useLatest, useStableByContent } from '@weasel-js/react';
-import { useModeDefaultTool } from './useModeDefaultTool';
+import { modeReturnToolOf, useModeDefaultTool } from './useModeDefaultTool';
 import { useActionsRegistry } from '../interactions/actions/ActionsProvider';
 import type { ToolShortcuts } from './toolShortcuts';
 import { useToolShortcuts } from './useToolShortcuts';
@@ -82,6 +82,10 @@ export interface ToolsApi<TOverlay = KernelOverlay> {
   shortcuts: ToolShortcuts;
   /** Returns true if a tool with the given id is in the registry or ambient list. */
   has(id: string): boolean;
+  /** The tool leaving the open mode would make active again, the one active as it was entered unless that has gone:
+   *  undefined when leaving it leaves the active tool as it is, in normal mode among others. A mode is entered
+   *  remembering the tool active then, so making a tool active first sets what leaving returns to. */
+  modeReturnTool(): string | null | undefined;
   /** Overlay layers from currently-engaged tools that declare `position`.
    *  Order: active, then hotkey (if engaged), then ambient (registration order). */
   getActiveOverlays(position?: OverlayPosition): TOverlay[];
@@ -310,6 +314,8 @@ export function useTools<TOverlay = KernelOverlay>(
   const activeNow = useCallback(() => (toolNode ? toolNode.snapshot().active : activeRef.current), [toolNode, activeRef]);
   const slot = useCallback((): object => toolNode?.owner() ?? activeRef, [toolNode, activeRef]);
   useModeDefaultTool(opts.modes, { current: activeNow, slot, initial: initialActive, setActive, has: activatable });
+  const { modes } = opts;
+  const modeReturnTool = useCallback(() => (modes ? modeReturnToolOf(slot(), modes) : undefined), [modes, slot]);
   const shortcuts = useToolShortcuts(useActionsRegistry(), slotted.registry);
 
   // Memoized: a consumer using `tools` as an effect dep loops infinitely on
@@ -332,8 +338,9 @@ export function useTools<TOverlay = KernelOverlay>(
       registry: slotted.registry,
       shortcuts,
       has,
+      modeReturnTool,
       getActiveOverlays,
     }),
-    [active, activeNow, setActive, routed, routedNow, hotkeyEngaged, ctx.hotkeyStack, engageHotkey, disengageHotkey, has, getActiveOverlays, slotted, shortcuts],
+    [active, activeNow, setActive, routed, routedNow, hotkeyEngaged, ctx.hotkeyStack, engageHotkey, disengageHotkey, has, modeReturnTool, getActiveOverlays, slotted, shortcuts],
   );
 }

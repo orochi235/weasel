@@ -9,8 +9,10 @@ import { baselineOf, type RecordingTarget } from './baseline';
 const target = (over: Pick<RecordingTarget, 'scene' | 'view' | 'setView'> & Partial<RecordingTarget>): RecordingTarget => ({
   tool: () => null, setTool: () => false, selection: () => [], select: () => {},
   toolOptions: () => ({}), holdToolOptions: () => () => {},
-  mode: () => ({ id: 'normal' }), leaveMode: () => {}, enterMode: () => false, journalOpen: () => false,
+  mode: () => ({ id: 'normal' }), leaveMode: () => {}, enterMode: () => false, modeHoldsEdits: () => false,
   pairHistory: () => null, restoreHistory: () => {}, holdSave: () => () => {},
+  returnTool: () => undefined, enteredGroup: () => null, enterGroup: () => {}, anchors: () => [], selectAnchors: () => {},
+  symmetry: () => null, holdSymmetry: () => {}, prefs: () => ({}), holdPrefs: () => () => {}, guides: () => [], setGuides: () => {},
   ...over,
 });
 
@@ -104,7 +106,8 @@ describe('a recording baseline', () => {
     setTool.mockClear();
     const { tool: _tool, ...untooled } = snapshot;
     replaying.restore(untooled);
-    expect(setTool).not.toHaveBeenCalled();
+    // The tool active now, set again after the mode is left and entered, since that moves the active tool.
+    expect(setTool.mock.calls).toEqual([['hand']]);
   });
 
   it('says so when the tool a recording began under is not in this build', () => {

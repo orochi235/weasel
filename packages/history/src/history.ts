@@ -19,7 +19,7 @@ import { snapshotFault } from './snapshotShape';
 import type { CreateHistoryOptions, History, HistorySelection, HistoryStep, RecordEntryOptions } from './historyTypes';
 
 export { touchedIdsOf, withoutSerializedOps } from './serialized';
-export type { HistoryLogger, SerializedHistory, SerializedHistoryEntry, SerializedOp, SerializedRun } from './serialized';
+export type { HistoryLogger, SerializedHistory, SerializedHistoryEntry, SerializedOp, SerializedRun, SerializeOptions } from './serialized';
 export { HistoryRestoreError } from './restore';
 export type {
   HistoryRecovery, HistoryRestoreReport, RebuildContext, RebuildOp, RestoreOptions, UnresolvableOp, UnresolvedOp,
@@ -253,14 +253,14 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
     // saved as the entries its commit would record, and the state before them stays one undo away. Where the history
     // wrote after a journal did, the save follows the order the writes were made instead, so every undo of it lands on
     // a state the document was in; the live commit still records one entry on top.
-    serialize() {
+    serialize(serializeOptions) {
       const stacks = { undoStack, redoStack, ...forks.state(), nextEntryId: recorder.nextEntryId() };
       const pending = journals.pending();
       const project = { at: now(), branching: options.branching ?? false, limit: historyLimit, anchored: clock.anchored() };
       const ordered = base && pending.length > 0 ? interleavedSave(base.log, horizon, stacks, pending) : undefined;
       return snapshot(ordered
         ? projectCommits(ordered.stacks, ordered.steps, { ...project, anchored: false })
-        : projectCommits(stacks, pending.map((commit) => ({ commit })), project), logger);
+        : projectCommits(stacks, pending.map((commit) => ({ commit })), project), logger, serializeOptions);
     },
     recordEntry(ops: Op[], label: string, options?: RecordEntryOptions): void {
       journals.refuse();

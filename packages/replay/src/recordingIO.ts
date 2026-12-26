@@ -8,7 +8,7 @@
  */
 
 import { getOwn } from '@weasel-js/registry';
-import { KEY_TYPES, MOUSE_TYPES, POINTER_TYPES, type RecordedEvent, type Recording } from './recording';
+import { KEY_TYPES, MOUSE_TYPES, POINTER_TYPES, type RecordedEvent, type Recording, type RecordingBaseline } from './recording';
 
 const EVENT_TYPES: ReadonlySet<unknown> = new Set<RecordedEvent['type']>([
   ...POINTER_TYPES, ...MOUSE_TYPES, ...KEY_TYPES,
@@ -74,20 +74,34 @@ const isRecordedMode = (m: unknown): boolean => {
   return typeof id === 'string' && optionalText(target);
 };
 
+const idOrNone = (v: unknown): boolean => v === null || optionalText(v);
+const isIndices = (v: unknown): boolean => Array.isArray(v) && v.every((i) => Number.isInteger(i) && i >= 0);
+const isSpan = (v: unknown): boolean => v === undefined
+  || (isObject(v) && Number.isFinite((v as { min?: unknown }).min) && Number.isFinite((v as { max?: unknown }).max));
+const isGuides = (v: unknown): boolean => Array.isArray(v) && v.every((g) => {
+  if (!isObject(g)) return false;
+  const { id, axis, offset, span } = g as { id?: unknown; axis?: unknown; offset?: unknown; span?: unknown };
+  return typeof id === 'string' && (axis === 'x' || axis === 'y') && Number.isFinite(offset) && isSpan(span);
+});
+
 /** Whether `s` is a baseline replay can restore: none, or a version 2 snapshot holding a scene and a view, with,
- *  where it names them, a tool's id or `null`, a list of selected ids, an object of option values per owner, and a
- *  mode. The scene and view are the host's, of any JSON shape, and its restore checks them. */
+ *  where it names them, a tool's id or `null` (and the same for the tool its mode returns to, its entered group and
+ *  its symmetry group), a list of selected ids, an object of option values per owner, a mode, a list of anchor
+ *  indices, an object of preference values, a list of guides, and an undo stack as an object. The scene, the view,
+ *  each preference's value and the undo stack are the host's, of any JSON shape, and its restore checks them. */
 const isSceneSnapshot = (s: unknown): boolean => {
   if (s === null) return true;
   if (!isObject(s)) return false;
-  const b = s as {
-    version?: unknown; scene?: unknown; view?: unknown; tool?: unknown; selection?: unknown; toolOptions?: unknown; mode?: unknown;
-  };
+  const b = s as Partial<Record<keyof RecordingBaseline, unknown>>;
   return b.version === 2 && 'scene' in b && 'view' in b
-    && (b.tool === null || optionalText(b.tool))
+    && idOrNone(b.tool) && idOrNone(b.returnTool) && idOrNone(b.enteredGroup) && idOrNone(b.symmetry)
     && (b.selection === undefined || isIds(b.selection))
     && (b.toolOptions === undefined || isOptionsByOwner(b.toolOptions))
-    && isRecordedMode(b.mode);
+    && isRecordedMode(b.mode)
+    && (b.anchors === undefined || isIndices(b.anchors))
+    && (b.prefs === undefined || isObject(b.prefs))
+    && (b.guides === undefined || isGuides(b.guides))
+    && (b.history === undefined || isObject(b.history));
 };
 
 /** RFC 1952 gzip identification: every gzip stream starts with these bytes. */

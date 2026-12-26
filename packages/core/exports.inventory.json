@@ -1250,6 +1250,7 @@
     "SelectionSnapshotDep": "type",
     "SelectionStore": "type",
     "Selector": "type",
+    "SerializeOptions": "type",
     "SerializedDoc": "type",
     "SerializedHistory": "type",
     "SerializedHistoryEntry": "type",

@@ -1,5 +1,6 @@
 import { createChangeBatch, createKeyedEmitter, deepEqual, getOwn } from '@weasel-js/registry';
-import type { OwnedRecordCache } from '@weasel-js/storage';
+import type { OwnedRecordCache, RecordChange } from '@weasel-js/storage';
+import { changesBetween, holdsOver } from './hold';
 import type { PrefBlend } from './blend';
 import { checkPrefConditions } from './conditionCheck';
 import { autoRecord, isAutoRecord, isEmptyRecord, recordValue } from './stamp';
@@ -106,6 +107,13 @@ export interface PrefsStore<S extends PrefGroup> {
   flush(): Promise<boolean>;
   /** Resolves as `flush` does, with the writes it sends before closing. */
   close(): Promise<boolean>;
+  /**
+   * Keep every leaf in memory until the returned release runs, with `values`, by leaf path, set over what each holds
+   * now: reads see the held values, and nothing written meanwhile reaches storage. The release puts every leaf back as
+   * storage holds it, telling subscribers of each that reads differently. A path that names no leaf is left out.
+   * Holding again replaces the hold, whose release then does nothing; a closed store holds nothing.
+   */
+  hold(values: Readonly<Record<string, unknown>>): () => void;
 }
 
 /** Every record of `cache` but the version's, as a nested tree of unrepaired values. */
@@ -197,11 +205,18 @@ export function createPrefsStore<S extends PrefGroup>(
   let stored: { tree: Record<string, unknown>; revision: number } | null = null;
 
   const telling = createTeller((path) => current().byPath.get(path));
-  const stopCache = cache.subscribe((changes) => {
+  const heard = (changes: readonly RecordChange[]): void => {
     const records = changes.filter((c) => c.name !== VERSION_RECORD);
     if (records.length === 0) return;
     const { before, now } = advance();
     telling.changed(reachedOrigins(records.filter((c) => leaves.has(c.name)), before, now));
+  };
+  // While a hold reads its own copy, storage's changes reach the leaves only when it lets go.
+  const stopCache = cache.subscribe((changes) => { if (cache === persistent) heard(changes); });
+  const holds = holdsOver(persistent, heard, (next) => {
+    const was = cache;
+    cache = next;
+    heard(changesBetween(was, next));
   });
 
   let closed = false;
@@ -276,9 +291,17 @@ export function createPrefsStore<S extends PrefGroup>(
       if (!closing) return cache.flush();
       return (await closing) && (await cache.flush());
     },
+    hold: (values) => {
+      if (closed) return () => {};
+      return holds.hold((take) => telling.batch(() => {
+        take();
+        for (const [path, value] of Object.entries(values)) if (leaves.has(path)) writes.set(path as never, value as never);
+      }), () => closed);
+    },
     close: () => {
       if (closing) return closing;
       closed = true;
+      holds.drop();
       stopCache();
       telling.close();
       cache = persistent.detached();

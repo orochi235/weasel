@@ -173,7 +173,7 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
       const target = Math.max(0, Math.min(total, index));
       return step(() => target !== engine.undoDepth(), () => engine.goto(target));
     },
-    serializeHistory: () => ({ ...engine.serialize(), form: SCENE_HISTORY_FORM }),
+    serializeHistory: (options) => ({ ...engine.serialize(options), form: SCENE_HISTORY_FORM }),
     restoreHistory(snapshot, options = {}) {
       refuseInBatch('restoreHistory');
       if ((snapshot as Partial<SerializedSceneHistory>).form !== SCENE_HISTORY_FORM) {
@@ -251,6 +251,7 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
         },
         end: () => raw.end(),
         isOpen: () => raw.isOpen(),
+        holdsEdits: () => raw.holdsEdits(),
       };
     },
     resumeJournal: journals.resume,

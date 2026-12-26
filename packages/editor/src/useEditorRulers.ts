@@ -1,6 +1,7 @@
 import type { RenderLayer, SnapSource } from '@weasel-js/core';
 import {
   createGuidesLayer, createRulers, guideSnapSource, useGuides, type Rulers, type RulersOptions, type RulersSettings,
+  type UseGuidesReturn,
 } from '@weasel-js/guides';
 import { useCallback, useMemo } from 'react';
 
@@ -22,6 +23,9 @@ export interface EditorRulers {
   layer: RenderLayer<unknown>;
   /** Snaps to those guides; hand it to the canvas's snapping. */
   snapSource: SnapSource;
+  /** Where those guides are kept, each method the same for the component's life: for code that reads or puts back
+   *  the whole list, or makes a guide change an undo step with the guide ops. */
+  guides: Omit<UseGuidesReturn, 'guides'>;
 }
 
 /**
@@ -30,7 +34,11 @@ export interface EditorRulers {
  */
 export function useEditorRulers({ settings, setSettings, root, lengths, origin, size }: EditorRulersOptions): EditorRulers {
   const { visible } = settings;
-  const { addGuide, removeGuide, getGuides, subscribe } = useGuides();
+  const { addGuide, removeGuide, getGuides, clearGuides, subscribe } = useGuides();
+  const guides = useMemo(
+    () => ({ addGuide, removeGuide, getGuides, clearGuides, subscribe }),
+    [addGuide, removeGuide, getGuides, clearGuides, subscribe],
+  );
   const rulers = useMemo(
     () => createRulers({
       guides: { addGuide, removeGuide, getGuides }, root,
@@ -50,5 +58,6 @@ export function useEditorRulers({ settings, setSettings, root, lengths, origin, 
     rulers: visible ? rulers : null,
     layer,
     snapSource,
+    guides,
   };
 }

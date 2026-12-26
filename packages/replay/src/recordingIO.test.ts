@@ -64,6 +64,26 @@ describe('recordingIO', () => {
     }
   });
 
+  it('deserializeRecording reads the replay state a baseline may carry, and refuses malformed parts of it', async () => {
+    const read = (rec: unknown) => deserializeRecording(new Blob([JSON.stringify(rec)], { type: 'application/json' }));
+    const base = { version: 2, scene: { nodes: [] }, view: { x: 0, y: 0, zoom: 1 } };
+    const full = {
+      ...sample,
+      scene: {
+        ...base, returnTool: null, enteredGroup: 'g', anchors: [0, 3], symmetry: null, prefs: { 'view.snapping': { grid: true } },
+        history: { scene: 'f', history: {} },
+        guides: [{ id: 'a', axis: 'x', offset: 4 }, { id: 'b', axis: 'y', offset: -2, span: { min: 0, max: 9 } }],
+      },
+    };
+    expect(await read(full)).toEqual(full);
+    for (const bad of [
+      { returnTool: 3 }, { enteredGroup: {} }, { symmetry: 1 }, { anchors: [-1] }, { anchors: [0.5] }, { prefs: [] },
+      { history: 'stack' }, { guides: [{ id: 'a', axis: 'z', offset: 0 }] }, { guides: [{ id: 'a', axis: 'x' }] }, { guides: [{ id: 'a', axis: 'x', offset: 0, span: {} }] },
+    ]) {
+      await expect(read({ ...sample, scene: { ...base, ...bad } })).rejects.toThrow('not an input recording');
+    }
+  });
+
   it('deserializeRecording reads a baseline of no tool, a selection, and tool options, and refuses malformed ones', async () => {
     const read = (rec: unknown) => deserializeRecording(new Blob([JSON.stringify(rec)], { type: 'application/json' }));
     const base = { version: 2, scene: { nodes: [] }, view: { x: 0, y: 0, zoom: 1 } };

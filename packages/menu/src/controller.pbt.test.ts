@@ -140,6 +140,8 @@ function keyModel(m: Model, key: string, dir: MenuDirection): boolean {
       if (key === ' ') t.count('space searched');
       return search(step);
     }
+    // A miss ends the search: the key goes on as with none.
+    m.typed = EMPTY_TYPEAHEAD;
   }
   switch (key) {
     case 'ArrowDown': return nav(top(nextRow(rows, at, 1)));

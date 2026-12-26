@@ -58,7 +58,17 @@ interface RecordingBaseline<TView = unknown> {
   version: 2;
   scene: unknown;
   view: TView;
-  tool?: string;
+  tool?: string | null;
+  selection?: readonly string[];
+  toolOptions?: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
+  mode?: RecordedMode;
+  returnTool?: string | null;
+  enteredGroup?: string | null;
+  anchors?: readonly number[];
+  symmetry?: string | null;
+  prefs?: Readonly<Record<string, unknown>>;
+  guides?: readonly RecordedGuide[];
+  history?: unknown;
 }
 ```
 
@@ -67,7 +77,20 @@ interface RecordingBaseline<TView = unknown> {
 | `version` | Always `2`. |
 | `scene` | The scene in a form that survives `JSON.stringify`, such as `scene.toJSON()` through the replacer persistence uses. |
 | `view` | The host's camera, of any shape. The recorder never reads it. |
-| `tool` | The active tool's id at `start()`, for a host whose input means something else under each tool. Absent, a replay runs under whatever tool is active. |
+| `tool` | The active tool's id at `start()`, `null` for none, for a host whose input means something else under each tool. Absent, a replay runs under whatever tool is active. |
+| `selection` | The selected ids, which the scene's snapshot leaves out. Absent, a replay keeps what of the current selection its scene holds. |
+| `toolOptions` | Tool option values by owner, each sparse. Absent, a replay runs under the current ones. |
+| `mode` | The editing mode, `{ id, target? }`, and the node it was entered on. Absent, a replay runs in whatever mode is open. |
+| `returnTool` | The tool leaving `mode` makes active, which a host makes active before entering the mode so leaving it inside the replay goes back to it. |
+| `enteredGroup` | The entered group picks and inserts are scoped to, `null` for none. |
+| `anchors` | The anchors selected in the path `mode` edits, as flat indices. |
+| `symmetry` | The symmetry group drawing goes into, `null` while symmetry is off. |
+| `prefs` | Preference values that change what a gesture or a key does, by path, held over the user's own while the replay runs. |
+| `guides` | The guide lines snapping reads, `{ id, axis, offset, span? }` each, which live outside the scene. |
+| `history` | The undo stack paired with `scene`, in the host's form, so an Undo the recording holds reaches edits made before it began. Absent, a replay starts with an empty one. |
+
+Every field past `view` is optional, so a file made before a field existed still plays; an absent one means the
+host's own, as the table says.
 
 The package never restores a baseline itself. It hands it to the host: `ReplayOptions.beforeFirstEvent` when calling
 `replayRecording`, `RecordingHost.restore` in a session. Loading checks only the shape above, and the host's restore
@@ -204,8 +227,11 @@ held, and its `pointerType` unless it is a mouse.
 not an object, lacks `version: 1`, or lacks an `events` list. It rejects on the first event, naming its position from
 1, whose `type` or `target` is unknown, whose `t` is not finite, that lacks a finite position (pointer and wheel) or a
 string `key` (keys), or that holds a number, string, or boolean field of the wrong type. It rejects a `scene` that is
-missing, or is neither `null` nor a version 2 baseline holding `scene` and `view` and, if it has one, a string
-`tool`. It rejects an `origin` without a finite `left` and `top`. A file whose viewport names its size `w` and `h`, as
+missing, or is neither `null` nor a version 2 baseline holding `scene` and `view`, or one whose `tool`, `returnTool`,
+`enteredGroup` or `symmetry` is neither a string nor `null`, whose `selection` is not a list of strings, whose
+`toolOptions` is not an object of objects, whose `mode` lacks a string `id` or has a `target` that is not one, whose
+`anchors` are not whole numbers from 0, whose `prefs` or `history` is not an object, or whose `guides` are not each a string `id`,
+an `axis` of `'x'` or `'y'`, a finite `offset`, and a `span`, if it has one, of a finite `min` and `max`. It rejects an `origin` without a finite `left` and `top`. A file whose viewport names its size `w` and `h`, as
 files saved before 2026-11-17 do, is read as `width` and `height`; a missing size reads as 0.
 
 ## Replaying
@@ -275,7 +301,7 @@ the element as both `canvas` and `surface`, so input on the app's chrome is left
 |---|---|---|
 | `recordKey` | none | The key that starts and stops a recording with no other modifiers held. The recorder leaves out that shortcut so replay cannot start another recording. |
 | `filePrefix` | `'recording'` | How a saved file's name starts. |
-| `throttleMs` | `16` | The recorder's `throttleMs`, for every recording the session makes. |
+| `throttleMs` | `16` | The recorder's `throttleMs`, for every recording the session makes; or a function of the recording's profile, asked at each start, whose `undefined` is the default. |
 
 | `RecordingSession` | Rule |
 |---|---|

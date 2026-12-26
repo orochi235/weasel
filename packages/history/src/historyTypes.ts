@@ -1,7 +1,7 @@
 /** The history engine's public shapes: the controller `createHistory` returns, its options, and the views it hands out. */
 import type { Op } from './op';
 import type { Journal, BeginJournalOptions } from './journal';
-import type { HistoryLogger, SerializedHistory } from './serialized';
+import type { HistoryLogger, SerializedHistory, SerializeOptions } from './serialized';
 import type { HistoryRestoreReport, RebuildOp, RestoreOptions } from './restore';
 
 /** Snapshot of an entry handed to `onEvict` when it permanently leaves the
@@ -118,6 +118,9 @@ export interface HistorySession {
   end(): void;
   /** Whether it is still recording: neither discarded nor ended. */
   isOpen(): boolean;
+  /** Whether a discard now would have edits to take back: the session is open and has recorded an edit, an undo or
+   *  redo among them, since it began. */
+  holdsEdits(): boolean;
 }
 
 /** Op-batched undo/redo controller returned by `createHistory`. */
@@ -218,8 +221,9 @@ export interface History {
    *  in: its entries keep their ids and labels, a journal that wrote on both sides of one of its writes is saved as an
    *  entry per stretch, an undo or redo across a journal's edits is saved as the write it was, and the redo stack is
    *  left out. The live commit still records one entry on top, so there a save differs from committing first. The
-   *  in-memory stacks aren't modified. */
-  serialize(): SerializedHistory;
+   *  in-memory stacks aren't modified. `options.keepSessionOnly` keeps the `sessionOnly` ops too, saved as any other
+   *  op. */
+  serialize(options?: SerializeOptions): SerializedHistory;
   /** Replace the current undo + redo stacks with the deserialized contents
    *  of `snapshot`, each op rebuilt through the `rebuildOp` option. An op
    *  nothing rebuilds makes a strict restore (the default) throw
