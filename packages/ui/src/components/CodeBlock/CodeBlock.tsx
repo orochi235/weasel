@@ -49,7 +49,8 @@ export const CodeText = memo(function CodeText({ code, language = 'tsx', lineNum
         // The gutter holds the widest number; a custom property is the one thing set inline.
         const gutter = { '--code-gutter': `${String(tokens.length).length}ch` } as CSSProperties;
         return (
-          <code className={[s.tokens, lineNumbers && s.numbered, className].filter(Boolean).join(' ')}
+          // Source reads left to right whatever the page's direction, or a line's trailing `);` resolves to the wrong side.
+          <code className={[s.tokens, lineNumbers && s.numbered, className].filter(Boolean).join(' ')} dir="ltr"
             style={lineNumbers ? gutter : undefined}>
             {tokens.map((line, i) => {
               const { key: _line, className: lineClass, style: _lineStyle, ...lineProps } = getLineProps({ line });
@@ -78,8 +79,9 @@ export const CodeText = memo(function CodeText({ code, language = 'tsx', lineNum
  */
 export const CodeBlock = memo(function CodeBlock({ code, language = 'tsx', lineNumbers = false, className, ...rest }: CodeBlockProps) {
   return (
-    // It scrolls, so the keyboard has to be able to reach it to scroll it.
-    <pre className={[s.block, className].filter(Boolean).join(' ')} tabIndex={0} data-testid={rest['data-testid']}>
+    // It scrolls, so the keyboard has to be able to reach it to scroll it. Left to right, so a long line scrolls from
+    // its start in a right-to-left page too.
+    <pre className={[s.block, className].filter(Boolean).join(' ')} dir="ltr" tabIndex={0} data-testid={rest['data-testid']}>
       <CodeText code={code} language={language} lineNumbers={lineNumbers} />
     </pre>
   );

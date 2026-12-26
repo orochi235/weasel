@@ -56,6 +56,12 @@ describe('<CodeBlock>', () => {
     expect(container.querySelector('[style*="color"]')).toBeNull();
   });
 
+  it('reads source left to right inside a right-to-left page', () => {
+    const { container } = render(<div dir="rtl"><CodeBlock code="console.log(value);" /></div>);
+    expect(container.querySelector('pre')?.getAttribute('dir')).toBe('ltr');
+    expect(container.querySelector('pre code')?.getAttribute('dir')).toBe('ltr');
+  });
+
   it('numbers lines in a gutter the reader does not select or hear', () => {
     const { container } = render(<CodeBlock code={SOURCE} lineNumbers />);
     const numbers = [...container.querySelectorAll('[aria-hidden]')].map((n) => n.textContent);
