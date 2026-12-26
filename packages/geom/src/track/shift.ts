@@ -212,6 +212,7 @@ function boundedTable(shape: TrackShape, shift: number, moved: (s: TrackStation)
     const tangent = { x: prev.tangent.x + next.tangent.x, y: prev.tangent.y + next.tangent.y };
     if (shape.length > 0 && dot(step, tangent) <= 0) return false;
     table.push(table.at(-1)! + Math.hypot(step.x, step.y));
+    return true;
   });
   if (!regular) return null;
   // The chord test misses a station that only stops, where the shift meets the radius of curvature exactly; a shape
