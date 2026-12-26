@@ -5,7 +5,7 @@ import { loadTextOutlines } from '@weasel-js/text';
 import { rectPath } from '@weasel-js/geom';
 import { ActionDisabledReason, type ImmediateInvoker, type InvocationCtx } from '@weasel-js/routing';
 import { createScene, type NodeId, pathEffectOf, type RectPose, type Scene, withPathEffectsRegistry } from '@weasel-js/core';
-import { bendAlongAction, editPathEffectAction, expandPathEffectAction, repeatAlongAction, textAlongAction } from './actions';
+import { bendAlongAction, editPathEffectAction, expandPathEffectAction, repeatAlongAction, textAlongAction, tweenAction } from './actions';
 import { releasePathEffectAction, setEffectPathAction } from './retarget';
 import { pathEffectSettingsParams, readPathEffectSettings } from './settingsForm';
 import { withTextPainter } from '@weasel-js/text-tools/testing/textPainter';
@@ -398,5 +398,31 @@ describe('Expand to Paths during an open edit of its text', () => {
     draft.drop();
     expect(env.scene.historyEntries()).toEqual(entries);
     expect(env.scene.roots).toEqual(roots);
+  });
+});
+
+describe('a path drawn to one point as the path', () => {
+  const dot = {
+    id: 'z' as NodeId, kind: 'mark' as const, layer: 'default' as const, pose: { x: 10, y: 10, width: 0, height: 0 },
+    data: { path: { kind: 'polygon', commands: new Uint8Array([0, 1]), coords: new Float32Array([10, 10, 10, 10]), fillRule: 'nonzero' }, stroke: { paint: { color: '#000' }, width: 1 } },
+  };
+
+  it('makes no tween, bend, repeat, or text along it', () => {
+    const scene: TestScene = createScene<unknown, 'default', RectPose>({
+      systemLayers: [{ id: 'default' }],
+      registry: withPathEffectsRegistry(),
+      initial: [box('r'), box('s'), text('t'), dot],
+    });
+    let current: string[] = [];
+    const deps = { scene, operands: { get: () => current, set: (next: string[]) => { current = next; } } } as unknown as InvocationCtx['deps'];
+    const cases: [{ enabled?: unknown; invoker?: unknown }, string[]][] = [
+      [tweenAction, ['r', 's', 'z']], [bendAlongAction, ['r', 'z']], [repeatAlongAction, ['r', 'z']], [textAlongAction, ['t', 'z']],
+    ];
+    for (const [action, selection] of cases) {
+      current = selection;
+      expect((action.enabled as (d: unknown) => unknown)(deps)).toBe(ActionDisabledReason.NotApplicable);
+      run(action, deps);
+      expect(scene.roots).toEqual(['r', 's', 't', 'z']);
+    }
   });
 });

@@ -11,7 +11,7 @@ import { commitOps, derivedDepOf, documentOf, type NodeId, type Op, type PathEff
 import { isTextData } from '@weasel-js/text';
 import { newEffect, withEffectSettings } from './params';
 import { hiddenOnItsOwn, hiddenOps } from './hiding';
-import { readsAsSource } from './readable';
+import { measuresAsPath, readsAsSource } from './readable';
 import { icon } from '../icons.gen';
 import { pathEffectSettingsForm } from './settingsForm';
 import { PATH_EFFECT_PARAMS } from './effectForms';
@@ -68,6 +68,9 @@ interface CreateSpec<Id extends CreateId = CreateId> {
   between: boolean;
   /** Take a third selected leaf as a source too. */
   third?: boolean;
+  /** Which source, by its place in the ordered selection, the effect lays something along, or `null` for none. That
+   *  one must have a length to measure, as Set Path and Set Spine ask of it; every other source must have an outline. */
+  pathSlot: number | null;
   /** Make one effect of each selected leaf, its only source, rather than one
    *  effect of the first two. */
   each?: boolean;
@@ -77,13 +80,16 @@ interface CreateSpec<Id extends CreateId = CreateId> {
 }
 
 /** The sources of each effect `spec` makes from the selection, or `null` when it can make none: a source with no
- *  outline to read would leave its effect showing nothing. */
+ *  outline to read, or a path with no length to lay along, would leave its effect showing nothing. */
 function sourcesFor(spec: CreateSpec, deps: ActionDeps | undefined): AnyNode[][] | null {
   const leaves = selectedLeaves(deps, spec.each ? 1 : 2);
   const ordered = leaves && spec.order ? spec.order(leaves) : leaves;
   if (!ordered) return null;
   const groups = spec.each ? ordered.map((n) => [n]) : [ordered.slice(0, spec.third ? 3 : 2)];
-  const readable = groups.filter((group) => group.every((n) => readsAsSource(deps!.scene as AnyScene, n.id)));
+  const scene = deps!.scene as AnyScene;
+  const readable = groups.filter((group) => group.every((n, at) => (
+    at === spec.pathSlot ? measuresAsPath(scene, n.id) : readsAsSource(scene, n.id)
+  )));
   return readable.length > 0 ? readable : null;
 }
 
@@ -152,7 +158,7 @@ function createEffectAction<const Id extends CreateId>(spec: CreateSpec<Id>) {
  * upper of the first two. Its other params are `TweenEffect`'s.
  */
 export const tweenAction = createEffectAction({
-  id: 'tween', label: 'Tween', icon: icon('tween'), kind: 'tween', key: 'b', code: 'KeyB', between: true, third: true,
+  id: 'tween', label: 'Tween', icon: icon('tween'), kind: 'tween', key: 'b', code: 'KeyB', between: true, third: true, pathSlot: 2,
 });
 
 /**
@@ -160,7 +166,7 @@ export const tweenAction = createEffectAction({
  * re-bends it. Params are `BendAlongEffect`'s.
  */
 export const bendAlongAction = createEffectAction({
-  id: 'bendAlong', label: 'Bend Along Path', icon: icon('bendAlong'), kind: 'bendAlong', key: 'w', code: 'KeyW', between: false,
+  id: 'bendAlong', label: 'Bend Along Path', icon: icon('bendAlong'), kind: 'bendAlong', key: 'w', code: 'KeyW', between: false, pathSlot: 1,
 });
 
 /**
@@ -168,7 +174,7 @@ export const bendAlongAction = createEffectAction({
  * `RepeatAlongEffect`'s.
  */
 export const repeatAlongAction = createEffectAction({
-  id: 'repeatAlong', label: 'Repeat Along Path', icon: icon('repeatAlong'), kind: 'repeatAlong', key: 'r', code: 'KeyR', between: false,
+  id: 'repeatAlong', label: 'Repeat Along Path', icon: icon('repeatAlong'), kind: 'repeatAlong', key: 'r', code: 'KeyR', between: false, pathSlot: 1,
 });
 
 /**
@@ -177,7 +183,7 @@ export const repeatAlongAction = createEffectAction({
  * just over its shape and hides it. Params are `RoughenEffect`'s.
  */
 export const roughenAction = createEffectAction({
-  id: 'roughen', label: 'Roughen', icon: icon('roughen'), kind: 'roughen', key: 'g', code: 'KeyG', between: false, each: true,
+  id: 'roughen', label: 'Roughen', icon: icon('roughen'), kind: 'roughen', key: 'g', code: 'KeyG', between: false, each: true, pathSlot: null,
 });
 
 /**
@@ -186,7 +192,7 @@ export const roughenAction = createEffectAction({
  * effect goes just over its shape and hides it. Params are `ZigzagEffect`'s.
  */
 export const zigzagAction = createEffectAction({
-  id: 'zigzag', label: 'Zigzag', icon: icon('zigzag'), kind: 'zigzag', key: 'z', code: 'KeyZ', between: false, each: true,
+  id: 'zigzag', label: 'Zigzag', icon: icon('zigzag'), kind: 'zigzag', key: 'z', code: 'KeyZ', between: false, each: true, pathSlot: null,
 });
 
 /**
@@ -195,7 +201,7 @@ export const zigzagAction = createEffectAction({
  * `PuckerBloatEffect`'s.
  */
 export const puckerBloatAction = createEffectAction({
-  id: 'puckerBloat', label: 'Pucker & Bloat', icon: icon('puckerBloat'), kind: 'puckerBloat', key: 'k', code: 'KeyK', between: false, each: true,
+  id: 'puckerBloat', label: 'Pucker & Bloat', icon: icon('puckerBloat'), kind: 'puckerBloat', key: 'k', code: 'KeyK', between: false, each: true, pathSlot: null,
 });
 
 /** Two leaves, the text one first. */
@@ -213,7 +219,7 @@ function textThenPath(leaves: readonly AnyNode[]): AnyNode[] | null {
  * shows them. Params are `TextAlongEffect`'s.
  */
 export const textAlongAction = createEffectAction({
-  id: 'textAlong', label: 'Text Along Path', icon: icon('textAlong'), kind: 'textAlong', key: 'x', code: 'KeyX', between: false,
+  id: 'textAlong', label: 'Text Along Path', icon: icon('textAlong'), kind: 'textAlong', key: 'x', code: 'KeyX', between: false, pathSlot: 1,
   order: textThenPath,
 });
 
