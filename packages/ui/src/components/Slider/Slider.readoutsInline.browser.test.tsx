@@ -65,7 +65,7 @@ test('an empty value that fills without a slider render brings the readout back,
     const [text, setText] = useState('');
     useLayoutEffect(() => {
       fill.current = setText;
-    });
+    }, []);
     return text || null;
   }
   const { track, row, line, text } = await inline([50], () => <Later />);
