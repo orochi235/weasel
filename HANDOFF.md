@@ -6,7 +6,7 @@ For the session picking this up: what is in flight and what has no other home. O
 
 ## Fifty more delves are running (2026-12-25, msb account, from 18:28 EST), start here
 
-Mike, word for word, 2026-12-25 ~18:25: "push, and then let's delve another 50 areas". `main` was pushed through 8bd3dd740f; that approval covers nothing later.
+Mike, word for word, 2026-12-25 ~18:25: "push, and then let's delve another 50 areas". `main` is pushed through 6f7ec61cb1, on their go of ~21:25; it covers nothing later.
 The fifty rank highest by priority weight (6 minus the tier) times estimated unseen defects per thousand lines, the order the twelve below used, leaving those twelve out. What is left of the cut: `skulkr scour delve ls --tenant weasel`.
 - One drain, pid 22920, 3 at a time. The first four areas ran on Claude opus medium on msb, and every one started since 23:58 UTC runs on Codex; this session did not switch it. Never start a second one or reset the cut.
 - Delves pause at 60% of msb's week (29% at the start; it resets 2026-12-26 21:00 EST). The guided session's watcher does that, `ctl/delve-cap60.sh` in that session's scratchpad (find it with `ps ax | grep cap60`): if that session ends, its successor relaunches it.
@@ -14,7 +14,9 @@ The fifty rank highest by priority weight (6 minus the tier) times estimated uns
 - Their defects go to the guided session's pools.
 - `node ~/.local/state/weasel-skulkr/round50/watch50.mjs ~/.local/state/weasel-skulkr/round50`, in the background, exits with a digest at each tenth area ended, on trouble, or when the drain goes; run it again after each exit. Mike gets a report at each ten and a full table at the end.
 
-**Asked of Mike, not answered:** whether to move `packages/svg/src`'s flat files into topic folders (`smil/`, `css/`, `read/`, `serialize/`), which would give `smil` its own areas. Don't start it without a yes, nor before the `svg.groups` and `svg.animate` delves end and their fixes land.
+**Next, once two sets of fixes land: split `packages/svg/src`.** Mike, word for word, ~18:25: "also should we split smil into several areas?", and ~21:25: "yes split svg once the fixes land".
+Move its flat files (about 185) into topic folders (`smil/`, `css/`, `read/`, `serialize/`, and so on), then recut the svg areas so `smil` has its own. It waits for `svg.groups` (in batch 27, scour1858) and `svg.animate` (26 defects ruled fix, on the fix queue, not started at 21:28).
+Before moving anything, check that no open branch touches `packages/svg/src`. It is a move only: no behavior change, and the package's exports stay as they are.
 
 ## Guided fix drives on the fifty-delve round (2026-12-25, msb account, from ~18:45 EST), start here too
 
