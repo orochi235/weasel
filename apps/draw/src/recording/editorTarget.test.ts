@@ -11,9 +11,9 @@ const VIEW = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 const EMPTY = { version: 2, systemLayers: [{ id: 'default' }], nodes: [] };
 
 /** A draw scene with one rectangle drawn as an undoable edit, a mode machine on its history, and a target over both. */
-function editor(afterPlay: AfterPlay = 'restore', tools: ToolsApi | null = null) {
+function editor(afterPlay: AfterPlay = 'restore', tools: ToolsApi | null = null, undo: 'mode' | 'document' = 'mode') {
   const scene = createScene<WeaselDrawData, WeaselDrawLayer, WeaselDrawPose>({ systemLayers: [{ id: 'default' }] });
-  const machine = createModeMachine({ modes: DEFAULT_MODES, history: scene.history });
+  const machine = createModeMachine({ modes: DEFAULT_MODES, history: scene.history, journalSoftModes: () => undo === 'mode' });
   scene.setActiveJournalAccessor(() => machine.getActiveJournal());
   scene.applyBatch([ops.insert({
     node: { kind: 'mark', layer: 'default', id: asNodeId('rect'), pose: { x: 0, y: 0, width: 10, height: 10 }, data: {} },
@@ -98,6 +98,23 @@ describe("a replay over draw's editor", () => {
     expect([machine.registry.current().id, machine.getActiveTargetId()]).toEqual(['path-edit', 'p']);
     putBack();
     expect(machine.registry.current().id).toBe('normal');
+  });
+
+  it("plays a recording with no mode in the user's mode, re-entered over the loaded scene, without a warning", () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { scene, machine, host } = editor('restore', null, 'document');
+    machine.enterMode('path-edit', { targetId: 'rect' });
+    const withRect = scene.toJSON();
+    let putBack = host.restore({ version: 2, scene: withRect, view: VIEW } as never) as () => void;
+    expect([machine.registry.current().id, machine.getActiveTargetId()]).toEqual(['path-edit', 'rect']);
+    putBack();
+    // A loaded scene without the node plays in normal mode.
+    putBack = host.restore({ version: 2, scene: EMPTY, view: VIEW } as never) as () => void;
+    expect(machine.registry.current().id).toBe('normal');
+    putBack();
+    expect([machine.registry.current().id, machine.getActiveTargetId()]).toEqual(['path-edit', 'rect']);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
   });
 
   it('snapshots the open mode and its node', () => {

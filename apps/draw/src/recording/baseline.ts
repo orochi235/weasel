@@ -69,6 +69,9 @@ interface Loadable {
   scene: unknown;
   view: View;
   mode?: RecordedMode;
+  /** Which of `mode` and `tool` are the user's own rather than ones a recording names: one that cannot be restored
+   *  over the loaded scene is dropped without a warning. */
+  own?: { mode?: boolean; tool?: boolean };
   tool?: string | null;
   selection?: readonly string[];
   toolOptions?: ToolOptionsByOwner;
@@ -93,7 +96,7 @@ function apply(target: RecordingTarget, state: Loadable, hold: boolean, progress
   // Committed before the tool: entering a mode activates its default tool.
   if (mode !== undefined && mode.id !== 'normal') {
     flushSync(() => {
-      if (!target.enterMode(mode)) {
+      if (!target.enterMode(mode) && !state.own?.mode) {
         console.warn(`WeaselDraw: the recording began in the mode "${mode.id}", which cannot be entered here; it plays in normal mode`);
       }
     });
@@ -102,7 +105,7 @@ function apply(target: RecordingTarget, state: Loadable, hold: boolean, progress
   try {
     flushSync(() => {
       if (hold && state.toolOptions !== undefined) release = target.holdToolOptions(state.toolOptions);
-      if (state.tool !== undefined && !target.setTool(state.tool)) {
+      if (state.tool !== undefined && !target.setTool(state.tool) && !state.own?.tool) {
         console.warn(`WeaselDraw: the recording began under the tool "${state.tool}", which this build lacks; it plays under the tool now active`);
       }
     });
@@ -171,9 +174,13 @@ export function baselineOf(
       };
       const progress = { loaded: false };
       try {
-        const { mode, tool, selection, toolOptions } = baseline;
+        const { selection, toolOptions } = baseline;
+        // An absent mode or tool is the one open now, which leaving the mode for the load would lose: the user's
+        // mode is entered again where the loaded scene still has its node, and their tool made active after it.
+        const mode = baseline.mode ?? before.mode;
+        const tool = baseline.tool === undefined ? before.tool : baseline.tool;
         dropOptions = apply(target, {
-          scene, view,
+          scene, view, own: { mode: baseline.mode === undefined, tool: baseline.tool === undefined },
           ...(mode ? { mode } : {}), ...(tool === undefined ? {} : { tool }),
           ...(selection === undefined ? {} : { selection }), ...(toolOptions === undefined ? {} : { toolOptions }),
         }, true, progress);
