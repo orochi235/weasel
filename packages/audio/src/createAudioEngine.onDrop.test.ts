@@ -170,6 +170,26 @@ describe('a voice that never played', () => {
     expect(cb.onDone).not.toHaveBeenCalled();
   });
 
+  it('reports `stopped` once, and fires no callback, when the context closes before its statechange arrives', async () => {
+    const { ctx, engine } = engineHarness();
+    await engine.unlock();
+    const sound = await engine.load('/a.wav');
+    const cb = callbacks();
+    const fire = vi.fn();
+    engine.schedule(engine.now(), fire);
+    engine.play(sound, cb);
+    // `close()` has changed the state; its statechange event is still queued.
+    (ctx as { state: string }).state = 'closed';
+    for (let i = 0; i < 5; i++) await endOfTask();
+    expect(fire).not.toHaveBeenCalled();
+    expect(ctx._sources).toHaveLength(0);
+    (ctx as { state: string }).state = 'running';
+    ctx._setState('closed');
+    for (let i = 0; i < 5; i++) await endOfTask();
+    expect(cb.onDrop.mock.calls).toEqual([['stopped']]);
+    expect(fire).not.toHaveBeenCalled();
+  });
+
   it('reports `stale` when it came due while the context was suspended', async () => {
     const { ctx, engine, tick } = engineHarness();
     await engine.unlock();

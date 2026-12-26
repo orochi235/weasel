@@ -37,8 +37,11 @@ export function createInsertRoute(ctx: BaseAudioContext, head: AudioNode, tail: 
     return l;
   };
 
+  // Every teardown path goes through here. Targeted, since `from` may feed other things; and tolerant of an absent
+  // edge, since `head` is a bus's public input, whose outgoing edges a caller can cut: a throw here would leave a drop
+  // with the slots unretired, or a splice's finish half done.
   const unlink = (l: Link): void => {
-    l.from.disconnect(l.gain);
+    try { l.from.disconnect(l.gain); } catch { /* already cut */ }
     l.gain.disconnect();
     links.splice(links.indexOf(l), 1);
   };
@@ -57,8 +60,9 @@ export function createInsertRoute(ctx: BaseAudioContext, head: AudioNode, tail: 
     link(outOf(prev), inOf(s), 1);
     const incoming = link(outOf(s), inOf(next), 0);
     live.splice(at, 0, s);
-    writeParam(ctx, old.gain.gain, 0, ms);
-    writeParam(ctx, incoming.gain.gain, 1, ms);
+    const now = ctx.currentTime;
+    writeParam(ctx, old.gain.gain, 0, ms, now);
+    writeParam(ctx, incoming.gain.gain, 1, ms, now);
     return () => unlink(old);
   };
 
@@ -71,8 +75,9 @@ export function createInsertRoute(ctx: BaseAudioContext, head: AudioNode, tail: 
     const direct = link(outOf(prev), inOf(next), 0);
     live.splice(i, 1);
     leaving = s;
-    writeParam(ctx, from.gain.gain, 0, ms);
-    writeParam(ctx, direct.gain.gain, 1, ms);
+    const now = ctx.currentTime;
+    writeParam(ctx, from.gain.gain, 0, ms, now);
+    writeParam(ctx, direct.gain.gain, 1, ms, now);
     return () => {
       leaving = null;
       unlink(into);

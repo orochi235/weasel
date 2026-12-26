@@ -266,6 +266,53 @@ describe('createTickTimer delays past the timer limit', () => {
   });
 });
 
+describe('createTickTimer worker chunks that wake late', () => {
+  it('posts back at once when a chunk wakes past the deadline, without waiting out the nominal rest', () => {
+    const env = stubWorkerGlobals();
+    try {
+      createTickTimer();
+      const LIMIT = 2 ** 31 - 1;
+      const DAY = 86_400_000;
+      const armed: { cb: () => void; ms: number }[] = [];
+      const replies: unknown[] = [];
+      const self = { onmessage: null as ((e: { data: unknown }) => void) | null, postMessage: (id: unknown) => { replies.push(id); } };
+      const setTimer = (cb: () => void, ms: number) => { armed.push({ cb, ms }); return armed.length; };
+      const clock = { timeOrigin: 0, ms: 0, now: () => clock.ms };
+      new Function('self', 'setTimeout', 'clearTimeout', 'performance', env.scripts[0])(self, setTimer, () => {}, clock);
+      self.onmessage!({ data: { id: 1, ms: 30 * DAY, at: 0 } });
+      expect(armed.map((a) => a.ms)).toEqual([LIMIT]);
+      // The first chunk's task could not run for days, and runs after the deadline.
+      clock.ms = 31 * DAY;
+      armed[0]!.cb();
+      expect(replies).toEqual([1]);
+      expect(armed).toHaveLength(1);
+    } finally {
+      env.restore();
+    }
+  });
+
+  it('waits only what the clock says is left after a chunk that ran a little late', () => {
+    const env = stubWorkerGlobals();
+    try {
+      createTickTimer();
+      const LIMIT = 2 ** 31 - 1;
+      const DAY = 86_400_000;
+      const armed: { cb: () => void; ms: number }[] = [];
+      const self = { onmessage: null as ((e: { data: unknown }) => void) | null, postMessage: vi.fn() };
+      const setTimer = (cb: () => void, ms: number) => { armed.push({ cb, ms }); return armed.length; };
+      const clock = { timeOrigin: 0, ms: 0, now: () => clock.ms };
+      new Function('self', 'setTimeout', 'clearTimeout', 'performance', env.scripts[0])(self, setTimer, () => {}, clock);
+      self.onmessage!({ data: { id: 1, ms: 30 * DAY, at: 0 } });
+      clock.ms = LIMIT + DAY;
+      armed[0]!.cb();
+      expect(armed[1]!.ms).toBe(30 * DAY - LIMIT - DAY);
+      expect(self.postMessage).not.toHaveBeenCalled();
+    } finally {
+      env.restore();
+    }
+  });
+});
+
 describe('createTickTimer rounding what is left of a delay', () => {
   afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); });
 

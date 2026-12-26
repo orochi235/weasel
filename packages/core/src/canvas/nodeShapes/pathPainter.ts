@@ -11,7 +11,8 @@ import { DERIVED_PAINTER, derivedDrawnBounds } from './derivedPainter';
 import { PAINT_SLOT } from './memo';
 import { inkReach, inkStroke, pathCommand, pathPaintOf, withAnimatedTrim, withAnimatedVertexColors } from './nodePaint';
 import { resolveStroke } from '@weasel-js/paint';
-import { paintsPose, poseBoxBounds } from './poseBox';
+import { poseBoxBounds } from './poseBox';
+import { claimsDataPath, dataPathOutline } from 'core/scene/builtInOutlines';
 import { strokedPoseBox } from './strokedBounds';
 
 type PathData = { fill?: Fill | Inherit | null; stroke?: Stroke | Inherit | null; vertexColors?: number[] };
@@ -19,11 +20,7 @@ type PathData = { fill?: Fill | Inherit | null; stroke?: Stroke | Inherit | null
 // ─── Built-in painters ─────────────────────────────────────────────────
 export const PATH_PAINTER: NodeShapeEntry<unknown, RectPose> = {
   id: 'kit:path',
-  matches: (node) => {
-    if (!paintsPose(node.pose)) return false;
-    const d = node.data as { path?: Path } | null;
-    return d?.path != null;
-  },
+  matches: claimsDataPath,
   // Memoized: a pure function of `(data, pose)`, and `pathInPoseBox`
   // allocates on every call but the identity (`kind: 'rect'`) branch. See
   // PAINT_SLOT.
@@ -37,11 +34,7 @@ export const PATH_PAINTER: NodeShapeEntry<unknown, RectPose> = {
     // gradient is baked onto the same box, or it would refer to a frame that never exists.
     return [pathCommand(pathInPoseBox(d.path, pose), fill, stroke, d.vertexColors, pose)];
   }, ctx?.inherited), ctx), ctx),
-  silhouette: (node, pose, ctx) => {
-    if (ctx?.derivedPath != null) return ctx.derivedPath;
-    const d = node.data as { path: Path };
-    return pathInPoseBox(d.path, pose);
-  },
+  silhouette: (node, pose, ctx) => dataPathOutline(node.data, pose, ctx?.derivedPath),
   ink: (node, pose, ctx) => {
     if (ctx?.derivedPath != null) return DERIVED_PAINTER.ink!(node, pose, ctx);
     const { fill, stroke } = pathPaintOf(node.data as PathData, ctx?.inherited);

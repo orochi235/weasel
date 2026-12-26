@@ -10,6 +10,12 @@ import { bumpNodeMemoGeneration, nodeMemoGeneration } from 'core/scene/nodeMemo'
 import { documentScene } from 'core/scene/editingSession';
 import { addOutsideSource } from 'core/scene/outsideReads';
 import type { NodeShapeEntry } from './nodeShapeTypes';
+import { DERIVED_PAINTER } from './nodeShapes/derivedPainter';
+import { IMAGE_PAINTER } from './nodeShapes/imagePainter';
+import { PATH_PAINTER } from './nodeShapes/pathPainter';
+import { PATH_POSE_PAINTER } from './nodeShapes/pathPosePainter';
+import { RECT_FALLBACK_PAINTER } from './nodeShapes/rectFallbackPainter';
+import { SHAPE_PAINTER } from './nodeShapes/shapePainter';
 
 /** Options for `registerNodeShape` and {@link NodeShapes.register}. */
 export interface RegisterNodeShapeOptions {
@@ -51,7 +57,6 @@ const fallback: Registration[] = [];
 const changes = createEmitter();
 let serials = 0;
 let builtInsRegistered = false;
-let registerBuiltIns: (() => void) | null = null;
 
 const generations = createHolds<NodeShapeEntry>((entry) => addOutsideSource(() => entry.geometryGeneration!()));
 
@@ -74,20 +79,25 @@ export function subscribeNodeShapes(listener: () => void): () => void {
   return changes.subscribe(listener);
 }
 
-/** Set how the built-ins go in. They go in on first use, not at module load: a bundler may
- *  drop an import kept only for its side effect, and the registry would come up empty. */
-export function setBuiltInShapes(register: () => void): void {
-  registerBuiltIns = register;
-}
-
+/** Fill the built-in tiers, once. They go in on first use, not at module load, and from this module rather than
+ *  one that imports it: a bundler may drop a module kept only for its side effect, and a reader that imports only
+ *  the registry would find it empty. */
 export function ensureBuiltInShapes(): void {
-  if (builtInsRegistered || !registerBuiltIns) return;
+  if (builtInsRegistered) return;
   builtInsRegistered = true;
-  registerBuiltIns();
+  // Ahead of path/shape/image: a derived node whose `data` also carries a
+  // `path`, `shape` or `image` means the derived path, and those three match
+  // on the presence of the field alone.
+  addBuiltInShape(DERIVED_PAINTER as NodeShapeEntry, 'builtin');
+  addBuiltInShape(PATH_PAINTER as NodeShapeEntry, 'builtin');
+  addBuiltInShape(SHAPE_PAINTER as NodeShapeEntry, 'builtin');
+  addBuiltInShape(IMAGE_PAINTER as NodeShapeEntry, 'builtin');
+  addBuiltInShape(PATH_POSE_PAINTER as NodeShapeEntry, 'fallback');
+  addBuiltInShape(RECT_FALLBACK_PAINTER as NodeShapeEntry, 'fallback');
 }
 
 /** Add a built-in: `tier` `'builtin'` claims a node by its data, `'fallback'` takes what nothing else did. */
-export function addBuiltInShape(entry: NodeShapeEntry, tier: 'builtin' | 'fallback'): void {
+function addBuiltInShape(entry: NodeShapeEntry, tier: 'builtin' | 'fallback'): void {
   (tier === 'builtin' ? builtins : fallback).push({ entry, release: holdGeneration(entry) });
 }
 

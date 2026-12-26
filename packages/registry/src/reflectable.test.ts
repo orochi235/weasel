@@ -433,6 +433,41 @@ describe('createReflectable clash warning', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
+  it('puts a fallback pushed after an override beneath it, silently, in either order', () => {
+    const warn = spyWarn();
+    const early = createReflectable<string>();
+    early.push('k', 'kit', { source: 'kit', fallback: true });
+    early.push('k', 'app', { source: 'app' });
+    const late = createReflectable<string>();
+    late.push('k', 'app', { source: 'app' });
+    late.push('k', 'kit', { source: 'kit', fallback: true });
+    for (const r of [early, late]) {
+      expect(r.get('k')).toBe('app');
+      expect(r.stack('k').map((s) => s.value)).toEqual(['kit', 'app']);
+    }
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('uncovers a late fallback when the override it slipped under is released', () => {
+    const r = createReflectable<string>();
+    const releaseApp = r.push('k', 'app', { source: 'app' });
+    const releaseKit = r.push('k', 'kit', { source: 'kit', fallback: true });
+    releaseApp();
+    expect(r.get('k')).toBe('kit');
+    releaseKit();
+    expect(r.has('k')).toBe(false);
+  });
+
+  it('stacks a fallback over the fallbacks already there, and still orders by rank first', () => {
+    const r = createReflectable<string>();
+    r.push('k', 'high', { rank: 1 });
+    r.push('k', 'app');
+    r.push('k', 'kit1', { fallback: true });
+    r.push('k', 'kit2', { fallback: true });
+    r.push('k', 'low', { rank: -1, fallback: true });
+    expect(r.stack('k').map((s) => s.value)).toEqual(['low', 'kit1', 'kit2', 'app', 'high']);
+  });
+
   it('is silent when the same value is pushed again under its key', () => {
     const warn = spyWarn();
     const r = createReflectable<string>();

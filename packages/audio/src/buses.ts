@@ -1,8 +1,8 @@
 import {
-  createInsertChain, type InsertChain, type InsertChainOptions, type OwnedInsertChain,
+  createInsertChain, resolveInsertOptions, type InsertChain, type InsertChainOptions, type OwnedInsertChain,
 } from './inserts';
 import { runEach } from './graph/wrapper';
-import { checkGain, checkSpan, writeParam } from './param';
+import { checkGain, writeParam } from './param';
 import { rampedValue } from './ramp';
 
 /** Controls for one named bus. `rampMs` slews a gain change over that many
@@ -91,7 +91,7 @@ export function createBusGraph(
 ): BusGraph {
   checkBusNames(names);
   // Before anything is wired: a refused option must not leave a master connected to the destination.
-  checkSpan('insert fade', opts.fadeMs);
+  const { fadeMs, timers } = resolveInsertOptions(opts);
   const master = ctx.createGain();
   master.connect(ctx.destination);
 
@@ -100,7 +100,7 @@ export function createBusGraph(
     const input = ctx.createGain();
     const node = ctx.createGain();
     node.connect(master);
-    const inserts = createInsertChain(ctx, input, node, opts);
+    const inserts = createInsertChain(ctx, input, node, { fadeMs, ...timers });
     states.set(name, {
       input, node, inserts, gain: 1, muted: false, soloed: false, written: node.gain.value, heard: true, rampEnd: 0,
       rampFrom: 1, rampStart: 0,

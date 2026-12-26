@@ -1,8 +1,10 @@
 /** Keeps a context resumable: gesture listeners while it is not running, and
- *  the time it last resumed, which is where a suspension's backlog ends. */
+ *  the time its clock last stopped, which is where a suspension's backlog ends. */
 export interface ResumeWatch {
-  /** Engine time before which a queued entry is stale — set on resume, so a
-   *  suspension does not end in one pass that fires its whole backlog. */
+  /** Engine time before which a queued entry is stale — the clock's reading when the context was seen to stop
+   *  running, taken up on resume, so a suspension does not end in one pass that fires its whole backlog. The clock is
+   *  frozen while suspended, so this is where the backlog ends however late the `running` event is delivered: a play
+   *  made after the resume but before that event is booked at or past it and is no backlog. */
   staleFloor(): number;
   dispose(): void;
 }
@@ -13,7 +15,7 @@ export function createResumeWatch(
     /** Engine time in ms. */
     now(): number;
     unlock(): Promise<void>;
-    /** The context runs again, called after `staleFloor` has moved to now. */
+    /** The context runs again, called after `staleFloor` has moved to where its clock stopped. */
     onRun(): void;
     /** The context stopped running. */
     onSuspend(): void;
@@ -23,6 +25,8 @@ export function createResumeWatch(
 ): ResumeWatch {
   let disposed = false;
   let suspendedSince = false;
+  /** The clock's reading when the context was seen to stop running. */
+  let stoppedAt = -Infinity;
   let staleFloor = -Infinity;
 
   // Resume on a user gesture, and keep listening until one takes. On touch a
@@ -55,11 +59,12 @@ export function createResumeWatch(
     }
     if (ctx.state === 'running') {
       disarm();
-      if (suspendedSince) staleFloor = hooks.now();
+      if (suspendedSince) staleFloor = stoppedAt;
       suspendedSince = false;
       hooks.onRun();
       return;
     }
+    if (!suspendedSince) stoppedAt = hooks.now();
     suspendedSince = true;
     hooks.onSuspend();
     arm();

@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { checkFinite, checkGain, checkParam, checkParamValue, checkRate, FLOAT32_MAX, initParam, writeParam } from './param';
 import { createChainPool } from './voiceChains';
+import { buildSlot, writeBypass, type Slot } from './insertSlot';
+import { createInsertRoute } from './insertRoute';
+import { createDelayEffect } from './effects';
+import { createFader } from './graph/fader';
 
 // As the specification has it: `setValueAtTime` moves `.value` only at the next
 // render, while the `.value` setter moves it at once.
@@ -73,5 +77,99 @@ describe('the param checks', () => {
     expect(() => checkRate('voice rate', 1e39)).toThrow(RangeError);
     expect(() => checkGain('bus', FLOAT32_MAX)).not.toThrow();
     expect(() => checkRate('voice rate', 1e38)).not.toThrow();
+  });
+});
+
+// A context whose clock moves a render quantum on every read, as the real one can between two reads in one task:
+// each param records the time its last anchor was set at and the end of each ramp written to it.
+function tickingContext() {
+  const quantum = 128 / 48000;
+  let t = 1;
+  const ramps: { param: string; at: number; end: number }[] = [];
+  let names = 0;
+  const param = (value = 1) => {
+    const name = `p${(names += 1)}`;
+    let anchor = 0;
+    return {
+      name, value,
+      cancelScheduledValues() {},
+      setValueAtTime(_v: number, at: number) { anchor = at; },
+      linearRampToValueAtTime(_v: number, end: number) { ramps.push({ param: name, at: anchor, end }); },
+    };
+  };
+  const node = () => ({ gain: param(), delayTime: param(0), connect() {}, disconnect() {} });
+  const ctx = {
+    get currentTime() { t += quantum; return t; },
+    state: 'running',
+    createGain: node,
+    createDelay: node,
+    addEventListener() {},
+    removeEventListener() {},
+  };
+  return { ctx, ramps };
+}
+
+function sharesOneClock(ramps: { at: number; end: number }[]): void {
+  expect(ramps.length).toBeGreaterThanOrEqual(2);
+  for (const r of ramps) expect([r.at, r.end]).toEqual([ramps[0].at, ramps[0].end]);
+}
+
+describe('the two sides of a crossfade', () => {
+  it('anchor and end on one clock reading in writeParam when given one', () => {
+    const { ctx, ramps } = tickingContext();
+    const a = ctx.createGain(), b = ctx.createGain();
+    const now = ctx.currentTime;
+    writeParam(ctx as never, a.gain as never, 0, 15, now);
+    writeParam(ctx as never, b.gain as never, 1, 15, now);
+    sharesOneClock(ramps);
+    expect(ramps[0].at).toBe(now);
+  });
+
+  it('share one clock reading in an insert bypass, its end included', () => {
+    const { ctx, ramps } = tickingContext();
+    const s: Slot = {
+      handle: {} as never, effect: {} as never, input: ctx.createGain() as never, output: ctx.createGain() as never,
+      bypassed: false, removed: false, moved: 0, nodes: null, bypassEnd: -Infinity,
+    };
+    buildSlot(ctx as never, s);
+    s.bypassed = true;
+    writeBypass(ctx as never, s, 15);
+    sharesOneClock(ramps);
+    expect(s.bypassEnd).toBe(ramps[0].end);
+  });
+
+  it('share one clock reading in an insert splice, in and out', () => {
+    const { ctx, ramps } = tickingContext();
+    const route = createInsertRoute(ctx as never, ctx.createGain() as never, ctx.createGain() as never);
+    const s: Slot = {
+      handle: {} as never, effect: {} as never, input: ctx.createGain() as never, output: ctx.createGain() as never,
+      bypassed: false, removed: false, moved: 0, nodes: null, bypassEnd: -Infinity,
+    };
+    route.begin({ kind: 'in', slot: s, at: 0 }, 15)();
+    sharesOneClock(ramps);
+    ramps.length = 0;
+    route.begin({ kind: 'out', slot: s }, 15)();
+    sharesOneClock(ramps);
+  });
+
+  it('share one clock reading in an effect wet/dry mix', () => {
+    const { ctx, ramps } = tickingContext();
+    const fx = createDelayEffect(ctx as never);
+    fx.setMix(0.8, 15);
+    sharesOneClock(ramps);
+  });
+
+  it('share one clock reading in two faders handed the same time', () => {
+    const { ctx, ramps } = tickingContext();
+    const timers = { setTimer: () => 0, clearTimer: () => {} };
+    const a = createFader(ctx as never, timers, ctx.createGain() as never, ctx.createGain() as never);
+    const b = createFader(ctx as never, timers, ctx.createGain() as never, ctx.createGain() as never);
+    a.open(0);
+    ramps.length = 0;
+    const now = ctx.currentTime;
+    b.open(15, undefined, now);
+    a.close(15, undefined, now);
+    sharesOneClock(ramps);
+    expect(ramps[0].at).toBe(now);
   });
 });

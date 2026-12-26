@@ -241,3 +241,22 @@ export type { ClipBearing } from '../canvas/ownClip';
 export type { CopyBearing } from '../canvas/copiesAbove';
 export { findMountedCanvas, mountedCanvasRegistry, type MountedCanvas } from '../canvas/mountedCanvases';
 export { arrivalBounds } from '../domains/ingestion/placement';
+
+// Types the signatures above name from sibling packages, so a consumer names them from core too.
+export type { AxisName, AxisRef, Target, VertexColorChannel } from '@weasel-js/animator';
+export type { PlacementAlign } from '@weasel-js/geom';
+export type { HalfSpace } from '@weasel-js/geom/nd';
+export type { IconRegistryProviderProps } from '@weasel-js/icons/react';
+export type { ModeDecorationPainter, ModeDecorations, ModeDrawCommand, WorkspaceVisual } from '@weasel-js/modes';
+export type {
+  PrefFunctionUnit, PrefLinearUnit, PrefNumberUnit, PrefUnitEntry, PrefUnitScale, PrefUnitText,
+} from '@weasel-js/prefs-kernel';
+export type {
+  GpuBuffer, GpuBufferUsage, GpuDevice, GpuDrawState, GpuFilter, GpuGeometry, GpuGeometryDesc, GpuImageSource,
+  GpuIndexFormat, GpuLimits, GpuPassDesc, GpuProgramOptions, GpuProgramSource, GpuRect, GpuSampling,
+  GpuStencilCompare, GpuStencilOp, GpuStencilState, GpuTarget, GpuTargetDesc, GpuTextureData, GpuTextureFormat,
+  GpuVertexAttribute, GpuVertexBufferLayout, GpuWrap, RenderIdsOptions, RenderOptions, RenderSpan, RenderSpanStats,
+  RenderStats, RendererBackend, RendererSettings, RendererTiles, RetainedStats, TileBake, WeaselRenderer,
+  WeaselRendererOptions, WebGPUSurface,
+} from '@weasel-js/renderer';
+export type { TileBox } from '@weasel-js/tiles';

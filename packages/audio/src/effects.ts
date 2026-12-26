@@ -67,8 +67,9 @@ function wetDry(
   wet.connect(output);
   let mix = checkMix(initial);
   const write = (to: number, rampMs?: number): void => {
-    writeParam(ctx, dry.gain, 1 - to, rampMs);
-    writeParam(ctx, wet.gain, to, rampMs);
+    const now = ctx.currentTime;
+    writeParam(ctx, dry.gain, 1 - to, rampMs, now);
+    writeParam(ctx, wet.gain, to, rampMs, now);
   };
   initParam(ctx, dry.gain, 1 - mix);
   initParam(ctx, wet.gain, mix);

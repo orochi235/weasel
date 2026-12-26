@@ -22,21 +22,16 @@ import { positiveBox } from 'core/geometry/unionBounds';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import type { PickSlop } from 'core/viewport/screenSlop';
 import { derivedPartsOf } from 'core/scene/derivedParts';
-import { DERIVED_PAINTER, partsCover } from './nodeShapes/derivedPainter';
+import { partsCover } from './nodeShapes/derivedPainter';
 import {
   dashedInkCovers, dashedRegion, dashScaleOf, inkCovers, sameDashScale, trimmedOutline, type DashScale, type TrimmedOutline,
 } from './nodeShapes/pickOutline';
-import { IMAGE_PAINTER } from './nodeShapes/imagePainter';
 import { derivesPath } from './nodeShapes/memo';
-import { PATH_PAINTER } from './nodeShapes/pathPainter';
 import { paintsPose } from './nodeShapes/poseBox';
-import { PATH_POSE_PAINTER } from './nodeShapes/pathPosePainter';
-import { RECT_FALLBACK_PAINTER } from './nodeShapes/rectFallbackPainter';
-import { SHAPE_PAINTER } from './nodeShapes/shapePainter';
 import type { NodeShapeEntry, NodeInk, NodeSilhouetteCtx, NodeInkCtx } from './nodeShapeTypes';
 import {
-  addBuiltInShape, defaultNodeShapes, effectiveShapes, ensureBuiltInShapes, evaluationOrder, nodeShapesChanged, nodeShapesOf,
-  resetNodeShapesForTests, setBuiltInShapes, type NodeShapes,
+  defaultNodeShapes, effectiveShapes, ensureBuiltInShapes, evaluationOrder, nodeShapesChanged, nodeShapesOf,
+  resetNodeShapesForTests, type NodeShapes,
 } from './nodeShapeRegistry';
 export {
   createNodeShapes, defaultNodeShapes, nodeShapesOf, subscribeNodeShapes,
@@ -339,15 +334,3 @@ export function _resetShapePaintersForTests(): void {
   ensureBuiltInShapes();
   nodeShapesChanged();
 }
-
-setBuiltInShapes(() => {
-  // Ahead of path/shape/image: a derived node whose `data` also carries a
-  // `path`, `shape` or `image` means the derived path, and those three match
-  // on the presence of the field alone.
-  addBuiltInShape(DERIVED_PAINTER as NodeShapeEntry, 'builtin');
-  addBuiltInShape(PATH_PAINTER as NodeShapeEntry, 'builtin');
-  addBuiltInShape(SHAPE_PAINTER as NodeShapeEntry, 'builtin');
-  addBuiltInShape(IMAGE_PAINTER as NodeShapeEntry, 'builtin');
-  addBuiltInShape(PATH_POSE_PAINTER as NodeShapeEntry, 'fallback');
-  addBuiltInShape(RECT_FALLBACK_PAINTER as NodeShapeEntry, 'fallback');
-});

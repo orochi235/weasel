@@ -24,6 +24,10 @@ import {
   type PolygonPath,
 } from '@weasel-js/geom';
 import { deepEqual, isFiniteNumber } from '@weasel-js/registry';
+import { SHAPE_COUNT_RANGE, SHAPE_DEFAULTS, STAR_RATIO_RANGE, clampShapeCount, shapeCountFor } from 'core/geometry/shapeCounts';
+
+// Declared in core, which draws a polygon or star by them; this module is where they are named from.
+export { SHAPE_COUNT_RANGE, SHAPE_DEFAULTS, STAR_RATIO_RANGE, shapeCountFor };
 
 /** A regular polygon's parameters. `rotation` is the angle of its first
  *  vertex, in radians, inside the pose's own rotation. */
@@ -46,14 +50,6 @@ export interface StarGenerator {
 /** The parameters a node's `data.path` was generated from. */
 export type ShapeGenerator = PolygonGenerator | StarGenerator;
 
-/** The range of a polygon's side count and a star's point count. */
-export const SHAPE_COUNT_RANGE = { min: 3, max: 32 } as const;
-
-/** The range of a star's `innerRadiusRatio`. */
-export const STAR_RATIO_RANGE = { min: 0.01, max: 1 } as const;
-
-/** What a polygon or star is drawn with where its data names no count or ratio: the insert params form's defaults. */
-export const SHAPE_DEFAULTS = { sides: 6, points: 5, innerRadiusRatio: 0.5 } as const;
 
 /** Whether `v` is a well-formed {@link ShapeGenerator}. */
 export function isShapeGenerator(v: unknown): v is ShapeGenerator {
@@ -71,20 +67,13 @@ export function shapeGeneratorOf(data: unknown): ShapeGenerator | null {
   return isShapeGenerator(g) ? g : null;
 }
 
-const count = (v: number): number => clamp(Math.round(v), SHAPE_COUNT_RANGE.min, SHAPE_COUNT_RANGE.max);
-
-/** The side or point count a polygon or star is drawn with for a declared `v`: rounded and held in
- *  {@link SHAPE_COUNT_RANGE}, and `fallback` where `v` is absent or not a number. */
-export function shapeCountFor(v: number | undefined, fallback: number): number {
-  return typeof v === 'number' && !Number.isNaN(v) ? count(v) : fallback;
-}
 
 /** `g` with its counts rounded and every field held in range. */
 export function clampShapeGenerator(g: ShapeGenerator): ShapeGenerator {
-  if (g.kind === 'polygon') return { kind: 'polygon', sides: count(g.sides), rotation: g.rotation };
+  if (g.kind === 'polygon') return { kind: 'polygon', sides: clampShapeCount(g.sides), rotation: g.rotation };
   return {
     kind: 'star',
-    points: count(g.points),
+    points: clampShapeCount(g.points),
     innerRadiusRatio: clamp(g.innerRadiusRatio, STAR_RATIO_RANGE.min, STAR_RATIO_RANGE.max),
     rotation: g.rotation,
   };

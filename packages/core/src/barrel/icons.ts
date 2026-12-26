@@ -12,3 +12,6 @@ export type {
 // Carries core's IconName augmentation into the published declarations, so a package built
 // against them can write `core:` names.
 export type { CoreIconName } from '../icons.gen';
+
+// Types the signatures above name from sibling packages, so a consumer names them from core too.
+export type { IconVariantModule } from '@weasel-js/icons';

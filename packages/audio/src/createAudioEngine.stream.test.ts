@@ -132,6 +132,36 @@ describe('engine.stream', () => {
     expect(sources[0].connectedTo).toHaveLength(1);
   });
 
+  it('hands the element over without pausing it, so a restream whose play() is refused carries it on', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { engine, sources, tick } = await harness();
+    const el = createFakeMediaElement();
+    const firstDone = vi.fn();
+    const first = engine.stream(el as never, { onDone: firstDone });
+    tick();
+    await flush();
+    const pause = vi.spyOn(el, 'pause');
+    el._rejectPlay = new Error('NotAllowedError');
+    const onDone = vi.fn();
+    const onDrop = vi.fn();
+    const second = engine.stream(el as never, { onDone, onDrop });
+    tick();
+    await flush();
+    expect(pause).not.toHaveBeenCalled();
+    expect(el.paused).toBe(false);
+    expect(first.isPlaying()).toBe(false);
+    expect(firstDone).toHaveBeenCalledTimes(1);
+    expect(second.isPlaying()).toBe(true);
+    expect(sources[0].connectedTo).toHaveLength(1);
+    // It carries on a playback already heard: its end is onDone.
+    second.stop();
+    await flush();
+    expect(el.paused).toBe(true);
+    expect(onDrop).not.toHaveBeenCalled();
+    expect(onDone).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+
   it('keeps the earlier stream playing when an untyped restream throws on its time', async () => {
     const { engine, tick } = await harness();
     const el = createFakeMediaElement();
@@ -384,6 +414,67 @@ describe('engine.stream', () => {
     warn.mockRestore();
   });
 
+  it("reports onDone for a stream stopped from its element's playing event, before play() resolves", async () => {
+    const { engine, tick } = await harness();
+    const el = createFakeMediaElement();
+    el._holdPlay = true;
+    const onDone = vi.fn();
+    const onDrop = vi.fn();
+    let voice: { stop(): void } | null = null;
+    // The caller's listener, added before the stream's own.
+    el.addEventListener('playing', () => voice?.stop());
+    voice = engine.stream(el as never, { onDone, onDrop });
+    tick();
+    el._fire('playing');
+    await flush();
+    expect(onDrop).not.toHaveBeenCalled();
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(el._listenerCount()).toBe(1);
+  });
+
+  it('plays on through a source swap made while its first play() was pending', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { engine, tick } = await harness();
+    const el = createFakeMediaElement('/a.ogg');
+    el._holdPlay = true;
+    const onDone = vi.fn();
+    const onDrop = vi.fn();
+    const voice = engine.stream(el as never, { onDone, onDrop });
+    tick();
+    // The swap: a reset that aborts the pending play(), and a play() of the new source in the same task.
+    el.src = '/b.ogg';
+    el._settle('emptied');
+    void el.play();
+    el._deliver('emptied');
+    await flush();
+    expect(voice.isPlaying()).toBe(true);
+    expect(el.paused).toBe(false);
+    el._fire('playing');
+    await flush();
+    voice.stop();
+    await flush();
+    expect(onDrop).not.toHaveBeenCalled();
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it("reports stopped, not failed, when a reset aborts its pending play() and nothing plays after", async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { engine, tick } = await harness();
+    const el = createFakeMediaElement('/a.ogg');
+    el._holdPlay = true;
+    const onDrop = vi.fn();
+    const voice = engine.stream(el as never, { onDrop });
+    tick();
+    el._settle('emptied');   // the AbortError reaches the stream before the queued emptied event
+    await flush();
+    expect(voice.isPlaying()).toBe(false);
+    expect(onDrop.mock.calls).toEqual([['stopped']]);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
   it('ends when its element is reset, ignoring an emptied left queued or followed by a swap that plays on', async () => {
     const { engine, tick } = await harness();
     const el = createFakeMediaElement('/a.ogg');
@@ -517,6 +608,18 @@ describe('engine.stream', () => {
     expect([el.loop, el.currentTime, el.playbackRate]).toEqual([true, 1.5, 1.25]);
     voice.setRate(0.5);
     expect(el.playbackRate).toBe(0.5);
+  });
+
+  it("leaves a rate the caller set on the element alone on setDetune, and still writes setRate's", async () => {
+    const { engine, tick } = await harness();
+    const el = createFakeMediaElement();
+    const voice = engine.stream(el as never);
+    tick();
+    el.playbackRate = 1.5;
+    voice.setDetune(100);
+    expect(el.playbackRate).toBe(1.5);
+    voice.setRate(1);
+    expect(el.playbackRate).toBe(1);
   });
 
   it('clamps the rate to the range every browser lets an element play at', async () => {

@@ -3,7 +3,7 @@
   "owner": "apps/chart",
   "icons": {
     "snapShapes": {
-      "body": "<path d=\"M1.875 3.125H8.125V15.625H1.875Z\" stroke-linejoin=\"miter\"/><path d=\"M11.875 6.875H18.125V11.875H11.875Z\" stroke-linejoin=\"miter\"/><path d=\"M0 9.375H20\" stroke-dasharray=\"1.25 1.25\" stroke-linecap=\"butt\"/>",
+      "body": "<path d=\"M3.125 3.125H8.125V15.625H3.125Z\" stroke-linejoin=\"miter\"/><path d=\"M13.125 6.875H18.125V11.875H13.125Z\" stroke-linejoin=\"miter\"/><path d=\"M0 9.375H20\" stroke-dasharray=\"1.25 1.25\" stroke-linecap=\"butt\"/>",
       "group": "Actions",
       "tags": []
     },

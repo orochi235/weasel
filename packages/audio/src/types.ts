@@ -72,8 +72,9 @@ export interface SynthPartial {
   /** Frequency as a multiple of the note's pitch. Any positive number: this is
    *  what reaches off the harmonic series. */
   ratio: number;
-  /** Relative level, default 1. The voice's partials are scaled so their levels
-   *  sum to 1, so the peak cannot pass the note's gain. */
+  /** Relative level, default 1; a negative one inverts the partial's phase. The voice's partials are scaled so the
+   *  magnitudes of their levels sum to 1, so the peak cannot pass the note's gain whatever their signs: gains 1 and
+   *  -0.5 play at 2/3 and -1/3. */
   gain?: number;
   /** Exponential decay time constant in ms: the partial falls to 1/e of its
    *  level every `decay` ms, under the note's envelope. Omit to hold it. */

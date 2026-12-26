@@ -302,6 +302,23 @@ describe('createBusGraph bus names', () => {
     expect(ctx.destination.connectedFrom).toEqual([]);
   });
 
+  it.each([
+    ['setTimer alone', { setTimer: () => 0 }],
+    ['clearTimer alone', { clearTimer: () => {} }],
+  ])('refuses %s before wiring anything', (_, opts) => {
+    const ctx = createFakeAudioContext();
+    const made: { connectedTo: unknown[] }[] = [];
+    const createGain = ctx.createGain.bind(ctx);
+    ctx.createGain = () => {
+      const g = createGain();
+      made.push(g as never);
+      return g;
+    };
+    expect(() => createBusGraph(ctx as never, ['sfx', 'music'], opts as never)).toThrow(TypeError);
+    expect(ctx.destination.connectedFrom).toEqual([]);
+    for (const g of made) expect(g.connectedTo).toEqual([]);
+  });
+
   it('refuses a name given twice', () => {
     const ctx = createFakeAudioContext();
     expect(() => createBusGraph(ctx as never, ['sfx', 'music', 'sfx'])).toThrow(/"sfx" is named twice/);

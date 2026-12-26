@@ -244,3 +244,37 @@ export type {
 
 // ─── Typed scratch keys: shared typed access to ctx.scratch (behaviors) ─────
 export { scratchKey, getScratch, setScratch, deleteScratch, type ScratchKey, type ScratchStore } from '@weasel-js/routing';
+
+// Types the signatures above name from sibling packages, so a consumer names them from core too.
+export type { Affine } from '@weasel-js/geom';
+export type {
+  BodyClassification, BodyKind, BodyTarget, ContextMenuSpec, DoubleClickSpec, HoverSpec, LongPressSpec, ModifierKey,
+  MultiTouchTapSpec, PhaseSpec, PointerButton, PointerDownSpec, ShortcutInput,
+} from '@weasel-js/gestures';
+export type { IconComposite, IconSpec } from '@weasel-js/icons';
+export type {
+  CapabilityPattern, LeavingShortcut, ModeDefinition, ModeDefinitionFields, ModeEntry, ModeShortcut,
+  ReadonlyModeRegistry,
+} from '@weasel-js/modes';
+export type {
+  PrefAction, PrefActionBase, PrefActionContext, PrefActionControl, PrefActions, PrefAlias, PrefAuto, PrefBarLead,
+  PrefBarOverflow, PrefBase, PrefBoolean, PrefBooleanControl, PrefBooleanEncoding, PrefBoundAt, PrefBoundReader,
+  PrefCondition, PrefConditionFrom, PrefConditionValue, PrefCoreLeaf, PrefCustom, PrefDisplay, PrefDottedHead,
+  PrefEnum, PrefEnumBase, PrefEnumControl, PrefEnumEncoding, PrefEnumOption, PrefField, PrefFieldsOf,
+  PrefFlatFieldsOf, PrefGroup, PrefGroupAs, PrefHeldValueOf, PrefHostKinds, PrefHostTypes, PrefIcon,
+  PrefInfinityText, PrefLabel, PrefLeaf, PrefList, PrefListControl, PrefMap, PrefNestedFields, PrefNumber,
+  PrefNumberBase, PrefNumberControl, PrefNumberScale, PrefObject, PrefOverrides, PrefPair, PrefPathKey, PrefRamp,
+  PrefScope, PrefScopeSpec, PrefSection, PrefSectionAs, PrefSeparator, PrefString, PrefStringControl, PrefTagValue,
+  PrefTest, PrefUnion, PrefUnsetValueOf, PrefValueBase, PrefValueOf,
+} from '@weasel-js/prefs-kernel';
+export type { PrefValuesOf } from '@weasel-js/prefs-kernel';
+export type { KitSettingAt, KitSettingLeaf, KitSettingPath, KitSettings, KitSettingsStore } from '@weasel-js/react';
+export type { Grade } from '@weasel-js/registry';
+export type {
+  ActionSource, ActionTuningOf, AnyTool, DepRegisterOptions, GestureWhere, KernelOverlay, MenuWhen, OverlaySchema,
+  PreviewParamsOf, Refusal,
+} from '@weasel-js/routing';
+export type {
+  ActionsNode, DepNode, HeldPointerFeed, InputScopeProps, LastOperationHost, LastOperationKeeper,
+  LiveBindingResolver, MovableNode, ScopeNode, ToolNode, YokeProps,
+} from '@weasel-js/routing/react';
