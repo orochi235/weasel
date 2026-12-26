@@ -1,9 +1,10 @@
-import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
+import type { PrefGroup, PrefLeaf, PrefSection } from '@weasel-js/prefs';
 import { describe, expect, it } from 'vitest';
 import { settingsConfig, settingsJson } from '../chrome/trialActions';
 import type { TrialChromeContext } from '../chrome/types';
 import { AUTO } from './auto';
 import { applyConfigWrite, resolveAutoConfig, startAutoPathsOf } from './autoConfig';
+import type { ConfigShape } from './types';
 import { f } from './builder';
 import { withOverValues } from './over';
 import { resolveConfigSchema } from './resolve';
@@ -411,5 +412,84 @@ describe('a resolver enumerating its config', () => {
     const a = resolveAutoConfig(first, config, auto) as { pick: string };
     const b = resolveAutoConfig(last, config, auto) as { pick: string };
     expect(a.pick).toBe(b.pick);
+  });
+});
+
+describe('what a resolver reads of a config drawn over another schema', () => {
+  const leaf = (kind: string, d: unknown): PrefLeaf =>
+    ({ kind, name: kind, description: '', default: d }) as PrefLeaf;
+  const object = (children: Record<string, PrefLeaf>): PrefLeaf =>
+    ({ ...leaf('object', {}), children }) as PrefLeaf;
+  const ring: Record<string, unknown> = { n: 3 };
+  ring.self = ring;
+  const whole = (c: Record<string, unknown>): string => JSON.stringify(c);
+
+  it.each<
+    [
+      string,
+      PrefGroup | PrefSection,
+      ConfigShape,
+      Record<string, unknown>,
+      Record<string, unknown>,
+      (c: Record<string, unknown>) => string,
+      string,
+    ]
+  >([
+    [
+      'a group',
+      { name: '', children: { view: { name: '', children: { dense: leaf('boolean', false) } } } },
+      {},
+      {},
+      { view: { dense: true } },
+      whole,
+      '{}',
+    ],
+    [
+      'a section keyed by a whole path',
+      { name: '', members: { 'view.dense': leaf('boolean', false) } },
+      {},
+      {},
+      { view: { dense: true } },
+      whole,
+      '{}',
+    ],
+    [
+      'a group holding a field of the trial’s object',
+      { name: '', children: { style: { name: '', children: { width: leaf('number', 1) } } } },
+      { style: f.object({ width: f.number(4) }) },
+      { style: { width: 4 } },
+      { style: { width: 9 } },
+      whole,
+      '{"style":{"width":4}}',
+    ],
+    [
+      'an object sharing the trial’s, with fields on each side',
+      { name: '', children: { style: object({ width: leaf('number', 1), color: leaf('color', '#000') }) } },
+      { style: f.object({ width: f.number(4), gap: f.number(2) }) },
+      { style: { width: 4, gap: 2 } },
+      { style: { width: 9, color: '#f00' } },
+      whole,
+      '{"style":{"width":4,"gap":2}}',
+    ],
+    [
+      'a config holding a ring',
+      { name: '', children: { view: { name: '', children: { dense: leaf('boolean', false) } } } },
+      {},
+      { ring },
+      { view: { dense: true } },
+      (c) => `${(c.ring as { n: number }).n}:${Object.keys(c).join(',')}`,
+      '3:ring',
+    ],
+  ])('in the panel and the instrument alike, over %s', (_, over, nodes, config, values, read, want) => {
+    const drawn = resolveConfigSchema(
+      f.schema({ ...nodes, seen: f.string('').auto(read) }, { over }),
+    );
+    const auto = new Set(['seen']);
+    const instrument = resolveAutoConfig(drawn, config, auto) as { seen: string };
+    const panel = resolveAutoConfig(drawn, withOverValues(config, values, over), auto) as {
+      seen: string;
+    };
+    expect(instrument.seen).toBe(want);
+    expect(panel.seen).toBe(want);
   });
 });

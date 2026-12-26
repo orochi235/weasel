@@ -3,20 +3,19 @@ import {
   type PrefLeaf,
   prefAutoValue,
   prefCanAuto,
-  prefHoldsValue,
   prefStartsAuto,
 } from '@weasel-js/prefs';
 import { createPart } from '@weasel-js/registry';
 import type { ConfigAsker } from './asker';
 import { isAuto } from './auto';
 import { type ConfigLeafSchema, configLeaves } from './leaves';
+import { withoutOverOnly } from './overOwner';
 import {
   configPathJoin,
   configValueAt,
   isConfigPathUnder,
   isRecord,
   ownAt,
-  schemaNodeAt,
   setOwn,
   withConfigValueAt,
 } from './path';
@@ -89,7 +88,18 @@ export function resolveAutoConfig<TC>(
   let out = config as unknown as Record<string, unknown>;
   for (const path of resolvers.keys()) out = dropAtPath(out, path);
 
-  const overOnly = overOnlyPaths(resolved);
+  // What a resolver reads leaves out the `over` schema's values, so the panel resolves what the instrument does.
+  // Filtered as `out` changes, and only along the paths that schema lists.
+  let seen: Record<string, unknown> | undefined;
+  let seenView = out;
+  const view = (): Record<string, unknown> => {
+    if (seen !== out) {
+      seen = out;
+      seenView = withoutOverOnly(resolved, out);
+    }
+    return seenView;
+  };
+  const origin = isRecord(config) ? withoutOverOnly(resolved, config) : {};
   const inFlight = new Set<string>();
   const done = new Set<string>();
   const readable = new Set<string>();
@@ -114,7 +124,7 @@ export function resolveAutoConfig<TC>(
       // Read `out` only after the resolver has run: it forces its own
       // dependencies, and each of those replaced `out`.
       const computed = resolve?.(
-        demand(() => out, { readable, need, self: path, overOnly, origin: config as Record<string, unknown> }),
+        demand(view, { readable, need, self: path, origin }),
         resolved.asker,
       );
       const value = prefAutoValue(leaf, computed);
@@ -136,42 +146,8 @@ interface Demand {
   need: (path: string) => void;
   /** The path whose resolver reads this config: it is left out, as `in` says, never a cycle. */
   self: string;
-  /** Whether a path holds a value of the `over` schema and of no node of the trial's own: it reads as absent.
-   *  Undefined with no `over`. */
-  overOnly: ((path: string) => boolean) | undefined;
   /** The config as handed in, before any path was resolved: its key order is the view's. */
   origin: Record<string, unknown>;
-}
-
-/** Which paths belong to the schema `resolved` is drawn over and to no node of its own; none without one. */
-function overOnlyPaths(resolved: ResolvedConfig): ((path: string) => boolean) | undefined {
-  const { over, group } = resolved;
-  if (over === undefined) return undefined;
-  const root = ('children' in over ? over : { children: over.members }) as PrefGroup;
-  // An alias of the trial's own holds no value, so the leaf it shows answers for its path.
-  const ownHolds = (path: string): boolean => {
-    const node = schemaNodeAt(group, path);
-    return node !== undefined && ('children' in node || prefHoldsValue(node));
-  };
-  return (path) => !ownHolds(path) && schemaNodeAt(root, path) !== undefined;
-}
-
-/** `value` held at `at`, without what it holds of the `over` schema alone, copying each record on the way down. */
-function withoutOver(value: unknown, at: string, overOnly: (path: string) => boolean): unknown {
-  if (!isRecord(value)) return value;
-  const out: Record<string, unknown> = {};
-  let changed = false;
-  for (const [key, child] of Object.entries(value)) {
-    const path = configPathJoin(at, key);
-    if (overOnly(path)) {
-      changed = true;
-      continue;
-    }
-    const kept = withoutOver(child, path, overOnly);
-    if (kept !== child) changed = true;
-    setOwn(out, key, kept);
-  }
-  return changed ? out : value;
 }
 
 /**
@@ -224,14 +200,8 @@ function demand(read: () => Record<string, unknown>, d: Demand, at = ''): Record
     if (Object.hasOwn(out, key)) return;
     const how = autoKeys.get(key);
     if (how !== undefined) define(key, how);
-    else if (Object.hasOwn(stored, key) && !d.overOnly?.(pathOf(key)))
-      Object.defineProperty(out, key, {
-        value: d.overOnly
-          ? withoutOver(ownAt(stored, key), pathOf(key), d.overOnly)
-          : ownAt(stored, key),
-        enumerable: true,
-        writable: true,
-      });
+    else if (Object.hasOwn(stored, key))
+      Object.defineProperty(out, key, { value: ownAt(stored, key), enumerable: true, writable: true });
   };
   // Keys in the order the config was handed in, then the schema's auto keys it lacks in declaration order: a path
   // resolution has already written moves nothing, so which resolver ran first never reorders what one enumerates.

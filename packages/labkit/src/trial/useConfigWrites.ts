@@ -4,7 +4,7 @@ import { type RefObject, useCallback, useMemo } from 'react';
 import { useStore } from 'zustand/react';
 import { isAuto } from '../config/auto';
 import { applyConfigWrite, resolveAutoConfig } from '../config/autoConfig';
-import { writesOver } from '../config/over';
+import { writesOver } from '../config/overOwner';
 import { configValueAt, hasConfigPath, schemaNodeAt, withConfigValueAt } from '../config/path';
 import type { ResolvedConfig } from '../config/types';
 import type { Instrument } from '../instrument/types';
