@@ -1,7 +1,7 @@
 /**
  * What a worker canvas stack's snapshot costs in a real browser: `snapshotStack` over one worker canvas and two page
- * canvases, 1920×1080, page canvases on 2D and on WebGL2 contexts. Timed whole (until the image is in) and up to the
- * call's return (the part that runs before the worker answers). Copied to a `*.browser.test.ts` outside
+ * canvases, 1920×1080, page canvases on 2D and on WebGL2 contexts. Timed whole (until the image is in, read back) and up
+ * to the call's return (the part that runs before the worker answers), each per snapshot over runs of ten. Copied to a `*.browser.test.ts` outside
  * `packages/core/src` and run by `stack-snapshot-run.mjs`, which `tests/perf/ab.mjs` runs on both sides; this prints
  * its records on a `PERF_RECORDS ` line, which the runner writes to `$WEASEL_PERF_OUT`.
  */
@@ -44,14 +44,25 @@ it('stack snapshot', async () => {
     const surfaces = [worker(), page(pageCanvas(kind, 200)), page(pageCanvas(kind, 60))];
     const whole: number[] = [];
     const call: number[] = [];
-    for (let i = 0; i < 45; i++) {
+    // The browser's clock steps by 0.1 ms and canvas draws run on the GPU later, so each sample is ten snapshots in
+    // a row, the last read back to the CPU, which waits for every draw the ten queued.
+    const probe = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true })!;
+    for (let i = 0; i < 25; i++) {
+      let calls = 0;
       const t0 = performance.now();
-      const pending = snapshotStack(surfaces, W, H);
-      const t1 = performance.now();
-      const bitmap = await pending;
+      let last: ImageBitmap | null = null;
+      for (let k = 0; k < 10; k++) {
+        const c0 = performance.now();
+        const pending = snapshotStack(surfaces, W, H);
+        calls += performance.now() - c0;
+        last?.close();
+        last = await pending;
+      }
+      probe.drawImage(last!, 0, 0, 1, 1);
+      probe.getImageData(0, 0, 1, 1);
+      last?.close();
       const t2 = performance.now();
-      bitmap?.close();
-      if (i >= 5) { call.push(t1 - t0); whole.push(t2 - t0); }
+      if (i >= 3) { call.push(calls / 10); whole.push((t2 - t0) / 10); }
     }
     records.push({ case: `snapshot, worker + 2 ${kind} page canvases ${W}x${H}: whole`, unit: 'ms', times: whole });
     records.push({ case: `snapshot, worker + 2 ${kind} page canvases ${W}x${H}: until the call returns`, unit: 'ms', times: call });
