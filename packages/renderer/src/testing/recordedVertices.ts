@@ -86,6 +86,12 @@ export function recordVertexState(inputs: (program: unknown) => ReadonlySet<numb
     if (handle) pending.restride(handle, { layout: layout(), stride: strideOf(enabledReaders(layout(), handle)) });
   }
 
+  function setDivisor(index: number, divisor: number) {
+    layout().divisors.set(index, divisor);
+    const handle = layout().pointers.get(index)?.buffer;
+    if (handle) pending.restride(handle, { layout: layout(), stride: strideOf(readersOf(layout(), handle)) });
+  }
+
   /** The stride the recorded layouts give what is written to `buffer` now. */
   const strideNow = (buffer: object) => uploadStride(buffer, layout(), [defaultLayout, ...layouts.values()]);
 
@@ -184,7 +190,7 @@ export function recordVertexState(inputs: (program: unknown) => ReadonlySet<numb
           setEnabled(args[0] as number, false);
           break;
         case 'vertexAttribDivisor':
-          layout().divisors.set(args[0] as number, args[1] as number);
+          setDivisor(args[0] as number, args[1] as number);
           break;
         case 'vertexAttribPointer':
           setPointer(args[0] as number, args[1] as number, args[2] as number, args[4] as number, args[5] as number);

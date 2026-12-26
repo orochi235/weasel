@@ -159,6 +159,34 @@ describe('vertex uploads', () => {
     expect(given()).toEqual([[], [[1, 1]]]);
   });
 
+  it.each(['before', 'after'])('have no one stride in a buffer read by vertex and by instance, the divisor set %s them', (when) => {
+    const { gl, buffer, listed, given } = recording();
+    buffer(gl.ARRAY_BUFFER);
+    const upload = () => gl.bufferData(gl.ARRAY_BUFFER, floats(1, 1, 2, 2), gl.STATIC_DRAW);
+    for (const index of [0, 1]) {
+      gl.vertexAttribPointer(index, 2, gl.FLOAT, false, 16, index * 8);
+      gl.enableVertexAttribArray(index);
+    }
+    if (when === 'after') upload();
+    gl.vertexAttribDivisor(1, 1);
+    if (when === 'before') upload();
+    expect(listed).toThrow('ambiguous vertex stride');
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, 1, 1);
+    expect(given()).toEqual([[[1, 1, 2, 2]]]);
+    expect(listed).toThrow('ambiguous vertex stride');
+  });
+
+  it('take the stride of the record where every attribute steps by instance', () => {
+    const { gl, buffer, listed } = recording();
+    buffer(gl.ARRAY_BUFFER, floats(1, 1, 2, 2));
+    for (const index of [0, 1]) {
+      gl.vertexAttribPointer(index, 2, gl.FLOAT, false, 16, index * 8);
+      gl.enableVertexAttribArray(index);
+      gl.vertexAttribDivisor(index, 1);
+    }
+    expect(listed()).toEqual([{ stride: 4, data: [1, 1, 2, 2] }]);
+  });
+
   it('take nothing from a write WebGL refuses', () => {
     const { gl, buffer, read, listed, given } = recording();
     read(buffer(gl.ARRAY_BUFFER, floats(...FIRST))!);

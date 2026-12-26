@@ -17,6 +17,12 @@ export interface RecordedLayout {
   elements: object | null;
 }
 
+/** An attribute as it reads its buffer. */
+interface Reader extends RecordedPointer {
+  /** 0 where it steps by vertex. */
+  readonly divisor: number;
+}
+
 /** Floats per vertex, or `null` where the attributes reading a buffer do not settle on one. */
 export type RecordedStride = number | null;
 
@@ -42,19 +48,26 @@ export const holds = ({ pointers, elements }: RecordedLayout, buffer: object): b
   elements === buffer || [...pointers.values()].some((p) => p.buffer === buffer)
 );
 
+/** The attributes of `layout` that read `buffer`, enabled or not. */
+const allReaders = ({ pointers, divisors }: RecordedLayout, buffer: object): (Reader & { index: number })[] => (
+  [...pointers].flatMap(([index, p]) => (p.buffer === buffer ? [{ ...p, index, divisor: divisors.get(index) ?? 0 }] : []))
+);
+
 /** The attributes of `layout` that read `buffer` and are enabled. */
-export function enabledReaders({ pointers, enabled }: RecordedLayout, buffer: object): RecordedPointer[] {
-  return [...pointers].flatMap(([index, p]) => (p.buffer === buffer && enabled.has(index) ? [p] : []));
-}
+export const enabledReaders = (layout: RecordedLayout, buffer: object): Reader[] => (
+  allReaders(layout, buffer).filter(({ index }) => layout.enabled.has(index))
+);
 
 /** The attributes of `layout` that read `buffer`: the enabled ones, or all of them where none is enabled yet. */
-export function readersOf(layout: RecordedLayout, buffer: object): RecordedPointer[] {
+export function readersOf(layout: RecordedLayout, buffer: object): Reader[] {
   const enabled = enabledReaders(layout, buffer);
-  return enabled.length > 0 ? enabled : [...layout.pointers.values()].filter((p) => p.buffer === buffer);
+  return enabled.length > 0 ? enabled : allReaders(layout, buffer);
 }
 
-/** The one stride `readers` all step by, each vertex holding all of them; `undefined` for no readers. */
-export function strideOf(readers: readonly RecordedPointer[]): RecordedStride | undefined {
+/** The one stride `readers` all step by, each vertex, or each instance, holding all of them; `null` where some step by
+ *  vertex and some by instance, and `undefined` for no readers. */
+export function strideOf(readers: readonly Reader[]): RecordedStride | undefined {
+  if (new Set(readers.map(({ divisor }) => divisor > 0)).size > 1) return null;
   let stride: number | undefined;
   let from = Infinity, to = -Infinity;
   for (const reader of readers) {
