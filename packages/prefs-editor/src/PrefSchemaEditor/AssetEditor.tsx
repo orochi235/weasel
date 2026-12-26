@@ -163,7 +163,7 @@ function ShownAssetEditor(
 
   const latest = useLatest({ assetSet, schema, paths: selection.paths });
   const { stage, drop, outside, dropping, beforeOpening } = usePreviewDropZone({
-    schema: () => latest.current.schema, selected: () => latest.current.paths, maxDepth, pageless, locked: readOnly, onOpen: (paths) => select(paths),
+    assetId, schema: () => latest.current.schema, selected: () => latest.current.paths, maxDepth, pageless, locked: readOnly, onOpen: (paths) => select(paths),
     keeps: () => !editorPrefs.selectDropped, restore: (paths) => selection.set(paths),
   });
   const doc = useDocument<AssetSet>({

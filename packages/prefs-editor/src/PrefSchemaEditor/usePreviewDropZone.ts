@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { prefDropTargetAt, type PrefDrop } from '@weasel-js/ui';
 import { heldDrop, previewDrop, previewMark, previewTarget, sameDrop } from './previewDrop';
 import { type SchemaNode, type SchemaRoot, treePathOf } from '@weasel-js/prefs/edit';
@@ -21,7 +21,9 @@ export interface PreviewDropZone {
 }
 
 /** The live preview as a place to drop: the form says what is under the pointer, the schema whether it fits there. */
-export function usePreviewDropZone({ schema, selected, maxDepth, pageless = false, locked = false, onOpen, keeps, restore }: {
+export function usePreviewDropZone({ assetId, schema, selected, maxDepth, pageless = false, locked = false, onOpen, keeps, restore }: {
+  /** Names what the preview shows, which a drag's marks and the page it is about to open belong to. */
+  assetId: string;
   schema(): SchemaRoot;
   selected(): readonly string[];
   maxDepth?: number;
@@ -45,7 +47,14 @@ export function usePreviewDropZone({ schema, selected, maxDepth, pageless = fals
     if (opening.current) clearTimeout(opening.current.timer);
     opening.current = null;
   };
-  useEffect(() => () => stopOpening(), []);
+  // What a drag held still drew and was about to open goes with the preview it was over.
+  const [seen, setSeen] = useState({ assetId, locked });
+  if (seen.assetId !== assetId || seen.locked !== locked) {
+    setSeen({ assetId, locked });
+    setDrop(null);
+  }
+  useLayoutEffect(() => () => stopOpening(), [assetId, locked]);
+  useLayoutEffect(() => () => { beforeOpening.current = null; }, [assetId]);
   const markAt = (nodes: readonly SchemaNode[], point: { x: number; y: number }) =>
     previewMark((stage.current && prefDropTargetAt(stage.current, point.x, point.y)) || null, nodes);
   const outside: DropOutside = {
