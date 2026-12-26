@@ -41,7 +41,7 @@ function mount() {
     rowOf(name).focus();
     fireEvent.keyDown(rowOf(name), { key: 'Enter' });
   };
-  return { shift, click, enter, rowOf, selected: () => selected };
+  return { shift, click, enter, rowOf, selected: () => [...selected].sort() };
 }
 
 it('extends the selection with Shift and the arrows, Home, and End, leaving hidden and locked rows out', () => {
@@ -59,7 +59,6 @@ it('extends the selection with Shift and the arrows, Home, and End, leaving hidd
   shift('Home');
   expect(selected()).toEqual(['one', 'two']);
   shift('End');
-  // The range's anchor goes last, where the selection's Shift+click ranges from.
   expect(selected()).toEqual(['five', 'two']);
 });
 
@@ -70,6 +69,21 @@ it('leaves the selection alone when a range holds only rows the scene will not s
   click('locked');
   shift('ArrowDown');
   expect(selected()).toEqual(['one']);
+});
+
+it('ranges a Shift-click or Shift+Space onto a row the scene will not select over the rows between it will', () => {
+  const { click, rowOf, selected } = mount();
+  click('one');
+  fireEvent.click(rowOf('hidden'), { shiftKey: true });
+  expect(selected()).toEqual(['one', 'two']);
+  click('five');
+  rowOf('locked').focus();
+  fireEvent.keyDown(rowOf('locked'), { key: ' ', shiftKey: true });
+  expect(selected()).toEqual(['five']);
+  click('two');
+  rowOf('member').focus();
+  fireEvent.keyDown(rowOf('member'), { key: ' ', shiftKey: true });
+  expect(selected()).toEqual(['five', 'two']);
 });
 
 for (const name of ['locked', 'hidden', 'member']) {

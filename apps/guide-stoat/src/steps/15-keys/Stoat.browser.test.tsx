@@ -113,6 +113,25 @@ it('opens the Arrange keymap with A, and aligns left with L', async () => {
   await expect.poll(keymap).toBe('');
 });
 
+it('waits until a drag ends before aligning, so A and T mid-move write no Align under the move', async () => {
+  const { canvas, tap, entries, selectStartAndBox2 } = await atHome();
+  await selectStartAndBox2();
+  const before = entries();
+  const rect = canvas.getBoundingClientRect();
+  const pointer = (type: string, at: At) => canvas.dispatchEvent(new PointerEvent(type, {
+    bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', isPrimary: true,
+    button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: rect.left + at.x, clientY: rect.top + at.y,
+  }));
+  pointer('pointerdown', ON_START);
+  pointer('pointermove', { x: ON_START.x + 20, y: ON_START.y + 10 });
+  pointer('pointermove', { x: ON_START.x + 40, y: ON_START.y + 20 });
+  tap('a');
+  tap('t');
+  pointer('pointermove', { x: ON_START.x + 50, y: ON_START.y + 30 });
+  pointer('pointerup', { x: ON_START.x + 50, y: ON_START.y + 30 });
+  await expect.poll(entries).toEqual([...before, 'Move']);
+});
+
 it('sends the keys to the canvas last pressed, and keeps the keymap to its own canvas', async () => {
   const { overview, click, tap, entries, keymap, color, selectStartAndBox2 } = await atHome();
   // The overview draws the same scene over its own page: somewhere along this row of it is Start's fill. A canvas

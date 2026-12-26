@@ -44,6 +44,9 @@ export function useStoatClipboard(
     getSelection: () => [...scene.getSelection()],
     onPaste: reports.onPaste,
     onPasteOmitted: reports.onOmitted,
+    // A paste with no `world` param lands by the offset, never at a pointer left over a canvas: the menu bar, the
+    // button, and the palette run it from wherever focus is, and a context menu passes the point it opened at.
+    getDropPoint: () => null,
   });
   // Only the setter is read: a copy renders Stoat again, so the Paste button asks `enabled` again.
   const [, setCopies] = useState(0);

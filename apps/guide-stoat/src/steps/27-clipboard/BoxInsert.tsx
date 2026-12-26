@@ -1,7 +1,8 @@
 import {
   asNodeId, createCommitSelectionOps, defaultCommitAdapter, insertPreviewExtent, insertSite, isInsertPreviewDrawn,
   minSizeOf, useDepRegistry, useDepSource,
-  type InsertDep, type InsertExtrasCommon, type NodeId, type Paint, type PresetComponentProps, type RectPose,
+  type InsertDep, type InsertEnds, type InsertExtras, type InsertExtrasCommon, type NodeId, type Paint,
+  type PresetComponentProps, type Rect, type RectPose,
 } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
 import type { InsertStyle } from '@weasel-js/editing';
@@ -58,37 +59,56 @@ export function BoxInsert({ scene }: PresetComponentProps) {
   const refusalOn = (layer: string): string | null =>
     (scene.layers.find((l) => l.id === layer)?.locked ? `The ${layer} layer is locked` : null);
   useDepSource('stoat.boxLanding', () => (at) => refusalOn(siteFor(at).layer) ?? true);
+  // What an insert of a box makes, minting nothing and inserting nothing: where it lands, its pose there, and its
+  // data, or `null` where it is refused. Commit makes the box from it, and peek answers it, so a preview and a
+  // release agree.
+  const boxMade = (bounds: Rect, extras: InsertExtras, ends?: InsertEnds) => {
+    const { x, y, width, height } = bounds;
+    const { site, layer } = siteFor(ends?.site ?? ends?.start ?? { x, y }, ends?.parent);
+    // A locked layer takes no insert: null tells the insert it was refused, and the selection the press cleared comes
+    // back.
+    if (refusalOn(layer) !== null) return null;
+    // A replay pins the parent its first commit landed in: gone, or refusing the box, it takes none.
+    if (site.refused) return null;
+    // A drag whose preview draws nothing, a box of no width or no height, makes no box.
+    if (ends && !isInsertPreviewDrawn(insertPreviewExtent({ shape: extras.kind, bounds, extras }))) return null;
+    // The box tool's options arrive as params of the insert: a kind of Stoat's own carries every param through, and
+    // the kit gathers the style params, the stroke's width among them, under `style`.
+    const { label: text, style } = extras as { label?: unknown; style?: InsertStyle };
+    const pose = site.local({ x, y, width, height }) as RectPose;
+    // Painted in the colors the insert carries, as a stencil's does, and otherwise in the preferences' colors, read
+    // as the box is made. A color the style sets to None paints nothing. The minimum the box was drawn to, if any, is
+    // kept, so a resize holds to it as it does for the kit's own kinds.
+    const minSize = minSizeOf(extras);
+    const box: BoxData = {
+      role: 'box',
+      fill: paintOf(style?.fill, () => prefs.get('newBox.fill')),
+      stroke: { ...paintOf(style?.stroke, () => prefs.get('newBox.stroke')), width: style?.strokeWidth ?? 2 },
+      ...(minSize ? { minSize } : {}),
+    };
+    return { site, layer, pose, box, text };
+  };
   useDepSource('insert', (below): InsertDep => ({
     // Where an insert at `at` would land.
     layer: (at) => siteFor(at).layer,
-    // Another kind's node is the covered dep's answer: the Group action asks it for a group's data.
-    peek: (bounds, extras, ends) => (extras.kind === 'box' ? null : below()?.peek?.(bounds, extras, ends) ?? null),
+    // A box's answer is the box alone, posed where it lands, so a drop preview draws nothing where a release would be
+    // refused. Another kind's node is the covered dep's answer: the Group action asks it for a group's data.
+    peek(bounds, extras, ends) {
+      if (extras.kind !== 'box') return below()?.peek?.(bounds, extras, ends) ?? null;
+      const made = boxMade(bounds, extras, ends);
+      return made && { kind: 'mark', parent: made.site.parent, layer: made.layer, pose: made.pose, data: made.box };
+    },
     commit(bounds, extras, ends, select) {
-      const { x, y, width, height } = bounds;
+      const { x, y } = bounds;
       const { site, layer } = siteFor(ends?.site ?? ends?.start ?? { x, y }, ends?.parent);
       // A locked layer takes no insert: null tells the insert it was refused, and the selection the press cleared comes
       // back.
       if (refusalOn(layer) !== null) return null;
       if (extras.kind !== 'box') return onBoxes(scene, extras.kind, () => below()?.commit(bounds, extras, ends, select) ?? null);
-      // A replay pins the parent its first commit landed in: gone, or refusing the box, it takes none.
-      if (site.refused) return null;
-      // A drag whose preview draws nothing, a box of no width or no height, makes no box.
-      if (ends && !isInsertPreviewDrawn(insertPreviewExtent({ shape: extras.kind, bounds, extras }))) return null;
-      // The box tool's options arrive as params of the insert: a kind of Stoat's own carries every param through, and
-      // the kit gathers the style params, the stroke's width among them, under `style`.
-      const { label: text, style } = extras as { label?: unknown; style?: InsertStyle };
+      const made = boxMade(bounds, extras, ends);
+      if (!made) return null;
+      const { pose, box, text } = made;
       const id = scene.mintId();
-      const pose = site.local({ x, y, width, height }) as RectPose;
-      // Painted in the colors the insert carries, as a stencil's does, and otherwise in the preferences' colors, read
-      // as the box is made. A color the style sets to None paints nothing. The minimum the box was drawn to, if any, is
-      // kept, so a resize holds to it as it does for the kit's own kinds.
-      const minSize = minSizeOf(extras);
-      const box: BoxData = {
-        role: 'box',
-        fill: paintOf(style?.fill, () => prefs.get('newBox.fill')),
-        stroke: { ...paintOf(style?.stroke, () => prefs.get('newBox.stroke')), width: style?.strokeWidth ?? 2 },
-        ...(minSize ? { minSize } : {}),
-      };
       const label = labelData(typeof text === 'string' ? text : 'Drawn');
       const applied = scene.applyBatch([
         ops.insert({ node: { id, kind: 'mark', layer, parent: site.parent, pose, data: box } }),

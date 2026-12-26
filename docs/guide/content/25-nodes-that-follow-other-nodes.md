@@ -78,7 +78,10 @@ ink, so the link is still picked on its line alone. The stroke's `markerEnd: 'ar
 scene hands `linkPath` Work's pose rebased into the frame the link is stored in, turn included, so "Turn group"
 arrives as a `rotation` on that pose. A box is drawn through its pose's whole frame, the turn and any skew a resize
 left in `transform`, so `edgeToward` maps its target back through that frame (`poseFrameInverseOf`) before it
-measures, and the crossing out again (`poseFrameOf`). Later chapters' links end through the same `linkEnds`.
+measures, and the crossing out again (`poseFrameOf`). The crossing is taken on the outline the box painter draws, the
+corners' straight chords included, so the line meets the box where it is painted. While the boxes touch or overlap
+there is no line, and `linkPose` keeps the link at a zero-size pose midway between them. Later chapters' links end
+through the same `linkEnds`.
 
 **A link lives where its boxes are.** A node whose `dependsOn` names at least one id is a **follower**, and in a
 paged scene `followerHome(scene, { dependsOn })` answers where it belongs: the page every node it follows is on,

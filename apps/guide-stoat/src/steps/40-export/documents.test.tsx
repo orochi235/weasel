@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, waitFor, within } from '@testing-libra
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { encodeSceneDocument } from '@weasel-js/core';
 import { createFirstScene } from './document';
-import { addBox } from './edits';
+import { addBox } from '../36-large/edits';
 import { Stoat } from './Stoat';
 
 const held = vi.hoisted(() => ({
@@ -13,8 +13,8 @@ vi.mock('@weasel-js/storage', async (original) => ({
   ...await original<typeof import('@weasel-js/storage')>(), pickFile: () => Promise.resolve(held.file),
 }));
 // 50,000 boxes are the browser test's: here the large document is an empty one, put in the scene's place the same way.
-vi.mock('./large', async (original) => ({
-  ...await original<typeof import('./large')>(),
+vi.mock('../36-large/large', async (original) => ({
+  ...await original<typeof import('../36-large/large')>(),
   loadLargeDocument: (scene: ReturnType<typeof createFirstScene>) => scene.loadState(createFirstScene().toJSON()),
 }));
 // The store Stoat's rulers write to, which its guides layer and snap source read.

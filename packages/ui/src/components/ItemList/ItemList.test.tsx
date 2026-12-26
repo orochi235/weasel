@@ -531,6 +531,58 @@ describe('ItemList range anchor', () => {
     fireEvent.keyDown(opt('D'), { key: 'ArrowDown', shiftKey: true });
     expect(onSelectRange).toHaveBeenLastCalledWith(['d', 'e'], 'd');
   });
+
+  describe('through a press', () => {
+    const rows = ['a', 'b', 'c', 'd'].map((id) => ({ id, label: id.toUpperCase() }));
+    const opt = (label: string) => screen.getByRole('option', { name: label });
+    const setup = () => {
+      const onSelectRange = vi.fn();
+      render(<ItemList rows={rows} selectionMode="multiple" onAction={vi.fn()} onSelectRange={onSelectRange} />);
+      return onSelectRange;
+    };
+    /** A press as a pointer gives it: its row takes focus before the click, with the same modifiers held. */
+    const press = (label: string, mods: { shiftKey?: boolean; metaKey?: boolean } = {}) => {
+      fireEvent.pointerDown(opt(label), mods);
+      act(() => { opt(label).focus(); });
+      fireEvent.click(opt(label), mods);
+    };
+
+    it('keeps the anchor through a Shift+click and the focus it gives, so Shift+Arrow swings from the same end', () => {
+      const onSelectRange = setup();
+      press('B');
+      press('D', { shiftKey: true });
+      fireEvent.keyDown(opt('D'), { key: 'ArrowUp', shiftKey: true });
+      expect(onSelectRange).toHaveBeenLastCalledWith(['b', 'c'], 'b');
+    });
+
+    it('keeps the anchor through Shift+Space', () => {
+      const onSelectRange = setup();
+      press('B');
+      fireEvent.keyDown(opt('B'), { key: 'ArrowDown', shiftKey: true });
+      fireEvent.keyDown(opt('C'), { key: ' ', shiftKey: true });
+      fireEvent.keyDown(opt('C'), { key: 'ArrowDown', shiftKey: true });
+      expect(onSelectRange).toHaveBeenLastCalledWith(['b', 'c', 'd'], 'b');
+    });
+
+    it('keeps the anchor of a Shift+Arrow range through a Shift+click past its other end', () => {
+      const onSelectRange = setup();
+      press('B');
+      fireEvent.keyDown(opt('B'), { key: 'ArrowDown', shiftKey: true });
+      press('A', { shiftKey: true });
+      fireEvent.keyDown(opt('A'), { key: 'ArrowDown', shiftKey: true });
+      expect(onSelectRange).toHaveBeenLastCalledWith(['b'], 'b');
+    });
+
+    for (const mods of [{}, { metaKey: true }]) {
+      it(`re-anchors on a ${mods.metaKey ? 'toggle' : 'plain'} click`, () => {
+        const onSelectRange = setup();
+        press('B');
+        press('D', mods);
+        fireEvent.keyDown(opt('D'), { key: 'ArrowUp', shiftKey: true });
+        expect(onSelectRange).toHaveBeenLastCalledWith(['c', 'd'], 'd');
+      });
+    }
+  });
 });
 
 describe('ItemList under useReorderDragList', () => {

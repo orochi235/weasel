@@ -155,8 +155,9 @@ the page under the box's middle, else the top of the tree on the boxes layer.
 
 Copied nodes are placed by the paste, not by `arrivalBounds`. A drop of copied nodes puts the copy's top-left
 corner at the drop. A paste event has no point, so it lands by the offset and steps on with each Cmd+V.
-`clipboard.paste` lands at its `world` param when run with one, else at the pointer while that is over a canvas,
-else by the offset. The Paste button always gets the last, since the pointer is on the button. Each pasted root
+`clipboard.paste` lands at its `world` param when run with one, else by the offset: `useStoatClipboard` passes
+`getDropPoint: () => null`, so a pointer left over a canvas plays no part. The Paste button always gets the
+offset. Each pasted root
 then goes into the entered group, or with none entered onto the page under its middle
 ([Pages](reference/03-the-scene/10-pages.md#followers-and-the-pasteboard)).
 
@@ -176,8 +177,9 @@ from its own `pointerdown`:
 --8<-- "stoat/src/steps/27-clipboard/StencilPalette.tsx:press"
 ```
 
-`startCarry(origin, down, payload, callbacks, options)` captures the press to `origin` once it is a drag, so
-nothing the pointer crosses sees a press of its own. The payload is a `type`, which a `CarrySpec`'s `types` filter, and a `value`,
+`startCarry(origin, down, payload, callbacks, options)` captures the pointer to `origin`, so nothing the pointer
+crosses sees a press of its own; with a `slop`, it captures once the pointer has moved that far, leaving a press
+short of it the click it is. The payload is a `type`, which a `CarrySpec`'s `types` filter, and a `value`,
 here the stencil's id. Each canvas's dispatcher is a **carry surface**, and the innermost one under the pointer
 that nothing covers hears the carry come over, move, drop, or leave. `slop` is how far the pointer travels before
 any surface hears of it: a release short of that is a click, and the capture waits as long, so a release short of
@@ -188,8 +190,7 @@ kit's `DragGhost` (`@weasel-js/ui/components/DragGhost`) at the pointer: a porta
 client point it is given and takes no pointer events, so the canvas under it still counts as uncovered. The
 palette keeps one ghost per pointer, so two fingers carrying at once each move their own, and a carry ending drops
 only its own. **Each press is settled once, by its own carry.** `onEnd` adds a box only for a press that never
-passed the slop and was let go inside the button it began on, a hit test on the release's point, since the
-captured release always targets the button. The click the browser raises after a release is left alone: `onClick`
+passed the slop and was let go inside the button it began on, a hit test on the release's point. The click the browser raises after a release is left alone: `onClick`
 adds only for a click no pointer made (`event.detail === 0`), as Enter, Space, and assistive tech send. So a carry
 that moved, one canceled by Escape or by the window losing focus, and a press let go just off the button add
 nothing, with no click to swallow and no listener left waiting for one, and one finger's carry cannot eat another
@@ -207,7 +208,9 @@ or is canceled. Its `overlay` is the drop target: an `insertPreview` is the outl
 centered on the pointer. Where the release would write nothing, because the boxes layer is locked, the preview
 says so: `stoat.boxLanding`, a dep Stoat's box insert publishes from the very test its commit makes, answers `true`
 or a reason, and the overlay is then the outline as a `refused` polyline and a `reason` at the pointer, as the kit's
-move draws a container it may not enter. It is asked at every draw, so locking the layer mid-carry shows at once.
+move draws a container it may not enter. A spot the landing takes is asked of the `insert` dep's `peek` too, with
+what the release would commit, and where that answers `null` no target is drawn. Both are asked at every draw, so
+locking the layer mid-carry shows at once.
 An immediate action bound to the same spec would run once, on the release, with no preview. [Content arriving](reference/05-input/20-content-arriving.md#carry) lists the kit's own carry sources,
 the tool palette among them.
 

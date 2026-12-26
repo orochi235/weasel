@@ -1,4 +1,4 @@
-import { linePath, type DerivedDep, type Path, type RectPose } from '@weasel-js/core';
+import { aabbCenter, linePath, type DerivedDep, type Path, type RectPose } from '@weasel-js/core';
 import { linkEnds } from '../25-followers/link';
 import { CORNER } from './drawBox';
 
@@ -27,11 +27,18 @@ export function linkPath(_link: unknown, ends: readonly End[]): Path | null {
   return line && linePath(line[0], line[1]);
 }
 
-/** A link's `derivePose`: the box around that line, which the selection's frame is drawn on. `null` leaves the
- *  link at the pose it stores. */
+/** A link's `derivePose`: the box around that line, which the selection's frame is drawn on. While the boxes touch or
+ *  overlap, a zero-size box midway between their centers, so the link stays where its boxes are rather than fall back
+ *  to the pose it stores. `null`, leaving it at that pose, only once a box is missing. */
 export function linkPose(_link: unknown, ends: readonly End[]): RectPose | null {
+  const [from, to] = ends;
+  if (!from || !to) return null;
   const line = endsOf(ends);
-  if (!line) return null;
+  if (!line) {
+    const a = aabbCenter(from.pose);
+    const b = aabbCenter(to.pose);
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, width: 0, height: 0 };
+  }
   const [a, b] = line;
   return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(b.x - a.x), height: Math.abs(b.y - a.y) };
 }

@@ -64,11 +64,19 @@ interface SelectionListProps {
 
 /** Every box, lane, group, and picture, as the kit's item list, each row naming the page its node is on. A click on a
  *  row, or Enter or Space on it, goes to the selection's click policy with the modifiers that were held; a row the
- *  scene would not select, being hidden or locked, or one outside the entered group, declines. Shift with a key that
- *  moves focus selects a range, less those rows. */
+ *  scene would not select, being hidden or locked, or one outside the entered group, declines a click, though a
+ *  Shift-click on it still ends a range. Shift with a key that moves focus selects a range, less those rows. */
 export function SelectionList({ scene, selection, pages }: SelectionListProps) {
   const group = useEnteredGroupId(scene);
   const reachable = (ids: readonly NodeId[]) => listSelectable(scene, group, ids);
+  /** The rows from `from` to `to` that a Shift-click on a row out of reach selects: those between it would select,
+   *  else the selection as it is, so a range with none of them changes nothing. */
+  const rangeTo = (from: NodeId, to: NodeId): readonly NodeId[] => {
+    const ids = listedOf(scene).map((n) => n.id);
+    const [a, b] = [ids.indexOf(from), ids.indexOf(to)];
+    const range = a < 0 || b < 0 ? [] : reachable(ids.slice(Math.min(a, b), Math.max(a, b) + 1));
+    return range.length > 0 ? range : selection.get();
+  };
   return (
     <ItemList
       className="stoat-list"
@@ -90,8 +98,10 @@ export function SelectionList({ scene, selection, pages }: SelectionListProps) {
       }))}
       onAction={(id, _index, mods) => {
         const target = asNodeId(id);
-        if (reachable([target]).length === 0) return;
-        selection.applyClick(target, { shift: mods.shiftKey, meta: mods.metaKey, ctrl: mods.ctrlKey });
+        const modifiers = { shift: mods.shiftKey, meta: mods.metaKey, ctrl: mods.ctrlKey };
+        if (reachable([target]).length > 0) selection.applyClick(target, modifiers);
+        // A row it would not select still ends a range, which takes the rows between that it would.
+        else if (selection.intentOf(modifiers) === 'range') selection.applyClick(target, modifiers, rangeTo);
       }}
       // Shift with the arrows, Home, or End selects the rows between, less those a click would decline.
       onSelectRange={(ids, anchor) => {

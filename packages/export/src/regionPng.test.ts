@@ -31,6 +31,7 @@ function heldLoads() {
 beforeEach(() => {
   _resetImageCacheForTests();
   vi.mocked(createRasterSession).mockReturnValue({
+    bufferSize: () => ({ width: Infinity, height: Infinity }),
     renderPlan: () => ({ width: 1, height: 1, data: new Uint8ClampedArray(4) }),
     dispose: () => {},
   } as unknown as RasterSession);
@@ -55,6 +56,7 @@ describe('exportRegionPng', () => {
     const { scene, pages } = plainScene();
     const events: string[] = [];
     vi.mocked(createRasterSession).mockReturnValue({
+      bufferSize: () => ({ width: Infinity, height: Infinity }),
       renderPlan: () => { events.push('read back'); return { width: 1, height: 1, data: new Uint8ClampedArray(4) }; },
       dispose: () => { events.push('dispose'); },
     } as unknown as RasterSession);

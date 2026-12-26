@@ -1,4 +1,4 @@
-import type { Fill, Stroke } from '@weasel-js/core';
+import type { Fill, MinSize, Stroke } from '@weasel-js/core';
 import type { TextNodeData } from '@weasel-js/text-tools';
 import type { LabelData } from './label';
 
@@ -10,6 +10,8 @@ export interface BoxData {
   role: 'box';
   fill: Fill;
   stroke: Stroke;
+  /** The minimum size the box was drawn to, which a resize holds it to. */
+  minSize?: MinSize;
 }
 
 /** The backdrop: a plain filled rect, which the default painter draws. */

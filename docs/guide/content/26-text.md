@@ -238,7 +238,9 @@ plain data and save as they are, but a file from an earlier chapter holds labels
 look was its painter's. So `file.ts` hands the decoded snapshot to `withTextLabels`, from `label.ts`, before loading
 it: a label with neither a style nor a fill gets what `labelData` makes, and every other node is left alone. The
 app migrates its own data once the scene is decoded, as the serialization guide says. An upgraded scene no longer
-matches the history saved with it, so the status line reports that history mismatched. `Stoat.tsx` gives the overview's wrapper a class, and `Stoat.css`
+matches the history saved with it, so the status line reports that history mismatched. A file whose labeled boxes
+were all deleted before it was saved upgrades nothing, yet its history's undo would bring an earlier label back, so
+`restoreSavedHistory` (`saved.ts`) reports that history mismatched too and leaves it out. `Stoat.tsx` gives the overview's wrapper a class, and `Stoat.css`
 positions it, because each canvas mounts an editor of its own. One side effect comes with the preset:
 `presets.draw` includes `ingest`, so pasting plain text now makes a text node on the page.
 

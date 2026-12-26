@@ -107,10 +107,11 @@ function surfaceAt(doc: Document, x: number, y: number): CarrySurface | null {
  * released, the press is canceled, the window loses focus, or a move says the
  * release came where the document never saw it. While it moves, the surface under it
  * hears the carry come over, move, and leave; a release over one is a drop
- * there. The press is captured to `origin` as any drag is, so nothing the
+ * there. The pointer is captured to `origin` as any drag's is, so nothing the
  * pointer passes over sees it as a press of its own. With a `slop`, surfaces
- * hear nothing, and the capture waits, until the pointer has moved that far:
- * until then the press is a click, and a release off the origin clicks nothing.
+ * hear nothing until the pointer has moved that far, and the capture waits for
+ * that too: until then the press is a click, so a release off `origin` short of
+ * the slop clicks nothing, and one on it clicks it as the browser would.
  */
 export function startCarry(
   origin: Element,
@@ -147,6 +148,8 @@ export function startCarry(
   let last: CarryPointer = down;
   const slop = opts.slop ?? 0;
   let loose = slop <= 0;
+  // The first time the pointer passes the slop, the carry captures it, before any surface hears the carry: until then
+  // a press is still a click, and a capture would retarget its release, and the click after it, to `origin`.
   const past = (at: CarryPointer): boolean => {
     if (loose) return true;
     loose = pastDragThreshold(down, at, slop);
@@ -184,7 +187,7 @@ export function startCarry(
         cb.onCancel?.(reason);
       }
     },
-  }, { missedRelease: 'cancel', capture: loose });
+  }, { missedRelease: 'cancel', capture: slop <= 0 });
 
   return {
     pointerId,

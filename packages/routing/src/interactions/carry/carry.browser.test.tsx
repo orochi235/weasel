@@ -127,3 +127,44 @@ it.each([
   expect(onClick).toHaveBeenCalledTimes(clicks);
   await commands.pointer([{ to: [790, 590] }]);
 });
+
+/** A source whose carry is a click until the pointer moves 6 pixels, counting the clicks it gets and the releases
+ *  that reach it. Its box is (20, 20) to (100, 50). */
+function CountingSlopSource({ onClick, onUp, onEnd }: { onClick: () => void; onUp: () => void; onEnd: (r: { taken: boolean }) => void }) {
+  return (
+    <button
+      type="button"
+      className={s.source}
+      onClick={onClick}
+      onPointerUp={onUp}
+      onPointerDown={(e) => {
+        startCarry(e.currentTarget, e, { type: 'test/part', value: 'a' }, { onEnd }, { slop: 6 });
+      }}
+    >
+      slop
+    </button>
+  );
+}
+
+it.each<[string, [number, number], [number, number], number]>([
+  ['on the source short of the slop clicks it', [60, 35], [62, 35], 1],
+  ['off the source short of the slop clicks nothing', [97, 35], [102, 35], 0],
+])('a release %s, as the browser would with no carry', async (_, down, up, clicks) => {
+  const onClick = vi.fn();
+  const onEnd = vi.fn();
+  setup(<CountingSlopSource onClick={onClick} onUp={() => {}} onEnd={onEnd} />);
+  await commands.pointer([{ to: down }, { down: true }, { to: up }, { up: true }]);
+  await commands.parkMouse();
+  expect(onEnd).toHaveBeenCalledWith(expect.objectContaining({ taken: false }));
+  expect(onClick).toHaveBeenCalledTimes(clicks);
+});
+
+it('captures the pointer once it passes the slop, so its release goes to the source', async () => {
+  const onUp = vi.fn();
+  const onEnd = vi.fn();
+  setup(<CountingSlopSource onClick={() => {}} onUp={onUp} onEnd={onEnd} />);
+  await commands.pointer([{ to: [60, 35] }, { down: true }, { to: [60, 60] }, { to: [60, 90] }, { up: true }]);
+  await commands.parkMouse();
+  expect(onEnd).toHaveBeenCalledOnce();
+  expect(onUp).toHaveBeenCalledOnce();
+});

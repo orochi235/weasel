@@ -1,5 +1,6 @@
 import { asNodeId, defaultCommitAdapter, isSolidPaint, type NodeId, type Scene } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
+import { paintWithColor } from '@weasel-js/paint';
 import type { StoatData, StoatLayer } from './model';
 import { labelData } from './label';
 import { LANE_FULL, LANE_SLOTS } from '../25-followers/lane';
@@ -30,15 +31,18 @@ function freeNumber(scene: StoatScene): number {
   return n;
 }
 
-/** The lane "Add box" adds to: the first in paint order. */
+/** The lane "Add box" adds to, the first shown in paint order, or why there is none. A lane on a hidden page or layer,
+ *  or in a hidden group, is hidden with it. */
 function laneOf(scene: StoatScene) {
-  return scene.renderOrderNodes().find((n) => n.data?.role === 'lane');
+  const lanes = scene.renderOrderNodes().filter((n) => n.data?.role === 'lane');
+  const shown = lanes.find((n) => !scene.isHidden(n.id));
+  return shown ?? (lanes.length > 0 ? 'The lane is hidden' : 'There is no lane to add to');
 }
 
-/** Whether "Add box" can run, or why not: it needs an unlocked lane with a free slot. */
+/** Whether "Add box" can run, or why not: it needs an unlocked lane in view with a free slot. */
 export function canAddBox(scene: StoatScene): true | string {
   const lane = laneOf(scene);
-  if (!lane) return 'There is no lane to add to';
+  if (typeof lane === 'string') return lane;
   if (scene.isLocked(lane.id)) return 'The lane is locked';
   return scene.childrenOf(lane.id).length < LANE_SLOTS || LANE_FULL;
 }
@@ -48,7 +52,7 @@ export function canAddBox(scene: StoatScene): true | string {
  *  spaces the others to make room. */
 export function addBox(scene: StoatScene): void {
   const lane = laneOf(scene);
-  if (!lane || canAddBox(scene) !== true) return;
+  if (typeof lane === 'string' || canAddBox(scene) !== true) return;
   const number = freeNumber(scene);
   const paint = SLOT_PAINT[(number - 1) % SLOT_PAINT.length];
   scene.batch('Add box', () => {
@@ -90,17 +94,20 @@ export function recolor(scene: StoatScene): void {
 /** The fills the color slider steps through, in hue order: blue, purple, red, orange, yellow, and green. */
 export const BOX_COLORS = ['#9ecae1', '#bcbddc', '#fcbba1', '#fdd0a2', '#ffeda0', '#c7e9c0'];
 
-/** Which of `BOX_COLORS` a box is filled with, or -1 for any other fill, such as the gradient Recolor can hand it. */
+/** Which of `BOX_COLORS` a box is filled with, at any opacity, or -1 for any other fill, such as the gradient Recolor
+ *  can hand it. */
 export function colorIndexOf(scene: StoatScene, id: NodeId): number {
   const data = scene.get(id)?.data;
   const paint = data?.role === 'box' ? data.fill.paint : undefined;
   return isSolidPaint(paint) ? BOX_COLORS.indexOf(paint.color) : -1;
 }
 
-/** The box's stored data with its fill replaced by `color`, or undefined when it is gone, locked, or already has it. */
+/** The box's stored data with its fill's color replaced by `color`, its opacity kept, or undefined when it is gone,
+ *  locked, or already has that color. */
 export function boxWithColor(scene: StoatScene, id: NodeId, color: string | undefined): StoatData | undefined {
   const data = scene.get(id)?.data;
   if (color === undefined || data?.role !== 'box' || scene.isLocked(id)) return undefined;
   if (isSolidPaint(data.fill.paint) && data.fill.paint.color === color) return undefined;
-  return { ...data, fill: { paint: { color } } };
+  // A color control changes the color and leaves the opacity alone.
+  return { ...data, fill: { ...data.fill, paint: paintWithColor(data.fill.paint, color) } };
 }

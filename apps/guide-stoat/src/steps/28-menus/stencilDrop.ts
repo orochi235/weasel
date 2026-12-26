@@ -1,5 +1,5 @@
 import { ANY_MODS, defineAction, type OngoingOverlay } from '@weasel-js/core';
-import { STENCIL_TYPE, insertStencil, stencilBoundsAt, stencilNamed } from '../27-clipboard/stencils';
+import { STENCIL_TYPE, insertStencil, stencilBoundsAt, stencilInsert, stencilNamed } from '../27-clipboard/stencils';
 import { stencilCarryOverlay } from '../27-clipboard/boxLanding';
 
 /** Lands a stencil carried in from the palette. A carry is a gesture, so the action is bound to one: a carry of the
@@ -32,10 +32,17 @@ export const dropStencilAction = defineAction({
           at = move.world;
         },
         // The drop target: the outline a box being drawn shows, centered on the pointer, or, where the box insert would
-        // refuse it, that outline refused and the reason, since the release would write nothing.
-        overlay: (): OngoingOverlay | OngoingOverlay[] | null => (
-          open ? stencilCarryOverlay(landing, stencilBoundsAt(at), at) : null
-        ),
+        // refuse it, that outline refused and the reason, since the release would write nothing. A spot the landing
+        // takes is asked of the insert too, if it can peek, with what a release would commit, so a refusal only the
+        // commit makes shows no outline. Asked each frame, so a lock or unlock mid-carry shows at once.
+        overlay: (): OngoingOverlay | OngoingOverlay[] | null => {
+          if (!open) return null;
+          const bounds = stencilBoundsAt(at);
+          const shown = stencilCarryOverlay(landing, bounds, at);
+          if (Array.isArray(shown)) return shown;
+          const { extras, ends } = stencilInsert(stencil, bounds);
+          return !insert.peek || insert.peek(bounds, extras, ends) ? shown : null;
+        },
         onEnd(end, reason) {
           open = false;
           // `cancel` is the carry leaving this canvas, or ending without a release.

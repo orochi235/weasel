@@ -16,6 +16,17 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   parent in the same edit, and `swappable` passes the node each side trades away; Stoat's lanes in Chapters 23, 25 and
   46 count it out, so a full lane trades one box for another. Refusing any arrival into a full container, a swap
   included, was the alternative (`apps.guide-stoat.src.steps.25-followers_2` D20).
+## Audit scour fix 1992 (2026-12-26): PNG export past the drawing buffer
+
+- 2026-12-26 (the ruling's direction, scour fix 1992): a PNG export larger than the WebGL context's drawing buffer is
+  drawn in tiles, in `@weasel-js/export`, rather than at a lower scale: each tile is the largest the buffer holds,
+  drawn from the one captured plan through `renderCommands`' `window`, and stitched before encoding, and a plan that
+  fits is still one render. The limit comes from the context through a new `RasterSession.bufferSize`, not a
+  constant. `renderSceneToPixels` and a session's renders still throw. `rasterToPng` now rejects a raster past the 2D
+  canvas with an error naming its size (the fixer's call on the message). A group effect whose offscreen window would
+  pass the GPU's largest texture is still cut to the frame's start rather than the tile being drawn: it needs a frame
+  past that texture side (16,384 on most GPUs), which this page does not reach (apps.guide-stoat.src.steps.40-export
+  D9).
 
 ## Audit scour fix 1981 (2026-12-26): the guide's routing lab
 
@@ -9713,6 +9724,9 @@ Calls the lanes made without a ruling:
   `data.minSize`, as the kit's own kinds do, so a resize and the W/H fields hold to it. Narrowing the kind's declared
   type to drop `minSize` was the alternative (apps.guide-stoat.src.steps.36-large D56). Chapter 27's `box` insert, and
   those of 30, 31, 32, 35, 40, 46, and 47, do the same (scour fix 1984, apps.guide-stoat.src.steps.27-clipboard_1 D34).
+  type to drop `minSize` was the alternative (apps.guide-stoat.src.steps.36-large D56). Chapters 23, 25, and 26 do the
+  same since scour fix 1992, and paint a box in the colors an insert's style names, None painting nothing
+  (apps.guide-stoat.src.steps.26-text D35).
 - 2026-12-25 (the ruling's direction): a Stoat box drawn as a block below 12 device pixels (Chapters 36, 40, and 47)
   is a rect in its fill when the fill shows, outlined in its stroke too while that outline is at least one device pixel
   wide (2026-12-26, apps.guide-stoat.src.steps.47-diagram_2 D21), a rect outlined in its stroke when only the stroke
@@ -9723,7 +9737,8 @@ Calls the lanes made without a ruling:
   opacity, through `paintWithColor`, so a 30% `#9ecae1` sits on the first swatch, choosing that swatch changes
   nothing, and the slider announces the opacity beside the swatch. Reading a faded fill as outside the palette was the
   alternative, and would send the thumb to -1 for every swatch chosen on a faded box
-  (apps.guide-stoat.src.steps.36-large D49, D61).
+  (apps.guide-stoat.src.steps.36-large D49, D61). The same holds in Chapters 23, 25, 26, and 27 since scour fix 1992
+  (apps.guide-stoat.src.steps.26-text D30, D32).
 ## Audit scour fix 1815 (2026-12-25): menus
 
 - 2026-12-25 (the ruling's direction, scour fix 1815): a resize no longer closes an open menu while a field of it is
@@ -10218,3 +10233,29 @@ Calls the lanes made without a ruling:
   query on the stage's width, with the keys held to 220px beside the 260px panel, rather than a wrap decided by what
   each holds, since a wrapped row cannot shrink the panel to the stage's height
   (apps.guide-stoat.src.steps.27-clipboard_1 D28).
+## Audit scour fix 1992 (2026-12-26): Chapters 26, 28, and 40
+
+- 2026-12-26 (the ruling's direction, scour fix 1992): a multi-select `ItemList` keeps one range anchor, whichever
+  input extends from it. A Shift-click or Shift+Space leaves the anchor where it is while one is among the rows, and
+  so does the focus its press gives; with none, the pressed row becomes it. A plain or toggle click and a plain arrow
+  move re-anchor as before. `onSelectRange` now reports the anchor as a second argument, and the guide's Boxes lists
+  put it last in the ids they set, since `useSelection` ranges a Shift-click from the last id of a selection set
+  elsewhere. Leaving the selection's anchor to the list's consumer by a new `SelectionApi` call was the alternative
+  (apps.guide-stoat.src.steps.40-export_1 D29).
+
+- 2026-12-26 (the ruling's direction, scour fix 1992): Chapter 40's exports write what the canvas draws. Page as SVG
+  and Page as PNG refuse, saying "The page is hidden", while the page in view is hidden (by its own visibility, its
+  layer's, or a hidden page run); Pages as PDF writes the pages that are shown and refuses when none is, rather than
+  write a hidden page as blank paper (`apps.guide-stoat.src.steps.40-export_2` D31).
+- 2026-12-26 (the ruling's direction, scour fix 1992): Open keeps no history whose ops would write back a label (or a
+  link) in an earlier chapter's form, even when the scene saved beside it holds none and so matches its fingerprint:
+  the history is reported mismatched and left out, as for an upgraded scene, rather than rewriting its ops
+  (`restoreSavedHistory` in `26-text/saved.ts`, `restoreUpgradedHistory` in `25-followers/savedLinks.ts`; Chapters 25
+  to 47) (`apps.guide-stoat.src.steps.26-text` D27).
+- 2026-12-26 (the ruling's direction, scour fix 1992): a stencil's drop outline asks Stoat's `insert` dep each frame,
+  with the bounds, extras, and ends its release would commit (`stencilInsert` in `stencils.ts`), and draws nothing
+  where `peek` answers `null`, so a locked layer shows no outline from the start of the carry, or from the moment it
+  locks during one, and the outline comes back on an unlock. Stoat's `peek` for a box answers the box alone, through
+  the same site and lock checks its commit runs (`boxMade` in each `BoxInsert.tsx` from Chapter 27 on), though the
+  insert makes a label too, where `InsertPeek` says a dep making more than one node answers `null`; declining the
+  carry outright was the alternative (`apps.guide-stoat.src.steps.28-menus` D29).

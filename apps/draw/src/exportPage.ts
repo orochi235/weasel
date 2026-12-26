@@ -1,6 +1,7 @@
 import { pageName, type PlacedPage } from '@weasel-js/core';
 import {
-  exportPages, exportRegions, pickExportOptions, selectionRegion, selectionRegionsSource, type ExportFormat, type ExportOptions,
+  exportRegions, pageRegionsSource, pickExportOptions, selectionRegion, selectionRegionsSource, type ExportFormat,
+  type ExportOptions, type ExportRegion,
 } from '@weasel-js/export';
 import { downloadExport } from '@weasel-js/editor';
 import { registerPdfExport } from '@weasel-js/pdf/export';
@@ -29,15 +30,17 @@ interface DrawExportOptions extends ExportOptions { scale?: number; title?: stri
 const ownOptionsFor = (format: ExportFormat, own: DrawExportOptions): Partial<DrawExportOptions> =>
   pickExportOptions(format as ExportFormat<DrawExportOptions>, own);
 
-/** Download what `write` makes as `name` in `format`, and toast what it left out or why it failed. */
+/** Download what `write` makes in `format`, titled `title` and named by `nameOf` once written, and toast what it left
+ *  out or why it failed. */
 async function writeExport(
-  format: ExportFormat, name: string, doc: SavedDoc, write: (opts: ExportOptions & Record<string, unknown>) => Promise<Blob>,
+  format: ExportFormat, title: string, doc: SavedDoc, write: (opts: ExportOptions & Record<string, unknown>) => Promise<Blob>,
+  nameOf: () => string = () => title,
 ): Promise<void> {
-  const own = ownOptionsFor(format, { scale: PNG_SCALE, title: name });
-  await downloadExport(async (warn) => ({
-    blob: await write({ ...own, background: doc.backgroundColor, onDiagnostic: (d) => warn(d.message) }),
-    name: `${name}.${format.extension}`,
-  }), { failure: `The ${format.extension.toUpperCase()} was not exported` });
+  const own = ownOptionsFor(format, { scale: PNG_SCALE, title });
+  await downloadExport(async (warn) => {
+    const blob = await write({ ...own, background: doc.backgroundColor, onDiagnostic: (d) => warn(d.message) });
+    return { blob, name: `${nameOf()}.${format.extension}` };
+  }, { failure: `The ${format.extension.toUpperCase()} was not exported` });
 }
 
 /**
@@ -45,9 +48,21 @@ async function writeExport(
  * one page is named for the document and the page, several for the document.
  */
 export function exportPagesFile(scene: DrawScene, format: ExportFormat, pages: readonly PlacedPage[], doc: SavedDoc): Promise<void> {
-  const [only] = pages;
-  const name = !format.multiRegion && only ? `${fileStem(doc)} - ${pageName(only, only.index)}` : fileStem(doc);
-  return writeExport(format, name, doc, (opts) => exportPages(scene, pages, format.id, opts));
+  const nameFor = (named: readonly { readonly name?: string | undefined }[]) => {
+    const [only] = named;
+    return !format.multiRegion && only?.name !== undefined ? `${fileStem(doc)} - ${only.name}` : fileStem(doc);
+  };
+  // The export reads the pages from the revision it draws, a later one than `pages` came from if the document changed
+  // while it loaded; the file is named from that same read, so a page renamed meanwhile is named anew.
+  const source = pageRegionsSource(pages);
+  // Named for the pages as the export drew them; a format that never read its regions keeps the name they had.
+  let drawn: readonly ExportRegion[] | null = null;
+  const title = nameFor(pages.map((page) => ({ name: pageName(page, page.index) })));
+  return writeExport(
+    format, title, doc,
+    (opts) => exportRegions(scene, (read) => (drawn = source(read)), format.id, opts),
+    () => (drawn ? nameFor(drawn) : title),
+  );
 }
 
 /**

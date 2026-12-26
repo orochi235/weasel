@@ -57,6 +57,13 @@ function inside(el: Element, at: { x: number; y: number }): boolean {
   return at.x >= box.left && at.x <= box.right && at.y >= box.top && at.y <= box.bottom;
 }
 
+/** Whether a link between two boxes would show. Boxes that touch or overlap leave it no line to draw or pick, so a
+ *  drop there adds nothing. */
+function canLink(scene: LinkedScene, from: NodeId, to: NodeId): boolean {
+  const [a, b] = [worldPoseOf(scene, from), worldPoseOf(scene, to)];
+  return a !== undefined && b !== undefined && linkDraws(a, b);
+}
+
 /** Drags a line from a box's handle and, let go over another box, links the two. While the drag runs, the handle
  *  shows the line as an overlay, its end snapped onto a box's center when one it could link is near; nothing is
  *  written until the end. */
@@ -144,7 +151,7 @@ export const connectAction = defineAction({
             // another box's center links that box, as the line showed, and one onto the source links nothing. Under
             // Shift the pointer may be far from the line, so only the line's end counts.
             const hit = topBoxAt(at) ?? (snapMods(end).constrain ? null : topBoxAt(pointer));
-            if (hit && hit !== from) addLink(scene, from, hit);
+            if (hit && hit !== from && canLink(scene, from, hit)) addLink(scene, from, hit);
           } finally {
             // Ending the session clears its marks from the readout.
             snap?.end();

@@ -1,5 +1,6 @@
 import {
-  aabbCenter, linePath, poseFrameInverseOf, poseFrameOf, type DerivedDep, type Path, type RectPose, type Stroke,
+  aabbCenter, linePath, poseFrameInverseOf, poseFrameOf, roundRectPath,
+  type DerivedDep, type Path, type RectPose, type Stroke,
 } from '@weasel-js/core';
 import { transformPoint } from '@weasel-js/geom';
 import { CORNER } from './drawBox';
@@ -14,21 +15,32 @@ type At = { x: number; y: number };
  *  `undefined` for a box the scene no longer holds. */
 type End = DerivedDep<RectPose> | undefined;
 
-/** The share of the way along (dx, dy), from the center of a box, at which that line crosses the box's outline,
- *  its corners rounded by `corner`. At 1 or more, the line ends inside. */
+/** The share of the way along (dx, dy), from the center of a box, at which that line leaves the box's outline as the
+ *  painter draws it: the rounded rect at radius `corner`, its corners as their straight chords. At 1 or more, the line
+ *  ends inside. */
 function shareToOutline(halfWidth: number, halfHeight: number, dx: number, dy: number, corner: number): number {
   // An axis the line does not travel along never stops it, even on a box with no extent on that axis.
   const limit = (half: number, d: number) => (d === 0 ? Infinity : half / Math.abs(d));
-  const share = Math.min(limit(halfWidth, dx), limit(halfHeight, dy));
-  // The painter's radius, held as it holds it to half the smaller side, and the center of the corner's circle.
-  const radius = Math.min(corner, halfWidth, halfHeight);
-  const x = halfWidth - radius;
-  const y = halfHeight - radius;
-  if (!(Math.abs(dx) * share > x && Math.abs(dy) * share > y)) return share;
-  // Past both, the line leaves through the corner's arc: the farther of its two crossings of the circle.
-  const along = Math.abs(dx) * x + Math.abs(dy) * y;
-  const length2 = dx * dx + dy * dy;
-  return (along + Math.sqrt(along * along - length2 * (x * x + y * y - radius * radius))) / length2;
+  const square = Math.min(limit(halfWidth, dx), limit(halfHeight, dy));
+  // A box with no extent on an axis is a line, whose ends are where its square ones are.
+  if (halfWidth === 0 || halfHeight === 0) return square;
+  // The outline is convex about its center, so the line leaves through one edge: the nearest one it crosses.
+  const { coords } = roundRectPath(-halfWidth, -halfHeight, 2 * halfWidth, 2 * halfHeight, corner);
+  const n = coords.length / 2;
+  let share = Infinity;
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    const px = coords[2 * i]!;
+    const py = coords[2 * i + 1]!;
+    const ex = coords[2 * j]! - px;
+    const ey = coords[2 * j + 1]! - py;
+    const across = dx * ey - dy * ex;
+    if (across === 0) continue;
+    const t = (px * ey - py * ex) / across;
+    const u = (px * dy - py * dx) / across;
+    if (t > 0 && u >= -1e-9 && u <= 1 + 1e-9 && t < share) share = t;
+  }
+  return Number.isFinite(share) ? share : square;
 }
 
 /** Where the straight line from a box's center toward `toward` crosses the box's outline, and the share of the way
@@ -52,8 +64,8 @@ function edgeToward(box: RectPose, toward: At, corner: number): { at: At; share:
   return { at: { x, y }, share };
 }
 
-/** The two points a link between boxes at these poses runs between: on each box's outline as it is drawn, its
- *  corners rounded by `corner`, along the line between their centers. `null` while the boxes touch or overlap along
+/** The two points a link between boxes at these poses runs between: on each box's outline as the painter draws it,
+ *  its corners rounded by `corner`, along the line between their centers. `null` while the boxes touch or overlap along
  *  that line, which leaves no gap to draw it in. Every later step's links end through this. */
 export function linkEnds(from: RectPose, to: RectPose, corner: number): [At, At] | null {
   const a = edgeToward(from, aabbCenter(to), corner);
@@ -78,11 +90,18 @@ export function linkPath(_link: unknown, ends: readonly End[]): Path | null {
   return line && linePath(line[0], line[1]);
 }
 
-/** A link's `derivePose`: the box around that line, which the selection's frame is drawn on. `null` leaves the
- *  link at the pose it stores. */
+/** A link's `derivePose`: the box around that line, which the selection's frame is drawn on. While the boxes touch or
+ *  overlap, a zero-size box midway between their centers, so the link stays where its boxes are rather than fall back
+ *  to the pose it stores. `null`, leaving it at that pose, only once a box is missing. */
 export function linkPose(_link: unknown, ends: readonly End[]): RectPose | null {
+  const [from, to] = ends;
+  if (!from || !to) return null;
   const line = endsOf(ends);
-  if (!line) return null;
+  if (!line) {
+    const a = aabbCenter(from.pose);
+    const b = aabbCenter(to.pose);
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, width: 0, height: 0 };
+  }
   const [a, b] = line;
   return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(b.x - a.x), height: Math.abs(b.y - a.y) };
 }

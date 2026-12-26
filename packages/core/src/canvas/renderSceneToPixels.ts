@@ -194,6 +194,17 @@ export interface RasterSession {
     size: { width: number; height: number },
     options?: { screen?: GlMat3; view?: GlMat3; flattenTolerancePx?: number; window?: RasterWindow },
   ): RasterImage;
+  /**
+   * The largest render the session's context can draw, asked for a frame of
+   * `width × height`: the drawing buffer the context gives at that size. It is
+   * the size asked for where that fits, and smaller on a side the context caps
+   * (its largest drawing buffer, or an area it will not allocate), or the
+   * caller's `gl` buffer as it is. A render within both sides fits; past
+   * either, `render` and the rest throw, and a caller wanting the whole frame
+   * draws it in parts no larger than this, through `renderCommands`' `window`.
+   * Throws once disposed, or where there is no WebGL2 context.
+   */
+  bufferSize(width: number, height: number): { width: number; height: number };
   /** Free every GL resource the session created — programs, geometry, and
    *  the texture and mesh caches — and drop its own canvas. A caller-owned
    *  context stays open. Idempotent. */
@@ -291,6 +302,10 @@ export function createRasterSession(options: RasterSessionOptions = {}): RasterS
         r.setTarget({ origin: { x: -x / dims.dpr, y: (ctx.drawingBufferHeight - height - y) / dims.dpr } });
       }
       return drawAndRead('renderCommands', ctx, () => r.render(commands, options.view, { screen: options.screen }), width, height);
+    },
+    bufferSize(width, height) {
+      if (disposed) throw new Error('raster session: bufferSize() on a disposed session');
+      return target.capacity(width, height);
     },
     renderIds(args, options) {
       const { plan, ctx, renderer: r } = prepare('renderIds', args);

@@ -38,7 +38,8 @@ function addLink(scene: LinkedScene, from: NodeId, to: NodeId): void {
   }));
 }
 
-/** Whether a link between two boxes would show. Boxes that touch or overlap leave it no line to draw or pick. */
+/** Whether a link between two boxes would show. Boxes that touch or overlap leave it no line to draw or pick, so a
+ *  drop there adds nothing. */
 function canLink(scene: LinkedScene, from: NodeId, to: NodeId): boolean {
   const [a, b] = [worldPoseOf(scene, from), worldPoseOf(scene, to)];
   return a !== undefined && b !== undefined && linkDraws(a, b);

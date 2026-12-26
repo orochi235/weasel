@@ -76,15 +76,16 @@ export interface ItemListProps extends HoldProps, ItemListCutProps {
   onNudge?(id: string, index: number, delta: -1 | 1): void;
   /**
    * With `selectionMode="multiple"`: Shift+Up/Down or Shift+Home/End moved focus,
-   * and `ids` is every row from the anchor to the newly focused one, in list
+   * and `ids` is every row from `anchor` to the newly focused one, in list
    * order; `anchor` is the row the range is held from, at one end of `ids`. The
-   * anchor is the row last focused or activated other than by a range move, so a
-   * click or a plain arrow move re-anchors. A press or Enter/Space with Shift held
-   * is a range move: it keeps the anchor (setting one only if there is none), so a
-   * Shift+click and the Shift+Arrow after it range from the same row. A selection
-   * whose Shift+click ranges from its own last-set row should set `ids` with
-   * `anchor` last. What the range does to the selection stays with the consumer,
-   * as with `onAction`. Without it, Shift+Arrow only moves focus.
+   * list has one anchor, whichever input extends the range: the row last focused
+   * or activated other than by a range move, so a plain or toggle click and a
+   * plain arrow move re-anchor. A press or Enter/Space with Shift held is a range
+   * move: it keeps the anchor, and anchors on its own row only if there is none,
+   * so a Shift+click and the Shift+Arrow after it range from the same row. What
+   * the range does to the selection stays with the consumer, as with `onAction`;
+   * one whose Shift+click ranges from a selection's last id puts `anchor` last.
+   * Without it, Shift+Arrow only moves focus.
    */
   onSelectRange?(ids: string[], anchor: string): void;
   /**

@@ -1,5 +1,5 @@
 import {
-  ActionDisabledReason, addPage, adjacentPage, hiddenSourcesTakenWith, movePage, nextPageId, pageNodeOf, pagesOf, placedPagesOf, reachesLocked, removePage, renamePage, resizePage, useLatest, usePlacedPages, type NodeId, type PlacedPage,
+  ActionDisabledReason, addPage, hiddenSourcesTakenWith, movePage, nextPageId, nodeGates, pageNodeOf, pagesOf, placedPagesOf, reachesLocked, removePage, renamePage, resizePage, useLatest, usePlacedPages, type NodeId, type PlacedPage,
   type Scene, type View,
 } from '@weasel-js/core';
 import { useMemo } from 'react';
@@ -44,7 +44,8 @@ export interface DocPages {
   shown: PlacedPage | null;
   goTo(id: string): void;
   /** Go to the page after the one the view is on or was last on, as `shown` has it (`1`), or the one before it (`-1`). A view never
-   *  yet on a page is before the first: either way goes to the first page. */
+   *  yet on a page is before the first: either way goes to the first page. A hidden page is passed over, and with no
+   *  page shown past it in that direction, the view stays where it is. */
   step(by: 1 | -1): void;
   /** Add a page after the one the view is on or was last on, as `shown` has it, the same size, and go to it; after the last page
    *  while the view has never been on one. A scene without pages gets its first, and with it the page run
@@ -107,7 +108,21 @@ export function usePages<TData, TLayer extends string, TPose>(
       step: (by) => {
         const all = placedPagesOf(scene);
         const from = latest.current.held;
-        show(from ? adjacentPage(all, from.id, by) : all[0]);
+        // A hidden page draws no paper and none of its contents, so a step goes past it, counting from where the page
+        // stepped from sits among all of them, itself hidden or not.
+        const gates = nodeGates(scene);
+        const drawn = (page: PlacedPage) => {
+          const node = pageNodeOf(scene, page.id);
+          return node === null || !gates.hidden(node);
+        };
+        const at = from ? all.findIndex((page) => page.id === from.id) : -1;
+        if (at < 0) {
+          show(all.find(drawn) ?? null);
+          return;
+        }
+        let to: PlacedPage | null = null;
+        for (let i = at + by; i >= 0 && i < all.length && to === null; i += by) if (drawn(all[i]!)) to = all[i]!;
+        show(to);
       },
       add(options) {
         const pages = pagesOf(scene)?.pages ?? [];
