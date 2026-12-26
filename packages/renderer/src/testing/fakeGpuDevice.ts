@@ -7,7 +7,7 @@
  */
 
 import { TextureUsage } from '../gpu/webgpu/flags';
-import { fakeMappings } from './fakeMapping';
+import { fakeMappings, type FakeBufferStore } from './fakeMapping';
 import { recordedArg, recordedDescriptor } from './recordedArg';
 import { NOT_METHODS } from './standInKeys';
 
@@ -68,17 +68,30 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
   const mappings = fakeMappings(() => (isLost || state.failMaps ? 'lost' : null));
   const { raise, ...errors } = fakeErrors();
 
+  /** Each buffer's bytes, for the queue to write. */
+  const stores = new WeakMap<GPUBuffer, FakeBufferStore>();
   const buffer = (desc: GPUBufferDescriptor) => {
     const record: FakeGpuObject = { label: desc.label ?? 'buffer', desc: recordedDescriptor({ ...desc }), destroyed: false };
     const store = mappings.open(desc, () => record.destroyed);
     buffers.push(record);
-    return Object.assign(store.mapping, {
+    const made = Object.assign(store.mapping, {
       label: desc.label ?? '', size: desc.size, usage: desc.usage,
       destroy: () => {
         record.destroyed = true;
         store.release();
       },
     }) as unknown as GPUBuffer;
+    stores.set(made, store);
+    return made;
+  };
+
+  const writeBuffer = (target: GPUBuffer, offset: number, data: BufferSource, dataOffset = 0, size?: number): void => {
+    const bytes = writtenBytes(data, dataOffset, size);
+    const store = stores.get(target);
+    // A buffer this device did not make, or a lost device, takes the write as a no-op.
+    if (!store || isLost) return;
+    const refused = store.write(offset, bytes);
+    if (refused !== null) raise('validation', { message: `writeBuffer: ${refused}` } as GPUError);
   };
 
   const texture = (desc: GPUTextureDescriptor) => {
@@ -114,7 +127,7 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
     limits: { maxBufferSize: 256 * 1024 * 1024, maxTextureDimension2D: 8192, minUniformBufferOffsetAlignment: 256 },
     adapterInfo: { vendor: '', architecture: '', device: '', description: 'fake device' },
     lost,
-    queue: { writeBuffer() {}, writeTexture() {}, copyExternalImageToTexture() {}, submit() {} },
+    queue: { writeBuffer, writeTexture() {}, copyExternalImageToTexture() {}, submit() {} },
     createBuffer: buffer,
     createTexture: texture,
     createSampler: () => ({}),
@@ -157,6 +170,22 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
     get failModules() { return state.failModules; },
     set failModules(v) { state.failModules = v; },
   };
+}
+
+/**
+ * The bytes a queue write takes from `data`: counted in its elements for a typed array, else in bytes, as
+ * `GPUQueue.writeBuffer` counts them, and refused as it refuses a range past `data` or not a multiple of 4 bytes.
+ */
+function writtenBytes(data: BufferSource, dataOffset: number, size: number | undefined): Uint8Array {
+  const view = ArrayBuffer.isView(data) ? data : new Uint8Array(data);
+  const unit = 'BYTES_PER_ELEMENT' in view ? (view as unknown as { BYTES_PER_ELEMENT: number }).BYTES_PER_ELEMENT : 1;
+  const length = view.byteLength / unit;
+  const count = size ?? length - dataOffset;
+  if (dataOffset < 0 || count < 0 || dataOffset + count > length) {
+    throw new DOMException('writeBuffer: the range is past the data', 'OperationError');
+  }
+  if ((count * unit) % 4 !== 0) throw new DOMException('writeBuffer: the size is not a multiple of 4 bytes', 'OperationError');
+  return new Uint8Array(view.buffer, view.byteOffset + dataOffset * unit, count * unit);
 }
 
 /** Whether any stage of `desc` takes a module that failed to compile. */

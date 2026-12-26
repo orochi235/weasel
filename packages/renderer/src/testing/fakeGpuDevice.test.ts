@@ -281,3 +281,43 @@ it('refuses a pipeline whose fragment module failed to compile, as one whose ver
   });
   expect(await fake.device.popErrorScope()).toMatchObject({ message: 'invalid pipeline' });
 });
+
+describe('queue writes', () => {
+  const READBACK = BufferUsage.MAP_READ | BufferUsage.COPY_DST;
+
+  it('reach a later mapped read', async () => {
+    const { device } = fakeGpuDevice();
+    const buffer = device.createBuffer({ size: 16, usage: READBACK });
+    device.queue.writeBuffer(buffer, 4, new Uint8Array([1, 2, 3, 4]));
+    device.queue.writeBuffer(buffer, 8, new Uint16Array([0, 0x0605, 0x0807]), 1, 2);
+    await buffer.mapAsync(MapMode.READ);
+    expect([...new Uint8Array(buffer.getMappedRange(0, 16))]).toEqual([0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 0, 0, 0, 0]);
+  });
+
+  it('raise a validation error where a real device would, and leave the bytes alone', async () => {
+    const fake = fakeGpuDevice();
+    const seen: string[] = [];
+    fake.device.addEventListener('uncapturederror', (e) => seen.push((e as GPUUncapturedErrorEvent).error.message));
+    const plain = fake.device.createBuffer({ size: 8, usage: BufferUsage.MAP_READ });
+    const buffer = fake.device.createBuffer({ size: 8, usage: READBACK });
+    fake.device.queue.writeBuffer(plain, 0, new Uint8Array(4));
+    fake.device.queue.writeBuffer(buffer, 2, new Uint8Array(4));
+    fake.device.queue.writeBuffer(buffer, 8, new Uint8Array(4));
+    expect(() => fake.device.queue.writeBuffer(buffer, 0, new Uint8Array(3))).toThrow(expect.objectContaining({ name: 'OperationError' }));
+    await buffer.mapAsync(MapMode.READ);
+    fake.device.queue.writeBuffer(buffer, 0, new Uint8Array([9, 9, 9, 9]));
+    expect(seen).toHaveLength(4);
+    expect([...new Uint8Array(buffer.getMappedRange())]).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
+  });
+
+  it('are refused once the buffer is destroyed', () => {
+    const fake = fakeGpuDevice();
+    const seen: string[] = [];
+    fake.device.addEventListener('uncapturederror', (e) => seen.push((e as GPUUncapturedErrorEvent).error.message));
+    const buffer = fake.device.createBuffer({ size: 8, usage: READBACK });
+    buffer.destroy();
+    fake.device.queue.writeBuffer(buffer, 0, new Uint8Array(4));
+    expect(seen).toEqual(['writeBuffer: buffer destroyed']);
+    expect(buffer.mapState).toBe('unmapped');
+  });
+});
