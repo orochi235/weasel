@@ -111,20 +111,21 @@ function bufferStarter(
       const source = ctx.createBufferSource();
       source.buffer = sounds.buffer(sound)!;
       source.loop = loop;
+      const startsAt = Math.max(when, ctx.currentTime * 1000);
+      const length = source.buffer.duration * 1000;
       voice.retune = () => {
         source.playbackRate.value = voice.rate;
         source.detune.value = voice.detune;
-        // Retuned partway, it ends at neither rate's time.
-        voice.ends = Infinity;
+        if (loop) return;
+        // Retuned before it starts, it plays out at the new rate; retuned partway, it ends at neither rate's time.
+        voice.ends = ctx.currentTime * 1000 < startsAt
+          ? startsAt + length / (voice.rate * 2 ** (voice.detune / 1200))
+          : Infinity;
       };
       voice.retune();
       // Still live when this runs, so the voice still holds its chain.
       source.connect(voice.out!.input!);
       source.start(when / 1000);
-      if (!loop) {
-        const ms = (source.buffer.duration * 1000) / (voice.rate * 2 ** (voice.detune / 1200));
-        voice.ends = Math.max(when, ctx.currentTime * 1000) + ms;
-      }
       return source;
     },
   };
