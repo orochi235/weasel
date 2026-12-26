@@ -262,6 +262,12 @@
   transform: rotate(90deg);
 }
 
+/* Holds the callout's key and press handlers around its dialog, and lays out as if absent. */
+.keys {
+  display: contents;
+  max-height: inherit;
+}
+
 .dialog {
   outline: none;
   max-height: inherit;

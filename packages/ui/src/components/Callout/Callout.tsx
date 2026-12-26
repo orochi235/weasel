@@ -1,4 +1,4 @@
-import { useContext, useId, useRef, type ReactNode, type RefObject } from 'react';
+import { useContext, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import {
   composeRenderProps,
   DialogTrigger,
@@ -9,7 +9,7 @@ import {
 import { Popover, type PopoverProps } from '../Popover';
 import { useOverlayPortal, type OverlayPortalProps, type WithoutPortalTarget } from '../../overlays/portalHost';
 import { type AppearanceProps, useAppearance } from '../appearance';
-import { useEscapeDismissal, useTriggerOpenChange } from './useEscapeDismissal';
+import { useCalloutDismissal, useTriggerOpenChange } from './useCalloutDismissal';
 import { RectAnchor, useAnchorNudge } from '../../overlays/rectAnchor';
 import { CalloutBody } from './CalloutBody';
 import { useOpenState } from '../Dialog/useOpenState';
@@ -80,8 +80,9 @@ export type CalloutProps = Omit<
 /**
  * Anchored callout with an arrow pointing at its source — a trigger
  * element, an arbitrary `triggerRef`, or a client-space `anchorRect`.
- * Wraps React Aria Popover + Dialog; positioning, collision flipping,
- * dismissal, and focus behavior come from the underlying primitives.
+ * Wraps React Aria Popover + Dialog; positioning, collision flipping, and
+ * focus behavior come from the underlying primitives, and Escape is handled
+ * here.
  */
 export function Callout(props: CalloutProps) {
   const overlayMark = useOverlayMark();
@@ -106,6 +107,7 @@ export function Callout(props: CalloutProps) {
     defaultOpen,
     onOpenChange,
     shouldCloseOnInteractOutside,
+    isKeyboardDismissDisabled,
     'aria-label': ariaLabel,
     'aria-labelledby': ariaLabelledby,
     portalContainer,
@@ -122,8 +124,9 @@ export function Callout(props: CalloutProps) {
   const outer = useContext(OverlayTriggerStateContext);
   const composed = open === undefined && defaultOpen === undefined && outer !== null;
   const state = useOpenState({ open, defaultOpen, onOpenChange });
-  const { watched, dialogRef } = useEscapeDismissal(onDismiss, state);
-  useTriggerOpenChange(composed ? watched.isOpen : undefined, onOpenChange);
+  const [popover, setPopover] = useState<HTMLElement | null>(null);
+  const { keysProps } = useCalloutDismissal({ state, onDismiss, popover, isKeyboardDismissDisabled });
+  useTriggerOpenChange(composed ? state.isOpen : undefined, onOpenChange);
   const titleId = useId();
   const titled = shows(title);
   const nudge = useAnchorNudge(anchorRect);
@@ -138,9 +141,12 @@ export function Callout(props: CalloutProps) {
       {/* Harmless while closed — RAC reads the ref only when the popover is open. */}
       {anchorRect !== undefined && <RectAnchor rect={anchorRect} nudge={nudge} anchorRef={anchorRef} />}
       {ready && provide(
-        <OverlayTriggerStateContext.Provider value={watched}>
+        <OverlayTriggerStateContext.Provider value={state}>
           <Popover
             {...rest}
+            ref={setPopover}
+            // The callout handles Escape itself, so the close and its report are one act.
+            isKeyboardDismissDisabled
             triggerRef={anchorRect !== undefined ? anchorRef : triggerRef}
             isNonModal={!modal}
             placement={placement}
@@ -159,24 +165,22 @@ export function Callout(props: CalloutProps) {
             <OverlayArrow className={s.arrow}>
               <span className={s.tip} aria-hidden="true" />
             </OverlayArrow>
-            <CalloutDialog
-              modal={modal}
-              aria-label={ariaLabel}
-              aria-labelledby={labelledby}
-              dialogRef={dialogRef}
-            >
-              {({ close }) => (
-                <CalloutBody
-                  modal={modal} title={title} titleId={titleId} showClose={showClose} footer={footer}
-                  onClose={() => {
-                    close();
-                    onDismiss?.();
-                  }}
-                >
-                  {children}
-                </CalloutBody>
-              )}
-            </CalloutDialog>
+            {/* React Aria's Dialog drops handlers it doesn't know, so the callout's own go on an element of its own. */}
+            <div className={s.keys} {...keysProps}>
+              <CalloutDialog modal={modal} aria-label={ariaLabel} aria-labelledby={labelledby}>
+                {({ close }) => (
+                  <CalloutBody
+                    modal={modal} title={title} titleId={titleId} showClose={showClose} footer={footer}
+                    onClose={() => {
+                      close();
+                      onDismiss?.();
+                    }}
+                  >
+                    {children}
+                  </CalloutBody>
+                )}
+              </CalloutDialog>
+            </div>
           </Popover>
         </OverlayTriggerStateContext.Provider>
       )}
@@ -188,7 +192,6 @@ type CalloutDialogProps = {
   modal: boolean;
   'aria-label'?: string;
   'aria-labelledby'?: string;
-  dialogRef: (node: HTMLElement | null) => void;
   children: (renderProps: { close: () => void }) => ReactNode;
 };
 
@@ -198,11 +201,11 @@ type CalloutDialogProps = {
  * one. A non-modal one is a plain `role="dialog"` that, like React Aria's own non-modal popovers, leaves focus where it
  * was when it opens: a callout that opens because of typing elsewhere must not take the next keystroke.
  */
-function CalloutDialog({ modal, dialogRef, children, ...labels }: CalloutDialogProps) {
+function CalloutDialog({ modal, children, ...labels }: CalloutDialogProps) {
   const trigger = useContext(OverlayTriggerStateContext);
   if (modal) {
     return (
-      <RACDialog role="alertdialog" className={s.dialog} {...labels} ref={dialogRef}>
+      <RACDialog role="alertdialog" className={s.dialog} {...labels}>
         {children}
       </RACDialog>
     );
@@ -213,7 +216,6 @@ function CalloutDialog({ modal, dialogRef, children, ...labels }: CalloutDialogP
       tabIndex={-1}
       className={s.dialog}
       {...labels}
-      ref={dialogRef}
     >
       {children({ close: () => trigger?.close() })}
     </section>
