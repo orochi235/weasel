@@ -37,7 +37,7 @@ function anchorX(cells: readonly LaidOutCell[], { anchor, rtl }: ChunkAnchor): n
 }
 
 /** Where each word starts in `[start, end)` of `text`: after a run of spaces. */
-function wordStarts(text: string, start: number, end: number): number[] {
+export function wordStarts(text: string, start: number, end: number): number[] {
   const out = [start];
   for (let i = start + 1; i < end; i++) {
     if (!/\s/.test(text[i]) && /\s/.test(text[i - 1])) out.push(i);

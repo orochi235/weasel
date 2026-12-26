@@ -5,7 +5,8 @@ import {
   layoutTextPose, resolveTextStyle, TextOutlinesError, textToPathsByPaint, type StyledRun, type TextPoseLayout,
 } from '@weasel-js/text';
 import { splitAtBreaks } from './hardBreaks';
-import { usableLayout } from './laidLines';
+import { usableLayout, wordStarts } from './laidLines';
+import { heldOf } from './textAnchor';
 import type { SvgTextNode } from './types';
 
 /** The lines a text node lays out into, as `SerializeOptions.textLayout` gives them. */
@@ -13,8 +14,21 @@ export type TextLayoutOf = (node: SvgTextNode) => TextPoseLayout | null | undefi
 
 export type Box = { minX: number; minY: number; maxX: number; maxY: number };
 
-/** A line of text: its box, how many glyphs it sets, and its baseline where a layout placed it there. */
-export interface InkLine extends Box { glyphs: number; baseline?: number }
+/**
+ * A chunk of text written at one `x`: a line, or a word of a justified line. Its box, its baseline where a layout
+ * placed it there, and what its width is made of, so it can be grown as SVG grows it.
+ */
+export interface InkLine extends Box {
+  /** How many glyphs it sets. */
+  glyphs: number;
+  /** How many of those take the node's own letter spacing, rather than a run's. */
+  tracked: number;
+  /** How many of those are spaces, which word spacing widens. */
+  spaces: number;
+  /** Which point of it, from its left edge at 0 to its right at 1, its `x` anchors, so it stays put as it grows. */
+  held: number;
+  baseline?: number;
+}
 
 /** What live text inks: `box` in its unturned frame, and how far its `{ px }` strokes reach past it in root units. */
 export interface TextInk {
@@ -40,11 +54,9 @@ export function textInkBox(node: SvgTextNode, layoutOf?: TextLayoutOf): TextInk 
   const given = usableLayout(layoutOf?.(node), node.text);
   const lines: InkLine[] = [];
   let overhang = 0;
-  for (const [drawn, layout] of given ? [[node, given] as const] : writtenLines(node)) {
-    const set = layout.laid.lines.filter((line) => line.cells.length > 0).map((line): InkLine => ({
-      minX: layout.x + line.x0, minY: layout.y + line.y0, maxX: layout.x + line.x1, maxY: layout.y + line.y1,
-      glyphs: line.cells.length, ...(given ? { baseline: layout.y + line.baselineY } : {}),
-    }));
+  const heldAt = heldOf(node, given !== null);
+  for (const [drawn, layout, index] of given ? [[node, given, 0] as const] : writtenLines(node)) {
+    const set = chunksOf(drawn, layout, heldAt(index), given !== null);
     lines.push(...set);
     const boxed = set.reduce<Box | null>((all, line) => (all ? union(all, line) : line), null);
     if (boxed) Object.assign(b, union(b, boxed));
@@ -69,7 +81,7 @@ export function textInkBox(node: SvgTextNode, layoutOf?: TextLayoutOf): TextInk 
  * unwrapped, top-aligned, and its top a step of the node's font size times line height below the last line's, where
  * a layout of the whole would pitch each line by its tallest run. A line no face measures is left out.
  */
-function writtenLines(node: SvgTextNode): (readonly [SvgTextNode, TextPoseLayout])[] {
+function writtenLines(node: SvgTextNode): (readonly [SvgTextNode, TextPoseLayout, number])[] {
   const resolved = resolveTextStyle(node.style);
   const step = resolved.fontSize * resolved.lineHeight;
   const runs = node.runs && node.runs.length > 0 ? node.runs : [{ text: node.text }];
@@ -80,7 +92,7 @@ function writtenLines(node: SvgTextNode): (readonly [SvgTextNode, TextPoseLayout
       lines[lines.length - 1]!.push({ ...runs[k]!, text });
     });
   });
-  const out: (readonly [SvgTextNode, TextPoseLayout])[] = [];
+  const out: (readonly [SvgTextNode, TextPoseLayout, number])[] = [];
   lines.forEach((line, i) => {
     const text = line.map((r) => r.text).join('');
     if (text.trim() === '') return;
@@ -89,8 +101,47 @@ function writtenLines(node: SvgTextNode): (readonly [SvgTextNode, TextPoseLayout
       ...(node.runs && node.runs.length > 0 ? { runs: line } : {}),
     };
     const layout = usableLayout(layoutTextPose(drawn), text);
-    if (layout) out.push([drawn, layout]);
+    if (layout) out.push([drawn, layout, i]);
   });
+  return out;
+}
+
+/** Characters CSS widens by `word-spacing`: its word-separator characters. */
+const WORD_SEPARATOR = /[ \u00a0\u1361]|\u{10100}|\u{10101}|\u{1039f}|\u{1091f}/u;
+
+/**
+ * The chunks `layout` sets `drawn` in, each holding the point `held`: a line each, and a word each of a line it
+ * justified, which `laidLinesXml` writes at its own `x`; with its baseline where `laid`.
+ */
+function chunksOf(drawn: SvgTextNode, layout: TextPoseLayout, held: number, laid: boolean): InkLine[] {
+  const text = drawn.runs && drawn.runs.length > 0 ? drawn.runs.map((r) => r.text).join('') : drawn.text;
+  // Where each run with its own letter spacing starts and ends, whose glyphs the node's spacing does not reach.
+  const own: [number, number][] = [];
+  let at = 0;
+  for (const run of drawn.runs ?? []) {
+    if (run.letterSpacing !== undefined) own.push([at, at + run.text.length]);
+    at += run.text.length;
+  }
+  const out: InkLine[] = [];
+  for (const line of layout.laid.lines) {
+    if (line.cells.length === 0) continue;
+    const start = Math.min(...line.cells.map((c) => c.srcIndex));
+    const starts = line.justified ? wordStarts(text, start, line.srcEnd) : [start];
+    starts.forEach((from, k) => {
+      const to = starts[k + 1] ?? line.srcEnd;
+      const cells = starts.length === 1 ? line.cells : line.cells.filter((c) => c.srcIndex >= from && c.srcIndex < to);
+      if (cells.length === 0) return;
+      const [minX, maxX] = starts.length === 1 ? [line.x0, line.x1]
+        : [Math.min(...cells.map((c) => c.x)), Math.max(...cells.map((c) => c.x + c.advance))];
+      out.push({
+        minX: layout.x + minX, minY: layout.y + line.y0, maxX: layout.x + maxX, maxY: layout.y + line.y1,
+        glyphs: cells.length,
+        tracked: cells.filter((c) => !own.some(([a, b]) => c.srcIndex >= a && c.srcIndex < b)).length,
+        spaces: cells.filter((c) => WORD_SEPARATOR.test(String.fromCodePoint(text.codePointAt(c.srcIndex) ?? 0))).length,
+        held, ...(laid ? { baseline: layout.y + line.baselineY } : {}),
+      });
+    });
+  }
   return out;
 }
 

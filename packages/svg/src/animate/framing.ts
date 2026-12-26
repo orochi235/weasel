@@ -1,5 +1,5 @@
 /** The box a document's own `viewBox` frames when a clip moves its ink: all of it, at rest and at every value the clip gives it. */
-import { DEFAULT_MITER_LIMIT, type ScreenLength } from '@weasel-js/paint';
+import { DEFAULT_MITER_LIMIT, resolveScreenLength, type ScreenLength } from '@weasel-js/paint';
 import { boundsOfPath, poseFrameOf, type Path } from '@weasel-js/core';
 import { pathFromD, rectPath, rotateAboutPoint, unionRects, type Rect } from '@weasel-js/geom';
 import { resolveTextStyle } from '@weasel-js/text';
@@ -20,7 +20,7 @@ type Value = PlannedTrack['frames'][number]['value'];
 type Moves = ReadonlyMap<string, readonly Value[]>;
 
 const STROKE_PROPS: ReadonlySet<string> = new Set(['stroke', 'stroke-width', 'stroke-linejoin', 'stroke-linecap', 'stroke-miterlimit']);
-const FONT_PROPS: ReadonlySet<string> = new Set(['font-size', 'letter-spacing']);
+const FONT_PROPS: ReadonlySet<string> = new Set(['font-size', 'letter-spacing', 'word-spacing']);
 /** The properties whose tracks change what is inked, or whether it is. */
 const INK_PROPS: ReadonlySet<string> = new Set([...STROKE_PROPS, ...FONT_PROPS, 'd', 'fill', 'display']);
 const STILL: Moves = new Map();
@@ -172,11 +172,19 @@ function textStates(node: SvgTextNode, moves: Moves, above: readonly number[], c
   const base = node.stroke?.paint ? node.stroke : paints(moves, 'stroke') ? { ...node.stroke, paint: BLACK } : undefined;
   const strokes = base ? widestOf(base, moves, em, leftOut) : [node.stroke];
   const states = strokes.map((stroke): SvgTextNode => copied(origins, node, { ...node, stroke }));
-  const spacings = lengthsOf(moves, 'letter-spacing', em, leftOut);
-  if (sizes.length === 0 && spacings.length === 0) return states;
+  // An amount added onto a spacing is added onto the most it is otherwise given or rests at.
+  const spacingOf = (prop: string, rest: number): number | undefined => {
+    const given = lengthsOf(moves, prop, em, leftOut);
+    const added = addedTo(moves, prop);
+    return given.length === 0 && added === 0 ? undefined : Math.max(rest, ...given) + added;
+  };
+  const restLetter = resolveScreenLength(node.style?.letterSpacing ?? 0, 1);
+  const letter = spacingOf('letter-spacing', restLetter);
+  const word = spacingOf('word-spacing', 0);
+  if (sizes.length === 0 && letter === undefined && word === undefined) return states;
   const frame = poseFrameOf(node);
   const boxes = states.map((state): SvgPathNode => {
-    const { box, pxReach } = grownLines(state, textInkBox(state, layoutOf), Math.max(0, ...sizes), Math.max(-Infinity, ...spacings));
+    const { box, pxReach } = grownLines(state, textInkBox(state, layoutOf), Math.max(0, ...sizes), { letter: letter ?? restLetter, word: word ?? 0 });
     return {
       kind: 'path', path: rectPath(box.minX, box.minY, box.maxX - box.minX, box.maxY - box.minY), fill: BLACK,
       ...(pxReach > 0 ? { stroke: { paint: BLACK, width: { px: 2 * pxReach } } } : {}),
@@ -196,7 +204,9 @@ function inheritedBy(node: SvgNode, above: Moves): Moves {
     return prop === 'fill' ? fill === true
     : STROKE_PROPS.has(prop) ? stroke === true
     : prop === 'font-size' ? style?.fontSize == null
-    : prop === 'letter-spacing' ? !style?.letterSpacing : false;
+    : prop === 'letter-spacing' ? !style?.letterSpacing
+    // A text node has no word spacing of its own, so it always takes its group's.
+    : prop === 'word-spacing';
   };
   return new Map([...above].filter(([prop]) => takes(prop)));
 }
@@ -227,7 +237,7 @@ function withStates(nodes: readonly SvgNode[], c: StateContext, above: Moves = S
 
 /**
  * The box around all `nodes`, their text as it is written (`withTextMode`), ink as `plan` plays them: at rest, and with each value its tracks give what changes ink
- * (path data, a stroke's width and corners, a font size, letter spacing) and whether a node shows. A value an easing overshoots
+ * (path data, a stroke's width and corners, a font size, letter and word spacing) and whether a node shows. A value an easing overshoots
  * to counts. Undefined where no track changes any, so the box at rest is the box.
  */
 export function framedOverPlan(

@@ -141,6 +141,28 @@ describe('the frame of an animated document', () => {
     expect(framed([node], { 'a.font-size': to(16, 64) }, { textLayout: (n: SvgTextNode) => byNode.get(n) })).toEqual(box(0, -36, 80, 28));
   });
 
+  it('grows a line from the advances of its glyphs, its x, and its spacings in user units', () => {
+    const laid = (text: string, cells: { srcIndex: number; x: number; advance: number }[], x1: number, justified = false) => () => ({
+      x: 0, y: 0, laid: { lines: [{ x0: cells[0].x, y0: 0, x1, y1: 16, baselineY: 12, cells, srcEnd: text.length, justified }], bounds: { width: x1, height: 16 } },
+    }) as unknown as TextPoseLayout;
+    const even = (n: number, step: number, from = 0) => Array.from({ length: n }, (_, i) => ({ srcIndex: i, x: from + i * step, advance: step }));
+    // Four glyphs advancing 12 each, tracked by -2: doubled, the advances are 96 and the tracking stays -8.
+    const tight = text({ text: 'abcd', width: 30, style: { fontSize: 16, letterSpacing: -2 } });
+    expect(framed([tight], { 'a.font-size': to(16, 32) }, { textLayout: laid('abcd', even(4, 10), 40) }).right).toBe(88);
+    // Word spacing widens each space.
+    const words = text({ text: 'a b', width: 10 });
+    expect(framed([words], { 'a.word-spacing': to(0, 40) }, { textLayout: laid('a b', even(3, 10), 30) }).right).toBe(70);
+    // A left-anchored line grows from its left, though it lies at its box's center.
+    const centered = text({ text: 'abc', width: 40, style: { fontSize: 16, align: 'left' } });
+    const mid = framed([centered], { 'a.font-size': to(16, 32) }, { textLayout: laid('abc', even(3, 12, 2), 38) });
+    expect([mid.left, mid.right]).toEqual([0, 74]);
+    // A justified line writes each word at its own x, from which it grows.
+    const justified = text({ text: 'ab cd', width: 50, style: { fontSize: 16, align: 'justify' } });
+    const cells = [0, 10, 20, 30, 40].map((x, i) => ({ srcIndex: i, x, advance: 10 }));
+    const both = framed([justified], { 'a.font-size': to(16, 32) }, { textLayout: laid('ab cd', cells, 50, true) });
+    expect(both.right).toBe(70);
+  });
+
   it('is the box at rest where no track moves ink, and the one the caller gives where it gives one', () => {
     const nodes = [path('M0 0L10 0', LINE)];
     expect(framed(nodes, { 'a.opacity': to(0, 1) })).toEqual(boxOf(serializeSvg(nodes)));
