@@ -125,6 +125,12 @@ describe('a pose override path on a node nested in a translated container', () =
     expect(src.derivedPathOf?.(scene.get(leaf) as never, src.poseOf(scene.get(leaf) as never))).toEqual(WORLD_DRAG);
   });
 
+  it('reaches a wired slot\'s path lookup in the box of the painted pose', () => {
+    const { scene, leaf } = sceneWithOverride();
+    const wired = wireSceneSlotToScene({ drawOne: defaultDrawOne }, scene);
+    expect(wired.derivedPathOf?.(scene.get(leaf)!, worldPoseOf(scene, leaf)!)).toEqual(WORLD_DRAG);
+  });
+
   it('is boxed where it is painted', () => {
     const { scene, leaf } = sceneWithOverride();
     const world = worldPoseOf(scene, leaf)!;
