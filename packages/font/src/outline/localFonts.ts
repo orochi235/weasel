@@ -277,8 +277,12 @@ function chooseFaces(
   return [...chosen.values()].map(({ family, font, weight, style }) => ({ family, font, variant: { weight, style } }));
 }
 
-/** The requests holding one face this module registered. `release` drops the face's current registration. */
-interface FaceHold { count: number; release: () => void }
+/** The requests holding one face this module registered. `release` drops the face's current registration, and
+ *  `source` names the installed face it was made from. */
+interface FaceHold { count: number; release: () => void; source: string }
+
+/** Which installed face `font` is, the same across queries, each of which hands back new `FontData` objects. */
+const sourceOf = (font: LocalFontData): string => font.postscriptName || `${font.fullName}|${font.style}`;
 
 /** The hold on each registration this module made. A later call may replace any of them, whatever `replace` says. */
 const holds = new WeakMap<OutlineFaceInfo, FaceHold>();
@@ -337,7 +341,9 @@ export async function registerLocalFontOutlines(
       kept.push(() => current() === existing);
       continue;
     }
-    if (held && share && !opts.replace) {
+    // Shared only while it is still the face this request chose and can still serve: a failed load stays failed, and
+    // a newer installed face chosen for the slot replaces it, the requests holding the old one passing to it below.
+    if (held && share && !opts.replace && held.source === sourceOf(font) && existing?.status !== 'failed') {
       releases.push(retain(held));
       continue;
     }
@@ -351,8 +357,9 @@ export async function registerLocalFontOutlines(
     });
     made.push(() => current() === registration);
     // Requests holding the face this replaced still want one here, so their hold passes to the new registration.
-    const hold = held ?? { count: 0, release };
+    const hold = held ?? { count: 0, release, source: '' };
     hold.release = release;
+    hold.source = sourceOf(font);
     holds.set(registration, hold);
     releases.push(retain(hold));
   }

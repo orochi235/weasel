@@ -495,4 +495,46 @@ describe('what a request reports and shares', () => {
     stop();
     expect(result).toMatchObject({ faces: 1, kept: 0 });
   });
+
+  const good = () => new Blob([writeFont({ family: 'A', unitsPerEm: 1000, glyphs: [{ unicodes: [65], advance: 500, contours: [] }] })]);
+
+  it('replaces a failed registration rather than sharing it, keeping the earlier request\'s hold', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.stubGlobal('queryLocalFonts', vi.fn(async () => [{ ...fontData('A', 'Regular'), blob: async () => { throw new Error('unreadable'); } }]));
+    const first = await registerLocalFontOutlines({}, true);
+    expect(await loadFontOutlines('A')).toBe('failed');
+    vi.stubGlobal('queryLocalFonts', vi.fn(async () => [{ ...fontData('A', 'Regular'), blob: async () => good() }]));
+    const second = await registerLocalFontOutlines({}, true);
+    expect(await loadFontOutlines('A')).toBe('ready');
+    first.release();
+    expect(outlineStatus('A', 400, 'normal')).toBe('ready');
+    second.release();
+    expect(listFontOutlines()).toEqual([]);
+  });
+
+  it('shares a healthy face from the same installed face, so a second request does not restart its load', async () => {
+    const blob = vi.fn(async () => good());
+    vi.stubGlobal('queryLocalFonts', vi.fn(async () => [{ ...fontData('A', 'Regular'), blob }]));
+    const first = await registerLocalFontOutlines({}, true);
+    expect(await loadFontOutlines('A')).toBe('ready');
+    const second = await registerLocalFontOutlines({}, true);
+    expect(outlineStatus('A', 400, 'normal')).toBe('ready');
+    expect(blob).toHaveBeenCalledTimes(1);
+    second.release();
+    first.release();
+    expect(listFontOutlines()).toEqual([]);
+  });
+
+  it.each([[0, 1], [1, 0]])('draws from the installed face a later request chose, released in order %i, %i', async (...order) => {
+    vi.stubGlobal('queryLocalFonts', vi.fn(async () => [fontData('Hiragino Sans', 'W0')]));
+    const held = [await registerLocalFontOutlines({}, true)];
+    expect(outlineCssSource('Hiragino Sans', 100, 'normal')).toMatchObject({ src: 'local("HiraginoSans-W0")' });
+    vi.stubGlobal('queryLocalFonts', vi.fn(async () => [fontData('Hiragino Sans', 'W0'), fontData('Hiragino Sans', 'W1')]));
+    held.push(await registerLocalFontOutlines({}, true));
+    expect(outlineCssSource('Hiragino Sans', 100, 'normal')).toMatchObject({ src: 'local("HiraginoSans-W1")' });
+    held[order[0]!]!.release();
+    expect(listFontOutlines()).toHaveLength(1);
+    held[order[1]!]!.release();
+    expect(listFontOutlines()).toEqual([]);
+  });
 });
