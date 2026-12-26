@@ -8,16 +8,20 @@
  *
  * A step sets `.value` as well: `setValueAtTime` alone moves `.value` only at the
  * next render, so a ramp written later in the same task would anchor at the old value.
+ *
+ * `now` is the context time the write is anchored at, `ctx.currentTime` by default. Writes that
+ * must move together (the two sides of a crossfade) pass one reading of the clock: read apart,
+ * the clock can cross a render quantum between them and one ramp lead the other by 128 frames.
  */
 export function writeParam(
   ctx: BaseAudioContext,
   param: AudioParam,
   value: number,
   rampMs?: number,
+  now: number = ctx.currentTime,
 ): void {
   // Before the cancel: an AudioParam refuses either, and would throw with the ramp in flight gone.
   checkParam(value, rampMs);
-  const now = ctx.currentTime;
   // Read before the cancel: with a ramp's endpoint gone, `.value` can fall back to the anchor
   // before it, and the new ramp would step back there.
   const held = param.value;

@@ -40,9 +40,11 @@ export function claimEndpoints(s: Slot): void {
 /** Ramp a built slot's wet and dry to match its `bypassed` flag over `ms`. */
 export function writeBypass(ctx: BaseAudioContext, s: Slot, ms: number): void {
   if (!s.nodes) return;
-  writeParam(ctx, s.nodes.wet.gain, s.bypassed ? 0 : 1, ms);
-  writeParam(ctx, s.nodes.dry.gain, s.bypassed ? 1 : 0, ms);
-  s.bypassEnd = ms > 0 ? ctx.currentTime + ms / 1000 : -Infinity;
+  // One clock reading for both sides and the end: two reads can straddle a render quantum.
+  const now = ctx.currentTime;
+  writeParam(ctx, s.nodes.wet.gain, s.bypassed ? 0 : 1, ms, now);
+  writeParam(ctx, s.nodes.dry.gain, s.bypassed ? 1 : 0, ms, now);
+  s.bypassEnd = ms > 0 ? now + ms / 1000 : -Infinity;
 }
 
 /** Wire a slot's own in, out, wet and dry around its effect, once. Throws, wiring nothing, on

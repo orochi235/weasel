@@ -57,8 +57,9 @@ export function createInsertRoute(ctx: BaseAudioContext, head: AudioNode, tail: 
     link(outOf(prev), inOf(s), 1);
     const incoming = link(outOf(s), inOf(next), 0);
     live.splice(at, 0, s);
-    writeParam(ctx, old.gain.gain, 0, ms);
-    writeParam(ctx, incoming.gain.gain, 1, ms);
+    const now = ctx.currentTime;
+    writeParam(ctx, old.gain.gain, 0, ms, now);
+    writeParam(ctx, incoming.gain.gain, 1, ms, now);
     return () => unlink(old);
   };
 
@@ -71,8 +72,9 @@ export function createInsertRoute(ctx: BaseAudioContext, head: AudioNode, tail: 
     const direct = link(outOf(prev), inOf(next), 0);
     live.splice(i, 1);
     leaving = s;
-    writeParam(ctx, from.gain.gain, 0, ms);
-    writeParam(ctx, direct.gain.gain, 1, ms);
+    const now = ctx.currentTime;
+    writeParam(ctx, from.gain.gain, 0, ms, now);
+    writeParam(ctx, direct.gain.gain, 1, ms, now);
     return () => {
       leaving = null;
       unlink(into);
