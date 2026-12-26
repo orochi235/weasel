@@ -21,6 +21,13 @@ const trackIn = (clip: Clip | undefined, target: string) => clip?.tracks.find((t
 const at = (track: ClipSampledTrack, t: number) => sampleTrack({ kind: 'sampled', keys: track.keys } as SampledTrack<unknown>, t);
 
 describe('serializeSmilAnimatedSvg', () => {
+  it('writes the points of a linear() easing whose stops lie outside its span at key times within it', () => {
+    const out = serializeSmilAnimatedSvg([path('a')], clipOf({ 'a.opacity': [{ t: 0, value: 0 }, { t: 1000, value: 1, easing: { linear: [[0, -0.25], [1, 1]] } }] }));
+    const { keyTimes, values } = animateOf(out, 'opacity')!;
+    expect(keyTimes.split(';').map(Number).every((k) => k >= 0 && k <= 1)).toBe(true);
+    expect(values.split(';').slice(0, 2)).toEqual(['0', '0.2']);
+  });
+
   it('writes steps past its key budget as a linear tween, warning, and cuts a billion steps without a key each', () => {
     const warnings: string[] = [];
     const steps = { steps: 1e9 };

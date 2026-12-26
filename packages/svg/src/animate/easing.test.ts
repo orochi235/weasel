@@ -189,3 +189,25 @@ describe('steps past the key budget', () => {
     expect(smilTimingOf({ steps: 4 }).expand).toHaveLength(9);
   });
 });
+
+describe('linear() stops outside the span', () => {
+  const expand = (linear: (number | number[])[]) => smilTimingOf({ linear }).expand!.map((p) => ({ t: rounded(p.t), v: rounded(p.v) }));
+
+  it('writes out only what lies within 0 to 1, with a point where the curve crosses either end', () => {
+    expect(expand([[0, -0.2], [1, 1.2]])).toEqual([{ t: 0, v: 0.1429 }, { t: 1, v: 0.8571 }]);
+    expect(expand([[0, -0.25], [1, 1]])).toEqual([{ t: 0, v: 0.2 }, { t: 1, v: 1 }]);
+    expect(expand([0, [0.5, 0.5], [1, 1.5]])).toEqual([{ t: 0, v: 0 }, { t: 0.5, v: 0.5 }, { t: 1, v: 0.75 }]);
+  });
+
+  it('carries the curve on along its nearest two stops where all of them lie on one side', () => {
+    expect(expand([[0, -0.5], [0.5, -0.25]])).toEqual([{ t: 0, v: 1 }, { t: 1, v: 3 }]);
+    expect(expand([[0, 1.5], [1, 2]])).toEqual([{ t: 0, v: -3 }, { t: 1, v: -1 }]);
+  });
+
+  it('matches the curve blits plays at every point it writes', () => {
+    for (const linear of [[[0, -0.2], [1, 1.2]], [[0, -0.25], [1, 1]], [0, [0.5, 0.5], [1, 1.5]], [[0, 1.5], [1, 2]]] as (number | number[])[][]) {
+      const ease = resolveKeyEasing({ linear } as never);
+      for (const p of smilTimingOf({ linear } as never).expand!) expect(p.v).toBeCloseTo(ease(p.t), 9);
+    }
+  });
+});

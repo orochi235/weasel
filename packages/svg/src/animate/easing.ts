@@ -103,6 +103,28 @@ export function breakpointsOf(points: readonly (number | readonly number[])[]): 
   return out.map((p) => ({ t: p.t!, v: p.v }));
 }
 
+/**
+ * `pts`, `linear()` breakpoints in order, over 0 to 1 alone, as every reader of a span's points takes them: a point
+ * where a segment crosses either end, at its value there, and nothing outside. Past the first and last points the
+ * curve carries on along the two nearest, as blits reads `linear()`.
+ */
+function withinSpan(pts: readonly Point[]): Point[] {
+  const n = pts.length;
+  const at = (u: number): number => {
+    let [hit, below] = [-1, -1];
+    for (let i = 0; i < n; i++) {
+      if (pts[i].t === u) hit = i;
+      if (pts[i].t < u) below = i;
+    }
+    if (hit >= 0) return pts[hit].v;
+    const [a, b] = [pts[Math.min(Math.max(below, 0), n - 2)], pts[Math.min(Math.max(below, 0), n - 2) + 1]];
+    if (a.t === b.t) return u < a.t ? a.v : b.v;
+    return a.v + (b.v - a.v) * ((u - a.t) / (b.t - a.t));
+  };
+  const inside = pts.filter((p) => p.t >= 0 && p.t <= 1);
+  return [...(inside[0]?.t === 0 ? [] : [{ t: 0, v: at(0) }]), ...inside, ...(inside.at(-1)?.t === 1 ? [] : [{ t: 1, v: at(1) }])];
+}
+
 /** A named curve as the bezier or `linear()` points blits stores it as, so it writes out as data, not samples. */
 function dataOf(easing: KeyEasing | undefined): KeyEasing | undefined {
   return typeof easing === 'string' && easing !== 'linear' ? easingDataOf(easing) : easing;
@@ -153,7 +175,10 @@ function expandedOf(easing: KeyEasing | undefined): readonly Point[] {
   const steps = stepsOf(easing);
   // Past the budget, a straight line, off by at most about one step; writers warn of it.
   if (steps) return stepsPastBudget(steps) ? [{ t: 0, v: 0 }, { t: 1, v: 1 }] : staircase(steps);
-  if (isBlitsEasing(easing) && 'linear' in easing && easing.linear !== undefined) return breakpointsOf(easing.linear);
+  if (isBlitsEasing(easing) && 'linear' in easing && easing.linear !== undefined) {
+    const pts = breakpointsOf(easing.linear);
+    return pts.length < 2 ? pts : withinSpan(pts);
+  }
   return sampled(easing).map((v, i) => ({ t: i / SAMPLES, v }));
 }
 

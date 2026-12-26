@@ -332,6 +332,12 @@ describe('serializeCssAnimatedSvg', () => {
     expect(at(back, 333) as number).toBeLessThan(0.49);
   });
 
+  it('starts a cut curve whose linear() stops lie outside its span where the curve is at the start', () => {
+    const keys: ClipKey[] = [{ t: 0, value: 0 }, { t: 1000, value: 1, easing: { linear: [[0, -0.2], [1, 1.2]] } }];
+    const back = trackIn(parseSvg(serializeCssAnimatedSvg([path('a')], clipOf({ 'a.opacity': keys }, { duration: 500 }))).clip, 'a.opacity');
+    for (const t of [0, 1, 250, 500]) expect(at(back, t), String(t)).toBeCloseTo(at({ kind: 'sampled', keys }, t) as number, 3);
+  });
+
   it('writes a trim edge to 7 decimals of the path, finer than other values', () => {
     const out = serializeCssAnimatedSvg([path('a')], clipOf({ 'a.trim.end': [{ t: 0, value: 0.123456789 }, { t: 1000, value: 1 }] }));
     expect(keyframes(out, 'a-stroke-dasharray')).toContain('stroke-dasharray: 0.1234568 1.0001');
