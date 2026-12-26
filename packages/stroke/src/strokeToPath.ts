@@ -7,8 +7,12 @@
  * self-overlap resolved, so the outline and the drawn stroke cannot disagree.
  */
 import type { MarkerPaint, Stroke } from '@weasel-js/paint';
-import { DEFAULT_FLATTEN_TOLERANCE, invert, transformPath, type Affine, type Path, type PolygonPath } from '@weasel-js/geom';
+import {
+  DEFAULT_FLATTEN_TOLERANCE, PATH_L, PATH_M, PATH_Z, fillsOpenSubpaths, invert, transformPath, type Affine, type Path,
+  type PolygonPath,
+} from '@weasel-js/geom';
 import { pathIntersect, pathSubtract, pathUnion, ringsToPath } from '@weasel-js/geom/booleans';
+import { extractPolylines } from '@weasel-js/geom/tessellate';
 import { strokeInsets } from './markerInset';
 import { strokeAtScale } from './strokeAtScale';
 import { alignedRibbonStroke } from './alignedRibbonStroke';
@@ -79,6 +83,34 @@ function longestStretch(m: Affine): number {
   return Math.hypot((a + d) / 2, (b - c) / 2) + Math.hypot((a - d) / 2, (b + c) / 2);
 }
 
+/**
+ * `path` as the renderer fills it, flattened to `tolerance` and written as M/L/Z: its corners cut, an open contour
+ * closed where the fill closes it and left out where it does not, its fill rule and origin kept. What a cut or a
+ * union with the ribbon reads, so the outline meets the drawn fill's chords rather than the true curves.
+ */
+function asFilled(path: Path, tolerance: number | undefined): PolygonPath {
+  const closesOpen = path.kind === 'rect' || fillsOpenSubpaths(path);
+  const commands: number[] = [];
+  const coords: number[] = [];
+  for (const pl of extractPolylines(path, tolerance === undefined ? {} : { flattenTolerance: tolerance })) {
+    const p = pl.points;
+    if (p.length < 2 || (!pl.closed && !closesOpen)) continue;
+    for (let k = 0; k < p.length; k += 2) {
+      commands.push(k === 0 ? PATH_M : PATH_L);
+      coords.push(p[k]!, p[k + 1]!);
+    }
+    commands.push(PATH_Z);
+  }
+  const origin = path.kind === 'polygon' ? path.origin : undefined;
+  return {
+    kind: 'polygon',
+    commands: Uint8Array.from(commands),
+    coords: Float32Array.from(coords),
+    fillRule: path.kind === 'polygon' ? path.fillRule : 'nonzero',
+    ...(origin ? { origin } : {}),
+  };
+}
+
 function outlineOf(path: Path, stroke: Stroke, opts: StrokeToPathOptions): PolygonPath {
   // The ribbon, the heads and the booleans all work in the path's own offsets.
   if (path.kind === 'polygon' && path.origin) {
@@ -108,12 +140,15 @@ function outlineOf(path: Path, stroke: Stroke, opts: StrokeToPathOptions): Polyg
     endInset: headInset(insets.end, spaces.end, spaces.ribbon),
     metric,
   }));
-  if (cut) ribbon = align === 'inner' ? pathIntersect(ribbon, path) : pathSubtract(ribbon, path);
+  if (cut) {
+    const side = asFilled(path, tolerance);
+    ribbon = align === 'inner' ? pathIntersect(ribbon, side) : pathSubtract(ribbon, side);
+  }
 
   const heads: PolygonPath[] = [];
   const holds = (paint: MarkerPaint) => (opts.markers === 'line' ? paint === 'line' : paint !== 'none');
   for (const { entry, path: head, size, space } of markerHeads(path, sized, width, tolerance, spaces, metric)) {
-    if (holds(entry.fill ?? 'line')) heads.push(head);
+    if (holds(entry.fill ?? 'line')) heads.push(asFilled(head, tolerance));
     if (entry.outline && holds(entry.outline.paint ?? 'line')) {
       // A head's outline is as wide as the head is sized, so it is built in the head's space.
       const ring = { flattenTolerance: tolerance, ...(space ? { metric: space.metric } : {}) };

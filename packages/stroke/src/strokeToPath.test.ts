@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { boundsOfPath, pathContainsPoint, pathSignedArea, PathBuilder, type Path, type PolygonPath } from '@weasel-js/geom';
+import {
+  PATH_L, PATH_M, PATH_Z, boundsOfPath, pathContainsPoint, pathSignedArea, PathBuilder, type Path, type PolygonPath,
+} from '@weasel-js/geom';
 import { registerMarker } from './strokeMarkers';
 import { strokeToPath } from './strokeToPath';
 
@@ -256,6 +258,32 @@ describe('strokeToPath', () => {
       const out = strokeToPath(line(0, 0, 100, 0), stroke, { metric });
       expect(pathContainsPoint(out, 55, 0)).toBe(true);
       expect(pathContainsPoint(out, 70, 0)).toBe(false);
+    });
+  });
+
+  describe('booleans read operands flattened as the renderer fills them', () => {
+    const onlyLines = (out: PolygonPath) => [...out.commands].every((c) => c === PATH_M || c === PATH_L || c === PATH_Z);
+
+    it('answers only M/L/Z for a head drawn in curves', () => {
+      const off = registerMarker({
+        id: 'test-curved-head', inset: 2,
+        path: () => new PathBuilder().moveTo(0, 0).quadTo(-1, 2, -2, 0).quadTo(-1, -2, 0, 0).close().build(),
+      });
+      try {
+        const out = strokeToPath(line(0, 0, 100, 0), { paint: PAINT, width: 1, markerEnd: 'test-curved-head' });
+        expect(onlyLines(out)).toBe(true);
+        expect(pathContainsPoint(out, 99, 0.3)).toBe(true);
+      } finally {
+        off();
+      }
+    });
+
+    it('cuts an aligned stroke at the fill\'s chords, and answers only M/L/Z', () => {
+      const arched = new PathBuilder().moveTo(0, 0).quadTo(5, -2, 10, 0).lineTo(10, 10).lineTo(0, 10).close().build();
+      const out = strokeToPath(arched, { paint: PAINT, width: 0.4, align: 'inner' }, { flattenTolerance: 3 });
+      expect(onlyLines(out)).toBe(true);
+      expect(pathContainsPoint(out, 5, -0.2)).toBe(false);
+      expect(pathContainsPoint(out, 5, 0.2)).toBe(true);
     });
   });
 });
