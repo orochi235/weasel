@@ -123,3 +123,27 @@ describe('Scene — loadState', () => {
     expect(scene.get(asNodeId('b'))).toBeDefined();
   });
 });
+
+describe('Scene — loadState tells view-state listeners once the load is done', () => {
+  it.each(['scroll', 'overrides'] as const)('a %s listener reads the loaded document, and a journal it opens is on its history', (store) => {
+    const { scene, add } = makeScene();
+    add('b');
+    const loaded = scene.toJSON();
+    scene.remove(asNodeId('b'));
+    add('a');
+    if (store === 'scroll') scene.scroll.set(asNodeId('a'), { x: 4, y: 0 });
+    else scene.overrides.set(asNodeId('a'), { pose: { ...POSE, x: 9 } });
+    const read: boolean[] = [];
+    const held: { journal?: ReturnType<typeof scene.history.beginJournal> } = {};
+    scene[store].subscribe(() => {
+      read.push(scene.get(asNodeId('b')) !== undefined);
+      held.journal ??= scene.history.beginJournal({ label: 'opened by a listener' });
+    });
+    scene.loadState(loaded);
+    expect(read).toEqual([true]);
+    expect(scene.history.openJournals()).toEqual([held.journal]);
+    scene.setPose(asNodeId('b'), { ...POSE, x: 3 });
+    held.journal?.cancel();
+    expect(scene.get(asNodeId('b'))!.pose.x).toBe(0);
+  });
+});

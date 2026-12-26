@@ -56,7 +56,7 @@ function createSessionState(env: SessionStateEnv, announce?: (emit: () => void) 
   return {
     selection: createSceneSelection(env.reachable, env.parentOf, announce),
     overrides: createSceneOverrides<unknown, unknown>(env.getNode, env.invalidateDependents, env.whenSettled),
-    scroll: createScrollOffsets(),
+    scroll: createScrollOffsets(env.whenSettled),
   };
 }
 

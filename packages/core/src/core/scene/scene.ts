@@ -284,11 +284,12 @@ function buildScene<TData, TLayer extends string, TPose>(
       );
       refuseLoadMidEdit(mode.open(), recording.journalOpen());
       buildScene(options, json.systemLayers.map(layerFromSerialized), () => specs, json.doc); // a dry run: a bad snapshot keeps the document
-      // Session state, and every id is a new node after this.
-      sessions.clearShown();
-      journal.reset();
-      // One notification for the load, a write a history listener makes included.
+      // One notification for the load, a write a history listener makes included. A view-state listener hears of its
+      // clearing once the loaded document is built, too: what it does then is done to that document.
       notifier.deferred(() => {
+        // Session state, and every id is a new node after this.
+        sessions.clearShown();
+        journal.reset();
         doc.reset(json.systemLayers.map(layerFromSerialized), json.doc);
         recording.forgetLineage();
         poseWrites.quiet(() => edits.construct(specs));
