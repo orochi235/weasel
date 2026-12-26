@@ -95,7 +95,7 @@ export function useToolCarry(
         moved ||= pastDragThreshold(origin, event, dragPx);
         ghostOf(id, () => undefined);
         // The release's click would pick whatever button it lands on (a lone tool, or a stack that opens its menu).
-        if (moved) swallowNextClick(view);
+        if (moved) swallowNextClick(view, { pointerId: id });
       },
       onCancel: (reason) => {
         open.current.delete(entry);

@@ -75,4 +75,25 @@ describe('swallowNextClick', () => {
     click();
     expect(heard).toHaveBeenCalledTimes(2);
   });
+
+  it("swallows only its own pointer's click, and still swallows a click that names no pointer", () => {
+    vi.useFakeTimers();
+    const { box, heard } = mount();
+    const tap = (pointerId?: number) => box.dispatchEvent(pointerId === undefined
+      ? new MouseEvent('click', { bubbles: true, cancelable: true })
+      : new PointerEvent('click', { bubbles: true, cancelable: true, pointerId }));
+    swallowNextClick(box, { pointerId: 2 });
+    tap(3);
+    expect(heard).toHaveBeenCalledTimes(1);
+    tap(2);
+    expect(heard).toHaveBeenCalledTimes(1);
+    tap(2);
+    expect(heard).toHaveBeenCalledTimes(2);
+    swallowNextClick(box, { pointerId: 2 });
+    tap(-1);
+    expect(heard).toHaveBeenCalledTimes(2);
+    swallowNextClick(box, { pointerId: 2 });
+    tap();
+    expect(heard).toHaveBeenCalledTimes(2);
+  });
 });

@@ -108,7 +108,7 @@ export function StencilPalette({ canvas }: { canvas: SceneCanvasApi | null }) {
         carried ||= pastDragThreshold(origin, event, DRAG_THRESHOLD_PX);
         done();
         // The release raises a click on the row the press began on, which would add a second box.
-        if (carried) swallowNextClick(window);
+        if (carried) swallowNextClick(window, { pointerId: carry.pointerId });
       },
       // Escape, a lost pointer, or the window losing focus. Any canvas the carry was over has heard it leave.
       onCancel: (reason) => {
