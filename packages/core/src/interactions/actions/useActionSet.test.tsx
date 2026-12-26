@@ -7,6 +7,7 @@ import { createScene } from 'core/scene/scene';
 import type { NodeId, Scene } from 'core/scene/types';
 import type { Op } from 'core/ops/types';
 import { useActionSet, useStandardDeps } from './useActionSet';
+import { createOperandList, type OperandsDep } from './operands';
 
 type S = Scene<object, 'main'>;
 const POSE = { x: 0, y: 0, width: 1, height: 1 };
@@ -99,6 +100,33 @@ describe('useStandardDeps change notices', () => {
     expect(step({ scene: second, history: second.history, operands: ['b'] })).toBe(1);
     expect(step({ scene: second, history: second.history })).toBe(1);
     expect(step({ scene: second, history: second.history })).toBe(0);
+  });
+});
+
+describe('useStandardDeps and an operand list that says when it changes', () => {
+  it('tells the registry when the list is set with no render, and stops hearing a replaced list', () => {
+    const first = createOperandList();
+    const second = createOperandList();
+    let registry!: DepRegistry;
+    function Probe({ operands }: { operands: OperandsDep }) {
+      registry = useDepRegistry();
+      useStandardDeps({ operands });
+      return null;
+    }
+    const view = (operands: OperandsDep) => <DepRegistryProvider><Probe operands={operands} /></DepRegistryProvider>;
+    const utils = render(view(first));
+    let heard = 0;
+    registry.subscribe!(() => { heard++; });
+    act(() => { first.set(['n1' as NodeId]); });
+    expect(heard).toBe(1);
+    act(() => { first.set(['n1' as NodeId]); });
+    expect(heard).toBe(1);
+    utils.rerender(view(second));
+    heard = 0;
+    act(() => { first.set(['n2' as NodeId]); });
+    expect(heard).toBe(0);
+    act(() => { second.set(['n3' as NodeId]); });
+    expect(heard).toBe(1);
   });
 });
 

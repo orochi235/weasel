@@ -36,8 +36,8 @@ export interface StandardDeps {
  * A key `deps` leaves out reads the source beneath. `activeTool` falls back to
  * the active-tool context first, and `operands` to the registry's `selection`
  * last, whoever sources it. Whenever the scene or the history changes, or is
- * replaced, or the selection or the ids `operands` answers change, it tells the
- * registry, so chrome showing an action's `enabled` or `active` state reads it
+ * replaced, or the selection or the ids `operands` answers change (heard through
+ * its `subscribe` where it has one, else at a render), it tells the registry, so chrome showing an action's `enabled` or `active` state reads it
  * again. A no-op with
  * no registry in scope.
  */
@@ -68,9 +68,11 @@ export function useStandardDeps(deps: StandardDeps): void {
     return () => { for (const u of unregisters) u(); };
   }, [depReg, depsRef, activeToolCtxRef]);
 
-  const { scene, history } = deps;
+  const { scene, history, operands } = deps;
   useEffect(() => scene?.subscribe(() => depReg?.changed?.()), [scene, depReg]);
   useEffect(() => history?.subscribe(() => depReg?.changed?.()), [history, depReg]);
+  // A provider that says when its ids change is heard between renders; one that does not is keyed below.
+  useEffect(() => operands?.subscribe?.(() => depReg?.changed?.()), [operands, depReg]);
   const selected = deps.selection?.current;
   // Operands key on the ids they answer, not the provider: a host may build one inline each render.
   const operandsKey = deps.operands === undefined ? NO_OPERANDS : compositeKey(deps.operands.get());
