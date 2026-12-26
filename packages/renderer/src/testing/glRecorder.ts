@@ -357,6 +357,9 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
       case 'shaderSource':
         attributes.shaderSource(args[0] as object, String(args[1]));
         break;
+      case 'compileShader':
+        attributes.compileShader(args[0] as object);
+        break;
       case 'attachShader':
         attributes.attach(args[0], args[1] as object);
         break;

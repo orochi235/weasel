@@ -43,14 +43,16 @@ function linkInputs(source: string, bound: ReadonlyMap<string, number>): LinkedI
 
 /**
  * Each program's attribute locations: those bound for its next link, and those its last link fixed. A link reads
- * the inputs of the vertex shader attached at the time, from the source it held then; where there is none, or it
- * cannot be read, a name's location is the one bound, or the lowest free one at its first lookup.
+ * the inputs of the vertex shader attached at the time, from the source it last compiled; where there is none, or
+ * it cannot be read, a name's location is the one bound, or the lowest free one at its first lookup.
  */
 export function recordAttributes() {
   const bindings = new Map<unknown, Map<string, number>>();
   const linked = new Map<unknown, LinkedInputs>();
   let vertexShaders = new WeakSet<object>();
   let sources = new WeakMap<object, string>();
+  /** The source each shader held at its last compile, which is what a link uses. */
+  let compiled = new WeakMap<object, string>();
   const attached = new Map<unknown, Set<object>>();
   return {
     createShader(shader: object, type: unknown) {
@@ -58,6 +60,9 @@ export function recordAttributes() {
     },
     shaderSource(shader: object, source: string) {
       sources.set(shader, source);
+    },
+    compileShader(shader: object) {
+      compiled.set(shader, sources.get(shader) ?? '');
     },
     attach(program: unknown, shader: object) {
       let shaders = attached.get(program);
@@ -73,7 +78,7 @@ export function recordAttributes() {
     link(program: unknown) {
       const bound = new Map(bindings.get(program));
       const vertex = [...attached.get(program) ?? []].find((shader) => vertexShaders.has(shader));
-      const source = vertex && sources.get(vertex);
+      const source = vertex && compiled.get(vertex);
       linked.set(program, (source !== undefined && linkInputs(source, bound)) || { locations: bound, spanned: null });
     },
     remove(program: unknown) {
@@ -88,6 +93,7 @@ export function recordAttributes() {
       attached.clear();
       vertexShaders = new WeakSet();
       sources = new WeakMap();
+      compiled = new WeakMap();
     },
     /** The locations the last link of `program` gave its inputs, `null` where they are unknown. */
     inputs(program: unknown): ReadonlySet<number> | null {

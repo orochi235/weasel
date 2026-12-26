@@ -313,6 +313,7 @@ describe('a link', () => {
     const program = gl.createProgram()!;
     const shader = gl.createShader(gl.VERTEX_SHADER)!;
     gl.shaderSource(shader, source);
+    gl.compileShader(shader);
     gl.attachShader(program, shader);
     before(gl, program);
     gl.linkProgram(program);
@@ -349,9 +350,13 @@ describe('a link', () => {
     expect(gl.getAttribLocation(program, 'a_commented')).toBe(-1);
   });
 
-  it('takes the shader source and bindings as they stood at the link', () => {
+  it('takes the source the shader last compiled and the bindings as they stood at the link', () => {
     const { gl, program, shader } = linked('#version 300 es\nin vec2 a_position;\nvoid main() {}');
     gl.shaderSource(shader, '#version 300 es\nlayout(location = 5) in vec2 a_position;\nvoid main() {}');
+    expect(gl.getAttribLocation(program, 'a_position')).toBe(0);
+    gl.linkProgram(program);
+    expect(gl.getAttribLocation(program, 'a_position'), 'linked before the new source compiled').toBe(0);
+    gl.compileShader(shader);
     gl.bindAttribLocation(program, 7, 'a_position');
     expect(gl.getAttribLocation(program, 'a_position')).toBe(0);
     gl.linkProgram(program);
@@ -365,6 +370,7 @@ describe('a link', () => {
       const p = gl.createProgram()!;
       const shader = gl.createShader(gl.VERTEX_SHADER)!;
       gl.shaderSource(shader, `#version 300 es\n${source}\nvoid main() {}`);
+      gl.compileShader(shader);
       gl.attachShader(p, shader);
       gl.linkProgram(p);
       return p;
