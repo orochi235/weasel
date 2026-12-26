@@ -2,6 +2,6 @@
 '@weasel-js/registry': patch
 ---
 
-A child `ExtensionRegistry` that has answered a parent's replacement for an id no longer takes the displaced value over when the parent then drops the id
+A child `ExtensionRegistry` that answered a parent's replacement never takes the displaced value over
 
 <!-- entry: fix -->
