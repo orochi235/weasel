@@ -7,7 +7,8 @@ import type { GlCache } from './glCache';
 import { createTexture, deleteTexture, dropTextureMips, type GlTexture } from './glResources';
 
 export interface GlTarget extends GpuTarget {
-  readonly fbo: WebGLFramebuffer;
+  /** `null` for a target made on a lost context, which draws nothing. */
+  readonly fbo: WebGLFramebuffer | null;
   readonly color: GlTexture | null;
   readonly ids: GlTexture | null;
   /** The color of a multisampled target, and the stencil of any. */
@@ -35,8 +36,57 @@ function emptyTexture(
   return texture;
 }
 
-function renderbuffer(gl: WebGL2RenderingContext, format: number, samples: number, width: number, height: number): WebGLRenderbuffer {
-  const rb = gl.createRenderbuffer()!;
+/** What GL objects an allocation has made so far, so one that fails partway frees them all. */
+interface Allocation {
+  readonly textures: GlTexture[];
+  readonly renderbuffers: WebGLRenderbuffer[];
+  fbo: WebGLFramebuffer | null;
+}
+
+/** Run `allocate`, and where it throws free everything it recorded. */
+function allocating<T>(gl: WebGL2RenderingContext, cache: GlCache, allocate: (made: Allocation) => T): T {
+  const made: Allocation = { textures: [], renderbuffers: [], fbo: null };
+  try {
+    return allocate(made);
+  } catch (err) {
+    free(gl, cache, made);
+    throw err;
+  }
+}
+
+function free(gl: WebGL2RenderingContext, cache: GlCache, { textures, renderbuffers, fbo }: Allocation): void {
+  if (fbo) {
+    if (cache.framebuffer === fbo) cache.framebuffer = undefined;
+    gl.deleteFramebuffer(fbo);
+  }
+  for (const texture of textures) deleteTexture(gl, cache, texture);
+  for (const rb of renderbuffers) gl.deleteRenderbuffer(rb);
+}
+
+/** `handle`, recorded by `record`; `null` only on a lost context, whose target draws nothing. */
+function created<T>(gl: WebGL2RenderingContext, name: string, handle: T | null, record: (handle: T) => void): T | null {
+  if (handle) record(handle);
+  else if (!gl.isContextLost?.()) throw new Error(`weasel: ${name} returned null`);
+  return handle;
+}
+
+function framebuffer(gl: WebGL2RenderingContext, made: Allocation): WebGLFramebuffer | null {
+  return created(gl, 'createFramebuffer', gl.createFramebuffer(), (fbo) => { made.fbo = fbo; });
+}
+
+/** Throw unless the framebuffer bound to `target` is complete, where the context can say. */
+function checkComplete(gl: WebGL2RenderingContext, target: number): void {
+  const status: number | undefined = gl.checkFramebufferStatus?.(target);
+  if (typeof status === 'number' && status !== gl.FRAMEBUFFER_COMPLETE && !gl.isContextLost?.()) {
+    throw new Error('weasel: incomplete framebuffer (0x' + status.toString(16) + ')');
+  }
+}
+
+function renderbuffer(
+  gl: WebGL2RenderingContext, made: Allocation, format: number, samples: number, width: number, height: number,
+): WebGLRenderbuffer | null {
+  const rb = created(gl, 'createRenderbuffer', gl.createRenderbuffer(), (handle) => { made.renderbuffers.push(handle); });
+  if (!rb) return null;
   gl.bindRenderbuffer(gl.RENDERBUFFER, rb);
   if (samples > 0) gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, format, width, height);
   else gl.renderbufferStorage(gl.RENDERBUFFER, format, width, height);
@@ -89,40 +139,49 @@ export function createTarget(gl: WebGL2RenderingContext, cache: GlCache, desc: G
   if (requested > 0 && desc.ids) throw new Error('weasel: a multisampled target cannot have ids: its two color attachments would differ in sample count');
   if (requested > 0 && desc.opaque) throw new Error('weasel: an opaque target is single-sampled');
   const chosen = supportedSamples(gl, requested, desc.stencil === true);
-  const color = chosen > 0 ? null : emptyTexture(gl, cache, width, height, storageWidth, storageHeight, desc.filter ?? 'nearest', desc.opaque);
-  // Ids are not samples to blend between.
-  const ids = desc.ids ? emptyTexture(gl, cache, width, height, storageWidth, storageHeight, 'nearest') : null;
-  const renderbuffers: WebGLRenderbuffer[] = [];
-  const colorRb = chosen > 0 ? renderbuffer(gl, gl.RGBA8, chosen, storageWidth, storageHeight) : null;
-  if (colorRb) renderbuffers.push(colorRb);
-  const stencil = desc.stencil ? renderbuffer(gl, gl.DEPTH24_STENCIL8, chosen, storageWidth, storageHeight) : null;
-  if (stencil) renderbuffers.push(stencil);
-  const samples = colorRb ? allocatedSamples(gl, colorRb, chosen) : 0;
-  const stencilSamples = stencil && chosen > 0 ? allocatedSamples(gl, stencil, chosen) : 1;
+  return allocating(gl, cache, (made) => {
+    const texture = (filter: GpuFilter, opaque?: boolean): GlTexture => {
+      const t = emptyTexture(gl, cache, width, height, storageWidth, storageHeight, filter, opaque);
+      made.textures.push(t);
+      return t;
+    };
+    const color = chosen > 0 ? null : texture(desc.filter ?? 'nearest', desc.opaque);
+    // Ids are not samples to blend between.
+    const ids = desc.ids ? texture('nearest') : null;
+    const colorRb = chosen > 0 ? renderbuffer(gl, made, gl.RGBA8, chosen, storageWidth, storageHeight) : null;
+    const stencil = desc.stencil ? renderbuffer(gl, made, gl.DEPTH24_STENCIL8, chosen, storageWidth, storageHeight) : null;
+    const samples = colorRb ? allocatedSamples(gl, colorRb, chosen) : chosen;
+    const stencilSamples = stencil && chosen > 0 ? allocatedSamples(gl, stencil, chosen) : 1;
+    const fbo = framebuffer(gl, made);
+    if (fbo) attach(gl, cache, fbo, { color: color ?? colorRb, stencil, ids });
+    // The color and ids textures are counted with every mip level they hold.
+    const perPixel = samples * 4 + (stencil ? stencilSamples * 4 : 0);
+    return {
+      kind: 'target', width, height, samples, fbo, color, ids, renderbuffers: made.renderbuffers, resolved: null,
+      get bytes() { return storageWidth * storageHeight * (perPixel + (this.resolved ? 4 : 0)) + mipChainBytes(color) + mipChainBytes(ids); },
+    };
+  });
+}
 
-  const fbo = gl.createFramebuffer()!;
+/** Give a new target's framebuffer its attachments, throwing where they leave it incomplete. */
+function attach(
+  gl: WebGL2RenderingContext, cache: GlCache, fbo: WebGLFramebuffer,
+  { color, stencil, ids }: { color: GlTexture | WebGLRenderbuffer | null; stencil: WebGLRenderbuffer | null; ids: GlTexture | null },
+): void {
   cache.bindFramebuffer(fbo);
-  if (color) gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, color.handle, 0);
-  else gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, colorRb);
+  if (color && 'handle' in color) gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, color.handle, 0);
+  else gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, color);
   if (stencil) gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.RENDERBUFFER, stencil);
   if (ids) {
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, ids.handle, 0);
     gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
     cache.madeDrawBuffers(fbo, 'both');
   }
-  const status: number | undefined = gl.checkFramebufferStatus?.(gl.FRAMEBUFFER);
-  cache.bindFramebuffer(null);
-  // The color and ids textures are counted with every mip level they hold.
-  const perPixel = samples * 4 + (stencil ? stencilSamples * 4 : 0);
-  const target: GlTarget = {
-    kind: 'target', width, height, samples, fbo, color, ids, renderbuffers, resolved: null,
-    get bytes() { return storageWidth * storageHeight * (perPixel + (this.resolved ? 4 : 0)) + mipChainBytes(color) + mipChainBytes(ids); },
-  };
-  if (typeof status === 'number' && status !== gl.FRAMEBUFFER_COMPLETE && !gl.isContextLost?.()) {
-    deleteTarget(gl, cache, target);
-    throw new Error('weasel: incomplete framebuffer (0x' + status.toString(16) + ')');
+  try {
+    checkComplete(gl, gl.FRAMEBUFFER);
+  } finally {
+    cache.bindFramebuffer(null);
   }
-  return target;
 }
 
 export function deleteTarget(gl: WebGL2RenderingContext, cache: GlCache, target: GlTarget): void {
@@ -137,29 +196,40 @@ export function deleteTarget(gl: WebGL2RenderingContext, cache: GlCache, target:
   }
 }
 
-function ensureResolved(gl: WebGL2RenderingContext, target: GlTarget): WebGLFramebuffer {
+/** `target.resolved`, made and found complete where there is none yet; `null` on a lost context. */
+function ensureResolved(gl: WebGL2RenderingContext, cache: GlCache, target: GlTarget): WebGLFramebuffer | null {
   if (target.resolved) return target.resolved.fbo;
-  const color = renderbuffer(gl, gl.RGBA8, 0, Math.max(1, target.width), Math.max(1, target.height));
-  const fbo = gl.createFramebuffer()!;
-  gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, fbo);
-  gl.framebufferRenderbuffer(gl.DRAW_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, color);
-  target.resolved = { fbo, color };
-  return fbo;
+  return allocating(gl, cache, (made) => {
+    const color = renderbuffer(gl, made, gl.RGBA8, 0, Math.max(1, target.width), Math.max(1, target.height));
+    const fbo = framebuffer(gl, made);
+    if (!color || !fbo) return null;
+    // Only the draw binding moves, which the cache's one belief cannot say.
+    cache.framebuffer = undefined;
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, fbo);
+    gl.framebufferRenderbuffer(gl.DRAW_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, color);
+    checkComplete(gl, gl.DRAW_FRAMEBUFFER);
+    target.resolved = { fbo, color };
+    return fbo;
+  });
 }
 
 /** Copy what `extent` names (`clipResolve`, never empty) of `source` into `dest`. A multisampled source's color is
  *  undefined afterwards. */
 export function resolve(gl: WebGL2RenderingContext, cache: GlCache, source: GlTarget, dest: GlTarget, extent: ResolveExtent): void {
   const { sx, sy, dx, dy, width, height } = extent;
+  // ANGLE's Metal backend resolves more of a multisampled buffer than the
+  // rect asked for, over a neighboring tile: only a whole-buffer resolve
+  // lands straight in the surface.
+  const indirect = source.samples > 0
+    && (dx !== 0 || dy !== 0 || sx !== 0 || sy !== 0 || width !== source.width || height !== source.height);
+  // Before anything else changes: it throws where the copy cannot be allocated, leaving the source's samples whole.
+  const via = indirect ? ensureResolved(gl, cache, source) : null;
+  if (indirect && !via) return;
   const scissor = cache.scissorRect();
   cache.setScissor(null);
   gl.bindFramebuffer(gl.READ_FRAMEBUFFER, source.fbo);
   gl.readBuffer(gl.COLOR_ATTACHMENT0);
-  // ANGLE's Metal backend resolves more of a multisampled buffer than the
-  // rect asked for, over a neighboring tile: only a whole-buffer resolve
-  // lands straight in the surface.
-  if (source.samples > 0 && (dx !== 0 || dy !== 0 || sx !== 0 || sy !== 0 || width !== source.width || height !== source.height)) {
-    const via = ensureResolved(gl, source);
+  if (via) {
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, via);
     gl.blitFramebuffer(sx, sy, sx + width, sy + height, sx, sy, sx + width, sy + height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, via);
