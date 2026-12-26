@@ -66,10 +66,10 @@ function lands(def: ThemeDefinition, lookup: Lookup, name: string, whole: Parame
 }
 
 describe('ruleSearch', () => {
-  it("every enabled kind's start rule derives at all its selections", () => {
+  it("every enabled kind's start rule derives at all its selections", async () => {
     const seen = new Map<string, number>();
     const count = (k: string) => seen.set(k, (seen.get(k) ?? 0) + 1);
-    fc.assert(
+    await fc.assert(
       fc.property(themes, ({ child, lookup }) => {
         const chain = mergeChain(child, lookup);
         for (const [n, whole] of Object.entries(chain.semantics ?? {})) {
