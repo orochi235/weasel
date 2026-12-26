@@ -3,8 +3,9 @@ import { asNodeId, createScene, defaultCommitAdapter, type ToolsApi } from '@wea
 import * as ops from '@weasel-js/core/ops';
 import { createModeMachine, DEFAULT_MODES } from '@weasel-js/modes';
 import type { WeaselDrawData, WeaselDrawLayer, WeaselDrawPose } from '../drawDocument';
-import { baselineOf, type AfterPlay } from './baseline';
+import { baselineOf, countingReplacements, type AfterPlay } from './baseline';
 import { editorRecordingParts } from './editorTarget';
+import { documentReplacements } from '../svgOpenOrder';
 
 const VIEW = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 const EMPTY = { version: 2, systemLayers: [{ id: 'default' }], nodes: [] };
@@ -20,7 +21,7 @@ function editor(afterPlay: AfterPlay = 'restore', tools: ToolsApi | null = null)
   const saves = { held: 0, released: 0 };
   const holdSave = () => { saves.held += 1; return () => { saves.released += 1; }; };
   const parts = editorRecordingParts(scene, machine, tools, holdSave);
-  const host = baselineOf({ scene, view: () => VIEW, setView: () => {}, ...parts }, () => afterPlay);
+  const host = baselineOf({ scene: countingReplacements(() => scene), view: () => VIEW, setView: () => {}, ...parts }, () => afterPlay);
   return { scene, machine, host, saves, parts };
 }
 
@@ -43,12 +44,36 @@ describe("a replay over draw's editor", () => {
     expect([scene.get(asNodeId('rect')), saves.released]).toEqual([undefined, 1]);
   });
 
-  it('puts the drawing back at once, autosave released, when the baseline fails partway', () => {
+  it('refuses a baseline it cannot decode before setting anything aside, leaving a pending Import standing', () => {
     const { scene, host, saves } = editor();
+    const importStands = documentReplacements(scene).capture();
     expect(() => host.restore({ version: 2, scene: { nodes: 'not a drawing' }, view: VIEW } as never)).toThrow();
-    expect(scene.get(asNodeId('rect'))).toBeDefined();
-    expect(scene.history.canUndo()).toBe(true);
-    expect(saves).toEqual({ held: 1, released: 1 });
+    expect([scene.get(asNodeId('rect')) !== undefined, scene.history.canUndo(), importStands(), saves])
+      .toEqual([true, true, true, { held: 0, released: 0 }]);
+  });
+
+  it("re-enters the user's mode and tool, reloading nothing, when the scene refuses the baseline's load", () => {
+    const setActive = vi.fn();
+    const tools = { active: 'select', setActive, registry: { select: {} }, has: () => true } as unknown as ToolsApi;
+    const { scene, machine, host, saves } = editor('restore', tools);
+    scene.history.undo();
+    scene.history.redo();
+    machine.enterMode('path-edit', { targetId: 'rect' });
+    const importStands = documentReplacements(scene).capture();
+    const load = vi.spyOn(scene, 'loadState').mockImplementationOnce(() => { throw new Error('refused'); });
+    expect(() => host.restore({ version: 2, scene: EMPTY, view: VIEW, tool: 'rect' } as never)).toThrow('refused');
+    expect(load).toHaveBeenCalledTimes(1);
+    expect([machine.registry.current().id, machine.getActiveTargetId()]).toEqual(['path-edit', 'rect']);
+    expect(setActive).toHaveBeenLastCalledWith('select');
+    expect([importStands(), scene.history.canUndo(), saves]).toEqual([true, true, { held: 1, released: 1 }]);
+  });
+
+  it('puts the drawing back, counting the reload, when the baseline fails after its load went through', () => {
+    const { scene, host, saves } = editor();
+    const importStands = documentReplacements(scene).capture();
+    expect(() => host.restore({ version: 2, scene: EMPTY, view: VIEW, selection: 7 } as never)).toThrow();
+    expect([scene.get(asNodeId('rect')) !== undefined, scene.history.canUndo(), importStands(), saves])
+      .toEqual([true, true, false, { held: 1, released: 1 }]);
   });
 
   it("leaves the mode a replay ended in, journal and all, before putting the drawing back", () => {

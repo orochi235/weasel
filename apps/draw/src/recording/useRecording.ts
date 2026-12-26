@@ -2,9 +2,8 @@ import { useLatest, type SurfaceContribution, type View } from '@weasel-js/core'
 import { toast } from '@weasel-js/ui/components/Toast';
 import { useMemo, useReducer } from 'react';
 import { downloadBlob, pickFile } from '@weasel-js/editor';
-import { baselineOf, type RecordingTarget } from './baseline';
+import { baselineOf, countingReplacements, type RecordingTarget } from './baseline';
 import { drawPrefs } from '../prefs';
-import { documentReplacements } from '../svgOpenOrder';
 import { createRecordingSession } from '@weasel-js/replay';
 import { createRecordingContribution } from '@weasel-js/replay/canvas';
 
@@ -21,13 +20,7 @@ export function useRecording(target: RecordingTarget): SurfaceContribution {
   const live = useLatest(target);
   return useMemo(() => createRecordingContribution(createRecordingSession<View>({
     ...baselineOf({
-      scene: {
-        toJSON: () => live.current.scene.toJSON(),
-        loadState: (json, opts) => {
-          documentReplacements(live.current.scene).advance();
-          live.current.scene.loadState(json, opts);
-        },
-      },
+      scene: countingReplacements(() => live.current.scene),
       view: () => live.current.view(),
       setView: (view) => live.current.setView(view),
       tool: () => live.current.tool(),

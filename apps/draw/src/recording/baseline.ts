@@ -3,6 +3,7 @@ import type { RecordedMode, RecordingBaseline, RecordingHost } from '@weasel-js/
 import { flushSync } from 'react-dom';
 import { DRAW_LOAD_OPTIONS, reviveSnapshot } from '../persistence';
 import { pagedDrawing } from '../sceneLoading';
+import { documentReplacements } from '../svgOpenOrder';
 import type { ToolOptionsByOwner } from '../toolOptions';
 
 /** The parts of the editor a recording's baseline covers, and what a replay sets aside while it runs. */
@@ -38,6 +39,18 @@ export interface RecordingTarget {
   holdSave(): () => void;
 }
 
+/** `scene()` as a replay loads it, where a load that goes through replaces the document, and a pending Import's
+ *  claim on it lapses. The count moves after the load, so one that refuses leaves the claim standing. */
+export function countingReplacements(scene: () => RecordingTarget['scene']): RecordingTarget['scene'] {
+  return {
+    toJSON: () => scene().toJSON(),
+    loadState: (json, opts) => {
+      scene().loadState(json, opts);
+      documentReplacements(scene()).advance();
+    },
+  };
+}
+
 const finite = (v: unknown): boolean => Number.isFinite(v);
 
 /** `view` as a camera draw can show, or an error saying it is not one: a finite `x`, `y`, and `scale`. */
@@ -69,12 +82,13 @@ interface Loadable {
  * the strip's height moves the view and the recorded view was taken with the recorded strip showing. The selection
  * goes last, over the loaded scene. `hold` says whether `state`'s tool options are held; returns what drops them.
  */
-function apply(target: RecordingTarget, state: Loadable, hold: boolean): () => void {
+function apply(target: RecordingTarget, state: Loadable, hold: boolean, progress?: { loaded: boolean }): () => void {
   const { mode } = state;
   // Committed now: leaving a mode moves the active tool, which the tool set below must come after; and a mode's
   // journal would refuse the load.
   flushSync(() => target.leaveMode());
   target.scene.loadState(state.scene as never, DRAW_LOAD_OPTIONS);
+  if (progress) progress.loaded = true;
   if (state.history !== undefined) target.restoreHistory(state.history);
   // Committed before the tool: entering a mode activates its default tool.
   if (mode !== undefined && mode.id !== 'normal') {
@@ -102,6 +116,17 @@ function apply(target: RecordingTarget, state: Loadable, hold: boolean): () => v
   return release;
 }
 
+/** Enter `before`'s mode and tool again after a load that refused, the document untouched, then let the autosave go. */
+function reenter(target: RecordingTarget, before: Loadable, releaseSave: () => void): void {
+  try {
+    const { mode, tool } = before;
+    if (mode !== undefined && mode.id !== 'normal') flushSync(() => { target.enterMode(mode); });
+    if (tool !== undefined) flushSync(() => { target.setTool(tool); });
+  } finally {
+    releaseSave();
+  }
+}
+
 /** The baseline half of a {@link RecordingHost}: the scene, the camera, the mode, the active tool, the selection, and
  *  the tool options. While a replay runs, the drawing's autosave is held and the recording's tool options stand in
  *  for the user's. Its restore hands back what puts the drawing, its undo stack, the camera, the mode, the tool, and
@@ -126,6 +151,8 @@ export function baselineOf(
     restore: (baseline) => {
       const view = requireView(baseline.view);
       if (target.journalOpen()) throw new Error('Finish or leave the open mode before playing a recording.');
+      // Decoded before anything is set aside, so a baseline that cannot be read changes nothing.
+      const scene = pagedDrawing(reviveSnapshot(baseline.scene));
       // The scene as it is, not through a file's migrations, so the undo stack paired with it lands on it again.
       const before: Loadable = {
         scene: target.scene.toJSON(), view: target.view(), mode: target.mode(), tool: target.tool(),
@@ -142,15 +169,19 @@ export function baselineOf(
           releaseSave();
         }
       };
+      const progress = { loaded: false };
       try {
         const { mode, tool, selection, toolOptions } = baseline;
         dropOptions = apply(target, {
-          scene: pagedDrawing(reviveSnapshot(baseline.scene)), view,
+          scene, view,
           ...(mode ? { mode } : {}), ...(tool === undefined ? {} : { tool }),
           ...(selection === undefined ? {} : { selection }), ...(toolOptions === undefined ? {} : { toolOptions }),
-        }, true);
+        }, true, progress);
       } catch (err) {
-        putBack();
+        // A load that never went through left the document as it was: reloading it would count as a replacement
+        // and rebuild its undo stack, so only the mode left for it is entered again.
+        if (progress.loaded) putBack();
+        else reenter(target, before, releaseSave);
         throw err;
       }
       if (!keep) return putBack;
