@@ -15,7 +15,8 @@ export interface CssTokens {
   take(kind: string, value?: string): boolean;
 }
 
-const ESCAPE = String.raw`\\(?:[0-9a-f]{1,6}[\t\n ]?|[^\n])`;
+// Each escape reads one way only, or a string or URL that never closes tries every split of its digits.
+const ESCAPE = String.raw`\\(?:(?:[0-9a-f]{6}|[0-9a-f]{1,5}(?![0-9a-f]))(?:[\t\n ]|(?![\t\n ]))|[^\n0-9a-f])`;
 const IDENT = String.raw`(?:--|-?(?:[_a-z]|[^\x00-\x7f]|${ESCAPE}))(?:[-_a-z0-9]|[^\x00-\x7f]|${ESCAPE})*`;
 const STRING = String.raw`"(?:[^"\\\n]|${ESCAPE}|\\\n)*"|'(?:[^'\\\n]|${ESCAPE}|\\\n)*'`;
 const NUMBER = String.raw`[+-]?(?:\d*\.\d+|\d+)(?:e[+-]?\d+)?`;

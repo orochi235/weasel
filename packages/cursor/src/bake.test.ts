@@ -326,6 +326,14 @@ it.each([
   expect(bakeCursor(PENCIL, { fallback }).endsWith(`, ${fallback}`)).toBe(true);
 });
 
+it.each([
+  ['url', `url(${'\\aaaaaa'.repeat(5000)}x b.png), pointer`],
+  ['short-escape url', `url(${'\\41 \\-'.repeat(5000)}x b.png), pointer`],
+  ['string', `url("${'\\aaaaaa'.repeat(5000)}), pointer`],
+])('refuses at once a %s that repeats escapes and never closes', (_, fallback) => {
+  expect(() => bakeCursor(PENCIL, { fallback })).toThrow(RangeError);
+});
+
 describe('math in a fallback', () => {
   const taken = (fallback: string): boolean => {
     try {
