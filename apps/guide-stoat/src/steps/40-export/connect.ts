@@ -102,11 +102,11 @@ export const connectAction = defineAction({
 });
 
 /** Absorbs a click on a handle. The handle claims the whole press, so a click no binding takes would be dropped
- *  with a warning in development. */
-const grabHandleAction = defineAction({
+ *  with a warning in development. It has no invoker: a binding matched to it counts as handled, and an action with
+ *  none is offered in no palette, menu, or bar, where running it would do nothing. */
+export const grabHandleAction = defineAction({
   id: 'stoat.connect.grab',
   label: 'Grab connection handle',
-  invoker: { timing: 'immediate', run: () => {} },
 });
 
 /** The handles' layer, the actions, and the bindings that reach them from a press on a handle, as one entry. */

@@ -2,7 +2,8 @@ import { expect, it } from 'vitest';
 import {
   asNodeId, createBareSnapSession, createScene, type InvocationCtx, type NodeId, type RectPose,
 } from '@weasel-js/core';
-import { connectAction } from './connect';
+import { actionItems } from '@weasel-js/routing';
+import { connectAction, grabHandleAction } from './connect';
 import type { StoatData, StoatLayer } from '../27-clipboard/model';
 
 const [FROM, TO, OVER] = ['from', 'to', 'over'].map(asNodeId);
@@ -32,4 +33,8 @@ it.each<[string, StoatData]>([
   if (connectAction.invoker?.timing !== 'ongoing') throw new Error('Expected an ongoing connect');
   connectAction.invoker.start(ctx).onEnd!(ctx, 'commit');
   expect(scene.renderOrderNodes().at(-1)).toMatchObject({ dependsOn: [FROM, TO], data: { role: 'link' } });
+});
+
+it('offers the connection handle\'s click action in no palette, menu, or bar', () => {
+  expect(actionItems(grabHandleAction)).toEqual([]);
 });
