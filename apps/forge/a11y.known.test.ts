@@ -32,7 +32,7 @@ describe('stale', () => {
 });
 
 describe('unsweptProblem', () => {
-  const entry = { stories: ['Frames'], why: 'faults here', fault: 'no timeline' };
+  const entry = { stories: ['Frames'], why: 'faults here', phase: 'render', fault: 'no timeline' } as const;
   const story = { isolate: null };
   const faults = (message: string) => () => Promise.reject(new Error(message));
 
@@ -43,6 +43,11 @@ describe('unsweptProblem', () => {
   it('finds a story that renders, and one that faults another way', async () => {
     expect(await unsweptProblem(entry, story, async () => {})).toMatch(/it renders/);
     expect(await unsweptProblem(entry, story, faults('render fault: undefined'))).toMatch(/another way.*undefined/);
+  });
+
+  it('finds a story that now renders and faults with the same text in another step', async () => {
+    expect(await unsweptProblem(entry, story, faults('play fault: no timeline here'))).toMatch(/another way.*play fault/);
+    expect(await unsweptProblem(entry, story, faults('no timeline here'))).toMatch(/another way/);
   });
 
   it('finds an entry for a story the file lacks or the sweep skips', async () => {
