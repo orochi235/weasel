@@ -118,7 +118,7 @@ describe('<RampsLayer>', () => {
     const lookup = lookupOf();
     const derived = deriveDraft(weasel, lookup, {});
     // gray-50 as a pin standing alone, where the ramp generated nothing; gray-800 stays pinned over its generated color.
-    const provenance = { ...derived.primary.result.provenance, 'gray-50': { layer: 'pins', rule: 'value', pinned: false } } as const;
+    const provenance = { ...derived.primary.result.provenance, 'gray-50': { layer: 'pins', entry: 'gray-50', rule: 'value', pinned: false } } as const;
     const primary = { ...derived.primary, result: { ...derived.primary.result, provenance } };
     renderWithIcons(<RampsLayer draft={weasel} derived={{ ...derived, primary }} lookup={lookup} highlight={[]} focused={null} onFocus={vi.fn()} onChange={vi.fn()} />);
     const gray = within(screen.getByRole('region', { name: 'gray ramp' }));

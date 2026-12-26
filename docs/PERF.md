@@ -58,6 +58,23 @@ When work merges, retire its entry here in the same change.
   By reading, not measured, that is about twice the scene builds of before. Closes when a benchmark at 20 and 200 stages
   says what a layout costs before and after, and the second build is shared with the routing's or the cost is argued here.
 
+## Theme editor
+
+- **(P2) [agent] The semantic drawer opens in 7 to 57 ms on weasel's theme, where it opened in under 0.4 ms before it
+  asked derive.** Since 06fcbefd01 (2026-12-26) `ruleSearch` (`apps/theme-editor/src/theme/ruleSearch.ts`) judges each
+  rule it could start on, and each step a Step field lists, by deriving the draft with that rule written in at every
+  selection where the edited rule applies: a flat step rule's open is about 100 derives, 60 of them the ten gray steps at
+  six selections. The ramp memo (b24a319d67) brought a derive from 6.9 to 0.52 ms and these from 82–606 ms to 7–57 ms
+  (measured on keiei, `tests/perf/recorded/theme-editor-drawer-2026-12-26/`). The static prediction main used cost
+  0.2–0.4 ms and was wrong in the ten ways the fix's defects name, so it is not coming back. What is left is a derive per
+  candidate: a candidate changes only one semantic, yet each derive merges the chain and settles every ramp and scale
+  again, which a derive that holds those per selection and reruns only the semantics stage would skip (unmeasured: how
+  much of the 0.52 ms that is). A Step list built when its menu opens would take the 40 ms of gray's steps off the open,
+  and needs an enum field whose options load on open, which `PropertyField` lacks. Closes when every case of
+  `tests/perf/theme-editor-drawer.ts` opens in under 16 ms on keiei.
+
+---
+
 ## Quantity
 
 - **(P3) [agent] The first read of a localized date in a non-Gregorian calendar can take a second or more.** `calendarOf`

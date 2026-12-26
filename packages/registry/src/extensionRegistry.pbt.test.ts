@@ -1,7 +1,7 @@
 /**
  * A chain of extension registries against a model of the rules `ExtensionRegistry` states, over random registrations,
  * releases, clears and ticks, some made by listeners in the middle of a notification: every registry answers as the
- * model does whenever anything can read it, its entries agree with `get`, one version never has two sets of entries,
+ * model does whenever anything can read it, its own ids included, its entries agree with `get`, one version never has two sets of entries,
  * and a subscriber always hears of the last version.
  */
 import { describe, expect, it } from 'vitest';
@@ -42,6 +42,11 @@ function createModel() {
   };
   return {
     resolve,
+    /** What a level answers for itself: a hold of its own, or one through the level below while that resolves nothing. */
+    own(at: number, id: Id): string | undefined {
+      const hold = holds[at]!.get(id);
+      return hold && (!hold.leaning || resolve(at - 1, id) === undefined) ? hold.value : undefined;
+    },
     register(at: number, id: Id, value: string): () => void {
       let hold = holds[at]!.get(id);
       if (hold?.value === value) hold.count++;
@@ -89,6 +94,11 @@ function createWorld(count: (what: string) => void) {
       const version = registry.getVersion();
       expect(entriesAt[at]!.get(version) ?? listed).toBe(listed);
       entriesAt[at]!.set(version, listed);
+      const own = IDS.map((id) => model.own(at, id));
+      expect(IDS.map((id) => registry.own.get(id))).toEqual(own);
+      expect(IDS.map((id) => registry.own.has(id))).toEqual(own.map((v) => v !== undefined));
+      expect(new Map(registry.own.entries().map((e) => [e.key, e.value] as const)))
+        .toEqual(new Map(IDS.flatMap((id, i) => (own[i] === undefined ? [] : [[id, own[i]]]))));
     });
   };
   const run = (o: Op): void => {

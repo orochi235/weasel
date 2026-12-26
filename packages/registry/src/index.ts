@@ -13,7 +13,7 @@ export { deepEqual, type DeepEqualOptions } from './deepEqual';
 export { sameList } from './sameList';
 export { appendAll } from './appendAll';
 export { setOwn } from './setOwn';
-export { getOwn, hasOwnKey, type NumericKey } from './getOwn';
+export { getOwn, hasOwnKey, type NarrowsBy, type NumericKey } from './getOwn';
 export { freshId, type FreshIdOptions } from './freshId';
 export { compositeKey, type KeyPart } from './compositeKey';
 export type {
@@ -36,11 +36,11 @@ export { codePointFloor, isOneChar } from './codePoint';
 export { matchQuery, hasTag, foldText } from './match';
 export type { Findable, QueryMatch } from './match';
 export { escapeAttr, escapeText, holdsNonXmlChar } from './xmlEscape';
-export { xmlParseError } from './xmlParseError';
+export { xmlParseError, type XmlParseNode } from './xmlParseError';
 export { GRADES, type Grade } from './grade';
 export { cssString, cssUnescape } from './cssString';
 export {
   bagOf, lossReporter, lossesOf, readsKey, vocabulary,
-  type Bag, type Coverage, type CoverageByKind, type FieldRule, type KeyRule, type KeyedBag, type Loss, type ReadKey, type SharedLosses, type Vocabulary,
+  type Bag, type Coverage, type CoverageByKind, type FieldOf, type FieldRule, type FieldValue, type KindFields, type KeyRule, type KeyedBag, type Loss, type ReadKey, type SharedLosses, type Vocabulary,
 } from './coverage';
 export { Warnings } from './warnings';

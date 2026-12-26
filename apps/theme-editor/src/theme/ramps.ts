@@ -4,6 +4,7 @@ import {
   DEFAULT_CONSTRAINTS,
   alwaysDeclaredSteps,
   anchorSetsHueAndPeak,
+  finalSolidHex,
   solidHex,
   toLch,
   type CategoricalRampDef,
@@ -20,9 +21,12 @@ export interface StepView {
   readonly token: string;
   /** The final color, pins applied. */
   readonly hex: string;
-  /** OKLCH lightness; null where the color has none to measure (translucent, or not a color `solidHex` reads). */
+  /** OKLCH lightness of the step's final token as derive measures it (`finalSolidHex`); null where it has none: translucent,
+   *  or not a solid color. */
   readonly L: number | null;
   readonly pinned: boolean;
+  /** A pin standing alone: the ramp generated nothing here, so there is nothing to compare it with. */
+  readonly authored: boolean;
   /** What the generator made, when a pin replaced it. */
   readonly generated: string | undefined;
 }
@@ -40,10 +44,7 @@ export interface RampView {
   readonly anyPinned: boolean;
 }
 
-const lightnessOf = (hex: string): number | null => {
-  const solid = solidHex(hex);
-  return solid === undefined ? null : toLch(solid).L;
-};
+const lightnessOf = (solid: string | undefined): number | null => (solid === undefined ? null : toLch(solid).L);
 const deltas = (Ls: readonly (number | null)[]) =>
   Ls.slice(1).map((L, i) => {
     const before = Ls[i];
@@ -78,19 +79,23 @@ export function stepsWhere(entry: unknown, chain: ThemeDefinition, where: Readon
 /** The ramp as `selection` shows it: its steps there, in that order, each a token the ramp (or a pin over it) produced. */
 export function rampView(name: string, entry: RampDef, result: DeriveResult, resolved: ResolvedTheme, merged: ThemeDefinition, selection: AxisChoice): RampView {
   const final = resolved as Readonly<Record<string, string>>;
+  // What the generator made under each pinned step, measured as derive would: through its own alpha and alias.
+  const generatedL = new Map<string, number | null>();
   const steps = stepsWhere(entry, merged, selection).flatMap((step): StepView[] => {
     const token = `${name}-${step}`;
     const derived = getOwn(result.tokens, token);
     if (!derived) return [];
     const p = getOwn(result.provenance, token);
-    // A semantic, component or scale of the same name replaced the step: it is not part of this ramp.
-    if (p?.layer !== 'ramps' && p?.layer !== 'pins') return [];
+    // Another ramp, a scale, a semantic or a component made the token: the step is not this ramp's here.
+    if (!(p?.layer === 'ramps' && p.entry === name) && p?.layer !== 'pins') return [];
     const hex = final[`--wzl-${token}`] ?? String(derived.value);
     const generated = p?.pinned && typeof p.generated?.value === 'string' ? p.generated.value : undefined;
-    return [{ step, token, hex, L: lightnessOf(hex), pinned: p?.pinned ?? false, generated }];
+    if (p?.pinned && p.generated) generatedL.set(token, lightnessOf(finalSolidHex({ ...result.tokens, ...Object.fromEntries([[token, p.generated]]) }, token)));
+    return [{ step, token, hex, L: lightnessOf(finalSolidHex(result.tokens, token)), pinned: p?.pinned ?? false, authored: p?.layer === 'pins', generated }];
   });
   const dL = deltas(steps.map((s) => s.L));
-  const generatedDL = deltas(steps.map((s) => lightnessOf(s.generated ?? s.hex)));
+  // Unpinned, the final color is the generated one; a pin standing alone has none.
+  const generatedDL = deltas(steps.map((s) => (s.pinned ? (generatedL.get(s.token) ?? null) : s.authored ? null : s.L)));
   return {
     name,
     kind: entry.kind,

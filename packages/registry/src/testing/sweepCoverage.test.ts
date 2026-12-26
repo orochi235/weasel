@@ -136,3 +136,33 @@ it('asks a stray key for a warning of its own, not one the base already gives', 
   expect(sweepVocabulary({ vocabulary: keys, samples: { label: { changes: ['x'] } }, base: { label: 'sweep_stray_key' }, read }))
     .toEqual(['A key the vocabulary does not name is dropped without a word.']);
 });
+
+describe('sweepVocabulary, a vocabulary that skips every name the sweep makes up', () => {
+  const keys = vocabulary({ color: 'read' }, { skip: (key) => !key.startsWith('app:') });
+  const samples = { color: { changes: ['red'] } };
+  const read = (reports: boolean) => (pairs: Readonly<Record<string, string>>): Swept => {
+    const warnings = new Warnings();
+    const bag = bagOf(keys, Object.entries(pairs), (value) => value, reports ? warnings : new Warnings(), 'Unknown');
+    return { out: bag.get('color'), warnings: warnings.all() };
+  };
+
+  it('faults the unknown-key check it could not run, and asks for a stray key', () => {
+    expect(sweepVocabulary({ vocabulary: keys, samples, read: read(true) })).toEqual([
+      'The check for a key the vocabulary does not name could not run: every name it tried is skipped or unset. Pass `stray`.',
+    ]);
+  });
+
+  it('tries the stray key given, and catches a reader that drops it', () => {
+    const stray = { key: 'app:zoom', value: '2' };
+    expect(sweepVocabulary({ vocabulary: keys, samples, read: read(true), stray })).toEqual([]);
+    expect(sweepVocabulary({ vocabulary: keys, samples, read: read(false), stray })).toEqual(['A key the vocabulary does not name is dropped without a word.']);
+  });
+
+  it('faults a stray key the vocabulary declares, the base sets, or it would not report', () => {
+    const sweep = (stray: { key: string; value: string }, base?: Readonly<Record<string, string>>) =>
+      sweepVocabulary({ vocabulary: keys, samples, read: read(true), stray, ...(base ? { base } : {}) });
+    expect(sweep({ key: 'color', value: 'x' })).toEqual(['The stray key color is one the vocabulary declares.']);
+    expect(sweep({ key: 'app:zoom', value: '2' }, { 'app:zoom': '1' })[0]).toBe('The stray key app:zoom is one the base or a sample\'s given sets.');
+    expect(sweep({ key: 'other', value: 'x' })).toEqual(['The stray key other = "x" is one the vocabulary does not report.']);
+  });
+});

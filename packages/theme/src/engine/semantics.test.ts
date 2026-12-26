@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ThemeDefinition } from '../model/definition';
 import { contrast } from './color/oklch';
 import { derive } from './derive';
+import { finalSolidHex } from './semantics';
 
 const STEPS = ['50', '100', '200', '300', '400', '500', '600', '700', '800', '900'];
 const SHIPPING = ['#f5f5f6', '#e6e7e9', '#c9cbcf', '#9ea1a8', '#6f737b', '#4d5058', '#383b42', '#25272c', '#181a1e', '#0e0f12'];
@@ -490,9 +491,40 @@ describe('a rule landing on a ramp step', () => {
     expect([tokens.s, tokens.o, tokens.c]).toEqual([undefined, undefined, undefined]);
   });
 
+  it("refuses a step a child's semantic or component of the same name took over from the inherited ramp", () => {
+    const parent = { name: 'parent', ramps } as unknown as ThemeDefinition;
+    for (const layer of ['semantics', 'components'] as const) {
+      const child = {
+        name: 'child',
+        extends: 'parent',
+        [layer]: { 'blue-400': { value: '#ff0000', type: 'color' } },
+        semantics: { ...(layer === 'semantics' ? { 'blue-400': { value: '#ff0000', type: 'color' } } : {}), s: { ramp: 'blue', step: '400' }, t: { ramp: 'blue', step: '500' } },
+      } as unknown as ThemeDefinition;
+      const { tokens, issues } = derive(child, {}, (n) => (n === 'parent' ? parent : undefined));
+      expect(issues).toEqual([{ kind: 'invalid', path: 'semantics.s', message: '"blue-400" is not produced by ramp "blue"' }]);
+      expect(tokens.s).toBeUndefined();
+      expect(tokens.t?.value).toBe('{blue-500}');
+    }
+  });
+
   it('takes a type of color', () => {
     const { tokens, issues } = derive({ name: 'typed', ramps, semantics: { s: { ramp: 'blue', step: '400', type: 'color' } } });
     expect(issues).toEqual([]);
     expect(tokens.s.value).toBe('{blue-400}');
+  });
+});
+
+describe('finalSolidHex', () => {
+  const tokens = (o: Record<string, { value: string; alpha?: number }>) =>
+    Object.fromEntries(Object.entries(o).map(([k, t]) => [k, { type: 'color', alpha: undefined, ...t }]));
+
+  it('follows aliases to a solid color, counting an alpha of 1 as opaque', () => {
+    const t = tokens({ bg: { value: '#fff' }, surface: { value: '{bg}', alpha: 1 }, edge: { value: '{color.surface}' } });
+    expect(finalSolidHex(t, 'edge')).toBe('#ffffff');
+  });
+
+  it('reads nothing through a translucent alias, a translucent color, a missing name, or a loop', () => {
+    const t = tokens({ bg: { value: '#ffffff' }, half: { value: '{bg}', alpha: 0.5 }, clear: { value: '#ffffff80' }, gone: { value: '{nope}' }, a: { value: '{b}' }, b: { value: '{a}' } });
+    for (const n of ['half', 'clear', 'gone', 'nope', 'a']) expect(finalSolidHex(t, n)).toBeUndefined();
   });
 });

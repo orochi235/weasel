@@ -1,0 +1,20 @@
+start: 2026-12-26T09:36:26Z
+synced tree: acf82c9f4efadcd0091a9bd306c2cd4a03a3a441 dirty-paths: 1
+cpu: Apple M2 (8 threads)
+node: v26.8.2
+branch 1: load { 7.56 11.48 11.31 }
+synced 1: load { 5.53 10.39 10.92 }
+main 1: load { 5.89 10.38 10.91 }
+synced 2: load { 5.89 10.38 10.91 }
+main 2: load { 5.49 10.23 10.85 }
+branch 2: load { 6.58 10.37 10.90 }
+main 3: load { 5.08 9.50 10.55 }
+branch 3: load { 5.08 9.50 10.55 }
+synced 3: load { 6.22 9.24 10.41 }
+branch 4: load { 5.96 9.13 10.36 }
+synced 4: load { 5.82 8.72 10.15 }
+main 4: load { 5.92 8.69 10.13 }
+synced 5: load { 5.60 8.58 10.09 }
+main 5: load { 5.96 8.60 10.09 }
+branch 5: load { 5.96 8.60 10.09 }
+end: 2026-12-26T09:40:33Z

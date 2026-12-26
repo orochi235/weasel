@@ -93,7 +93,7 @@ function putRamps(ramps: ThemeDefinition['ramps'], ctx: SettleContext, sink: Tok
     e.steps.forEach((step, index) => {
       if (replaced.has(stepKey(name, step))) return;
       const token = `${name}-${step}`;
-      const put = sink.put(token, { type: 'color', value: getOwn(colors, step)!, alpha: undefined, description: describe(e.r, step) }, 'ramps', String(e.r.kind), path);
+      const put = sink.put(token, { type: 'color', value: getOwn(colors, step)!, alpha: undefined, description: describe(e.r, step) }, 'ramps', name, String(e.r.kind));
       if (put) stepAt.set(token, { ramp: name, index });
     });
   }
@@ -110,7 +110,7 @@ function putScales(scales: ThemeDefinition['scales'], ctx: SettleContext, sink: 
       continue;
     }
     for (const st of e.steps) {
-      if (!replaced.has(stepKey(name, st))) sink.put(`${name}-${st}`, { type: 'dimension', value: getOwn(out.values, st)!, alpha: undefined, description: describe(e.r, st) }, 'scales', out.rule, path);
+      if (!replaced.has(stepKey(name, st))) sink.put(`${name}-${st}`, { type: 'dimension', value: getOwn(out.values, st)!, alpha: undefined, description: describe(e.r, st) }, 'scales', name, out.rule);
     }
   }
 }
@@ -141,7 +141,7 @@ function applyPins(pins: Readonly<Record<string, Varying<PinValue>>>, def: Theme
     setOwn(tokens, name, token);
     setOwn(provenance, name, prior
       ? { ...getOwn(provenance, name)!, pinned: true, generated: prior }
-      : { layer: 'pins', rule: 'value', pinned: false });
+      : { layer: 'pins', entry: name, rule: 'value', pinned: false });
   }
 }
 
@@ -170,14 +170,13 @@ export function derive(definition: ThemeDefinition, selection: AxisChoice = {}, 
   const derived = deriveSemantics(semantics, { ...ctx, tokens, ramps: rampSteps, steps: stepAt, pinned, component, known });
   for (const name of Object.keys(semantics)) {
     const d = derived.get(name);
-    if (d) sink.put(name, d.token, 'semantics', d.rule, `semantics.${name}`);
+    if (d) sink.put(name, d.token, 'semantics', name, d.rule);
     else failed.add(name);
   }
 
   for (const [name, v] of Object.entries(components)) {
-    const path = `components.${name}`;
-    const token = pinToken(v, path, undefined, ctx);
-    if (token) sink.put(name, token, 'components', 'value', path);
+    const token = pinToken(v, `components.${name}`, undefined, ctx);
+    if (token) sink.put(name, token, 'components', name, 'value');
     else failed.add(name);
   }
 

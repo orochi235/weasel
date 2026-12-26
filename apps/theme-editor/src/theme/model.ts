@@ -1,8 +1,9 @@
 import { deepEqual, getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
-import { isByAxis, type AxisChoice, type AxisDefs, type PinValue, type Theme, type ThemeDefinition, type Varying } from '@weasel-js/theme';
+import { derivableAxisChoices, isByAxis, type AxisChoice, type AxisDefs, type PinValue, type Theme, type ThemeDefinition, type Varying } from '@weasel-js/theme';
 import {
   bakeChain,
   declaredSteps,
+  derive,
   foldChain,
   mergeChain,
   refTarget,
@@ -287,15 +288,44 @@ export function removePin(def: ThemeDefinition, name: string): ThemeDefinition {
   return out;
 }
 
-/** Drops the definition's own pins on every step of `ramp`. A pin a parent holds stays, and so does one on a step another
- *  layer's entry replaced, since that pin is over the replacing token, not over the ramp. */
+/**
+ * Drops the definition's own pins on every step of `ramp`. A pin a parent holds stays, and so does one on a step another
+ * layer's entry replaced, since that pin is over the replacing token, not over the ramp. Where another ramp or scale
+ * declares a step of the same token name, the pin is over whichever entry derive let make the token, so it is dropped only
+ * at the selections where that is `ramp`.
+ */
 export function adoptGenerated(def: ThemeDefinition, lookup: Lookup, ramp: string): ThemeDefinition {
   const { def: merged, replaced } = foldChain(def, lookup);
   const entry = getOwn(merged.ramps ?? {}, ramp);
   if (!entry) return def;
+  const elsewhere = new Set<string>();
+  for (const [layer, entries] of [['ramps', merged.ramps], ['scales', merged.scales]] as const) {
+    for (const [name, other] of Object.entries(entries ?? {})) {
+      if (layer === 'ramps' && name === ramp) continue;
+      for (const step of declaredSteps(other, merged)) elsewhere.add(`${name}-${step}`);
+    }
+  }
+  let results: readonly { readonly selection: AxisChoice; readonly result: DeriveResult | undefined }[] | undefined;
+  const derived = () =>
+    (results ??= derivableAxisChoices(merged.axes ?? {}).map((selection) => {
+      try {
+        return { selection, result: derive(def, selection, lookup) };
+      } catch {
+        return { selection, result: undefined };
+      }
+    }));
   return declaredSteps(entry, merged)
     .filter((step) => !replaced.ramps.has(stepKey(ramp, step)))
-    .reduce((d, step) => removePin(d, `${ramp}-${step}`), def);
+    .reduce((d, step) => {
+      const token = `${ramp}-${step}`;
+      if (!elsewhere.has(token)) return removePin(d, token);
+      return derived()
+        .filter(({ result }) => {
+          const p = result && getOwn(result.provenance, token);
+          return p?.layer === 'ramps' && p.entry === ramp;
+        })
+        .reduce((dd, { selection }) => clearPinAt(dd, token, selection), d);
+    }, def);
 }
 
 /** Replaces a ramp's entry; a ramp the definition only inherits is copied in first. */

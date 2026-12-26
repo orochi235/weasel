@@ -9,8 +9,8 @@ export interface TokenSink {
   readonly provenance: Record<string, Provenance>;
   /** Names whose production was attempted and failed at this selection. */
   readonly failed: Set<string>;
-  /** Add a rule's token; reports a name some earlier rule already produced, keeps that one, and returns false. */
-  put(name: string, token: RawToken, layer: Layer, rule: string, path: string): boolean;
+  /** Add `entry`'s token; reports a name some earlier entry already produced, keeps that one, and returns false. */
+  put(name: string, token: RawToken, layer: Layer, entry: string, rule: string): boolean;
   /**
    * `steps`, when they settled, are this selection's; otherwise every step the entry could declare is exempt, an item
    * naming a seed read as its value in `seeds`.
@@ -27,7 +27,8 @@ export function createTokenSink(issues: Issue[]): TokenSink {
     tokens,
     provenance,
     failed,
-    put(name, token, layer, rule, path) {
+    put(name, token, layer, entry, rule) {
+      const path = `${layer}.${entry}`;
       const earlier = producer.get(name);
       if (earlier !== undefined) {
         issues.push({ kind: 'invalid', path, message: `"${name}" is already produced by ${earlier}` });
@@ -35,7 +36,7 @@ export function createTokenSink(issues: Issue[]): TokenSink {
       }
       producer.set(name, path);
       setOwn(tokens, name, token);
-      setOwn(provenance, name, { layer, rule, pinned: false });
+      setOwn(provenance, name, { layer, entry, rule, pinned: false });
       return true;
     },
     failEntry(name, entry, steps, seeds) {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bagOf, lossReporter, lossesOf, readsKey, vocabulary, type Coverage, type CoverageByKind, type KeyRule, type SharedLosses } from './coverage';
 import { Warnings } from './warnings';
+import type { Samples } from './testing/sweepCoverage';
 
 interface Box { id: string; pad?: number; tags?: readonly string[] }
 
@@ -59,6 +60,29 @@ describe('a Coverage', () => {
     // @ts-expect-error — kind `rule` has no table.
     const kinds: CoverageByKind<Row> = { text: { text: 'kept' } };
     expect([missing, extra, spread, kept, kinds]).toHaveLength(5);
+  });
+
+  it('asks a rule for every field of every member of a union, read member by member', () => {
+    type Shape = { kind: 'dot'; radius: number } | { kind: 'line'; length: number };
+    // @ts-expect-error — a line's `length` has no rule.
+    const plain: Coverage<Shape> = { kind: 'kept', radius: 'kept' };
+    const whole: Coverage<Shape> = { kind: 'kept', radius: 'kept', length: { lost: (v) => `A length of ${v.toFixed(1)} was dropped.` } };
+    expect(lossesOf<Shape>(whole, { kind: 'line', length: 2 })).toEqual([{ field: 'length', lost: 'A length of 2.0 was dropped.' }]);
+
+    type Mark = { kind: 'line' | 'curve'; points: number[] } | { kind: 'text'; text: string };
+    // @ts-expect-error — `line` and `curve` are one member's kinds, and each needs its `points` rule.
+    const grouped: CoverageByKind<Mark> = { line: {}, curve: {}, text: { text: 'kept' } };
+    const groupedWhole: CoverageByKind<Mark> = { line: { points: 'kept' }, curve: { points: 'kept' }, text: { text: 'kept' } };
+
+    type Step = { kind: 'go'; to: string } | { kind: 'go'; by: number } | { kind: 'stop' };
+    // @ts-expect-error — the second `go` member's `by` has no rule.
+    const shared: CoverageByKind<Step> = { go: { to: 'kept' }, stop: {} };
+    const sharedWhole: CoverageByKind<Step> = { go: { to: 'kept', by: 'kept' }, stop: {} };
+
+    const samples: Samples<Shape> = { kind: { changes: ['line'] }, radius: { changes: [2] }, length: { changes: [3] } };
+    // @ts-expect-error — samples ask for every member's fields as the table does.
+    const fewer: Samples<Shape> = { kind: { changes: ['line'] }, radius: { changes: [2] } };
+    expect([plain, grouped, groupedWhole, shared, sharedWhole, samples, fewer]).toHaveLength(7);
   });
 });
 

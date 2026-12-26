@@ -238,12 +238,12 @@ export function RampsLayer({ draft, derived, lookup, highlight, focused, onFocus
   const { result: primaryResult, selection } = derived.primary;
   const ownHere = (s: StepView) => ownPinAt(draft, primaryResult, s.token, selection);
   const shownPinned = (s: StepView) => pinApplies(primaryResult, s.token);
-  const togglePin = (s: StepView) => {
+  const togglePin = (ramp: string, s: StepView) => {
     if (ownHere(s)) {
       onChange(clearPinAt(draft, s.token, selection), `unpin:${s.token}`, `unpin ${s.token}`);
       return;
     }
-    const pin = generatedStepPin(draft, derived, lookup, s.token);
+    const pin = generatedStepPin(draft, derived, lookup, ramp, s.token);
     const own = getOwn(draft.pins ?? {}, s.token);
     if (pin !== undefined && !deepEqual(pin, own)) onChange(setPin(draft, s.token, pin), `pin:${s.token}`, `pin ${s.token}`);
   };
@@ -254,7 +254,7 @@ export function RampsLayer({ draft, derived, lookup, highlight, focused, onFocus
         const view = rampView(name, entry, derived.primary.result, derived.primary.resolved, chain, derived.primary.selection);
         const lit = (token: string) => highlight.includes(token);
         const issues = issuesOf(name);
-        const authored = view.steps.some((s) => getOwn(derived.primary.result.provenance, s.token)?.layer === 'pins');
+        const authored = view.steps.some((s) => s.authored);
         // Each step answers for itself: one authored with nothing generated beside it hides no other step's comparison.
         const compared = view.steps.some((s) => s.generated !== undefined);
         const own = Object.hasOwn(draft.ramps ?? {}, name);
@@ -352,7 +352,7 @@ export function RampsLayer({ draft, derived, lookup, highlight, focused, onFocus
                           aria-label={`${shownPinned(s) ? 'Unpin' : 'Pin'} ${s.token}`}
                           pressed={shownPinned(s)}
                           disabled={shownPinned(s) && !ownHere(s)}
-                          onClick={() => togglePin(s)}
+                          onClick={() => togglePin(name, s)}
                         >
                           <PinIcon />
                         </Button>

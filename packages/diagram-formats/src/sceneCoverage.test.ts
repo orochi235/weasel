@@ -2,7 +2,7 @@
  *  has, so one the model gains has to be read back, or said here not to be. */
 import { describe, expect, it } from 'vitest';
 import { DIAGRAM_THEMES, applyDiagramTheme, diagramScene, type DataContainer, type DiagramData, type EdgeStyle, type Row } from '@weasel-js/diagram';
-import type { Samples } from '@weasel-js/registry/testing/sweepCoverage';
+import type { Sample, Samples } from '@weasel-js/registry/testing/sweepCoverage';
 import type { GraphPage } from './document';
 import { documentFromScene } from './fromScene';
 import { MEASURE, THEME, pagedDocScene } from './testing/docScene';
@@ -18,10 +18,11 @@ const [, B, C] = samplePage().data.nodes;
 
 /** What was read for each value of each field but `except`, beside the value. */
 function pairs<T extends object>(base: T, samples: Samples<T>, readBack: (item: T) => object | undefined, except: readonly (keyof T)[] = []) {
+  const byField = samples as unknown as Readonly<Record<keyof T & string, Sample<unknown, T>>>;
   return (Object.keys(samples) as (keyof T & string)[]).filter((f) => !except.includes(f)).flatMap((field) =>
-    samples[field].changes.map((value) => [
+    byField[field].changes.map((value) => [
       `${field} ${JSON.stringify(value)}`,
-      (readBack({ ...base, ...samples[field].given, [field]: value }) as T | undefined)?.[field],
+      (readBack({ ...base, ...byField[field].given, [field]: value }) as T | undefined)?.[field],
       value,
     ] as const));
 }
