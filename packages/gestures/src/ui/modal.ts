@@ -1,5 +1,5 @@
-import { isElement } from '@weasel-js/gestures';
-import { containsComposed, flatParentOf } from '../../elementAt';
+import { isElement } from './domNode';
+import { containsComposed, flatParentOf } from './composedTree';
 /** Whether a key or a paste landed in a modal dialog that the canvas sits behind. */
 
 const DIALOG = '[role="dialog"], [role="alertdialog"]';

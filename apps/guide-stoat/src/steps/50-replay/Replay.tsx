@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import {
-  HOME_VIEW, SceneCanvas, WeaselProvider, useAction, useLatest,
+  HOME_VIEW, SceneCanvas, WeaselProvider, useAction, useEnteredGroup, useLatest,
   type DebugFlags, type FeaturePreset, type SceneCanvasApi,
 } from '@weasel-js/core';
 import { useSelection } from '@weasel-js/editing';
@@ -29,8 +29,15 @@ import './Replay.css';
 const CANVAS_HEIGHT = 300;
 /** The history's width before its seam is dragged, and how far the seam may go where there is room, in CSS pixels. */
 const HISTORY = { value: 220, min: 180, max: 320 };
-/** What the canvas runs: every behavior the kit ships, and Stoat's own preset, as step 47's canvases do. */
-const FEATURES: readonly FeaturePreset[] = [presets.draw, stoatPreset];
+/** Stoat's preset without its context menus. A row chosen in a menu is outside the canvas, so a recording would lose
+ *  it and its replay would not do what the recording did; with no menus declared, a right-click opens none. */
+const REPLAYABLE: FeaturePreset = {
+  ...stoatPreset,
+  contributions: (stoatPreset.contributions ?? []).filter((c) => c.id !== 'stoat.menus'),
+};
+/** What the canvas runs: every behavior the kit ships, and Stoat's own preset, as step 47's canvases do, less its
+ *  menus. */
+const FEATURES: readonly FeaturePreset[] = [presets.draw, REPLAYABLE];
 // --8<-- [start:debug-overlay]
 /** What the debug overlay draws while its switch is on: each region a press tested, and each node's bounds. */
 const OVERLAY: DebugFlags = { hitboxes: true, bounds: true };
@@ -68,12 +75,15 @@ export function ReplayApp({ scene, onTarget }: ReplayAppProps) {
   const canvas = useRef<SceneCanvasApi | null>(null);
   // The tools the canvas publishes, for the one that is active.
   const tools = useLatest(useScopedTools());
+  // The scene's shared entered group, which the canvas uses, given none of its own.
+  const entered = useEnteredGroup(scene);
   const target = useCallback((): ReplayTarget | null => canvas.current && {
     scene,
     canvas: canvas.current,
+    entered,
     tool: () => tools.current?.activeNow() ?? null,
     setTool: (id) => tools.current?.setActive(id),
-  }, [scene, tools]);
+  }, [scene, entered, tools]);
   useLayoutEffect(() => onTarget?.(target), [onTarget, target]);
   // One recorder a document. Handed another scene, the app starts a new one, and what the old one was doing ends with
   // the commit that swaps them, before another event can reach the new document.
@@ -86,8 +96,7 @@ export function ReplayApp({ scene, onTarget }: ReplayAppProps) {
   useAction(actions.record);
   useAction(actions.replay);
   const [overlay, setOverlay] = useState(false);
-  const [dragged, setDragged] = useState(HISTORY.value);
-  const { row, width, seam } = useSplit(HISTORY, dragged);
+  const { row, width, seam } = useSplit(HISTORY);
   return (
     <>
       <Bar label="Replay">
@@ -114,7 +123,7 @@ export function ReplayApp({ scene, onTarget }: ReplayAppProps) {
             <AvoidRouting scene={scene} />
           </SceneCanvas>
         </div>
-        <ResizeHandle {...seam} invert onInput={setDragged} onChange={setDragged} aria-label="Resize history" />
+        <ResizeHandle {...seam} invert aria-label="Resize history" />
         <SidebarPanel className="replay-history" title="History">
           <Disabled when={phase !== 'idle'} reason={HELD[phase]}>
             <HistoryPanel scene={scene} />

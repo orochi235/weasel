@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { patternLength } from '@weasel-js/audio';
-import { viewWorldToScreen, worldPoseOf, type RectPose } from '@weasel-js/core';
+import { placedPagesOf, viewWorldToScreen, worldPoseOf, type RectPose } from '@weasel-js/core';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
 import { defaultConfigOf, labIndexedDbAdapter } from '@weasel-js/labkit';
 import { ID, createFirstScene } from '../40-export/document';
@@ -12,7 +12,8 @@ import { CLICK_LEAD_MS } from './click';
 import { NOTES, PATTERN, STEPS_PER_BEAT } from './pattern';
 import { patternInstrument } from './patternInstrument';
 import { STORAGE_KEY } from './PatternLab';
-import { START_VIEW, Sound } from './Sound';
+import { OPENING, Sound } from './Sound';
+import { openingView } from '../42-scene-motion/opening';
 import { expectPanesFit } from '../37-views/testing/narrowFrame';
 
 type At = { x: number; y: number };
@@ -67,11 +68,15 @@ async function mount() {
   const bar = app.getByRole('toolbar', { name: 'Sound' });
   const log = app.getByRole('region', { name: 'Booked' });
   const trial = await app.findByLabelText('Trial Pattern');
-  const color = (world: At) => colorAt(canvas, viewWorldToScreen(START_VIEW, world));
+  // The view the example opened at: the first page fitted to the canvas's measured size.
+  await expect.poll(() => canvas.getBoundingClientRect().width).toBeGreaterThan(0);
+  const { width, height } = canvas.getBoundingClientRect();
+  const view = openingView(placedPagesOf(createFirstScene())[0]!, { width, height }, OPENING);
+  const color = (world: At) => colorAt(canvas, viewWorldToScreen(view, world));
   await expect.poll(() => color(IN_START)).toBe(START);
   const pointer = (type: string, world: At) => {
     const rect = canvas.getBoundingClientRect();
-    const at = viewWorldToScreen(START_VIEW, world);
+    const at = viewWorldToScreen(view, world);
     canvas.dispatchEvent(new PointerEvent(type, {
       bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', isPrimary: true,
       button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: rect.left + at.x, clientY: rect.top + at.y,

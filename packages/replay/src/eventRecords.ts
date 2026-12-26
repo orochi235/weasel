@@ -1,5 +1,8 @@
 /** Each DOM input event as the `RecordedEvent` a recording keeps of it. */
-import { MOD_ALT, MOD_ALTGRAPH, MOD_CTRL, MOD_META, MOD_SHIFT, type PointerType, type RecordedEvent, type RecordedPointer } from './recording';
+import {
+  MOD_ALT, MOD_ALTGRAPH, MOD_CTRL, MOD_META, MOD_SHIFT,
+  type PointerType, type RecordedClipboardItem, type RecordedEvent, type RecordedPaste, type RecordedPointer,
+} from './recording';
 
 /** The physical key a key event names: its `code`, or with none its `key` case-folded, since Shift pressed mid-hold
  *  changes the `key` its release reports. */
@@ -81,6 +84,19 @@ export function menuRecordOf(e: MouseEvent, t: number, target: Target): Recorded
     type: 'contextmenu', t, target, clientX: e.clientX, clientY: e.clientY,
     button: e.button, buttons: e.buttons, ...modifiersOf(e),
   };
+}
+
+/** A paste, with its clipboard's flavors copied now, while they are readable: each string type's text, and each
+ *  file. Null when the clipboard holds nothing. */
+export function pasteRecordOf(e: ClipboardEvent, t: number, target: Target): RecordedPaste | null {
+  const cd = e.clipboardData;
+  if (!cd) return null;
+  const items: RecordedClipboardItem[] = [];
+  for (const type of Array.from(cd.types ?? [])) {
+    if (type !== 'Files') items.push({ kind: 'string', type, data: cd.getData(type) });
+  }
+  for (const file of Array.from(cd.files ?? [])) items.push({ kind: 'file', type: file.type, name: file.name, file });
+  return items.length === 0 ? null : { type: 'paste', t, items, target };
 }
 
 export function wheelRecordOf(we: WheelEvent, t: number, target: Target): RecordedEvent {

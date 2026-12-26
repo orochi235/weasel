@@ -41,6 +41,23 @@ export interface RecordingBaseline<TView = unknown> {
   /** The undo stack paired with `scene`, in the host's form, so an Undo the recording holds reaches edits made before
    *  it began. Absent, a replay starts with an empty one. */
   history?: unknown;
+  /** What Transform Again would repeat at `start()`, as core's `readTransformMemory` reads it, `null` for nothing, so
+   *  a recorded repeat does what it did rather than whatever transform the host made since. Absent, a replay keeps
+   *  the host's. */
+  transformAgain?: RecordedTransformMemory | null;
+}
+
+/** What a scene remembers for Transform Again, as a recording keeps it: core's `TransformMemory`, whose transforms
+ *  the recorder reads only as far as their `kind`. */
+export interface RecordedTransformMemory {
+  readonly transform: { readonly kind: string };
+  /** The ids selected once the transform landed. */
+  readonly subject: readonly string[];
+  /** For a duplicate, each placement of its copies: the duplicate landing them there, and each copy's pose there. */
+  readonly placements?: readonly {
+    readonly transform: { readonly kind: string };
+    readonly poses: readonly (readonly [string, unknown])[] | null;
+  }[];
 }
 
 /** A guide line a recording began with: `axis` `'x'` is a vertical line at `x = offset`, and `span` the stretch on
@@ -83,6 +100,7 @@ export const MOD_ALTGRAPH = 16;
 export const POINTER_TYPES = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'pointerleave'] as const;
 export const KEY_TYPES = ['keydown', 'keyup'] as const;
 export const MOUSE_TYPES = ['wheel', 'contextmenu'] as const;
+export const CLIPBOARD_TYPES = ['paste'] as const;
 
 export type PointerType = RecordedPointer['type'];
 
@@ -132,14 +150,26 @@ export interface RecordedEventFields {
   target: 'canvas' | 'document' | 'other';
 }
 
+/** One flavor of a recorded paste's clipboard: a string under its type, as `DataTransfer.getData` gave it, or a pasted
+ *  file. A recording in memory holds the file itself; `serializeRecording` writes its bytes into the file and
+ *  `deserializeRecording` makes it a `File` again. */
+export type RecordedClipboardItem =
+  | { kind: 'string'; type: string; data: string }
+  | { kind: 'file'; type: string; name: string; file: Blob };
+
 /** A pointer event in a recording, with the client position it fired at. */
 export type RecordedPointer = RecordedEventFields & { type: (typeof POINTER_TYPES)[number]; clientX: number; clientY: number };
 
-/** Positioned events require client coordinates. Keyboard events require the key reported by the browser. */
+/** A paste the canvas's dispatcher took, with the clipboard's flavors as they were during it. */
+export type RecordedPaste = RecordedEventFields & { type: (typeof CLIPBOARD_TYPES)[number]; items: readonly RecordedClipboardItem[] };
+
+/** Positioned events require client coordinates. Keyboard events require the key reported by the browser, and a
+ *  paste its clipboard's items. */
 export type RecordedEvent = RecordedEventFields & (
   | RecordedPointer
   | { type: (typeof MOUSE_TYPES)[number]; clientX: number; clientY: number }
   | { type: (typeof KEY_TYPES)[number]; key: string }
+  | RecordedPaste
 );
 
 /** A `RecordedEvent`'s modifier state as the flags the DOM event constructors expect.

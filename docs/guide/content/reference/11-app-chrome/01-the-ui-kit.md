@@ -520,12 +520,14 @@ Gestures, actions, and bindings are [§5.1](../05-input/01-gestures.md), [§5.3]
 | `onInput(next)` | Required | Every drag move and keyboard step, clamped to `[min, max]`. Drive the live size from it. |
 | `onChange(next)` | | Once when a drag ends or a key step settles. Persist here. |
 | `orientation` | `'vertical'` | Which way the handle runs: a vertical bar between side-by-side panes, dragged horizontally. |
-| `invert` | | Flip the drag, for a pane docked to the trailing edge (a right sidebar, a bottom drawer). |
+| `invert` | | The pane is on the handle's trailing side, after it along the row (an end sidebar, a bottom drawer). A vertical handle reads its own inline direction, so the same `invert` holds in a right-to-left row, where that side is the left. |
+| `onCancel()` | | A drag ended with nothing to keep; `onInput` has just had the starting size back. |
 | `step` | `1` | Arrows step by it (Shift by ten), and drags snap to it. |
 
 - **A value snaps to the step, then clamps**: `min` and `max` win over the grid.
 - **Arrows step, Home and End jump to the bounds.**
-- **Escape during a drag puts the pane back** to where it began. Any other cancel settles where the drag left it.
+- **A drag given up puts the pane back** to where it began: Escape, a canceled pointer, the window losing focus, or a
+  release where it began. `onInput` hears the starting size, then `onCancel`.
 - **The handle keeps nothing across reloads.** The caller stores what `onChange` reports and passes it back as
   `value`. `PrefsForm`'s rail layout is the pattern: `railWidth` comes in, and `onRailWidthChange` reports a drag's
   width once for the owner to keep.

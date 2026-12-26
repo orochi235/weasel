@@ -199,7 +199,7 @@ The example is Stoat's first document in a small app of its own, with no session
 |---|---|
 | `Views.tsx` | The theme and the kit's providers, the scene, its selection, the yoke, the palette, the seam, and the two views. |
 | `Pane.tsx` | One view: a header naming it, and a canvas that fills its pane. |
-| `split.ts` | How far the seam may go in the row the views share. |
+| `split.ts` | How far the seam may go in the row the views share, and the width it settled on and the one being dragged. |
 | `minimap.ts` | The minimap's camera and place, the aim source for a view on another canvas, and the entry the left view carries. |
 | `Views.css` | The layout, in the theme's tokens. The left pane's width is the seam's, carried in a custom property. |
 
@@ -211,8 +211,13 @@ from `theme.ts`. Each view opens at a fixed camera, so the test knows where ever
 --8<-- "stoat/src/steps/37-views/Views.tsx:view-starts"
 ```
 
-The seam's range assumes a row wide enough for both views, so `useSplit` measures the row and narrows it. The width
-last dragged is kept as it was, and a wider frame gives it back:
+The seam's range assumes a row wide enough for both views, so `useSplit` measures the row and narrows it. It holds
+two widths: the live one while the seam is dragged, and the one the last drag settled on. A narrow row clamps only
+what is drawn, so a wider frame gives the settled width back. A drag starts from the width drawn, and one given up,
+by Escape or a release where it began, hands that start back, which `useSplit` takes as clearing the live width
+rather than as a new width to keep. The hook hands the `ResizeHandle` all three callbacks with its bounds, and an
+owner that must outlive the row, as Chapter 38's tabs do, can hold the settled width instead. How far the seam may
+go:
 
 ```tsx
 --8<-- "stoat/src/steps/37-views/split.ts:pane-bounds"

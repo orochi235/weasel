@@ -45,14 +45,18 @@ function useEntries<V>(reflection: Reflection<V> | undefined): readonly Reflecte
 }
 // --8<-- [end:use-entries]
 
-/** An action as the list shows it: its id, its label, the scope that holds it, and the registrants it covers. */
-function actionRow(
+/** An action as the list shows it: its id, its label, the scope that holds it, and the registrants it covers. One
+ *  live at the canvas covers the canvas's own shadowed registrants and, beneath those, the root's for the same id,
+ *  its live one included, which takes over once the canvas lets go. */
+export function actionRow(
   action: Action, atCanvas: readonly ReflectedEntry<Action>[], atRoot: readonly ReflectedEntry<Action>[],
 ): Row {
   const here = atCanvas.find((entry) => entry.key === action.id);
-  const entry = here ?? atRoot.find((e) => e.key === action.id);
-  const over = entry?.shadowed.map((registrant) => registrant.value.label ?? registrant.value.id) ?? [];
-  const scope = here ? 'canvas' : entry ? 'root' : '';
+  const root = atRoot.find((e) => e.key === action.id);
+  // Bottom of the stack first, as `shadowed` lists it.
+  const covered = [...(root ? [...root.shadowed, ...(here ? [root.live] : [])] : []), ...(here?.shadowed ?? [])];
+  const over = covered.map((registrant) => registrant.value.label ?? registrant.value.id);
+  const scope = here ? 'canvas' : root ? 'root' : '';
   return {
     key: action.id,
     name: action.id,

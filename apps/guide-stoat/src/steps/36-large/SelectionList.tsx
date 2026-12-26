@@ -36,7 +36,7 @@ export function nameOf(scene: StoatScene, node: StoatNode): string {
   const children = scene.childrenOf(node.id).flatMap((id) => scene.get(id) ?? []);
   if (node.kind === 'group') return `Group (${children.filter(isListed).map((child) => nameOf(scene, child)).join(', ')})`;
   const label = children.find((child) => child.data?.role === 'label')?.data;
-  return label?.role === 'label' ? label.text : node.id;
+  return label?.role === 'label' && label.text.trim() !== '' ? label.text : node.id;
 }
 
 /** How deep a row is indented: its ancestors, not counting the page and the page run above them. */

@@ -68,21 +68,36 @@ function createGestureViewport(current: () => Viewport3d): () => Viewport3d | nu
 export function createNodeAtPoint3dDep<TData, TLayer extends string>(
   world: World3d<TData, TLayer>,
   viewId?: string | null,
+  opts: Pick3dOptions<TData, TLayer> = {},
 ): NodeAtPointDep {
-  return (point, exclude) => pickOnRay(world, viewId, point, exclude);
+  return (point, exclude) => {
+    const ray = rayAt(viewportOf(world, viewId), point);
+    if (!ray) return null;
+    // The ray spans near to far plane at t 0..1.
+    return worldPickIndex(world).nearestOnRay(
+      ray, exclude ? new Set(exclude) : null, 1, undefined, lodStateOf(world, viewId), blocksOf(opts),
+    );
+  };
 }
 
-function pickOnRay<TData, TLayer extends string>(
-  world: World3d<TData, TLayer>,
-  viewId: string | null | undefined,
-  point: { x: number; y: number },
-  exclude?: Iterable<NodeId>,
-  layerIsPainted?: (layer: string) => boolean,
-): NodeId | null {
-  const ray = rayAt(viewportOf(world, viewId), point);
-  if (!ray) return null;
-  // The ray spans near to far plane at t 0..1.
-  return worldPickIndex(world).nearestOnRay(ray, exclude ? new Set(exclude) : null, 1, layerIsPainted, lodStateOf(world, viewId));
+/** Options for `createPickNearest` and `createNodeAtPoint3dDep`. */
+export interface Pick3dOptions<TData, TLayer extends string> {
+  /**
+   * The nodes that stop a ray without being answered, such as an opaque floor that takes no press: a pick answers only
+   * what the ray enters no further along it than the nearest of these it enters, a tie going to the answer. One the
+   * view does not show (hidden, on a layer it does not paint, faded to nothing, or left out of what it drew) stops
+   * nothing; `pickable` and a lock do not matter. Absent, nothing blocks, and a node the pick gates pass over leaves
+   * the one behind it pickable.
+   */
+  blocks?: (node: Node3d<TData, TLayer>) => boolean;
+}
+
+/** `opts.blocks` as the pick index takes it. */
+function blocksOf<TData, TLayer extends string>(
+  opts: Pick3dOptions<TData, TLayer>,
+): ((node: Node3d<never, never>) => boolean) | undefined {
+  const { blocks } = opts;
+  return blocks && ((node) => blocks(node as unknown as Node3d<TData, TLayer>));
 }
 
 /**
@@ -90,14 +105,16 @@ function pickOnRay<TData, TLayer extends string>(
  * the point names enters, back to front with the nearest last, cast from the
  * camera of the view the pick is asked for, passing over the layers that view
  * does not paint. The canvas takes the nearest its own gates leave, so a front
- * solid it gates out leaves the one behind it pickable.
+ * solid it gates out leaves the one behind it pickable, unless `opts.blocks` names it.
  */
 export function createPickNearest<TData, TLayer extends string>(
   world: World3d<TData, TLayer>,
+  opts: Pick3dOptions<TData, TLayer> = {},
 ): (point: { x: number; y: number }, view?: PickingView) => NodeId[] {
+  const blocks = blocksOf(opts);
   return (point, view) => {
     const ray = rayAt(viewportOf(world, view?.viewId), point);
-    return ray ? worldPickIndex(world).onRay(ray, null, 1, layerGateOf(view), lodStateOf(world, view?.viewId)) : [];
+    return ray ? worldPickIndex(world).onRay(ray, null, 1, layerGateOf(view), lodStateOf(world, view?.viewId), blocks) : [];
   };
 }
 

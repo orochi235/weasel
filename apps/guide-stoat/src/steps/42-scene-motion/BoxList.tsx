@@ -9,7 +9,7 @@ function boxesOf(scene: StoatScene): { id: NodeId; name: string }[] {
   return scene.nodesOnLayer('boxes').flatMap((node) => {
     if (node.data?.role !== 'box') return [];
     const label = scene.childrenOf(node.id).map((id) => scene.get(id)?.data).find((data) => data?.role === 'label');
-    return [{ id: node.id, name: label?.role === 'label' ? label.text : node.id }];
+    return [{ id: node.id, name: label?.role === 'label' && label.text.trim() !== '' ? label.text : node.id }];
   });
 }
 

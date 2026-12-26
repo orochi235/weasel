@@ -84,6 +84,28 @@ describe('recordingIO', () => {
     }
   });
 
+  it('deserializeRecording reads what Transform Again remembered, or nothing, and refuses a malformed memory', async () => {
+    const read = (rec: unknown) => deserializeRecording(new Blob([JSON.stringify(rec)], { type: 'application/json' }));
+    const base = { version: 2, scene: { nodes: [] }, view: { x: 0, y: 0, zoom: 1 } };
+    for (const transformAgain of [
+      null,
+      { transform: { kind: 'translate', dx: 4, dy: 0 }, subject: ['a'] },
+      {
+        transform: { kind: 'duplicate', dx: 4, dy: 0 }, subject: ['c'],
+        placements: [{ transform: { kind: 'duplicate', dx: 4, dy: 0 }, poses: [['c', { x: 4, y: 0 }]] }, { transform: { kind: 'duplicate', dx: 4, dy: 0 }, poses: null }],
+      },
+    ]) {
+      const kept = { ...sample, scene: { ...base, transformAgain } };
+      expect(await read(kept)).toEqual(kept);
+    }
+    for (const transformAgain of [
+      'translate', { subject: ['a'] }, { transform: {}, subject: ['a'] }, { transform: { kind: 'rotate' }, subject: [1] },
+      { transform: { kind: 'duplicate' }, subject: [], placements: [{ transform: { kind: 'duplicate' }, poses: [[1, {}]] }] },
+    ]) {
+      await expect(read({ ...sample, scene: { ...base, transformAgain } })).rejects.toThrow('not an input recording');
+    }
+  });
+
   it('deserializeRecording reads a baseline of no tool, a selection, and tool options, and refuses malformed ones', async () => {
     const read = (rec: unknown) => deserializeRecording(new Blob([JSON.stringify(rec)], { type: 'application/json' }));
     const base = { version: 2, scene: { nodes: [] }, view: { x: 0, y: 0, zoom: 1 } };

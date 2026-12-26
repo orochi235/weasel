@@ -19,7 +19,7 @@ function nameOf(scene: StoatScene, node: StoatNode): string {
   const children = scene.childrenOf(node.id).flatMap((id) => scene.get(id) ?? []);
   if (node.kind === 'group') return `Group (${children.map((child) => nameOf(scene, child)).join(', ')})`;
   const label = children.find((child) => child.data.role === 'label')?.data;
-  return label?.role === 'label' ? label.text : node.id;
+  return label?.role === 'label' && label.text.trim() !== '' ? label.text : node.id;
 }
 
 /** Every box and group, as the kit's item list. A click on a row, or Enter or Space on it, goes to the selection's

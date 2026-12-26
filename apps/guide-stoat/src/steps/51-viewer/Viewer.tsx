@@ -5,7 +5,7 @@ import { keyLegendsFromMods } from '@weasel-js/gestures';
 import { ThemeProvider } from '@weasel-js/theme/react';
 import { Bar } from '@weasel-js/ui/components/Bar';
 import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
-import { ICONS } from '../36-large/icons';
+import { VIEWER_ICONS } from './icons';
 import { stoatTheme } from '../47-diagram/theme';
 import { stoatRuntime } from '../48-feature/runtime';
 import { openSavedDocument, type ViewerScene } from './document';
@@ -24,7 +24,7 @@ export function Viewer() {
   const [scene] = useState(openSavedDocument);
   return (
     <ThemeProvider theme={stoatTheme} selection={{ mode: 'auto' }} className="viewer">
-      <WeaselProvider icons={ICONS}><ViewerApp scene={scene} /></WeaselProvider>
+      <WeaselProvider icons={VIEWER_ICONS}><ViewerApp scene={scene} /></WeaselProvider>
     </ThemeProvider>
   );
 }

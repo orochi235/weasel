@@ -34,6 +34,28 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   packages are inlined and give their `browser` export, and one that cannot be evaluated in Node fails the build. Node
   itself loads a CommonJS package, so what that package requires still resolves under Node's conditions (the fixer's
   call: `prefs.store` D102).
+## Audit scour fix 1979 (2026-12-26): replay records pastes
+
+- 2026-12-26 (the ruling's direction, scour fix 1979): a recording keeps a `paste` the canvas's dispatcher took, with
+  its clipboard's string flavors and files copied during the event, heard on the window in the capture phase. A paste
+  into an editable field or a modal is left out, as the paste channel leaves it, and one whose default no binding
+  prevented by the end of its dispatch is dropped, so a recording never keeps clipboard content the canvas did not
+  use. Replay sends it as a bubbling, cancelable `ClipboardEvent` with a `DataTransfer` of those items. A recording
+  holds a pasted file as the `Blob` in memory; `serializeRecording` writes its bytes as base64 and
+  `deserializeRecording` makes it a `File` again. Older versions refuse a file holding a paste. OS drops stay out
+  (`apps.guide-stoat.src.steps.part4_2` D18).
+
+## Audit scour fix 1979 (2026-12-26): replay holds live input
+
+- 2026-12-26 (the ruling's direction, scour fix 1979): `replayRecording` holds live input off its canvas from before
+  `beforeFirstEvent` until its last cancel and release, rather than letting a live press stop the replay: pointer,
+  wheel, menu, drop and pinch events aimed at the canvas, a move anywhere of a pointer the replay holds, a paste the
+  canvas's dispatcher would take, and every key but one a focused control, a menu or a field owns. It tells its own
+  events apart by dispatching them inside a flag, not by `isTrusted`, so synthetic test input is held too. It starts by
+  dispatching a `blur` at the canvas's window, which ends a live gesture or key held as Replay was pressed, before the
+  baseline loads. A live release off the canvas still reaches the page, so a click on a Stop button works mid-drag, and
+  the dispatcher's window-capture modifier listeners, added before the hold, still hear a live modifier key
+  (`apps.guide-stoat.src.steps.part4_2` D13).
 
 ## Audit scour fix 1950 (2026-12-26): animator's end delivery
 

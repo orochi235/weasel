@@ -1,9 +1,10 @@
-import { useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import {
-  HOME_VIEW, SceneCanvas, WeaselProvider, toolSet, useEditingSession, type FeaturePreset,
+  HOME_VIEW, SceneCanvas, VIEW_TOOLS, WeaselProvider, toolSet, useEditingSession, type FeaturePreset,
 } from '@weasel-js/core';
 import { SELECT_TOOLS, useSelection } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
+import { useScopedTools } from '@weasel-js/routing/react';
 import { ThemeProvider } from '@weasel-js/theme/react';
 import { Bar } from '@weasel-js/ui/components/Bar';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
@@ -30,8 +31,9 @@ const HISTORY = { value: 220, min: 180, max: 320 };
 const COMPOSER: readonly FeaturePreset[] = [presets.draw, stoatFeature];
 /** A player's canvas: panning and zooming, and the runtime half alone. */
 const PLAYER: readonly FeaturePreset[] = [presets.view, stoatRuntime];
-/** The palette: the kit's select set, then the feature's own. */
-const PALETTE = toolSet<string>('feature', [SELECT_TOOLS, BOX_TOOLS]);
+/** The palette: the kit's select set, the feature's own, and the hand. It shows only what the canvas mounts, so the
+ *  player's palette is the hand alone. */
+const PALETTE = toolSet<string>('feature', [SELECT_TOOLS, BOX_TOOLS, VIEW_TOOLS]);
 // --8<-- [end:composer-and-player]
 
 /** Stoat's theme, followed in the system's color mode, and the kit's providers with Stoat's glyphs, above the app. */
@@ -52,8 +54,8 @@ function FeatureApp() {
   const session = useEditingSession(scene, { readOnly: !editing });
   useSyncExternalStore(session.subscribe, session.getVersion, session.getVersion);
   const selection = useSelection({ scene: session, mode: 'multiple' });
-  const [dragged, setDragged] = useState(HISTORY.value);
-  const { row, width, seam } = useSplit(HISTORY, dragged);
+  const { row, width, seam } = useSplit(HISTORY);
+  useToolFor(editing);
   // --8<-- [start:tool-palette]
   return (
     <>
@@ -77,7 +79,7 @@ function FeatureApp() {
             claimKeys
           />
         </div>
-        <ResizeHandle {...seam} invert onInput={setDragged} onChange={setDragged} aria-label="Resize history" />
+        <ResizeHandle {...seam} invert aria-label="Resize history" />
         <SidebarPanel className="feature-history" title="History">
           <Disabled when={!editing} reason="Editing is off">
             <HistoryPanel scene={session} />
@@ -87,4 +89,18 @@ function FeatureApp() {
     </>
   );
   // --8<-- [end:tool-palette]
+}
+
+/** Makes Select active when Editing turns on and the hand when it turns off: the player mounts no Select, and a
+ *  canvas's starting tool is chosen only as it mounts. The switch waits for the canvas to publish tools holding the
+ *  one it wants. */
+function useToolFor(editing: boolean) {
+  const tools = useScopedTools();
+  const settled = useRef(editing);
+  useEffect(() => {
+    const want = editing ? 'select' : 'hand';
+    if (settled.current === editing || !tools?.has(want)) return;
+    settled.current = editing;
+    tools.setActive(want);
+  }, [editing, tools]);
 }
