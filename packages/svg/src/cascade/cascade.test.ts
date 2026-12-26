@@ -227,6 +227,13 @@ describe('stylesheet cascade', () => {
     expect(deriveStyle(parent, get('r'))['fill']).toBe('#f00');
   });
 
+  it('reads a <style> of SVG, of XHTML, or of no namespace, and of no other', () => {
+    const fill = (style: string, root = 'xmlns="http://www.w3.org/2000/svg"') => ownProp(els(`<svg ${root}>${style}<rect id="r"/></svg>`)('r'), 'fill');
+    expect(fill('<s:style xmlns:s="http://www.w3.org/2000/svg">rect{fill:red}</s:style>')).toBe('red');
+    expect(fill('<h:style xmlns:h="http://www.w3.org/1999/xhtml">rect{fill:red}</h:style>')).toBe('red');
+    expect(fill('<style>rect{fill:red}</style>', '')).toBe('red');
+    expect(fill('<app:style xmlns:app="urn:app">rect{fill:red}</app:style>')).toBeNull();
+  });
   it('ignores a <style> whose type is not CSS', () => {
     const get = els(
       '<svg xmlns="http://www.w3.org/2000/svg"><style type="text/less">.a{fill:#f00}</style>'

@@ -44,6 +44,10 @@ export type StyleContext = Readonly<Partial<Record<InheritedPropertyName, string
 /** The empty cascade — seeds the root. */
 export const EMPTY_STYLE: StyleContext = {};
 
+const XHTML_NS = 'http://www.w3.org/1999/xhtml';
+/** Whether a `<style>` is SVG's, or XHTML's, which browsers apply inside an SVG too. */
+const isStyle = (style: Element): boolean => tagOf(style) === 'style' || style.namespaceURI === XHTML_NS;
+
 function appliesAsCss(style: Element, ctx: StylesheetContext): boolean {
   const type = style.getAttribute('type')?.trim().toLowerCase();
   if (type && type !== 'text/css') return false;
@@ -143,10 +147,9 @@ function collectRules(
   };
   const layers = new CascadeLayers();
   const rules: StyleRule[] = [];
-  const styles = doc.getElementsByTagNameNS('*', 'style');
-  for (let i = 0; i < styles.length; i++) {
-    if (!appliesAsCss(styles[i], ctx)) continue;
-    appendAll(rules, parseStylesheet(styles[i].textContent ?? '', rules.length, ctx, layers));
+  for (const style of Array.from(doc.getElementsByTagNameNS('*', 'style'))) {
+    if (!isStyle(style) || !appliesAsCss(style, ctx)) continue;
+    appendAll(rules, parseStylesheet(style.textContent ?? '', rules.length, ctx, layers));
   }
   const ranks = layers.ranks();
   const rankOf = (r: { layer: string }): number => ranks.get(r.layer) ?? 0;
