@@ -9682,3 +9682,7 @@ Calls the lanes made without a ruling:
   shift stayed, was the alternative; it made a behavior that answers relative to what it is handed add its shift
   again on every carry frame. On resume the end's offset from the pointer is the carried end as the snap left it,
   before the behaviors, less the pointer, and it applies to every later move of the gesture.
+- 2026-12-26 (the ruling's direction, routing D67): `PointerWorldPos` is readonly throughout (`readonly world:
+  Readonly<WorldPoint>; readonly viewId`). `get()` and `usePointerPosition()` hand out the store's own snapshot,
+  the `useSyncExternalStore` value, so it keeps its identity and is not copied on read; an edit goes through `set`
+  with a new value. Copying on every read, which would break the snapshot's identity, was the alternative.
