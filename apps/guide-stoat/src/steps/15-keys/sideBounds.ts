@@ -15,13 +15,13 @@ export function sideBounds(bodyWidth: number, content: number, chrome: number) {
   return { min, max, stacked: bodyWidth > 0 && room < min };
 }
 
-/** What the `.stoat-side` inside `body` takes from its width for its border and scrollbar, measured again each time
- *  the body's width changes. */
-export function useSideChrome(body: RefObject<HTMLElement | null>, bodyWidth: number): number {
+/** What the `.stoat-side` inside `bodyRef` takes from its width for its border and scrollbar, measured again each
+ *  time the body's width changes. */
+export function useSideChrome(bodyRef: RefObject<HTMLElement | null>, bodyWidth: number): number {
   const [chrome, setChrome] = useState(0);
   useLayoutEffect(() => {
-    const panels = body.current?.querySelector<HTMLElement>('.stoat-side');
+    const panels = bodyRef.current?.querySelector<HTMLElement>('.stoat-side');
     if (panels) setChrome(panels.offsetWidth - panels.clientWidth);
-  }, [body, bodyWidth]);
+  }, [bodyRef, bodyWidth]);
   return chrome;
 }
