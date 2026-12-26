@@ -123,3 +123,16 @@ describe('createElementTarget holding a value that may be undefined', () => {
     expect(() => createElementTarget<number | undefined>({ element, axes, style })).toThrow(/give `value`/);
   });
 });
+
+describe('createElementTarget given named axes', () => {
+  it('answers to those names', () => {
+    const element = fakeElement();
+    const t = createElementTarget({
+      element, value: 1, style: (v: number) => ({ opacity: v }),
+      axes: { count: 1, names: ['opacity'], to: (v: number) => [v], from: (a) => a[0]! },
+    });
+    expect(t.axisIndexes(['opacity'])).toEqual([0]);
+    // @ts-expect-error the axis is called opacity
+    expect(() => t.axisIndexes(['alpha'])).toThrow();
+  });
+});

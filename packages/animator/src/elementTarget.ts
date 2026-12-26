@@ -1,3 +1,4 @@
+import type { AxisPaths } from './axisNames';
 import { createTarget, stateOf, type Target, type TargetAxes, type TargetState } from './target';
 
 /** CSS for one value, by property as `Element.animate` takes a keyframe's: camelCase
@@ -28,7 +29,7 @@ export interface StyledElement {
 }
 
 /** What every {@link ElementTargetOptions} takes, whichever way it keeps its value. */
-export interface ElementTargetBase<T> {
+export interface ElementTargetBase<T, N extends string = string> {
   /** The element the value is shown on. */
   element: StyledElement;
   /** The CSS a value shows as. A run whose CSS names only `transform`, `translate`, `rotate`,
@@ -36,13 +37,13 @@ export interface ElementTargetBase<T> {
    *  names and a later value's leaves out is taken off the element. */
   style(value: T): ElementStyle;
   /** How `T` maps to numbers, as `createTarget` takes it. */
-  axes?: TargetAxes<T>;
+  axes?: TargetAxes<T, N>;
   /** Keyframes a second a run handed to the compositor is sampled into: positive and finite. Default 60. */
   sampleRate?: number;
 }
 
 /** An element target that holds its value itself. */
-export interface ElementTargetHeld<T> extends ElementTargetBase<T> {
+export interface ElementTargetHeld<T, N extends string = string> extends ElementTargetBase<T, N> {
   /** The value it starts at, which the target then holds. The element shows it once the target is made. */
   value: T;
   get?: undefined;
@@ -50,7 +51,7 @@ export interface ElementTargetHeld<T> extends ElementTargetBase<T> {
 }
 
 /** An element target whose value the caller keeps. */
-export interface ElementTargetKept<T> extends ElementTargetBase<T> {
+export interface ElementTargetKept<T, N extends string = string> extends ElementTargetBase<T, N> {
   value?: undefined;
   /** The committed value, where the caller keeps it. The element shows it once the target is made. */
   get(): T;
@@ -60,7 +61,7 @@ export interface ElementTargetKept<T> extends ElementTargetBase<T> {
 
 /** What {@link createElementTarget} takes: a `value` for the target to hold, or `get` and `set`
  *  to keep the value yourself, never both. */
-export type ElementTargetOptions<T> = ElementTargetHeld<T> | ElementTargetKept<T>;
+export type ElementTargetOptions<T, N extends string = string> = ElementTargetHeld<T, N> | ElementTargetKept<T, N>;
 
 /** The properties a browser animates off its main thread. */
 export const COMPOSITOR_PROPERTIES: ReadonlySet<string> = new Set(['transform', 'translate', 'rotate', 'scale', 'opacity']);
@@ -118,8 +119,12 @@ function writeStyle(el: StyledElement, css: ElementStyle, written: Set<string>):
  * A {@link Target} shown as an element's inline style, written as it is made. Every animation on it works as on any
  * target. One given `compositor: 'auto'` or `'require'` that runs alone on it, with no `onTick`,
  * and whose CSS is all compositor properties, is handed to `Element.animate` and runs off the
- * main thread.
+ * main thread. Given `axes` with `names`, the target answers to those names, as `createTarget`'s does.
  */
+export function createElementTarget<T, const N extends string = string>(
+  opts: ElementTargetOptions<T, N> & { axes: TargetAxes<T, N> & { names: readonly N[] } },
+): Target<T, AxisPaths<N>>;
+export function createElementTarget<T>(opts: ElementTargetOptions<T>): Target<T>;
 export function createElementTarget<T>(opts: ElementTargetOptions<T>): Target<T> {
   const { element, style } = opts;
   let held = opts.value as T;
