@@ -29,6 +29,13 @@ describe('placeLineAlong', () => {
     expect(drawn).toEqual([true, true, true, true, true, true, false, false, false, false]);
   });
 
+  test('drops an item on a closed shape once its middle, not its start, is a whole lap on from the first start', () => {
+    const circle = arcShape({ center: C, radius: 100 / (2 * Math.PI), start: 0, end: 0 });
+    // The second starts 90 on, inside the lap, but its middle is 105 on.
+    const { drawn } = placeLineAlong(circle, [90, 30], 60, { gap: 0 });
+    expect(drawn).toEqual([true, false]);
+  });
+
   test('carries a line straight on past an open shape’s end, and draws it', () => {
     const line = lineShape(C, { x: 100, y: 0 });
     const { places, drawn } = placeLineAlong(line, [20, 20], 100);

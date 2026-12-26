@@ -16,7 +16,7 @@ import { bandParts, type LaidItem } from './textAlongBands';
  * follows the path; a color glyph keeps its advance and paints nothing. An item's bands — underline, strikethrough and
  * overline — join their alike neighbors' and bend with the path as one ribbon, while the glyphs stay rigid.
  * On an open path an item whose middle falls past either end is not drawn; on a closed one the text wraps past the
- * seam, and an item a whole lap on from the first item's start is not drawn.
+ * seam, and an item whose middle is a whole lap on from the first item's start is not drawn.
  */
 export interface TextAlongEffect extends PathEffectOptions {
   kind: 'textAlong';
