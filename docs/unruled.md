@@ -9340,3 +9340,7 @@ Calls the lanes made without a ruling:
   throws a `RangeError` on an impulse with other than 1, 2 or 4 channels, first, before a node is made or the buffer
   resampled. `impulseResponse` keeps any channel count, its doc noting the convolver's limit. Downmixing, which would
   invent a room, was the alternative.
+- 2026-12-25 (the ruling's direction, audio.engine D43): one table of a `DynamicsCompressorNode`'s ranges (threshold
+  -100..0 dB, knee 0..40 dB, ratio 1..20, attack and release 0..1000 ms) and one check reading it, `checkCompressorParam`,
+  run by `createCompressorEffect` before any node is made and handed to `createCompressorNode` as its `checkParam`.
+  Clamping quietly, as the node does, was the alternative.

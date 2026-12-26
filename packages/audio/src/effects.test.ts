@@ -206,6 +206,33 @@ describe('createDelayEffect', () => {
   });
 });
 
+describe('createCompressorEffect ranges', () => {
+  const RANGES = {
+    threshold: [-100, 0], knee: [0, 40], ratio: [1, 20], attack: [0, 1000], release: [0, 1000],
+  } as const;
+
+  it('takes every setting at each end of the range the node runs', () => {
+    for (const [param, [min, max]] of Object.entries(RANGES)) {
+      for (const value of [min, max]) {
+        expect(() => createCompressorEffect(setup() as never, { [param]: value })).not.toThrow();
+      }
+    }
+  });
+
+  it('refuses one just past either end, or not a number, before making a node', () => {
+    for (const [param, [min, max]] of Object.entries(RANGES)) {
+      for (const value of [min - 0.001, max + 0.001, Number.NaN]) {
+        const ctx = setup();
+        let made = 0;
+        const make = ctx.createDynamicsCompressor.bind(ctx);
+        ctx.createDynamicsCompressor = () => { made += 1; return make(); };
+        expect(() => createCompressorEffect(ctx as never, { [param]: value })).toThrow(RangeError);
+        expect(made).toBe(0);
+      }
+    }
+  });
+});
+
 describe('createCompressorEffect', () => {
   it('compresses into a makeup gain', () => {
     const ctx = setup();
