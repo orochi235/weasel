@@ -9326,3 +9326,8 @@ Calls the lanes made without a ruling:
 - 2026-12-25 (the ruling's direction, audio.engine D51): `StreamOptions` declares `when?: undefined` and
   `detune?: undefined`, so a wider options object stops compiling; `restream` throws a `TypeError` on a defined `when`
   before anything launches, and hands `launch` its options without `detune`.
+- 2026-12-25 (the ruling's direction, audio.engine D39): each insert slot owns the end of its bypass crossfade
+  (`Slot.bypassEnd`), written by `writeBypass` (none for a step) and cleared when its nodes are torn down. The pump reads
+  a thunk, the latest end among the chain's slots, the graph's live ones and the one leaving, in place of `hold(at)`'s
+  rising chain-wide time; a bypass, or a settle after an edit, that moves it cancels an armed wait and evaluates again.
+  A wait that a closed context ended is not armed again for the same or an earlier time.

@@ -118,19 +118,27 @@ export function createInsertChain(
     step.slot.moved = 0;
     return route.begin(step, ms);
   };
-  const { pump, settled, hold, stop } = createInsertPump(ctx, timers, fade, next, begin);
+  // The latest bypass crossfade among the slots the graph holds, or will: `settled()` waits for it.
+  const heldUntil = (): number => {
+    let at = -Infinity;
+    for (const s of order) at = Math.max(at, s.bypassEnd);
+    for (const s of route.live) at = Math.max(at, s.bypassEnd);
+    return Math.max(at, route.leaving()?.bypassEnd ?? -Infinity);
+  };
+  const { pump, settled, recheck, stop } = createInsertPump(ctx, timers, fade, next, begin, heldUntil);
 
   const slotOf = (effect: InsertEffect, bypassed: boolean): Slot => {
-    const s: Slot = { effect, bypassed, removed: false, moved: 0, nodes: null, handle: null as never };
+    const s: Slot = {
+      effect, bypassed, removed: false, moved: 0, nodes: null, bypassEnd: -Infinity, handle: null as never,
+    };
     s.handle = {
       effect,
       bypass(on) {
         if (s.bypassed === on) return;
         s.bypassed = on;
-        const ms = fade();
-        writeBypass(ctx, s, ms);
-        // A slot in the graph crossfades its wet and dry; `settled()` waits for that ramp too.
-        if (s.nodes && ms > 0) hold(ctx.currentTime + ms / 1000);
+        // The slot keeps where its crossfade ends; `settled()` waits for it, and stops waiting for one this erases.
+        writeBypass(ctx, s, fade());
+        recheck();
       },
       bypassed: () => s.bypassed,
       moveTo(index) {

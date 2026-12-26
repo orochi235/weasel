@@ -12,6 +12,8 @@ export interface InsertRoute {
   readonly live: readonly Slot[];
   /** Whether `s` is in the graph, or leaving it on a crossfade in flight. */
   holds(s: Slot): boolean;
+  /** The slot a crossfade in flight is taking out of the graph, if any. */
+  leaving(): Slot | null;
   /** Start `step`'s crossfade and return what finishes it. */
   begin(step: Step, ms: number): () => void;
   /** Cut every link at once and wire `head` straight to `tail`; returns the slots the graph held. */
@@ -84,6 +86,7 @@ export function createInsertRoute(ctx: BaseAudioContext, head: AudioNode, tail: 
   return {
     live,
     holds: (s) => live.includes(s) || leaving === s,
+    leaving: () => leaving,
     begin: (step, ms) => (step.kind === 'in' ? spliceIn(step.slot, step.at, ms) : spliceOut(step.slot, ms)),
     drop() {
       const held = { live: [...live], leaving };

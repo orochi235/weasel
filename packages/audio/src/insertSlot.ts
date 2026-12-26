@@ -13,6 +13,9 @@ export interface Slot {
   moved: number;
   /** Built on first splice-in, kept across a move, torn down on removal. */
   nodes: { in: GainNode; out: GainNode; dry: GainNode; wet: GainNode } | null;
+  /** Where its bypass crossfade ends, context seconds; `-Infinity` with none in flight. Written wherever its wet and
+   *  dry are, and cleared when its nodes are torn down, so a ramp a step or a removal erased holds nothing. */
+  bypassEnd: number;
 }
 
 // Across every chain: the nodes a slot routes through, held from its add until it is retired, since the nodes stay
@@ -35,6 +38,7 @@ export function writeBypass(ctx: BaseAudioContext, s: Slot, ms: number): void {
   if (!s.nodes) return;
   writeParam(ctx, s.nodes.wet.gain, s.bypassed ? 0 : 1, ms);
   writeParam(ctx, s.nodes.dry.gain, s.bypassed ? 1 : 0, ms);
+  s.bypassEnd = ms > 0 ? ctx.currentTime + ms / 1000 : -Infinity;
 }
 
 /** Wire a slot's own in, out, wet and dry around its effect, once. Throws, wiring nothing, on
@@ -70,6 +74,7 @@ function destroy(s: Slot): void {
   n.dry.disconnect();
   n.out.disconnect();
   s.nodes = null;
+  s.bypassEnd = -Infinity;
 }
 
 /** Unwire a slot and free its effect's nodes, then hand the effect back through `dispose`. */

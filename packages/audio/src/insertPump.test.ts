@@ -21,6 +21,7 @@ describe('createInsertPump', () => {
       ctx as never, timers, () => fades[taken - 1] ?? 0,
       () => (taken < steps.length ? steps[taken++] : null),
       () => { const n = taken; return () => finished.push(n); },
+      () => -Infinity,
     );
     pump.pump();
     expect(finished).toEqual([1]);
@@ -45,6 +46,7 @@ describe('createInsertPump', () => {
         const n = taken;
         return () => { if (n === 1) throw new Error('dispose'); };
       },
+      () => -Infinity,
     );
     pump.pump();
     const settled = pump.settled();
