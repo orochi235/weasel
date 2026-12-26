@@ -212,8 +212,9 @@ nothing about the app is passed to it, so every row it shows came from the engin
 | `RegistryPanel.tsx` | The tabs, and a list for each. |
 | `Registry.css` | The layout, in the theme's tokens. The inspector's width is the seam's, carried in a custom property. |
 
-An action's row notes the scope that holds it, `canvas` or `root`, and the labels of the registrants it covers. A
-tool's notes whether it is active, and an always-on entry says so. A binding's row is its route, the action it
+An action's row notes the scope that holds it, `canvas` or `root`, and the labels of the registrants it covers. One
+live at the canvas covers the root's registrants for its id too, the root's live one included, since that one answers
+again once the canvas lets go. A tool's notes whether it is active, and an always-on entry says so. A binding's row is its route, the action it
 runs, and the tool, entry, or action that declares it, marked inactive while it is not live: a tool's bindings are
 live only while it is the active tool or held on its key. `liveScope` is the rule the dispatcher itself asks. That
 covers the tools' bindings and the always-on entries', each action's own, and those of the entries the presets'
