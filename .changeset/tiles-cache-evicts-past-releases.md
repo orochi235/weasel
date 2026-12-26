@@ -1,5 +1,5 @@
 ---
-'@weasel-js/tiles': patch
+'@weasel-js/tiles': major
 ---
 
 `TileCache.trim` and `clear` finish their work when a release throws, pins or unpins a floor tile, or puts a tile.

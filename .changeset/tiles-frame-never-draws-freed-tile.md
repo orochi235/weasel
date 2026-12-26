@@ -1,5 +1,5 @@
 ---
-'@weasel-js/tiles': patch
+'@weasel-js/tiles': major
 ---
 
 A `TilePyramid` frame never draws a payload freed by a release run during its own trim, which may clear the pyramid or replace a drawn tile.

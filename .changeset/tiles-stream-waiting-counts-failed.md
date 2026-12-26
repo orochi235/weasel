@@ -1,5 +1,5 @@
 ---
-'@weasel-js/tiles': patch
+'@weasel-js/tiles': major
 ---
 
 `TileStream.waiting` counts a wanted tile whose load failed until a later update asks for it again, as its doc says.

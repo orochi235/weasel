@@ -1,5 +1,5 @@
 ---
-'@weasel-js/tiles': patch
+'@weasel-js/tiles': major
 ---
 
 The plane tile scheme wants no tiles for a view of zero width or height, rather than a ring around it.

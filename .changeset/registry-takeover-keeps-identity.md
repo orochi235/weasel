@@ -1,5 +1,5 @@
 ---
-'@weasel-js/registry': patch
+'@weasel-js/registry': major
 ---
 
 A child `ExtensionRegistry` that took an id over keeps the equivalent value its parent last registered

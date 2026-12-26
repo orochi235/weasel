@@ -1,5 +1,5 @@
 ---
-'@weasel-js/tiles': patch
+'@weasel-js/tiles': major
 ---
 
 A `TilePyramid` bake that throws counts as never started, so an edit after it no longer makes the next bake of that tile arrive stale.
