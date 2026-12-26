@@ -185,6 +185,7 @@ describe('a voice that never played', () => {
     expect(ctx._sources).toHaveLength(0);
     (ctx as { state: string }).state = 'running';
     ctx._setState('closed');
+    for (let i = 0; i < 5; i++) await endOfTask();
     expect(cb.onDrop.mock.calls).toEqual([['stopped']]);
     expect(fire).not.toHaveBeenCalled();
   });

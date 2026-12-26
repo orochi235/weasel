@@ -98,17 +98,18 @@ function reportRejection(out: unknown, what: string): void {
   }
 }
 
-/** Fire `due` in order, each past a callback that throws, taking each out just before it fires: `stop` puts what is
- *  left back in the queue and `clear` drops it, emptying `due` either way; once `canFire` refuses, the rest stays in `due`. An entry stays at the head of `due` while
+/** Fire `due`, held latest first so the next to fire is taken off its end in constant time, each past a callback that
+ *  throws, taking each out just before it fires: `stop` puts what is left back in the queue and `clear` drops it,
+ *  emptying `due` either way; once `canFire` refuses, the rest stays in `due`. An entry stays at the end of `due` while
  *  `onLate` reports it, so a `cancelKey`, `clear` or `stop` from inside `onLate` reaches it too. The clock is read for
  *  each entry, since the callbacks before it may have taken time. */
 function fireBatch(due: Entry[], now: () => number, onLate: SchedulerOptions['onLate'], canFire: () => boolean): void {
   while (due.length > 0) {
     // What is left stays in `due` for the caller to put back.
     if (!canFire()) return;
-    const entry = due[0]!;
+    const entry = due[due.length - 1]!;
     if (entry.canceled) {
-      due.shift();
+      due.pop();
       continue;
     }
     if (entry.waited) {
@@ -122,16 +123,21 @@ function fireBatch(due: Entry[], now: () => number, onLate: SchedulerOptions['on
           console.error('@weasel-js/audio scheduler: onLate threw', err);
         }
         // `onLate` is the caller's code too: it may have canceled this event, cleared the batch or stopped.
-        if (due[0] !== entry || entry.canceled) continue;
+        if (due[due.length - 1] !== entry || entry.canceled) continue;
       }
     }
-    due.shift();
+    due.pop();
     try {
       reportRejection(entry.fire(entry.when), 'callback');
     } catch (err) {
       console.error('@weasel-js/audio scheduler: callback threw', err);
     }
   }
+}
+
+/** Empty a batch, latest first, into a list of what was not canceled, in the order it would have fired. */
+function unfired(batch: Entry[]): Entry[] {
+  return batch.splice(0).reverse().filter((e) => !e.canceled);
 }
 
 /**
@@ -166,7 +172,7 @@ export function createScheduler(opts: SchedulerOptions): Scheduler {
   /** End-of-task flushes run since a pass last ran from its timer. Counted by task rather than by call stack, since a
    *  callback that books after an `await` has left the flush's stack but not its run of microtasks. */
   let rounds = 0;
-  /** The unfired rest of the batch being fired, where `stop` and `clear` can reach it. */
+  /** The unfired rest of the batch being fired, latest first, where `stop` and `clear` can reach it. */
   let batch: Entry[] = [];
 
   const disarm = (): void => {
@@ -199,11 +205,12 @@ export function createScheduler(opts: SchedulerOptions): Scheduler {
     const rest: Entry[] = [];
     for (const entry of queue) (entry.when <= horizon ? due : rest).push(entry);
     queue = rest;
-    due.sort((a, b) => a.when - b.when);
+    // Sorted, stably, then reversed: fired off the end, ties go in booking order.
+    due.sort((a, b) => a.when - b.when).reverse();
     batch = due;
     fireBatch(due, opts.now, opts.onLate, canFire);
     // Refused partway: the unfired rest goes back ahead of later bookings, as `stop` puts it.
-    if (due.length > 0) queue = due.splice(0).filter((e) => !e.canceled).concat(queue);
+    if (due.length > 0) queue = unfired(due).concat(queue);
   };
 
   const pass = (): void => {
@@ -239,7 +246,7 @@ export function createScheduler(opts: SchedulerOptions): Scheduler {
       // The queue survives a stop, the unfired rest of a batch included. That rest was booked before anything its
       // callbacks added, so it goes first and the stable sort keeps booking order among ties; concatenated, not spread
       // into a call, which a batch of a few hundred thousand entries would overflow.
-      queue = batch.splice(0).filter((e) => !e.canceled).concat(queue);
+      queue = unfired(batch).concat(queue);
     },
     schedule(when, fire, key, entryOpts) {
       if (!Number.isFinite(when)) throw new RangeError(`@weasel-js/audio: a time to schedule at is finite, not ${when}`);

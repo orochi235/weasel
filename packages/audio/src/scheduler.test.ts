@@ -439,7 +439,8 @@ describe('createScheduler stopping and clearing mid-batch', () => {
 
   it('puts a batch of a few hundred thousand entries back whole when its first callback stops', () => {
     const h = harness();
-    const fire = vi.fn();
+    let fired = 0;
+    const fire = (): void => { fired += 1; };
     const COUNT = 300_000;
     h.scheduler.start();
     h.scheduler.schedule(0, () => h.scheduler.stop());
@@ -447,8 +448,9 @@ describe('createScheduler stopping and clearing mid-batch', () => {
     h.tick();
     expect(h.scheduler.pending()).toBe(COUNT);
     h.scheduler.start();
+    // Fired in time linear in the batch: taking each from the front of an array this large is a copy per entry.
     h.tick();
-    expect(fire).toHaveBeenCalledTimes(COUNT);
+    expect(fired).toBe(COUNT);
   });
 
   it('a callback that stops and clears fires nothing more, and a later start finds nothing', () => {
