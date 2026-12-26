@@ -10,6 +10,7 @@ import { useRacHold } from '../Disabled/racHold';
 import { drawBarItem, inBarMenu, type LineItem } from './barItems';
 import { BAR_LANE } from './barMarks';
 import { OpenedFromBar } from './barOpened';
+import { BarLaneScope } from './barOnce';
 import s from './Bar.module.css';
 import { icon } from '../../icons.gen';
 import { useOverlayMark } from '../../overlays/overlayOwner';
@@ -49,7 +50,9 @@ export function BarLane({ items, vertical }: { items: readonly LineItem[]; verti
   if (items.length === 0) return null;
   return (
     <span className={s.lane} aria-hidden="true" inert {...{ [BAR_LANE]: '' }}>
-      <BarMarkContext.Provider value={false}>{items.map((item) => drawBarItem(inBarMenu(item), vertical))}</BarMarkContext.Provider>
+      <BarLaneScope>
+        <BarMarkContext.Provider value={false}>{items.map((item) => drawBarItem(inBarMenu(item), vertical))}</BarMarkContext.Provider>
+      </BarLaneScope>
     </span>
   );
 }

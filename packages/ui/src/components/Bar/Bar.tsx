@@ -4,6 +4,7 @@ import type { PrefBarLead, PrefBarOverflow, PrefOrder } from '@weasel-js/prefs';
 import { BarAlong } from './BarAlong';
 import { dividedItems, lineItems, unitKeysOf } from './barItems';
 import { BarMarkContext, orderedKeysOf, type KeysOf } from './barOrder';
+import { BarOnceScope } from './barOnce';
 import { BarLine } from './BarLine';
 import { FormScope } from '../ActionButton/controlForm';
 import { BarDivider, BarGroup, BarItem, BarReadout, BarSpacer, type BarAttrs } from './barParts';
@@ -129,9 +130,11 @@ export function Bar(own: BarProps) {
     ? <BarAlong {...props} items={items} sm={sm} shape={run.shape!} align={run.align ?? 'center'} />
     : <BarLine {...props} items={items} sm={sm} wrap={wrap} overflow={overflow} orientation={props.orientation ?? run.orientation} />;
   return holdScope(own, (
-    <BarMarkContext.Provider value={onReorder !== undefined}>
-      <FormScope form="bar">{withControlSize(own.size, bar)}</FormScope>
-    </BarMarkContext.Provider>
+    <BarOnceScope keys={read.map((item) => item.key)}>
+      <BarMarkContext.Provider value={onReorder !== undefined}>
+        <FormScope form="bar">{withControlSize(own.size, bar)}</FormScope>
+      </BarMarkContext.Provider>
+    </BarOnceScope>
   ));
 }
 

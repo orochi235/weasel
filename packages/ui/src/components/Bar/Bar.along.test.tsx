@@ -7,6 +7,7 @@ import { Along, arcInBox } from '../Along';
 import { isApplePlatform } from '@weasel-js/gestures';
 import { PrefsBar } from '../PrefsBar/PrefsBar';
 import { Bar } from './Bar';
+import { BarMenu } from './BarMenu';
 import { FitLabel } from '../FitLabel/FitLabel';
 import { rowRun } from '../Along/rowRun';
 import alongStyles from '../Along/Along.module.css';
@@ -95,6 +96,32 @@ describe('Bar along a curve', () => {
     fireEvent.click(within(more() as HTMLElement).getByRole('button', { name: 'More' }));
     const menu = screen.getByRole('dialog', { name: 'More' });
     expect(within(menu).getAllByRole('button').map((b) => b.textContent)).toEqual(['d', 'e', 'f']);
+  });
+
+  test("menu mode opens a defaultOpen menu once, not again as its cell folds, comes back, and folds again", () => {
+    const VIEW: PrefGroup = { name: 'View', description: '', as: 'menu', children: { grid: { kind: 'boolean', name: 'Grid', description: '', default: false } } as PrefGroup['children'] };
+    const long = arcShape({ center: { x: 100, y: 100 }, radius: 100, start: 270, end: 90 });
+    const short = arcShape({ center: { x: 100, y: 100 }, radius: 100, start: 330, end: 30 });
+    const bar = (shape: TrackShape) => (
+      <Along shape={shape}>
+        <Bar label="Tools" overflow="menu">
+          <button key="a" type="button">a</button>
+          <button key="b" type="button">b</button>
+          <BarMenu key="view" label="View" schema={VIEW} values={() => false} onChange={() => {}} defaultOpen />
+        </Bar>
+      </Along>
+    );
+    const { rerender } = render(bar(long));
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    act(() => { const view = screen.getByRole('button', { name: /View/ }); fireEvent.pointerDown(view, { button: 0 }); fireEvent.click(view, { detail: 1 }); });
+    expect(screen.queryByRole('menu')).toBeNull();
+    rerender(bar(short));
+    expect(more()).not.toBeNull();
+    expect(screen.queryByRole('menu')).toBeNull();
+    rerender(bar(long));
+    expect(screen.queryByRole('menu')).toBeNull();
+    rerender(bar(short));
+    expect(screen.queryByRole('menu')).toBeNull();
   });
 
   test('menu mode on a closed run gives its seam no slack, so the last item folds rather than overlap the first', () => {

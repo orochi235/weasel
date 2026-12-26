@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, type ReactNode } from 'react';
 import { createActionDeps, dynamicActionId, resolveSchemaMenu } from '@weasel-js/routing';
 import { useLatest } from '@weasel-js/react';
 import { useActionsRegistry, useOptionalDepRegistry } from '@weasel-js/routing/react';
@@ -10,6 +10,7 @@ import f from '../Field/Field.module.css';
 import { DockBarContext } from '../ToolbarDock/dockContext';
 import { useBarLead } from './barLeadHandle';
 import { useMenuLeast } from './useMenuLeast';
+import { useBarOnce } from './barOnce';
 import { useMenuWrites, useRedrawOnChange } from './useRedrawOnChange';
 import { useRun } from '../Run';
 import { PopFace, popAttrs } from './popFace';
@@ -65,8 +66,9 @@ export function BarMenu({ label, icon, description, schema, values, onChange, ov
   const writeNow = useLatest(write);
   const canWrite = write !== undefined;
 
-  // `defaultOpen` holds until the menu has opened once or the reader has touched it.
-  const pending = useRef(defaultOpen === true);
+  // `defaultOpen` holds until the menu has opened once or the reader has touched it, across the remounts a bar causes
+  // as its cell folds and comes back, and never in the copy a bar measures.
+  const pending = useBarOnce(defaultOpen === true);
 
   const [writes, wrote] = useMenuWrites();
   const resolve = () => resolveMenu(schema, {
@@ -78,7 +80,7 @@ export function BarMenu({ label, icon, description, schema, values, onChange, ov
   const redrawn = useLatest(() => {
     if (!trigger.open) return;
     const rows = resolve();
-    if (rows.length === 0) pending.current = defaultOpen === true;
+    if (rows.length === 0 && defaultOpen === true) pending.set(true);
     trigger.redraw(rows);
   });
   // Rows that write come and go with `onChange` itself.
@@ -93,7 +95,7 @@ export function BarMenu({ label, icon, description, schema, values, onChange, ov
   }, [off, open, close]);
 
   const retry = useLatest(() => {
-    if (!off && pending.current && showQuiet.current()) pending.current = false;
+    if (!off && pending.pending && showQuiet.current()) pending.set(false);
   });
   useEffect(() => retry.current());
   useEffect(() => registry?.subscribe(() => retry.current()), [registry, retry]);
@@ -115,7 +117,7 @@ export function BarMenu({ label, icon, description, schema, values, onChange, ov
           onPointerDown={off ? undefined : trigger.press}
           onClick={(e) => {
             if (off) return;
-            pending.current = false;
+            pending.set(false);
             trigger.click(e, resolve, side);
           }}
         >

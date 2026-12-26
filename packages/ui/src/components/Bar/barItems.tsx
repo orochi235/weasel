@@ -7,6 +7,7 @@ import type { BarSide } from './barSide';
 import { RunScope } from '../Run';
 import type { RunSpot } from '@weasel-js/geom';
 import type { PrefOrder } from '@weasel-js/prefs';
+import { BarItemScope } from './barOnce';
 import { BAR_IN, BAR_UNIT, barUnitKey, keyIn, orderUnits, type KeysOf, type UnitPlace } from './barOrder';
 import { BAR_ITEM, BAR_SPACER } from './barMarks';
 import { BarDivider, BarGroup, BarItem, BarSpacer, type BarAttrs, type BarGroupProps, type BarItemProps } from './barParts';
@@ -177,10 +178,8 @@ export function drawBarItem(item: LineItem, across: boolean, place?: BarItemPlac
     <span key={item.key} {...{ [BAR_ITEM]: item.key }} className={own(s.cell)} {...item.attrs} {...(item.in !== undefined ? { [BAR_IN]: item.in, [BAR_UNIT]: item.unit } : {})} style={place?.style} data-clipped={place?.clipped}>
       {item.rule ? (
         <span className={s.rule} role="separator" aria-orientation={orient} />
-      ) : place?.side ? (
-        <RunScope side={place.side}>{item.content}</RunScope>
       ) : (
-        item.content
+        <BarItemScope itemKey={item.key}>{place?.side ? <RunScope side={place.side}>{item.content}</RunScope> : item.content}</BarItemScope>
       )}
     </span>
   );
