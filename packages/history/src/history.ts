@@ -11,7 +11,7 @@ import { inWriteOrder } from './writeOrder';
 import { projectCommits } from './projectCommits';
 import { interleavedSave } from './saveOrder';
 import { createJournalSlot } from './journalSlot';
-import { closeScope, openScope, takeBack, wroteIn, type TakenBack, type WriteScope } from './writeLog';
+import { clearOwn, closeScope, openScope, takeBack, wroteIn, type TakenBack, type WriteScope } from './writeLog';
 import { openSession, selectOrPutBack, type OpenSession } from './session';
 import { snapshot, type Entry, type HistoryLogger, type SerializedHistory } from './serialized';
 import { HistoryRestoreError, rebuilt, type HistoryRestoreReport, type RebuildOp, type RestoreOptions } from './restore';
@@ -37,8 +37,11 @@ interface JournalAccess {
   appliedOps(): ReturnType<typeof appliedHalves>;
   /** `appliedOps`, followed by what the commit of each journal still open here would record. */
   pendingOps(): ReturnType<typeof appliedHalves>;
-  /** `applied` is what changed something, when not every forward op did. */
-  record(halves: Halves, label: string, options?: RecordEntryOptions, applied?: readonly Op[]): Entry | undefined;
+  /** `applied` is what changed something, when not every forward op did. `recorded` hears the entry that holds the
+   *  ops, before any listener does. */
+  record(
+    halves: Halves, label: string, options?: RecordEntryOptions, applied?: readonly Op[], recorded?: (entry: Entry) => void,
+  ): void;
   /** Take back every write logged here or in a journal opened inside, all or none, then select `ids` if any write was
    *  taken back. The stacks stay as they are. */
   takeBack(ids: readonly string[] | undefined): TakenBack;
@@ -180,9 +183,7 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
   /** A base history's log of every write, kept from the first journal or session opened until none is open: where a
    *  write of its own falls among a journal's, which a save follows. */
   let base: WriteScope | undefined;
-  /** How much of `base` comes before the last clear or restore, which left no entry those writes could belong to. */
-  let horizon = 0;
-  const holdBase = (): WriteScope => (base ??= (horizon = 0, openScope(undefined)));
+  const holdBase = (): WriteScope => (base ??= openScope(undefined));
   const releaseBase = (): void => {
     if (!base || session || journals.unclosed().size > 0) return;
     closeScope(base);
@@ -237,7 +238,7 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
       undoStack.length = 0;
       redoStack.length = 0;
       const changed = forks.reset() || had;
-      if (base) horizon = base.log.length;
+      if (base) clearOwn(base.log);
       session?.replaced();
       if (changed) clock.bump(stepOf('clear'));
     },
@@ -261,7 +262,7 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
       const stacks = { undoStack, redoStack, ...forks.state(), nextEntryId: recorder.nextEntryId() };
       const pending = journals.pending();
       const project = { at: now(), branching: options.branching ?? false, limit: historyLimit, anchored: clock.anchored() };
-      const ordered = base && pending.length > 0 ? interleavedSave(base.log, horizon, stacks, pending) : undefined;
+      const ordered = base && pending.length > 0 ? interleavedSave(base.log, stacks, pending) : undefined;
       return snapshot(ordered
         ? projectCommits(ordered.stacks, ordered.steps, { ...project, anchored: false })
         : projectCommits(stacks, pending.map((commit) => ({ commit })), project), logger, serializeOptions);
@@ -314,7 +315,7 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
       refill(redoStack, next.redoStack);
       forks.replace(next);
       recorder.resumeIdsAt(next.nextEntryId);
-      if (base) horizon = base.log.length;
+      if (base) clearOwn(base.log);
       session?.replaced();
       clock.bump(stepOf('restore'));
       return { restored: true, unresolved };

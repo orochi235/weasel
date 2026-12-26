@@ -127,7 +127,7 @@ export function createRecorder(env: RecorderEnv) {
     const writes = env.writes();
     // Logged before the push, which listeners hear and may write after; named once the entry is known.
     const write = writes && logBatch(writes, ops);
-    nameEntry(write, record({ forwardOps: ops, baseOps: ops }, label, options));
+    record({ forwardOps: ops, baseOps: ops }, label, options, ops, (entry) => nameEntry(write, entry));
   }
 
   /** Record ops that already ran under the rule a push of them follows: folded into the top entry when
@@ -151,18 +151,21 @@ export function createRecorder(env: RecorderEnv) {
   }
 
   /** Record ops that already ran and any log already holds, folding them into the top entry when it
-   *  carries the same `coalesceKey` and the window is still open. Answers the entry that holds them. */
+   *  carries the same `coalesceKey` and the window is still open. `recorded` hears the entry that holds them, before
+   *  any listener does. */
   function record(
     { forwardOps, baseOps, runs }: Halves, label: string, options: RecordEntryOptions = {}, applied: readonly Op[] = forwardOps,
-  ): Entry | undefined {
-    if (forwardOps.length === 0) return undefined;
+    recorded?: (entry: Entry) => void,
+  ): void {
+    if (forwardOps.length === 0) return;
     const at = now();
     const key = options.coalesceKey;
     const top = undoStack[undoStack.length - 1];
     if (key !== undefined && top?.coalesceKey === key && clock.anchored() && forwardOps === baseOps) {
       foldEntry(top, forwardOps, at);
+      recorded?.(top);
       clock.bump(clock.observed() ? coalesceStep(top, applied) : undefined, true);
-      return top;
+      return;
     }
     const entry: Entry = {
       id: nextEntryId++, forwardOps, baseOps, ...(runs ? { runs } : {}), label, timestamp: at, pushes: 1,
@@ -170,8 +173,8 @@ export function createRecorder(env: RecorderEnv) {
       ...(options.selectionBefore ? { selectionBefore: [...options.selectionBefore] } : {}),
       ...(key !== undefined ? { coalesceKey: key } : {}),
     };
+    recorded?.(entry);
     push(entry, key !== undefined, applied);
-    return entry;
   }
 
   return {

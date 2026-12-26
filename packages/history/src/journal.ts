@@ -132,16 +132,12 @@ export interface PendingCommit {
   scope?: WriteScope;
 }
 
-/** `taken`, newest first as a take-back moved it, as `'goto'` steps: one per stretch of writes whose scope `owner`
- *  answers the same, each listing the entries its writes were of, with what was applied for each. A write naming no
+/** `taken`, newest first as a take-back moved it, as `'goto'` steps: one per stretch of writes made
+ *  in the same scope, each listing the entries its writes were of, with what was applied for each. A write naming no
  *  entry counts toward the entry beside it. */
-function cancelSteps(
-  taken: TakenBack, owner: (scope: WriteScope) => WriteScope | undefined,
-): { scope: WriteScope; step: HistoryStep }[] {
+function cancelSteps(taken: TakenBack): { scope: WriteScope; step: HistoryStep }[] {
   const steps: { scope: WriteScope; groups: { entry: Entry | undefined; applied: Op[] }[] }[] = [];
-  for (const { runs, back, scope: made, entry } of taken) {
-    const scope = owner(made);
-    if (!scope) continue;
+  for (const { runs, back, scope, entry } of taken) {
     let stretch = steps[steps.length - 1];
     if (stretch?.scope !== scope) steps.push(stretch = { scope, groups: [] });
     const last = stretch.groups[stretch.groups.length - 1];
@@ -353,12 +349,11 @@ export function createJournalInternal(
       const applied = halves.forwardOps.filter((op) => changed.has(op));
       // Closed first: the parent's listeners hear the push and may edit the parent in turn.
       close();
-      closeScope(writes);
       // Its own entries are the parent's now; a handle kept to read the closed journal must not pin them.
       access.release();
-      const entry = _journalAccessInternal(parent).record(halves, label, { selectionBefore, coalesceKey }, applied);
-      // Its writes stay in the log the journals around it share, now as that entry's.
-      if (entry) writes.committedAs = entry;
+      if (halves.forwardOps.length === 0) closeScope(writes);
+      // Its writes stay in the log the journals around it share, that entry's before any listener can save.
+      else _journalAccessInternal(parent).record(halves, label, { selectionBefore, coalesceKey }, applied, (entry) => closeScope(writes, entry));
       bump();
     },
     cancel(): void {
@@ -373,10 +368,7 @@ export function createJournalInternal(
         const tells = new Map(open.reverse().map((parts) => [parts, parts.end()]));
         // Each journal hears the writes taken back of it, a step per stretch of them, in the order they were taken back.
         const told = new Set<Parts>();
-        for (const { scope, step } of cancelSteps(taken, (made) => {
-          for (let at: WriteScope | undefined = made; at; at = at.within) if (scopes.has(at)) return at;
-          return undefined;
-        })) {
+        for (const { scope, step } of cancelSteps(taken)) {
           const parts = scopes.get(scope)!;
           told.add(parts);
           tells.get(parts)!([step]);

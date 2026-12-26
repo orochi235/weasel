@@ -11,13 +11,21 @@ import { textOf } from './textOf';
 
 /** One write: `runs` stepped forward, or back. It holds only the ops that changed something. */
 export interface Write {
+  /** The open journal, session, or base history it belongs to: a scope that closes hands its writes to the one it was
+   *  opened in, so `entry` and `of` are always entries of this scope's own history. */
   scope: WriteScope;
   runs: readonly Run[];
   back: boolean;
-  /** The entry whose push or coalesce it was, which a coalesce right after extends. */
+  /** The entry it is part of: the push, coalesce, or journal's commit that recorded it. A committed journal's undo is
+   *  `back` and part of its entry all the same. */
   entry?: Entry;
   /** The entry an undo or a redo stepped, which a step of it back the other way cancels. */
   of?: Entry;
+  /** What it was called in a journal since closed that left no entry holding it. */
+  label?: string;
+  /** A clear or restore has since replaced the stacks, so a save leaves it out; the open session that made it still
+   *  takes it back. */
+  cleared?: true;
 }
 
 /** One journal's part of the log it shares with the journals around it. */
@@ -25,17 +33,84 @@ export interface WriteScope {
   readonly log: Write[];
   /** The scope of the journal it was opened inside. */
   readonly within: WriteScope | undefined;
-  /** The entry its journal's commit recorded on the history it was opened on, once it has. */
-  committedAs?: Entry;
+  /** It is a session's, whose entries are those of the history it was opened on. */
+  readonly session: boolean;
 }
 
-export function openScope(within: WriteScope | undefined): WriteScope {
-  return { log: within?.log ?? [], within };
+export function openScope(within: WriteScope | undefined, session = false): WriteScope {
+  return { log: within?.log ?? [], within, session };
 }
 
-/** Drop the log once the outermost journal it belongs to closes; before that the ones around it still need it. */
-export function closeScope({ log, within }: WriteScope): void {
-  if (!within) log.length = 0;
+/** Close `scope`, handing its writes to the one it was opened in: as part of `entry`, the one a commit recorded there,
+ *  or as writes no entry holds. The outermost scope drops the log. */
+export function closeScope(scope: WriteScope, entry?: Entry): void {
+  const { log, within, session } = scope;
+  if (!within) {
+    log.length = 0;
+    return;
+  }
+  keepWrites(log, (w) => !w.cleared || w.scope !== scope);
+  for (const w of log) {
+    if (w.scope !== scope) continue;
+    w.scope = within;
+    if (session) continue;
+    const label = labelOf(w);
+    delete w.of;
+    delete w.label;
+    if (entry) w.entry = entry;
+    else {
+      delete w.entry;
+      if (label !== undefined) w.label = label;
+    }
+  }
+  log.splice(0, settledBefore(log, (w) => w.scope.within === undefined));
+}
+
+function keepWrites(log: Write[], keep: (w: Write) => boolean): void {
+  let n = 0;
+  for (const w of log) if (keep(w)) log[n++] = w;
+  log.length = n;
+}
+
+/** Whether `scope`'s entries are the base history's: its own scope, or that of a session on it. */
+export const isBase = (scope: WriteScope): boolean => scope.within === undefined || scope.session;
+
+/** Leave the base history's own writes in `log` out of every save from now: a clear or restore has taken their entries. */
+export function clearOwn(log: Write[]): void {
+  keepWrites(log, (w) => w.scope.within !== undefined);
+  for (const w of log) if (w.scope.session) w.cleared = true;
+}
+
+/** The entry `w` is part of, or steps. */
+export const namedBy = (w: Write): Entry | undefined => w.entry ?? w.of;
+
+/** The entry `w` leaves applied; undefined for one that takes its entry back, or names none. */
+export const appliedAs = (w: Write): Entry | undefined => w.entry ?? (w.back ? undefined : w.of);
+
+export const labelOf = (w: Write): string | undefined => namedBy(w)?.label ?? w.label;
+
+/** How many of `log`'s first writes the entries they name account for whole, `own` telling the history's writes from an
+ *  open scope's: those before the first that is an open scope's or names no entry, and before every part of an entry
+ *  with a later part past it. All of them, when no open scope wrote any. */
+export function settledBefore(log: readonly Write[], own: (w: Write) => boolean): number {
+  if (log.every(own)) return log.length;
+  let cut = log.findIndex((w) => !own(w) || !namedBy(w));
+  const last = new Map<Entry, number>();
+  log.forEach((w, i) => { if (w.entry) last.set(w.entry, i); });
+  for (let i = cut - 1; i >= 0; i--) {
+    const { entry } = log[i]!;
+    if (entry && last.get(entry)! >= cut) cut = i;
+  }
+  return cut;
+}
+
+/** Add `write`, unless it is the base history's own with nothing of a journal's or a session's before it: no cancel,
+ *  discard, or save reads that one. */
+function addWrite(write: Write): Write | undefined {
+  const { log, within } = write.scope;
+  if (!within && log.length === 0) return undefined;
+  log.push(write);
+  return write;
 }
 
 export function isInside(scope: WriteScope, outer: WriteScope): boolean {
@@ -63,9 +138,7 @@ export function changedIn(scope: WriteScope): Set<Op> {
  *  record, so a caller that learns its entry only later can name it with `nameEntry`. */
 export function logBatch(scope: WriteScope, ops: readonly Op[], entry?: Entry): object | undefined {
   if (ops.length === 0) return undefined;
-  const write: Write = { scope, runs: [plainRun(ops)], back: false, ...(entry ? { entry } : {}) };
-  scope.log.push(write);
-  return write;
+  return addWrite({ scope, runs: [plainRun(ops)], back: false, ...(entry ? { entry } : {}) });
 }
 
 /** Name `entry` as the one the write `logBatch` answered was recorded in. */
@@ -92,11 +165,11 @@ export function logStep(scope: WriteScope, runs: readonly Run[], back: boolean, 
   if (!runs.some((run) => run.forwardOps.length + run.baseOps.length > 0)) return;
   const { log } = scope;
   const last = log[log.length - 1];
-  if (entry && back && last?.scope === scope && !last.back && (last.entry ?? last.of) === entry && sameRuns(last.runs, runs)) {
+  if (entry && back && last?.scope === scope && !last.back && namedBy(last) === entry && sameRuns(last.runs, runs)) {
     log.pop();
     return;
   }
-  log.push({ scope, runs, back, ...(entry ? { of: entry } : {}) });
+  addWrite({ scope, runs, back, ...(entry ? { of: entry } : {}) });
 }
 
 /** Log a batch of `ops`, `moved` of which changed something, that has just coalesced into `entry`: as part of its last
@@ -168,10 +241,10 @@ export function takeBack(scope: WriteScope, applier: Applier, after: () => void,
   }[] = [];
   try {
     for (let at = log.length - 1; at >= 0; at--) {
-      const { scope: made, runs, back, entry, of } = log[at]!;
+      const { scope: made, runs, back, cleared } = log[at]!;
       if (!isInside(made, scope)) continue;
       const stepped = applier.steppedRuns(runs, !back, { applied: [], recovered: true });
-      taken.push({ at, runs: stepped.map((s) => s.moved), back: !back, scope: made, entry: entry ?? of, stepped });
+      taken.push({ at, runs: stepped.map((s) => s.moved), back: !back, scope: made, entry: cleared ? undefined : namedBy(log[at]!), stepped });
       for (const run of runs) passMemory(run, !back);
     }
     after();
@@ -193,10 +266,10 @@ export function takeBack(scope: WriteScope, applier: Applier, after: () => void,
   if (!scope.within) return taken;
   // A write still last leaves with its record; one with a later write over it stays, and taking it back is one more.
   let last = true;
-  for (const { at, runs, back, entry } of taken) {
+  for (const { at, runs, back, scope: made, entry } of taken) {
     last &&= at === log.length - 1;
     if (last) log.pop();
-    else logStep(scope.within, runs, back, entry);
+    else logStep(made, runs, back, entry);
   }
   return taken;
 }

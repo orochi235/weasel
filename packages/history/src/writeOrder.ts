@@ -6,7 +6,7 @@ import { appliedHalves } from './entryOps';
 import { inverses } from './replay';
 import { isPlain, plainRun, type Halves, type Run } from './runs';
 import type { Entry } from './serialized';
-import { isInside, type Write, type WriteScope } from './writeLog';
+import { appliedAs, isInside, type Write, type WriteScope } from './writeLog';
 
 /** One part of what a journal's entry folds together, in the order its stacks hold them: an entry on its undo stack,
  *  or what a journal still open inside it would commit. */
@@ -34,15 +34,13 @@ export function asSteps(runs: readonly Run[], back: boolean): Run[] {
  *  edit since undone, or one a failed step left). */
 function partOf(w: Write, scope: WriteScope, parts: readonly FoldPart[]): number | undefined {
   if (w.scope === scope) {
-    const entry = w.back ? undefined : w.entry ?? w.of;
+    const entry = appliedAs(w);
     const k = entry ? parts.findIndex((p) => p.entry === entry) : -1;
     return k < 0 ? undefined : k;
   }
   let child = w.scope;
   while (child.within !== scope) child = child.within!;
-  const k = child.committedAs
-    ? parts.findIndex((p) => p.entry === child.committedAs)
-    : parts.findIndex((p) => p.scope === child);
+  const k = parts.findIndex((p) => p.scope === child);
   return k < 0 ? undefined : k;
 }
 
