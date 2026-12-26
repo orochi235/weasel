@@ -139,10 +139,12 @@ it('refuses to add a chart or export a page with the view off every page, and Fi
   expect(pages().current).toBe('page-1');
 });
 
-it('refuses Fit page in a document with no pages', () => {
+it('refuses Fit page and Pages as PDF in a document with no pages', () => {
   const { enabled, run } = paged(createBlankScene());
   expect(enabled('stoat.fitPage')).toBe('There are no pages');
   expect(run('stoat.fitPage')).toBe(false);
+  expect(enabled('stoat.export.pdf')).toBe('The document has no pages');
+  expect(run('stoat.export.pdf')).toBe(false);
 });
 
 it.each<[string, string, (scene: ReturnType<typeof createFirstScene>) => void]>([

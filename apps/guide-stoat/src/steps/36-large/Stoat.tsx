@@ -26,7 +26,7 @@ import { icon } from '../../icons.gen';
 import { ARRANGE } from '../32-editor/arrange';
 import { omissionNote, useStoatClipboard } from './clipboard';
 import { CommandDialogs } from '../32-editor/CommandDialogs';
-import { ZOOM_LIMITS, useCommands } from './commands';
+import { FIT, ZOOM_LIMITS, useCommands } from './commands';
 import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, SESSION, createStoatScene } from './document';
 import { addBox, canAddBox } from './edits';
 import { DispatchLog, WatchTrace } from '../15-keys/DispatchLog';
@@ -44,7 +44,7 @@ import { listSelectable } from './listReach';
 import { DOCKS } from '../32-editor/shell';
 import { useSideFit } from './sideFit';
 import { FrameReadout, READOUT_DEBUG } from './FrameReadout';
-import { LEAST_ZOOM, SESSION_NODE_LIMIT } from './large';
+import { SESSION_NODE_LIMIT } from './large';
 import { StencilPalette } from './StencilPalette';
 import { stoatTheme } from '../31-themes/theme';
 import { EditBar, FileBar, HistoryBar, ViewBar, toolbar } from './toolbars';
@@ -57,9 +57,6 @@ const PAN_MARGIN = 200;
 const NO_PAGES = { x: 0, y: 0, ...PAGE_SIZE };
 /** The paper's color. It is the document's, as a box's fill is, so no theme changes it. */
 const PAPER = '#ffffff';
-/** How far out the main canvas's fits, and its wheel, keys, and pinch, may zoom: far enough for a page of the large
- *  document in the narrowest canvas. */
-const FIT = { minScale: LEAST_ZOOM };
 const ZOOM = { zoom: ZOOM_LIMITS, touchZoom: ZOOM_LIMITS };
 /** Where the frame keeps the session, and the toast it raises when a save to the browser's storage fails. The toast
  *  stays up until a save lands. */
@@ -161,7 +158,7 @@ function StoatEditor() {
   const [view, setView] = useState<View>(HOME_VIEW);
   // The sidebar's width, which the seam beside it sets: a preference, so a reload keeps it. The frame may leave it
   // less, which only what is shown follows. The canvas takes the rest.
-  const { body, stage, canvasSize, stacked, seam } = useSideFit(prefs);
+  const { body, stage, canvasSize, measureCanvas, stacked, seam } = useSideFit(prefs);
   // The pages where the page run's layout put them, which one the view is on, and the edits a page takes.
   const pages = usePages(scene, view, canvasSize, setView, FIT);
   // The view fits the first page once the canvas is measured, and again each time the scene is handed another document.
@@ -246,7 +243,7 @@ function StoatEditor() {
   // action. New and Open report what they did to the status line, and a document put in the scene's place counts,
   // so the view goes to its first page, nothing stays selected, and the last one's guides go.
   useCommands({
-    scene, onView: setView, canvasSize, panLimit, pages, group: ID.group, report: setFileStatus,
+    scene, onView: setView, measureCanvas, panLimit, pages, group: ID.group, report: setFileStatus,
     onDocument: () => setDocuments((count) => count + 1), clearGuides,
   });
   // Where each toolbar sits is this person's, so it is a preference: the dock reports a move, and keeps nothing.

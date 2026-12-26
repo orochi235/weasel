@@ -25,9 +25,9 @@ afterEach(async () => {
 });
 
 /** Stoat in a frame of its own, once its canvas has the size its stage gives it. */
-async function inFrame(width: number) {
-  await page.viewport(width, 900);
-  const view = render(<div style={{ width, height: 900 }}><Stoat /></div>);
+async function inFrame(width: number, height = 900) {
+  await page.viewport(width, height);
+  const view = render(<div style={{ width, height }}><Stoat /></div>);
   const find = (selector: string) => view.container.querySelector<HTMLElement>(selector)!;
   const [app, body, stage, seam, panels] = ['.stoat', '.stoat-body', '.stoat-stage', '.stoat-seam', '.stoat-side'].map(find);
   const canvas = stage.querySelector('canvas')!;
@@ -58,11 +58,10 @@ it.each([1024, 832, 600, 420])('keeps the widest sidebar inside a %ipx frame, an
   await settled();
   expect(panels.getBoundingClientRect().right).toBeLessThanOrEqual(app.getBoundingClientRect().right);
   expect(panels.scrollWidth).toBe(panels.clientWidth);
-  // Stoat hears of the canvas's new size a task after layout, so an early click fits the size before it.
-  await expect.poll(() => {
-    fireEvent.click(view.getByRole('button', { name: 'Fit page' }));
-    return showsPage(canvas, PAGE_SIZE);
-  }).toBe(true);
+  // Fit page reads the canvas's size from layout as it runs, so a click straight after the seam moved fits the new one.
+  fireEvent.keyDown(seam, { key: 'Home' });
+  fireEvent.click(view.getByRole('button', { name: 'Fit page' }));
+  await expect.poll(() => showsPage(canvas, PAGE_SIZE)).toBe(true);
 });
 
 it('fits a whole page of the large document in the narrowest canvas', async () => {
@@ -120,4 +119,21 @@ it.each(['ltr', 'rtl'] as const)('moves the seam the way it is arrowed in a %s l
   expect(view.getByRole('complementary', { name: 'Sidebar' }).getBoundingClientRect().left < from).toBe(dir === 'rtl');
   fireEvent.keyDown(seam, { key: 'ArrowRight' });
   await expect.poll(left).toBeGreaterThan(from);
+});
+
+it('scrolls the canvas column in a short, wide frame, rather than spill it into the toolbars under it', async () => {
+  const { view, body } = await inFrame(1200, 400);
+  const main = view.container.querySelector<HTMLElement>('.stoat-main')!;
+  const strip = view.container.querySelector<HTMLElement>('.stoat-pages')!;
+  expect(main.getBoundingClientRect().bottom).toBeLessThanOrEqual(body.getBoundingClientRect().bottom + 1);
+  expect(main.scrollHeight).toBeGreaterThan(main.clientHeight);
+  main.scrollTop = main.scrollHeight;
+  expect(strip.getBoundingClientRect().bottom).toBeLessThanOrEqual(main.getBoundingClientRect().bottom + 1);
+});
+
+it('fits the overview into a stacked sidebar narrower than its own width', async () => {
+  const { view, panels } = await inFrame(240);
+  const overview = view.container.querySelector<HTMLElement>('.stoat-overview canvas')!;
+  await expect.poll(() => overview.getBoundingClientRect().width).toBeLessThanOrEqual(panels.clientWidth);
+  expect(panels.scrollWidth).toBe(panels.clientWidth);
 });

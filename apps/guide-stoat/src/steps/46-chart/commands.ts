@@ -84,14 +84,16 @@ export function useCommands({
   // The page in view. With the view off every page, `shown` is still the last one that was.
   const inView = pages.current === null ? null : pages.shown;
   const hasPageInView = () => inView !== null || 'No page is in view';
-  // SVG and PNG hold one page, the one in view; a PDF holds every page.
+  // SVG and PNG hold one page, the one in view; a PDF holds every page, and needs one.
   useCommand('stoat.export.svg', 'Page as SVG', () => {
     if (inView) download('svg', [inView]);
   }, { enabled: hasPageInView });
   useCommand('stoat.export.png', 'Page as PNG', () => {
     if (inView) download('png', [inView]);
   }, { enabled: hasPageInView });
-  useCommand('stoat.export.pdf', 'Pages as PDF', () => download('pdf', pages.placed));
+  useCommand('stoat.export.pdf', 'Pages as PDF', () => {
+    if (pages.placed.length > 0) download('pdf', pages.placed);
+  }, { enabled: () => pages.placed.length > 0 || 'The document has no pages' });
   // --8<-- [start:add-chart-command]
   // The page a chart goes on: from a context menu, the one under the point it opened at, which either canvas's menu
   // passes as `world`; from anywhere else, or off every page, the page in view.

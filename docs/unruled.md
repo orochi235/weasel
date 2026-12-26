@@ -67,6 +67,24 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   `addTrial={false}` and suppresses the trial's `clone`, rather than labelling the log's rows by trial. A clone a
   reader stored under `stoat.lab.44` before still opens, and can be closed from its title bar
   (`apps.guide-stoat.src.steps.44-sound` D14).
+## Audit scour fix 1977 (2026-12-26): useAvoidRouting on more than one canvas
+
+- 2026-12-26 (the ruling's direction, scour fix 1977): every `useAvoidRouting` mounted on one scene shares one edit pass
+  and router, removed with the last to unmount, and each gets a follower of its own with its own canvas's `pixelSize`.
+  The caller that installs it, the first to mount while none is, makes the router with its options and its scene
+  options read the scene for every commit and preview; the router stays as made until the last caller goes, even when
+  that first one unmounts. Another caller's options reach only its own follower (`pixelSize`, `frameBudgetMs`). Two
+  drags at once on two canvases share the router's preview state (`apps.guide-stoat.src.steps.47-diagram_2` D23).
+
+## Audit scour fix 1977 (2026-12-26): Chapter 47's page commands and older files
+
+- 2026-12-26 (the ruling's direction, scour fix 1977): Chapter 47's Page as SVG, Page as PNG, Add chart, and Auto
+  layout act on the page in view (`pages.current`, then `pages.shown`) and refuse "No page is in view" while the canvas
+  shows only the pasteboard; Fit page still goes back to the last page seen from there. Pages as PDF and Fit page
+  refuse "The document has no pages" in a document with none (`apps.guide-stoat.src.steps.47-diagram_2` D14, D15, D16).
+- 2026-12-26 (the ruling's direction, scour fix 1977): opening a Chapter 46 file in Chapter 47 makes each box with no
+  diagram trait a participant (`diagram: {}`), except the large document's boxes, told apart by `isLargeBoxId`, which
+  keep none; each link becomes a connector with no ports named (`apps.guide-stoat.src.steps.47-diagram_2` D22, D24).
 
 ## Audit scour fix 1950 (2026-12-26): animator's end delivery
 
@@ -9639,10 +9657,11 @@ Calls the lanes made without a ruling:
   `data.minSize`, as the kit's own kinds do, so a resize and the W/H fields hold to it. Narrowing the kind's declared
   type to drop `minSize` was the alternative (apps.guide-stoat.src.steps.36-large D56).
 - 2026-12-25 (the ruling's direction): a Stoat box drawn as a block below 12 device pixels (Chapters 36, 40, and 47)
-  is a rect in its fill when the fill shows, a rect outlined in its stroke when only the stroke shows, and nothing
-  when neither does; None, a width of 0, opacity 0, and a transparent color all show nothing. Filling the block with
-  the outline's color, on the reading that a small box shows little but its outline, was the alternative, and is false
-  for an outline in world units (apps.guide-stoat.src.steps.36-large D40).
+  is a rect in its fill when the fill shows, outlined in its stroke too while that outline is at least one device pixel
+  wide (2026-12-26, apps.guide-stoat.src.steps.47-diagram_2 D21), a rect outlined in its stroke when only the stroke
+  shows, and nothing when neither does; None, a width of 0, opacity 0, and a transparent color all show nothing.
+  Filling the block with the outline's color, on the reading that a small box shows little but its outline, was the
+  alternative, and is false for an outline in world units (apps.guide-stoat.src.steps.36-large D40).
 - 2026-12-25 (the ruling's direction): Chapter 36's color slider and Paint change a box's fill color and keep its
   opacity, through `paintWithColor`, so a 30% `#9ecae1` sits on the first swatch, choosing that swatch changes
   nothing, and the slider announces the opacity beside the swatch. Reading a faded fill as outside the palette was the
