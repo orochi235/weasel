@@ -97,6 +97,9 @@ const VITE_SERVER_TESTS = [
   'scripts/vitest-browser-overlay.vite.test.ts',
 ];
 
+// Files of tests on real files, whose watchers and child processes are Node's own.
+const NODE_TESTS = [...VITE_SERVER_TESTS, 'packages/prefs/src/layers.reproductions.test.ts', 'packages/prefs/src/{handEdited,prefsFile}*.test.ts'];
+
 // A branch's fleet run seeds vitest's `related` with what the branch changes, so only the test files
 // importing it run. Every path seeded counts as affected, which is how the gate project always runs;
 // the gate itself skips the slow checks whose inputs the branch leaves alone (`scripts/lib/gate-inputs.mjs`).
@@ -197,7 +200,7 @@ export default defineConfig({
           // core runs in the `core` project above — it lived at the repo root
           // until the move into packages/, and this glob would otherwise
           // swallow its entire suite and run it twice.
-          exclude: ['packages/labkit/**', 'packages/forge/**', 'packages/core/**', ...VITE_SERVER_TESTS, '**/*.build.test.ts', '**/*.browser.test.{ts,tsx}', '**/node_modules/**', ...PBT_EXCLUDED],
+          exclude: ['packages/labkit/**', 'packages/forge/**', 'packages/core/**', ...NODE_TESTS, '**/*.build.test.ts', '**/*.browser.test.{ts,tsx}', '**/node_modules/**', ...PBT_EXCLUDED],
         },
       },
       {
@@ -242,7 +245,9 @@ export default defineConfig({
           environment: 'node',
           pool: 'threads',
           testTimeout: 20_000,
-          include: [...VITE_SERVER_TESTS, 'packages/icons-plugin/src/**/*.build.test.ts'],
+          setupFiles: [PBT_SEED_SETUP],
+          include: [...NODE_TESTS, 'packages/icons-plugin/src/**/*.build.test.ts'],
+          exclude: ['**/node_modules/**', ...PBT_EXCLUDED],
         },
       },
       {

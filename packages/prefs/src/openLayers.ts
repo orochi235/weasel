@@ -60,7 +60,7 @@ export function layersNamed(options: object): { layers: readonly PrefLayer[]; wr
 export function syncLayersNamed(options: object): readonly PrefLayer[] {
   const { layers, writes } = layersNamed(options);
   const written = (options as Partial<PrefsLayersOptions>).layers?.[writes];
-  if (written && !(storedIn(written)?.storage as Partial<SyncStorageAdapter>).listSync) {
+  if (written && !(storedIn(written.name, written)?.storage as Partial<SyncStorageAdapter>).listSync) {
     throw new Error(`[prefs] the store writes to the layer "${written.name}", whose storage can't be read at once (it has no \`listSync\`): open it with \`openPrefs\``);
   }
   return layers;
@@ -71,16 +71,16 @@ function checkSource(name: string, source: PrefLayerSource): void {
   if ((storage === undefined) === (values === undefined)) throw new Error(`[prefs] the layer "${name}" is kept in \`storage\` or given as \`values\`: give one of the two`);
 }
 
-/** The storage `source` is kept in; `undefined` for values. */
-export function storedIn(source: PrefLayerSource): CacheRequest | undefined {
+/** The storage the layer called `name` is kept in; `undefined` for values. */
+export function storedIn(name: string, source: PrefLayerSource): CacheRequest | undefined {
   const { storage, prefix = '', readOnly = false } = source as Partial<Extract<PrefLayerSource, { storage: unknown }>>;
-  return storage && { storage, prefix, readOnly };
+  return storage && { name, storage, prefix, readOnly };
 }
 
 /** The cache the layer called `name` is read through. */
 function openSource(name: string, source: PrefLayerSource, caches: OpenCaches, migrations: readonly PrefsMigration[]): HeldCache {
   checkSource(name, source);
-  const stored = storedIn(source);
+  const stored = storedIn(name, source);
   if (stored) return caches.hold(stored, migrations);
   return { cache: fixedCache(name, source as Extract<PrefLayerSource, { values: unknown }>, migrations), stop: (drained) => drained?.(), migrated: false };
 }

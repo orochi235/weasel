@@ -15,6 +15,7 @@ re-exports `@weasel-js/prefs-schema` whole, so an app that opens a store imports
 | `@weasel-js/prefs` | Everything on this page outside the two sections below, and all of [§12.1](01-schemas.md). | No React. |
 | `@weasel-js/prefs/react` | [React](#react): the hooks, `usePrefsStore`, and `KitSettingsFromPrefs`. | `react` (an optional peer, `>=18`). |
 | `@weasel-js/prefs/vite` | `weaselPrefsCss`, the Vite plugin serving `virtual:weasel-prefs.css` ([As CSS](#as-css)). | `vite` (an optional peer, `>=6.1`) and Node. |
+| `@weasel-js/prefs/node` | `prefsFile`, a layer kept in a JSON file a person can edit. | Node. |
 | `@weasel-js/prefs/edit` | The model behind a schema editor, with no React and no DOM. See [The edit entry](#the-edit-entry). | |
 
 The package is tier `other`. Its dependencies are `@weasel-js/geom`, `history`, `paint`, `prefs-schema`, `quantity`,

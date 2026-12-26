@@ -3,6 +3,7 @@
 // itself, so two caches over one would never hear of each other's writes.
 
 import { openRecordsSync, openRecordsUnread, type OwnedRecordCache, type StorageAdapter, type SyncStorageAdapter } from '@weasel-js/storage';
+import { handEditedCache, type HandEditedCache, isHandEdited } from './handEdited';
 import type { OpenedSource } from './layers';
 import { runPrefsMigrations, watchPrefsVersion } from './migrate';
 import type { PrefsMigration } from './migrated';
@@ -10,6 +11,8 @@ import { migratedView } from './readOnlyCaches';
 
 /** What storage a cache is open on, and how. */
 export interface CacheRequest {
+  /** The layer it is for, in what is warned of it. */
+  name?: string;
   storage: StorageAdapter;
   prefix: string;
   readOnly: boolean;
@@ -24,16 +27,17 @@ export interface HeldCache extends OpenedSource {
 export interface OpenCaches {
   /** Hold the cache open on what `asked` names, opening it where none is: read on return where its storage can be read at
    *  once. One held to be written to is brought to `migrations`' version and kept there; one that is only read sees them in
-   *  memory. Letting go of a cache sends what is queued, and closes it once that has landed and nothing else holds it. */
+   *  memory, and so does one on storage a person edits, until the app writes to it. Letting go of a cache sends what is
+   *  queued, and closes it once that has landed and nothing else holds it. */
   hold(asked: CacheRequest, migrations: readonly PrefsMigration[]): HeldCache;
   /** Open the cache ahead of holding it, and wait for it to be read, or for that to fail. */
-  read(asked: CacheRequest): Promise<void>;
+  read(asked: CacheRequest, migrations: readonly PrefsMigration[]): Promise<void>;
   /** Close every cache, whatever holds it. */
   close(): void;
 }
 
 interface Entry {
-  cache: OwnedRecordCache;
+  cache: OwnedRecordCache | HandEditedCache;
   holders: number;
   /** How many of them write to it. */
   writers: number;
@@ -54,6 +58,10 @@ const lent = (cache: OwnedRecordCache, stop: OpenedSource['stop']): OwnedRecordC
   return new Proxy(cache, { get: (_, key) => (key === 'close' ? close : Reflect.get(cache, key)) });
 };
 
+/** `cache` for a layer that never writes to it. Closing it leaves it open. */
+const onlyRead = (cache: OwnedRecordCache): OwnedRecordCache =>
+  new Proxy(cache, { get: (_, key) => (key === 'writable' ? false : key === 'close' ? () => Promise.resolve(true) : Reflect.get(cache, key)) });
+
 /** With `areLent`, they are shared by several stores, and one closing a cache it holds leaves it open for the rest. Else they
  *  are one store's, and closing one closes it. */
 export function createOpenCaches({ areLent }: { areLent: boolean }): OpenCaches {
@@ -68,7 +76,7 @@ export function createOpenCaches({ areLent }: { areLent: boolean }): OpenCaches 
     void entry.cache.close();
   };
   /** The entry for `asked`, opened where there is none: with `now`, read on return where its storage can be. */
-  const entryOf = ({ storage, prefix }: CacheRequest, now: boolean): { entry: Entry; isNew: boolean } => {
+  const entryOf = ({ name, storage, prefix }: CacheRequest, migrations: readonly PrefsMigration[], now: boolean): { entry: Entry; isNew: boolean } => {
     let byPrefix = byStorage.get(storage);
     if (!byPrefix) byStorage.set(storage, (byPrefix = new Map()));
     const open = byPrefix.get(prefix);
@@ -81,7 +89,8 @@ export function createOpenCaches({ areLent }: { areLent: boolean }): OpenCaches 
         entry.stopWatch = undefined;
       }
     };
-    const cache = now && canListNow(storage) ? openRecordsSync({ storage, prefix }, onWritesDrained) : openRecordsUnread({ storage, prefix }, onWritesDrained);
+    const raw = now && canListNow(storage) ? openRecordsSync({ storage, prefix }, onWritesDrained) : openRecordsUnread({ storage, prefix }, onWritesDrained);
+    const cache = isHandEdited(storage) ? handEditedCache(raw, name ?? prefix, migrations) : raw;
     const entry: Entry = { cache, holders: 0, writers: 0, drained: [] };
     byPrefix.set(prefix, entry);
     return { entry, isNew: true };
@@ -89,7 +98,7 @@ export function createOpenCaches({ areLent }: { areLent: boolean }): OpenCaches 
 
   return {
     hold: (asked, migrations) => {
-      const { entry, isNew } = entryOf(asked, true);
+      const { entry, isNew } = entryOf(asked, migrations, true);
       const { cache } = entry;
       const isWriter = !asked.readOnly;
       let isHeld = true;
@@ -106,13 +115,17 @@ export function createOpenCaches({ areLent }: { areLent: boolean }): OpenCaches 
       };
       try {
         let migrated = false;
-        if (isWriter && !entry.stopWatch) {
+        const isEdited = 'written' in cache;
+        if (isEdited) {
+          if (!isWriter) cache.warnOfFault();
+          else entry.stopWatch ??= cache.written();
+        } else if (isWriter && !entry.stopWatch) {
           // Watched before migrations run, so that a peer's version bump during the open's own flush is heard, and unread
           // too: a late read reports its records' version the same way.
           entry.stopWatch = watchPrefsVersion(cache, migrations);
           migrated = runPrefsMigrations(cache, migrations);
         }
-        const view = isWriter ? cache : migratedView(cache, migrations);
+        const view = isWriter ? cache : isEdited ? onlyRead(cache) : migratedView(cache, migrations);
         const stop: OpenedSource['stop'] = (drained) => {
           if (!isWriter) void view.close();
           letGo(drained);
@@ -129,7 +142,7 @@ export function createOpenCaches({ areLent }: { areLent: boolean }): OpenCaches 
         throw error;
       }
     },
-    read: async (asked) => void (await entryOf(asked, false).entry.cache.read()),
+    read: async (asked, migrations) => void (await entryOf(asked, migrations, false).entry.cache.read()),
     close: () => {
       for (const [storage, byPrefix] of [...byStorage]) for (const [prefix, entry] of [...byPrefix]) retire(storage, prefix, entry);
     },

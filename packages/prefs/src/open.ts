@@ -15,8 +15,8 @@ export async function openPrefs<S extends PrefGroup>(
   const caches = createOpenCaches({ areLent: false });
   try {
     await Promise.all(layers.map(async (layer) => {
-      const stored = storedIn(layer);
-      if (stored) await caches.read(stored);
+      const stored = storedIn(layer.name, layer);
+      if (stored) await caches.read(stored, options.migrations ?? []);
     }));
     const held = holdLayers(layers, caches, options.migrations);
     await held.sendMigrated();

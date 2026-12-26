@@ -27,15 +27,15 @@ export function storeLateLocks(cache: Pick<RecordCache, 'get' | 'set'>, locks: r
   cache.set(LOCKS_RECORD, record);
 }
 
-/** Takes note of `stored`, the lock record the storage of `cache` turned out to hold: called as the read lands, while the
- *  version record is still the one stored. */
-export function foundLateLocks(cache: Pick<RecordCache, 'get' | 'set'>, stored: unknown, migrations: readonly PrefsMigration[]): void {
+/** Takes note of `stored`, the lock record the storage of `cache` turned out to hold, at `version` where it carries no stamp:
+ *  called as the read lands, while the version record is still the one stored. */
+export function foundLateLocks(cache: Pick<RecordCache, 'get' | 'set'>, stored: unknown, migrations: readonly PrefsMigration[], version = cache.get(VERSION_RECORD)): void {
   const late = lateIn(cache);
   if (!late) return;
   // Put back, a list from a newer build stops the layer saving, as any such record does.
   if (isStampedRecord(stored) && stored.$at > migrations.length) cache.set(LOCKS_RECORD, stored);
   // Why it could not be migrated is told of with the layer's other records.
-  else late.stored = locksIn(migrated([[LOCKS_RECORD, stored]], cache.get(VERSION_RECORD), migrations, () => {}));
+  else late.stored = locksIn(migrated([[LOCKS_RECORD, stored]], version, migrations, () => {}));
 }
 
 /** Puts the locks this session stored in `cache` before it was read together with those its storage held. Answers whether

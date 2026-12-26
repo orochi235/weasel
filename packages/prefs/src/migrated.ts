@@ -138,28 +138,40 @@ export function migrateFound({ held, marked, locks: lockRecord }: FoundRecords, 
   return { changes };
 }
 
-/** `entries` as `migrations` leave them, for a layer that is only read. `warn` is told why where they are left as stored:
- *  their version is unreadable or newer than this build's, or a migration threw. */
-export function migrated(
-  entries: readonly [string, unknown][], version: unknown, migrations: readonly PrefsMigration[], warn: (why: string, error?: unknown) => void,
-): Map<string, unknown> {
+/** Why records are left as stored: their version is unreadable or newer than this build's, or a migration threw, with its error. */
+export type MigrationFault = [why: string, error?: unknown];
+
+/** What keeps a build at version `target` from reading records at `version`, if anything does. */
+export function faultOf(version: unknown, target: number): MigrationFault | undefined {
+  if (!isVersion(version)) return [`has an unreadable ${VERSION_RECORD} (${JSON.stringify(version)})`];
+  return version > target ? [`was written at version ${version}, newer than this build's ${target}`] : undefined;
+}
+
+/** `entries`, stored where the version record says `version`, as `migrations` leave them, and what that changes, `undefined`
+ *  being a delete. With a `fault` they are as stored. */
+export function bringUp(
+  entries: readonly [string, unknown][], version: unknown, migrations: readonly PrefsMigration[],
+): { records: Map<string, unknown>; changes: [name: string, record: unknown][]; fault?: MigrationFault } {
   const records = new Map(entries);
-  if (version !== undefined && !isVersion(version)) {
-    warn(`has an unreadable ${VERSION_RECORD} (${JSON.stringify(version)})`);
-    return records;
-  }
-  const found = findRecords(entries, version ?? 0, migrations.length);
-  if (found.newest > migrations.length) {
-    warn(`was written at version ${found.newest}, newer than this build's ${migrations.length}`);
-    return records;
-  }
+  const found = isVersion(version) ? findRecords(entries, version, migrations.length) : undefined;
+  const fault = faultOf(found ? found.newest : version, migrations.length);
+  if (!found || fault) return { records, changes: [], fault };
   const result = migrateFound(found, migrations, false);
-  if ('threw' in result) warn(`could not be taken from version ${result.threw} to ${result.threw + 1}: the migration threw`, result.error);
-  else {
-    for (const [name, record] of result.changes) {
-      if (record === undefined) records.delete(name);
-      else records.set(name, record);
-    }
+  if ('threw' in result) {
+    return { records, changes: [], fault: [`could not be taken from version ${result.threw} to ${result.threw + 1}: the migration threw`, result.error] };
   }
+  for (const [name, record] of result.changes) {
+    if (record === undefined) records.delete(name);
+    else records.set(name, record);
+  }
+  return { records, changes: result.changes };
+}
+
+/** `entries` as `migrations` leave them, for a layer that is only read. `warn` is told why where they are left as stored. */
+export function migrated(
+  entries: readonly [string, unknown][], version: unknown, migrations: readonly PrefsMigration[], warn: (...fault: MigrationFault) => void,
+): Map<string, unknown> {
+  const { records, fault } = bringUp(entries, version ?? 0, migrations);
+  if (fault) warn(...fault);
   return records;
 }

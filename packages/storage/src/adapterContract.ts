@@ -12,6 +12,8 @@ export interface AdapterHarness {
     set(key: string, value: unknown): Promise<void> | void;
     delete(key: string): Promise<void> | void;
   };
+  /** How long a change of theirs may take to be told of. Default 1000 ms. */
+  waitMs?: number;
 }
 
 async function until(check: () => boolean, ms = 1000): Promise<void> {
@@ -142,7 +144,7 @@ export function describeAdapterContract(name: string, setup: () => AdapterHarnes
 /** The contract's cases for `subscribe`: reporting another writer's changes, and only theirs. */
 function subscriptionCases(name: string, setup: () => AdapterHarness): void {
   it("reports another writer's changes under its prefix, and nothing else", async () => {
-    const { adapter, foreign } = setup();
+    const { adapter, foreign, waitMs } = setup();
     if (!foreign) {
       expect(adapter.subscribe).toBeUndefined();
       return;
@@ -157,11 +159,11 @@ function subscriptionCases(name: string, setup: () => AdapterHarness): void {
       expect(heard).toEqual([]);
 
       await foreign.set('lk:x:theirs', { from: 'peer' });
-      await until(() => heard.length > 0);
+      await until(() => heard.length > 0, waitMs);
       expect(heard).toEqual([['lk:x:theirs', { from: 'peer' }]]);
 
       await foreign.delete('lk:x:theirs');
-      await until(() => heard.length > 1);
+      await until(() => heard.length > 1, waitMs);
       expect(heard[1]).toEqual(['lk:x:theirs', undefined]);
     } finally {
       off();
