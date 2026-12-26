@@ -2,6 +2,7 @@
  * The order a save puts a base history's entries and its open journals' edits in: the order they were written, read
  * from the log the history keeps while a journal is open.
  */
+import { reachableBranches } from './branchReachability';
 import type { PendingCommit } from './journal';
 import type { SaveStep } from './projectCommits';
 import type { Halves } from './runs';
@@ -99,7 +100,9 @@ export function interleavedSave(
   // With none of the history's own writes among them, its stacks are what the journals' commits would find.
   if (!writes.some((w) => isBase(w.scope) && namedBy(w))) return { stacks, steps };
   // The redo stack, and a branch forking from an entry that moved, would step from states the saved line leaves out.
-  const kept = new Set([stacks.floorId, ...below.map((e) => e.id)]);
-  const forks = new Map([...stacks.forks].filter(([from]) => kept.has(from)));
+  const branches = [...stacks.forks].flatMap(([at, kept]) => kept.map((entries) => ({ at, entries })));
+  const reached = reachableBranches([stacks.floorId, ...below.map((e) => e.id)], branches);
+  const forks = new Map<number, Entry[][]>();
+  for (const { at, entries } of branches.filter((b) => reached.has(b))) forks.set(at, [...(forks.get(at) ?? []), entries]);
   return { stacks: { ...stacks, undoStack: below, redoStack: [], forks }, steps };
 }

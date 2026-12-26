@@ -216,6 +216,24 @@ describe('History.serialize saves in the order the writes were made', () => {
     expect(reloadAndWalk(t.h, t.doc)).toEqual([1001, 1011, 1010, 1000, 0, 1000, 1010, 1011, 1001]);
   });
 
+  it('a branch forking from a kept branch', () => {
+    const t = open({ branching: true });
+    t.push(1);
+    t.push(2);
+    t.push(4);
+    t.undo();
+    t.push(8);
+    t.undo();
+    t.undo();
+    const j = t.h.beginJournal({ label: 'j' });
+    t.edit(j, 16);
+    j.suspend();
+    const before = t.h.serialize().branches!.length;
+    expect(before).toBe(2);
+    t.push(32);
+    expect(t.h.serialize().branches).toHaveLength(before);
+  });
+
   describe('counts a committed write once', () => {
     /** Journal `a` suspended with an edit, over which `then` writes. */
     function over(then: (t: ReturnType<typeof open>) => void): void {
