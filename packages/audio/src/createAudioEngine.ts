@@ -9,7 +9,7 @@ import { checkSpan } from './param';
 import { createResumeWatch } from './resumeWatch';
 import { checkSchedulerTiming, createScheduler } from './scheduler';
 import { createSoundCache, type SoundCache, type SoundHandle } from './soundCache';
-import { checkListener, type SpatialOptions, type SpatialPoint } from './spatialize';
+import { checkListener, copyPoint, copySpatialOptions, type SpatialOptions, type SpatialPoint } from './spatialize';
 import { createStreamStarters, restream } from './streamStarter';
 import { createSynthStarters } from './synthStarters';
 import { createWorkletVoices } from './worklet/workletVoices';
@@ -362,8 +362,9 @@ export function createAudioEngine(opts: AudioEngineOptions = {}): AudioEngine {
     },
     setListener(p, o) {
       checkListener(p, o);
-      listener = p;
-      if (o) spatialOpts = o;
+      // Copies: the caller's objects may change before the next call, and voices respatialized then must not see it.
+      listener = copyPoint(p);
+      if (o) spatialOpts = copySpatialOptions(o);
       voices.respatialize();
     },
     disposed: () => disposed,

@@ -25,6 +25,17 @@ export interface SpatialOptions {
   right?: SpatialPoint;
 }
 
+/** A copy of `p`: a point the engine keeps is the one it was handed and checked, not the caller's object, which may
+ *  move later with no call to say so. */
+export function copyPoint(p: SpatialPoint): SpatialPoint {
+  return p.z === undefined ? { x: p.x, y: p.y } : { x: p.x, y: p.y, z: p.z };
+}
+
+/** A copy of listener options, `right` included. */
+export function copySpatialOptions(opts: SpatialOptions): SpatialOptions {
+  return opts.right === undefined ? { ...opts } : { ...opts, right: copyPoint(opts.right) };
+}
+
 /** Throws on a distance option that is negative or not finite, as a `PannerNode` refuses one. */
 function checkDistance(what: string, value: number | undefined): void {
   if (value !== undefined && !(value >= 0 && value < Infinity)) {

@@ -173,6 +173,37 @@ describe('createAudioEngine', () => {
     expect(chainOf(ctx._sources[0]).panner.pan.value).toBeCloseTo(1, 6);
   });
 
+  it('keeps the listener, its options and every position as submitted, whatever the caller does to them after', async () => {
+    const { ctx, engine, tick } = engineHarness();
+    await engine.unlock();
+    const sound = await engine.load('/a.wav');
+    const at = { x: 0, y: 0 };
+    const right = { x: 1, y: 0 };
+    const opts = { panWidth: 500, right };
+    engine.setListener(at, opts);
+    const played = { x: 250, y: 0 };
+    engine.play(sound, { position: played, loop: true });
+    const moved = engine.play(sound, { loop: true });
+    tick();
+    const moving = { x: 250, y: 0 };
+    moved.setPosition(moving);
+    const first = chainOf(ctx._sources[0]).panner;
+    const second = chainOf(ctx._sources[1]).panner;
+    expect([first.pan.value, second.pan.value]).toEqual([expect.closeTo(0.5, 6), expect.closeTo(0.5, 6)]);
+
+    at.x = 500;
+    opts.panWidth = 250;
+    right.x = -1;
+    played.x = -250;
+    moving.x = -250;
+    // A later voice, and a respatialize from an unrelated call, read what was submitted.
+    engine.play(sound, { position: { x: 250, y: 0 }, loop: true });
+    tick();
+    expect(chainOf(ctx._sources[2]).panner.pan.value).toBeCloseTo(0.5, 6);
+    engine.setListener({ x: 0, y: 0 });
+    expect([first.pan.value, second.pan.value]).toEqual([expect.closeTo(0.5, 6), expect.closeTo(0.5, 6)]);
+  });
+
   it('stops re-spatializing a voice once it has ended', async () => {
     const { ctx, engine, tick } = engineHarness();
     await engine.unlock();
