@@ -60,7 +60,7 @@ export function RegistryApp() {
   const tools = useMemo(() => ({ hand }), [hand]);
   const [locked, setLocked] = useState(false);
   const [dragged, setDragged] = useState(PANEL.value);
-  const { row, width, seam } = useSplit(PANEL, dragged);
+  const { row, width, seam } = useSplit(PANEL, dragged, setDragged);
   return (
     <>
       <div className="registry-head">
@@ -92,7 +92,7 @@ export function RegistryApp() {
             <AvoidRouting scene={scene} />
           </SceneCanvas>
         </div>
-        <ResizeHandle {...seam} invert onInput={setDragged} onChange={setDragged} aria-label="Resize registry" />
+        <ResizeHandle {...seam} invert aria-label="Resize registry" />
         <div className="registry-side">
           <RegistryPanel />
         </div>

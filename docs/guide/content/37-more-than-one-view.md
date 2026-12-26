@@ -199,7 +199,7 @@ The example is Stoat's first document in a small app of its own, with no session
 |---|---|
 | `Views.tsx` | The theme and the kit's providers, the scene, its selection, the yoke, the palette, the seam, and the two views. |
 | `Pane.tsx` | One view: a header naming it, and a canvas that fills its pane. |
-| `split.ts` | How far the seam may go in the row the views share. |
+| `split.ts` | How far the seam may go in the row the views share, and the width a drag shows apart from the one it keeps. |
 | `minimap.ts` | The minimap's camera and place, the aim source for a view on another canvas, and the entry the left view carries. |
 | `Views.css` | The layout, in the theme's tokens. The left pane's width is the seam's, carried in a custom property. |
 
@@ -216,6 +216,16 @@ last dragged is kept as it was, and a wider frame gives it back:
 
 ```tsx
 --8<-- "stoat/src/steps/37-views/split.ts:pane-bounds"
+```
+
+A drag shows a live width and keeps only the one it ends on. `ResizeHandle` ends a canceled drag, an Escape or a
+press let go where it began, by handing back the width it began at through `onInput`, and in a narrow row that is the
+clamped width rather than the one kept. So `useSplit` holds the live width apart from the kept one and hands the
+handle all three callbacks: `onInput` sets the live width, `onChange` keeps it and drops the live one, and `onCancel`
+drops it. The kept width stays the caller's, since Chapter 38 keeps it above a tab so that it outlives the row:
+
+```tsx
+--8<-- "stoat/src/steps/37-views/split.ts:use-split"
 ```
 
 ## Testing the step

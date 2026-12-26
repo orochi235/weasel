@@ -37,6 +37,7 @@ function DocumentHistory({ scene }: { scene: StoatScene }) {
 interface PaneRowProps {
   /** Where the seam was last dragged, held by the app so it outlives the tab. */
   dragged: number;
+  /** Keeps the width a drag of the seam ends on. */
   onDrag: (width: number) => void;
   left: ReactNode;
   right: ReactNode;
@@ -44,11 +45,11 @@ interface PaneRowProps {
 
 /** Two panes and the seam between them, in a component of its own so the row is measured each time its tab opens. */
 function PaneRow({ dragged, onDrag, left, right }: PaneRowProps) {
-  const { row, width, seam } = useSplit(SPLIT, dragged);
+  const { row, width, seam } = useSplit(SPLIT, dragged, onDrag);
   return (
     <div ref={row} className="sessions-split" style={{ '--sessions-split': `${width}px` } as CSSProperties}>
       {left}
-      <ResizeHandle {...seam} onInput={onDrag} onChange={onDrag} aria-label="Resize panes" />
+      <ResizeHandle {...seam} aria-label="Resize panes" />
       {right}
     </div>
   );

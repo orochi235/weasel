@@ -47,7 +47,7 @@ function ViewsEditor() {
   const [right, setRight] = useState<SceneCanvasApi | null>(null);
   // Where the seam was last dragged. The row shows it as near to there as leaves both views room.
   const [dragged, setDragged] = useState(SPLIT.value);
-  const { row, width, seam } = useSplit(SPLIT, dragged);
+  const { row, width, seam } = useSplit(SPLIT, dragged, setDragged);
   // Read once: nothing in the example adds, removes, or moves a page.
   const [pages] = useState(() => placedPagesOf(scene));
   const paper = usePaperLayer(pages, PAPER);
@@ -59,7 +59,7 @@ function ViewsEditor() {
       <Yoke value={yoke}><ToolPalette include={STOAT_TOOLS} orientation="horizontal" /></Yoke>
       <div ref={row} className="views-split" style={{ '--views-split': `${width}px` } as CSSProperties}>
         <Pane name="Left" side="left" {...shared} defaultView={LEFT_START} ambient={minimap} claimKeys />
-        <ResizeHandle {...seam} onInput={setDragged} onChange={setDragged} aria-label="Resize views" />
+        <ResizeHandle {...seam} aria-label="Resize views" />
         <Pane name="Right" side="right" {...shared} defaultView={RIGHT_START} canvasRef={setRight} />
       </div>
     </>

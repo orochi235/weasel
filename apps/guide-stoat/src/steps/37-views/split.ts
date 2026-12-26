@@ -1,4 +1,4 @@
-import { useRef, type RefObject } from 'react';
+import { useCallback, useRef, useState, type RefObject } from 'react';
 import { clamp } from '@weasel-js/geom';
 import { useElementSize } from '@weasel-js/routing/react';
 
@@ -29,15 +29,32 @@ export interface Split {
   row: RefObject<HTMLDivElement | null>;
   /** The sized pane's width. */
   width: number;
-  /** The seam's size and bounds, for its `ResizeHandle`. */
-  seam: { value: number; min: number; max: number };
+  /** The seam's size, bounds, and edit callbacks, spread onto its `ResizeHandle`. */
+  seam: {
+    value: number;
+    min: number;
+    max: number;
+    onInput: (width: number) => void;
+    onChange: (width: number) => void;
+    onCancel: () => void;
+  };
 }
 
-/** Fits the sized pane into the measured row, as close to the `dragged` width as the row allows. The dragged width
- *  itself is never rewritten, so a wider frame gives it back. */
-export function useSplit(range: PaneRange, dragged: number): Split {
+// --8<-- [start:use-split]
+/** Fits the sized pane into the measured row, as close to the `committed` width as the row allows. A drag shows its
+ *  live width and hands the width it ends on to `commit`; a canceled drag, which gives back the clamped width it began
+ *  at, keeps nothing. So the committed width itself is never rewritten by a narrow row, and a wider frame gives it
+ *  back. The caller holds the committed width, so it can outlive the row. */
+export function useSplit(range: PaneRange, committed: number, commit: (width: number) => void): Split {
   const row = useRef<HTMLDivElement>(null);
+  const [live, setLive] = useState<number | null>(null);
   const bounds = paneBounds(useElementSize(row).width, range);
-  const width = clamp(dragged, bounds.min, bounds.max);
-  return { row, width, seam: { value: width, ...bounds } };
+  const width = clamp(live ?? committed, bounds.min, bounds.max);
+  const onChange = useCallback((next: number) => {
+    commit(next);
+    setLive(null);
+  }, [commit]);
+  const onCancel = useCallback(() => { setLive(null); }, []);
+  return { row, width, seam: { value: width, ...bounds, onInput: setLive, onChange, onCancel } };
 }
+// --8<-- [end:use-split]
