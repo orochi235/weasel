@@ -8,7 +8,7 @@
  * under `not`. A syntax error throws {@link ConditionSyntaxError}.
  */
 
-import { closeOf } from './cssTokens';
+import { closeOf, cssTokens, isDelim, tokenAt } from './cssTokens';
 
 export type Tri = boolean | null;
 
@@ -31,18 +31,16 @@ interface Cursor {
 }
 
 const WS = /\s/;
-const IDENT = /^-?[a-zA-Z_][\w-]*/;
 
 function skipWs(p: Cursor): void {
   while (p.i < p.s.length && WS.test(p.s[p.i])) p.i++;
 }
 
-/** Consume `word` when it stands alone as a keyword followed by whitespace. */
+/** Consume `word` when it stands alone as a keyword. */
 function keyword(p: Cursor, word: string): boolean {
-  const end = p.i + word.length;
-  if (p.s.slice(p.i, end).toLowerCase() !== word) return false;
-  if (end >= p.s.length || !WS.test(p.s[end])) return false;
-  p.i = end;
+  const t = tokenAt(p.s, p.i);
+  if (t?.kind !== 'ident' || t.value.toLowerCase() !== word) return false;
+  p.i = t.end;
   return true;
 }
 
@@ -78,20 +76,22 @@ function condition(p: Cursor, leaves: ConditionLeaves, allowOr: boolean): Tri {
 }
 
 function looksLikeCondition(inner: string): boolean {
-  const t = inner.trimStart();
-  return t.startsWith('(') || /^not\s/i.test(t) || /^-?[a-zA-Z_][\w-]*\(/.test(t);
+  for (const t of cssTokens(inner)) {
+    if (t.kind === 'space') continue;
+    return isDelim(t, '(') || t.kind === 'function' || t.kind === 'url' || (t.kind === 'ident' && t.value.toLowerCase() === 'not');
+  }
+  return false;
 }
 
 function inParens(p: Cursor, leaves: ConditionLeaves): Tri {
   skipWs(p);
   const start = p.i;
   let name: string | null = null;
-  if (p.s[p.i] !== '(') {
-    const m = IDENT.exec(p.s.slice(p.i));
-    if (!m || p.s[p.i + m[0].length] !== '(') throw new ConditionSyntaxError(`expected "(" at "${p.s.slice(p.i)}"`);
-    name = m[0].toLowerCase();
-    p.i += m[0].length;
-  }
+  const t = tokenAt(p.s, p.i);
+  if (t?.kind === 'function' || t?.kind === 'url') {
+    name = t.kind === 'url' ? 'url' : t.value.toLowerCase();
+    p.i = p.s.indexOf('(', p.i);
+  } else if (!isDelim(t, '(')) throw new ConditionSyntaxError(`expected "(" at "${p.s.slice(p.i)}"`);
   const end = closeOf(p.s, p.i);
   if (end === null) throw new ConditionSyntaxError(`unbalanced "${p.s.slice(start)}"`);
   const inner = p.s.slice(p.i + 1, end - 1);

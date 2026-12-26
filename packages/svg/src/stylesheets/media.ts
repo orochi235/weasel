@@ -8,6 +8,7 @@
 
 import { ConditionSyntaxError, evaluateCondition, triAnd, triNot, type Tri } from './condition';
 import { splitTopLevel, stripComments } from './cssScan';
+import { cssTokens, isDelim, type CssToken } from './cssTokens';
 import { DEFAULT_FONT_SIZE, fontSizeOf } from '../properties/fontSize';
 import { outerViewportOf } from '../properties/lengths';
 import { presentationAttribute } from '../properties/properties';
@@ -100,7 +101,8 @@ const featureContextOf = (env: SvgMediaEnvironment): FeatureContext<SvgMediaEnvi
 });
 
 const RESERVED_TYPES = new Set(['not', 'and', 'or', 'only', 'layer']);
-const TYPED_QUERY = /^(?:(not|only)\s+)?(-?[a-z_][\w-]*)(?:\s+and\s+([\s\S]+))?$/;
+
+const wordOf = (t: CssToken | undefined): string | null => (t?.kind === 'ident' ? t.value.toLowerCase() : null);
 
 function evaluateQuery(query: string, env: SvgMediaEnvironment): Tri {
   const ctx = featureContextOf(env);
@@ -108,11 +110,17 @@ function evaluateQuery(query: string, env: SvgMediaEnvironment): Tri {
     paren: (inner: string): Tri => evaluateFeature(inner, ctx),
     fn: (): Tri => null,
   };
-  if (/^(?:\(|not\s+\(|-?[a-z_][\w-]*\()/.test(query)) return evaluateCondition(query, leaves);
-  const m = TYPED_QUERY.exec(query);
-  if (!m || RESERVED_TYPES.has(m[2])) throw new ConditionSyntaxError(`invalid media query "${query}"`);
-  const typed = triAnd(m[2] === 'all' || m[2] === env.type.toLowerCase(), m[3] ? evaluateCondition(m[3], leaves, false) : true);
-  return m[1] === 'not' ? triNot(typed) : typed;
+  const words = [...cssTokens(query)].filter((t) => t.kind !== 'space');
+  const lead = wordOf(words[0]);
+  if (lead === null || (lead === 'not' && isDelim(words[1], '('))) return evaluateCondition(query, leaves);
+  const [typeToken, and] = lead === 'not' || lead === 'only' ? words.slice(1) : words;
+  const type = wordOf(typeToken);
+  if (type === null || RESERVED_TYPES.has(type) || (and && wordOf(and) !== 'and')) {
+    throw new ConditionSyntaxError(`invalid media query "${query}"`);
+  }
+  const holds = and ? evaluateCondition(query.slice(and.end), leaves, false) : true;
+  const typed = triAnd(type === 'all' || type === env.type.toLowerCase(), holds);
+  return lead === 'not' ? triNot(typed) : typed;
 }
 
 /**

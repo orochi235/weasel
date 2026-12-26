@@ -270,6 +270,12 @@ describe('evaluateMediaQuery: features read as CSS tokens', () => {
     expect(q('(min-width: 600p\\78 )')).toBe(true);
     expect(q('(orientation: l\\61ndscape)')).toBe(true);
   });
+  it('decodes escapes in a media type and the keywords around it', () => {
+    expect(q('scr\\65 en an\\64  (width > 1px)')).toBe(true);
+    expect(q('n\\6ft print')).toBe(true);
+    expect(q('(height > 1px) an\\64  (width > 1px)')).toBe(true);
+    expect(q('screen and(width > 1px)')).toBe(false);
+  });
   it('rejects a number CSS does not tokenize as one dimension', () => {
     expect(q('(min-width: 300.px)')).toBe(false);
     expect(q('(min-width: 300.5px)')).toBe(true);
