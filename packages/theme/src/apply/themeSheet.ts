@@ -8,7 +8,7 @@
  * a page that mints a theme per instance holds only the live ones.
  */
 
-import { wzlAttr, wzlValue } from '../model/axes';
+import { wzlAttr, wzlAttrName, wzlValue } from '../model/axes';
 import { themedScrollbarRules, type ScrollbarToken } from './scrollbars';
 
 /** Where an element's styles come from. */
@@ -26,7 +26,7 @@ interface Variant {
   holds: number;
 }
 
-/** The definitions held under one selector, and the attribute pairs it matches, each as `attr\0value`. */
+/** The definitions held under one selector, and the attribute pairs it matches, each as `attr\0value` with `attr` as {@link wzlAttrName} gives it. */
 interface Rule {
   readonly pairs: ReadonlySet<string>;
   variants: Variant[];
@@ -140,7 +140,8 @@ export function holdRule(root: StyleRoot, pairs: ThemePairs, body: string, scrol
     }
     rootsHeld.add(new WeakRef(root));
   }
-  const keys = new Set(pairs.map(([a, v]) => `${a}\0${wzlValue(v)}`));
+  // Keyed by the attribute name an HTML element keeps, so rules of two themes whose axes differ only by case overlap.
+  const keys = new Set(pairs.map(([a, v]) => `${wzlAttrName(a)}\0${wzlValue(v)}`));
   const rule = held.rules.get(selector) ?? { pairs: keys, variants: [] };
   let variant = rule.variants.find((v) => v.body === body);
   if (variant) {

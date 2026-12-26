@@ -135,6 +135,24 @@ describe('applyTheme: what it publishes, and for how long', () => {
     expect(textOf(document)).not.toContain('#555555');
   });
 
+  it('keeps two same-named themes apart when their axes differ only by case, which HTML reads as one attribute', () => {
+    const app = (axis: string, accent: string) => defineTheme({
+      name: 'app', extends: null, axes: { [axis]: { default: 'dark', values: { dark: {} } } }, pins: { 'color-accent': accent },
+    });
+    const upper = div();
+    const lower = div();
+    applyTheme(upper, app('Mode', '#aa0000'), { Mode: 'dark' });
+    applyTheme(lower, app('mode', '#00aa00'), { mode: 'dark' });
+    const accentOf = (el: Element) => ([...document.adoptedStyleSheets, ...document.styleSheets].flatMap((s) => [...s.cssRules]) as CSSStyleRule[])
+      .filter((r) => r.selectorText && el.matches(r.selectorText))
+      .map((r) => r.style.getPropertyValue('--wzl-color-accent').trim())
+      .filter((v) => v !== '');
+    expect(upper.hasAttribute('data-wzl-variant')).toBe(false);
+    expect(lower.getAttribute('data-wzl-variant')).toBe('1');
+    expect(accentOf(upper)).toEqual(['#aa0000']);
+    expect(accentOf(lower)).toEqual(['#00aa00']);
+  });
+
   describe('an element that applies a theme to itself when its data-wzl-theme changes', () => {
     /** Defines a custom element calling `react` with itself and the new value of its `data-wzl-theme`. */
     function reacting(tag: string, react: (el: HTMLElement, value: string | null) => void): HTMLElement {

@@ -31,10 +31,16 @@ export type Picked<T> = { ok: true; value: T } | { ok: false; axis: string; valu
 /** Attribute names `applyTheme` stamps beside the axes', which an axis of the same name would overwrite. */
 const RESERVED_AXES = ['theme', 'variant'];
 
+/**
+ * The name an HTML element keeps `data-wzl-<attr>` under: HTML lowercases an attribute's name, and a selector
+ * matches it whatever its case, so two axes whose names differ only by case are one attribute there.
+ */
+export const wzlAttrName = (attr: string): string => attr.toLowerCase();
+
 /** Why `name` cannot name an axis, or undefined when it can. */
 export function axisNameProblem(name: string): string | undefined {
   if (name === '__proto__') return '"__proto__" cannot name an axis';
-  if (RESERVED_AXES.includes(name.toLowerCase())) return `"${name}" is reserved and cannot name an axis: its data-wzl-${name.toLowerCase()} attribute is the theme's own`;
+  if (RESERVED_AXES.includes(wzlAttrName(name))) return `"${name}" is reserved and cannot name an axis: its data-wzl-${wzlAttrName(name)} attribute is the theme's own`;
   if (!/^[A-Za-z0-9_-]+$/.test(name)) return `"${name}" cannot name an axis: its data-wzl-* attribute takes only letters, digits, "-", and "_"`;
   return undefined;
 }
@@ -53,9 +59,9 @@ export function axisValueProblem(value: string, entry: unknown): string | undefi
 export function axisNamesProblem(axes: AxisDefs): string | undefined {
   const seen = new Map<string, string>();
   for (const name of Object.keys(axes)) {
-    const other = seen.get(name.toLowerCase());
-    if (other !== undefined) return `axes "${other}" and "${name}" differ only by case, so both would be the data-wzl-${name.toLowerCase()} attribute`;
-    seen.set(name.toLowerCase(), name);
+    const other = seen.get(wzlAttrName(name));
+    if (other !== undefined) return `axes "${other}" and "${name}" differ only by case, so both would be the data-wzl-${wzlAttrName(name)} attribute`;
+    seen.set(wzlAttrName(name), name);
   }
   return undefined;
 }
