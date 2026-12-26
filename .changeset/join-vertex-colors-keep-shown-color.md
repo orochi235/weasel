@@ -1,5 +1,5 @@
 ---
-'@weasel-js/path-tools': patch
+'@weasel-js/path-tools': major
 ---
 
 Join keeps every anchor's color as it showed, where one path has per-anchor colors and the other has none or paints differently

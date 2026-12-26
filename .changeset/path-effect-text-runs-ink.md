@@ -1,5 +1,5 @@
 ---
-'@weasel-js/path-tools': patch
+'@weasel-js/path-tools': major
 '@weasel-js/text': minor
 ---
 

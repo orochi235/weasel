@@ -1,5 +1,5 @@
 ---
-'@weasel-js/stroke': patch
+'@weasel-js/stroke': major
 ---
 
 Dashed strokes cap both ends at a closed path's start when the pattern begins there in a gap or on a dot, keep a start dot turned to its segment, face a dot at a vertex along the segment that reached it, and put no dot on a lone moveto.

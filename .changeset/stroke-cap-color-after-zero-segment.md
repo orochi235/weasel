@@ -1,5 +1,5 @@
 ---
-'@weasel-js/stroke': patch
+'@weasel-js/stroke': major
 ---
 
 A stroke's start cap takes the per-vertex color of the segment it caps when the path begins with a zero-length segment.

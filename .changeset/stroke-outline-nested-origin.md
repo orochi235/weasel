@@ -1,5 +1,5 @@
 ---
-'@weasel-js/stroke': patch
+'@weasel-js/stroke': major
 ---
 
 `strokeToPath` places the outline of a path measured from a far origin where the stroke is drawn, rather than shifted by the outline's own origin.
