@@ -294,7 +294,7 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   would need fewer fades. Keeping the longest run in order, whichever slots it held, was the alternative.
 
 - 2026-12-25 (the ruling's direction, scour fix 1787): a reverb's impulse at another sample rate than the context's is
-  resampled to it (windowed sinc whose transition band ends at the lower Nyquist, cutoff 1 − 2.75/64 of it with 64 crossings a side since scour fix 1905 D76, scaled by source rate / context rate so `normalize:
+  resampled to it (windowed sinc whose transition band ends at the lower Nyquist, cutoff 1 − 2.75/110 of it with 110 crossings a side since scour fix 1974 (audio.part1 D95; 64 from fix 1905 D76 left the flat band at 91.4%, not the 95% documented), scaled by source rate / context rate so `normalize:
   false` keeps its loudness) rather than refused with the package's own error.
 
 - 2026-12-25 (the ruling's direction, scour fix 1787): the audio scheduler's `cancelKey`, and the cancel `schedule`
