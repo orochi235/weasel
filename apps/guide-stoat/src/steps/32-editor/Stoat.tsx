@@ -50,7 +50,7 @@ import { STOAT_TOOLS } from './tools';
 import { CANVAS } from '../03-view/page';
 import './Stoat.css';
 
-/** How far past the pages the view may pan, in world units. */
+/** How far past what the scene draws, and past the pages, the view may pan, in screen pixels at the view's zoom. */
 const PAN_MARGIN = 200;
 /** Where the grid is drawn in a document with no pages: one page's rect at the world origin. */
 const NO_PAGES = { x: 0, y: 0, ...PAGE_SIZE };
@@ -160,9 +160,9 @@ function StoatEditor() {
   // The box is a new object only when its numbers change, so renaming a page does not fit the overview again.
   const { x, y, width, height } = pagesBounds(pages.placed) ?? NO_PAGES;
   const run = useMemo(() => ({ x, y, width, height }), [x, y, width, height]);
-  const panLimit = useMemo(() => ({
-    x: run.x - PAN_MARGIN, y: run.y - PAN_MARGIN, width: run.width + 2 * PAN_MARGIN, height: run.height + 2 * PAN_MARGIN,
-  }), [run]);
+  // Where the main view may go: around what the scene draws and the pages, with what the view already shows, so a box
+  // off every page can still be reached and a view a command wrote is never pulled back.
+  const panLimit = useMemo(() => ({ content: { margin: PAN_MARGIN, include: [run] } }), [run]);
   // --8<-- [end:page-view]
   // --8<-- [start:add-box-action]
   // Stoat's own action: declared once for this scene, refusing with a reason.
