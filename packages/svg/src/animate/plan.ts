@@ -85,6 +85,10 @@ const FINE = new Set(['stroke-dasharray', 'stroke-dashoffset']);
 /** A key's value as `prop` takes it, or null where it has no text form. */
 export function valueText(prop: string, value: ClipKey['value']): string | null {
   const text = FINE.has(prop) ? fineText : numText;
+  // The inverse of `smilValue`, which reads display as 1 or 0 and a dash of none as the empty list.
+  const kind = smilKind(prop);
+  if (kind === 'display' && typeof value === 'number') return value === 0 ? 'none' : 'inline';
+  if (kind === 'dashes' && Array.isArray(value) && value.length === 0) return 'none';
   if (typeof value === 'number') return text(value);
   if (typeof value === 'string') return value;
   if (!Array.isArray(value) || !value.every((v) => typeof v === 'number')) return null;

@@ -45,6 +45,8 @@ function numbersOf(moves: Moves, prop: string): number[] {
 }
 
 const paints = (moves: Moves, prop: string): boolean => (moves.get(prop) ?? []).some((v) => v !== 'none');
+/** Whether a display track ever shows its node: a clip holds display as 1, or 0 for `none` (`smilValue`). */
+const shows = (moves: Moves): boolean => (moves.get('display') ?? []).some((v) => v !== 'none' && v !== 0);
 
 const BLACK = { kind: 'solid', color: '#000000' } as const;
 
@@ -144,7 +146,7 @@ function withStates(nodes: readonly SvgNode[], movesOf: ReadonlyMap<string, Move
     const own = movesOf.get(given.id ?? '') ?? STILL;
     const moves: Moves = new Map([...inheritedBy(given, above), ...own]);
     if (moves.size === 0 && given.kind !== 'group') return [given];
-    const node = given.hidden && paints(own, 'display') ? { ...given, hidden: false } : given;
+    const node = given.hidden && shows(own) ? { ...given, hidden: false } : given;
     if (node.kind === 'group') return [{ ...node, children: withStates(node.children, movesOf, layoutOf, moves) } satisfies SvgGroupNode];
     if (node.hidden || node.kind === 'image') return [node];
     return [node, ...(node.kind === 'path' ? pathStates(node, moves) : textStates(node, moves, layoutOf))];
