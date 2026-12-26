@@ -8,7 +8,7 @@ const modules = new Map<string, { module: Record<string, unknown>; dependencies:
 let onImport: (file: string) => void = () => {};
 
 vi.mock('./schemaModule', () => ({
-  importSchemaModule: async (_config: ResolvedConfig, file: string, read: Set<string>) => {
+  importSchemaModule: async (_config: ResolvedConfig, _own: WeakSet<Plugin>, file: string, read: Set<string>) => {
     await Promise.resolve();
     const found = modules.get(file);
     for (const path of found?.dependencies ?? []) read.add(path);

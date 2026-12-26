@@ -129,6 +129,11 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   `undefined`, its stored form at its default, where it handed out the `default` its control shows. `PrefValueOf` of one
   includes `undefined`, and writing `undefined` to one pins it empty. Typing the raw default instead, and storing
   `encoding.write(default)`, were the alternatives; both disagree with what a reset writes (`prefs.store` D130).
+- 2026-12-26 (the ruling's direction, scour fix 2059): `weaselPrefsCss` loads schemas through the app's own Vite plugins,
+  those that apply to its client, where it ran none. Only their `resolveId`, `load`, and `transform` run, on the app's
+  own instances, so nothing is configured, started, or ended twice; a plugin still sees an environment named `inline`
+  with a `server` consumer there (the fixer's call), since the schema is evaluated in Node. Documenting that a schema
+  cannot import what a plugin serves was the alternative (`prefs.store` D114).
 
 ## Audit scour fix 1979 (2026-12-26): replay records pastes
 

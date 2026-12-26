@@ -1,9 +1,10 @@
 // Imports a schema module in Node as the app's client loads it, for the stylesheet plugin.
 
-import { isAbsolute } from 'node:path';
+import { isAbsolute, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRunnableDevEnvironment, resolveConfig, type Plugin, type ResolvedConfig, type RunnableDevEnvironment } from 'vite';
 import { ESModulesEvaluator, type EvaluatedModuleNode, type ModuleRunnerContext } from 'vite/module-runner';
+import { clientPlugins } from './appPlugins';
 import { CommonJsGraph, isCommonJs } from './commonJs';
 
 /** What `config` substitutes in the app's modules: its `define`, and every `import.meta.env` variable. The runner reads
@@ -61,12 +62,17 @@ class BlamingEvaluator extends ESModulesEvaluator {
   }
 }
 
+/** Where the app's plugins of each `enforce` go among those Vite adds. */
+const slot = (enforce: Plugin['enforce']): Plugin => ({ name: `weasel-prefs-css-app-${enforce ?? 'normal'}`, enforce });
+
 /**
- * An environment resolving exactly as the app's client does. Vite's `runnerImport` always adds the `node` condition, so
- * a package listing it before `browser` would give its server file. Every package is inlined, since Node would resolve the imports of one left to it under its own conditions.
+ * An environment resolving and loading exactly as the app's client does, through the app's plugins, `own` of `config`'s.
+ * Vite's `runnerImport` always adds the `node` condition, so a package listing it before `browser` would give its server
+ * file. Every package is inlined, since Node would resolve the imports of one left to it under its own conditions.
  */
-async function clientLikeEnvironment(config: ResolvedConfig, tracker: Plugin, evaluator: BlamingEvaluator): Promise<RunnableDevEnvironment> {
+async function clientLikeEnvironment(config: ResolvedConfig, own: WeakSet<Plugin>, tracker: Plugin, evaluator: BlamingEvaluator): Promise<RunnableDevEnvironment> {
   const { preserveSymlinks, builtins: _, ...client } = config.environments.client!.resolve;
+  const slots = [slot('pre'), slot(undefined), slot('post')];
   const resolved = await resolveConfig({
     configFile: false,
     envDir: false,
@@ -75,7 +81,7 @@ async function clientLikeEnvironment(config: ResolvedConfig, tracker: Plugin, ev
     mode: config.mode,
     define: appDefines(config),
     logLevel: 'error',
-    plugins: [tracker],
+    plugins: [tracker, ...slots],
     resolve: { alias: config.resolve.alias, preserveSymlinks },
     environments: {
       inline: {
@@ -85,18 +91,23 @@ async function clientLikeEnvironment(config: ResolvedConfig, tracker: Plugin, ev
       },
     },
   }, 'serve');
+  // Put in once the config is resolved: passed to `resolveConfig`, each would be configured a second time.
+  const app = await clientPlugins(config, own);
+  const inline = resolved.environments.inline as { plugins: readonly Plugin[] };
+  inline.plugins = inline.plugins.flatMap((plugin) =>
+    slots.includes(plugin) ? app.filter(({ enforce }) => enforce === plugin.enforce).map((each) => each.plugin) : [plugin]);
   return createRunnableDevEnvironment('inline', resolved, { runnerOptions: { evaluator, hmr: { logger: false } }, hot: false });
 }
 
 /** The mark of an error Vite threw loading a module, kept by the copy of it the runner throws. */
 const UNLOADABLE = 'weaselPrefsUnloadable';
 
-/** What the module at `file` exports, loaded as `config`'s client loads it. Adds each file it reads to `read` as it
- *  goes. */
-export async function importSchemaModule(config: ResolvedConfig, file: string, read: Set<string>): Promise<Record<string, unknown>> {
+/** What the module at `file` exports, loaded as `config`'s client loads it, through `own` of its plugins. Adds each file
+ *  it reads to `read` as it goes. */
+export async function importSchemaModule(config: ResolvedConfig, own: WeakSet<Plugin>, file: string, read: Set<string>): Promise<Record<string, unknown>> {
   const commonJs = new Set<string>();
   const evaluator = new BlamingEvaluator(commonJs, new CommonJsGraph(read));
-  const environment = await clientLikeEnvironment(config, trackFiles(read, commonJs), evaluator);
+  const environment = await clientLikeEnvironment(config, own, trackFiles(read, commonJs), evaluator);
   const fetchModule = environment.fetchModule.bind(environment);
   environment.fetchModule = async (...args) => {
     try {
@@ -118,6 +129,8 @@ export async function importSchemaModule(config: ResolvedConfig, file: string, r
     const reason = error instanceof Error ? error.message : String(error);
     throw new Error(`[weasel-prefs] ${file} could not be evaluated in Node to write its stylesheet: ${threw} threw "${reason}"`, { cause: error });
   } finally {
+    // What a plugin watches for a module it makes up, as the file it makes a virtual one from.
+    for (const watched of environment.pluginContainer.watchFiles) read.add(resolve(config.root, watched));
     await environment.close();
   }
 }
