@@ -11,6 +11,7 @@ export { MAX_EVENODD_RESOLVE_WORK } from './crossings';
 export {
   extractPolylines, IMPLICIT_ANCHOR, anchorSlot, polylineAnchors, type Polyline, type PolylineAnchors, type ExtractOptions,
 } from './polyline';
+export type { SymmetricMap2 } from '../flatten';
 export { cutPolyline, trimPolyline, trimPolylineFrom } from './trim';
 export { polylineAtCurve, type PolylinePlace } from './atCurve';
 export { anchorParamsBetween } from './anchorParams';

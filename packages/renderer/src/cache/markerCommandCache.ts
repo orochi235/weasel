@@ -117,6 +117,8 @@ export function cachedMarkerHeads(
     refKey(stroke.markerMid),
     refKey(stroke.markerEnd),
     reads ?? [stroke.dash, stroke.dashOffset],
+    // The ribbon's space, whose metric the flattening judges its edges through.
+    screenSpaceKey(spaces.ribbon),
     screenSpaceKey(spaces.start),
     screenSpaceKey(spaces.mid),
     screenSpaceKey(spaces.end),

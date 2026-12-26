@@ -2,7 +2,7 @@
  * A stroke's marker heads as placed geometry, and how far they reach.
  */
 
-import type { MarkerPaint, MarkerRef, Stroke } from '@weasel-js/paint';
+import { scaleVertexWidth, type MarkerPaint, type MarkerRef, type Stroke } from '@weasel-js/paint';
 import {
   type Path, type PolygonPath, asPolygonPath, resolveCornersWithSources, transformPath, worldCoords,
 } from '@weasel-js/geom';
@@ -14,7 +14,6 @@ import { markerSitesOnCut, type MarkerSite } from './markerSites';
 import { headInset, trimInSpace } from './tessellate/insets';
 import { strokeFlattening } from './tessellate/flattening';
 import { ribbonAligns } from './tessellate/stroke';
-import { widestStrokeWidth } from './tessellate/vertexWidths';
 import { windowTrim } from './trim/windowPolylines';
 import {
   polylineIntoMetric, type ScreenSpace, type StrokeSpaces, type StrokeMetric,
@@ -245,7 +244,8 @@ export function markerPolylines(
   metric?: StrokeMetric,
 ): Polyline[] {
   const k = ribbonAligns(path, stroke, metric) ? 1 : 2;
-  return extractPolylines(path, strokeFlattening(flattenTolerance, k * widestStrokeWidth(strokeWidth, stroke.vertexWidths)));
+  const widths = stroke.vertexWidths && k !== 1 ? stroke.vertexWidths.map((w) => scaleVertexWidth(w, k)) : stroke.vertexWidths;
+  return extractPolylines(path, strokeFlattening(flattenTolerance, k * strokeWidth, widths, metric));
 }
 
 /** The runs heads sit on: `polylines`, windowed as the ribbon is under a trim,

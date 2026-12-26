@@ -1,7 +1,7 @@
 import { forEachSegment, PATH_M, PATH_L, PATH_Z, PATH_C, PATH_Q } from '../commands';
 import { resolveCorners } from '../paths/corners';
 import { rectToContour } from '../box';
-import { DEFAULT_FLATTEN_TOLERANCE, flattenCubicWithArcLen, flattenQuadraticWithArcLen } from '../flatten';
+import { DEFAULT_FLATTEN_TOLERANCE, flattenCubicWithArcLen, flattenQuadraticWithArcLen, type SymmetricMap2 } from '../flatten';
 import type { Path, PolygonPath, RectPath } from '../path';
 
 /**
@@ -85,6 +85,11 @@ export interface ExtractOptions {
    *  width does. Flattening keeps that edge within `flattenTolerance` of the
    *  true one too. Unset, only the path itself is. */
   offset?: number;
+  /** The space `offset` is a distance in, as the symmetric map taking the
+   *  path's coordinates there: each edge sits `offset` out along the normal
+   *  taken in that space, and its error is held to `flattenTolerance` once
+   *  mapped back. Unset, the path's own coordinates. */
+  offsetSpace?: SymmetricMap2;
 }
 
 /** Flatten each contour of a path to a straight-segment polyline, carrying the
@@ -235,7 +240,7 @@ function extractPolygon(p: PolygonPath, opts: ExtractOptions): Polyline[] {
           prevX, prevY,
           coords[coordIdx], coords[coordIdx + 1],
           coords[coordIdx + 2], coords[coordIdx + 3],
-          tolerance, b.points(), arcAccum, opts.offset, startOpen(), endOpen,
+          tolerance, b.points(), arcAccum, opts.offset, startOpen(), endOpen, opts.offsetSpace,
         );
         b.pushCurveAnchors(segStart, arcAccum, total, prevAnchor, anchorCounter);
         prevAnchor = anchorCounter;
@@ -250,7 +255,7 @@ function extractPolygon(p: PolygonPath, opts: ExtractOptions): Polyline[] {
           coords[coordIdx], coords[coordIdx + 1],
           coords[coordIdx + 2], coords[coordIdx + 3],
           coords[coordIdx + 4], coords[coordIdx + 5],
-          tolerance, b.points(), arcAccum, opts.offset, startOpen(), endOpen,
+          tolerance, b.points(), arcAccum, opts.offset, startOpen(), endOpen, opts.offsetSpace,
         );
         b.pushCurveAnchors(segStart, arcAccum, total, prevAnchor, anchorCounter);
         prevAnchor = anchorCounter;

@@ -51,4 +51,39 @@ describe('stroke flattening', () => {
   it('flattens a thin stroke on the same vertices as its fill', () => {
     expect(extractPolylines(path, strokeFlattening(0.5, 1))).toEqual(extractPolylines(path));
   });
+
+  describe('under a metric', () => {
+    const metric = { p: 4, q: 0, r: 0.25 };
+    const bend = pathFromD('M0 0 Q0.5 5 0 10');
+
+    it('judges the edges through the metric, so the first chord leaves along the curve as the metric sees it', () => {
+      const [pl] = extractPolylines(bend, strokeFlattening(1, 10, undefined, metric));
+      const p = pl!.points;
+      expect(p.length).toBeGreaterThan(4);
+      // In the metric's space the curve leaves along P·(1, 10) ∝ (2, 1.25).
+      const dx = p[2]! - p[0]!, dy = p[3]! - p[1]!;
+      const mx = metric.p * dx, my = metric.r * dy;
+      const cos = (mx * 2 + my * 1.25) / (Math.hypot(mx, my) * Math.hypot(2, 1.25));
+      expect(Math.acos(cos) * 180 / Math.PI).toBeLessThan(20);
+    });
+
+    it('keeps the fill\'s vertices, adding only between them', () => {
+      const [fill] = extractPolylines(bend, { flattenTolerance: 1 });
+      const [stroke] = extractPolylines(bend, strokeFlattening(1, 10, undefined, metric));
+      const pairs = (q: readonly number[]) => q.reduce<string[]>((out, v, i) => (i % 2 ? [...out, `${q[i - 1]},${v}`] : out), []);
+      for (const at of pairs(fill!.points)) expect(pairs(stroke!.points)).toContain(at);
+    });
+
+    it('holds the edges only once the widest reach in world passes the tolerance', () => {
+      // Half of 0.4 in the metric is at most 0.8 out in world.
+      expect(strokeFlattening(1, 0.4, undefined, metric).offset).toBeUndefined();
+      expect(strokeFlattening(0.5, 0.4, undefined, metric)).toMatchObject({ offset: 0.2, offsetSpace: metric });
+    });
+
+    it('flattens a stroked bend more finely than the same stroke with no metric', () => {
+      const plain = tessellateStroke(bend, { paint: { color: '#000' }, width: 10 }, { flattenTolerance: 1 });
+      const stretched = tessellateStroke(bend, { paint: { color: '#000' }, width: 10 }, { flattenTolerance: 1, metric });
+      expect(stretched.vertices.length).toBeGreaterThan(plain.vertices.length);
+    });
+  });
 });

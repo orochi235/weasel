@@ -40,7 +40,7 @@ export {
 export { PORT_REACH, portControls, portCurvePoints } from './portCurve2';
 export {
   DEFAULT_FLATTEN_TOLERANCE, flattenCubic, flattenQuadratic,
-  flattenCubicWithArcLen, flattenQuadraticWithArcLen,
+  flattenCubicWithArcLen, flattenQuadraticWithArcLen, type SymmetricMap2,
 } from './flatten';
 export { polygonContainsPoint, ringSignedArea, segmentsCross } from './polyline';
 export { flatSubpaths, type FlatSubpaths } from './pathSubpaths';
