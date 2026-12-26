@@ -209,7 +209,10 @@ export interface GpuProgram {
    *  wait: before `ready()` it returns as if the program compiled, and a failure found later is logged. Await
    *  `settled()` for a conclusive result on either backend. */
   settle(): void;
-  /** Resolve once compilation has completed, rejecting with the `ShaderCompileError` `settle()` would throw. */
+  /** Resolve once compilation has completed, rejecting with the `ShaderCompileError` `settle()` would throw. A
+   *  program held in trial (`GpuDevice.holdInTrial`) also waits for the GPU's answer in every state its predecessor
+   *  draws in, the predecessor's own unanswered ones included, so a refusal there rejects here; that wait needs no
+   *  frame drawn, and ends early if the trial ends or the program is deleted. */
   settled(): Promise<void>;
 }
 
@@ -295,8 +298,9 @@ export interface GpuDevice {
   createProgram(source: GpuProgramSource, options?: GpuProgramOptions): GpuProgram;
   deleteProgram(program: GpuProgram): void;
   /** Hold `candidate` in trial to take over from `predecessor`: until the trial ends with `null`, its `ready()` waits
-   *  for the GPU's answer in every state `predecessor` draws in, and its `settle()` throws a refusal in any, which
-   *  the program does not log. Absent where `settle()` alone already answers whether a program draws. */
+   *  for the GPU's answer in every state `predecessor` draws in, its `settle()` throws a refusal in any, which the
+   *  program does not log, and its `settled()` resolves only once every such answer is in, rejecting with that
+   *  refusal. Absent where `settle()` alone already answers whether a program draws. */
   holdInTrial?(candidate: GpuProgram, predecessor: GpuProgram | null): void;
 
   createBuffer<K extends GpuBuffer['kind']>(kind: K, init: number | ArrayBufferView, usage: GpuBufferUsage): GpuBuffer<K>;

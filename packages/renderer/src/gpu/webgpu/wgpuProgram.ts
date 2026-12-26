@@ -74,14 +74,17 @@ export class WgpuProgram implements GpuProgram {
   readonly groups: readonly (readonly Binding[])[];
   readonly usesNdc: boolean;
   readonly pipelines = new Map<string, PipelineSlot>();
-  /** Pipelines whose error scope has not settled, each drawn in a submit of its own until it does. */
-  readonly unsettled = new Set<GPURenderPipeline>();
+  /** Pipelines whose error scope has not settled, each drawn in a submit of its own until it does, with a promise
+   *  of the GPU's answer, which settles once any refusal is recorded. */
+  readonly unsettled = new Map<GPURenderPipeline, Promise<void>>();
   /** The GPU refused the module: a draw with it would void every command
    *  submitted beside it. */
   refused = false;
-  /** Set while the program is held in trial (`GpuDevice.holdInTrial`), whose holder reports its failures: makes the
-   *  pipelines the trial asks for, and answers whether the GPU has settled them all. */
-  trial: (() => boolean) | null = null;
+  /** Set while the program is held in trial (`GpuDevice.holdInTrial`), whose holder reports its failures: `waits`
+   *  makes the pipelines the trial asks for and gives the GPU answers still outstanding, none once all are in. */
+  trial: { readonly waits: () => Promise<void>[] } | null = null;
+  /** Set by `GpuDevice.deleteProgram`: a `settled()` waiting on its trial stops waiting. */
+  deleted = false;
   private reportedPipeline = false;
   private compiled = false;
   private readonly compilation: Promise<void>;
@@ -235,7 +238,7 @@ export class WgpuProgram implements GpuProgram {
    *  trial for the pipelines it needs too. */
   ready(): boolean {
     if (!this.compiled || this.failure || !this.trial) return this.compiled;
-    return this.trial();
+    return this.trial.waits().length === 0;
   }
 
   /** Throw the module's compile failure, or the refusal of a pipeline tried, once the GPU has reported one. WebGPU cannot be waited on here, so before
@@ -244,8 +247,18 @@ export class WgpuProgram implements GpuProgram {
     if (this.failure) throw this.failure;
   }
 
+  /** Await compilation, then, for a program in trial, every pipeline answer the trial depends on, its predecessor's
+   *  still unanswered included, so a refusal rejects here rather than after success was reported. Awaited, never
+   *  polled, and with no frame drawn; the wait ends early once the trial ends or the program is deleted. */
   async settled(): Promise<void> {
     await this.compilation;
+    for (;;) {
+      const trial = this.trial;
+      if (!trial || this.failure || this.deleted) break;
+      const waits = trial.waits();
+      if (waits.length === 0) break;
+      await Promise.all(waits);
+    }
     this.settle();
   }
 
