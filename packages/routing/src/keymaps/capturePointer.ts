@@ -1,16 +1,19 @@
 import {
-  createPointerRecognizer, DOUBLE_CLICK_MAX_MS, isElement, pressButtonOf,
+  createPointerRecognizer, DOUBLE_CLICK_MAX_MS, isElement, pressButtonOf, TAP_THRESHOLD_PX,
   type DragSpec, type InputEvent, type PointerSample, type RecognizerClock,
 } from '@weasel-js/gestures';
 import { after } from '@weasel-js/registry';
 import { capturedPresses } from './capturePresses';
 import { specOf, take, type CaptureKind, type CapturedSpec } from './captureSpec';
 
-/** The click-and-drag thresholds a capture reads, each defaulting to its constant. */
+/** The thresholds a capture reads, each defaulting to its constant: the whole set the dispatcher's pointer channel
+ *  reads from the kit settings, so a capture tells gestures apart as a canvas does. */
 export interface CaptureThresholds {
   dragPx?: number;
   doubleClickMs?: number;
   doubleClickPx?: number;
+  longPressMs?: number;
+  tapPx?: number;
 }
 
 const sampleOf = (e: PointerEvent): PointerSample => ({
@@ -116,10 +119,12 @@ export function capturePointer(
     dragPx: () => thresholds.dragPx,
     doubleClickMs: () => thresholds.doubleClickMs,
     doubleClickPx: () => thresholds.doubleClickPx,
+    longPressMs: () => thresholds.longPressMs,
+    tapPx: () => thresholds.tapPx,
     sink: { dispatch: recognized, multiTouchInFlight: () => false },
   });
 
-  const presses = capturedPresses(target, {
+  const presses = capturedPresses(target, () => thresholds.tapPx ?? TAP_THRESHOLD_PX, {
     moved: (e) => { recognizer.move(sampleOf(e)); },
     released: (e, { drag }) => {
       recognizer.release(sampleOf(e));

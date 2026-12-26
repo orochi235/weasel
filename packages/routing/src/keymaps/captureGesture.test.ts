@@ -157,6 +157,23 @@ describe('captureGesture', () => {
     expect(menu.defaultPrevented).toBe(true);
   });
 
+  it('reads a touch hold by the long-press time it is given, as the dispatcher reads the kit setting', async () => {
+    vi.useFakeTimers();
+    const touch = { pointerType: 'touch', clientX: 0, clientY: 0 };
+    const long = captureGesture(window, { kinds: ['click', 'contextMenu'], longPressMs: 1000 });
+    fire('pointerdown', touch);
+    vi.advanceTimersByTime(700);
+    fire('pointerup', touch);
+    expect(await long).toEqual({ kind: 'click' });
+    vi.advanceTimersByTime(1000);
+
+    const short = captureGesture(window, { kinds: ['click', 'contextMenu'], longPressMs: 300 });
+    fire('pointerdown', { ...touch, pointerId: 2 });
+    vi.advanceTimersByTime(400);
+    expect(await short).toEqual({ kind: 'contextMenu' });
+    fire('pointerup', { ...touch, pointerId: 2 });
+  });
+
   it('captures a context menu opened from the keyboard, with no press', async () => {
     const got = captureGesture(window, { kinds: ['click', 'contextMenu'] });
     fire('contextmenu', { button: 0, pointerId: -1, pointerType: '' });

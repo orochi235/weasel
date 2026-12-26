@@ -1,4 +1,4 @@
-import { pressButtonOf, TAP_THRESHOLD_PX, type PointerButton, type PointerDownEvent } from '@weasel-js/gestures';
+import { pressButtonOf, type PointerButton, type PointerDownEvent } from '@weasel-js/gestures';
 import { MENU_AFTER_RELEASE_MS, menuPointerOf, nativeMenus } from '../interactions/dispatcher/channels/nativeMenus';
 import { isMissedRelease, reportsButtons } from '../interactions/pointerSession/pointerSession';
 import { viewOf } from '../interactions/pointerSession/swallowClick';
@@ -74,17 +74,17 @@ function releasedPresses(changed: () => void) {
 }
 
 /**
- * Follow the presses a capture on `target` takes. Their moves and releases are
+ * Follow the presses a capture on `target` takes, a menu matched to one within `tapPx`. Their moves and releases are
  * heard at the window, wherever pointer capture or the release went, and a
  * press ends by the rules of `openPointerSession`. That one listens at the
  * document, too late to keep an event from a page listening above it.
  */
-export function capturedPresses(target: EventTarget, on: PressHandlers): CapturedPresses {
+export function capturedPresses(target: EventTarget, tapPx: () => number, on: PressHandlers): CapturedPresses {
   const view = viewOf(target);
   const live = new Map<number, CapturedPress>();
   /** Each held press's last point, which a menu from a browser naming no pointer opens near. */
   const latest = new Map<number, { clientX: number; clientY: number }>();
-  const menus = nativeMenus(latest, () => TAP_THRESHOLD_PX);
+  const menus = nativeMenus(latest, tapPx);
   let settled = false;
   const listeners: [string, (e: Event) => void][] = [];
   const stopWhenIdle = (): void => {

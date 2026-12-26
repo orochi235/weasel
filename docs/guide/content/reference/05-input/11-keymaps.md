@@ -275,9 +275,12 @@ matching union of spec types.
 | `dragPx` | `DRAG_THRESHOLD_PX` | Travel that makes a press a drag, in CSS px; pass the `gestures.dragPx` kit setting. |
 | `doubleClickMs` | `DOUBLE_CLICK_MAX_MS` | Pass the `gestures.doubleClickMs` kit setting. |
 | `doubleClickPx` | `DOUBLE_CLICK_MAX_PX` | Pass the `gestures.doubleClickPx` kit setting. |
+| `longPressMs` | `LONG_PRESS_MS` | How long a touch or pen is held to make a long press, read as a context menu; pass the `gestures.longPressMs` kit setting. |
+| `tapPx` | `TAP_THRESHOLD_PX` | How far a tap may travel, and how near a press a native menu opens to count as its; pass the `gestures.tapPx` kit setting. |
 
 `CaptureKeyOptions` is `{ held?, signal?, apple? }`; `held: true` captures `keyHeld` instead of `key`.
-`CaptureThresholds` is the three threshold fields alone.
+`CaptureThresholds` is the five threshold fields alone, the whole set the dispatcher's pointer channel reads from
+the kit settings.
 
 - **Modifiers come back as a spec's**, the platform's primary one as `mod`.
 - **A key is read as the dispatcher matches a chord** (`chordKey`), less the Ctrl and Alt of a character AltGr

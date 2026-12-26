@@ -24,6 +24,12 @@ export interface CaptureGestureOptions extends CaptureThresholds {
   doubleClickMs?: number;
   /** The `gestures.doubleClickPx` kit setting. Defaults to `DOUBLE_CLICK_MAX_PX`. */
   doubleClickPx?: number;
+  /** How long a touch or pen is held to make a long press, read as a context menu: the `gestures.longPressMs` kit
+   *  setting. Defaults to `LONG_PRESS_MS`. */
+  longPressMs?: number;
+  /** How far a tap may travel, and how near a press a native menu opens to count as that press's, in CSS px: the
+   *  `gestures.tapPx` kit setting. Defaults to `TAP_THRESHOLD_PX`. */
+  tapPx?: number;
 }
 
 const DEFAULT_KINDS: readonly CaptureKind[] = ['key', 'click', 'doubleClick', 'drag', 'contextMenu'];
