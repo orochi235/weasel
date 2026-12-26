@@ -17,6 +17,18 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   ends, `end` and `onDone`, rather than being canceled; `isActive` and `live()` leave it out from its last tick on. A
   throwing `onDone` gives `end` then `error` from the table's finish, inside the frame or out (`animator.colors` D34).
 
+## Audit scour fix 1950 (2026-12-26): animator's loops and target axis names
+
+- 2026-12-26 (the ruling's direction, scour fix 1950): a loop pass skipped by a `next` called before it ended plays on
+  rather than being canceled, and goes with the loop: cancel, pause, resume and time scale reach it until it ends. A
+  `next` called from inside a factory starts the following pass once that factory returns, so a pass started that way
+  throws to whoever began the run of passes, the caller of `animator.loop` or the `next` called from outside a factory,
+  not to the factory that called `next` (`animator.colors` D32, D45).
+- 2026-12-26 (the ruling's direction, scour fix 1950): `Target`, `TargetAxes`, `TargetOptions`, `HoldOptions` and
+  `SampledTrack` take a second type parameter, the names a target's axes answer to; `createTarget` infers it from
+  `axes.names` and their dotted paths, so custom names replace the ones the value's shape would give
+  (`animator.colors` D47, D44).
+
 ## Audit scour fix 1904 (2026-12-25): forge's font globals and accessibility sweep
 
 - 2026-12-25 (the ruling's direction, scour fix 1904): forge's Font globals set the story scope's own font tokens and
