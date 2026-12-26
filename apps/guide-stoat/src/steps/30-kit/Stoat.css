@@ -177,13 +177,19 @@
   color: var(--wzl-fg-subtle);
 }
 
-/* The open keymap's keys, docked at the canvas's bottom-left corner. It catches no pointer, so a press on it reaches
-   the canvas under it. */
-.stoat-keymap {
+/* Along the canvas's bottom edge: the open keymap's keys at the start, and the last operation's panel at the end.
+   They wrap one above the other when the canvas is too narrow for both side by side, so neither covers the other.
+   The dock and the keys catch no pointer, so a press on them reaches the canvas under them; the panel takes its own. */
+.stoat-dock {
   position: absolute;
+  right: 0;
   bottom: 0;
   left: 0;
-  margin: var(--wzl-space-2);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--wzl-space-2);
+  padding: var(--wzl-space-2);
   pointer-events: none;
 }
 
@@ -194,11 +200,12 @@
   font-size: var(--wzl-font-size-sm);
 }
 
-/* The last operation's panel floats over the canvas's bottom-right corner, clear of the keymap's keys. */
+/* The last operation's panel, no wider than the canvas leaves it. */
 .stoat-last-operation {
-  position: absolute;
-  right: var(--wzl-space-2);
-  bottom: var(--wzl-space-2);
+  box-sizing: border-box;
+  max-width: 100%;
+  margin-inline-start: auto;
+  pointer-events: auto;
 }
 
 /* The style panel: a name and a paint field to a row. */
