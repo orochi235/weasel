@@ -8,8 +8,8 @@ import { describe, expect, it } from 'vitest';
 import { own, runs, tally, timeoutFor } from '../pbt.fixture';
 import { AUTO } from './auto';
 import { resolveAutoConfig } from './autoConfig';
-import { applyConfigWrite } from './configWrite';
 import { f } from './builder';
+import { applyConfigWrite } from './configWrite';
 import { configValueAt } from './path';
 import { resolveConfigSchema } from './resolve';
 
@@ -246,11 +246,7 @@ describe('applyConfigWrite', () => {
 });
 
 /** A field of a written record: left out, a value, or `AUTO`. */
-const field = fc.oneof(
-  fc.constant(undefined),
-  fc.integer({ min: 0, max: 3 }),
-  fc.constant(AUTO),
-);
+const field = fc.oneof(fc.constant(undefined), fc.integer({ min: 0, max: 3 }), fc.constant(AUTO));
 /** An entry of a written list. */
 const entry = fc.oneof(fc.integer({ min: 0, max: 3 }), fc.constant(AUTO));
 const recordOf = (keys: readonly string[]) =>
@@ -269,7 +265,10 @@ const onlySentinels = (v: Record<string, unknown> | unknown[]): boolean => {
 };
 
 /** `held` written over by `written`, each `AUTO` in it reading as what `held` has there, or left out. */
-const overRecord = (held: Record<string, unknown> | undefined, written: Record<string, unknown>) => {
+const overRecord = (
+  held: Record<string, unknown> | undefined,
+  written: Record<string, unknown>,
+) => {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(written)) {
     if (v !== AUTO) out[k] = v;
@@ -303,7 +302,13 @@ describe('applyConfigWrite, compound values', () => {
       await fc.assert(
         fc.property(fc.array(write, { maxLength: 10 }), (list) => {
           // `g.d` starts absent, so an ignored sentinel there must not bring it in as `undefined`.
-          let config: Record<string, unknown> = { a: 0, b: 0, g: { c: 0 }, o: { x: 0, y: 0 }, l: [0, 0] };
+          let config: Record<string, unknown> = {
+            a: 0,
+            b: 0,
+            g: { c: 0 },
+            o: { x: 0, y: 0 },
+            l: [0, 0],
+          };
           let autoPaths: readonly string[] = [];
           const model = structuredClone(config) as {
             a: number;

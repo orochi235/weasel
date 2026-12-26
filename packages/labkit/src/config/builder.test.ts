@@ -165,8 +165,11 @@ describe('builder', () => {
     const declared = () => {
       f.number(1).auto((c) => (Object.hasOwn(c, 'w') && 'w' in c && c.w === 1 ? 2 : 1));
       f.number(1).auto((c: Record<string, unknown>) => (c.w === 1 ? 2 : 1));
-      // @ts-expect-error the config has no prototype, so no hasOwnProperty to call
-      f.number(1).auto((c) => (c.hasOwnProperty('w') ? 2 : 1));
+      f.number(1).auto((c) => {
+        const { hasOwnProperty: has } = c;
+        // @ts-expect-error the config has no prototype, so no hasOwnProperty to call
+        return has('w') ? 2 : 1;
+      });
       // @ts-expect-error nor toString
       f.number(1).auto((c) => c.toString().length);
     };
@@ -190,6 +193,8 @@ describe('builder', () => {
       held: f.object({ x: f.number(0) }).auto(() => ({ x: 1 })),
     });
     type Config = ConfigOf<typeof schema>;
+    // The defaults still hold every default; only the type says what auto can leave.
+    expect(schema.defaults().bare).toBe(1);
     expectTypeOf<Config['pinned']>().toEqualTypeOf<number>();
     expectTypeOf<Config['bare']>().toEqualTypeOf<number | undefined>();
     expectTypeOf<Config['started']>().toEqualTypeOf<number | undefined>();

@@ -192,7 +192,11 @@ function demand(read: () => Record<string, unknown>, d: Demand, at = ''): Record
     const how = autoKeys.get(key);
     if (how !== undefined) define(key, how);
     else if (Object.hasOwn(stored, key))
-      Object.defineProperty(out, key, { value: ownAt(stored, key), enumerable: true, writable: true });
+      Object.defineProperty(out, key, {
+        value: ownAt(stored, key),
+        enumerable: true,
+        writable: true,
+      });
   };
   // Keys in the order the config was handed in, then the schema's auto keys it lacks in declaration order: a path
   // resolution has already written moves nothing, so which resolver ran first never reorders what one enumerates.

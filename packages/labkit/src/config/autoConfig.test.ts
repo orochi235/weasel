@@ -4,11 +4,11 @@ import { settingsConfig, settingsJson } from '../chrome/trialActions';
 import type { TrialChromeContext } from '../chrome/types';
 import { AUTO } from './auto';
 import { resolveAutoConfig, startAutoPathsOf } from './autoConfig';
-import { applyConfigWrite } from './configWrite';
-import type { ConfigShape } from './types';
 import { f } from './builder';
+import { applyConfigWrite } from './configWrite';
 import { withOverValues } from './over';
 import { resolveConfigSchema } from './resolve';
+import type { ConfigShape } from './types';
 
 const schema = f.schema({
   width: f.number(432),
@@ -465,7 +465,10 @@ describe('what a resolver reads of a config drawn over another schema', () => {
     ],
     [
       'an object sharing the trial’s, with fields on each side',
-      { name: '', children: { style: object({ width: leaf('number', 1), color: leaf('color', '#000') }) } },
+      {
+        name: '',
+        children: { style: object({ width: leaf('number', 1), color: leaf('color', '#000') }) },
+      },
       { style: f.object({ width: f.number(4), gap: f.number(2) }) },
       { style: { width: 4, gap: 2 } },
       { style: { width: 9, color: '#f00' } },
@@ -481,18 +484,21 @@ describe('what a resolver reads of a config drawn over another schema', () => {
       (c) => `${(c.ring as { n: number }).n}:${Object.keys(c).join(',')}`,
       '3:ring',
     ],
-  ])('in the panel and the instrument alike, over %s', (_, over, nodes, config, values, read, want) => {
-    const drawn = resolveConfigSchema(
-      f.schema({ ...nodes, seen: f.string('').auto(read) }, { over }),
-    );
-    const auto = new Set(['seen']);
-    const instrument = resolveAutoConfig(drawn, config, auto) as { seen: string };
-    const panel = resolveAutoConfig(drawn, withOverValues(config, values, over), auto) as {
-      seen: string;
-    };
-    expect(instrument.seen).toBe(want);
-    expect(panel.seen).toBe(want);
-  });
+  ])(
+    'in the panel and the instrument alike, over %s',
+    (_, over, nodes, config, values, read, want) => {
+      const drawn = resolveConfigSchema(
+        f.schema({ ...nodes, seen: f.string('').auto(read) }, { over }),
+      );
+      const auto = new Set(['seen']);
+      const instrument = resolveAutoConfig(drawn, config, auto) as { seen: string };
+      const panel = resolveAutoConfig(drawn, withOverValues(config, values, over), auto) as {
+        seen: string;
+      };
+      expect(instrument.seen).toBe(want);
+      expect(panel.seen).toBe(want);
+    },
+  );
 });
 
 describe('applyConfigWrite, with sentinels nested in what it writes', () => {

@@ -1,5 +1,5 @@
-import type { PrefActionContext, PrefLeaf } from '@weasel-js/prefs';
 import { fireEvent, render, screen } from '@testing-library/react';
+import type { PrefActionContext, PrefLeaf } from '@weasel-js/prefs';
 import { describe, expect, it } from 'vitest';
 import { f } from '../config/builder';
 import { resolveConfigSchema } from '../config/resolve';

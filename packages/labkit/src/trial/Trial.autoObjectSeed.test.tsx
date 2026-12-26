@@ -32,7 +32,12 @@ describe('an edit of one field of an auto object', () => {
   it('keeps the other field at what the instrument reported', async () => {
     const reported = defineInstrument({
       name: 'Reported',
-      config: f.schema({ at: f.object({ x: f.number(1), y: f.number(1) }).auto().initial(AUTO) }),
+      config: f.schema({
+        at: f
+          .object({ x: f.number(1), y: f.number(1) })
+          .auto()
+          .initial(AUTO),
+      }),
       initialState: () => ({}),
       render: (ctx) => (
         <>

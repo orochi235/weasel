@@ -265,7 +265,10 @@ export function useShowConfig({
   stored,
   over,
   asRun,
-}: Pick<ConfigWritesOptions, 'store' | 'trialId' | 'schema' | 'stored' | 'over' | 'asRun'>): ConfigWrite {
+}: Pick<
+  ConfigWritesOptions,
+  'store' | 'trialId' | 'schema' | 'stored' | 'over' | 'asRun'
+>): ConfigWrite {
   const updateTrialConfig = useStore(store, (s) => s.updateTrialConfig);
   return useCallback(
     (path: string, value: unknown): void => {

@@ -124,7 +124,9 @@ function collect(
   if (Array.isArray(value)) {
     if (walking.has(value)) return;
     walking.add(value);
-    value.forEach((entry, i) => collect(entry, configPathJoin(at, String(i)), true, out, walking));
+    value.forEach((entry, i) => {
+      collect(entry, configPathJoin(at, String(i)), true, out, walking);
+    });
     walking.delete(value);
   } else if (isRecord(value) && !walking.has(value)) {
     walking.add(value);
