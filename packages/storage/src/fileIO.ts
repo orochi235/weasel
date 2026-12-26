@@ -11,13 +11,39 @@ const DEVICE = /^(?:con|prn|aux|nul|(?:com|lpt)[0-9¹²³])(?= *(?:\.|$))/i;
 /** The name saved for an empty one, which would leave the browser to make one up. */
 const EMPTY_NAME = 'download';
 
+/** The most UTF-8 bytes in a name: the 255 a file system takes, less the 16 Chromium keeps free on Windows for
+ *  `:Zone.Identifier`, the most any browser does. */
+const MAX_NAME_BYTES = 239;
+
+/** The longest ending, in UTF-8 bytes with its dot, that a cut name keeps as its extension. */
+const MAX_EXTENSION_BYTES = 32;
+
+const byteLength = (text: string): number => new TextEncoder().encode(text).length;
+
 /** `filename` as every file system and browser saves it unchanged. */
 function savableName(filename: string): string {
   if (filename === '') return EMPTY_NAME;
-  return filename
-    .replace(UNSAVABLE, '-')
-    .replace(ENDS, (end) => '-'.repeat([...end].length))
-    .replace(DEVICE, '$&-');
+  return fitted(hyphenEnds(filename.replace(UNSAVABLE, '-')).replace(DEVICE, '$&-'));
+}
+
+function hyphenEnds(name: string): string {
+  return name.replace(ENDS, (end) => '-'.repeat([...end].length));
+}
+
+/** `name` cut to {@link MAX_NAME_BYTES} between two characters as a reader sees them, keeping its extension. */
+function fitted(name: string): string {
+  if (byteLength(name) <= MAX_NAME_BYTES) return name;
+  const dot = name.lastIndexOf('.');
+  const extension = dot > 0 && byteLength(name.slice(dot)) <= MAX_EXTENSION_BYTES ? name.slice(dot) : '';
+  let room = MAX_NAME_BYTES - byteLength(extension);
+  let stem = '';
+  const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+  for (const { segment } of graphemes.segment(name.slice(0, name.length - extension.length))) {
+    room -= byteLength(segment);
+    if (room < 0) break;
+    stem += segment;
+  }
+  return hyphenEnds((stem || EMPTY_NAME) + extension);
 }
 
 /**
@@ -25,7 +51,8 @@ function savableName(filename: string): string {
  * change or refuse it, so every browser saves the same name: each `/`, `\`, `:`, `*`, `?`, `"`, `<`, `>`, `|`, `~`,
  * control character, invisible format character (but the joiners U+200C and U+200D), and noncharacter becomes `-`, as
  * does each dot or whitespace character at the start or the end, so `.gitignore` saves as `-gitignore`; a name Windows
- * keeps for a device gets a `-` after it, so `CON.json` saves as `CON-.json`; and an empty name saves as `download`.
+ * keeps for a device gets a `-` after it, so `CON.json` saves as `CON-.json`; an empty name saves as `download`; and a
+ * name past 239 bytes of UTF-8 is cut to fit before its extension.
  */
 export function downloadBlob(blob: Blob, filename: string): void {
   const a = document.createElement('a');

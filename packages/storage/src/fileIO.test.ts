@@ -58,6 +58,11 @@ describe('downloadBlob', () => {
     ['backup~1.txt', 'backup-1.txt'],
     ['a\ufffeb', 'a-b'],
     [' con.txt', '-con.txt'],
+    [`${'図'.repeat(100)}.json`, `${'図'.repeat(78)}.json`],
+    [`${'a'.repeat(235)}.svg`, `${'a'.repeat(235)}.svg`],
+    [`${'a'.repeat(236)}.svg`, `${'a'.repeat(235)}.svg`],
+    [`${'a'.repeat(230)}\u{1f468}\u200d\u{1f469}`, 'a'.repeat(230)],
+    [`${'a'.repeat(238)} b`, `${'a'.repeat(238)}-`],
   ])('saves %j, whatever Windows would make of it, as %j', (given, saved) => {
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x');
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
