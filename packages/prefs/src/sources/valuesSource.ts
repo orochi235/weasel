@@ -95,7 +95,7 @@ export function createValuesSource(
 
 function recordParent(values: Readonly<Record<string, unknown>> | undefined, path: string): Record<string, unknown> | undefined {
   const dot = path.lastIndexOf('.');
-  if (!values || dot === -1) return values;
+  if (!values) return undefined;
   const prefix = path.slice(0, dot + 1);
   const siblings = Object.entries(values)
     .filter(([key]) => key.startsWith(prefix))

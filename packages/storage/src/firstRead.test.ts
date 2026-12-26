@@ -356,3 +356,42 @@ describe('a cache over storage that does not exist here', () => {
     await cache.close();
   });
 });
+
+describe('an edit to part of a record made before the first read lands', () => {
+  const add = (field: string, value: number) => ({
+    key: field,
+    onto: (records: ReadonlyMap<string, unknown>) => ({ ...(records.get('a') as object), [field]: value }),
+  });
+  const open = async () => {
+    const backing = new Map<string, unknown>([['p:a', { x: 1, y: 2 }]]);
+    const cache = await openRecords({ storage: blockedAtFirst(backing, 1), prefix: 'p:' });
+    return { backing, cache };
+  };
+  beforeEach(() => { vi.spyOn(console, 'warn').mockImplementation(() => {}); });
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it('is made again on the record the read finds, and heard once', async () => {
+    const { backing, cache } = await open();
+    cache.edit('a', { x: 5 }, add('x', 5));
+    cache.edit('a', { x: 5, z: 3 }, add('z', 3));
+    expect(cache.get('a')).toEqual({ x: 5, z: 3 });
+    const heard = vi.fn();
+    cache.subscribe(heard);
+    await cache.read();
+    expect(heard.mock.calls).toEqual([[[{ name: 'a', value: { x: 5, y: 2, z: 3 }, origin: 'remote' }]]]);
+    expect(await cache.flush()).toBe(true);
+    expect(backing.get('p:a')).toEqual({ x: 5, y: 2, z: 3 });
+    cache.edit('a', { x: 0 }, add('x', 0));
+    expect(cache.get('a')).toEqual({ x: 0 });
+    await cache.close();
+  });
+
+  it('is dropped by a set or a delete of the record', async () => {
+    const { backing, cache } = await open();
+    cache.edit('a', { x: 5 }, add('x', 5));
+    cache.set('a', { w: 1 });
+    await cache.read();
+    await cache.close();
+    expect(backing.get('p:a')).toEqual({ w: 1 });
+  });
+});

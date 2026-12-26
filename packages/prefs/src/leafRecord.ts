@@ -1,22 +1,41 @@
-import type { PrefLeaf } from '@weasel-js/prefs-schema';
-import { prefIsClearable } from '@weasel-js/prefs-schema/internal';
-import type { RecordCache } from '@weasel-js/storage';
+import { isPrefScope, prefValueAbsent, repairPrefValue, type PrefLeaf, type PrefValidator } from '@weasel-js/prefs-schema';
+import { prefIsClearable, prefOverridesLookup, repairScope } from '@weasel-js/prefs-schema/internal';
 import { prefCanAuto } from './autoReset';
+import { knownSelectorsOf, optionsOf, type SelectorSource } from './selectors';
 import { isAutoRecord, isEmptyRecord, recordValue } from './stamp';
 
-/** What a leaf's record says of it: nothing stored, auto, pinned empty, or pinned at `value`, unrepaired. */
+/** What a leaf's record says of it: nothing stored, auto, pinned empty, or pinned at `value`, unrepaired, a scope
+ *  without the members no option reads. */
 export type LeafRecord = { is: 'unset' | 'auto' | 'empty' } | { is: 'value'; value: unknown };
 
 /** Whether a leaf may be pinned at no value: a clearable one, or one whose default is none. */
 export const canPinEmpty = (leaf: PrefLeaf): boolean =>
   prefIsClearable(leaf) || (leaf as { default?: unknown }).default === undefined;
 
-/** What `cache` holds for the leaf at `path`. A mark the leaf cannot hold, auto on one that does not opt in or empty
- *  on one that must hold a value, is nothing stored. */
-export function leafRecordOf(cache: Pick<RecordCache, 'has' | 'get'>, path: string, leaf: PrefLeaf): LeafRecord {
-  if (!cache.has(path)) return { is: 'unset' };
-  const record = cache.get(path);
+/** Whether `member`, one option's value in a scope of the leaf's, holds the option empty. */
+export const isEmptyMember = (leaf: PrefLeaf, member: unknown): boolean => canPinEmpty(leaf) && prefValueAbsent(leaf, member);
+
+/** How an option held empty is stored: `null`, since JSON drops a member that is `undefined`. A leaf whose kind counts
+ *  `null` as a value, a paint's, has no form for one. */
+export const emptyMemberOf = (leaf: PrefLeaf): null | undefined => (isEmptyMember(leaf, null) ? null : undefined);
+
+/** What one option's stored value reads as: {@link repairPrefValue}, or nothing for an option held empty. */
+export const repairMember = (leaf: PrefLeaf, member: unknown, validators?: Readonly<Record<string, PrefValidator>>): unknown =>
+  isEmptyMember(leaf, member) ? undefined : repairPrefValue(leaf, member, validators);
+
+/** `scope` as the leaf reads it, its values as they are: `undefined` for one split by a selector `source` lacks, or by
+ *  one twice, and without a member of an option its selector lacks or its closed list leaves out. */
+export const readableScope = (source: SelectorSource, leaf: PrefLeaf, scope: unknown): unknown =>
+  repairScope(scope, knownSelectorsOf(source), (path) => optionsOf(source, path), (member) => member, prefOverridesLookup(leaf));
+
+/** What `record` says of the leaf it is stored for, `undefined` being no record. A mark the leaf cannot hold, auto on
+ *  one that does not opt in or empty on one that must hold a value, is nothing stored, and so is a scope it cannot read. */
+export function leafRecordOf(source: SelectorSource, leaf: PrefLeaf, record: unknown): LeafRecord {
+  if (record === undefined) return { is: 'unset' };
   if (isAutoRecord(record)) return { is: prefCanAuto(leaf) ? 'auto' : 'unset' };
   if (isEmptyRecord(record)) return { is: canPinEmpty(leaf) ? 'empty' : 'unset' };
-  return { is: 'value', value: recordValue(record) };
+  const value = recordValue(record);
+  if (!isPrefScope(value)) return { is: 'value', value };
+  const read = readableScope(source, leaf, value);
+  return read === undefined ? { is: 'unset' } : { is: 'value', value: read };
 }

@@ -3,21 +3,20 @@ import { join } from 'node:path';
 import type { Plugin, ResolvedConfig } from 'vite';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-/** What each module path exports, and the files importing it reads, as the mocked `runnerImport` answers. */
+/** What each module path exports, and the files importing it reads, as the mocked import answers. */
 const modules = new Map<string, { module: Record<string, unknown>; dependencies: string[] }>();
 let onImport: (file: string) => void = () => {};
 
-vi.mock('vite', async (actual) => ({
-  ...(await actual<typeof import('vite')>()),
-  runnerImport: vi.fn(async (file: string, config: { plugins?: { load(id: string): void }[] }) => {
+vi.mock('./schemaModule', () => ({
+  importSchemaModule: async (_: ResolvedConfig, file: string, read: Set<string>) => {
     await Promise.resolve();
     const found = modules.get(file);
-    for (const path of found?.dependencies ?? []) config.plugins?.[0]?.load(path);
+    for (const path of found?.dependencies ?? []) read.add(path);
     onImport(file);
     await Promise.resolve();
     if (!found) throw new Error(`no module ${file}`);
-    return found;
-  }),
+    return found.module;
+  },
 }));
 
 const { weaselPrefsCss } = await import('./vite');
