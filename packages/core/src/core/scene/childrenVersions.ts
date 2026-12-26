@@ -2,6 +2,7 @@
  * The versions behind `Scene.childrenVersion`: the last change after which each container's children may read
  * otherwise, caught up from the touch journal when asked.
  */
+import { createAncestorClimb } from './ancestorClimb';
 import { sourcesOf, type DependentsIndex } from './dependents';
 import type { JournalSpan, TouchJournal } from './touchJournal';
 import type { NodeId } from './types';
@@ -69,21 +70,22 @@ export function createChildrenVersions(env: ChildrenVersionsEnv): (parent: NodeI
       seen.add(id);
       queue.push(id);
     };
-    const add = (id: NodeId): void => {
+    function add(id: NodeId): void {
       if (reread.has(id)) return;
       reread.add(id);
       visit(id);
-      if (childDerived.size > 0) hugging(nodes.get(id)?.parent ?? null);
-    };
-    const hugging = (from: NodeId | null): void => {
-      for (let at = from; at !== null; at = nodes.get(at)?.parent ?? null) if (childDerived.has(at)) add(at);
-    };
-    for (const id of content) add(id);
-    for (const p of parents) {
-      if (childDerived.size > 0) hugging(p);
-      // A node deriving from a container can read its child list.
-      if (p !== null) for (const d of dependents.dependentsOf(p)) add(d);
+      climb(nodes.get(id)?.parent ?? null);
     }
+    // A node deriving from a container reads its child list and, through `DerivedDep.children`, its descendants, so a
+    // change under any ancestor reaches what derives from that ancestor; a hugging ancestor moves itself.
+    const climb = createAncestorClimb({
+      parentOf: (id) => nodes.get(id)?.parent ?? null,
+      hugs: (id) => childDerived.has(id),
+      dependentsOf: (id) => dependents.dependentsOf(id),
+      deriving: !dependents.isEmpty(),
+    }, add);
+    for (const id of content) add(id);
+    for (const p of parents) climb(p);
     while (queue.length > 0) {
       const id = queue.pop()!;
       for (const d of dependents.dependentsOf(id)) add(d);

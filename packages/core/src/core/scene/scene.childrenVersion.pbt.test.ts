@@ -17,12 +17,26 @@ const box = (x: number, y: number): RectPose => ({ x, y, width: 10, height: 10 }
 const followFirst = (_node: unknown, deps: readonly ({ pose: RectPose } | undefined)[]): RectPose | null =>
   (deps[0] === undefined ? null : box(deps[0].pose.x, deps[0].pose.y));
 
-type Kind = 'group' | 'hug' | 'mark' | 'edge';
+/** Ten units across at the far corner of everything under its first source, at any depth: reads through
+ *  `DerivedDep.children`, so it moves when a grandchild of its source does. */
+const spanFirst = (_node: unknown, deps: readonly ({ pose: RectPose; children?: readonly unknown[] } | undefined)[]): RectPose | null => {
+  type Dep = { pose: RectPose; children?: readonly (Dep | undefined)[] };
+  let far = 0;
+  const walk = (d: Dep | undefined): void => {
+    if (d === undefined) return;
+    far = Math.max(far, d.pose.x);
+    for (const c of d.children ?? []) walk(c);
+  };
+  for (const c of (deps[0] as Dep | undefined)?.children ?? []) walk(c);
+  return deps[0] === undefined ? null : box(far, far);
+};
+
+type Kind = 'group' | 'hug' | 'mark' | 'edge' | 'span';
 interface Spec { kind: Kind; parent: number; of: number; x: number }
 type Edit = { op: 'pose' | 'data' | 'preview' | 'clear' | 'remove' | 'undo' | 'redo'; at: number; x: number } | { op: 'move'; at: number; to: number };
 
 const spec: fc.Arbitrary<Spec> = fc.record({
-  kind: fc.constantFrom<Kind>('group', 'group', 'hug', 'mark', 'edge', 'edge'), parent: fc.nat(), of: fc.nat(), x: fc.integer({ min: -50, max: 50 }),
+  kind: fc.constantFrom<Kind>('group', 'group', 'hug', 'mark', 'edge', 'edge', 'span'), parent: fc.nat(), of: fc.nat(), x: fc.integer({ min: -50, max: 50 }),
 });
 const edit: fc.Arbitrary<Edit> = fc.oneof(
   { weight: 4, arbitrary: fc.record({ op: fc.constantFrom('pose' as const, 'pose' as const, 'data' as const, 'preview' as const, 'clear' as const, 'undo' as const, 'redo' as const, 'remove' as const), at: fc.nat(), x: fc.integer({ min: -50, max: 50 }) }) },
@@ -39,6 +53,7 @@ function build(specs: readonly Spec[]) {
     const id = s.kind === 'group' ? scene.add({ ...base, kind: 'group' })
       : s.kind === 'hug' ? scene.add({ ...base, kind: 'group', dependsOn: 'children', derivePose: unionOfChildren })
       : s.kind === 'mark' || ids.length === 0 ? scene.add({ ...base, kind: 'mark' })
+      : s.kind === 'span' ? scene.add({ ...base, kind: 'mark', dependsOn: [ids[s.of % ids.length]!], derivePose: spanFirst as never })
       : scene.add({ ...base, kind: 'mark', dependsOn: [ids[s.of % ids.length]!], derivePose: followFirst as never });
     ids.push(id);
     if (s.kind === 'group' || s.kind === 'hug') containers.push(id);
