@@ -9,6 +9,7 @@ import {
   CSS_WIDE_KEYWORDS, readProperty, type InheritedPropertyName, type PropertyName, type PropertyValue, type ReadPropertyName, type Warn,
 } from '../properties/properties';
 import { readRatio } from '../properties/propertyLengths';
+import { inheritedFrom } from './styleAt';
 import { instanceParentOf } from './useInstances';
 import type { UnreadOwn } from '../properties/unreadProperties';
 
@@ -114,13 +115,15 @@ export type ElementKind = keyof typeof OWN;
 /** The properties `OWN` says an element of kind `E` reads; of a union of kinds, those each of them reads. */
 export type OwnRead<E extends ElementKind> = ReadKey<(typeof OWN)[E]> & ReadOwn;
 
-/** {@link ownOf}, before the property's reader: `el`'s value as written, its parent's for `inherit`, and null for none
- *  or another CSS-wide keyword. */
+/** {@link ownOf}, before the property's reader: `el`'s value as written, its parent's for `inherit` as {@link inheritedFrom}
+ *  computes it, and null for none or another CSS-wide keyword. */
 export function ownRaw<E extends ElementKind>(el: Element, _kind: E, prop: NoInfer<OwnRead<E>>): string | null {
   for (let at: Element | null = el; at; at = instanceParentOf(at)) {
     const own = declaredOf(at, prop);
     const word = own?.trim().toLowerCase();
-    if (word !== 'inherit') return own == null || CSS_WIDE_KEYWORDS.has(word!) ? null : own;
+    if (word === 'inherit') continue;
+    if (own == null || CSS_WIDE_KEYWORDS.has(word!)) return null;
+    return at === el ? own : inheritedFrom(at, own);
   }
   return null;
 }
