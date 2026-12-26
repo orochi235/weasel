@@ -17,12 +17,19 @@ export interface GlTarget extends GpuTarget {
   resolved: { fbo: WebGLFramebuffer; color: WebGLRenderbuffer } | null;
 }
 
-function emptyTexture(gl: WebGL2RenderingContext, cache: GlCache, width: number, height: number, filter: GpuFilter): GlTexture {
+/** An attachment of a `width × height` target, allocated `storageWidth × storageHeight` (at least 1 each) and
+ *  reporting the target's own size. */
+function emptyTexture(
+  gl: WebGL2RenderingContext, cache: GlCache, width: number, height: number, storageWidth: number, storageHeight: number,
+  filter: GpuFilter,
+): GlTexture {
   // Clamped, so a kernel reaching past the edge repeats the border instead of
   // wrapping the opposite side of the buffer into frame.
   const texture = createTexture(gl, cache, 'rgba8', { min: filter, mag: filter, wrapS: 'clamp', wrapT: 'clamp' },
-    { width, height, data: null });
+    { width: storageWidth, height: storageHeight, data: null });
   texture.attachment = true;
+  texture.width = width;
+  texture.height = height;
   return texture;
 }
 
@@ -63,7 +70,7 @@ function allocatedSamples(gl: WebGL2RenderingContext, buffer: WebGLRenderbuffer,
 
 /** The bytes an RGBA8 texture's levels take. */
 function mipChainBytes(texture: GlTexture | null): number {
-  return texture ? mipChainTexels(texture.width, texture.height, texture.mipLevels) * 4 : 0;
+  return texture ? mipChainTexels(texture.storageWidth, texture.storageHeight, texture.mipLevels) * 4 : 0;
 }
 
 /**
@@ -79,9 +86,9 @@ export function createTarget(gl: WebGL2RenderingContext, cache: GlCache, desc: G
   const requested = (desc.samples ?? 0) > 1 ? desc.samples! : 0;
   if (requested > 0 && desc.ids) throw new Error('weasel: a multisampled target cannot have ids: its two color attachments would differ in sample count');
   const chosen = supportedSamples(gl, requested, desc.stencil === true);
-  const color = chosen > 0 ? null : emptyTexture(gl, cache, storageWidth, storageHeight, desc.filter ?? 'nearest');
+  const color = chosen > 0 ? null : emptyTexture(gl, cache, width, height, storageWidth, storageHeight, desc.filter ?? 'nearest');
   // Ids are not samples to blend between.
-  const ids = desc.ids ? emptyTexture(gl, cache, storageWidth, storageHeight, 'nearest') : null;
+  const ids = desc.ids ? emptyTexture(gl, cache, width, height, storageWidth, storageHeight, 'nearest') : null;
   const renderbuffers: WebGLRenderbuffer[] = [];
   const colorRb = chosen > 0 ? renderbuffer(gl, gl.RGBA8, chosen, storageWidth, storageHeight) : null;
   if (colorRb) renderbuffers.push(colorRb);
