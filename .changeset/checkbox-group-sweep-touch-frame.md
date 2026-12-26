@@ -1,5 +1,5 @@
 ---
-'@weasel-js/ui': patch
+'@weasel-js/ui': major
 ---
 
 A sweeping CheckboxGroup keeps a touch drag across its boxes from scrolling what it sits in
