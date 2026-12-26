@@ -146,7 +146,8 @@ it('links nothing once the document is replaced mid-drag, though the new one reu
   const scene = createFirstScene();
   const drag = press(scene, { under: overWork });
   loadFirstDocument(scene);
-  expect(drag.release({ x: 260, y: 60 })).toEqual([]);
+  drag.release({ x: 260, y: 60 });
+  expect([...scene.nodes.values()].filter((node) => node.data?.role === 'link')).toEqual([]);
 });
 
 it('links nothing once an undo takes the source away mid-drag', () => {
