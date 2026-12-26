@@ -68,10 +68,20 @@ export const COMPOSITOR_PROPERTIES: ReadonlySet<string> = new Set(['transform', 
 /** What the animator knows of an element target beyond its value. */
 export interface ElementBinding {
   readonly element: StyledElement;
+  /** The target's `style`, its answer flattened by {@link flattenStyle}. */
   readonly style: (value: unknown) => ElementStyle;
   readonly sampleRate: number;
   /** Writes a value's CSS inline. */
   write(value: unknown): void;
+}
+
+/** `css` as a plain record of its own: every key `for...in` reaches, an enumerable inherited one
+ *  too, but never `__proto__`. The inline write, the compositor's eligibility and its keyframes
+ *  all read a style through this, so they agree on what it names. */
+export function flattenStyle(css: ElementStyle): ElementStyle {
+  const out: Record<string, string | number> = {};
+  for (const key in css) if (key !== '__proto__') out[key] = css[key]!;
+  return out;
 }
 
 const bindings = new WeakMap<TargetState, ElementBinding>();
@@ -90,7 +100,7 @@ function writeProperty(el: StyledElement, key: string, v: string): void {
 function writeStyle(el: StyledElement, css: ElementStyle, written: Set<string>): void {
   for (const key of written) if (!Object.hasOwn(css, key)) writeProperty(el, key, '');
   written.clear();
-  for (const key in css) {
+  for (const key of Object.keys(css)) {
     writeProperty(el, key, String(css[key]));
     written.add(key);
   }
@@ -122,11 +132,12 @@ export function createElementTarget<T>(opts: ElementTargetOptions<T>): Target<T>
   const set = opts.set ?? ((v: T) => { held = v; });
   /** The properties it last wrote: a value whose CSS leaves one out takes it off the element. */
   const written = new Set<string>();
-  const write = (v: unknown): void => writeStyle(element, style(v as T), written);
+  const css = (v: unknown): ElementStyle => flattenStyle(style(v as T));
+  const write = (v: unknown): void => writeStyle(element, css(v), written);
   const target = createTarget<T>({ get, set, axes: opts.axes, show: write });
   bindings.set(stateOf(target) as unknown as TargetState, {
     element,
-    style: style as (value: unknown) => ElementStyle,
+    style: css,
     sampleRate,
     write,
   });

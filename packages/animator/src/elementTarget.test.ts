@@ -68,3 +68,15 @@ describe('createElementTarget whose CSS changes properties', () => {
     expect(element.style.transform).toBe('translateX(2px)');
   });
 });
+
+describe('createElementTarget whose style inherits a property', () => {
+  it('writes it, and keeps it on the element through later writes', () => {
+    const element = fakeElement();
+    const writes: string[] = [];
+    let opacity = '';
+    Object.defineProperty(element.style, 'opacity', { get: () => opacity, set: (v: string) => { opacity = v; writes.push(v); } });
+    const t = createElementTarget({ element, value: 0.5, style: (v: number) => Object.create({ opacity: v }) as Record<string, number> });
+    t.commit(0.75);
+    expect(writes).toEqual(['0.5', '0.75']);
+  });
+});
