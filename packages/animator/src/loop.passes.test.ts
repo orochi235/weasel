@@ -114,3 +114,98 @@ describe('a loop whose pass leads back to it', () => {
     expect(animator.isActive()).toBe(false);
   });
 });
+
+describe('a loop that skipped a pass', () => {
+  it('stops the skipped pass with the loop when canceled', () => {
+    const { animator, at } = setup();
+    const ticks = new Map<number, number>();
+    const skips: (() => void)[] = [];
+    const loop = animator.loop((i, next) => {
+      skips[i] = next;
+      return animator.tween({ from: 0, to: 1, ms: 1000, onTick: () => { ticks.set(i, (ticks.get(i) ?? 0) + 1); }, onDone: next });
+    });
+    at(0);
+    at(16);
+    skips[0]!();
+    at(32);
+    loop.cancel();
+    const seen = new Map(ticks);
+    at(48);
+    at(64);
+    expect(ticks).toEqual(seen);
+    expect(animator.isActive()).toBe(false);
+  });
+
+  it('pauses the skipped pass with the loop', () => {
+    const { animator, at } = setup();
+    let skipped = 0;
+    const skips: (() => void)[] = [];
+    const loop = animator.loop((i, next) => {
+      skips[i] = next;
+      return animator.tween({ from: 0, to: 1, ms: 1000, onTick: () => { if (i === 0) skipped += 1; }, onDone: next });
+    });
+    at(0);
+    skips[0]!();
+    at(16);
+    loop.pause();
+    const seen = skipped;
+    at(32);
+    at(48);
+    expect(skipped).toBe(seen);
+    loop.cancel();
+  });
+
+  it('cancels a pass whose factory advanced the loop before returning, with the loop', () => {
+    const { animator, at } = setup();
+    let early = 0;
+    const loop = animator.loop((i, next) => {
+      if (i === 0) {
+        const first = animator.tween({ from: 0, to: 1, ms: 1000, onTick: () => { early += 1; } });
+        next();
+        return first;
+      }
+      return animator.tween({ from: 0, to: 1, ms: 1000, onTick: () => {}, onDone: next });
+    });
+    at(0);
+    at(16);
+    loop.cancel();
+    const seen = early;
+    at(32);
+    expect(early).toBe(seen);
+    expect(animator.isActive()).toBe(false);
+  });
+});
+
+describe('a loop whose passes skip themselves at once', () => {
+  it('runs a long run of them without nesting a call per pass', () => {
+    const { animator, at } = setup();
+    let factories = 0;
+    const done = vi.fn();
+    animator.loop((i, next) => {
+      factories += 1;
+      if (i < 5000) next();
+      return animator.tween({ from: 0, to: 1, ms: 0, onTick: () => {}, ...(i === 5000 ? { onDone: next } : {}) });
+    }, { count: 5001, onDone: done });
+    expect(factories).toBe(5001);
+    at(0);
+    at(16);
+    expect(done).toHaveBeenCalledTimes(1);
+    expect(animator.isActive()).toBe(false);
+  });
+});
+
+describe('a loop canceled from inside its factory by another animator', () => {
+  it('refuses the other animator\'s handle without canceling it', () => {
+    const { animator } = setup();
+    const other = createHostedAnimator({ now: () => 0, requestFrame: () => {} }).animator;
+    const stop = other.watch((e) => {
+      if (e.type === 'start' && e.animation.kind === 'tween') animator.cancelKey('looping');
+    });
+    let foreign: AnimationHandle | null = null;
+    expect(() => animator.loop(() => (foreign = other.tween({ from: 0, to: 1, ms: 100, onTick: () => {} })), { cancelKey: 'looping' }))
+      .toThrow(/another animator/);
+    stop();
+    expect(other.isActive()).toBe(true);
+    foreign!.cancel();
+  });
+});
