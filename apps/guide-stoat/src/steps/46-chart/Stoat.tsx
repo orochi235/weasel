@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
   BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, createToolOptionValues, defineAction, isPageStructure,
-  key, pagesBounds, useAction, useDepSource, useYoke,
+  key, pagesBounds, useAction, useDepSource, useEnteredGroup, useYoke,
   type PasteOmission, type RectPose, type SceneCanvasApi, type SceneCanvasIngestion,
   type SceneCanvasSelectTool, type View,
 } from '@weasel-js/core';
@@ -41,6 +41,7 @@ import { useStoatPrefs, useShellPrefs } from './prefs';
 import { stoatPreset } from './preset';
 import { useRulers } from '../35-forge/rulers';
 import { listedOf } from './SelectionList';
+import { listSelectable } from '../36-large/listReach';
 import { DOCKS } from '../32-editor/shell';
 import { useSideFit } from './sideFit';
 import { FrameReadout, READOUT_DEBUG } from '../36-large/FrameReadout';
@@ -221,8 +222,12 @@ function StoatEditor() {
   const ingestion = useMemo<SceneCanvasIngestion>(() => ({
     clipboard: { onPaste: (_ids, omitted) => reportPaste(omitted), onOmitted: reportPaste },
   }), [reportPaste]);
-  // The scene's own selection, which undo restores. A range walks the list's rows.
-  const selection = useSelection({ scene, mode: 'multiple', order: () => listedOf(scene).map((n) => n.id) });
+  // The scene's own selection, which undo restores. A range walks the list's rows a click on one would select, so
+  // none outside the entered group.
+  const entered = useEnteredGroup(scene);
+  const selection = useSelection({
+    scene, mode: 'multiple', order: () => listSelectable(scene, entered.get(), listedOf(scene).map((n) => n.id)),
+  });
   // The app owns the current color. Publishing it as a dep lets an action read it by name, fresh on each run.
   const [paintColor, setPaintColor] = useState(FIRST_PAINT);
   useDepSource('stoat.color', () => paintColor);
