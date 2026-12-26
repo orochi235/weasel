@@ -64,8 +64,10 @@ export const connectAction = defineAction({
       let at = ctx.world;
       return {
         kind: 'connect',
+        // A release the page never saw (`unseenRelease`) reports where the pointer came back, not where it was let
+        // go, so the line keeps the point it last held.
         onMove(move) {
-          if (move.drag) at = move.drag.current;
+          if (move.drag && !move.unseenRelease) at = move.drag.current;
         },
         overlay() {
           const start = sourceCenter();
@@ -74,7 +76,7 @@ export const connectAction = defineAction({
         onEnd(end, reason) {
           const start = sourceCenter();
           if (reason === 'cancel' || !start) return;
-          const to = boxAt(end.drag?.current ?? at);
+          const to = boxAt(end.unseenRelease ? at : end.drag?.current ?? at);
           const toCenter = to ? centerOf(scene, to) : null;
           if (to && toCenter) addLink(scene, from, to, start, toCenter);
         },

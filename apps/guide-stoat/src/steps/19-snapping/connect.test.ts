@@ -114,6 +114,17 @@ describe("step 19's connect drag", () => {
     expect(snapped.links()).toEqual([]);
   });
 
+  it('links the box last held over when the release was never seen, wherever the pointer came back', () => {
+    const { ctxAt, handle, links } = dragging();
+    handle.onMove!(ctxAt(TARGET));
+    // The pointer comes back over empty page: the move fed before the end, and the end, both carry the flag.
+    const back = { ...ctxAt({ x: 200, y: 300 }), unseenRelease: true } as InvocationCtx;
+    handle.onMove!(back);
+    expect(handle.overlay!()).toMatchObject({ points: [START, TARGET] });
+    handle.onEnd!(back, 'commit');
+    expect(links().map((n) => n.data)).toEqual([{ role: 'link', from: FROM, to: TO, rising: false }]);
+  });
+
   it('links the box at the snapped point, as the line showed, not the one under the pointer', () => {
     const OTHER = asNodeId('other');
     const under = (at: At) => (at.x < 200 ? [] : at.x < 300 ? [OTHER] : [TO]);
