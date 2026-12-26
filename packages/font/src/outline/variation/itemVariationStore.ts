@@ -51,7 +51,7 @@ export function itemVariationStore(
 export function dataRegionScalars(
   table: DataView, at: number, coords: readonly number[] | undefined,
 ): ((outer: number) => number[] | null) | null {
-  return inRange(() => {
+  return inRange((): ((outer: number) => number[] | null) | null => {
     if (table.getUint16(at) !== 1) return null;
     const list = at + table.getUint32(at + 2);
     const axisCount = table.getUint16(list);
