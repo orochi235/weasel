@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PrefGroup, PrefLeaf, PrefSection } from '@weasel-js/prefs';
 import { moveNodes, nodeAt, removeNodes, renameKey } from './schemaEdit';
-import { valuePathOf, valuePathsAt } from './valuePaths';
+import { treePathOf, valuePathOf, valuePathsAt } from './valuePaths';
 
 const num = (name: string, more: object = {}): PrefLeaf => ({ kind: 'number', name, description: '', default: 0, ...more });
 
@@ -110,5 +110,28 @@ describe('a section moved where one of its integer-keyed fields is re-keyed', ()
     expect(Object.keys((nodeAt(next, paths[0]!) as PrefSection).members).sort()).toEqual(['12', '2']);
     expect((nodeAt(next, 'one') as PrefLeaf).showIf).toEqual({ path: 'target.12', is: 1 });
     expect((nodeAt(next, 'two') as PrefLeaf).showIf).toEqual({ path: 'target.2', is: 1 });
+  });
+});
+
+describe('treePathOf', () => {
+  const obj = (children: object): PrefLeaf => ({ kind: 'object', name: 'O', description: '', default: {}, children } as unknown as PrefLeaf);
+  const root: PrefGroup = { name: 'R', children: { page: { name: 'Page', children: {
+    stroke: obj({ dash: num('Dash'), 'dash.length': num('Length'), caps: { name: 'Caps', members: { 'end.round': num('Round') } } }),
+    phases: { kind: 'list', name: 'Phases', description: '', default: [], item: obj({ mode: num('Mode') }) } as unknown as PrefLeaf,
+  } } } };
+
+  it.each(['page', 'page/stroke', 'page/stroke/dash', 'page/stroke/dash.length', 'page/stroke/caps/end.round', 'page/phases/mode'])('finds %s by its value path', (path) => {
+    expect(nodeAt(root, path)).toBeDefined();
+    expect(treePathOf(root, valuePathOf(root, path))).toBe(path);
+  });
+
+  it('finds a leaf of a section root in whichever section holds it', () => {
+    expect(treePathOf(NODE, 'pose.x')).toBe('layout/pose.x');
+  });
+
+  it('finds nothing for a path that names no node, or only a section', () => {
+    expect(treePathOf(root, 'page.stroke.gone')).toBeUndefined();
+    expect(treePathOf(root, 'page.stroke.caps')).toBeUndefined();
+    expect(treePathOf(root, 'page.phases.mode')).toBeUndefined();
   });
 });

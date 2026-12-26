@@ -3,7 +3,7 @@ import { swallowNextClick, type ControlDrag, type ControlPress, type InvocationC
 import { useControlDrags } from '@weasel-js/routing/react';
 import { GHOST_WIDTH, nodeIsPage } from './NodeGhost';
 import {
-  aliasOf, canAlias, holdsPages, outermostInOrder, nodeAt, parentPath, pathOf, type SchemaNode, type SchemaRoot, type SchemaTarget,
+  aliasOf, canAlias, holdsPages, outermostInOrder, nodeAt, parentPath, type SchemaNode, type SchemaRoot, type SchemaTarget, treePathOf,
 } from '@weasel-js/prefs/edit';
 import { isPrefLeaf } from '@weasel-js/prefs';
 import type { DropOutside } from './StructurePane';
@@ -27,8 +27,8 @@ export interface PreviewGhost {
 
 /** Whether `el`, a cell of a bar, draws an action: a button with no label beside it to press. */
 function firesAction(schema: SchemaRoot, el: Element): boolean {
-  const at = el.getAttribute('data-pref-path');
-  const node = at === null ? undefined : nodeAt(schema, pathOf(at.split('.')));
+  const at = treePathOf(schema, el.getAttribute('data-pref-path') ?? '');
+  const node = at === undefined ? undefined : nodeAt(schema, at);
   return node !== undefined && isPrefLeaf(node) && (node.kind === 'action' || node.kind === 'actions');
 }
 
@@ -73,10 +73,9 @@ export function usePreviewDrag({ stage, schema, pageless = false, place, onMove,
     if (!pressed && isInControlWithin(target, label ?? el)) return null;
     // With Cmd (Ctrl off Apple platforms) alone the press adds the row to the selection or takes it out, and picks nothing up.
     if (modHeld(event) && !event.altKey) return null;
-    // Under a group root every key is one step of the value path.
-    const path = pathOf((el.getAttribute('data-pref-rail') ?? el.getAttribute('data-pref-path')!).split('.'))!;
-    const node = nodeAt(schema(), path);
-    if (!node) return null;
+    const path = treePathOf(schema(), el.getAttribute('data-pref-rail') ?? el.getAttribute('data-pref-path')!);
+    const node = path === undefined ? undefined : nodeAt(schema(), path);
+    if (path === undefined || !node) return null;
     const topLevel = holdsPages(schema(), pageless) && parentPath(path) === null;
     const chosen = selected();
     const several = chosen.length > 1 && chosen.includes(path);

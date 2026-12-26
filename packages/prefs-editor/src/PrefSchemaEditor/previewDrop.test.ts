@@ -1,4 +1,5 @@
 import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
+import type { SchemaNode } from '@weasel-js/prefs/edit';
 import { describe, expect, it } from 'vitest';
 import { drawsNode, heldDrop, previewDrop, previewMark, previewTarget, sameDrop, treeTakesNew } from './previewDrop';
 
@@ -19,7 +20,7 @@ describe('a drag of several nodes', () => {
 
   it('lands them together, from wherever each sat', () => {
     expect(previewTarget(ROOT, { path: 'canvas.grid', where: 'after' }, nodes, paths)).toEqual({ parentPath: 'canvas', index: 1 });
-    expect(previewDrop({ path: 'canvas.grid', where: 'after' }, nodes, paths).from).toEqual(['author', 'canvas.snap']);
+    expect(previewDrop(ROOT, { path: 'canvas.grid', where: 'after' }, nodes, paths).from).toEqual(['author', 'canvas.snap']);
   });
 
   it('is refused whole when one of them would land inside itself', () => {
@@ -69,15 +70,15 @@ describe('a drag over the preview', () => {
 
   it('hands the form the nodes and the value paths they sit at', () => {
     const box = (ROOT.children.canvas as PrefGroup).children.box!;
-    expect(previewDrop({ path: 'author', where: 'after' }, [box], ['canvas/box'])).toEqual({ path: 'author', where: 'after', nodes: [box], from: ['canvas.box'] });
+    expect(previewDrop(ROOT, { path: 'author', where: 'after' }, [box], ['canvas/box'])).toEqual({ path: 'author', where: 'after', nodes: [box], from: ['canvas.box'] });
   });
 
   it('is the same drop while it would draw the same form', () => {
     const x = leaf('X');
-    const a = previewDrop({ path: 'author', where: 'after' }, [x], []);
-    expect(sameDrop(a, previewDrop({ path: 'author', where: 'after' }, [x], []))).toBe(true);
-    expect(sameDrop(a, previewDrop({ path: 'author', where: 'before' }, [x], []))).toBe(false);
-    expect(sameDrop(a, previewDrop({ path: 'author', where: 'after' }, [leaf('X')], []))).toBe(false);
+    const a = previewDrop(ROOT, { path: 'author', where: 'after' }, [x], []);
+    expect(sameDrop(a, previewDrop(ROOT, { path: 'author', where: 'after' }, [x], []))).toBe(true);
+    expect(sameDrop(a, previewDrop(ROOT, { path: 'author', where: 'before' }, [x], []))).toBe(false);
+    expect(sameDrop(a, previewDrop(ROOT, { path: 'author', where: 'after' }, [leaf('X')], []))).toBe(false);
     expect(sameDrop(a, null)).toBe(false);
     expect(sameDrop(null, null)).toBe(true);
   });
@@ -126,5 +127,33 @@ describe('an object field as a drop\'s place', () => {
 
   it('takes a new field into the object in the tree', () => {
     expect(treeTakesNew(OBJ, leaf('X'), 'canvas/stroke')).toBe(true);
+  });
+});
+
+describe('a field of an object, named by its value path', () => {
+  const DEEP: PrefGroup = {
+    name: '',
+    children: {
+      page: { name: 'Page', children: {
+        stroke: { kind: 'object', name: 'Stroke', description: '', default: {}, children: {
+          'dash.length': leaf('Dash'),
+          caps: { name: 'Caps', members: { round: leaf('Round') } },
+        } } as PrefLeaf,
+        snap: leaf('Snap'),
+      } },
+    },
+  };
+  const caps = (DEEP.children.page as PrefGroup).children.stroke as unknown as { children: { caps: SchemaNode } };
+
+  it('takes a drop beside a field keyed by a dotted path, and beside one in a section', () => {
+    expect(previewTarget(DEEP, { path: 'page.stroke.dash.length', where: 'after' }, [leaf('X')], [])).toEqual({ parentPath: 'page/stroke', index: 1 });
+    expect(previewTarget(DEEP, { path: 'page.stroke.round', where: 'before' }, [leaf('X')], [])).toEqual({ parentPath: 'page/stroke/caps', index: 0 });
+  });
+
+  it('hands the form the value path of each node it draws, and none for a section, which it does not', () => {
+    expect(heldDrop(DEEP, [leaf('Dash'), leaf('Round')], ['page/stroke/dash.length', 'page/stroke/caps/round'])?.from)
+      .toEqual(['page.stroke.dash.length', 'page.stroke.round']);
+    const snap = (DEEP.children.page as PrefGroup).children.snap!;
+    expect(heldDrop(DEEP, [caps.children.caps, snap], ['page/stroke/caps', 'page/snap'])).toEqual({ path: '', where: 'home', nodes: [snap], from: ['page.snap'] });
   });
 });

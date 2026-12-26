@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { prefDropTargetAt, type PrefDrop } from '@weasel-js/ui';
 import { heldDrop, previewDrop, previewMark, previewTarget, sameDrop } from './previewDrop';
-import { pathOf, type SchemaNode, type SchemaRoot } from '@weasel-js/prefs/edit';
+import { type SchemaNode, type SchemaRoot, treePathOf } from '@weasel-js/prefs/edit';
 import type { DropOutside } from './StructurePane';
 
 /** How long a drag rests on a rail entry before the preview opens that page. */
@@ -51,7 +51,7 @@ export function usePreviewDropZone({ schema, selected, maxDepth, pageless = fals
   const outside: DropOutside = {
     over(nodes, paths, point) {
       const mark = markAt(nodes, point);
-      const landing = !locked && mark && previewTarget(schema(), mark, nodes, paths, maxDepth, pageless) !== null ? previewDrop(mark, nodes, paths) : null;
+      const landing = !locked && mark && previewTarget(schema(), mark, nodes, paths, maxDepth, pageless) !== null ? previewDrop(schema(), mark, nodes, paths) : null;
       const next = landing ?? heldDrop(schema(), nodes, paths);
       setDrop((cur) => (sameDrop(cur, next) ? cur : next));
       // Held on the middle of a rail entry, the drag opens that page, so a row on it can be aimed at.
@@ -62,8 +62,10 @@ export function usePreviewDropZone({ schema, selected, maxDepth, pageless = fals
           opening.current = {
             path,
             timer: setTimeout(() => {
+              const page = path === '' ? null : treePathOf(schema(), path);
+              if (page === undefined) return;
               beforeOpening.current ??= selected();
-              onOpen(path === '' ? [] : [pathOf(path.split('.'))!]);
+              onOpen(page === null ? [] : [page]);
             }, RAIL_OPEN_MS),
           };
         }

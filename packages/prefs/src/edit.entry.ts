@@ -75,7 +75,7 @@ export {
 } from './edit/kindBench';
 export { choiceOf, entryChoices, kindChoices, NO_TYPES, typeNamed, type KindChoice, type PrefTypes } from './edit/types';
 export { stillUnplaced, unplacedAt } from './edit/unplaced';
-export { valuePathOf, valuePathsAt, type ValueMove } from './edit/valuePaths';
+export { treePathOf, valuePathOf, valuePathsAt, type ValueMove } from './edit/valuePaths';
 export {
   assetOf, bundlesAsset, catalogOf, headingOf, isTreeAsset, overOf, sameRoots, shownAssets, withRoots, type ActionsAsset,
   type Asset, type AssetBase, type AssetHeading, type BundlesAsset, type LayoutAsset, type ListedAsset, type SchemaAsset,

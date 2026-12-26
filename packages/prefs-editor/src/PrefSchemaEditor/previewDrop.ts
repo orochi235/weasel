@@ -1,8 +1,8 @@
 import { isPrefLeaf, isPrefSection, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs';
 import type { PrefDrop, PrefDropMark } from '@weasel-js/ui';
 import {
-  childrenOf, fitsUnder, holdsPages, isLoose, isUnder, keyOf, keysOf, moveProblem, nodeAt, parentPath, pathOf, type SchemaNode,
-  type SchemaRoot, type SchemaTarget, withinDepth,
+  childrenOf, fitsUnder, holdsPages, isLoose, isUnder, keyOf, moveProblem, nodeAt, parentPath, type SchemaNode,
+  type SchemaRoot, type SchemaTarget, treePathOf, valuePathOf, withinDepth,
 } from '@weasel-js/prefs/edit';
 import { sameList } from '@weasel-js/registry';
 
@@ -18,10 +18,8 @@ export function previewTarget(
 ): SchemaTarget | null {
   // A section root previews as a properties panel, which has no drop marks.
   if (mark === null || isPrefSection(schema)) return null;
-  // Under a group root every key is one step of the value path.
-  const at = mark.path === '' ? null : pathOf(mark.path.split('.'));
-  const node = nodeAt(schema, at);
-  if (!node) return null;
+  const at = mark.path === '' ? null : treePathOf(schema, mark.path);
+  if (at === undefined) return null;
   const into = mark.where === 'into';
   if (!into && at === null) return null;
   const dest = into ? at : parentPath(at!);
@@ -47,14 +45,19 @@ export function previewMark(mark: PrefDropMark | null, nodes: readonly SchemaNod
   return mark?.rail && mark.where !== 'into' && nodes.some(isPrefLeaf) ? { ...mark, where: 'into' } : mark;
 }
 
-/** What the form draws for a drag of `nodes`, sitting at tree `paths`, that would land at `mark`. */
-export function previewDrop(mark: Pick<PrefDrop, 'path' | 'where' | 'rail'>, nodes: readonly SchemaNode[], paths: readonly string[]): PrefDrop {
+const isSectionAt = (schema: SchemaRoot, path: string): boolean => {
+  const node = nodeAt(schema, path);
+  return node !== undefined && isPrefSection(node);
+};
+
+/** What the form draws for a drag of `nodes`, sitting at tree `paths` of `schema`, that would land at `mark`. */
+export function previewDrop(schema: SchemaRoot, mark: Pick<PrefDrop, 'path' | 'where' | 'rail'>, nodes: readonly SchemaNode[], paths: readonly string[]): PrefDrop {
   return {
     ...mark,
     // Only what a group holds reaches here: `previewTarget` took the mark.
     nodes: nodes.filter((n): n is PrefLeaf | PrefGroup => !isPrefSection(n)),
-    // Under a group root every key is one step of the value path.
-    from: paths.map((p) => keysOf(p).join('.')),
+    // Index for index with `nodes`, so less the sections too.
+    from: paths.filter((p) => !isSectionAt(schema, p)).map((p) => valuePathOf(schema, p)),
   };
 }
 
@@ -65,7 +68,7 @@ export function previewDrop(mark: Pick<PrefDrop, 'path' | 'where' | 'rail'>, nod
  */
 export function heldDrop(schema: SchemaRoot, nodes: readonly SchemaNode[], paths: readonly string[]): PrefDrop | null {
   if (isPrefSection(schema)) return null;
-  return previewDrop({ path: '', where: 'home' }, nodes, paths);
+  return previewDrop(schema, { path: '', where: 'home' }, nodes, paths);
 }
 
 /**
