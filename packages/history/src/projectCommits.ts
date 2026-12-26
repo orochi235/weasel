@@ -52,11 +52,12 @@ export function projectCommits(stacks: Stacks, steps: readonly SaveStep[], optio
       recorder.pushEntry(step.entry);
       continue;
     }
-    const { halves, label, selectionBefore, coalesceKey } = step.commit;
+    const { commit } = step;
     at = step.at;
-    recorder.record(halves, label, {
-      ...(selectionBefore ? { selectionBefore } : {}), ...(coalesceKey !== undefined ? { coalesceKey } : {}),
-    });
+    if (commit.sealsParent) clock.seal();
+    recorder.record(commit.halves, commit.label, commit);
+    // One commit never continues another's run: the journal saved first was suspended when the next one opened.
+    clock.seal();
   }
   return { undoStack, redoStack, ...forks.state(), nextEntryId: recorder.nextEntryId() };
 }

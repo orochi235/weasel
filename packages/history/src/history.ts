@@ -30,12 +30,11 @@ export type {
 } from './historyTypes';
 
 /** What a journal needs from a history beyond its public surface: both halves
- *  of every applied entry, and a way to record both on its parent. */
+ *  of what it holds applied, and a way to record both on its parent. */
 interface JournalAccess {
   /** Where this history logs what it writes now: a journal's always, a base history's while a session is open. */
   readonly writes: WriteScope | undefined;
-  appliedOps(): ReturnType<typeof appliedHalves>;
-  /** `appliedOps`, followed by what the commit of each journal still open here would record. */
+  /** Both halves of every applied entry and of what the commit of each journal still open here would record. */
   pendingOps(): ReturnType<typeof appliedHalves>;
   /** `applied` is what changed something, when not every forward op did. `recorded` hears the entry that holds the
    *  ops, before any listener does. */
@@ -327,10 +326,11 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
   HELD_ENTRIES.set(history, heldEntries);
   JOURNAL_ACCESS.set(history, {
     // In the order written, which a child's edits between this journal's own can make other than the stacks' order.
-    appliedOps: () => inWriteOrder(writes, undoStack.map((entry) => ({ halves: entry, entry }))),
     pendingOps: () => inWriteOrder(writes, [
       ...undoStack.map((entry) => ({ halves: entry, entry })),
-      ...journals.pending().map((p) => ({ halves: p.halves, ...(p.scope ? { scope: p.scope } : {}) })),
+      ...journals.pending().map(({ halves, coalesceKey, scope }) => ({
+        halves: coalesceKey === undefined ? halves : { ...halves, coalesceKey }, ...(scope ? { scope } : {}),
+      })),
     ]),
     record,
     get writes() { return currentWrites(); },

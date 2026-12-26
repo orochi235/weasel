@@ -114,12 +114,12 @@ export function interleavedSave(
     const whole = stretches.filter((s) => sameOwner(s.owner, owner)).length === 1;
     const at = run.map((w) => namedBy(w)?.timestamp).filter((t) => t !== undefined).at(-1);
     const time = at !== undefined ? { at } : {};
-    if (owner === 'write') return { commit: { halves: halvesOf(run), label: labelOf(run[0]!) ?? '' }, ...time };
+    if (owner === 'write') return { commit: { halves: halvesOf(run), label: labelOf(run[0]!) ?? '', sealsParent: true }, ...time };
     if (whole && 'entry' in owner) return { entry: owner.entry };
     const from = 'entry' in owner ? owner.entry : pending[owner.journal]!;
     if (whole && 'halves' in from) return { commit: from, ...time };
     const { label, selectionBefore } = from;
-    return { commit: { halves: halvesOf(run), label, ...(selectionBefore ? { selectionBefore } : {}) }, ...time };
+    return { commit: { halves: halvesOf(run), label, sealsParent: true, ...(selectionBefore ? { selectionBefore } : {}) }, ...time };
   }), below);
   // A journal with no write left in the log goes on top, as its commit would.
   pending.forEach((commit, k) => { if (!owners.some((o) => isJournals(o) && o.journal === k)) steps.push({ commit }); });
