@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { IDENTITY_POSE_COMPOSITION, createScene, type NodeId } from '@weasel-js/core';
-import { intersectRayAabb, normalize, quatFromAxisAngle, type Aabb, type Ray } from '@weasel-js/geom/3d';
+import {
+  intersectRayAabb, invert, normalize, quatFromAxisAngle, sub, transformPoint, type Aabb, type Ray,
+} from '@weasel-js/geom/3d';
 import { createCamera } from './camera';
 import { createAreaSelect3dDep, createNodeAtPoint3dDep, screenBoxOf } from './deps';
 import { worldPickIndex } from './pickIndex';
-import { pose3, type Pose3 } from './pose3';
+import { aabbOfPose as aabbOf, pose3, poseMatrix, type Pose3 } from './pose3';
 import { rayAt, type Viewport3d } from './project';
 import type { ScreenRect } from './screen';
 import { boundsOfTestNode, type TestData, type TestLayer, type TestNode, type TestScene } from './testScene';
@@ -443,5 +445,92 @@ describe('the pick gates', () => {
     at(-4, { locked: true });
     expect(worldPickIndex(world).nearestOnRay(RAY, null)).toBe(back);
     expect(worldPickIndex(world).inScreenRect(vp, WHOLE)).toEqual([back]);
+  });
+});
+
+describe('a mark in a world with no bounds', () => {
+  /** The oracle: where a ray enters the unit cube a pose carries, by the inverse of its matrix. */
+  function entersCube(ray: Ray, pose: Pose3): number | null {
+    const inverse = invert(poseMatrix(pose))!;
+    const origin = transformPoint(inverse, ray.origin);
+    const ahead = transformPoint(inverse, {
+      x: ray.origin.x + ray.direction.x, y: ray.origin.y + ray.direction.y, z: ray.origin.z + ray.direction.z,
+    });
+    return intersectRayAabb(
+      { origin, direction: sub(ahead, origin) }, { min: { x: -0.5, y: -0.5, z: -0.5 }, max: { x: 0.5, y: 0.5, z: 0.5 } },
+    );
+  }
+
+  function cubeWorld(poses: readonly Pose3[]) {
+    const scene = createScene<TestData, TestLayer, Pose3>({ composition: IDENTITY_POSE_COMPOSITION,
+      systemLayers: [{ id: 'solids' }],
+      initial: poses.map((pose) => ({ kind: 'mark' as const, layer: 'solids' as const, pose, data: {} })),
+    });
+    const vp: Viewport3d = { camera: createCamera({ distance: 10 }), width: WIDTH, height: HEIGHT };
+    const world: World3d<TestData, TestLayer> = { scene, viewport: () => vp };
+    return { scene, world, ids: [...scene.renderOrder()] };
+  }
+
+  it('is picked where a ray enters its turned and scaled cube, not the corners of its world box', () => {
+    const r = mulberry32(0xc0be);
+    let missedBox = 0;
+    let hits = 0;
+    for (let round = 0; round < 40; round++) {
+      const poses = Array.from({ length: 12 }, () => {
+        const axis = normalize({ x: between(r, -1, 1), y: between(r, -1, 1), z: between(r, -1, 1) });
+        const s = () => between(r, 0.2, 4) * (r() < 0.15 ? -1 : 1);
+        return pose3(
+          { x: between(r, -4, 4), y: between(r, -4, 4), z: between(r, -4, 4) },
+          { x: s(), y: s(), z: s() },
+          quatFromAxisAngle(axis, between(r, 0, Math.PI)),
+        );
+      });
+      const { world, ids } = cubeWorld(poses);
+      const index = worldPickIndex(world);
+      for (let q = 0; q < 60; q++) {
+        const origin = normalize({ x: between(r, -1, 1), y: between(r, -1, 1), z: between(r, -1, 1) });
+        const from = { x: origin.x * 40, y: origin.y * 40, z: origin.z * 40 };
+        const near = poses[q % poses.length]!.position;
+        const aim = { x: near.x + between(r, -2, 2), y: near.y + between(r, -2, 2), z: near.z + between(r, -2, 2) };
+        const ray: Ray = { origin: from, direction: sub(aim, from) };
+        const met = poses
+          .map((pose, i) => ({ id: ids[i]!, t: entersCube(ray, pose) }))
+          .filter((m): m is { id: NodeId; t: number } => m.t !== null)
+          .sort((a, b) => b.t - a.t);
+        expect(index.nearestOnRay(ray, null), `round ${round}, ray ${q}`).toBe(met.at(-1)?.id ?? null);
+        expect(index.onRay(ray, null)).toEqual(met.map((m) => m.id));
+        if (met.length > 0) hits++;
+        missedBox += poses.filter((pose) => intersectRayAabb(ray, aabbOf(pose)) !== null && entersCube(ray, pose) === null)
+          .length;
+      }
+    }
+    // The rays met cubes, and passed through world boxes outside the cubes in them.
+    expect(Math.min(hits, missedBox)).toBeGreaterThan(200);
+  });
+
+  it('misses the empty corner of a box turned about the up axis, and is met inside it', () => {
+    // A box like the room's Green: turned a twelfth of a turn about +y.
+    const green = pose3({ x: 2, y: 0.4, z: 1.2 }, { x: 1.2, y: 0.8, z: 1.2 }, quatFromAxisAngle({ x: 0, y: 1, z: 0 }, Math.PI / 6));
+    const { world, ids } = cubeWorld([green]);
+    const index = worldPickIndex(world);
+    const down = (x: number, z: number): Ray => ({ origin: { x, y: 5, z }, direction: { x: 0, y: -1, z: 0 } });
+    const corner = aabbOf(green).max;
+    expect(intersectRayAabb(down(corner.x - 0.02, corner.z - 0.02), aabbOf(green))).not.toBeNull();
+    expect(index.nearestOnRay(down(corner.x - 0.02, corner.z - 0.02), null)).toBeNull();
+    expect(index.nearestOnRay(down(2, 1.2), null)).toBe(ids[0]);
+  });
+
+  it('is met through a flat cube, and follows a move\'s preview pose', () => {
+    const flat = pose3({ x: 0, y: 0, z: 0 }, { x: 2, y: 0, z: 2 }, quatFromAxisAngle({ x: 0, y: 1, z: 0 }, Math.PI / 4));
+    const { scene, world, ids } = cubeWorld([flat]);
+    const down = (x: number, z: number): Ray => ({ origin: { x, y: 5, z }, direction: { x: 0, y: -1, z: 0 } });
+    expect(worldPickIndex(world).nearestOnRay(down(0.9, 0), null)).toBe(ids[0]);
+    // Inside the world box of a square turned an eighth of a turn, outside the square.
+    expect(worldPickIndex(world).nearestOnRay(down(0.9, 0.9), null)).toBeNull();
+    const hold = scene.overrides.hold();
+    hold.set([[ids[0]!, pose3({ x: 0.9, y: 0, z: 0.9 }, flat.scale, flat.rotation)]]);
+    expect(worldPickIndex(world).nearestOnRay(down(0.9, 0.9), null)).toBe(ids[0]);
+    hold.set([]);
+    expect(worldPickIndex(world).nearestOnRay(down(0.9, 0.9), null)).toBeNull();
   });
 });

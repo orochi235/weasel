@@ -9,15 +9,17 @@
 
 import type { NodeId } from '@weasel-js/routing';
 import { rectsCross } from '@weasel-js/geom';
-import { intersectRayAabb, type Aabb, type Ray } from '@weasel-js/geom/3d';
+import { intersectRayAabb, quatConjugate, quatRotate, sub, type Aabb, type Ray } from '@weasel-js/geom/3d';
 import type { HalfSpace } from '@weasel-js/geom/nd';
 import {
-  BOX_ALL, BOX_NONE, BOX_SOME, createReachTree, drawnAsIn, passesPickGates, scenePickSource,
+  BOX_ALL, BOX_NONE, BOX_SOME, createReachTree, drawnAsIn, passesPickGates, scenePickSource, worldPoses,
   type LodState, type ReachRay, type ReachSource, type ReachTree,
 } from '@weasel-js/core';
+import { nodeAsShown } from '@weasel-js/core/engine';
+import type { Pose3 } from './pose3';
 import { rectOf, viewProjectionOf, type Viewport3d } from './project';
 import { projectAabbToScreen, screenToNdc, type ScreenRect } from './screen';
-import { boxIndexable, foldedIn, inWorld, worldBoxes, type Node3d, type World3d } from './world';
+import { boxAt, boxIndexable, foldedIn, inWorld, type Node3d, type World3d } from './world';
 
 /** Whether the asking view draws `layer`. */
 type LayerGate = (layer: string) => boolean;
@@ -110,6 +112,9 @@ const EVERY = 1;
 class WorldIndex<TData, TLayer extends string> implements WorldPickIndex {
   /** Each node's exact box as shown, read when the tree last boxed it; the tree's own is padded. */
   private readonly exact = new Map<string, Aabb | null>();
+  /** The world pose, read at the same moment, of each node that is the unit cube its pose carries (a mark in a world
+   *  with no `bounds`): a ray must enter that cube, not only its box. */
+  private readonly cubes = new Map<string, Pose3>();
   readonly tree: ReachTree;
   private rank: { order: readonly unknown[]; of: Map<string, number> } | null = null;
 
@@ -119,25 +124,35 @@ class WorldIndex<TData, TLayer extends string> implements WorldPickIndex {
 
   private source(): ReachSource {
     const { scene } = this.world;
-    const boxOf = worldBoxes(this.world, 'shown');
+    const poseOf = worldPoses(scene, 'shown');
     return {
       dim: 3,
       changesSince: (token) => {
         const changed = scene.changesSince(token);
         // The tree boxes every node afresh after this answer.
-        if (token === undefined || changed.ids === 'unknown') this.exact.clear();
+        if (token === undefined || changed.ids === 'unknown') {
+          this.exact.clear();
+          this.cubes.clear();
+        }
         return changed;
       },
       childrenOf: (id) => (id === null ? scene.roots : scene.get(id as NodeId)?.children ?? []),
       parentOf: (id) => {
         const node = scene.get(id as NodeId);
-        if (node === undefined) this.exact.delete(id);
+        if (node === undefined) {
+          this.exact.delete(id);
+          this.cubes.delete(id);
+        }
         return node === undefined ? undefined : node.parent;
       },
       ownBox: (id, out, at) => {
-        const node = scene.get(id as NodeId) as Node3d<TData, TLayer> | undefined;
-        const b = node ? boxOf(node) : null;
+        const stored = scene.get(id as NodeId) as Node3d<TData, TLayer> | undefined;
+        const node = stored && nodeAsShown(scene.overrides, stored);
+        const pose = node && poseOf(node.id);
+        const b = node && pose ? boxAt(this.world, node, pose) : null;
         this.exact.set(id, b);
+        if (b !== null && pose && !this.world.bounds && boxIndexable(b)) this.cubes.set(id, pose);
+        else this.cubes.delete(id);
         if (b === null) return BOX_NONE;
         if (!boxIndexable(b)) return BOX_ALL;
         out.set(padBox([b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z]), at);
@@ -217,7 +232,9 @@ class WorldIndex<TData, TLayer extends string> implements WorldPickIndex {
     const box = this.exact.get(id);
     const node = this.world.scene.get(id as NodeId);
     if (!box || !node || excluded?.has(id as NodeId) || !admits(node)) return null;
-    return intersectRayAabb(ray, box);
+    const t = intersectRayAabb(ray, box);
+    const cube = t === null ? undefined : this.cubes.get(id);
+    return cube ? enterPosedCube(ray, cube) : t;
   }
 
   nearestOnRay(
@@ -294,6 +311,20 @@ class WorldIndex<TData, TLayer extends string> implements WorldPickIndex {
     hits.sort((a, b) => a.rank - b.rank);
     return hits.map((h) => h.id);
   }
+}
+
+/**
+ * Where `ray` enters the unit cube `pose` carries, or null when it misses: the ray turned into the cube's frame about
+ * its position, against the box of half its scale's size. A turn keeps `t`, and nothing is divided by the scale, so a
+ * flat cube is still met.
+ */
+function enterPosedCube(ray: Ray, pose: Pose3): number | null {
+  const unturn = quatConjugate(pose.rotation);
+  const half = { x: Math.abs(pose.scale.x) / 2, y: Math.abs(pose.scale.y) / 2, z: Math.abs(pose.scale.z) / 2 };
+  return intersectRayAabb(
+    { origin: quatRotate(unturn, sub(ray.origin, pose.position)), direction: quatRotate(unturn, ray.direction) },
+    { min: { x: -half.x, y: -half.y, z: -half.z }, max: half },
+  );
 }
 
 /** The tree's probe along `ray` as far as `maxT`, a hair past it, since the tree's slab test rounds differently. */
