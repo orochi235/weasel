@@ -4,7 +4,7 @@ import type { Action } from '../interactions/actions/action';
 import { resolveBindingOverrides } from '../interactions/actions/bindingOverrides';
 import { dynamicActionId } from '../interactions/actions/actionIds';
 import { tuneAction } from '../interactions/actions/tuning';
-import { describeKeymap, keymapActionShortcuts, keymapShortcuts } from './describeKeymap';
+import { describeGesture, describeKeymap, keymapActionShortcuts, keymapShortcuts } from './describeKeymap';
 import type { KeymapDef } from './createKeymapContribution';
 import type { OpenKeymap } from './keymapStack';
 
@@ -48,6 +48,15 @@ describe('describeKeymap', () => {
       .toEqual([undefined, 'Cmd-click', 'Cmd-Option-drag']);
     expect(describeKeymap(cmdClick, actions, undefined, { platform: 'windows' }).rows.map((r) => r.gesture))
       .toEqual([undefined, 'Ctrl-click', 'Win-Alt-drag']);
+  });
+
+  it('names the key `mod` stands for once when a spec also asks for it by name', () => {
+    const words = (spec: GestureSpec, platform: 'macos' | 'windows') => describeGesture(spec, { platform });
+    expect(words({ kind: 'click', mods: { mod: true, ctrl: true } }, 'windows')).toBe('Ctrl-click');
+    expect(words({ kind: 'click', mods: { mod: true, meta: true } }, 'macos')).toBe('Cmd-click');
+    expect(words({ kind: 'key', key: '1', mods: { mod: true, ctrl: true } }, 'windows')).toBe('Ctrl-1');
+    // Two keys on a Mac.
+    expect(words({ kind: 'click', mods: { mod: true, ctrl: true } }, 'macos')).toBe('Cmd-Control-click');
   });
 
   it("tells a pointer gesture's button and direction apart", () => {

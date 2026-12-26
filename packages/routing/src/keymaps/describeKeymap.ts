@@ -2,7 +2,7 @@
  * What a hint, a menu or a binding list shows for a keymap: its rows, Escape
  * first, and each key's path through the leaders that reach it.
  */
-import { detectPlatform, formatShortcut, keyLegendsFromMods, type GestureSpec, type ModifierKey, type Platform, type ShortcutInput } from '@weasel-js/gestures';
+import { detectPlatform, formatShortcut, keyLegendsFromMods, modKey, type GestureSpec, type ModifierKey, type Platform, type ShortcutInput } from '@weasel-js/gestures';
 import type { Action } from '../interactions/actions/action';
 import { actionBindings, type GestureBinding } from '../interactions/actions/binding';
 import { bindingShortcuts, boundVariant, keycapsOf, keySpecShortcut, keySpecShortcuts } from '../interactions/actions/actionShortcuts';
@@ -59,10 +59,12 @@ function kindWord(spec: Exclude<GestureSpec, { kind: 'key' | 'keyHeld' }>): stri
 
 const MOD_ORDER: readonly ModifierKey[] = ['mod', 'ctrl', 'meta', 'alt', 'shift'];
 
-/** `spec`'s held modifiers, named as `platform`'s keyboard prints them. */
+/** `spec`'s held modifiers, named as `platform`'s keyboard prints them. `mod` is the platform's own key, as the matcher
+ *  folds it, so that key asked for by its name too is named once. */
 function modWords(spec: GestureSpec, platform: Platform): string[] {
   const mods = 'mods' in spec ? spec.mods : undefined;
-  const held = MOD_ORDER.filter((m) => mods?.[m] === true).map((name) => ({ name }));
+  const folded = mods?.mod === true ? modKey(platform === 'macos') : null;
+  const held = MOD_ORDER.filter((m) => mods?.[m] === true && m !== folded).map((name) => ({ name }));
   return keyLegendsFromMods(held, { platform, legend: 'text' }).map((k) => k.label);
 }
 
