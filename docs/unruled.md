@@ -1434,6 +1434,16 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
 - 2026-12-26 (the ruling's direction, scour fix 2017, `history_1` D42): open journals whose writes alternate are saved
   in the order they wrote too. With none of the history's own writes after the first of them, the redo stack goes as a
   push would take it, kept as a branch where the history branches, rather than being left out.
+- 2026-12-26 (the ruling's direction, scour fix 2017, `history_1` D54): a session discard takes back every write made
+  since the session began, through a journal opened before it too, and throws while such a journal is still open with
+  one. Once that journal has closed, its edits from before the session go on the undo stack as one entry under the
+  label it was opened with. The fixer's calls beside it: that entry goes over the ones held at the start, stamped with
+  the time of the discard, and retires the redo stack as a push does; it is not put back when the host cleared or
+  restored the history after the journal closed. Refusing to begin a session with a journal open was the alternative.
+- 2026-12-26 (the ruling's direction, scour fix 2017, `history_1` D56): a journal's commit, and a save with it open,
+  records what a push or an undo that threw left in the document, even where the journal holds no entry.
+- 2026-12-26 (the fixer's call, scour fix 2017, `history_1` D41): `commitJournalsWithin` throws for a suspended journal
+  with one open inside it. Resuming the suspended journal itself, when nothing else is active, was the alternative.
 - 2026-12-26 (the ruling's direction, scour fix 2017, `history_1` D55): a cancel that took back only writes no entry held
   reports the ops on its `'goto'` step's top-level `applied`, listing no entry. Giving them an entry id no observer had
   seen was the alternative.

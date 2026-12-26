@@ -291,7 +291,7 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
       journals.refuse();
       if (session) throw new Error('beginSession: a session is already open on this history');
       session = openSession({
-        undoStack, redoStack, forks, clock, applier, selection, logger, now, historyLimit, within: holdBase(),
+        undoStack, redoStack, forks, clock, applier, selection, logger, now, historyLimit, branching, within: holdBase(),
         takeId: recorder.takeId, held: heldEntries, reportsEvictions: onEvict !== undefined, refuseJournal: journals.refuse, unclosedJournals: journals.unclosed,
         closed: () => { session = undefined; releaseBase(); },
       });

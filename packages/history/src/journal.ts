@@ -126,6 +126,11 @@ export function _pendingCommitInternal(j: Journal): PendingCommit | null {
   };
 }
 
+/** Where `j` logs what it writes. Not part of the public API. */
+export function _journalScopeInternal(j: Journal): WriteScope {
+  return _journalAccessInternal(PARTS.get(j)!.inner).writes!;
+}
+
 /** Everything a journal's commit tells the history around it, which a save with the journal open records the same way.
  *  Not part of the public API. */
 export interface PendingCommit {

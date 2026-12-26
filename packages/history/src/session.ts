@@ -9,12 +9,15 @@ import type { Forks } from './forks';
 import { refill } from './forks';
 import type { Applier } from './replay';
 import { isPlain, runsOf } from './runs';
-import { entryTouchedIds, type Entry, type HistoryLogger } from './serialized';
+import type { Entry, HistoryLogger } from './serialized';
 import { textOf } from './textOf';
 import { holdingSkips } from './heldSkips';
+import type { Journal } from './journal';
 import type { VersionClock } from './versionClock';
+import { entryOf } from './recording';
+import { journalsFound, type Returning } from './sessionJournals';
 import { asSteps } from './writeOrder';
-import { closeScope, openScope, steppedOps, takeBack, wroteIn, type TakenBack, type WriteScope } from './writeLog';
+import { closeScope, openSessionScope, steppedOps, takeBack, wroteIn, type TakenBack, type WriteScope } from './writeLog';
 import type { HistorySelection, HistorySession } from './historyTypes';
 
 /** The label of the entry a discard records for edits the history can no longer reach. */
@@ -30,6 +33,8 @@ export interface SessionEnv {
   logger: HistoryLogger;
   now(): number;
   historyLimit: number;
+  /** Whether a retired redo stack is kept as a branch. */
+  branching: boolean;
   /** Whether an evicted entry is reported to `onEvict`. */
   reportsEvictions: boolean;
   /** Hand out the next entry id. */
@@ -39,7 +44,7 @@ export interface SessionEnv {
   /** Throws while a journal is active. */
   refuseJournal(): void;
   /** The journals opened on the history and not yet closed. */
-  unclosedJournals(): ReadonlySet<object>;
+  unclosedJournals(): ReadonlySet<Journal>;
   /** The log the history keeps from its first journal or session until none is open. */
   within: WriteScope;
   /** Called once the session stops recording, whichever way. */
@@ -97,7 +102,7 @@ function cutAt(branch: readonly Entry[], stop: (e: Entry) => boolean): Entry[] {
 export function openSession(env: SessionEnv): OpenSession {
   const { undoStack, redoStack, forks, clock, selection, logger } = env;
   // Inside the log the history keeps while a journal is open, so neither closing empties a log the other needs.
-  const scope = openScope(env.within, true);
+  const scope = openSessionScope(env.within);
   const undoAtStart = [...undoStack];
   /** Next redo first. */
   const redoAtStart = [...redoStack].reverse();
@@ -105,7 +110,7 @@ export function openSession(env: SessionEnv): OpenSession {
   /** Each entry held at the start, as it was then: membership is judged against these, however long the session. */
   const atStart = new Map<Entry, Entry>(env.held().map((e) => [e, { ...e }]));
   const selectionAtStart = selection ? [...selection.get()] : undefined;
-  const journalsAtStart = new Set(env.unclosedJournals());
+  const journals = journalsFound(env.unclosedJournals);
 
   /** The entries a clear or restore left, as they were then: the host's, which a discard leaves alone. */
   const hosts = new Map<Entry, Entry>();
@@ -153,11 +158,16 @@ export function openSession(env: SessionEnv): OpenSession {
   }
 
   /** The entry that takes the document from where the history's floor and `keep` leave it to the start, `tail`
-   *  undone: `rest` forward, then what the discard applied, then `tail` back. Undone, it makes each of those again. */
-  function bridge(rest: readonly Entry[], taken: TakenBack, tail: readonly Entry[], selected: readonly string[] | undefined): Entry | undefined {
+   *  and the entries `returned` over it undone: `rest` forward, then what the discard applied, then `returned` and `tail`
+   *  back. Undone, it makes each of those again. */
+  function bridge(
+    rest: readonly Entry[], taken: TakenBack, tail: readonly Entry[], returned: readonly Entry[],
+    selected: readonly string[] | undefined, at: number,
+  ): Entry | undefined {
     const runs = [
       ...rest.flatMap((e) => asSteps(runsOf(e), false)),
       ...taken.flatMap(({ runs: moved, back }) => asSteps(moved, back)),
+      ...[...returned].reverse().flatMap((e) => asSteps(runsOf(e), true)),
       ...[...tail].reverse().flatMap((e) => asSteps(runsOf(atStart.get(e)!), true)),
     ].filter((run) => run.forwardOps.length > 0);
     if (runs.length === 0) return undefined;
@@ -165,19 +175,19 @@ export function openSession(env: SessionEnv): OpenSession {
     const halves = runs.every(isPlain)
       ? { forwardOps, baseOps: forwardOps }
       : { forwardOps, baseOps: runs.flatMap((run) => [...run.baseOps]), runs };
-    return {
-      id: env.takeId(), ...halves, label: DISCARD_LABEL, timestamp: env.now(), pushes: 1,
-      touchedIds: entryTouchedIds(halves.forwardOps, halves.baseOps), ...(selected ? { selectionBefore: selected } : {}),
-    };
+    return entryOf(env.takeId(), halves, DISCARD_LABEL, at, selected ? { selectionBefore: selected } : {});
   }
 
-  /** Put the stacks back as the start had them, as far as they can be, and answer what left them for good. */
-  function restack(taken: TakenBack, selected: readonly string[] | undefined): { gone: Entry[]; bridged: boolean } {
+  /** Put the stacks back as the start had them, as far as they can be, with an entry made `at` that time on top for each
+   *  of `returning`, and answer what left them for good. */
+  function restack(taken: TakenBack, returning: readonly Returning[], selected: readonly string[] | undefined, at: number): Entry[] {
     const held = new Set(env.held());
     // Every entry from the start still held goes back as it was then, selections included, wherever it stands.
     for (const [e, was] of atStart) if (held.has(e)) putBack(e, was);
     const { keep, tail } = lineage(undoStack);
-    const across = replaced || floorMoved ? bridge(undoStack.slice(keep.length), taken, tail, selected) : undefined;
+    const returned = returning.map(({ commit }) => entryOf(env.takeId(), commit.halves, commit.label, at, commit));
+    const across = replaced || floorMoved
+      ? bridge(undoStack.slice(keep.length), taken, tail, returned, selected, at) : undefined;
     const placed = new Map<Entry, Entry>();
     /** `e` as it was at the start: itself when the history still holds it, else a copy under a new id. */
     const place = (e: Entry): Entry => {
@@ -203,7 +213,8 @@ export function openSession(env: SessionEnv): OpenSession {
       }
     } else {
       for (const e of redoAtStart) {
-        if (dropped.has(e)) break;
+        // A returned entry retires the redo stack, which only a branching history keeps.
+        if (dropped.has(e) || (returned.length > 0 && !env.branching)) break;
         redo.push(place(e));
       }
       const cut = [...forksAtStart].map(([at, branches]) => [at, branches
@@ -225,8 +236,14 @@ export function openSession(env: SessionEnv): OpenSession {
     forks.replace({ forks: branches, floorId });
     const gone = [...held].filter((e) => !stays.has(e));
     forks.noteEvicted(gone);
-    if (across) forks.evictPast(env.historyLimit);
-    return { gone, bridged: across !== undefined };
+    returned.forEach((e, i) => {
+      const from = forks.forkPoint();
+      undoStack.push(e);
+      forks.retireRedo(from);
+      returning[i]!.heldBy(e);
+    });
+    if (across || returned.length > 0) forks.evictPast(env.historyLimit);
+    return gone;
   }
 
   /** Skips met while discarding are delivered once the discard has been heard. */
@@ -235,9 +252,10 @@ export function openSession(env: SessionEnv): OpenSession {
   function discarding(): void {
     if (state !== 'open') return;
     env.refuseJournal();
-    for (const j of env.unclosedJournals()) {
-      if (!journalsAtStart.has(j)) throw new Error('discard: a journal opened in this session is still open — commit or cancel it first');
-    }
+    journals.refuseWriters();
+    const returning = journals.returning();
+    // Read before anything is taken back, so a clock that throws leaves the session open.
+    const at = replaced || floorMoved || returning.length > 0 ? env.now() : 0;
     const selected = selection ? [...selection.get()] : undefined;
     state = 'discarding';
     let taken: TakenBack;
@@ -249,7 +267,7 @@ export function openSession(env: SessionEnv): OpenSession {
     }
     // Closed before the stacks change, so a listener that hears of it finds no session to discard again.
     close();
-    const { gone } = restack(taken, selected);
+    const gone = restack(taken, returning, selected, at);
     clock.bump(clock.observed() ? { ...stepOf('discard', gone), applied: appliedBy(taken) } : undefined, false, forks.takeEvictions());
   }
 
@@ -267,6 +285,7 @@ export function openSession(env: SessionEnv): OpenSession {
     scope,
     replaced() {
       replaced = true;
+      journals.replaced();
       hosts.clear();
       for (const e of env.held()) hosts.set(e, { ...e });
     },

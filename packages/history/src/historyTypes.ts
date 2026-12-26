@@ -112,8 +112,13 @@ export interface HistorySession {
    * `Discard`, which one undo makes again, and the redo stack is left empty. Entries the host dropped itself
    * (`dropRedo`, `dropBranch`) stay dropped.
    *
-   * Throws while a journal is active, or while one opened since the session began is suspended; it stays open then.
-   * When an op throws, what was taken back is made again and the session stays open.
+   * An edit made through a journal that was already open when the session began is taken back as any other. Once such
+   * a journal has been committed or canceled, its edits from before the session go on the undo stack as one entry
+   * under the label it was opened with, over the entries held at the start, taking the redo stack as a push does. One
+   * still suspended with nothing written since the session began is left as it is.
+   *
+   * Throws while a journal is active, and while one opened or edited since the session began is suspended; it stays
+   * open then. When an op throws, what was taken back is made again and the session stays open.
    */
   discard(): void;
   /** Stop recording and close the session, keeping its edits. */

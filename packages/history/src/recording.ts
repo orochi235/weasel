@@ -46,6 +46,19 @@ function plainEntry(id: number, ops: Op[], label: string, timestamp: number, sel
   };
 }
 
+/** A new entry of ops recorded together, `at` that time. */
+export function entryOf(
+  id: number, { forwardOps, baseOps, runs }: Halves, label: string, at: number,
+  { selectionBefore, coalesceKey }: Pick<RecordEntryOptions, 'selectionBefore' | 'coalesceKey'>,
+): Entry {
+  return {
+    id, forwardOps, baseOps, ...(runs ? { runs } : {}), label, timestamp: at, pushes: 1,
+    touchedIds: entryTouchedIds(forwardOps, baseOps),
+    ...(selectionBefore ? { selectionBefore: [...selectionBefore] } : {}),
+    ...(coalesceKey !== undefined ? { coalesceKey } : {}),
+  };
+}
+
 export function createRecorder(env: RecorderEnv) {
   const { undoStack, forks, clock, applyBatch, readSelection, now, coalesceWindowMs, historyLimit, logger } = env;
   let nextEntryId = 1;
@@ -168,12 +181,7 @@ export function createRecorder(env: RecorderEnv) {
       clock.bump(clock.observed() ? coalesceStep(top, applied) : undefined, true);
       return;
     }
-    const entry: Entry = {
-      id: nextEntryId++, forwardOps, baseOps, ...(runs ? { runs } : {}), label, timestamp: at, pushes: 1,
-      touchedIds: entryTouchedIds(forwardOps, baseOps),
-      ...(options.selectionBefore ? { selectionBefore: [...options.selectionBefore] } : {}),
-      ...(key !== undefined ? { coalesceKey: key } : {}),
-    };
+    const entry = entryOf(nextEntryId++, { forwardOps, baseOps, ...(runs ? { runs } : {}) }, label, at, options);
     recorded?.(entry);
     push(entry, key !== undefined, applied);
   }
