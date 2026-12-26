@@ -278,9 +278,10 @@ function StoatEditor() {
               {/* The kit's list of the open keymap's keys, docked in a corner of this canvas. */}
               <KeymapHint className="stoat-keymap" />
             </SceneCanvas>
-            {/* The rulers' chrome, over the canvas's top and left edges; the canvas's entry takes the drags. */}
-            {showRulers && <Rulers rulers={rulers} />}
             {shownPages.map((page) => <PageCaption key={page.id} canvas={canvas} page={page} />)}
+            {/* The rulers' chrome, over the canvas's top and left edges and the captions there; the
+                canvas's entry takes the drags. */}
+            {showRulers && <Rulers rulers={rulers} />}
             {/* The last command run with params, which a change here reruns in place: over a corner of the canvas. */}
             <LastOperationPanel className="stoat-last-operation" />
           </div>
