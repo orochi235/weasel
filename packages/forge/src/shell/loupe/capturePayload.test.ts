@@ -1,3 +1,4 @@
+import { f } from '@weasel-js/labkit/config';
 import { stubColorScheme } from '@weasel-js/react/testing/stubMatchMedia';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { capturePayload, type CapturePayloadInput, CONFIG_UNSENDABLE, STATE_UNSENDABLE, trialPayload } from './capturePayload';
@@ -146,6 +147,14 @@ describe('trialPayload', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it('lays over the config only the args the trial’s schema takes', () => {
+    const custom = { kind: 'custom' as const, args: { label: 'Stop', grid: true } };
+    const schema = f.schema({ label: f.string('Go') });
+    expect(trialPayload(trial, lab, hit(), 1, custom, schema)).toMatchObject({ config: { label: 'Stop' } });
+    expect(trialPayload(trial, lab, hit(), 1, custom, schema)).not.toHaveProperty('config.grid');
+    expect(trialPayload(trial, lab, hit(), 1, custom)).toMatchObject({ config: { label: 'Stop', grid: true } });
   });
 
   it("reads the trial's playhead when the capture is taken", () => {

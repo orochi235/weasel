@@ -7724,6 +7724,15 @@ Calls the lanes made without a ruling:
   onto both the text and its background, as the eye sees them through it, rather than reading only what lies beneath
   the text. Where what lies over the text is opaque, it reports no text.
 
+## The loupe's comparisons
+
+- 2026-12-25 (the ruling's direction, scour fix 1904): a comparison's arg applies only where the story under the lens
+  has a value-holding leaf at its path that takes its value: the leaf's kind, and one of its options where it lists
+  them. Elsewhere the story renders as it is, and the lens's label says the arg is not in this story. The comparison
+  stays on the lens, so moving back to a story that takes it applies it again. It is decided once, in
+  `resolveComparison` from the trial's schema, for Live copies and Pixels captures alike; an unknown schema leaves the
+  args as they are. Scoping a comparison to the story it was chosen on was the alternative.
+
 ## Audit scour fix 1144 (2026-12-23): Safari's trackpad pinch
 
 - 2026-12-23 (the ruling's direction): a claimed WebKit pinch holds back ctrl-wheel for 250 ms after its last sample, and

@@ -1,5 +1,6 @@
 import { type LensSource, type LensSourceRequest, lensFactor } from '@weasel-js/labkit/loupe';
 import { createEmitter } from '@weasel-js/registry';
+import type { ConfigSchema } from '@weasel-js/labkit/config';
 import type { StoryGlobals } from '../../protocol/messages';
 import type { ForgeComparison, ResolveContext, ResolvedConditions } from './conditions';
 import type { LiveLenses, LiveRequest } from './liveLenses';
@@ -179,13 +180,19 @@ const now = (run: () => void) => run();
 
 /**
  * A lens showing a second copy of the story under its reticle, rendered by that story's own trial into the lens.
- * `conditions` is read on every measure, so a comparison resolves against the lab as it is then. `schedule` runs the
+ * `conditions` is read on every measure, for the trial under the reticle, so a comparison resolves against the lab as
+ * it is then and takes only the args that trial's schema has a place for. `schedule` runs the
  * readers' notification: every change it gathers before running is one notification. The default runs it at once.
  */
 export function createLiveSource(
   lenses: LiveLenses,
-  resolve: (c: ForgeComparison | null, base: StoryGlobals, ctx: ResolveContext) => ResolvedConditions,
-  conditions: () => { base: StoryGlobals; ctx: ResolveContext },
+  resolve: (
+    c: ForgeComparison | null,
+    base: StoryGlobals,
+    ctx: ResolveContext,
+    schema?: ConfigSchema<unknown> | null,
+  ) => ResolvedConditions,
+  conditions: (trialId: string) => { base: StoryGlobals; ctx: ResolveContext; schema?: ConfigSchema<unknown> | null },
   schedule: (run: () => void) => void = now,
 ): LiveSource {
   const measures = createEmitter();
@@ -237,8 +244,8 @@ export function createLiveSource(
           empty.textContent = NOTHING_UNDER;
           return;
         }
-        const { base, ctx } = conditions();
-        const resolved = resolve(compare, base, ctx);
+        const { base, ctx, schema } = conditions(hit.trialId);
+        const resolved = resolve(compare, base, ctx, schema);
         post({
           lensId: liveCellId(lensId, compare),
           slot: target,

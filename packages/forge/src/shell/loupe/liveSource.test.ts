@@ -1,3 +1,4 @@
+import { f } from '@weasel-js/labkit/config';
 import type { LensSourceHandle, LensSourceRequest } from '@weasel-js/labkit/loupe';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { type ForgeComparison, resolveComparison } from './conditions';
@@ -333,4 +334,22 @@ it('posts the slot px it draws a host px at on each axis, from the host’s scal
   h.update({ ...request(100, null), slotScale: { x: 0.5, y: 2 } });
   expect(lenses.forTrial('t1')[0]).not.toBe(before);
   expect(lenses.forTrial('t1')[0]?.factor).toEqual({ x: 4, y: 2 });
+});
+
+it('posts the args of a comparison only where the story under the lens takes them, and again when moved back', () => {
+  const lenses = createLiveLenses();
+  const schemas = { t1: f.schema({ grid: f.boolean(false) }), t2: f.schema({ grid: f.group({ spacing: f.number(8) }) }) };
+  const source = createLiveSource(lenses, resolveComparison, (trialId) => ({
+    base: { mode: 'light' },
+    ctx: { declarations: {}, modeGlobal: 'mode', prefersDark: false, labMode: 'light' },
+    schema: schemas[trialId as keyof typeof schemas] ?? null,
+  }));
+  const compare: ForgeComparison = { kind: 'custom', args: { grid: true } };
+  const h = source.attach(slot, request(100, compare));
+  handle = h;
+  expect(lenses.forTrial('t1')[0]?.args).toEqual({ grid: true });
+  h.update(request(600, compare));
+  expect(lenses.forTrial('t2')[0]?.args).toEqual({});
+  h.update(request(100, compare));
+  expect(lenses.forTrial('t1')[0]?.args).toEqual({ grid: true });
 });
