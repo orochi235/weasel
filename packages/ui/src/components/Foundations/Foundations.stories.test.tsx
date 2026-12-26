@@ -76,7 +76,8 @@ describe('Foundations Colors story', () => {
     } finally {
       builtIn.remove();
     }
-  });
+    // A whole theme built and every token resolved in both modes through jsdom's CSS: 2.4 s alone, past 5 s under a full run's load.
+  }, 15_000);
 });
 
 describe('Foundations stories under a theme applied at mount', () => {
