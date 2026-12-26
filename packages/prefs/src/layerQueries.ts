@@ -20,7 +20,7 @@ interface LayersAnswer {
   /** Which of those asked answered; -1 for the schema, or for nothing at all. */
   index: number;
   value: unknown;
-  /** The option each selector the answer was read through was read at: see `PrefOrigin.at`. */
+  /** The option each selector was read at on the way to the answer, in the layer that gave it. Empty for the schema's. */
   at: Record<string, string>;
   /** For each selector met by any of those asked up to the answer, the nearest option a walk ended at. */
   reached: Record<string, string>;
@@ -36,8 +36,6 @@ function nearestOf(met: readonly Met[], selection: PrefSelection, chainOf: PrefC
   }
   return at;
 }
-
-const metAt = (met: readonly Met[]): Record<string, string> => Object.fromEntries(met);
 
 /** Asks each of `held` in turn, nearest first, for the value under `selection`, and then `schema`, what the schema splits
  *  the pref into. The plain reading that `foldLayers` makes one value of, keeping who answered. */
@@ -64,9 +62,9 @@ function askLayers(
       value = step.value;
     }
     met.unshift(...walk);
-    if (value !== FOLD_NOTHING) return { index, value, at: metAt(walk), reached: nearestOf(met, selection, chainOf) };
+    if (value !== FOLD_NOTHING) return { index, value, at: Object.fromEntries(walk), reached: nearestOf(met, selection, chainOf) };
   }
-  return { index: -1, value: last, at: metAt(given), reached: nearestOf([...given, ...met], selection, chainOf) };
+  return { index: -1, value: last, at: {}, reached: nearestOf([...given, ...met], selection, chainOf) };
 }
 
 type LayerRead = Read & { layer?: string };
@@ -106,14 +104,16 @@ export function layerQueries(source: SnapshotSource, snapshots: Snapshots | Laye
     origin: (path, read) => {
       const now = from(read?.layer);
       const leaf = leaves.get(path);
-      if (!several || !leaf) return originOf(source, now, path, read);
+      const folded = originOf(source, now, path, read);
+      if (!several || !leaf) return folded;
       const asked = several.asked(path, indexOf(read?.layer));
-      if (now.auto.has(path)) return { ...originOf(source, now, path, read), ...(asked[0] ? { layer: names[asked[0].index]! } : {}) };
+      if (now.auto.has(path)) return { ...folded, ...(asked[0] ? { layer: names[asked[0].index]! } : {}) };
       const values = asked.filter(({ is }) => is === 'value');
       const { index, value, at } = askLayers(values.map((held) => held.value), scopeGivenBy(source, leaf), selectionOf(source, now, read), repairedOverridesOf(leaf, source.validators), chainOf);
+      // Read at the option the schema gave it for, a layer asked before the schema could answer.
+      if (index < 0) return { from: value === FOLD_NOTHING ? 'default' : 'proposed', at: folded.at };
       fillOrigin(source, path, leaf, read, at);
-      if (index >= 0) return { from: 'value', at, layer: names[values[index]!.index]! };
-      return { from: value === FOLD_NOTHING ? 'default' : 'proposed', at };
+      return { from: 'value', at, layer: names[values[index]!.index]! };
     },
     overrides: (path, selector, read) => {
       const now = from(read?.layer);

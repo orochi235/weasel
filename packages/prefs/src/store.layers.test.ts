@@ -224,6 +224,16 @@ describe('a store reading through layers', () => {
       }
     });
 
+    it('origin of a value no layer gives is read back alone, as one layer answers it', () => {
+      const n = mode({ dark: where({ core: 1 }) }, 7);
+      const { store } = make(schema, { project: { n } });
+      const read = { at: { where: 'ui', mode: 'dark' } };
+      const origin = store.origin('n', read);
+      expect([store.get('n', read), origin]).toEqual([0, { from: 'default', at: { mode: 'dark', where: PREF_ELSE } }]);
+      expect(origin).toEqual(storeOf(schema, cacheOf({ n })).store.origin('n', read));
+      expect(store.get('n', { at: origin.at })).toBe(0);
+    });
+
     it('an option whose split holds only misfits follows its parent', () => {
       const { store, caches } = make(schema, {
         project: { n: where({ ui: 1, 'ui/a': mode({ dark: 'x' }), 'ui/b': mode({ dark: 'x', light: 3 }), core: mode({ dark: 'x' }) }) }, user: { n: 9 },
