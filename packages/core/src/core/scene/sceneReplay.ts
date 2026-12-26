@@ -8,6 +8,8 @@ import { unwind } from './boundOps';
 export interface SceneReplayEnv {
   /** Whether an edit is running, which a replay may not join. */
   open(): boolean;
+  /** The scene's own op a `name` and `args` describe (a kit kind's, or a kind `registerOp` taught), or null. */
+  own(name: string, args: unknown): Op | UnresolvableOp | null;
   /** The op a `name` and `args` describe, as a restored history rebuilds it. */
   rebuild(name: string, args: unknown): Op | UnresolvableOp | null;
   /** Apply a step's ops as a history replays its own: unrecorded, all or
@@ -21,20 +23,22 @@ export interface SceneReplayEnv {
 export function replayOps(env: SceneReplayEnv, serialized: readonly SerializedOp[]): void {
   if (env.open()) throw new Error('Scene: cannot replay inside another edit');
   const built = serialized.map(({ name, args }) => {
-    const op = env.rebuild(name, args);
+    const own = env.own(name, args);
+    const op = own ?? env.rebuild(name, args);
     if (op === null) throw new Error(`Scene: cannot replay "${name}": no op of that name is registered`);
     if ('unresolved' in op) throw new Error(`Scene: cannot replay "${name}": ${op.unresolved}`);
-    return op;
+    return { op, own: own !== null };
   });
   if (built.length === 0) return;
-  // The applied log takes back the scene's own writes; an op that wrote outside the scene is taken back here, inside
-  // the step, so the kit ops its inverse writes are logged too and the whole step nets out.
+  // Each op has one owner taking it back. The applied log takes back the scene's own ops, registered kinds included,
+  // which it logged as they ran; an op that wrote outside the scene is taken back here, inside the step, so the kit
+  // ops its inverse writes are logged too and the whole step nets out.
   env.replaying(() => {
     const applied: Op[] = [];
     try {
-      for (const op of built) {
+      for (const { op, own } of built) {
         const result = op.apply(undefined);
-        if (result !== false && result !== 'noop') applied.push(op);
+        if (!own && result !== false && result !== 'noop') applied.push(op);
       }
     } catch (err) {
       unwind(applied);

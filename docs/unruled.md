@@ -38,6 +38,36 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   `autoReads`, that `.auto()`, `.auto(fn)`, `.initial(AUTO)` and `.quote()` leave and the latest call decides, so the
   order of calls does not matter and `.auto(fn).auto()` brings the `undefined` back; `defaults()` is typed the same
   though it still holds the default (D36).
+## Audit scour fix 1917 (2026-12-26): scene recording
+
+- 2026-12-26 (the ruling's direction, scour fix 1917): every verb that changes a stack beneath a collecting
+  `scene.batch` throws, as the verbs that step one already did: `restoreHistory`, `history.clear`, `prune`,
+  `dropRedo`, `switchBranch`, `dropBranch` and `restore`, and a scene journal's `dropRedo`. A throwing batch reverts
+  its edits and could not put such a change back (`core.core.scene.recording` D44).
+- 2026-12-26 (the ruling's direction, scour fix 1917): a scene adopts the journal its active-journal accessor answers
+  when it was not opened on `scene.history`, and tracks it until it closes: `openJournals()` keeps it while it is
+  suspended (so `loadState` refuses), journals opened inside it close with it, and the scene's subscribers hear when
+  any tracked journal's lifecycle moves by a step that is not the scene's own. `@weasel-js/history` says closed from
+  suspended through the internal `_journalUnclosedInternal` (`core.core.scene.recording` D41, D46).
+- 2026-12-26 (the ruling's direction, scour fix 1917): a listener added through `scene.history.subscribe` or
+  `observe`, or a scene journal's, is held back while an engine applies or replays ops (an undo, redo, jump, cancel,
+  discard, replay, or apply) and hears each notice once that step has closed, in order, before the scene's own
+  subscribers; so a write it makes is an ordinary, undoable edit on the stack current then, as `loadState`'s already
+  was. One that throws is logged (`core.core.scene.recording` D48).
+- 2026-12-26 (the ruling's direction, scour fix 1917): a refused replay (a peer's ops, or an own undo, redo or jump)
+  takes each kit op back to what this scene held just before the op ran, read from the live scene then, rather than
+  to the other half of its payload: a field, a node's parent and index, a layer, a layer record, a document value, and
+  the receiver's own copies of the nodes a removal took. Each op has one owner taking it back, the applied log for the
+  scene's own kinds. A peer op whose `from` differs from the receiver's value is not refused: a replay that lands
+  still writes last. A consumer's registered kind is taken back by its own `revert` over its payload, which the scene
+  cannot read a preimage for (`core.core.scene.recording` D33, D40).
+
+## Audit scour fix 1917 (2026-12-26): history replay
+
+- 2026-12-26 (the ruling's direction, scour fix 1917): `RestoreOptions.onSkip` is delivered once the undo, redo, goto,
+  journal cancel or session discard that met the skip has finished and its step has been heard, in the order met, a
+  step that threw included, rather than from inside the op as the step reached it; a throw from it is logged. The
+  rejected alternative was refusing stack changes made during a step (`history_2` D25).
 
 ## Audit scour fix 1866 (2026-12-25): the outline parser and machine fonts
 
@@ -1168,13 +1198,33 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   an undo entry as `null` where its key would be. Read back from JSON, the step still runs, leaves the field off, and
   warns. Making the entry unresolvable, so a strict restore throws, was the alternative.
 
+- 2026-12-26 (the ruling's direction, scour fix 1917, `history_1` D26 D29): `Journal.cancel` restores the selection the
+  journal opened under, which its committed entry would restore, rather than the selection from before the first edit
+  still on its stacks; the two differ when the user reselected in between. A cancel with nothing to take back leaves the
+  selection alone.
+- 2026-12-26 (the ruling's direction, scour fix 1917, `history_2` D21): when a cancel or a session's discard throws,
+  what it took back is made again exactly in reverse, op by op: an op that moved is made again as logged, and an op
+  that reported a no-op on the take-back runs that same take-back op again at its place, since it found the state
+  already holding what it writes. Replaying every write as logged overwrote a value the host had set back; replaying
+  only the moved runs was the rejected alternative, which ends on the wrong value when a take-back that changed
+  nothing sits between writes that did.
+- 2026-12-26 (the ruling's direction, scour fix 1917, `history_1` D32): `History.serialize` saves in the order writes
+  were made once the history wrote after an open journal did: its entries keep their ids, a journal that wrote on both
+  sides of one of its writes becomes an entry per stretch, an undo or redo across a journal's edits is saved as the
+  write it was, and the redo stack is left out. The live `Journal.commit` still records one entry on top, as
+  `resumeJournal` leaves staleness to the caller. Saving each journal as its commit would, on top, was the
+  alternative; undoing the reloaded history then passed through states the document never held. A base history
+  keeps the log this reads from its first journal or session until none is open.
 - 2026-12-23 (the fixer's call, scour fix 1179): `Journal.cancel` is all or nothing. When an op, or writing the
   selection, throws partway, the edits already taken back are made again, the journal stays active, suspended journals
   inside it stay suspended, and the throw propagates. A second throw while making the edits again is logged, and the
   rest are still made. It had left a suspended journal inside it resumed.
-- 2026-12-23 (the fixer's call, scour fix 1179): an observer of a journal hears its cancel as one `'goto'` step, once every
-  journal has closed, whose `applied` is what undoing that journal's entries would apply. The ops that ran may be other
-  ones with the same net effect, since a cancel takes back undone and interleaved edits too.
+- 2026-12-23 (the fixer's call, scour fix 1179), corrected 2026-12-26 (the ruling's direction, scour fix 1917,
+  `history_1` D31): an observer of a journal hears its cancel once every journal has closed, as one `'goto'` step per
+  stretch of consecutive writes of that journal the cancel took back, in the order they were taken back, whose
+  `applied` is what was applied. Without interleaving that is one step per journal. One step per journal holding what
+  undoing its entries would apply was the first call; with a child's and the outer journal's edits interleaved, an
+  observer replaying it ended on the wrong value.
 - 2026-11-25 (my call, audit round 89, history lane): `History.restore` refuses a snapshot naming a negative id, floor,
   fork point or `nextEntryId` as malformed, since a history counting up from one could reach the floor's id 0. Lifting
   the counter above 0 on restore and keeping the negative ids was the alternative.
@@ -4576,9 +4626,12 @@ Calls the lanes made without a ruling:
 - 2026-11-20 (the fixer's call): `Journal.suspend()` throws while a journal opened inside it is active; suspend that
   one first. Suspending the inner journals along with it was the alternative; `resumeJournal` would then have had to
   bring them back too.
-- 2026-11-20 (the fixer's call): a raw `History`'s `apply`, `applyOps`, `recordEntry` and `restore` throw while a
+- 2026-11-20 (the fixer's call): a raw `History`'s `apply`, `applyOps` and `recordEntry` throw while a
   journal is active, as `undo`, `redo` and `goto` do; a suspended journal still lets them through. `clear`, `prune`,
   `dropRedo` and `switchBranch` still run, since none leaves an entry describing a state the document is not in.
+  Narrowed 2026-12-26 (the ruling's direction, scour fix 1917, `history_1` D33): `restore` throws while any journal
+  opened on the history is unclosed, suspended included, as `scene.loadState` does; a suspended one kept over the
+  restored stacks recorded its edits twice. Closing the journals was the alternative.
 - Open: edits interleaved between suspended sibling journals (one edits, a second opens and edits, the first resumes
   and edits again) cannot be taken back exactly by the enclosing journal's `cancel`, which unwinds one journal at a
   time, latest edit first. Doing it exactly needs one log of edits across the siblings.

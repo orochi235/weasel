@@ -38,14 +38,15 @@ export interface SceneScroll {
   readonly scroll: ScrollOffsets;
 }
 
-/** Build an empty {@link ScrollOffsets}. */
-export function createScrollOffsets(): ScrollOffsets {
+/** Build an empty {@link ScrollOffsets}. `announce` runs its subscribers' notice: at once by default, or, for a
+ *  scene's, once the edit that made the change has landed whole, as a preview's notice is. */
+export function createScrollOffsets(announce: (emit: () => void) => void = (emit) => emit()): ScrollOffsets {
   const offsets = new Map<NodeId, ScrollOffset>();
   const listeners = createEmitter();
   let generation = 0;
   const changed = (): void => {
     generation++;
-    listeners.emit();
+    announce(listeners.emit);
   };
   return {
     get: (id) => offsets.get(id),

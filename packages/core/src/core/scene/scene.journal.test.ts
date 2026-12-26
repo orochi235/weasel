@@ -281,3 +281,149 @@ describe('Scene — a journal opened inside one the accessor installs', () => {
     }
   });
 });
+
+describe('Scene — a batch over an accessor journal', () => {
+  it('lands on the journal edits went to when it opened, though the accessor is cleared before it closes', () => {
+    const { scene, x } = makeScene();
+    const other = createHistory(undefined).beginJournal({ label: 'mode' });
+    scene.setActiveJournalAccessor(() => (other.isActive() ? other : null));
+    scene.batch('Edit', () => {
+      scene.setPose(A, { ...POSE, x: 5 });
+      scene.setActiveJournalAccessor(null);
+    });
+    expect(other.entries().undo).toHaveLength(1);
+    expect(scene.history.undoDepth()).toBe(0);
+    other.cancel();
+    expect(x()).toBe(0);
+  });
+});
+
+describe('Scene — a journal the accessor answers is tracked until it closes', () => {
+  it('counts one suspended through its own history as unclosed, so loadState refuses until it closes', () => {
+    const { scene, move } = makeScene();
+    const saved = scene.toJSON();
+    const other = createHistory(undefined).beginJournal({ label: 'mode' });
+    scene.setActiveJournalAccessor(() => (other.isActive() ? other : null));
+    move(0, 5);
+    other.suspend();
+    expect(scene.history.activeJournal?.()).toBeNull();
+    expect(scene.history.openJournals()).toEqual([other]);
+    expect(() => scene.loadState(saved)).toThrow(/journal is open/);
+  });
+
+  it('forgets one that closed, and loadState is accepted after it', () => {
+    const { scene, move } = makeScene();
+    const saved = scene.toJSON();
+    const history = createHistory(undefined);
+    const other = history.beginJournal({ label: 'mode' });
+    scene.setActiveJournalAccessor(() => (other.isActive() ? other : null));
+    move(0, 5);
+    other.suspend();
+    history.resumeJournal(other);
+    other.cancel();
+    expect(scene.history.openJournals()).toEqual([]);
+    expect(() => scene.loadState(saved)).not.toThrow();
+  });
+
+  it('tells the scene subscribers when closing it directly closes a journal opened inside it', () => {
+    const { scene, move } = makeScene();
+    move(0, 5);
+    const other = createHistory(undefined).beginJournal({ label: 'mode' });
+    scene.setActiveJournalAccessor(() => (other.isActive() ? other : null));
+    scene.history.beginJournal({ label: 'session' });
+    expect(scene.canUndo()).toBe(false);
+    const heard: boolean[] = [];
+    scene.subscribe(() => heard.push(scene.canUndo()));
+    other.cancel();
+    expect(scene.canUndo()).toBe(true);
+    expect(heard.length).toBeGreaterThan(0);
+    expect(heard.at(-1)).toBe(true);
+    expect(scene.history.openJournals()).toEqual([]);
+  });
+
+  it('tells the scene subscribers once for a suspend made through its own wrapper', () => {
+    const { scene } = makeScene();
+    const own = scene.history.beginJournal({ label: 'session' });
+    let heard = 0;
+    scene.subscribe(() => { heard++; });
+    own.suspend();
+    expect(heard).toBe(1);
+    scene.history.resumeJournal(own);
+    expect(heard).toBe(2);
+    own.commit();
+    expect(heard).toBe(3);
+  });
+});
+
+describe('Scene — a history listener that writes while a step replays', () => {
+  const B = asNodeId('b');
+  const setup = () => {
+    const made = makeScene();
+    made.scene.add({ id: B, kind: 'mark', layer: 'default', pose: { ...POSE }, data: { label: 'b' } });
+    made.scene.history.clear();
+    const bx = () => made.scene.get(B)!.pose.x;
+    /** A listener that writes `b` the first time it is called once armed. */
+    const writer = () => {
+      const state = { armed: false, wrote: false };
+      const listen = () => {
+        if (!state.armed || state.wrote) return;
+        state.wrote = true;
+        made.scene.setPose(B, { ...POSE, x: 7 });
+      };
+      return { state, listen };
+    };
+    return { ...made, bx, writer };
+  };
+
+  it('a journal cancel: the write is one undoable entry on the stack current after it', () => {
+    const { scene, move, x, bx, writer } = setup();
+    const journal = scene.history.beginJournal({ label: 'session' });
+    move(0, 5);
+    const w = writer();
+    journal.subscribe(w.listen);
+    w.state.armed = true;
+    journal.cancel();
+    expect([x(), bx()]).toEqual([0, 7]);
+    expect(scene.history.undoDepth()).toBe(1);
+    scene.undo();
+    expect(bx()).toBe(0);
+  });
+
+  it('a journal undo: the write is one undoable entry on the journal', () => {
+    const { scene, move, x, bx, writer } = setup();
+    const journal = scene.history.beginJournal({ label: 'session' });
+    move(0, 5);
+    const w = writer();
+    journal.subscribe(w.listen);
+    w.state.armed = true;
+    journal.undo();
+    expect([x(), bx()]).toEqual([0, 7]);
+    expect(journal.entries().undo).toHaveLength(1);
+    journal.undo();
+    expect(bx()).toBe(0);
+  });
+
+  it.each(['undo', 'jumpToHistoryIndex'] as const)('scene.%s: the write is one undoable entry on the scene history', (verb) => {
+    const { scene, move, x, bx, writer } = setup();
+    move(0, 5);
+    const w = writer();
+    scene.history.subscribe(w.listen);
+    w.state.armed = true;
+    if (verb === 'undo') scene.undo();
+    else scene.jumpToHistoryIndex(0);
+    expect([x(), bx()]).toEqual([0, 7]);
+    expect(scene.history.undoDepth()).toBe(1);
+    scene.undo();
+    expect(bx()).toBe(0);
+  });
+
+  it('hears each notice once, in order, after the step', () => {
+    const { scene, move } = setup();
+    move(0, 5);
+    move(5, 6);
+    const heard: number[] = [];
+    scene.history.observe((step) => heard.push(step.entries.length));
+    scene.jumpToHistoryIndex(0);
+    expect(heard).toEqual([2]);
+  });
+});

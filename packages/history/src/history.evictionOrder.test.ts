@@ -27,3 +27,15 @@ it('keeps a branch visible to an eviction callback as its fork becomes the floor
   h.apply(write('value', () => {}, 3, 4));
   expect(snapshots).toEqual([1]);
 });
+
+it('reports an eviction made by a push from an observer after that push is published', () => {
+  const heard: string[] = [];
+  const h = createHistory({}, { historyLimit: 1, onEvict: (e) => heard.push(`evict ${e.label}`) });
+  h.observe((step) => {
+    heard.push(`${step.kind} ${step.entries[0]!.label}`);
+    if (step.entries[0]!.label === 'a') h.apply(write('b', () => {}, 1, 2), 'b');
+  });
+  h.subscribe(() => heard.push('subscribe'));
+  h.apply(write('a', () => {}, 0, 1), 'a');
+  expect(heard).toEqual(['push a', 'subscribe', 'push b', 'subscribe', 'evict a']);
+});

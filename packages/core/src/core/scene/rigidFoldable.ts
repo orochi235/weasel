@@ -2,7 +2,8 @@ import { frameSpecOf, specsById, type PlacedSpec } from './worldSave';
 
 const isNumber = (v: unknown): boolean => typeof v === 'number' && !Number.isNaN(v);
 
-// A version 1–2 save is localized before this check, so a pose the rigid fold could not read arrives holding NaN.
+// A version 1–2 save is checked before it is localized too (`specsFromSerialized`), and a localized pose the rigid
+// fold could not read would hold NaN.
 const isRect = (p: unknown): boolean => {
   const r = p as Record<string, unknown> | null;
   return !!r && typeof r === 'object' && isNumber(r.x) && isNumber(r.y) && isNumber(r.width) && isNumber(r.height);

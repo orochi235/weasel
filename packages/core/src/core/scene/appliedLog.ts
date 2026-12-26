@@ -13,6 +13,9 @@ export interface AppliedLogEnv {
   registered: Pick<Reflection<RegisteredOp<unknown>>, 'get'>;
   /** Run with the lock guard lifted: a revert restores a state that was legal. */
   lifted<T>(fn: () => T): T;
+  /** Run with scene recording suppressed: a revert that writes through scene methods takes an edit back, and makes
+   *  none of its own. */
+  unrecorded<T>(fn: () => T): T;
   /** Call `fn` with every open session's selection: a removal narrows them all, so a revert restores them all. */
   eachSelection(fn: (selection: { get(): readonly NodeId[]; replace(ids: readonly NodeId[]): void }) => void): void;
   notify(): void;
@@ -40,13 +43,17 @@ export interface AppliedLog {
    * undo replaying a change that is no longer there.
    */
   atomically<T>(fn: () => T, ownsEntry: () => boolean): T;
-  /** Note a kit op that was just applied, or with `reverted`, just reverted.
-   *  Does nothing outside `atomically`. Its memory hears of it being taken back, as of any run. */
-  logApplied(op: OpMemory, reverted: boolean): void;
+  /** Note a kit op that was just applied, or with `reverted`, just reverted. `restore`, when given, is the payload to
+   *  take it back with: one whose other half holds what the scene held before the op ran, rather than what the op's
+   *  own payload says it replaced. Does nothing outside `atomically`. Its memory hears of it being taken back, as of
+   *  any run. */
+  logApplied(op: OpMemory, reverted: boolean, restore?: unknown): void;
+  /** Whether an `atomically` is open, so a {@link logApplied} would be kept. */
+  open(): boolean;
 }
 
 export function createAppliedLog(env: AppliedLogEnv): AppliedLog {
-  let applied: { op: OpMemory; reverted: boolean }[] | null = null;
+  let applied: { op: OpMemory; reverted: boolean; restore: unknown }[] | null = null;
 
   return {
     atomically(fn, ownsEntry) {
@@ -67,10 +74,11 @@ export function createAppliedLog(env: AppliedLogEnv): AppliedLog {
         applied = null;
         // Best-effort, as the history engine unwinds a failed step: the caller sees the first throw, and one taking
         // back an op is only logged, so the ops before it are still taken back and the selection restored.
-        env.lifted(() => {
+        env.unrecorded(() => env.lifted(() => {
           for (let i = log.length - 1; i >= 0; i--) {
-            const { op, reverted } = log[i];
-            const { kind, payload } = op;
+            const { op, reverted, restore } = log[i];
+            const { kind } = op;
+            const payload = restore ?? op.payload;
             const handler = env.registered.get(kind)!;
             try {
               op.running(reverted);
@@ -83,7 +91,7 @@ export function createAppliedLog(env: AppliedLogEnv): AppliedLog {
               console.warn(`[weasel] Scene: taking back op "${kind}" after a failed edit threw: ${String(back)}`);
             }
           }
-        });
+        }));
         for (const restore of selectionsBefore) restore();
         restoreNotes();
         if (log.length > 0) env.notify();
@@ -92,8 +100,9 @@ export function createAppliedLog(env: AppliedLogEnv): AppliedLog {
         applied = outer;
       }
     },
-    logApplied(op, reverted) {
-      applied?.push({ op, reverted });
+    logApplied(op, reverted, restore) {
+      applied?.push({ op, reverted, restore });
     },
+    open: () => applied !== null,
   };
 }

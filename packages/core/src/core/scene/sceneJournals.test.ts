@@ -20,6 +20,7 @@ function journals() {
     runArrivalEdit: (ops, run) => run(ops),
     labeled: (_label, fn) => fn(),
     activeJournal: () => open(),
+    deliver: (listener, subscribe) => subscribe(listener),
   };
   const sj = createSceneJournals(env);
   open = sj.innermost;

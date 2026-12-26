@@ -1,6 +1,6 @@
 /** The shape `restore` needs of a serialized history before it reads one, which arrives from storage or the wire. */
 import { reachableBranches } from './branchReachability';
-import { isPlainObject } from '@weasel-js/registry';
+import { deepEqual, isPlainObject } from '@weasel-js/registry';
 import { textOf } from './textOf';
 
 /** Ids at or below this leave a restored history 2^52 more entries before its counter passes
@@ -25,7 +25,17 @@ function isPairing(pairs: unknown, forward: number, base: number): boolean {
   return true;
 }
 
-function runsFault(runs: unknown, forwardOps: number, baseOps: number): string | null {
+/** Whether the ops of two halves name the same op at each place: `name` and `args`, the op's identity, and not its
+ *  `state`, which is what its owner remembers of it. */
+function sameOps(forward: readonly unknown[], base: readonly unknown[]): boolean {
+  return forward.every((f, k) => {
+    const a = f as { name: string; args?: unknown }, b = base[k] as { name: string; args?: unknown };
+    return a.name === b.name && deepEqual(a.args, b.args);
+  });
+}
+
+/** What is wrong with an entry's `runs`, read against its halves: a run without `pairs` holds the same ops in both. */
+function runsFault(runs: unknown, forwardOps: readonly unknown[], baseOps: readonly unknown[]): string | null {
   if (!Array.isArray(runs)) return 'has `runs` that are not a list';
   let forward = 0;
   let base = 0;
@@ -33,10 +43,14 @@ function runsFault(runs: unknown, forwardOps: number, baseOps: number): string |
     if (!isPlainObject(run) || !isCount(run.forward) || !isCount(run.base)) return 'has a run without whole `forward` and `base` counts';
     if (run.pairs === undefined ? run.forward !== run.base : !isPairing(run.pairs, run.forward, run.base)) return 'has a run whose `pairs` do not match its ops';
     if (!isOptional(run.repeated, (v) => v === true)) return 'has a run with a `repeated` that is not true';
+    if (forward + run.forward > forwardOps.length || base + run.base > baseOps.length) return 'has `runs` that do not add up to its ops';
+    if (run.pairs === undefined && !sameOps(forwardOps.slice(forward, forward + run.forward), baseOps.slice(base, base + run.base))) {
+      return 'has a run without `pairs` whose halves hold different ops';
+    }
     forward += run.forward;
     base += run.base;
   }
-  return forward === forwardOps && base === baseOps ? null : 'has `runs` that do not add up to its ops';
+  return forward === forwardOps.length && base === baseOps.length ? null : 'has `runs` that do not add up to its ops';
 }
 
 function entryFault(e: unknown): string | null {
@@ -48,7 +62,7 @@ function entryFault(e: unknown): string | null {
   if (!isOptional(e.timestamp, Number.isFinite)) return 'has a `timestamp` that is not a finite number';
   if (!isOptional(e.pushes, (n) => Number.isSafeInteger(n) && (n as number) >= 1)) return 'has a `pushes` that is not a positive integer';
   if (!isOptional(e.selectionBefore, isIdList) || !isOptional(e.selectionAfter, isIdList)) return 'has a selection that is not a list of ids';
-  if (e.runs !== undefined) return runsFault(e.runs, (e.forwardOps as unknown[]).length, (e.baseOps as unknown[]).length);
+  if (e.runs !== undefined) return runsFault(e.runs, e.forwardOps as unknown[], e.baseOps as unknown[]);
   return null;
 }
 

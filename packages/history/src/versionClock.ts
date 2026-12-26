@@ -17,26 +17,40 @@ export function createVersionClock() {
   let anchorVersion = -1;
   const changed = createEmitter();
   const stepped = createEmitter<[HistoryStep]>();
-  const pending: (HistoryStep | undefined)[] = [];
+  /** Each bump still to be delivered, in order, with what runs once its listeners have heard it. */
+  const pending: { bumped: boolean; step: HistoryStep | undefined; after: (() => void) | undefined }[] = [];
+  function drain(): void {
+    try {
+      for (let i = 0; i < pending.length; i++) {
+        const { bumped, step, after } = pending[i]!;
+        try {
+          if (step) stepped.emit(step);
+          if (bumped) changed.emit();
+        } finally {
+          after?.();
+        }
+      }
+    } finally {
+      pending.length = 0;
+    }
+  }
   return {
     current: () => version,
     /** Whether anything observes steps, so a caller can skip building one. */
     observed: () => stepped.size > 0,
     /** `anchor` opens the coalesce window at the new version before any listener hears of it, so a
-     *  listener's own seal or step closes it. */
-    bump(step?: HistoryStep, anchor = false): void {
+     *  listener's own seal or step closes it. `after` runs once this bump's listeners have heard it, before the next
+     *  queued bump is delivered: a bump made while another is delivered waits its turn, and so does its `after`. */
+    bump(step?: HistoryStep, anchor = false, after?: () => void): void {
       version++;
       if (anchor) anchorVersion = version;
-      pending.push(step);
-      if (pending.length > 1) return;
-      try {
-        for (const queued of pending) {
-          if (queued) stepped.emit(queued);
-          changed.emit();
-        }
-      } finally {
-        pending.length = 0;
-      }
+      pending.push({ bumped: true, step, after });
+      if (pending.length === 1) drain();
+    },
+    /** Run `fn` in turn with the bumps still to be delivered: now, unless one is being delivered. */
+    later(fn: () => void): void {
+      if (pending.length === 0) fn();
+      else pending.push({ bumped: false, step: undefined, after: fn });
     },
     seal(): void {
       anchorVersion = -1;

@@ -1,6 +1,8 @@
 export { createHistory, touchedIdsOf, withoutSerializedOps, HistoryRestoreError } from './history';
 /** @internal */
 export { _heldOpsInternal } from './history';
+/** @internal */
+export { _journalUnclosedInternal } from './journal';
 export type {
   HistoryRecovery,
   HistoryRestoreReport,

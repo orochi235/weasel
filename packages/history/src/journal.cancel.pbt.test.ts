@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
-import { createHistory, type History } from './history';
+import { createHistory, _journalAccessInternal, type History } from './history';
 import type { Journal } from './journal';
 import type { Op } from './op';
 
@@ -23,6 +23,7 @@ function spend(board: Board): void {
 /** Sets a cell, reporting a no-op when it already holds the value. */
 function set(key: Key, from: number, to: number, keyed: boolean): Op {
   return {
+    args: { key, from, to },
     ...(keyed ? { coalesceKey: key } : {}),
     apply(a) {
       const board = a as Board;
@@ -50,9 +51,35 @@ const acts = fc.array(fc.record({
 
 const tally = new Map<string, number>();
 
+/** The value the last write to `key` still in the log replaced, read from the log of the session `rig` opens. */
+function replacedLast(history: History, key: Key): number | undefined {
+  const log = _journalAccessInternal(history).writes!.log;
+  const of = (op: Op) => op.args as { key: Key; from: number; to: number } | undefined;
+  for (let i = log.length - 1; i >= 0; i--) {
+    const { runs, back } = log[i]!;
+    if (back) {
+      // An undo applies the base half inverted, last run first: its last write to the key is the first op naming it.
+      // A coalesced run's undo replaces what its forward half wrote.
+      for (const run of runs) {
+        const op = run.forwardOps.find((o) => of(o)?.key === key);
+        if (op) return of(op)!.to;
+      }
+      continue;
+    }
+    for (const run of [...runs].reverse()) {
+      const half = run.forwardOps === run.baseOps ? [...run.forwardOps].reverse() : run.baseOps;
+      const op = half.find((o) => of(o)?.key === key);
+      if (op) return of(op)!.from;
+    }
+  }
+  return undefined;
+}
+
 function rig() {
   const board: Board = { cells: { a: 0, b: 1, c: 2 }, sum: 0, fuse: -1 };
   const history: History = createHistory(board, { coalesceWindowMs: 100, now: () => 0 });
+  // Open around the journals, so the log they write is the history's own to read.
+  history.beginSession();
   const outer = history.beginJournal({ label: 'outer' });
   /** Every journal opened, with the one around it. */
   const around = new Map<Journal, Journal | null>([[outer, null]]);
@@ -126,6 +153,26 @@ describe('Journal.cancel, property', () => {
       expectCanceled(r);
     }), RUNS);
     for (const kind of KINDS) expect(tally.get(kind) ?? 0, `${kind} ran ${JSON.stringify([...tally])}`).toBeGreaterThan(RUNS.numRuns / 20);
+  });
+
+  it('leaves everything as it was when an op throws after the host set a cell back', async () => {
+    await fc.assert(fc.property(acts, fc.nat({ max: 20 }), fc.constantFrom(...KEYS), (all, fuse, key) => {
+      const r = rig();
+      r.perform(all);
+      const back = replacedLast(r.history, key);
+      // A write from outside the history, returning the cell to what its last logged write replaced.
+      if (back !== undefined) r.board.cells[key] = back;
+      const before = r.state();
+      r.board.fuse = fuse;
+      let threw = false;
+      try {
+        r.outer.cancel();
+      } catch {
+        threw = true;
+      }
+      r.board.fuse = -1;
+      if (threw) expect(r.state()).toEqual(before);
+    }), RUNS);
   });
 
   it('leaves everything as it was when an op throws, and can be tried again', async () => {

@@ -197,3 +197,29 @@ describe('stepping a stack or a journal inside scene.batch', () => {
     expect(scene.history.undoDepth()).toBe(depth + 1);
   });
 });
+
+describe('changing a stack inside scene.batch', () => {
+  it('refuses every verb that changes a stack, so a batch that throws leaves redo and branches as they were', () => {
+    const { scene, id } = setup();
+    scene.setPose(id, { ...POSE, x: 1 });
+    scene.setPose(id, { ...POSE, x: 2 });
+    scene.undo();
+    const saved = scene.serializeHistory();
+    const journal = scene.history.beginJournal({ label: 'session' });
+    scene.setPose(id, { ...POSE, x: 3 });
+    journal.undo();
+    expect(() => scene.batch('Edit', () => {
+      scene.setPose(id, { ...POSE, x: 7 });
+      for (const step of [
+        () => journal.dropRedo(), () => scene.history.dropRedo(), () => scene.history.clear(),
+        () => scene.history.prune(0), () => scene.history.switchBranch(0), () => scene.history.dropBranch?.(0),
+        () => scene.history.restore(saved), () => scene.restoreHistory(saved),
+      ]) expect(step).toThrow(/batch/);
+      throw new Error('refused');
+    })).toThrow('refused');
+    expect(journal.canRedo()).toBe(true);
+    journal.cancel();
+    expect(scene.canRedo()).toBe(true);
+    expect(scene.history.undoDepth()).toBe(1);
+  });
+});

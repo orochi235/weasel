@@ -79,3 +79,19 @@ describe('createScene — construction', () => {
     expect(typeof (node as { clipFromPose?: unknown }).clipFromPose).toBe('function');
   });
 });
+
+describe('createScene — initial ids', () => {
+  it('gives an id-less node an id no later node in the list states', () => {
+    let next = 0;
+    const s = createScene<Data, 'a'>({
+      systemLayers: [{ id: 'a' }],
+      generateId: () => asNodeId(`n${next++}`),
+      initial: [
+        { kind: 'mark', layer: 'a', pose: POSE, data: { label: 'new' } },
+        { id: asNodeId('n0'), kind: 'mark', layer: 'a', pose: POSE, data: { label: 'imported' } },
+      ],
+    });
+    expect(s.get(asNodeId('n0'))!.data.label).toBe('imported');
+    expect(s.get(asNodeId('n1'))!.data.label).toBe('new');
+  });
+});
