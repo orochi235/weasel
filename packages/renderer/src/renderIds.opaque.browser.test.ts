@@ -18,6 +18,8 @@ afterEach(() => {
 
 function open(alpha: boolean): WeaselRenderer {
   const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
   const gl = canvas.getContext('webgl2', { stencil: true, alpha, preserveDrawingBuffer: true })!;
   renderer?.dispose();
   renderer = new WeaselRenderer({ gl, width: W, height: H, dpr: 1 });
