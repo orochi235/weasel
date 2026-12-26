@@ -295,6 +295,27 @@ describe('createAudioEngine re-suspension', () => {
     expect(later.isPlaying()).toBe(true);
   });
 
+  it('keeps a voice played after the resume but before its running event arrives', async () => {
+    const { ctx, engine, tick } = engineHarness();
+    await engine.unlock();
+    const sound = await engine.load('/a.wav');
+    const stale = engine.play(sound, { when: 100, loop: true });
+    ctx._advance(200);
+    ctx._setState('suspended');
+    // Resumed: the state reads running and the clock moves on before the statechange is delivered.
+    (ctx as { state: string }).state = 'running';
+    ctx._advance(10);
+    const fresh = engine.play(sound, { loop: true });
+    ctx._advance(3);
+    (ctx as { state: string }).state = 'suspended';
+    ctx._setState('running');
+    tick();
+    await Promise.resolve();
+    expect(fresh.isPlaying()).toBe(true);
+    expect(stale.isPlaying()).toBe(false);
+    expect(ctx._sources).toHaveLength(1);
+  });
+
   it('stops listening to the context once disposed', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { ctx, engine } = engineHarness();

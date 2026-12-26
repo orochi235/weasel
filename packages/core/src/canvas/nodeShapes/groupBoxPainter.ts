@@ -8,6 +8,7 @@ import type { RectPose } from 'core/scene/types';
 import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { isRectPose } from 'core/geometry/autoPoseDescriptor';
 import { poseBoxBounds } from './poseBox';
+import { boxPath } from 'core/scene/builtInOutlines';
 import { poseOutlineDrawnBounds } from './strokedBounds';
 
 /**
@@ -37,7 +38,7 @@ export function paintsGroupBox(data: unknown, pose: unknown): pose is RectPose {
 /** The outline of a group's box, in the pose's local frame: what it paints along and, with
  *  `clip: 'outline'` and no `data.path`, what it clips its children to. */
 export function groupBoxPath(pose: RectPose): Path {
-  return { kind: 'rect', x: pose.x, y: pose.y, width: pose.width, height: pose.height };
+  return boxPath(pose);
 }
 
 /** A group's box paint at `pose`, or `[]` when it paints none. */

@@ -96,7 +96,8 @@ Code that needs a spec's refs reads them with `iconSpecRefs` or `iconParts`, nev
 
 ### Mark geometry
 
-Every renderer sets a mark the same way, from `markLayers`: draw the subject, erase `cut` from it,
+Every renderer sets a mark the same way, from `markLayers` (`@weasel-js/icons/mark`, kept off the package root so the
+registry an engine loads does not pull in the stroke geometry that cuts a mark): draw the subject, erase `cut` from it,
 then draw `mark`, both placed in `box`. `<Icon>` erases with an SVG mask; hud's canvas menus with a
 `destination-out` group.
 
@@ -108,7 +109,7 @@ then draw `mark`, both placed in `box`. `<Icon>` erases with an SVG mask; hud's 
 | `ICON_SLOTS` | `{ mark: { x: 10.5, y: 10.5, size: 10 } }`. The mark's center lands on a pixel center at 20px, and within a tenth of one at 16px. |
 | `GlyphLayer` | `{ attrs, body }`: the attributes of one `<g>` and what it holds. |
 | `MarkLayers` | `{ box, mark, cut }`, each layer on the mark's own 20×20 frame. |
-| `markLayers(markBody, box = ICON_SLOTS.mark)` | `MarkLayers`. |
+| `markLayers(markBody, box = ICON_SLOTS.mark)` | `MarkLayers`, from `@weasel-js/icons/mark`. |
 | `layerMarkup(layer)` | `` `<g ${attrs}>${body}</g>` ``. |
 
 `mark` strokes the mark at `ICON_STROKE / k`, where `k = box.size / ICON_FRAME`, so once scaled into

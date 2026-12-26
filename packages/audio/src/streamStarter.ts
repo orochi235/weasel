@@ -18,6 +18,9 @@ export interface StreamStarters {
   /** An element has one playhead: the voice streaming it now, to stop before
    *  another starts. Shared by every engine on the context. */
   streaming: WeakMap<HTMLMediaElement, VoiceHandle>;
+  /** Mark the voice playing `el` as handing it to a new voice, which carries its playback on: when that voice ends
+   *  next, by any path, it lets go of its wait, listeners and chain as any end does but leaves the element playing. */
+  handOff(el: HTMLMediaElement): void;
 }
 
 /** A media element's playback as a voice source: `stop(when)` pauses once
@@ -25,11 +28,15 @@ export interface StreamStarters {
  *  `owned` for an element the engine made from a URL, whose download is aborted once playback ends. */
 function mediaSource(
   ctx: BaseAudioContext, timers: Timers, el: HTMLMediaElement, node: AudioNode, into: AudioNode,
-  over: (() => void) | void, owned: boolean,
+  over: (() => void) | void, owned: boolean, handoffs: WeakMap<HTMLMediaElement, Handoff>, carried: boolean,
 ): SourceLike {
   let ended = false;
-  // Set once `play()` resolves: an end before that was never heard.
-  let began = false;
+  // Ended by a new voice taking the element over: it keeps playing, so it is neither paused nor unloaded.
+  let handedOff = false;
+  // Set once the element is seen playing, by its `playing` event or `play()` resolving, whichever comes first (the
+  // event does), or from the start for a playback carried on from the voice that handed the element over: an end
+  // before that was never heard.
+  let began = carried;
   let failed = false;
   let cancelWait: (() => void) | null = null;
   // A pause from the page, its controls, or the OS. The event is queued, so one left over from the voice
@@ -38,6 +45,8 @@ function mediaSource(
   // A reset (a new `src`, or `load()`) pauses the element and fires `emptied` with no `pause`. Guarded the same way:
   // one queued from a source change before this voice started, or from a swap already playing again, is ignored.
   const onEmptied = (): void => { if (el.paused) finish(); };
+  // Guarded the same way: one left queued from a playback since paused is not this voice's start.
+  const onPlaying = (): void => { if (!el.paused) began = true; };
   // Likewise an end left queued by that playback: a restream from its start may still be seeking away from the end.
   const onEnded = (): void => { if (el.ended && !el.seeking) finish(); };
   // An error before playback began means the stream could not start; after, it ends a stream that was heard.
@@ -50,13 +59,15 @@ function mediaSource(
     ended = true;
     cancelWait?.();
     cancelWait = null;
-    el.pause();
+    if (handoffs.get(el) === handoff) handoffs.delete(el);
+    if (!handedOff) el.pause();
     el.removeEventListener('ended', onEnded);
     el.removeEventListener('error', onError);
     el.removeEventListener('pause', onPause);
     el.removeEventListener('emptied', onEmptied);
+    el.removeEventListener('playing', onPlaying, { capture: true });
     // With its listeners off: dropping the source and reloading aborts the download, and its `emptied` reaches no one.
-    if (owned) {
+    if (owned && !handedOff) {
       el.removeAttribute('src');
       el.load();
     }
@@ -86,18 +97,43 @@ function mediaSource(
       try { node.disconnect(into); } catch { /* not wired */ }
     },
   };
+  const handoff: Handoff = {
+    handOff: () => { handedOff = true; },
+    heard: () => handedOff && began && !el.paused,
+  };
+  handoffs.set(el, handoff);
   el.addEventListener('ended', onEnded);
   el.addEventListener('error', onError);
   el.addEventListener('pause', onPause);
   el.addEventListener('emptied', onEmptied);
+  // Capturing, so it runs ahead of the caller's own `playing` listeners on the element, which may stop this voice.
+  el.addEventListener('playing', onPlaying, { capture: true });
   el.play().then(() => { if (!ended) began = true; }, (err: unknown) => {
     if (ended) return;
+    // Playing again, by a swap the caller made after this call: that playback's own events decide.
+    if (!el.paused && !el.error) return;
+    // A reset or a pause before it started: stopped, not refused.
+    if (isAbort(err)) {
+      finish();
+      return;
+    }
     console.warn(`@weasel-js/audio: a stream would not start — ${String(err)}`);
     failed = true;
     finish();
   });
   return shim;
 }
+
+/** How a stream's voice hands its element to the next voice. */
+interface Handoff {
+  /** Its next end leaves the element playing. */
+  handOff(): void;
+  /** Handed off while it had begun and the element plays on: the next voice carries on a playback already heard. */
+  heard(): boolean;
+}
+
+const isAbort = (err: unknown): boolean =>
+  typeof err === 'object' && err !== null && (err as { name?: unknown }).name === 'AbortError';
 
 // Chromium's setter throws outside 1/16–16, a range every browser takes.
 const MAX_ELEMENT_RATE = 16;
@@ -107,10 +143,12 @@ const MAX_ELEMENT_RATE = 16;
 const routedIn = createPart((_ctx: BaseAudioContext) => ({
   mediaSources: new WeakMap<HTMLMediaElement, MediaElementAudioSourceNode>(),
   streaming: new WeakMap<HTMLMediaElement, VoiceHandle>(),
+  /** How to end the voice playing each element without pausing it. */
+  handoffs: new WeakMap<HTMLMediaElement, Handoff>(),
 }));
 
 export function createStreamStarters(ctx: AudioContext, timers: Timers): StreamStarters {
-  const { mediaSources, streaming } = routedIn(ctx);
+  const { mediaSources, streaming, handoffs } = routedIn(ctx);
   const element = (media: HTMLMediaElement | string, opts: StreamUrlOptions): HTMLMediaElement => {
     if (typeof media !== 'string') return media;
     const el = new Audio();
@@ -135,16 +173,26 @@ export function createStreamStarters(ctx: AudioContext, timers: Timers): StreamS
           }
           if (loop !== undefined) el.loop = loop;
           if (offset !== undefined) el.currentTime = offset / 1000;
-          voice.retune = () => { el.playbackRate = Math.min(MAX_ELEMENT_RATE, Math.max(1 / MAX_ELEMENT_RATE, voice.rate)); };
+          // Detune does nothing on a stream, so a detune leaves alone a rate the caller set on the element.
+          voice.retune = (change) => {
+            if (change === 'detune') return;
+            el.playbackRate = Math.min(MAX_ELEMENT_RATE, Math.max(1 / MAX_ELEMENT_RATE, voice.rate));
+          };
           voice.retune();
           const into = voice.out!.input!;
           node.connect(into);
+          const earlier = handoffs.get(el);
           const over = started?.(el);
-          return mediaSource(ctx, timers, el, node, into, over, typeof media === 'string');
+          // Read after `started` has handed the element over: no `playing` event comes for an element already playing.
+          const carried = earlier?.heard() ?? false;
+          return mediaSource(ctx, timers, el, node, into, over, typeof media === 'string', handoffs, carried);
         },
       };
     },
     streaming,
+    handOff(el) {
+      handoffs.get(el)?.handOff();
+    },
   };
 }
 
@@ -172,13 +220,17 @@ export function restream(
   // `detune` does nothing on a stream, so it never reaches the voice.
   const voiceOpts: StreamUrlOptions = { ...opts };
   delete (voiceOpts as { detune?: unknown }).detune;
-  // The earlier stream stops only once this one has started, so one that throws or drops, at the call or
-  // as it comes due, leaves it playing. A URL's element is made by the starter as the voice starts, so a play
-  // refused, dropped or stopped before then fetches nothing.
+  // The earlier stream ends only once this one has started, so one that throws or drops, at the call or
+  // as it comes due, leaves it playing. It is handed the element without a pause: the two share one playhead, so
+  // the element plays straight on, and this voice's `play()` refused while it does is no failure. A URL's element
+  // is made by the starter as the voice starts, so a play refused, dropped or stopped before then fetches nothing.
   const handle: VoiceHandle = launch(voiceOpts, streams.starter(media, voiceOpts, (routed) => {
     const earlier = streams.streaming.get(routed);
     streams.streaming.set(routed, handle);
-    earlier?.stop();
+    if (earlier) {
+      streams.handOff(routed);
+      earlier.stop();
+    }
     // An ended voice must not stay reachable through an element the page keeps, with its engine behind it.
     return () => { if (streams.streaming.get(routed) === handle) streams.streaming.delete(routed); };
   }));

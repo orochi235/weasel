@@ -13,6 +13,4 @@
  */
 export const PAINT_SLOT = 'shape:paint';
 
-export function derivesPath(node: { dependsOn?: readonly unknown[] | 'children'; derivePath?: unknown }): boolean {
-  return (node.dependsOn?.length ?? 0) > 0 && node.derivePath !== undefined;
-}
+export { derivesPath } from 'core/scene/builtInOutlines';

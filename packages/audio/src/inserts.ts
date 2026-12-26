@@ -67,6 +67,14 @@ export interface InsertChainOptions extends Partial<Timers> {
   fadeMs?: number;
 }
 
+/** Every check {@link InsertChainOptions} takes, in one place, so a caller that must refuse them before wiring anything
+ *  (`createBusGraph`) checks exactly what the chain would: throws a `RangeError` on a bad fade and a `TypeError` on
+ *  half a timer pair, and returns the fade and timers resolved. */
+export function resolveInsertOptions(opts: InsertChainOptions): { fadeMs: number; timers: Timers } {
+  checkSpan('insert fade', opts.fadeMs);
+  return { fadeMs: opts.fadeMs ?? 15, timers: resolveTimers(opts) };
+}
+
 /** A chain and the switch that takes every effect out at once, as `BusGraph.dispose` does. */
 export interface OwnedInsertChain {
   chain: InsertChain;
@@ -100,9 +108,7 @@ export function createInsertChain(
   tail: AudioNode,
   opts: InsertChainOptions = {},
 ): OwnedInsertChain {
-  checkSpan('insert fade', opts.fadeMs);
-  const fadeMs = opts.fadeMs ?? 15;
-  const timers: Timers = resolveTimers(opts);
+  const { fadeMs, timers } = resolveInsertOptions(opts);
   const order: Slot[] = [];
   let disposed = false;
   let moves = 0;

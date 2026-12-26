@@ -47,8 +47,11 @@ export function replaceDef(
   }
   const oldOut = w.outFader;
   w.outFader = outFader;
-  for (const f of inFaders.values()) f.open(0);
-  outFader.open(ms);
+  // One clock reading for both sides of the crossfade: read apart, the clock can cross a render
+  // quantum between them, and the two faders would sum below unity for most of the fade.
+  const now = ctx.currentTime;
+  for (const f of inFaders.values()) f.open(0, undefined, now);
+  outFader.open(ms, undefined, now);
   w.run = createRun(next);
 
   // Every close and the start are tried whatever a hook run along the way throws, then the first error is rethrown:
@@ -63,7 +66,7 @@ export function replaceDef(
       } finally {
         hooks.onSettle();
       }
-    }),
+    }, now),
     () => { if (playing) startWrapper(w, ctx.currentTime); },
   ], (step) => step());
 }

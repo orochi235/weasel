@@ -209,6 +209,53 @@ describe('createPatternPlayer', () => {
     expect(player.isPlaying()).toBe(false);
   });
 
+  it('counts a pass that does not loop as playing until the clock reaches its end, though booked a lookahead early', async () => {
+    const { engine, run, starts } = await harness();
+    const player = createPatternPlayer(engine, {
+      tempo: 120, length: 1, loop: false, events: [{ step: 0, pitch: 220 }],
+    });
+    player.start(0);
+    // The booking for the boundary at 125 ms fires by 25 ms, inside the lookahead.
+    await run(50);
+    expect(player.isPlaying()).toBe(true);
+    player.start();
+    await run(74);
+    expect(starts()).toEqual([0]);
+    expect(player.isPlaying()).toBe(true);
+    await run(1);
+    expect(player.isPlaying()).toBe(false);
+    player.start();
+    await run(25);
+    expect(starts()).toEqual([0, 125]);
+  });
+
+  it('starts again at once after a stop inside the end of a pass that does not loop', async () => {
+    const { engine, run, starts } = await harness();
+    const player = createPatternPlayer(engine, {
+      tempo: 120, length: 1, loop: false, events: [{ step: 0, pitch: 220 }],
+    });
+    player.start(0);
+    await run(50);
+    player.stop();
+    expect(player.isPlaying()).toBe(false);
+    player.start();
+    await run(25);
+    expect(starts()).toEqual([0, 50]);
+  });
+
+  it('ends a pass that does not loop at once when a stall leaves its boundary behind', async () => {
+    const { ctx, engine, run, timers, flush } = await harness();
+    const player = createPatternPlayer(engine, {
+      tempo: 120, length: 2, loop: false, events: [{ step: 0, pitch: 220 }],
+    });
+    player.start(0);
+    await run(0);
+    ctx._advance(600);
+    timers.fire();
+    await flush();
+    expect(player.isPlaying()).toBe(false);
+  });
+
   it('stops booking on stop, and releases what is still sounding', async () => {
     const { ctx, engine, run, starts } = await harness();
     const player = createPatternPlayer(engine, {
@@ -248,6 +295,29 @@ describe('createPatternPlayer', () => {
     await run(200);
     const pitches = ctx._oscillators.map((o) => o.frequency.holds[0].value);
     expect(pitches).toEqual([220, 330]);
+  });
+
+  it('plays an event mutated after setEvents at the step it had when set, until it is set again', async () => {
+    const { engine, run, starts } = await harness();
+    const player = createPatternPlayer(engine, { tempo: 120, length: 4, loop: false });
+    const note = { step: 0, pitch: 220 };
+    player.setEvents([note], 4);
+    player.start(0);
+    // Edited ahead of a setEvents that never comes: the booked copy keeps step 0.
+    note.step = 2;
+    await run(600);
+    expect(starts()).toEqual([0]);
+  });
+
+  it('copies the events it is created with', async () => {
+    const { engine, run, starts } = await harness();
+    const note = { step: 1, pitch: 220 };
+    const player = createPatternPlayer(engine, { tempo: 120, events: [note] });
+    note.step = 7;
+    player.start(0);
+    await run(300);
+    // Still on step 1 (125 ms), and the default length came from the copy too.
+    expect(starts()).toEqual([125]);
   });
 
   it('skips steps it slept through, in phase, rather than playing them in a burst', async () => {
@@ -429,6 +499,38 @@ describe('createPatternPlayer on a disposed engine', () => {
     player.start(0);
     expect(player.isPlaying()).toBe(false);
   });
+});
+
+describe('createPatternPlayer, the engine silenced from its own callbacks', () => {
+  const kills = {
+    dispose: (h: Awaited<ReturnType<typeof harness>>) => h.engine.dispose(),
+    close: (h: Awaited<ReturnType<typeof harness>>) => { void h.ctx.close(); },
+  };
+  for (const [how, kill] of Object.entries(kills)) {
+    for (const where of ['beforeStep', 'detune', 'onStep'] as const) {
+      it(`books, reports and schedules nothing more once ${where} calls ${how}`, async () => {
+        const h = await harness();
+        const playNote = vi.spyOn(h.engine, 'playNote');
+        const schedule = vi.spyOn(h.engine, 'schedule');
+        const steps: number[] = [];
+        const at1 = (count: number) => { if (count === 1) kill(h); };
+        const player = createPatternPlayer(h.engine, {
+          tempo: 120, length: 4,
+          events: [{ step: 0, pitch: 220 }, { step: 0, pitch: 330 }, { step: 1, pitch: 220 }, { step: 1, pitch: 330 }],
+          beforeStep: where === 'beforeStep' ? (_s, _w, count) => at1(count) : undefined,
+          detune: where === 'detune' ? (step) => { at1(step); return 0; } : 0,
+          onStep: (step, _w, count) => { steps.push(step); if (where === 'onStep') at1(count); },
+        });
+        player.start(0);
+        await h.run(400);
+        // Step 1's own onStep ran only where it is what silenced the engine; no step 2 was booked.
+        expect(playNote).toHaveBeenCalledTimes(where === 'onStep' ? 4 : 2);
+        expect(steps).toEqual(where === 'onStep' ? [0, 1] : [0]);
+        expect(schedule).toHaveBeenCalledTimes(2);
+        expect(player.isPlaying()).toBe(false);
+      });
+    }
+  }
 });
 
 describe('createPatternPlayer, a length set in beforeStep', () => {

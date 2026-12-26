@@ -1,6 +1,10 @@
 /** A boolean group's path, from its children: see `booleanGroup.ts`. */
-import type { Path } from '@weasel-js/geom';
+import { pathThroughPoseFrame, type Path } from '@weasel-js/geom';
+import { isRectPose } from '../geometry/autoPoseDescriptor';
 import { booleanOfPaths, type BooleanShapeOp } from '../geometry/booleanOfPaths';
+import { boxPath, builtInOutline } from './builtInOutlines';
+import { nodeMemo } from './nodeMemo';
+import type { ClipFromPoseFn, NodeClip } from './types';
 import { derivedPartsOf } from './derivedParts';
 import type { DerivedDep } from './nodeFnTypes';
 
@@ -18,29 +22,46 @@ export function booleanOpOf(data: unknown): BooleanShapeOp {
 /** A dependency's outline in world coordinates, or `null` for one with none. */
 export type DepOutline = (dep: DerivedDep<unknown>) => Path | null;
 
-// The painters own outlines and sit above `core/`, so they hand the reader
-// down when they load; until then only a derived path counts.
-let outlineOf: DepOutline = (dep) => dep.path;
+// The built-in painters' outlines, which every host derives the same way. The painter registry
+// (`canvas/NodeShape`) installs a reader over this when it loads, which adds an app's own painters.
+let outlineOf: DepOutline = (dep) => builtInOutline(dep.node, dep.pose, dep.path);
 
 /** @internal Installed by the painter registry (`canvas/NodeShape`). */
 export function setDepOutlineReader(read: DepOutline): void {
   outlineOf = read;
 }
 
-/** The clip a dependency imposes on its children in world coordinates, or `null` for none. */
-export type DepClip = (dep: DerivedDep<unknown>) => Path | null;
+/** What a node's own clip is read from: its `clipFromPose`, else its `clip`. */
+export interface ClipBearing<TPose> {
+  clipFromPose?: ClipFromPoseFn<TPose>;
+  clip?: NodeClip;
+}
 
-// Clips are read by the canvas layer (`canvas/ownClip`), which installs this when it loads.
-let clipOf: DepClip = () => null;
+/**
+ * The clip a node imposes on its children, or null for none: its `clipFromPose` when it has one, else for
+ * `clip: 'outline'` its outline, from `outline`, or for a rect-posed group with none its box. The one rule both a
+ * boolean group's operands and the canvas (`ownClipOf`) read clips by.
+ */
+export function ownClipBy<TPose>(
+  node: ClipBearing<TPose> & { kind?: string; data?: unknown },
+  pose: TPose,
+  outline: () => Path | null,
+): Path | null {
+  if (typeof node.clipFromPose === 'function') return node.clipFromPose(pose);
+  if (node.clip !== 'outline') return null;
+  return clipOutlineBy(node, pose, outline);
+}
 
-/** @internal Installed by `canvas/ownClip`. */
-export function setDepClipReader(read: DepClip): void {
-  clipOf = read;
+/** What `clip: 'outline'` clips to: `outline()`, else for a rect-posed group its box, else `null`. */
+export function clipOutlineBy<TPose>(node: { kind?: string; data?: unknown }, pose: TPose, outline: () => Path | null): Path | null {
+  const own = outline();
+  if (own !== null || node.kind !== 'group' || !isRectPose(pose)) return own;
+  return nodeMemo(node, 'shape:group-box-clip', pose, () => pathThroughPoseFrame(boxPath(pose), pose));
 }
 
 /** @internal The clip `dep` shows its children through, as a group operand is cut to it; `null` for none. */
 export function depClipOf(dep: DerivedDep<unknown>): Path | null {
-  return clipOf(dep);
+  return ownClipBy(dep.node as ClipBearing<unknown> & { kind?: string }, dep.pose, () => outlineOf(dep));
 }
 
 /**
@@ -52,7 +73,7 @@ export function operandOf(dep: DerivedDep<unknown>): Path | null {
   const inside = outlinesOf(dep.children ?? []);
   const shown = inside.length <= 1 ? inside[0] ?? null : booleanOfPaths('union', inside);
   if (shown === null) return null;
-  const clip = clipOf(dep);
+  const clip = depClipOf(dep);
   if (clip === null) return shown;
   return booleanOfPaths('intersect', [shown, clip]);
 }

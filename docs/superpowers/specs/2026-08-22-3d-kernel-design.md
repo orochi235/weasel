@@ -94,7 +94,10 @@ half of core a host of any dimension uses, and loads none of the 2D stack: a 3D 
 bundle no longer carries the renderer, text or fonts. Getting there changed core: the box
 the transform actions measure became the `drawnBoxes` dep, the select tool's 2D picker
 became a default (`useSelectToolWith` takes none), and the dep schema split into
-`engineDeps.ts` and the 2D entries. `check:engine-boundary` holds the line. A separate
+`engineDeps.ts` and the 2D entries. `check:engine-boundary` holds the line, following imports
+into sibling packages' source. The entry does carry the polygon booleans (`polygon-clipping`, through
+`@weasel-js/geom/booleans`): every scene registers `kit:booleanOfChildren` and derives a saved
+boolean group itself, so the clipper stays in rather than make geometry depend on which module loaded. A separate
 `@weasel-js/engine` package was not built (2026-11-03): core reaches into
 about 127 of the engine's internal symbols, which a package would have to make public.
 Pages and the `RectPose` default stay in the engine files (2026-11-03). Page fields and

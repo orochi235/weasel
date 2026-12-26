@@ -16,7 +16,7 @@ const KEYS = ['a', 'b', '__proto__', 'constructor', 'toString', ''] as const;
 type Key = (typeof KEYS)[number];
 
 type Op =
-  | { kind: 'push'; key: Key; value: number; source?: string }
+  | { kind: 'push'; key: Key; value: number; source?: string; fallback: boolean }
   | { kind: 'set'; key: Key; value: number; source?: string }
   | { kind: 'releaseHandle'; handle: number }
   | { kind: 'release'; reg: number; other: Key | null }
@@ -28,7 +28,7 @@ type Op =
   | { kind: 'unlisten'; which: number };
 
 /** One registrant as the model knows it: its number, and what it holds. */
-interface Reg { id: number; value: number; source: string | undefined }
+interface Reg { id: number; value: number; source: string | undefined; fallback?: true }
 
 interface Model {
   stacks: Map<Key, Reg[]>;
@@ -57,7 +57,7 @@ const t = tally();
 const key = fc.constantFrom(...KEYS);
 const source = fc.constantFrom(undefined, 'kit', 'app');
 const op: fc.Arbitrary<Op> = fc.oneof(
-  { weight: 5, arbitrary: fc.record({ kind: fc.constant('push' as const), key, value: fc.integer({ min: 0, max: 9 }), source }) },
+  { weight: 5, arbitrary: fc.record({ kind: fc.constant('push' as const), key, value: fc.integer({ min: 0, max: 9 }), source, fallback: fc.boolean() }) },
   { weight: 3, arbitrary: fc.record({ kind: fc.constant('set' as const), key, value: fc.integer({ min: 0, max: 9 }), source }) },
   { weight: 3, arbitrary: fc.record({ kind: fc.constant('releaseHandle' as const), handle: fc.nat(40) }) },
   { weight: 3, arbitrary: fc.record({ kind: fc.constant('release' as const), reg: fc.nat(60), other: fc.oneof({ weight: 3, arbitrary: fc.constant(null) }, { weight: 1, arbitrary: key }) }) },
@@ -83,9 +83,10 @@ function changed(m: Model, echoing = false): void {
 }
 
 function setModel(m: Model, k: Key, value: number, src: string | undefined, echoing = false): void {
-  const reg = { id: m.made.length, value, source: src };
-  m.made.push({ key: k });
   const stack = m.stacks.get(k);
+  // The replacement keeps the live one's fallback mark.
+  const reg: Reg = { id: m.made.length, value, source: src, ...(stack?.at(-1)?.fallback ? { fallback: true as const } : {}) };
+  m.made.push({ key: k });
   if (stack) stack[stack.length - 1] = reg;
   else m.stacks.set(k, [reg]);
   changed(m, echoing);
@@ -108,13 +109,18 @@ function apply(m: Model, real: Real, o: Op): void {
   const { r } = real;
   switch (o.kind) {
     case 'push': {
-      const reg = { id: m.made.length, value: o.value, source: o.source };
+      const reg: Reg = { id: m.made.length, value: o.value, source: o.source, ...(o.fallback ? { fallback: true as const } : {}) };
       m.made.push({ key: o.key });
       const stack = m.stacks.get(o.key);
-      if (stack) stack.push(reg);
+      // A fallback goes beneath every registrant that is not one, over the fallbacks: all share rank 0 here.
+      let at = stack?.length ?? 0;
+      if (o.fallback) while (at > 0 && !stack![at - 1]!.fallback) at--;
+      if (stack) stack.splice(at, 0, reg);
       else m.stacks.set(o.key, [reg]);
+      if (o.fallback && stack && at < stack.length - 1) t.count('fallback beneath');
       m.handles.push(reg.id);
-      real.releases.push(r.push(o.key, o.value, o.source === undefined ? undefined : { source: o.source }));
+      const options = { ...(o.source === undefined ? {} : { source: o.source }), ...(o.fallback ? { fallback: true } : {}) };
+      real.releases.push(r.push(o.key, o.value, Object.keys(options).length ? options : undefined));
       // Learn the registrant object before any echo moves `a`'s live one on.
       changed(m);
       t.count(m.stacks.get(o.key) && m.stacks.get(o.key)!.length > 1 ? 'push over' : 'push');
@@ -149,7 +155,7 @@ function apply(m: Model, real: Real, o: Op): void {
       const k = m.made[id]!.key;
       const stack = m.stacks.get(k);
       const at = stack ? stack.findIndex((x) => x.id === id) : -1;
-      const next = { id: m.made.length, value: o.value, source: stack?.[at]?.source };
+      const next: Reg = { id: m.made.length, value: o.value, source: stack?.[at]?.source, ...(stack?.[at]?.fallback ? { fallback: true as const } : {}) };
       if (at >= 0) {
         m.made.push({ key: k });
         t.count(at < stack!.length - 1 ? 'replace beneath' : 'replace live');
@@ -218,7 +224,7 @@ function check(m: Model, real: Real, before: { entries: readonly unknown[]; vers
     const stack = m.stacks.get(k);
     expect(r.has(k)).toBe(stack !== undefined);
     expect(r.get(k)).toBe(stack?.at(-1)?.value);
-    expect(r.stack(k).map((s) => [s.value, s.source])).toEqual((stack ?? []).map((s) => [s.value, s.source]));
+    expect(r.stack(k).map((s) => [s.value, s.source, s.fallback === true])).toEqual((stack ?? []).map((s) => [s.value, s.source, s.fallback === true]));
   }
   const entries = r.entries();
   if (m.version === before.version) expect(entries).toBe(before.entries);
@@ -257,7 +263,7 @@ describe('createReflectable, against a model', () => {
       }
       t.count(m.stacks.size > 2 ? 'many keys' : 'few keys');
     }), runs(RUNS));
-    for (const what of ['push over', 'release by handle', 'stale handle', 'release reported', 'release gone', 'release wrong key', 'replace live', 'replace beneath', 'replace gone', 'delete', 'clear', 'unlisten', 'many keys']) {
+    for (const what of ['push over', 'fallback beneath', 'release by handle', 'stale handle', 'release reported', 'release gone', 'release wrong key', 'replace live', 'replace beneath', 'replace gone', 'delete', 'clear', 'unlisten', 'many keys']) {
       t.atLeast(what, 10);
     }
   }, timeoutFor(RUNS, 30));

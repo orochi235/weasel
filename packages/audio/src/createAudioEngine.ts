@@ -31,9 +31,11 @@ export interface AudioEngine {
    *  one the engine created. Use it for `createBuffer`, for analysis, or for a
    *  node graph of your own alongside the engine's.
    *
-   *  `dispose()` closes a context the engine created, and every call on a
-   *  closed context throws; a context you passed in is left open, because it is
-   *  yours to close. The reference stays valid either way — read `state()`
+   *  `dispose()` closes a context the engine created; a context you passed in
+   *  is left open, because it is yours to close. Once the context is closed the
+   *  engine plays nothing more: a play is dropped (`onDrop('locked')`, as
+   *  before an unlock, or `'disposed'` after `dispose()`), `schedule` drops its
+   *  callback, and each method's own doc says what it does. The reference stays valid either way — read `state()`
    *  rather than assuming. */
   readonly context: AudioContext;
   state(): AudioContextState;
@@ -113,15 +115,19 @@ function bufferStarter(
       source.loop = loop;
       const startsAt = Math.max(when, ctx.currentTime * 1000);
       const length = source.buffer.duration * 1000;
+      // The effective rate last applied: a call that leaves it as it was (a control reapplying its setting, or a rate
+      // and a detune that cancel) changes no timing, so it keeps the known end.
+      let applied = Number.NaN;
       voice.retune = () => {
         source.playbackRate.value = voice.rate;
         source.detune.value = voice.detune;
         if (loop) return;
+        const effective = voice.rate * 2 ** (voice.detune / 1200);
+        if (effective === applied) return;
+        applied = effective;
         // Retuned before it starts (or as it starts), it plays out at the new rate; retuned partway, it ends at
         // neither rate's time.
-        voice.ends = ctx.currentTime * 1000 <= startsAt
-          ? startsAt + length / (voice.rate * 2 ** (voice.detune / 1200))
-          : Infinity;
+        voice.ends = ctx.currentTime * 1000 <= startsAt ? startsAt + length / effective : Infinity;
       };
       voice.retune();
       // Still live when this runs, so the voice still holds its chain.
@@ -233,6 +239,9 @@ function engineClock(ctx: BaseAudioContext, opts: AudioEngineOptions, custom: Ti
     clearTimer: timers.clearTimer,
     lookahead: opts.lookahead,
     interval: opts.tickInterval, onLate: opts.onLate,
+    // `close()` changes the state at once and reports it in a later `statechange`: a flush or pass between the two
+    // must not fire on the closed context. What it leaves queued, the resume watch's onClose drops.
+    canFire: () => ctx.state !== 'closed',
   });
   // Passes run only while the clock runs (the resume watch starts and stops them): a suspended clock would fire
   // what is inside the lookahead while nothing can sound, and a closed one never moves again.
