@@ -1,5 +1,5 @@
 ---
-"@weasel-js/renderer": patch
+"@weasel-js/renderer": major
 ---
 
 A custom GLSL shader whose output, its type or qualifier, or `main` comes through a macro now fades with its group and claims its pick id.
