@@ -51,6 +51,10 @@ class Painter<K, P> {
   private pathsHeld: Map<string, readonly K[]> | undefined;
   /** Tiles that arrived by then have no fade of their own in the picture being drawn. */
   private since = -Infinity;
+  /** The spot's own tile, held and fresh, while drawing the picture of a level other than the wanted one: an edit
+   *  the wanted level has baked and that picture has not shows at once, so this is drawn whole wherever that
+   *  picture would draw a stale tile. */
+  private fresh: HeldTile<K, P> | undefined;
 
   constructor(private readonly in_: PictureInput<K, P>) {
     this.fading = in_.shows.mix < 1;
@@ -59,19 +63,22 @@ class Painter<K, P> {
   }
 
   paint(): Picture<K, P> {
-    const { onScreen, shows, frame } = this.in_;
+    const { onScreen, shows, frame, level } = this.in_;
     const { from, to, mix, fromSince, toSince } = shows;
     for (const at of onScreen) {
       // Held while a fade to it waits, though nothing of it may be drawn yet.
       const own = this.held(at);
       if (own !== undefined) own.drawnAt = frame;
+      const fresh = own !== undefined && !own.stale ? own : undefined;
       this.since = fromSince;
+      this.fresh = from === level ? undefined : fresh;
       if (from === to) {
         this.atLevel(at, at, to, 1, 0);
         continue;
       }
       const under = this.atLevel(at, at, from, 1 - mix, 0);
       this.since = toSince;
+      this.fresh = to === level ? undefined : fresh;
       this.atLevel(at, at, to, mix, under);
     }
     const draws = [...this.draws.values()].map((d) => (d.alpha > 1 - EPSILON && d.alpha !== 1 ? { ...d, alpha: 1 } : d));
@@ -99,14 +106,6 @@ class Painter<K, P> {
     let key: K | null = area;
     while (key !== null && scheme.levelOf(key) > z) key = scheme.parentOf(key);
     const lead = key === null || key === spot ? undefined : this.held(key);
-    // An edit the wanted level has baked and what this level shows has not shows at once, with no fade:
-    // what this level shows is its own tile, or where that is missing, the stand-in found for it.
-    const shown = lead ?? (key === null || key === spot ? undefined : this.standIn(area));
-    const own = shown?.stale ? this.held(spot) : undefined;
-    if (own !== undefined && !own.stale) {
-      this.draw(area, own, weight, pass, true);
-      return pass + 1;
-    }
     if (lead === undefined) return this.fill(area, area, weight, pass, undefined);
     const left = this.draw(area, lead, weight, pass);
     return left > 0 ? this.fill(area, area, left, pass + 1, lead) : pass + 1;
@@ -136,17 +135,13 @@ class Painter<K, P> {
     return pass;
   }
 
-  /** The coarser tile `fill` would stand in for `area` first, where no finer tile is held for it. */
-  private standIn(area: K): HeldTile<K, P> | undefined {
-    const { scheme, upTo } = this.in_;
-    if (this.paths().has(scheme.idOf(area))) return undefined;
-    return this.heldAbove(area, Math.max(0, Math.min(upTo, scheme.levelOf(area) - this.coarsest))) ?? undefined;
-  }
-
-  /** Draw `tile`'s part of `area` at as much of `weight` as it has faded in to, `whole` for all of it, and answer
-   *  what is left. */
-  private draw(area: K, tile: HeldTile<K, P>, weight: number, pass: number, whole = false): number {
+  /** Draw `tile`'s part of `area` at as much of `weight` as it has faded in to, and answer what is left. A stale tile
+   *  gives way to the spot's own fresh one, drawn whole, where there is one. */
+  private draw(area: K, tile: HeldTile<K, P>, weight: number, pass: number): number {
     const { scheme, frame, now, fadeMs } = this.in_;
+    const fresh = tile.stale ? this.fresh : undefined;
+    const whole = fresh !== undefined;
+    if (fresh !== undefined) tile = fresh;
     tile.drawnAt = frame;
     const a = !whole && fadeMs > 0 && tile.bornAt > this.since ? tileFade(tile, now, fadeMs) : 1;
     if (a < 1) this.fading = true;

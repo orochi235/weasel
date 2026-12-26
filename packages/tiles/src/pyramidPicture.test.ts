@@ -45,3 +45,73 @@ describe('pictureOf', () => {
     expect(pic.draws.map((d) => [plane.idOf(d.tile.key), d.alpha])).toEqual([['1/0/0', 1]]);
   });
 });
+
+describe('pictureOf: a fresh wanted tile over a stale fallback of another level', () => {
+  const cacheOf = () => new TileCache<PlaneTileKey, object>(plane, { bytesOf: () => 1, release: () => {} });
+  /** Each level's share of (x, y), and whether any two quads of one pass both cover it. */
+  const at = (draws: readonly { at: PlaneTileKey; tile: { key: PlaneTileKey }; alpha: number; pass: number }[], x: number, y: number) => {
+    const shares = new Map<string, number>();
+    const passes = new Set<number>();
+    let overlap = false;
+    for (const d of draws) {
+      const b = plane.boundsOf(d.at);
+      if (!(x >= b[0]! && x < b[2]! && y >= b[1]! && y < b[3]!)) continue;
+      if (passes.has(d.pass)) overlap = true;
+      passes.add(d.pass);
+      const id = plane.idOf(d.tile.key);
+      shares.set(id, (shares.get(id) ?? 0) + d.alpha);
+    }
+    return { shares: Object.fromEntries([...shares].map(([k, v]) => [k, +v.toFixed(6)])), overlap };
+  };
+
+  it('shows the fresh tile whole on a zoom out whose finer picture falls back to a stale ancestor', () => {
+    const cache = cacheOf();
+    const spot = { z: 0, x: 0, y: 0 };
+    cache.put({ z: -1, x: 0, y: 0 }, {}, 1, 0)!.stale = true;
+    cache.put(spot, {}, 10, 1000);
+    const pic = pictureOf(input(plane, cache, [spot], 0, { from: 1, to: 0, mix: 0, fromSince: 0, toSince: 1000 }));
+    expect(at(pic.draws, 100, 100)).toEqual({ shares: { '0/0/0': 1 }, overlap: false });
+    expect(pic.stale).toEqual([]);
+  });
+
+  it('shows the fresh tile whole in the quadrants a held finer tile does not cover, and the finer tile in its own', () => {
+    const cache = cacheOf();
+    const spot = { z: 1, x: 0, y: 0 };
+    cache.put({ z: -1, x: 0, y: 0 }, {}, 1, 0)!.stale = true;
+    cache.put({ z: 2, x: 0, y: 0 }, {}, 1, 0);
+    cache.put(spot, {}, 10, 1000);
+    const pic = pictureOf(input(plane, cache, [spot], 1, { from: 0, to: 1, mix: 0, fromSince: 0, toSince: 1000 }));
+    expect(at(pic.draws, 10, 10)).toEqual({ shares: { '2/0/0': 1 }, overlap: false });
+    for (const [x, y] of [[100, 10], [10, 100], [100, 100]] as const) {
+      expect(at(pic.draws, x, y)).toEqual({ shares: { '1/0/0': 1 }, overlap: false });
+    }
+    expect(pic.stale).toEqual([]);
+  });
+
+  it('draws a stale finer quadrant under the fresh tile too, beside a fresh finer one', () => {
+    const cache = cacheOf();
+    const spot = { z: 1, x: 0, y: 0 };
+    cache.put({ z: -1, x: 0, y: 0 }, {}, 1, 0)!.stale = true;
+    cache.put({ z: 2, x: 0, y: 0 }, {}, 1, 0);
+    cache.put({ z: 2, x: 1, y: 0 }, {}, 1, 0)!.stale = true;
+    cache.put(spot, {}, 10, 1000);
+    const pic = pictureOf(input(plane, cache, [spot], 1, { from: 0, to: 1, mix: 0.5, fromSince: 0, toSince: 1000 }));
+    expect(at(pic.draws, 10, 10).shares['2/0/0']).toBeCloseTo(0.5);
+    for (const [x, y] of [[10, 10], [100, 10], [10, 100], [100, 100]] as const) {
+      const { shares, overlap } = at(pic.draws, x, y);
+      expect(overlap).toBe(false);
+      expect(Object.values(shares).reduce((a, b) => a + b, 0)).toBeCloseTo(1);
+      expect(shares['-1/0/0'] ?? 0).toBe(0);
+      expect(shares['2/1/0'] ?? 0).toBe(0);
+    }
+  });
+
+  it('leaves a fade at the wanted level alone: a stale tile there still fades out under the fresh one', () => {
+    const cache = cacheOf();
+    const spot = { z: 1, x: 0, y: 0 };
+    cache.put({ z: 0, x: 0, y: 0 }, {}, 1, 0)!.stale = true;
+    cache.put(spot, {}, 10, 950);
+    const pic = pictureOf(input(plane, cache, [spot], 1, { from: 1, to: 1, mix: 1, fromSince: -Infinity, toSince: -Infinity }));
+    expect(at(pic.draws, 10, 10).shares).toEqual({ '1/0/0': 0.5, '0/0/0': 0.5 });
+  });
+});
