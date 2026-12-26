@@ -247,6 +247,13 @@ function createWriter(
     if (retryMs === false || isStorageAbsent(error)) return 'it stays queued for the next flush';
     return 'trying again';
   };
+  /** Put a write that did not land back in the queue, unless one queued or sent since is newer, and stands. One that
+   *  fails once the cache is closing is never sent again, but stays queued so the cache still says it did not land. */
+  const keep = (name: string, entry: PendingWrite): void => {
+    if (queued.has(name) || inFlight.get(name)?.newest !== entry) return;
+    if (stopped()) lost();
+    else queued.set(name, entry);
+  };
   return {
     warnAgain: () => {
       warned = false;
@@ -254,6 +261,11 @@ function createWriter(
     send: async (name, entry) => {
       const key = prefix + name;
       try {
+        // Adapter code run for another write of the batch can stop the cache.
+        if (stopped()) {
+          keep(name, entry);
+          return 'failed';
+        }
         if (entry.value === DELETED) await storage.delete(key);
         else await storage.set(key, entry.value);
         const flight = inFlight.get(name);
@@ -265,12 +277,7 @@ function createWriter(
           warned = true;
           console.warn(`[storage] could not write "${key}"; ${whatNext(error)}`, error);
         }
-        // A write queued or sent since is newer, and stands. One that fails once the cache is closing is never sent
-        // again, but stays queued so the cache still says it did not land.
-        if (!queued.has(name) && inFlight.get(name)?.newest === entry) {
-          if (stopped()) lost();
-          else queued.set(name, entry);
-        }
+        keep(name, entry);
         return isStorageAbsent(error) ? 'absent' : 'failed';
       } finally {
         release(name);
