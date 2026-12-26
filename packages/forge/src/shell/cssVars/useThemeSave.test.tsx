@@ -3,8 +3,10 @@ import { THEME_SOURCES, type ThemeDefinition } from '@weasel-js/theme';
 import type { PutResult, ThemeApi } from '@weasel-js/theme/engine';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CssOverrides } from './overrides';
+import { forgetSaves } from './saveRecords';
 import { DEFAULT_THEME, forgetWritten, useTrialTheme } from './trialTheme';
-import { useThemeSave } from './useThemeSave';
+import { scaleValuesFor } from './themeScales';
+import { editsIn, useThemeSave } from './useThemeSave';
 import type { VarsHistory, VarsState } from './varsHistory';
 
 const weasel = THEME_SOURCES.weasel as ThemeDefinition;
@@ -58,7 +60,10 @@ function mount(api: ThemeApi, overrides: CssOverrides, history = fakeHistory(ove
   return { result, history, save };
 }
 
-afterEach(forgetWritten);
+afterEach(() => {
+  forgetWritten();
+  forgetSaves();
+});
 
 describe('useThemeSave', () => {
   it('keeps the edits, and lets a later save through, when the tokens were not regenerated', async () => {
@@ -120,5 +125,108 @@ describe('useThemeSave', () => {
     const { save } = mount(api, { '--wzl-gray-50': '', '--wzl-surface-sunken': '#101010' });
     await save();
     expect(puts[0]?.pins?.['gray-50']).toEqual(weasel.pins?.['gray-50']);
+  });
+});
+
+describe('what a save leaves out', () => {
+  const selection = { mode: 'dark', density: 'comfortable' };
+  const factors = weasel.scales?.['font-size']?.factors as number[];
+  const generatedBy = (edit: { base: number; rule: object }) =>
+    Object.fromEntries(scaleValuesFor('font', { tokens: [], ...edit } as never) ?? []);
+
+  it('leaves out a value the trial does not take, with its reason, and saves the rest', () => {
+    const sorted = editsIn({ overrides: { '--wzl-gray-50': '#ff0000;', '--wzl-danger': 'rgb(1, 2, 3', '--wzl-surface-sunken': '#101010', '--wzl-accent-strong': '{accent}' }, scales: {} }, weasel, selection);
+    expect(sorted.tokens).toEqual({ 'surface-sunken': '#101010' });
+    expect(sorted.leftOut).toEqual([{ names: ['--wzl-gray-50', '--wzl-danger', '--wzl-accent-strong'], reason: expect.stringContaining('does not take') }]);
+  });
+
+  it('names a token the theme has no place for, with the reason the definition gave', () => {
+    const sorted = editsIn({ overrides: { '--wzl-bevel-raised': 'none' }, scales: {} }, weasel, selection);
+    expect(sorted.tokens).toEqual({});
+    expect(sorted.leftOut).toEqual([{ names: ['--wzl-bevel-raised'], reason: 'the theme defines no token "bevel-raised"' }]);
+  });
+
+  it('leaves out a scale edit the definition refuses, with its steps, and still saves a token edit', () => {
+    const edit = { base: 14, rule: { kind: 'ratio' as const, ratio: 1.2 } };
+    const overrides = { ...generatedBy(edit), '--wzl-danger': '#123456' };
+    const sorted = editsIn({ overrides, scales: { font: { tokens: [], ...edit } } }, weasel, selection);
+    expect(sorted.scales).toEqual([]);
+    expect(sorted.tokens).toEqual({ danger: '#123456' });
+    expect(sorted.leftOut).toHaveLength(1);
+    expect(sorted.leftOut[0]!.names[0]).toBe('font-size scale');
+    expect(sorted.leftOut[0]!.names.slice(1).sort()).toEqual(Object.keys(generatedBy(edit)).sort());
+  });
+
+  it('never pins the generated steps of a scale with a step reset, and says why', () => {
+    const edit = { base: 20, rule: { kind: 'factors' as const, factors } };
+    const [reset, ...rest] = Object.entries(generatedBy(edit));
+    const sorted = editsIn({ overrides: Object.fromEntries(rest), scales: { font: { tokens: [], ...edit } } }, weasel, selection);
+    expect(sorted.tokens).toEqual({});
+    expect(sorted.scales).toEqual([]);
+    expect(sorted.leftOut).toEqual([{ names: ['font-size scale', ...rest.map(([name]) => name)], reason: expect.stringContaining('reset or emptied') }]);
+    expect(reset).toBeDefined();
+  });
+
+  it('offers no save for edits with no place, names them, and does not claim them in a saved notice', async () => {
+    const { api, puts } = store(saved);
+    expect(mount(api, { '--wzl-bevel-raised': 'none' }).result.current).toMatchObject({ pending: false, leftOut: [{ names: ['--wzl-bevel-raised'] }] });
+    const { result, save } = mount(api, { '--wzl-bevel-raised': 'none', '--wzl-gray-50': '#123456' });
+    await save();
+    expect(puts).toHaveLength(1);
+    expect(result.current.notice).toEqual({ outcome: 'saved', text: 'Saved to themes/weasel.json, except the edits listed.' });
+  });
+});
+
+describe('a save notice', () => {
+  /** A history whose committed state a test can move, as an undo or a further edit does. */
+  function movable(overrides: CssOverrides) {
+    const history = fakeHistory(overrides);
+    let now: VarsState = { overrides, scales: {} };
+    history.current = () => now;
+    history.committed = () => now;
+    history.settle.mockImplementation((_before, clean) => {
+      now = clean(now);
+    });
+    return { history, move: (next: CssOverrides) => (now = { overrides: next, scales: {} }) };
+  }
+
+  function mountMovable(api: ThemeApi, overrides: CssOverrides) {
+    const { history, move } = movable(overrides);
+    const hook = renderHook(({ theme }: { theme: string }) =>
+      useThemeSave({ theme: useTrialTheme(theme, {}), themeApi: api, state: history.committed(), history, trialId: 'n1' }),
+      { initialProps: { theme: DEFAULT_THEME } },
+    );
+    return { ...hook, move, save: () => act(() => hook.result.current.save()) };
+  }
+
+  it('goes once the edit a failed save was about is undone', async () => {
+    const { api } = store(() => ({ status: 'conflict', hash: 'h9' }));
+    const { result, rerender, move, save } = mountMovable(api, { '--wzl-gray-50': '#123456' });
+    await save();
+    expect(result.current.notice?.outcome).toBe('error');
+    move({});
+    rerender({ theme: DEFAULT_THEME });
+    expect(result.current.notice).toBeNull();
+  });
+
+  it('goes with a further edit after a successful save', async () => {
+    const { api } = store(saved);
+    const { result, rerender, move, save } = mountMovable(api, { '--wzl-gray-50': '#123456' });
+    await save();
+    expect(result.current.notice).toEqual({ outcome: 'saved', text: 'Saved to themes/weasel.json.' });
+    rerender({ theme: DEFAULT_THEME });
+    expect(result.current.notice?.outcome).toBe('saved');
+    move({ '--wzl-gray-50': '#654321' });
+    rerender({ theme: DEFAULT_THEME });
+    expect(result.current.notice).toBeNull();
+  });
+
+  it('goes when the trial moves to another theme', async () => {
+    const { api } = store(saved);
+    const { result, rerender, save } = mountMovable(api, { '--wzl-gray-50': '#123456' });
+    await save();
+    expect(result.current.notice?.outcome).toBe('saved');
+    rerender({ theme: 'win9x' });
+    expect(result.current.notice).toBeNull();
   });
 });

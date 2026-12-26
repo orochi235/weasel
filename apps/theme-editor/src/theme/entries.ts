@@ -1,8 +1,8 @@
 import { getOwn } from '@weasel-js/registry';
-import { serializeTokenValue, tokenGroupOf, type AxisChoice, type ThemeDefinition } from '@weasel-js/theme';
+import { serializeTokenValue, textTypeOf, tokenGroupOf, type AxisChoice, type ThemeDefinition } from '@weasel-js/theme';
 import type { DeriveResult } from '@weasel-js/theme/engine';
 import { inferTokenType, type TokenEntry } from '@weasel-js/ui/components/TokenPanel';
-import { layerNames, leafAt, ownPinAt, textTypeOf, type LayerId } from './model';
+import { layerNames, leafAt, ownPinAt, type LayerId } from './model';
 
 const seedText = (v: string | number) => (typeof v === 'string' ? v : String(v));
 

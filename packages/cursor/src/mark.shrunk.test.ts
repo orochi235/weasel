@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { haloFitsInBox, rotationFitsInBox, type CursorGlyph } from './types';
+import { haloFitsInBox, rotationFitsInBox } from './fit';
+import type { CursorGlyph } from './types';
 
 const ink = (box: number, d: string): CursorGlyph => ({ box, hotspot: [0, 0], paths: [{ role: 'ink', d }] });
 

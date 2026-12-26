@@ -64,4 +64,48 @@ describe('watchCssVars', () => {
     watch.dispose();
     overrides.dispose();
   });
+
+  it('re-resolves a listed token an override changes though no stylesheet references it', () => {
+    let quiet = '';
+    const real = window.getComputedStyle.bind(window);
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
+      const style = real(el, pseudo);
+      const get = style.getPropertyValue.bind(style);
+      style.getPropertyValue = (name: string) => (name === '--fg-t-quiet' ? quiet : get(name));
+      return style;
+    });
+    const overrides = createOverrides(document);
+    const reports: CssVarReport[][] = [];
+    const watch = watchCssVars(document, overrides, (vars) => reports.push(vars), { under: document.body, tokens: ['--fg-t-quiet'] });
+    watch.scan();
+    expect(reports.at(-1)?.some((v) => v.name === '--fg-t-quiet')).toBe(false);
+    overrides.set('--fg-t-quiet', '7px');
+    quiet = '7px';
+    watch.revise(['--fg-t-quiet']);
+    expect(reports.at(-1)).toContainEqual({ name: '--fg-t-quiet', value: '7px', overridden: true, used: false, unreferenced: true });
+    watch.dispose();
+    overrides.dispose();
+  });
+
+  it('rescans an in-document trial when a stylesheet in the head is replaced in place, as regenerated tokens are', () => {
+    vi.useFakeTimers();
+    const sheet = document.createElement('style');
+    sheet.textContent = ':root { --fg-t-saved: 1px; }';
+    document.head.append(sheet);
+    const host = document.createElement('div');
+    document.body.append(host);
+    const overrides = createOverrides(document, '.fg-t-host');
+    const reports: CssVarReport[][] = [];
+    const watch = watchCssVars(document, overrides, (vars) => reports.push(vars), { under: host, tokens: ['--fg-t-saved'] });
+    watch.scan();
+    expect(reports.at(-1)).toContainEqual(expect.objectContaining({ name: '--fg-t-saved', value: '1px' }));
+    sheet.textContent = ':root { --fg-t-saved: 2px; }';
+    return Promise.resolve().then(() => {
+      vi.advanceTimersByTime(200);
+      expect(reports.at(-1)).toContainEqual(expect.objectContaining({ name: '--fg-t-saved', value: '2px' }));
+      watch.dispose();
+      overrides.dispose();
+      host.remove();
+    });
+  });
 });

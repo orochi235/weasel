@@ -1,16 +1,16 @@
 import type { AxisChoice, ThemeDefinition } from '@weasel-js/theme';
 import { httpThemeApi, type ThemeApi } from '@weasel-js/theme/engine';
-import { useMemo, useState } from 'react';
-import { deepEqual, getOwn } from '@weasel-js/registry';
+import { useCallback, useEffect, useId, useMemo, useSyncExternalStore } from 'react';
+import { deepEqual, getOwn, setOwn } from '@weasel-js/registry';
 import type { TokenScale } from '@weasel-js/labkit';
-import { isUnset } from './overrides';
+import { inForce, isUnset } from './overrides';
 import { applyScaleEdits, type ScaleEditResult } from './saveScales';
-import { applyTokenEdits, canSave, unpinTokens } from './saveTokens';
-import { scaleTokens, type UnsavedScale, unsavedScales } from './themeScales';
+import { applyTokenEdits, unpinTokens } from './saveTokens';
+import { editedScales, scaleTokens, type UnsavedScale } from './themeScales';
 import { fileOf, isKnown, noteGenerated, noteWritten, TOKEN_PREFIX, type TrialTheme } from './trialTheme';
 import type { VarsHistory, VarsState } from './varsHistory';
+import { dropSave, isCurrent, type Notice, reportSave, saveRecordOf, startSave, subscribeSaveRecords, trialSaveKey } from './saveRecords';
 
-type Notice = { readonly outcome: 'saved' | 'error'; readonly text: string };
 
 /** How far a save got: reading the file, applying the edits to it, writing it, or clearing what it wrote. */
 type Stage = 'read' | 'edit' | 'write' | 'clear';
@@ -40,41 +40,98 @@ export interface ThemeSaveOptions {
   /** The trial's edits as last rendered. A save writes them as `history` holds them committed. */
   readonly state: VarsState;
   readonly history: VarsHistory;
+  /** The trial the edits are of, whose last save's outcome is kept with it. Null for a panel outside any trial. */
+  readonly trialId?: string | null;
+}
+
+/** Edits a save leaves in the trial, and why. */
+export interface LeftOut {
+  /** The variables, or for a scale its name and `scale`. */
+  readonly names: readonly string[];
+  readonly reason: string;
 }
 
 export interface ThemeSave {
   /** Whether any edit has a place in the definition to be saved to. */
   readonly pending: boolean;
+  /** The theme edits a save would leave in the trial, each with its reason. */
+  readonly leftOut: readonly LeftOut[];
   /** Whether there are theme edits and the trial's theme has no definition file to save them to. */
   readonly unsavable: boolean;
+  /** Whether a save of the trial is in flight, from this panel or an earlier one of the trial. */
   readonly saving: boolean;
+  /** What the trial's last save said, while the theme and the committed edits are still the ones it was about. */
   readonly notice: Notice | null;
   save(): Promise<void>;
 }
 
-/** What a save writes: each scale edit, and each token edited by hand by its name without the prefix. */
-interface ThemeEdits {
+/**
+ * Every theme edit in a state, each either written, as a scale or as a token edited by hand (by its name without the
+ * prefix), or left out with its reason.
+ */
+export interface ThemeEdits {
   readonly scales: readonly UnsavedScale[];
   readonly tokens: Readonly<Record<string, string>>;
+  readonly leftOut: readonly LeftOut[];
 }
 
 const isEmpty = ({ scales, tokens }: ThemeEdits): boolean => scales.length === 0 && Object.keys(tokens).length === 0;
 
-/** The edits in `state` that `theme`'s definition has a place for. */
-function editsIn({ overrides, scales: edited }: VarsState, { definition, selection }: TrialTheme): ThemeEdits {
-  if (!definition) return { scales: [], tokens: {} };
-  const scales = unsavedScales(edited, overrides);
-  const generated = new Set(scales.flatMap((scale) => scale.tokens));
-  const tokens = Object.entries(overrides).flatMap(([name, value]) => {
-    if (!name.startsWith(TOKEN_PREFIX) || generated.has(name) || isUnset(value)) return [];
-    const token = name.slice(TOKEN_PREFIX.length);
-    return canSave(definition, token, selection) ? [[token, value] as const] : [];
-  });
-  return { scales, tokens: Object.fromEntries(tokens) };
+const scaleLabel = (name: string): string => `${name} scale`;
+
+/**
+ * Sorts every theme edit in `state` into what a save writes into `definition` at `selection` and what it leaves out.
+ * An emptied field is no edit: the trial shows the theme's value there. A value the trial does not take is left out,
+ * as is a scale the definition refuses, with the steps still holding what it generated; a step holding anything else
+ * is a hand edit and is pinned. Scales are tried in turn on top of those already taken, so two needing different
+ * values of one seed are caught, and then the tokens.
+ */
+export function editsIn(
+  { overrides, scales: edited }: VarsState,
+  definition: ThemeDefinition | undefined,
+  selection: AxisChoice,
+): ThemeEdits {
+  const leftOut: LeftOut[] = [];
+  const named = Object.entries(overrides).filter(([name, value]) => name.startsWith(TOKEN_PREFIX) && !isUnset(value));
+  const scaled = editedScales(edited, overrides);
+  if (!definition) {
+    const names = [...scaled.map((scale) => scaleLabel(scale.name)), ...named.map(([name]) => name)];
+    return { scales: [], tokens: {}, leftOut: names.length > 0 ? [{ names, reason: 'this theme has no file to save to' }] : [] };
+  }
+  const refused = named.filter(([name, value]) => !inForce(name, value)).map(([name]) => name);
+  if (refused.length > 0) leftOut.push({ names: refused, reason: 'the trial does not take the value, so it shows the theme’s' });
+
+  let root = definition;
+  const scales: UnsavedScale[] = [];
+  const held = new Set<string>();
+  for (const { refused: why, ...scale } of scaled) {
+    for (const token of scale.tokens) held.add(token);
+    const tried = why === null ? applyScaleEdits(root, { [scale.name]: scale.edit }, selection) : null;
+    if (tried?.ok) {
+      root = tried.definition;
+      scales.push(scale);
+      continue;
+    }
+    const reason = why ?? (tried && !tried.ok ? tried.message.replace(/^Cannot save: /, '').replace(/\.$/, '') : '');
+    leftOut.push({ names: [scaleLabel(scale.name), ...scale.tokens], reason });
+  }
+
+  const hand = named.filter(([name, value]) => inForce(name, value) && !held.has(name)).map(([name, value]) => [name.slice(TOKEN_PREFIX.length), value] as const);
+  const tokens: Record<string, string> = {};
+  const all = applyTokenEdits(root, Object.fromEntries(hand), selection);
+  if (all.ok) for (const [token, value] of hand) setOwn(tokens, token, value);
+  else {
+    for (const [token, value] of hand) {
+      const one = applyTokenEdits(root, { [token]: value }, selection);
+      if (one.ok) setOwn(tokens, token, value);
+      else leftOut.push({ names: [`${TOKEN_PREFIX}${token}`], reason: one.message.replace(/^Cannot save: /, '').replace(/\.$/, '') });
+    }
+  }
+  return { scales, tokens, leftOut };
 }
 
 /** `definition` with `edits` written into it. */
-function applyEdits(definition: ThemeDefinition, { scales, tokens }: ThemeEdits, selection: AxisChoice): ScaleEditResult {
+export function applyEdits(definition: ThemeDefinition, { scales, tokens }: ThemeEdits, selection: AxisChoice): ScaleEditResult {
   const scaled = applyScaleEdits(definition, Object.fromEntries(scales.map((s) => [s.name, s.edit])), selection);
   if (!scaled.ok) return scaled;
   // A step pinned before the scale was edited would go back to its pin once the save clears its override.
@@ -104,69 +161,87 @@ function withoutSaved({ scales, tokens }: ThemeEdits, before: VarsState): (state
   };
 }
 
+/** What a save did: why the trial keeps its edits, or the edits the theme now carries. */
+type Written = { readonly refused: string } | { readonly edits: ThemeEdits };
+
 /**
- * Writes `edits` into `theme`'s file, naming each stage as it starts to `at`. Returns why the trial keeps its edits, or
- * null when the theme now carries them.
+ * Writes the theme edits in `before` into `theme`'s file, sorted again against the definition read from it, naming
+ * each stage as it starts to `at`.
  */
-async function writeEdits(api: ThemeApi, { name, selection }: TrialTheme, edits: ThemeEdits, at: (stage: Stage) => void): Promise<string | null> {
+async function writeEdits(api: ThemeApi, { name, selection }: TrialTheme, before: VarsState, at: (stage: Stage) => void): Promise<Written> {
   const file = fileOf(name);
   const stored = await api.get(name);
   at('edit');
-  if (!isKnown(name, stored.definition)) return `${file} has changed since this page loaded. Reload to edit against it.`;
+  if (!isKnown(name, stored.definition)) return { refused: `${file} has changed since this page loaded. Reload to edit against it.` };
+  const edits = editsIn(before, stored.definition, selection);
+  if (isEmpty(edits)) return { refused: `Nothing here has a place in ${file}.` };
   const next = applyEdits(stored.definition, edits, selection);
-  if (!next.ok) return next.message;
+  if (!next.ok) return { refused: next.message };
   at('write');
   const result = await api.put(name, next.definition, stored.hash);
-  if (result.status === 'conflict') return `${file} changed on disk while saving. Nothing was written; reload to edit against it.`;
-  if (result.status === 'invalid') return result.message;
+  if (result.status === 'conflict') return { refused: `${file} changed on disk while saving. Nothing was written; reload to edit against it.` };
+  if (result.status === 'invalid') return { refused: result.message };
   noteWritten(name, next.definition);
   if (!result.regenerated && result.problems.length > 0) {
     // The trial's frame still has the old tokens, so its overrides are all that shows the edits.
-    return `Saved to ${file}, but the tokens were not regenerated: ${result.problems.join('; ')}. The edits stay in the trial.`;
+    return { refused: `Saved to ${file}, but the tokens were not regenerated: ${result.problems.join('; ')}. The edits stay in the trial.` };
   }
   noteGenerated(name, next.definition);
-  return null;
+  return { edits };
 }
 
 /**
  * Saves a trial's edits into the theme's definition file: each scale edit, and each token edited by hand, written where
- * the definition writes its value out or pinned over what it derives. An override the theme has no token for, or one
- * whose branch the trial's globals do not pick, stays the trial's own, as every edit does under a theme with no
- * definition file.
+ * the definition writes its value out or pinned over what it derives. An edit {@link editsIn} leaves out stays the
+ * trial's own, as every edit does under a theme with no definition file, and `leftOut` says why.
  */
-export function useThemeSave({ theme, themeApi, state, history }: ThemeSaveOptions): ThemeSave {
-  const pending = useMemo(() => !isEmpty(editsIn(state, theme)), [state, theme]);
-  const [saving, setSaving] = useState(false);
-  const [notice, setNotice] = useState<Notice | null>(null);
+export function useThemeSave({ theme, themeApi, state, history, trialId = null }: ThemeSaveOptions): ThemeSave {
+  const sorted = useMemo(() => editsIn(state, theme.definition, theme.selection), [state, theme]);
+  const own = useId();
+  const key = trialId === null ? `panel:${own}` : trialSaveKey(trialId);
+  const read = useCallback(() => saveRecordOf(key), [key]);
+  const record = useSyncExternalStore(subscribeSaveRecords, read, read);
+  // A panel outside any trial keeps its record only while it is mounted.
+  useEffect(() => (trialId === null ? () => dropSave(key) : undefined), [trialId, key]);
+  const committed = history.committed();
+  const current = record !== undefined && !record.saving && isCurrent(record, theme.name, committed);
+  const stale = record !== undefined && !record.saving && !current;
+  useEffect(() => {
+    if (stale) dropSave(key);
+  }, [stale, key]);
 
   const save = async () => {
+    if (saveRecordOf(key)?.saving) return;
     const file = fileOf(theme.name);
     const before = history.committed();
-    const edits = editsIn(before, theme);
-    if (isEmpty(edits)) return;
-    setSaving(true);
-    setNotice(null);
+    if (isEmpty(editsIn(before, theme.definition, theme.selection))) return;
+    startSave(key, theme.name);
+    const report = (notice: Notice) => reportSave(key, notice, history.committed());
     let stage: Stage = 'read';
     try {
-      const refused = await writeEdits(themeApi ?? httpThemeApi(), theme, edits, (next) => {
+      const written = await writeEdits(themeApi ?? httpThemeApi(), theme, before, (next) => {
         stage = next;
       });
-      if (refused !== null) {
-        setNotice({ outcome: 'error', text: refused });
+      if ('refused' in written) {
+        report({ outcome: 'error', text: written.refused });
         return;
       }
+      const { edits } = written;
       stage = 'clear';
       history.settle(before, withoutSaved(edits, before));
-      setNotice({ outcome: 'saved', text: `Saved to ${file}.` });
+      report({ outcome: 'saved', text: edits.leftOut.length > 0 ? `Saved to ${file}, except the edits listed.` : `Saved to ${file}.` });
     } catch (e) {
-      setNotice({ outcome: 'error', text: failure(stage, e, file) });
-    } finally {
-      setSaving(false);
+      report({ outcome: 'error', text: failure(stage, e, file) });
     }
   };
 
-  const unsavable =
-    theme.definition === undefined &&
-    Object.entries(state.overrides).some(([name, value]) => name.startsWith(TOKEN_PREFIX) && !isUnset(value));
-  return { pending, unsavable, saving, notice, save };
+  const unsavable = theme.definition === undefined && sorted.leftOut.length > 0;
+  return {
+    pending: !isEmpty(sorted),
+    leftOut: sorted.leftOut,
+    unsavable,
+    saving: record?.saving ?? false,
+    notice: current ? record.notice : null,
+    save,
+  };
 }

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { bakeCursor } from './bake';
 import { markedGlyph, placeCursorPath } from './mark';
 import { cursorPaintOps } from './paint';
-import { CURSOR_HALO, CURSOR_INK, haloFitsInBox } from './types';
+import { haloFitsInBox } from './fit';
+import { CURSOR_HALO, CURSOR_INK } from './types';
 import type { CursorGlyph, CursorMark } from './types';
 
 const BASE: CursorGlyph = {

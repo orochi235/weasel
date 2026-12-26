@@ -16,6 +16,34 @@ describe('createPaintedCursorState', () => {
     expect(state.current()?.cursor).toEqual(ring);
   });
 
+  it("keeps each writer's override apart: the last one written shows, and clearing one withdraws only its own", () => {
+    const state = createPaintedCursorState();
+    state.setBase(ring);
+    state.setPointer(4, 5);
+    const [a, b] = [{}, {}];
+    const turned = { ...ring, angle: 1 };
+    state.setOverride(turned);
+    state.setOverride('none', a);
+    state.setOverride({ ...ring, angle: 2 }, b);
+    expect(state.getOverride()).toEqual({ ...ring, angle: 2 });
+    expect(state.getOverride(a)).toBe('none');
+    state.setOverride(null, b);
+    expect(state.getOverride()).toBe('none');
+    state.setOverride(null);
+    expect(state.getOverride()).toBe('none');
+    state.setOverride(null, a);
+    expect(state.current()?.cursor).toEqual(ring);
+    state.setOverride(turned, a);
+    state.setOverride('none');
+    state.setOverride(turned, a);
+    expect(state.getOverride()).toEqual(turned);
+    const changed = vi.fn();
+    state.subscribe(changed);
+    state.clearOverrides();
+    expect([state.getOverride(), state.getOverride(a)]).toEqual([null, null]);
+    expect(changed).toHaveBeenCalledTimes(1);
+  });
+
   it("paints nothing under a 'none' override, the base included", () => {
     const state = createPaintedCursorState();
     state.setBase(ring);

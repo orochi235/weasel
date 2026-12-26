@@ -1,9 +1,10 @@
 import { closeCssComment } from './cssTokens';
 import { fallbackKeyword } from './fallback';
-import { drawnCursorPath, readCursorPath } from './path';
+import { FIT_EPSILON, cursorOverflow, rotationFitsInBox } from './fit';
+import { readCursorPath } from './path';
 import { chromeLineWidthScale, cursorPaintOps } from './paint';
 import type { CursorPaintOp } from './paint';
-import { CURSOR_ANGLE_STEPS, CURSOR_MAX_CSS_PX, FIT_EPSILON, cursorOverflow, glyphPaths, rotationFitsInBox } from './types';
+import { CURSOR_ANGLE_STEPS, CURSOR_MAX_CSS_PX, glyphPaths } from './types';
 import type { CursorGlyph } from './types';
 import { wrapPositive } from '@weasel-js/geom';
 import { createPart } from '@weasel-js/registry';
@@ -94,9 +95,20 @@ export function paintAngleFor(glyph: CursorGlyph, angle: number): number {
   return rotationStep(glyph, angle) === 0 && !turnable(glyph) ? 0 : angle;
 }
 
-/** A value as a double-quoted XML attribute's text. */
-const attr = (v: string | number): string =>
-  String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+/** Characters XML 1.0 forbids, the form feed aside. With `u`, a surrogate matches only when it is unpaired. */
+const NOT_XML = /[\0-\x08\x0b\x0e-\x1f\ud800-\udfff\ufffe\uffff]/u;
+
+/** A value as a double-quoted XML attribute's text. A form feed, whitespace in path data and in a CSS color alike, is
+ *  written as a space; any other character XML forbids throws a `RangeError`, as the image could not be read. */
+const attr = (v: string | number): string => {
+  const text = String(v).replace(/\f/g, ' ');
+  const bad = NOT_XML.exec(text);
+  if (bad) {
+    const code = bad[0].codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0');
+    throw new RangeError(`a cursor glyph holds U+${code}, which an SVG image cannot: ${JSON.stringify(text)}`);
+  }
+  return text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+};
 
 /** One paint op as an SVG element. */
 function renderOp(op: CursorPaintOp): string {
@@ -105,7 +117,7 @@ function renderOp(op: CursorPaintOp): string {
     ? ` stroke="${attr(op.stroke.color)}" stroke-width="${attr(op.stroke.width)}"` +
       ` stroke-linecap="round" stroke-linejoin="round"`
     : '';
-  return `<path d="${attr(drawnCursorPath(op.d))}" fill="${attr(fill)}"${stroke}/>`;
+  return `<path d="${attr(op.d)}" fill="${attr(fill)}"${stroke}/>`;
 }
 
 /** What a baked image holds, in CSS px but for `angle`. */

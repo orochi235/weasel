@@ -2670,6 +2670,11 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   (b686c535b). It does not report them; nothing in symmetry has a place to.
 - 2026-11-11 (my call, cursor second pass): `placeCursorPath` throws a `RangeError` for a scale or move that makes a
   coordinate `NaN` or infinite (e3481a9d2), as `bakeCursor` refuses an infinite size, rather than dropping the point.
+- 2026-12-25 (the fixer's call, cursor scour fix 1845): `bakeCursor` writes a form feed in a path or an accent's
+  `fill` as a space, which means the same in path data and in a CSS color and which XML allows, and throws a
+  `RangeError` for any other character XML 1.0 forbids (the other C0 controls but tab, newline and carriage return,
+  an unpaired surrogate, U+FFFE and U+FFFF), where the image came out unreadable and the keyword showed. The path
+  reader still takes a form feed, so the painted tier draws such a path. Rejected: refusing the form feed in the reader.
 - 2026-11-24 (my call, cursor audit 85): `bakeCursor` and `cursorFor` bake a blank fallback as `default`, as a
   missing one, and throw a `RangeError` for one holding `;`, `{` or `}`, which no cursor value holds and which makes the
   browser drop the whole declaration. Since cursor audit 88 (2026-11-25) every fallback is checked: one that is not
@@ -2680,8 +2685,11 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   unlike types, or a function given the wrong arguments, refuses the whole fallback. Rejected: literals only. Since
   scour fix 1794 (2026-12-25) the types are CSS's typed arithmetic, an exponent per base dimension that `*` adds and `/`
   subtracts, so an intermediate such as a length squared is taken and only the value's final type is checked:
-  `calc(1px * 2px / 1px / 1px)` is a number hotspot, while `calc(1x * 1x)` is no resolution. Which engines parse
-  such products is unchecked.
+  `calc(1px * 2px / 1px / 1px)` is a number hotspot, while `calc(1x * 1x)` is no resolution. Since scour fix 1845
+  (2026-12-25) the reader follows the whole css-values-4 math grammar: a percentage is a base dimension of its own,
+  which resolves against nothing here, so `calc(50% / 10%)` is a number and a bare `5%` none, and `clamp()` takes
+  `none` for either bound or both, never for its value. `fr` stays refused, as math functions refuse flex. Which
+  engines parse such products, percentage quotients, and open bounds is unchecked.
 - 2026-11-25 (my call, cursor audit 86): `resolveCursor` throws that `RangeError` on every tier, a painted spec
   included, so whether a spec is valid does not turn on its size. A painted cursor carries its fallback, which a
   cursor sink with no painted layer shows in place of `none` (cursor audit 88).
@@ -2727,7 +2735,19 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   base shows `rest`. It asks the element by clearing the inline value, assigning, and reading it back, then puts the
   value and priority back; it remembers the verdict for the last 64 strings, and takes every value when there is no
   element. Rejected: comparing the style before and after, which cannot tell a refusal from an unchanged value, and
-  refusing in `resolveCursor`, whose bare strings pass through by type.
+  refusing in `resolveCursor`, whose bare strings pass through by type. Since scour fix 1845 (2026-12-25) the
+  verdicts are each element's own, so a replacement element or adapter is asked afresh; `rest` is asked too, only
+  when it would show, and a refused `rest` writes `''`, so a cleared override is removed rather than left showing.
+  Every style assignment, the question's included, can run host code that writes the sink again: the outer write
+  then stops, writing neither tier from what it read before, and a question it left halfway is put back first, so
+  the value it was trying is never taken for the element's own.
+- 2026-12-25 (the fixer's call, cursor scour fix 1845): a `PaintedCursorState` keeps one override entry per writer,
+  in the order written: `setOverride(cursor, owner?)` sets or, with null, withdraws `owner`'s entry (any object; none
+  is the anonymous writer's), the entry written last shows, and `clearOverrides()` withdraws them all, for the sink
+  that owns the base and with it the slot. `getOverride()` answers the one showing, `getOverride(owner)` that
+  writer's. A cursor sink writes under an owner of its own and keeps no `prior`, so clearing its override never puts
+  back one withdrawn since, nor hides one written later. Rejected: a unique token per write, which still restores a
+  withdrawn override when two sinks clear in the order they wrote.
 - Open (dither second pass, 2026-11-11): `dither()` takes an output grid whose pitch is 0, `NaN`, or infinite, as
   `deviceGrid` gives for a view scaled to 0, and passes it to the shader, which divides by it. No ruling on whether
   it throws, draws nothing, or falls back to the screen grid.
@@ -8125,6 +8145,20 @@ Calls the lanes made without a ruling:
   ratio, and step when its base differs by an axis, as the font scale's does by density. A definition holds one rule
   for every density, so the switch would regenerate the others from bases set for the old rule
   (`forge.shell.cssVars~b1` D32).
+- 2026-12-25 (the ruling's direction, built by the fixer, scour fix 1845): an edit of the same kind to a scale whose
+  base differs by an axis branches the edited factor list, ratio, or step on that axis, keeping the old value at every
+  other axis value, rather than refusing; likewise the base where the rule differs by an axis. The axes are those the
+  param reads along the trial's path, through seeds; a param naming a seed is branched instead of writing the shared
+  seed. A rule the definition already generates the same steps with at the edited base is not written, so switching
+  the rule away and back saves nothing. A change of kind is still refused, since a kind cannot branch
+  (`forge.shell.cssVars` D44).
+- 2026-12-25 (the ruling's direction, built by the fixer, scour fix 1845): the CSS Vars panel shows a theme token
+  at the value the trial's own root computes, which the frame's vars report now carries for every manifest token the
+  root gives a value, marked `unreferenced` where no stylesheet reads it so the Story tab is unchanged. Having
+  `ShellConfig.trialTheme` return a `Theme` was the alternative. Until a report arrives the value comes from the
+  trial's theme as the page last wrote it, at the trial's axis values; a theme with no definition shows the token
+  unset rather than weasel's value. An in-document trial's watch also observes the head, so tokens regenerated in
+  place there are reported (`forge.shell.cssVars` D38, D39).
 - 2026-12-23 (the ruling's direction, built by the fixer): saving an edited scale removes a pin on any step the scale
   generated, for the density or other axis values the trial shows, so the theme gives what the trial showed. Writing
   the generated value as another pin was the alternative, and would detach the step from its scale for good (D21).

@@ -12,7 +12,7 @@ export { isColorModePreference, type ColorMode, type ColorModePreference } from 
 export { fromDtcg, type DtcgDocument } from './model/dtcg/fromDtcg';
 export { derivableAxisChoices, enumerateAxisChoices, fullAxisChoice, isByAxis, axisChoiceKey, type AxisDef, type AxisDefs, type AxisValue, type ByAxis, type AxisChoice, type Varying } from './model/axes';
 export type { ThemeDefinition, PinValue, PinObject } from './model/definition';
-export { parseTokenValue, serializeTokenValue } from './model/dtcg/value';
+export { keepNumberness, parseTokenValue, serializeTokenValue, textTypeOf, tokenValueFromText } from './model/dtcg/value';
 export { tokenGroupOf } from './model/tokenGroup';
 export type { RawToken, FlatTokens, TokenValue } from './model/dtcg/types';
 export type { BakedTheme } from './engine/bake';

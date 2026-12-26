@@ -157,18 +157,38 @@ export interface UnsavedScale {
   readonly edit: ScaleEdit;
 }
 
+/** An edited scale, and why it cannot be saved as one, or null where it can as far as the trial's overrides go. */
+export interface EditedScale extends UnsavedScale {
+  readonly refused: string | null;
+}
+
 /**
- * The edited scales a save writes, each with the steps that still hold what its edit generated. A step edited by hand
- * after its scale is left to be pinned over the scale. A scale with a step reset to the theme's value, or emptied, is not saved,
- * since the step would then show the edit's value where the trial showed the theme's; nor is one no step of which
- * holds what it generated, whose base and seeds would change tokens the trial never showed changed.
+ * Each edited scale, with the steps that still hold what its edit generated, which are never hand edits. A step edited
+ * by hand after its scale is left to be pinned over the scale. A scale with a step reset to the theme's value, or
+ * emptied, is refused, since the step would then show the edit's value where the trial showed the theme's; so is one
+ * no step of which holds what it generated, whose base and seeds would change tokens the trial never showed changed,
+ * and one whose steps no longer match the theme's.
  */
-export function unsavedScales(edited: Readonly<Record<string, TokenScale>>, overrides: Readonly<Record<string, string>>): UnsavedScale[] {
-  return SCALE_SOURCES.flatMap((source): UnsavedScale[] => {
+export function editedScales(edited: Readonly<Record<string, TokenScale>>, overrides: Readonly<Record<string, string>>): EditedScale[] {
+  return SCALE_SOURCES.flatMap((source): EditedScale[] => {
     const edit = getOwn(edited, source.group);
-    if (!fits(source, edit) || !source.tokens.every((name) => overrideValue(overrides, name) !== undefined)) return [];
+    if (edit === undefined) return [];
     const { name, group } = source;
-    const tokens = scaleValues(source, edit).filter(([token, value]) => getOwn(overrides, token) === value).map(([token]) => token);
-    return tokens.length === 0 ? [] : [{ name, group, tokens, edit: { base: edit.base, rule: edit.rule } }];
+    const asEdit = { base: edit.base, rule: edit.rule };
+    if (!fits(source, edit)) return [{ name, group, tokens: [], edit: asEdit, refused: 'its steps no longer match the theme’s' }];
+    const tokens = scaleValues(source, edit)
+      .filter(([token, value]) => overrideValue(overrides, token) === value)
+      .map(([token]) => token);
+    const refused = !source.tokens.every((token) => overrideValue(overrides, token) !== undefined)
+      ? 'a step of it was reset or emptied, which the scale would then change'
+      : tokens.length === 0
+        ? 'every step of it was edited by hand since'
+        : null;
+    return [{ name, group, tokens, edit: asEdit, refused }];
   });
+}
+
+/** The edited scales a save can write as far as the trial's overrides go: {@link editedScales} less those refused. */
+export function unsavedScales(edited: Readonly<Record<string, TokenScale>>, overrides: Readonly<Record<string, string>>): UnsavedScale[] {
+  return editedScales(edited, overrides).flatMap(({ refused, ...scale }) => (refused === null ? [scale] : []));
 }

@@ -1,5 +1,6 @@
 import { THEME_SOURCES, type ThemeDefinition } from '@weasel-js/theme';
 import { describe, expect, it } from 'vitest';
+import { derive } from '@weasel-js/theme/engine';
 import { applyScaleEdits, selectionFor } from './saveScales';
 
 const weasel = THEME_SOURCES.weasel as ThemeDefinition;
@@ -63,8 +64,48 @@ describe('applyScaleEdits', () => {
       ),
     );
     expect(next.scales?.space).toMatchObject({ base: 3, step: 4 });
-    expect(next.scales?.['font-size']?.factors).toEqual([0.7, 0.77, 0.85, 1, 1.23, 1.54]);
+    const densities = Object.keys(weasel.axes?.density?.values ?? {});
+    expect(next.scales?.['font-size']?.factors).toEqual({
+      by: 'density',
+      ...Object.fromEntries(densities.map((d) => [d, d === 'comfortable' ? [0.7, 0.77, 0.85, 1, 1.23, 1.54] : fontFactors])),
+    });
     expect(next.seeds).toEqual(weasel.seeds);
+  });
+
+  it('keeps every other density’s steps when a rule is edited under a base that differs by density', () => {
+    const at = { mode: 'dark', density: 'comfortable' };
+    const next = saved(applyScaleEdits(weasel, { 'font-size': { base: comfortableBase, rule: { kind: 'factors', factors: [0.7, 0.8, 0.9, 1, 1.3, 1.6] } } }, at));
+    for (const density of Object.keys(weasel.axes?.density?.values ?? {})) {
+      if (density === 'comfortable') continue;
+      const steps = (def: ThemeDefinition) => Object.entries(derive(def, { mode: 'dark', density }).tokens).filter(([name]) => name.startsWith('font-size-'));
+      expect(steps(next)).toEqual(steps(weasel));
+    }
+  });
+
+  it('writes no rule when the definition’s own rule gives the same steps at the edited base, as a rule switched away and back does', () => {
+    const refit = fontFactors.map((f) => Math.round(comfortableBase * f) / comfortableBase);
+    expect(refit).not.toEqual(fontFactors);
+    const next = saved(applyScaleEdits(weasel, { 'font-size': { base: comfortableBase, rule: { kind: 'factors', factors: refit } } }, { density: 'comfortable' }));
+    expect(next).toEqual(weasel);
+  });
+
+  it('branches a rule that names a seed rather than writing the shared seed, and a base under a rule that differs by axis', () => {
+    const def: ThemeDefinition = {
+      name: 't',
+      axes: { density: { default: 'a', values: { a: {}, b: {} } } },
+      seeds: { r: 2 },
+      scales: {
+        gap: { steps: ['1', '2'], base: { by: 'density', a: 2, b: 3 }, ratio: '{seeds.r}' },
+        pad: { steps: ['1', '2'], base: 4, step: { by: 'density', a: 1, b: 2 } },
+      },
+    };
+    const next = saved(
+      applyScaleEdits(def, { gap: { base: 2, rule: { kind: 'ratio', ratio: 3 } }, pad: { base: 5, rule: { kind: 'step', step: 1 } } }, { density: 'a' }),
+    );
+    expect(next.seeds).toEqual({ r: 2 });
+    expect(next.scales?.gap?.ratio).toEqual({ by: 'density', b: '{seeds.r}', a: 3 });
+    expect(next.scales?.pad?.base).toEqual({ by: 'density', b: 4, a: 5 });
+    expect(derive(next, { density: 'b' }).tokens).toEqual(derive(def, { density: 'b' }).tokens);
   });
 
   it('refuses a referenced param when the axis it varies by is not known', () => {

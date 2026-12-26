@@ -17,7 +17,7 @@ import { Button } from '@weasel-js/ui/components/Button';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { Icon } from '@weasel-js/ui/components/Icon';
 import { icon } from '../../icons.gen';
-import { type Dispatch, type SetStateAction, useCallback, useContext, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { type Dispatch, type SetStateAction, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { getOwn } from '@weasel-js/registry';
 import type { StoryGlobals } from '../../protocol/messages';
 import { GLOBALS_KEY } from '../globals';
@@ -29,6 +29,7 @@ import { type ShowToken, useRevealToken } from './reveal';
 import { SectionJump } from './SectionJump';
 import { scalesFor } from './themeScales';
 import { DEFAULT_THEME, TOKEN_PREFIX, useTrialTheme } from './trialTheme';
+import { keepSavesOf } from './saveRecords';
 import { type ThemeSave, useThemeSave } from './useThemeSave';
 import { useListedTokens } from './useListedTokens';
 import { useStoryTokens } from './useStoryTokens';
@@ -85,7 +86,7 @@ function TrialVarsPanel({ globals = NO_GLOBALS, themeName = DEFAULT_THEME, theme
   );
 
   const theme = useTrialTheme(themeName, globals);
-  const themeTokens = useThemeTokens(globals, frame.vars);
+  const themeTokens = useThemeTokens(theme, frame.vars);
   const story = useStoryTokens(frame.vars);
   const tokens = tab === 'theme' ? themeTokens : story.tokens;
   const listRef = useRef<HTMLDivElement>(null);
@@ -98,7 +99,7 @@ function TrialVarsPanel({ globals = NO_GLOBALS, themeName = DEFAULT_THEME, theme
   const { showUnused, setShowUnused } = story;
   const unhide = useCallback(
     (name: string) => {
-      if (showUnused || !frame.vars.some((v) => v.name === name)) return false;
+      if (showUnused || !frame.vars.some((v) => v.name === name && !v.unreferenced)) return false;
       setShowUnused(true);
       return true;
     },
@@ -123,7 +124,7 @@ function TrialVarsPanel({ globals = NO_GLOBALS, themeName = DEFAULT_THEME, theme
   );
 
   const state = useMemo(() => ({ overrides, scales: edited }), [overrides, edited]);
-  const { save, ...saveRow } = useThemeSave({ theme, themeApi, state, history });
+  const { save, ...saveRow } = useThemeSave({ theme, themeApi, state, history, trialId });
   const onCollapsedChange = useCallback(
     (category: TokenCategory, collapsed: boolean) => setFolds((prev) => ({ ...prev, [category]: collapsed })),
     [setFolds],
@@ -221,9 +222,9 @@ interface SaveRowProps extends Omit<ThemeSave, 'save'> {
   readonly onSave: () => void;
 }
 
-/** The Save to theme button while there is something to save, or why it cannot be, and what the last save said. */
-function SaveRow({ pending, unsavable, saving, notice, onSave }: SaveRowProps) {
-  if (!pending && !unsavable && !notice) return null;
+/** The Save to theme button while there is something to save, the edits a save leaves out and why, and what the last save said. */
+function SaveRow({ pending, leftOut, unsavable, saving, notice, onSave }: SaveRowProps) {
+  if (!pending && leftOut.length === 0 && !notice) return null;
   return (
     <div className="fg-css-vars__save">
       {pending ? (
@@ -231,7 +232,17 @@ function SaveRow({ pending, unsavable, saving, notice, onSave }: SaveRowProps) {
           Save to theme
         </Button>
       ) : null}
-      {unsavable ? <p className="fg-css-vars__notice">This theme has no file to save to.</p> : null}
+      {unsavable ? (
+        <p className="fg-css-vars__notice">This theme has no file to save to.</p>
+      ) : leftOut.length > 0 ? (
+        <ul className="fg-css-vars__notice fg-css-vars__left-out" aria-label={pending ? 'Not saved with the rest' : 'Not saved'}>
+          {leftOut.map(({ names, reason }) => (
+            <li key={names.join(' ')}>
+              {names.join(', ')}: {reason}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {notice ? (
         <p className={`fg-css-vars__notice fg-css-vars__notice--${notice.outcome}`} role={notice.outcome === 'error' ? 'alert' : 'status'}>
           {notice.text}
@@ -260,6 +271,8 @@ function FocusedCssVars() {
   const declared = useDeclaredGlobals(record?.id ?? null);
   const globals = useTrialGlobals((record?.config as Record<string, unknown> | null | undefined)?.[GLOBALS_KEY], declared);
   const themeOf = useContext(TrialThemeContext);
+  // A trial's last save outcome is kept with it, until it closes.
+  useEffect(() => keepSavesOf(new Set(trials.map((trial) => trial.id))), [trials]);
   if (!record) return null;
   const instrument = instruments.find((i) => i.name === record.instrumentName);
   return (

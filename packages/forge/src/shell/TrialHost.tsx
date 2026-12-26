@@ -16,6 +16,7 @@ import { auditElement } from '../frame/a11y';
 import { createA11yHighlighter } from '../frame/a11yHighlight';
 import { afterPaint } from '../frame/afterPaint';
 import { type CssVarsWatch, watchCssVars } from '../frame/cssVarsWatch';
+import { THEME_TOKENS } from '../frame/themeTokens';
 import type { FrameSetup } from '../frame/FrameController';
 import { useNearViewport } from '@weasel-js/react';
 import { IN_VIEW_MARGIN } from './inViewMargin';
@@ -116,6 +117,7 @@ export function TrialHost({ layout, setup, config, children, hostRef, onRendered
     const vars = watchCssVars(doc, overrides, (report) => trialId && frames?.report(trialId, report), {
       under: host,
       root: host,
+      tokens: THEME_TOKENS,
     });
     varsRef.current = vars;
 

@@ -1,6 +1,7 @@
 import type { TokenScaleRule } from '@weasel-js/labkit';
 import { isByAxis, type AxisDefs, type AxisChoice, type ThemeDefinition } from '@weasel-js/theme';
-import { getOwn, setOwn } from '@weasel-js/registry';
+import { scale as generateScale } from '@weasel-js/theme/engine';
+import { deepEqual, getOwn, setOwn } from '@weasel-js/registry';
 import type { StoryGlobals } from '../../protocol/messages';
 
 /** A scale as the panel left it: what a save writes into the definition. */
@@ -85,6 +86,106 @@ function branchingAxis(root: ThemeDefinition, holder: Holder, key: string | numb
   return seed === undefined || depth > 16 ? undefined : branchingAxis(root, (root.seeds ?? {}) as Holder, seed, depth + 1);
 }
 
+/**
+ * The axes the param at `holder[key]` branches on along the path `selection` reads, itself and through the seeds it
+ * names: every axis value agreeing with `selection` on these reads the same number.
+ */
+function pathAxes(root: ThemeDefinition, holder: Holder, key: string | number, selection: AxisChoice, into = new Set<string>(), depth = 0): Set<string> {
+  let value = ownAt(holder, key);
+  while (isByAxis(value)) {
+    into.add(value.by);
+    const at = getOwn(selection, value.by);
+    if (at === undefined || at === 'by' || !Object.hasOwn(value, at)) return into;
+    value = (value as unknown as Holder)[at];
+  }
+  const seed = typeof value === 'string' ? SEED_REF.exec(value)?.[1] : undefined;
+  return seed === undefined || depth > 16 ? into : pathAxes(root, (root.seeds ?? {}) as Holder, seed, selection, into, depth + 1);
+}
+
+/** `old` where the axes in `axes` read other than `selection` does, and `value` where they all read as it does. */
+function branchOver(old: unknown, axes: readonly string[], value: unknown, root: ThemeDefinition, selection: AxisChoice, where: string): unknown {
+  const [axis, ...rest] = axes;
+  if (axis === undefined) return value;
+  const at = getOwn(selection, axis);
+  if (at === undefined || at === 'by') throw new EditError(`${where} differs by ${axis}, and which ${axis} this trial shows is not known`);
+  const others = Object.keys(getOwn(root.axes ?? {}, axis)?.values ?? {}).filter((v) => v !== at);
+  return { by: axis, ...Object.fromEntries(others.map((v) => [v, old])), [at]: branchOver(old, rest, value, root, selection, `${where}.${at}`) };
+}
+
+/**
+ * Where a param must be branched rather than written where it lives: past its own per-axis branches, on every axis in
+ * `apart` (the other param's) or `covered` (its own, through seeds) that those branches leave out. That is wherever
+ * it reads the same number at axis values that differ on an axis in `apart`, and, with `shared`, wherever it reads a
+ * seed the scale reads elsewhere too, which written would change the scale on those other paths, or a factor list
+ * holds an item that does not differ by every axis in `apart`. Null where it can be written where it lives.
+ */
+function unbranched(
+  holder: Holder,
+  key: string | number,
+  where: string,
+  selection: AxisChoice,
+  apart: ReadonlySet<string>,
+  covered: ReadonlySet<string>,
+  shared: boolean,
+): { slot: Slot; axes: string[] } | null {
+  if (!shared && [...apart].every((axis) => covered.has(axis))) return null;
+  const own = new Set<string>();
+  let slot: Slot = { holder, key, where };
+  for (let value = ownAt(holder, key); isByAxis(value); value = ownAt(slot.holder, slot.key)) {
+    const axis = value.by;
+    own.add(axis);
+    const at = getOwn(selection, axis);
+    if (at === undefined || at === 'by' || !Object.hasOwn(value, at)) {
+      throw new EditError(`${slot.where} differs by ${axis}, and which ${axis} this trial shows is not known`);
+    }
+    slot = { holder: value as unknown as Holder, key: at, where: `${slot.where}.${at}` };
+  }
+  const axes = [...new Set([...apart, ...covered])].filter((axis) => !own.has(axis));
+  return axes.length === 0 && !shared ? null : { slot, axes };
+}
+
+/** How many times `scale` names each seed. */
+function seedRefs(scale: Holder): Map<string, number> {
+  const refs = new Map<string, number>();
+  for (const [, name] of JSON.stringify(scale).matchAll(/\{seeds\.([^}]+)\}/g)) refs.set(name!, (refs.get(name!) ?? 0) + 1);
+  return refs;
+}
+
+/** Whether the param at `holder[key]` reads, along the path `selection` reads, a seed `scale` names more than once. */
+function readsShared(root: ThemeDefinition, holder: Holder, key: string | number, selection: AxisChoice, refs: ReadonlyMap<string, number>, depth = 0): boolean {
+  let value = ownAt(holder, key);
+  while (isByAxis(value)) {
+    const at = getOwn(selection, value.by);
+    if (at === undefined || at === 'by' || !Object.hasOwn(value, at)) return false;
+    value = (value as unknown as Holder)[at];
+  }
+  const seed = typeof value === 'string' ? SEED_REF.exec(value)?.[1] : undefined;
+  if (seed === undefined || depth > 16) return false;
+  return (refs.get(seed) ?? 0) > 1 || readsShared(root, (root.seeds ?? {}) as Holder, seed, selection, refs, depth + 1);
+}
+
+/** The factor list `scale` reads at `selection`, past its per-axis branches; undefined where it has none there. */
+function listAt(scale: Holder, selection: AxisChoice): unknown[] | undefined {
+  let list = ownAt(scale, 'factors');
+  while (isByAxis(list)) {
+    const at = getOwn(selection, list.by);
+    if (at === undefined || at === 'by' || !Object.hasOwn(list, at)) return undefined;
+    list = (list as unknown as Holder)[at];
+  }
+  return Array.isArray(list) ? list : undefined;
+}
+
+/** The axes the rule of `scale` branches on along the path `selection` reads, a factor list's items' seeds included. */
+function ruleAxes(root: ThemeDefinition, scale: Holder, selection: AxisChoice): Set<string> {
+  const kind = kindOf(scale);
+  if (kind === null) return new Set();
+  const axes = pathAxes(root, scale, RULE_KEYS[kind], selection);
+  if (kind !== 'factors') return axes;
+  const list = listAt(scale, selection);
+  list?.forEach((_, i) => pathAxes(root, list as unknown as Holder, i, selection, axes));
+  return axes;
+}
+
 /** The factor list the selection reads, through any per-axis branches. */
 function requireFactors(holder: Holder, where: string, selection: AxisChoice): { list: Holder; where: string } {
   const slot = requireBranch(holder, 'factors', `${where}.factors`, selection);
@@ -132,12 +233,24 @@ function swapRule(scale: Holder, from: string | null, to: string, value: unknown
   if (from === null) setOwn(scale, to, value);
 }
 
+/** The steps `edit` generates for `scale`; undefined where its steps vary by axis. */
+function generated(scale: Holder, edit: ScaleEdit): Record<string, string> | undefined {
+  const steps = scale.steps;
+  if (!Array.isArray(steps) || !steps.every((step) => typeof step === 'string')) return undefined;
+  const { rule } = edit;
+  if (rule.kind === 'factors' && rule.factors.length !== steps.length) return undefined;
+  const by = rule.kind === 'factors' ? { factors: rule.factors } : rule.kind === 'ratio' ? { ratio: rule.ratio } : { step: rule.step };
+  return generateScale(steps, { base: edit.base, ...by });
+}
+
 /**
  * `definition` with each edited scale written back. A number the scale reads through a reference or a per-axis branch
  * is written where it lives — `{seeds.ui-base}` changes the seed, and only the branch for `selection` — so every other
- * axis value keeps its own. Changing a scale's rule kind replaces the rule for every axis value. It is refused when the
- * old rule was anything but a plain literal, since that would flatten it, and when the base differs by axis, since the
- * other values' bases were set for the old kind.
+ * axis value keeps its own. Where the base differs by an axis the edited rule does not branch on, the rule is branched
+ * on it, keeping the old one at every other value, and the base likewise where the rule differs by one; a param that
+ * is a reference to a seed is branched rather than the shared seed written. A rule the definition already gives the same steps with at the edited base is not written.
+ * Changing a scale's rule kind replaces the rule for every axis value. It is refused when the old rule was anything
+ * but a plain literal, since that would flatten it, and when the base differs by axis, since a kind cannot branch.
  */
 export function applyScaleEdits(
   definition: ThemeDefinition,
@@ -160,10 +273,25 @@ export function applyScaleEdits(
       const scale = getOwn(scales, name);
       if (!scales || !scale) throw new EditError(`the theme defines no scale "${name}"`);
       const where = `scales.${name}`;
-      write(requireSlot(root, scale, 'base', `${where}.base`, selection), edit.base);
+      const before = scaleAt(root, name, selection);
+      const baseAxes = pathAxes(root, scale, 'base', selection);
+      const rulesAxes = ruleAxes(root, scale, selection);
+      const refs = seedRefs(scale);
+      const splitBase = unbranched(scale, 'base', `${where}.base`, selection, rulesAxes, baseAxes, readsShared(root, scale, 'base', selection, refs));
+      if (splitBase) {
+        const { slot, axes } = splitBase;
+        requireSlot(root, scale, 'base', `${where}.base`, selection);
+        setOwn(slot.holder, String(slot.key), branchOver(ownAt(slot.holder, slot.key), axes, edit.base, root, selection, slot.where));
+      } else {
+        write(requireSlot(root, scale, 'base', `${where}.base`, selection), edit.base);
+      }
 
-      const { rule } = edit;
       const had = kindOf(scale);
+      // At the edited base the definition's own rule already shows what the trial showed: it is kept, its values
+      // still claimed so that another edit changing a seed it reads is refused.
+      const now = before && generated(scale, { base: edit.base, rule: before.rule });
+      const same = before !== undefined && now !== undefined && deepEqual(now, generated(scale, edit));
+      const rule = same ? before.rule : edit.rule;
       if (had !== rule.kind) {
         const from = had ? RULE_KEYS[had] : null;
         const axis = branchingAxis(root, scale, 'base');
@@ -177,14 +305,34 @@ export function applyScaleEdits(
         swapRule(scale, from, RULE_KEYS[rule.kind], value);
         continue;
       }
-      if (rule.kind === 'factors') {
+      const key = RULE_KEYS[rule.kind];
+      const value = rule.kind === 'factors' ? [...rule.factors] : rule.kind === 'ratio' ? rule.ratio : rule.step;
+      const list = rule.kind === 'factors' ? listAt(scale, selection) : undefined;
+      // Each factor is written where it lives only if it, with the list's own branches, already differs by every axis
+      // the base or another factor does: one that does not would change the scale where those differ.
+      const listAxes = list ? pathAxes(root, scale, 'factors', selection) : undefined;
+      const sharedRule = list
+        ? list.some((_, i) => {
+            const own = pathAxes(root, list as unknown as Holder, i, selection, new Set(listAxes));
+            return readsShared(root, list as unknown as Holder, i, selection, refs) || [...baseAxes, ...rulesAxes].some((axis) => !own.has(axis));
+          })
+        : readsShared(root, scale, key, selection, refs);
+      const split = same ? null : unbranched(scale, key, `${where}.${key}`, selection, baseAxes, rulesAxes, sharedRule);
+      if (split) {
+        const { slot, axes } = split;
+        if (rule.kind === 'factors') {
+          const old = ownAt(slot.holder, slot.key);
+          if (!Array.isArray(old)) throw new EditError(`${slot.where} is not a list`);
+          if (old.length !== rule.factors.length) throw new EditError(`${slot.where} has ${old.length} factors, and the edit ${rule.factors.length}`);
+        }
+        setOwn(slot.holder, String(slot.key), branchOver(ownAt(slot.holder, slot.key), axes, value, root, selection, slot.where));
+      } else if (rule.kind === 'factors') {
         const { list, where: at } = requireFactors(scale, where, selection);
         if ((list as unknown as unknown[]).length !== rule.factors.length) {
           throw new EditError(`${at} has ${(list as unknown as unknown[]).length} factors, and the edit ${rule.factors.length}`);
         }
         rule.factors.forEach((factor, i) => write(requireSlot(root, list, i, `${at}.${i}`, selection), factor));
       } else {
-        const key = RULE_KEYS[rule.kind];
         write(requireSlot(root, scale, key, `${where}.${key}`, selection), rule.kind === 'ratio' ? rule.ratio : rule.step);
       }
     }

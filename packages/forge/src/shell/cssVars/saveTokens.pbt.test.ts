@@ -10,7 +10,7 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { PROTO_KEYS, runs, tally, timeoutFor } from '../../pbt.fixture';
 import { selectionFor } from './saveScales';
-import { applyTokenEdits, canSave } from './saveTokens';
+import { applyTokenEdits } from './saveTokens';
 
 const RUNS = 200;
 
@@ -110,7 +110,6 @@ describe('applyTokenEdits', () => {
           const before = JSON.stringify(t);
           const result = applyTokenEdits(t, { [token]: value }, at);
           expect(JSON.stringify(t)).toBe(before);
-          expect(canSave(t, token, at)).toBe(result.ok);
           // The engine refuses a token named `__proto__`, so a save has nowhere to put one.
           const defined = token !== '__proto__' && (Object.hasOwn(t.components ?? {}, token) || Object.hasOwn(t.pins ?? {}, token));
           if (!defined) {

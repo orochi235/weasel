@@ -62,6 +62,34 @@ describe('cursorPaintOps', () => {
   });
 });
 
+describe('cursorPaintOps draws what the baker draws', () => {
+  const stroked = (d: string, width = 2): CursorGlyph => ({ box: 24, hotspot: [12, 12], paths: [{ role: 'stroke', d, width }] });
+
+  it('leaves out an arc whose ends meet, which a round cap would draw as a dot', () => {
+    expect(cursorPaintOps(stroked('M 12 12 A 3 3 0 0 1 12 12'))).toEqual([]);
+    expect(cursorPaintOps(stroked('M 4 4 L 8 8 A 3 3 0 0 1 8 8')).map((o) => o.d)).toEqual(['M 4 4 L 8 8', 'M 4 4 L 8 8']);
+  });
+
+  it('hands back the authored string itself where it omits nothing, so a cache by `d` still hits', () => {
+    const d = 'M 6 6 L 18 18';
+    for (const op of cursorPaintOps(stroked(d))) expect(op.d).toBe(d);
+  });
+
+  it('emits no op for a zero-width line, though a zero-width stroke keeps its halo', () => {
+    const hidden: CursorGlyph = { ...PENCIL, paths: [PENCIL.paths[0]!, { role: 'detail', d: 'M 15 10 L 17 12', width: 0 }] };
+    expect(cursorPaintOps(hidden).map((o) => o.d)).toEqual([PENCIL.paths[0]!.d, PENCIL.paths[0]!.d]);
+    expect(cursorPaintOps(stroked('M 6 6 L 18 18', 0)).map((o) => o.stroke)).toEqual([{ color: CURSOR_HALO, width: 2.6 }]);
+  });
+
+  it('agrees with the bake on every one of these', () => {
+    for (const glyph of [stroked('M 12 12 A 3 3 0 0 1 12 12'), stroked('M 4 4 L 8 8 A 3 3 0 0 1 8 8'), stroked('M 6 6 L 18 18', 0)]) {
+      const svg = decodeURIComponent(bakeCursor(glyph, {}));
+      const baked = [...svg.matchAll(/<path d="([^"]*)"/g)].map((m) => m[1]);
+      expect(cursorPaintOps(glyph).map((o) => o.d)).toEqual(baked);
+    }
+  });
+});
+
 describe('cursorPaintOps and bakeCursor agree', () => {
   it('paints exactly the members the baker draws, in the same order', () => {
     // The claim the two-renderer design rests on. Compare the `d` sequence:

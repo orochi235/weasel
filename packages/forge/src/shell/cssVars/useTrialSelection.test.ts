@@ -16,3 +16,13 @@ it('keeps the selection while new globals hold the same values', () => {
   rerender({ globals: { mode: 'dark' } });
   expect(result.current).not.toBe(first);
 });
+
+it('leaves out a mode the axis does not offer rather than taking it as the OS scheme', () => {
+  const { result } = renderHook(() => useTrialSelection(axes, { mode: 'sepia' }));
+  expect(Object.hasOwn(result.current, 'mode')).toBe(false);
+});
+
+it('follows the OS scheme for a mode preference', () => {
+  const { result } = renderHook(() => useTrialSelection(axes, { mode: 'auto' }));
+  expect(['light', 'dark']).toContain(result.current.mode);
+});

@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { isByAxis, serializeTokenValue, type ThemeDefinition, type TokenValue } from '@weasel-js/theme';
+import { isByAxis, serializeTokenValue, textTypeOf, tokenValueFromText, type ThemeDefinition, type TokenValue } from '@weasel-js/theme';
 import type { ThemeReferenceError } from '@weasel-js/theme/engine';
 import { Button } from '@weasel-js/ui/components/Button';
 import { Input } from '@weasel-js/ui/components/Input';
 import styles from './ThemeEditor.module.css';
-import { removePin, setPin, textTypeOf, tokenValueFromText } from './theme/model';
+import { removePin, setPin } from './theme/model';
 
 export interface PinRepairProps {
   readonly draft: ThemeDefinition;
