@@ -193,6 +193,17 @@ describe('createValuesSource over another schema', () => {
   });
 });
 
+describe('an alias whose target shares its path with a layout leaf', () => {
+  it('resets to what the schema the alias points into says', () => {
+    const size = (value: number) => ({ kind: 'number', name: 'Size', description: '', default: value });
+    const LAYOUT = { name: 'Layout', children: { size: size(20), sizeControl: { kind: 'alias', name: '', description: '', default: undefined, of: 'size' } } } as unknown as PrefGroup;
+    const OVER = { name: 'Settings', children: { size: size(10) } } as unknown as PrefGroup;
+    const source = createValuesSource(LAYOUT, () => ({ size: 20 }), vi.fn(), { over: OVER });
+    expect(sourceResetPlan(source, ['sizeControl'])).toMatchObject([{ path: 'size', value: 10 }]);
+    expect(sourceResetPlan(source, ['size'])).toEqual([]);
+  });
+});
+
 describe('record source fields', () => {
   const number = { kind: 'number', name: 'Size', description: '', default: 8 } as const;
 
