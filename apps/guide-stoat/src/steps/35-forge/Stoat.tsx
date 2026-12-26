@@ -27,7 +27,7 @@ import { ARRANGE } from '../32-editor/arrange';
 import { omissionNote, useStoatClipboard } from '../28-menus/clipboard';
 import { CommandDialogs } from '../32-editor/CommandDialogs';
 import { useCommands, zoomLimitsOf } from './commands';
-import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, SESSION, createStoatScene } from './document';
+import { FIRST_GRID, GRID_KEY, ID, PAGE_RUN, PAGE_SIZE, SESSION, createStoatScene } from './document';
 import { addBox, canAddBox } from '../27-clipboard/edits';
 import { DispatchLog } from '../14-drags/DispatchLog';
 import { ICONS } from './icons';
@@ -140,7 +140,7 @@ function StoatEditor() {
   // The main canvas's view is state Stoat holds, since the frame's pages need to know which page it is on.
   const [view, setView] = useState<View>(HOME_VIEW);
   // The pages where the page run's layout put them, which one the view is on, and the edits a page takes.
-  const pages = usePages(scene, view, canvasSize, setView);
+  const pages = usePages(scene, view, canvasSize, setView, PAGE_RUN);
   // The view fits the first page once the canvas has a size, and again each time the scene is handed another document.
   // A later resize keeps the view.
   const [documents, setDocuments] = useState(0);

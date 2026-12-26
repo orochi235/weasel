@@ -1,7 +1,8 @@
-import { act, cleanup, fireEvent, render, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { encodeSceneDocument } from '@weasel-js/core';
-import { createFirstScene } from './document';
+import { HOME_VIEW, createScene, encodeSceneDocument, pagesOf, type RectPose } from '@weasel-js/core';
+import { usePages } from '@weasel-js/editor';
+import { PAGE_RUN, PAGE_SIZE, createFirstScene } from './document';
 import { Stoat } from './Stoat';
 
 const held = vi.hoisted(() => ({
@@ -52,4 +53,11 @@ it('keeps the guides when an Open fails', async () => {
   await choose(/^Open/);
   await waitFor(() => expect(status()).toMatch(/^Could not open next\.json/));
   expect(held.guides!.getGuides()).toHaveLength(1);
+});
+
+it("adds a page of Stoat's size to a document with none, not the frame's portrait paper", () => {
+  const scene = createScene<object, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+  const { result } = renderHook(() => usePages(scene, HOME_VIEW, { width: 560, height: 320 }, () => {}, PAGE_RUN));
+  act(() => result.current.add());
+  expect(pagesOf(scene)?.pages).toEqual([expect.objectContaining(PAGE_SIZE)]);
 });
