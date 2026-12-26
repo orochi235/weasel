@@ -1,5 +1,6 @@
 ---
 '@weasel-js/prefs': patch
+'@weasel-js/prefs-kernel': patch
 '@weasel-js/prefs-schema': patch
 ---
 

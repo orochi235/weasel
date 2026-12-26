@@ -141,7 +141,8 @@ export function prefWrites({ source, version, migrations, selection, warnIfClose
     const edited = (record: unknown): unknown => editedRecordOf(leaf, leafRecordOf(source, leaf, record), stored, under, now);
     const record = edited(cache.get(path));
     cache.edit(path, record, {
-      key: compositeKey(Object.entries(under).flat()),
+      // `now` too: the first edit made again settles what a value split some other way becomes, by what was read then.
+      key: compositeKey([under, now].map((selection) => compositeKey(Object.entries(selection).flat()))),
       onto: (records) => {
         const read = migratedRecords(records, migrations);
         return read ? edited(read.get(path)) : record;
