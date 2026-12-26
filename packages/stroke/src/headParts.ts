@@ -22,10 +22,10 @@ export type HeadPartsOptions = Pick<StrokeToPathOptions, 'scale' | 'flattenToler
 
 const isOwn = (paint: MarkerPaint): boolean => paint !== 'line' && paint !== 'none';
 
-/** What `entry`'s fill and outline are painted in, `'none'` for an outline it does not have. */
+/** What `entry`'s fill and outline are painted in, `'none'` for an outline it does not have or whose width paints nothing. */
 const paintsOf = (entry: MarkerEntry): { fill: MarkerPaint; outline: MarkerPaint } => ({
   fill: entry.fill ?? 'line',
-  outline: entry.outline ? entry.outline.paint ?? 'line' : 'none',
+  outline: entry.outline && widthHasInk(entry.outline.width) ? entry.outline.paint ?? 'line' : 'none',
 });
 
 /** Whether `entry` draws a fill or an outline in a paint of its own, so its head is drawn apart, whole. */

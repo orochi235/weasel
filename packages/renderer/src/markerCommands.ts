@@ -68,7 +68,7 @@ function drawsFor(
   const fillLine = (entry.fill ?? 'line') === 'line';
   const ring = entry.outline || undefined;
   const outlineLine = (ring?.paint ?? 'line') === 'line';
-  const stroked = outline && ring
+  const stroked = outline && ring && widthHasInk(ring.width * size)
     ? { paint: outline, width: ring.width * size, cap: 'round' as const, join: 'round' as const }
     : undefined;
   if (fill && stroked && fillLine !== outlineLine) {

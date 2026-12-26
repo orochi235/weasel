@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { cachedMarkerHeads } from './cache/markerCommandCache';
-import { markerDrawCommands } from './markerCommands';
+import { markerDrawCommands, placedMarkerCommands } from './markerCommands';
 import { markerHeads, markerPlacementMap, markerPlacements, markerReach, markerShape, strokeMetricOf, type StrokeSpaces } from '@weasel-js/stroke';
 import { registerMarker, type MarkerEntry } from '@weasel-js/stroke';
 import { PATH_Z, PATH_M, PATH_L, boundsOfPath, flatSubpaths, pathFromD, resolveCorners, transformPath, withCorner, type PolygonPath } from '@weasel-js/geom';
@@ -67,6 +67,20 @@ describe('markerDrawCommands', () => {
     expect(cmds).toHaveLength(1);
     expect(expectPath(cmds[0]).fill).toBeUndefined();
     expect(expectPath(cmds[0]).stroke).toBeDefined();
+  });
+
+  it.each([0, -1, Number.NaN])('emits nothing for an unfilled head whose outline is %s wide', (width) => {
+    const dispose = registerMarker({
+      id: 'app:thin', fill: 'none', outline: { width, paint: PAINT },
+      path: () => pathFromD('M0 0L-2 1L-2 -1Z') as PolygonPath,
+    });
+    try {
+      const unpainted: CommandStroke = { width: 2, markerEnd: 'app:thin' };
+      expect(placedMarkerCommands(LINE, unpainted, 2, undefined, {}, 'own')).toEqual([]);
+      expect(markerDrawCommands(LINE, { ...BASE, markerEnd: 'app:thin' }, 2, undefined)).toEqual([]);
+    } finally {
+      dispose();
+    }
   });
 
   it('emits fill and outline together when an entry declares both', () => {
