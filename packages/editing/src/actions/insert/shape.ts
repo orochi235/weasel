@@ -55,6 +55,20 @@ function reachMinimum(
  *  trail is drawn where the pointer went. */
 const NO_MINIMUM = new Set(['line', 'pencil']);
 
+/** Whether a minimum size (`minSize`) applies to an insert of `kind`, floors its extent and stays on the node. */
+export function takesMinimum(kind: string): boolean {
+  return !NO_MINIMUM.has(kind);
+}
+
+/** Whether `size` is one an insert of `kind` can be placed at: finite on both sides, and positive on both, but for
+ *  a line, which has no area and may be 0 on one side (an axis-aligned line), never on both, and never negative. */
+export function placeableSize(kind: string, size: { width: number; height: number }): boolean {
+  const { width, height } = size;
+  if (!Number.isFinite(width) || !Number.isFinite(height)) return false;
+  if (kind === 'line') return width >= 0 && height >= 0 && (width > 0 || height > 0);
+  return width > 0 && height > 0;
+}
+
 export interface InsertShape {
   bounds: Rect;
   extras: InsertExtras;
@@ -86,7 +100,7 @@ export function insertShape(
     points,
   );
   applyUserRotation(extras, userRotation);
-  const min = NO_MINIMUM.has(kind) ? null : minSizeOf(resolved);
+  const min = takesMinimum(kind) ? minSizeOf(resolved) : null;
   // A radial shape is held to its minimum as drawn, so its box grows to hold the radius that takes.
   const least = min && leastRadius(extras, min);
   if (least !== null) raiseRadius(extras, least);

@@ -1,7 +1,7 @@
 import { defineAction, type Action, type ImmediateParams, type ModifierState } from '@weasel-js/routing';
 import { SNAP_ROLES, snapMods } from '@weasel-js/core/engine';
 import { inPlane, insertLayer, insertSite, minSizeOf } from '@weasel-js/core';
-import { insertShape, isCommittableExtent } from './shape';
+import { insertKind, insertShape, isCommittableExtent, placeableSize, takesMinimum } from './shape';
 import { fitRadialExtras, leastRadius, raiseRadius } from './extras';
 import { clearedSelection, restoreSelection } from './session';
 import type {} from '@weasel-js/core';
@@ -11,8 +11,6 @@ import { INSERT_GROUP } from '../../actionGroups';
 const CLICK_FIELDS = [
   'world', 'press', 'clientX', 'clientY', 'affordance', 'bodyTarget', 'bodyKind', 'mods', 'roles', 'viewId', 'held', 'carry',
 ] as const;
-
-const positiveFinite = (n: number) => Number.isFinite(n) && n > 0;
 
 const NO_KEYS: ModifierState = { alt: false, ctrl: false, meta: false, shift: false };
 
@@ -33,11 +31,14 @@ function clickRoles(params: Readonly<Record<string, unknown>> | undefined) {
  * polygon or star is fitted inside the size, turned to the binding's `rotation` or 0.
  *
  * A `minSize` in the params floors the size, and goes on to the node; a polygon
- * or star grows past the size until its own extent is no smaller. Style
- * params (a shape tool's fill, stroke, …) reach the dep as `extras.style`.
+ * or star grows past the size until its own extent is no smaller. A line or a
+ * pencil takes no minimum, as a drag of one does. Style params (a shape tool's
+ * fill, stroke, …) reach the dep as `extras.style`.
  *
- * A binding with no `size` places nothing: the kind's extent is the tool's to
- * name, and a click has none of its own.
+ * A binding with no `size`, or one not finite and positive on both sides,
+ * places nothing: the kind's extent is the tool's to name, and a click has none
+ * of its own. A line may be 0 on one side (an axis-aligned line), never on both.
+ * The size is judged as asked, before a minimum floors it.
  */
 export const placeAction: Action = inPlane(defineAction({
   id: 'place',
@@ -51,15 +52,19 @@ export const placeAction: Action = inPlane(defineAction({
     run(deps, params) {
       const dep = deps.insert;
       const asked = params?.size;
-      const min = minSizeOf(params);
-      const size = asked && min
-        ? { width: Math.max(asked.width, min.width), height: Math.max(asked.height, min.height) }
-        : asked;
+      const kind = insertKind(params);
       const click = params as ImmediateParams | undefined;
       const pressed = click?.press ?? click?.world;
-      if (!dep || !size || !pressed) return;
+      // The size the binding asked for is judged before any minimum floors it.
+      if (!dep || !asked || !pressed || !placeableSize(kind, asked)) return;
+      // A minimum floors the size as it floors a drag, and not for a kind it does not apply to.
+      const min = takesMinimum(kind) ? minSizeOf(params) : null;
+      const size = min
+        ? { width: Math.max(asked.width, min.width), height: Math.max(asked.height, min.height) }
+        : asked;
+      // A minimum past any finite size places nothing either.
+      if (!placeableSize(kind, size)) return;
       const { x, y } = pressed;
-      if (!(positiveFinite(size.width) && positiveFinite(size.height))) return;
 
       const prior = deps.operands ? [...deps.operands.get()] : [];
       deps.operands?.set([]);

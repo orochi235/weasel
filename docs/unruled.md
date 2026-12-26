@@ -9470,3 +9470,11 @@ Calls the lanes made without a ruling:
   own start (`BusState.rampFrom`, `rampStart`, set by `setGain` from the level the previous ramp had reached, heard or
   not), not from the fader, which a mute or another bus's solo holds at 0. Voices and buses share one helper,
   `rampedValue` (`packages/audio/src/ramp.ts`). A second gain node as the audibility gate was the alternative.
+
+## Audit scour fix 1901 (2026-12-25): editing.actions.insert
+
+- 2026-12-25 (the ruling's direction, editing.actions.insert D56 D35 D61): `place` judges the size the binding asked
+  for before `minSize` floors it, by one per-kind rule in `shape.ts` (`placeableSize`): finite, and positive on both
+  sides, except that a line may be 0 on one side, never both and never negative. A minimum applies by the drag's rule
+  (`takesMinimum`): a line or pencil is not floored and carries no `minSize`, since a line has no area and flooring a
+  100 by 0 line would make it a diagonal. Flooring the line and keeping the minimum on it was the alternative.

@@ -170,7 +170,9 @@ replays the drag with the new params. An insert that had behaviors does not repl
 `placeAction` makes a node at a click: a box of `params.size` centered on the press, snapped through one `point`
 session unless the click held `snap.suspend`, committed through the same `insert` dep. Its params are a
 `PlaceParams`: an insert's, plus `size`. A binding with no `size`, or a size that is not positive and finite,
-places nothing, since a click has no extent of its own. `minSize` floors `size` and goes on to the node. The
+places nothing, since a click has no extent of its own; a line may be 0 on one side (an axis-aligned line), never
+on both and never negative. The size is judged as asked, before `minSize` floors it. `minSize` floors `size` and
+goes on to the node, except for a `line` or `pencil`, which it neither floors nor stays on, as for a drag. The
 extras are the ones a center-mode drag from the press to the size's corner makes, except that a polygon or star
 is fitted inside the size, its radius half the shorter side, turned to `rotation` or 0, then grown about the
 press past `size` where its own extent is short of `minSize`. The selection is
