@@ -29,6 +29,16 @@ function globalStatements(tokens: readonly GlslToken[]): GlslToken[][] {
   return statements;
 }
 
+/** Where the `(` at `open` closes, or `-1`. */
+function closingParen(words: readonly GlslToken[], open: number): number {
+  let depth = 0;
+  return words.findIndex(({ text }, i) => {
+    if (i < open) return false;
+    if (text === '(') depth++;
+    return text === ')' && --depth === 0;
+  });
+}
+
 /** The location a `layout( … )` qualifier names, `undefined` for none, and `null` where it cannot be read. */
 function layoutLocation(words: readonly GlslToken[]): number | undefined | null {
   const at = words.findIndex((w) => w.text === 'location');
@@ -53,7 +63,7 @@ export function vertexInputs(source: string): VertexInput[] | null {
     let i = 0;
     let location: number | undefined;
     if (words[0]?.text === 'layout' && words[1]?.text === '(') {
-      const close = words.findIndex((w) => w.text === ')');
+      const close = closingParen(words, 1);
       if (close < 0) return null;
       const found = layoutLocation(words.slice(2, close));
       if (found === null) return null;

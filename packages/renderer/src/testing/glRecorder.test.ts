@@ -381,6 +381,18 @@ describe('a link', () => {
     expect(gl.getAttribLocation(program, 'a_commented')).toBe(-1);
   });
 
+  it('reads a layout location written with parentheses, and the qualifiers after it', () => {
+    const { gl, program } = linked([
+      '#version 300 es',
+      '#define SLOT(n) ((n) + 1)',
+      'layout(location = (1 + 2)) in vec2 a_position;',
+      'layout(location = SLOT(4)) in vec2 a_uv;',
+      'void main() { gl_Position = vec4(a_position, a_uv); }',
+    ].join('\n'));
+    expect(gl.getAttribLocation(program, 'a_position')).toBe(3);
+    expect(gl.getAttribLocation(program, 'a_uv')).toBe(5);
+  });
+
   it('takes the source the shader last compiled and the bindings as they stood at the link', () => {
     const { gl, program, shader } = linked('#version 300 es\nin vec2 a_position;\nvoid main() { vec2 p = a_position; }');
     gl.shaderSource(shader, '#version 300 es\nlayout(location = 5) in vec2 a_position;\nvoid main() { vec2 p = a_position; }');
