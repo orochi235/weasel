@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
-import type { CustomKinds } from '@weasel-js/prefs/edit';
+import { namedPrefType, type PrefBoolean, type PrefNumber } from '@weasel-js/prefs';
+import { KitSettingsProvider } from '@weasel-js/react';
+import { benchKinds, type CustomKinds } from '@weasel-js/prefs/edit';
 import type { LeafRenderer } from '@weasel-js/ui';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { isApplePlatform } from '@weasel-js/gestures';
@@ -61,5 +63,54 @@ describe('KindEditor', () => {
     expect(card('Preferences form').getByRole('status', { name: 'Stars' })).toHaveTextContent('★★★');
     settle(within(screen.getByRole('region', { name: 'Attributes' })).getByRole('spinbutton', { name: 'Default' }), '5');
     expect(card('Bar').getByRole('status', { name: 'Stars' })).toHaveTextContent('★★★★★');
+  });
+
+  describe('an edit in the inspector', () => {
+    const Slider = namedPrefType('Slider', { kind: 'number', name: 'Amount', description: '', default: 0, min: 0, max: 100, control: 'slider' } as PrefNumber);
+    const slider = (title: string) => card(title).getByRole('slider');
+    const letGo = (el: HTMLElement) => fireEvent(el, new Event('change', { bubbles: true }));
+    const drag = (el: HTMLElement, ...values: number[]) => values.forEach((value) => fireEvent.input(el, { target: { value: String(value) } }));
+    const button = (name: string) => screen.getByRole('button', { name });
+    // No two steps are close enough together to be joined.
+    const mount = () => renderWithIcons(
+      <KitSettingsProvider value={{ history: { coalesceMs: 0 } }}><KindEditor types={[Slider]} startOn={benchKinds({}, [Slider]).types[0]!.value} /></KitSettingsProvider>,
+    );
+
+    it('is one step however long its drag, which the other surfaces take at its end', () => {
+      mount();
+      drag(slider('Node properties'), 20, 40, 60);
+      expect(slider('Preferences form')).toHaveValue('0');
+      expect(button('Undo')).toBeDisabled();
+      letGo(slider('Node properties'));
+      expect(slider('Preferences form')).toHaveValue('60');
+      fireEvent.click(button('Undo'));
+      expect(slider('Node properties')).toHaveValue('0');
+      expect(button('Undo')).toBeDisabled();
+    });
+
+    it('puts back a mixed sample when only its second node takes the edit', () => {
+      const Flag = namedPrefType('Flag', { kind: 'boolean', name: 'Flag', description: '', default: true } as PrefBoolean);
+      renderWithIcons(<KindEditor types={[Flag]} startOn={benchKinds({}, [Flag]).types[0]!.value} />);
+      fireEvent.click(within(screen.getByRole('group', { name: 'Kind tools' })).getByText('Mixed'));
+      const panel = card('Node properties');
+      fireEvent.click(panel.getByRole('switch', { name: 'Flag' }));
+      expect(panel.getByTitle('Mixed')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Reset value' })).toBeDisabled();
+    });
+
+    it('is no step when canceled, and keeps redo', () => {
+      mount();
+      drag(slider('Node properties'), 20);
+      letGo(slider('Node properties'));
+      fireEvent.click(button('Undo'));
+      const range = slider('Node properties');
+      fireEvent.pointerDown(range, { pointerId: 1, button: 0, buttons: 1 });
+      drag(range, 50, 70);
+      expect(range).toHaveValue('70');
+      fireEvent.keyDown(range, { key: 'Escape' });
+      expect(range).toHaveValue('0');
+      expect(button('Undo')).toBeDisabled();
+      expect(button('Redo')).toBeEnabled();
+    });
   });
 });
