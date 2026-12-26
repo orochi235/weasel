@@ -3183,7 +3183,10 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   throws in `bakeCursor` and is painted by `resolveCursor`. Rejected: refusing the turn. Since scour fix 1794
   (2026-12-25) it holds the hotspot's pixel, numbered 0 to the width less one: a hotspot at h px in a box of s px
   gets a pad of at least -h and more than h - s, so one on the far edge, such as [24, 24] at 24, adds a pixel rather
-  than being clamped one pixel off its aim. Rejected: clipping or shifting the glyph.
+  than being clamped one pixel off its aim. Rejected: clipping or shifting the glyph. Since scour fix 2044
+  (2026-12-26) one more than half a pixel past the last pixel, such as [23.75, 12] at 24, adds one too, as it rounds
+  past the image; an exact half keeps the last pixel, so a 1 px glyph aimed at its center stays 1 px. A built-in glyph
+  bakes as before from 2.4 px up. Rejected: padding for the rounded hotspot, which grows that 1 px glyph to 3.
 - 2026-12-23 (the fixer's call, cursor scour fix 1285): a painted cursor shown again under a resting pointer draws at
   once, at the pointer, where it had waited for the next move. While nothing is painted the hover pump leaves the
   store a reader of the last client point (`PaintedCursorState.setPointerFrom`), so it still measures nothing then.
