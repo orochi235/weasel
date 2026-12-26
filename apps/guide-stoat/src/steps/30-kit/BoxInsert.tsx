@@ -17,11 +17,17 @@ declare module '@weasel-js/core' {
   }
 }
 
-/** Whether a box may land on `layer`: not on a locked one, where it could not be edited, nor on a hidden one, where an
- *  entry would add a box nobody sees until the layer is shown. */
-export function takesBox(scene: PresetComponentProps['scene'], layer: string): boolean {
+/** Why a box may not land on `layer`, or null where it may: not on a locked one, where it could not be edited, nor on
+ *  a hidden one, where an entry would add a box nobody sees until the layer is shown. */
+export function boxRefusal(scene: PresetComponentProps['scene'], layer: string): string | null {
   const on = scene.layers.find((l) => l.id === layer);
-  return !on?.locked && on?.visible !== false;
+  if (on?.locked) return `The ${layer} layer is locked`;
+  return on?.visible === false ? `The ${layer} layer is hidden` : null;
+}
+
+/** Whether a box may land on `layer`: where {@link boxRefusal} gives no reason. */
+export function takesBox(scene: PresetComponentProps['scene'], layer: string): boolean {
+  return boxRefusal(scene, layer) === null;
 }
 
 /** A new box's fill and stroke: the insert's style where it names one, `null` painting none, and the colors given
@@ -57,8 +63,11 @@ export function BoxInsert({ scene }: PresetComponentProps) {
     });
     return { site, layer: site.parent === null ? 'boxes' : site.layer };
   };
+  // The answer the commit gives, at the box's middle, which a stencil carry's preview asks so it shows the refusal its
+  // release would meet.
+  useDepSource('stoat.boxLanding', () => (at) => boxRefusal(scene, siteFor(at).layer) ?? true);
   useDepSource('insert', (below): InsertDep => ({
-    // Where an insert at `at` would land, so a carry can show no landing on a locked layer.
+    // Where an insert at `at` would land.
     layer: (at) => siteFor(at).layer,
     // Another kind's node is the covered dep's answer: the Group action asks it for a group's data.
     peek: (bounds, extras, ends) => (extras.kind === 'box' ? null : below()?.peek?.(bounds, extras, ends) ?? null),

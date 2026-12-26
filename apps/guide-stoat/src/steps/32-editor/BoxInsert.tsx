@@ -26,15 +26,21 @@ export function BoxInsert({ scene }: PresetComponentProps) {
   // The same store Stoat opened: the same storage, prefix, and schema.
   const prefs = useStoatPrefs();
   const deps = useDepRegistry();
+  // Why a box, or any insert, may not land, or null where it may: the one test the commit makes, which a stencil
+  // carry's preview asks too, so the carry shows the refusal its release would meet. A locked layer takes no insert,
+  // and the scene throws on one rather than decline it. A hidden one would take a node out of sight.
+  const refusal = (): string | null => {
+    const boxes = scene.layers.find((layer) => layer.id === 'boxes');
+    if (boxes?.locked) return 'The boxes layer is locked';
+    return boxes?.visible === false ? 'The boxes layer is hidden' : null;
+  };
+  useDepSource('stoat.boxLanding', () => () => refusal() ?? true);
   useDepSource('insert', (below): InsertDep => ({
     layer: () => 'boxes',
     // Another kind's node is the covered dep's answer: the Group action asks it for a group's data.
     peek: (bounds, extras, ends) => (extras.kind === 'box' ? null : below()?.peek?.(bounds, extras, ends) ?? null),
     commit(bounds, extras, ends, select) {
-      // A locked layer takes no insert, and the scene throws on one rather than decline it. A hidden one would take it
-      // and show nothing, so it declines too, before anything is minted or written.
-      const boxes = scene.layers.find((layer) => layer.id === 'boxes');
-      if (boxes && (boxes.locked || !boxes.visible)) return null;
+      if (refusal() !== null) return null;
       if (extras.kind !== 'box') return onBoxes(scene, extras.kind, () => below()?.commit(bounds, extras, ends, select) ?? null);
       // A drag whose preview draws nothing, a box of no width or no height, makes no box.
       if (ends && !isInsertPreviewDrawn(insertPreviewExtent({ shape: extras.kind, bounds, extras }))) return null;

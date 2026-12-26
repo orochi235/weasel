@@ -10160,6 +10160,29 @@ Calls the lanes made without a ruling:
   or another Open's completed load, as the ruling has it, but counted by when that document was asked for (an Open's
   by when its file was chosen). So an earlier Open whose file finishes loading while a later picker is up does not
   cancel the later one, whose file was chosen last (`apps.guide-stoat.src.steps.46-chart_2` D26).
+
+## Audit scour fix 1995 (2026-12-26): Chapter 31's connection handle, stencil carry, and File status
+
+- 2026-12-26 (the ruling's direction, scour fix 1995): Stoat's connection handle declares the box it is an edge
+  midpoint of (`edgeOf`), in Chapters 18, 19, 31, 32, and 36, so on a box under six hit radii (48 px) across on screen
+  it is neither drawn nor hit, as the kit's edge resize handles are. In the overview and when zoomed out far enough it
+  disappears, rather than covering a neighbouring box and taking its press; a 120 by 80 box keeps it down to 60%
+  (`apps.guide-stoat.src.steps.31-themes_3` D14).
+- 2026-12-26 (the ruling's direction, scour fix 1995): a stencil carried over a spot where the release would write
+  nothing shows so, as the kit's move shows a container it may not enter: the landing outline refused and a reason at
+  the pointer ('The boxes layer is locked', or hidden). The answer is the box insert's own test, published as the
+  `stoat.boxLanding` dep beside `insert` (`27-clipboard/boxLanding.ts`) and asked at every draw, in every step with a
+  stencil carry (27, 28 and the steps importing it, 31, 46). Chapter 32's box insert, which made no such test, now
+  refuses a locked or hidden boxes layer as Chapters 35 to 47 do. A connect drag or a drawn box on a locked layer still
+  says nothing, as scour fix 1708 left them. This replaces fix 1984's carry that showed no outline at all on a locked
+  layer (`apps.guide-stoat.src.steps.27-clipboard_2` D22): that ruling, the earlier, named a refusal mark as the
+  alternative, and this one, the later, chose it (`apps.guide-stoat.src.steps.31-themes_3` D15).
+- 2026-12-26 (the ruling's direction, scour fix 1995): Stoat's status line, what an Open, a New, a paste, or an Auto
+  layout reports, is one `<output aria-label="File status">` under the canvas, outside every toolbar, in Chapters 30,
+  31, 32, 35, 36, 40, 46, and 47, rather than the File bar's last cell, which a narrow bar folded into its closed More
+  menu, inert and hidden. It is always mounted, one line tall whether empty or not, and cuts a long report short with
+  the whole of it in its title, so its words coming and going move nothing (`apps.guide-stoat.src.steps.31-themes_3`
+  D16).
 ## Audit scour fix 1985 (2026-12-26): Chapter 30's connect drag
 
 - 2026-12-26 (the ruling's direction, scour fix 1985): a connect drag in Chapter 30 let go outside the canvas it began

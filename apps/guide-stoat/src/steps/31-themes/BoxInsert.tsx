@@ -37,8 +37,14 @@ export function BoxInsert({ scene }: PresetComponentProps) {
     });
     return { site, layer: site.parent === null ? 'boxes' : site.layer };
   };
+  // Why a box may not land on `layer`, or null where it may: the one test the commit makes, which a stencil carry's
+  // preview asks too, at the box's middle, so the carry shows the refusal its release would meet. A locked layer takes
+  // no box.
+  const refusalOn = (layer: string): string | null =>
+    (scene.layers.find((l) => l.id === layer)?.locked ? `The ${layer} layer is locked` : null);
+  useDepSource('stoat.boxLanding', () => (at) => refusalOn(siteFor(at).layer) ?? true);
   useDepSource('insert', (below): InsertDep => ({
-    // Where an insert at `at` would land, so a carry can show no landing on a locked layer.
+    // Where an insert at `at` would land.
     layer: (at) => siteFor(at).layer,
     // Another kind's node is the covered dep's answer: the Group action asks it for a group's data.
     peek: (bounds, extras, ends) => (extras.kind === 'box' ? null : below()?.peek?.(bounds, extras, ends) ?? null),
@@ -47,7 +53,7 @@ export function BoxInsert({ scene }: PresetComponentProps) {
       const { site, layer } = siteFor(ends?.site ?? ends?.start ?? { x, y }, ends?.parent);
       // A locked layer takes no insert: null tells the insert it was refused, and the selection the press cleared comes
       // back.
-      if (scene.layers.find((l) => l.id === layer)?.locked) return null;
+      if (refusalOn(layer) !== null) return null;
       if (extras.kind !== 'box') return onBoxes(scene, extras.kind, () => below()?.commit(bounds, extras, ends, select) ?? null);
       // A replay pins the parent its first commit landed in: gone, or refusing the box, it takes none.
       if (site.refused) return null;

@@ -89,7 +89,10 @@ So the handle sits off the right edge of a turned box too, and the affordance ne
 The shapes are `point` (a square of `hitRadiusPx` screen pixels about a point), `rect`, `annulus` (a ring around a
 box, which is how the rotation handle is grabbed), and `outline` (near a path). A point's `standoff` pushes it a
 fixed number of screen pixels off an edge, here 20, so it clears the resize handle at the edge's middle at any
-zoom. The paints are `square`, `annulus`, and `custom`; a region with no paint is hit-only.
+zoom. A point's `edgeOf` names the body it is the middle of an edge of: while that body spans under six hit radii
+on screen, the point is neither painted nor hit, as the kit's own edge resize handles are, so on a box drawn a few
+pixels across, zoomed out or in an overview, the handle cannot cover the box beside it and take its press. The
+paints are `square`, `annulus`, and `custom`; a region with no paint is hit-only.
 
 **`ChromeState`** is what a region reads: `selection`, the selected ids; `boundsOf(id)`, each one's bounds as
 any drag in flight shows them; `multiActive` and `unionBounds`, for one set of handles around a multiple

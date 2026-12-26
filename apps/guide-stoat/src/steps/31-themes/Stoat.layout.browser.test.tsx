@@ -1,10 +1,17 @@
-import { fireEvent, render } from '@testing-library/react';
-import { expect, it } from 'vitest';
+import { fireEvent, render, within } from '@testing-library/react';
+import { expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { colorAt, eachOnCleanPage } from './Stoat.fixture';
 import { Stoat } from './Stoat';
 
 eachOnCleanPage(page);
+
+// The browser's file picker can't be driven from a test: Open gets the file here.
+const disk = vi.hoisted(() => ({ file: null as Blob | null }));
+vi.mock('@weasel-js/storage', async (original) => ({
+  ...await original<typeof import('@weasel-js/storage')>(),
+  pickFile: async () => (disk.file ? new File([disk.file], 'stoat.json') : null),
+}));
 
 const WIDTH_RECORD = 'stoat.prefs.panels.width';
 
@@ -65,4 +72,22 @@ it('holds the width it shows to the frame, and leaves the preference as it was',
   await page.viewport(1280, 800);
   view.container.querySelector<HTMLElement>('div')!.style.width = '1280px';
   await expect.poll(() => seam.getAttribute('aria-valuenow')).toBe('480');
+});
+
+it("shows what Open reported in a frame too narrow for the File bar's every cell", async () => {
+  disk.file = new Blob(['not a document']);
+  const { view } = await inFrame(420);
+  // Menus close on a resize, and the viewport's may arrive after the call that asked for it resolved.
+  await new Promise((done) => setTimeout(done, 100));
+  const bar = within(view.getByRole('menubar', { name: 'Menu bar' }));
+  fireEvent.pointerDown(bar.getByRole('menuitem', { name: 'File' }));
+  fireEvent.click(within(await view.findByRole('menu')).getByRole('menuitem', { name: /^Open/ }));
+  // One status line, outside every bar, so none folds it into a closed More menu, inert and hidden.
+  const status = view.getByRole('status', { name: 'File status' });
+  await expect.poll(() => status.textContent).toMatch(/^Could not open stoat\.json: /);
+  expect(status.closest('[inert], [aria-hidden="true"], [role="toolbar"]')).toBeNull();
+  const { width, height } = status.getBoundingClientRect();
+  expect(width).toBeGreaterThan(0);
+  expect(height).toBeGreaterThan(0);
+  expect(view.queryByRole('menu')).toBeNull();
 });
