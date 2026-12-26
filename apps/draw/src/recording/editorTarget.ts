@@ -1,5 +1,5 @@
 import { asNodeId, pairHistory, restorePairedHistory, type EnteredGroupApi, type ToolsApi } from '@weasel-js/core';
-import type { GuideStore } from '@weasel-js/guides';
+import { rebuildGuideOp, type GuideStore } from '@weasel-js/guides';
 import type { PathEditStore } from '@weasel-js/path-tools';
 import type { ModeMachine } from '@weasel-js/modes';
 import type { RecordedMode } from '@weasel-js/replay';
@@ -33,8 +33,8 @@ export interface EditorRecordingSources {
   pathEdit: Pick<PathEditStore, 'selectedAnchors' | 'setSelectedAnchors'>;
   /** Live symmetry: the group drawn into, and what holds another. */
   symmetry: { held: string | null; hold(id: string | null): void };
-  /** Where the ruler guides are kept. */
-  guides: Pick<GuideStore, 'getGuides' | 'addGuide'> & { clearGuides(): void };
+  /** Where the ruler guides are kept, which a restored guide step writes to. */
+  guides: GuideStore & { clearGuides(): void };
 }
 
 /** What a recording reads and sets aside in draw's editor: `tools` once the canvas has built them, `scene`'s
@@ -74,12 +74,14 @@ export function editorRecordingParts(
       return true;
     },
     modeHoldsEdits: () => machine.holdsEdits() || scene.history.activeJournal?.() != null,
-    pairHistory: () => pairHistory(scene),
-    restoreHistory: (paired) => {
-      const outcome = restorePairedHistory(scene, paired);
-      if (outcome.status !== 'restored') {
-        console.warn(`WeaselDraw: the undo history from before the replay could not be put back (${outcome.status})`);
-      }
+    // Kept whole, guide steps included: it goes back in this session, beside the guides it was taken with.
+    pairHistory: () => pairHistory(scene, { keepSessionOnly: true }),
+    restoreHistory: (paired, of) => {
+      const outcome = restorePairedHistory(scene, paired, { rebuildOp: (name, args) => rebuildGuideOp(guides, name, args) });
+      if (outcome.status === 'restored') return;
+      console.warn(of === 'recording'
+        ? `WeaselDraw: the recording's undo history does not fit its drawing as loaded here (${outcome.status}); it plays without it, so Undo reaches only its own edits`
+        : `WeaselDraw: the undo history from before the replay could not be put back (${outcome.status})`);
     },
     holdSave,
     enteredGroup: () => entered.get(),

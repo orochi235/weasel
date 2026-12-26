@@ -38,6 +38,9 @@ export interface RecordingBaseline<TView = unknown> {
   prefs?: Readonly<Record<string, unknown>>;
   /** The guide lines snapping reads, which live outside the scene. Absent, a replay keeps the host's. */
   guides?: readonly RecordedGuide[];
+  /** The undo stack paired with `scene`, in the host's form, so an Undo the recording holds reaches edits made before
+   *  it began. Absent, a replay starts with an empty one. */
+  history?: unknown;
 }
 
 /** A guide line a recording began with: `axis` `'x'` is a vertical line at `x = offset`, and `span` the stretch on

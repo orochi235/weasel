@@ -71,13 +71,14 @@ describe('recordingIO', () => {
       ...sample,
       scene: {
         ...base, returnTool: null, enteredGroup: 'g', anchors: [0, 3], symmetry: null, prefs: { 'view.snapping': { grid: true } },
+        history: { scene: 'f', history: {} },
         guides: [{ id: 'a', axis: 'x', offset: 4 }, { id: 'b', axis: 'y', offset: -2, span: { min: 0, max: 9 } }],
       },
     };
     expect(await read(full)).toEqual(full);
     for (const bad of [
       { returnTool: 3 }, { enteredGroup: {} }, { symmetry: 1 }, { anchors: [-1] }, { anchors: [0.5] }, { prefs: [] },
-      { guides: [{ id: 'a', axis: 'z', offset: 0 }] }, { guides: [{ id: 'a', axis: 'x' }] }, { guides: [{ id: 'a', axis: 'x', offset: 0, span: {} }] },
+      { history: 'stack' }, { guides: [{ id: 'a', axis: 'z', offset: 0 }] }, { guides: [{ id: 'a', axis: 'x' }] }, { guides: [{ id: 'a', axis: 'x', offset: 0, span: {} }] },
     ]) {
       await expect(read({ ...sample, scene: { ...base, ...bad } })).rejects.toThrow('not an input recording');
     }

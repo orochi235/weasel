@@ -91,6 +91,7 @@ export type {
   SerializedOp,
   SerializedHistoryEntry,
   SerializedHistory,
+  SerializeOptions,
   HistoryLogger,
   HistorySelection,
   HistoryBranch,

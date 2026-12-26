@@ -127,15 +127,28 @@ export interface Stacks {
   nextEntryId: number;
 }
 
+/** What {@link History.serialize} takes. */
+export interface SerializeOptions {
+  /** Keep the `sessionOnly` ops that have a `name`, each saved as any other op is, for a history put back in the same
+   *  session beside what those ops wrote, such as a replay's put-back restoring the guides too. A nameless one is
+   *  still left out, cutting nothing. Default false, as a saved document wants: a reload has none of what they
+   *  change. */
+  keepSessionOnly?: boolean;
+}
+
+/** Which ops a snapshot leaves out without cutting it: every `sessionOnly` op, or with `keep` only nameless ones. */
+const leftOutBy = (keep: boolean) => (op: Op): boolean => op.sessionOnly === true && (!keep || typeof op.name !== 'string');
+
 /** `stacks` as a snapshot: see `History.serialize` for what is left out. */
-export function snapshot(stacks: Stacks, logger: HistoryLogger): SerializedHistory {
+export function snapshot(stacks: Stacks, logger: HistoryLogger, options: SerializeOptions = {}): SerializedHistory {
   const { undoStack, redoStack, forks, floorId, nextEntryId } = stacks;
-  const stateUnder = skippedStates(stacks);
+  const leftOut = leftOutBy(options.keepSessionOnly === true);
+  const stateUnder = skippedStates(stacks, leftOut);
   let total = 0;
   const project = (entries: readonly Entry[]): (SerializedHistoryEntry | null)[] => {
     const saved = entries.filter((e) => !stateUnder.has(e.id));
     total += saved.length;
-    return saved.map((e) => entryToSerial(e, logger));
+    return saved.map((e) => entryToSerial(e, logger, leftOut));
   };
   /** The state `id` names, by the id of the last entry that a snapshot holds at it. */
   const savedState = (id: number): number => {
@@ -174,14 +187,14 @@ export function snapshot(stacks: Stacks, logger: HistoryLogger): SerializedHisto
   };
 }
 
-/** The entries made only of `sessionOnly` ops, each with the id of the state it was made from: without it, the
+/** The entries made only of ops `leftOut` names, each with the id of the state it was made from: without it, the
  *  state it leaves is that one. */
-function skippedStates({ undoStack, redoStack, forks, floorId }: Stacks): ReadonlyMap<number, number> {
+function skippedStates({ undoStack, redoStack, forks, floorId }: Stacks, leftOut: (op: Op) => boolean): ReadonlyMap<number, number> {
   const under = new Map<number, number>();
   /** Walk `entries`, in time order, from state `at`; answers the state they end at. */
   const walk = (entries: Iterable<Entry>, at: number): number => {
     for (const e of entries) {
-      if (isSessionOnly(e)) under.set(e.id, at);
+      if (isLeftOut(e, leftOut)) under.set(e.id, at);
       at = e.id;
     }
     return at;
@@ -192,9 +205,8 @@ function skippedStates({ undoStack, redoStack, forks, floorId }: Stacks): Readon
   return under;
 }
 
-function isSessionOnly({ forwardOps, baseOps }: Entry): boolean {
-  const session = (op: Op): boolean => op.sessionOnly === true;
-  return forwardOps.length > 0 && forwardOps.every(session) && (baseOps === forwardOps || baseOps.every(session));
+function isLeftOut({ forwardOps, baseOps }: Entry, leftOut: (op: Op) => boolean): boolean {
+  return forwardOps.length > 0 && forwardOps.every(leftOut) && (baseOps === forwardOps || baseOps.every(leftOut));
 }
 
 /** Extract node ids from an op's `args`. Handles the common patterns:
@@ -231,10 +243,12 @@ function opToSerial(op: Op): SerializedOp | null {
 }
 
 /** Each op of `ops` a snapshot saves in its wire form, or `null` when one can't be serialized. */
-function opsToSerial(ops: readonly Op[], e: Entry, half: 'forwardOp' | 'baseOp', logger: HistoryLogger): SerializedOp[] | null {
+function opsToSerial(
+  ops: readonly Op[], e: Entry, half: 'forwardOp' | 'baseOp', logger: HistoryLogger, leftOut: (op: Op) => boolean,
+): SerializedOp[] | null {
   const out: SerializedOp[] = [];
   for (const op of ops) {
-    if (op.sessionOnly) continue;
+    if (leftOut(op)) continue;
     const s = opToSerial(op);
     if (s === null) {
       logger.log(`serialize: dropping entry id=${e.id} "${e.label}" — ${half} without name`);
@@ -245,10 +259,9 @@ function opsToSerial(ops: readonly Op[], e: Entry, half: 'forwardOp' | 'baseOp',
   return out;
 }
 
-const savedOp = (op: Op): boolean => !op.sessionOnly;
-
-/** `run` without its `sessionOnly` ops. */
-function savedRun(run: Run): Run {
+/** `run` without the ops `leftOut` names. */
+function savedRun(run: Run, leftOut: (op: Op) => boolean): Run {
+  const savedOp = (op: Op): boolean => !leftOut(op);
   if (run.forwardOps.every(savedOp) && run.baseOps.every(savedOp)) return run;
   if (isPlain(run)) return plainRun(run.forwardOps.filter(savedOp));
   return keptRun(run, (i) => savedOp(run.forwardOps[i]!), (j) => savedOp(run.baseOps[j]!));
@@ -261,13 +274,13 @@ function runToSerial({ forwardOps, baseOps, pairs, repeated }: Run): SerializedR
 /** Project a runtime entry to its serialized form, its `sessionOnly` ops left out, or `null` if any other op in
  *  the entry can't be serialized (we drop the whole entry then — a partially
  *  serializable entry would invert against the wrong baseline on undo). */
-function entryToSerial(e: Entry, logger: HistoryLogger): SerializedHistoryEntry | null {
-  const forwardOps = opsToSerial(e.forwardOps, e, 'forwardOp', logger);
+function entryToSerial(e: Entry, logger: HistoryLogger, leftOut: (op: Op) => boolean): SerializedHistoryEntry | null {
+  const forwardOps = opsToSerial(e.forwardOps, e, 'forwardOp', logger, leftOut);
   if (forwardOps === null) return null;
-  const runs = e.runs?.map(savedRun).filter((run) => run.forwardOps.length + run.baseOps.length > 0);
+  const runs = e.runs?.map((run) => savedRun(run, leftOut)).filter((run) => run.forwardOps.length + run.baseOps.length > 0);
   // An entry whose halves are the same ops holds one list as both, and so does its wire form.
   const split = runs !== undefined && !runs.every(isPlain);
-  const baseOps = split ? opsToSerial(e.baseOps, e, 'baseOp', logger) : forwardOps;
+  const baseOps = split ? opsToSerial(e.baseOps, e, 'baseOp', logger, leftOut) : forwardOps;
   if (baseOps === null) return null;
   return {
     id: e.id, label: e.label, forwardOps, baseOps, pushes: e.pushes, timestamp: e.timestamp,

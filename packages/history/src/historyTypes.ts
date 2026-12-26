@@ -1,7 +1,7 @@
 /** The history engine's public shapes: the controller `createHistory` returns, its options, and the views it hands out. */
 import type { Op } from './op';
 import type { Journal, BeginJournalOptions } from './journal';
-import type { HistoryLogger, SerializedHistory } from './serialized';
+import type { HistoryLogger, SerializedHistory, SerializeOptions } from './serialized';
 import type { HistoryRestoreReport, RebuildOp, RestoreOptions } from './restore';
 
 /** Snapshot of an entry handed to `onEvict` when it permanently leaves the
@@ -216,8 +216,9 @@ export interface History {
    *  the branches forking from an entry it kept. The rest is counted in
    *  `droppedEntries`. A `sessionOnly` op is left out and cuts nothing. A journal still open, active or suspended,
    *  is saved as the entry its commit would record, with any journal open inside it folded in, and the redo stack
-   *  goes as that commit's push would take it. The in-memory stacks aren't modified. */
-  serialize(): SerializedHistory;
+   *  goes as that commit's push would take it. The in-memory stacks aren't modified. `options.keepSessionOnly` keeps the
+   *  `sessionOnly` ops too, saved as any other op. */
+  serialize(options?: SerializeOptions): SerializedHistory;
   /** Replace the current undo + redo stacks with the deserialized contents
    *  of `snapshot`, each op rebuilt through the `rebuildOp` option. An op
    *  nothing rebuilds makes a strict restore (the default) throw

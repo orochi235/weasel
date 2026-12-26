@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { asNodeId, createEnteredGroup, createScene, defaultCommitAdapter, type ToolsApi } from '@weasel-js/core';
-import type { Guide } from '@weasel-js/guides';
+import { createAddGuideOp, type Guide } from '@weasel-js/guides';
 import { createMachinePathEditHost } from '@weasel-js/path-tools';
 import type { ModeMachine } from '@weasel-js/modes';
 import type { DrawScene } from '../drawDocument';
@@ -9,6 +9,8 @@ import * as ops from '@weasel-js/core/ops';
 import { createModeMachine, DEFAULT_MODES } from '@weasel-js/modes';
 import type { WeaselDrawData, WeaselDrawLayer, WeaselDrawPose } from '../drawDocument';
 import { drawToolOptionsNow } from '../toolOptions';
+import { DRAW_LOAD_OPTIONS, reviveSnapshot } from '../persistence';
+import { pagedDrawing } from '../sceneLoading';
 import { baselineOf, countingReplacements, type AfterPlay } from './baseline';
 import { editorRecordingParts } from './editorTarget';
 import { documentReplacements } from '../svgOpenOrder';
@@ -38,6 +40,7 @@ function guideStore() {
   return {
     getGuides: () => list,
     addGuide: (g: Guide) => { list = [...list.filter((x) => x.id !== g.id), g]; },
+    removeGuide: (id: string) => { list = list.filter((x) => x.id !== id); },
     clearGuides: () => { list = []; },
   };
 }
@@ -85,6 +88,46 @@ describe("a replay over draw's editor", () => {
     expect(saves).toEqual({ held: 1, released: 1 });
     scene.history.undo();
     expect(scene.get(asNodeId('rect'))).toBeUndefined();
+  });
+
+  it('carries the undo stack in the recording, so a recorded Undo reaches an edit made before Record, a guide step included', () => {
+    const { scene, host, sources } = editor('keep');
+    // A drawing as draw keeps one, which a recording's load leaves as it is.
+    scene.loadState(pagedDrawing(reviveSnapshot(scene.toJSON())) as never, DRAW_LOAD_OPTIONS);
+    scene.applyBatch([ops.insert({
+      node: { kind: 'mark', layer: 'default', id: asNodeId('later'), pose: { x: 0, y: 0, width: 4, height: 4 }, data: {} },
+    })], 'Draw', defaultCommitAdapter(scene));
+    scene.applyBatch([createAddGuideOp(sources.guides, { id: 'g', axis: 'x', offset: 5 })], 'Add Guide', defaultCommitAdapter(scene));
+    const recorded = JSON.parse(JSON.stringify(host.snapshot())) as ReturnType<typeof host.snapshot>;
+    // Gone by the time the file plays.
+    scene.history.undo();
+    scene.history.undo();
+    scene.history.clear();
+    (host.restore(recorded!) as () => void)();
+    expect([sources.guides.getGuides().map((g) => g.id), scene.get(asNodeId('later')) !== undefined]).toEqual([['g'], true]);
+    scene.history.undo();
+    expect(sources.guides.getGuides()).toEqual([]);
+    scene.history.undo();
+    expect(scene.get(asNodeId('later'))).toBeUndefined();
+  });
+
+  it('puts back the undo stack with its guide steps, so Undo after the replay takes back the guide first', () => {
+    const { scene, host, sources } = editor();
+    scene.applyBatch([createAddGuideOp(sources.guides, { id: 'g', axis: 'x', offset: 5 })], 'Add Guide', defaultCommitAdapter(scene));
+    const putBack = host.restore({ version: 2, scene: EMPTY, view: VIEW } as never) as () => void;
+    putBack();
+    scene.history.undo();
+    expect([sources.guides.getGuides(), scene.get(asNodeId('rect')) !== undefined]).toEqual([[], true]);
+  });
+
+  it("plays without a recording's undo stack, saying so, when its drawing does not load as it was taken", () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { scene, host } = editor('keep');
+    const recorded = JSON.parse(JSON.stringify(host.snapshot())) as ReturnType<typeof host.snapshot>;
+    (host.restore({ ...recorded!, scene: EMPTY }) as () => void)();
+    expect(scene.history.canUndo()).toBe(false);
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/recording's undo history.*mismatched/));
+    warn.mockRestore();
   });
 
   it("keeps the replay's drawing when told to, and lets the autosave go so it is saved", () => {

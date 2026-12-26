@@ -87,8 +87,8 @@ const isGuides = (v: unknown): boolean => Array.isArray(v) && v.every((g) => {
 /** Whether `s` is a baseline replay can restore: none, or a version 2 snapshot holding a scene and a view, with,
  *  where it names them, a tool's id or `null` (and the same for the tool its mode returns to, its entered group and
  *  its symmetry group), a list of selected ids, an object of option values per owner, a mode, a list of anchor
- *  indices, an object of preference values, and a list of guides. The scene, the view and each preference's value
- *  are the host's, of any JSON shape, and its restore checks them. */
+ *  indices, an object of preference values, a list of guides, and an undo stack as an object. The scene, the view,
+ *  each preference's value and the undo stack are the host's, of any JSON shape, and its restore checks them. */
 const isSceneSnapshot = (s: unknown): boolean => {
   if (s === null) return true;
   if (!isObject(s)) return false;
@@ -100,7 +100,8 @@ const isSceneSnapshot = (s: unknown): boolean => {
     && isRecordedMode(b.mode)
     && (b.anchors === undefined || isIndices(b.anchors))
     && (b.prefs === undefined || isObject(b.prefs))
-    && (b.guides === undefined || isGuides(b.guides));
+    && (b.guides === undefined || isGuides(b.guides))
+    && (b.history === undefined || isObject(b.history));
 };
 
 /** RFC 1952 gzip identification: every gzip stream starts with these bytes. */

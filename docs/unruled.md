@@ -9564,3 +9564,8 @@ Calls the lanes made without a ruling:
   toggle inside it never reaches storage; and under the recorded guides, which `'restore'` puts back and `'keep'`
   leaves. The live state a replay depends on is one table of parts in `apps/draw/src/recording/replayState.ts`,
   which the snapshot, the load and the put-back all walk (apps.draw.src.recording D25, D27, D28, D29, D31, D33, D35).
+- 2026-12-26 (the ruling's direction): a recording carries its undo stack, and the put-back restores one, serialized
+  with `keepSessionOnly`, so guide steps stay in it: the guide ops carry a name and args (`GUIDE_OP_NAMES`) and are
+  rebuilt over the live guide store by `rebuildGuideOp`, the guides being put back first. A saved document still
+  leaves them out, as the 2026-12-16 `sessionOnly` ruling has it, since a reload has no guides. A recording whose
+  drawing loads migrated plays without its stack, with a warning (apps.draw.src.recording D24, D34).

@@ -47,6 +47,32 @@ describe('a sessionOnly op', () => {
     expect(back.canUndo()).toBe(false);
   });
 
+  it('is kept, by name, in a snapshot asked to keep session-only ops, and a nameless one still left out cutting nothing', () => {
+    const cell = { x: 0 };
+    const placed: string[] = [];
+    const named = (id: string): Op => ({
+      name: 'place', args: { id }, label: `place ${id}`, sessionOnly: true,
+      apply: () => { placed.push(id); }, invert: () => ({ label: 'unplace', sessionOnly: true, apply: () => { placed.splice(placed.indexOf(id), 1); }, invert: () => named(id) }),
+    });
+    const history = createHistory(null);
+    history.apply(set(cell, 0, 1));
+    history.apply(named('a'));
+    history.apply(guide());
+    history.apply(set(cell, 1, 2));
+    const saved = history.serialize({ keepSessionOnly: true });
+    expect(saved.undoStack.map((e) => e.label)).toEqual(['set 1', 'place a', 'set 2']);
+    expect(saved.droppedEntries).toBe(0);
+    expect(history.serialize().undoStack.map((e) => e.label)).toEqual(['set 1', 'set 2']);
+
+    const back = createHistory(null, {
+      rebuildOp: (name, args) => (name === 'place' ? named((args as { id: string }).id) : set(cell, ...Object.values(args as { from: number; to: number }) as [number, number])),
+    });
+    back.restore(JSON.parse(JSON.stringify(saved)));
+    back.undo();
+    back.undo();
+    expect([cell.x, placed]).toEqual([1, []]);
+  });
+
   it('still undoes and redoes in the session that made it', () => {
     const log: string[] = [];
     const history = createHistory(null);

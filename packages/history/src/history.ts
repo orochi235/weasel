@@ -20,7 +20,7 @@ import { snapshotFault } from './snapshotShape';
 import type { CreateHistoryOptions, History, HistorySelection, RecordEntryOptions } from './historyTypes';
 
 export { touchedIdsOf, withoutSerializedOps } from './serialized';
-export type { HistoryLogger, SerializedHistory, SerializedHistoryEntry, SerializedOp, SerializedRun } from './serialized';
+export type { HistoryLogger, SerializedHistory, SerializedHistoryEntry, SerializedOp, SerializedRun, SerializeOptions } from './serialized';
 export { HistoryRestoreError } from './restore';
 export type {
   HistoryRecovery, HistoryRestoreReport, RebuildContext, RebuildOp, RestoreOptions, UnresolvableOp, UnresolvedOp,
@@ -248,10 +248,10 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
     observe: clock.observe,
     // A journal still open has written to the adapter, so the document saved beside this holds its edits: they are
     // saved as the entries its commit would record, and the state before them stays one undo away.
-    serialize: () => snapshot(withCommits(
+    serialize: (serializeOptions) => snapshot(withCommits(
       { undoStack, redoStack, ...forks.state(), nextEntryId: recorder.nextEntryId() }, journals.pending(),
       { at: now(), branching: options.branching ?? false, limit: historyLimit },
-    ), logger),
+    ), logger, serializeOptions),
     recordEntry(ops: Op[], label: string, options?: RecordEntryOptions): void {
       journals.refuse();
       recordRan(ops, label, options);

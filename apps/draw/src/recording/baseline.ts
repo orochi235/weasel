@@ -32,10 +32,11 @@ export interface RecordingTarget {
   /** Whether the open mode holds edits its discard would take back, or a journal is open. A load refuses a journal,
    *  and leaving the mode for one would end its history session, so Discard could no longer take those edits back. */
   modeHoldsEdits(): boolean;
-  /** The undo stack, paired with the scene as it is now. */
+  /** The undo stack, paired with the scene as it is now, its session-only steps (a guide's) kept. */
   pairHistory(): unknown;
-  /** Put back a stack {@link pairHistory} took, onto the scene it was taken beside; any other scene keeps its own. */
-  restoreHistory(paired: unknown): void;
+  /** Put back a stack {@link pairHistory} took, onto the scene it was taken beside, and say so where it cannot be:
+   *  any other scene, such as a recording's migrated on load, keeps an empty one. `of` says whose stack it is. */
+  restoreHistory(paired: unknown, of: HistorySource): void;
   /** Hold the drawing's autosave, writing any save pending first. Returns the release, which schedules a save. */
   holdSave(): () => void;
   /** The tool leaving the open mode makes active again, null for none; undefined where leaving leaves the tool as it
@@ -61,6 +62,9 @@ export interface RecordingTarget {
   guides(): readonly RecordedGuide[];
   setGuides(guides: readonly RecordedGuide[]): void;
 }
+
+/** Whose undo stack a load puts back: a recording's, or the editor's from before Play. */
+export type HistorySource = 'recording' | 'before Play';
 
 /** `scene()` as a replay loads it, where a load that goes through replaces the document, and a pending Import's
  *  claim on it lapses. The count moves after the load, so one that refuses leaves the claim standing. */

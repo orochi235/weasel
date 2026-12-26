@@ -3,14 +3,14 @@ import type { RecordedGuide, RecordedMode, RecordingBaseline } from '@weasel-js/
 import { flushSync } from 'react-dom';
 import { DRAW_LOAD_OPTIONS } from '../persistence';
 import type { ToolOptionsByOwner } from '../toolOptions';
-import type { RecordingTarget } from './baseline';
+import type { HistorySource, RecordingTarget } from './baseline';
 
 /** The live editor state a replay depends on: what a recording's baseline carries, the scene already decoded, and
  *  what the put-back restores. */
 export interface ReplayState {
   scene: unknown;
   view: View;
-  /** The undo stack paired with `scene`. */
+  /** The undo stack paired with `scene`, session-only steps such as a guide's included. */
   history?: unknown;
   /** The preferences that change what a gesture or a key does, by path. */
   prefs?: Readonly<Record<string, unknown>>;
@@ -33,9 +33,11 @@ type Stage = 'load' | 'over the scene' | 'before the mode' | 'mode' | 'in the mo
 const STAGES: readonly Stage[] = ['load', 'over the scene', 'before the mode', 'mode', 'in the mode', 'view', 'last'];
 
 /** What applying a state knows besides the state: which parts are the user's own, filled in where the recording has
- *  none, and so put back without a warning when they cannot be. */
+ *  none, and so put back without a warning when they cannot be; and whether the state is a recording's or the
+ *  editor's from before Play. */
 interface ApplyCtx {
   own: ReadonlySet<Key>;
+  of: HistorySource;
 }
 
 /**
@@ -71,10 +73,17 @@ export const REPLAY_PARTS: readonly Part<Key>[] = [
     capture: (t) => t.scene.toJSON(),
     apply: (t, scene) => t.scene.loadState(scene as never, DRAW_LOAD_OPTIONS),
   }),
+  // Before the history: a restored guide op closes over the guide store, and undoing it reads what the store holds.
   part({
-    key: 'history', stage: 'load',
+    key: 'guides', stage: 'load', kept: true, inFile: true,
+    capture: (t) => t.guides(),
+    apply: (t, guides) => t.setGuides(guides),
+  }),
+  // A recorded Undo reaches edits made before Record, guide steps included.
+  part({
+    key: 'history', stage: 'load', inFile: true,
     capture: (t) => t.pairHistory(),
-    apply: (t, history) => t.restoreHistory(history),
+    apply: (t, history, { of }) => t.restoreHistory(history, of),
   }),
   // Held before the mode is entered, since `modes.undo` is read on entry, and before the symmetry group is held,
   // since the session writes the axis preference onto it.
@@ -82,11 +91,6 @@ export const REPLAY_PARTS: readonly Part<Key>[] = [
     key: 'prefs', stage: 'over the scene', held: true, inFile: true,
     capture: (t) => t.prefs(),
     apply: (t, prefs) => t.holdPrefs(prefs),
-  }),
-  part({
-    key: 'guides', stage: 'over the scene', kept: true, inFile: true,
-    capture: (t) => t.guides(),
-    apply: (t, guides) => t.setGuides(guides),
   }),
   part({
     key: 'enteredGroup', stage: 'over the scene', kept: true, inFile: true,
@@ -195,7 +199,7 @@ export function withOwnParts(recorded: ReplayState, before: ReplayState): { stat
 export function applyState(
   target: RecordingTarget, state: ReplayState, opts: { hold: boolean; own?: ReadonlySet<Key>; progress?: { loaded: boolean } },
 ): () => void {
-  const ctx: ApplyCtx = { own: opts.own ?? new Set() };
+  const ctx: ApplyCtx = { own: opts.own ?? new Set(), of: opts.hold ? 'recording' : 'before Play' };
   const releases: (() => void)[] = [];
   const release = () => { for (const r of releases.splice(0).reverse()) r(); };
   // Committed now: leaving a mode moves the active tool, which the tool set below must come after; and a mode's

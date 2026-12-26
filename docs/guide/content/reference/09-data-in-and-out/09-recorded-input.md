@@ -68,6 +68,7 @@ interface RecordingBaseline<TView = unknown> {
   symmetry?: string | null;
   prefs?: Readonly<Record<string, unknown>>;
   guides?: readonly RecordedGuide[];
+  history?: unknown;
 }
 ```
 
@@ -86,6 +87,7 @@ interface RecordingBaseline<TView = unknown> {
 | `symmetry` | The symmetry group drawing goes into, `null` while symmetry is off. |
 | `prefs` | Preference values that change what a gesture or a key does, by path, held over the user's own while the replay runs. |
 | `guides` | The guide lines snapping reads, `{ id, axis, offset, span? }` each, which live outside the scene. |
+| `history` | The undo stack paired with `scene`, in the host's form, so an Undo the recording holds reaches edits made before it began. Absent, a replay starts with an empty one. |
 
 Every field past `view` is optional, so a file made before a field existed still plays; an absent one means the
 host's own, as the table says.
@@ -228,7 +230,7 @@ string `key` (keys), or that holds a number, string, or boolean field of the wro
 missing, or is neither `null` nor a version 2 baseline holding `scene` and `view`, or one whose `tool`, `returnTool`,
 `enteredGroup` or `symmetry` is neither a string nor `null`, whose `selection` is not a list of strings, whose
 `toolOptions` is not an object of objects, whose `mode` lacks a string `id` or has a `target` that is not one, whose
-`anchors` are not whole numbers from 0, whose `prefs` is not an object, or whose `guides` are not each a string `id`,
+`anchors` are not whole numbers from 0, whose `prefs` or `history` is not an object, or whose `guides` are not each a string `id`,
 an `axis` of `'x'` or `'y'`, a finite `offset`, and a `span`, if it has one, of a finite `min` and `max`. It rejects an `origin` without a finite `left` and `top`. A file whose viewport names its size `w` and `h`, as
 files saved before 2026-11-17 do, is read as `width` and `height`; a missing size reads as 0.
 

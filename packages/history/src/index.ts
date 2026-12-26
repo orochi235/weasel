@@ -17,6 +17,7 @@ export type {
   SerializedRun,
   SerializedHistoryEntry,
   SerializedHistory,
+  SerializeOptions,
   HistoryLogger,
   HistorySelection,
   HistorySession,

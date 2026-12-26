@@ -166,7 +166,7 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
       const target = Math.max(0, Math.min(total, index));
       return step(() => target !== engine.undoDepth(), () => engine.goto(target));
     },
-    serializeHistory: () => ({ ...engine.serialize(), form: SCENE_HISTORY_FORM }),
+    serializeHistory: (options) => ({ ...engine.serialize(options), form: SCENE_HISTORY_FORM }),
     restoreHistory(snapshot, options = {}) {
       if ((snapshot as Partial<SerializedSceneHistory>).form !== SCENE_HISTORY_FORM) {
         const report = { restored: false, unresolved: [] };

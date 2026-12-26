@@ -1,4 +1,4 @@
-import type { HistoryRestoreReport, RestoreOptions, SerializedHistory, SerializedOp } from '@weasel-js/history';
+import type { HistoryRestoreReport, RestoreOptions, SerializedHistory, SerializedOp, SerializeOptions } from '@weasel-js/history';
 import type { OpRegistry } from 'core/ops/registry';
 
 /** The form a scene's undo entries are recorded in. A serialized history
@@ -21,8 +21,9 @@ export interface SceneHistoryPersistence {
    *  An op handed to `applyBatch` that wrote no scene state is held as
    *  itself, and an entry with a nameless one is dropped. Payload
    *  JSON-safety (e.g. typed arrays inside poses) is the caller's concern.
-   *  Do not call mid-`batch` — the open batch's ops are not yet recorded. */
-  serializeHistory(): SerializedSceneHistory;
+   *  Do not call mid-`batch` — the open batch's ops are not yet recorded. A `sessionOnly` op is left out unless
+   *  `options.keepSessionOnly`, for a history put back in this session beside what those ops wrote. */
+  serializeHistory(options?: SerializeOptions): SerializedSceneHistory;
   /** Replace the undo/redo history from a `serializeHistory()` snapshot.
    *  Call on a scene whose node/layer state already matches the snapshot's
    *  head state (i.e. right after `loadState` from the paired scene
