@@ -10,7 +10,8 @@ import { isPrefSelector } from './splitCheck';
 /**
  * How a store over `leaves` that admits the selectors in `admitted` finds the options one follows. `chainOf` is
  * `undefined` where no selector has parents. It keeps each option's chain, for a selector that has them, until
- * `subscribe` hears its parents change: `changed` is called after that, and what `subscribe` returns ends it. A `lineage`
+ * `subscribe` hears its parents change: `changed` is called after that, and what `subscribe` returns ends it, reporting
+ * any end the app gave that throws. A `subscribe` of the app's that throws ends those before it. A `lineage`
  * entry for anything but an admitted selector is ignored, with a warning.
  */
 export function lineageSource(
@@ -48,13 +49,28 @@ export function lineageSource(
       return chain;
     },
     subscribe: (changed) => {
-      const stops = live.map(([selector, given]) => given.subscribe(() => {
-        chains.get(selector)!.clear();
-        changed();
-      }));
-      return () => {
-        for (const stop of stops) stop();
+      const stops: [selector: string, stop: () => void][] = [];
+      const stopAll = (): void => {
+        for (const [selector, stop] of stops) {
+          try {
+            stop();
+          } catch (error) {
+            console.error(`[prefs] ending the subscription to the parents of "${selector}" threw`, error);
+          }
+        }
       };
+      try {
+        for (const [selector, given] of live) {
+          stops.push([selector, given.subscribe(() => {
+            chains.get(selector)!.clear();
+            changed();
+          })]);
+        }
+      } catch (error) {
+        stopAll();
+        throw error;
+      }
+      return stopAll;
     },
   };
 }

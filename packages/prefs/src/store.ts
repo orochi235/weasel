@@ -1,27 +1,21 @@
-import { createChangeBatch, createKeyedEmitter, deepEqual, getOwn } from '@weasel-js/registry';
+import { getOwn } from '@weasel-js/registry';
 import type { OwnedRecordCache } from '@weasel-js/storage';
 import type { PrefBlend } from './blend';
 import { checkPrefConditions } from './conditionCheck';
-import { autoRecord, isAutoRecord, isEmptyRecord, recordValue } from './stamp';
-import { prefCanAuto, prefStartsAuto } from './autoReset';
+import { isAutoRecord, isEmptyRecord, recordValue } from './stamp';
 import { prefHoldsValue, prefLeaves, VERSION_RECORD, isPrefScope, type PrefChainOf, type PrefLineage, type PrefScope, type PrefSelection, type PrefWeights, type PrefValidator, type PrefGroup, type PrefLeaf } from '@weasel-js/prefs-schema';
 import { setOwnPrefValue } from '@weasel-js/prefs-schema/internal';
-import { createSnapshots, resolveSelection, unsetHeldOf, type Snapshot, type SnapshotSource } from './snapshot';
+import { createSnapshots, resolveSelection, type SnapshotSource } from './snapshot';
 import { lineageSource } from './lineageSource';
 import { readValue, valuesAt } from './readAt';
-import { canPinEmpty } from './leafRecord';
 import { lackingLeaves } from './lackingLeaves';
 import { checkPrefScopes, prefReadSelectors, prefSelectorGroups, prefSelectors, admittedSelectors } from './splitCheck';
 import type { PrefPath, PrefValueAt } from '@weasel-js/prefs-schema';
+import { createStoreTelling, type PrefChange } from './storeTelling';
+import { storeResets } from './storeResets';
 import { prefWrites } from './storeWrites';
 
-/** One leaf changing, as a store subscriber hears it: the value readers now
- *  see, and whether this store or another writer made the change. */
-export interface PrefChange {
-  path: string;
-  value: unknown;
-  origin: 'local' | 'remote';
-}
+export type { PrefChange };
 
 /** Values for one schema, held in memory and persisted behind. */
 export interface PrefsStore<S extends PrefGroup> {
@@ -41,7 +35,10 @@ export interface PrefsStore<S extends PrefGroup> {
   get<P extends PrefPath<S>>(path: P, read?: { weights?: PrefWeights; at?: PrefSelection }): PrefValueAt<S, P>;
   /** On a scoped pref, writes the value the selectors' own values name, or
    *  with `at` the one named with each selector there set to the option given,
-   *  making what is stored the shape its `scopes` declare on the way. A
+   *  which may be one of an enum's groups, or `PREF_ELSE` for the shared value.
+   *  An option a closed list leaves out writes at its nearest ancestor the list
+   *  names, else the shared value. What is stored is made the shape its `scopes`
+   *  declare on the way. A
    *  {@link PrefScope} given as the value replaces the whole of what is held. `undefined` on a leaf that may
    *  read nothing, a clearable one or one whose default is `undefined`, pins it empty; only `reset` stores nothing for
    *  it. On a scoped one it clears the value it names, and clearing the last pins the leaf empty, unless it reads
@@ -146,33 +143,6 @@ function storedRecords(cache: OwnedRecordCache): Record<string, unknown> {
   return tree;
 }
 
-/** What tells a store's subscribers of changed leaves, at once or at the end of a batch, each at the value
- *  `valueOf` gives then. Once closed it tells no one. */
-function createTeller(valueOf: (path: string) => unknown) {
-  const told = createKeyedEmitter<undefined, [PrefChange[]]>();
-  let closed = false;
-  let untold = new Map<string, PrefChange['origin']>();
-  const changes = createChangeBatch(() => {
-    const paths = untold;
-    untold = new Map();
-    if (!closed) told.emit(undefined, [...paths].map(([path, origin]): PrefChange => ({ path, value: valueOf(path), origin })));
-  });
-  return {
-    changed(origins: ReadonlyMap<string, PrefChange['origin']>): void {
-      for (const [path, origin] of origins) untold.set(path, origin);
-      changes.changed();
-    },
-    batch: changes.batch,
-    subscribe(listener: (changes: PrefChange[]) => void): () => void {
-      return closed ? () => {} : told.subscribe(undefined, listener);
-    },
-    close(): void {
-      closed = true;
-      told.clear(undefined);
-    },
-  };
-}
-
 /** Warns of what is wrong with `schema`, whose leaves holding a value are `leaves`. */
 function warnOfSchema(schema: PrefGroup, leaves: ReadonlyMap<string, PrefLeaf>): void {
   for (const { field, at, problem } of checkPrefConditions(schema)) {
@@ -212,18 +182,12 @@ export function createPrefsStore<S extends PrefGroup>(
     leaves, cache: records, selectors: prefSelectors(leaves), readSelectors: prefReadSelectors(leaves), admitted,
     groups: prefSelectorGroups(leaves), chainOf: parents.chainOf, validators, blends,
   };
-  const { current, advance, reread } = createSnapshots(source);
+  const snapshots = createSnapshots(source);
+  const { current } = snapshots;
 
   let stored: { tree: Record<string, unknown>; revision: number } | null = null;
 
-  const telling = createTeller((path) => current().byPath.get(path));
-  const stopCache = cache.subscribe((changes) => {
-    const records = changes.filter((c) => c.name !== VERSION_RECORD);
-    if (records.length === 0) return;
-    const { before, now } = advance();
-    telling.changed(reachedOrigins(records.filter((c) => leaves.has(c.name)), before, now));
-  });
-  const stopParents = parents.subscribe(() => telling.changed(new Map(reread().map((path) => [path, 'local']))));
+  const telling = createStoreTelling(cache, (path) => leaves.has(path), snapshots, parents.subscribe);
 
   let closed = false;
   let warned = false;
@@ -234,6 +198,7 @@ export function createPrefsStore<S extends PrefGroup>(
   };
   const writes = prefWrites({ leaves, cache: records, selectors: source.selectors, readSelectors: source.readSelectors, admitted, groups: source.groups, chainOf: source.chainOf, version, selection: (at) => at ? resolveSelection(source, current().held, at) : current().selection,
     autoHeld: (path) => (current().auto.has(path) ? { held: current().held.get(path) } : undefined), warnIfClosed });
+  const resets = storeResets({ source, current, version, pin: writes.pin, warnIfClosed });
   let closing: Promise<boolean> | undefined;
   return {
     schema,
@@ -241,42 +206,15 @@ export function createPrefsStore<S extends PrefGroup>(
     batch: telling.batch,
     auto: () => current().auto,
     isAuto: (path) => current().auto.has(path),
-    setAuto: (path, next) => {
-      warnIfClosed(path);
-      const leaf = leaves.get(path);
-      if (!leaf || !prefCanAuto(leaf)) {
-        console.warn(`[prefs] "${path}" cannot be auto; ignoring the write`);
-        return;
-      }
-      const now = current();
-      if (now.auto.has(path) === next) return;
-      if (!next) {
-        const held = now.held.get(path);
-        writes.pin(path, leaf, held === undefined && !canPinEmpty(leaf) ? leaf.default : held);
-      }
-      else if (prefStartsAuto(leaf)) cache.delete(path);
-      else cache.set(path, autoRecord(version));
-    },
+    setAuto: resets.setAuto,
     get: (path, read) => readValue(source, current(), path, read) as never,
     scope: (path) => {
       const held = current().held.get(path);
       return isPrefScope(held) ? held : undefined;
     },
     scopes: () => current().scopes,
-    reset: (path) => {
-      warnIfClosed(path);
-      const under = leavesUnder(leaves.keys(), path);
-      if (path !== undefined && under.length === 0) console.warn(`[prefs] no leaf at or under "${path}"; ignoring the reset`);
-      for (const p of under) cache.delete(p);
-    },
-    isAtReset: (path) => {
-      const now = current();
-      return leavesUnder(leaves.keys(), path).every((p) => {
-        const leaf = leaves.get(p)!;
-        const auto = now.auto.has(p);
-        return auto === prefStartsAuto(leaf) && (auto || deepEqual(now.held.get(p), unsetHeldOf(source, leaf)));
-      });
-    },
+    reset: resets.reset,
+    isAtReset: resets.isAtReset,
     isSet: (path) => (leaves.has(path) ? !current().unset.has(path) : cache.has(path)),
     values: (read) => (read?.at ? valuesAt(source, current(), read.at) : current().tree),
     unset: () => current().unset,
@@ -301,8 +239,6 @@ export function createPrefsStore<S extends PrefGroup>(
     close: () => {
       if (closing) return closing;
       closed = true;
-      stopCache();
-      stopParents();
       telling.close();
       cache = persistent.detached();
       closing = persistent.close();
@@ -310,27 +246,4 @@ export function createPrefsStore<S extends PrefGroup>(
       return closing;
     },
   };
-}
-
-function reachedOrigins(
-  changes: readonly { name: string; origin: PrefChange['origin'] }[],
-  before: Snapshot,
-  now: Snapshot,
-): Map<string, PrefChange['origin']> {
-  const origins = new Map(changes.map((c) => [c.name, c.origin]));
-  // A selector holding a scope by another changes whatever it splits too, so follow each path a change reaches.
-  const reach = (name: string, origin: PrefChange['origin']): void => {
-    for (const path of [...(before.splitUnder.get(name) ?? []), ...(now.splitUnder.get(name) ?? [])]) {
-      if (origins.has(path)) continue;
-      origins.set(path, origin);
-      reach(path, origin);
-    }
-  };
-  for (const c of changes) reach(c.name, c.origin);
-  return origins;
-}
-
-/** The leaf paths at or under `path`; every one with no path, or the root's, `''`. */
-function leavesUnder(paths: Iterable<string>, path: string | undefined): string[] {
-  return [...paths].filter((p) => path === undefined || path === '' || p === path || p.startsWith(`${path}.`));
 }

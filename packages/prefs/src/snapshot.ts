@@ -26,7 +26,8 @@ export interface Snapshot {
   unset: ReadonlySet<string>;
   /** The leaves now auto, unpinned. */
   auto: ReadonlySet<string>;
-  /** The trees read under other options than the selectors' own, by the options named. */
+  /** The trees read under other options than the selectors' own, by the options named. Every one is kept, since a reader
+   *  through `useSyncExternalStore` renders without end where its tree is made anew. */
   underAt: Map<string, Record<string, unknown>>;
 }
 
@@ -99,7 +100,7 @@ export function resolveHeld(source: Partial<Pick<SnapshotSource, 'blends' | 'sel
 
 /** What the leaf at `path`, holding `held`, reads under `selection`. A selector reads the option `selection` settled
  *  on, never folded again, so that what it reads and what it splits agree where selectors split each other. */
-export function valueUnder(source: SnapshotSource, path: string, leaf: PrefLeaf, held: unknown, selection: PrefSelection, weights: PrefWeights): unknown {
+function valueUnder(source: SnapshotSource, path: string, leaf: PrefLeaf, held: unknown, selection: PrefSelection, weights: PrefWeights): unknown {
   return readSelectorsOf(source).has(path) ? getOwn(selection, path) : resolveHeld(source, leaf, held, weights);
 }
 

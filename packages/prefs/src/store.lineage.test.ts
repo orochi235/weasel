@@ -138,6 +138,54 @@ describe('a store whose enum selector has parents and groups', () => {
     expect(store.get(MODE, { at: { [MODE]: 'dim' } })).toBe('dim');
   });
 
+  it('writes at a group a closed list leaves out where that group reads', () => {
+    const closedTo = (overrides: string[]) => {
+      const mode = LOOK.children.look.children.mode;
+      const groups = [...mode.groups, { value: 'late', label: 'Late', parent: 'night' }];
+      return { name: 'S', children: { mode: { ...mode, groups }, gap: num('Gap', 'mode', 4, { overrides }) } } satisfies PrefGroup;
+    };
+    const { store: listed } = make(closedTo(['night']));
+    listed.set('gap', 7, { at: { mode: 'late' } });
+    expect(listed.scope('gap')).toEqual({ $by: 'mode', $in: { night: 7 } });
+    const { store: unlisted } = make(closedTo(['light']));
+    unlisted.set('gap', 7, { at: { mode: 'late' } });
+    expect(unlisted.scope('gap')).toEqual({ $by: 'mode', $in: {}, $else: 7 });
+    expect(unlisted.get('gap', { at: { mode: 'late' } })).toBe(7);
+  });
+
+  it('$else names the shared value of each of two nested selectors', () => {
+    const { mode } = LOOK.children.look.children;
+    const size = { ...mode, name: 'Size', default: 's', options: ['s', 'l'].map((value) => ({ value, label: value })), groups: [] };
+    const schema = {
+      name: 'S', children: { mode, size, gap: { ...num('Gap', 'mode', 4), scopes: [{ selector: 'mode' }, { selector: 'size' }] } },
+    } satisfies PrefGroup;
+    const { store } = make(schema);
+    store.set('gap', 5, { at: { mode: PREF_ELSE } });
+    expect(store.scope('gap')).toEqual({ $by: 'mode', $in: {}, $else: { $by: 'size', $in: { s: 5 } } });
+    store.set('gap', 6, { at: { mode: PREF_ELSE, size: PREF_ELSE } });
+    expect(store.scope('gap')).toEqual({ $by: 'mode', $in: {}, $else: { $by: 'size', $in: { s: 5 }, $else: 6 } });
+    store.set('gap', 7, { at: { size: PREF_ELSE } });
+    expect(store.scope('gap')).toEqual({ $by: 'mode', $in: { dark: 7 }, $else: { $by: 'size', $in: { s: 5 }, $else: 6 } });
+    expect(store.get('gap', { at: { mode: PREF_ELSE, size: 'l' } })).toBe(6);
+  });
+
+  it('a selector stored split reads at $else what it splits is read at', () => {
+    const { mode } = LOOK.children.look.children;
+    const style = { ...mode, name: 'Style', default: 'plain', options: ['plain', 'bold'].map((value) => ({ value, label: value })), groups: [] };
+    const schema = { name: 'S', children: { mode, style, gap: num('Gap', 'mode', 4), pad: num('Pad', 'style', 0) } } satisfies PrefGroup;
+    const { store } = make(schema, undefined, [
+      ['style', { $by: 'mode', $in: { dark: 'bold' }, $else: 'plain' }],
+      ['pad', { $by: 'style', $in: { plain: 1, bold: 2 }, $else: 3 }],
+    ]);
+    const at = { mode: PREF_ELSE };
+    expect(store.values({ at })).toEqual({ mode: 'dark', style: 'plain', gap: 4, pad: 1 });
+    expect(store.get('style', { at })).toBe('plain');
+    expect(store.get('style', { at, weights: {} })).toBe('plain');
+    // Named itself, it is what it would be under the rest of `at`.
+    expect(store.values({ at: { ...at, style: PREF_ELSE } })).toEqual({ mode: 'dark', style: 'plain', gap: 4, pad: 3 });
+    expect(store.values({ at: { style: PREF_ELSE } })).toEqual({ mode: 'dark', style: 'bold', gap: 4, pad: 3 });
+  });
+
   it('reads the same for a schema at its defaults, with no store', () => {
     const schema = {
       ...LOOK, children: { ...LOOK.children, gap: { ...num('Gap', MODE, 4), defaultScope: { $by: MODE, $in: { night: 9 }, $else: 6 } } },
