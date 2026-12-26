@@ -478,3 +478,21 @@ describe('the variant an installed face takes', () => {
       expect(src('Probe', 400, 'italic')).toBe('local("Probe-Italic")');
     });
 });
+
+describe('what a request reports and shares', () => {
+  beforeEach(() => {
+    _resetFontOutlinesForTests();
+    vi.unstubAllGlobals();
+  });
+
+  it('counts as kept only the app registrations still in place once every face has landed', async () => {
+    vi.stubGlobal('queryLocalFonts', vi.fn(async () => [fontData('A', 'Regular'), fontData('A', 'Bold')]));
+    registerFontOutlines('A', {}, 'https://example.com/a.ttf');
+    const stop = subscribeGlyphReady(() => {
+      if (outlineCssSource('A', 700, 'normal') && outlineCssSource('A', 400, 'normal')) unregisterFontOutlines('A');
+    });
+    const result = await enableLocalFontOutlines();
+    stop();
+    expect(result).toMatchObject({ faces: 1, kept: 0 });
+  });
+});

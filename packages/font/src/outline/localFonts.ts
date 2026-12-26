@@ -163,7 +163,8 @@ export interface LocalFontOutlinesResult {
   families: readonly string[];
   /** Total faces this call registered across those families, less any a subscriber replaced or dropped as it landed. */
   faces: number;
-  /** Installed faces left unregistered because the app had registered that variant itself. */
+  /** Installed faces left unregistered because the app had registered that variant itself, counting only the app's
+   *  registrations still in place once every face has landed. */
   kept: number;
 }
 
@@ -325,15 +326,15 @@ export async function registerLocalFontOutlines(
   const data = await query.call(globalThis);
   const wanted = new Set<string>();
   const made: (() => boolean)[] = [];
+  const kept: (() => boolean)[] = [];
   const releases: (() => void)[] = [];
-  let kept = 0;
   for (const { family, font, variant } of chooseFaces(data, opts.families)) {
     const current = () => outlineCssSource(family, variant.weight, variant.style)?.registration;
     const existing = current();
     wanted.add(family);
     const held = existing && holds.get(existing);
     if (existing && !held && !opts.replace) {
-      kept++;
+      kept.push(() => current() === existing);
       continue;
     }
     if (held && share && !opts.replace) {
@@ -359,7 +360,9 @@ export async function registerLocalFontOutlines(
   const outlined = new Set(listFontOutlines().map((face) => face.family));
   const families = [...wanted].filter((family) => outlined.has(family)).sort((a, b) => a.localeCompare(b));
   return {
-    result: { families, faces: made.filter((isCurrent) => isCurrent()).length, kept },
+    result: {
+      families, faces: made.filter((isCurrent) => isCurrent()).length, kept: kept.filter((isCurrent) => isCurrent()).length,
+    },
     release: () => { for (const release of releases.splice(0)) release(); },
   };
 }
