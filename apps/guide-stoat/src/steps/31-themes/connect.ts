@@ -57,13 +57,6 @@ function inside(el: Element, at: { x: number; y: number }): boolean {
   return at.x >= box.left && at.x <= box.right && at.y >= box.top && at.y <= box.bottom;
 }
 
-/** Whether a link between two boxes would show. Boxes that touch or overlap leave it no line to draw or pick, so a
- *  drop there adds nothing. */
-function canLink(scene: LinkedScene, from: NodeId, to: NodeId): boolean {
-  const [a, b] = [worldPoseOf(scene, from), worldPoseOf(scene, to)];
-  return a !== undefined && b !== undefined && linkDraws(a, b);
-}
-
 /** Drags a line from a box's handle and, let go over another box, links the two. While the drag runs, the handle
  *  shows the line as an overlay, its end snapped onto a box's center when one it could link is near; nothing is
  *  written until the end. */
