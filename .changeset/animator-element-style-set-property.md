@@ -1,5 +1,5 @@
 ---
-'@weasel-js/animator': patch
+'@weasel-js/animator': major
 ---
 
 An element target writes every style property through its element's `style.setProperty`, under its CSS name.

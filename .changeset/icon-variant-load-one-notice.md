@@ -1,5 +1,5 @@
 ---
-'@weasel-js/icons': patch
+'@weasel-js/icons': major
 ---
 
 A loaded icon variant is announced once, with its glyphs, their owner and the `loaded` state together.

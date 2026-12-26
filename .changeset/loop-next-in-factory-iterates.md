@@ -1,5 +1,5 @@
 ---
-'@weasel-js/animator': patch
+'@weasel-js/animator': major
 ---
 
 A loop whose factories call `next` before returning starts each following pass after that factory returns, so thousands of passes that skip themselves no longer overflow the stack.

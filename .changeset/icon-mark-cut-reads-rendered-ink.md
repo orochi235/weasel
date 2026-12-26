@@ -1,5 +1,5 @@
 ---
-'@weasel-js/icons': patch
+'@weasel-js/icons': major
 ---
 
 The cut under an icon's mark follows the ink the mark draws, through styles, joins, caps, dashes, transforms, and nested viewports.

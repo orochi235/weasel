@@ -1,5 +1,5 @@
 ---
-'@weasel-js/animator': patch
+'@weasel-js/animator': major
 ---
 
 The compositor is refused a run whose element style names a main-thread property at any point, a redirect included.
