@@ -31,9 +31,11 @@ export interface AudioEngine {
    *  one the engine created. Use it for `createBuffer`, for analysis, or for a
    *  node graph of your own alongside the engine's.
    *
-   *  `dispose()` closes a context the engine created, and every call on a
-   *  closed context throws; a context you passed in is left open, because it is
-   *  yours to close. The reference stays valid either way — read `state()`
+   *  `dispose()` closes a context the engine created; a context you passed in
+   *  is left open, because it is yours to close. Once the context is closed the
+   *  engine plays nothing more: a play is dropped (`onDrop('locked')`, as
+   *  before an unlock, or `'disposed'` after `dispose()`), `schedule` drops its
+   *  callback, and each method's own doc says what it does. The reference stays valid either way — read `state()`
    *  rather than assuming. */
   readonly context: AudioContext;
   state(): AudioContextState;
