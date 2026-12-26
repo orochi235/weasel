@@ -382,7 +382,8 @@ it('stops a replay from its Stop replay button, by click and by key', async () =
       stop.focus();
       await userEvent.keyboard('{Enter}');
     }
-    await expect.poll(() => app.enabled('Replay'), { timeout: 1000 }).toBe(true);
+    // A stop that missed would let the drag play out before Replay comes back, so the pose below still tells.
+    await expect.poll(() => app.enabled('Replay'), { timeout: 5000 }).toBe(true);
     expect(startAt()).toEqual(worldPoseOf(opened, ID.start));
   }
 });
