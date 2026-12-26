@@ -148,7 +148,7 @@
 /* Along the canvas's bottom edge: the open keymap's keys at the start, and the last operation's panel at the end.
    They wrap one above the other when the canvas is too narrow for both side by side, so neither covers the other.
    The dock and the keys catch no pointer, so a press on them reaches the canvas under them; the panel takes its own. */
-.stoat-dock {
+.stoat-canvas-dock {
   position: absolute;
   right: 0;
   bottom: 0;

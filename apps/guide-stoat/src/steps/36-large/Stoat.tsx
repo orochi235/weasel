@@ -299,7 +299,7 @@ function StoatEditor() {
               >
                 {/* Along the canvas's bottom edge: the kit's list of the open keymap's keys, and the last command run with
                     params, which a change here reruns in place. In the canvas's scope, where the open keymap is read. */}
-                <div className="stoat-dock">
+                <div className="stoat-canvas-dock">
                   <KeymapHint className="stoat-keymap" />
                   <LastOperationPanel className="stoat-last-operation" />
                 </div>
