@@ -5,7 +5,7 @@
 import type { SvgGroupNode, SvgNode, SvgPathNode } from '../types';
 import { mapFillPaint } from '../paint/fillPaint';
 import type { SvgKitLeafData } from '../export/fromKit';
-import { fadeFill, fadeRun, fadeStroke } from '../paint/fadePaint';
+import { fadeDataBy } from '../paint/fadePaint';
 import { boundsOfPath, INHERIT, type ImageNodeData, type Path } from '@weasel-js/core';
 import { INITIAL_TEXT_FILL } from '../paint/readPaint';
 import { fillDataFromSvg, fillInBoxFrame, runInBoxFrame, strokeDataFromSvg, strokeInBoxFrame } from './draftPaint';
@@ -20,18 +20,19 @@ import type { SvgLeafNode, SvgNodesToKitDraftsOptions, SvgSceneDraft } from './u
 
 export const NO_INHERIT = { fill: false, stroke: false };
 
-/** What drafts one leaf into `drafts`, answering the pose it was drafted with, or null where `options.leaf`
+/** What drafts one leaf into `drafts` from its pose and unfaded data, which `draft` makes, faded by `k`; answering the pose it was drafted with, or null where `options.leaf`
  *  leaves it out. The leaf's data carries what the scene vocabulary on `source` says. */
 export function leafPusher<TData>(
   drafts: SvgSceneDraft<TData>[], nextId: (source: SvgNode) => string, options: SvgNodesToKitDraftsOptions<TData>, fades: FadeWalk,
 ) {
-  return (source: SvgLeafNode, parentId: string | null, pose: SvgDraftPose, data: SvgKitLeafData, unfaded?: () => SvgKitLeafData): SvgDraftPose | null => {
+  return (source: SvgLeafNode, parentId: string | null, draft: () => { pose: SvgDraftPose; data: SvgKitLeafData }, k: number): SvgDraftPose | null => {
     const id = nextId(source);
+    const { pose, data } = draft();
     const attrs = sceneMetaOf(source);
-    const read = sceneLeafData(data, attrs);
+    const read = fadeDataBy(sceneLeafData(data, attrs), k);
     const out = options.leaf ? options.leaf(id, { pose, data: read }, source) : (read as TData);
     if (out === null) return null;
-    const fade = unfaded && fades.fadeOf(source, unfaded);
+    const fade = fades.fadeOf(source, () => sceneLeafData(draft().data, attrs));
     drafts.push({
       kind: 'mark', id, parentId, pose, data: out, ...(source.hidden ? { hidden: true } : {}),
       ...(source.id !== undefined ? { source: source.id } : {}), ...(fade ? { fade } : {}),
@@ -43,9 +44,9 @@ export function leafPusher<TData>(
   };
 }
 
-/** A leaf's draft pose and its kit-painter data. `takes` says which paints it
- *  takes from its container as `'inherit'`; `k` is the opacity it is faded by. */
-export function leafDraft(n: SvgLeafNode, takes: { fill: boolean; stroke: boolean }, k: number): { pose: SvgDraftPose; data: SvgKitLeafData } {
+/** A leaf's draft pose and its kit-painter data, before any opacity fades it. `takes` says which paints it
+ *  takes from its container as `'inherit'`. */
+export function leafDraft(n: SvgLeafNode, takes: { fill: boolean; stroke: boolean }): { pose: SvgDraftPose; data: SvgKitLeafData } {
   if (n.kind === 'text') {
     const pose: SvgDraftPose = {
       x: n.x, y: n.y, width: n.width, height: n.height,
@@ -61,11 +62,11 @@ export function leafDraft(n: SvgLeafNode, takes: { fill: boolean; stroke: boolea
       ...(n.style ? { style: n.style } : {}),
       ...(n.verticalAlign ? { verticalAlign: n.verticalAlign } : {}),
       ...(n.fit ? { fit: n.fit } : {}),
-      ...(n.runs ? { runs: n.runs.map((r) => fadeRun(runInBoxFrame(r, box), k)) } : {}),
+      ...(n.runs ? { runs: n.runs.map((r) => runInBoxFrame(r, box)) } : {}),
       // `null` is the document saying `fill="none"`.
-      ...(takes.fill ? { fill: INHERIT } : { fill: fill && mapFillPaint(fill, (p) => fadeFill(fillInBoxFrame(p, box), k)) }),
+      ...(takes.fill ? { fill: INHERIT } : { fill: fill && mapFillPaint(fill, (p) => fillInBoxFrame(p, box)) }),
       ...(takes.stroke ? { stroke: INHERIT }
-        : n.stroke !== undefined ? { stroke: fadeStroke(strokeInBoxFrame(n.stroke, box), k) } : {}),
+        : n.stroke !== undefined ? { stroke: strokeInBoxFrame(n.stroke, box) } : {}),
     } };
   }
 
@@ -76,7 +77,6 @@ export function leafDraft(n: SvgLeafNode, takes: { fill: boolean; stroke: boolea
     return { pose, data: {
       image: {
         src: n.href,
-        ...(k !== 1 ? { opacity: k } : {}),
         ...(n.source ? { source: { ...n.source } } : {}),
         ...(n.flipX ? { flipX: true } : {}),
         ...(n.flipY ? { flipY: true } : {}),
@@ -97,9 +97,9 @@ export function leafDraft(n: SvgLeafNode, takes: { fill: boolean; stroke: boolea
   const strokeFromSvg = strokeDataFromSvg(own.stroke, b);
   return { pose, data: {
     path: own.path,
-    ...(takes.fill ? { fill: INHERIT } : fill !== undefined ? { fill: fill && { paint: fadeFill(fill, k) } } : {}),
+    ...(takes.fill ? { fill: INHERIT } : fill !== undefined ? { fill: fill && { paint: fill } } : {}),
     ...(takes.stroke ? { stroke: INHERIT }
-      : strokeFromSvg !== undefined ? { stroke: fadeStroke(strokeFromSvg, k) } : {}),
+      : strokeFromSvg !== undefined ? { stroke: strokeFromSvg } : {}),
   } };
 }
 
@@ -115,22 +115,22 @@ export function clippingGroup(n: SvgGroupNode): SvgGroupNode {
 
 /** A group's paint as its container's `data`, which its children's `'inherit'` reads. */
 export function containerPaint(
-  n: SvgGroupNode, takes: { fill: boolean; stroke: boolean }, box: SvgDraftBounds, k: number,
+  n: SvgGroupNode, takes: { fill: boolean; stroke: boolean }, box: SvgDraftBounds,
 ): SvgKitLeafData {
   const fill = fillDataFromSvg(n.fill, box);
   const stroke = strokeDataFromSvg(n.stroke, box);
   return {
-    ...(takes.fill ? { fill: INHERIT } : fill ? { fill: { paint: fadeFill(fill, k) } } : {}),
-    ...(takes.stroke ? { stroke: INHERIT } : stroke ? { stroke: fadeStroke(stroke, k) } : {}),
+    ...(takes.fill ? { fill: INHERIT } : fill ? { fill: { paint: fill } } : {}),
+    ...(takes.stroke ? { stroke: INHERIT } : stroke ? { stroke } : {}),
   };
 }
 
 /** A painted group's box as the `background` and `border` of the group at `at`. */
-export function boxPaint(box: SvgPathNode, at: SvgDraftPose, k: number): SvgKitLeafData {
+export function boxPaint(box: SvgPathNode, at: SvgDraftPose): SvgKitLeafData {
   const content = boxContentIn(box, at);
   const fill = fillDataFromSvg(content.fill, at);
   const stroke = strokeDataFromSvg(content.stroke, at);
-  return { ...(fill ? { background: { paint: fadeFill(fill, k) } } : {}), ...(stroke ? { border: fadeStroke(stroke, k) } : {}) };
+  return { ...(fill ? { background: { paint: fill } } : {}), ...(stroke ? { border: stroke } : {}) };
 }
 
 /** The leaf a boolean group `n` draws when its result is empty: no outline, in `n`'s paint. */

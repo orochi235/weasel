@@ -8,6 +8,7 @@ import type { SvgKitLeafData } from '../export/fromKit';
 import type { SvgGroupNode, SvgNode, SvgPathNode } from '../types';
 import { groupTakes, markTakes, takesOf, takesThrough, type Takes } from './draftTakes';
 import { framedTextDraft, framedTextReading, type FramedTextReading } from '../text/framedText';
+import { fadeDataBy } from '../paint/fadePaint';
 import { groupBoxParts } from '../geometry/groupBox';
 import type { SvgDraftPose } from './draftPose';
 import type { FadeWalk } from './draftFades';
@@ -61,8 +62,7 @@ function visitFaded<TData>(w: DraftWalk<TData>, source: SvgNode, parentId: strin
   // A leaf an animation fades or repaints holds its paint, since the container's would not change with it.
   const takes = Object.keys(w.fades.now.by).length > 0 || n.animatedFrom ? NO_INHERIT : takesOf(n, from, k);
   if (n.kind !== 'group') {
-    const { pose, data } = leafDraft(n, takes, k);
-    return w.pushLeaf(n, parentId, pose, data, () => leafDraft(n, takes, 1).data);
+    return w.pushLeaf(n, parentId, () => leafDraft(n, takes), k);
   }
   const framed = n.textFrame ? framedTextReading(n) : null;
   if (framed) return visitFramedText(w, n, framed, parentId, k);
@@ -121,7 +121,10 @@ function visitGroup<TData>(
     return null;
   }
   draft.pose = pose;
-  Object.assign(draft.data, containerPaint(n, takes, draft.pose, k), boxed ? boxPaint(boxed.box, draft.pose, k) : {});
+  const paint = (): SvgKitLeafData => ({ ...containerPaint(n, takes, pose), ...(boxed ? boxPaint(boxed.box, pose) : {}) });
+  Object.assign(draft.data, fadeDataBy(paint(), k));
+  const fade = boxed ? w.fades.fadeOf(n, paint) : undefined;
+  if (fade) draft.fade = fade;
   return boxPose && !n.clip ? unionAabb([boxPose, acc]) : draft.pose;
 }
 
@@ -141,13 +144,10 @@ function visitFramedText<TData>(w: DraftWalk<TData>, n: SvgGroupNode, reading: F
     ...(n.animatedFrom ? { animatedFrom: n.animatedFrom } : {}),
   };
   const { edge, shadow } = reading;
-  // One function of the opacity, so an animation that fades the frame rebuilds its glyphs and its box from it at 1.
-  const draft = (by: number) => {
-    const { pose, data } = framedTextDraft(reading.parts, by);
+  return w.pushLeaf(source, parentId, () => {
+    const { pose, data } = framedTextDraft(reading.parts);
     return { pose, data: { ...data, ...(edge ? { edge } : {}), ...(shadow ? { shadow } : {}) } };
-  };
-  const { pose, data } = draft(k);
-  return w.pushLeaf(source, parentId, pose, data, () => draft(1).data);
+  }, k);
 }
 
 // A mark with children as `svgNodesFromKit`'s `mark` option writes one.
@@ -183,7 +183,7 @@ function innerTakes<TData>(
   const ownK = k * (own.opacity ?? 1);
   const from = markTakes(n, own, takes, ownK);
   if (!w.options.leaf) return from;
-  const asRead = leafDraft(own, takesOf(own, through, ownK), ownK).data;
+  const asRead = fadeDataBy(leafDraft(own, takesOf(own, through, ownK)).data, ownK);
   const held = mark.data as SvgKitLeafData | null | undefined;
   const kept = (paint: 'fill' | 'stroke'): boolean => from[paint] !== undefined && deepEqual(held?.[paint], asRead[paint]);
   return { ...(kept('fill') ? { fill: ownK } : {}), ...(kept('stroke') ? { stroke: ownK } : {}) };

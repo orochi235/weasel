@@ -39,8 +39,8 @@ export function groupBoxParts(g: SvgGroupNode): { group: SvgGroupNode; box: SvgP
   if (rest.length > 0 || box?.kind !== 'path' || content?.kind !== 'group') return null;
   if (!isBareContent(content)) return null;
   const stated = groupPoseOf(sceneMetaOf(g), null);
-  const pose = [stated, leafDraft(box, NO_INHERIT, 1).pose].find((at): at is SvgDraftPose => {
-    const written = at && groupBoxLeaf(boxPaint(box, at, 1), at);
+  const pose = [stated, leafDraft(box, NO_INHERIT).pose].find((at): at is SvgDraftPose => {
+    const written = at && groupBoxLeaf(boxPaint(box, at), at);
     return !!written && writtenAlike(written, box);
   });
   if (!pose) return null;

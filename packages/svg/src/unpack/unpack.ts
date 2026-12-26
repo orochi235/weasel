@@ -44,16 +44,16 @@ export interface SvgDraftEffect {
  * the clip's box rather than its children's. A mark declares a clip only when
  * it is read from a `<g>` `options.mark` claims.
  *
- * `source` is the id of the element a draft was lowered from, where it has one. A leaf that an
- * opacity animation in the parsed `clip` reaches carries `fade`: what `svgClipBinder` needs to
- * fade it again, and one whose paint an animated element moves carries `animatedFrom`.
+ * `source` is the id of the element a draft was lowered from, where it has one. A leaf, or a group
+ * with a `background` or `border`, that an opacity animation in the parsed `clip` reaches
+ * carries `fade`: what `svgClipBinder` needs to fade it again. A leaf whose paint an animated element moves carries `animatedFrom`.
  * `locked`, `page`, `effect`, and the fields of {@link SvgDraftFields} come from the scene vocabulary (`wzs`): a node written locked, a
  * root written in a page's group, which names that page's id, and a group written for a live path effect.
  */
 export type SvgSceneDraft<TData = Record<string, unknown>> = SvgDraftFields & (
   | {
     kind: 'group'; id: string; parentId: string | null; pose: SvgDraftPose; data: SvgKitLeafData; clip?: NodeClip; hidden?: true;
-    source?: string; animatedFrom?: SvgAnimatedFrom; locked?: true; page?: string;
+    source?: string; fade?: DraftFade; animatedFrom?: SvgAnimatedFrom; locked?: true; page?: string;
     /** The id of the element this group only clips the draft of (`SvgGroupNode.standsFor`), which moves as one with it. */
     standsFor?: string;
     /** The id of the element whose animated `display` shows and hides this group (`SvgGroupNode.shownBy`). */
@@ -112,7 +112,7 @@ export interface SvgNodesToKitDraftsOptions<TData> {
  * A stroke keeps the document's own markers in its data (`MarkerRef`'s
  * `drawing`), so they last as long as the nodes do and register nothing.
  * Containers carry no opacity, so an element or group `opacity` is multiplied
- * into the paints of every leaf under it. Nor do they carry a transform: a
+ * into the paints of every leaf under it, and of its own box. Nor do they carry a transform: a
  * group's `transform` is baked into what it holds, as `parseSvg` bakes one,
  * except over a stroked path it skews or scales unevenly, which keeps it as
  * its pose's `rotation` and `transform` so its stroke stretches with it.
