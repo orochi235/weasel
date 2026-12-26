@@ -5,7 +5,7 @@
  * module between the two saves keeps the first text cached until the next save.
  *
  *   node scripts/watch-settle.mjs [--settle] [--trials 8] [--gap 25] [--idle 1500] [--out <file.jsonl>]
- *   onto do --kind test --node studio -- node scripts/watch-settle.mjs --linux [same flags]
+ *   onto do --kind test --only studio -- node scripts/watch-settle.mjs --linux [same flags]
  *
  * Each trial is a fresh module on one server, saved once by rename-over and once in place:
  *   double  save; fetch 5 ms after the first `change`; save again once that fetch is back and `--gap` ms have

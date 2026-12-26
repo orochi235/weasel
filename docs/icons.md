@@ -97,7 +97,10 @@ picker. In JSX, `<Icon name={spec} />` takes a spec, and `mark` beside it replac
 
 Every renderer draws the pair the same way, from `markLayers` in `@weasel-js/icons`: the mark goes
 in the lower-right slot (`ICON_SLOTS.mark`), stroked at the subject's weight, and the subject is cut
-away around it with a band of clearance. `<Icon>` cuts with an SVG mask (`inset` in
+away under the convex hull of the mark's ink, grown by a band of clearance. A hull rather than the
+mark's outline: an outline has notches (between a dollar's bar and its S, inside a check), and a
+subject stroke ending in one is left as a scrap between two of the mark's parts. A mark holding
+anything the hull cannot read (a transform, a nested `<svg>`, text) is cut along its outline instead. `<Icon>` cuts with an SVG mask (`inset` in
 `packages/ui/src/components/Icon/layers.ts`), and hud's canvas menus with a `destination-out` group
 (`iconCommands`). So:
 
