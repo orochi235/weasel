@@ -41,6 +41,6 @@ export { GRADES, type Grade } from './grade';
 export { cssString, cssUnescape } from './cssString';
 export {
   bagOf, lossReporter, lossesOf, readsKey, vocabulary,
-  type Bag, type Coverage, type CoverageByKind, type FieldRule, type KeyRule, type KeyedBag, type Loss, type ReadKey, type SharedLosses, type Vocabulary,
+  type Bag, type Coverage, type CoverageByKind, type FieldOf, type FieldRule, type FieldValue, type KindFields, type KeyRule, type KeyedBag, type Loss, type ReadKey, type SharedLosses, type Vocabulary,
 } from './coverage';
 export { Warnings } from './warnings';

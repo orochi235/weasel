@@ -3,7 +3,7 @@
  * change, warn, or stay as it was, as its rule says. Each function returns its faults, a sentence each.
  */
 import { deepEqual } from '../deepEqual';
-import { coverageKeys, UNKNOWN_VOCABULARY_KEY, vocabularyWarning, type Coverage, type FieldRule, type KeyRule, type Vocabulary } from '../coverage';
+import { coverageKeys, UNKNOWN_VOCABULARY_KEY, vocabularyWarning, type Coverage, type FieldOf, type FieldRule, type FieldValue, type KeyRule, type Vocabulary } from '../coverage';
 import { getOwn } from '../getOwn';
 
 /** Values to set one field to. */
@@ -16,8 +16,8 @@ export interface Sample<V, T> {
   readonly given?: Partial<T>;
 }
 
-/** A {@link Sample} for every field of `T`. */
-export type Samples<T extends object> = { readonly [K in keyof T]-?: Sample<Exclude<T[K], undefined>, T> };
+/** A {@link Sample} for every field of `T`, and of every member where `T` is a union, as {@link Coverage} asks rules. */
+export type Samples<T extends object> = { readonly [K in FieldOf<T>]-?: Sample<FieldValue<T, K>, T> };
 
 /** What a codec gave for one item: what came out, and its warnings. */
 export interface Swept {

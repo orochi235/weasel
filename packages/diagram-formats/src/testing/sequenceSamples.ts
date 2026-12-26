@@ -1,9 +1,9 @@
 /** Values for every field of a sequence page, its data, and the records in it, for `sweepSequence` to set one at a time. */
 import { outlineRegistry, type NodeStyle, type SeqBox, type SeqFragment, type SeqMark, type SeqMessage, type SeqParticipant, type SeqSection, type SeqStep, type SequenceData } from '@weasel-js/diagram';
 import { rectPath } from '@weasel-js/geom';
+import type { KindFields } from '@weasel-js/registry';
 import { membersOf, type Samples } from '@weasel-js/registry/testing/sweepCoverage';
 import type { SequencePage } from '../document';
-import type { StepOfKind } from '../plotCoverage';
 
 /** A record to start from, the sequence that holds one, and values for its fields. */
 export interface SequenceSample<T extends object> {
@@ -48,7 +48,7 @@ const MARK: SequenceSample<Omit<SeqMark, 'kind'>>['samples'] = { participant: WH
 const marked = (kind: SeqMark['kind']): SequenceSample<Omit<SeqMark, 'kind'>> => ({ base: { participant: 'a' }, samples: MARK, within: (m) => of({ kind, ...m }) });
 type Fragment = Omit<SeqFragment, 'kind'>;
 
-export const STEP_SAMPLES: { readonly [K in SeqStep['kind']]: SequenceSample<Omit<StepOfKind<K>, 'kind'>> } = {
+export const STEP_SAMPLES: { readonly [K in SeqStep['kind']]: SequenceSample<KindFields<SeqStep, K>> } = {
   message: {
     base: call, within: (m) => of({ ...m, kind: 'message' }),
     samples: {
