@@ -124,6 +124,16 @@ describe('focusedControlOwnsKey', () => {
     expect(focusedControlOwnsKey(keyOn(el('<div role="slider" tabindex="0"></div>'), 'z', { ctrlKey: true }))).toBe(false);
   });
 
+  it('gives a media element showing its controls the keys that play, seek, and set its volume', () => {
+    for (const tag of ['audio', 'video']) {
+      for (const key of [' ', 'ArrowLeft', 'ArrowUp', 'Home']) {
+        expect(focusedControlOwnsKey(keyOn(el(`<${tag} controls tabindex="0"></${tag}>`), key))).toBe(true);
+      }
+      expect(focusedControlOwnsKey(keyOn(el(`<${tag} tabindex="0"></${tag}>`), 'ArrowLeft'))).toBe(false);
+      expect(focusedControlOwnsKey(keyOn(el(`<${tag} controls tabindex="0"></${tag}>`), 'z', { ctrlKey: true }))).toBe(false);
+    }
+  });
+
   it('leaves a select no claim on Delete, Escape, or a modifier chord', () => {
     expect(focusedControlOwnsKey(keyOn(select(), 'Delete'))).toBe(false);
     expect(focusedControlOwnsKey(keyOn(select(), 'Backspace'))).toBe(false);

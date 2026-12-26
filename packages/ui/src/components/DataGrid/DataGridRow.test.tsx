@@ -21,6 +21,19 @@ describe('DataGridRow activation', () => {
     expect(onRowClick).not.toHaveBeenCalled();
   });
 
+  it.each(['audio', 'video'] as const)('leaves a click on %s controls to the media element, under onRowClick and pressExpands', (Tag) => {
+    const onRowClick = vi.fn();
+    const onExpandedChange = vi.fn();
+    const columns = [{ id: 'name', header: 'Name', render: (r: Row) => (r.id === 'a' ? <Tag controls data-testid="t" /> : r.name) }];
+    const { getByTestId } = render(
+      <DataGrid<Row> rows={ROWS} columns={columns} onRowClick={onRowClick} pressExpands
+        renderDetail={(r) => r.name} onExpandedChange={onExpandedChange} />,
+    );
+    fireEvent.click(getByTestId('t'));
+    expect(onRowClick).not.toHaveBeenCalled();
+    expect(onExpandedChange).not.toHaveBeenCalled();
+  });
+
   it('leaves a click on a control a cell portals elsewhere to that control', () => {
     const onRowClick = vi.fn();
     const columns = [{ id: 'name', header: 'Name', render: (r: Row) => createPortal(<button type="button">Apply {r.id}</button>, document.body) }];

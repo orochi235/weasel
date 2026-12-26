@@ -51,6 +51,7 @@ const ACTIVATED_BY_EITHER = [
 ].join(', ');
 const ACTIVATED_BY_SPACE = [
   'input[type="checkbox"]', 'input[type="radio"]', '[role="checkbox"]', '[role="switch"]', '[role="radio"]',
+  'audio[controls]', 'video[controls]',
 ].join(', ');
 const ACTIVATED_BY_ENTER = ['a[href]', '[role="link"]'].join(', ');
 
@@ -76,12 +77,13 @@ const ARROWS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 const SPIN_NAVIGATION = new Set(['ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown']);
 
 /** A range input's or ARIA slider's unmodified navigation keys, an ARIA spin button's, and a radio's arrows, which
- *  move to the next in its group. An ARIA widget owns the keys its native counterpart does. */
+ *  move to the next in its group. An ARIA widget owns the keys its native counterpart does, and a media element's own
+ *  controls seek and set the volume with a slider's keys. */
 function stepperOwnsKey(e: KeyboardEvent): boolean {
   const t = focusedElementOf(e.target);
   if (!t || e.metaKey || e.ctrlKey || e.altKey) return false;
   const native = isInputElement(t) ? t.type : null;
-  if (native === 'range' || t.matches('[role="slider"]')) return SELECT_NAVIGATION.has(e.key);
+  if (native === 'range' || t.matches('[role="slider"], audio[controls], video[controls]')) return SELECT_NAVIGATION.has(e.key);
   if (t.matches('[role="spinbutton"]')) return SPIN_NAVIGATION.has(e.key);
   return (native === 'radio' || t.matches('[role="radio"]')) && ARROWS.has(e.key);
 }
@@ -96,7 +98,7 @@ function selectOwnsKey(e: KeyboardEvent): boolean {
 
 /**
  * True when the key `e` reports belongs to the control it was typed on: Space
- * or Enter on anything those activate, a `<select>`'s type-ahead
+ * or Enter on anything those activate (Space plays or pauses a media element showing its controls), a `<select>`'s type-ahead
  * characters and navigation keys, a range input's or slider's navigation
  * keys, a spin button's, and a radio's arrows. A select claims nothing else,
  * so Delete, Escape, and every modifier chord typed on one are still a
