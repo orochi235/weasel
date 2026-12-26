@@ -15,6 +15,11 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   registered as `align:left` and `align`'s variant `left` share a key, as 2026-11-29's call keeps for menu names. The
   command palette stops using it as identity: its enabled and tag maps key by the entry object, and its rows and picked
   row by `paletteRowKey`, which names a plain action apart from a variant (`ui.components.part2_2` D55).
+- 2026-12-26 (the ruling's direction, scour fix 1959): `CycleButton` references its hidden state text after a caller's
+  `aria-labelledby` only while one of the caller's ids names an element in the button's document or shadow root,
+  followed as elements come, go, or change id. While none does, `aria-labelledby` is left off and the full
+  `aria-label` (`Theme: Auto — click for Light`) names it, the fallback every other button has. It never references
+  itself, which would double the name in the usual case (`ui.components.part2_2` D42).
 
 ## Audit scour fix 1959 (2026-12-26): marker heads as commands
 

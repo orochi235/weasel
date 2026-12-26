@@ -152,6 +152,32 @@ describe('CycleButton', () => {
     expect(screen.getByRole('button', { name: 'Theme Auto — click for Light' })).toBeTruthy();
   });
 
+  it('keeps its full aria-label name while its aria-labelledby names nothing, and follows the label coming and going', async () => {
+    const view = (label: boolean) => (
+      <>
+        {label && <span id="theme-label">Theme</span>}
+        <CycleButton value="auto" onChange={() => {}} options={COLOR_MODE_OPTIONS} aria-label="Theme" aria-labelledby="theme-label" />
+      </>
+    );
+    const { rerender } = renderWithIcons(view(false));
+    expect(await screen.findByRole('button', { name: 'Theme: Auto — click for Light' })).not.toHaveAttribute('aria-labelledby');
+    rerender(view(true));
+    expect(await screen.findByRole('button', { name: 'Theme Auto — click for Light' })).toBeTruthy();
+    rerender(view(false));
+    expect(await screen.findByRole('button', { name: 'Theme: Auto — click for Light' })).toBeTruthy();
+  });
+
+  it('follows a label that arrives elsewhere, with no render of its own', async () => {
+    const label = document.createElement('span');
+    label.id = 'late-label';
+    label.textContent = 'Theme';
+    renderWithIcons(<CycleButton value="auto" onChange={() => {}} options={COLOR_MODE_OPTIONS} aria-label="Theme" aria-labelledby="late-label" />);
+    expect(await screen.findByRole('button', { name: 'Theme: Auto — click for Light' })).toBeTruthy();
+    await act(async () => { document.body.append(label); });
+    expect(await screen.findByRole('button', { name: 'Theme Auto — click for Light' })).toBeTruthy();
+    label.remove();
+  });
+
   it('shows option labels as written in its tooltip, never as markdown', () => {
     const options: readonly CycleButtonOption[] = [
       { value: 'a', icon: <svg />, label: '*Draft*' },

@@ -1,4 +1,5 @@
 import { forwardRef, useEffect, useId, type ReactElement, type ReactNode, type Ref } from 'react';
+import { useObjectRef } from 'react-aria';
 import type { ColorModePreference } from '@weasel-js/theme';
 import { Button, ValueButton, type ButtonBase, type ButtonVariant } from '../Button/Button';
 import { composeHandler } from '../../nativeProps';
@@ -6,6 +7,7 @@ import { useControlSize, type ControlSize } from '../ControlSize';
 import { COLOR_MODES } from '../ColorModeControl/colorModes';
 import { Icon } from '../Icon/Icon';
 import { literal } from '../Tooltip/buttonTooltip';
+import { useLabelledByResolves } from '../../useNativeLabel';
 
 /** One stop in a {@link CycleButton}'s rotation. */
 export interface CycleButtonOption<T extends string = string> {
@@ -50,6 +52,12 @@ function CycleButtonInner<T extends string = string>(
 ): ReactElement {
   const resolved = useControlSize(size, 'sm');
   const stateId = useId();
+  const buttonRef = useObjectRef(ref);
+  // A label of the caller's own names the button over `aria-label`, so the state it would drop is referenced after it.
+  // Only while one of its ids names something: a list naming nothing leaves `aria-label`'s full name standing, which
+  // an added state reference, always there, would shadow.
+  const labelledBy = rest['aria-labelledby'];
+  const labelled = useLabelledByResolves(buttonRef, labelledBy);
   const count = options.length;
   const index = options.findIndex((o) => o.value === value);
   useEffect(() => {
@@ -58,32 +66,30 @@ function CycleButtonInner<T extends string = string>(
     }
   }, [count, index, allowUnlistedValue, ariaLabel, value]);
   if (count === 0) {
-    return <Button {...rest} ref={ref} variant={variant} size={resolved} iconOnly aria-label={ariaLabel} tooltip={literal(ariaLabel, 'name')} disabled />;
+    return <Button {...rest} ref={buttonRef} variant={variant} size={resolved} iconOnly aria-label={ariaLabel} tooltip={literal(ariaLabel, 'name')} disabled />;
   }
   const current = index < 0 ? undefined : options[index];
   const next = options[(index + 1) % count];
   const previous = options[index < 0 ? count - 1 : (index - 1 + count) % count];
   const name = `${ariaLabel}${current ? `: ${current.label}` : ''} — click for ${next.label}`;
-  // A label of the caller's own names the button over `aria-label`, so the state it would drop is referenced after it.
-  const labelledBy = rest['aria-labelledby'];
 
   const button = (
     <ValueButton
       {...rest}
-      ref={ref}
+      ref={buttonRef}
       variant={variant}
       size={resolved}
       iconOnly
       holdsValue
       aria-label={name}
-      aria-labelledby={labelledBy ? `${labelledBy} ${stateId}` : undefined}
+      aria-labelledby={labelledBy && labelled ? `${labelledBy} ${stateId}` : undefined}
       tooltip={literal(name, 'name')}
       onClick={composeHandler(onClick, (event) => onChange((event.shiftKey ? previous : next).value))}
     >
       {current?.icon}
     </ValueButton>
   );
-  if (!labelledBy) return button;
+  if (!labelledBy || !labelled) return button;
   return (
     <>
       {button}

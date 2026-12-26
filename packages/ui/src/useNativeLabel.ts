@@ -189,6 +189,28 @@ export function useLabelledByText(node: RefObject<Element | null>, ids: string |
   return useSyncExternalStore(subscribe, read, () => '');
 }
 
+/**
+ * Whether any element an `aria-labelledby` list names is in `node`'s document or shadow root, followed as elements
+ * come, go, or change id; false while `ids` is undefined or names nothing there. A list that names nothing leaves the
+ * accessible name to `aria-label`.
+ */
+export function useLabelledByResolves(node: RefObject<Element | null>, ids: string | undefined): boolean {
+  const subscribe = useCallback((changed: () => void) => {
+    const el = node.current;
+    if (el === null || ids === undefined) return () => {};
+    const leave = labelSetOf(el.getRootNode())(changed);
+    changed();
+    return leave;
+  }, [node, ids]);
+  const read = (): boolean => {
+    const el = node.current;
+    if (el === null || ids === undefined) return false;
+    const root = el.getRootNode();
+    return ids.split(/\s+/).some((id) => id !== '' && byId(root, id) !== null);
+  };
+  return useSyncExternalStore(subscribe, read, () => false);
+}
+
 function followLabelledBy(node: RefObject<Element | null>, ids: string | undefined, changed: () => void): () => void {
   const el = node.current;
   if (el === null || ids === undefined) return () => {};
