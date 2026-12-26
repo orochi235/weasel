@@ -79,6 +79,7 @@ describe('shorthands and longhands', () => {
   it.each([
     'italic oblique 24px monospace', 'bold 700 24px monospace', 'condensed expanded 24px monospace',
     'small-caps small-caps 24px monospace', 'normal normal normal normal normal 24px monospace', '24px/ monospace',
+    '24px/bad monospace', '24px/-1 monospace', '24 monospace', '1.5e3 24px monospace',
   ])('drops the font shorthand %s', (font) => {
     const { nodes, warnings } = read(`<text y="10" style="font:italic 18px serif;font:${font}">Hi</text>`);
     expect(warnings).toEqual([expect.stringContaining('not a valid font')]);
@@ -91,6 +92,18 @@ describe('shorthands and longhands', () => {
     expect(font("16px / 1.5 'A / B'")).toMatchObject({ fontSize: 16, fontFamily: "'A / B'" });
     expect(font('normal normal normal normal 24px monospace')).toMatchObject({ fontSize: 24 });
     expect(font('oblique 12deg bold 24px monospace')).toMatchObject({ fontSize: 24, fontWeight: 'bold' });
+  });
+
+  it('takes any number the longhands take in a font shorthand', () => {
+    expect(text('font:1.6e1px sans-serif')).toMatchObject({ fontSize: 16, fontFamily: 'sans-serif' });
+    expect(text('font:.5e3 16px/1.2e0 Arial')).toMatchObject({ fontSize: 16, fontWeight: 500, fontFamily: 'Arial' });
+    expect(text('font:calc(100 * 5) calc(1em + 2px)/calc(1 + 1) Arial')).toMatchObject({ fontFamily: 'Arial' });
+  });
+
+  it('passes over a line-height CSS rejects', () => {
+    const warned = (v: string) => read(`<text y="10" style="line-height:${v}">Hi</text>`).warnings;
+    for (const v of ['bad', '-1', '20xp']) expect(warned(v), v).toEqual([expect.stringContaining('not a valid line-height')]);
+    for (const v of ['normal', '1.25', '125%', '1.2em', 'calc(1em + 2px)', 'inherit']) expect(warned(v), v).toEqual([]);
   });
 
   it('reads the marker shorthand', () => {

@@ -4,16 +4,22 @@ import { animationLonghands, isAnimationLonghandInvalid } from '../cssAnimation/
 import { isGeometryInvalid } from '../properties/geometryProperties';
 import { isDeclarationInvalid } from '../properties/properties';
 import { closeOf, closerOf, isDelim, tokenAt } from '../stylesheets/cssTokens';
-import { isVariantCaps } from '../properties/propertyText';
+import { DEFAULT_FONT_SIZE } from '../properties/fontSize';
+import { dimension, isLineHeightInvalid, readFontSize } from '../properties/propertyLengths';
+import { isVariantCaps, readFontStyle, readFontWeight } from '../properties/propertyText';
 
 type Longhands = [string, string][];
 
 const WIDE = /^(?:inherit|initial|unset|revert|revert-layer)$/i;
 const STRETCH = /^(?:(?:ultra-|extra-|semi-)?(?:condensed|expanded))$/i;
 const STYLE = /^(?:italic|oblique)$/i;
-const ANGLE = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?(?:deg|grad|rad|turn)$/i;
-const WEIGHT = /^(?:bold|bolder|lighter|\d+(?:\.\d+)?)$/i;
-const SIZE = /^(?:[+]?(?:\d+\.?\d*|\.\d+)(?:[a-z]+|%)|0|(?:xx?-|xxx-)?(?:small|large)|medium|smaller|larger)$/i;
+
+const quiet = (): void => {};
+/** Whether `word` can be the size in a `font`: one the longhand takes, but for a number with no unit, which a font takes only at 0. */
+function isFontSize(word: string): boolean {
+  const d = dimension(word);
+  return word.includes('(') || (readFontSize(word, quiet, 'font-size', DEFAULT_FONT_SIZE) !== undefined && (d?.unit !== '' || d.n === 0));
+}
 
 const FONT = ['font-style', 'font-variant', 'font-weight', 'font-stretch', 'font-size', 'line-height', 'font-family'] as const;
 
@@ -25,16 +31,16 @@ function fontLonghands(value: string): Longhands | null {
   let at = spaceEnd(value, 0);
   let word = wordAt(value, at);
   // At most one of each part, and `normal` for any it names no more of.
-  for (let words = 0, part = fontPart(word); part !== null; words++, part = fontPart(word)) {
+  for (let words = 0, part = fontPart(value, at, word); part !== null; words++, part = fontPart(value, at, word)) {
     if (words === 4 || (part !== 'normal' && set[part] !== undefined)) return null;
     at = spaceEnd(value, at + word.length);
     const next = wordAt(value, at);
-    const angled = /^oblique$/i.test(word) && ANGLE.test(next);
+    const angled = /^oblique$/i.test(word) && readFontStyle(`${word} ${next}`, quiet) !== undefined;
     if (part !== 'normal') set[part] = angled ? `${word} ${next}` : word;
     if (angled) at = spaceEnd(value, at + next.length);
     word = wordAt(value, at);
   }
-  if (!SIZE.test(word)) return null;
+  if (!isFontSize(word)) return null;
   set['font-size'] = word;
   at = spaceEnd(value, at + word.length);
   if (value[at] === '/') {
@@ -48,14 +54,15 @@ function fontLonghands(value: string): Longhands | null {
   return FONT.map((prop) => [prop, set[prop] ?? 'normal']);
 }
 
-/** Which part of a `font` before its size `word` sets, `normal` for any of them, or null for none. */
-function fontPart(word: string): 'font-style' | 'font-variant' | 'font-weight' | 'font-stretch' | 'normal' | null {
+/** Which part of the `font` `value` before its size the `word` at `at` sets, `normal` for any of them, or null for none. */
+function fontPart(value: string, at: number, word: string): 'font-style' | 'font-variant' | 'font-weight' | 'font-stretch' | 'normal' | null {
   if (STYLE.test(word)) return 'font-style';
   if (/^small-caps$/i.test(word)) return 'font-variant';
   if (STRETCH.test(word)) return 'font-stretch';
-  // `0` is both a size and, out of range, a weight.
-  if (WEIGHT.test(word) && Number(word) !== 0) return 'font-weight';
-  return /^normal$/i.test(word) ? 'normal' : null;
+  if (/^normal$/i.test(word)) return 'normal';
+  // A function may be a weight or a size: it is the weight where a size follows it.
+  const weighs = word.includes('(') ? isFontSize(wordAt(value, spaceEnd(value, at + word.length))) : readFontWeight(word) !== undefined;
+  return weighs ? 'font-weight' : null;
 }
 
 /** The word of `s` at `at`, up to a space, a slash, or a string outside any brackets. */
@@ -87,7 +94,7 @@ export const SHORTHANDS: ReadonlyMap<string, (value: string) => Longhands | null
 /** Whether CSS drops `prop: value` for a longhand. */
 const isLonghandInvalid = (prop: string, value: string): boolean =>
   isDeclarationInvalid(prop, value) || isAnimationLonghandInvalid(prop, value) || isContainerLonghandInvalid(prop, value)
-  || (!WIDE.test(value.trim()) && isGeometryInvalid(prop, value));
+  || (!WIDE.test(value.trim()) && (isGeometryInvalid(prop, value) || (prop === 'line-height' && isLineHeightInvalid(value.trim()))));
 
 /**
  * The longhands a declaration of `prop: value` sets, each shorthand expanded through the shorthands it names in turn:
