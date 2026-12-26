@@ -3429,6 +3429,7 @@
     "translatePoseViaDescriptor": "function",
     "translateRectPose": "function",
     "translateTargets": "function",
+    "translationTaken": "function",
     "uncarried": "function",
     "unionAabb": "function",
     "unionBounds": "function",
