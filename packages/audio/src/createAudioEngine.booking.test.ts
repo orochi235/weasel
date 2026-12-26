@@ -163,6 +163,39 @@ describe('createAudioEngine booking a voice already inside the window', () => {
     expect(ctx._sources[0].stopped.at(-1)).toBeCloseTo(0.11, 6);
   });
 
+  it("keeps a buffer voice's known end when a retune leaves its effective rate as it was", async () => {
+    const { ctx, engine, tick } = engineHarness({ voiceLimit: 1 });
+    await engine.unlock();
+    const sound = engine.register(ctx.createBuffer(1, 4800, 48000) as never);
+    const first = engine.play(sound, { when: 0 });
+    await endOfTask();
+    ctx._advance(20);
+    first.setRate(1);
+    first.setDetune(0);
+    engine.play(sound, { when: 110 });
+    ctx._advance(30);
+    tick();
+    await endOfTask();
+    // No steal cut: the first voice still ends at 100 ms, before the second starts.
+    expect(ctx._sources[0].stopped.some((t) => Math.abs(t - 0.11) < 1e-6)).toBe(false);
+    // Past its end with its ended event not yet delivered, it no longer counts as sounding.
+    ctx.currentTime = 0.105;
+    expect(engine.activeVoices()).toBe(0);
+  });
+
+  it('gives up the end for good once a real retune has, whatever same-rate calls follow', async () => {
+    const { ctx, engine } = engineHarness({ voiceLimit: 1 });
+    await engine.unlock();
+    const sound = engine.register(ctx.createBuffer(1, 4800, 48000) as never);
+    const first = engine.play(sound, { when: 0, loop: false });
+    await endOfTask();
+    ctx._advance(20);
+    first.setRate(2);
+    first.setRate(2);
+    ctx.currentTime = 0.5;
+    expect(engine.activeVoices()).toBe(1);
+  });
+
   it('does not sound a voice stopped in the same task it was played', async () => {
     const { ctx, engine, tick } = engineHarness();
     await engine.unlock();

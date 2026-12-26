@@ -113,15 +113,19 @@ function bufferStarter(
       source.loop = loop;
       const startsAt = Math.max(when, ctx.currentTime * 1000);
       const length = source.buffer.duration * 1000;
+      // The effective rate last applied: a call that leaves it as it was (a control reapplying its setting, or a rate
+      // and a detune that cancel) changes no timing, so it keeps the known end.
+      let applied = Number.NaN;
       voice.retune = () => {
         source.playbackRate.value = voice.rate;
         source.detune.value = voice.detune;
         if (loop) return;
+        const effective = voice.rate * 2 ** (voice.detune / 1200);
+        if (effective === applied) return;
+        applied = effective;
         // Retuned before it starts (or as it starts), it plays out at the new rate; retuned partway, it ends at
         // neither rate's time.
-        voice.ends = ctx.currentTime * 1000 <= startsAt
-          ? startsAt + length / (voice.rate * 2 ** (voice.detune / 1200))
-          : Infinity;
+        voice.ends = ctx.currentTime * 1000 <= startsAt ? startsAt + length / effective : Infinity;
       };
       voice.retune();
       // Still live when this runs, so the voice still holds its chain.
