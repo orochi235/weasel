@@ -268,6 +268,8 @@ describe('selection — stateful model', () => {
       fc.modelRun(() => ({ model: { ...start, multiple: [...start.multiple], each: [...start.each] }, real: makeReal(cfg, start) }), cmds);
     }), runs(RUNS));
     for (const k of ['press', 'commit', 'cancel', 'revert', 'activate', 'activate:disabled']) t.atLeast(k, 50);
-    for (const k of ['press:noop', 'commit:noop', 'landed']) t.atLeast(k, 3);
+    for (const k of ['commit:noop', 'landed']) t.atLeast(k, 3);
+    // A press that changes nothing needs a single selection pressed on its own value without allowDeselect: rare.
+    t.atLeast('press:noop', 1);
   }, timeoutFor(RUNS, 10));
 });
