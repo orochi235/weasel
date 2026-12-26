@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, createToolOptionValues, defineAction, isPageStructure,
   key, pagesBounds, useAction, useDepSource, useEnteredGroup, useYoke,
@@ -13,6 +13,7 @@ import {
 import { createGridPreset, createSpacingHintsPreset } from '@weasel-js/guides';
 import { IconRegistryProvider } from '@weasel-js/icons/react';
 import { usePref, usePrefGroup } from '@weasel-js/prefs/react';
+import { useElementSize } from '@weasel-js/routing/react';
 import { ThemeProvider } from '@weasel-js/theme/react';
 import { Button } from '@weasel-js/ui/components/Button';
 import { KeymapHint } from '@weasel-js/ui/components/KeymapHint';
@@ -50,6 +51,7 @@ import { StencilPalette } from '../36-large/StencilPalette';
 import { stoatTheme } from '../31-themes/theme';
 import { EditBar, FileBar, HistoryBar, ViewBar, toolbar } from './toolbars';
 import { STOAT_TOOLS } from '../32-editor/tools';
+import { reportEachPaste } from '../27-clipboard/clipboard';
 import '../36-large/Stoat.css';
 
 /** How far past the content the main canvas's view may pan, in screen pixels: the same at every zoom. The content is
@@ -222,7 +224,7 @@ function StoatEditor() {
   useStoatClipboard(scene, reportPaste);
   // Each canvas's share of what arrives. A paste from the system clipboard reports what it left out here.
   const ingestion = useMemo<SceneCanvasIngestion>(() => ({
-    clipboard: { onPaste: (_ids, omitted) => reportPaste(omitted), onOmitted: reportPaste },
+    clipboard: reportEachPaste(reportPaste),
   }), [reportPaste]);
   // The scene's own selection, which undo restores. A range walks the list's rows a click on one would select, so
   // none outside the entered group.
@@ -239,7 +241,15 @@ function StoatEditor() {
   const yoke = useYoke();
   // The overview shows every page, and fits them again when the pages change.
   const [overview, setOverview] = useState<SceneCanvasApi | null>(null);
-  const overviewViewport = useOverviewFit(overview, run, documents);
+  // Its width is the sidebar's room for it, up to its own: a stacked sidebar in a narrow frame has less. Unmeasured, it
+  // takes its own.
+  const overviewBox = useRef<HTMLDivElement>(null);
+  const overviewRoom = useElementSize(overviewBox).width;
+  const overviewSize = useMemo(() => ({
+    width: overviewRoom > 0 ? Math.min(OVERVIEW.width, Math.floor(overviewRoom)) : OVERVIEW.width,
+    height: OVERVIEW.height,
+  }), [overviewRoom]);
+  const overviewViewport = useOverviewFit(overview, run, documents, overviewSize);
   // The rest of Stoat's commands: New, Open, Save, and Export, zooming and fitting, recoloring, and moving the group,
   // each an action. New and Open report what they did to the status line, and a document put in the scene's place
   // counts, so the view goes to its first page, nothing stays selected or entered, and the last one's guides go.
@@ -298,15 +308,18 @@ function StoatEditor() {
                 yoke={yoke}
                 toolOptionValues={toolOptions}
               >
-                {/* The kit's list of the open keymap's keys, docked in a corner of this canvas. */}
-                <KeymapHint className="stoat-keymap" />
+                {/* The open keymap's keys and the last command run with params, which a change in the panel
+                    reruns in place, share one dock along the canvas's bottom edge, so neither covers the other.
+                    Inside the canvas, the keys belong to its input scope. */}
+                <div className="stoat-stage-dock">
+                  <KeymapHint className="stoat-keymap" />
+                  <LastOperationPanel className="stoat-last-operation" />
+                </div>
                 {/* Keeps this canvas's trace recording from mount, so the log holds the press that makes it active. */}
                 <WatchTrace />
               </SceneCanvas>
               {/* The rulers' chrome, over the canvas's top and left edges; the canvas's entry takes the drags. */}
               {showRulers && <Rulers rulers={rulers} />}
-              {/* The last command run with params, which a change here reruns in place: over a corner of the canvas. */}
-              <LastOperationPanel className="stoat-last-operation" />
             </div>
             {/* What the main canvas's last frame painted, while the preferences ask for it. */}
             {large.readout && <FrameReadout canvas={canvas} total={scene.nodes.size} />}
@@ -324,12 +337,12 @@ function StoatEditor() {
               // A second canvas: an input scope of its own, with the scene, selection, history, and active tool
               // shared. Its text editor mounts its overlay in the canvas's containing block, so this box is
               // positioned.
-              <div className="stoat-overview" aria-label="Overview" role="group">
+              <div ref={overviewBox} className="stoat-overview" aria-label="Overview" role="group">
                 <SceneCanvas
                   ref={setOverview}
                   className="stoat-workspace"
-                  width={OVERVIEW.width}
-                  height={OVERVIEW.height}
+                  width={overviewSize.width}
+                  height={overviewSize.height}
                   scene={scene}
                   selection={selection}
                   features={features}

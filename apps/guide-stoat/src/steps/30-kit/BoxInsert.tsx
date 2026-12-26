@@ -6,6 +6,7 @@ import * as ops from '@weasel-js/core/ops';
 import type { InsertStyle } from '@weasel-js/editing';
 import type { BoxData } from '../27-clipboard/model';
 import { labelData } from '../26-text/label';
+import { onBoxes } from '../27-clipboard/BoxInsert';
 import { useStoatPrefs } from './prefs';
 
 /** `box` is an insert kind of Stoat's own: declared, so an insert of it type-checks, and of no other undeclared kind. */
@@ -38,7 +39,8 @@ export function boxPaint(
 /** Stoat's `insert` dep, as a component of Stoat's preset: the canvas renders it with the scene it draws, after the
  *  kit's `insert` preset's component, so it covers that one's dep. An insert of the kind `box` makes a box and its
  *  label, in the entered group or on the page it was drawn on, as one undo entry; any other kind goes to the dep it
- *  covers, which is how a dropped image becomes a node. */
+ *  covers, which is how a dropped image becomes a node, and ends up on the boxes layer too. A locked or hidden layer
+ *  where the insert would land takes no insert of any kind. */
 export function BoxInsert({ scene }: PresetComponentProps) {
   // The same store Stoat opened: the same storage, prefix, and schema.
   const prefs = useStoatPrefs();
@@ -52,19 +54,21 @@ export function BoxInsert({ scene }: PresetComponentProps) {
     return { site, layer: site.parent === null ? 'boxes' : site.layer };
   };
   useDepSource('insert', (below): InsertDep => ({
-    layer: () => siteFor().layer,
+    // Where an insert at `at` would land, so a carry can show no landing on a locked layer.
+    layer: (at) => siteFor(at).layer,
     // Another kind's node is the covered dep's answer: the Group action asks it for a group's data.
     peek: (bounds, extras, ends) => (extras.kind === 'box' ? null : below()?.peek?.(bounds, extras, ends) ?? null),
     commit(bounds, extras, ends, select) {
-      if (extras.kind !== 'box') return below()?.commit(bounds, extras, ends, select) ?? null;
+      const { x, y, width, height } = bounds;
+      const { site, layer } = siteFor(ends?.site ?? ends?.start ?? { x, y });
+      // A locked or hidden layer takes no insert of any kind: null tells the insert it was refused, and the selection
+      // the press cleared comes back.
+      if (!takesBox(scene, layer)) return null;
+      // Another kind goes to the covered dep, and a node it puts at the top of the tree moves to the boxes layer.
+      if (extras.kind !== 'box') return onBoxes(scene, extras.kind, () => below()?.commit(bounds, extras, ends, select) ?? null);
       // The box tool's options arrive as params of the insert: a kind of Stoat's own carries every param through, and
       // the kit gathers the style params, the stroke's width among them, under `style`.
       const { label: text, style } = extras as { label?: unknown; style?: InsertStyle };
-      const { x, y, width, height } = bounds;
-      const { site, layer } = siteFor(ends?.site ?? ends?.start ?? { x, y });
-      // A locked or hidden layer takes no box: null tells the insert it was refused, and the selection the press
-      // cleared comes back.
-      if (!takesBox(scene, layer)) return null;
       const id = scene.mintId();
       const pose = site.local({ x, y, width, height }) as RectPose;
       // Painted in the colors the insert carries, as a stencil's does, and otherwise in the preferences' colors, read

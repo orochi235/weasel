@@ -34,7 +34,7 @@ import { addBox, canAddBox } from './edits';
 import { DispatchLog } from '../14-drags/DispatchLog';
 import { registerStoatExports } from './exporting';
 import { ICONS } from '../36-large/icons';
-import { OVERVIEW, useOverviewFit } from '../36-large/overview';
+import { useOverviewFit } from '../36-large/overview';
 import { MENUS, TITLES } from './menus';
 import { paintAction } from './paint';
 import { useShownPages } from '../23-containers/paper';
@@ -52,6 +52,7 @@ import { StencilPalette } from '../36-large/StencilPalette';
 import { stoatTheme } from './theme';
 import { EditBar, FileBar, HistoryBar, ViewBar, toolbar } from './toolbars';
 import { STOAT_TOOLS } from '../32-editor/tools';
+import { reportEachPaste } from '../27-clipboard/clipboard';
 import './Stoat.css';
 
 /** How far the main canvas's wheel, keys, and pinch zoom: the range the zoom commands keep to. */
@@ -224,7 +225,7 @@ function StoatEditor() {
   useStoatClipboard(scene, reportPaste);
   // Each canvas's share of what arrives. A paste from the system clipboard reports what it left out here.
   const ingestion = useMemo<SceneCanvasIngestion>(() => ({
-    clipboard: { onPaste: (_ids, omitted) => reportPaste(omitted), onOmitted: reportPaste },
+    clipboard: reportEachPaste(reportPaste),
   }), [reportPaste]);
   // The scene's own selection, which undo restores. A range walks the list's rows a click on one would select, so
   // none outside the entered group.
@@ -309,15 +310,18 @@ function StoatEditor() {
                 yoke={yoke}
                 toolOptionValues={toolOptions}
               >
-                {/* The kit's list of the open keymap's keys, docked in a corner of this canvas. */}
-                <KeymapHint className="stoat-keymap" />
+                {/* The open keymap's keys and the last command run with params, which a change in the panel
+                    reruns in place, share one dock along the canvas's bottom edge, so neither covers the other.
+                    Inside the canvas, the keys belong to its input scope. */}
+                <div className="stoat-stage-dock">
+                  <KeymapHint className="stoat-keymap" />
+                  <LastOperationPanel className="stoat-last-operation" />
+                </div>
                 {/* Connectors routed around the boxes: one pass for the scene, and this canvas's drags previewed. */}
                 <AvoidRouting scene={scene} />
               </SceneCanvas>
               {/* The rulers' chrome, over the canvas's top and left edges; the canvas's entry takes the drags. */}
               {showRulers && <Rulers rulers={rulers} />}
-              {/* The last command run with params, which a change here reruns in place: over a corner of the canvas. */}
-              <LastOperationPanel className="stoat-last-operation" />
             </div>
             {/* What the main canvas's last frame painted, while the preferences ask for it. */}
             {large.readout && <FrameReadout canvas={canvas} total={scene.nodes.size} />}

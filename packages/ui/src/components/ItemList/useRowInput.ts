@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type FocusEvent, type KeyboardEvent, type MouseEvent } from 'react';
+import { useLayoutEffect, useRef, type FocusEvent, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
 import { isElement, isInControlWithin, modHeld, pressedElementOf } from '@weasel-js/gestures';
 import type { ListMode } from '@weasel-js/ui-logic';
 import { modsOf } from '../../useReorderDragList';
@@ -54,6 +54,11 @@ export function useRowInput({ rows, mode, looks, moves, ranges, axis, onAction, 
     if (next && next !== previous.el && (activeNear(next) === previous.el || focusIsNowhere(next))) next.focus();
   });
   const indexOf = (id: string): number => rows.findIndex((r) => r.id === id);
+  /** Whether a press or activation with Shift `held` extends the range rather than moving its anchor: a Shift
+   *  activation is a range move in a list that reports ranges, so the anchor stays where it is, if it has one. */
+  const keepsAnchor = (held: boolean) => ranges && held && rows.some((r) => r.id === nav.anchor.current);
+  /** A Shift press began on a row: the focus it gives that row keeps the anchor. */
+  const extendingPress = useRef(false);
   const nav = useRowNavigation<HTMLDivElement>({
     rows,
     isSelected: (id) => !!rows.find((r) => r.id === id)?.selected,
@@ -68,12 +73,12 @@ export function useRowInput({ rows, mode, looks, moves, ranges, axis, onAction, 
           at = indexOf(from);
         }
         const end = indexOf(to);
-        onSelectRange(rows.slice(Math.min(at, end), Math.max(at, end) + 1).map((r) => r.id));
+        onSelectRange(rows.slice(Math.min(at, end), Math.max(at, end) + 1).map((r) => r.id), rows[at]!.id);
       },
     } : {}),
     ...(onNudge && moves ? { onNudge: (id: string, delta: -1 | 1) => onNudge(id, indexOf(id), delta) } : {}),
     onAction: (id, mods) => {
-      nav.anchor.current = id;
+      if (!keepsAnchor(mods.shiftKey)) nav.anchor.current = id;
       if (looks) onAction?.(id, indexOf(id), mods);
     },
   });
@@ -116,13 +121,24 @@ export function useRowInput({ rows, mode, looks, moves, ranges, axis, onAction, 
       `.${s.row}:is([role="row"], [role="option"]), [${CUT_SLOT_ATTR}][tabindex]`,
     );
     if (nested && nested !== e.currentTarget && e.currentTarget.contains(nested)) return;
-    nav.anchor.current = row.id;
+    extendingPress.current = false;
+    if (!keepsAnchor(e.shiftKey)) nav.anchor.current = row.id;
     if (looks) onAction?.(row.id, i, modsOf(e));
   };
 
   const onFocus = (row: ItemListRow) => (e: FocusEvent<HTMLDivElement>) => {
     row.rowProps?.onFocus?.(e);
-    if (!e.defaultPrevented && e.target === targets.current.get(row.id)) nav.onFocus(row.id);
+    if (e.defaultPrevented || e.target !== targets.current.get(row.id)) return;
+    const kept = extendingPress.current ? nav.anchor.current : null;
+    extendingPress.current = false;
+    nav.onFocus(row.id);
+    if (kept !== null) nav.anchor.current = kept;
+  };
+
+  /** Notes whether a press on a row holds Shift, before the focus it gives the row arrives. */
+  const onPointerDownCapture = (row: ItemListRow) => (e: PointerEvent<HTMLDivElement>) => {
+    row.rowProps?.onPointerDownCapture?.(e);
+    extendingPress.current = keepsAnchor(e.shiftKey);
   };
 
   const targetRef = (id: string) => (el: HTMLElement | null) => {
@@ -134,5 +150,5 @@ export function useRowInput({ rows, mode, looks, moves, ranges, axis, onAction, 
     }
   };
 
-  return { nav, tabStop: nav.tabStop, rowRef: nav.rowRef, targetRef, onKeyDown, onClick, onFocus };
+  return { nav, tabStop: nav.tabStop, rowRef: nav.rowRef, targetRef, onKeyDown, onClick, onFocus, onPointerDownCapture };
 }

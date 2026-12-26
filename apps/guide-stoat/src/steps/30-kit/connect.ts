@@ -94,11 +94,11 @@ export const connectAction = defineAction({
         }
         return id;
       };
-      // The box a release at a point links: the topmost one, unless that is the source, which links nothing rather
-      // than reach a box it covers. The centers offered are the boxes it would link.
+      // The box a release at a point links: the topmost one, while a release there would link it, so not the source,
+      // which links nothing rather than reach a box it covers. The centers offered are the boxes it would link.
       const boxAt = (at: At): NodeId | null => {
         const id = topBoxAt(at);
-        return id === from ? null : id;
+        return linkable(scene, from, pressed, id) ? id : null;
       };
       // A point gesture drawn from the source box's center, which offers no target. It asks the canvas's sources
       // and the centers of the boxes a release would link, but not the grid. Shift holds the line to steps of 15

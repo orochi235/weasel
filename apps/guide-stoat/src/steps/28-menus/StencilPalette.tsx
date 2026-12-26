@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import {
   DRAG_THRESHOLD_PX, isPrimaryPress, pastDragThreshold, startCarry, type Carry, type SceneCanvasApi,
 } from '@weasel-js/core';
@@ -31,6 +31,12 @@ function within(el: Element, at: { clientX: number; clientY: number }): boolean 
   return at.clientX >= box.left && at.clientX <= box.right && at.clientY >= box.top && at.clientY <= box.bottom;
 }
 
+/** A held Enter adds one box: a native button clicks again on each repeated Enter keydown, so a repeat is refused its
+ *  click. Space clicks on its keyup, which does not repeat. */
+function holdEnterOnce(e: KeyboardEvent<HTMLButtonElement>) {
+  if (e.key === 'Enter' && e.repeat) e.preventDefault();
+}
+
 /** Stoat's stencils, as the kit's buttons in a bar outside the canvas. A press on one starts a carry: the press stays
  *  captured to the button, and each canvas the pointer comes over hears the carry as a gesture. A press let go on its
  *  button before it carried, or a click no pointer made (Enter, Space, assistive tech), hands the main canvas the
@@ -46,12 +52,13 @@ export function StencilPalette({ canvas }: { canvas: SceneCanvasApi | null }) {
     rest.delete(pointerId);
     return rest;
   });
-  // A carry that outlived the palette would still drop its stencil, so unmounting cancels any still open.
-  const live = useRef(new Set<Carry>());
+  // A carry that outlived the palette would still drop its stencil, and a wait for a canceled press's release would
+  // keep its listeners, so unmounting cancels any still open.
+  const live = useRef(new Set<{ cancel(): void }>());
   useEffect(() => {
     const open = live.current;
     return () => {
-      for (const carry of [...open]) carry.cancel();
+      for (const entry of [...open]) entry.cancel();
     };
   }, []);
 
@@ -94,6 +101,7 @@ export function StencilPalette({ canvas }: { canvas: SceneCanvasApi | null }) {
           key={stencil.id}
           leadingIcon={<StencilFace stencil={stencil} />}
           onPointerDown={(e) => press(stencil, e)}
+          onKeyDown={holdEnterOnce}
           // A pointer's press settles itself, above; a click no press made (a key, assistive tech) adds here.
           onClick={(e) => { if (e.detail === 0) add(stencil); }}
         >

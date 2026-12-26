@@ -36,11 +36,12 @@ it('extends and shrinks the selection with Shift and the arrows, leaving a locke
   const { shift, click, selected } = mount();
   click('one');
   shift('ArrowDown');
-  expect(selected()).toEqual(['one', 'two']);
+  // The range's anchor goes last, where the selection's Shift+click ranges from.
+  expect(selected()).toEqual(['two', 'one']);
   shift('ArrowDown');
-  expect(selected()).toEqual(['one', 'two']);
+  expect(selected()).toEqual(['two', 'one']);
   shift('ArrowDown');
-  expect(selected()).toEqual(['one', 'two', 'four']);
+  expect(selected()).toEqual(['two', 'four', 'one']);
   shift('ArrowUp');
   shift('ArrowUp');
   shift('ArrowUp');

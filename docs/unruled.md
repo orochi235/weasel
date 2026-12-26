@@ -9703,7 +9703,8 @@ Calls the lanes made without a ruling:
 
 - 2026-12-25 (the ruling's direction): Chapter 36's `box` insert keeps a `minSize` its extras carry as the box's
   `data.minSize`, as the kit's own kinds do, so a resize and the W/H fields hold to it. Narrowing the kind's declared
-  type to drop `minSize` was the alternative (apps.guide-stoat.src.steps.36-large D56).
+  type to drop `minSize` was the alternative (apps.guide-stoat.src.steps.36-large D56). Chapter 27's `box` insert, and
+  those of 30, 31, 32, 35, 40, 46, and 47, do the same (scour fix 1984, apps.guide-stoat.src.steps.27-clipboard_1 D34).
 - 2026-12-25 (the ruling's direction): a Stoat box drawn as a block below 12 device pixels (Chapters 36, 40, and 47)
   is a rect in its fill when the fill shows, outlined in its stroke too while that outline is at least one device pixel
   wide (2026-12-26, apps.guide-stoat.src.steps.47-diagram_2 D21), a rect outlined in its stroke when only the stroke
@@ -10156,3 +10157,15 @@ Calls the lanes made without a ruling:
   the view each zoom starts from, widened to take in the scale it already has (`widenZoomClamp`), so a zoom gesture
   never moves against its direction; a view past a limit stays past it until zoomed back. `zoomAt` still brings a view
   into the clamp it is given (`apps.guide-stoat.src.steps.32-editor_2` D17).
+## Audit scour fix 1984 (2026-12-26): Chapter 27's clipboard, drop, and paste
+
+- 2026-12-26 (the ruling's direction): a stencil carried over a canvas shows no landing outline while the layer its box
+  would land on is locked, read every frame, so a lock taken or lifted mid-carry shows. Showing the outline and
+  refusing at the release, or showing a refusal mark in its place, were the alternatives
+  (apps.guide-stoat.src.steps.27-clipboard_2 D22).
+- 2026-12-26 (the ruling's direction, its break the fixer's call): the open keymap's keys and the last operation's panel
+  share one dock along the stage's bottom edge in Chapters 21 to 47, the keys at the start and the panel at the end.
+  On a stage under 520px the panel goes under the keys and scrolls in the height they leave. The break is a container
+  query on the stage's width, with the keys held to 220px beside the 260px panel, rather than a wrap decided by what
+  each holds, since a wrapped row cannot shrink the panel to the stage's height
+  (apps.guide-stoat.src.steps.27-clipboard_1 D28).

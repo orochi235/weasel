@@ -48,6 +48,7 @@ import { StencilPalette } from './StencilPalette';
 import { stoatTheme } from '../31-themes/theme';
 import { EditBar, FileBar, HistoryBar, ViewBar, toolbar } from './toolbars';
 import { STOAT_TOOLS } from './tools';
+import { reportEachPaste } from '../27-clipboard/clipboard';
 import './Stoat.css';
 
 /** How far past what the scene draws, and past the pages, the view may pan, in screen pixels at the view's zoom. */
@@ -211,7 +212,7 @@ function StoatEditor() {
   useStoatClipboard(scene, reportPaste);
   // Each canvas's share of what arrives. A paste from the system clipboard reports what it left out here.
   const ingestion = useMemo<SceneCanvasIngestion>(() => ({
-    clipboard: { onPaste: (_ids, omitted) => reportPaste(omitted), onOmitted: reportPaste },
+    clipboard: reportEachPaste(reportPaste),
   }), [reportPaste]);
   // The scene's own selection, which undo restores. A range walks the list's rows.
   const selection = useSelection({ scene, mode: 'multiple', order: () => listedOf(scene).map((n) => n.id) });
@@ -281,15 +282,18 @@ function StoatEditor() {
                 yoke={yoke}
                 toolOptionValues={toolOptions}
               >
-                {/* The kit's list of the open keymap's keys, docked in a corner of this canvas. */}
-                <KeymapHint className="stoat-keymap" />
+                {/* The open keymap's keys and the last command run with params, which a change in the panel
+                    reruns in place, share one dock along the canvas's bottom edge, so neither covers the other.
+                    Inside the canvas, the keys belong to its input scope. */}
+                <div className="stoat-stage-dock">
+                  <KeymapHint className="stoat-keymap" />
+                  <LastOperationPanel className="stoat-last-operation" />
+                </div>
                 {/* Each canvas's dispatches are recorded from mount, for the log under the canvas. */}
                 <WatchTrace />
               </SceneCanvas>
               {/* The rulers' chrome, over the canvas's top and left edges; the canvas's entry takes the drags. */}
               {showRulers && <Rulers rulers={rulers} />}
-              {/* The last command run with params, which a change here reruns in place: over a corner of the canvas. */}
-              <LastOperationPanel className="stoat-last-operation" />
             </div>
             {/* --8<-- [start:page-strip] */}
             {/* The frame's page strip: a tab for each page, which goes to it, and a button that adds one. It

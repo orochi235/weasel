@@ -3,6 +3,7 @@ import {
   useDepRegistry, useDepSource, useSceneAdapter, type ClipboardDep, type PasteOmission, type Scene,
 } from '@weasel-js/core';
 import { useClipboardOps } from '@weasel-js/editing';
+import { reportEachPaste } from '../27-clipboard/clipboard';
 import type { StoatData, StoatLayer } from '../27-clipboard/model';
 
 /** Why a paste left a copied node out, in words for the status line. */
@@ -36,12 +37,13 @@ export function useStoatClipboard(
   const pasteInto = useCallback(() => deps.get('insertInto')?.get() ?? null, [deps]);
   // The scene as the kit's edits reach it. A copy is the adapter's `snapshotSelection`, and a paste its `commitPaste`.
   const adapter = useSceneAdapter(scene, { pasteInto });
+  // One report per paste, whether it made something, left something out, or both.
+  const reports = reportEachPaste(onPasted);
   // The copy held in memory, written to the system clipboard too, and pasted as one undo entry.
   const clipboard = useClipboardOps(adapter, {
     getSelection: () => [...scene.getSelection()],
-    onPaste: (_ids, omitted) => onPasted(omitted),
-    // A paste that made nothing reports only here.
-    onPasteOmitted: onPasted,
+    onPaste: reports.onPaste,
+    onPasteOmitted: reports.onOmitted,
   });
   // Only the setter is read: a copy renders Stoat again, so the Paste button asks `enabled` again.
   const [, setCopies] = useState(0);

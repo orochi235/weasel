@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { swallowClick, swallowNextClick } from './swallowClick';
+import { swallowClick, swallowNextClick, swallowRelease } from './swallowClick';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -93,5 +93,58 @@ describe('swallowNextClick', () => {
     box.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Enter' }));
     click();
     expect(heard).toHaveBeenCalledTimes(2);
+  });
+
+  it("swallows only its own pointer's click, and still swallows a click that names no pointer", () => {
+    vi.useFakeTimers();
+    const { box, heard } = mount();
+    const tap = (pointerId?: number) => box.firstElementChild!.dispatchEvent(pointerId === undefined
+      ? new MouseEvent('click', { bubbles: true, cancelable: true })
+      : new PointerEvent('click', { bubbles: true, cancelable: true, pointerId }));
+    swallowNextClick(box, { pointerId: 2 });
+    tap(3);
+    expect(heard).toHaveBeenCalledTimes(1);
+    tap(2);
+    expect(heard).toHaveBeenCalledTimes(1);
+    tap(2);
+    expect(heard).toHaveBeenCalledTimes(2);
+    swallowNextClick(box, { pointerId: 2 });
+    tap(-1);
+    expect(heard).toHaveBeenCalledTimes(2);
+    swallowNextClick(box, { pointerId: 2 });
+    tap();
+    expect(heard).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('swallowRelease', () => {
+  const press = () => new PointerEvent('pointerdown', { bubbles: true, pointerId: 4, buttons: 1 });
+  const up = () => document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 4 }));
+
+  it("waits out Escape and a blur, then swallows its release's click and reports done", () => {
+    vi.useFakeTimers();
+    const { box, heard, click } = mount();
+    const onDone = vi.fn();
+    swallowRelease(box, press(), { onDone });
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    window.dispatchEvent(new Event('blur'));
+    expect(onDone).not.toHaveBeenCalled();
+    up();
+    expect(onDone).toHaveBeenCalledOnce();
+    click();
+    expect(heard).not.toHaveBeenCalled();
+    click();
+    expect(heard).toHaveBeenCalledTimes(1);
+  });
+
+  it('swallows nothing once canceled, and reports done', () => {
+    const { box, heard, click } = mount();
+    const onDone = vi.fn();
+    const cancel = swallowRelease(box, press(), { onDone });
+    cancel();
+    expect(onDone).toHaveBeenCalledOnce();
+    up();
+    click();
+    expect(heard).toHaveBeenCalledTimes(1);
   });
 });

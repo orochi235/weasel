@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, WeaselProvider, asNodeId, createPagesLayer, createToolOptionValues,
   defaultCommitAdapter, defineAction, fitViewToPage, key, useAction, useDepSource, useScene, useYoke, type AddNodeSpec, type NodeId,
   type Paint, type RectPose, type SceneCanvasApi, type SceneCanvasSelectTool,
 } from '@weasel-js/core';
+import { useElementSize } from '@weasel-js/routing/react';
 import { clampMinSize, useSelection } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
 import { createGridPreset, createSpacingHintsPreset } from '@weasel-js/guides';
@@ -58,7 +59,6 @@ const DONE_FILL: Paint = {
   stops: [{ offset: 0, color: '#fdd0a2' }, { offset: 1, color: '#fd8d3c' }],
   units: 'bounds',
 };
-const OVERVIEW_FIT = fitViewToPage(PAGE, OVERVIEW, HOME_VIEW) ?? HOME_VIEW;
 
 const pageLayer = createPagesLayer([PAGE], { fill: '#ffffff' });
 /** The document value holding the grid's spacing in world units. It saves with the file and undoes with the rest. */
@@ -185,6 +185,15 @@ function StoatEditor() {
   useCommands({ scene, canvas, group: ID.group, report: setFileStatus, didLoad });
   // The sidebar's width, which the seam beside it sets: a preference, so a reload keeps it. The frame may leave it
   // less, which only what is shown follows, and the seam goes no narrower than the overview the sidebar holds.
+  // The overview shows the page, fitted to the size its box is drawn at, again as the box changes; a box not laid
+  // out yet, at 0, fits nothing.
+  const [overview, setOverview] = useState<SceneCanvasApi | null>(null);
+  const overviewBox = useRef<HTMLDivElement>(null);
+  const { width: boxWidth, height: boxHeight } = useElementSize(overviewBox);
+  useEffect(() => {
+    if (boxWidth === 0 || boxHeight === 0) return;
+    overview?.setView(fitViewToPage(PAGE, { width: boxWidth, height: boxHeight }, HOME_VIEW) ?? HOME_VIEW);
+  }, [overview, boxWidth, boxHeight]);
   const side = useSideWidth(prefs);
   const fit = useSideFit(side.value, OVERVIEW.width);
   // The opening fit waits for the panels to be fitted, so it fits the canvas the frame leaves.
@@ -258,14 +267,17 @@ function StoatEditor() {
               yoke={yoke}
               toolOptionValues={toolOptions}
             >
-              {/* The kit's list of the open keymap's keys, docked in a corner of this canvas. */}
-              <KeymapHint className="stoat-keymap" />
+              {/* The open keymap's keys and the last command run with params, which a change in the panel
+                  reruns in place, share one dock along the canvas's bottom edge, so neither covers the other.
+                  Inside the canvas, the keys belong to its input scope. */}
+              <div className="stoat-stage-dock">
+                <KeymapHint className="stoat-keymap" />
+                <LastOperationPanel className="stoat-last-operation" />
+              </div>
             </SceneCanvas>
             {/* The rulers' chrome, over the canvas's top and left edges; the canvas's entry takes the drags. */}
             {showRulers && <Rulers rulers={rulers} />}
             <PageCaption canvas={canvas} page={PAGE} />
-            {/* The last command run with params, which a change here reruns in place: over a corner of the canvas. */}
-            <LastOperationPanel className="stoat-last-operation" />
           </div>
           {/* The active tool's options, under the canvas so the canvas stays put as the bar comes and goes. */}
           <ActiveToolOptionsBar values={toolOptions} />
@@ -278,17 +290,15 @@ function StoatEditor() {
         <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${fit.outer}px` } as CSSProperties}>
           <SidebarPanel title="Overview">
             {/* A second canvas: an input scope of its own, with the scene, selection, history, and active tool shared. */}
-            <div aria-label="Overview" role="group">
+            <div ref={overviewBox} className="stoat-overview" aria-label="Overview" role="group">
               <SceneCanvas
+                ref={setOverview}
                 className="stoat-workspace"
-                width={OVERVIEW.width}
-                height={OVERVIEW.height}
                 scene={scene}
                 selection={selection}
                 features={features}
                 snap={snap.on ? SNAP_ON : SNAP_OFF}
                 selectTool={DRAG_OPTIONS}
-                defaultView={OVERVIEW_FIT}
                 layers={{ page: { layer: pageLayer, before: 'grid' } }}
                 yoke={yoke}
                 toolOptionValues={toolOptions}

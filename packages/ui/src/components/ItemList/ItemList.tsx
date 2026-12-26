@@ -77,12 +77,16 @@ export interface ItemListProps extends HoldProps, ItemListCutProps {
   /**
    * With `selectionMode="multiple"`: Shift+Up/Down or Shift+Home/End moved focus,
    * and `ids` is every row from the anchor to the newly focused one, in list
-   * order. The anchor is the row last focused or activated other than by a
-   * range move, so a click or a plain arrow move re-anchors. What the range does to
-   * the selection stays with the consumer, as with `onAction`. Without it,
-   * Shift+Arrow only moves focus.
+   * order; `anchor` is the row the range is held from, at one end of `ids`. The
+   * anchor is the row last focused or activated other than by a range move, so a
+   * click or a plain arrow move re-anchors. A press or Enter/Space with Shift held
+   * is a range move: it keeps the anchor (setting one only if there is none), so a
+   * Shift+click and the Shift+Arrow after it range from the same row. A selection
+   * whose Shift+click ranges from its own last-set row should set `ids` with
+   * `anchor` last. What the range does to the selection stays with the consumer,
+   * as with `onAction`. Without it, Shift+Arrow only moves focus.
    */
-  onSelectRange?(ids: string[]): void;
+  onSelectRange?(ids: string[], anchor: string): void;
   /**
    * Where a drop would land, as an insertion index: `0` is above the first
    * row, `rows.length` below the last. The list draws the seam itself, from
@@ -213,6 +217,7 @@ export const ItemList = forwardRef(function ItemList(
             onKeyDown={interactive ? input.onKeyDown(row, i) : row.rowProps?.onKeyDown}
             onClick={interactive ? input.onClick(row, i) : row.rowProps?.onClick}
             onFocus={interactive ? input.onFocus(row) : row.rowProps?.onFocus}
+            onPointerDownCapture={interactive ? input.onPointerDownCapture(row) : row.rowProps?.onPointerDownCapture}
             data-drop={dropSide(dropIndex, i, rows.length)}
             data-dragging={row.dragging ? 'true' : undefined}
             {...(interactive ? rowHold(hold, row.rowProps) : {})}
