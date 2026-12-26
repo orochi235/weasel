@@ -209,6 +209,53 @@ describe('createPatternPlayer', () => {
     expect(player.isPlaying()).toBe(false);
   });
 
+  it('counts a pass that does not loop as playing until the clock reaches its end, though booked a lookahead early', async () => {
+    const { engine, run, starts } = await harness();
+    const player = createPatternPlayer(engine, {
+      tempo: 120, length: 1, loop: false, events: [{ step: 0, pitch: 220 }],
+    });
+    player.start(0);
+    // The booking for the boundary at 125 ms fires by 25 ms, inside the lookahead.
+    await run(50);
+    expect(player.isPlaying()).toBe(true);
+    player.start();
+    await run(74);
+    expect(starts()).toEqual([0]);
+    expect(player.isPlaying()).toBe(true);
+    await run(1);
+    expect(player.isPlaying()).toBe(false);
+    player.start();
+    await run(25);
+    expect(starts()).toEqual([0, 125]);
+  });
+
+  it('starts again at once after a stop inside the end of a pass that does not loop', async () => {
+    const { engine, run, starts } = await harness();
+    const player = createPatternPlayer(engine, {
+      tempo: 120, length: 1, loop: false, events: [{ step: 0, pitch: 220 }],
+    });
+    player.start(0);
+    await run(50);
+    player.stop();
+    expect(player.isPlaying()).toBe(false);
+    player.start();
+    await run(25);
+    expect(starts()).toEqual([0, 50]);
+  });
+
+  it('ends a pass that does not loop at once when a stall leaves its boundary behind', async () => {
+    const { ctx, engine, run, timers, flush } = await harness();
+    const player = createPatternPlayer(engine, {
+      tempo: 120, length: 2, loop: false, events: [{ step: 0, pitch: 220 }],
+    });
+    player.start(0);
+    await run(0);
+    ctx._advance(600);
+    timers.fire();
+    await flush();
+    expect(player.isPlaying()).toBe(false);
+  });
+
   it('stops booking on stop, and releases what is still sounding', async () => {
     const { ctx, engine, run, starts } = await harness();
     const player = createPatternPlayer(engine, {
