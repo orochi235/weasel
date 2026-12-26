@@ -1,13 +1,13 @@
 import { fillsOpenSubpaths, pathToD, splitByClosure } from '@weasel-js/geom';
 import { getPaintKind, nativeSvgKind } from '@weasel-js/paint-kinds';
 import { getMarker, isPatternPaint, markerKeyOf, markerOf } from '@weasel-js/core';
-import type { MarkerEntry, Paint, MarkerRef, Path } from '@weasel-js/core';
+import type { MarkerEntry, Paint, MarkerRef, Path, Stroke } from '@weasel-js/core';
 import type { Matrix } from './types';
 import { deepEqual, escapeAttr } from '@weasel-js/registry';
 import { opaqueHexOfBytes, tryParseColor } from '@weasel-js/paint';
 import { gradientXml, usesRampAttrs } from './gradients';
 import { patternXml } from './patterns';
-import { markerDefOf, markerDefXml, shortHash, type MarkerDef } from './markerDefs';
+import { drawsPerStroke, markerDefOf, markerDefXml, markerDrawing, shortHash, type MarkerDef } from './markerDefs';
 
 function hasNativeSvgForm(paint: Paint): boolean {
   return nativeSvgKind(paint.kind ?? 'solid');
@@ -26,8 +26,11 @@ export class PaintServerRegistry {
   // Ids no minted one may take: the nodes' own, then each minted.
   private taken: Set<string>;
   private counts = new Map<string, number>();
-  // A marker def's id where its natural one is a node's, by natural id.
+  // Each marker reference's def id, by its natural id and what it draws: other than the natural id where a node
+  // holds that, or another drawing took it first.
   private markerRenames = new Map<string, string>();
+  // What each marker def draws, as path data, or '' for one that draws alike for every stroke.
+  private markerDrawings = new Map<string, string>();
 
   /**
    * `nodeIds` are the ids the document's elements carry, as written, which no def may repeat;
@@ -112,19 +115,31 @@ export class PaintServerRegistry {
    *  `undefined` when `ref` carries no drawing and nothing is registered under
    *  its key, so a caller emits no attribute at all rather than a `url(#…)`
    *  pointing at a def that will never be written. */
-  markerId(ref: MarkerRef, seated = false, shaft?: number): string | undefined {
+  markerId(ref: MarkerRef, seated = false, shaft?: number, stroke?: Stroke): string | undefined {
     const entry = markerOf(ref);
     if (entry === undefined) return undefined;
-    const { id: natural, def } = markerDefOf(ref, entry, seated, shaft, this.markerKey(ref, entry));
-    let id = this.markerRenames.get(natural) ?? `${this.scope}${natural}`;
-    if (!this.markers.has(id)) {
+    const { id: natural, def: plain } = markerDefOf(ref, entry, seated, shaft, this.markerKey(ref, entry));
+    const def = stroke ? { ...plain, stroke } : plain;
+    // A marker drawn from its stroke may draw differently for two strokes: each drawing is a def of its own.
+    const drawing = drawsPerStroke(entry) ? pathToD(markerDrawing(def)) : '';
+    const name = `${natural}\n${drawing}`;
+    const known = this.markerRenames.get(name);
+    if (known !== undefined) return known;
+    const own = `${this.scope}${natural}`;
+    let id: string;
+    if (this.markers.has(own) && this.markerDrawings.get(own) === drawing) id = own;
+    else if (!this.taken.has(own)) {
+      id = own;
+      this.taken.add(own);
+    } else {
       // A def whose id is not its key records the key, so a renamed one still reads back as its marker.
-      if (this.taken.has(id)) {
-        id = this.mintId(`${natural}--`);
-        this.markerRenames.set(natural, id);
-      } else this.taken.add(id);
-      this.markers.set(id, def);
+      id = this.mintId(`${natural}--`);
     }
+    if (!this.markers.has(id)) {
+      this.markers.set(id, def);
+      this.markerDrawings.set(id, drawing);
+    }
+    this.markerRenames.set(name, id);
     return id;
   }
 
