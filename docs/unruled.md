@@ -21,6 +21,11 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   saved scene, beside the undo that holds them as one step, so the two always describe the live document: every step
   inside an open journal writes `state.scene`, and a cancel writes its edits back out. Saving only committed edits was
   the alternative, which a scene cannot produce with a suspended journal beneath later edits (`labkit.scene` D26, D42).
+- 2026-12-25 (the ruling's direction, scour fix 1887): a scene trial's saved undo arriving alone (another tab's
+  settings-only edit) while a journal is open waits for every journal to close, and runs then only if nothing was
+  recorded on the scene's history meanwhile; a commit, or an edit over a suspended journal, drops it and keeps the local
+  history. Reloading the stored scene to match the undo was the alternative, which would discard the finished edit
+  (`labkit.scene` D37).
 
 ## Audit scour fix 1836 (2026-12-25): the schema editor's drags and selection
 

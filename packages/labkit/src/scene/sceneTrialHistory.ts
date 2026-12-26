@@ -120,9 +120,10 @@ export function sceneTrialHistory<TData, TLayer extends string, TPose>(
         write,
         options.coalesceKey === undefined ? {} : { coalesceKey: options.coalesceKey },
       ),
-    // While a scene waits to load, the trial's state is already that scene, and the history here is the old one's.
+    // While a scene waits to load, the trial's state is already that scene, and the history here is the old one's;
+    // while a saved undo waits alone, the trial's record already holds it.
     serialize: (): unknown =>
-      arrivals.waiting()
+      arrivals.waiting() || arrivals.restoreWaits()
         ? arrivals.waitingRestore()
         : ({
             history: scene.serializeHistory(),
