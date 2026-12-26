@@ -1,6 +1,7 @@
 import { mat3, type GlMat3 } from '@weasel-js/geom';
 import type { DrawCommand, TextDrawCommand, TextLayerDrawCommand } from './DrawCommand';
-import { screenBox, strokeReachAt, type ScreenBox } from './paintedBounds';
+import { PX_WIDTH_TOLERANCE } from '@weasel-js/stroke';
+import { screenBox, strokeReachDrawn, type ScreenBox } from './paintedBounds';
 import { laidOutText } from './textLayout';
 import {
   glyphTurn, outlineReach, ruleReaches, SYNTHETIC_ITALIC_RADIANS, textEngineGeneration, type PlacedGlyph,
@@ -27,7 +28,8 @@ export const TEXT_INK_EM = { side: 0.5, above: 1.5, below: 1 } as const;
 export function textBox(cmd: TextDrawCommand, m: GlMat3): ScreenBox | null {
   const { laid, dx, dy } = laidOutText(cmd);
   const scale = mat3.meanScaleOf(m), least = mat3.minScaleOf(m);
-  const reach = cmd.runs.map((r) => (r.stroke ? strokeReachAt(r.stroke, scale, least) : 0));
+  // Each glyph's own size snaps the scale its `{ px }` outline is drawn at, so the farthest any snaps to counts.
+  const reach = cmd.runs.map((r) => (r.stroke ? strokeReachDrawn(r.stroke, scale, least, (px) => px + PX_WIDTH_TOLERANCE) : 0));
   const rules = ruleReaches(cmd.runs);
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   for (const line of laid.lines) {

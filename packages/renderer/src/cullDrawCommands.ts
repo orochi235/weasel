@@ -5,8 +5,7 @@ import { isOwnComposite } from './effects/compositeOp';
 import { commandBox, type ProgramLookup, paintedBox, screenBox, type ScreenBox } from './paintedBounds';
 import { hasPendingTextFaces, settledTextBox, textLayerBox } from './textBounds';
 
-/** Screen pixels added to every bound: antialiasing, and the 1/8 px a `{ px }`
- *  stroke's width may drift through quantization. */
+/** Screen pixels added to every bound, for antialiasing. */
 export const CULL_SLACK_PX = 1;
 
 /**
