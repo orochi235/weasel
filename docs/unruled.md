@@ -17,6 +17,13 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-25 (scour fix 1836): a section selected inside an object marks its object's row in the live preview, as a
   field of the object does, so the page holding it still opens. The ruling's direction was to mark nothing for a
   section; that would leave the preview on another page (D59).
+- 2026-12-25 (the ruling's direction, scour fix 1836): an unplaced pref is off the Unplaced list once the schema holds a
+  leaf under its key or under what a drop makes of it, so `lineWidth` in the schema answers for a host's `line-width`,
+  and `pose_x` for `pose.x` (`prefs-editor.PrefSchemaEditor.model~b2` D44).
+- 2026-12-25 (scour fix 1836): a copied group arrives with every group in it open, even where the reader had folded the
+  original (D42).
+- 2026-12-25 (scour fix 1836): moving a row in the schema editor's action list opens the groups above where it lands,
+  and an undo opens those above a row it selects again, but not above one that was selected all along (D57).
 
 ## Audit scour fix 1832 (2026-12-25): draw-style XML
 
