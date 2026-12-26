@@ -4,8 +4,8 @@
  */
 import type { Clip } from '@weasel-js/animator';
 import { lerp } from '@weasel-js/geom';
-import { dimension } from '../propertyLengths';
-import type { SerializeOptions } from '../serializeOptions';
+import { dimension } from '../properties/propertyLengths';
+import type { SerializeOptions } from '../write/serializeOptions';
 import type { SvgNode } from '../types';
 import { cssTimingOf, exactPointsOf, numText, rounded } from './easing';
 import { lerpFor } from './lerpFor';

@@ -539,8 +539,8 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   Wants a sketch, or a go for a first draft (offered 2026-12-24). Closes when the two draw different glyphs.
 
 - **(P3) [maintainer] draw's SVG Save drops the measurements.** A saved file keeps pages, title, groups,
-  names and locks under the kit's `wzs:` namespace (`packages/svg/src/sceneMeta.ts`), but no layer list and
-  no layer id on a shape, which it reports where shapes are on more than one, and `exportDocumentSvg` (`packages/svg/src/documentSvg.ts`) leaves out everything on
+  names and locks under the kit's `wzs:` namespace (`packages/svg/src/meta/sceneMeta.ts`), but no layer list and
+  no layer id on a shape, which it reports where shapes are on more than one, and `exportDocumentSvg` (`packages/svg/src/export/documentSvg.ts`) leaves out everything on
   an annotation layer as it leaves out a hidden one. Draw keeps its measurements on the `annotations` layer (`drawDocument.ts`), so a drawing saved and
   opened again has none, though a reload keeps them. Closes when the maintainer rules whether a saved file
   carries its measurements (and so the layer each shape is on), and Save and Open do what was ruled.

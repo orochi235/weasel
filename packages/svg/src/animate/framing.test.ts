@@ -3,7 +3,7 @@ import type { Clip, ClipKey } from '@weasel-js/animator';
 import { pathFromD } from '@weasel-js/core';
 import type { TextPoseLayout } from '@weasel-js/text';
 import type { SvgNode, SvgPathNode, SvgTextNode } from '../types';
-import { serializeSvg } from '../serialize';
+import { serializeSvg } from '../write/serialize';
 import { serializeCssAnimatedSvg } from './css';
 import { serializeSmilAnimatedSvg } from './smil';
 

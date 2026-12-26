@@ -273,7 +273,7 @@ transform that scales unevenly or skews, which the path's group carries so its s
 
 ## Read from
 
-In `packages/svg`: `package.json`, `tsup.config.ts`, and in `src/`: `index.ts`, `types.ts` (`ParseOptions`,
+In `packages/svg`: `package.json`, `tsup.config.ts`, and in `src/` and its topic folders: `index.ts`, `types.ts` (`ParseOptions`,
 `ParseResult`), `animations.ts`, `animationTypes.ts`, `smil.ts`, `smilElement.ts`, `smilTime.ts` (its attribute reads
 and warnings), `smilValues.ts` (`smilKind`, `NEUTRAL`), `smilMotion.ts` (its warnings), `cssAnimation.ts`,
 `cssAnimationList.ts`, `cssTiming.ts`, `smilBinder.ts`, `smilGeometry.ts` (`SvgClipScene`), the `SvgSceneDraft` doc
@@ -283,6 +283,6 @@ in `unpack.ts`, `svgDraftSpecs` in `draftSpecs.ts`, and all of `animate/`: `inde
 `transform.ts`, `styles.ts`, `shapes.ts`, and `geometry.ts` (2026-12-13).
 
 Not yet covered here, and still to be read from the source: how the SMIL reader lays repeats, freezes, and stacked
-intervals onto keys (`packages/svg/src/smilLayout.ts`) and how CSS passes are laid out (`cssKeys.ts`); how each
+intervals onto keys (`packages/svg/src/smil/smilLayout.ts`) and how CSS passes are laid out (`cssKeys.ts`); how each
 binder target lowers a sampled value (`smilFades.ts`, `smilPaints.ts`, `smilTransforms.ts`, `smilGeometry.ts`,
 `smilDisplay.ts`, `smilReach.ts`); and the Lottie reader's JSON shapes (`packages/lottie/src/read/json.ts`).

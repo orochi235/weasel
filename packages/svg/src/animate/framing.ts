@@ -3,12 +3,12 @@ import { DEFAULT_MITER_LIMIT, resolveScreenLength, type ScreenLength } from '@we
 import { boundsOfPath, poseFrameOf, type Path } from '@weasel-js/core';
 import { pathFromD, rectPath, rotateAboutPoint, unionRects, type Rect } from '@weasel-js/geom';
 import { resolveTextStyle } from '@weasel-js/text';
-import { computedFontSize, DEFAULT_FONT_SIZE, emsPer, fixedPx } from '../fontSize';
-import { withFramesWrapped } from '../framedWrite';
-import { dimension } from '../propertyLengths';
-import { strokesAsWritten } from '../pathForm';
-import { svgBoundsOf } from '../serializeBounds';
-import { textInkBox, type TextLayoutOf } from '../textBounds';
+import { computedFontSize, DEFAULT_FONT_SIZE, emsPer, fixedPx } from '../properties/fontSize';
+import { withFramesWrapped } from '../geometry/framedWrite';
+import { dimension } from '../properties/propertyLengths';
+import { strokesAsWritten } from '../write/pathForm';
+import { svgBoundsOf } from '../write/serializeBounds';
+import { textInkBox, type TextLayoutOf } from '../text/textBounds';
 import type { SvgGroupNode, SvgNode, SvgPathNode, SvgStroke, SvgTextNode } from '../types';
 import { easingRange } from './easing';
 import { grownLines } from './grownLines';

@@ -1,7 +1,7 @@
 /** What an animation on a node's id still moves where the node is written as a group of elements. */
-import { writesStrokeGroup } from '../alignedTextStroke';
-import { drawsStrokeApart, pathDrawn, pathFormOf, strokesAsWritten } from '../pathForm';
-import type { SeatedPathNode } from '../seatedHeads';
+import { writesStrokeGroup } from '../text/alignedTextStroke';
+import { drawsStrokeApart, pathDrawn, pathFormOf, strokesAsWritten } from '../write/pathForm';
+import type { SeatedPathNode } from '../stroke/seatedHeads';
 import type { SvgGroupNode, SvgNode } from '../types';
 
 /** What still moves a node written as a group whose elements state their own paint, and the node's description in warnings. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { smilKind, smilValue, type SmilKind } from '../smilValues';
+import { smilKind, smilValue, type SmilKind } from '../smil/smilValues';
 import { valueText } from './plan';
 
 /** A property of each kind, and raw values of it: every kind is here, so a new one cannot drift unseen. */

@@ -34,7 +34,7 @@ const FONT_PROP = /^(font|font-family|font-variant-numeric)\s*:/;
 const TOKEN_READ = /var\(\s*--wzl-font-numeric\b/;
 const STRAY = new RegExp(`tabular-nums|${TOKEN_READ.source}`);
 /** Parsers of CSS, whose keyword tables list every value a property takes. */
-const READS_CSS: ReadonlySet<string> = new Set(['packages/svg/src/propertyText.ts']);
+const READS_CSS: ReadonlySet<string> = new Set(['packages/svg/src/properties/propertyText.ts']);
 
 export function styleOffenders(path: string, source: string): Offender[] {
   if (path === HOME) return [];

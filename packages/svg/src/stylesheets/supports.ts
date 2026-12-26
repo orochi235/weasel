@@ -1,0 +1,58 @@
+/**
+ * `@supports` evaluation. A declaration test asks whether this parser would
+ * honor the declaration ({@link isDeclarationHonored}), not whether a browser
+ * could parse it — the answer decides whether the guarded rules apply here.
+ */
+
+import { hasOwnKey } from '@weasel-js/registry';
+import { isAnimationLonghandRead } from '../cssAnimation/cssTiming';
+import { ConditionSyntaxError, evaluateCondition } from './condition';
+import { isContainerLonghandRead } from './container';
+import { parseDeclaration, splitTopLevel, stripComments } from './cssScan';
+import { CSS_WIDE_KEYWORDS, isDeclarationHonored, READ_PROPERTIES } from '../properties/properties';
+import { longhandsOf } from '../cascade/shorthands';
+
+/** Options for evaluating a `@supports` condition. */
+export interface SupportsOptions {
+  /** Answers `selector(…)`; without it every selector test is false. */
+  readonly selector?: (selector: string) => boolean;
+}
+
+/**
+ * Whether a `@supports` condition holds. `selector()` defers to
+ * `opts.selector`; any other function and any unrecognized parenthesized
+ * content is false, so `not` of one is true. A malformed condition is false.
+ */
+export function evaluateSupports(condition: string, opts: SupportsOptions = {}): boolean {
+  try {
+    return evaluateCondition(stripComments(condition), {
+      paren: isHonoredDeclaration,
+      fn: (name, args) => name === 'selector' && (opts.selector?.(args) ?? false),
+    }) === true;
+  } catch (e) {
+    if (e instanceof ConditionSyntaxError) return false;
+    throw e;
+  }
+}
+
+/** A shorthand's longhand this parser does not read, at the value the shorthand resets it to when left out. */
+const UNREAD_RESETS: ReadonlyMap<string, string> = new Map([['font-stretch', 'normal'], ['line-height', 'normal']]);
+
+/** Whether a longhand `prop` this parser does not read is only reset, to its initial value or by a CSS-wide keyword. */
+function onlyResets(prop: string, value: string): boolean {
+  const reset = UNREAD_RESETS.get(prop);
+  const word = value.trim().toLowerCase();
+  return reset !== undefined && !hasOwnKey(READ_PROPERTIES, prop) && (word === reset || CSS_WIDE_KEYWORDS.has(word));
+}
+
+/**
+ * Whether `text` is exactly one declaration the cascade would apply: every longhand it sets honored, apart from one
+ * this parser does not read that it {@link onlyResets}.
+ */
+function isHonoredDeclaration(text: string): boolean {
+  if (splitTopLevel(text, ';').length !== 1) return false;
+  const d = parseDeclaration(text);
+  const longhands = d && longhandsOf(d.prop, d.value);
+  return longhands != null && longhands.every(([prop, value]) => isDeclarationHonored(prop, value) || isAnimationLonghandRead(prop, value)
+    || isContainerLonghandRead(prop, value) || onlyResets(prop, value));
+}

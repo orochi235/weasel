@@ -19,22 +19,22 @@
  * @packageDocumentation
  */
 
-export { parseSvg } from './parse';
-export { serializeSvg } from './serialize';
-export { svgBoundsOf } from './serializeBounds';
-export { framedContentOf, type PathContent } from './framedPath';
-export { settledPaint } from './paintThroughMatrix';
-export type { TextLayoutOf } from './textBounds';
+export { parseSvg } from './read/parse';
+export { serializeSvg } from './write/serialize';
+export { svgBoundsOf } from './write/serializeBounds';
+export { framedContentOf, type PathContent } from './geometry/framedPath';
+export { settledPaint } from './geometry/paintThroughMatrix';
+export type { TextLayoutOf } from './text/textBounds';
 export { escapeAttr, escapeText } from '@weasel-js/registry';
-export { svgNeeds, warmSvg } from './warm';
-export { svgTextOutlines } from './textOutlines';
-export { specificity, compareSpecificity, type Specificity } from './specificity';
-export { splitTopLevel, stripComments } from './cssScan';
-export { closeOf, closerOf, cssTokens, isDelim, tokenAt, type CssToken, type CssTokenKind } from './cssTokens';
-export { CascadeLayers } from './stylesheet';
-export { evaluateMediaQuery, DEFAULT_MEDIA_ENVIRONMENT, type SvgMediaEnvironment } from './media';
-export { evaluateSupports, type SupportsOptions } from './supports';
-export { unpackSvgFiles } from './unpackFiles';
+export { svgNeeds, warmSvg } from './write/warm';
+export { svgTextOutlines } from './text/textOutlines';
+export { specificity, compareSpecificity, type Specificity } from './stylesheets/specificity';
+export { splitTopLevel, stripComments } from './stylesheets/cssScan';
+export { closeOf, closerOf, cssTokens, isDelim, tokenAt, type CssToken, type CssTokenKind } from './stylesheets/cssTokens';
+export { CascadeLayers } from './stylesheets/stylesheet';
+export { evaluateMediaQuery, DEFAULT_MEDIA_ENVIRONMENT, type SvgMediaEnvironment } from './stylesheets/media';
+export { evaluateSupports, type SupportsOptions } from './stylesheets/supports';
+export { unpackSvgFiles } from './unpack/unpackFiles';
 export {
   svgNodesToKitDrafts,
   fillDataFromSvg,
@@ -43,11 +43,11 @@ export {
   type SvgDraftEffect,
   type SvgLeafNode,
   type SvgNodesToKitDraftsOptions,
-} from './unpack';
-export type { SvgDraftBounds, SvgDraftPose } from './draftPose';
-export { addSvgDrafts, svgDraftSpecs, type AddSvgDraftsOptions, type SvgDraftSpec, type SvgDraftSpecsOptions } from './draftSpecs';
-export { svgClipBinder, type SvgClipBinderOptions, type SvgClipScene, type SvgTrimTargets } from './smilBinder';
-export type { DraftFade, Fades } from './draftFades';
+} from './unpack/unpack';
+export type { SvgDraftBounds, SvgDraftPose } from './unpack/draftPose';
+export { addSvgDrafts, svgDraftSpecs, type AddSvgDraftsOptions, type SvgDraftSpec, type SvgDraftSpecsOptions } from './unpack/draftSpecs';
+export { svgClipBinder, type SvgClipBinderOptions, type SvgClipScene, type SvgTrimTargets } from './binder/smilBinder';
+export type { DraftFade, Fades } from './unpack/draftFades';
 export {
   svgNodesFromKit,
   svgLeafFromKit,
@@ -60,7 +60,7 @@ export {
   type SvgKitPose,
   type SvgKitInherited,
   type SvgNodesFromKitOptions,
-} from './fromKit';
+} from './export/fromKit';
 export type {
   NamespaceMeta,
   NamespacedContent,
@@ -86,16 +86,16 @@ export type {
   Matrix,
 } from './types';
 export { IDENTITY_MATRIX } from './types';
-export { regionSvgNodes, type RegionSvgNodesOptions } from './regionSvgNodes';
+export { regionSvgNodes, type RegionSvgNodesOptions } from './export/regionSvgNodes';
 export {
   exportRegionSvg,
   registerSvgExport,
   SVG_EXPORT,
   type ExportRegionSvgOptions,
   type SvgExportOptions,
-} from './regionSvg';
-export { documentSvgNodes, type DocumentSvgNodesOptions } from './documentSvgNodes';
-export { exportDocumentSvg, type ExportDocumentSvgOptions } from './documentSvg';
+} from './export/regionSvg';
+export { documentSvgNodes, type DocumentSvgNodesOptions } from './export/documentSvgNodes';
+export { exportDocumentSvg, type ExportDocumentSvgOptions } from './export/documentSvg';
 export {
   SCENE_META_NAMESPACES,
   SCENE_META_NS,
@@ -103,7 +103,7 @@ export {
   sceneMetaOf,
   withSceneMeta,
   type SceneMetaAttrs,
-} from './sceneMeta';
-export { generatorAttrs } from './sceneMetaNode';
-export type { SvgDraftFields } from './sceneMetaFields';
-export { svgDocumentBackground, svgDocumentPageLayout, svgDocumentPages } from './sceneMetaPages';
+} from './meta/sceneMeta';
+export { generatorAttrs } from './meta/sceneMetaNode';
+export type { SvgDraftFields } from './meta/sceneMetaFields';
+export { svgDocumentBackground, svgDocumentPageLayout, svgDocumentPages } from './meta/sceneMetaPages';

@@ -276,7 +276,7 @@ action passes, so the wheel pans the view. A node painted over a container takes
 `lod/lodWalk.ts`, and the doc comments of `pickWalk.ts`, `buildSceneTree.ts`, and `buildSceneLayer.ts`;
 `packages/core/src/interactions/actions/magnification.ts` and
 `packages/core/src/interactions/actions/defaults/containerScroll.ts`; `packages/quantity/src/scope.ts`;
-`packages/svg/src/fromKit.ts` for export; the tests `scene.units.test.ts`, `scrollOffsets.test.ts`,
+`packages/svg/src/export/fromKit.ts` for export; the tests `scene.units.test.ts`, `scrollOffsets.test.ts`,
 `clipNothing.test.ts`, and `buildSceneTree.copies.test.ts`; and `packages/core/src/barrel/*.ts` and
 `packages/core/src/import-shims/engine.ts` for the exports (2026-12-12).
 

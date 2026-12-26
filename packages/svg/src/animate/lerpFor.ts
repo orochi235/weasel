@@ -1,9 +1,9 @@
 import type { ClipKey } from '@weasel-js/animator';
 import { lerp } from '@weasel-js/geom';
-import { fixedPx } from '../fontSize';
-import { dimension } from '../propertyLengths';
-import { pathPartsOf, sameCommands, writePathData } from '../smilPathData';
-import { smilKind, smilValue, type SmilKind } from '../smilValues';
+import { fixedPx } from '../properties/fontSize';
+import { dimension } from '../properties/propertyLengths';
+import { pathPartsOf, sameCommands, writePathData } from '../smil/smilPathData';
+import { smilKind, smilValue, type SmilKind } from '../smil/smilValues';
 import { numText } from './easing';
 
 /** Properties read as lengths, which `smilKind` calls plain strings or numbers. */

@@ -145,7 +145,7 @@ every reader cuts its own flattening at those; a dash phase stays in the reader'
   covering it whole, so a tween ending at the full stroke looks as the untrimmed stroke does
   (2026-11-07). Still built by the tessellator, the mesh keyed on the trim: a stroke the batch takes, which is
   small and joins the run it sits in, and one whose heads are built in another space than its ribbon.
-- **Export**: SVG (`svg/src/trimmedStroke.ts`) and PDF (`pdf/src/strokeOps.ts`) bake the trim through
+- **Export**: SVG (`svg/src/stroke/trimmedStroke.ts`) and PDF (`pdf/src/strokeOps.ts`) bake the trim through
   stroke's `trimmedPath`: they write the visible span's geometry, curves split rather than flattened, so markers land at the window's ends and dashes
   still work. The `pathLength` + `stroke-dasharray` trick is rejected because it leaves markers at
   the original ends and cannot coexist with a dash. Import does not recover a trim.

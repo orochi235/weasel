@@ -5,14 +5,14 @@
  */
 import type { Clip, ClipKey, ClipSampledTrack, ClipTrack } from '@weasel-js/animator';
 import { pathFromD } from '@weasel-js/geom';
-import { serializeSvg } from '../serialize';
-import type { SerializeOptions } from '../serializeOptions';
-import { smilKind, STACKS } from '../smilValues';
-import { framedContentOf } from '../framedPath';
-import { trimCuts, withTrimsDrawn } from '../trimmedStroke';
-import { withTextMode } from '../textModes';
+import { serializeSvg } from '../write/serialize';
+import type { SerializeOptions } from '../write/serializeOptions';
+import { smilKind, STACKS } from '../smil/smilValues';
+import { framedContentOf } from '../geometry/framedPath';
+import { trimCuts, withTrimsDrawn } from '../stroke/trimmedStroke';
+import { withTextMode } from '../text/textModes';
 import type { SvgNode, SvgPathNode, SvgStroke } from '../types';
-import { transformSplit } from '../transformTarget';
+import { transformSplit } from '../binder/transformTarget';
 import { keysWithin } from './cutKeys';
 import { fineText, numText, stepsPastBudget, stepsPastBudgetWarning } from './easing';
 import { framedOverPlan } from './framing';
