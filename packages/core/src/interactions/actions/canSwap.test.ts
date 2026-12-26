@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createScene } from 'core/scene/scene';
 import type { RectPose } from 'core/geometry/rectPose';
 import { swappable } from './canSwap';
+import { admitsChild } from './admitsChild';
 
 const box = (x: number, y: number, width = 10, height = 10): RectPose => ({ x, y, width, height });
 
@@ -70,5 +71,17 @@ describe('swappable across parents', () => {
     expect(swappable(s, a, inG, { canDropInto: (parent) => parent !== g })).toBe(false);
     raw.setHidden(g, true);
     expect(swappable(s, a, inG)).toBe(false);
+  });
+
+  it('counts the child a full container trades away, so it swaps one for one and still refuses a plain drop', () => {
+    const { s, raw, a } = scene();
+    const g = raw.add({ kind: 'group', layer: 'main', data: {}, pose: box(100, 0, 40, 40) });
+    const inG = raw.add({ kind: 'mark', layer: 'main', data: {}, parent: g, pose: box(5, 5) });
+    // Holds one child; `leaving` frees a place.
+    const capacity = (parent: string, ids: readonly string[], leaving: readonly string[] = []) => parent !== g
+      || raw.childrenOf(g).filter((id) => !ids.includes(id) && !leaving.includes(id)).length + ids.length <= 1;
+    expect(swappable(s, a, inG, { canDropInto: capacity })).toBe(true);
+    expect(swappable(s, inG, a, { canDropInto: capacity })).toBe(true);
+    expect(admitsChild(s, g, [a], capacity)).toBe(false);
   });
 });

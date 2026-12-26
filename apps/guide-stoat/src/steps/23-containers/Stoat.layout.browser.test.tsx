@@ -80,12 +80,12 @@ it.each([200, 480])('holds a stored width of %ipx to the overview and the frame,
   const right = () => overview.getBoundingClientRect().right;
   await expect.poll(right).toBeLessThanOrEqual(panels.getBoundingClientRect().right);
   expect(panels.scrollWidth).toBe(panels.clientWidth);
-  if (stored === 480) await expect.poll(() => panels.getBoundingClientRect().width).toBeLessThan(480);
+  if (stored === 480) await expect.poll(() => panels.clientWidth).toBeLessThan(480);
   expect(localStorage.getItem(WIDTH_RECORD)).toBe(record);
 
   await page.viewport(1280, 800);
   view.container.querySelector<HTMLElement>('div')!.style.width = '1280px';
-  if (stored === 480) await expect.poll(() => panels.getBoundingClientRect().width).toBe(480);
+  if (stored === 480) await expect.poll(() => panels.clientWidth).toBe(480);
   expect(localStorage.getItem(WIDTH_RECORD)).toBe(record);
 });
 

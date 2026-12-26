@@ -8,7 +8,7 @@ import { boxCenters } from '../21-surfaces/centers';
 import { LINK_CURSOR } from './cursors';
 import type { StoatData } from '../27-clipboard/model';
 import { CONNECT_CURSOR, CONNECT_HANDLE, createConnectLayer, type ConnectScratch } from './handle';
-import { LINK_STROKE, linkPath, linkPose } from '../27-clipboard/link';
+import { LINK_STROKE, linkDraws, linkPath, linkPose } from '../27-clipboard/link';
 
 /** The `scene` dep erases the scene's types; Stoat's poses are rects, so the action casts it back. */
 type LinkedScene = Scene<StoatData, string, RectPose>;
@@ -18,6 +18,12 @@ type At = { x: number; y: number };
 function centerOf(scene: LinkedScene, id: NodeId): At | null {
   const pose = worldPoseOf(scene, id);
   return pose ? { x: pose.x + pose.width / 2, y: pose.y + pose.height / 2 } : null;
+}
+
+/** Whether a link between two boxes would show. Boxes that touch or overlap leave it no line to draw or pick. */
+function canLink(scene: LinkedScene, from: NodeId, to: NodeId): boolean {
+  const [a, b] = [worldPoseOf(scene, from), worldPoseOf(scene, to)];
+  return a !== undefined && b !== undefined && linkDraws(a, b);
 }
 
 /** Adds a link between two boxes as one undo entry. The link stores no geometry: `dependsOn` names the boxes, and
@@ -97,8 +103,9 @@ export const connectAction = defineAction({
       // The box a release at a point links: the topmost one, unless that is the source, which links nothing rather
       // than reach a box it covers.
       const boxAt = (at: At): NodeId | null => {
+        if (scene.incarnation(from) !== pressed) return null;
         const id = topBoxAt(at);
-        return id === from ? null : id;
+        return id !== null && id !== from && canLink(scene, from, id) ? id : null;
       };
       // A point gesture drawn from the source box's center, which offers no target. It asks the canvas's sources
       // and the centers of the boxes a release would link, but not the grid. Shift holds the line to steps of 15

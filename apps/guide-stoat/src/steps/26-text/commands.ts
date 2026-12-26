@@ -20,7 +20,8 @@ interface CommandsOf {
   scene: Scene<StoatData, StoatLayer>;
   /** The canvas whose view the View commands set, once it has mounted. */
   canvas: SceneCanvasApi | null;
-  /** The pages where the page run's layout put them, which Fit page and Next page choose from. */
+  /** The shown pages, where the page run's layout put them, which Fit page and Next page choose from. A hidden page,
+   *  or one under a hidden page run or layer, is left out, so neither command goes to one. */
   pages: readonly PlacedPage[];
   /** The group "Move group" and "Turn group" write to. */
   group: NodeId;

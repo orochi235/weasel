@@ -1,5 +1,6 @@
 import {
-  asNodeId, createCommitSelectionOps, defaultCommitAdapter, insertSite, useDepSource,
+  asNodeId, createCommitSelectionOps, defaultCommitAdapter, insertPreviewExtent, insertSite, isInsertPreviewDrawn,
+  useDepRegistry, useDepSource,
   type InsertDep, type InsertExtrasCommon, type PresetComponentProps, type RectPose,
 } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
@@ -21,6 +22,7 @@ declare module '@weasel-js/core' {
 export function BoxInsert({ scene }: PresetComponentProps) {
   // The same store Stoat opened: the same storage, prefix, and schema.
   const prefs = useStoatPrefs();
+  const deps = useDepRegistry();
   useDepSource('insert', (below): InsertDep => ({
     layer: () => 'boxes',
     // Another kind's node is the covered dep's answer: the Group action asks it for a group's data.
@@ -30,11 +32,26 @@ export function BoxInsert({ scene }: PresetComponentProps) {
       // The box tool's options arrive as params of the insert: a kind of Stoat's own carries every param through, and
       // the kit gathers the style params, the stroke's width among them, under `style`.
       const { label: text, style } = extras as { label?: unknown; style?: InsertStyle };
-      const id = scene.mintId();
+      // A locked layer takes no box, and the scene throws on one rather than decline it. A hidden one would take a box
+      // out of sight. Read at the commit, so a layer locked or hidden partway through a drag counts.
+      const boxes = scene.layers.find((layer) => layer.id === 'boxes');
+      if (boxes?.locked || boxes?.visible === false) return null;
       const { x, y, width, height } = bounds;
-      // Where a new node lands: the page under the point the drag began at, and the way a world pose becomes a
-      // pose in that page's frame. Off every page, it lands at the top of the tree, and the pose stays as it is.
-      const site = insertSite(scene, { at: ends?.site ?? ends?.start ?? { x, y } });
+      // A drag that drew no area, straight across or down, makes no box. Only a gesture's: one with no ends has no
+      // drag to have drawn it. Declining puts back the selection the press cleared.
+      if (ends && !isInsertPreviewDrawn(insertPreviewExtent({ shape: extras.kind, bounds, extras }))) return null;
+      // Where a new node lands: the container a replay pins, the one the first commit went into, else the group this
+      // canvas has entered, if it takes one, else the page under the point the drag began at, as the insert action's
+      // own session picks it. A pinned container that is gone or refuses the box takes nothing. It also answers the
+      // way a world pose becomes a pose in that parent's frame. Off every page, the box lands at the top of the tree,
+      // and the pose stays as it is.
+      const site = insertSite(scene, {
+        at: ends?.site ?? ends?.start ?? { x, y },
+        into: deps.get('insertInto')?.get(), canDropInto: deps.get('canDropInto'),
+        ...(ends?.parent !== undefined ? { parent: ends.parent } : {}),
+      });
+      if (site.refused) return null;
+      const id = scene.mintId();
       // Painted in the preferences' colors, read as the box is made.
       const box: BoxData = {
         role: 'box',

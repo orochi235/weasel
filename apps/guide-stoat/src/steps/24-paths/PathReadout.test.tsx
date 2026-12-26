@@ -31,3 +31,25 @@ it('shows a path in a group where it is drawn, before and after the group moves'
   view.rerender(<PathReadout scene={scene} selection={selection} pathEdit={pathEdit} />);
   expect(corners()).toEqual(before.map(({ x, y }) => ({ x: x + 100, y })));
 });
+
+it('reads the open path when the selection holds it, even when another node is selected first', () => {
+  const scene = createScene<PathData, 'default', RectPose>({ systemLayers: [{ id: 'default' }], initial: INITIAL });
+  const selection = createSelection(scene, () => ({ mode: 'multiple' }));
+  const pathEdit = createPathEditHost();
+  const ellipse = asNodeId('end');
+  act(() => {
+    pathEdit.setEditingId(ellipse);
+    selection.set([asNodeId('start'), ellipse]);
+  });
+  const view = render(<PathReadout scene={scene} selection={selection} pathEdit={pathEdit} />);
+  expect(screen.getByLabelText('Path edit').textContent).toMatch(/^Open/);
+  // The ellipse's anchors, not the rectangle's four corners.
+  const anchors = pathToAnchors(pathFromD(screen.getByLabelText('Path data').textContent!)).anchors[0];
+  expect(anchors.some(({ inHandle, outHandle }) => inHandle !== undefined || outHandle !== undefined)).toBe(true);
+
+  // Deselected, the host keeps the path; with only the rectangle selected the readout reads it, closed.
+  act(() => selection.set([asNodeId('start')]));
+  view.rerender(<PathReadout scene={scene} selection={selection} pathEdit={pathEdit} />);
+  expect(screen.getByLabelText('Path edit').textContent).toBe('Closed');
+  expect(screen.getByLabelText('Path data').textContent).not.toMatch(/C/);
+});

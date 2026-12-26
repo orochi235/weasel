@@ -4,8 +4,8 @@ import { stencilCarryOverlay } from '../27-clipboard/boxLanding';
 
 /** Lands a stencil carried in from the palette. A carry is a gesture, so the action is bound to one: a carry of the
  *  stencil type, with any modifiers held. It runs from the moment the pointer comes over a canvas until the release,
- *  showing where the box would land; a release makes the box, and leaving the canvas ends the action with nothing
- *  written. */
+ *  showing where the box would land, or that it would not and why; a release makes the box, and leaving the canvas
+ *  ends the action with nothing written. */
 export const dropStencilAction = defineAction({
   id: 'stoat.dropStencil',
   label: 'Drop stencil',

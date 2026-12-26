@@ -50,6 +50,7 @@ import { stoatTheme } from '../31-themes/theme';
 import { EditBar, FileBar, HistoryBar, ViewBar, toolbar } from './toolbars';
 import { STOAT_TOOLS } from '../32-editor/tools';
 import { CANVAS } from '../03-view/page';
+import { reportEachPaste } from '../27-clipboard/clipboard';
 import './Stoat.css';
 
 /** How far past the pages the view may pan, in world units. */
@@ -155,12 +156,14 @@ function StoatEditor() {
   // The main canvas's view is state Stoat holds, since the frame's pages need to know which page it is on.
   const [view, setView] = useState<View>(HOME_VIEW);
   // The pages where the page run's layout put them, which one the view is on, and the edits a page takes.
-  const pages = usePages(scene, view, CANVAS, setView);
+  // A document with no pages gets one of Stoat's own size from 'Add page', not the kit's Letter.
+  const pages = usePages(scene, view, CANVAS, setView, { firstPage: PAGE_SIZE });
   // The view fits the first page when Stoat mounts, and again each time the scene is handed another document.
   const [documents, setDocuments] = useState(0);
-  usePageFit(CANVAS, documents, pages.placed[0] ?? null, setView);
-  // The paper drawn under the pages that are shown, and the box around them all.
   const shownPages = useShownPages(scene, pages.placed);
+  // The first page shown, so a document whose first page is hidden opens on one that is not.
+  usePageFit(CANVAS, documents, shownPages[0] ?? pages.placed[0] ?? null, setView);
+  // The paper drawn under the pages that are shown, and the box around them all.
   const paper = usePaperLayer(shownPages, PAPER);
   // Both canvases' layers: the paper, and the scene's own slot, which culls through the visibility index and collapses
   // small groups as the preferences say. The slot's other settings keep their defaults.
@@ -187,22 +190,21 @@ function StoatEditor() {
   // Registered at the root. The frame runs its key ahead of every canvas, except where a keymap open on the canvas
   // holding the keys binds it: B inside the Arrange keymap is Align Bottom.
   useAction(addBoxAction);
+  const { rulers, preset: rulersPreset, guides, clearGuides } = useRulers();
   // What each canvas does beyond drawing: every kit behavior, Stoat's own, alignment where the preferences ask for it,
-  // and the grid, drawn across the pages and snapped to, a darker line every `accentEvery`. The main canvas adds its
-  // rulers while the preferences show them. Stoat's preset includes the kit's text preset, so each canvas paints the
-  // labels and has an editor of its own for them.
+  // and the grid, drawn across the pages and snapped to, a darker line every `accentEvery`. Both take the document's
+  // guides, drawn and snapped to. The main canvas adds its rulers while the preferences show them. Stoat's preset
+  // includes the kit's text preset, so each canvas paints the labels and has an editor of its own for them.
   const features = useMemo(
     () => [
       presets.draw, stoatPreset, ...(snap.toBoxes ? [ALIGNMENT] : []),
-      createGridPreset({ spacing, accentEvery, bounds: () => run }),
+      createGridPreset({ spacing, accentEvery, bounds: () => run }), guides,
     ],
-    [spacing, accentEvery, snap.toBoxes, run],
+    [spacing, accentEvery, snap.toBoxes, run, guides],
   );
-  const { rulers, preset: rulersPreset, guides, clearGuides } = useRulers();
-  // The guides stay, drawn and snapped to, while the rulers are hidden.
   const mainFeatures = useMemo(
-    () => [...features, guides, ...(showRulers ? [rulersPreset] : [])],
-    [features, guides, rulersPreset, showRulers],
+    () => [...features, ...(showRulers ? [rulersPreset] : [])],
+    [features, rulersPreset, showRulers],
   );
   // Where the tools' options are kept: one store both canvases tune their actions from and the options bar writes.
   const [toolOptions] = useState(createToolOptionValues);
@@ -214,7 +216,7 @@ function StoatEditor() {
   useStoatClipboard(scene, reportPaste);
   // Each canvas's share of what arrives. A paste from the system clipboard reports what it left out here.
   const ingestion = useMemo<SceneCanvasIngestion>(() => ({
-    clipboard: { onPaste: (_ids, omitted) => reportPaste(omitted), onOmitted: reportPaste },
+    clipboard: reportEachPaste(reportPaste),
   }), [reportPaste]);
   // The scene's own selection, which undo restores. A range walks the list's rows a click on one would select, so
   // none outside the entered group.
@@ -295,14 +297,17 @@ function StoatEditor() {
                 yoke={yoke}
                 toolOptionValues={toolOptions}
               >
-                {/* The kit's list of the open keymap's keys, docked in a corner of this canvas. */}
-                <KeymapHint className="stoat-keymap" />
+                {/* The open keymap's keys and the last command run with params, which a change in the panel
+                    reruns in place, share one dock along the canvas's bottom edge, so neither covers the other.
+                    Inside the canvas, the keys belong to its input scope. */}
+                <div className="stoat-stage-dock">
+                  <KeymapHint className="stoat-keymap" />
+                  <LastOperationPanel className="stoat-last-operation" />
+                </div>
                 <WatchTrace />
               </SceneCanvas>
               {/* The rulers' chrome, over the canvas's top and left edges; the canvas's entry takes the drags. */}
               {showRulers && <Rulers rulers={rulers} />}
-              {/* The last command run with params, which a change here reruns in place: over a corner of the canvas. */}
-              <LastOperationPanel className="stoat-last-operation" />
             </div>
             {/* What the main canvas's last frame painted, while the preferences ask for it. */}
             {large.readout && <FrameReadout canvas={canvas} total={scene.nodes.size} />}
@@ -311,11 +316,11 @@ function StoatEditor() {
             <PageStrip pages={pages} className="stoat-pages" />
             {/* The active tool's options, under the canvas so the canvas stays put as the bar comes and goes. */}
             <ActiveToolOptionsBar values={toolOptions} />
+            <DispatchLog />
             {/* What the last Open or paste reported: outside every toolbar, so no bar folds it away, and always mounted, so
                 the live region is there before its words change. One line, cut short with the whole in its title, so a long
                 error moves nothing under it. */}
             <output className="stoat-file-status" aria-label="File status" title={fileStatus || undefined}>{fileStatus}</output>
-            <DispatchLog />
           </div>
           <Panels
             prefs={prefs} scene={scene} selection={selection} pages={pages.placed} features={mainFeatures}

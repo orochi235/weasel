@@ -239,7 +239,10 @@ the drag is held in state and the leaf is written once, when the drag ends:
 
 `Stoat` spreads the result onto the kit's `ResizeHandle`. A frame may be too narrow for the width a person chose, so
 `useSideFit`, in `sideFit.ts`, holds the width that is shown, and the seam's `min` and `max`, to what the frame leaves
-beside the canvas. The record keeps the preference, and a wider frame shows it again.
+beside the canvas. The record keeps the preference, and a wider frame shows it again. The width is the room the panels
+get inside the sidebar's border and scrollbar, and the leaf's least value is the overview's width, so every width the
+leaf accepts is one the panels can show; `useSideFit` adds the measured border and scrollbar only to the sidebar's own
+width. It also says when it has `settled`, and the opening fit waits for that, so it fits the canvas the frame leaves.
 
 ## Testing the step
 

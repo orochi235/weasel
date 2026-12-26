@@ -76,7 +76,9 @@ ink, so the link is still picked on its line alone. The stroke's `markerEnd: 'ar
 
 **A dependency's pose is in the deriving node's frame.** Work sits inside a group, and the link does not. The
 scene hands `linkPath` Work's pose rebased into the frame the link is stored in, turn included, so "Turn group"
-arrives as a `rotation` on that pose, and `edgeToward` turns its target back before it measures.
+arrives as a `rotation` on that pose. A box is drawn through its pose's whole frame, the turn and any skew a resize
+left in `transform`, so `edgeToward` maps its target back through that frame (`poseFrameInverseOf`) before it
+measures, and the crossing out again (`poseFrameOf`). Later chapters' links end through the same `linkEnds`.
 
 **A link lives where its boxes are.** A node whose `dependsOn` names at least one id is a **follower**, and in a
 paged scene `followerHome(scene, { dependsOn })` answers where it belongs: the page every node it follows is on,

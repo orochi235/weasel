@@ -80,10 +80,11 @@ export function StencilPalette({ canvas }: { canvas: SceneCanvasApi | null }) {
       if (!e.repeat) add(STENCILS[i]);
     } else if (act?.kind === 'type') {
       const step = typeaheadStep(STENCILS, i, typed.current, e.key, now, { label: (stencil) => stencil.label });
+      // A letter that finds no cell is still the page's to use, unless it came mid-search, and a key handed back to
+      // the page starts no search of the palette's.
+      if (step.hit === null && !act.held) return;
       typed.current = step.buffer;
       if (step.hit !== null) cells.current[step.hit]?.focus();
-      // A letter that finds no cell is still the page's to use, unless it came mid-search.
-      else if (!act.held) return;
     } else {
       return;
     }

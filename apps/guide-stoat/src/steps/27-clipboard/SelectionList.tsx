@@ -66,7 +66,7 @@ export function SelectionList({ scene, selection, pages }: SelectionListProps) {
         id: node.id,
         label: (
           <span className="stoat-list-row">
-            <span>{nameOf(scene, node)}</span>
+            <span className="stoat-list-name">{nameOf(scene, node)}</span>
             <span className="stoat-list-page">{pageOf(scene, pages, node.id)}</span>
           </span>
         ),
@@ -81,8 +81,9 @@ export function SelectionList({ scene, selection, pages }: SelectionListProps) {
         if (scene.selectable([target]).length === 0) return;
         selection.applyClick(target, { shift: mods.shiftKey, meta: mods.metaKey, ctrl: mods.ctrlKey });
       }}
-      onSelectRange={(ids) => {
-        const range = scene.selectable(ids.map(asNodeId));
+      onSelectRange={(ids, anchor) => {
+        // The anchor goes last: the selection's Shift+click ranges from the last id it was set to.
+        const range = scene.selectable([...ids.filter((id) => id !== anchor), anchor].map(asNodeId));
         if (range.length > 0) selection.set([...range]);
       }}
     />

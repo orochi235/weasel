@@ -3,10 +3,10 @@ import { rulersSchema } from '@weasel-js/guides';
 import { pref, type PrefsStore } from '@weasel-js/prefs';
 import { usePref, usePrefsStore } from '@weasel-js/prefs/react';
 import { localStorageAdapter } from '@weasel-js/storage';
+import { SIDE } from '../21-surfaces/prefs';
 
-/** How narrow and how wide the panels beside the canvas may be, in CSS pixels: the width leaf's range, and the
- *  range of the seam that drags it, which a step may narrow to what its frame leaves. */
-export const SIDE = { min: 200, max: 480 };
+/** The overview's size, and the panels' range of widths: Chapter 21's, which the width leaf and the seam keep to. */
+export { OVERVIEW, SIDE } from '../21-surfaces/prefs';
 
 /** Stoat's preferences: how this person likes to work, kept across reloads. What the document holds, such as the
  *  grid's spacing, stays in the document. The root's name titles the dialog that draws them. */

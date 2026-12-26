@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { BETWEEN_GESTURES, key, useCommand } from '@weasel-js/core';
 import { usePublishEditorTools } from '@weasel-js/editor';
 import { useScopedTools } from '@weasel-js/routing/react';
@@ -18,11 +18,22 @@ const SHEET_TOOL_SETS = [STOAT_TOOLS];
  *  them. */
 export function CommandDialogs() {
   const [paletteOpen, setPaletteOpen] = useState(false);
+  // Whether the palette is open, written before the state is, so the entry the palette lists for its own opener reads
+  // it as disabled on the render that opens it. Options reach the action through the last render's closure, which
+  // would still see it closed.
+  const openRef = useRef(false);
+  const setOpen = (open: boolean) => {
+    openRef.current = open;
+    setPaletteOpen(open);
+  };
   // `useCommand` is `defineAction` and `useAction` in one call, for a command that reads no deps.
-  useCommand(PALETTE_ID, 'Commands', () => setPaletteOpen(true), { keys: PALETTE_KEY });
+  useCommand(PALETTE_ID, 'Commands', () => setOpen(true), {
+    keys: PALETTE_KEY,
+    enabled: () => (openRef.current ? 'The command palette is already open' : true),
+  });
   // The frame draws the shortcut sheet and registers the command that opens it. It lists the tools published to it:
   // those of the canvases in scope, grouped as Stoat's palette groups them.
   usePublishEditorTools(useScopedTools(), SHEET_TOOL_SETS);
   // The frame mounts no palette, so this one is still Stoat's.
-  return <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />;
+  return <CommandPalette open={paletteOpen} onOpenChange={setOpen} />;
 }

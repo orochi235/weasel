@@ -1,7 +1,8 @@
 import { pref, type PrefBase } from '@weasel-js/prefs';
 import type { DockSpec, ToolbarLayout } from '@weasel-js/ui/components/ToolbarDock';
 
-/** The overview's size in CSS pixels: a second canvas on the same scene, showing every page. */
+/** The overview's largest size in CSS pixels: a second canvas on the same scene, showing every page. The
+ *  sidebar keeps its width, and the overview's box narrows with a stacked sidebar that has less. */
 export const OVERVIEW = { width: 240, height: 130 };
 
 /** Where a toolbar may sit: along the top of the workspace, or along its foot. A row too long for the frame

@@ -29,7 +29,8 @@ export function BoxList({ scene, selection, onPick }: BoxListProps) {
       selectionMode="multiple"
       rows={boxesOf(scene).map(({ id, name }) => ({ id, label: name, selected: selection.contains(id) }))}
       onAction={(id) => onPick(asNodeId(id))}
-      onSelectRange={(ids) => selection.set(ids.map(asNodeId))}
+      // The anchor goes last: the selection's Shift+click ranges from the last id it was set to.
+      onSelectRange={(ids, anchor) => selection.set([...ids.filter((id) => id !== anchor), anchor].map(asNodeId))}
     />
   );
 }

@@ -50,12 +50,19 @@ export function StylePanel({ scene, selection }: {
     return data?.role === 'box' ? [{ id, data }] : [];
   });
   const ids = boxes.map((box) => box.id);
+  // A row lives as long as its targets: a new set, or a box replaced under the same id, remounts it, which ends an
+  // unfinished edit unkept and forgets the kinds the field remembered for the old boxes.
+  const targets = ids.map((id) => `${id}@${scene.incarnation(id) ?? ''}`).join(' ');
   return (
     <div className="stoat-style" role="group" aria-label="Style">
       {boxes.length === 0 ? <p className="stoat-empty">No box selected</p> : (
         <>
-          <PaintRow label="Fill" action="setFill" ids={ids} paints={boxes.map((box) => box.data.fill.paint ?? null)} />
-          <PaintRow label="Stroke" action="setStroke" ids={ids} paints={boxes.map((box) => box.data.stroke.paint ?? null)} />
+          <PaintRow
+            key={`fill ${targets}`} label="Fill" action="setFill"
+            ids={ids} paints={boxes.map((box) => box.data.fill.paint ?? null)} />
+          <PaintRow
+            key={`stroke ${targets}`} label="Stroke" action="setStroke"
+            ids={ids} paints={boxes.map((box) => box.data.stroke.paint ?? null)} />
         </>
       )}
     </div>

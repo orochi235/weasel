@@ -39,8 +39,10 @@ export function Panels({ prefs, seam, scene, selection, pages, features, overvie
     <>
       {/* The seam between the canvas and the panels: a drag or the arrow keys set the sidebar's width. */}
       <ResizeHandle className="stoat-seam" invert {...seam} aria-label="Resize panels" />
+      {/* No `side`: that names a physical edge, and the stylesheet borders the sidebar on the seam's side in either
+          direction. */}
       <Sidebar
-        side="right" aria-label="Sidebar" className="stoat-side"
+        aria-label="Sidebar" className="stoat-side"
         style={{ '--stoat-side': `${seam.value}px` } as CSSProperties}
       >
         {/* --8<-- [start:sidebar-panel] */}

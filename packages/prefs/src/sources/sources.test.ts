@@ -130,6 +130,14 @@ describe('createSelectionSource', () => {
     expect(targets([3, 4]).source.valueAt('size')).toEqual({ value: undefined, mixed: true, each: [3, 4] });
   });
 
+  it('reads two paints that paint the same as one, whatever defaults each leaves out', () => {
+    const paint = { kind: 'paint', name: 'Fill', default: { color: '#000000' } } as PrefLeaf;
+    const read = (held: unknown[]) => createSelectionSource({ leaves: { paint }, read: () => held, write: () => {}, reset: () => {} });
+    const shared = read([{ color: '#ff0000' }, { kind: 'solid', color: '#ff0000ff', opacity: 1 }]).valueAt('paint');
+    expect([shared.mixed, shared.value]).toEqual([false, { color: '#ff0000' }]);
+    expect(read([{ color: '#ff0000' }, { color: '#ff0000', opacity: 0.5 }]).valueAt('paint').mixed).toBe(true);
+  });
+
   it('shows a target holding nothing as `shown` says', () => {
     expect(targets([undefined]).source.valueAt('size').value).toBe(12);
     const unset = createSelectionSource({ leaves: { size }, read: () => [undefined], shown: () => undefined, write: () => {}, reset: () => {} });

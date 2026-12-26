@@ -408,6 +408,38 @@ describe('ToolPalette — mode eligibility', () => {
     fireEvent.pointerUp(document, { button: 0, pointerId: 1, clientX: 60, clientY: 40 });
   });
 
+  it("swallows the release's click of a carry the window's losing focus canceled", () => {
+    const tools = makeTools(selectTool, handTool);
+    const carryTool = (t: Tool) => ({ type: 'test/tool', value: t.id });
+    renderWithIcons(<ToolPalette tools={tools} carryTool={carryTool} />);
+    const select = screen.getByRole('button', { name: /select/i });
+    fireEvent.pointerDown(select, { button: 0, buttons: 1, pointerId: 1, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(document, { button: 0, buttons: 1, pointerId: 1, clientX: 60, clientY: 40 });
+    act(() => { window.dispatchEvent(new Event('blur')); });
+    fireEvent.pointerUp(document, { button: 0, pointerId: 1, clientX: 10, clientY: 10 });
+    fireEvent.click(select);
+    expect(tools.setActive).not.toHaveBeenCalledWith('select');
+    fireEvent.click(select);
+    expect(tools.setActive).toHaveBeenCalledWith('select');
+  });
+
+  it('stops waiting on a canceled carry\'s release when it unmounts, so a later click still arrives', () => {
+    const tools = makeTools(selectTool, handTool);
+    const carryTool = (t: Tool) => ({ type: 'test/tool', value: t.id });
+    const { unmount } = renderWithIcons(<ToolPalette tools={tools} carryTool={carryTool} />);
+    fireEvent.pointerDown(screen.getByRole('button', { name: /select/i }), { button: 0, buttons: 1, pointerId: 1, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(document, { button: 0, buttons: 1, pointerId: 1, clientX: 60, clientY: 40 });
+    fireEvent.keyDown(window, { key: 'Escape' });
+    unmount();
+    fireEvent.pointerUp(document, { button: 0, pointerId: 1, clientX: 10, clientY: 10 });
+    const elsewhere = document.body.appendChild(document.createElement('button'));
+    const heard = vi.fn();
+    elsewhere.addEventListener('click', heard);
+    fireEvent.click(elsewhere);
+    elsewhere.remove();
+    expect(heard).toHaveBeenCalledOnce();
+  });
+
   it('ineligible button does not invoke setActive when clicked', () => {
     const reg = createModeRegistry({ modes: DEFAULT_MODES, initial: 'path-edit' });
     const tools = makeTools(selectTool, anchorTool, handTool);

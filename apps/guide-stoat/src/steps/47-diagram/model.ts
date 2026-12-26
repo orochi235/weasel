@@ -71,8 +71,14 @@ export interface PictureData extends ImageNodeData {
   role?: undefined;
 }
 
+/** A text: a pasted or dropped plain string, made by the kit's text preset as its own text node. Its data is the
+ *  kit's, with no role of Stoat's, as a picture's is. */
+export interface PlainTextData extends TextNodeData {
+  role?: undefined;
+}
+
 /** What any node in Stoat holds. `role` says which kind of thing it is. A page and the page run hold `undefined`, a
  *  chart's nodes hold the plot package's data, and a connector and its label the diagram package's, with no role. */
 export type StoatData =
-  | BoxData | LabelData | BackdropData | GroupData | EdgeData | EdgeLabelData | LaneData | PictureData | ChartData
-  | undefined;
+  | BoxData | LabelData | PlainTextData | BackdropData | GroupData | EdgeData | EdgeLabelData | LaneData | PictureData
+  | ChartData | undefined;

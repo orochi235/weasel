@@ -1,10 +1,11 @@
 import {
   asNodeId, createCommitSelectionOps, defaultCommitAdapter, insertPreviewExtent, insertSite, isInsertPreviewDrawn,
   minSizeOf, useDepRegistry, useDepSource,
-  type InsertDep, type InsertExtrasCommon, type NodeId, type Paint, type PresetComponentProps, type RectPose,
+  type InsertDep, type InsertExtrasCommon, type PresetComponentProps, type RectPose,
 } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
 import type { InsertStyle } from '@weasel-js/editing';
+import { onBoxes, paintOf } from '../27-clipboard/BoxInsert';
 import type { BoxData } from './model';
 import { labelData } from '../26-text/label';
 import { useStoatPrefs } from '../46-chart/prefs';
@@ -15,20 +16,6 @@ declare module '@weasel-js/core' {
     box: { kind: 'box'; label?: string } & InsertExtrasCommon;
   }
 }
-
-/** Runs an insert that picks its own layer, and leaves its node on the boxes layer, as one undo entry. Off every page
- *  the kit picks the first unlocked layer, which is the backdrop's once that is unlocked. */
-function onBoxes(scene: PresetComponentProps['scene'], kind: string, insert: () => NodeId | null): NodeId | null {
-  return scene.batch(`Insert ${kind}`, () => {
-    const id = insert();
-    if (id !== null && scene.get(id)?.layer !== 'boxes') scene.setLayer(id, 'boxes');
-    return id;
-  });
-}
-
-/** A paint the insert's style names: `null` paints none of it, and a missing one is the preference's color. */
-const paintOf = (styled: Paint | null | undefined, preferred: () => string): { paint?: Paint } =>
-  styled === null ? {} : { paint: styled ?? { color: preferred() } };
 
 /** Stoat's `insert` dep, as a component of Stoat's preset: the canvas renders it with the scene it draws, after the
  *  kit's `insert` preset's component, so it covers that one's dep. An insert of the kind `box` makes a box and its

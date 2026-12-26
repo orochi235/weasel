@@ -1,8 +1,9 @@
 import {
-  HANDLE_BASE_PX, chromeColorFrom, composeAffordanceLayer,
+  HANDLE_BASE_PX, angleOf, chromeColorFrom, composeAffordanceLayer, localToWorld, normalToWorld, targetTransformOf,
   type Affordance, type AffordanceRegion, type ChromeColorRole, type ChromeState, type CursorSpec, type NodeId,
-  type Scene,
+  type Scene, type View,
 } from '@weasel-js/core';
+import { standoff } from '@weasel-js/geom';
 
 /** The connection handles' id: their layer's, their affordance's, and so their chrome id. A press on one reports
  *  the hit kind `layer:stoat.connect-handle` and the owner `stoat.connect-handle`. */
@@ -26,15 +27,44 @@ const SIZE_PX = 10;
 export const HANDLE_FILL: ChromeColorRole = { token: '--wzl-stoat-chrome', fallback: '#08519c' };
 export const HANDLE_EDGE: ChromeColorRole = { token: '--wzl-stoat-chrome-edge', fallback: '#ffffff' };
 
-/** One handle on each selected box, off the middle of its right edge. Regions are asked for at every draw, so the
- *  colors are the theme's now. */
+type At = { x: number; y: number };
+type Box = { x: number; y: number; width: number; height: number };
+
+/** Where a box's handle lands in world: off the middle of its right edge, turned with the box, `STANDOFF_PX` out on
+ *  screen. The same sum the layer makes of the region's point and standoff. */
+function handleAt(b: Box, view: View): At {
+  const xf = targetTransformOf(b);
+  const a = localToWorld(xf, b.x + b.width, b.y + b.height / 2);
+  return standoff(a, normalToWorld(xf, { x: 1, y: 0 }), STANDOFF_PX, view.scale);
+}
+
+/** Whether a handle at `at`, turned by `turn` radians, would cover a press on one of the resize handles the kit
+ *  puts on the union of several selected boxes: its corners and edge midpoints (counted even on a union too small
+ *  for the midpoints to show, which only takes a handle away where none was needed). Squares of half-extent
+ *  `HANDLE_BASE_PX` each; a turned one reaches out to its corner. */
+function coversUnionHandle(at: At, turn: number, u: Box, view: View): boolean {
+  // A quarter turn leaves the square axis-aligned.
+  const turned = Math.abs(Math.sin(2 * turn)) > 1e-9;
+  const reach = HANDLE_BASE_PX * (turned ? 1 + Math.SQRT2 : 2);
+  const xs = [u.x, u.x + u.width / 2, u.x + u.width];
+  const ys = [u.y, u.y + u.height / 2, u.y + u.height];
+  return xs.some((x, i) => ys.some((y, j) => (i !== 1 || j !== 1)
+    && Math.abs((at.x - x) * view.scale.x) < reach && Math.abs((at.y - y) * view.scale.y) < reach));
+}
+
+/** One handle on each selected box, off the middle of its right edge. While several boxes are selected, a handle that
+ *  would land on a resize handle of their union is left out, so the resize handle takes the press: the connection
+ *  layer is hit before the selection's chrome. Regions are asked for at every draw, so the colors are the theme's
+ *  now, and the view is the one being drawn. */
 function connectAffordance(sceneOf: () => Scene<unknown, string, unknown>): Affordance {
   const isBox = (id: NodeId) => (sceneOf().get(id)?.data as { role?: string } | undefined)?.role === 'box';
   return {
     id: CONNECT_HANDLE,
-    regions: (state: ChromeState) => state.selection.filter(isBox).flatMap((id): AffordanceRegion<ConnectScratch>[] => {
+    regions: (state: ChromeState, view: View) => state.selection.filter(isBox).flatMap((id): AffordanceRegion<ConnectScratch>[] => {
       const b = state.boundsOf(id);
       if (!b) return [];
+      const u = state.unionBounds;
+      if (u && coversUnionHandle(handleAt(b, view), angleOf(targetTransformOf(b)), u, view)) return [];
       const fill = chromeColorFrom(state, HANDLE_FILL);
       const edge = chromeColorFrom(state, HANDLE_EDGE);
       return [{

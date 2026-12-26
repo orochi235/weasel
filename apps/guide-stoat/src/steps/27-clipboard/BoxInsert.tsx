@@ -1,6 +1,6 @@
 import {
   asNodeId, createCommitSelectionOps, defaultCommitAdapter, insertSite, minSizeOf, useDepRegistry, useDepSource,
-  type InsertDep, type InsertExtrasCommon, type Paint, type PresetComponentProps, type RectPose,
+  type InsertDep, type InsertExtrasCommon, type NodeId, type Paint, type PresetComponentProps, type RectPose,
 } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
 import type { InsertStyle } from '@weasel-js/editing';
@@ -15,14 +15,27 @@ declare module '@weasel-js/core' {
   }
 }
 
+/** Runs an insert of a kind the covered dep makes, and leaves a node it put at the top of the tree on the boxes layer,
+ *  as one undo entry: off every page the kit picks the first unlocked layer, which is the backdrop's once that is
+ *  unlocked. A node that landed in a container keeps that container's layer. */
+export function onBoxes(scene: PresetComponentProps['scene'], kind: string, insert: () => NodeId | null): NodeId | null {
+  return scene.batch(`Insert ${kind}`, () => {
+    const id = insert();
+    const node = id === null ? undefined : scene.get(id);
+    if (node && node.parent === null && node.layer !== 'boxes') scene.setLayer(node.id, 'boxes');
+    return id;
+  });
+}
+
 /** A paint the insert's style names: `null` paints none of it, and a missing one is the preference's color. */
-const paintOf = (styled: Paint | null | undefined, preferred: () => string): { paint?: Paint } =>
+export const paintOf = (styled: Paint | null | undefined, preferred: () => string): { paint?: Paint } =>
   styled === null ? {} : { paint: styled ?? { color: preferred() } };
 
 /** Stoat's `insert` dep, as a component of Stoat's preset: the canvas renders it with the scene it draws, after the
  *  kit's `insert` preset's component, so it covers that one's dep. An insert of the kind `box` makes a box and its
  *  label, in the entered group or on the page it was drawn on, as one undo entry; any other kind goes to the dep it
- *  covers, which is how a dropped image becomes a node. */
+ *  covers, which is how a dropped image becomes a node, and ends up on the boxes layer too. A locked layer where the
+ *  insert would land takes no insert of any kind. */
 export function BoxInsert({ scene }: PresetComponentProps) {
   // The same store Stoat opened: the same storage, prefix, and schema.
   const prefs = useStoatPrefs();
@@ -42,19 +55,20 @@ export function BoxInsert({ scene }: PresetComponentProps) {
     (scene.layers.find((l) => l.id === layer)?.locked ? `The ${layer} layer is locked` : null);
   useDepSource('stoat.boxLanding', () => (at) => refusalOn(siteFor(at).layer) ?? true);
   useDepSource('insert', (below): InsertDep => ({
-    layer: () => siteFor().layer,
+    // Where an insert at `at` would land.
+    layer: (at) => siteFor(at).layer,
     // Another kind's node is the covered dep's answer: the Group action asks it for a group's data.
     peek: (bounds, extras, ends) => (extras.kind === 'box' ? null : below()?.peek?.(bounds, extras, ends) ?? null),
     commit(bounds, extras, ends, select) {
-      if (extras.kind !== 'box') return below()?.commit(bounds, extras, ends, select) ?? null;
+      const { x, y, width, height } = bounds;
+      const { site, layer } = siteFor(ends?.site ?? ends?.start ?? { x, y });
+      // A locked layer takes no insert: null tells the insert it was refused, and the selection the press cleared comes
+      // back.
+      if (refusalOn(layer) !== null) return null;
+      if (extras.kind !== 'box') return onBoxes(scene, extras.kind, () => below()?.commit(bounds, extras, ends, select) ?? null);
       // The box tool's options arrive as params of the insert: a kind of Stoat's own carries every param through, and
       // the kit gathers the style params, the stroke's width among them, under `style`.
       const { label: text, style } = extras as { label?: unknown; style?: InsertStyle };
-      const { x, y, width, height } = bounds;
-      const { site, layer } = siteFor(ends?.site ?? ends?.start ?? { x, y });
-      // A locked layer takes no box: null tells the insert it was refused, and the selection the press cleared comes
-      // back.
-      if (refusalOn(layer) !== null) return null;
       const id = scene.mintId();
       const pose = site.local({ x, y, width, height }) as RectPose;
       // Painted in the colors the insert carries, as a stencil's does, and otherwise in the preferences' colors, read

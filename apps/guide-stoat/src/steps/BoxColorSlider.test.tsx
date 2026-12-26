@@ -204,3 +204,71 @@ describe.each(SLIDERS)('%s', (_step, { BoxColorSlider, boxColorOf }) => {
     expect(held()).toBe(true);
   });
 });
+
+/** The steps whose slider shows the swatch a drag previews, keeps a fill's opacity, and belongs to one incarnation
+ *  of its box. */
+const CURRENT = new Set(['27-clipboard', '36-large', '40-export', '46-chart', '47-diagram']);
+
+describe.each(SLIDERS.filter(([step]) => CURRENT.has(step)))('%s', (_step, { BoxColorSlider }) => {
+  function Live({ scene }: { scene: AnyScene }) {
+    useSyncExternalStore(scene.subscribe, scene.getVersion);
+    return <BoxColorSlider scene={scene} id={START} />;
+  }
+
+  function mount(scene: AnyScene) {
+    const r = render(<Live scene={scene} />);
+    const thumb = () => r.container.querySelector<HTMLElement>('[role="slider"]')!;
+    const rect = { x: 0, y: 0, width: 200, height: 24, top: 0, left: 0, right: 200, bottom: 24, toJSON: () => ({}) };
+    const track = () => { thumb().parentElement!.getBoundingClientRect = () => rect; };
+    track();
+    return {
+      thumb,
+      drag: (from: number, to: number) => {
+        track();
+        fireEvent.pointerDown(thumb(), { clientX: from, clientY: 12, pointerId: 1, button: 0 });
+        fireEvent.pointerMove(document, { clientX: to, clientY: 12, pointerId: 1 });
+      },
+      release: (x: number) => fireEvent.pointerUp(document, { clientX: x, clientY: 12, pointerId: 1 }),
+      escape: () => fireEvent.keyDown(thumb(), { key: 'Escape' }),
+    };
+  }
+  const entries = (scene: AnyScene) => scene.history.entries().undo.map((e) => e.label);
+
+  it('shows and says the swatch a drag previews, and the stored one again after a cancel', () => {
+    const scene = sceneWith({ color: BOX_COLORS[0]! });
+    const slider = mount(scene);
+    slider.drag(0, 80);
+    expect(slider.thumb().getAttribute('aria-valuenow')).toBe('2');
+    expect(slider.thumb().getAttribute('aria-valuetext')).toBe(BOX_COLORS[2]);
+    slider.escape();
+    expect(slider.thumb().getAttribute('aria-valuenow')).toBe('0');
+    expect(slider.thumb().getAttribute('aria-valuetext')).toBe(BOX_COLORS[0]);
+  });
+
+  it("keeps a fill's opacity through a color change, and says it", () => {
+    const scene = sceneWith({ color: BOX_COLORS[0]!, opacity: 0.5 });
+    const slider = mount(scene);
+    expect(slider.thumb().getAttribute('aria-valuetext')).toBe(`${BOX_COLORS[0]} at 50% opacity`);
+    slider.drag(0, 80);
+    slider.release(80);
+    expect(fillOf(scene)).toEqual({ color: BOX_COLORS[2], opacity: 0.5 });
+  });
+
+  it.each<[string, (scene: AnyScene) => void]>([
+    ['loaded in place under the same id', (scene) => scene.loadState(sceneWith({ color: BOX_COLORS[4]! }).toJSON())],
+    ['deleted and brought back by undo', (scene) => { scene.remove(START); scene.undo(); }],
+  ])('writes nothing to a box %s mid-drag', (_how, replace) => {
+    const scene = sceneWith({ color: BOX_COLORS[0]! });
+    scene.history.clear();
+    const slider = mount(scene);
+    slider.drag(0, 80);
+    expect(scene.overrides.has(START)).toBe(true);
+    const fill = () => fillOf(scene);
+    act(() => replace(scene));
+    const kept = fill();
+    slider.release(80);
+    expect(fill()).toEqual(kept);
+    expect(entries(scene)).not.toContain('Color');
+    expect(scene.overrides.has(START)).toBe(false);
+  });
+});

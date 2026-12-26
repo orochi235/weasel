@@ -109,7 +109,8 @@ interface FileBarProps {
   onSpacing(next: number): void;
 }
 
-/** Save, Open, and Preferences, and the grid's spacing. */
+/** Save, Open, and Preferences, and the grid's spacing. What Open reports is not on the bar: a bar folds what does not
+ *  fit into its menu, and a dock wraps on its bars' widths, so changing words there could hide or move. */
 export function FileBar({ orientation, spacing, onSpacing }: FileBarProps) {
   return (
     <Toolbar id="file" orientation={orientation}>

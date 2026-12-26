@@ -106,7 +106,8 @@ interface FileBarProps {
   onSpacing(next: number): void;
 }
 
-/** New, Open, Save, and Preferences, the grid's spacing, and the color mode. */
+/** New, Open, Save, and Preferences, the grid's spacing, and the color mode. What they report goes to the status line
+ *  under the canvas, which no toolbar can fold away. */
 export function FileBar({ orientation, prefs, spacing, onSpacing }: FileBarProps) {
   // The mode is a preference: this control, the View menu's rows, and the preferences dialog edit the one leaf.
   const [mode, setMode] = usePref(prefs, 'appearance.mode');

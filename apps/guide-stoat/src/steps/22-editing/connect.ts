@@ -1,8 +1,9 @@
 import {
-  ANY_MODS, ActionDisabledReason, SNAP_ROLES, defineAction, gesturing, not, snapMods, worldPoseOf,
+  ANY_MODS, ActionDisabledReason, SNAP_ANGLE_STEP, SNAP_ROLES, defineAction, gesturing, nodeGates, not, snapMods,
+  worldPoseOf,
   type FeaturePreset, type InvocationCtx, type NodeId, type RectPose, type Scene, type SurfaceContribution,
 } from '@weasel-js/core';
-import { BOX_CENTERS } from '../19-snapping/centers';
+import { boxCenters } from '../19-snapping/centers';
 import { LINK_PAINTER } from '../19-snapping/drawBox';
 import type { StoatData } from '../18-picking/model';
 import { CONNECT_CURSOR, CONNECT_HANDLE, createConnectLayer, type ConnectScratch } from '../19-snapping/handle';
@@ -27,13 +28,13 @@ function addLink(scene: LinkedScene, from: NodeId, to: NodeId, a: At, b: At): vo
 }
 
 /** Drags a line from a box's handle and, let go over another box, links the two. While the drag runs, the handle
- *  shows the line as an overlay, its end snapped onto a box's center when one is near; nothing is written until the
- *  end. */
+ *  shows the line as an overlay, ending at the center of the box a release would link, or else where the snapped
+ *  pointer is; nothing is written until the end. */
 export const connectAction = defineAction({
   id: 'stoat.connect',
   label: 'Connect',
   requires: ['scene', 'nodeAtPoint', 'snap'],
-  // Ctrl suspends snapping and Shift constrains, as on every snapping drag; a binding can remap them.
+  // Ctrl suspends snapping and Shift holds the line to steps of 15 degrees; a binding can remap them.
   modifierRoles: SNAP_ROLES,
   // Shown for the whole drag. Over the handle itself, the handle's own cursor is shown first.
   cursor: CONNECT_CURSOR,
@@ -45,8 +46,9 @@ export const connectAction = defineAction({
       const scene = ctx.deps.scene as LinkedScene | undefined;
       const nodeAtPoint = ctx.deps.nodeAtPoint;
       const from = (ctx.drag?.affordance?.payload as ConnectScratch | undefined)?.from;
+      const pressed = scene && from ? scene.incarnation(from) : undefined;
       const start = scene && from ? centerOf(scene, from) : null;
-      if (!scene || !nodeAtPoint || !from || !start) return {};
+      if (!scene || !nodeAtPoint || !from || pressed === undefined || !start) return {};
       // The topmost box under a point, the source left out: a pick, so it lands on what is drawn there. Anything else
       // drawn over a box, such as a link brought to the front, is passed through.
       const boxAt = (at: At): NodeId | null => {
@@ -58,35 +60,49 @@ export const connectAction = defineAction({
         }
         return id;
       };
-      // The source's center now: it may have moved, or gone, since the press. Gone, or no longer a box, it links nothing.
-      const source = () => (scene.get(from)?.data.role === 'box' ? centerOf(scene, from) : null);
+      // The source's center now: it may have moved since the press. Gone, replaced by another node with its id, no
+      // longer a box, or hidden or locked by its own flag, a group's, or a layer's, it links nothing.
+      const source = (): At | null => {
+        if (scene.incarnation(from) !== pressed || scene.get(from)?.data.role !== 'box') return null;
+        const gates = nodeGates(scene);
+        return gates.hidden(from) || gates.locked(from) ? null : centerOf(scene, from);
+      };
       // A point gesture drawn from the source box's center, which offers no target. It asks the canvas's sources
-      // and the box centers, but not the grid.
+      // and the centers of the boxes a release would link, but not the grid. Shift holds the line to steps of 15
+      // degrees.
       const snap = ctx.deps.snap?.begin({
         gesture: 'point', press: ctx.drag?.start ?? ctx.world, origin: start, exclude: [from],
-        sources: [BOX_CENTERS], omit: ['grid'],
+        sources: [boxCenters(boxAt)], omit: ['grid'], constrain: { step: SNAP_ANGLE_STEP },
       }) ?? null;
-      let at = ctx.world;
-      // Where the line's end lands for the pointer now, with the snap modifiers held now.
-      const follow = (move: InvocationCtx) => {
-        const p = move.drag?.current ?? move.world;
-        at = snap ? snap.at(p, snapMods(move)).point : p;
+      // What a release would link for the pointer and the snap modifiers of `move`, and where the line ends: the one
+      // answer the overlay and the drop both read, so the line shown is the link made.
+      const reach = (move: InvocationCtx): { to: NodeId | null; end: At } => {
+        const pointer = move.drag?.current ?? move.world;
+        const mods = snapMods(move);
+        const snapped = snap ? snap.at(pointer, mods).point : pointer;
+        // The box at the snapped point. A guide can pull the point off the box under the pointer, which is still the
+        // one meant; under Shift the pointer may be far from the line, so only a box the line's end lands on counts.
+        const to = boxAt(snapped) ?? (mods.constrain ? null : boxAt(pointer));
+        const center = to ? centerOf(scene, to) : null;
+        // A link ends at its box's center, so the line does too.
+        return to && center ? { to, end: center } : { to: null, end: snapped };
       };
+      let held = reach(ctx);
       return {
         kind: 'connect',
-        onMove: follow,
+        onMove(move) {
+          held = reach(move);
+        },
         overlay: () => {
           const a = source();
-          return a ? { kind: 'polyline', points: [a, at], role: 'connector' } : null;
+          return a ? { kind: 'polyline', points: [a, held.end], role: 'connector' } : null;
         },
         onEnd(end, reason) {
           try {
             if (reason === 'cancel') return;
-            follow(end);
+            held = reach(end);
             const a = source();
-            const to = a ? boxAt(at) : null;
-            const toCenter = to ? centerOf(scene, to) : null;
-            if (a && to && toCenter) addLink(scene, from, to, a, toCenter);
+            if (a && held.to) addLink(scene, from, held.to, a, held.end);
           } finally {
             // Ending the session clears its marks from the readout.
             snap?.end();
