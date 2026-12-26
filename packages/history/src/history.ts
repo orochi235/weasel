@@ -175,6 +175,9 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
   const now = options.now ?? (() => Date.now());
   const historyLimit = limitOf(options.historyLimit);
   const customRebuild = options.rebuildOp;
+  // Read once, as the rest are, so a caller may change the options object for its next history.
+  const branching = options.branching ?? false;
+  const onEvict = options.onEvict;
   const selection = options.selection;
   const logger = options.debug ?? SILENT;
   const clock = createVersionClock();
@@ -196,7 +199,7 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
   /** Where the history logs what it writes now. */
   const currentWrites = (): WriteScope | undefined => writes ?? session?.scope ?? base;
 
-  const forks = createForks({ undoStack, redoStack, branching: options.branching ?? false, branchLimit: historyLimit, onEvict: options.onEvict, logger });
+  const forks = createForks({ undoStack, redoStack, branching, branchLimit: historyLimit, onEvict, logger });
 
   const applier = createApplier(adapter, logger, currentWrites);
   const { applyBatch, stepRuns } = applier;
@@ -261,7 +264,7 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
     serialize(serializeOptions) {
       const stacks = { undoStack, redoStack, ...forks.state(), nextEntryId: recorder.nextEntryId() };
       const pending = journals.pending();
-      const project = { now, branching: options.branching ?? false, limit: historyLimit, anchored: clock.anchored() };
+      const project = { now, branching, limit: historyLimit, anchored: clock.anchored() };
       const ordered = base && pending.length > 0 ? interleavedSave(base.log, stacks, pending) : undefined;
       return snapshot(ordered
         ? projectCommits(ordered.stacks, ordered.steps, { ...project, anchored: false })
@@ -287,7 +290,7 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
       if (session) throw new Error('beginSession: a session is already open on this history');
       session = openSession({
         undoStack, redoStack, forks, clock, applier, selection, logger, now, historyLimit, within: holdBase(),
-        takeId: recorder.takeId, held: heldEntries, reportsEvictions: options.onEvict !== undefined, refuseJournal: journals.refuse, unclosedJournals: journals.unclosed,
+        takeId: recorder.takeId, held: heldEntries, reportsEvictions: onEvict !== undefined, refuseJournal: journals.refuse, unclosedJournals: journals.unclosed,
         closed: () => { session = undefined; releaseBase(); },
       });
       return session.handle;
@@ -310,7 +313,7 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
       const rebuild: RebuildOp | undefined = first
         ? (name, args, context) => first(name, args, context) ?? customRebuild?.(name, args, context) ?? null
         : customRebuild;
-      const { stacks: next, unresolved } = rebuilt(serialized, rebuild, restoreOptions, logger, options.branching ?? false);
+      const { stacks: next, unresolved } = rebuilt(serialized, rebuild, restoreOptions, logger, branching);
       refill(undoStack, next.undoStack);
       refill(redoStack, next.redoStack);
       forks.replace(next);

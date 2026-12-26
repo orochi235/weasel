@@ -293,6 +293,21 @@ describe('branching on', () => {
     ]);
   });
 
+  it('restores branches though the options object it was made with has since changed', () => {
+    const options: CreateHistoryOptions = {
+      branching: true, rebuildOp: () => { const op: Op = { apply() {}, invert: () => op }; return op; },
+    };
+    const { history, write } = setup();
+    write(1, 10);
+    history.undo();
+    write(2, 20);
+    const restored = createHistory(null, options);
+    options.branching = false;
+    restored.restore(history.serialize());
+    restored.undo();
+    expect(restored.branches().map((b) => b.label)).toEqual(['to 1', 'to 2']);
+  });
+
   it('drops branches on clear', () => {
     const { history, write } = setup();
     write(1, 10);
