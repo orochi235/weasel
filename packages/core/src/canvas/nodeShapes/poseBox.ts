@@ -4,11 +4,7 @@ import type { Bounds } from 'core/viewport/fitViewToBounds';
 import { isRectPose } from 'core/geometry/autoPoseDescriptor';
 import { strokeReachAt } from '@weasel-js/renderer';
 
-/** Whether a built-in painter can read this pose. A node that declares none
- *  passes: the pose is then the caller's argument, not the node's. */
-export function paintsPose(pose: unknown): boolean {
-  return pose === undefined || isRectPose(pose);
-}
+export { paintsPose } from 'core/scene/builtInOutlines';
 
 /** The pose rect grown by how far `stroke` can paint outside it — the paint
  *  box of every built-in painter whose geometry the pose box contains. */

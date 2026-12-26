@@ -1,7 +1,7 @@
 import { boundsOfPath, type Path } from '@weasel-js/geom';
 import type { Stroke, Fill, Inherit } from '@weasel-js/paint';
 import type { NodeShapeEntry } from 'canvas/NodeShape';
-import { isPathLike, isRectPose } from 'core/geometry/autoPoseDescriptor';
+import { claimsPathPose } from 'core/scene/builtInOutlines';
 import { unionBounds } from 'core/geometry/unionBounds';
 import { nodeMemo } from 'core/scene/nodeMemo';
 import { PAINT_SLOT } from './memo';
@@ -22,7 +22,7 @@ const paintOf = (node: { data?: unknown }, inherited: Parameters<typeof pathPain
  *  so a consumer painter for path-posed nodes wins. */
 export const PATH_POSE_PAINTER: NodeShapeEntry<unknown, Path> = {
   id: 'kit:path-pose',
-  matches: (node) => node.kind !== 'group' && isPathLike(node.pose) && !isRectPose(node.pose),
+  matches: claimsPathPose,
   paint: (node, pose, ctx) => withAnimatedTrim(withAnimatedVertexColors(nodeMemo(node, PAINT_SLOT, pose, () => {
     const { fill, stroke } = paintOf(node, ctx?.inherited);
     return [pathCommand(pose, fill, stroke, (node.data as PaintData | null)?.vertexColors)];
