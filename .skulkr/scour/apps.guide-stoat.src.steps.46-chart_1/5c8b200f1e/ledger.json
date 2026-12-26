@@ -2,14 +2,9 @@
  "area": "apps.guide-stoat.src.steps.46-chart_1",
  "commit": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
  "files": [
-  "apps/guide-stoat/src/steps/46-chart/ActionButton.tsx",
+  "apps/guide-stoat/src/steps/46-chart/BoxColorSlider.tsx",
   "apps/guide-stoat/src/steps/46-chart/BoxInsert.tsx",
-  "apps/guide-stoat/src/steps/46-chart/CommandDialogs.tsx",
-  "apps/guide-stoat/src/steps/46-chart/DispatchLog.tsx",
   "apps/guide-stoat/src/steps/46-chart/FrameReadout.tsx",
-  "apps/guide-stoat/src/steps/46-chart/GridField.tsx",
-  "apps/guide-stoat/src/steps/46-chart/HistoryPanel.tsx",
-  "apps/guide-stoat/src/steps/46-chart/Inspector.css",
   "apps/guide-stoat/src/steps/46-chart/Inspector.tsx",
   "apps/guide-stoat/src/steps/46-chart/Panels.tsx",
   "apps/guide-stoat/src/steps/46-chart/SelectionList.tsx",
@@ -17,9 +12,6 @@
   "apps/guide-stoat/src/steps/46-chart/Stoat.css",
   "apps/guide-stoat/src/steps/46-chart/Stoat.tsx",
   "apps/guide-stoat/src/steps/46-chart/StylePanel.tsx",
-  "apps/guide-stoat/src/steps/46-chart/TreePanel.tsx",
-  "apps/guide-stoat/src/steps/46-chart/arrange.ts",
-  "apps/guide-stoat/src/steps/46-chart/centers.ts",
   "apps/guide-stoat/src/steps/46-chart/chart.ts",
   "apps/guide-stoat/src/steps/46-chart/clipboard.ts",
   "apps/guide-stoat/src/steps/46-chart/commands.ts"
@@ -78,6 +70,66 @@
    "at": "2026-12-24T10:27:33.886Z",
    "matcher": "claude-opus-5-6",
    "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.7432581,
+   "minutes": 3.64905,
+   "at": "2026-12-26T07:54:32.140Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.6239984000000001,
+   "minutes": 3.0422333333333333,
+   "at": "2026-12-26T07:57:43.267Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.8956323000000002,
+   "minutes": 4.9299,
+   "at": "2026-12-26T08:02:49.764Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.7272898999999999,
+   "minutes": 4.1085,
+   "at": "2026-12-26T08:07:18.722Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 1.0219185,
+   "minutes": 5.0316833333333335,
+   "at": "2026-12-26T08:12:44.874Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
   }
  ],
  "defects": [
@@ -457,10 +509,591 @@
     "codex": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "apps.guide-stoat.src.steps.part1_2",
+    "id": "D16"
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Replaying a box insertion discards the original destination",
+   "where": "apps/guide-stoat/src/steps/46-chart/BoxInsert.tsx:40 (BoxInsert)",
+   "severity": "medium",
+   "scenario": "Draw a box inside an entered group, leave the group with Escape, then change the label in the Draw box last-operation panel. The insert replay passes the original group as ends.parent, but BoxInsert resolves the destination from the current entered group and the old press coordinates. Adjusting the label can reparent the box to the page.",
+   "size": "function",
+   "cause": "pinned insert parent omitted from insertSite options",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The Paste button ignores the canvas's entered group",
+   "where": "apps/guide-stoat/src/steps/46-chart/clipboard.ts:35 (useStoatClipboard)",
+   "severity": "medium",
+   "scenario": "Enter a group, copy one of its boxes, then click Paste. Stoat installs its clipboard above both canvases and reads insertInto from that parent registry. The entered-group source belongs to the active canvas's child registry, so the button pastes outside the entered group. The canvas's Cmd/Ctrl+V ingestion uses the canvas registry and lands inside it.",
+   "fix": [
+    "apps/guide-stoat/src/steps/46-chart/Stoat.tsx"
+   ],
+   "size": "design",
+   "cause": "clipboard landing reads a parent input scope",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Zoom in zooms out after wheel zoom passes 400%",
+   "where": "apps/guide-stoat/src/steps/46-chart/commands.ts:83 (useCommands)",
+   "severity": "medium",
+   "scenario": "Wheel or pinch the main canvas to 500%, which the canvas's default 800% ceiling permits, then click Zoom in. The command multiplies the zoom by 1.25 and clamps the result to 400%, shrinking the page.",
+   "fix": [
+    "apps/guide-stoat/src/steps/46-chart/Stoat.tsx"
+   ],
+   "size": "line",
+   "cause": "different zoom ceilings for the command and canvas gestures",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Canceling a stencil carry leaves a pointer session alive after the palette unmounts",
+   "where": "apps/guide-stoat/src/steps/46-chart/StencilPalette.tsx:117 (StencilPalette)",
+   "severity": "low",
+   "scenario": "Press a stencil, press Escape while holding the pointer, then unmount the palette before releasing. The escape callback opens an uncaptured session whose handle is discarded. The unmount cleanup canceled only the original carry, so the follow-up still listens at document level and can arm click suppression after the palette is gone.",
+   "size": "function",
+   "cause": "the escape follow-up session is outside cleanup ownership",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The overview overflows the sidebar at its minimum width",
+   "where": "apps/guide-stoat/src/steps/46-chart/Stoat.css:72 (.stoat-side)",
+   "severity": "low",
+   "scenario": "Use a browser with classic scrollbars and drag the sidebar to its 240 px minimum while History makes it scroll vertically. The scrollbar takes space from the declared width and leaves less than 240 px for the fixed-width overview. The overview's right edge then requires horizontal scrolling even though the minimum is defined as the width available to it.",
+   "size": "function",
+   "cause": "sidebar width includes the scrollbar gutter",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/46-chart/Panels.tsx",
+    "apps/guide-stoat/src/steps/46-chart/prefs.ts",
+    "apps/guide-stoat/src/steps/46-chart/Stoat.tsx"
+   ]
+  },
+  {
+   "id": "D22",
+   "claim": "Calling addChart directly throws on a locked destination",
+   "where": "apps/guide-stoat/src/steps/46-chart/chart.ts:74 (addChart)",
+   "severity": "low",
+   "scenario": "Use the guide's exported addChart helper with a page from placedPagesOf after locking the boxes layer via the Paint order tab. canAddChart reports the lock, but addChart only checks whether the page exists and sends its first node to scene.add, which throws on the layer lock. The chart insertion helper should decline the same destination as the command.",
+   "size": "line",
+   "cause": "the mutation helper omits the destination's lock checks",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A straight (horizontal or vertical) Box drag creates a node with no area",
+   "where": "apps/guide-stoat/src/steps/46-chart/BoxInsert.tsx:36 (BoxInsert)",
+   "severity": "medium",
+   "scenario": "Drag the Box tool horizontally while holding the same y coordinate, for example with a mouse or with both ends snapped to the same grid line. The dep inserts a zero-height box and label and adds a Draw box history entry. The kit's normal insert commit declines rectangular drags with no area.",
+   "size": "line",
+   "cause": "insert skips the drawn-extent check",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Menu and keyboard paste put successive copies at the same offset, so they stack on each other",
+   "where": "apps/guide-stoat/src/steps/46-chart/clipboard.ts:40 (useStoatClipboard)",
+   "severity": "medium",
+   "scenario": "Copy a box, choose Paste from the menu, then press Cmd+V on the same canvas with the same system clipboard content. With ordinary cascade placement both paths use the first offset, so the second copy covers the first. The menu uses the in-memory run and Stoat.tsx sends the keyboard paste through the canvas ingestion handler, which tracks a separate run. Successive pastes of the same copy should continue the cascade.",
+   "fix": [
+    "apps/guide-stoat/src/steps/46-chart/Stoat.tsx"
+   ],
+   "size": "design",
+   "cause": "separate cascade state for the two paste entry points",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Overview edits can place boxes beyond the main canvas's pan bounds",
+   "where": "apps/guide-stoat/src/steps/46-chart/Stoat.tsx:317 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Use the hand tool to pan the overview far beyond the pages, then draw a box there. The overview has no view bounds and the document permits pasteboard nodes. The main canvas clamps to the page run plus 200 world units, so it cannot pan to the new box even though both canvases edit the same document.",
+   "size": "function",
+   "cause": "editable overview can reach outside the main canvas's page-only bounds",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "The frame readout keeps displaying the previous canvas's count after that canvas detaches",
+   "where": "apps/guide-stoat/src/steps/46-chart/FrameReadout.tsx:22 (FrameReadout)",
+   "severity": "low",
+   "scenario": "Render the readout with a canvas, receive a frame, and later pass null while a replacement canvas mounts. The component keeps displaying the previous painted count alongside the current total. The null-canvas state should show Waiting for a frame until the replacement has painted.",
+   "size": "function",
+   "cause": "count state outlives the canvas that supplied it",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Stencil activation attempts to write to a locked boxes layer",
+   "where": "apps/guide-stoat/src/steps/46-chart/BoxInsert.tsx:52 (BoxInsert)",
+   "severity": "medium",
+   "scenario": "Lock the boxes layer in Paint order and click a stencil, or drop one onto a canvas. The stencil handlers call the box insert dep directly, and BoxInsert submits an insert on the locked layer. The scene rejects that batch with a lock error. The attempted insert should decline cleanly before submitting an op.",
+   "size": "line",
+   "cause": "hard-coded layer without admission check",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Add chart can target a page hidden from the canvas",
+   "where": "apps/guide-stoat/src/steps/46-chart/commands.ts:66 (useCommands)",
+   "severity": "medium",
+   "scenario": "Fit the first page and hide its page node in Paint order. The app removes its paper and content from the canvas, but the page overlap calculation still sees the placed rectangle. Add chart stays enabled and inserts under that hidden page, so the new chart never appears until the page is shown. The in-view command should use a visible destination.",
+   "fix": [
+    "apps/guide-stoat/src/steps/46-chart/chart.ts",
+    "apps/guide-stoat/src/steps/46-chart/Stoat.tsx"
+   ],
+   "size": "function",
+   "cause": "geometric overlap used without a visibility check",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "The overview keeps its panned view when New opens the same page layout",
+   "where": "apps/guide-stoat/src/steps/46-chart/Stoat.tsx:230 (StoatEditor)",
+   "severity": "low",
+   "scenario": "Pan the Overview with the Hand tool, then choose New while the opening document's two-page layout is still in place. New replaces the scene contents and refits the main canvas. The Overview keeps its panned position because its canvas and run bounds are unchanged, so it can omit pages of the new document.",
+   "size": "line",
+   "cause": "overview fit ignores document replacement",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A pending color drag can recolor the replacement document",
+   "where": "apps/guide-stoat/src/steps/46-chart/BoxColorSlider.tsx:42 (BoxColorSlider)",
+   "severity": "medium",
+   "scenario": "Start dragging the Start box's color slider while an Open file read is pending, then release after it loads a saved Stoat document with its own Start box. Open replaces the nodes in the same Scene and reuses the Start id. The slider's release reads that id afresh and writes the old drag's color to the new box. The gesture should end when its original node is replaced.",
+   "fix": [
+    "apps/guide-stoat/src/steps/46-chart/Stoat.tsx",
+    "apps/guide-stoat/src/steps/46-chart/toolbars.tsx"
+   ],
+   "size": "function",
+   "cause": "slider gesture identifies its target only by reused id",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "The color slider reports its old color while previewing another one",
+   "where": "apps/guide-stoat/src/steps/46-chart/BoxColorSlider.tsx:31 (BoxColorSlider)",
+   "severity": "low",
+   "scenario": "Drag Start's color slider from blue to purple and hold it there. The scene override previews purple and the thumb moves to its index, but Slider carries the original thumb metadata through the drag and uses its valueText ahead of any derived text. Assistive technology still receives blue until commit.",
+   "size": "function",
+   "cause": "spoken value bound to stored fill",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "The frame readout counts offscreen nodes as painted",
+   "where": "apps/guide-stoat/src/steps/46-chart/FrameReadout.tsx:25 (FrameReadout)",
+   "severity": "medium",
+   "scenario": "In the large document, enable the readout and turn off Skip what is off screen while viewing one page. The debug sink records origins for nodes submitted by the scene walk, including those wholly outside the canvas. The readout calls this the number of nodes painted in the frame even though many of those nodes cannot draw any visible pixels.",
+   "size": "design",
+   "cause": "origin records used as visible paint count",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "New can leave the replacement document inside an entered group",
+   "where": "apps/guide-stoat/src/steps/46-chart/Stoat.tsx:238 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Enter the opening group and choose New. The new document loads into the same scene with the same fixture group ID. The entered-group store is shared by scene identity and retains the ID when it still names a group, while the document callback only refits the view. The new document opens with restricted picking and new boxes can land in the group that was entered in the old document.",
+   "size": "line",
+   "cause": "entered group survives document replacement",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "The Boxes list can select nodes outside the entered group",
+   "where": "apps/guide-stoat/src/steps/46-chart/SelectionList.tsx:83 (SelectionList)",
+   "severity": "medium",
+   "scenario": "Enter the opening group, then click Start in the Boxes tab. Start is outside the group so canvas picking, marquee, and Select All exclude it. The list checks generic scene selectability only and selects it anyway, allowing selection commands to act outside the entered group. Shift-click can also range across rows outside the group.",
+   "size": "function",
+   "cause": "missing entered-group reachability in list selection",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A released stencil drag can suppress another pointer's click",
+   "where": "apps/guide-stoat/src/steps/46-chart/StencilPalette.tsx:110 (StencilPalette)",
+   "severity": "low",
+   "scenario": "On a touchscreen, hold the primary finger on a stencil for a tap, then drag and release a second finger before releasing the first. The second finger's drag arms a window-wide click suppressor. A non-primary touch need not generate a click, so the first finger's pending tap is swallowed if it finishes within the suppressor's 500 ms window. The two pointer sessions should leave each other's clicks alone.",
+   "size": "function",
+   "cause": "click suppression shared across pointers",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Add chart from the overview uses the main canvas's page",
+   "where": "apps/guide-stoat/src/steps/46-chart/commands.ts:78 (useCommands)",
+   "severity": "medium",
+   "scenario": "Keep page 1 in the main canvas and right-click an empty spot on page 2 in the overview. Its context menu offers Add chart, but the root command ignores where the menu opened and inserts at the center of page 1. The canvas that opened the menu and the point on page 2 should determine the target for that invocation.",
+   "size": "function",
+   "cause": "root command always uses the main view",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "The workspace forces horizontal scrolling even when it could fit a smaller canvas",
+   "where": "apps/guide-stoat/src/steps/46-chart/Stoat.tsx:262 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Open the chapter in an 800px-wide window at the default sidebar width. The fixed 560px canvas and 260px sidebar already exceed the viewport before padding and the seam. The chapter scroller hides part of the workspace to the right, and widening the sidebar pushes more of it out of view. The canvas should share the available width with the panels, with the panels stacking below when there is too little room.",
+   "fix": [
+    "apps/guide-stoat/src/steps/46-chart/Stoat.css",
+    "apps/guide-stoat/src/steps/46-chart/Panels.tsx"
+   ],
+   "size": "design",
+   "cause": "fixed canvas size and unconstrained sidebar width",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "New and Open leave guides from the previous document active",
+   "where": "apps/guide-stoat/src/steps/46-chart/Stoat.tsx:238 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Drag a guide from a ruler and choose New or successfully open a different file. The guide belongs to the mounted ruler hook, so it keeps drawing and snapping in the replacement document, even with the rulers hidden. The preceding editor step clears the guide store on the same document transition.",
+   "size": "function",
+   "cause": "document replacement leaves the guide store intact",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Shift plus a navigation key moves list focus without extending selection",
+   "where": "apps/guide-stoat/src/steps/46-chart/SelectionList.tsx:68 (SelectionList)",
+   "severity": "medium",
+   "scenario": "Select a row in the Boxes tab and press Shift+Down or Shift+End. This caller omits onSelectRange, so keyboard focus moves but the selected boxes do not change. Shift-click already extends selection through the scene's selection policy, and the preceding editor step supports both inputs.",
+   "size": "function",
+   "cause": "missing ItemList range callback",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "The overview clips most pages of the built-in large document",
+   "where": "apps/guide-stoat/src/steps/46-chart/Stoat.tsx:231 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Choose File → Open large document. Its ten pages are each more than 4,000 world units wide. The overview fits them with the default 10 percent minimum zoom. Even a single page at that scale is wider than the 240px overview, so the overview starts with most pages out of frame. The overview needs a fit and gesture zoom floor that can accommodate the whole run.",
+   "size": "function",
+   "cause": "overview fit uses the default editing zoom floor",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "The dispatch log misses the first gesture on a newly active canvas",
+   "where": "apps/guide-stoat/src/steps/46-chart/Stoat.tsx:307 (StoatEditor)",
+   "severity": "low",
+   "scenario": "In the production guide, use the main canvas, then click or start a drag on the overview. Only the active canvas is watched, and the watcher for the overview is attached in a React effect after the input that activates it. The chapter's log implementation starts its cursor at the end even if that input was recorded. The first dispatch in the newly active canvas is therefore absent from the log.",
+   "size": "function",
+   "cause": "trace subscription starts after the activating event",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
    }
   }
  ],
  "target": 2600,
  "parent": "apps.guide-stoat.src.steps.46-chart",
- "lines": 1683
+ "lines": 1683,
+ "reviewAt": "e206f42bafcb2702d5ce0ff1f6feda9fabfd742a",
+ "fixMoves": [
+  {
+   "run": 1697,
+   "after": 5,
+   "from": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+   "to": "dc55d4f60b733d05458eb6a058ceb7ed8a6cbd59",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "dc55d4f60b733d05458eb6a058ceb7ed8a6cbd59",
+   "to": "0e4858489165a5b065e67a8bd8a5ebb48c4c83aa",
+   "changed": false
+  },
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "0e4858489165a5b065e67a8bd8a5ebb48c4c83aa",
+   "to": "0e4858489165a5b065e67a8bd8a5ebb48c4c83aa",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "0e4858489165a5b065e67a8bd8a5ebb48c4c83aa",
+   "to": "e206f42bafcb2702d5ce0ff1f6feda9fabfd742a",
+   "kept": 0.973,
+   "lost": 9
+  }
+ ]
 }

@@ -1,0 +1,613 @@
+{
+ "run": 1976,
+ "areas": [
+  {
+   "area": "apps.guide-stoat.src.steps.46-chart_1",
+   "ledgerCommit": "5c8b200f1ee3ae9ec36d68e73d23f2b36ab1989c",
+   "size": 23,
+   "batches": [
+    {
+     "n": 1,
+     "on": "c6c03b00f51ff4d189289feb5ba69ac838578561",
+     "defects": [
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/Stoat.tsx",
+        "apps/guide-stoat/src/steps/46-chart/toolbars.tsx"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/chart.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/chart.ts",
+        "apps/guide-stoat/src/steps/46-chart/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/Panels.tsx",
+        "apps/guide-stoat/src/steps/46-chart/prefs.ts",
+        "apps/guide-stoat/src/steps/46-chart/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/Stoat.css",
+        "apps/guide-stoat/src/steps/46-chart/Panels.tsx"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/BoxInsert.tsx"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": true,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/BoxInsert.tsx"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/BoxInsert.tsx"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/SelectionList.tsx"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/SelectionList.tsx"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/StencilPalette.tsx"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": true,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/StencilPalette.tsx"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/BoxColorSlider.tsx"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/commands.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/FrameReadout.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] (scour): fixed c9595a118f (guided)",
+       "sha": "c9595a118f"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed 5c2a2cd393 (guided)",
+       "sha": "5c2a2cd393"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed 5c2a2cd393 (guided)",
+       "sha": "5c2a2cd393"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] (scour): fixed aaeca3b4bd (guided)",
+       "sha": "aaeca3b4bd"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed 3e931c0bca (guided)",
+       "sha": "3e931c0bca"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed 3e931c0bca (guided)",
+       "sha": "3e931c0bca"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] (scour): fixed 3e931c0bca (guided)",
+       "sha": "3e931c0bca"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] (scour): fixed 3e931c0bca (guided)",
+       "sha": "3e931c0bca"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] (scour): fixed 3e931c0bca (guided)",
+       "sha": "3e931c0bca"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] (scour): fixed 3e931c0bca (guided)",
+       "sha": "3e931c0bca"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] (scour): fixed 3e931c0bca (guided)",
+       "sha": "3e931c0bca"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] (scour): fixed 3e931c0bca (guided)",
+       "sha": "3e931c0bca"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] (scour): fixed 3e931c0bca (guided)",
+       "sha": "3e931c0bca"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed 05fc584a82 (guided)",
+       "sha": "05fc584a82"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed 05fc584a82 (guided)",
+       "sha": "05fc584a82"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed 05fc584a82 (guided)",
+       "sha": "05fc584a82"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] (scour): fixed a84dd5b584 (guided)",
+       "sha": "a84dd5b584"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] (scour): fixed a84dd5b584 (guided)",
+       "sha": "a84dd5b584"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] (scour): fixed ed3aafd9ee (guided)",
+       "sha": "ed3aafd9ee"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed ed3aafd9ee (guided)",
+       "sha": "ed3aafd9ee"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] (scour): fixed c9595a118f (guided)",
+       "sha": "c9595a118f"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] (scour): fixed 3e931c0bca (guided)",
+       "sha": "3e931c0bca"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] (scour): fixed 894b917d8c (guided)",
+       "sha": "894b917d8c"
+      }
+     ],
+     "commits": 30,
+     "branch": "scour1976-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 140.4582,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "apps.guide-stoat.src.steps.46-chart_2",
+   "ledgerCommit": "966edb3074ed0d93ccdcf8fa6a4ebb3797093e7a",
+   "size": 19,
+   "batches": [
+    {
+     "n": 1,
+     "on": "c6c03b00f51ff4d189289feb5ba69ac838578561",
+     "defects": [
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/connect.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/connect.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/connect.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/connect.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/connect.ts"
+       ]
+      },
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/connect.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/drawBox.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/drawBox.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/drawBox.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/drawBox.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/edits.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/edits.ts",
+        "apps/guide-stoat/src/steps/46-chart/preset.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/file.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/file.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/link.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/link.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": true,
+       "files": [
+        "packages/export/src/exportPages.ts",
+        "apps/guide-stoat/src/steps/46-chart/exporting.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/lane.ts",
+        "packages/guides/src/layout/strategies/slots.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/46-chart/commands.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] (scour): fixed ae44b221cd (guided)",
+       "sha": "ae44b221cd"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] (scour): fixed ae44b221cd (guided)",
+       "sha": "ae44b221cd"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed ae44b221cd (guided)",
+       "sha": "ae44b221cd"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed ae44b221cd (guided)",
+       "sha": "ae44b221cd"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed ae44b221cd (guided)",
+       "sha": "ae44b221cd"
+      },
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed ae44b221cd (guided)",
+       "sha": "ae44b221cd"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] (scour): fixed 7ee1cb42d6 (guided)",
+       "sha": "7ee1cb42d6"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] (scour): fixed 7ee1cb42d6 (guided)",
+       "sha": "7ee1cb42d6"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] (scour): fixed 7ee1cb42d6 (guided)",
+       "sha": "7ee1cb42d6"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] (scour): fixed b836e6e63c (guided)",
+       "sha": "b836e6e63c"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] (scour): fixed d3dbfe26e5 (guided)",
+       "sha": "d3dbfe26e5"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed 26442cc618 (guided)",
+       "sha": "26442cc618"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] (scour): fixed 3552f78461 (guided)",
+       "sha": "3552f78461"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed 26613b9f81 (guided)",
+       "sha": "26613b9f81"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed ae44b221cd (guided)",
+       "sha": "ae44b221cd"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed ae44b221cd (guided)",
+       "sha": "ae44b221cd"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed b0b5ca322d (guided)",
+       "sha": "b0b5ca322d"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] (scour): fixed bbb68c6ce1 (guided)",
+       "sha": "bbb68c6ce1"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed 3e931c0bca (guided)",
+       "sha": "3e931c0bca"
+      }
+     ],
+     "commits": 30,
+     "branch": "scour1976-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 140.45996666666667,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "c6c03b00f51ff4d189289feb5ba69ac838578561",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-26T10:22:14.063Z",
+ "finished": "2026-12-26T11:16:21.000Z",
+ "landing": "main merged 90d886abaa by hand",
+ "landedAt": "2026-12-26T11:16:21.000Z"
+}

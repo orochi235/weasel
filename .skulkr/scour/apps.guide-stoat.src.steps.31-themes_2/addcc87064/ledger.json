@@ -4,16 +4,8 @@
  "files": [
   "apps/guide-stoat/src/steps/31-themes/Stoat.tsx",
   "apps/guide-stoat/src/steps/31-themes/StoatMenuBar.tsx",
-  "apps/guide-stoat/src/steps/31-themes/StylePanel.tsx",
-  "apps/guide-stoat/src/steps/31-themes/TreePanel.tsx",
-  "apps/guide-stoat/src/steps/31-themes/arrange.ts",
-  "apps/guide-stoat/src/steps/31-themes/centers.ts",
-  "apps/guide-stoat/src/steps/31-themes/clipboard.ts",
-  "apps/guide-stoat/src/steps/31-themes/commands.ts",
   "apps/guide-stoat/src/steps/31-themes/connect.ts",
-  "apps/guide-stoat/src/steps/31-themes/cursors.ts",
-  "apps/guide-stoat/src/steps/31-themes/document.ts",
-  "apps/guide-stoat/src/steps/31-themes/drawBox.ts"
+  "apps/guide-stoat/src/steps/31-themes/cursors.ts"
  ],
  "occasions": [
   {
@@ -47,6 +39,78 @@
    "at": "2026-12-24T09:48:04.654Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "carryover",
+   "kind": "ingest",
+   "file": "reviews/04-carryover.md",
+   "costUsd": 0.15400919999999998,
+   "minutes": 0.10078333333333334,
+   "at": "2026-12-26T08:29:03.579Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "13589236311870eab1e9e5a4afb62f2d2110f5d5",
+   "findings": 1
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4130375,
+   "minutes": 1.56525,
+   "at": "2026-12-26T08:30:46.285Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.6194591,
+   "minutes": 2.803666666666667,
+   "at": "2026-12-26T08:33:40.953Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.4409495,
+   "minutes": 2.008166666666667,
+   "at": "2026-12-26T08:35:43.806Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4708661,
+   "minutes": 2.06905,
+   "at": "2026-12-26T08:37:49.702Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4676495,
+   "minutes": 1.8103666666666667,
+   "at": "2026-12-26T08:39:41.138Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -180,9 +244,297 @@
      3
     ]
    }
+  },
+  {
+   "id": "D7",
+   "claim": "A connection dropped on a touching or overlapping box writes a link node whose path is null, so it is saved and undoable but never drawn or pickable",
+   "where": "apps/guide-stoat/src/steps/31-themes/connect.ts:90 (connect action onEnd)",
+   "severity": "medium",
+   "scenario": "Place two boxes so they touch or overlap, select one, drag from its connection handle and release over the other: addLink writes a link whose linkPath answers null, so nothing draws it and nothing can pick or select it, yet it is saved, counted and undoable",
+   "fix": [
+    "apps/guide-stoat/src/steps/31-themes/connect.ts",
+    "apps/guide-stoat/src/steps/31-themes/link.ts"
+   ],
+   "cause": "onEnd calls addLink without checking that the link would have a line",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "carryover": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Next page can navigate to paper the editor has hidden",
+   "where": "apps/guide-stoat/src/steps/31-themes/Stoat.tsx:185 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Hide the second page in the Order tab, fit the first page, then choose View → Next page. The command receives all placed pages and fits the hidden second page, whose paper and contents are absent. Navigation should choose among the shown pages.",
+   "size": "line",
+   "cause": "navigation bypasses the filtered page list",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Shift has no effect on a connection drag",
+   "where": "apps/guide-stoat/src/steps/31-themes/connect.ts:76 (connectAction)",
+   "severity": "medium",
+   "scenario": "Start dragging a box's connection handle, hold Shift, and move diagonally at an angle between the expected constraint directions. The endpoint behaves exactly as it did without Shift. The action advertises the Constrain modifier and passes it to the snap session, but omits the constraint configuration, so the resolver leaves the pointer free.",
+   "size": "line",
+   "cause": "missing snap constraint configuration",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The overview crops ordinary multi-page documents",
+   "where": "apps/guide-stoat/src/steps/31-themes/Stoat.tsx:194 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Use Add page until the page run is wider than 2,400 world units, or open a document with such a run. The 240-pixel overview fits with the default minimum scale of 0.1, so it shows only part of the run. The overview is supposed to show every page after the run changes.",
+   "size": "function",
+   "cause": "overview fit uses the editor's default minimum zoom",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Opening a document keeps the previous document's ruler guides",
+   "where": "apps/guide-stoat/src/steps/31-themes/Stoat.tsx:185 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Drag a guide off a ruler in one document, then use File → Open to load a different saved document. The old guide remains visible and pulls drags in the loaded document. Open replaces the scene in place, while the mounted ruler hook retains its guide store and receives no notification of the replacement.",
+   "fix": [
+    "apps/guide-stoat/src/steps/27-clipboard/commands.ts",
+    "apps/guide-stoat/src/steps/23-containers/rulers.ts"
+   ],
+   "size": "function",
+   "cause": "guide state survives document replacement",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The Commands palette offers a handle command that does nothing",
+   "where": "apps/guide-stoat/src/steps/31-themes/connect.ts:107 (grabHandleAction)",
+   "severity": "low",
+   "scenario": "Open Commands and search for “Grab connection handle.” The palette lists the registered immediate action as runnable. Activating it runs an empty callback. This action only has a purpose as the handler for a claimed click on a connection handle.",
+   "fix": [
+    "apps/guide-stoat/src/steps/31-themes/CommandDialogs.tsx"
+   ],
+   "size": "function",
+   "cause": "click absorber exposed as a runnable command",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Hidden pages keep their captions",
+   "where": "apps/guide-stoat/src/steps/31-themes/Stoat.tsx:189 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Hide a page from the Order tab. Its white paper disappears, but its caption stays over the workspace because `scene.isHidden` expects a node ID and receives the node object. This also fails the declared TypeScript signature. Use the same shown-page list as the paper layer.",
+   "size": "line",
+   "cause": "node passed to an ID lookup",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A connection can commit after its source box has been replaced",
+   "where": "apps/guide-stoat/src/steps/31-themes/connect.ts:91 (connectAction.onEnd)",
+   "severity": "medium",
+   "scenario": "Let an asynchronous Open finish during a connection drag. If the loaded document has reused the pressed box's ID, releasing over a box creates a link from the replacement. If the source ID is absent, the action can still add a link with a missing endpoint. The gesture should stop when the box it started on is replaced or removed.",
+   "size": "function",
+   "cause": "captured source ID is used without checking its incarnation",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A ruler guide can prevent a drop over a box from creating a link",
+   "where": "apps/guide-stoat/src/steps/31-themes/connect.ts:93 (connectAction.onEnd)",
+   "severity": "medium",
+   "scenario": "Place a ruler guide just outside a target box's edge, then release inside the edge while the pointer is within guide reach and far from the target center. The guide pulls the preview endpoint outside the box and the release adds nothing. For an unconstrained drag the release should still accept the box directly under the pointer when snapping landed on no box.",
+   "size": "function",
+   "cause": "release only checks the snapped endpoint",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Releasing a connection drag on the source can link a box underneath it",
+   "where": "apps/guide-stoat/src/steps/31-themes/connect.ts:65 (connectAction.start)",
+   "severity": "medium",
+   "scenario": "Overlap two boxes, select the upper one, then drag its connection handle back onto the overlapping part of that same box with Ctrl held to suspend snapping. The picker excludes the source before resolving the topmost box, so the release creates a link to the covered box. Releasing on the source should create no link. The unexpected link becomes visible when the boxes are moved apart.",
+   "size": "function",
+   "cause": "source excluded before resolving the topmost box",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A missed pointer release lets the connection drag commit a link to whatever box the mouse returns over",
+   "where": "apps/guide-stoat/src/steps/31-themes/connect.ts:92 (connectAction.onEnd)",
+   "severity": "low",
+   "scenario": "Drag a connection away from any target, release outside the browser without the document receiving pointerup, and return over Work with no button down. The dispatcher marks its recovered release unseenRelease and supplies the reentry coordinates. The action samples them as a fresh drop and connects to Work even though the preview never landed there. It should preserve the last observed drag endpoint for a recovered release.",
+   "size": "function",
+   "cause": "synthesized release coordinates treated as a drop point",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Releasing a connection drag outside the canvas can link to a box clipped by the viewport",
+   "where": "apps/guide-stoat/src/steps/31-themes/connect.ts:93 (connectAction.onEnd)",
+   "severity": "medium",
+   "scenario": "Zoom and pan so the source handle is visible and a target box lies just beyond the canvas's right edge. With Ctrl held to remove snapping from the scenario, drag the handle and release in the adjacent UI at the projected position of the offscreen box. The originating canvas keeps the drag, and its world-space picker can return that box without checking the canvas rectangle. The resulting link targets a box the release never landed on in the canvas.",
+   "fix": [
+    "apps/guide-stoat/src/steps/31-themes/Stoat.tsx"
+   ],
+   "size": "function",
+   "cause": "drop pick has no viewport containment check",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Ruler guides are ignored when editing in the overview",
+   "where": "apps/guide-stoat/src/steps/31-themes/Stoat.tsx:279 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Drag a guide out of the main canvas's ruler, leave Snap on, and move a box near that guide with the overview's Select tool. The overview neither draws the guide nor snaps to it, although the same edit in the main canvas does both and the shared Snap preference advertises guide snapping.",
+   "size": "line",
+   "cause": "guides preset installed only on the main canvas",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
  "target": 1000,
  "parent": "apps.guide-stoat.src.steps.31-themes",
- "lines": 1011
+ "lines": 1011,
+ "reviewAt": "d58582cf7ecaab58c25c11d4a6a159bd5b1983db",
+ "fixMoves": [
+  {
+   "run": 1614,
+   "after": 3,
+   "from": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "to": "d58582cf7ecaab58c25c11d4a6a159bd5b1983db",
+   "changed": true
+  }
+ ]
 }
