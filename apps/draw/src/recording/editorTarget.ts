@@ -73,7 +73,7 @@ export function editorRecordingParts(
       machine.enterMode(mode.id, { targetId: mode.target ?? null });
       return true;
     },
-    modeHoldsEdits: () => machine.holdsEdits() || scene.history.activeJournal?.() != null,
+    modeHoldsEdits: () => machine.holdsEdits() || scene.history.activeJournal?.()?.canUndo() === true,
     // Kept whole, guide steps included: it goes back in this session, beside the guides it was taken with.
     pairHistory: () => pairHistory(scene, { keepSessionOnly: true }),
     restoreHistory: (paired, of) => {

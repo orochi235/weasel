@@ -158,7 +158,9 @@ describe("a replay over draw's editor", () => {
     expect(load).toHaveBeenCalledTimes(1);
     expect([machine.registry.current().id, machine.getActiveTargetId()]).toEqual(['path-edit', 'rect']);
     expect(setActive).toHaveBeenLastCalledWith('select');
-    expect([importStands(), scene.history.canUndo(), saves]).toEqual([true, true, { held: 1, released: 1 }]);
+    expect([importStands(), saves]).toEqual([true, { held: 1, released: 1 }]);
+    machine.leaveMode();
+    expect(scene.history.canUndo()).toBe(true);
   });
 
   it('puts the drawing back, counting the reload, when the baseline fails after its load went through', () => {
@@ -177,9 +179,13 @@ describe("a replay over draw's editor", () => {
     expect([machine.registry.current().id, scene.get(asNodeId('rect')) !== undefined, scene.history.canUndo()]).toEqual(['normal', true, true]);
   });
 
-  it('refuses Play while a mode keeps a journal open, changing nothing', () => {
+  it("refuses Play while a mode's journal holds an edit, changing nothing, and plays over one with none", () => {
     const { scene, machine, host, saves } = editor();
     machine.enterMode('free-transform', { targetId: null });
+    (host.restore({ version: 2, scene: EMPTY, view: VIEW } as never) as () => void)();
+    expect(machine.registry.current().id).toBe('free-transform');
+    scene.applyBatch([ops.setPose({ id: asNodeId('rect'), from: scene.get(asNodeId('rect'))!.pose, to: { x: 5, y: 0, width: 10, height: 10 } })], 'Move', defaultCommitAdapter(scene));
+    saves.held = 0;
     expect(() => host.restore({ version: 2, scene: EMPTY, view: VIEW } as never)).toThrow(/open mode/);
     expect([scene.get(asNodeId('rect')) !== undefined, saves.held]).toEqual([true, 0]);
   });
@@ -261,6 +267,8 @@ describe("a replay over draw's editor", () => {
     const scene = createScene<WeaselDrawData, WeaselDrawLayer, WeaselDrawPose>({ systemLayers: [{ id: 'default' }] });
     const machine = createModeMachine({ modes: DEFAULT_MODES, history: scene.history, journalSoftModes: () => drawPrefs().get('modes.undo') === 'mode' });
     scene.setActiveJournalAccessor(() => machine.getActiveJournal());
+    // A drawing as draw keeps one, which a recording's load leaves as it is, so its undo stack still pairs with it.
+    scene.loadState(pagedDrawing(reviveSnapshot(scene.toJSON())) as never, DRAW_LOAD_OPTIONS);
     const node = (id: string, kind: 'group' | 'mark', parent?: string) => ({
       kind, layer: 'default' as WeaselDrawLayer, id: asNodeId(id), pose: { x: 0, y: 0, width: 10, height: 10 }, data: {},
       ...(parent ? { parent: asNodeId(parent) } : {}),
