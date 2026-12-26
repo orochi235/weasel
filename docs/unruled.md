@@ -9950,3 +9950,8 @@ Calls the lanes made without a ruling:
   top above the lane's top plus its title row (20 units). A box taller than the room under the title (100 in the
   default lane) is still taken, and runs past the lane's bottom edge rather than being refused or shrunk
   (`apps.guide-stoat.src.steps.46-chart_2` D29).
+- 2026-12-26 (the ruling's direction, scour fix 1976): a lane's layout refuses any edit that brings it a child that is
+  not a box, Group as much as a drop, so grouping boxes inside a lane takes the Group back and records nothing, rather
+  than counting the boxes inside the group against its four. A file whose lane already holds a group still opens, and
+  the group can be ungrouped or moved out. Nothing tells the user why the Group did nothing; that stays with the
+  `canDropInto` entry in `docs/TODO.md` (`apps.guide-stoat.src.steps.46-chart_2` D17).
