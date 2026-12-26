@@ -10,6 +10,7 @@ import { boxPaint, leafDraft, NO_INHERIT } from '../unpack/draftLeaf';
 import { groupBoxLeaf } from '../export/kitLeaf';
 import { sceneMetaOf } from '../meta/sceneMeta';
 import { groupPoseOf } from '../meta/sceneMetaFields';
+import { outlineIn } from './framedPath';
 import { writtenAlike } from './writtenAlike';
 import { tagOf } from '../read/svgTag';
 
@@ -43,7 +44,8 @@ export function groupBoxParts(g: SvgGroupNode): { group: SvgGroupNode; box: SvgP
     const written = at && groupBoxLeaf(boxPaint(box, at), at);
     return !!written && writtenAlike(written, box);
   });
-  if (!pose) return null;
+  // One pose holds both, so a clip of another shape's box is one the group does not have.
+  if (!pose || (content.clip && outlineIn(content.clip, pose).pose !== pose)) return null;
   const { groupBox: _marked, ...outer } = g;
   return { box, pose, group: { ...outer, children: content.children, ...(content.clip ? { clip: content.clip } : {}) } };
 }

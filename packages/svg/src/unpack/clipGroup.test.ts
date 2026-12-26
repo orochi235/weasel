@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { RIGID_POSE_COMPOSITION, boundsOfPath, findShapeSilhouette, type IngestCtx, type Op, type Path } from '@weasel-js/core';
+import {
+  RIGID_POSE_COMPOSITION, boundsOfPath, clipOutline, findShapeSilhouette, pathFromD, worldPoses,
+  type IngestCtx, type NodeId, type Op, type Path, type PoseLinear,
+} from '@weasel-js/core';
+import { asPolygonPath, worldCoords } from '@weasel-js/geom';
+import { contentOf, docScene, reopened, saved, type DocScene } from '../testing/documentScene';
 import { parseSvg } from '../read/parse';
 import { svgNodesFromKit, type SvgKitTree } from '../export/fromKit';
 import { svgNodesToKitDrafts } from './unpack';
@@ -92,5 +97,50 @@ describe('a clipped <g>', () => {
     };
     const [page] = svgNodesFromKit(tree) as SvgGroupNode[];
     expect(page.clip).toEqual({ kind: 'rect', x: 5, y: 6, width: 7, height: 8 });
+  });
+});
+
+describe('a clipping group with a frame, through a file', () => {
+  const triangle = pathFromD('M0 0H40L0 20Z');
+  const square = pathFromD('M0 0H100V100H0Z');
+  /** The outline group `id` clips to, in the world. */
+  const outlineOf = (scene: DocScene, node: NonNullable<ReturnType<DocScene['get']>>): number[] =>
+    [...worldCoords(asPolygonPath(clipOutline(node as never, worldPoses(scene)(node.id))!))];
+  const clippedIn = (scene: DocScene) => contentOf(scene).find((n) => n!.clip === 'outline')!;
+
+  function sceneOf(frame: { rotation?: number; transform?: PoseLinear }): DocScene {
+    const scene = docScene();
+    const add = (id: string, parent: string | null, spec: object): void => void scene.add({ id, parent, layer: 'main', ...spec } as never);
+    add('outer', null, { kind: 'group', pose: { x: 10, y: 20, width: 200, height: 100, rotation: 0.3 }, data: {} });
+    add('clip', 'outer', { kind: 'group', clip: 'outline', pose: { x: 30, y: 10, width: 40, height: 20, ...frame }, data: { path: triangle, fill: null } });
+    add('kid', 'clip', { kind: 'mark', pose: { x: 0, y: 0, width: 100, height: 100 }, data: { path: square, fill: { paint: { color: '#ff0000' } } } });
+    return scene;
+  }
+
+  it.each([
+    ['turned', { rotation: 0.7 }],
+    ['skewed', { transform: [1, 0, 0.5, 1] as PoseLinear }],
+    ['mirrored', { transform: [-1, 0, 0, 1] as PoseLinear }],
+    ['turned and stretched', { rotation: -0.4, transform: [2, 0, 0.3, 0.5] as PoseLinear }],
+  ])('clips to the same outline when %s inside a turned group', async (_name, frame) => {
+    const before = sceneOf(frame);
+    const after = reopened(await saved(before));
+    const was = outlineOf(before, before.get('clip' as NodeId)!);
+    const is = outlineOf(after, clippedIn(after));
+    expect(is).toHaveLength(was.length);
+    is.forEach((v, i) => expect(v).toBeCloseTo(was[i]!, 3));
+    const [a, b] = [worldPoses(before)('clip' as NodeId), worldPoses(after)(clippedIn(after).id)];
+    expect(b.width).toBeCloseTo(a.width, 3);
+    expect(b.height).toBeCloseTo(a.height, 3);
+  });
+
+  it('takes its box from a clip another program has changed, and keeps its turn', async () => {
+    const clip = 'M5 5H25V10Z';
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:wzs="urn:weasel-js:scene"><clipPath id="c"><path d="${clip}"/></clipPath>`
+      + `<g clip-path="url(#c)" wzs:box="0 0 50 30" wzs:box-turn="0.5"><rect width="50" height="30"/></g></svg>`;
+    const scene = reopened(svg, docScene());
+    const node = clippedIn(scene);
+    expect((node.pose as { rotation?: number }).rotation).toBeCloseTo(0.5);
+    outlineOf(scene, node).forEach((v, i) => expect(v).toBeCloseTo(worldCoords(asPolygonPath(pathFromD(clip)))[i]!, 3));
   });
 });

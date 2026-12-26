@@ -24,6 +24,8 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-26 (the fixer's call, scour fix 2060): a `<g>` that would be a mark or a boolean opens as a plain group where its own element is hidden
   and something after it shows, since hiding a mark hides what it holds. Keeping the mark and moving its children out
   from under it was the alternative (`svg.unpack~b2` D41).
+- 2026-12-26 (the ruling's direction, scour fix 2060): a clipping group whose clip is not the box its file states takes its box from the clip and keeps
+  the stated turn, and one that also paints its box opens as a box beside a clipped group (`svg.unpack~b2` D35).
 
 ## Audit scour fix 1991 (2026-12-26): Stoat steps 20 and 23
 

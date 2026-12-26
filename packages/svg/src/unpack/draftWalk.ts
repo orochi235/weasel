@@ -9,6 +9,7 @@ import type { SvgGroupNode, SvgNode, SvgPathNode } from '../types';
 import { groupTakes, markTakes, takesOf, takesThrough, type Takes } from './draftTakes';
 import { framedTextDraft, type FramedTextReading } from '../text/framedText';
 import { fadeDataBy } from '../paint/fadePaint';
+import { outlineIn } from '../geometry/framedPath';
 import type { SvgDraftPose } from './draftPose';
 import type { FadeWalk } from './draftFades';
 import { boxOfPath, boxPaint, containerPaint, leafDraft, type leafPusher, NO_INHERIT } from './draftLeaf';
@@ -106,8 +107,10 @@ function visitGroup<TData>(
     else if (n.clip) draft.pose = boxOfPath(n.clip);
     return null;
   }
-  draft.pose = pose;
-  const paint = (): SvgKitLeafData => ({ ...containerPaint(n, takes, pose), ...(boxed ? boxPaint(boxed.box, pose) : {}) });
+  const outline = n.clip ? outlineIn(n.clip, pose) : null;
+  if (outline) draft.data.path = outline.path;
+  draft.pose = outline?.pose ?? pose;
+  const paint = (): SvgKitLeafData => ({ ...containerPaint(n, takes, draft.pose), ...(boxed ? boxPaint(boxed.box, draft.pose) : {}) });
   Object.assign(draft.data, fadeDataBy(paint(), k));
   const fade = boxed ? w.fades.fadeOf(n, paint) : undefined;
   if (fade) draft.fade = fade;

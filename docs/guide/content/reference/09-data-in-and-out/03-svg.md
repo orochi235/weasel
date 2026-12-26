@@ -152,7 +152,7 @@ whose data the kit's built-in path, text, and image painters draw (`SvgKitLeafDa
 document's own markers in its data, and none is registered.
 
 - **Poses are world boxes** (`SvgDraftPose`: a `Rect` with optional `rotation` and `transform`). A group's is the
-  union of its children's, or its clip's box when it has one.
+  union of its children's, or its clip's box when it has one, in the turn or skew the file states for the group.
 - **Containers carry no opacity or transform.** A group's `opacity` is multiplied into the paints of every leaf
   under it, and its transform is baked into what it holds. A path with a `frame`, or a stroked one under a skew or
   an uneven scale, is the exception: it keeps the frame in its pose (`rotation` and `transform`), its geometry and

@@ -41,7 +41,7 @@ export interface SvgDraftEffect {
  * A group's `data` is empty unless its `<g>` is clipped. A clipped one declares
  * `clip: 'outline'` and holds the clip as an unpainted path,
  * `{ path, fill: null }`, which is the outline a group clips to; its `pose` is
- * the clip's box rather than its children's. A mark declares a clip only when
+ * the clip's box rather than its children's, in the turn or frame the file states for the group. A mark declares a clip only when
  * it is read from a `<g>` `options.mark` claims.
  *
  * `source` is the id of the element a draft was lowered from, where it has one. A leaf, or a group
