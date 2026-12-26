@@ -40,6 +40,7 @@ function boxes(fills: Record<string, Paint>) {
     get: (id: string) => (id in fills
       ? { data: { role: 'box', fill: { paint: fills[id] }, stroke: { paint: { color: '#000000' } } } }
       : undefined),
+    incarnation: (id: string) => (id in fills ? 1 : undefined),
   } as unknown as Scene<StoatData, StoatLayer>;
   const selection = (current: string[]) => ({ current }) as unknown as SelectionApi;
   return { scene, selection };
