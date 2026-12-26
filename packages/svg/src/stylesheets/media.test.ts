@@ -262,6 +262,26 @@ describe('mediaEnvironmentFor', () => {
   });
 });
 
+describe('evaluateMediaQuery: features read as CSS tokens', () => {
+  it('decodes escapes in a feature name, a unit, and a value', () => {
+    expect(q('(min-\\77 idth: 600px)')).toBe(true);
+    expect(q('(min-\\57 idth: 600P\\58 )')).toBe(true);
+    expect(q('(min-width: 600p\\78 )')).toBe(true);
+    expect(q('(orientation: l\\61ndscape)')).toBe(true);
+  });
+  it('rejects a number CSS does not tokenize as one dimension', () => {
+    expect(q('(min-width: 300.px)')).toBe(false);
+    expect(q('(min-width: 300.5px)')).toBe(true);
+    expect(q('(width > = 1px)')).toBe(false);
+  });
+  it('takes only a number written as an integer for an integer feature', () => {
+    expect(q('(color: 8)')).toBe(true);
+    expect(q('(color: +8)')).toBe(true);
+    expect(q('(color: 8.0)')).toBe(false);
+    expect(q('(color: 8e0)')).toBe(false);
+  });
+});
+
 describe('evaluateMediaQuery: names spelled like Object.prototype members', () => {
   it('reads a feature or unit named constructor or __proto__ as unknown', () => {
     expect(() => q('(constructor)')).not.toThrow();

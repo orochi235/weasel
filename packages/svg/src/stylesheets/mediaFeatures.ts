@@ -3,8 +3,9 @@
 import type { SvgMediaEnvironment } from './media';
 
 export type RangeType = 'length' | 'ratio' | 'resolution' | 'integer';
-export type Feature =
-  | { readonly kind: 'range'; readonly type: RangeType; readonly get: (e: SvgMediaEnvironment) => number }
+/** A feature read from an `E`. */
+export type Feature<E = SvgMediaEnvironment> =
+  | { readonly kind: 'range'; readonly type: RangeType; readonly get: (e: E) => number }
   | {
     readonly kind: 'discrete';
     readonly values: readonly string[];
@@ -12,7 +13,7 @@ export type Feature =
     readonly off?: string;
     /** Whether a value matches every value listed before it too, as a gamut covers the narrower ones. */
     readonly atLeast?: true;
-    readonly get: (e: SvgMediaEnvironment) => string;
+    readonly get: (e: E) => string;
   };
 
 const width = (e: SvgMediaEnvironment): number => e.width;
