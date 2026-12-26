@@ -1,4 +1,4 @@
-import type { LensSource, LensSourceRequest } from '@weasel-js/labkit/loupe';
+import { type LensSource, type LensSourceRequest, lensFactor } from '@weasel-js/labkit/loupe';
 import { createEmitter } from '@weasel-js/registry';
 import type { StoryGlobals } from '../../protocol/messages';
 import type { ForgeComparison, ResolveContext, ResolvedConditions } from './conditions';
@@ -29,10 +29,12 @@ function sameRequest(a: LiveRequest | null, b: LiveRequest): boolean {
     a.hit.trialId === b.hit.trialId &&
     a.hit.local.x === b.hit.local.x &&
     a.hit.local.y === b.hit.local.y &&
-    a.hit.scale === b.hit.scale &&
+    a.hit.scale.x === b.hit.scale.x &&
+    a.hit.scale.y === b.hit.scale.y &&
     a.hit.width === b.hit.width &&
     a.hit.height === b.hit.height &&
-    a.factor === b.factor &&
+    a.factor.x === b.factor.x &&
+    a.factor.y === b.factor.y &&
     a.size.width === b.size.width &&
     a.size.height === b.size.height &&
     a.args === b.args &&
@@ -179,7 +181,7 @@ export function createLiveSource(
           lensId: liveCellId(lensId, compare),
           slot: target,
           hit,
-          factor: request.factor,
+          factor: lensFactor(request.factor, hit.scale, request.slotScale),
           size: request.size,
           compare,
           ctx,

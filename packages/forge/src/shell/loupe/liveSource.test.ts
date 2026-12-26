@@ -272,3 +272,17 @@ it('withdraws the request a cell stood under when a comparison turns on or off u
   handle = null;
   expect(lenses.forTrial('t1')).toEqual([]);
 });
+
+it('posts the slot px it draws a host px at on each axis, from the host’s scale and the slot’s, and reposts when only the slot’s changes', () => {
+  const lenses = createLiveLenses();
+  // `left` lays out 400 × 300 and shows at half width and full height.
+  Object.defineProperty(left, 'offsetWidth', { configurable: true, value: 400 });
+  Object.defineProperty(left, 'offsetHeight', { configurable: true, value: 300 });
+  left.getBoundingClientRect = () => new DOMRect(0, 0, 200, 300);
+  const { handle: h } = attach(100, null, undefined, lenses);
+  expect(lenses.forTrial('t1')[0]?.factor).toEqual({ x: 2, y: 4 });
+  const before = lenses.forTrial('t1')[0];
+  h.update({ ...request(100, null), slotScale: { x: 0.5, y: 2 } });
+  expect(lenses.forTrial('t1')[0]).not.toBe(before);
+  expect(lenses.forTrial('t1')[0]?.factor).toEqual({ x: 4, y: 2 });
+});
