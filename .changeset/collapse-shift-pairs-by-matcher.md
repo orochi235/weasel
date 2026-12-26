@@ -1,5 +1,5 @@
 ---
-'@weasel-js/gestures': patch
+'@weasel-js/gestures': major
 ---
 
 `collapseShiftPairs` folds Shift twins whose modifiers, phases, or MIME filters are spelled differently but match the same input.

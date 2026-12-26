@@ -1,6 +1,6 @@
 ---
 '@weasel-js/core': major
-'@weasel-js/editing': patch
+'@weasel-js/editing': major
 ---
 
 An insert's preview and its behaviors see the shape where the dep will store it

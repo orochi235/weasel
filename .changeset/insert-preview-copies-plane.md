@@ -1,6 +1,6 @@
 ---
 '@weasel-js/core': minor
-'@weasel-js/editing': patch
+'@weasel-js/editing': major
 ---
 
 An insert's preview shows the copies a container on another parallax plane draws where the scene draws them

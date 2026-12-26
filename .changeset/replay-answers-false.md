@@ -1,6 +1,6 @@
 ---
 '@weasel-js/routing': minor
-'@weasel-js/editing': patch
+'@weasel-js/editing': major
 ---
 
 A last-operation panel change an insert's dep declines keeps the original shape

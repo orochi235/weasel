@@ -1,5 +1,5 @@
 ---
-'@weasel-js/editing': patch
+'@weasel-js/editing': major
 ---
 
 An insert behavior that moves the start hands the next behavior an end turned about it, and leaves a target-held end alone

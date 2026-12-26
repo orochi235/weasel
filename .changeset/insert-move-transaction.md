@@ -1,5 +1,5 @@
 ---
-'@weasel-js/editing': patch
+'@weasel-js/editing': major
 ---
 
 An insert move that is refused or throws leaves the drag at its last accepted frame

@@ -1,5 +1,5 @@
 ---
-'@weasel-js/editing': patch
+'@weasel-js/editing': major
 ---
 
 An insert whose factory's `inserted` hook throws keeps the new node selected and reports the error

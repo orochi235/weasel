@@ -1,6 +1,6 @@
 ---
 '@weasel-js/core': minor
-'@weasel-js/editing': patch
+'@weasel-js/editing': major
 ---
 
 Changing a polygon's sides from the last-operation panel keeps it in the container it was drawn into

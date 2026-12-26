@@ -1,6 +1,6 @@
 ---
 '@weasel-js/core': minor
-'@weasel-js/editing': patch
+'@weasel-js/editing': major
 '@weasel-js/diagram': patch
 ---
 

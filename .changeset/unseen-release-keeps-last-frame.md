@@ -1,6 +1,6 @@
 ---
-'@weasel-js/routing': patch
-'@weasel-js/editing': patch
+'@weasel-js/routing': major
+'@weasel-js/editing': major
 ---
 
 A drag let go outside the window commits where it was last drawn, not where the pointer comes back in

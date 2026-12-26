@@ -1,5 +1,5 @@
 ---
-'@weasel-js/editing': patch
+'@weasel-js/editing': major
 ---
 
 Space carries the shape being drawn without resizing it, and resizing resumes from where it was carried

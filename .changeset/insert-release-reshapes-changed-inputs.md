@@ -1,5 +1,5 @@
 ---
-'@weasel-js/editing': patch
+'@weasel-js/editing': major
 ---
 
 An insert released after its container, turn, or params changed is shaped again, and Shift+wheel shows the behaviors the turn at once
