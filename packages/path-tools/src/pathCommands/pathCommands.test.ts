@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { PathBuilder, boundsOfPath, countPathAnchors, pathToAnchors, rectPath, type PolygonPath } from '@weasel-js/geom';
+import { PATH_L, PATH_M, PATH_Z, PathBuilder, boundsOfPath, countPathAnchors, pathToAnchors, rectPath, type PolygonPath } from '@weasel-js/geom';
 import type { ImmediateInvoker, InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
 import { ActionDisabledReason } from '@weasel-js/routing';
 import type { Op } from '@weasel-js/core';
@@ -184,6 +184,39 @@ describe('joinPathsAction', () => {
     expect(joinPathsAction.enabled!(three.deps)).toBe(ActionDisabledReason.NotApplicable);
     const editing = setup({ a: line(0, 0, 1, 0) }, ['a'], { editAnchors: { editingId: 'a' } });
     expect(joinPathsAction.enabled!(editing.deps)).toBe(ActionDisabledReason.NotApplicable);
+  });
+});
+
+/** A closed triangle, then a line drawn from where its `Z` left the pen, (0,0) → (2,0), with no `M` of its own unless
+ *  `explicit`, and an open line (100,0) → (2,0), first when `lineFirst`. */
+function closeThenDraw(explicit: boolean, lineFirst: boolean): PolygonPath {
+  const tri = [[PATH_M, 0, 0], [PATH_L, 10, 10], [PATH_L, 0, 10], [PATH_Z], ...(explicit ? [[PATH_M, 0, 0]] : []), [PATH_L, 2, 0]];
+  const open = [[PATH_M, 100, 0], [PATH_L, 2, 0]];
+  const all = lineFirst ? [...open, ...tri] : [...tri, ...open];
+  return {
+    kind: 'polygon', commands: new Uint8Array(all.map(([c]) => c!)), coords: new Float32Array(all.flatMap(([, ...xy]) => xy)),
+    fillRule: 'nonzero',
+  } as PolygonPath;
+}
+
+describe('Join of a subpath drawn on after a Z', () => {
+  const run = (deps: InvocationCtx['deps']) => (joinPathsAction.invoker as ImmediateInvoker).run(deps);
+  const widthsAfter = (explicit: boolean, lineFirst: boolean) => {
+    const own = [5, 5, 5, { left: 1, right: 2 }, { left: 3, right: 4 }];
+    const line = [{ left: 7, right: 8 }, { left: 9, right: 10 }];
+    const pose = closeThenDraw(explicit, lineFirst);
+    const { deps, batches } = setup({ a: { pose, data: { stroke: { width: 2, vertexWidths: lineFirst ? [...line, ...own] : [...own, ...line] } } } }, ['a']);
+    run(deps);
+    return (args(batches[0].ops.find((o) => o.name === 'setData')!).to as { stroke: { vertexWidths: unknown[] } }).stroke.vertexWidths;
+  };
+
+  it('turns its widths as it would with an M, where a coincident end merges its only neighbor away', () => {
+    const variants = [false, true].map((lineFirst) => {
+      const implicit = widthsAfter(false, lineFirst);
+      expect(implicit).toEqual(widthsAfter(true, lineFirst));
+      return implicit;
+    });
+    expect(variants.flat()).toContainEqual({ left: 2, right: 1 });
   });
 });
 
