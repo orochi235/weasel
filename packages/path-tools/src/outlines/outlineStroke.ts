@@ -74,10 +74,21 @@ function outlinedPaths(adapter: CreateOutlinesAdapter, id: NodeId, opts: StrokeR
   return outlined ? paths : null;
 }
 
-/** Why {@link applyOutlineStroke} would outline none of `ids`, or null where it would outline one. */
+/** Why {@link applyOutlineStroke} would outline none of `ids`, or null where it would outline one. A node counts where
+ *  its stroke outlines to paths, as a run reads it, or where its outline is not built yet, which a run waits for or
+ *  reports. */
 export function outlineStrokeDisabledReason(adapter: CreateOutlinesAdapter, ids: readonly NodeId[]): ActionDisabledReason | null {
-  const found = ids.filter((id) => hasOutlinableStroke(adapter, id));
-  return planOutlines(adapter, found.map((id) => ({ id, count: () => outlinedPaths(adapter, id, {})?.length ?? 0 }))).reason;
+  const sources = ids.flatMap((id) => {
+    if (!hasOutlinableStroke(adapter, id)) return [];
+    try {
+      const paths = outlinedPaths(adapter, id, {});
+      return paths ? [{ id, count: () => paths.length }] : [];
+    } catch (err) {
+      if (!(err instanceof NodeOutlineError)) throw err;
+      return [{ id, count: (): number => { throw err; } }];
+    }
+  });
+  return planOutlines(adapter, sources).reason;
 }
 
 /**

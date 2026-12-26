@@ -66,6 +66,21 @@ describe('outlineStrokeAction', () => {
     expect(created).toHaveLength(0);
   });
 
+  it('is off for stroked text that sets no glyphs, alone, and on beside a stroked path or a face still loading', () => {
+    const { adapter } = makeAdapter({ line: STROKED });
+    const blank: NodeOutline = { stroked: true, path: () => pathFromD('M0 0 L50 0'), parts: () => [], load: () => Promise.resolve() };
+    const loading: NodeOutline = {
+      stroked: true, path: () => pathFromD('M0 0 L50 0'), load: () => new Promise(() => {}),
+      parts: () => { throw new NodeOutlineError('not yet', { summary: 'not yet', pending: true }); },
+    };
+    adapter.getOutline = (id) => (id === 'blank' ? blank : id === 'loading' ? loading : undefined);
+    const on = (ids: string[]) =>
+      outlineStrokeAction.enabled?.(stubDeps({ operands: selectionOf(ids), createOutlinesAdapter: adapter }));
+    expect(on(['blank'])).toBe(ActionDisabledReason.NotApplicable);
+    expect(on(['blank', 'line'])).toBe(true);
+    expect(on(['blank', 'loading'])).toBe(true);
+  });
+
   it('outlines a { px } width at the view scale', () => {
     const { adapter, created } = makeAdapter({ line: STROKED });
     const view = { get: () => ({ x: 0, y: 0, scale: { x: 4, y: 4 } }) };
