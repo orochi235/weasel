@@ -39,7 +39,7 @@
  */
 import { acceptsArgValue, argValuesText, getGestureDescriptor, isKeyGesture, isKnownGestureName, isMimeGesture, type GestureName } from './gestures';
 import { keyArgRoute } from './keyRouteGrammar';
-import { decodeArg, decodeMimeList, encodeMimeList, escapeArg, escapeMimeArg, escapeTarget, readArgSlot, readTarget } from './routeEscape';
+import { decodeArg, encodeMimeList, escapeArg, escapeMimeArg, escapeTarget, readArgSlot, readTarget, splitMimeList } from './routeEscape';
 import { MOD_NAME_SET, VALID_MOD_NAMES, type ModifierKey } from './modifierNames';
 import type { RoutePhase } from '../ui/phase';
 
@@ -218,7 +218,7 @@ export function parseRoute(input: string): ParsedRoute {
 /** An arg slot's value from its source text. A drop, carry, or paste arg is held as its MIME list rewritten in the
  *  canonical escaped form ({@link encodeMimeList}), so two spellings of one list parse alike. */
 function argValue(text: string, literal: boolean, mime: boolean): string {
-  if (mime) return encodeMimeList(literal ? text.split('|') : decodeMimeList(text));
+  if (mime) return encodeMimeList(splitMimeList(text, !literal));
   return literal ? text : decodeArg(text);
 }
 

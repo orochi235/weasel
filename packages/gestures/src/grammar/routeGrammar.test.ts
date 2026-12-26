@@ -3,6 +3,8 @@ import {
   parseRoute, formatRoute, formatPhaseAtom,
   type ParsedRoute, type PhaseAtom,
 } from './routeGrammar';
+import { decodeMimeList } from './routeEscape';
+import { routeToSpec } from './routeToSpec';
 
 /** Shorthand for bare-channel phase atoms in test fixtures. */
 const self = (p: PhaseAtom['phase']): PhaseAtom => ({ channel: '&', phase: p });
@@ -252,6 +254,17 @@ describe('parseRoute v3', () => {
     expect(r.arg).toBe('text/plain; name="draft (1)+notes.txt"');
     expect(formatRoute(r)).toBe('[*:*] paste(text/plain; name="draft (1)+notes.txt")');
     expect(parseRoute('[*:*] paste(text/plain; name="draft|notes.txt")').arg).toBe('text/plain; name="draft|notes.txt"');
+  });
+
+  it('keeps a quoted MIME parameter whole in an arg slot that closes only with its backslashes read as themselves', () => {
+    // The slot closes only at the final `)`, the backslash before it read as itself; the quotes stay opaque.
+    const pipe = parseRoute(String.raw`[*:*] carry(text/plain; name="draft|notes" \)`);
+    expect(decodeMimeList(pipe.arg!)).toEqual(['text/plain; name="draft|notes" \\']);
+    expect(routeToSpec(pipe)).toMatchObject({ types: ['text/plain; name="draft|notes" \\'] });
+    const paren = parseRoute(String.raw`[*:*] paste(text/plain; name="a) +b" \) +shift`);
+    expect(decodeMimeList(paren.arg!)).toEqual(['text/plain; name="a) +b" \\']);
+    expect(paren.modifiers).toEqual({ shift: 'required' });
+    expect(parseRoute(formatRoute(paren))).toEqual(paren);
   });
 
   it('reads every route that needed no escape as it always did', () => {
