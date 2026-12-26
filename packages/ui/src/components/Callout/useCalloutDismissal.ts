@@ -7,6 +7,7 @@ import {
   useMemo,
   useRef,
 } from 'react';
+import { onPointerEnd } from '@weasel-js/gestures';
 import { useLatest } from '@weasel-js/react';
 import type { OverlayTriggerStateContext } from 'react-aria-components';
 
@@ -89,15 +90,19 @@ export function useCalloutDismissal(options: CalloutDismissalOptions): CalloutDi
   useEffect(() => {
     if (modal || !isOpen || !popover) return;
     const doc = popover.ownerDocument;
-    let press: { event: Event; target: EventTarget | null; closes: number } | null = null;
+    const ends = new Set<() => void>();
     const down = (e: PointerEvent) => {
-      press = { event: e, target: e.composedPath()[0] ?? e.target, closes: closes.current };
+      const pressed = { event: e, target: e.composedPath()[0] ?? e.target, closes: closes.current };
+      const stop = onPointerEnd(e, (end) => {
+        ends.delete(stop);
+        if (end?.type === 'pointerup') release(pressed);
+      });
+      ends.add(stop);
     };
-    // On release, after React has dispatched the press, so the press is known to be in the callout's tree or not.
-    const up = () => {
-      const pressed = press;
-      press = null;
-      if (!pressed || inside.current.has(pressed.event) || closes.current !== pressed.closes) return;
+    // On the press's own release, after React has dispatched the press, so it is known to be in the callout's tree
+    // or not. A press canceled, or one whose release the document never saw, closes nothing.
+    const release = (pressed: { event: Event; target: EventTarget | null; closes: number }) => {
+      if (inside.current.has(pressed.event) || closes.current !== pressed.closes) return;
       const { trigger, shouldCloseOnInteractOutside } = latest.current;
       const target = pressed.target;
       if (!isElement(target) || popover.contains(target) || trigger?.current?.contains(target)) return;
@@ -105,10 +110,10 @@ export function useCalloutDismissal(options: CalloutDismissalOptions): CalloutDi
       latestWatched.current.close();
     };
     doc.addEventListener('pointerdown', down, true);
-    doc.addEventListener('pointerup', up, true);
     return () => {
       doc.removeEventListener('pointerdown', down, true);
-      doc.removeEventListener('pointerup', up, true);
+      for (const stop of ends) stop();
+      ends.clear();
     };
   }, [modal, isOpen, popover, latest, latestWatched]);
 

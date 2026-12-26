@@ -40,10 +40,7 @@ export function useToggleFormReset(input: RefObject<HTMLInputElement | null>, op
   const resetTo = target ?? options.checked;
   useLayoutEffect(() => {
     const el = input.current;
-    if (!el) return;
-    el.defaultChecked = resetTo;
-    // After a reset the input is no longer dirty, so a change to `defaultChecked` would move it: hold it to what is drawn.
-    el.checked = options.checked;
+    if (el) holdDefault(el, resetTo, options.checked);
   });
   const dispatching = useRef<Event | null>(null);
   useEffect(() => {
@@ -77,4 +74,11 @@ export function useToggleFormReset(input: RefObject<HTMLInputElement | null>, op
  */
 export function afterDispatch(then: () => void): void {
   setTimeout(then, 0);
+}
+
+/** Set what a reset gives `el`; a reset leaves the input no longer dirty, so a change to `defaultChecked` would move
+ *  it, and it is held to what is drawn. */
+function holdDefault(el: HTMLInputElement, resetTo: boolean, checked: boolean): void {
+  el.defaultChecked = resetTo;
+  el.checked = checked;
 }

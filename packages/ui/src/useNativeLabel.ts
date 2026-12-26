@@ -173,29 +173,7 @@ function byId(root: Node, id: string): Element | null {
  * come or go; '' while `ids` is undefined or names nothing. For a part named after a field's label by its text.
  */
 export function useLabelledByText(node: RefObject<Element | null>, ids: string | undefined): string {
-  const subscribe = useCallback((changed: () => void) => {
-    const el = node.current;
-    if (el === null || ids === undefined) return () => {};
-    const root = el.getRootNode();
-    const content = new MutationObserver(changed);
-    const follow = () => {
-      content.disconnect();
-      for (const id of ids.split(/\s+/)) {
-        const label = id === '' ? null : byId(root, id);
-        if (label) content.observe(label, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: READ_ATTRS });
-      }
-    };
-    follow();
-    const leave = labelSetOf(root)(() => {
-      follow();
-      changed();
-    });
-    changed();
-    return () => {
-      leave();
-      content.disconnect();
-    };
-  }, [node, ids]);
+  const subscribe = useCallback((changed: () => void) => followLabelledBy(node, ids, changed), [node, ids]);
   const read = (): string => {
     const el = node.current;
     if (el === null || ids === undefined) return '';
@@ -209,4 +187,28 @@ export function useLabelledByText(node: RefObject<Element | null>, ids: string |
     return out.join('').replace(/\s+/g, ' ').trim();
   };
   return useSyncExternalStore(subscribe, read, () => '');
+}
+
+function followLabelledBy(node: RefObject<Element | null>, ids: string | undefined, changed: () => void): () => void {
+  const el = node.current;
+  if (el === null || ids === undefined) return () => {};
+  const root = el.getRootNode();
+  const content = new MutationObserver(changed);
+  const follow = () => {
+    content.disconnect();
+    for (const id of ids.split(/\s+/)) {
+      const label = id === '' ? null : byId(root, id);
+      if (label) content.observe(label, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: READ_ATTRS });
+    }
+  };
+  follow();
+  const leave = labelSetOf(root)(() => {
+    follow();
+    changed();
+  });
+  changed();
+  return () => {
+    leave();
+    content.disconnect();
+  };
 }
