@@ -61,6 +61,9 @@ What you write ships under the repo owner's name.
 
 - The test files you touched, all in one call on the fleet after committing: `onto do --kind test --task
   weasel-guided__RUN__-tests --expect 10m --about "guided fix __RUN__" -- npx vitest run --maxWorkers=2 <file> …`.
+  Give `npx vitest run …` by itself, with `env CI=1` in front if you need it, never inside `sh -c '…'`: onto counts a
+  job's tests only when the runner is the whole command, and the job's tree is already the commit you synced, so there
+  is no need to print it first.
   **Never run vitest on this machine, not even one file while iterating on a failure** (Mike: "use the fleet"; local
   fixers' vitest pegged this machine): commit, then send the file with the command above. Never
   `npm run checks:gate`, never a whole suite: the landing's verify runs everything on the fleet.
