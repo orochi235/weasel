@@ -310,7 +310,7 @@ it('holds a deleted current program’s inputs until another program is used', (
   const attributes = recordAttributes();
   const [program, shader] = [{}, {}];
   attributes.createShader(shader, 0x8B31);
-  attributes.shaderSource(shader, 'in vec2 a_position; void main() { gl_Position = vec4(a_position, 0, 1); }');
+  attributes.shaderSource(shader, 'attribute vec2 a_position; void main() { gl_Position = vec4(a_position, 0, 1); }');
   attributes.compileShader(shader);
   attributes.attach(program, shader);
   attributes.link(program);
@@ -391,6 +391,22 @@ describe('a link', () => {
     ].join('\n'));
     expect(gl.getAttribLocation(program, 'a_position')).toBe(3);
     expect(gl.getAttribLocation(program, 'a_uv')).toBe(5);
+  });
+
+  it('places a GLSL ES 1.00 shader’s attributes, bound ones first', () => {
+    const { gl, program } = linked([
+      '#if __VERSION__ == 100',
+      'attribute highp vec2 a_position;',
+      '#endif',
+      'attribute mat3 a_matrix;',
+      'attribute vec4 a_color;',
+      'attribute vec4 a_unread;',
+      'void main() { gl_Position = vec4(a_matrix * vec3(a_position, 1.0), 1.0) + a_color; }',
+    ].join('\n'), (gl, program) => gl.bindAttribLocation(program, 3, 'a_position'));
+    expect(gl.getAttribLocation(program, 'a_position')).toBe(3);
+    expect(gl.getAttribLocation(program, 'a_matrix')).toBe(0);
+    expect(gl.getAttribLocation(program, 'a_color')).toBe(4);
+    expect(gl.getAttribLocation(program, 'a_unread')).toBe(-1);
   });
 
   it('takes the source the shader last compiled and the bindings as they stood at the link', () => {

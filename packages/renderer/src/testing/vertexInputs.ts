@@ -53,11 +53,13 @@ function layoutLocation(words: readonly GlslToken[]): number | undefined | null 
  * The active inputs of `source`, a vertex shader, in the order it declares them, or `null` where they cannot be read: `scanGlsl` cannot
  * follow the source, or a declaration's location or array size is not a constant it can work out. An input is active
  * when the expanded code names it anywhere past its declaration. That counts a local that shadows it and a function
- * nothing calls, as GLSL ES lets a compiler that cannot rule an access out.
+ * nothing calls, as GLSL ES lets a compiler that cannot rule an access out. A GLSL ES 1.00 shader's are its
+ * `attribute`s.
  */
 export function vertexInputs(source: string): VertexInput[] | null {
   const scan = scanGlsl(source);
   if (!scan) return null;
+  const qualifier = scan.version >= 300 ? 'in' : 'attribute';
   const inputs: VertexInput[] = [];
   for (const words of globalStatements(scan.tokens)) {
     let i = 0;
@@ -70,7 +72,7 @@ export function vertexInputs(source: string): VertexInput[] | null {
       location = found;
       i = close + 1;
     }
-    if (words[i]?.text !== 'in') continue;
+    if (words[i]?.text !== qualifier) continue;
     i++;
     if (PRECISIONS.has(words[i]?.text ?? '')) i++;
     const columns = MATRIX_COLUMNS.exec(words[i]?.text ?? '');
