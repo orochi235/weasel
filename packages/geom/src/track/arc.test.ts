@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { Point } from '../paths/cubicMath';
 import { arcShape } from './arc';
+import { ellipseShape } from './ellipse';
 
 const close = (p: Point, q: Point) => {
   expect(p.x).toBeCloseTo(q.x);
@@ -57,5 +58,18 @@ describe('arcShape', () => {
   });
   test("the center answers as 12 o'clock, never NaN", () => {
     expect(Number.isFinite(bottom.nearest(C).f)).toBe(true);
+  });
+
+  test('a zero-radius arc projects every point to f = 0, as a zero-size ellipse does', () => {
+    const a = arcShape({ center: C, radius: 0, start: 0, end: 90 });
+    const e = ellipseShape({ center: C, radiusX: 0, radiusY: 0, start: 0, end: 90 });
+    for (const p of [{ x: 10, y: 0 }, { x: 0, y: -10 }, { x: -3, y: 4 }]) {
+      for (const open of [false, true]) {
+        const n = a.nearest(p, { open });
+        expect(n.f).toBe(0);
+        expect(n.f).toBe(e.nearest(p, { open }).f);
+        expect(n.distance).toBeCloseTo(Math.hypot(p.x, p.y), 9);
+      }
+    }
   });
 });

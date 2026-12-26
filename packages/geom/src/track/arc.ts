@@ -45,6 +45,8 @@ export function arcShape(input: ArcTrackSpec): ArcTrackShape {
     nearest(p, options) {
       const dx = p.x - center.x;
       const dy = p.y - center.y;
+      // A zero-length arc is one station, so every point projects to f = 0, as a line's, path's or ellipse's does.
+      if (length === 0) return { f: 0, distance: Math.hypot(dx, dy) };
       const angle = dx === 0 && dy === 0 ? 0 : Math.atan2(dx, -dy) / DEG_TO_RAD;
       const offset = wrapPositive(sign * (angle - start), 360);
       let f: number;
