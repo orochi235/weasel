@@ -16,6 +16,12 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   value in silence looks the same. `inert`, excused, and `same` values must still leave the warnings exactly as they
   were. Lottie's `hasMask`, whose `false` only takes the masks warning away, is left out of its layer sweep and has a
   test of its own (the fixer's call) (`registry` D74).
+- 2026-12-26 (the ruling's direction, scour fix 1996): `sweepVocabulary` holds a `'read'` key its `base` or `given`
+  already sets to two files, the one with that value and the one without the key. A value that comes out as either does,
+  with no warning of its own, is lost; a file that cannot be read without the key counts as different. A `same` value
+  is still compared with the base. `sweepCoverage` is unchanged, since its base is a `T` whose required fields cannot be
+  unset. The Lottie samples that meant what leaving the key out does were corrected: a trim's `m` of 1, an `ind` and a
+  precomposition's `id` nothing names, and a null layer, which draws nothing, as one of no type does (`registry` D71).
 
 ## Audit scour fix 1991 (2026-12-26): Stoat steps 20 and 23
 

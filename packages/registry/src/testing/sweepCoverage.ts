@@ -4,7 +4,7 @@
  */
 import { deepEqual } from '../deepEqual';
 import { coverageKeys, UNKNOWN_VOCABULARY_KEY, vocabularyWarning, type Coverage, type FieldOf, type FieldRule, type FieldValue, type KeyRule, type Vocabulary } from '../coverage';
-import { getOwn } from '../getOwn';
+import { getOwn, hasOwnKey } from '../getOwn';
 
 /** Values to set one field to. */
 export interface Sample<V, T> {
@@ -49,16 +49,22 @@ interface Probe {
   rule: { lost?: (value: unknown) => string | undefined } | 'kept' | 'warned' | 'read' | 'inert';
   sample: Sample<unknown, object>;
   run(value?: { set: unknown }): Swept;
+  /** What the codec gives with the field left out, where the item sets it already. */
+  unset?: Swept;
 }
 
-function probe({ name, rule, sample, run }: Probe): string[] {
+const sameOut = (a: Swept, b: Swept): boolean => deepEqual(a.out, b.out, { undefinedAsAbsent: true });
+/** Whether `now` warns of something `before` did not. A warning it takes away says nothing of whether a value was carried. */
+const warnsOver = (now: Swept, before: Swept): boolean => added(now.warnings, before.warnings).length > 0;
+
+function probe({ name, rule, sample, run, unset }: Probe): string[] {
   const faults: string[] = [];
   const base = run();
-  const outputs = (s: Swept) => !deepEqual(s.out, base.out, { undefinedAsAbsent: true });
+  const outputs = (s: Swept) => !sameOut(s, base);
   // Any change of the warnings, for a value that must leave them alone.
   const changesWarnings = (s: Swept) => !deepEqual(s.warnings, base.warnings);
-  // A baseline warning the value takes away says nothing of whether the value was carried.
-  const warns = (s: Swept) => added(s.warnings, base.warnings).length > 0;
+  const warns = (s: Swept) => warnsOver(s, base);
+  const lostTo = (s: Swept, ref: Swept) => sameOut(s, ref) && !warnsOver(s, ref);
   let written = 0;
   let said = 0;
   let warned = 0;
@@ -69,7 +75,7 @@ function probe({ name, rule, sample, run }: Probe): string[] {
     if (warns(swept)) warned++;
     if (rule === 'kept' || rule === 'warned' || rule === 'read') {
       if (outputs(swept)) written++;
-      else if (!warns(swept)) faults.push(`${at} is lost without a word.`);
+      if (lostTo(swept, base) || (unset !== undefined && lostTo(swept, unset))) faults.push(`${at} is lost without a word.`);
     } else if (rule === 'inert') {
       if (outputs(swept) || changesWarnings(swept)) faults.push(`${at} is declared inert, and changed the ${outputs(swept) ? 'output' : 'warnings'}.`);
     } else {
@@ -133,13 +139,25 @@ export async function sweepCoverageAsync<T extends object>(o: {
   return sweepCoverage({ ...o, write: () => written[next++]! });
 }
 
+/** What `read` gives for `pairs` without `key`, or `undefined` where they do not set it or a file without it cannot be read. */
+function readWithout(pairs: Readonly<Record<string, string>>, key: string, read: (pairs: Readonly<Record<string, string>>) => Swept): Swept | undefined {
+  if (!hasOwnKey(pairs, key)) return undefined;
+  const { [key]: _set, ...rest } = pairs;
+  try {
+    return read(rest);
+  } catch {
+    return undefined;
+  }
+}
+
 /** A {@link Sample} of values for every key `R` names, `given` the other keys it needs beside it. */
 export type KeySamples<R> = { readonly [K in keyof R]: Sample<string, Readonly<Record<string, string>>> };
 
 /**
  * The faults of `vocabulary`: each key's samples set alone on `base` and given to `read`, and then a key it does not
  * name, which must be named in a warning. A `'read'` key may change the output or only warn, as a turn that a diagram
- * cannot draw does. `stray` is the key and value to try for that last check, for a vocabulary whose `skip` or `unset`
+ * cannot draw does, and where `base` or `given` sets it already, a value is held to the file without it as well.
+ * `stray` is the key and value to try for that last check, for a vocabulary whose `skip` or `unset`
  * passes over every name the sweep would make up; with none given and none of those reportable, the check is a fault.
  */
 export function sweepVocabulary<R extends Readonly<Record<string, KeyRule>>>(o: {
@@ -165,6 +183,7 @@ export function sweepVocabulary<R extends Readonly<Record<string, KeyRule>>>(o: 
       },
       sample: sample as Sample<unknown, object>,
       run: (value) => o.read(value === undefined ? pairs : { ...pairs, [key]: value.set as string }),
+      unset: rule === 'read' ? readWithout(pairs, key, o.read) : undefined,
     });
   });
   const base = new Map(Object.entries(o.base ?? {}));

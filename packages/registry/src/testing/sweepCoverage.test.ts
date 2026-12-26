@@ -123,6 +123,31 @@ it('counts only a warning the field adds, not a baseline warning it takes away',
   })[0]).toBe('color = "red" is lost without a word.');
 });
 
+describe('sweepVocabulary, a key the base already sets', () => {
+  const keys = vocabulary({ stroke: 'read' }, { skip: (key) => key !== 'app' });
+  const sweep = (read: (stroke: string | undefined) => Swept, changes = ['red']) => sweepVocabulary({
+    vocabulary: keys, samples: { stroke: { changes } }, base: { stroke: '#000' }, stray: { key: 'app', value: 'x' },
+    read: (p) => { const s = read(p.stroke); return { ...s, warnings: [...s.warnings, ...(p.app !== undefined ? ['app'] : [])] }; },
+  });
+
+  it('catches a value read as the key left out, though it differs from the base', () => {
+    expect(sweep((s) => ({ out: s === '#000' ? 'black' : 'default', warnings: [] }))).toEqual(['stroke = "red" is lost without a word.']);
+    expect(sweep((s) => ({ out: s ?? 'default', warnings: [] }))).toEqual([]);
+  });
+
+  it('catches a value read as the base has it, and takes a warning of its own', () => {
+    expect(sweep((s) => ({ out: s === undefined ? 'default' : 'black', warnings: [] }))).toEqual(['stroke = "red" is lost without a word.']);
+    expect(sweep((s) => ({ out: s === '#000' ? 'black' : 'default', warnings: s === 'red' ? ['No red.'] : [] }))).toEqual([]);
+  });
+
+  it('takes a file that cannot be read without the key as different', () => {
+    expect(sweep((s) => {
+      if (s === undefined) throw new Error('no stroke');
+      return { out: s, warnings: [] };
+    })).toEqual([]);
+  });
+});
+
 it('leaves no write unhandled when a later write throws before it is awaited', async () => {
   const unhandled: unknown[] = [];
   const hear = (reason: unknown) => { unhandled.push(reason); };

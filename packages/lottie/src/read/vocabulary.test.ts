@@ -119,8 +119,8 @@ describe('the Lottie reader does what its vocabularies say with the fields of', 
   });
 
   it('a trim', () => {
-    expect(faults(SHAPE_KEYS.tm, '"tm" in l', { ty: '"tm"', s: still(10), e: still(60), m: '2' }, {
-      ...ITEM, nm: named('s', 10), ty: { changes: ['"no"'] }, bm: BLEND, s: NUMBER, e: NUMBER, o: { changes: [still(30), moving([0], [30])], same: [still(0)] }, m: { changes: ['1'], same: ['2'] },
+    expect(faults(SHAPE_KEYS.tm, '"tm" in l', { ty: '"tm"', s: still(10), e: still(60) }, {
+      ...ITEM, nm: named('s', 10), ty: { changes: ['"no"'] }, bm: BLEND, s: NUMBER, e: NUMBER, o: { changes: [still(30), moving([0], [30])], same: [still(0)] }, m: { changes: ['2'], same: ['1'] },
     }, (item) => ({ ...FILE, layers: [{ ...LAYER, shapes: [RECT, { ...RECT, p: p([50, 50]) }, item, STROKE] }] }))).toEqual([]);
   });
 
@@ -148,8 +148,8 @@ describe('the Lottie reader does what its vocabularies say with the fields of', 
     // `hasMask` only takes a warning away, which a sweep cannot tell from a silent loss; the test below covers it.
     const { hasMask: _hasMask, ...rules } = LAYER_KEYS.rules;
     expect(faults({ ...LAYER_KEYS, rules }, 'layer "l"', base, {
-      ...NAMED, nm: NOTE, hd: HIDDEN, ty: { changes: ['0', '1', '2', '3', '5', '13'] },
-      ind: { changes: ['2'], given: { ks: JSON.stringify({ p: p([5, 5]) }) } }, parent: { changes: ['9'], same: ['8'] }, ks: { changes: [JSON.stringify({ p: p([5, 5]) })], same: ['{}'] },
+      ...NAMED, nm: NOTE, hd: HIDDEN, ty: { changes: ['0', '1', '2', '5', '13'] },
+      ind: { changes: ['1'], given: { ind: '2', ks: JSON.stringify({ p: p([5, 5]) }) } }, parent: { changes: ['9'], same: ['8'] }, ks: { changes: [JSON.stringify({ p: p([5, 5]) })], same: ['{}'] },
       ip: { changes: ['5'] }, op: { changes: ['20'] }, st: { changes: ['5'], same: ['0'], given: inComp }, sr: { changes: ['2'], same: ['1'], given: inComp },
       td: { changes: ['1'], same: ['0'] },
       shapes: { changes: [JSON.stringify([RECT, STROKE])] }, refId: { changes: ['"d"'], given: inComp },
@@ -176,7 +176,7 @@ describe('the Lottie reader does what its vocabularies say with the fields of', 
 
   it('a precomposition, and the animation itself', () => {
     expect(faults(ASSET_KEYS, 'precomposition "c"', { id: '"c"', layers: JSON.stringify([LAYER]) }, {
-      id: { changes: ['"d"'] }, layers: { changes: [JSON.stringify([{ ...LAYER, nm: 'other' }])] }, nm: NOTE, mn: NOTE, fr: COUNT, xt: COUNT,
+      id: { changes: ['"c"'], given: { id: '"d"' } }, layers: { changes: [JSON.stringify([{ ...LAYER, nm: 'other' }])] }, nm: NOTE, mn: NOTE, fr: COUNT, xt: COUNT,
     }, (item) => ({ ...FILE, layers: [{ ty: 0, ind: 1, nm: 'l', refId: 'c', ip: 0, op: 30, ks: {} }], assets: [item] }))).toEqual([]);
     const comp = JSON.stringify([{ ty: 0, ind: 1, nm: 'l', refId: 'c', ip: 0, op: 30, ks: {} }]);
     expect(faults(ANIMATION_KEYS, 'the animation', Object.fromEntries(Object.entries(FILE).map(([k, v]) => [k, JSON.stringify(v)])), {
