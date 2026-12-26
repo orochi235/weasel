@@ -8,6 +8,7 @@ import { setOwnPrefValue } from '@weasel-js/prefs-schema/internal';
 import { createSnapshots, resolveSelection, type SnapshotSource } from './snapshot';
 import { lineageSource } from './lineageSource';
 import { readValue, valuesAt } from './readAt';
+import { originOf, overridesBelow, type PrefOrigin } from './scopeQueries';
 import { lackingLeaves } from './lackingLeaves';
 import { checkPrefScopes, prefReadSelectors, prefSelectorGroups, prefSelectors, admittedSelectors } from './splitCheck';
 import type { PrefPath, PrefValueAt } from '@weasel-js/prefs-schema';
@@ -42,8 +43,9 @@ export interface PrefsStore<S extends PrefGroup> {
    *  {@link PrefScope} given as the value replaces the whole of what is held. `undefined` on a leaf that may
    *  read nothing, a clearable one or one whose default is `undefined`, pins it empty; only `reset` stores nothing for
    *  it. On a scoped one it clears the value it names, and clearing the last pins the leaf empty, unless it reads
-   *  nothing with nothing stored. */
-  set<P extends PrefPath<S>>(path: P, value: PrefValueAt<S, P> | PrefScope, write?: { at?: PrefSelection }): void;
+   *  nothing with nothing stored. With `cascade`, every option below the one written, of the selectors `at` names, is
+   *  reset too, in the same change: at the shared value, every option. */
+  set<P extends PrefPath<S>>(path: P, value: PrefValueAt<S, P> | PrefScope, write?: { at?: PrefSelection; cascade?: boolean }): void;
   /** Runs `write`, telling subscribers once, when it ends, of every leaf it changed, at the value each is left at.
    *  Reads inside it see each write at once. Nests, the outermost telling; a throw keeps and tells of the writes
    *  before it. Returns what `write` does. */
@@ -53,12 +55,26 @@ export interface PrefsStore<S extends PrefGroup> {
   /** What every split leaf holds, by its path. The same map until something changes. */
   scopes(): ReadonlyMap<string, PrefScope>;
   /** Put every leaf at or under `path` back as its schema says (`prefResetOf`), storing nothing for it: auto
-   *  where it says `auto.on`, else at its default. With no path, or `''`, the root's, all. */
-  reset(path?: string): void;
+   *  where it says `auto.on`, else at its default. With no path, or `''`, the root's, all.
+   *
+   *  With `at`, only the option it names is put back: following its parent again, or at the value `defaultScope` gives
+   *  it. Every other option keeps its value, and with `cascade` those below the one named are put back too. It passes
+   *  over a leaf not split by a selector `at` names, a leaf that is auto, an option a closed list leaves out, and a
+   *  value held by the current option of a selector `at` does not name. A leaf left as nothing stored would hold it
+   *  is stored as nothing, except that one starting auto stays pinned. */
+  reset(path?: string, write?: { at?: PrefSelection; cascade?: boolean }): void;
   /** Whether every leaf at or under `path` already is as `reset` leaves it, whatever selection it is read under:
    *  auto or pinned as its schema starts it, and pinned at exactly what holding nothing reads, every scope member
-   *  included. With no path, or `''`, the root's, all. */
-  isAtReset(path?: string): boolean;
+   *  included. With no path, or `''`, the root's, all. With `at`, whether `reset` there would change nothing. */
+  isAtReset(path?: string, read?: { at?: PrefSelection }): boolean;
+  /** What the leaf would read after `reset`, of all it holds or, with `at`, there, and where that would come from. */
+  resetReading(path: PrefPath<S>, read?: { at?: PrefSelection }): { value: unknown; origin: PrefOrigin };
+  /** Where the value `get` reads comes from. */
+  origin(path: PrefPath<S>, read?: { at?: PrefSelection }): PrefOrigin;
+  /** The options of `selector` below the one it is read at that hold a value of their own for the leaf, stored or given
+   *  by the schema: the stored ones first. At the shared value, every such option. None while the leaf is auto, or
+   *  where an option of another selector supplies a value `selector` does not split. */
+  overrides(path: PrefPath<S>, selector: string, read?: { at?: PrefSelection }): readonly string[];
   /** Whether anything is stored for the leaf: a value it is pinned at, a mark that it is pinned
    *  empty, or a mark that it is auto where its schema starts it pinned. A mark for a leaf that does not opt into
    *  auto, or an empty one for a leaf that is not clearable and has a default, is read as nothing stored. */
@@ -198,7 +214,7 @@ export function createPrefsStore<S extends PrefGroup>(
   };
   const writes = prefWrites({ leaves, cache: records, selectors: source.selectors, readSelectors: source.readSelectors, admitted, groups: source.groups, chainOf: source.chainOf, version, selection: (at) => at ? resolveSelection(source, current().held, at) : current().selection,
     autoHeld: (path) => (current().auto.has(path) ? { held: current().held.get(path) } : undefined), warnIfClosed });
-  const resets = storeResets({ source, current, version, pin: writes.pin, warnIfClosed });
+  const resets = storeResets({ source, current, version, writes, batch: telling.batch, warnIfClosed });
   let closing: Promise<boolean> | undefined;
   return {
     schema,
@@ -215,6 +231,9 @@ export function createPrefsStore<S extends PrefGroup>(
     scopes: () => current().scopes,
     reset: resets.reset,
     isAtReset: resets.isAtReset,
+    resetReading: resets.resetReading,
+    origin: (path, read) => originOf(source, current(), path, read),
+    overrides: (path, selector, read) => overridesBelow(source, current(), path, selector, read),
     isSet: (path) => (leaves.has(path) ? !current().unset.has(path) : cache.has(path)),
     values: (read) => (read?.at ? valuesAt(source, current(), read.at) : current().tree),
     unset: () => current().unset,

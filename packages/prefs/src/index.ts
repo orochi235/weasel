@@ -237,6 +237,7 @@ export {
 } from '@weasel-js/prefs-schema';
 export type { PrefsMigration } from './migrate';
 export { openPrefs, openPrefsSync, type PrefsOptions } from './open';
+export type { PrefOrigin } from './scopeQueries';
 export type { PrefChange, PrefsStore } from './store';
 export { prefLeafInUnitScopes, unitScopedPrefUnit } from './scopedUnit';
 export { pairRuns, type PairRun } from './pair';

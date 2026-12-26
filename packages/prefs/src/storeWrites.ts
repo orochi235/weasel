@@ -4,8 +4,9 @@
 import { setOwn } from '@weasel-js/registry';
 import type { OwnedRecordCache } from '@weasel-js/storage';
 import { prefChildrenOf, prefSectionLeaves, type PrefList, isPrefScope, PREF_ELSE, type PrefChainOf, type PrefScope, type PrefSelection, type PrefMap, type PrefLeaf, type PrefObject, prefScopedDefault, prefVariantOf, type PrefUnion, prefObjectField, prefObjectWithField } from '@weasel-js/prefs-schema';
-import { dropUnlisted, mapScopeValues, repairScope, writeDeclared, prefOverridesLookup, declaredSelectorsOf } from '@weasel-js/prefs-schema/internal';
-import { holdersOf, knownSelectorsOf } from './snapshot';
+import { dropUnlisted, mapScopeValues, PREF_NO_MEMBER, repairScope, writeDeclared, prefOverridesLookup, declaredSelectorsOf } from '@weasel-js/prefs-schema/internal';
+import { resetScope } from './scopeReset';
+import { holdersOf, knownSelectorsOf, scopeReachOf } from './snapshot';
 import { prefStartsAuto } from './autoReset';
 import { canPinEmpty, leafRecordOf } from './leafRecord';
 import { emptyRecord, stampRecord } from './stamp';
@@ -74,8 +75,12 @@ export interface PrefWritesSource {
 
 /** A store's `set`. */
 export function prefWrites({ leaves, cache, selectors, readSelectors, admitted, groups, chainOf, version, selection, autoHeld, warnIfClosed }: PrefWritesSource): {
-  set: (path: string, value: unknown, write?: { at?: PrefSelection }) => void;
+  set: (path: string, value: unknown, write?: { at?: PrefSelection; cascade?: boolean }) => void;
   pin: (path: string, leaf: PrefLeaf, held: unknown) => void;
+  /** Store `stored`, already as a record holds it. */
+  store: (path: string, stored: unknown) => void;
+  /** The leaf's split default as a record holds it, where it has one it can hold. */
+  unsetScope: (leaf: PrefLeaf) => unknown;
 } {
   /** The leaf's split default as stored, where it has one it can hold. */
   const unsetScope = (leaf: PrefLeaf): unknown => {
@@ -115,7 +120,7 @@ export function prefWrites({ leaves, cache, selectors, readSelectors, admitted, 
     if (record.is === 'value') return readable(leaf, record.value);
     return record.is === 'empty' ? undefined : unsetScope(leaf);
   };
-  const set = (path: string, value: unknown, write?: { at?: PrefSelection }): void => {
+  const set = (path: string, value: unknown, write?: { at?: PrefSelection; cascade?: boolean }): void => {
     warnIfClosed(path);
     const leaf = leaves.get(path);
     if (!leaf) {
@@ -139,12 +144,16 @@ export function prefWrites({ leaves, cache, selectors, readSelectors, admitted, 
     const under = write?.at ? selection(write.at) : now;
     const overridesOf = prefOverridesLookup(leaf);
     const absent = encodeInfinity(leaf, leaf.default);
-    const next = writeDeclared(dropUnlisted(had, overridesOf), declaredSelectorsOf(leaf)!, under, now, stored, absent, overridesOf, had !== undefined, chainOf);
+    let next = writeDeclared(dropUnlisted(had, overridesOf), declaredSelectorsOf(leaf)!, under, now, stored, absent, overridesOf, had !== undefined, chainOf);
+    const reach = write?.at && write.cascade ? scopeReachOf({ selectors, readSelectors, admitted, groups, chainOf }, leaf, under, write.at) : undefined;
+    if (reach) next = resetScope(next, unsetScope(leaf) ?? PREF_NO_MEMBER, { ...reach, cascade: true, belowOnly: true });
     if (stored === undefined) storeCleared(path, leaf, next);
     else store(path, next);
   };
   return {
     set,
+    store,
+    unsetScope,
     pin: (path, leaf, held) => {
       if (held === undefined && canPinEmpty(leaf)) cache.set(path, emptyRecord(version));
       else store(path, mapScopeValues(held, (value) => encodeInfinity(leaf, value)));

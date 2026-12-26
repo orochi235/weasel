@@ -5,11 +5,12 @@
 import { deepEqual, getOwn } from '@weasel-js/registry';
 import type { OwnedRecordCache } from '@weasel-js/storage';
 import { blendPref, type PrefBlend } from './blend';
-import { assignPrefValueAt, setOwnPrefValue, prefOverridesLookup, prefStoredSelectors, repairScope, selectionWeights, weighScope } from '@weasel-js/prefs-schema/internal';
+import { assignPrefValueAt, declaredSelectorsOf, setOwnPrefValue, prefOverridesLookup, prefStoredSelectors, repairScope, selectionWeights, weighScope } from '@weasel-js/prefs-schema/internal';
 import { prefScopedDefault, isPrefScope, PREF_ELSE, type PrefChainOf, type PrefScope, type PrefSelection, type PrefWeights, type PrefValidator, repairPrefValue, type PrefLeaf } from '@weasel-js/prefs-schema';
 import { leafRecordOf } from './leafRecord';
 import { prefStartsAuto } from './autoReset';
 import { repairedOverridesOf } from './repairedOverrides';
+import type { ScopeReach } from './scopeReset';
 
 export interface Snapshot {
   /** Each leaf's value as read: a split one folded under `selection`. */
@@ -90,6 +91,18 @@ export const holdersOf = (source: SelectorSource, path: string): readonly string
   return options && groups ? [...options, ...groups] : options;
 };
 
+/** What of `leaf` a reset or a cascade at the options `at` names reaches, read under `selection`; `undefined` where
+ *  `at` names none of a selector the leaf is split by. */
+export function scopeReachOf(
+  source: SelectorSource & Pick<SnapshotSource, 'chainOf'>, leaf: PrefLeaf, selection: PrefSelection, at: PrefSelection,
+): Omit<ScopeReach, 'cascade'> | undefined {
+  const known = knownSelectorsOf(source);
+  const selectors = (declaredSelectorsOf(leaf) ?? []).filter((path) => known.includes(path));
+  const named = new Set(Object.keys(selectionAt(readSelectorsOf(source), {}, at, source.admitted, source.groups)));
+  if (!selectors.some((path) => named.has(path))) return undefined;
+  return { selectors, under: selection, named, overridesOf: prefOverridesLookup(leaf), chainOf: source.chainOf };
+}
+
 /** `held` folded under `weights`: itself where it is not split. A tie goes to the option its selector lists first. */
 export function resolveHeld(source: Partial<Pick<SnapshotSource, 'blends' | 'selectors' | 'readSelectors' | 'admitted' | 'validators' | 'chainOf'>>, leaf: PrefLeaf, held: unknown, weights: PrefWeights): unknown {
   if (!isPrefScope(held)) return held;
@@ -105,7 +118,7 @@ function valueUnder(source: SnapshotSource, path: string, leaf: PrefLeaf, held: 
 }
 
 /** What a pinned leaf holding nothing holds: its split default, repaired, where it has one; else its default. */
-function pinnedUnsetHeld(source: HeldSource, leaf: PrefLeaf): unknown {
+export function pinnedUnsetHeld(source: HeldSource, leaf: PrefLeaf): unknown {
   const scope = prefScopedDefault(leaf);
   return scope === undefined ? leaf.default : readStored(source, leaf, scope);
 }

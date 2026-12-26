@@ -1,0 +1,91 @@
+// Where a pref's value comes from, and which options hold their own: read from
+// what one snapshot of a store holds.
+
+import { createPart, deepEqual, getOwn, setOwn } from '@weasel-js/registry';
+import { isPrefScope, PREF_ELSE, prefOverrideOptions, type PrefLeaf, type PrefSelection } from '@weasel-js/prefs-schema';
+import { declaredSelectorsOf, PREF_NO_MEMBER, prefScopeSupplier } from '@weasel-js/prefs-schema/internal';
+import { repairedOverridesOf } from './repairedOverrides';
+import { givenMemberOf, isBelow, ownMemberOf } from './scopeReset';
+import { pinnedUnsetHeld, resolveSelection, type Snapshot, type SnapshotSource } from './snapshot';
+
+/** Where the value a pref reads comes from. */
+export interface PrefOrigin {
+  /** `value`: stored. `proposed`: the schema gives it, by a closed list or `defaultScope`; a stored value equal to the
+   *  one `defaultScope` gives the same option counts as this. `default`: nothing holds one. `auto`: the pref is auto. */
+  from: 'value' | 'proposed' | 'default' | 'auto';
+  /** For each selector met on the way, outermost first, the option that supplied the value, or `PREF_ELSE` for the
+   *  shared one, as for each of the pref's own selectors its value is not split by. Read with this as `at`, the pref
+   *  gives the same value. */
+  at: PrefSelection;
+  /** The layer that supplied the value, for a store that reads several. */
+  layer?: string;
+}
+
+type Read = { at?: PrefSelection };
+
+const selectionOf = (source: SnapshotSource, now: Snapshot, read: Read | undefined): PrefSelection =>
+  read?.at ? resolveSelection(source, now.held, read.at) : now.selection;
+
+const givenIn = createPart((source: SnapshotSource) => createPart((leaf: PrefLeaf): unknown => {
+  const given = leaf.defaultScope === undefined ? undefined : pinnedUnsetHeld(source, leaf);
+  return isPrefScope(given) ? given : PREF_NO_MEMBER;
+}));
+
+/** What the leaf's `defaultScope` gives, repaired; `PREF_NO_MEMBER` where it has none it can hold. */
+export const scopeGivenBy = (source: SnapshotSource, leaf: PrefLeaf): unknown => givenIn(source)(leaf);
+
+/** The shared value of `held` at the end of a walk that met no more selectors. */
+const sharedOf = (held: unknown): unknown => (isPrefScope(held) ? sharedOf(ownMemberOf(held, held.$by, PREF_ELSE)) : held);
+
+/** Where the value the leaf at `path` reads comes from: its current one, or the one `read` names. */
+export function originOf(source: SnapshotSource, now: Snapshot, path: string, read?: Read): PrefOrigin {
+  const leaf = source.leaves.get(path);
+  if (!leaf) return { from: 'default', at: {} };
+  const selection = selectionOf(source, now, read);
+  const lists = repairedOverridesOf(leaf, source.validators);
+  const at: Record<string, string> = {};
+  let held = now.held.get(path);
+  let given = scopeGivenBy(source, leaf);
+  let proposed = false;
+  while (isPrefScope(held)) {
+    const by = held.$by;
+    const supplier = prefScopeSupplier(held, getOwn(selection, by), lists, source.chainOf);
+    setOwn(at, by, supplier.option);
+    proposed ||= supplier.proposed;
+    given = givenMemberOf(given, by, supplier.option, lists);
+    held = supplier.value;
+  }
+  for (const by of declaredSelectorsOf(leaf) ?? []) if (!Object.hasOwn(at, by)) setOwn(at, by, PREF_ELSE);
+  if (now.auto.has(path)) return { from: 'auto', at };
+  if (held === PREF_NO_MEMBER) return { from: 'default', at };
+  if (proposed || (given !== PREF_NO_MEMBER && deepEqual(held, sharedOf(given)))) return { from: 'proposed', at };
+  return { from: now.unset.has(path) ? 'default' : 'value', at };
+}
+
+/**
+ * The options of `selector` below the one `read` names that hold a value of their own for the leaf at `path`: the
+ * stored ones, then those the schema gives. Every such option where it names the shared value. None while the leaf is
+ * auto, or where the value read is not split by `selector`.
+ */
+export function overridesBelow(source: SnapshotSource, now: Snapshot, path: string, selector: string, read?: Read): readonly string[] {
+  const leaf = source.leaves.get(path);
+  if (!leaf || now.auto.has(path)) return [];
+  const selection = selectionOf(source, now, read);
+  const lists = repairedOverridesOf(leaf, source.validators);
+  let held = now.held.get(path);
+  let given = scopeGivenBy(source, leaf);
+  while (isPrefScope(held) && held.$by !== selector) {
+    const supplier = prefScopeSupplier(held, getOwn(selection, held.$by), lists, source.chainOf);
+    given = givenMemberOf(given, held.$by, supplier.option, lists);
+    held = supplier.value;
+  }
+  if (!isPrefScope(held)) return [];
+  const { $in } = held;
+  const isGiven = (option: string): boolean => deepEqual($in[option], givenMemberOf(given, selector, option, lists));
+  const kept = Object.keys($in);
+  const list = lists(selector);
+  const proposals = list && !Array.isArray(list) ? prefOverrideOptions(list).filter((option) => !Object.hasOwn($in, option)) : [];
+  const under = getOwn(selection, selector) ?? PREF_ELSE;
+  return [...kept.filter((option) => !isGiven(option)), ...kept.filter(isGiven), ...proposals]
+    .filter((option) => isBelow(source.chainOf, selector, option, under));
+}
