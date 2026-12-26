@@ -160,11 +160,12 @@ function StoatEditor() {
   // The sidebar's width, which the seam beside it sets: a preference, so a reload keeps it. The frame may leave it
   // less, which only what is shown follows.
   const { body, stacked, settled, seam } = useSideFit(prefs);
-  useOpeningFit(canvas, pages, settled);
-  // The rest of Stoat's commands: saving and opening, zooming, fitting and turning pages, adding one, recoloring,
-  // and moving the group, each an action. Open reports what it did to the status line, and a document it loads starts
+  // The first shown page is the one it opens on.
+  useOpeningFit(canvas, shownPages, settled);
+  // The rest of Stoat's commands: saving and opening, zooming, fitting and turning the shown pages, adding one,
+  // recoloring, and moving the group, each an action. Open reports what it did to the status line, and a document it loads starts
   // with no guides, as Chapter 19 has it.
-  useCommands({ scene, canvas, pages, group: ID.group, report: setFileStatus, didLoad: clearGuides });
+  useCommands({ scene, canvas, pages: shownPages, group: ID.group, report: setFileStatus, didLoad: clearGuides });
   // The overview shows every page, and fits them again when the pages change.
   const [overview, setOverview] = useState<SceneCanvasApi | null>(null);
   useEffect(() => {
