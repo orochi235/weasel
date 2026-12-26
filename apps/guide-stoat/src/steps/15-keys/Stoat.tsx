@@ -38,6 +38,7 @@ import { TreePanel } from '../06-ops/TreePanel';
 import { PAGE } from '../03-view/page';
 import './Stoat.css';
 import { useSeamWidth } from '../05-tree/sideFit';
+import { sideBounds, useSideChrome } from './sideBounds';
 
 /** The overview's size in CSS pixels: a second canvas on the same scene, showing the whole page. */
 const OVERVIEW = { width: 240, height: 130 };
@@ -62,11 +63,6 @@ const FIRST_GRID = 20;
 /** What each canvas does beyond drawing: outline the selection, and register the kit's actions for deleting,
  *  duplicating, grouping, nudging, and aligning it. */
 const FEATURES = [outline, del, duplicate, group, nudge, align];
-
-/** How narrow and how wide the sidebar may be dragged, in CSS pixels. */
-const SIDE = { min: 200, max: 480 };
-const MIN_STAGE_WIDTH = 160;
-const SEAM_WIDTH = 4;
 
 /** Which move a drag runs: Stoat's own action, or the kit's move and resize presets. */
 type Mover = 'own' | 'kit';
@@ -172,12 +168,13 @@ function StoatEditor() {
   // The rest of Stoat's commands: saving and opening, zooming, fitting, recoloring, and moving the group, each an
   // action. Open reports what it did to the status line.
   useCommands({ scene, canvas, group: ID.group, report: setFileStatus });
-  // The sidebar's width, which the seam beside it sets.
+  // The sidebar's width, which the seam beside it sets, held between the overview it holds and the room the canvas
+  // leaves as the frame narrows.
   const body = useRef<HTMLDivElement>(null);
   const { width: bodyWidth } = useElementSize(body);
   const { width: side, edits: sideEdits } = useSeamWidth(260);
-  const sideMax = Math.min(SIDE.max, Math.max(SIDE.min, bodyWidth - MIN_STAGE_WIDTH - SEAM_WIDTH));
-  const sideWidth = Math.min(side, sideMax);
+  const bounds = sideBounds(bodyWidth, OVERVIEW.width, useSideChrome(body, bodyWidth));
+  const sideWidth = Math.min(Math.max(side, bounds.min), bounds.max);
   return (
     <div className="stoat">
       {/* File, Edit, Arrange, and View: every command Stoat has, each row an action's label and its state. */}
@@ -236,7 +233,7 @@ function StoatEditor() {
           <output aria-label="File status">{fileStatus}</output>
         </Bar.Readout>
       </Bar>
-      <div className="stoat-body" ref={body}>
+      <div className="stoat-body" ref={body} data-stacked={bounds.stacked || undefined}>
         <div className="stoat-main">
           <div className="stoat-stage">
             {/* --8<-- [start:scene-canvas] */}
@@ -266,7 +263,7 @@ function StoatEditor() {
           <DispatchLog />
         </div>
         {/* The seam between the canvas and the panels: a drag or the arrow keys set the sidebar's width. */}
-        <ResizeHandle className="stoat-seam" invert value={sideWidth} min={SIDE.min} max={sideMax} {...sideEdits} aria-label="Resize panels" />
+        <ResizeHandle className="stoat-seam" invert value={sideWidth} min={bounds.min} max={bounds.max} {...sideEdits} aria-label="Resize panels" />
         <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${sideWidth}px` } as CSSProperties}>
           {/* --8<-- [start:sidebar-panel] */}
           <SidebarPanel title="Overview">
