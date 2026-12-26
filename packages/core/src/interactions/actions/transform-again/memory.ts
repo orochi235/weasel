@@ -167,7 +167,7 @@ export interface TransformMemory {
   readonly transform: RepeatableTransform;
   readonly subject: readonly string[];
   readonly placements?: readonly {
-    readonly transform: RepeatableTransform;
+    readonly transform: Extract<RepeatableTransform, { kind: 'duplicate' }>;
     readonly poses: readonly (readonly [string, unknown])[] | null;
   }[];
 }
@@ -188,11 +188,11 @@ export function readTransformMemory(scene: object): TransformMemory | undefined 
 /** Make `memory`, as {@link readTransformMemory} gave it, what `scene` remembers for Transform Again, in place of
  *  what it remembered. */
 export function writeTransformMemory(scene: object, memory: TransformMemory): void {
-  LAST.set(scene, {
-    transform: memory.transform,
-    subject: [...memory.subject],
-    ...(memory.placements === undefined ? {} : {
-      placements: memory.placements.map(({ transform, poses }) => ({ transform, poses: poses && new Map(poses) })),
-    }),
-  });
+  const entry: Entry = { transform: memory.transform, subject: [...memory.subject] };
+  if (memory.placements === undefined) {
+    LAST.set(scene, entry);
+    return;
+  }
+  const placements = memory.placements.map(({ transform, poses }): Placement => ({ transform, poses: poses && new Map(poses) }));
+  LAST.set(scene, { ...entry, placements });
 }
