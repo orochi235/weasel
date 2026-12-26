@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ChromeState, View } from '@weasel-js/core';
 import { createConnectLayer } from './handle';
 
-type Box = { x: number; y: number; width: number; height: number; rotation?: number };
+type Box = { x: number; y: number; width: number; height: number };
 
 /** Two boxes of one height side by side, their right edges 20 world units apart. */
 const BOXES: Record<string, Box> = {
@@ -18,13 +18,14 @@ function stateOf(selection: string[]): ChromeState {
   const boxes = selection.map((id) => BOXES[id]!);
   const x = Math.min(...boxes.map((b) => b.x)), y = Math.min(...boxes.map((b) => b.y));
   const right = Math.max(...boxes.map((b) => b.x + b.width)), bottom = Math.max(...boxes.map((b) => b.y + b.height));
-  return {
+  const state: ChromeState = {
     selection,
     multiActive: selection.length > 1,
-    boundsOf: (id) => BOXES[id] ?? null,
+    boundsOf: (id: string) => BOXES[id] ?? null,
     unionBounds: selection.length > 1 ? { x, y, width: right - x, height: bottom - y } : null,
-    modifiers: { shift: false, alt: false, mod: false, ctrl: false, meta: false } as never,
-  } as ChromeState;
+    modifiers: { shift: false, alt: false, ctrl: false, meta: false },
+  };
+  return state;
 }
 
 const viewAt = (s: number): View => ({ x: 0, y: 0, scale: { x: s, y: s } });
