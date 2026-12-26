@@ -26,7 +26,8 @@ export interface InsertEffect {
  *  the old route into the new one. */
 export interface InsertSlot {
   readonly effect: InsertEffect;
-  /** Route around the effect (`true`) or back through it. */
+  /** Route around the effect (`true`) or back through it. Does nothing once the slot is removed: it leaves with the
+   *  routing it had. */
   bypass(on: boolean): void;
   bypassed(): boolean;
   /** A fraction is truncated toward 0, then the index is clamped to the chain. Throws a `RangeError` on NaN. */
@@ -135,7 +136,8 @@ export function createInsertChain(
     s.handle = {
       effect,
       bypass(on) {
-        if (s.bypassed === on) return;
+        // A removed slot (or one a dispose took out) fades out with the signal it had: membership covers both.
+        if (order.indexOf(s) < 0 || s.bypassed === on) return;
         s.bypassed = on;
         // The slot keeps where its crossfade ends; `settled()` waits for it, and stops waiting for one this erases.
         writeBypass(ctx, s, fade());

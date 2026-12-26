@@ -657,6 +657,20 @@ describe('insert chain edits that cannot land', () => {
     expect(h.order()).toEqual(['B', 'A', 'C', 'D']);
   });
 
+  it('ignores a bypass through a removed slot\'s handle while it fades out', () => {
+    const h = harness();
+    const a = h.chain.add(h.fx('A'));
+    h.settle();
+    const wet = (a.effect.output as never as FakeNode).connectedTo[0] as FakeGain;
+    a.remove();
+    const ramps = wet.gain.ramps.length;
+    a.bypass(true);
+    expect(a.bypassed()).toBe(false);
+    expect(wet.gain.ramps).toHaveLength(ramps);
+    h.settle();
+    expect(h.order()).toEqual([]);
+  });
+
   it('frees the nodes it claimed at add, even when the effect object is reassigned before removal', () => {
     const h = harness();
     const na = h.ctx.createGain();
