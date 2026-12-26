@@ -375,6 +375,58 @@ describe('insert chain transitions', () => {
     expect(settled).toBe(true);
   });
 
+  it('resolves settled() when a suspended bypass edit erases the crossfade it waited on', async () => {
+    const h = harness();
+    const slot = h.chain.add(h.fx('A'));
+    h.settle();
+    slot.bypass(true);
+    let before = false;
+    void h.chain.settled().then(() => { before = true; });
+    h.ctx._setState('suspended');
+    slot.bypass(false);
+    let after = false;
+    void h.chain.settled().then(() => { after = true; });
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    expect([before, after]).toEqual([true, true]);
+  });
+
+  it('resolves settled() when a slot mid-bypass is removed during a suspension', async () => {
+    const h = harness();
+    const slot = h.chain.add(h.fx('A'));
+    h.settle();
+    slot.bypass(true);
+    let settled = false;
+    void h.chain.settled().then(() => { settled = true; });
+    h.ctx._setState('suspended');
+    slot.remove();
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    expect(settled).toBe(true);
+    expect(h.chain.slots()).toHaveLength(0);
+  });
+
+  it('waits for the bypass left standing when a later one is erased', async () => {
+    const h = harness();
+    const a = h.chain.add(h.fx('A'));
+    const b = h.chain.add(h.fx('B'));
+    h.settle();
+    a.bypass(true);
+    h.ctx._advance(10);
+    b.bypass(true);
+    let settled = false;
+    void h.chain.settled().then(() => { settled = true; });
+    h.ctx._setState('suspended');
+    b.bypass(false);
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    expect(settled).toBe(false);
+    h.ctx._setState('running');
+    h.ctx._advance(10);
+    const due = [...h.timers.values()];
+    h.timers.clear();
+    for (const f of due) f();
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    expect(settled).toBe(true);
+  });
+
   it('settles at once on a bypass written while the context is not running', async () => {
     const h = harness({ running: false });
     const slot = h.chain.add(h.fx('A'));

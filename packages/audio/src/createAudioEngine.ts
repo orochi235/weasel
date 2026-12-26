@@ -1,5 +1,5 @@
 import { createAnalyserTap, type AnalyserTap, type AnalyserTapOptions } from './analyser';
-import { defaultTimers, type Timers } from './audioTime';
+import { resolveTimers, type Timers } from './audioTime';
 import { checkBusNames, createBusGraph, type BusHandle } from './buses';
 import { createAudioGraph, disposeNow } from './graph/createAudioGraph';
 import type { AudioGraph, AudioGraphOptions } from './graph/types';
@@ -9,7 +9,7 @@ import { checkSpan } from './param';
 import { createResumeWatch } from './resumeWatch';
 import { checkSchedulerTiming, createScheduler } from './scheduler';
 import { createSoundCache, type SoundCache, type SoundHandle } from './soundCache';
-import { checkListener, type SpatialOptions, type SpatialPoint } from './spatialize';
+import { checkListener, copyPoint, copySpatialOptions, type SpatialOptions, type SpatialPoint } from './spatialize';
 import { createStreamStarters, restream } from './streamStarter';
 import { createSynthStarters } from './synthStarters';
 import { createWorkletVoices } from './worklet/workletVoices';
@@ -69,8 +69,8 @@ export interface AudioEngine {
   stream(media: HTMLMediaElement | string, opts?: StreamOptions): VoiceHandle;
   /** Book a callback against the audio clock through the engine's lookahead
    *  scheduler; it receives its own `when` to hand on to `play` or `playNote`.
-   *  `cancelKey(key)` cancels it. One that came due during a suspension fires
-   *  late on resume, with its original `when`, so compare against `now()`. */
+   *  `cancelKey(key)` cancels it. One that came due during a suspension, or before the first unlock, fires
+   *  late on resume, with its original `when`, so compare against `now()`. On a closed context it is dropped. */
   schedule(when: number, fire: (when: number) => void, key?: string): void;
   /** Stop every voice played with this `cancelKey`, and cancel every callback `schedule`d under it. */
   cancelKey(key: string): void;
@@ -111,20 +111,22 @@ function bufferStarter(
       const source = ctx.createBufferSource();
       source.buffer = sounds.buffer(sound)!;
       source.loop = loop;
+      const startsAt = Math.max(when, ctx.currentTime * 1000);
+      const length = source.buffer.duration * 1000;
       voice.retune = () => {
         source.playbackRate.value = voice.rate;
         source.detune.value = voice.detune;
-        // Retuned partway, it ends at neither rate's time.
-        voice.ends = Infinity;
+        if (loop) return;
+        // Retuned before it starts (or as it starts), it plays out at the new rate; retuned partway, it ends at
+        // neither rate's time.
+        voice.ends = ctx.currentTime * 1000 <= startsAt
+          ? startsAt + length / (voice.rate * 2 ** (voice.detune / 1200))
+          : Infinity;
       };
       voice.retune();
       // Still live when this runs, so the voice still holds its chain.
       source.connect(voice.out!.input!);
       source.start(when / 1000);
-      if (!loop) {
-        const ms = (source.buffer.duration * 1000) / (voice.rate * 2 ** (voice.detune / 1200));
-        voice.ends = Math.max(when, ctx.currentTime * 1000) + ms;
-      }
       return source;
     },
   };
@@ -213,16 +215,15 @@ function patchGraphs(ctx: BaseAudioContext, busInput: (bus: string) => AudioNode
   };
 }
 
+/** The marker `resolveTimers` hands back when the options name no timer: the engine's default is a tick timer, made
+ *  only after every check has passed. */
+const NO_TIMERS: Timers = { setTimer: () => undefined, clearTimer: () => {} };
+
 /** The timer that wakes the scheduler, and the scheduler. */
-function engineClock(ctx: BaseAudioContext, opts: AudioEngineOptions) {
+function engineClock(ctx: BaseAudioContext, opts: AudioEngineOptions, custom: Timers | null) {
   const now = (): number => ctx.currentTime * 1000;
-  const tickTimer = opts.setTimer === undefined && opts.clearTimer === undefined
-    ? createTickTimer()
-    : null;
-  const timers: Timers = {
-    setTimer: tickTimer?.setTimer ?? opts.setTimer ?? defaultTimers.setTimer,
-    clearTimer: tickTimer?.clearTimer ?? opts.clearTimer ?? defaultTimers.clearTimer,
-  };
+  const tickTimer = custom ? null : createTickTimer();
+  const timers: Timers = custom ?? { setTimer: tickTimer!.setTimer, clearTimer: tickTimer!.clearTimer };
   const scheduler = createScheduler({
     now,
     // One-shot, not repeating: the scheduler re-arms at the end of every pass,
@@ -233,8 +234,9 @@ function engineClock(ctx: BaseAudioContext, opts: AudioEngineOptions) {
     lookahead: opts.lookahead,
     interval: opts.tickInterval, onLate: opts.onLate,
   });
-  // A closed context's clock never moves again, so passes would re-arm until dispose with nothing to reach.
-  if (ctx.state !== 'closed') scheduler.start();
+  // Passes run only while the clock runs (the resume watch starts and stops them): a suspended clock would fire
+  // what is inside the lookahead while nothing can sound, and a closed one never moves again.
+  if (ctx.state === 'running') scheduler.start();
   return { now, tickTimer, timers, scheduler };
 }
 
@@ -248,6 +250,7 @@ export function createAudioEngine(opts: AudioEngineOptions = {}): AudioEngine {
   // Before anything is made: the tick timer's worker and a context of the engine's own would leak.
   checkSchedulerTiming({ lookahead: opts.lookahead, interval: opts.tickInterval });
   checkSpan('insert fade', opts.insertFadeMs);
+  const custom = resolveTimers(opts, NO_TIMERS);
   // A copy: the caller's array is theirs to sort or clear, and every default here is read from it after construction.
   const busNames = [...(opts.buses ?? ['sfx', 'music', 'ui'])];
   checkBusNames(busNames);
@@ -264,7 +267,7 @@ export function createAudioEngine(opts: AudioEngineOptions = {}): AudioEngine {
   // Handles `free` let go of, so a play of one is not blamed on another engine.
   const freed = new WeakSet<SoundHandle>();
   const { requireSlots, active } = busSlots(busNames, opts, () => ctx.currentTime * 1000);
-  const { now, tickTimer, timers, scheduler } = engineClock(ctx, opts);
+  const { now, tickTimer, timers, scheduler } = engineClock(ctx, opts, custom === NO_TIMERS ? null : custom);
   const graph = createBusGraph(ctx, busNames, { ...timers, fadeMs: opts.insertFadeMs });
 
   let listener: SpatialPoint = { x: 0, y: 0 };
@@ -279,8 +282,18 @@ export function createAudioEngine(opts: AudioEngineOptions = {}): AudioEngine {
   const watch = createResumeWatch(ctx, {
     now,
     unlock: () => engine.unlock(),
-    onSuspend: () => warn.rearmLocked(),
-    onClose: () => scheduler.stop(),
+    onRun: () => scheduler.start({ promptly: true }),
+    onSuspend: () => {
+      // The queue is kept: what came due meanwhile fires late on resume, with its own `when`.
+      scheduler.stop();
+      warn.rearmLocked();
+    },
+    onClose: () => {
+      // For good: the voices waiting in the queue are dropped before it is emptied, so each hears its onDrop.
+      voices.stopAll('stopped');
+      scheduler.stop();
+      scheduler.clear();
+    },
   });
   const voices = createVoices({
     ctx, scheduler, chains, requireSlots, warn,
@@ -307,7 +320,8 @@ export function createAudioEngine(opts: AudioEngineOptions = {}): AudioEngine {
     decode: async (bytes) => { checkLive(); return sounds.decode(bytes); },
     register: (buffer) => { checkLive(); return sounds.register(buffer); },
     free(sound) {
-      freed.add(sound);
+      // Only a handle this cache holds: another engine's sound is still unknown here, not freed.
+      if (sound != null && sounds.buffer(sound)) freed.add(sound);
       sounds.free(sound);
     },
     play: (sound, playOpts = {}) =>
@@ -317,7 +331,8 @@ export function createAudioEngine(opts: AudioEngineOptions = {}): AudioEngine {
     stream: (media: HTMLMediaElement | string, streamOpts: StreamUrlOptions = {}) =>
       restream(streams, voices.launch, media, streamOpts),
     schedule(when, fire, key) {
-      if (disposed) return;
+      // A closed clock never reaches `when`: kept, the booking would only hold its closure until dispose.
+      if (disposed || ctx.state === 'closed') return;
       scheduler.schedule(when, fire, key);
     },
     cancelKey(key) {
@@ -348,8 +363,9 @@ export function createAudioEngine(opts: AudioEngineOptions = {}): AudioEngine {
     },
     setListener(p, o) {
       checkListener(p, o);
-      listener = p;
-      if (o) spatialOpts = o;
+      // Copies: the caller's objects may change before the next call, and voices respatialized then must not see it.
+      listener = copyPoint(p);
+      if (o) spatialOpts = copySpatialOptions(o);
       voices.respatialize();
     },
     disposed: () => disposed,

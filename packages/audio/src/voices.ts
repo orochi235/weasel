@@ -1,7 +1,7 @@
-import { lerp } from './lerp';
+import { rampedValue } from './ramp';
 import { checkFinite, checkGain, checkParamValue, checkPoint, checkRate } from './param';
 import type { Scheduler } from './scheduler';
-import { spatialize, type SpatialOptions, type SpatialPoint } from './spatialize';
+import { copyPoint, spatialize, type SpatialOptions, type SpatialPoint } from './spatialize';
 import type { VoiceDropReason, VoiceHandle } from './types';
 import type { ChainPool, VoiceOut } from './voiceChains';
 import { reportDrop, type DropWarnings } from './voiceDrops';
@@ -66,9 +66,7 @@ const dropped = (id: number): VoiceHandle => ({
 
 /** The gain `voice`'s last `setGain` ramp has reached at context time `t`, or its gain when none is running. */
 function rampedGain(voice: LiveVoice, t: number): number {
-  if (!(voice.rampEnd > t)) return voice.baseGain;
-  const span = voice.rampEnd - voice.rampStart;
-  return lerp(voice.rampFrom, voice.baseGain, span > 0 ? Math.max(0, (t - voice.rampStart) / span) : 1);
+  return rampedValue(voice.rampFrom, voice.baseGain, voice.rampStart, voice.rampEnd, t);
 }
 
 function teardownVoice(voice: LiveVoice, reason: VoiceDropReason, live: Map<number, LiveVoice>): void {
@@ -246,7 +244,7 @@ function voiceHandle(ctx: BaseAudioContext, voice: LiveVoice, ops: VoiceOps): Vo
     },
     setPosition(p) {
       checkPoint('voice position', p);
-      voice.position = p;
+      voice.position = copyPoint(p);
       applySpatial(voice);
     },
     isPlaying: () => voice.playing,
@@ -278,7 +276,8 @@ function newVoice(id: number, slots: Slots, common: VoiceOptions, remote: boolea
     when, ends: Infinity, endsItself: true, fadeEnd: Infinity, cut: null, written: { stop: Infinity, cut: null },
     until: Infinity, baseGain: common.gain ?? 1, spatialGain: 1, pan: common.pan ?? 0,
     rate: common.rate ?? 1, detune: common.detune ?? 0,
-    position: common.position,
+    // A copy, read again at the start and at every respatialize: the caller's object may move meanwhile.
+    position: common.position && copyPoint(common.position),
     playing: true, canceled: false, fading: false, rampEnd: 0, rampStart: 0, rampFrom: common.gain ?? 1,
   };
 }

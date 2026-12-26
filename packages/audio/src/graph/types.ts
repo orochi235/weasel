@@ -31,7 +31,8 @@ export type GraphPatch =
   | { kind: 'disconnect'; from: string; to: GraphTarget }
   | { kind: 'set'; id: string; param: string; value: number; rampMs?: number };
 
-/** Options for `AudioGraph`: the crossfade length (`fadeMs`) and any timer overrides. */
+/** Options for `AudioGraph`: the crossfade length (`fadeMs`) and any timer overrides, both halves of a pair or neither
+ *  (`setTimeout`'s): half a pair throws a `TypeError`. */
 export interface AudioGraphOptions extends Partial<Timers> {
   /** Crossfade for every structural edit, and the default ramp for `set`, in ms. Default 15; finite and at least 0, or the graph throws `RangeError`. */
   fadeMs?: number;

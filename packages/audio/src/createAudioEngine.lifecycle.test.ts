@@ -110,9 +110,10 @@ describe('createAudioEngine disposal', () => {
     expect(bad.dispose).toHaveBeenCalledTimes(1);
   });
 
-  it('fires nothing more of a batch once a callback in it disposes the engine or cancels a key', () => {
+  it('fires nothing more of a batch once a callback in it disposes the engine or cancels a key', async () => {
     for (const end of ['dispose', 'cancelKey'] as const) {
       const { engine, tick } = engineHarness();
+      await engine.unlock();
       const second = vi.fn();
       engine.schedule(0, () => { if (end === 'dispose') engine.dispose(); else engine.cancelKey('k'); });
       engine.schedule(1, second, 'k');
@@ -304,5 +305,79 @@ describe('createAudioEngine re-suspension', () => {
     await flush();
     expect(ctx.state).toBe('suspended');
     warn.mockRestore();
+  });
+});
+
+describe('createAudioEngine scheduler following the context', () => {
+  const settle = (): Promise<void> => Promise.resolve();
+
+  it('holds a callback inside the lookahead while suspended, and fires it once on resume with its own when', async () => {
+    const { ctx, engine, tick } = engineHarness();
+    await engine.unlock();
+    ctx._advance(40);
+    ctx._setState('suspended');
+    const fire = vi.fn();
+    engine.schedule(engine.now() + 30, fire);
+    await settle();
+    tick();
+    expect(fire).not.toHaveBeenCalled();
+    ctx._setState('running');
+    tick();
+    await settle();
+    tick();
+    expect(fire).toHaveBeenCalledTimes(1);
+    expect(fire).toHaveBeenCalledWith(70);
+    engine.dispose();
+  });
+
+  it('holds a callback booked before the first unlock until the context runs', async () => {
+    const { engine, tick } = engineHarness();
+    const fire = vi.fn();
+    engine.schedule(0, fire);
+    await settle();
+    tick();
+    expect(fire).not.toHaveBeenCalled();
+    await engine.unlock();
+    tick();
+    expect(fire).toHaveBeenCalledTimes(1);
+    expect(fire).toHaveBeenCalledWith(0);
+    engine.dispose();
+  });
+
+  it('runs the first pass after a resume at once, not one interval later', async () => {
+    const delays: number[] = [];
+    const ctx = createFakeAudioContext();
+    const engine = createAudioEngine({
+      context: ctx as never,
+      setTimer: (_cb, ms) => { delays.push(ms); return delays.length; },
+      clearTimer: () => {},
+    });
+    expect(delays).toEqual([]);
+    await engine.unlock();
+    expect(delays).toEqual([0]);
+    engine.dispose();
+  });
+
+  it('drops everything queued when the context closes: callbacks, and voices with one onDrop each', async () => {
+    const { ctx, engine, tick } = engineHarness();
+    await engine.unlock();
+    const sound = await engine.load('/a.wav');
+    const fire = vi.fn();
+    engine.schedule(60_000, fire);
+    const onDrop = vi.fn();
+    engine.play(sound, { when: 60_000, onDrop });
+    ctx._setState('closed');
+    await flush();
+    expect(onDrop).toHaveBeenCalledTimes(1);
+    expect(onDrop).toHaveBeenCalledWith('stopped');
+    const later = vi.fn();
+    engine.schedule(70_000, later);
+    ctx._advance(80_000);
+    tick();
+    expect(fire).not.toHaveBeenCalled();
+    expect(later).not.toHaveBeenCalled();
+    expect(ctx._sources).toHaveLength(0);
+    engine.dispose();
+    expect(onDrop).toHaveBeenCalledTimes(1);
   });
 });

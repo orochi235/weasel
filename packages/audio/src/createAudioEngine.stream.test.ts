@@ -6,6 +6,7 @@ import {
 } from './testing/fakeAudioContext';
 import { allPaths } from './testing/graphWalk';
 import { createStreamStarters } from './streamStarter';
+import type { PlayOptions } from './types';
 
 async function harness(over: Record<string, unknown> = {}) {
   const ctx = createFakeAudioContext();
@@ -136,10 +137,29 @@ describe('engine.stream', () => {
     const el = createFakeMediaElement();
     const first = engine.stream(el as never);
     tick();
-    expect(() => engine.stream(el as never, { when: Number.NaN } as never)).toThrow(RangeError);
+    expect(() => engine.stream(el as never, { when: Number.NaN } as never)).toThrow(TypeError);
     tick();
     expect(first.isPlaying()).toBe(true);
     expect(el.paused).toBe(false);
+  });
+
+  it('refuses a wider options object carrying a when, for an element and for a URL', async () => {
+    const made = vi.fn(() => createFakeMediaElement());
+    vi.stubGlobal('Audio', function Audio() { return made(); });
+    const { engine, tick } = await harness();
+    const el = createFakeMediaElement();
+    const first = engine.stream(el as never);
+    tick();
+    const opts: PlayOptions = { gain: 0.6, when: engine.now() + 2000 };
+    // @ts-expect-error a stream cannot be booked against the audio clock.
+    expect(() => engine.stream(el as unknown as HTMLMediaElement, opts)).toThrow(/takes no `when`/);
+    // @ts-expect-error likewise from a URL.
+    expect(() => engine.stream('/long.mp3', opts)).toThrow(/takes no `when`/);
+    tick();
+    await flush();
+    expect([first.isPlaying(), el.paused]).toEqual([true, false]);
+    expect(made).not.toHaveBeenCalled();
+    expect(engine.activeVoices()).toBe(1);
   });
 
   it('refuses an offset that is negative or not finite, and keeps the earlier stream playing', async () => {

@@ -9404,3 +9404,47 @@ Calls the lanes made without a ruling:
   as plain text. A zero-width inline-block needed no measuring but set a tab from its own start, 2.2 px short of the
   line's stop. Accepting the shift, and transparent overlay text over the canvas's own, were the alternatives;
   `pre-wrap` and a single box width had been tried and reverted twice (text-dom.overlay D14).
+
+## Audit scour fix 1872 (2026-12-25): audio.engine
+
+- 2026-12-25 (the ruling's direction, audio.engine D35 D49): a timer pair is one option. `resolveTimers`
+  (`packages/audio/src/audioTime.ts`) answers the caller's pair when both halves are given, the default when neither
+  is, and throws a `TypeError` on half a pair, in the engine (before a context or worker is made), an insert chain and
+  a patch graph. The option types stay `Partial<Timers>` with the rule in their docs: a both-or-neither union would
+  turn three option interfaces into intersections. Falling back to `setTimeout`'s half, which cannot cancel another
+  clock's handle, was the alternative. `atAudioTime` gives each arm a token, so a callback a `clearTimer` failed to
+  stop is ignored.
+- 2026-12-25 (the ruling's direction, audio.engine D33 D37): an engine's scheduler follows its context through the
+  resume watch. Running, it runs; suspended, interrupted, or not yet unlocked, it is stopped with its queue kept; closed,
+  every voice is torn down with `'stopped'` (each waiting one hears its `onDrop`), the scheduler is stopped and cleared,
+  and `schedule()` drops a booking. On resume the stale floor moves before the scheduler starts, and its first pass is
+  prompt (`Scheduler.start({ promptly: true })`, a zero-delay timer). State checks inside `schedule` were the
+  alternative.
+- 2026-12-25 (the ruling's direction, audio.engine D51): `StreamOptions` declares `when?: undefined` and
+  `detune?: undefined`, so a wider options object stops compiling; `restream` throws a `TypeError` on a defined `when`
+  before anything launches, and hands `launch` its options without `detune`.
+- 2026-12-25 (the ruling's direction, audio.engine D39): each insert slot owns the end of its bypass crossfade
+  (`Slot.bypassEnd`), written by `writeBypass` (none for a step) and cleared when its nodes are torn down. The pump reads
+  a thunk, the latest end among the chain's slots, the graph's live ones and the one leaving, in place of `hold(at)`'s
+  rising chain-wide time; a bypass, or a settle after an edit, that moves it cancels an armed wait and evaluates again.
+  A wait that a closed context ended is not armed again for the same or an earlier time.
+- 2026-12-25 (the ruling's direction, audio.engine D42): `resampleBuffer` divides each source frame's contribution by
+  the total of its kernel weights that land on output frames, so the sum is kept for any buffer, and allows one more
+  output frame where none lies within half a step of the last source frame. Rescaling the whole buffer by a ratio of
+  sums, which breaks down for noise summing near 0, and delaying the output, which shifts wet against dry, were the
+  alternatives.
+- 2026-12-25 (the ruling's direction, audio.engine D48): `createReverbEffect` (and `createReverbNode` through it)
+  throws a `RangeError` on an impulse with other than 1, 2 or 4 channels, first, before a node is made or the buffer
+  resampled. `impulseResponse` keeps any channel count, its doc noting the convolver's limit. Downmixing, which would
+  invent a room, was the alternative.
+- 2026-12-25 (the ruling's direction, audio.engine D43): one table of a `DynamicsCompressorNode`'s ranges (threshold
+  -100..0 dB, knee 0..40 dB, ratio 1..20, attack and release 0..1000 ms) and one check reading it, `checkCompressorParam`,
+  run by `createCompressorEffect` before any node is made and handed to `createCompressorNode` as its `checkParam`.
+  Clamping quietly, as the node does, was the alternative.
+- 2026-12-25 (the ruling's direction, audio.engine D41): `level()` sums the raw float samples and returns
+  `Math.min(1, rms)`, keeping D13's 0..1 result without clamping each sample.
+- 2026-12-25 (the ruling's direction, audio.engine D32): a bus heard again partway through its own `setGain` ramp
+  steps its fader to the level that ramp has reached and ramps on to the same end. The level comes from the ramp's
+  own start (`BusState.rampFrom`, `rampStart`, set by `setGain` from the level the previous ramp had reached, heard or
+  not), not from the fader, which a mute or another bus's solo holds at 0. Voices and buses share one helper,
+  `rampedValue` (`packages/audio/src/ramp.ts`). A second gain node as the audibility gate was the alternative.

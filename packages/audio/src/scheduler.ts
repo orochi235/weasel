@@ -34,7 +34,9 @@ interface Entry {
 
 /** A queue of callbacks keyed to engine time. See `createScheduler`. */
 export interface Scheduler {
-  start(): void;
+  /** Start the passes, the first one `interval` ms out, or at once (a zero-delay timer) with `promptly`, for a clock
+   *  that has just started moving again with callbacks already due. A no-op while running. */
+  start(opts?: { promptly?: boolean }): void;
   /** Stop the timer, and the batch being fired: a sibling a callback's stop leaves unfired goes back in the queue.
    *  The queue survives; `clear()` empties it. */
   stop(): void;
@@ -181,10 +183,10 @@ export function createScheduler(opts: SchedulerOptions): Scheduler {
   };
 
   return {
-    start() {
+    start(startOpts) {
       if (running) return;
       running = true;
-      arm(interval);
+      arm(startOpts?.promptly ? 0 : interval);
     },
     stop() {
       if (!running) return;

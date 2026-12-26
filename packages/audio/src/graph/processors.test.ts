@@ -224,6 +224,16 @@ describe('a graph check on a built-in param', () => {
     graph.check([{ kind: 'set', id: 'delay', param: 'time', value: 2000 }]);
   });
 
+  it('refuses a compressor write past the range the node runs', () => {
+    const { ctx, graph } = graphOn();
+    const comp = createCompressorNode(ctx);
+    graph.add('comp', comp);
+    for (const [param, value] of [['release', 2000], ['attack', -1], ['ratio', 0.5], ['knee', 41], ['threshold', 1]] as const) {
+      expect(() => graph.check([{ kind: 'set', id: 'comp', param, value }])).toThrow(RangeError);
+    }
+    graph.check([{ kind: 'set', id: 'comp', param: 'release', value: 1000 }, { kind: 'set', id: 'comp', param: 'makeup', value: 4 }]);
+  });
+
   it('checks a node added or replaced earlier in the same batch', () => {
     const { ctx, graph } = graphOn();
     graph.add('fx', createGainNode(ctx));

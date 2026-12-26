@@ -71,6 +71,13 @@ describe('createAnalyserTap', () => {
     expect(tap.bands(8)).toHaveLength(8);
   });
 
+  it('counts the highest bin in the last band for a band count that does not divide the bins', () => {
+    const ctx = createFakeAudioContext();
+    const tap = createAnalyserTap(ctx as never, ctx.createGain() as never, { fftSize: 2048 });
+    ctx._analyserBytes = (i) => (i === tap.node.frequencyBinCount - 1 ? 255 : 0);
+    expect(tap.bands(49)[48]).toBeGreaterThan(0);
+  });
+
   it('normalizes bands to 0..1', () => {
     const ctx = createFakeAudioContext();
     ctx._analyserBytes = 255;
@@ -93,6 +100,14 @@ describe('createAnalyserTap', () => {
     const ctx = createFakeAudioContext();
     ctx._analyserFloats = (i) => (i % 2 ? 3 : -3);
     expect(createAnalyserTap(ctx as never, ctx.createGain() as never).level()).toBe(1);
+  });
+
+  it('reads the true RMS of a window whose peaks pass full scale while its RMS fits', () => {
+    const ctx = createFakeAudioContext();
+    const tap = createAnalyserTap(ctx as never, ctx.createGain() as never);
+    const half = tap.node.fftSize / 2;
+    ctx._analyserFloats = (i) => (i < half ? 1.2 : 0);
+    expect(tap.level()).toBeCloseTo(Math.sqrt(0.72), 6);
   });
 
   it('reports silence as zero level', () => {

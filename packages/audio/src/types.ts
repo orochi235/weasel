@@ -175,6 +175,11 @@ export interface NoiseOptions extends NoisePatch, Omit<PlayOptions, 'loop'> {
  *   voice — give music a bus of its own.
  */
 export interface StreamOptions extends Omit<PlayOptions, 'when' | 'detune'> {
+  /** Never set: see above. Declared so a wider options object carrying a `when` does not compile, and one that
+   *  reaches `stream` anyway throws a `TypeError`. */
+  when?: undefined;
+  /** Never set: see above. A `detune` that reaches `stream` anyway is ignored. */
+  detune?: undefined;
   /** Where to start, in ms into the media. Default: wherever the element is. Throws on one that
    *  is negative or not finite. */
   offset?: number;
@@ -207,10 +212,11 @@ export interface AudioEngineOptions {
   /** Default 'oldest'. */
   steal?: StealPolicy;
   fetchFn?: typeof fetch;
-  /** One-shot timer that wakes each scheduler pass. Default: `createTickTimer()`,
-   *  a Worker-backed timer that survives a hidden tab. Injecting either half
-   *  replaces the default, and the missing half falls back to `setTimeout`'s. */
+  /** One-shot timer that wakes each scheduler pass and times insert fades. Default: `createTickTimer()`,
+   *  a Worker-backed timer that survives a hidden tab. Give both halves or neither: `clearTimer` must cancel what
+   *  `setTimer` returns, so half a pair throws a `TypeError`. */
   setTimer?: (cb: () => void, ms: number) => unknown;
+  /** Cancels a handle `setTimer` returned. Goes with `setTimer`. */
   clearTimer?: (handle: unknown) => void;
   /** A voice or an `engine.schedule` callback came due `lateMs` after its
    *  time `when`, both in engine ms: the main thread stalled for longer than

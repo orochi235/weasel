@@ -13,6 +13,8 @@ export function createResumeWatch(
     /** Engine time in ms. */
     now(): number;
     unlock(): Promise<void>;
+    /** The context runs again, called after `staleFloor` has moved to now. */
+    onRun(): void;
     /** The context stopped running. */
     onSuspend(): void;
     /** The context closed, for good. */
@@ -55,6 +57,7 @@ export function createResumeWatch(
       disarm();
       if (suspendedSince) staleFloor = hooks.now();
       suspendedSince = false;
+      hooks.onRun();
       return;
     }
     suspendedSince = true;

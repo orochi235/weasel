@@ -3,6 +3,7 @@ import {
 } from './inserts';
 import { runEach } from './graph/wrapper';
 import { checkGain, checkSpan, writeParam } from './param';
+import { rampedValue } from './ramp';
 
 /** Controls for one named bus. `rampMs` slews a gain change over that many
  *  ms instead of stepping it. */
@@ -55,6 +56,10 @@ interface BusState {
   heard: boolean;
   /** When the bus's own `setGain` ramp ends, in context time; 0 for none. */
   rampEnd: number;
+  /** Where and when that ramp started, as the bus's own gain had reached it: not the fader's value, which a mute or
+   *  another bus's solo holds at 0. A bus heard again partway picks the ramp up from where it has got to. */
+  rampFrom: number;
+  rampStart: number;
 }
 
 /** Throws unless `names` holds at least one bus and no name twice. */
@@ -98,6 +103,7 @@ export function createBusGraph(
     const inserts = createInsertChain(ctx, input, node, opts);
     states.set(name, {
       input, node, inserts, gain: 1, muted: false, soloed: false, written: node.gain.value, heard: true, rampEnd: 0,
+      rampFrom: 1, rampStart: 0,
     });
   }
 
@@ -114,7 +120,7 @@ export function createBusGraph(
   // whose value and audibility did not change is not written, since a write
   // cancels its ramp in flight. The value alone is not enough: a bus fading to 0
   // has 0 written already, and silencing it must still cut the fade. One that is
-  // heard again resumes its own ramp to the same end.
+  // heard again resumes its own ramp from the level it has reached to the same end.
   const apply = (own?: { bus: BusState; ms?: number }): void => {
     const soloing = anySoloed();
     const now = ctx.currentTime;
@@ -129,7 +135,11 @@ export function createBusGraph(
         continue;
       } else if (audible) {
         const left = (s.rampEnd - now) * 1000;
-        if (left > 0) ms = left;
+        if (left > 0) {
+          // A step first: the ramp below anchors at the fader's value, which the silence left at 0.
+          writeParam(ctx, s.node.gain, rampedValue(s.rampFrom, s.gain, s.rampStart, s.rampEnd, now));
+          ms = left;
+        }
       }
       s.written = value;
       s.heard = audible;
@@ -157,6 +167,10 @@ export function createBusGraph(
       return {
         setGain(value, rampMs) {
           checkGain('bus', value, rampMs);
+          // From the level the bus's own ramp has reached, heard or not.
+          const now = ctx.currentTime;
+          s.rampFrom = rampedValue(s.rampFrom, s.gain, s.rampStart, s.rampEnd, now);
+          s.rampStart = now;
           s.gain = value;
           apply({ bus: s, ms: rampMs });
         },
