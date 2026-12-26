@@ -1,5 +1,5 @@
 ---
-'@weasel-js/diagram': patch
+'@weasel-js/diagram': major
 ---
 
 `useAvoidRouting` can be mounted in every canvas showing a scene, and a drag in any of them previews the reroute its commit writes
