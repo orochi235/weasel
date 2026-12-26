@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { cssPx, useCommittedElement, useLatest, watchResize } from '@weasel-js/react';
 import { compositeKey } from '@weasel-js/registry';
 import { hasLayoutBox } from '../Slider/useBoxes';
-import { contentLength, gapPx, layoutLength } from '../Along/layoutWidth';
+import { contentLength, gapPx, laidOut, layoutLength } from '../Along/layoutWidth';
 import { watchStyled } from '../../watchStyled';
 import type { LineItem } from './barItems';
 import { BAR_ITEM, BAR_LANE, BAR_LEAD, BAR_MORE, BAR_SPACER } from './barMarks';
@@ -37,7 +37,7 @@ export interface BarOverflowFit extends BarFold {
  * again when the bar or an item changes size, those drawn in its lane included, and when an attribute on the bar or an
  * ancestor changes, as a theme or density switch that moves the gap does. Lengths are layout lengths, which no transform
  * on the bar or an ancestor touches. An item in the open menu keeps the size it last had, until the menu closes, the
- * item leaves, or the bar turns.
+ * item leaves, or the bar turns; a bar with no layout box (hidden by `display: none`) keeps everything it last measured.
  *
  * `lead` says whether the bar draws a lead, so that one appearing or leaving measures the line again.
  */
@@ -56,6 +56,8 @@ export function useBarOverflow(on: boolean, items: readonly LineItem[], vertical
   useLayoutEffect(() => {
     if (!on || el === null) return;
     const measure = (): void => {
+      // Hidden, every length reads 0, which would fold every cell and remount it; shown again, it resizes and reads.
+      if (!laidOut(el)) return;
       const read = readLine(el, vertical);
       setLast((prev) => merged(prev?.vertical === vertical ? prev : null, read, keys.current));
     };

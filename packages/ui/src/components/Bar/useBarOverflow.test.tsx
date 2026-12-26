@@ -60,3 +60,14 @@ it.each([
   render(<Line keys={['a', 'b']} drawn={['a', 'b']} />);
   expect(screen.getByTestId('bar').dataset.natural).toBe('80');
 });
+
+it('keeps what it measured while the bar has no layout box, rather than reading every length as 0', () => {
+  let hidden = false;
+  stubLayout(() => (hidden ? null : { width: 180, height: 20 }));
+  const { rerender } = render(<Line keys={['a', 'b']} drawn={['a', 'b']} />);
+  expect(screen.getByTestId('bar').dataset.natural).toBe('360');
+  hidden = true;
+  // A lead joining measures the line again.
+  rerender(<Line keys={['a', 'b']} drawn={['a', 'b']} lead />);
+  expect(screen.getByTestId('bar').dataset.natural).toBe('360');
+});

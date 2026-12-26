@@ -16,11 +16,13 @@ import alongStyles from '../Along/Along.module.css';
 const realRect = Element.prototype.getBoundingClientRect;
 const realOffset = ['offsetWidth', 'offsetHeight'].map((k) => [k, Object.getOwnPropertyDescriptor(HTMLElement.prototype, k)!] as const);
 const isAlong = (el: HTMLElement) => el.classList.contains(alongStyles.along!);
+/** Set, every element but the Along has no layout box, as under `display: none`. */
+let hidden = false;
 beforeAll(() => {
   Element.prototype.getBoundingClientRect = function box() {
     return { x: 0, y: 0, left: 0, top: 0, right: 200, bottom: 200, width: 200, height: 200, toJSON: () => {} } as DOMRect;
   };
-  Object.defineProperty(HTMLElement.prototype, 'offsetWidth', { configurable: true, get(this: HTMLElement) { return isAlong(this) ? 200 : 40; } });
+  Object.defineProperty(HTMLElement.prototype, 'offsetWidth', { configurable: true, get(this: HTMLElement) { return isAlong(this) ? 200 : hidden ? 0 : 40; } });
   Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get(this: HTMLElement) { return isAlong(this) ? 200 : 0; } });
 });
 afterAll(() => {
@@ -102,6 +104,16 @@ describe('Bar along a curve', () => {
     render(<Along shape={ring}><PrefsBar schema={six} overflow="menu" label="Tools" /></Along>);
     expect(items().map((el) => el.getAttribute('data-bar-item'))).toEqual(['a', 'b', 'c', 'd']);
     expect(more()).not.toBeNull();
+  });
+
+  test('menu mode keeps what it folded while its items have no layout box, rather than reading them as 0 long', () => {
+    const shape = arcShape({ center: { x: 100, y: 100 }, radius: 100, start: 315, end: 45 });
+    const { rerender } = render(<Along shape={shape}><PrefsBar schema={six} overflow="menu" label="Tools" /></Along>);
+    expect(items().map((el) => el.getAttribute('data-bar-item'))).toEqual(['a', 'b', 'c']);
+    hidden = true;
+    onTestFinished(() => { hidden = false; });
+    rerender(<Along shape={shape}><PrefsBar schema={six} overflow="menu" label="Tools" /></Along>);
+    expect(items().map((el) => el.getAttribute('data-bar-item'))).toEqual(['a', 'b', 'c']);
   });
 
   test('right to left, menu mode starts the run at its right end and puts More at its left', () => {

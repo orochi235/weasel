@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { watchStyled } from '../../watchStyled';
-import { gapPx, layoutWidth } from './layoutWidth';
+import { gapPx, laidOut, layoutWidth } from './layoutWidth';
 import { compositeKey } from '@weasel-js/registry';
 import { observeLaidOut, useLatest, useListenOn, watchResize } from '@weasel-js/react';
 
@@ -40,7 +40,8 @@ function read(el: HTMLElement | null, keyOf: RunKeyOf, itemsOf: RunItemsOf, keys
   for (const child of el === null ? [] : itemsOf(el)) {
     const key = keyOf(child);
     if (key === null || !('offsetWidth' in child)) continue;
-    known.set(key, layoutWidth(child as HTMLElement));
+    // Hidden, an item reads 0 long, which would make everything seem to fit: it keeps the length it last had.
+    if (laidOut(child as HTMLElement) || !known.has(key)) known.set(key, layoutWidth(child as HTMLElement));
     keep.add(key);
     seen.add(child);
   }
@@ -52,7 +53,8 @@ function read(el: HTMLElement | null, keyOf: RunKeyOf, itemsOf: RunItemsOf, keys
 /**
  * Each item's untransformed width under `root`, by the key `keyOf` reads off it: an item tipped along a curve keeps
  * its layout width. Measured after every commit, before the
- * paint, and again when one resizes; an item off the line keeps the length it last had on it while `keys` names it.
+ * paint, and again when one resizes; an item off the line, or with no layout box (hidden by `display: none`), keeps the
+ * length it last had while `keys` names it.
  * A change to `keys` starts watching afresh, letting go of items no longer drawn. `keyOf` and `itemsOf` must keep their identity across
  * renders.
  */
