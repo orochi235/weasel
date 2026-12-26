@@ -1,0 +1,65 @@
+/**
+ * Reading an in-flight gesture's proposed pose and data for a node. A source answers `previewPose` and
+ * `previewData` only for the ids in its own `previewIds`: a handle previewing one node may answer the same pose
+ * whatever id it is asked about, and must not move a node another handle previews.
+ */
+import type { GesturePreviewSource } from './gestureBounds';
+
+const built = new WeakMap<object, ReadonlySet<string>>();
+
+/** The ids `source` previews, as a set: the set it gives, or one built once per list it gives. */
+function previewedBy(source: GesturePreviewSource): ReadonlySet<string> | null {
+  const ids = source.previewIds?.();
+  if (!ids) return null;
+  if (ids instanceof Set) return ids as ReadonlySet<string>;
+  let set = built.get(ids);
+  if (set === undefined) {
+    set = new Set(ids);
+    built.set(ids, set);
+  }
+  return set;
+}
+
+/** The first answer `read` gives for `id` from a source in `owners` that previews it, read in order. */
+function firstOwned(
+  owners: readonly (readonly [GesturePreviewSource, ReadonlySet<string> | null])[],
+  id: string,
+  read: (source: GesturePreviewSource, id: string) => unknown,
+): unknown {
+  for (const [source, ids] of owners) {
+    if (!ids?.has(id)) continue;
+    const value = read(source, id);
+    if (value != null) return value;
+  }
+  return null;
+}
+
+const poseOf = (s: GesturePreviewSource, id: string): unknown => s.previewPose?.(id);
+const dataOf = (s: GesturePreviewSource, id: string): unknown => s.previewData?.(id);
+
+/** The previews `sources` give, their ids read once: what each id's previewing source proposes for it. */
+export interface PreviewLookup {
+  /** The first pose a source previewing `id` gives, or null. */
+  pose(id: string): unknown;
+  /** The first data a source previewing `id` gives, or null. */
+  data(id: string): unknown;
+}
+
+/** A {@link PreviewLookup} over `sources`, each source's ids read now. */
+export function previewLookup(sources: readonly GesturePreviewSource[]): PreviewLookup {
+  const owners = sources.map((s) => [s, previewedBy(s)] as const);
+  return {
+    pose: (id) => firstOwned(owners, id, poseOf),
+    data: (id) => firstOwned(owners, id, dataOf),
+  };
+}
+
+/** The first `previewPose(id)` from a source among `sources` previewing `id`, or `null`. */
+export function previewPoseIn(sources: readonly GesturePreviewSource[], id: string): unknown {
+  return previewLookup(sources).pose(id);
+}
+
+/** The first `previewData(id)` from a source among `sources` previewing `id`, or `null`. */
+export function previewDataIn(sources: readonly GesturePreviewSource[], id: string): unknown {
+  return previewLookup(sources).data(id);
+}

@@ -11,7 +11,7 @@ import {
   asPolygonPath, pathInWorld, rectPath, worldEditToStorage, type Path, type PointOrigin, type PolygonPath,
 } from '@weasel-js/geom';
 import type { GesturePreviewSource } from 'canvas/gestureBounds';
-import { previewDataIn, previewPoseIn } from 'canvas/drawEnvelope';
+import { previewLookup } from 'canvas/previewLookup';
 import { findNodeShape } from 'canvas/NodeShape';
 import { RECT_FALLBACK_PAINTER } from 'canvas/nodeShapes/rectFallbackPainter';
 import { pathFromPlane } from 'canvas/planeClips';
@@ -160,14 +160,10 @@ function previewedShape(
   node: EditableShape,
   previews: readonly GesturePreviewSource[],
 ): EditableShape {
-  const owning = previews.filter((source) => {
-    const ids = source.previewIds?.();
-    if (ids) for (const pid of ids) if (pid === id) return true;
-    return false;
-  });
+  const previewed = previewLookup(previews);
   return {
-    pose: previewPoseIn(owning, id) ?? node.pose,
-    data: previewDataIn(owning, id) ?? node.data,
+    pose: previewed.pose(id) ?? node.pose,
+    data: previewed.data(id) ?? node.data,
     kind: node.kind,
   };
 }

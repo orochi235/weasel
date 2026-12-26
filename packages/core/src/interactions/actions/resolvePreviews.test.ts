@@ -174,4 +174,30 @@ describe('resolvePreviews', () => {
     ] as const;
     expect(resolvePreviews([{ previewAdds: () => adds }], scene)).toEqual([]);
   });
+
+  it('asks each source only about the ids it previews', () => {
+    const { scene, kid, loose } = makeScene();
+    // One handle answers the same pose whatever it is asked: it must not move the node another previews.
+    const constant: GesturePreviewSource = { previewIds: () => [loose], previewPose: () => AT(70), previewData: () => ({ label: 'held' }) };
+    const roots = resolvePreviews([constant, source({ [kid]: AT(80) })], scene);
+    const byLabel = new Map(flattenPreviews(roots).map((e) => [e.node.data.label, e]));
+    expect(byLabel.get('loose')?.pose).toEqual(AT(70));
+    expect(byLabel.get('kid')?.data).toEqual({ label: 'kid' });
+  });
+
+  it('leaves out a previewed descendant of a container another source removes', () => {
+    const { scene, parent, kid, loose } = makeScene();
+    const removing: GesturePreviewSource = { previewRemoves: () => [parent] };
+    const ids = flattenPreviews(resolvePreviews([source({ [kid]: AT(9), [loose]: AT(8) }), removing], scene)).map((e) => e.id);
+    expect(ids).toEqual([loose]);
+  });
+
+  it('leaves out a node added under a container another source removes, and one added under that', () => {
+    const { scene, parent } = makeScene();
+    const adds = [
+      { id: 'box', kind: 'group', layer: 'main', parent, pose: AT(4), data: { label: 'box' } },
+      { id: 'mark', kind: 'mark', layer: 'main', parent: 'box', pose: AT(5), data: { label: 'mark' } },
+    ] as const;
+    expect(resolvePreviews([{ previewAdds: () => adds }, { previewRemoves: () => [parent] }], scene)).toEqual([]);
+  });
 });
