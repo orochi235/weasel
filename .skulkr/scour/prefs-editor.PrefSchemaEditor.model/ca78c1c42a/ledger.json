@@ -248,6 +248,61 @@
    "at": "2026-12-05T18:58:55.492Z",
    "matcher": "gpt-6.2-sol",
    "findings": 16
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.5921993,
+   "minutes": 2.72165,
+   "at": "2026-12-24T00:54:46.715Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.5654375,
+   "minutes": 2.4160666666666666,
+   "at": "2026-12-24T00:57:13.569Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.5685965000000001,
+   "minutes": 2.8063333333333333,
+   "at": "2026-12-24T01:00:08.839Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 23,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/23-codex.md",
+   "costUsd": 0.6391801,
+   "minutes": 3.08505,
+   "at": "2026-12-24T01:03:30.444Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 24,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/24-codex.md",
+   "costUsd": 0.5027513,
+   "minutes": 2.2111833333333335,
+   "at": "2026-12-24T01:05:48.003Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -1061,6 +1116,573 @@
      19
     ]
    }
+  },
+  {
+   "id": "D35",
+   "claim": "A preview drag shifts its anchored content in RTL",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/useHeldPlace.ts:26 (useHeldPlace)",
+   "severity": "medium",
+   "scenario": "In an RTL editor, begin dragging with a centered preview whose physical left and right gaps differ, for example after horizontally scrolling an oversized form. The hook measures the physical left offset but the held stage applies it to the right margin with margin-inline-start. The form moves under the pointer when it should remain anchored.",
+   "fix": [
+    "packages/prefs-editor/src/PrefSchemaEditor/PrefSchemaEditor.module.css",
+    "packages/prefs-editor/src/PrefSchemaEditor/useHeldPlace.ts"
+   ],
+   "size": "function",
+   "cause": "physical measurement applied to logical inset",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21,
+    22,
+    23,
+    24
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21,
+     22,
+     23,
+     24
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A newly unplaced group starts folded",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/UnplacedTree.tsx:56 (UnplacedTree)",
+   "severity": "low",
+   "scenario": "With the Unplaced tree mounted, drag a nested section off its page. Its new top-level path is absent from the initial expanded set, so its children disappear behind a fold the reader never chose. The unplaced list should open newly appearing branches by default while preserving existing folds.",
+   "size": "function",
+   "cause": "expansion initialized only on mount",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21,
+    22,
+    23,
+    24
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21,
+     22,
+     23,
+     24
+    ]
+   },
+   "fix": [
+    "packages/prefs-editor/src/PrefSchemaEditor/UnplacedTree.tsx",
+    "packages/prefs-editor/src/PrefSchemaEditor/rowSearch.ts"
+   ]
+  },
+  {
+   "id": "D37",
+   "claim": "Deleting a visible row can select an unrelated unplaced node",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/heirAfter.ts:12 (heirAfter)",
+   "severity": "medium",
+   "scenario": "Delete the last page of an unfiltered dialog that also has a loose root-level pref. The heir walk includes the loose pref alongside pages, although the Structure tree puts it in Unplaced. The selected heir can be that pref even though Structure focus has no remaining row.",
+   "fix": [
+    "packages/prefs-editor/src/PrefSchemaEditor/assetEdits.ts",
+    "packages/prefs-editor/src/PrefSchemaEditor/StructurePane.tsx"
+   ],
+   "size": "function",
+   "cause": "heir walk uses the full schema instead of visible tree rows",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    24
+   ],
+   "sources": {
+    "codex": [
+     20,
+     24
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Adding a group inside a bundle silently discards the new group",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/useNodeAdder.ts:45 (useNodeAdder)",
+   "severity": "medium",
+   "scenario": "In Bundles, select a bundle and use Add group with maxDepth set to 3. The adder chooses the selected bundle as the parent and uses generic addNode. Asset editing rejects the resulting invalid bundle shape, while the dialog still closes and the adder selects the nonexistent path.",
+   "fix": [
+    "packages/prefs-editor/src/PrefSchemaEditor/StructurePane.tsx",
+    "packages/prefs-editor/src/PrefSchemaEditor/useNodeAdder.ts"
+   ],
+   "size": "function",
+   "cause": "add dialog bypasses bundle shape rules",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     20,
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A pending rail hover changes selection after the preview becomes read-only",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/usePreviewDropZone.ts:67 (usePreviewDropZone)",
+   "severity": "low",
+   "scenario": "Hold a drag on an inactive page's rail entry, then have the host switch the asset to read-only before the 500 ms dwell expires. With the pointer stationary the old timer still opens the page and selects it even though the preview now refuses the drop. The pending hover should be invalidated when the destination locks.",
+   "size": "function",
+   "cause": "hover timer invalidated by pointer events and unmount only",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A narrow preview changes width when a drag starts",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/useHeldPlace.ts:26 (useHeldPlace)",
+   "severity": "medium",
+   "scenario": "Narrow the editor until the preview dialog shrinks to fit between the stage's 24 px paddings. Begin a drag. The held style removes both paddings and restores only the starting offset, leaving another 24 px for the dialog's flex basis. A constrained dialog widens and can reflow its rows while the pointer is stationary.",
+   "fix": [
+    "packages/prefs-editor/src/PrefSchemaEditor/PrefSchemaEditor.module.css"
+   ],
+   "size": "function",
+   "cause": "holding the origin changes available layout width",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A dotted field key in an open object cannot be dragged in the preview",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/usePreviewDrag.ts:75 (usePreviewDrag)",
+   "severity": "medium",
+   "scenario": "Add a field with key stroke.width to an open object under a dialog page. The add dialog allows dotted field keys under that object. The rendered field's value path ends in .stroke.width, but splitting every dot looks for two tree children where the object has one child keyed stroke.width. The field cannot be picked up, and adjacent preview drops use the same mismatched lookup.",
+   "fix": [
+    "packages/prefs-editor/src/PrefSchemaEditor/previewDrop.ts"
+   ],
+   "size": "function",
+   "cause": "value paths split as though every segment were a tree key",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Dropping a waiting group can leave its descendants folded",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/usePaletteDrop.ts:57 (usePaletteDrop)",
+   "severity": "low",
+   "scenario": "Drag a waiting group that contains another group into Structure. The drop opens the inserted root and its ancestors, but every inserted branch below it is absent from expanded, even when all other branches are open. The inserted subtree arrives with its deeper contents hidden.",
+   "size": "function",
+   "cause": "expansion only includes the inserted root and its ancestors",
+   "confidence": "likely",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A preview drop rejects a rendered object field whose key contains a dot",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/previewDrop.ts:22 (previewTarget)",
+   "severity": "medium",
+   "scenario": "Put an open object named `stroke` on a page and add its field with the supported key `dash.length`. Drag a pref beside that field in the live preview → the marker names `page.stroke.dash.length`, but lookup searches for separate `dash` and `length` nodes and rejects the seam. The structure tree can drop beside the same field.",
+   "size": "function",
+   "cause": "form value paths interpreted as tree paths",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    23
+   ],
+   "sources": {
+    "codex": [
+     21,
+     23
+    ]
+   },
+   "fix": [
+    "packages/prefs-editor/src/PrefSchemaEditor/usePreviewDrag.ts"
+   ]
+  },
+  {
+   "id": "D44",
+   "claim": "Dropping an unplaced pref with a host key such as line-width throws",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/usePaletteDrop.ts:54 (usePaletteDrop)",
+   "severity": "medium",
+   "scenario": "Supply an Unplaced pref keyed `line-width` in the host's PrefGroup and drag it into a page → the drop accepts the node, preserves the invalid key, and calls addNode, whose key validation throws. The editor already normalizes host keys on the copy path.",
+   "size": "line",
+   "cause": "raw host key bypasses normalization",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A canceled preview drag leaves the page hovered during the drag selected",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/usePreviewDropZone.ts:84 (usePreviewDropZone)",
+   "severity": "medium",
+   "scenario": "Turn off Select what is dropped, pick a pref, then hover a different page's rail entry with a drag until it opens. Cancel the drag or release outside a valid target → the page selection replaces the original selection and the saved selection is discarded. Opening a page while aiming should preserve the original selection when the drag makes no edit.",
+   "size": "function",
+   "cause": "selection restoration requires a valid target",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A drag source removed mid-drag can crash the structure tree",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/treeDropRules.ts:14 (treeDropRulesFor)",
+   "severity": "medium",
+   "scenario": "Begin dragging a pref, then let the controlled host replace the schema and remove that pref before moving over another group → Tree keeps the drag ids captured at the beginning. The current rules look up the removed id and send undefined to fitsUnder, which dereferences it as a schema node.",
+   "size": "function",
+   "cause": "captured drag ids assumed to exist in the current schema",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A copy drag in the preview can validate an obsolete source and then throw on drop",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/usePreviewDrag.ts:124 (usePreviewDrag)",
+   "severity": "medium",
+   "scenario": "Alt-drag a leaf while the host replaces it at the same path with a group. Drop into an open object → the target accepts the captured leaf, the existence check accepts the replacement group, and copyNodes tries to put that group into the object and throws.",
+   "size": "function",
+   "cause": "validation and commit read different source nodes",
+   "confidence": "sure",
+   "recurs": "D27",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A previous submission's acknowledgement can clear a newer pending submission",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/useDocument.ts:146 (useDocument)",
+   "severity": "high",
+   "scenario": "Send A and let its promise resolve. Make another edit and send B while the host is still applying A. The host then acknowledges A and updates the baseline before B's promise resolves → the effect takes A, and B's completion reuses that same acknowledgement to take B against A's baseline. B's sent record is dropped before its own acknowledgement.",
+   "size": "design",
+   "cause": "acknowledgement counter does not identify the submission consumed",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    22,
+    23,
+    24
+   ],
+   "sources": {
+    "codex": [
+     21,
+     22,
+     23,
+     24
+    ]
+   },
+   "fix": [
+    "packages/prefs-editor/src/PrefSchemaEditor/useDocument.ts"
+   ]
+  },
+  {
+   "id": "D49",
+   "claim": "Undo across assets restores only the selection of the asset shown",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/useAssetView.ts:95 (useAssetView)",
+   "severity": "low",
+   "scenario": "Pick a row in asset A, switch to B and edit it, then change A's selection before undoing B. The history snapshot includes both selections, but undo applies only B's saved paths. The next history record still carries A's newer selection instead of the selection saved with the undo step.",
+   "size": "function",
+   "cause": "restored selections for other assets are discarded",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     21,
+     22
+    ]
+   },
+   "fix": [
+    "packages/prefs-editor/src/PrefSchemaEditor/useAssetView.ts"
+   ]
+  },
+  {
+   "id": "D50",
+   "claim": "Editing a dotted property also rewrites a non-value row at its prefix",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/defaults.ts:22 (leavesHolding)",
+   "severity": "medium",
+   "scenario": "In a properties schema, put a label at `stroke` and a number at `stroke.width`. These keys can coexist because the label holds no value. Editing Width in the preview correctly changes its default but also writes an object into the label's default, which should remain undefined.",
+   "fix": [
+    "packages/prefs-editor/src/PrefSchemaEditor/defaults.ts"
+   ],
+   "size": "line",
+   "cause": "matching path prefixes on non-value leaves",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Dragging an object section to Unplaced offers a drop that throws",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/useTreeDragOut.ts:28 (useTreeDragOut)",
+   "severity": "medium",
+   "scenario": "In a paged dialog, drag a section from inside an open object setting onto Unplaced. `mayUnplace` treats sections as eligible, so the pane lights up and release sends the section to the group root. The move rejects that parent because a group cannot contain a section.",
+   "fix": [
+    "packages/prefs-editor/src/PrefSchemaEditor/useTreeDragOut.ts",
+    "packages/prefs/src/edit/loose.ts"
+   ],
+   "size": "line",
+   "cause": "eligibility omits destination kind compatibility",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A top-level section is accepted as a drop under a group root",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/previewDrop.ts:91 (treeTakesNew)",
+   "severity": "low",
+   "scenario": "Ask the tree's drop rule whether a properties section can be placed at the root of a paged dialog. Because a section is considered non-loose, the early return approves it even though that root holds groups and cannot contain sections. This disagrees with previewTarget, which checks fitsUnder before its page restriction.",
+   "fix": [
+    "packages/prefs-editor/src/PrefSchemaEditor/previewDrop.ts"
+   ],
+   "size": "line",
+   "cause": "page restriction substitutes for parent compatibility",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A layout link drag previews a different pointer from the one it drops",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/usePreviewDrag.ts:103 (landing)",
+   "severity": "medium",
+   "scenario": "In a layout, start an Alt+Cmd drag (Alt+Ctrl off Apple platforms) on a pointer whose layout key is `gridControl` and whose setting is `view.grid`. The drag synthesizes a pointer to `gridControl`, which the preview tries to resolve against the dialog. On release, the layout edit copies the original pointer to `view.grid`, so a drag can show a missing or different setting immediately before installing the correct one.",
+   "fix": [
+    "packages/prefs-editor/src/PrefSchemaEditor/usePreviewDrag.ts",
+    "packages/prefs-editor/src/PrefSchemaEditor/AssetEditor.tsx"
+   ],
+   "size": "function",
+   "cause": "preview uses value-link policy for layout copies",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Copying an object section to the dialog root is accepted as a drop and then throws",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/treeDropRules.ts:26 (takes)",
+   "severity": "medium",
+   "scenario": "Alt-drag a section inside an open object leaf to the gap between two dialog pages. The root check accepts it because isLoose returns false for sections. The copy then throws in checkFits because only groups nest at the dialog root. The tree should refuse the target.",
+   "size": "line",
+   "cause": "the page-placement check bypasses the parent-child kind check",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Restoring a draft emits it to the host twice under Strict Mode",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/useDocument.ts:89 (useDocument)",
+   "severity": "low",
+   "scenario": "Mount the editor under React Strict Mode with a saved draft. The mount-effect replay calls the host's onChange again with the same restored draft and runs stack restoration again. The hook promises one handoff, so a host that responds to each onChange sees a duplicate restore.",
+   "size": "line",
+   "cause": "draft restoration has no once-per-mount guard",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Shared alias definitions make valid alias targets disappear from the alias choices",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/aliasChoices.ts:12 (aliasChoices)",
+   "severity": "low",
+   "scenario": "A host reuses one alias object at two keys, both pointing to a third leaf. Select the first alias and try to point it at the second. The cycle check treats both slots as edited because their objects are identical and hides the valid option. The second slot would still point to the third leaf.",
+   "fix": [
+    "packages/prefs-editor/src/PrefSchemaEditor/useSelectedNodes.ts"
+   ],
+   "size": "function",
+   "cause": "leaf identity substitutes for slot identity",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "codex": [
+     24
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Action groups added inside a folded catalog branch are selected while still hidden under the fold",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/useActionCatalog.ts:86 (addGroup)",
+   "severity": "low",
+   "scenario": "Select a nested action, fold its containing group while keeping the selection, then add a group. The new sibling is selected but its ancestor stays folded. The selected row is invisible.",
+   "fix": [
+    "packages/prefs-editor/src/PrefSchemaEditor/useActionCatalog.ts"
+   ],
+   "size": "function",
+   "cause": "selection and catalog folds are independent",
+   "confidence": "likely",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "codex": [
+     24
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A pending rail hover opens a page after the editor has switched to another asset",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/usePreviewDropZone.ts:64 (usePreviewDropZone)",
+   "severity": "low",
+   "scenario": "Hover a rail page with a drag long enough to schedule opening, then switch assets through the host before 500 ms without moving the pointer. The pending callback selects the old page path in the new asset, potentially replacing its selection if both assets use the same page key. The hover belongs to the old preview.",
+   "fix": [
+    "packages/prefs-editor/src/PrefSchemaEditor/AssetEditor.tsx"
+   ],
+   "size": "function",
+   "cause": "hover timer is scoped to the editor mount",
+   "confidence": "likely",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "codex": [
+     24
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Preview drag paths lose the sections inside object preferences, so they resolve to the wrong path",
+   "where": "packages/prefs-editor/src/PrefSchemaEditor/previewDrop.ts:21 (previewTarget)",
+   "severity": "medium",
+   "scenario": "A dialog page has an object pref with a field stored in a nested section. The preview reports the field by its value path, which omits the section key. Splitting that path into tree steps fails to find the row, so dropping next to the visible field is refused. Drag pickup in the same preview makes the same conversion.",
+   "fix": [
+    "packages/prefs-editor/src/PrefSchemaEditor/usePreviewDrag.ts"
+   ],
+   "size": "function",
+   "cause": "value paths interpreted as tree paths",
+   "confidence": "likely",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "codex": [
+     24
+    ]
+   }
   }
  ],
  "lines": 2180,
@@ -1091,6 +1713,23 @@
    "changed": true
   }
  ],
- "reviewAt": "b15c8c723d802acdd1ed15fe755fe1d17f2499b7",
- "firstArea": "prefs-editor.PrefSchemaEditor.part2"
+ "reviewAt": "5edc5fc594196e7489fa9da28e9dbe52b60a8316",
+ "firstArea": "prefs-editor.PrefSchemaEditor.part2",
+ "fixMoves": [
+  {
+   "run": 314,
+   "after": 19,
+   "from": "b15c8c723d802acdd1ed15fe755fe1d17f2499b7",
+   "to": "e11ab5be09e33dfb74fd34f0c59d2a6d8840c3e6",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 19,
+   "from": "e11ab5be09e33dfb74fd34f0c59d2a6d8840c3e6",
+   "to": "5edc5fc594196e7489fa9da28e9dbe52b60a8316",
+   "kept": 0.955
+  }
+ ]
 }

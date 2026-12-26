@@ -4,8 +4,8 @@ Repeated blind reviews of the area `prefs-editor.PrefSchemaEditor.model` (36 fil
 `ca78c1c42a`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.48, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.21. `skulkr scour report prefs-editor.PrefSchemaEditor.model` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
+Stopped: D35 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.19. `skulkr scour report prefs-editor.PrefSchemaEditor.model` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -34,6 +34,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  17 | codex  |        1 |   0 |       15 |   7 |   5 |       19.6 |    4.6 |    14.3% | $0.02 |    $0.85 |     0.1 |
 |  18 | codex  |       17 |  16 |       31 |  23 |   4 |       93.5 |   62.5 |    36.4% | $0.81 |    $0.44 |     4.9 |
 |  19 | codex  |       16 |   3 |       34 |  15 |  14 |       41.6 |    7.6 |    17.2% | $0.49 |    $0.41 |     3.3 |
+|  20 | codex  |        8 |   8 |       42 |  23 |  14 |       59.9 |   17.9 |    24.8% | $0.59 |    $0.35 |     2.7 |
+|  21 | codex  |       10 |   7 |       49 |  27 |  17 |       69.4 |   20.4 |    26.2% | $0.57 |    $0.31 |     2.4 |
+|  22 | codex  |        9 |   4 |       53 |  28 |  18 |       73.8 |   20.8 |    24.9% | $0.57 |    $0.30 |     2.8 |
+|  23 | codex  |        7 |   2 |       55 |  29 |  17 |       78.7 |   23.7 |    24.4% | $0.64 |    $0.30 |     3.1 |
+|  24 | codex  |        8 |   4 |       59 |  32 |  18 |       86.3 |   27.3 |    25.2% | $0.50 |    $0.29 |     2.2 |
 
 ## Estimates
 
@@ -42,8 +47,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources    | Chao2     |        19 |       34 |       19.0 |   52.5 |    60.7% |       – |
-| codex × claude | Chapman   |         – |       34 |       86.5 |   52.5 |        – |       3 |
+| codex          | Chao2     |         5 |       25 |       53.9 |   28.9 |    36.2% |       – |
+| all sources    | Chao2     |        24 |       59 |       24.0 |  115.0 |    66.1% |       – |
+| codex × claude | Chapman   |         – |       59 |      174.0 |  115.0 |        – |       3 |
 
 ## Defects
 
@@ -85,3 +91,28 @@ Each source's column counts the occasions that found the defect.
 | D32 | A layout pointer can display its target's name alongside a stale tooltip.                                                                               | packages/prefs-editor/src/PrefSchemaEditor/structureRows.tsx:64 (toTreeNodes)                |    19 |     1 |      0 | low      |
 | D33 | The tree rejects new fields in objects that accept moved fields.                                                                                        | packages/prefs-editor/src/PrefSchemaEditor/previewDrop.ts:89 (treeTakesNew)                  |    19 |     1 |      0 | medium   |
 | D34 | The preview rejects a valid field drop beside an object field.                                                                                          | packages/prefs-editor/src/PrefSchemaEditor/previewDrop.ts:28 (previewTarget)                 |    19 |     1 |      0 | medium   |
+| D35 | A preview drag shifts its anchored content in RTL                                                                                                       | packages/prefs-editor/src/PrefSchemaEditor/useHeldPlace.ts:26 (useHeldPlace)                 |    20 |     5 |      0 | medium   |
+| D36 | A newly unplaced group starts folded                                                                                                                    | packages/prefs-editor/src/PrefSchemaEditor/UnplacedTree.tsx:56 (UnplacedTree)                |    20 |     5 |      0 | low      |
+| D37 | Deleting a visible row can select an unrelated unplaced node                                                                                            | packages/prefs-editor/src/PrefSchemaEditor/heirAfter.ts:12 (heirAfter)                       |    20 |     2 |      0 | medium   |
+| D38 | Adding a group inside a bundle silently discards the new group                                                                                          | packages/prefs-editor/src/PrefSchemaEditor/useNodeAdder.ts:45 (useNodeAdder)                 |    20 |     3 |      0 | medium   |
+| D39 | A pending rail hover changes selection after the preview becomes read-only                                                                              | packages/prefs-editor/src/PrefSchemaEditor/usePreviewDropZone.ts:67 (usePreviewDropZone)     |    20 |     1 |      0 | low      |
+| D40 | A narrow preview changes width when a drag starts                                                                                                       | packages/prefs-editor/src/PrefSchemaEditor/useHeldPlace.ts:26 (useHeldPlace)                 |    20 |     1 |      0 | medium   |
+| D41 | A dotted field key in an open object cannot be dragged in the preview                                                                                   | packages/prefs-editor/src/PrefSchemaEditor/usePreviewDrag.ts:75 (usePreviewDrag)             |    20 |     2 |      0 | medium   |
+| D42 | Dropping a waiting group can leave its descendants folded                                                                                               | packages/prefs-editor/src/PrefSchemaEditor/usePaletteDrop.ts:57 (usePaletteDrop)             |    20 |     1 |      0 | low      |
+| D43 | A preview drop rejects a rendered object field whose key contains a dot                                                                                 | packages/prefs-editor/src/PrefSchemaEditor/previewDrop.ts:22 (previewTarget)                 |    21 |     2 |      0 | medium   |
+| D44 | Dropping an unplaced pref with a host key such as line-width throws                                                                                     | packages/prefs-editor/src/PrefSchemaEditor/usePaletteDrop.ts:54 (usePaletteDrop)             |    21 |     1 |      0 | medium   |
+| D45 | A canceled preview drag leaves the page hovered during the drag selected                                                                                | packages/prefs-editor/src/PrefSchemaEditor/usePreviewDropZone.ts:84 (usePreviewDropZone)     |    21 |     1 |      0 | medium   |
+| D46 | A drag source removed mid-drag can crash the structure tree                                                                                             | packages/prefs-editor/src/PrefSchemaEditor/treeDropRules.ts:14 (treeDropRulesFor)            |    21 |     1 |      0 | medium   |
+| D47 | A copy drag in the preview can validate an obsolete source and then throw on drop                                                                       | packages/prefs-editor/src/PrefSchemaEditor/usePreviewDrag.ts:124 (usePreviewDrag)            |    21 |     1 |      0 | medium   |
+| D48 | A previous submission's acknowledgement can clear a newer pending submission                                                                            | packages/prefs-editor/src/PrefSchemaEditor/useDocument.ts:146 (useDocument)                  |    21 |     4 |      0 | high     |
+| D49 | Undo across assets restores only the selection of the asset shown                                                                                       | packages/prefs-editor/src/PrefSchemaEditor/useAssetView.ts:95 (useAssetView)                 |    21 |     2 |      0 | low      |
+| D50 | Editing a dotted property also rewrites a non-value row at its prefix                                                                                   | packages/prefs-editor/src/PrefSchemaEditor/defaults.ts:22 (leavesHolding)                    |    22 |     1 |      0 | medium   |
+| D51 | Dragging an object section to Unplaced offers a drop that throws                                                                                        | packages/prefs-editor/src/PrefSchemaEditor/useTreeDragOut.ts:28 (useTreeDragOut)             |    22 |     1 |      0 | medium   |
+| D52 | A top-level section is accepted as a drop under a group root                                                                                            | packages/prefs-editor/src/PrefSchemaEditor/previewDrop.ts:91 (treeTakesNew)                  |    22 |     1 |      0 | low      |
+| D53 | A layout link drag previews a different pointer from the one it drops                                                                                   | packages/prefs-editor/src/PrefSchemaEditor/usePreviewDrag.ts:103 (landing)                   |    22 |     1 |      0 | medium   |
+| D54 | Copying an object section to the dialog root is accepted as a drop and then throws                                                                      | packages/prefs-editor/src/PrefSchemaEditor/treeDropRules.ts:26 (takes)                       |    23 |     1 |      0 | medium   |
+| D55 | Restoring a draft emits it to the host twice under Strict Mode                                                                                          | packages/prefs-editor/src/PrefSchemaEditor/useDocument.ts:89 (useDocument)                   |    23 |     1 |      0 | low      |
+| D56 | Shared alias definitions make valid alias targets disappear from the alias choices                                                                      | packages/prefs-editor/src/PrefSchemaEditor/aliasChoices.ts:12 (aliasChoices)                 |    24 |     1 |      0 | low      |
+| D57 | Action groups added inside a folded catalog branch are selected while still hidden under the fold                                                       | packages/prefs-editor/src/PrefSchemaEditor/useActionCatalog.ts:86 (addGroup)                 |    24 |     1 |      0 | low      |
+| D58 | A pending rail hover opens a page after the editor has switched to another asset                                                                        | packages/prefs-editor/src/PrefSchemaEditor/usePreviewDropZone.ts:64 (usePreviewDropZone)     |    24 |     1 |      0 | low      |
+| D59 | Preview drag paths lose the sections inside object preferences, so they resolve to the wrong path                                                       | packages/prefs-editor/src/PrefSchemaEditor/previewDrop.ts:21 (previewTarget)                 |    24 |     1 |      0 | medium   |

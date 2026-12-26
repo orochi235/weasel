@@ -1,0 +1,354 @@
+{
+ "run": 1836,
+ "areas": [
+  {
+   "area": "prefs-editor.PrefSchemaEditor.model",
+   "ledgerCommit": "ca78c1c42a92855c2a3e72ac749e4854d9c29849",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "c8614899c47148a61a1bfe58e28c70d2546e2a31",
+     "defects": [
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/PrefSchemaEditor/usePreviewDrag.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/PrefSchemaEditor/usePreviewDrag.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/PrefSchemaEditor/previewDrop.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/PrefSchemaEditor/previewDrop.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/PrefSchemaEditor/treeDropRules.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/PrefSchemaEditor/treeDropRules.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/PrefSchemaEditor/usePreviewDrag.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/PrefSchemaEditor/usePreviewDrag.ts",
+        "packages/prefs-editor/src/PrefSchemaEditor/AssetEditor.tsx"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/PrefSchemaEditor/AssetEditor.tsx"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/PrefSchemaEditor/usePreviewDropZone.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/PrefSchemaEditor/usePreviewDropZone.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/PrefSchemaEditor/assetEdits.ts",
+        "packages/prefs-editor/src/PrefSchemaEditor/StructurePane.tsx"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/PrefSchemaEditor/StructurePane.tsx",
+        "packages/prefs-editor/src/PrefSchemaEditor/useNodeAdder.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/PrefSchemaEditor/PrefSchemaEditor.module.css",
+        "packages/prefs-editor/src/PrefSchemaEditor/useHeldPlace.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/PrefSchemaEditor/PrefSchemaEditor.module.css"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/PrefSchemaEditor/useSelectedNodes.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "- [D59] Preview paths lose the sections inside an object pref (scour): fixed f478609798. The path conversion was wrong and now goes through a new `treePathOf`. The user scenario can't happen today: I rendered an object with a section and a dotted field, and the form put `data-pref-path` on the object's row only. A press or drop on a field therefore still acts on the whole object. One departure from the ruling: a section selected in the tree still marks its object's row, because marking nothing would leave the preview on another page. That call is in `docs/unruled.md`.",
+       "sha": "f478609798"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "- [D43] A preview drop rejects an object field with a dotted key (scour): fixed f478609798. `previewTarget` now accepts that path; the limit in D59 applies here too.",
+       "sha": "f478609798"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "- [D41] An object field with a dotted key can't be dragged in the preview (scour): fixed f478609798. The drag now resolves that path, tested with hand-made `data-pref-path` elements. In the real form neither dotted nor plain fields can be picked up, because the form gives them no path.",
+       "sha": "f478609798"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "- [D52] The tree's drop rule accepts a section at a paged root (scour): fixed 225fd21071",
+       "sha": "225fd21071"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "- [D54] Copying an object's section to the dialog root is accepted, then throws (scour): fixed 225fd21071",
+       "sha": "225fd21071"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "- [D46] A drag source removed mid-drag can crash the structure tree (scour): fixed 50cf26b396. `Tree` already drops its own rows once they are gone; the open route was a drag from the unplaced list.",
+       "sha": "50cf26b396"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "- [D47] A preview copy drag validates an obsolete source, then throws (scour): fixed 50cf26b396",
+       "sha": "50cf26b396"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "- [D53] A layout link drag previews a different pointer from the one it drops (scour): fixed 9b3b02da3f",
+       "sha": "9b3b02da3f"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "- [D58] A pending rail hover opens a page after switching assets (scour): fixed f9ad0042e4",
+       "sha": "f9ad0042e4"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- [D39] A pending rail hover changes the selection after the preview locks (scour): fixed f9ad0042e4",
+       "sha": "f9ad0042e4"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "- [D45] A canceled preview drag leaves the hovered page selected (scour): fixed 03128fc716. A selection among the actions is restored too.",
+       "sha": "03128fc716"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- [D37] Deleting a row can select an unrelated unplaced node (scour): fixed c0e834ccbd. The unplaced list keeps its own folds, so the next row there is chosen as if every branch were open.",
+       "sha": "c0e834ccbd"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- [D38] Adding a group inside a bundle silently discards it (scour): fixed f9c7b8fdbf. ed59688d4b had already disabled Add group there; this commit stops the add dialog and the palette drop from selecting a node the asset refused.",
+       "sha": "f9c7b8fdbf"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "- [D35] A preview drag shifts its content in RTL (scour): fixed 3c63d0d118",
+       "sha": "3c63d0d118"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- [D40] A narrow preview changes width when a drag starts (scour): fixed 3c63d0d118",
+       "sha": "3c63d0d118"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "- [D56] Shared alias objects hide valid alias targets (scour): fixed 2efd3e2ccb",
+       "sha": "2efd3e2ccb"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour1836-prefs-editor.PrefSchemaEditor.model-b1",
+     "verify": {
+      "ok": true,
+      "files": 77,
+      "testFiles": {
+       "failed": 0,
+       "passed": 178,
+       "total": 178
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 4.681108000000001,
+     "minutes": 44.3944
+    },
+    {
+     "n": 2,
+     "on": "741a669fa0bceea81974f84d552b0c105b99ed11",
+     "defects": [
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/PrefSchemaEditor/usePaletteDrop.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/PrefSchemaEditor/usePaletteDrop.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/PrefSchemaEditor/defaults.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/PrefSchemaEditor/UnplacedTree.tsx",
+        "packages/prefs-editor/src/PrefSchemaEditor/rowSearch.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/PrefSchemaEditor/useActionCatalog.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/prefs-editor/src/PrefSchemaEditor/useDocument.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "- [D44] dropping an unplaced pref with a host key throws (scour): fixed 096d49a101. A drop now keys the node the way a copy does, dotted keys included. The Unplaced list drops a leaf held under the key it landed as. This adds a public export, `landingKey`, to `@weasel-js/prefs/edit`, so that changeset is `minor`.",
+       "sha": "096d49a101"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- [D42] dropping a waiting group leaves its descendants folded (scour): fixed 0dd278e5cb. The same fix covers copies, aliases, and groups added from the toolbar.",
+       "sha": "0dd278e5cb"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "- [D50] editing a dotted property also rewrites a non-value row at its prefix (scour): fixed 0047de3075",
+       "sha": "0047de3075"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "- [D36] a newly unplaced group starts folded (scour): fixed 7b13f4aa73",
+       "sha": "7b13f4aa73"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "- [D57] an action group added inside a folded branch is selected while hidden (scour): fixed ec0f8571c5. Moving a row, and an undo that selects a row again, now open the groups above it too. An undo leaves a fold closed over a row that was selected all along.",
+       "sha": "ec0f8571c5"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "- [D55] restoring a draft emits it twice under Strict Mode (scour): fixed bc9ef37688",
+       "sha": "bc9ef37688"
+      }
+     ],
+     "commits": 7,
+     "branch": "scour1836-prefs-editor.PrefSchemaEditor.model-b2",
+     "verify": {
+      "ok": true,
+      "files": 77,
+      "testFiles": {
+       "failed": 0,
+       "passed": 178,
+       "total": 178
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 3.4312808,
+     "minutes": 24.784766666666666
+    }
+   ]
+  }
+ ],
+ "commit": "c8614899c47148a61a1bfe58e28c70d2546e2a31",
+ "on": "main",
+ "started": "2026-12-25T23:49:50.318Z"
+}
