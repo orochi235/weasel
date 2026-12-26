@@ -73,9 +73,11 @@
 }
 
 /* The sidebar's panels are as wide as its seam was last dragged, and scroll when they outgrow its height. Its own
-   width is theirs with its border and scrollbar added, and the scrollbar's room is kept while there is none. */
+   width is theirs with its border and scrollbar added, and the scrollbar's room is kept while there is none. Its
+   border is on its start edge, beside the seam, whichever way the row runs. */
 .stoat-side {
   flex-shrink: 0;
+  border-inline-start: var(--wzl-border-w) solid var(--wzl-border);
   overflow-y: auto;
   scrollbar-gutter: stable;
 }

@@ -60,8 +60,13 @@ it('moves the seam the way it is dragged or arrowed, as the direction of the lay
   }));
   for (const dir of ['ltr', 'rtl'] as const) {
     view.rerender(app(dir));
-    const side = view.getByRole('complementary', { name: 'Sidebar' }).getBoundingClientRect();
+    const sidebar = view.getByRole('complementary', { name: 'Sidebar' });
+    const side = sidebar.getBoundingClientRect();
     expect(side.left < left()).toBe(dir === 'rtl');
+    // The sidebar's border is on the edge beside the seam, not its outer one.
+    const border = getComputedStyle(sidebar);
+    const [inner, outer] = dir === 'rtl' ? [border.borderRightWidth, border.borderLeftWidth] : [border.borderLeftWidth, border.borderRightWidth];
+    expect([parseFloat(inner) > 0, parseFloat(outer)]).toEqual([true, 0]);
     // A step of the arrows, there and back, then a drag to the right.
     const from = left();
     await pause(50);
