@@ -51,6 +51,17 @@ describe('createModeMachineShortcuts', () => {
     expect(m.registry.current().id).toBe('text-edit');
   });
 
+  it('enters from a resting mode declared strict, as the machine does', () => {
+    const strictNormal: ModeDefinition = { id: 'normal', kind: 'strict', allows: [], scoping: false };
+    const edit: ModeDefinition = { id: 'edit', kind: 'soft', allows: [], scoping: false, entry: { shortcut: 'e' } };
+    const m = createModeMachine({ modes: [strictNormal, edit], history: createHistory({}) });
+    const entry = byId(actionsOf(m, { target: () => null }), 'mode.edit.entry');
+    expect(entry.eligible).toEqual({ mode: { in: ['normal'] } });
+    expect(enabled(entry)).toBe(true);
+    run(entry);
+    expect(m.registry.current().id).toBe('edit');
+  });
+
   it('commits a strict mode', () => {
     const m = machine();
     const actions = actionsOf(m);

@@ -1,5 +1,5 @@
 import { createModeRegistry, type ReadonlyModeRegistry } from './registry';
-import { modeLabel, type ModeDefinition } from './modeDefinition';
+import { isRestingMode, modeLabel, RESTING_MODE_ID, type ModeDefinition } from './modeDefinition';
 import type { History, HistorySession, Journal } from '@weasel-js/history';
 
 /** Options for {@link createModeMachine}. */
@@ -67,7 +67,7 @@ export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
   const { history } = opts;
   const { setMode, ...registry } = createModeRegistry({
     modes: opts.modes,
-    initial: 'normal',
+    initial: RESTING_MODE_ID,
   });
 
   let open: OpenMode | null = null;
@@ -103,7 +103,7 @@ export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
   }
 
   function enterMode(id: string, args: EnterModeArgs): void {
-    if (id === 'normal') return;
+    if (isRestingMode(id)) return;
     if (open) {
       throw new Error(
         `Cannot enter mode "${id}" while mode "${open.def.id}" is active`,
@@ -121,7 +121,7 @@ export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
     // A listener told of the journal closing may have closed the mode itself, and opened another.
     if (open !== closing) return;
     open = null;
-    setMode('normal');
+    setMode(RESTING_MODE_ID);
   }
 
   if (opts.initial !== undefined) enterMode(opts.initial, { targetId: opts.initialTargetId ?? null });

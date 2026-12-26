@@ -9800,3 +9800,10 @@ Calls the lanes made without a ruling:
   rebuilt over the live guide store by `rebuildGuideOp`, the guides being put back first. A saved document still
   leaves them out, as the 2026-12-16 `sessionOnly` ruling has it, since a reload has no guides. A recording whose
   drawing loads migrated plays without its stack, with a warning (apps.draw.src.recording D24, D34).
+
+## Audit scour fix 1963 (2026-12-26): modes, scene serialization, and the insert action
+
+- 2026-12-26 (the ruling's direction, scour fix 1963): the mode with id `normal` is the resting mode whatever its
+  `kind`. The machine, `canEnterModeOn` and the mode shortcuts all ask `isRestingMode`, so a `normal` declared
+  `strict` opens no transaction and every entry key works from it; every other strict mode still binds no entry key
+  (`modes` D50).
