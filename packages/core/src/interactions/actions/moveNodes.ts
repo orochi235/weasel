@@ -148,7 +148,9 @@ export function moveEachOps(
     const first = leadingTarget(sources, written.filter((w) => !w.under).map((w) => w.id));
     const lead = given ?? (first === undefined ? undefined : translateLead(frame, descriptorOf(first), first, dx, dy));
     const byId = new Map(written.map((w) => [w.id, w]));
-    ops.push(...translateNodeOps(
+    // One by one: a spread into `push` passes every op as an argument, and a large enough selection passes the
+    // runtime's argument limit.
+    for (const op of translateNodeOps(
       scene,
       written.map((w) => w.id),
       (id) => {
@@ -163,7 +165,7 @@ export function moveEachOps(
       descriptorOf,
       deps?.geometryProjection,
       label,
-    ));
+    )) ops.push(op);
   });
   // A move carrying any pose past the double range cannot land, so none of it does.
   return ops.every((op) => op.name !== 'transform' || finiteThroughout((op.args as { to: unknown }).to)) ? ops : [];

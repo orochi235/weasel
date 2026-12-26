@@ -87,7 +87,7 @@ export function resolvePreviews<TData, TLayer extends string, TPose>(
   const proposed: ProposedNode[] = [];
   for (const source of list) {
     const adds = source.previewAdds?.();
-    if (adds) proposed.push(...adds);
+    if (adds) for (const add of adds) proposed.push(add);
   }
   const adds = proposedTree(scene, proposed);
   if (ids.size === 0 && adds === null) return [];
