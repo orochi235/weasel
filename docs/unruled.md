@@ -2641,8 +2641,11 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   unlike types, or a function given the wrong arguments, refuses the whole fallback. Rejected: literals only. Since
   scour fix 1794 (2026-12-25) the types are CSS's typed arithmetic, an exponent per base dimension that `*` adds and `/`
   subtracts, so an intermediate such as a length squared is taken and only the value's final type is checked:
-  `calc(1px * 2px / 1px / 1px)` is a number hotspot, while `calc(1x * 1x)` is no resolution. Which engines parse
-  such products is unchecked.
+  `calc(1px * 2px / 1px / 1px)` is a number hotspot, while `calc(1x * 1x)` is no resolution. Since scour fix 1845
+  (2026-12-25) the reader follows the whole css-values-4 math grammar: a percentage is a base dimension of its own,
+  which resolves against nothing here, so `calc(50% / 10%)` is a number and a bare `5%` none, and `clamp()` takes
+  `none` for either bound or both, never for its value. `fr` stays refused, as math functions refuse flex. Which
+  engines parse such products, percentage quotients, and open bounds is unchecked.
 - 2026-11-25 (my call, cursor audit 86): `resolveCursor` throws that `RangeError` on every tier, a painted spec
   included, so whether a spec is valid does not turn on its size. A painted cursor carries its fallback, which a
   cursor sink with no painted layer shows in place of `none` (cursor audit 88).

@@ -317,6 +317,11 @@ describe('math in a fallback', () => {
     ['calc(1px * 2px / 1px / 1px)', true], ['calc(4 / 2x * 1x)', true], ['calc(1x * 1x)', false],
     ['calc(1px * 1px + 1px)', false], ['sqrt(1px * 1px)', false], ['calc(1px * 1px / (2px * 1px))', true],
     ['sign(1px * 1px)', true], ['sin(1deg * 1deg / 1deg)', true], ['sin(1deg * 1deg)', false],
+    ['calc(50% / 10%)', true], ['calc(1px * 10% / 1px / 5%)', true], ['calc(5%)', false], ['5%', false],
+    ['calc(50% / 10px)', false], ['calc(1fr / 1fr)', false], ['round(to-zero, 2.5)', true],
+    ['clamp(0, 5, none)', true], ['clamp(none, 5, 9)', true], ['clamp(none, 5, none)', true],
+    ['clamp(0, none, 9)', false], ['clamp(none, none, none)', false], ['clamp(none, 5px, none)', false],
+    ['clamp(0, 5px, none)', false], ['clamp(none, 5)', false], ['min(none, 5)', false], ['calc(none)', false],
   ])('takes a hotspot of %s: %s', (x, ok) => {
     expect(taken(`url(cursor.png) ${x} 4, crosshair`)).toBe(ok);
     expect(taken(`url(cursor.png) 4 ${x}, crosshair`)).toBe(ok);
@@ -328,6 +333,9 @@ describe('math in a fallback', () => {
     ['max(1x, 2)', false], ['round(1.5x)', false], ['round(1.5x, 1x)', true], ['-1x', false], ['2', false], ['calc(2)', false],
     ['calc(1x * 1x / 1x)', true], ['calc(1 / (1 / 1x))', true], ['calc(4 / 2x)', false], ['calc(1x * 1px / 1px)', true],
     ['max(1x * 1x / 1x, 2x)', true], ['max(1x * 1x, 2x)', false],
+    ['clamp(1x, 2x, none)', true], ['clamp(none, 2x, 3x)', true], ['clamp(none, 2x, none)', true],
+    ['clamp(none, none, 2x)', false], ['clamp(1, 2x, none)', false], ['calc(1x * 50% / 25%)', true],
+    ['calc(1x * 50%)', false], ['50%', false],
   ])('takes an image-set resolution of %s: %s', (resolution, ok) => {
     for (const option of [resolution, `${resolution} type("image/png")`, `type("image/png") ${resolution}`]) {
       expect(taken(`image-set(url("a.png") ${option}), crosshair`)).toBe(ok);
