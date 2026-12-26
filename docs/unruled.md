@@ -2696,7 +2696,12 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   base shows `rest`. It asks the element by clearing the inline value, assigning, and reading it back, then puts the
   value and priority back; it remembers the verdict for the last 64 strings, and takes every value when there is no
   element. Rejected: comparing the style before and after, which cannot tell a refusal from an unchanged value, and
-  refusing in `resolveCursor`, whose bare strings pass through by type.
+  refusing in `resolveCursor`, whose bare strings pass through by type. Since scour fix 1845 (2026-12-25) the
+  verdicts are each element's own, so a replacement element or adapter is asked afresh; `rest` is asked too, only
+  when it would show, and a refused `rest` writes `''`, so a cleared override is removed rather than left showing.
+  Every style assignment, the question's included, can run host code that writes the sink again: the outer write
+  then stops, writing neither tier from what it read before, and a question it left halfway is put back first, so
+  the value it was trying is never taken for the element's own.
 - Open (dither second pass, 2026-11-11): `dither()` takes an output grid whose pitch is 0, `NaN`, or infinite, as
   `deviceGrid` gives for a view scaled to 0, and passes it to the shader, which divides by it. No ruling on whether
   it throws, draws nothing, or falls back to the screen grid.

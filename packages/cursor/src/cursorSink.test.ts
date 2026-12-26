@@ -378,6 +378,63 @@ describe('a CSS cursor the element refuses', () => {
     expect(el.style.cursor).toBe('default');
   });
 
+  it('asks a replacement element afresh, whichever way the first one answered', () => {
+    const grabless = { style: { cursor: 'help' } };
+    let held = 'help';
+    Object.defineProperty(grabless.style, 'cursor', { get: () => held, set: (v: string) => { if (v !== 'grab') held = v; } });
+    const { el: grabbing } = strict();
+    let el: { style: { cursor: string } } = grabless;
+    const sink = createCursorSink({ element: () => el, painted: () => undefined });
+    sink.setBase(css('crosshair'));
+    sink.setOverride(css('grab'));
+    expect(grabless.style.cursor).toBe('crosshair');
+    el = grabbing;
+    sink.setOverride(css('grab'));
+    expect(grabbing.style.cursor).toBe('grab');
+    el = grabless;
+    sink.setOverride(css('grab'));
+    expect(grabless.style.cursor).toBe('crosshair');
+  });
+
+  it('draws a painted base under an override the replacement element refuses, though the first took it', () => {
+    const { el: first } = strict();
+    const replacement = { style: { cursor: '' } };
+    let held = '';
+    Object.defineProperty(replacement.style, 'cursor', { get: () => held, set: (v: string) => { if (v !== 'grab') held = v; } });
+    let el: { style: { cursor: string } } = first;
+    const painted = createPaintedCursorState();
+    painted.setPointer(5, 5);
+    const sink = createCursorSink({ element: () => el, painted: () => painted });
+    sink.setBase(ring);
+    sink.setOverride(css('grab'));
+    expect(painted.active()).toBe(false);
+    el = replacement;
+    sink.setOverride(css('grab'));
+    expect(painted.active()).toBe(true);
+    expect(replacement.style.cursor).toBe('none');
+  });
+
+  it('removes a cleared override when the rest value is refused, rather than leaving it showing', () => {
+    const { el } = strict();
+    const sink = createCursorSink({ element: () => el, painted: () => undefined });
+    sink.setBase(null, 'url(cursor.svg)');
+    sink.setOverride(css('grab'));
+    expect(el.style.cursor).toBe('grab');
+    sink.setOverride(null);
+    expect(el.style.cursor).toBe('');
+  });
+
+  it('asks about the rest value only when it would show', () => {
+    let value = '';
+    const asked: string[] = [];
+    const el = { style: { get cursor() { return value; }, set cursor(v: string) { asked.push(v); if (VALID.has(v)) value = v; } } };
+    const sink = createCursorSink({ element: () => el, painted: () => undefined });
+    sink.setBase(css('crosshair'), 'help');
+    expect(asked).not.toContain('help');
+    sink.setBase(null, 'help');
+    expect(el.style.cursor).toBe('help');
+  });
+
   it('asks the element about a string once', () => {
     const { el, assignments } = strict();
     const sink = createCursorSink({ element: () => el, painted: () => undefined });
@@ -385,5 +442,83 @@ describe('a CSS cursor the element refuses', () => {
     const once = assignments();
     sink.setBase(css('crosshair'));
     expect(assignments() - once).toBe(1);
+  });
+});
+
+describe('a style write that runs host code', () => {
+  /** An element that runs `onSet` after each assignment of `cursor`, as a custom element observing its `style` does. */
+  function observed(initial: string, onSet: (value: string) => void) {
+    let value = initial;
+    return { style: { get cursor() { return value; }, set cursor(v: string) { value = v; onSet(v); } } };
+  }
+  const grab = { kind: 'css', css: 'grab' } as const;
+
+  it('lets a clear from inside the probe stand, with no base', () => {
+    let once = true;
+    const painted = createPaintedCursorState();
+    let sink: ReturnType<typeof createCursorSink> | undefined;
+    const el = observed('help', (v) => {
+      if (v === 'grab' && once) { once = false; sink!.setOverride(null); }
+    });
+    sink = createCursorSink({ element: () => el, painted: () => painted });
+    sink.setOverride(grab);
+    expect(el.style.cursor).toBe('help');
+    expect(painted.getOverride()).toBeNull();
+  });
+
+  it('lets a clear from inside the probe stand, with a base', () => {
+    let armed = false;
+    let sink: ReturnType<typeof createCursorSink> | undefined;
+    const el = observed('', (v) => {
+      if (v === 'grab' && armed) { armed = false; sink!.setOverride(null); }
+    });
+    sink = createCursorSink({ element: () => el, painted: () => undefined });
+    sink.setBase({ kind: 'css', css: 'crosshair' });
+    armed = true;
+    sink.setOverride(grab);
+    expect(el.style.cursor).toBe('crosshair');
+  });
+
+  it('never takes the value a probe was trying for what the element showed', () => {
+    let once = true;
+    let sink: ReturnType<typeof createCursorSink> | undefined;
+    const el = observed('help', (v) => {
+      if (v === 'grab' && once) { once = false; sink!.setOverride({ kind: 'css', css: 'wait' }); }
+    });
+    sink = createCursorSink({ element: () => el, painted: () => undefined });
+    sink.setOverride(grab);
+    expect(el.style.cursor).toBe('wait');
+    sink.setOverride(null);
+    expect(el.style.cursor).toBe('help');
+  });
+
+  it('follows an element changed during a probe, and gives the old one back what it showed', () => {
+    let once = true;
+    let sink: ReturnType<typeof createCursorSink> | undefined;
+    const b = { style: { cursor: '' } };
+    const a = observed('help', (v) => {
+      if (v === 'grab' && once) { once = false; el = b; sink!.setOverride(grab); }
+    });
+    let el: { style: { cursor: string } } = a;
+    sink = createCursorSink({ element: () => el, painted: () => undefined });
+    sink.setOverride(grab);
+    expect(a.style.cursor).toBe('help');
+    expect(b.style.cursor).toBe('grab');
+    sink.setOverride(null);
+    expect(b.style.cursor).toBe('');
+  });
+
+  it('lets a clear made by the shown write itself put back what the element showed', () => {
+    let armed = false;
+    let sink: ReturnType<typeof createCursorSink> | undefined;
+    const el = observed('help', (v) => {
+      if (v === 'grab' && armed) { armed = false; sink!.setOverride(null); }
+    });
+    sink = createCursorSink({ element: () => el, painted: () => undefined });
+    sink.setOverride(grab);
+    sink.setOverride(null);
+    armed = true;
+    sink.setOverride(grab);
+    expect(el.style.cursor).toBe('help');
   });
 });
