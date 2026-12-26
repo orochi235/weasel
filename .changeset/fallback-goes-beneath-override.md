@@ -1,8 +1,8 @@
 ---
-"@weasel-js/registry": patch
-"@weasel-js/renderer": patch
-"@weasel-js/paint-kinds": patch
-"@weasel-js/core": patch
+"@weasel-js/registry": major
+"@weasel-js/renderer": major
+"@weasel-js/paint-kinds": major
+"@weasel-js/core": major
 ---
 
 An engine default registered after an app's override, such as the mesh kind that importing `@weasel-js/core/mesh` registers, goes beneath the override instead of covering it.
