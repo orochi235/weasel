@@ -1,6 +1,6 @@
 import { type AxisChoice, type AxisDefs, THEME_SOURCES, type ThemeDefinition } from '@weasel-js/theme';
-import { deepEqual, getOwn } from '@weasel-js/registry';
-import { useMemo } from 'react';
+import { createEmitter, deepEqual, getOwn } from '@weasel-js/registry';
+import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import type { StoryGlobals } from '../../protocol/messages';
 import { useTrialSelection } from './useTrialSelection';
 
@@ -30,9 +30,12 @@ export function noteWritten(theme: string, definition: ThemeDefinition): void {
 
 /** The last definition of each theme this page wrote and the tokens were regenerated from, which trials now show. */
 const generated = new Map<string, ThemeDefinition>();
+/** Tells every mounted panel that `generated` changed, so a save landing from another trial reaches the focused one. */
+const generatedChanged = createEmitter();
 
 export function noteGenerated(theme: string, definition: ThemeDefinition): void {
   generated.set(theme, definition);
+  generatedChanged.emit();
 }
 
 /** Drops what this page wrote, as reloading it does. */
@@ -51,7 +54,8 @@ export interface TrialTheme {
 
 /** The theme `name` as a trial rendering under `globals` shows it. */
 export function useTrialTheme(name: string, globals: StoryGlobals): TrialTheme {
-  const definition = generated.get(name) ?? getOwn(THEME_SOURCES, name);
+  const read = useCallback(() => generated.get(name) ?? getOwn(THEME_SOURCES, name), [name]);
+  const definition = useSyncExternalStore(generatedChanged.subscribe, read, read);
   const selection = useTrialSelection(definition?.axes ?? NO_AXES, globals);
   return useMemo(() => ({ name, definition, selection }), [name, definition, selection]);
 }
