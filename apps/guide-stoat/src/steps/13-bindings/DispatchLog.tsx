@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useDepRegistry, type DispatchRecord, type PlacedBy, type TraceLogEntry, type WalkStep } from '@weasel-js/core';
+import { keyRouteName } from '@weasel-js/gestures';
 import { DataGrid, type DataGridColumn } from '@weasel-js/ui/components/DataGrid';
 
 /** How many records the log keeps. An older one drops off the bottom. */
@@ -7,10 +8,11 @@ const LOG_LIMIT = 5;
 
 const noSubscribe = () => () => {};
 
-/** The input a record describes, as a short line: its kind, its key, and the modifiers held. */
+/** The input a record describes, as a short line: its kind, its key as a route names it ('Space' for ' '), and
+ *  the modifiers held. */
 function inputOf({ input }: DispatchRecord): string {
   const mods = (['shift', 'alt', 'ctrl', 'meta'] as const).filter((m) => input.modifiers[m]).map((m) => ` +${m}`);
-  return `${input.eventKind}${input.key ? ` ${input.key}` : ''}${mods.join('')}`;
+  return `${input.eventKind}${input.key !== undefined ? ` ${keyRouteName(input.key)}` : ''}${mods.join('')}`;
 }
 
 /** Why a candidate sits below the one above it. */
@@ -93,7 +95,8 @@ export function DispatchLog() {
   }, [trace]);
   // --8<-- [end:dispatch-log]
   return (
-    <ol className="stoat-dispatches" aria-label="Dispatches">
+    // A scroll container with nothing focusable inside: its tab stop is the keyboard's way to scroll it.
+    <ol className="stoat-dispatches" aria-label="Dispatches" tabIndex={0}>
       {records.map(({ key, record: r }) => (
         <li key={key}>
           <p>

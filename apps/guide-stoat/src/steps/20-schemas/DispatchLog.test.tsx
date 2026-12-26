@@ -1,6 +1,21 @@
-import { cleanup, fireEvent, render } from '@testing-library/react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { WeaselProvider, useDepSource, type DispatchRecord, type RecordCandidate } from '@weasel-js/core';
+import { createDispatchTrace } from '@weasel-js/routing';
+import { DispatchLog as DragsLog } from '../14-drags/DispatchLog';
+import { DispatchLog as KeysLog } from '../15-keys/DispatchLog';
+import { DispatchLog as PresetsLog } from '../17-presets/DispatchLog';
+import { DispatchLog } from './DispatchLog';
 import { Stoat } from './Stoat';
+
+/** A handled input no binding matched: what the tests vary. */
+const RECORD: DispatchRecord = {
+  kind: 'dispatch', ts: 0, input: { eventKind: 'key', modifiers: { alt: false, ctrl: false, meta: false, shift: false }, viewId: null },
+  matched: [], dropped: [], ranked: [], predicted: false, fired: null, outcome: 'handled',
+};
+
+/** A binding that matched. */
+const CANDIDATE: RecordCandidate = { actionId: 'x', routes: ['key'], scope: 'hotkey', ownerId: null, namesView: false, specificity: [0, 0, 0, 0] };
 
 afterEach(() => {
   cleanup();
@@ -21,3 +36,53 @@ it('logs the wheel that makes the overview active in a production build, and eac
   fireEvent.wheel(main, { deltaY: 10 });
   expect(lines()).toEqual(['wheel', 'wheel', 'wheel']);
 });
+
+describe.each([
+  ['14', DragsLog], ['15', KeysLog], ['17', PresetsLog], ['20', DispatchLog],
+] as const)("step %s's log", (_, Log) => {
+  /** The log over a trace of its own, which `push` records into, and the log's lines. */
+  function logOver() {
+    const trace = createDispatchTrace(20, true);
+    function Trace() {
+      useDepSource('dispatchTrace', () => trace);
+      return null;
+    }
+    const view = render(<WeaselProvider><Trace /><Log /></WeaselProvider>);
+    const log = view.getByRole('list', { name: /^Dispatches/ });
+    const push = (record: Partial<DispatchRecord>) => act(() => trace.push({ ...RECORD, ...record }));
+    return { log, push, lines: () => [...log.children].map((row) => row.querySelector('p')!.textContent) };
+  }
+
+  it('names Space as a route does, not as a blank', () => {
+    const { push, lines } = logOver();
+    push({ input: { ...RECORD.input, eventKind: 'keyHeld', key: ' ' }, matched: [CANDIDATE], fired: 'tool.hand' });
+    expect(lines()).toEqual(['keyHeld Space ran tool.hand: handled']);
+  });
+
+  it('can be reached from the keyboard, to scroll it', () => {
+    const { log } = logOver();
+    expect(log.tabIndex).toBe(0);
+  });
+});
+
+describe.each([['14', DragsLog], ['15', KeysLog], ['17', PresetsLog], ['20', DispatchLog]] as const)(
+  "step %s's log with a keymap open", (_, Log) => {
+    it('shows an Escape the keymap took with no binding matching, with no grid, and leaves out an unhandled press', () => {
+      const trace = createDispatchTrace(20, true);
+      function Trace() {
+        useDepSource('dispatchTrace', () => trace);
+        return null;
+      }
+      const view = render(<WeaselProvider><Trace /><Log /></WeaselProvider>);
+      const log = view.getByRole('list', { name: /^Dispatches/ });
+      act(() => trace.push({ ...RECORD, input: { ...RECORD.input, eventKind: 'key', key: 'a' }, matched: [CANDIDATE], fired: 'arrange.open' }));
+      act(() => trace.push({ ...RECORD, input: { ...RECORD.input, eventKind: 'pointerdown' }, outcome: 'unhandled' }));
+      act(() => trace.push({ ...RECORD, input: { ...RECORD.input, eventKind: 'key', key: 'Escape' }, skipped: 'keymap' }));
+      const rows = [...log.children];
+      expect(rows.map((row) => row.querySelector('p')!.textContent)).toEqual([
+        'key Escape was taken by the open keymap: handled', 'key a ran arrange.open: handled',
+      ]);
+      expect(rows[0].querySelector('table')).toBeNull();
+    });
+  },
+);
