@@ -84,8 +84,9 @@ function wetDry(
 
 /** Options for `createReverbEffect`. */
 export interface ReverbEffectOptions {
-  /** The room: an impulse response, loaded or synthesized like any buffer, at any sample rate. One at another rate
-   *  than the context's is resampled to it, keeping its length and its level. */
+  /** The room: an impulse response, loaded or synthesized like any buffer, at any sample rate, with 1, 2 or 4
+   *  channels, the layouts a `ConvolverNode` takes; any other count throws a `RangeError`. One at another rate than
+   *  the context's is resampled to it, keeping its length and its level. */
   impulse: AudioBuffer;
   /** Default 0.3. */
   mix?: number;
@@ -98,8 +99,18 @@ export interface ReverbEffect extends InsertEffect, WetDryMix {
   readonly convolver: ConvolverNode;
 }
 
-/** Convolution reverb from an impulse buffer, with a wet/dry mix. */
+/** The channel counts a `ConvolverNode`'s buffer takes: mono, stereo, or true stereo. */
+const CONVOLVER_CHANNELS = [1, 2, 4];
+
+/** Convolution reverb from an impulse buffer, with a wet/dry mix. Throws a `RangeError` on an impulse whose channel
+ *  count a convolver cannot take, before any node is made. */
 export function createReverbEffect(ctx: BaseAudioContext, opts: ReverbEffectOptions): ReverbEffect {
+  // Before a node or a resample: a 3- or 6-channel impulse has no meaning as a convolution, and a downmix would
+  // invent a room.
+  const channels = opts.impulse.numberOfChannels;
+  if (!CONVOLVER_CHANNELS.includes(channels)) {
+    throw new RangeError(`@weasel-js/audio: a reverb impulse has 1, 2 or 4 channels, not ${channels}`);
+  }
   const convolver = ctx.createConvolver();
   // Before the buffer: the node reads `normalize` when the buffer is set.
   convolver.normalize = opts.normalize ?? true;

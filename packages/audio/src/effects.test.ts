@@ -88,6 +88,31 @@ describe('createReverbEffect', () => {
   });
 });
 
+describe('createReverbEffect channel layouts', () => {
+  it('takes an impulse of 1, 2 or 4 channels', () => {
+    for (const channels of [1, 2, 4]) {
+      const ctx = setup();
+      const impulse = ctx.createBuffer(channels, 48, 48000);
+      const fx = createReverbEffect(ctx as never, { impulse: impulse as never });
+      expect((fx.convolver as never as FakeConvolver).buffer).toBe(impulse);
+    }
+  });
+
+  it('refuses one of 3 or 6 before making a node or resampling it', () => {
+    for (const [channels, rate] of [[3, 48000], [6, 44100]]) {
+      const ctx = setup();
+      const made = { convolvers: 0, buffers: 0 };
+      const convolver = ctx.createConvolver.bind(ctx);
+      const buffer = ctx.createBuffer.bind(ctx);
+      const impulse = buffer(channels, 48, rate);
+      ctx.createConvolver = () => { made.convolvers += 1; return convolver(); };
+      ctx.createBuffer = (...args) => { made.buffers += 1; return buffer(...args); };
+      expect(() => createReverbEffect(ctx as never, { impulse: impulse as never })).toThrow(RangeError);
+      expect(made).toEqual({ convolvers: 0, buffers: 0 });
+    }
+  });
+});
+
 describe('createReverbEffect at another sample rate', () => {
   it('resamples an impulse recorded at another rate to the context rate, keeping its length', () => {
     const ctx = setup();

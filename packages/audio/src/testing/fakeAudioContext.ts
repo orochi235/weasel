@@ -165,9 +165,13 @@ export function createFakeAudioContext(): FakeAudioContext {
       Object.defineProperty(c, 'buffer', {
         enumerable: true,
         get: () => buffer,
-        set(b: { sampleRate?: number } | null) {
+        set(b: { sampleRate?: number; numberOfChannels?: number } | null) {
           if (b && b.sampleRate !== ctx.sampleRate) {
             throw new Error(`NotSupportedError: a ${b.sampleRate} Hz buffer on a ${ctx.sampleRate} Hz convolver`);
+          }
+          // And one of any channel count but 1, 2 or 4.
+          if (b && b.numberOfChannels !== undefined && ![1, 2, 4].includes(b.numberOfChannels)) {
+            throw new Error(`NotSupportedError: a ${b.numberOfChannels}-channel buffer on a convolver`);
           }
           buffer = b;
         },

@@ -9336,3 +9336,7 @@ Calls the lanes made without a ruling:
   output frame where none lies within half a step of the last source frame. Rescaling the whole buffer by a ratio of
   sums, which breaks down for noise summing near 0, and delaying the output, which shifts wet against dry, were the
   alternatives.
+- 2026-12-25 (the ruling's direction, audio.engine D48): `createReverbEffect` (and `createReverbNode` through it)
+  throws a `RangeError` on an impulse with other than 1, 2 or 4 channels, first, before a node is made or the buffer
+  resampled. `impulseResponse` keeps any channel count, its doc noting the convolver's limit. Downmixing, which would
+  invent a room, was the alternative.
