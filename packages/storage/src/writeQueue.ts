@@ -20,7 +20,7 @@ export interface WriteQueueOptions {
   stopped(): boolean;
   /** Called when the last write to `name` on its way to storage has landed or failed. */
   settled?(name: string): void;
-  /** Called after a flush, or a batch, leaves nothing queued or on its way. */
+  /** Called after a flush, a batch, or a discard leaves nothing queued or on its way. */
   drained?(): void;
 }
 
@@ -183,6 +183,7 @@ export function createWriteQueue(options: WriteQueueOptions): WriteQueue {
       queued.clear();
       timer.stop();
       stopRetrying();
+      queueMicrotask(tellDrained);
     },
   };
 }

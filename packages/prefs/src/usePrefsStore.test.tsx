@@ -295,6 +295,32 @@ describe('usePrefsStore', () => {
     }
   });
 
+  it('persists again on a remount after a newer version stopped the cache an unmount left with a rejected write', async () => {
+    const { storage, seen, backing } = counted();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const save = storage.set;
+    storage.set = () => Promise.reject(new Error('offline'));
+    const first = renderHook(() => usePrefsStore(SCHEMA, { storage, prefix: 'p.' }));
+    act(() => first.result.current.set('density', 100));
+    first.unmount();
+    await settle();
+    expect(seen.live).toBe(1);
+    storage.set = save;
+    // Another tab, running a newer build.
+    await act(async () => {
+      await createMemoryAdapter(backing).set('p.$version', 9);
+    });
+    await settle();
+    expect(seen.live).toBe(0);
+    backing.clear();
+    warn.mockRestore();
+    const again = renderHook(() => usePrefsStore(SCHEMA, { storage, prefix: 'p.' }));
+    act(() => again.result.current.set('density', 50));
+    again.unmount();
+    await settle();
+    expect(recordValue(backing.get('p.density'))).toBe(50);
+  });
+
   it('closes a store opened by a render that never mounted', async () => {
     const { storage, seen } = counted();
     const Throws = (): never => {
