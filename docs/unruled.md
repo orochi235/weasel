@@ -9540,3 +9540,15 @@ Calls the lanes made without a ruling:
   own start (`BusState.rampFrom`, `rampStart`, set by `setGain` from the level the previous ramp had reached, heard or
   not), not from the fader, which a mute or another bus's solo holds at 0. Voices and buses share one helper,
   `rampedValue` (`packages/audio/src/ramp.ts`). A second gain node as the audibility gate was the alternative.
+## Audit scour fix 1931 (2026-12-26): `Slider` drags
+
+- 2026-12-26 (the ruling's direction, scour fix 1931): thumbs a `Slider` moves together, a region's two or every one
+  under shift-all, find their landing by one search (`placeTogether`): the snapped landing at the request (an endless
+  end, a magnetic stop, even one that leaves them where they are), then the request cut to what the track, neighbors
+  and fixed `bounds` allow, on a step grid the stretches just back from it a few at a time, then the edge of legal
+  itself, found by halving and taken exactly on a limit; a thumb on an end of the finite range wins where it is nearer.
+  The cost no longer grows with the number of steps between the start and the request. The landing stays the nearest
+  for the track, neighbors, an ordered gap and fixed bounds. A `bounds` function is opaque, so past a stretch one
+  forbids the search may close on any legal edge of it, never an illegal one; so may shift-all on a non-linear track
+  with a step, where thumbs rounding by themselves can open and close an ordered gap many times. A start that is not
+  legal moves only to a legal landing at the request (ui.components.Slider.geometry D60, D49, D61, D55, D47, D56).

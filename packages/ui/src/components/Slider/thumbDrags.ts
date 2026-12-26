@@ -114,7 +114,8 @@ export function shiftAllRun<T extends Thumb>(press: ControlPress, at: SliderPres
   const boundsAt = thumbs.some((t) => t.bounds)
     ? (vs: readonly number[]) => thumbs.map((t, i) => resolveBounds(t, { thumbs: thumbs.map((u, k) => (k === i ? u : { ...u, value: vs[k]! })), index: i }, min, max, view))
     : undefined;
-  const shift = { valueToFraction, fractionToValue, min, max, ordered: constraint === 'ordered', snap, boundsAt };
+  const fixedBounds = thumbs.map((t, i) => (Array.isArray(t.bounds) ? resolveBounds(t, { thumbs, index: i }, min, max, view) : undefined));
+  const shift = { valueToFraction, fractionToValue, min, max, ordered: constraint === 'ordered', snap, boundsAt, fixedBounds };
   return editRun(edit, (to) => {
     const m = pointer.move(to.x, to.y);
     if (!m) return null;

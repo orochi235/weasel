@@ -1,13 +1,16 @@
 /**
  * Property test of thumbs moved together: whatever the step, scale, bounds, stops and endless ends, a region drag and a
- * shift-all drag leave every thumb where it may rest, or leave them all where they started.
+ * shift-all drag leave every thumb where it may rest, or leave them all where they started; and where legality is
+ * known exactly (fixed bounds, no stops pulling, no endless end, and for shift-all a linear track), they land no farther
+ * from the request than the nearest legal landing a brute-force walk of the grid finds.
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
+import { snapToStep } from '@weasel-js/quantity';
 import { runs, timeoutFor } from '../../pbt.fixture';
 import { restsAt } from './placeTogether';
 import { pairBounds, regionLimits, shiftedPair, type PairSpan, type RegionSnap } from './regionPlace';
-import { keepsApart, shiftedValues, type DragSpan, type TogetherSnap } from './thumbDragValues';
+import { gridValue, keepsApart, shiftedValues, type DragSpan, type ShiftScale, type TogetherSnap } from './thumbDragValues';
 import type { BoundsCtx, Thumb } from './types';
 import { AT_END } from './useSpan';
 
@@ -67,20 +70,31 @@ describe('thumbs moved together', () => {
         const snap: RegionSnap = { step, range: t.range, stops, endAt: t.endAt, pull: pulls ? 0.05 : 0 };
         const start = [values[pair[0]]!, values[pair[1]]!] as const;
         const fPair = [f[pair[0]]!, f[pair[1]]!] as const;
-        const out = shiftedPair({ thumbs, pair, values: start, f: fPair, limits, bounded: !!(b0 || b1), ordered, span }, shift, snap);
-        if (out[0] === start[0] && out[1] === start[1]) return;
-        const at = out.map(t.toFraction);
-        for (const v of out) expect(restsAt(v, t, t.range)).toBe(true);
-        expect(Math.abs(at[1]! - at[0]! - (fPair[1] - fPair[0]))).toBeLessThan(EPS);
-        at.forEach((x, k) => {
-          expect(x).toBeGreaterThanOrEqual(limits[k]![0] - EPS);
-          expect(x).toBeLessThanOrEqual(limits[k]![1] + EPS);
-        });
-        pairBounds(thumbs, pair, out, span).forEach(([lo, hi], k) => {
-          expect(at[k]!).toBeGreaterThanOrEqual(lo - EPS);
-          expect(at[k]!).toBeLessThanOrEqual(hi + EPS);
-        });
-        if (ordered) expect(keepsApart(start, out, step, t.min, t.max)).toBe(true);
+        const region = { thumbs, pair, values: start, f: fPair, limits, bounded: !!(b0 || b1), ordered, span };
+        const legal = (vs: readonly number[]): boolean => {
+          const at = vs.map(t.toFraction);
+          if (!vs.every((v) => restsAt(v, t, t.range))) return false;
+          if (Math.abs(at[1]! - at[0]! - (fPair[1] - fPair[0])) >= EPS) return false;
+          if (!at.every((x, k) => x >= limits[k]![0] - EPS && x <= limits[k]![1] + EPS)) return false;
+          if (!pairBounds(thumbs, pair, vs, span).every(([lo, hi], k) => at[k]! >= lo - EPS && at[k]! <= hi + EPS)) return false;
+          return !ordered || keepsApart(start, vs, step, t.min, t.max);
+        };
+        const out = shiftedPair(region, shift, snap);
+        const moved = out[0] !== start[0] || out[1] !== start[1];
+        if (moved) expect(legal(out)).toBe(true);
+        if (endless !== 'none' || step === undefined || pulls || typeof b0 === 'function' || typeof b1 === 'function' || !legal(start)) return;
+        // Every landing the grid gives the snapped thumb, the other carried the same track distance.
+        const onGrid = (v: number) => Math.abs(snapToStep(v, step, t.range[0]) - v) < 1e-9;
+        const j = !onGrid(start[0]) && onGrid(start[1]) ? 1 : 0;
+        const dOf = (vs: readonly number[]) => t.toFraction(vs[j]!) - fPair[j]!;
+        let best = Math.abs(shift);
+        for (let g = t.range[0]; g <= t.range[1] + 1e-9; g += step) {
+          const d = t.toFraction(g) - fPair[j]!;
+          if (d * shift < 0 || Math.abs(d) > Math.abs(shift)) continue;
+          const vs = [0, 1].map((k) => (k === j ? g : t.toValue(fPair[k]! + d)));
+          if (legal(vs)) best = Math.min(best, Math.abs(d - shift));
+        }
+        expect(Math.abs((moved ? dOf(out) : 0) - shift)).toBeLessThanOrEqual(best + 1e-6);
       },
     ), runs(RUNS));
   }, timeoutFor(RUNS, 2));
@@ -91,10 +105,28 @@ describe('thumbs moved together', () => {
       ({ endless, p, step, stops, ordered }, values, anchor, by) => {
         const t = trackOf(endless, p);
         const snap: TogetherSnap = { strict: false, stops, step, range: t.range, endAt: t.endAt };
-        const out = shiftedValues(values, anchor, anchor + by, { valueToFraction: t.toFraction, fractionToValue: t.toValue, min: t.min, max: t.max, ordered, snap });
-        if (out.every((v, i) => v === values[i])) return;
-        for (const v of out) expect(restsAt(v, t, t.range)).toBe(true);
-        if (ordered) expect(keepsApart(values, out, step, t.min, t.max)).toBe(true);
+        const scale: ShiftScale = { valueToFraction: t.toFraction, fractionToValue: t.toValue, min: t.min, max: t.max, ordered, snap };
+        const out = shiftedValues(values, anchor, anchor + by, scale);
+        const legal = (vs: readonly number[]) => !ordered || keepsApart(values, vs, step, t.min, t.max);
+        if (!out.every((v, i) => v === values[i])) {
+          for (const v of out) expect(restsAt(v, t, t.range)).toBe(true);
+          expect(legal(out)).toBe(true);
+        }
+        if (p !== 1 || endless !== 'none' || step === undefined) return;
+        // Walk every stretch of the grid back from the request, as far as the track lets the thumbs go: the first legal
+        // one is the nearest.
+        const starts = values.map(t.toFraction);
+        const r = Math.min(Math.max(anchor + by - anchor, -Math.min(...starts)), 1 - Math.max(...starts));
+        const landing = (d: number) => starts.map((f) => gridValue(t.toValue(f + d), snap));
+        const points = new Set<number>([r]);
+        for (const f of starts) {
+          for (let k = -1; k * step <= t.max; k++) {
+            const c = t.toFraction(t.range[0] + (k + 0.5) * step) - f;
+            if (Math.sign(c) === Math.sign(r) && Math.abs(c) <= Math.abs(r) + 1e-12) points.add(c - Math.sign(r) * 1e-10);
+          }
+        }
+        const nearest = [...points].sort((a, b) => Math.abs(b) - Math.abs(a)).filter((d) => d !== 0 && Math.sign(d) === Math.sign(r)).map(landing).find(legal) ?? values;
+        out.forEach((v, i) => expect(v).toBeCloseTo(nearest[i]!, 6));
       },
     ), runs(RUNS));
   }, timeoutFor(RUNS, 2));
