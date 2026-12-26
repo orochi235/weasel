@@ -16,7 +16,7 @@ Press Box in the palette (or R) and drag on empty canvas: a box labeled Drawn ap
 Draw box. Drag the small orange box toward the middle of the green one, and once its center comes within 24 pixels
 of the green box's center, it jumps so the two centers meet, and a mark appears there while you hold it. Drag a
 resize handle inward, and the box stops at 60 by 40. Then clear Editing: Select, Lasso, and Box leave the palette,
-the boxes still draw, and the wheel still pans. That is what a player gets.
+the Hand stays and turns active, the boxes still draw, and a drag or the wheel pans. That is what a player gets.
 
 A composer's canvas takes the feature beside the kit's presets, and a player's takes only its runtime half:
 
@@ -231,8 +231,10 @@ The example's app is a palette, a switch, a canvas, and the history beside it:
 --8<-- "stoat/src/steps/48-feature/Feature.tsx:tool-palette"
 ```
 
-With Editing on, the palette lists the kit's Select and Lasso from `SELECT_TOOLS` and the feature's Box from
-`BOX_TOOLS`. With it off, the canvas mounts none of them, the session it edits through turns read-only, so undo and
+With Editing on, the palette lists the kit's Select and Lasso from `SELECT_TOOLS`, the feature's Box from
+`BOX_TOOLS`, and the Hand from core's `VIEW_TOOLS`. With it off, the canvas mounts only the Hand, which `useToolFor`
+makes active, since a canvas picks its starting tool only as it mounts; turning Editing back on makes Select active
+again. With Editing off, the session it edits through turns read-only, so undo and
 redo refuse, and the history is disabled. `document.ts` holds the three boxes, `centers.ts` the snap source, and
 `Feature.css` the layout, in the theme's tokens. From step 47 the example imports, unchanged, `STOAT_PAINTERS` from
 `drawBox.ts`, `BOX_TOOL` from `tools.ts`, `BOX_ROUTING` and `BOX_PROPERTIES` from `properties.ts`, `BoxInsert`,
@@ -251,7 +253,8 @@ rounded painter drew it, not the kit's plain rectangle. The second draws with th
 box entry. The third drags Done to half the source's reach from Work's center and finds Done's fill where only a
 box centered there reaches. The fourth drags Start's corner to a quarter of its size and finds its fill where only
 a box held to 60 by 40 reaches. The fifth clears Editing, pins that Box leaves the palette, and pans by a box's
-width to find Start's fill where the pan put it, in a frame only the runtime half painted. The sixth moves Work,
+width to find Start's fill where the pan put it, in a frame only the runtime half painted. The sixth clears Editing,
+finds the Hand active, pans with a drag, and finds Select active again once Editing is back. The seventh moves Work,
 clears Editing, and finds that neither the history nor the undo key takes the move back until Editing is on again.
 The last sends the seam to each end in a narrow frame and finds the canvas and the history inside it. Every point
 comes from the document's poses, the view, and the source's reach.

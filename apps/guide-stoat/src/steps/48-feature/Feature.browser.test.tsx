@@ -152,6 +152,24 @@ it('draws the boxes with the runtime half alone, and offers no Box tool', async 
   await expect.poll(() => app.color({ x: center.x + start.pose.width, y: center.y })).toBe(start.fill);
 });
 
+it('leaves the hand in the palette with Editing off, active, so a drag pans; and Select again with it on', async () => {
+  const app = mount();
+  const start = boxOf(ID.start);
+  const current = (name: string) => app.tools(name)[0]?.getAttribute('aria-current');
+  await expect.poll(() => current('Select')).toBe('true');
+  fireEvent.click(app.editing());
+  await expect.poll(() => app.tools('Select')).toHaveLength(0);
+  await expect.poll(() => current('Hand')).toBe('true');
+
+  // A primary drag from Start's center pans by a box's width, so Start's fill shows that far along.
+  const center = app.screen(centerOf(start.pose));
+  app.drag(center, { x: center.x + start.pose.width, y: center.y });
+  await expect.poll(() => app.color({ x: center.x + start.pose.width, y: center.y })).toBe(start.fill);
+
+  fireEvent.click(app.editing());
+  await expect.poll(() => current('Select')).toBe('true');
+});
+
 it('refuses undo, from the history and from the keys, while Editing is off', async () => {
   const app = mount();
   const work = boxOf(ID.work);
