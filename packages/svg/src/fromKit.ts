@@ -144,7 +144,7 @@ export function svgNodesFromKit<TId extends string>(
     };
     const authored = content();
     if (authored.length === 0) return [];
-    return [...authored, ...copiesOf(node).map((transform): SvgGroupNode => ({ kind: 'group', transform, children: content() }))];
+    return [...authored, ...copiesOf(node).map((transform): SvgGroupNode => ({ kind: 'group', transform, children: content().map(asCopy) }))];
   };
   /** `id`'s ancestors, outermost first. */
   const ancestorsOf = (id: TId): SvgKitTreeNode[] => {
@@ -202,7 +202,7 @@ export function svgNodesFromKit<TId extends string>(
       return mark ? mark(id, g) : g;
     }
     // The clip travels with each copy, so it goes inside the transform.
-    const copied = (): SvgGroupNode[] => copies.map((transform) => ({ kind: 'group', transform, children: [content()] }));
+    const copied = (): SvgGroupNode[] => copies.map((transform) => ({ kind: 'group', transform, children: [asCopy(content())] }));
     const withCopies = (g: SvgGroupNode): SvgGroupNode => (copies.length === 0 ? g : { kind: 'group', children: [g, ...copied()] });
     if (isGroup) {
       const box = groupBoxLeaf(own, node.pose);
@@ -224,5 +224,38 @@ export function svgNodesFromKit<TId extends string>(
     const chain = ancestorsOf(id);
     out.push(...emit(id, paintAbove(chain), frameAbove(chain), false));
   }
+  nameCopies(out);
   return out;
+}
+
+/** `n` as a node of a copy: each node in it that is named names, as `copyOf`, the authored node it repeats. A copy
+ *  is emitted afresh, so nothing here is shared with the authored branch. */
+function asCopy<T extends SvgNode>(n: T): T {
+  const marked = n.id === undefined ? n : { ...n, copyOf: n.copyOf ?? n.id };
+  return marked.kind === 'group' ? { ...marked, children: marked.children.map(asCopy) } : marked;
+}
+
+/** Give each node of a copy an id of its own, `<source>-copy<n>`, clear of every other id written: SVG holds an id
+ *  once, and a reference to a repeated one is ambiguous. */
+function nameCopies(nodes: readonly SvgNode[]): void {
+  const used = new Set<string>();
+  const copies: SvgNode[] = [];
+  const visit = (n: SvgNode): void => {
+    if (n.copyOf !== undefined) copies.push(n);
+    else if (n.id !== undefined) used.add(n.id);
+    if (n.kind === 'group') n.children.forEach(visit);
+  };
+  nodes.forEach(visit);
+  const counts = new Map<string, number>();
+  for (const n of copies) {
+    const source = n.copyOf!;
+    let k = counts.get(source) ?? 0;
+    let id: string;
+    do {
+      id = `${source}-copy${++k}`;
+    } while (used.has(id));
+    counts.set(source, k);
+    used.add(id);
+    n.id = id;
+  }
 }

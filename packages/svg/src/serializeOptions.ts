@@ -90,7 +90,8 @@ export interface SerializeOptions {
    * draws: a path whose stroke other elements draw (a nib, per-vertex widths, an inner or outer
    * stroke) is written with them in a `<g>` that has the id and the path's fill, and those elements
    * state the stroke themselves. A node without an id is never asked. An `id` from `attrsOf` is left out, with a warning where it
-   * differs: the node keeps its own, which its animations refer to.
+   * differs: the node keeps its own, which its animations refer to. A node of a copy (`copyOf`) asked by its own id and
+   * given nothing takes what its source is given.
    */
   decorate?: {
     style?: string;

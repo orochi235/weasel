@@ -189,11 +189,13 @@ function nodeXml(
   // Hidden before it is decorated, so a decoration's `display` replaces the hidden one rather than doubling it.
   const shown = node.hidden ? hiddenXml(named) : named;
   if (id === undefined || !decorate) return shown;
-  const { id: renamed, ...attrs } = decorate.attrsOf?.(id) ?? {};
+  // A copy takes its source's decoration where none names it.
+  const of = node.copyOf;
+  const { id: renamed, ...attrs } = decorate.attrsOf?.(id) ?? (of !== undefined ? decorate.attrsOf?.(of) : undefined) ?? {};
   if (renamed !== undefined && renamed !== id && renamed !== scope + id) {
     warn(`the decoration of node "${id}" sets its id to "${renamed}"; the id stays, as what refers to the node names it`);
   }
-  const children = decorate.childrenOf?.(id);
+  const children = decorate.childrenOf?.(id) ?? (of !== undefined ? decorate.childrenOf?.(of) : undefined);
   return withDecoration(shown, attrs, children);
 }
 
