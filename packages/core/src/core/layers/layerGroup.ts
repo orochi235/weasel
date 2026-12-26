@@ -58,7 +58,7 @@ export interface LayerGroup {
   alpha?: number;
   /** 4×5 color matrix (row-major, 20 numbers) applied to the composited
    *  result. See `GroupDrawCommand.colorMatrix`. */
-  colorMatrix?: number[];
+  colorMatrix?: Float32Array | readonly number[];
   /** How the composited result joins the layers under it. Default
    *  `source-over`. See `GroupDrawCommand.composite`. */
   composite?: CompositeOp | BlendFactors;

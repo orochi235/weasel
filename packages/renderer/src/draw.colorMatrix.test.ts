@@ -4,6 +4,7 @@ import { _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import { createGLRecorder } from './testing/glRecorder';
 import { WeaselRenderer } from './WeaselRenderer';
 import type { DrawCommand } from './DrawCommand';
+import { IDENTITY_COLOR_MATRIX } from './state/identityColorMatrix';
 
 describe('WeaselRenderer.render — color matrix on text + image', () => {
   let recorder: ReturnType<typeof createGLRecorder>;
@@ -56,6 +57,22 @@ describe('WeaselRenderer.render — color matrix on text + image', () => {
     const matrixCalls = recorder.calls.filter((c) => c.name === 'uniformMatrix4fv');
     expect(matrixCalls.length).toBeGreaterThan(0);
     for (const c of matrixCalls) expect((c.args[2] as Float32Array)[0]).toBe(1);
+  });
+
+  it('takes an edited copy of IDENTITY_COLOR_MATRIX as a group color matrix, as it takes a number array', () => {
+    const typed = IDENTITY_COLOR_MATRIX.slice();
+    typed[0] = 0;
+    const text: DrawCommand = { kind: 'text', x: 0, y: 0, runs: [{ text: 'A', fontFamily: 'inter', fontSize: 32, fontWeight: 400, fontStyle: 'normal', fill: { paint: { kind: 'solid', color: '#fff' } }, letterSpacing: 0, underline: false, strikethrough: false, overline: false, baselineShift: 0 }], align: 'left', style: { fontFamily: 'inter', fontSize: 32 } };
+    const staged = (colorMatrix: Float32Array | readonly number[]) => {
+      recorder.reset();
+      r.render([{ kind: 'group', colorMatrix, children: [text] }]);
+      const upload = recorder.calls.find(
+        (c) => c.name === 'bufferSubData' && c.args[0] === recorder.gl.ARRAY_BUFFER,
+      )!;
+      return Array.from((upload.args[2] as Float32Array).slice(2, 6));
+    };
+    expect(staged(typed)).toEqual([0, 1, 1, 1]);
+    expect(staged(NO_RED)).toEqual([0, 1, 1, 1]);
   });
 
   it('stages each text command in its own color, its fill opacity and group alpha folded in', () => {

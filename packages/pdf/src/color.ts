@@ -19,9 +19,9 @@ export function foldUnclamped(rgba: readonly [number, number, number, number], m
 }
 
 /** `inner` applied first, then `outer`: the order the renderer's group stack composes them in. */
-export function composeMatrix(outer: readonly number[] | null, inner: readonly number[] | undefined): number[] | null {
+export function composeMatrix(outer: readonly number[] | null, inner: ArrayLike<number> | undefined): number[] | null {
   if (!inner) return outer ? [...outer] : null;
-  if (!outer) return [...inner];
+  if (!outer) return Array.from(inner);
   return composeColorMatrix(outer, inner, new Array<number>(20));
 }
 

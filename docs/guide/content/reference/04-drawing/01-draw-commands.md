@@ -106,7 +106,7 @@ leaves them as given; a gradient or pattern fill contributes only its opacity.
 | `children` | `DrawCommand[]` | | Drawn in order. |
 | `transform` | `GlMat3` | identity | Maps the children into the parent's space. |
 | `alpha` | `number` | 1 | Multiplies every child's alpha. |
-| `colorMatrix` | `number[]` | identity | A 4×5 matrix, row-major, 20 numbers: `out = M₄ₓ₄ · in + bias`, on straight RGBA in 0..1. |
+| `colorMatrix` | `Float32Array \| readonly number[]` | identity | A 4×5 matrix, row-major, 20 numbers: `out = M₄ₓ₄ · in + bias`, on straight RGBA in 0..1. |
 | `clip` | `Path` | none | The children paint only inside it. On a group with `effects`, `isolate`, or its own `composite`, it cuts the finished surface instead. |
 | `effects` | `readonly Effect[]` | none | Full-screen passes over this group's own pixels, in order, before it is composited. |
 | `isolate` | `boolean` | `false` | Draw the children into a buffer of their own and composite it once. |

@@ -54,8 +54,9 @@ export interface GroupDrawCommand {
   /**
    * Optional 4×5 color matrix (row-major, 20 numbers) — `out = M₄ₓ₄ * in + bias`.
    * Accumulated multiplicatively down the group stack. Defaults to identity.
+   * `IDENTITY_COLOR_MATRIX.slice()`, edited, is one.
    */
-  colorMatrix?: number[];
+  colorMatrix?: Float32Array | readonly number[];
   /** Optional clip path. When set, the renderer rasterizes this path into
    *  the stencil buffer before drawing `children`; the children paint only
    *  where the clip covers. Nested groups with clips intersect — a child
