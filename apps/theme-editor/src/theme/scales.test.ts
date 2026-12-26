@@ -32,6 +32,33 @@ describe('scaleTable', () => {
     expect(table.columns.every((c) => !Object.hasOwn(c.values, 'md'))).toBe(true);
   });
 
+  describe('with every step pinned flat, so no final value depends on an axis', () => {
+    const valuesBy = (def: ThemeDefinition) =>
+      Object.fromEntries(scaleTable(def, lookupOf(def), 'space').columns.map((c) => [c.label, c.values]));
+
+    it('still gives a column per density where the steps differ, and no cell for a step the scale lacks there', () => {
+      const def = {
+        name: 'dense',
+        axes: { density: { default: 'comfortable', values: { comfortable: {}, compact: {} } } },
+        scales: { space: { steps: { by: 'density', comfortable: ['sm', 'lg'], compact: ['sm'] }, base: 4, step: 4 } },
+        pins: { 'space-sm': { value: '4px', type: 'dimension' }, 'space-lg': { value: '24px', type: 'dimension' } },
+      } as unknown as ThemeDefinition;
+      expect(scaleTable(def, lookupOf(def), 'space').steps).toEqual(['sm', 'lg']);
+      expect(valuesBy(def)).toEqual({ 'density=comfortable': { sm: '4px', lg: '24px' }, 'density=compact': { sm: '4px' } });
+    });
+
+    it('gives a column per mode when each mode has different steps', () => {
+      const def = {
+        name: 'moded',
+        axes: { mode: { default: 'dark', values: { dark: {}, light: {} } } },
+        scales: { space: { steps: { by: 'mode', light: ['sm'], dark: ['lg'] }, base: 4, step: 4 } },
+        pins: { 'space-sm': { value: '4px', type: 'dimension' }, 'space-lg': { value: '8px', type: 'dimension' } },
+      } as unknown as ThemeDefinition;
+      expect(scaleTable(def, lookupOf(def), 'space').steps).toEqual(['lg', 'sm']);
+      expect(valuesBy(def)).toEqual({ 'mode=dark': { lg: '8px' }, 'mode=light': { sm: '4px' } });
+    });
+  });
+
   describe('where two scales make one token', () => {
     const pins = { 'space-grid-sm': { value: '1px', type: 'dimension' }, 'type-body-sm': { value: '1px', type: 'dimension' } } as const;
 
