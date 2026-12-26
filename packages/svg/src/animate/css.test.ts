@@ -221,6 +221,21 @@ describe('serializeCssAnimatedSvg', () => {
     expect([...keyframes(out, 'a-stroke-dashoffset').matchAll(/stroke-dashoffset: ([-\d.]+)/g)].map((m) => m[1])).toEqual(['-0.25', '-0.25']);
   });
 
+  it('skips, warning, a dash track on a node whose trim is drawn as the dash, and keeps it where the trim is refused', () => {
+    const warnings: string[] = [];
+    const dash = [{ t: 0, value: [4, 2] }, { t: 1000, value: [8, 2] }];
+    const marked = { ...path('m'), stroke: { paint: { kind: 'solid', color: '#000' }, width: 2, markerEnd: 'arrow' } } as SvgNode;
+    const out = serializeCssAnimatedSvg([path('a'), marked], clipOf({
+      'a.trim.end': [{ t: 0, value: 0 }, { t: 1000, value: 1 }], 'a.stroke-dasharray': dash, 'a.stroke-dashoffset': [{ t: 0, value: 0 }, { t: 1000, value: 3 }],
+      'm.trim.end': [{ t: 0, value: 0 }, { t: 1000, value: 1 }], 'm.stroke-dasharray': dash,
+    }), { onWarn: (m) => warnings.push(m) });
+    expect(warnings).toContain("#a's stroke-dasharray track gives way to its trim, which is drawn as a dash; it is skipped");
+    expect(warnings).toContain("#a's stroke-dashoffset track gives way to its trim, which is drawn as a dash; it is skipped");
+    expect(out.match(/@keyframes a-stroke-dasharray/g)).toHaveLength(1);
+    expect(keyframes(out, 'a-stroke-dasharray')).not.toContain('stroke-dasharray: 4 2');
+    expect(keyframes(out, 'm-stroke-dasharray')).toContain('stroke-dasharray: 4 2');
+  });
+
   it('skips with a warning a trim on a node not written as one path', () => {
     const warnings: string[] = [];
     const group = { kind: 'group', id: 'g', children: [path('a')] } as SvgNode;

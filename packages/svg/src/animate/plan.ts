@@ -245,6 +245,8 @@ export function pathsIn(nodes: readonly SvgNode[], out = new Map<string, SvgPath
   return out;
 }
 
+const DASH_PROPS: ReadonlySet<string> = new Set(['stroke-dasharray', 'stroke-dashoffset']);
+
 const bareStroke = ({ trim: _trim, dash: _dash, dashOffset: _offset, ...rest }: SvgStroke): SvgStroke => rest;
 
 /** Why a trim on `id`, whose edges' tracks are `tracks`, cannot be drawn as a dash; null where it can. */
@@ -300,7 +302,14 @@ function withTrimsAsDashes(
     kept.add(id);
     if (node!.stroke!.dash?.length) warn(strokeLossWarning(`#${id}`, ['dashes']));
   }
-  const tracks = clip.tracks.filter((t) => !refused.has(trimmedIdOf(t) ?? ''));
+  // One dash cannot draw both: a node's own dash tracks give way to its trim, as its own dash does.
+  const tracks = clip.tracks.filter((t) => {
+    if (refused.has(trimmedIdOf(t) ?? '')) return false;
+    const split = t.kind === 'sampled' && t.target !== undefined ? targetOf(t.target) : null;
+    if (!split || !kept.has(split[0]) || !DASH_PROPS.has(split[1])) return true;
+    warn(`#${split[0]}'s ${split[1]} track gives way to its trim, which is drawn as a dash; it is skipped`);
+    return false;
+  });
   const restOf = (id: string) => {
     const node = paths.get(id);
     return node && trimEdgesOf(node);

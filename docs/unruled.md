@@ -17,6 +17,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   (svg.animate D52).
 - 2026-12-25 (the ruling's direction, scour fix 1885): a clip whose duration is null is written as one pass to its last
   key, holding its last value, whatever its `loop` says (svg.animate D79).
+- 2026-12-25 (the ruling's direction, scour fix 1885): where a node's trim is drawn as a dash, its own
+  stroke-dasharray and stroke-dashoffset tracks are skipped with a warning, as its static dash is; where the trim is
+  refused or starts after the pass, they stay (svg.animate D60).
 
 ## Audit scour fix 1836 (2026-12-25): the schema editor's drags and selection
 
