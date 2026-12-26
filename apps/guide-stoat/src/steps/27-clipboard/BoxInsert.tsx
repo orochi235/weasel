@@ -28,8 +28,11 @@ export function BoxInsert({ scene }: PresetComponentProps) {
   // group this canvas has entered, if it takes one, else the page under `at`, with the way a world pose becomes a
   // pose in that parent's frame. Off every page it lands at the top of the tree, on the boxes layer, since the layer a
   // top-level site answers can be the backdrop's.
-  const siteFor = (at?: { x: number; y: number }) => {
-    const site = insertSite(scene, { at, into: deps.get('insertInto')?.get(), canDropInto: deps.get('canDropInto') });
+  const siteFor = (at?: { x: number; y: number }, parent?: string | null) => {
+    const site = insertSite(scene, {
+      at, into: deps.get('insertInto')?.get(), canDropInto: deps.get('canDropInto'),
+      ...(parent !== undefined ? { parent } : {}),
+    });
     return { site, layer: site.parent === null ? 'boxes' : site.layer };
   };
   useDepSource('insert', (below): InsertDep => ({
@@ -44,7 +47,9 @@ export function BoxInsert({ scene }: PresetComponentProps) {
       // the kit gathers the style params, the stroke's width among them, under `style`.
       const { label: text, style } = extras as { label?: unknown; style?: InsertStyle };
       const { x, y, width, height } = bounds;
-      const { site, layer } = siteFor(ends?.site ?? ends?.start ?? { x, y });
+      const { site, layer } = siteFor(ends?.site ?? ends?.start ?? { x, y }, ends?.parent);
+      // A replay pins the parent its first commit landed in: gone, or refusing the box, it takes none.
+      if (site.refused) return null;
       // A locked layer takes no box: null tells the insert it was refused, and the selection the press cleared comes
       // back.
       if (scene.layers.find((l) => l.id === layer)?.locked) return null;

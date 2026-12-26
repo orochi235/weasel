@@ -38,7 +38,10 @@ export function BoxInsert({ scene }: PresetComponentProps) {
         at: ends?.site ?? ends?.start ?? { x, y },
         into: registry.get('insertInto')?.get(),
         canDropInto: registry.get('canDropInto'),
+        ...(ends?.parent !== undefined ? { parent: ends.parent } : {}),
       });
+      // A replay pins the parent its first commit landed in: gone, or refusing the box, it takes none.
+      if (site.refused) return null;
       const layer = site.parent === null ? 'boxes' : site.layer;
       // A locked layer takes no box: null tells the drag its insert was refused.
       if (scene.layers.find((l) => l.id === layer)?.locked) return null;

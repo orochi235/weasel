@@ -35,7 +35,6 @@ export function BoxInsert({ scene }: PresetComponentProps) {
       // The box tool's options arrive as params of the insert: a kind of Stoat's own carries every param through, and
       // the kit gathers the style params, the stroke's width among them, under `style`.
       const { label: text, style } = extras as { label?: unknown; style?: InsertStyle };
-      const id = scene.mintId();
       const { x, y, width, height } = bounds;
       // Where a new node lands: the group the canvas has entered, unless it refuses the box, and otherwise the page
       // under the point the drag began at. `local` makes a world pose one in that parent's frame. Off every page and
@@ -43,7 +42,11 @@ export function BoxInsert({ scene }: PresetComponentProps) {
       const site = insertSite(scene, {
         at: ends?.site ?? ends?.start ?? { x, y },
         into: deps.get('insertInto')?.get(), canDropInto: deps.get('canDropInto'),
+        ...(ends?.parent !== undefined ? { parent: ends.parent } : {}),
       });
+      // A replay pins the parent its first commit landed in: gone, or refusing the box, it takes none.
+      if (site.refused) return null;
+      const id = scene.mintId();
       // Painted in the colors the insert carries, as a stencil's does, and otherwise in the preferences' colors, read
       // as the box is made.
       const box: BoxData = {
