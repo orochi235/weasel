@@ -4,10 +4,11 @@ import type { Lookup } from '@weasel-js/theme/engine';
 import { Button } from '@weasel-js/ui/components/Button';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import styles from '../ThemeEditor.module.css';
-import { deriveDraft, draftChain, type DerivedDraft, type ModeView } from '../theme/draft';
+import { draftChain, type DerivedDraft } from '../theme/draft';
 import { issuesAt, ratioText } from '../theme/issues';
 import { clearPinAt, setSemantic } from '../theme/model';
-import { NO_TARGETS, rampStepsFor, ruleTargets, semanticRows, type RuleTargets, type SemanticRowView } from '../theme/semantics';
+import { ruleSearch, type RuleSearch } from '../theme/ruleSearch';
+import { rampStepsWhere, semanticRows, type SemanticRowView } from '../theme/semantics';
 import { SemanticDrawer } from './SemanticDrawer';
 
 export interface SemanticsLayerProps {
@@ -24,33 +25,29 @@ function contrastText({ ratio, min, unmeasured }: NonNullable<SemanticRowView['w
   return [...measured, ...(unmeasured > 0 ? [`${unmeasured} unmeasured`] : [])].join(', ');
 }
 
+/** The rule the drawer edits: the draft's, else the last derivation's while the draft lacks it. */
+const ruleOf = (chain: ThemeDefinition, derived: DerivedDraft, name: string) =>
+  getOwn(chain.semantics ?? {}, name) ?? getOwn(derived.merged.semantics ?? {}, name)!;
+
 export function SemanticsLayer({ draft, derived, lookup, highlight, onChange }: SemanticsLayerProps) {
   const rows = useMemo(() => semanticRows(draft, derived.merged, derived.views), [draft, derived]);
   // The drawer edits the draft itself, which may not derive yet; `derived` can be an older version.
   const chain = useMemo(() => draftChain(draft, lookup, derived), [draft, lookup, derived]);
-  // The steps a rule for `name` can land on, less those that read it.
-  const ramps = useMemo(() => (name: string) => (where: Readonly<Record<string, string>>) => rampStepsFor(chain, name, where), [chain]);
+  // Each ramp's steps where a rule applies, as the definition declares them.
+  const ramps = useMemo(() => (where: Readonly<Record<string, string>>) => rampStepsWhere(chain, where), [chain]);
   const [selected, setSelected] = useState<string | null>(null);
-  // What the open rule can point at, judged at the selections where the branch being edited applies. A branch of an
-  // axis the workbench is not showing is derived at that value on its own.
-  const targets = useMemo(() => {
-    const cache = new Map<string, RuleTargets>();
-    return (name: string) => (where: Readonly<Record<string, string>>): RuleTargets => {
+  // What the open rule can start on and take, found by deriving the draft with each candidate written at the branch
+  // being edited, at every selection where it applies; kept per draft, name and branch.
+  const search = useMemo(() => {
+    const cache = new Map<string, RuleSearch>();
+    return (name: string, implied: string | undefined) => (where: Readonly<Record<string, string>>): RuleSearch => {
       const key = `${name}\u0000${JSON.stringify(where)}`;
-      const held = cache.get(key);
-      if (held) return held;
-      const agrees = (v: ModeView) => Object.entries(where).every(([axis, value]) => getOwn(v.selection, axis) === value);
-      let views = derived.views.filter(agrees);
-      if (views.length === 0) {
-        try {
-          views = deriveDraft(draft, lookup, { ...derived.primary.selection, ...where }).views.filter(agrees);
-        } catch {
-          views = [];
-        }
+      let held = cache.get(key);
+      if (!held) {
+        held = ruleSearch({ draft, lookup, chain, name, rule: ruleOf(chain, derived, name), where, implied });
+        cache.set(key, held);
       }
-      const out = views.length === 0 ? NO_TARGETS : ruleTargets(name, chain, views);
-      cache.set(key, out);
-      return out;
+      return held;
     };
   }, [draft, lookup, derived, chain]);
   const ref = useRef<HTMLDivElement>(null);
@@ -149,12 +146,12 @@ export function SemanticsLayer({ draft, derived, lookup, highlight, onChange }: 
         <SemanticDrawer
           key={open.name}
           name={open.name}
-          rule={getOwn(chain.semantics ?? {}, open.name) ?? getOwn(derived.merged.semantics ?? {}, open.name)!}
+          rule={ruleOf(chain, derived, open.name)}
           row={open}
           axes={chain.axes ?? {}}
-          ramps={ramps(open.name)}
+          ramps={ramps}
           semantics={rows.map((r) => r.name)}
-          targets={targets(open.name)}
+          search={search(open.name, open.type)}
           issues={issuesOf(open.name)}
           onRule={(rule, key) => onChange(setSemantic(draft, open.name, rule), key)}
           onRevert={() => revert(open.name)}

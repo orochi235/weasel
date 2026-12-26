@@ -1,6 +1,6 @@
 import { getOwn } from '@weasel-js/registry';
-import { isByAxis, type AxisChoice, type ThemeDefinition, type Varying } from '@weasel-js/theme';
-import { contrast, declaredSteps, refTarget, solidHex, type SemanticRule } from '@weasel-js/theme/engine';
+import type { AxisChoice, RawToken, ThemeDefinition, Varying } from '@weasel-js/theme';
+import { contrast, solidHex, type DeriveResult, type SemanticRule } from '@weasel-js/theme/engine';
 import type { ModeView } from './draft';
 import { leafAt, ownPinAt, pinApplies, ruleProblemOf, ruleSummary, stepOf } from './model';
 import { stepsWhere } from './ramps';
@@ -30,166 +30,17 @@ export function rampStepsWhere(chain: ThemeDefinition, where: Readonly<Record<st
   return Object.fromEntries(Object.entries(chain.ramps ?? {}).map(([name, entry]) => [name, stepsWhere(entry, chain, where)]));
 }
 
-/** The first ramp with a step to take, and its steps. */
-const firstRamp = (ramps: Ramps) => Object.entries(ramps).find(([, steps]) => steps.length > 0);
-
-/** The other semantics each rule kind can point at where the edited rule applies, in definition order. */
-export interface RuleTargets {
-  /** Those that end on a ramp step at every such selection, which an offset needs to count from. */
-  readonly offsetFrom: readonly string[];
-  /** Those that are a solid color at every such selection, which a contrast rule can measure against. */
-  readonly surfaces: readonly string[];
-  /** Those with a token at every such selection, which a reference can name. */
-  readonly refs: readonly string[];
-  /** Those of `offsetFrom` that end on a ramp of one step at some such selection, where only an offset of 0 lands. */
-  readonly lone?: readonly string[];
-}
-
-export const NO_TARGETS: RuleTargets = { offsetFrom: [], surfaces: [], refs: [] };
-
-/** Every value `v` holds in any branch. */
-const leavesOf = <T>(v: Varying<T> | undefined): T[] =>
-  v === undefined ? [] : isByAxis(v) ? Object.entries(v).flatMap(([k, x]) => (k === 'by' ? [] : leavesOf(x as Varying<T>))) : [v as T];
-
-/** The token a reference names as derive follows it: `color.a` names `a`. */
-const refName = (ref: string): string => refTarget(`{${ref}}`) ?? ref;
-
-/**
- * The tokens `name`'s own entries in `chain` read directly, as derive follows them: its semantic rule's targets (a
- * reference, a literal that is an alias, an offset's origin, a contrast's surfaces, and the ramp steps a step or contrast
- * rule can land on, whose pins may read further), and what its pin or component refers to.
- */
-function readsOf(chain: ThemeDefinition, name: string): string[] {
-  const out: string[] = [];
-  const stepsOf = (ramp: string) => declaredSteps(getOwn(chain.ramps ?? {}, ramp), chain).map((step) => `${ramp}-${step}`);
-  for (const r of leavesOf(getOwn(chain.semantics ?? {}, name))) {
-    // A rule derive cannot read produces nothing, so it reads nothing.
-    if (ruleProblemOf(r) !== undefined) continue;
-    if ('ref' in r) out.push(refName(r.ref));
-    if ('value' in r && typeof r.value === 'string' && refTarget(r.value) !== null) out.push(refTarget(r.value)!);
-    if ('from' in r) out.push(refName(r.from));
-    if ('contrast' in r) out.push(...r.contrast.against.map(refName), ...stepsOf(r.ramp));
-    else if ('step' in r) out.push(...leavesOf<string>(r.step).map((s) => `${r.ramp}-${s}`));
-  }
-  for (const v of [...leavesOf<unknown>(getOwn(chain.pins ?? {}, name)), ...leavesOf<unknown>(getOwn(chain.components ?? {}, name))]) {
-    const value = v !== null && typeof v === 'object' && 'value' in v ? (v as { value: unknown }).value : v;
-    const target = typeof value === 'string' ? refTarget(value) : null;
-    if (target !== null) out.push(target);
-  }
-  return out;
-}
-
-/** Whether `from` reads `target`, directly or through what it reads: a rule naming it would close a cycle. */
-function reaches(chain: ThemeDefinition, from: string, target: string): boolean {
-  const seen = new Set<string>();
-  const stack = [from];
-  while (stack.length > 0) {
-    const n = stack.pop()!;
-    if (n === target) return true;
-    if (seen.has(n)) continue;
-    seen.add(n);
-    stack.push(...readsOf(chain, n));
-  }
-  return false;
-}
-
-/** {@link rampStepsWhere} for a rule of `name`: each ramp's steps there, less those that read `name`, as a step pinned to
- *  it does, since a rule landing on one would close a cycle. A ramp left with no step stays, empty. */
-export function rampStepsFor(chain: ThemeDefinition, name: string, where: Readonly<Record<string, string>>): Ramps {
-  return Object.fromEntries(
-    Object.entries(rampStepsWhere(chain, where)).map(([ramp, steps]) => [ramp, steps.filter((step) => !reaches(chain, `${ramp}-${step}`, name))]),
-  );
+/** What the rule of `name` produced in `result`, beneath any pin over it; undefined when it produced nothing. */
+export function ruleOutput(result: DeriveResult, name: string): RawToken | undefined {
+  const p = getOwn(result.provenance, name);
+  if (p?.layer !== 'semantics') return undefined;
+  return p.pinned ? p.generated : getOwn(result.tokens, name);
 }
 
 /** The resolved color of `name` in `v`, only where this draft derived a token for it: the baked theme leaves out a token
  *  that failed, and the resolved one then falls through to what the parent theme gives, which derive never measures. */
 function derivedColor(v: ModeView, name: string): string | undefined {
   return getOwn(v.result.tokens, name) === undefined ? undefined : (v.resolved as Readonly<Record<string, string>>)[`--wzl-${name}`];
-}
-
-/**
- * What a rule for `name` can point at, judged in `views`: the derivations at the selections where the rule applies. A
- * semantic that reads `name` is left out of every list, since naming it would make derive throw a cycle.
- */
-export function ruleTargets(name: string, chain: ThemeDefinition, views: readonly ModeView[]): RuleTargets {
-  const others = Object.keys(chain.semantics ?? {}).filter((n) => n !== name && !reaches(chain, n, name));
-  const everywhere = (test: (v: ModeView, n: string) => boolean) => (views.length === 0 ? [] : others.filter((n) => views.every((v) => test(v, n))));
-  const resolved = (v: ModeView, n: string) => derivedColor(v, n);
-  const offsetFrom = everywhere((v, n) => stepOf(n, v.result) !== undefined);
-  // The ramp a step token belongs to there, by the steps each ramp has at that selection.
-  const rampLength = (v: ModeView, token: string) =>
-    Object.entries(rampStepsWhere(chain, v.selection)).find(([ramp, steps]) => steps.some((step) => `${ramp}-${step}` === token))?.[1].length;
-  const lone = offsetFrom.filter((n) => views.some((v) => (rampLength(v, stepOf(n, v.result)!) ?? 0) <= 1));
-  return {
-    offsetFrom,
-    lone,
-    surfaces: everywhere((v, n) => {
-      const hex = resolved(v, n);
-      return hex !== undefined && solidHex(hex) !== undefined;
-    }),
-    refs: everywhere((v, n) => getOwn(v.result.tokens, n) !== undefined),
-  };
-}
-
-/** Why a rule of `kind` cannot be written here, or undefined when it can. */
-export function ruleKindProblem(kind: RuleKind, ramps: Ramps, targets: RuleTargets): string | undefined {
-  const noRamp = firstRamp(ramps) === undefined ? 'No ramp has a step to take here' : undefined;
-  if (kind === 'step') return noRamp;
-  if (kind === 'contrast') return noRamp ?? (targets.surfaces.length === 0 ? 'No other semantic is a solid color here to measure against' : undefined);
-  if (kind === 'offset') return targets.offsetFrom.length === 0 ? 'No other semantic ends on a ramp step here' : undefined;
-  if (kind === 'ref') return noRamp !== undefined && targets.refs.length === 0 ? 'There is no ramp step or other semantic to refer to here' : undefined;
-  return undefined;
-}
-
-/** The rule kinds a picker offers, each that cannot be written here disabled with the reason. */
-export function ruleKindOptions(ramps: Ramps, targets: RuleTargets) {
-  return RULE_KINDS.map((k) => {
-    const problem = ruleKindProblem(k.value, ramps, targets);
-    return problem === undefined ? k : { ...k, disabled: true, disabledReason: problem };
-  });
-}
-
-/** Whether `rule` lands on a ramp step, which makes it a color whatever type it states: a step, offset or contrast rule, or a
- *  reference to a step of one of `ramps`. */
-function landsOnRamp(rule: SemanticRule, ramps: Ramps): boolean {
-  if ('step' in rule || 'offset' in rule || 'contrast' in rule) return true;
-  if (!('ref' in rule) || typeof rule.ref !== 'string') return false;
-  const target = refName(rule.ref);
-  return Object.entries(ramps).some(([ramp, steps]) => steps.some((step) => `${ramp}-${step}` === target));
-}
-
-/**
- * A new rule of `kind` on the first target it can use, carrying over the type, description and check of the one it
- * replaces. The type carried is the one `current` states, else the one it implies: color where it lands on a ramp step,
- * else `implied`, the type derive gave its token. Throws for a kind {@link ruleKindProblem} says cannot be written here.
- */
-export function defaultRule(kind: RuleKind, current: SemanticRule, ramps: Ramps, targets: RuleTargets, implied?: string): SemanticRule {
-  const problem = ruleKindProblem(kind, ramps, targets);
-  if (problem !== undefined) throw new Error(`cannot start a ${kind} rule: ${problem}`);
-  const known = current.type ?? (landsOnRamp(current, ramps) ? 'color' : implied);
-  const common = {
-    ...(known !== undefined ? { type: known } : {}),
-    ...(current.description !== undefined ? { description: current.description } : {}),
-    ...(current.check !== undefined ? { check: current.check } : {}),
-  };
-  // A rule landing on a ramp step makes a color, and refuses any other type.
-  const { type, ...untyped } = common;
-  const onRamp = { ...untyped, ...(type === 'color' ? { type } : {}) };
-  const first = firstRamp(ramps);
-  switch (kind) {
-    case 'step':
-      return { ...onRamp, ramp: first![0], step: first![1][0]! };
-    case 'offset':
-      // One step away is on the ramp whichever end the origin is at, unless the ramp has only that step.
-      return { ...onRamp, from: targets.offsetFrom[0]!, offset: targets.lone?.includes(targets.offsetFrom[0]!) ? 0 : 1, dir: 'away' };
-    case 'contrast':
-      return { ...onRamp, ramp: first![0], contrast: { min: 4.5, against: [targets.surfaces[0]!] } };
-    case 'ref':
-      // On a ramp step it is a color, as the other kinds landing there are; on another semantic it keeps the type.
-      return first ? { ...onRamp, ref: `${first[0]}-${first[1][0]}` } : { ...common, ref: targets.refs[0]! };
-    case 'literal':
-      return { ...common, value: '' };
-  }
 }
 
 export interface ContrastCheck {
