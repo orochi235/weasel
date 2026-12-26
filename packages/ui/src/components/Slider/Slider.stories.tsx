@@ -399,10 +399,11 @@ function evenlySpacedThumbs(n: number, min: number, max: number): Thumb[] {
   return Array.from({ length: n }, (_, i) => ({ value: lerp(min, max, i / (n - 1)) }));
 }
 
-/** `thumbs` with one more, halfway across the widest gap between neighboring values or a value and an end, and
- *  placed in the list before the first thumb above it, so a list in value order stays in value order. */
+/** `thumbs` with one more, halfway across the widest gap between neighboring finite values or a value and an end, and
+ *  placed in the list before the first thumb above it, so a list in value order stays in value order. A thumb at an
+ *  endless end bounds no gap: its midpoint with anything is infinite. */
 function withThumbInWidestGap(thumbs: readonly Thumb[], min: number, max: number): Thumb[] {
-  const edges = [min, ...thumbs.map((t) => t.value).sort((a, b) => a - b), max];
+  const edges = [min, ...thumbs.map((t) => t.value).filter(Number.isFinite).sort((a, b) => a - b), max];
   let at = 0;
   for (let i = 1; i < edges.length - 1; i++) if (edges[i + 1]! - edges[i]! > edges[at + 1]! - edges[at]!) at = i;
   const value = (edges[at]! + edges[at + 1]!) / 2;

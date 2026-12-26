@@ -113,6 +113,17 @@ describe('Slider Playground story, its range edited', () => {
   });
 });
 
+describe('Slider Playground story, endless', () => {
+  it('adds a thumb in a finite gap, not on a thumb at the endless end', () => {
+    render(<PlaygroundHost endless="max" />);
+    fireEvent.keyDown(screen.getAllByRole('slider')[2]!, { key: 'End' });
+    fireEvent.click(screen.getByRole('button', { name: /Add/ }));
+    const [a, b, c, d] = values();
+    expect([a, b, c]).toEqual([0, 0.5, 0.75]);
+    expect(d).toBeGreaterThan(1);
+  });
+});
+
 describe('Slider Playground story, its constraint switched', () => {
   it('puts thumbs that crossed while free in value order when switched to ordered', () => {
     const { rerender } = render(<PlaygroundHost constraint="free" />);
