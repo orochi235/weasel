@@ -84,7 +84,8 @@
   overflow: visible;
 }
 
-.segmented[data-overflow='menu'][data-orientation='vertical'] {
+/* Its padding and borders: a segmented bar scrolls or opens a menu, either of which makes it `border-box`. */
+.segmented[data-orientation='vertical'] {
   --bar-side-edges: calc(2 * var(--wzl-space-1) + 2px);
 }
 
