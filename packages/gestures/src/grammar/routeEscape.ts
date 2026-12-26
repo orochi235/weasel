@@ -39,7 +39,8 @@ function quoteEnd(text: string, open: number): number {
  *  `keyDown()?shift)` is the `)` key, optional Shift. Returns undefined when no `)` closes it. */
 export function readArgSlot(rest: string, mime: boolean): { end: number; text: string; literal: boolean } | undefined {
   const escapes = mime ? MIME_ESCAPES : ARG_ESCAPES;
-  const closes = (i: number): boolean => /^\s*(?:[+?=]|$)/.test(rest.slice(i + 1));
+  // What may follow the slot: a target's whole `=>`, a sigil, or the end. A bare `=` is the arg's own.
+  const closes = (i: number): boolean => /^\s*(?:[+?]|=>|$)/.test(rest.slice(i + 1));
   let first = -1;
   for (let i = 1; i < rest.length; i++) {
     const c = rest[i]!;

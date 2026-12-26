@@ -238,6 +238,15 @@ describe('parseRoute v3', () => {
     expect(parseRoute(String.raw`[*:*] click => affordance:handle\  +shift`).target).toBe('affordance:handle ');
   });
 
+  it('closes the arg slot only at a paren the whole target introducer "=>" follows, not a bare "="', () => {
+    const r = parseRoute('[*:*] carry(Palette (2D)=draft)');
+    expect(r.arg).toBe('Palette (2D)=draft');
+    expect(formatRoute(r)).toBe('[*:*] carry(Palette (2D)=draft)');
+    expect(parseRoute(formatRoute(r))).toEqual(r);
+    expect(parseRoute('[*:*] carry(a)=> kind:x')).toMatchObject({ arg: 'a', target: 'kind:x' });
+    expect(parseRoute('[*:*] carry(a) => kind:x')).toMatchObject({ arg: 'a', target: 'kind:x' });
+  });
+
   it('reads a quoted MIME parameter as opaque to the closing paren and the "|" split', () => {
     const r = parseRoute('[*:*] paste(text/plain; name="draft (1)+notes.txt")');
     expect(r.arg).toBe('text/plain; name="draft (1)+notes.txt"');
