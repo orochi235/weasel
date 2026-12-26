@@ -276,7 +276,8 @@ one arrival 24 CSS px down and right on screen of the first, at any zoom and on 
   stack, and the drag's ghost shows the same places. A file the arrival did not carry, such as pasted SVG text
   made into one, takes the next place after them.
 - **Pasted nodes land differently.** A drop of copied nodes lands at its point. A paste steps on from the last
-  paste of the same payload into the same adapter, so repeated Cmd+V cascades as an in-memory paste does.
+  paste of the same copy into the same document, by Cmd+V or `useClipboardOps`, through any adapter answering the
+  same `pasteRunOwner`.
 
 ## Carry
 

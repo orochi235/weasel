@@ -13,10 +13,10 @@ const runOf = (count: number, size: { width: number; height: number }) => (
 );
 
 /** The view a run is fitted at, and the overview's zoom limits then. */
-function fitted(run: ReturnType<typeof runOf>) {
+function fitted(run: ReturnType<typeof runOf>, size?: { width: number; height: number }) {
   const setView = vi.fn<(view: View) => void>();
   const overview = { setView } as unknown as SceneCanvasApi;
-  const { result } = renderHook(() => useOverviewFit(overview, run));
+  const { result } = renderHook(() => useOverviewFit(overview, run, 0, size));
   expect(setView).toHaveBeenCalledTimes(1);
   return { view: setView.mock.calls[0]![0], viewport: result.current };
 }
@@ -39,4 +39,12 @@ it("keeps the canvas's own zoom limit for a document that fits above it", () => 
   const { view, viewport } = fitted(runOf(2, PAGE_SIZE));
   expect(view.scale.x).toBeGreaterThan(DEFAULT_MIN_ZOOM);
   expect([viewport.zoom, viewport.touchZoom].map(minOf)).toEqual([DEFAULT_MIN_ZOOM, DEFAULT_MIN_ZOOM]);
+});
+
+it('fits every page into the narrower room a stacked sidebar leaves it', () => {
+  const run = runOf(2, PAGE_SIZE);
+  const room = { width: 180, height: OVERVIEW.height };
+  const { view } = fitted(run, room);
+  expect((run.x - view.x) * view.scale.x).toBeGreaterThanOrEqual(0);
+  expect((run.x + run.width - view.x) * view.scale.x).toBeLessThanOrEqual(room.width);
 });

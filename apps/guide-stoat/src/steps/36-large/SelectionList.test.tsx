@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import { asNodeId, type NodeId } from '@weasel-js/core';
 import { useSelection } from '@weasel-js/editing';
+import { labelData } from '../26-text/label';
 import { createBlankScene } from './document';
 import { SelectionList, listedOf, nameOf } from './SelectionList';
 
@@ -65,4 +66,21 @@ it('names a group by its boxes, leaving out a link grouped with them', () => {
     },
   ]);
   expect(nameOf(scene, scene.get(asNodeId('g'))!)).toBe('Group (a, b)');
+});
+
+it('names a box by its id when its label is empty or only spaces', () => {
+  const label = (id: string, parent: string, text: string) => ({
+    id: asNodeId(id), parent: asNodeId(parent), kind: 'mark' as const, layer: 'boxes' as const, pose, data: labelData(text),
+  });
+  const scene = createBlankScene([
+    { id: asNodeId('empty'), kind: 'mark', layer: 'boxes', pose, data: box },
+    label('empty-label', 'empty', ''),
+    { id: asNodeId('blank'), kind: 'mark', layer: 'boxes', pose, data: box },
+    label('blank-label', 'blank', ' \t '),
+    { id: asNodeId('named'), kind: 'mark', layer: 'boxes', pose, data: box },
+    label('named-label', 'named', 'Start'),
+  ]);
+  expect(nameOf(scene, scene.get(asNodeId('empty'))!)).toBe('empty');
+  expect(nameOf(scene, scene.get(asNodeId('blank'))!)).toBe('blank');
+  expect(nameOf(scene, scene.get(asNodeId('named'))!)).toBe('Start');
 });

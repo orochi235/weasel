@@ -4,6 +4,7 @@ import {
   type SelectionApi,
 } from '@weasel-js/core';
 import { ItemList } from '@weasel-js/ui/components/ItemList';
+import { listSelectable, useEnteredGroupId } from './listReach';
 import type { StoatData, StoatLayer } from './model';
 
 type StoatScene = Scene<StoatData, StoatLayer>;
@@ -36,7 +37,7 @@ export function nameOf(scene: StoatScene, node: StoatNode): string {
   const children = scene.childrenOf(node.id).flatMap((id) => scene.get(id) ?? []);
   if (node.kind === 'group') return `Group (${children.filter(isListed).map((child) => nameOf(scene, child)).join(', ')})`;
   const label = children.find((child) => child.data?.role === 'label')?.data;
-  return label?.role === 'label' ? label.text : node.id;
+  return label?.role === 'label' && label.text.trim() !== '' ? label.text : node.id;
 }
 
 /** How deep a row is indented: its ancestors, not counting the page and the page run above them. */
@@ -59,8 +60,11 @@ interface SelectionListProps {
 
 /** Every box, lane, group, and picture, as the kit's item list, each row naming the page its node is on. A click on a
  *  row, or Enter or Space on it, goes to the selection's click policy with the modifiers that were held; a row the
- *  scene would not select, being hidden or locked, declines. Shift with a key that moves focus selects a range. */
+ *  scene would not select, being hidden or locked, or one outside the entered group, declines. Shift with a key that
+ *  moves focus selects a range, less those rows. */
 export function SelectionList({ scene, selection, pages }: SelectionListProps) {
+  const group = useEnteredGroupId(scene);
+  const reachable = (ids: readonly NodeId[]) => listSelectable(scene, group, ids);
   return (
     <ItemList
       className="stoat-list"
@@ -77,17 +81,17 @@ export function SelectionList({ scene, selection, pages }: SelectionListProps) {
         selected: selection.contains(node.id),
         rowProps: {
           ...depthProps(depthOf(scene, node.id)),
-          'aria-disabled': scene.selectable([node.id]).length === 0 || undefined,
+          'aria-disabled': reachable([node.id]).length === 0 || undefined,
         },
       }))}
       onAction={(id, _index, mods) => {
         const target = asNodeId(id);
-        if (scene.selectable([target]).length === 0) return;
+        if (reachable([target]).length === 0) return;
         selection.applyClick(target, { shift: mods.shiftKey, meta: mods.metaKey, ctrl: mods.ctrlKey });
       }}
-      // Shift with the arrows, Home, or End selects the rows between, less those the scene would not select.
+      // Shift with the arrows, Home, or End selects the rows between, less those a click would decline.
       onSelectRange={(ids) => {
-        const range = scene.selectable(ids.map(asNodeId));
+        const range = reachable(ids.map(asNodeId));
         if (range.length > 0) selection.set([...range]);
       }}
     />

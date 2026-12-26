@@ -1,5 +1,5 @@
 /** The keyboard channel: window keydown and keyup as `key` and `keyHeld` input. */
-import { focusedElementOf, menuOwnsKeys } from '@weasel-js/gestures';
+import { focusedElementOf, menuOwnsKeys, inModalOver } from '@weasel-js/gestures';
 import { fieldChord, focusedControlOwnsKey, isEditableTarget, typedWithAltGraph } from '../../keyHelpers';
 import { eventTaken, takeEvent, type DispatchCore } from '../dispatchCore';
 import type { KeyReach } from '../dispatcherApi';
@@ -9,7 +9,6 @@ import { keptByKeymap } from '../keymapRoute';
 import { firesInKeymap } from '../predict';
 import { codeOf, keystrokeEvents, pressKeystroke } from './keystroke';
 import { passOn, type TakeKey } from './keyPeers';
-import { inModalOver } from './modal';
 import { keysDown, physicalKey } from './keysDown';
 import { followPointer, stillHeld, takesRepeat, type DownKey } from './overKeys';
 

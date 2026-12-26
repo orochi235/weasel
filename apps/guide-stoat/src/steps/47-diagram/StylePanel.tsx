@@ -47,12 +47,15 @@ export function StylePanel({ scene, selection }: {
     return data?.role === 'box' ? [{ id, data }] : [];
   });
   const ids = boxes.map((box) => box.id);
+  // The rows are the selected boxes' own: another selection is other rows, so an edit still running on the old boxes
+  // ends unkept, rather than showing its value over the new boxes and committing to boxes no longer selected.
+  const key = JSON.stringify(ids);
   return (
     <div className="stoat-style" role="group" aria-label="Style">
       {boxes.length === 0 ? <p className="stoat-empty">No box selected</p> : (
         <>
-          <PaintRow label="Fill" action="setFill" ids={ids} paints={boxes.map((box) => box.data.fill.paint ?? null)} />
-          <PaintRow label="Stroke" action="setStroke" ids={ids} paints={boxes.map((box) => box.data.stroke.paint ?? null)} />
+          <PaintRow key={`fill:${key}`} label="Fill" action="setFill" ids={ids} paints={boxes.map((box) => box.data.fill.paint ?? null)} />
+          <PaintRow key={`stroke:${key}`} label="Stroke" action="setStroke" ids={ids} paints={boxes.map((box) => box.data.stroke.paint ?? null)} />
         </>
       )}
     </div>

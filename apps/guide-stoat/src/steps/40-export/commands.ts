@@ -62,15 +62,21 @@ export function useCommands({ scene, onView, pages, group, report, onDocument }:
     (warn) => exportBoxes(scene, format, chosen, warn),
     { warningsId: 'stoat.export', failure: 'Boxes could not export' },
   );
-  // SVG and PNG hold one page, the one in view; a PDF holds every page.
-  const shown = () => pages.shown !== null || 'No page is in view';
+  // The page in view: none while the canvas shows only the pasteboard, where `pages.shown` is still the last one seen.
+  const inView = () => (pages.current === null ? null : pages.shown);
+  const viewing = () => inView() !== null || 'No page is in view';
+  // SVG and PNG hold one page, the one in view; a PDF holds every page, and needs one.
   useCommand('stoat.export.svg', 'Page as SVG', () => {
-    if (pages.shown) download('svg', [pages.shown]);
-  }, { enabled: shown });
+    const page = inView();
+    if (page) download('svg', [page]);
+  }, { enabled: viewing });
   useCommand('stoat.export.png', 'Page as PNG', () => {
-    if (pages.shown) download('png', [pages.shown]);
-  }, { enabled: shown });
-  useCommand('stoat.export.pdf', 'Pages as PDF', () => download('pdf', pages.placed));
+    const page = inView();
+    if (page) download('png', [page]);
+  }, { enabled: viewing });
+  useCommand('stoat.export.pdf', 'Pages as PDF', () => {
+    if (pages.placed.length > 0) download('pdf', pages.placed);
+  }, { enabled: () => pages.placed.length > 0 || 'The document has no pages' });
   // --8<-- [end:download]
   // The zoom commands zoom about the canvas's center.
   const zoomBy = (factor: number) => onView((view) => (
@@ -78,10 +84,11 @@ export function useCommands({ scene, onView, pages, group, report, onDocument }:
   ));
   useCommand('stoat.zoomIn', 'Zoom in', () => zoomBy(1.25), { icon: icon('ui:zoomIn') });
   useCommand('stoat.zoomOut', 'Zoom out', () => zoomBy(1 / 1.25), { icon: icon('ui:zoomOut') });
-  // The page the view shows most of, or the last it did, fitted whole. Going to another page is the frame's.
+  // The page the view shows most of, or the last it did, fitted whole. Going to another page is the frame's. A document
+  // with no pages has none to fit, and says so.
   useCommand('stoat.fitPage', 'Fit page', () => {
     if (pages.shown) pages.goTo(pages.shown.id);
-  }, { icon: icon('ui:fit') });
+  }, { icon: icon('ui:fit'), enabled: () => (pages.shown ? true : 'The document has no pages') });
   useCommand('stoat.actualSize', '100%', () => onView(HOME_VIEW), { icon: icon('ui:reset') });
   useCommand('stoat.recolor', 'Recolor', () => recolor(scene), { enabled: () => canRecolor(scene) });
   // One write to the group's pose moves or turns everything in it. Ungrouping it removes the group and locking it

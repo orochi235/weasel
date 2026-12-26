@@ -56,14 +56,16 @@ its children's poses in world coordinates. Between them they answer three questi
 
 `slots` takes its positions from an **arrangement**, a function from the container's bounds and a child count to
 that many slots. `rowSlots()` answers a line across the container, `gridSlots({ cols })` cell centers, and
-`ringSlots()` points around an ellipse. An arrangement that answers fewer slots than the count caps the
-container: the scene takes back whatever edit would put a child past the last slot, a duplicate as much as a drop.
-A lane is a row of at most four, and its `arrive` takes back an edit that would land anything but a box in it,
-such as a group made of two of its boxes:
+`ringSlots()` points around an ellipse. `capacity` caps the container: the scene takes back whatever edit would put
+a child past it, a duplicate as much as a drop. A lane is a row of at most four:
 
 ```ts
 --8<-- "stoat/src/steps/23-containers/lane.ts:lane-layout-key"
 ```
+
+`slotToPose` decides the pose a child takes in its slot. The default centers it there; the lane's keeps a tall box
+from rising over the title its painter draws along the top, by having the arrangement carry the lane's top edge on
+each slot. A slot can carry anything its `slotToPose` reads.
 
 The lane is a mark that names the layout in its spec, drawn by a painter of Stoat's own. A press goes to the
 outermost group above the node under the pointer (Chapter 22), so boxes in a group would be dragged as the

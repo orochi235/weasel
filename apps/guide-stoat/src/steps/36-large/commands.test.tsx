@@ -1,10 +1,10 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
-  WeaselProvider, dynamicActionId, encodeSceneDocument, useActionsRegistry, type View,
+  HOME_VIEW, WeaselProvider, dynamicActionId, encodeSceneDocument, fitViewToPage, useActionsRegistry, type View,
 } from '@weasel-js/core';
 import type { DocPages } from '@weasel-js/editor';
-import { useCommands } from './commands';
+import { FIT, useCommands } from './commands';
 import { ID, createFirstScene } from './document';
 import { addBox } from './edits';
 
@@ -42,7 +42,10 @@ function queueFile(name: string, boxes: number) {
 const PAN_LIMIT = { x: -200, y: -200, width: 1600, height: 700 };
 
 /** Stoat's commands over a new document, the main canvas's view starting at `start`. */
-function commands(start: View = { x: 0, y: 0, scale: { x: 1, y: 1 } }) {
+function commands(
+  start: View = { x: 0, y: 0, scale: { x: 1, y: 1 } }, pages = { shown: null } as unknown as DocPages,
+  measured = { width: 560, height: 320 },
+) {
   const scene = createFirstScene();
   const report = vi.fn();
   const onDocument = vi.fn();
@@ -51,8 +54,8 @@ function commands(start: View = { x: 0, y: 0, scale: { x: 1, y: 1 } }) {
   const onView = (next: View | ((last: View) => View)) => { view = typeof next === 'function' ? next(view) : next; };
   const { result } = renderHook(() => {
     useCommands({
-      scene, pages: { shown: null } as unknown as DocPages, group: ID.group, report, onDocument, clearGuides, onView,
-      canvasSize: { width: 560, height: 320 }, panLimit: PAN_LIMIT,
+      scene, pages, group: ID.group, report, onDocument, clearGuides, onView,
+      measureCanvas: () => measured, panLimit: PAN_LIMIT,
     });
     return useActionsRegistry();
   }, { wrapper: WeaselProvider });
@@ -163,4 +166,12 @@ it('resets the selection and the guides on an Open only once it loads', async ()
 
 it('refuses Fit page, saying why, in a document with no pages', () => {
   expect(commands().enabled('stoat.fitPage')).toBe('The document has no pages');
+});
+
+it('fits the page to the canvas as it is laid out when Fit page runs, not as it last rendered', async () => {
+  const page = { id: 'page-1', index: 0, x: 0, y: 0, width: 800, height: 600 };
+  const measured = { width: 300, height: 200 };
+  const { run, view } = commands(HOME_VIEW, { shown: page } as unknown as DocPages, measured);
+  await run('stoat.fitPage');
+  expect(view()).toEqual(fitViewToPage(page, measured, HOME_VIEW, FIT));
 });

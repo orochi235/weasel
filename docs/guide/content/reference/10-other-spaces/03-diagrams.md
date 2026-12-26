@@ -225,7 +225,10 @@ finds nothing answers `null` and falls back to `orthogonal`.
 `installAvoidRouting(scene, opts?)` (or `useAvoidRouting` as a child of `<SceneCanvas>`, after any
 `waypointFollower`) adds a scene edit pass that reroutes what each live edit disturbed in that edit's own history
 entry, and returns `{ router, follower, dispose }`; the `follower` reroutes near a dragged shape each frame within
-`frameBudgetMs` (4). On install nothing reroutes. `avoidSceneInput` reads a scene into an `AvoidInput`;
+`frameBudgetMs` (4). On install nothing reroutes. Every canvas that can drag the scene mounts `useAvoidRouting`, an
+editable overview as well as the main canvas: the callers on one scene share one edit pass and router, which the first
+to mount makes with its options and the last to unmount removes, and each gets a follower of its own over that router,
+with its own `pixelSize` and `frameBudgetMs`, so a drag on any of them previews what it commits. `avoidSceneInput` reads a scene into an `AvoidInput`;
 `createSpecRouter` routes `diagramScene` specs, rerouting only what changed between calls.
 
 **Line jumps.** On while the document value `HOPS_DOC_KEY` (`'diagram:hops'`) holds `{ size }` (`DEFAULT_HOP_SIZE`,

@@ -38,7 +38,7 @@ slice it uses, so a hand-written adapter implements only the slices its features
 | Slice | Read by | Required | Optional |
 |---|---|---|---|
 | `MoveAdapter<TNode, TPose>` | Move, and the ops that write poses and parents | `getNode`, `getNodes`, `getPose`, `setPose`, `getParent`, `getChildren` | `setParent`, `applyOps`, `previewPoses`, `poseTarget`, `getLayout`, `getZIndex`, `compareZ` |
-| `InsertAdapter<TNode>` | Insert, and editing's `useClipboardOps` | `getNode`, `getParent`, `getChildren`, `insertNode`, `getSelection`, `setSelection` | `commitInsert`, `commitPaste`, `snapshotSelection`, `getPasteOffset`, `applyOps` |
+| `InsertAdapter<TNode>` | Insert, and editing's `useClipboardOps` | `getNode`, `getParent`, `getChildren`, `insertNode`, `getSelection`, `setSelection` | `commitInsert`, `commitPaste`, `snapshotSelection`, `getPasteOffset`, `pasteRunOwner`, `applyOps` |
 | `AreaSelectAdapter` | Area selection over a bare adapter | None | `hitTestArea`, `getSelection`, `setSelection`, `applyOps` |
 | `LassoSelectAdapter` | Lasso selection; extends `AreaSelectAdapter` | None | `hitTestLasso` |
 | `OrderedAdapter` | The reorder ops | `getChildren`, `setChildOrder` | |
@@ -67,6 +67,7 @@ and wraps each in an insert op.
 | `snapshotSelection(ids)` | The selection as a `ClipboardSnapshot`. Needed for copy, cut, and clone. |
 | `commitPaste(clipboard, offset, ctx?)` | Makes the pasted nodes, in order. `clipboard` is the copy as it was taken; `offset` is the steps the run of pastes of it has taken, and `ctx.dropPoint`, when present, where it lands instead. |
 | `getPasteOffset(clipboard)` | One step of a run of pastes: the nth paste of a copy is shifted by n of them. |
+| `pasteRunOwner` | What the run of pastes is held by: adapters answering the same object step on from each other's pastes. A scene adapter answers its scene. Absent, the adapter holds its own. |
 
 A `ClipboardSnapshot` is `{ items: unknown[] }`; the kit never looks inside. `PasteCtx` carries an optional
 `dropPoint` and `onOmit`, called once per copied node the paste leaves out with a `PasteOmission`:

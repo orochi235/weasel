@@ -212,8 +212,10 @@ describe("synthVoices: 'worklet'", () => {
     // An explicit pan drops the position's distance gain.
     expect(levels[0]).toEqual({ kind: 'level', id: 1, value: 1, end: 0 });
     expect(levels[1]).toEqual({ kind: 'level', id: 1, value: 0.25, end: ctx.currentTime + 0.1 });
-    // Moving keeps the ramp running to the same end.
-    expect(levels[2].end).toBeCloseTo(ctx.currentTime + 0.1, 9);
+    // Moving sets the distance gain at once, then keeps the ramp running to the same end.
+    expect(levels[2].end).toBe(0);
+    expect(levels[3].value).toBeCloseTo(0.25 * (levels[2].value / 1), 9);
+    expect(levels[3].end).toBeCloseTo(ctx.currentTime + 0.1, 9);
   });
 
   it('reports no lateness for a worklet voice whose pass came late, as it was not', async () => {
@@ -378,6 +380,29 @@ describe("synthVoices: 'worklet'", () => {
     expect(posted('release')).toEqual([]);
     expect(posted('stop').map((e) => (e as { id: number }).id)).toEqual([1]);
     expect(onDrop).toHaveBeenCalledWith('stopped');
+  });
+
+  it('ends each held voice once when a context of the caller\'s is closed directly, and stays safe to dispose', async () => {
+    const { ctx, engine, run, flush } = await harness();
+    const note = { onDone: vi.fn(), onDrop: vi.fn() };
+    const buffer = { onDone: vi.fn(), onDrop: vi.fn() };
+    const waiting = { onDone: vi.fn(), onDrop: vi.fn() };
+    engine.playNote({ pitch: 440, ...note });
+    engine.play(engine.register({ duration: 10 } as never), { loop: true, ...buffer });
+    engine.playNote({ pitch: 440, when: 5000, ...waiting });
+    await run(50);
+    await ctx.close();
+    await flush();
+    // A closed context renders nothing more: no processor's ended, and no source's onended, is coming.
+    for (const cb of [note, buffer]) {
+      expect(cb.onDone).toHaveBeenCalledTimes(1);
+      expect(cb.onDrop).not.toHaveBeenCalled();
+    }
+    expect(waiting.onDrop.mock.calls).toEqual([['stopped']]);
+    expect(engine.activeVoices()).toBe(0);
+    engine.dispose();
+    await flush();
+    for (const cb of [note, buffer, waiting]) expect(cb.onDone.mock.calls.length + cb.onDrop.mock.calls.length).toBe(1);
   });
 
   it('ends a voice the processor finished before the scheduler reached it', async () => {

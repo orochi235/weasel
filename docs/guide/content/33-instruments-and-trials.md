@@ -34,11 +34,14 @@ handful of levers, and it knows nothing of React, of labkit, or of the lab:
 ```
 
 The geometry is the engine's: a `PathBuilder` for the lines and the curve, and `withCorner` for an elbow's
-rounded corners, the corner specs of Chapter 24, whose setback is cut to fit a short leg. `rotatedRectCorners`
-gives a box as it is drawn, so a link ends on a turned box's edge rather than where the edge was before the turn.
+rounded corners, the corner specs of Chapter 24, whose setback is cut to fit a short leg. The route cuts each
+corner's radius further where it would swing the turn into a box, so a lane that clears a box stays clear once
+rounded. `rotatedRectCorners` gives a box as it is drawn, so a link ends on a turned box's edge rather than where the
+edge was before the turn.
 
 An elbow is three legs, out, across, and in, wherever those clear both boxes. A side pinned away from the second box,
-or a stub pinned past its near side, would send them through a box. The route keeps what is pinned, then goes around:
+or a stub pinned past its near side, would send them through a box. The route keeps what is pinned, then goes around,
+by the first way that never runs into itself, where one does:
 
 ```ts
 --8<-- "stoat/src/steps/33-routing-lab/route.ts:elbow"
@@ -153,6 +156,13 @@ lost pointer, Escape, or an unmount. Two fingers can drag both boxes at once, so
 the other where the state has it, and the last drag to end settles them both as one step. A canceled drag puts back
 only its own box, and settling where the drag began records nothing. An arrow key does nothing while either box is
 being dragged: a nudge would settle the drag's drafts early, and the drag's next move would undo it.
+
+Once the drags have drafted, anything else that changes the boxes or the settings ends them, and the other change
+stands. After an Undo the boxes stay where it put them; after a settings write, which closes the drafts' step, the box
+stays where that write found it. Later moves, the release, and Escape write nothing. `live`, which `useControlDrags`
+asks after each render, compares the boxes with what the drags last wrote and the config with the one their step
+began under, by value, so two pointers drafting together never end each other; a move that comes before the render
+makes the same check inside its write, where returning the state unchanged records no draft.
 
 State kept outside the trial, a weasel scene or a store of the app's own, is handed over with
 `useTrialHistory(source)`. The trial's Undo, Redo, and keys then step that history, a settings write is recorded

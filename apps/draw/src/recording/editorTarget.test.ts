@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { asNodeId, createEnteredGroup, createScene, defaultCommitAdapter, type ToolsApi } from '@weasel-js/core';
+import { asNodeId, createEnteredGroup, createScene, defaultCommitAdapter, recordTransform, type ToolsApi } from '@weasel-js/core';
 import { createAddGuideOp, type Guide } from '@weasel-js/guides';
 import { createMachinePathEditHost } from '@weasel-js/path-tools';
 import type { ModeMachine } from '@weasel-js/modes';
@@ -297,6 +297,7 @@ describe("a replay over draw's editor", () => {
       sources.entered.leaveAll();
       sources.entered.enter(asNodeId(`g${n}`));
       sources.symmetry.hold(`g${n}`);
+      recordTransform(scene, { kind: 'translate', dx: n, dy: 0 }, [`p${n}`]);
       tools.setActive(n === 1 ? 'pen' : 'rect');
       machine.enterMode('path-edit', { targetId: `p${n}` });
       sources.pathEdit.setSelectedAnchors(new Set([n]));

@@ -97,7 +97,8 @@ export function recolor(scene: StoatScene): void {
 /** The fills the color slider steps through, in hue order: blue, purple, red, orange, yellow, and green. */
 export const BOX_COLORS = ['#9ecae1', '#bcbddc', '#fcbba1', '#fdd0a2', '#ffeda0', '#c7e9c0'];
 
-/** Which of `BOX_COLORS` a box is filled with, or -1 for any other fill, such as the gradient Recolor can hand it. */
+/** Which of `BOX_COLORS` a box is filled with, at any opacity, or -1 for any other fill, such as the gradient Recolor
+ *  can hand it. */
 export function colorIndexOf(scene: StoatScene, id: NodeId): number {
   const data = scene.get(id)?.data;
   const paint = data?.role === 'box' ? data.fill.paint : undefined;

@@ -33,7 +33,7 @@ import { useOpeningFit } from '../25-followers/pages';
 import { paintAction } from '../27-clipboard/paint';
 import { Panels } from './Panels';
 import { Preferences } from './Preferences';
-import { useStoatPrefs } from './prefs';
+import { useSideWidth, useStoatPrefs } from './prefs';
 import { stoatPreset } from './preset';
 import { useRulers } from '../23-containers/rulers';
 import { listedOf } from './SelectionList';
@@ -162,12 +162,12 @@ function StoatEditor() {
   const yoke = useYoke();
   // The sidebar's width, which the seam beside it sets: a preference, so a reload keeps it. The frame may leave it
   // less, which only what is shown follows.
-  const { body, stacked, settled, seam } = useSideFit(prefs);
+  const { body, stacked, settled, seam } = useSideFit(useSideWidth(prefs));
   useOpeningFit(canvas, shownPages, settled);
   // The rest of Stoat's commands: saving and opening, zooming, fitting and turning pages, adding one, recoloring,
   // and moving the group, each an action. Open reports what it did to the status line.
   useCommands({ scene, canvas, pages: shownPages, group: ID.group, report: setFileStatus, didLoad: clearGuides });
-  // The overview shows every page, and fits them again when the pages change, as far out as that takes.
+  // The overview shows every page, and fits them again when the pages change.
   const [overview, setOverview] = useState<SceneCanvasApi | null>(null);
   const overviewViewport = useOverviewFit(overview, run, OVERVIEW);
   // --8<-- [start:toolbars]
@@ -244,7 +244,7 @@ function StoatEditor() {
             <DispatchLog />
           </div>
           <Panels
-            prefs={prefs} seam={seam} row={body} scene={scene} selection={selection} pages={pages}
+            prefs={prefs} seam={seam} scene={scene} selection={selection} pages={pages}
             features={mainFeatures}
             overview={(
               // A second canvas: an input scope of its own, with the scene, selection, history, and active tool

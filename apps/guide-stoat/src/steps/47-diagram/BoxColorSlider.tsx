@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { NodeId, Scene } from '@weasel-js/core';
 import { Slider } from '@weasel-js/ui/components/Slider';
 import type { StoatData, StoatLayer } from './model';
@@ -32,19 +32,41 @@ export function boxColorOf(
   return scene.isLocked(id) ? { ...shown, held: 'The box is locked' } : shown;
 }
 
+/** No drag is running. */
+const IDLE = Symbol('idle');
+/** The drag's box has left the scene, or been replaced by another with its id: the drag writes nothing more. */
+const LOST = Symbol('lost');
+
 /**
  * A slider stepping a box through `BOX_COLORS`. A drag previews the fill as a data override, leaving the document and
- * its history alone; release records one Color entry, and a cancel drops the preview.
+ * its history alone; release records one Color entry, and a cancel drops the preview. A drag belongs to the box it
+ * began on: once an undo, a delete, or an opened file has put another node under the id, it drops its preview and
+ * writes nothing.
  */
 export function BoxColorSlider({ scene, id }: { scene: StoatScene; id: NodeId }) {
   const preview = useMemo(() => scene.overrides.hold(), [scene]);
   useEffect(() => () => preview.drop(), [preview]);
   // The swatch a drag is previewing, which the slider announces until the drag ends.
   const [previewing, setPreviewing] = useState<number | null>(null);
+  // Which node the running drag began on, as `scene.incarnation` names it.
+  const dragging = useRef<number | undefined | typeof IDLE | typeof LOST>(IDLE);
   const { value, valueText, held } = boxColorOf(scene, id, previewing);
-  // The track's ends come from the stored fill, so they hold still while a drag runs.
   const settled = colorIndexOf(scene, id);
   const colorAt = (at: number) => (at < 0 ? undefined : BOX_COLORS[at]);
+  const stop = () => {
+    preview.drop();
+    setPreviewing(null);
+  };
+  // Whether the running drag, if any, is still on the node it began on. A key press runs no drag, and is on the box.
+  const onItsBox = () => {
+    const began = dragging.current;
+    if (began === IDLE) return true;
+    if (began === LOST || scene.incarnation(id) !== began) {
+      dragging.current = LOST;
+      return false;
+    }
+    return true;
+  };
   return (
     <Slider
       className="stoat-color"
@@ -53,6 +75,11 @@ export function BoxColorSlider({ scene, id }: { scene: StoatScene; id: NodeId })
       disabled={held !== undefined}
       disabledReason={held}
       onInput={([thumb]) => {
+        if (dragging.current === IDLE) dragging.current = scene.incarnation(id);
+        if (!onItsBox()) {
+          stop();
+          return;
+        }
         setPreviewing(thumb.value);
         const data = boxWithColor(scene, id, colorAt(thumb.value));
         if (data?.role === 'box') {
@@ -62,14 +89,14 @@ export function BoxColorSlider({ scene, id }: { scene: StoatScene; id: NodeId })
         }
       }}
       onChange={([thumb]) => {
-        const data = boxWithColor(scene, id, colorAt(thumb.value));
+        const data = onItsBox() ? boxWithColor(scene, id, colorAt(thumb.value)) : undefined;
+        dragging.current = IDLE;
         if (data) scene.batch('Color', () => scene.update(id, { data }));
-        preview.drop();
-        setPreviewing(null);
+        stop();
       }}
       onCancel={() => {
-        preview.drop();
-        setPreviewing(null);
+        dragging.current = IDLE;
+        stop();
       }}
     />
   );

@@ -137,7 +137,9 @@ subscriber as that changes, which is what Events reads while a recording runs:
 
 `start` takes a **baseline**: the state the recording replays from. The recorder never reads it; the host makes it
 and the host restores it. Stoat's is everything its input is read against: the document and its undo history,
-encoded as Chapter 11's saves are, what is selected, the camera, and the active tool:
+encoded as Chapter 11's saves are, the group entered in it, what Transform Again would repeat, what is selected, the
+camera, and the active tool. Each is a part in one table, which taking a baseline and restoring one both walk, so no
+part can be recorded without being put back:
 
 ```ts
 --8<-- "stoat/src/steps/50-replay/baseline.ts:baseline-of"
@@ -150,17 +152,19 @@ encoded as Chapter 11's saves are, what is selected, the camera, and the active 
 | `version`, `startedAt`, `profile` | `1`, when `start()` ran, and which moves were kept |
 | `viewport`, `origin` | The window's size, and the canvas's corner in it, at `start()` |
 | `scene` | The baseline, or `null` when `start` was given none |
-| `events` | Each event in order: its `type`, its time `t` in ms since `start()`, its `target` (`'canvas'`, `'document'`, or `'other'`), and the fields needed to fire it again, such as its client point, buttons, key, and a bitmask `m` of modifiers |
+| `events` | Each event in order: its `type`, its time `t` in ms since `start()`, its `target` (`'canvas'`, `'document'`, or `'other'`), and the fields needed to fire it again, such as its client point, buttons, key, a bitmask `m` of modifiers, and a paste's clipboard |
 
 A **profile** says which pointer moves are kept: `'gesture-only'`, the default, keeps a pointer's moves between its
 press and its release; `'full'` keeps hovers too; `'events-only'` keeps none. Moves are also throttled to one each 16
 ms per pointer, which the example turns off with `throttleMs: 0`. Keys the dispatcher would ignore, such as typing in
-a text field, are left out. `serializeRecording` writes a recording to a gzipped Blob, and `deserializeRecording`
+a text field, are left out. A paste the canvas took is kept with its clipboard, copied while the paste runs, since a
+replayed Cmd+V is synthetic and the browser fires no paste for it; a pasted image's bytes go into the saved file. `serializeRecording` writes a recording to a gzipped Blob, and `deserializeRecording`
 reads one back, rejecting a file that is not a recording.
 
 `replayRecording(recording, { canvas, mode, beforeFirstEvent, onEvent, signal })` plays it. `mode: 'realtime'`, the
 default, dispatches each event at its recorded time after the start; `'flush'` dispatches one event a frame, so
-effects and the canvas's paints run between them and nothing depends on a clock. Events carry client pixels, moved by
+effects and the canvas's paints run between them and no wait depends on a clock; each event still carries its recorded
+spacing as its `timeStamp`, so two clicks recorded a second apart do not become a double-click. Events carry client pixels, moved by
 however far the canvas's corner has moved since `origin`, never world points, so a recording plays as it was made only
 over its own baseline. Restoring it is the host's job, in `beforeFirstEvent`:
 
@@ -169,9 +173,15 @@ over its own baseline. Restoring it is the host's job, in `beforeFirstEvent`:
 ```
 
 `loadState` loads the document in place, as Chapter 11's Open did, and `restorePairedHistory` puts back the history
-saved with it, so a recorded Undo finds its entry. However the replay ends, finished or stopped through `signal`,
+saved with it, so a recorded Undo finds its entry. Two parts live beside the scene, so a load leaves them as they were
+unless the restore puts them back: the entered group, the store `useEnteredGroup(scene)` shares with the canvas, where
+a press moves a child rather than taking its group; and Transform Again's memory, which core's `readTransformMemory`
+reads whole and `writeTransformMemory` puts back, the ids it left selected included, since a move of a duplicate's
+copies folds into it. A baseline that lacks a part keeps what the host has. However the replay ends, finished or stopped through `signal`,
 it then cancels every press and releases every key it still holds, so the next real press does not land inside a
-replayed drag.
+replayed drag. Until then it holds live input off the canvas, so a press, a wheel, or a Delete made while it plays
+cannot change the document under it; a key on a focused control still works, which is how Stop replay is pressed from
+the keyboard, and the example's history is held for the same reason.
 
 The package also offers this ready-made. `createRecordingSession(host, { recordKey })` ties a recorder and replay
 to one canvas and to an app's `snapshot`, `restore`, `save`, and `pick`, which move recordings as files
@@ -261,7 +271,9 @@ too. Each reads the recorder's state, a small store the app reads with `useSyncE
 
 From step 47 it imports, unchanged, `createFirstScene` from `document.ts`, `stoatPreset` from `preset.ts`,
 `AvoidRouting` from `diagram.ts`, `ActionButton`, `HistoryPanel`, the glyphs from `icons.ts`, and the theme from
-`theme.ts`. From step 37 it imports `useSplit`, which fits the history beside the canvas. Record and Replay have no
+`theme.ts`. It hands the canvas `stoatPreset` less its `stoat.menus` contribution: a row chosen in a context menu is
+outside the canvas, so a recording would lose it, and with no menus declared a right-click opens none. From step 37
+it imports `useSplit`, which fits the history beside the canvas. Record and Replay have no
 glyphs, so their buttons show their labels. The history is disabled while a recording or a replay runs, since a
 jump made there is no input of the canvas's. A recorder belongs to one document: handed another scene, the app
 starts a new one. The recorder hears keys on the whole window, so a key pressed anywhere while recording is part of
@@ -279,8 +291,13 @@ document as it opens, and replays it a frame per event: Start moves by the drag'
 and divided by the view's scale, and the history holds one entry. The second replays the same recording twice and
 finds the same poses both times, with one entry in the history, so the second replay began from the baseline and
 not from where the first ended. The third presses Record, drags on the canvas, and finds the readout counting every
-event the drag dispatched, before and after pressing Stop. The next three each begin a recording from a state the
-replay has to put back: an edit to undo, a box to delete, and the select tool. The seventh finds the history held
-while a recording runs, and the eighth hands the example another document and finds only that one replayed over.
+event the drag dispatched, before and after pressing Stop. The next five each begin a recording from a state the
+replay has to put back: an edit to undo, a box to delete, the select tool, a group entered before Record, and a
+nudge that Transform Again repeats though another was made between Stop and Replay. The next finds that a
+right-click opens no menu. Two more play live input against a replay: a drag, a wheel, and a Delete made while it
+plays change nothing, and Stop replay ends it by click and by key. Two replay pastes: a paste of copied nodes recorded
+through the bar, and a pasted image, played from the recording and again from the file it saves as. Then one finds
+the history held while a recording runs, and the next hands the example another document and finds only that one
+replayed over.
 The last sends the seam to each end in a narrow frame and finds the canvas and the history inside it. They run in a
 real browser because the canvas paints and hit-tests there.

@@ -72,8 +72,12 @@ function filterStage(
   const env = spec.envelope && amount !== 0 ? resolveEnvelope(spec.envelope) : null;
   const coefficients = biquadCoefficients(type, frequency, sampleRate, Q, gain);
   let cutoff = frequency;
-  let z1 = 0;
-  let z2 = 0;
+  // Direct form I, the difference equation the Web Audio specification gives the node: its history is plain past
+  // inputs and outputs, so a cutoff that moves takes effect at once, with none of the old coefficients carried in.
+  let x1 = 0;
+  let x2 = 0;
+  let y1 = 0;
+  let y2 = 0;
   return (x, t, gate) => {
     if (env) {
       const hz = frequency + amount * envelopeLevel(env, t, gate);
@@ -82,9 +86,12 @@ function filterStage(
         biquadCoefficients(type, hz, sampleRate, Q, gain, coefficients);
       }
     }
-    const y = coefficients.b0 * x + z1;
-    z1 = coefficients.b1 * x - coefficients.a1 * y + z2;
-    z2 = coefficients.b2 * x - coefficients.a2 * y;
+    const { b0, b1, b2, a1, a2 } = coefficients;
+    const y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+    x2 = x1;
+    x1 = x;
+    y2 = y1;
+    y1 = y;
     return y;
   };
 }
@@ -169,11 +176,13 @@ export function createNoteKernel(note: KernelNote, sampleRate: number): VoiceKer
     let sum = 0;
     for (const tone of tones) {
       const dt = cycles * tone.ratio;
+      const phase = tone.phase;
+      // Advanced whether it sounds or not, as an oscillator's phase runs on past Nyquist.
+      tone.phase = (phase + dt) % 1;
       // An oscillator at or past Nyquist is silent, not folded back.
       if (dt >= 0.5) continue;
       const level = tone.decay === undefined ? tone.gain : tone.gain * Math.exp(-t / tone.decay);
-      sum += level * shape(tone.phase, dt);
-      tone.phase = (tone.phase + dt) % 1;
+      sum += level * shape(phase, dt);
     }
     return sum;
   });

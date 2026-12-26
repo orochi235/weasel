@@ -3,32 +3,23 @@
  "commit": "966edb3074ed0d93ccdcf8fa6a4ebb3797093e7a",
  "files": [
   "apps/guide-stoat/src/steps/46-chart/connect.ts",
-  "apps/guide-stoat/src/steps/46-chart/cursors.ts",
   "apps/guide-stoat/src/steps/46-chart/document.ts",
   "apps/guide-stoat/src/steps/46-chart/drawBox.ts",
   "apps/guide-stoat/src/steps/46-chart/edits.ts",
   "apps/guide-stoat/src/steps/46-chart/exporting.ts",
   "apps/guide-stoat/src/steps/46-chart/file.ts",
-  "apps/guide-stoat/src/steps/46-chart/fonts.ts",
-  "apps/guide-stoat/src/steps/46-chart/handle.ts",
-  "apps/guide-stoat/src/steps/46-chart/icons.ts",
-  "apps/guide-stoat/src/steps/46-chart/label.ts",
   "apps/guide-stoat/src/steps/46-chart/lane.ts",
   "apps/guide-stoat/src/steps/46-chart/large.ts",
   "apps/guide-stoat/src/steps/46-chart/link.ts",
   "apps/guide-stoat/src/steps/46-chart/menus.ts",
+  "apps/guide-stoat/src/steps/46-chart/model.ts",
   "apps/guide-stoat/src/steps/46-chart/paint.ts",
   "apps/guide-stoat/src/steps/46-chart/prefs.ts",
   "apps/guide-stoat/src/steps/46-chart/preset.ts",
-  "apps/guide-stoat/src/steps/46-chart/properties.ts",
-  "apps/guide-stoat/src/steps/46-chart/rulers.ts",
-  "apps/guide-stoat/src/steps/46-chart/shell.ts",
   "apps/guide-stoat/src/steps/46-chart/stencilDrop.ts",
   "apps/guide-stoat/src/steps/46-chart/stencilHandler.ts",
   "apps/guide-stoat/src/steps/46-chart/stencils.ts",
-  "apps/guide-stoat/src/steps/46-chart/theme.ts",
-  "apps/guide-stoat/src/steps/46-chart/toolbars.tsx",
-  "apps/guide-stoat/src/steps/46-chart/tools.ts"
+  "apps/guide-stoat/src/steps/46-chart/toolbars.tsx"
  ],
  "occasions": [
   {
@@ -84,6 +75,66 @@
    "at": "2026-12-24T10:27:41.628Z",
    "matcher": "claude-opus-5-6",
    "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.7030761000000001,
+   "minutes": 3.266916666666667,
+   "at": "2026-12-26T07:34:56.034Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.7277588,
+   "minutes": 3.957933333333333,
+   "at": "2026-12-26T07:39:10.053Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.9023235000000001,
+   "minutes": 4.363049999999999,
+   "at": "2026-12-26T07:43:43.893Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5474465000000001,
+   "minutes": 2.7965166666666668,
+   "at": "2026-12-26T07:46:48.928Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.5825456,
+   "minutes": 3.356383333333333,
+   "at": "2026-12-26T07:50:33.496Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -416,9 +467,521 @@
    "fix": [
     "apps/guide-stoat/src/steps/46-chart/document.ts"
    ]
+  },
+  {
+   "id": "D15",
+   "claim": "Connection snapping can pull a drop off the box under the pointer",
+   "where": "apps/guide-stoat/src/steps/46-chart/connect.ts:75 (connectAction)",
+   "severity": "medium",
+   "scenario": "Place two boxes so the front box covers the rear box's center, then drag a connection over an exposed part of the rear box within 24 screen pixels of its center. The unconditional center source can snap to the covered center, where the release pick selects the front box. The rear center should be ineligible because the drop cannot resolve to its owner there.",
+   "size": "line",
+   "cause": "snap source ignores the drop pick",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/46-chart/connect.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "Shift fails to constrain the connection drag",
+   "where": "apps/guide-stoat/src/steps/46-chart/connect.ts:73 (connectAction)",
+   "severity": "medium",
+   "scenario": "Drag a connection handle with Shift held at an angle between the normal 15-degree steps, away from other snap targets. The line follows the raw angle because the snap session receives no constraint. The action advertises Shift as Constrain, and the Chapter 40 connection drag supplied the angle step.",
+   "size": "line",
+   "cause": "missing snap constraint",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     10
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/46-chart/connect.ts"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "Grouping boxes in a lane bypasses its four-box limit",
+   "where": "apps/guide-stoat/src/steps/46-chart/lane.ts:12 (LANE_LAYOUT)",
+   "severity": "medium",
+   "scenario": "Add four boxes, select two of them, and run Group. Group creates a child of the lane at the members' common parent. The layout and Add Box now count three children, so Add Box succeeds and leaves five boxes in the lane. Dragging the same group into a lane would have been rejected by LaneDrops.",
+   "fix": [
+    "apps/guide-stoat/src/steps/46-chart/edits.ts",
+    "apps/guide-stoat/src/steps/46-chart/preset.ts"
+   ],
+   "size": "design",
+   "cause": "box-only admission is enforced only on drops",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The Paint context row depends on which member of a mixed selection is clicked",
+   "where": "apps/guide-stoat/src/steps/46-chart/menus.ts:26 (CONTEXT_MENUS)",
+   "severity": "low",
+   "scenario": "Select Start and the lane, then open the context menu on each in turn. The menu on Start includes Paint and the menu on the lane omits it, although both have the same operands. The box-only menu is documented to apply to selections of boxes, with mixed selections using the generic menu.",
+   "size": "design",
+   "cause": "hit kind used as selection kind",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Resizing a box leaves its label at the original size",
+   "where": "apps/guide-stoat/src/steps/46-chart/document.ts:50 (label)",
+   "severity": "medium",
+   "scenario": "Select Start and drag its right resize handle inward. The box narrows while its label still wraps and centers within the original 120-by-80 child pose. Once the box is narrow enough the label paints outside it. The label is meant to fill the current box.",
+   "fix": [
+    "apps/guide-stoat/src/steps/46-chart/BoxInsert.tsx",
+    "apps/guide-stoat/src/steps/46-chart/edits.ts"
+   ],
+   "size": "design",
+   "cause": "label dimensions are captured at creation",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Export can download a renamed page under its old name",
+   "where": "apps/guide-stoat/src/steps/46-chart/exporting.ts:67 (exportBoxes)",
+   "severity": "low",
+   "scenario": "Start exporting a page to SVG and rename its tab while the exporter is warming assets. The export capture retries after the document edit and reads the current page name for the SVG title. The download name still comes from the PlacedPage captured before the await, so it uses the old name.",
+   "fix": [
+    "packages/export/src/exportPages.ts",
+    "apps/guide-stoat/src/steps/46-chart/exporting.ts"
+   ],
+   "size": "design",
+   "cause": "file name and page content use different revisions",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A link misses the outline of a box skewed by a resize",
+   "where": "apps/guide-stoat/src/steps/46-chart/link.ts:31 (edgeToward)",
+   "severity": "medium",
+   "scenario": "Connect two boxes, rotate one, then select both and stretch the shared selection horizontally. The shared resize can put the rotated box's skew in RectPose.transform. The link endpoint calculation undoes only rotation, so it intersects the unskewed rounded rectangle and can leave an arrow floating outside the box or inside its fill. The endpoint should use the same affine frame as the painter.",
+   "size": "function",
+   "cause": "outline intersection ignores the pose transform",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/46-chart/link.ts"
+   ]
+  },
+  {
+   "id": "D22",
+   "claim": "A connector drag can attach to a replacement box that has the source's ID",
+   "where": "apps/guide-stoat/src/steps/46-chart/connect.ts:91 (connectAction)",
+   "severity": "medium",
+   "scenario": "Start a drag from Start, then replace the scene in place with New or Open while the gesture remains active. Releasing over a box can write a link from the replacement's Start, even though the drag began on the old document's Start. The release should verify the source is still the node that was pressed.",
+   "fix": [
+    "apps/guide-stoat/src/steps/46-chart/connect.ts"
+   ],
+   "size": "function",
+   "cause": "source ID captured without incarnation",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A link's derived pose falls back to the origin when the connected boxes overlap",
+   "where": "apps/guide-stoat/src/steps/46-chart/link.ts:62 (linkPose)",
+   "severity": "low",
+   "scenario": "Connect two boxes away from the origin, then move one through the other. Their path correctly disappears while they overlap, but the derived pose falls back to the stored zero rect at the link's parent origin. Pose consumers such as the selection frame then locate the link away from its endpoints.",
+   "fix": [
+    "apps/guide-stoat/src/steps/46-chart/link.ts"
+   ],
+   "size": "function",
+   "cause": "path visibility also controls pose fallback",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "The low-detail painter can erase a filled box that has a transparent outline",
+   "where": "apps/guide-stoat/src/steps/46-chart/drawBox.ts:74 (BOX_PAINTER)",
+   "severity": "medium",
+   "scenario": "Open a Stoat document with an opaque box fill and a transparent positive-width stroke. Zoom out past the 12-device-pixel threshold. The block rung uses the transparent stroke as its entire fill, so the box vanishes even though its body has visible paint.",
+   "fix": [
+    "apps/guide-stoat/src/steps/46-chart/drawBox.ts"
+   ],
+   "size": "function",
+   "cause": "stroke visibility ignores paint alpha",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Add box can insert into a hidden lane",
+   "where": "apps/guide-stoat/src/steps/46-chart/edits.ts:36 (laneOf)",
+   "severity": "medium",
+   "scenario": "Open a document whose first lane is hidden, for example by its ancestor's visibility, and run Add box. The lookup still chooses it, so the command creates an invisible box and uses one of its slots. A hidden lane should be skipped, with the command disabled if there is no visible lane.",
+   "fix": [
+    "apps/guide-stoat/src/steps/46-chart/edits.ts"
+   ],
+   "size": "function",
+   "cause": "lane lookup ignores effective visibility",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "New can be overwritten by an earlier Open whose picker has yet to settle",
+   "where": "apps/guide-stoat/src/steps/46-chart/file.ts:43 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Start Open, return focus to the app before the picker delivers its file, and run New or Open large document. If the earlier picker then returns a file, its Open takes a fresh latest token and overwrites the newer document. New should invalidate work from that picker as well as any file read already underway.",
+   "fix": [
+    "apps/guide-stoat/src/steps/46-chart/file.ts"
+   ],
+   "size": "function",
+   "cause": "document replacement only invalidates tokens taken after file selection",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "The overview's Add chart context action can insert on the wrong page",
+   "where": "apps/guide-stoat/src/steps/46-chart/menus.ts:38 (CONTEXT_MENUS)",
+   "severity": "medium",
+   "scenario": "With the main canvas showing Page 1, right-click blank paper on Page 2 in the overview and choose Add chart. The context menu calls the same command as the Edit menu, which uses the main canvas's current page and adds the chart to Page 1. The context action should use the page where the menu opened.",
+   "fix": [
+    "apps/guide-stoat/src/steps/46-chart/commands.ts"
+   ],
+   "size": "design",
+   "cause": "shared command ignores the context menu's location",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Opening a Chapter 23 file silently loses its visible links",
+   "where": "apps/guide-stoat/src/steps/46-chart/file.ts:50 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Connect two boxes in Chapter 23, save with that chapter's Save command, and open the JSON here. The file uses the same scene-document envelope and the opening code upgrades its old labels, but leaves its links as data with from, to, and rising. This chapter's link painter path requires derivePath and a stroke. Open reports success, but the saved line has no painter and disappears.",
+   "size": "function",
+   "cause": "file migration covers old labels only",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A tall box dropped into the lane covers the lane's title",
+   "where": "apps/guide-stoat/src/steps/46-chart/lane.ts:13 (LANE_LAYOUT)",
+   "severity": "low",
+   "scenario": "Draw a box 120 world units tall with the box tool and drag it into the default 120-unit-high lane. The lane accepts it, and rowSlots centers its full height on the lane's midline, putting the box's top at the lane's top. The child paints over the title strip drawn by LANE_PAINTER. The slots should reserve the header's space or refuse a box that cannot fit below it.",
+   "fix": [
+    "apps/guide-stoat/src/steps/46-chart/drawBox.ts"
+   ],
+   "size": "design",
+   "cause": "slot layout uses the whole lane including the header",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Rounded box corners are picked as though they were filled",
+   "where": "apps/guide-stoat/src/steps/46-chart/drawBox.ts:39 (BOX_PAINTER)",
+   "severity": "low",
+   "scenario": "At 400% zoom, click a world unit inside both edges at Start's top-left corner, or end a connection there with snapping suspended. The point is well outside the painted rounded corner even with stroke and pointer slop. With no silhouette declared, the shape picker accepts the pose rectangle, so it selects or connects to Start through the visibly empty corner.",
+   "size": "function",
+   "cause": "rounded drawing has no matching pick silhouette",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Low-detail boxes opt out of off-screen culling",
+   "where": "apps/guide-stoat/src/steps/46-chart/drawBox.ts:68 (BOX_PAINTER)",
+   "severity": "medium",
+   "scenario": "Open the 50,000-box document, turn off group collapse, leave off-screen culling on, and zoom out until boxes use the block rung. That rung supplies a painter without bounds. The engine treats missing bounds on a rung with its own painter as unknown, so the rectangle rung cannot be culled by its known extent even when it lies off screen.",
+   "size": "line",
+   "cause": "custom rung omits bounds",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Connection snapping can advertise a center whose box the release cannot pick",
+   "where": "apps/guide-stoat/src/steps/46-chart/connect.ts:75 (connectAction)",
+   "severity": "medium",
+   "scenario": "Move one box partly over another so that it covers the lower box's center, then connect from a third box. The lower box's center still attracts the endpoint and shows a center mark, but the release at that point links the covering box. The shared boxCenters factory accepts the drop picker to keep these decisions in agreement.",
+   "fix": [
+    "apps/guide-stoat/src/steps/46-chart/connect.ts"
+   ],
+   "size": "line",
+   "cause": "center source is built without the drop picker",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Releasing over the source box can connect it to a box underneath",
+   "where": "apps/guide-stoat/src/steps/46-chart/connect.ts:63 (connectAction)",
+   "severity": "medium",
+   "scenario": "Overlap two boxes, select the top one, and release a connection from its handle over the overlap with snapping suspended. The source is excluded before hit testing, so the covered box receives a link even though the visible box under the pointer is the source and the gesture should make no link.",
+   "fix": [
+    "apps/guide-stoat/src/steps/46-chart/connect.ts"
+   ],
+   "size": "function",
+   "cause": "source filtered before determining the topmost box",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A connection release can throw when its follower parent is locked",
+   "where": "apps/guide-stoat/src/steps/46-chart/connect.ts:25 (addLink)",
+   "severity": "medium",
+   "scenario": "Draw two boxes on the pasteboard, outside the page run, and lock the page run. The boxes are still independently unlocked and can be picked. A connection between them uses the page run as its follower home and calls scene.add, which throws on a locked parent. The release should end without creating a link or throwing.",
+   "fix": [
+    "apps/guide-stoat/src/steps/46-chart/connect.ts"
+   ],
+   "size": "function",
+   "cause": "missing destination lock checks before insertion",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Removing a box from a previously oversized lane can swap the remaining boxes",
+   "where": "apps/guide-stoat/src/steps/46-chart/lane.ts:13 (LANE_LAYOUT)",
+   "severity": "low",
+   "scenario": "Open an older saved lane with five boxes, with added-5 fourth and added-4 fifth after reordering. Delete the first box. To recover the old sequence, slots asks for the five old positions, but the arrangement supplies only four. The last two boxes both map to the fourth slot and the id tiebreak puts added-4 before added-5. The four survivors should keep their relative order.",
+   "fix": [
+    "apps/guide-stoat/src/steps/46-chart/lane.ts",
+    "packages/guides/src/layout/strategies/slots.ts"
+   ],
+   "size": "design",
+   "cause": "capacity truncates positions used to recover the previous order",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 2600,
  "parent": "apps.guide-stoat.src.steps.46-chart",
- "lines": 1629
+ "lines": 1629,
+ "reviewAt": "f7d46da3e008559ed20f60bbebd71c9a0a938cc2",
+ "fixMoves": [
+  {
+   "run": 1684,
+   "after": 5,
+   "from": "966edb3074ed0d93ccdcf8fa6a4ebb3797093e7a",
+   "to": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "to": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "to": "f7d46da3e008559ed20f60bbebd71c9a0a938cc2",
+   "kept": 0.909,
+   "gained": 1,
+   "lost": 11
+  }
+ ]
 }

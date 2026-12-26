@@ -132,17 +132,17 @@ What the viewer ships is what its imports reach. Read from its modules and the m
 | `TEXT_PAINTER`, through `stoatRuntime` | `@weasel-js/text-tools` | `plugin` | Yes: it depends on `@weasel-js/editing` |
 | `ThemeProvider`, `defineTheme` | `@weasel-js/theme` | `other` | No |
 | `Bar`, `ToolPalette` | `@weasel-js/ui` | `other` | No |
-| `kitIcons`, through step 47's `ICONS` | `@weasel-js/ui-canvas/kit-icons` | `plugin` | Yes: `editing` is a peer, and its glyph table is in the list |
+| The hand's glyph, through `VIEWER_ICONS` | `@weasel-js/core/icons` | `core` | No |
+| The kit components' glyphs, through `VIEWER_ICONS` | `@weasel-js/ui/icons` | `other` | No |
 
-Two rows cross the line. The first is the gap Chapter 48 found: the text painter imports nothing from editing, but the
-only package that ships it depends on editing, so a player that draws labels installs the authoring side. It is filed
-in the repository's to-do list, under "Text & fonts", and closes when the painter comes from a package with no
-editing dependency. The second is the example's own: it mounts the icon registry as step 47 does, with the kit's
-tables whole, so that every glyph a control could name is there. A viewer shipped on its own would mount only the
-tables its controls draw from, `@weasel-js/core/icons` for the hand and `@weasel-js/ui/icons` for the kit's
-components.
+One row crosses the line, the gap Chapter 48 found: the text painter imports nothing from editing, but the only
+package that ships it depends on editing, so a player that draws labels installs the authoring side. It is filed in
+the repository's to-do list, under "Text & fonts", and closes when the painter comes from a package with no editing
+dependency. The icon registry does not cross it: rather than step 47's list, whose kit table brings editing's glyphs
+and `@weasel-js/ui-canvas` with them, the viewer mounts `VIEWER_ICONS` from its own `icons.ts`, only the tables its
+controls draw from.
 
-A third crossing waits in Stoat's full documents, which is why the example's file holds no connector. A connector's
+A second crossing waits in Stoat's full documents, which is why the example's file holds no connector. A connector's
 route is a function, saved by its key in the scene's registry (Chapter 11), and a load needs the function back. That
 registry, `withDiagramRegistry`, ships from `@weasel-js/diagram`'s root, and the diagram package depends on editing.
 
@@ -173,12 +173,13 @@ reads tracey, which does that. Between the two sit a `<SceneViewCanvas>` painted
 | File | Holds |
 |---|---|
 | `Viewer.tsx` | The theme and the kit's providers, the palette, the note, and the canvas. |
+| `icons.ts` | `VIEWER_ICONS`: core's glyph table and ui's, the only ones its controls draw from. |
 | `document.ts` | Opening the saved file as a new scene, and the ids of its boxes. |
 | `stoat.json` | The saved document: three labeled boxes in a scene-document envelope. |
 | `Viewer.css` | The layout, in the theme's tokens, in both modes. |
 
-From step 48 it imports, unchanged, `stoatRuntime` from `runtime.ts`. From step 47 it imports, unchanged, the glyphs
-from `icons.ts` and the theme from `theme.ts`, and through `runtime.ts`, `STOAT_PAINTERS` from `drawBox.ts`, whose
+From step 48 it imports, unchanged, `stoatRuntime` from `runtime.ts`. From step 47 it imports, unchanged, the theme
+from `theme.ts`, and through `runtime.ts`, `STOAT_PAINTERS` from `drawBox.ts`, whose
 import of `fonts.ts` registers Stoat's font. `document.ts` imports two types from step 47, `StoatData` and
 `StoatLayer`; a type import is erased when the code is built, so `Stoat.tsx`, the editor's own module, is never
 loaded. The viewer reads no session and keeps nothing between visits.

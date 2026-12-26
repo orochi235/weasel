@@ -201,6 +201,10 @@ export interface InsertAdapter<TNode extends { id: string }> {
   snapshotSelection?(ids: string[]): ClipboardSnapshot;
   /** One step of a run of pastes: the nth paste of one copy is offset by n of them. */
   getPasteOffset?(clipboard: ClipboardSnapshot): { dx: number; dy: number };
+  /** What the run of pastes into this adapter is held by. Adapters answering the same object share one run, so a
+   *  paste through any of them steps on from the last paste of the same copy through any other: `sceneToAdapter`
+   *  answers its scene. Absent, the adapter holds a run of its own. */
+  readonly pasteRunOwner?: object;
   /** Mutator wired by `insertNode`-using ops (kit-side InsertOp). `index` is
    *  the node's z-position among its siblings. `createDeleteOp` captures it
    *  and `invert()` forwards it, so an implementation that drops it makes

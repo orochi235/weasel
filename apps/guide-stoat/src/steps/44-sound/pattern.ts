@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import {
   createPatternPlayer, type AudioEngine, type PatternNote, type PatternPlayer, type SynthPatch,
 } from '@weasel-js/audio';
 import { useLatest } from '@weasel-js/core';
+import { BOOKING_LEAD_MS } from './click';
 
 // --8<-- [start:steps-per-beat]
 /** Two steps to a beat, so a step is an eighth note. */
@@ -37,16 +38,18 @@ export function usePattern(
 ) {
   const heard = useLatest(onStep);
   const [player, setPlayer] = useState<PatternPlayer | null>(null);
-  // A tempo changed while it plays reaches the next step not yet booked.
-  useEffect(() => {
+  // A tempo changed while it plays reaches the next step not yet booked. Set during the commit that shows it, since a
+  // scheduler pass between that commit and a passive effect would book a step at the old tempo.
+  useLayoutEffect(() => {
     player?.setTempo(tempo);
   }, [player, tempo]);
   // --8<-- [start:toggle-pattern]
   // Started once the context runs, since the engine drops a note booked before. A player that a suspension
-  // interrupted is still playing, so starting it again does nothing.
+  // interrupted is still playing, so starting it again does nothing. It starts a lead ahead of the clock, as a click
+  // does, since the first step fires at the end of this task and the clock may have passed now by then.
   useEffect(() => {
-    if (running) player?.start();
-  }, [player, running]);
+    if (running && engine && player) player.start(engine.now() + BOOKING_LEAD_MS);
+  }, [engine, player, running]);
   // Disposing an engine already silenced its player for good.
   useEffect(() => (engine && player ? () => {
     if (!engine.disposed()) player.stop();
@@ -62,7 +65,11 @@ export function usePattern(
       events: PATTERN,
       onStep: (step, when) => {
         // A context suspended mid-pattern drops the step's note.
-        if (engine.state() === 'running') heard.current(step, when, when - engine.now());
+        if (engine.state() !== 'running') return;
+        // A step fired late sounds at once, since the engine starts a voice whose time has passed now.
+        const now = engine.now();
+        const at = Math.max(when, now);
+        heard.current(step, at, at - now);
       },
     }));
   };

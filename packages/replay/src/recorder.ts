@@ -3,27 +3,21 @@
  *  phase so we see them before any app handler can stopPropagation, a drag's Escape among them.
  *  Listeners are only attached between `start()` and `stop()`. It records input events, not scene edits.
  */
-import { eventTaken, fieldChord, focusedControlOwnsKey, isEditableTarget, isNode, menuOwnsKeys } from '@weasel-js/gestures';
+import { eventTaken, isNode } from '@weasel-js/gestures';
 import { createEmitter } from '@weasel-js/registry';
-import { keyRecordOf, keyReleases, menuRecordOf, physicalKeyOf, wheelRecordOf, type RecordedKey, type Target } from './eventRecords';
+import { keyRecordOf, keyReleases, menuRecordOf, pasteRecordOf, physicalKeyOf, wheelRecordOf, type RecordedKey, type Target } from './eventRecords';
+import { ownerOf, pasteOwnedElsewhere } from './liveInput';
 import { PointerLog } from './pointerLog';
 import { KEY_TYPES, POINTER_TYPES, type PointerType, type InputRecorder, type RecordedEvent, type Recording, type RecordingBaseline, type RecordingProfile } from './recording';
 
 export {
   decodeModifiers, MOD_ALT, MOD_ALTGRAPH, MOD_CTRL, MOD_META, MOD_SHIFT,
   type InputRecorder, type RecordedEvent, type RecordedEventFields, type RecordedPointer, type Recording,
-  type RecordedGuide, type RecordedMode, type RecordingBaseline, type RecordingProfile,
+  type RecordedGuide, type RecordedMode, type RecordedTransformMemory, type RecordingBaseline, type RecordingProfile,
+  type RecordedClipboardItem, type RecordedPaste,
 } from './recording';
 
 const DOCUMENT_TYPES = ['pointermove', 'pointerup', 'pointercancel'] as const;
-
-/** Whom `e` belongs to, by the rules the gesture dispatcher uses to ignore it: what it was typed on (a menu, a control
- *  the key activates, or a text field), the page, or for a chord typed in a text field, a binding if one takes it. */
-function ownerOf(e: KeyboardEvent): 'focus' | 'page' | 'binding' {
-  if (focusedControlOwnsKey(e) || menuOwnsKeys(e.target)) return 'focus';
-  if (!isEditableTarget(e.target)) return 'page';
-  return fieldChord(e) ? 'binding' : 'focus';
-}
 
 /** The document `surface` belongs to: itself, or the one owning it. */
 function documentOf(surface: EventTarget): Document {
@@ -54,7 +48,7 @@ const originOf = (canvas: Element | null): Pick<Recording, 'origin'> => {
 };
 
 function captureOrigin(rec: RecordedEvent, canvas: () => Element | null, previous: Recording['origin']): Recording['origin'] {
-  if (rec.type === 'keydown' || rec.type === 'keyup') return previous;
+  if (rec.type === 'keydown' || rec.type === 'keyup' || rec.type === 'paste') return previous;
   const current = originOf(canvas()).origin;
   if (!current || (current.left === previous?.left && current.top === previous?.top)) return previous;
   rec.origin = current;
@@ -152,8 +146,23 @@ export function createInputRecorder<TView = unknown>(opts: {
   };
   const now = (): number => clock() - startTime;
   const changed = createEmitter();
+  /** Pastes recorded before the dispatcher decides on them: each stays if a binding took it, its default prevented,
+   *  so a recording never keeps clipboard content the canvas did not use. */
+  const pastes: { rec: RecordedEvent; e: Event }[] = [];
+  const decidePastes = (all: boolean): void => {
+    for (let i = pastes.length - 1; i >= 0; i--) {
+      const { rec, e } = pastes[i];
+      if (!all && e.eventPhase !== Event.NONE) continue;
+      pastes.splice(i, 1);
+      if (e.defaultPrevented) continue;
+      const at = events.indexOf(rec);
+      if (at >= 0) events.splice(at, 1);
+      changed.emit();
+    }
+  };
   const add = (rec: RecordedEvent): void => {
     keys.decide(false);
+    decidePastes(false);
     lastOrigin = captureOrigin(rec, opts.canvas, lastOrigin);
     events.push(rec);
     changed.emit();
@@ -173,6 +182,7 @@ export function createInputRecorder<TView = unknown>(opts: {
   const handleBlur = (e: Event): void => {
     if (e.target !== doc.defaultView) return;
     keys.decide(true);
+    decidePastes(true);
     const t = now();
     const releases = keys.releases();
     keys.clear();
@@ -181,6 +191,13 @@ export function createInputRecorder<TView = unknown>(opts: {
       if (!unlisten) break;
       add({ ...release, t });
     }
+  };
+  const handlePaste = (e: Event): void => {
+    if (pasteOwnedElsewhere(e, opts.canvas())) return;
+    const rec = pasteRecordOf(e as ClipboardEvent, now(), classifyTarget(e.target));
+    if (!rec) return;
+    add(rec);
+    pastes.push({ rec, e });
   };
   const handleWheel = (e: Event): void => {
     add(wheelRecordOf(e as WheelEvent, now(), classifyTarget(e.target)));
@@ -197,6 +214,7 @@ export function createInputRecorder<TView = unknown>(opts: {
     start(startOpts) {
       if (unlisten) return;
       events = [];
+      pastes.length = 0;
       profile = startOpts?.profile ?? 'gesture-only';
       pointers.reset(profile, startOpts?.throttleMs ?? 16);
       startedAt = new Date().toISOString();
@@ -213,6 +231,7 @@ export function createInputRecorder<TView = unknown>(opts: {
         { on: surface, type: 'contextmenu', fn: (e) => add(menuRecordOf(e as MouseEvent, now(), classifyTarget(e.target))) },
         ...(surface === doc ? [] : DOCUMENT_TYPES.map((type) => ({ on: doc, type, fn: handleDocumentPointer(type) }))),
         ...KEY_TYPES.map((type) => ({ on: doc.defaultView ?? doc, type, fn: keys.listenKey(type) })),
+        { on: doc.defaultView ?? doc, type: 'paste', fn: handlePaste },
         ...(doc.defaultView ? [{ on: doc.defaultView, type: 'blur' as const, fn: handleBlur }] : []),
       ]);
       changed.emit();
@@ -222,6 +241,7 @@ export function createInputRecorder<TView = unknown>(opts: {
       unlisten();
       unlisten = null;
       keys.decide(true);
+      decidePastes(true);
       pointers.clear();
       keys.clear();
       const out: Recording<TView> = { version: 1, startedAt, profile, viewport, ...origin, scene, events };

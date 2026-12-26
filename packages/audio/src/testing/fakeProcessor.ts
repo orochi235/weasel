@@ -1,3 +1,4 @@
+import { frameAt } from '../frames';
 import { createVoiceMixer, endedMessage } from '../worklet/voiceMixer';
 import type { FromProcessor } from '../worklet/protocol';
 import type { FakeAudioContext } from './fakeAudioContext';
@@ -42,7 +43,7 @@ export function createFakeProcessor(ctx: FakeAudioContext, node: FakeWorkletNode
         for (; taken < node.posted.length; taken += 1) {
           const event = node.posted[taken];
           if (event.kind === 'note' || event.kind === 'noise') {
-            starts.set(event.id, Math.max(frame, Math.round(event.at * ctx.sampleRate)));
+            starts.set(event.id, Math.max(frame, frameAt(event.at, ctx.sampleRate)));
           }
           if (event.kind === 'dispose') starts.clear();
           const answer = mixer.receive(event, frame);

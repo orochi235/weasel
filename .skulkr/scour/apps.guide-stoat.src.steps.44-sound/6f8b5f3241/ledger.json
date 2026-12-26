@@ -67,6 +67,66 @@
    "at": "2026-12-24T10:18:47.193Z",
    "matcher": "claude-opus-5-6",
    "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.469068,
+   "minutes": 2.4372166666666666,
+   "at": "2026-12-26T06:12:50.668Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.44270760000000003,
+   "minutes": 2.60805,
+   "at": "2026-12-26T06:15:34.856Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.40064710000000003,
+   "minutes": 2.021933333333333,
+   "at": "2026-12-26T06:17:42.092Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4982738,
+   "minutes": 2.32505,
+   "at": "2026-12-26T06:20:15.158Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.45426240000000007,
+   "minutes": 1.79355,
+   "at": "2026-12-26T06:22:13.891Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -277,8 +337,261 @@
      5
     ]
    }
+  },
+  {
+   "id": "D9",
+   "claim": "The pattern lab can lose all usable height in a short frame",
+   "where": "apps/guide-stoat/src/steps/44-sound/Sound.css:53 (.sound-lab)",
+   "severity": "medium",
+   "scenario": "Open the example in a short landscape viewport and drag the canvas to 320 px. The fixed-height canvas, toolbar, seam, gaps, and padding can use the entire step height. The lab then receives zero height, leaving no usable pane for Play and Tempo. The outer step's scrollbar allows scrolling past the canvas but cannot give the lab a usable height.",
+   "size": "line",
+   "cause": "The lab has no minimum usable height.",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The initial camera crops the first page in a narrow frame",
+   "where": "apps/guide-stoat/src/steps/44-sound/Sound.tsx:115 (SoundApp)",
+   "severity": "medium",
+   "scenario": "Open the chapter in a 400 px wide frame. The split gives the canvas roughly half of the available width, but the fixed 70% view paints the 600-unit first page 420 CSS px wide before its left inset. The right half starts outside the canvas even though the initial view is meant to show the whole first page.",
+   "size": "function",
+   "cause": "The initial view ignores the canvas pane's available width.",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/44-sound/Sound.tsx"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "A synchronous audio initialization failure escapes the Sound button",
+   "where": "apps/guide-stoat/src/steps/44-sound/engine.ts:65 (useSoundEngine)",
+   "severity": "low",
+   "scenario": "Press Sound in a browser or WebView where constructing an AudioContext throws, such as when the context limit is reached. The handler throws before the unlock rejection handler is attached or any status changes, so the toolbar still invites the reader to press Sound with no explanation. The toolbar should report the startup failure.",
+   "size": "function",
+   "cause": "Error handling starts after synchronous engine construction.",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The first pattern note starts without scheduling lead time",
+   "where": "apps/guide-stoat/src/steps/44-sound/pattern.ts:48 (usePattern)",
+   "severity": "low",
+   "scenario": "Press Play while audio is running. The default player start time is the current audio clock, but the scheduler books the note in a later microtask. If the audio clock advances a render quantum before that booking, the first note is already late and the log can show negative Ahead. Starting with a small positive lead would let the scheduler hand the first note to the audio thread before its intended start.",
+   "size": "line",
+   "cause": "The initial pattern deadline is the current clock time.",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The log divider moves opposite the pointer in a right-to-left embed",
+   "where": "apps/guide-stoat/src/steps/44-sound/Sound.tsx:122 (SoundApp)",
+   "severity": "low",
+   "scenario": "Mount Sound under dir=\"rtl\", as the Stoat layout tests do for other steps, and drag the log seam right from a width between its limits. The log is on the physical left, so it should widen and its seam should follow the pointer. The unconditional invert makes it shrink and moves the seam left. The arrow keys likewise move the seam opposite their physical direction.",
+   "size": "function",
+   "cause": "fixed drag inversion for a direction-sensitive flex row",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The single-pattern lab lets cloned trials play into the same unlabeled log",
+   "where": "apps/guide-stoat/src/steps/44-sound/PatternLab.tsx:16 (PatternLab)",
+   "severity": "low",
+   "scenario": "Use the trial title bar's Clone trial action, give the clone a different tempo, and press Play in both trials. Hiding the lab header leaves that action available, and each trial owns a separate player on the same engine. The Booked log interleaves rows with identical note and step labels and no trial identity, so it no longer shows a sequence the reader can match to the example's one tempo and step readout. The example declares one trial, but it can reopen with several because the clones are persisted.",
+   "size": "design",
+   "cause": "hiding the lab header leaves trial creation available",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The pattern log reports a past timestamp for a note booked to start now",
+   "where": "apps/guide-stoat/src/steps/44-sound/pattern.ts:65 (usePattern)",
+   "severity": "medium",
+   "scenario": "While the default 120 bpm pattern plays, a main-thread stall makes the scheduler fire a step 80 ms after its requested time. The player does not skip because an eighth-note step is 250 ms, and the audio engine clamps the note's booking time to its current clock. The log and trial readout still use the requested timestamp and show about −80 ms of lead. The At column is described as when the note sounds, so it should show the effective booking time, with the lead measured against the clock at booking.",
+   "fix": [
+    "packages/audio/src/patternPlayer.ts",
+    "apps/guide-stoat/src/steps/44-sound/BookingLog.tsx",
+    "apps/guide-stoat/src/steps/44-sound/patternInstrument.tsx",
+    "packages/audio/src/createAudioEngine.ts"
+   ],
+   "size": "design",
+   "cause": "nominal sequencer time used as the effective voice time",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A pattern step can still use the old tempo after the slider shows the new one",
+   "where": "apps/guide-stoat/src/steps/44-sound/pattern.ts:41 (usePattern)",
+   "severity": "low",
+   "scenario": "Drag Tempo during playback. A pointer-move update can commit and paint the new tempo before React runs passive effects. If the scheduler wakes between that commit and the effect, it books the next note with the old gate and calculates the following timestamp using the old interval, even though the step was unbooked when the new tempo appeared. The committed tempo should reach the player before the scheduler can book another step.",
+   "size": "line",
+   "cause": "sequencer tempo synchronized in a passive effect",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Switching straight between snap targets skips the new target's click",
+   "where": "apps/guide-stoat/src/steps/44-sound/SnapClick.tsx:30 (SnapClick)",
+   "severity": "low",
+   "scenario": "Drag a box along an active vertical alignment and let it acquire a horizontal alignment as well. The snap session reports true both before and after because at least one constraint holds in both frames. The new horizontal alignment takes hold and adds its guide, but the click only runs on a false-to-true transition of the aggregate flag.",
+   "fix": [
+    "packages/core/src/domains/snap/session2d.ts",
+    "packages/core/src/domains/snap/outcomeStore.ts"
+   ],
+   "size": "design",
+   "cause": "aggregate held flag omits individual snap acquisitions",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 2600,
- "lines": 539
+ "lines": 539,
+ "reviewAt": "0684316a4616c0bdf245b04d8a596a9a53fd2bf3",
+ "fixMoves": [
+  {
+   "run": 1702,
+   "after": 5,
+   "from": "6f8b5f3241d5c515927841d4fc8e33cf979516a9",
+   "to": "fb64275f1f12a2a0d3e58d2ce09c00319dee6d92",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "fb64275f1f12a2a0d3e58d2ce09c00319dee6d92",
+   "to": "fb64275f1f12a2a0d3e58d2ce09c00319dee6d92",
+   "changed": false
+  },
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "fb64275f1f12a2a0d3e58d2ce09c00319dee6d92",
+   "to": "fb64275f1f12a2a0d3e58d2ce09c00319dee6d92",
+   "changed": false
+  },
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 5,
+   "from": "fb64275f1f12a2a0d3e58d2ce09c00319dee6d92",
+   "to": "fb64275f1f12a2a0d3e58d2ce09c00319dee6d92",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "fb64275f1f12a2a0d3e58d2ce09c00319dee6d92",
+   "to": "0684316a4616c0bdf245b04d8a596a9a53fd2bf3",
+   "kept": 0.997
+  }
+ ]
 }

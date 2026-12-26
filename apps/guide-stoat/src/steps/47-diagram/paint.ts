@@ -24,8 +24,8 @@ function boxesIn(scene: PaintedScene, ids: readonly NodeId[]): NodeId[] {
   return ids.filter((id) => scene.get(id)?.data?.role === 'box' && !scene.isLocked(id));
 }
 
-/** Fills the boxes among the operands with the app's current color, each keeping its fill's opacity, as one undo
- *  entry. It holds no state of its own: the scene, the operands, and the color are all deps, read fresh on each run. */
+/** Fills the boxes among the operands with the app's current color, as one undo entry. It holds no state of its
+ *  own: the scene, the operands, and the color are all deps, read fresh on each run. */
 export const paintAction = defineAction({
   id: 'stoat.paint',
   label: 'Paint',
@@ -45,8 +45,8 @@ export const paintAction = defineAction({
       if (!scene || !deps.operands || !color) return;
       const changes = boxesIn(scene, deps.operands.get()).flatMap((id) => {
         const data = scene.get(id)!.data;
+        // The color alone changes: the fill keeps the opacity it had, unless the color carries an alpha of its own.
         if (data?.role !== 'box') return [];
-        // The color changes and the fill's opacity stays.
         const fill = { ...data.fill, paint: paintWithColor(data.fill.paint, color) };
         return [ops.setData({ id, from: data, to: { ...data, fill } })];
       });

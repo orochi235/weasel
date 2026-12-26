@@ -108,7 +108,9 @@ and the connector takes whichever of its ports faces the other end. The `commit`
 `canConnect` decides whether a connector may join two ends, and answers with Chapter 23's drop verdict: `true` lands,
 `false` is a quiet no, and `{ refuse }` is a no with a reason, drawn at the target while the pointer is over it.
 Stoat keeps the package's rule and adds its own, one connector between any two boxes. A loop from one port of a box
-to another is the pair of that box with itself, so a box may have one loop beside its connectors to other boxes:
+to another is the pair of that box with itself, so a box may have one loop beside its connectors to other boxes. What
+two boxes a connector joins is its `dependsOn`, not where it is kept, and grouping a connector moves it into the group,
+so the rule looks through every node:
 
 ```ts
 --8<-- "stoat/src/steps/47-diagram/diagram.ts:can-connect-in"
@@ -122,8 +124,9 @@ itself.
 
 An `avoid` connector's route is worked out when an edit happens and stored in its data, so drawing it never searches.
 `useAvoidRouting` installs that search as an edit pass (Chapter 25), which reroutes what each edit disturbed in the
-edit's own undo entry, and a follower that previews the reroute while a drag runs. Both canvases show one scene, so
-only the main one mounts it, as a child beside its keymap hint:
+edit's own undo entry, and a follower that previews the reroute while a drag runs. Both canvases show one scene and
+both can drag, so each mounts it: the two share one edit pass and router, and each canvas has its own follower, so a
+drag in the overview previews the reroute it commits as a drag in the main canvas does:
 
 ```ts
 --8<-- "stoat/src/steps/47-diagram/diagram.ts:avoid-routing"
@@ -248,11 +251,16 @@ cannot hold. Stoat adds none: its Save writes the whole scene (Chapter 11).
 | `preset.ts`, `Stoat.tsx` | The diagram preset replaces the connect preset, and the main canvas routes connectors. |
 | `commands.ts`, `menus.ts` | Auto layout, under Arrange. |
 | `cursors.ts` | The link cursor now shows over a port. |
+| `file.ts`, `upgrade.ts`, `large.ts` | New: Open upgrades a Chapter 46 file's links and boxes; the large document's box ids get a helper. |
 | `theme.ts` | The token the old handle's edge was painted in is gone. |
 | `connect.ts`, `link.ts`, `handle.ts`, `centers.ts` | Deleted: the old connector, its handle, and the box centers its drag snapped to. |
 
-A file an earlier chapter's Stoat saved does not carry over: Open turns one holding a link away, since `stoat:link`,
-the key its functions were saved under, is no longer registered, and opens one without as boxes with no ports. Export (Chapter 40) draws a connector
+A file Chapter 46's Stoat saved opens here as this chapter's document. After the label upgrade from Chapter 26,
+`withDiagramParts` (`upgrade.ts`) turns each link, saved under `stoat:link`, which this registry does not hold, into a
+connector between the same boxes with no ports named, so each end takes the port facing the route, and gives each box
+with no trait an empty one, so it has the four ports. The large document's boxes are drawn with no trait on purpose,
+and `isLargeBoxId` in `large.ts` tells them apart by their ids. The history saved beside such a file then reports
+mismatched, as it does for an upgraded label. Export (Chapter 40) draws a connector
 with the kit's painter for derived paths and its label with the text painter `exporting.ts` already registers, so
 both reach an SVG and a PDF; the PDF draws the label's text as an image and reports its family, as it does a box's.
 

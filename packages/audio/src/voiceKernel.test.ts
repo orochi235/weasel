@@ -181,6 +181,45 @@ describe('createNoteKernel', () => {
     voice.render(out);
     expect(crossingsHz(out, 0, out.length)).toBeCloseTo(600, -1);
   });
+
+  it('silences a lowpass at once as its cutoff sweeps down through 0 Hz', () => {
+    // From 2000 Hz at the peak to below 0 within a millisecond of decay.
+    const filter = { frequency: -1000, amount: 3000, envelope: { attack: 0, decay: 1, sustain: 0, release: 0 } };
+    const out = renderNote({ pitch: 440, duration: 20, envelope: FLAT, filter }, RATE);
+    const first = out.findIndex((_, i) => i > 0 && out[i] === 0);
+    expect(first).toBeGreaterThan(0);
+    expect(first).toBeLessThan(ms(1) + 1);
+    expect(out.subarray(first).every((v) => v === 0)).toBe(true);
+  });
+
+  it('passes the input unchanged once a lowpass sweeps past Nyquist', () => {
+    const filter = { frequency: 1000, amount: 30000, envelope: { attack: 1, decay: 0, sustain: 1, release: 0 } };
+    const note = { pitch: 440, duration: 20, envelope: FLAT };
+    const dry = renderNote(note, RATE);
+    const wet = renderNote({ ...note, filter }, RATE);
+    // The cutoff is past 24 kHz from 0.77 ms on.
+    for (let i = ms(1); i < dry.length; i += 1) expect(wet[i]).toBeCloseTo(dry[i], 6);
+  });
+
+  it('runs a partial\'s phase on while a retune holds it past Nyquist', () => {
+    const voice = createNoteKernel({ pitch: 5000, wave: { partials: [{ ratio: 4 }] }, envelope: FLAT }, RATE);
+    const bend = 2 ** (400 / 1200);
+    const before = 100;
+    const above = 37;
+    voice.render(new Float32Array(before));
+    voice.retune(1, 400);
+    const silent = new Float32Array(above);
+    voice.render(silent);
+    expect(silent.every((v) => v === 0)).toBe(true);
+    voice.retune(1, 0);
+    const out = new Float32Array(16);
+    voice.render(out);
+    const dt = (5000 * 4) / RATE;
+    const phase = before * dt + above * dt * bend;
+    for (let i = 0; i < out.length; i += 1) {
+      expect(out[i]).toBeCloseTo(Math.sin(2 * Math.PI * ((phase + i * dt) % 1)), 4);
+    }
+  });
 });
 
 describe('renderNoise', () => {

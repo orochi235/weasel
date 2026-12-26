@@ -5,6 +5,21 @@ import {
 } from '@weasel-js/core';
 import { BoxInsert } from './BoxInsert';
 import { ID, createFirstScene } from './document';
+import { STENCILS, insertStencil, stencilBoundsAt } from './stencils';
+
+type StoatScene = ReturnType<typeof createFirstScene>;
+
+/** Stoat's `insert` dep over `scene`, with `entered()` the group entered as each commit reads it. */
+function depOver(scene: StoatScene, entered: () => NodeId | null = () => null) {
+  const props = { scene } as unknown as PresetComponentProps;
+  const { result } = renderHook(() => {
+    useDepSource('insertInto', () => ({ get: entered }));
+    return useDepRegistry();
+  }, {
+    wrapper: ({ children }) => <WeaselProvider><BoxInsert {...props} />{children}</WeaselProvider>,
+  });
+  return () => result.current.get('insert')!;
+}
 
 const DRAWN = { x: 250, y: 60, width: 80, height: 50 };
 
@@ -41,4 +56,49 @@ it.each<[string, NodeId | null, CanDropIntoDep]>([
   const { scene, id } = drawIn(into, canDropInto);
   expect(scene.get(id)?.parent).toBe(ID.page1);
   expect(worldPoseOf(scene, id)).toMatchObject(DRAWN);
+});
+
+it('keeps a replayed box in the container its first commit pinned, after the group is left', () => {
+  const scene = createFirstScene();
+  const insert = depOver(scene);
+  const ends = { start: { x: DRAWN.x, y: DRAWN.y }, end: { x: DRAWN.x + DRAWN.width, y: DRAWN.y + DRAWN.height } };
+  let id: NodeId | null = null;
+  act(() => { id = insert().commit(DRAWN, { kind: 'box', label: 'Again' }, { ...ends, parent: ID.group }, undefined) as NodeId | null; });
+  expect(scene.get(id!)?.parent).toBe(ID.group);
+  // A pinned container that is gone takes nothing, rather than sending the box elsewhere.
+  act(() => { scene.remove(ID.group); });
+  const count = scene.nodes.size;
+  act(() => { id = insert().commit(DRAWN, { kind: 'box' }, { ...ends, parent: ID.group }, undefined) as NodeId | null; });
+  expect(id).toBeNull();
+  expect(scene.nodes.size).toBe(count);
+});
+
+it.each([
+  ['across', { x: 250, y: 60, width: 80, height: 0 }],
+  ['down', { x: 250, y: 60, width: 0, height: 50 }],
+])('makes no box from a drag straight %s, and writes no entry', (_, bounds) => {
+  const scene = createFirstScene();
+  const insert = depOver(scene);
+  const before = { nodes: scene.nodes.size, entries: scene.history.entries().undo.length };
+  const ends = { start: { x: bounds.x, y: bounds.y }, end: { x: bounds.x + bounds.width, y: bounds.y + bounds.height } };
+  let id: NodeId | null = null;
+  act(() => { id = insert().commit(bounds, { kind: 'box' }, ends, undefined) as NodeId | null; });
+  expect(id).toBeNull();
+  expect({ nodes: scene.nodes.size, entries: scene.history.entries().undo.length }).toEqual(before);
+});
+
+it.each<[string, (scene: StoatScene) => void]>([
+  ['locked', (scene) => scene.setLayerLocked('boxes', true)],
+  ['hidden', (scene) => scene.setLayerVisible('boxes', false)],
+])('lands no stencil, clicked or dropped, on a %s boxes layer, and throws nothing', (_, change) => {
+  const scene = createFirstScene();
+  const insert = depOver(scene);
+  act(() => change(scene));
+  const before = { nodes: scene.nodes.size, entries: scene.history.entries().undo.length };
+  for (const at of [{ x: 300, y: 150 }, { x: 100, y: 100 }]) {
+    let id: NodeId | null = null;
+    expect(() => act(() => { id = insertStencil(insert(), undefined, STENCILS[0]!, stencilBoundsAt(at)); })).not.toThrow();
+    expect(id).toBeNull();
+  }
+  expect({ nodes: scene.nodes.size, entries: scene.history.entries().undo.length }).toEqual(before);
 });

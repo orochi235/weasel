@@ -32,13 +32,15 @@ const noSubscribe = () => () => {};
 /**
  * The example's audio engine: none until `toggle` is called from a press, which makes one, and gone again on the
  * next press. Answers the engine, which one it is (`life`), its context's state (`null` while there is none),
- * whether the browser refused to start it, and the toggle.
+ * whether the browser refused to start it, whether the last press could not make one at all, and the toggle.
  */
 export function useSoundEngine(volume: number) {
   const [{ engine, life }, setHeld] = useState<{ engine: AudioEngine | null; life: number }>(NO_ENGINE);
   const lives = useRef(0);
   // The engine whose context would not resume, so a refusal that arrives late says nothing of the engine after it.
   const [refused, setRefused] = useState<AudioEngine | null>(null);
+  // The browser would not make a context at all, as when a page holds as many as it allows.
+  const [failed, setFailed] = useState(false);
   // Disposing stops every voice and the scheduler, ends the timer worker, and closes the context the engine made.
   useEffect(() => (engine ? () => engine.dispose() : undefined), [engine]);
   useEffect(() => {
@@ -62,7 +64,14 @@ export function useSoundEngine(volume: number) {
       return;
     }
     // Made inside the press, so the browser lets its context run; `unlock` resumes it if it opened suspended.
-    const made = createAudioEngine({ buses: BUSES });
+    let made: AudioEngine;
+    try {
+      made = createAudioEngine({ buses: BUSES });
+    } catch {
+      setFailed(true);
+      return;
+    }
+    setFailed(false);
     setVolume(made, volume);
     // Kept if the browser refuses: the engine tries again on each later press or key until its context runs.
     made.unlock().catch(() => setRefused(made));
@@ -70,11 +79,16 @@ export function useSoundEngine(volume: number) {
     setHeld({ engine: made, life: lives.current });
   };
   // --8<-- [end:toggle-engine]
-  return { engine, life, state, refused: engine !== null && refused === engine, toggle };
+  return { engine, life, state, refused: engine !== null && refused === engine, failed, toggle };
 }
 
 /** What the toolbar says of the engine. */
-export function statusOf({ state, refused }: { state: AudioContextState | null; refused: boolean }): string {
+export function statusOf({ state, refused, failed }: {
+  state: AudioContextState | null;
+  refused: boolean;
+  failed: boolean;
+}): string {
+  if (failed) return 'Could not start: press Sound to try again';
   if (state === 'running') return 'On';
   if (state === 'interrupted') return 'Interrupted by the system';
   if (refused) return 'Could not start: press anywhere to try again';

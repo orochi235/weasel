@@ -41,6 +41,12 @@ const release = (x: number, y: number, pointerId = 1) =>
   fireEvent.pointerUp(document, { clientX: x, clientY: y, pointerId, button: 0 });
 const cancel = (pointerId = 1) => fireEvent.pointerCancel(document, { pointerId });
 const undo = () => screen.getByRole('button', { name: 'Undo' });
+const restyle = () => fireEvent.click(screen.getByRole('radio', { name: 'Straight' }));
+/** Ways a drag can end: let go somewhere new, or canceled. */
+const ENDINGS: [string, (pointerId?: number) => void][] = [
+  ['a release', (pointerId = 1) => release(60, 40, pointerId)],
+  ['a cancel', (pointerId = 1) => cancel(pointerId)],
+];
 
 describe.each([['step 33', routeInstrument], ['step 34', pagesRoute]])('%s', (_name, instrument) => {
   const mount = () => renderSettled(<Lab instruments={[instrument]} />, { wrapper: withIcons });
@@ -86,6 +92,74 @@ describe.each([['step 33', routeInstrument], ['step 34', pagesRoute]])('%s', (_n
     release(30, 0, 1);
     cancel(2);
     expect(at()).toEqual([[fx + 30, fy], [tx, ty]]);
+    fireEvent.click(undo());
+    expect(at()).toEqual(OPENING);
+    expect(undo()).toBeDisabled();
+  });
+
+  it.each(ENDINGS)('ends a drag at an undo, so neither a move nor %s writes again', async (_how, finish) => {
+    await mount();
+    press('first');
+    move(10, 0);
+    fireEvent.click(undo());
+    expect(at()).toEqual(OPENING);
+    move(20, 0);
+    expect(at()).toEqual(OPENING);
+    finish();
+    expect(at()).toEqual(OPENING);
+    expect(undo()).toBeDisabled();
+    // The next press starts clean, and an arrow key works again.
+    fireEvent.keyDown(handle('second'), { key: 'ArrowRight' });
+    expect(at()).toEqual([[fx, fy], [tx + 10, ty]]);
+  });
+
+  it.each(ENDINGS)('ends a drag at a settings write, which leaves the box where it was, through %s', async (_how, finish) => {
+    await mount();
+    press('first');
+    move(10, 0);
+    restyle();
+    move(20, 0);
+    expect(at()).toEqual([[fx + 10, fy], [tx, ty]]);
+    finish();
+    expect(at()).toEqual([[fx + 10, fy], [tx, ty]]);
+    fireEvent.click(undo());
+    expect(screen.getByRole('radio', { name: 'Elbow' })).toBeChecked();
+    expect(at()).toEqual([[fx + 10, fy], [tx, ty]]);
+    fireEvent.click(undo());
+    expect(at()).toEqual(OPENING);
+    expect(undo()).toBeDisabled();
+  });
+
+  it.each(ENDINGS)('ends both drags at an undo, through %s', async (_how, finish) => {
+    await mount();
+    press('first', 1);
+    press('second', 2);
+    move(10, 0, 1);
+    move(0, 20, 2);
+    fireEvent.click(undo());
+    expect(at()).toEqual(OPENING);
+    move(30, 0, 1);
+    move(0, 30, 2);
+    finish(1);
+    finish(2);
+    expect(at()).toEqual(OPENING);
+    expect(undo()).toBeDisabled();
+  });
+
+  it.each(ENDINGS)('ends both drags at a settings write, through %s', async (_how, finish) => {
+    await mount();
+    press('first', 1);
+    press('second', 2);
+    move(10, 0, 1);
+    move(0, 20, 2);
+    restyle();
+    move(30, 0, 1);
+    move(0, 30, 2);
+    finish(1);
+    finish(2);
+    expect(at()).toEqual([[fx + 10, fy], [tx, ty + 20]]);
+    fireEvent.click(undo());
+    expect(at()).toEqual([[fx + 10, fy], [tx, ty + 20]]);
     fireEvent.click(undo());
     expect(at()).toEqual(OPENING);
     expect(undo()).toBeDisabled();

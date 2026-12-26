@@ -123,7 +123,8 @@
 }
 
 /* The canvas, with the dispatch log under it, in the width the sidebar leaves. The log takes the height the canvas
-   leaves. */
+   leaves. In a workspace too short for the canvas and its controls, the log goes first and then the column scrolls,
+   so nothing in it runs under the bottom dock or out of the frame. */
 .stoat-main {
   display: flex;
   flex-direction: column;
@@ -131,6 +132,7 @@
   flex: 1;
   min-width: 0;
   min-height: 0;
+  overflow-y: auto;
 }
 
 /* Beside wide panels the tools take a second row rather than run under them, as the stencils do. */
@@ -217,7 +219,16 @@
   justify-content: space-between;
 }
 
+/* A name too long for the row ends in an ellipsis, and leaves the page's name its place. */
+.stoat-list-row > * {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .stoat-list-page {
+  flex: none;
+  max-width: 50%;
   color: var(--wzl-fg-muted);
   font-size: var(--wzl-font-size-xs);
 }
@@ -228,14 +239,14 @@
 }
 
 /* The stencil palette is built by hand, so its looks are written here, on the tokens the kit's own rows use: a strip
-   of rows, each a picture and a name. */
-.stoat-stencils {
+   of cells, each a picture and a name, that wraps when its column is narrow. The strip is the grid's one row. */
+.stoat-stencil-row {
   display: flex;
   flex-wrap: wrap;
   gap: var(--wzl-space-2);
 }
 
-/* A press on a row may become a carry, so it shows a hand, and touch must not scroll the page from it. */
+/* A press on a cell may become a carry, so it shows a hand, and touch must not scroll the page from it. */
 .stoat-stencil {
   display: flex;
   gap: var(--wzl-space-3);
@@ -254,7 +265,7 @@
   background: var(--wzl-surface-hover);
 }
 
-/* The roving highlight is the focus ring: one row holds it, and the arrow keys and typed letters move it. */
+/* The roving highlight is the focus ring: one cell holds it, and the arrow keys and typed letters move it. */
 .stoat-stencil:focus-visible {
   outline: calc(2 * var(--wzl-border-w)) solid var(--wzl-focus-ring);
   outline-offset: calc(-2 * var(--wzl-border-w));

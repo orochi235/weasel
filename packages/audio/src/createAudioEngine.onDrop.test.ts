@@ -205,6 +205,57 @@ describe('a voice that never played', () => {
   });
 });
 
+describe('a voice cut at its own start', () => {
+  it('reports `stopped`, and no `onDone`, when a node voice due with it takes its one slot at once', async () => {
+    const { ctx, engine, tick } = engineHarness({ voiceLimit: 1 });
+    await engine.unlock();
+    const sound = await engine.load('/a.wav');
+    const first = callbacks();
+    const second = callbacks();
+    engine.play(sound, { ...first, when: 200, loop: true });
+    engine.play(sound, { ...second, when: 200, loop: true });
+    // Dispatched at their time, the clock unchanged between the two claims.
+    ctx._advance(200);
+    tick();
+    ctx._advance(10);
+    await endOfTask();
+    expect(first.onDrop.mock.calls).toEqual([['stopped']]);
+    expect(first.onDone).not.toHaveBeenCalled();
+    expect(second.onDrop).not.toHaveBeenCalled();
+    expect(engine.activeVoices()).toBe(1);
+  });
+});
+
+describe('a voice cut within a sample of its start', () => {
+  // At 48 kHz: 1000 ms is frame 48000; 1000.001 and 1000.005 both first sound on frame 48001.
+  const pair = async (whens: [number, number]) => {
+    const { ctx, engine, tick } = engineHarness({ voiceLimit: 1 });
+    await engine.unlock();
+    const sound = await engine.load('/a.wav');
+    const first = callbacks();
+    engine.play(sound, { ...first, when: whens[0], loop: true });
+    engine.play(sound, { when: whens[1], loop: true });
+    for (let t = 0; t < 1100; t += 25) {
+      ctx._advance(25);
+      tick();
+      await endOfTask();
+    }
+    return first;
+  };
+
+  it('reports `onDone` when the cut falls a frame after its start', async () => {
+    const first = await pair([1000, 1000.005]);
+    expect(first.onDone).toHaveBeenCalledTimes(1);
+    expect(first.onDrop).not.toHaveBeenCalled();
+  });
+
+  it('reports `stopped` when its start and the cut fall on one frame', async () => {
+    const first = await pair([1000.001, 1000.005]);
+    expect(first.onDrop.mock.calls).toEqual([['stopped']]);
+    expect(first.onDone).not.toHaveBeenCalled();
+  });
+});
+
 describe('a voice that played', () => {
   it('ends with `onDone` and no `onDrop`, however it was ended', async () => {
     const { ctx, engine, tick } = engineHarness();

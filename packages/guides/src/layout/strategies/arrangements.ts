@@ -13,8 +13,9 @@ export interface Slot {
 
 /**
  * Where a container's slots are when it holds `count` children, in fill
- * order. Returning fewer than `count` caps the container: `slots` refuses
- * whatever would not fit. The built-in arrangements give a count that is not
+ * order. Returning fewer than `count` makes `slots` refuse whatever would
+ * not fit; to cap a container, give `slots` a `capacity` instead, which keeps
+ * the order of one already over it. The built-in arrangements give a count that is not
  * finite no slots.
  */
 export type Arrangement = (bounds: ContainerBounds, count: number) => Slot[];
