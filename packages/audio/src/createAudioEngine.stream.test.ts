@@ -353,6 +353,65 @@ describe('engine.stream', () => {
     expect(streaming.has(el as never)).toBe(false);
   });
 
+  it('holds a fade through a suspension and ends it early only on a close', async () => {
+    const { ctx, engine, sources, tick } = await harness();
+    const el = createFakeMediaElement();
+    const onDone = vi.fn();
+    const voice = engine.stream(el as never, { onDone });
+    tick();
+    await flush();
+    voice.stop(500);
+    ctx._advance(100);
+    tick();
+    ctx._setState('suspended');
+    tick();
+    expect(el.paused).toBe(false);
+    ctx._setState('running');
+    tick();
+    expect(el.paused).toBe(false);
+    ctx._advance(400);
+    tick();
+    expect(el.paused).toBe(true);
+    await flush();
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(sources[0].connectedTo).toEqual([]);
+
+    const next = await harness();
+    const el2 = createFakeMediaElement();
+    const v2 = next.engine.stream(el2 as never);
+    next.tick();
+    await flush();
+    v2.stop(500);
+    next.ctx._advance(100);
+    await next.ctx.close();
+    expect(el2.paused).toBe(true);
+  });
+
+  it('leaves no wait behind for a withdrawn steal, and plays on through a suspension', async () => {
+    const { ctx, engine, tick } = await harness({
+      voiceLimit: 1,
+      fetchFn: (async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) })) as never,
+    });
+    const sound = await engine.load('/a.wav');
+    const el = createFakeMediaElement();
+    const stream = engine.stream(el as never, { bus: 'sfx', loop: true });
+    tick();
+    await flush();
+    const baseline = ctx._listenerCount();
+    // Booked inside the lookahead: it takes the slot, cutting the stream at its time, until it is canceled.
+    const future = engine.play(sound, { bus: 'sfx', when: engine.now() + 50 });
+    tick();
+    expect(ctx._listenerCount()).toBeGreaterThan(baseline);
+    future.stop();
+    expect(ctx._listenerCount()).toBe(baseline);
+    ctx._setState('suspended');
+    ctx._setState('running');
+    ctx._advance(200);
+    tick();
+    await flush();
+    expect([stream.isPlaying(), el.paused]).toEqual([true, false]);
+  });
+
   it('stops with its cancelKey', async () => {
     const { engine, tick } = await harness();
     const el = createFakeMediaElement();

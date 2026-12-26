@@ -1,5 +1,5 @@
 import { createPart } from '@weasel-js/registry';
-import { atAudioTime, type Timers } from './audioTime';
+import { afterRamp, type Timers } from './audioTime';
 import type { SourceLike, Starter, VoiceOptions } from './liveVoice';
 import { checkSpan } from './param';
 import type { StreamUrlOptions, VoiceHandle } from './types';
@@ -34,6 +34,7 @@ function mediaSource(
     if (ended) return;
     ended = true;
     cancelWait?.();
+    cancelWait = null;
     el.pause();
     el.removeEventListener('ended', onEnded);
     el.removeEventListener('error', finish);
@@ -48,10 +49,16 @@ function mediaSource(
     stop(when?: number) {
       if (ended) return;
       cancelWait?.();
+      // On the audio clock, as a fade or a steal's cut is: a suspended clock holds the wait, and only a close ends it early.
       cancelWait = when !== undefined && when > ctx.currentTime
-        ? atAudioTime(ctx, timers, when, finish)
+        ? afterRamp(ctx, timers, when, finish)
         : null;
       if (!cancelWait) finish();
+    },
+    // A steal withdrawn: the stream has no stop booked, so nothing waits for one.
+    unstop() {
+      cancelWait?.();
+      cancelWait = null;
     },
     disconnect() {
       try { node.disconnect(into); } catch { /* not wired */ }
