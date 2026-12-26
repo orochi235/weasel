@@ -108,8 +108,12 @@ export function movedRun(run: Run, back: boolean, moved: readonly number[]): Run
   if (moved.length === 0) return plainRun([]);
   const kept = new Set(moved);
   if (isPlain(run)) return plainRun(ran.filter((_, i) => kept.has(i)));
-  // Dropping the wrong partner would lose an edit that did move.
-  if (run.repeated) return run;
+  // Dropping a guessed partner could lose an edit that did move; an op both halves hold is its own partner.
+  if (run.repeated) {
+    const far = new Set(back ? run.forwardOps : run.baseOps);
+    const idle = new Set(ran.filter((op, i) => !kept.has(i) && far.has(op)));
+    return idle.size === 0 ? run : keptRun(run, (i) => !idle.has(run.forwardOps[i]!), (j) => !idle.has(run.baseOps[j]!));
+  }
   const pairs = run.pairs!;
   const partnerOf = back ? new Map(pairs.map((j, i) => [j, i])) : undefined;
   const idle = ran.map((_, i) => i).filter((i) => !kept.has(i));
