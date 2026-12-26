@@ -20,6 +20,11 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   such index the entry is left out, so neither a symbol nor `undefined` lands in the list; a record's key with nothing
   held stays absent; and a value holding nothing but sentinels pins nothing and writes nothing, as `AUTO` at each leaf
   would (D25, D28, D29, D35).
+- 2026-12-26 (the ruling's direction, scour fix 1920): a leaf that can be auto with no resolver is typed `T | undefined`
+  in the config `InferConfig` gives, and one with `.auto(fn)` keeps `T`. The type comes from a type-only marker,
+  `autoReads`, that `.auto()`, `.auto(fn)`, `.initial(AUTO)` and `.quote()` leave and the latest call decides, so the
+  order of calls does not matter and `.auto(fn).auto()` brings the `undefined` back; `defaults()` is typed the same
+  though it still holds the default (D36).
 
 ## Audit scour fix 1866 (2026-12-25): the outline parser and machine fonts
 

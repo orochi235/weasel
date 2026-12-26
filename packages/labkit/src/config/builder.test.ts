@@ -173,6 +173,38 @@ describe('builder', () => {
     expect(declared).toBeTypeOf('function');
   });
 
+  it('types a leaf that reads undefined while auto as possibly undefined, whatever order its calls come in', () => {
+    const resolve = () => 3;
+    const schema = f.schema({
+      pinned: f.number(1).label('Pinned'),
+      bare: f.number(1).auto(),
+      started: f.number(1).initial(AUTO).quote().range(0, 9),
+      quoted: f.number(1).quote(),
+      resolved: f.number(1).auto(resolve),
+      resolvedThenStarted: f.number(1).auto(resolve).initial(AUTO).quote(),
+      startedThenResolved: f.number(1).initial(AUTO).auto(resolve).label('R'),
+      dropped: f.number(1).auto(resolve).auto(),
+      regained: f.number(1).auto().auto(resolve),
+      grid: f.group({ size: f.number(8).initial(AUTO), gap: f.number(2).auto(resolve) }),
+      at: f.object({ x: f.number(0), y: f.number(0) }).auto(),
+      held: f.object({ x: f.number(0) }).auto(() => ({ x: 1 })),
+    });
+    type Config = ConfigOf<typeof schema>;
+    expectTypeOf<Config['pinned']>().toEqualTypeOf<number>();
+    expectTypeOf<Config['bare']>().toEqualTypeOf<number | undefined>();
+    expectTypeOf<Config['started']>().toEqualTypeOf<number | undefined>();
+    expectTypeOf<Config['quoted']>().toEqualTypeOf<number | undefined>();
+    expectTypeOf<Config['resolved']>().toEqualTypeOf<number>();
+    expectTypeOf<Config['resolvedThenStarted']>().toEqualTypeOf<number>();
+    expectTypeOf<Config['startedThenResolved']>().toEqualTypeOf<number>();
+    expectTypeOf<Config['dropped']>().toEqualTypeOf<number | undefined>();
+    expectTypeOf<Config['regained']>().toEqualTypeOf<number>();
+    expectTypeOf<Config['grid']['size']>().toEqualTypeOf<number | undefined>();
+    expectTypeOf<Config['grid']['gap']>().toEqualTypeOf<number>();
+    expectTypeOf<Config['at']>().toEqualTypeOf<{ x: number; y: number } | undefined>();
+    expectTypeOf<Config['held']>().toEqualTypeOf<{ x: number }>();
+  });
+
   it('relabels some choices and keeps the rest, in the declared order', () => {
     const r = resolveConfigSchema(
       f.schema({

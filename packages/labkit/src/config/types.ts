@@ -325,10 +325,32 @@ export type ConfigShape = { readonly [key: string]: ConfigEntry };
 /** The value type a node produces. */
 export type NodeValue<N> = N extends ConfigNode<infer T> ? T : never;
 
+/**
+ * How a leaf reads while auto, as {@link InferConfig} types it: `'pinned'` for one that never is, `'resolved'` for one
+ * a resolver computes (`.auto(fn)`), `'unresolved'` for one that reads `undefined` while auto (`.auto()`, or
+ * `.initial(AUTO)` or `.quote()` with no resolver). Each call that changes it adds a marker; the latest one says.
+ */
+export type AutoReads = 'pinned' | 'resolved' | 'unresolved';
+
+/** The type-only marker a leaf's auto calls leave: its {@link AutoReads}, the last of them where several were left. */
+export interface AutoReadsMark<R extends AutoReads> {
+  readonly autoReads: () => R;
+}
+
+/** How the node `N` reads while auto: its latest marker's, `'pinned'` where it has none. A function type intersected
+ *  with another is inferred from the last, so the latest call wins. */
+export type AutoReadsOf<N> = N extends AutoReadsMark<infer R> ? R : 'pinned';
+
 /** The value type a schema entry produces — a leaf's own, or a branch's
- *  nested record. */
+ *  nested record. A leaf that reads `undefined` while auto produces that too. */
 export type EntryValue<E> =
-  E extends ConfigBranch<infer S> ? InferConfig<S> : E extends ConfigNode<infer T> ? T : never;
+  E extends ConfigBranch<infer S>
+    ? InferConfig<S>
+    : E extends ConfigNode<infer T>
+      ? AutoReadsOf<E> extends 'unresolved'
+        ? T | undefined
+        : T
+      : never;
 
 /** The config type a builder shape produces. A node holding no value (an action, an alias, a label, a separator)
  *  has no key in it, as it has none in the shape's defaults. */

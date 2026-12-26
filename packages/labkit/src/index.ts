@@ -215,6 +215,7 @@ export { type AnswerSource, type ConfigAsker, useAnswersVersion } from './config
 export { AUTO, type Auto, isAuto } from './config/auto';
 export { resolveAutoConfig, startAutoPathsOf } from './config/autoConfig';
 export type { AutoReports } from './config/autoReports';
+export type { AutoAllowed, AutoResolved, AutoUnresolved } from './config/baseNode';
 export {
   ActionNode,
   AliasNode,
@@ -254,6 +255,9 @@ export { type SectionTree, sectionTree } from './config/sectionTree';
 export { prefsFromConfig } from './config/toPrefs';
 export type {
   Annotations,
+  AutoReads,
+  AutoReadsMark,
+  AutoReadsOf,
   AutoResolverConfig,
   BranchAnnotations,
   BranchOptions,
