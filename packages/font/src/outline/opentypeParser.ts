@@ -26,6 +26,7 @@ import { hasReadableAvar } from './variation/coordinates';
 import { type FontInstance, isDefaultInstance, openInstance } from './variation/fontInstance';
 import { drawOutline, outlineOf, type PathSink } from './variation/glyphOutline';
 import { withMetricDeltas } from './variation/metricDeltas';
+import { longMetrics } from './variation/advances';
 
 type OpenType = typeof import('opentype.js');
 type OpenTypeFont = import('opentype.js').Font;
@@ -123,7 +124,9 @@ function createOutlineFace(
   if (!Number.isFinite(ascender)) throw new Error('the font states no ascent; its hhea and OS/2 tables are missing or damaged');
   const descender = faceMetrics?.descent ?? finiteOr(-font.descender / upem, 0);
   const glyphIndexOf = (cp: number): number | null => font.charToGlyphIndex(String.fromCodePoint(cp)) || null;
-  const advanceOf = (index: number): number | null => (instance ? instance.advanceOf(index) : advanceWidthOf(font, index));
+  const stored = longMetrics(sfnt, 'hmtx', 'hhea');
+  const advanceOf = (index: number): number | null => (instance ? instance.advanceOf(index)
+    : stored ? stored(index)?.advance ?? null : advanceWidthOf(font, index));
   const embedded = {
     unitsPerEm: upem, tables: font.tables as unknown, ascent: ascender, descent: descender, glyphIndexOf,
     advanceOfGlyph: (gid: number) => advanceOf(gid) ?? 0,
@@ -162,8 +165,9 @@ function createOutlineFace(
   };
 }
 
-/** A glyph's advance in font units, or `null` when reading it throws: a CFF glyph's advance comes from parsing its
- *  charstring, and a damaged one costs that glyph alone, as it does for `glyphD`. */
+/** A glyph's advance in font units as opentype.js states it, for a font with no `hmtx` to read it from; `null` when
+ *  reading it throws: opentype.js takes a CFF glyph's advance from its charstring, and a damaged one costs that glyph
+ *  alone, as it does for `glyphD`. */
 function advanceWidthOf(font: OpenTypeFont, index: number): number | null {
   try {
     return font.glyphs.get(index).advanceWidth ?? 0;

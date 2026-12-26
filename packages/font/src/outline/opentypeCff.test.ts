@@ -46,3 +46,19 @@ describe('the CFF check before opentype.js reads a CFF face', () => {
     await expect(createOpenTypeParser()(bytes)).rejects.toThrow(/CFF table is damaged/);
   });
 });
+
+describe('a CFF glyph\'s advance', () => {
+  it('is its hmtx advance before and after it is drawn, though its charstring states another width', async () => {
+    const bytes = writeFont({
+      family: 'Probe', unitsPerEm: 1000,
+      glyphs: [{ unicodes: [65], advance: 600, contours: [{ start: [0, 0], segments: [{ kind: 'L', to: [400, 0] }, { kind: 'L', to: [0, 600] }] }] }],
+    });
+    const hmtx = tablesOf(bytes).find((t) => t.tag === 'hmtx')!;
+    new DataView(bytes).setUint16(hmtx.offset + 4, 700);
+    const face = await createOpenTypeParser()(bytes);
+    expect(face.advanceOf(65)).toBeCloseTo(0.7);
+    expect(face.glyphD(65)).not.toBeNull();
+    expect(face.advanceOf(65)).toBeCloseTo(0.7);
+    expect(face.embedding!().advanceOfGlyph(1)).toBe(700);
+  });
+});

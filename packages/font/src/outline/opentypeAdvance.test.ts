@@ -3,6 +3,7 @@ import { createOpenTypeParser } from './opentypeParser';
 import { writeFont } from './writtenFont.fixture';
 
 // A glyph whose charstring throws as it parses: opentype.js reads a CFF glyph's advance from its lazily parsed path.
+// The face reads advances from hmtx, so measuring must not touch it.
 vi.mock('opentype.js', async (importOriginal) => {
   const actual = await importOriginal<typeof import('opentype.js')>();
   const ns = (actual as typeof actual & { default?: typeof actual }).default ?? actual;
@@ -20,11 +21,12 @@ vi.mock('opentype.js', async (importOriginal) => {
 });
 
 describe('a glyph whose advance throws as opentype.js parses it', () => {
-  it('reads as unusable from advanceOf, as glyphD for it does, rather than throwing into layout', async () => {
+  it('measures by its hmtx advance without reading the charstring, so layout never meets the throw', async () => {
     const face = await createOpenTypeParser()(writeFont({
-      family: 'Probe', unitsPerEm: 1000, glyphs: [{ unicodes: [65], advance: 500, contours: [] }],
+      family: 'Probe', unitsPerEm: 1000, glyphs: [{ unicodes: [65], advance: 600, contours: [] }],
     }));
-    expect(face.advanceOf(65)).toBeNull();
-    expect(face.embedding!().advanceOfGlyph(1)).toBe(0);
+    expect(() => face.advanceOf(65)).not.toThrow();
+    expect(face.advanceOf(65)).toBeCloseTo(0.6);
+    expect(face.embedding!().advanceOfGlyph(1)).toBe(600);
   });
 });
