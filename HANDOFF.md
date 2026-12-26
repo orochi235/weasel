@@ -4,22 +4,7 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## The real minus sign is written, tested once, and not merged (2026-12-25, msb account, evening), start here
-
-Mike, word for word, 2026-12-25: "are there handoff questions about minus signs?", then "yes, real minus everywhere", then "and make sure the numeric version of oswald has the right glyph at that code point".
-Branch `real-minus`, worktree `.worktrees/real-minus` (no install in it; its tests run on the fleet).
-- **Done:** every number weasel shows a person writes a negative with U+2212: `formatUnit`, scale ticks, pref units, effect parameters, setting summaries, conditions in words, ruler and gap labels, debug readouts, demos, guide readouts, and labs. Eight changesets, six of them breaking.
-  Text a machine reads (SVG, CSS, ISO dates, aria values, JSON) and the devtools' JavaScript values keep the hyphen.
-- **The font needed nothing:** `oswald-tabular-digits.woff2` has U+2212, as wide as its digits at every weight, its bar level with the plus sign's, and `faces.css` covers the code point.
-- **First fleet run, on afbd3de355:** eleven failures, all from this change: ten tests that matched or parsed a hyphen, and labkit's formatting. All are fixed in 913216242e. The rerun is on the merge with `main`, 713bfa24f1; its log is
-  `/private/tmp/claude-501/s/186888934965/scratchpad/real-minus-fleet3.log`, whose last line is `exit N`.
-- **Next:** once that is green, merge `main` in again, run `npm run test:batch -- HEAD` from the worktree with the fleet idle, or give the branch to whoever has a batch open ("Weasel hand batches 19 and 20" ran the last ones), and fast-forward `main`.
-  Then `skulkr scour rule quantity.units D79 fixed --why "Mike, 2026-12-25: real minus everywhere" --in <the commit on main> --tenant weasel`, delete the D79 mentions below, and remove the worktree and branch. The `docs/unruled.md` entry goes with the merge.
-- Nothing approves a push of `main`.
-
-**Asked of Mike, not answered:** whether to move `packages/svg/src`'s flat files into topic folders (`smil/`, `css/`, `read/`, `serialize/`), which would give `smil` its own areas. Don't start it without a yes, nor before the `svg.groups` and `svg.animate` delves end and their fixes land.
-
-## Fifty more delves are running (2026-12-25, msb account, from 18:28 EST)
+## Fifty more delves are running (2026-12-25, msb account, from 18:28 EST), start here
 
 Mike, word for word, 2026-12-25 ~18:25: "push, and then let's delve another 50 areas". `main` was pushed through 8bd3dd740f; that approval covers nothing later.
 The fifty rank highest by priority weight (6 minus the tier) times estimated unseen defects per thousand lines, the order the twelve below used, leaving those twelve out. What is left of the cut: `skulkr scour delve ls --tenant weasel`.
@@ -28,6 +13,8 @@ The fifty rank highest by priority weight (6 minus the tier) times estimated uns
 - **The number to move:** areas ended of fifty, from `grep started ~/.local/state/weasel-skulkr/scour/delve-drain.log` since 23:28 UTC and each `delve-<area>.log`'s "stopped" line. Report what they found when all have ended.
 - Their defects go to the guided session's pools.
 - `node ~/.local/state/weasel-skulkr/round50/watch50.mjs ~/.local/state/weasel-skulkr/round50`, in the background, exits with a digest at each tenth area ended, on trouble, or when the drain goes; run it again after each exit. Mike gets a report at each ten and a full table at the end.
+
+**Asked of Mike, not answered:** whether to move `packages/svg/src`'s flat files into topic folders (`smil/`, `css/`, `read/`, `serialize/`), which would give `smil` its own areas. Don't start it without a yes, nor before the `svg.groups` and `svg.animate` delves end and their fixes land.
 
 ## The round of delves by priority and what is left to find is done (2026-12-25, msb account, 12:55 to about 14:30 EST)
 
@@ -78,7 +65,7 @@ Mike, word for word:
 **On `main`, pushed through the twenty-first:** the third batch (5cbec00955), the fourth (efb3dfa199), the fifth (31f27442fa), the sixth (2a0c3e1a43), the seventh (896348efd3: 1764 and
 1768), the eighth (aa48514a83: 1769, 1770, and 1771), the ninth (e44b553343: 1772 and 1774), the tenth (24f7c10298: 1773 and 1776), the eleventh (7cb3b33019: 1775 and 1778), the twelfth (f9aacbce67: 1777 and 1779), the thirteenth (ad2e2c674a: 1780 and 1781), the fourteenth (3ae3ec4fde: 1782 and 1783), the fifteenth (1dcc9039da: 1784 and 1785), the sixteenth (e2e249087c: 1786, 1763, 1789, and 1787), the seventeenth (1aa903fff8: 1791), the eighteenth (d1af4b5903: 1793, 1794, and 1792), the nineteenth (dfefe74bdf: 1790, 1796, 1795, and 1798), the twentieth (96b0e25c81: 1797, 1801, and 1799), the twenty-first (5f8114256c: 1800), and, not pushed, the twenty-second (71fe24c812: 1804, 1805, 1806, and 1807) the twenty-third (5729139e1c: 1810 and 1811), the twenty-fourth (71ec16e3bf: 1813, 1815, 1817, and 1821), the twenty-fifth (0e4acefff0: 1824, 1827, and 1831), and the twenty-sixth (6538aafb67: 1829 and 1832), all with ledgers recorded. The seventh's full run found nine failures, all from 1764, fixed in 22dedc328f and 11ff2cb4b6 and confirmed green at 4d75f9bf0a.
 
-**Waiting on Mike:** the push; whether Stoat's Add page may stay enabled while only the boxes layer is locked (1804's 26-text D6 and 1805's 28-menus D13, which their rulings had disable it); 1811's 47-diagram departures; 1786's stroke.markers D7, 1797's labkit.canvas.camera D38, and 1801's ui.components.Tree D33 (each asks one question); 1815's quantity.units D79 (U+2212 for minus in plain-text unit formatters) and 1821's animator.rig D67 (whether `solveIk` restarts also from each stall a restart reaches), and the departures from rulings in `docs/unruled.md`: 1751 D33, 1757 D27 and D22, 1758 D24 (asks Mike outright),
+**Waiting on Mike:** the push; whether Stoat's Add page may stay enabled while only the boxes layer is locked (1804's 26-text D6 and 1805's 28-menus D13, which their rulings had disable it); 1811's 47-diagram departures; 1786's stroke.markers D7, 1797's labkit.canvas.camera D38, and 1801's ui.components.Tree D33 (each asks one question); 1821's animator.rig D67 (whether `solveIk` restarts also from each stall a restart reaches), and the departures from rulings in `docs/unruled.md`: 1751 D33, 1757 D27 and D22, 1758 D24 (asks Mike outright),
 1759 D4 and D20, 1762's two, 1773's D43 and F32, 1783's (react.testing D20 paints in the same frame, ui-input D12 has `at(1)` return the end as given, and ui-input D15), 1786's (D10 and D3), and 1789's D17 and D10 (unstyled sequence fragments stay solid, 1 unit wide, since the theme's container style is dashed and the ruling taken literally would dash every fragment). 1786 also asks one question, stroke.markers D7: where a fixed-orient head with an inset should sit. 1775's scene recording costs more on a no-op `update(data)` over 300 nodes, 0.374 to 0.743 ms (runs in
 `tests/perf/recorded/scene-samevalue-2026-12-25/`), argued in its changeset as the price of comparing correctly: tell him when it lands.
 
@@ -254,7 +241,7 @@ diagram-formats.drawXml_1, stroke.markers (23 fixable). Past it the fix queue ho
 worktrees removed). skulkr 86978e23 reads reverted-then-cherry-picked guided fixes as fixed and short revert shas
 (the merger had set 1832's D14 and drawXml_1 D7 fixed by hand). Nothing to pool: past those two, only asks, prefs-editor, and
 transport remain. A second skulkr bug fixed (40b0024f): a fixer's `drive ask` question was re-offered as fixable once
-its run landed, so 1832 re-opened D79, D33, and stroke.markers D7 (re-asked, fixes reverted). New ask for Mike:
+its run landed, so 1832 re-opened D33 and stroke.markers D7 (re-asked, fixes reverted), and D79, since fixed (2026-12-25, afbd3de355). New ask for Mike:
 diagram.body D24 (a labeled bar's strip needs 'labeled' through ~12 outline sites, or a variant name). Leads, not
 pooled: routing.interactions D71 (offerEscape consumes no key when a taker throws) and diagram.layout's forestOf
 parent flip (P2 in docs/TODO.md).
@@ -285,8 +272,7 @@ drives" (ccm), scratchpad `/private/tmp/claude-501/s/072171656102/scratchpad/` (
   untouched by 1827, probably on main: told the merger.
 - **Brief also says:** run *.pbt.test.* (WEASEL_PBT=1) of changed and using packages; never a bare `skulkr scour drive`;
   guide drives merge main before final runs and never move step files; viewport-resize race in browser menu tests.
-- **Asked of Mike (new today):** ui.components.Menu+quantity.units' D79 (U+2212 in plain-text unit formatters, as one breaking change);
-  animator.rig D67 (solveIk breadth-first restarts from every reached stall); text-dom.overlay D14; ui.components.Tree D33.
+- **Asked of Mike (new today):** animator.rig D67 (solveIk breadth-first restarts from every reached stall); text-dom.overlay D14; ui.components.Tree D33.
 - **Levels standard used this session:** a changeset is major when an exported function returns something different for
   input callers already pass (including behavior/visual output and newly refused input), or a required member is added to
   an exported interface; new features are minor. Raised: 1791 x2, 1794 x7, 1792 x2, 1790 x1, 1796 x8, 1795 x9, 1797 (5 major,
