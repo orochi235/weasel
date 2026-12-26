@@ -1,5 +1,6 @@
 import type { HTMLAttributes, ReactNode } from 'react';
 import { DragGrip } from '../DragGrip';
+import { shows } from '../Field/fieldSemantics';
 import { useDockHandle } from '../ToolbarDock/dockContext';
 import { BAR_LEAD } from './barMarks';
 
@@ -22,9 +23,8 @@ export function useBarLead(leading: ReactNode): BarLeadDraw | null {
   const handle = useDockHandle();
   const mark = { [BAR_LEAD]: '' } as HTMLAttributes<HTMLElement>;
   if (handle) {
-    const named = leading != null && leading !== '';
-    return { attrs: { ...handle.props, ...mark }, content: named ? leading : <DragGrip />, handle: true };
+    return { attrs: { ...handle.props, ...mark }, content: shows(leading) ? leading : <DragGrip />, handle: true };
   }
-  if (leading == null || leading === '') return null;
+  if (!shows(leading)) return null;
   return { attrs: { 'aria-hidden': true, ...mark }, content: leading, handle: false };
 }

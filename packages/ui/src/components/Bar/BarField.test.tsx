@@ -26,6 +26,12 @@ describe('BarField', () => {
     expect(barLabel(container)).not.toHaveTextContent('Title');
   });
 
+  it('keeps its name where the icon given draws nothing', () => {
+    const showGlyph = false as boolean;
+    const { container } = render(<BarField kind="number" name="Size" value={1} icon={showGlyph && <svg />} onChange={() => {}} />);
+    expect(barLabel(container)).toHaveTextContent('Size');
+  });
+
   it('leaves a control that names itself with no label', () => {
     const { container } = render(
       <BarField kind="enum" name="Align" value="left" options={options} onChange={() => {}} />,

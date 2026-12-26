@@ -5,6 +5,7 @@ import { PropertyReadout } from '../Properties/PropertyReadout';
 import { enumControlAt } from '../Prefs/surfaceControls';
 import { BarPopover } from './BarPopover';
 import { useRun } from '../Run';
+import { shows } from '../Field/fieldSemantics';
 import s from './Bar.module.css';
 import t from './barTurn.module.css';
 import { useTurnToFit } from './useTurnToFit';
@@ -149,7 +150,7 @@ export function BarLabel({
 }) {
   return (
     <span className={s.label} data-bar-label="" aria-hidden="true">
-      {icon ?? <FitLabel forms={labelForms(name, short)} />}
+      {shows(icon) ? icon : <FitLabel forms={labelForms(name, short)} />}
     </span>
   );
 }

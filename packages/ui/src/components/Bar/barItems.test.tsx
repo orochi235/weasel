@@ -18,6 +18,11 @@ describe('lineItems', () => {
     expect(keys([false, <b />, <u />])).toEqual(keys([<i />, <b />, <u />]).slice(1));
   });
 
+  it('gives an empty string no cell, as React draws nothing for it, and leaves the keys after it as they were', () => {
+    expect(keys(['', <b />, <u />])).toEqual(keys([<i />, <b />, <u />]).slice(1));
+    expect(keys(['', <b />])).toHaveLength(1);
+  });
+
   it('keys a keyless child inside a fragment or array by its scope, apart from its siblings elsewhere', () => {
     const k = keys(
       <>

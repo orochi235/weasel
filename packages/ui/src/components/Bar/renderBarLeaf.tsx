@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { prefIsCompound, type PrefAction, type PrefActions, type PrefLeaf } from '@weasel-js/prefs';
 import { resolveIcon } from '../Icon/resolveIcon';
+import { shows } from '../Field/fieldSemantics';
 import type { PropertyControlProps } from '../Properties/PropertyField';
 import { ActionLeaf } from '../Prefs/ActionLeaf';
 import type { ActionSource } from '../Prefs/useLeafAction';
@@ -46,7 +47,7 @@ export function renderBarLeaf({ leaf, path, name, field, disabled, active, sourc
   if (leaf.kind === 'actions') return <ActionsLeaf leaf={leaf as PrefActions} path={path} disabled={disabled} />;
   if (leaf.kind === 'label') return <span className={s.words}>{leaf.name}</span>;
   const body = row();
-  if (body == null || !prefIsCompound(leaf)) return body;
+  if (!shows(body) || !prefIsCompound(leaf)) return body;
   return (
     <BarPopover label={leaf.name} icon={resolveIcon(leaf.icon)} disabled={disabled}>
       {body}
@@ -59,7 +60,7 @@ export function renderBarLeaf({ leaf, path, name, field, disabled, active, sourc
  * than {@link renderBarLeaf} drew. Null where the control is nothing.
  */
 export function withBarLabel(leaf: PrefLeaf, control: ReactNode): ReactNode {
-  if (control == null) return null;
+  if (!shows(control)) return null;
   if (!barLabels(leaf.kind)) return control;
   return (
     <>

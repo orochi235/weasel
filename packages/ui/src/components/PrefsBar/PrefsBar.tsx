@@ -9,6 +9,7 @@ import { pathIsMixed, type WalkCtx } from '../Prefs/PrefsRow';
 import { prefFieldChoices, type PrefFieldChoice } from '../Prefs/schema';
 import { PropertyList } from '../Properties/PropertyList';
 import { PropertyRow } from '../Properties/PropertyRow';
+import { shows } from '../Field/fieldSemantics';
 import { leafRendererOf } from '../PrefsSource/rendererOf';
 import type { LeafCell } from '../PanelCells/cells';
 import type { LeafContext, LeafRenderer } from '../PanelCells/renderContext';
@@ -174,7 +175,7 @@ function leafCell({ path: own, leaf, at }: BarLeafNode, surface: ControlForm, dr
 /** A leaf as a labeled row, as a popover holds it. */
 function leafRow(node: BarLeafNode, draw: Draw): ReactNode {
   const control = leafCell(node, 'row', draw).render();
-  if (control == null) return null;
+  if (!shows(control)) return null;
   const { leaf, path } = node;
   if (leaf.block) return <div key={path}>{control}</div>;
   return (

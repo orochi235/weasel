@@ -1,6 +1,7 @@
 import { compositeKey } from '@weasel-js/registry';
 import { Fragment, isValidElement, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import { resolveIcon } from '../Icon/resolveIcon';
+import { shows } from '../Field/fieldSemantics';
 import { offTitle } from '../Prefs/offTitle';
 import type { BarSide } from './barSide';
 import { RunScope } from '../Run';
@@ -65,7 +66,7 @@ export function flatChildren(children: ReactNode, prefix = '', out: Slotted[] = 
       const occurrence = key === null ? 0 : (fragments.get(key) ?? 0);
       if (key !== null) fragments.set(key, occurrence + 1);
       flatChildren(child.props.children, key === null ? path : prefix + compositeKey([key, occurrence]), out);
-    } else if (child != null && typeof child !== 'boolean') out.push({ child, path: barKey('slot', path) });
+    } else if (shows(child)) out.push({ child, path: barKey('slot', path) });
   });
   return out;
 }
@@ -145,7 +146,7 @@ export function splitBarItems(items: readonly LineItem[], kept: number): { line:
 /** What a bar's line starts with: `label` for `lead: 'label'`, `icon` for `'icon'`, else nothing. Dimmed while the bar is off. */
 export function barLead({ lead, label, icon, off }: Pick<BarProps, 'lead' | 'label' | 'icon' | 'off'>): ReactNode {
   const shown = lead === 'label' ? label : lead === 'icon' ? resolveIcon(icon) : undefined;
-  return shown == null || shown === '' ? shown : offTitle(shown, off === true);
+  return shows(shown) ? offTitle(shown, off === true) : null;
 }
 
 /** Where a drawn item sits along a curve: its class, the custom properties that place it, and how far it is clipped. */
