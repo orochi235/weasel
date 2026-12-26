@@ -33,9 +33,15 @@ describe('createLabConfigSource', () => {
   });
 
   it('reads and resets an alias target the panel holds another leaf over, by the overlay', () => {
-    const over = { name: '', children: { size: { kind: 'number', default: 10 } } } as unknown as PrefGroup;
+    const over = {
+      name: '',
+      children: { size: { kind: 'number', default: 10 } },
+    } as unknown as PrefGroup;
     const sizeControl = { kind: 'alias', of: 'size' };
-    const resolved = resolvedOf({ size: { kind: 'number', default: 20 }, more: { name: 'More', children: { sizeControl } } });
+    const resolved = resolvedOf({
+      size: { kind: 'number', default: 20 },
+      more: { name: 'More', children: { sizeControl } },
+    });
     const sourceOf = (config: Record<string, unknown>, setConfig = vi.fn()) =>
       createLabConfigSource({ resolved, config, shown: config, setConfig, over });
     expect(sourceIsAtReset(sourceOf({}), 'more')).toBe(true);
@@ -44,7 +50,10 @@ describe('createLabConfigSource', () => {
     expect(sourceIsAtReset(held, 'more')).toBe(false);
     held.reset(['more']);
     held.reset([{ path: 'size', leaf: over.children.size as PrefLeaf }]);
-    expect(setConfig.mock.calls).toEqual([['size', 10], ['size', 10]]);
+    expect(setConfig.mock.calls).toEqual([
+      ['size', 10],
+      ['size', 10],
+    ]);
   });
 
   it('keeps an unpinned readout unpinned when its group resets', () => {
