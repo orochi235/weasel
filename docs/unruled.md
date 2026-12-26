@@ -26,6 +26,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-26 (the ruling's direction, scour fix 1975): under `weights`, a selector whose own stored value is still split
   gives what it splits the one option it reads under those weights, its heaviest, rather than a mix in proportion. A
   selector `weights` names still splits by exactly those weights (`prefs.store` D100, D107).
+- 2026-12-26 (the ruling's direction, scour fix 1975): `usePrefChoice` deselecting a scoped clearable pref holds it empty
+  for the selectors' current option, where `set(path, undefined)` still takes that option's value away and lets the
+  shared or proposed one through (`prefs.store` D104).
 
 ## Audit scour fix 1950 (2026-12-26): animator's end delivery
 
