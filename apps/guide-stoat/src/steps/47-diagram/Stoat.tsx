@@ -304,7 +304,7 @@ function StoatEditor() {
               >
                 {/* The kit's list of the open keymap's keys, docked in a corner of this canvas. */}
                 <KeymapHint className="stoat-keymap" />
-                {/* Connectors routed around the boxes, by this canvas alone: the overview shares its scene. */}
+                {/* Connectors routed around the boxes: one pass for the scene, and this canvas's drags previewed. */}
                 <AvoidRouting scene={scene} />
               </SceneCanvas>
               {/* The rulers' chrome, over the canvas's top and left edges; the canvas's entry takes the drags. */}
@@ -344,7 +344,10 @@ function StoatEditor() {
                   layers={layers}
                   yoke={yoke}
                   toolOptionValues={toolOptions}
-                />
+                >
+                  {/* The scene's routing pass, shared with the main canvas, and the overview's own drag preview. */}
+                  <AvoidRouting scene={scene} />
+                </SceneCanvas>
               </div>
             )}
           />

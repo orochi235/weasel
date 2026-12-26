@@ -80,8 +80,8 @@ export const diagramPreset: FeaturePreset = {
 
 // --8<-- [start:avoid-routing]
 /** Routes the scene's connectors around its boxes from now on: an edit pass that reroutes what each edit disturbed,
- *  in that edit's entry, and a follower that previews the reroute while a drag runs. It is a child of the main
- *  canvas, so the overview, on the same scene, adds no second pass. */
+ *  in that edit's entry, and a follower that previews the reroute while a drag runs. Each canvas mounts it as a child:
+ *  the canvases on one scene share the one pass, and each previews its own drags. */
 export function AvoidRouting({ scene }: { scene: Scene<StoatData, StoatLayer> }): null {
   useAvoidRouting(scene as unknown as DiagramScene);
   return null;
