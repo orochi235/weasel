@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { patternLength } from '@weasel-js/audio';
-import { viewWorldToScreen, worldPoseOf, type RectPose } from '@weasel-js/core';
+import { placedPagesOf, viewWorldToScreen, worldPoseOf, type RectPose } from '@weasel-js/core';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
 import { defaultConfigOf, labIndexedDbAdapter } from '@weasel-js/labkit';
 import { ID, createFirstScene } from '../40-export/document';
@@ -12,7 +12,7 @@ import { BOOKING_LEAD_MS } from './click';
 import { NOTES, PATTERN, STEPS_PER_BEAT } from './pattern';
 import { patternInstrument } from './patternInstrument';
 import { STORAGE_KEY } from './PatternLab';
-import { START_VIEW, Sound } from './Sound';
+import { START_VIEW, Sound, startView } from './Sound';
 import { expectPanesFit } from '../37-views/testing/narrowFrame';
 import { expectSeamFollows } from '../37-views/testing/seamDirection';
 
@@ -205,4 +205,19 @@ it('offers no way to add a second trial or clone this one', async () => {
 
 it('moves the log\'s seam the way the pointer and the arrows go, in either direction', async () => {
   await expectSeamFollows(<Sound />, 'Resize log');
+});
+
+it('opens on the whole first page in a narrow frame', async () => {
+  const app = render(<div style={{ width: 375, height: 640 }}><Sound /></div>);
+  const stage = app.getByRole('region', { name: 'Boxes' });
+  const canvas = stage.querySelector('canvas')!;
+  const [page] = placedPagesOf(createFirstScene());
+  // Wait for the canvas to take the width the split leaves it.
+  await expect.poll(() => stage.getBoundingClientRect().width).toBeLessThan(250);
+  const view = startView(page!, stage.clientWidth, canvas.getBoundingClientRect().height);
+  expect(view.scale.x).toBeLessThan(START_VIEW.scale.x);
+  const right = viewWorldToScreen(view, { x: page!.x + page!.width, y: page!.y });
+  expect(right.x).toBeLessThanOrEqual(canvas.getBoundingClientRect().width);
+  // Paper just inside the page's right edge, below the lane.
+  await expect.poll(() => colorAt(canvas, viewWorldToScreen(view, { x: page!.x + page!.width - 10, y: page!.y + page!.height - 5 }))).toBe('#ffffff');
 });

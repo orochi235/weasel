@@ -1,6 +1,7 @@
 import { useMemo, useState, type CSSProperties } from 'react';
 import {
-  SceneCanvas, WeaselProvider, isPageStructure, placedPagesOf, type FeaturePreset, type View,
+  SceneCanvas, WeaselProvider, fitViewToBounds, isPageStructure, placedPagesOf, type FeaturePreset, type PlacedPage,
+  type View,
 } from '@weasel-js/core';
 import { useSelection } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
@@ -26,8 +27,20 @@ import { PatternLab } from './PatternLab';
 import { SnapClick } from './SnapClick';
 import './Sound.css';
 
-/** Where the view opens: the first page whole, at 70%. */
+/** Where the view opens: the first page whole, at 70%, where the canvas is wide enough for that. */
 export const START_VIEW: View = { x: -20, y: -10, scale: { x: 0.7, y: 0.7 } };
+
+/** The view that opens on `page` whole in a canvas of this size: `START_VIEW` where the page and the margin it leaves
+ *  fit at 70%, and zoomed out to fit them where the canvas is narrower. A canvas not measured yet, at 0, keeps
+ *  `START_VIEW`. */
+export function startView(page: PlacedPage, width: number, height: number): View {
+  if (width === 0) return START_VIEW;
+  const left = page.x - START_VIEW.x;
+  const top = page.y - START_VIEW.y;
+  const bounds = { x: START_VIEW.x, y: START_VIEW.y, width: page.width + 2 * left, height: page.height + top };
+  const fit = fitViewToBounds(bounds, { width, height }, START_VIEW, { padding: 0, maxScale: START_VIEW.scale.x });
+  return fit && fit.scale.x < START_VIEW.scale.x ? fit : START_VIEW;
+}
 /** The canvas's height before its seam is dragged, and how far the seam may go, in CSS pixels. */
 const CANVAS = { value: 220, min: 160, max: 320 };
 /** The log's width before its seam is dragged, and how far the seam may go where there is room, in CSS pixels. */
@@ -77,7 +90,14 @@ function SoundApp() {
   );
   const [height, setHeight] = useState(CANVAS.value);
   const [dragged, setDragged] = useState(LOG.value);
-  const { row, width, seam } = useSplit(LOG, dragged, 'trailing');
+  const { row, width, rest, seam } = useSplit(LOG, dragged, 'trailing');
+  // Fitted once, when the canvas's pane is first measured, and never again: the reader may have moved the view since.
+  const [view, setView] = useState(START_VIEW);
+  const [fitted, setFitted] = useState(false);
+  if (!fitted && rest > 0 && pages[0]) {
+    setFitted(true);
+    setView(startView(pages[0], rest, height));
+  }
   const toggle = () => {
     log.clear();
     sound.toggle();
@@ -112,7 +132,8 @@ function SoundApp() {
             selection={selection}
             features={FEATURES}
             layers={{ page: { layer: paper, before: 'scene' } }}
-            defaultView={START_VIEW}
+            view={view}
+            onViewChange={setView}
             snap={snapping ? SNAP_ON : SNAP_OFF}
           >
             {/* A child of the canvas, so the canvas's deps are in its scope. */}
