@@ -82,6 +82,66 @@
    "at": "2026-12-24T08:53:48.802Z",
    "matcher": "claude-opus-5-6",
    "findings": 1
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3980182,
+   "minutes": 1.68825,
+   "at": "2026-12-26T09:02:35.404Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4035856,
+   "minutes": 1.8252,
+   "at": "2026-12-26T09:04:30.374Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.40280879999999997,
+   "minutes": 1.69975,
+   "at": "2026-12-26T09:06:16.868Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.3979024,
+   "minutes": 1.8253,
+   "at": "2026-12-26T09:08:18.275Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4588523,
+   "minutes": 1.78465,
+   "at": "2026-12-26T09:10:08.962Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -132,16 +192,150 @@
      4
     ]
    }
+  },
+  {
+   "id": "D3",
+   "claim": "Boolean groups lose ordinary shape operands when loaded through the engine entry alone",
+   "where": "packages/core/src/import-shims/engine.ts:70 (booleanOfChildren)",
+   "severity": "medium",
+   "scenario": "Load a scene whose boolean group unions two ordinary rectangular marks, using only the engine entry, then resolve the group's derived path. Those marks have poses but no derived paths, so both operands are discarded and the group returns null. Loading the same scene through the main entry installs the built-in silhouette reader and produces the union. The built-in boolean should resolve the rectangles in either host, independent of whether painter code was imported.",
+   "fix": [
+    "packages/core/src/core/scene/booleanOfChildren.ts",
+    "packages/core/src/canvas/NodeShape.ts",
+    "scripts/gen-engine-entry.mjs",
+    "packages/core/src/canvas/ownClip.ts"
+   ],
+   "size": "design",
+   "cause": "built-in boolean geometry depends on a painter module's initialization",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The worker entry exports the default painter but not its matching cull bounds, so a worker that wraps the default painter cannot reuse them",
+   "where": "packages/core/src/import-shims/render-worker.ts:15 (defaultDrawOne)",
+   "severity": "low",
+   "scenario": "A worker uses `serveSceneRender({ drawOne: (node, pose, view, ctx) => defaultDrawOne(node, pose, view, ctx) })` as the starting point for a custom painter and the page enables culling. The wrapper loses the automatic `defaultPaintBounds` selection because it has a different function identity. Supplying the matching bounds explicitly requires the main core barrel because the worker entry only exposes the draw half. The worker entry should expose both so a wrapper can keep culling and avoid bringing the page entry into its bundle.",
+   "fix": [
+    "packages/core/src/import-shims/render-worker.ts"
+   ],
+   "size": "line",
+   "cause": "draw and bounds helpers split across entry points",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The engine entry's boolean derivation ignores explicit clips on group operands",
+   "where": "packages/core/src/import-shims/engine.ts:70 (booleanOfChildren)",
+   "severity": "medium",
+   "scenario": "A headless host imports only `@weasel-js/core/engine` and loads a boolean intersection with two coincident path operands, one nested in a group whose `clipFromPose` excludes that path. The documented result is empty, as in the clipped-operand case in `packages/core/src/canvas/booleanGroup.grandchildren.test.ts`. In the engine-only host, the clip reader remains the default function that always returns null, so the intersection contains the full path. The main canvas entry installs a reader that invokes the clip.",
+   "fix": [
+    "packages/core/src/core/scene/booleanOfChildren.ts",
+    "packages/core/src/canvas/ownClip.ts"
+   ],
+   "size": "function",
+   "cause": "explicit clip evaluation depends on canvas module initialization",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Importing the engine entry loads the 2D polygon clipper",
+   "where": "packages/core/src/import-shims/engine.ts:20 (booleanOfPaths)",
+   "severity": "medium",
+   "scenario": "A 3D host imports `createScene` from `@weasel-js/core/engine` with native ESM. Loading the entry also evaluates its static re-exports, including `booleanOfPaths`, which imports `@weasel-js/geom/booleans`. That entry reaches `polygon-clipping` through `ops.ts` and `clipper.ts`, so the host loads a 2D dependency even when it creates only 3D scenes. The engine entry promises to leave that stack out.",
+   "fix": [
+    "scripts/gen-engine-entry.mjs",
+    "scripts/check-engine-boundary.mjs",
+    "packages/core/src/core/scene/derivedParts.ts",
+    "packages/core/src/core/scene/booleanOfChildren.ts",
+    "packages/core/src/core/scene/kitRegistry.ts"
+   ],
+   "size": "design",
+   "cause": "the boundary check stops at sibling package imports, and 2D boolean evaluation is statically linked into the engine",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Loading mesh helpers can replace an active custom mesh paint kind",
+   "where": "packages/core/src/import-shims/mesh.ts:3 (mesh registration import)",
+   "severity": "low",
+   "scenario": "An app overrides the built-in `mesh-gradient` kind through `registerPaintKind`, then dynamically imports `@weasel-js/core/mesh` for its mesh editor. The import installs the built-in kind above the app's registration, so paint-kind lookup returns the built-in and the app's custom behavior disappears. Loading the helpers before registering the override preserves the app's behavior. The eager built-in registration should fill the default slot in either order.",
+   "fix": [
+    "packages/paint-kinds/src/mesh.ts",
+    "packages/paint-kinds/src/paintKinds.ts"
+   ],
+   "size": "function",
+   "cause": "the eager registration pushes a same-rank default, and the fallback flag affects clash reporting rather than stack order",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
  "lines": 603,
- "reviewAt": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "reviewAt": "a291b0ec49b9c7622b1c1e394c6c667c2c966761",
  "drifts": [
   {
    "after": 3,
    "from": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
    "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
    "kept": 0.941
+  }
+ ],
+ "fixMoves": [
+  {
+   "run": 1727,
+   "after": 6,
+   "from": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "to": "a291b0ec49b9c7622b1c1e394c6c667c2c966761",
+   "changed": true
   }
  ]
 }

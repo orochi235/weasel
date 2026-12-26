@@ -78,7 +78,7 @@ function watchAndMigrate(cache: OwnedRecordCache, options: PrefsOptions): { stop
 
 function storeOver<S extends PrefGroup>(schema: S, cache: OwnedRecordCache, stop: () => void, options: PrefsOptions): PrefsStore<S> {
   try {
-    return createPrefsStore(schema, cache, options.validators, stop, options.migrations?.length ?? 0, options.blends);
+    return createPrefsStore(schema, cache, options.validators, stop, options.migrations?.length ?? 0, options.blends, options.migrations);
   } catch (error) {
     release(cache, stop);
     throw error;

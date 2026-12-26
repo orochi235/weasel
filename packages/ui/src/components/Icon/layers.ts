@@ -1,4 +1,5 @@
-import { ICON_FRAME, markLayers } from '@weasel-js/icons';
+import { ICON_FRAME } from '@weasel-js/icons';
+import { markLayers } from '@weasel-js/icons/mark';
 
 /**
  * The body of a glyph with a mark set in its corner, the glyph cut away under the mark and a band around it

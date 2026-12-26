@@ -104,3 +104,11 @@ export { usePublishPointer } from '../input/usePublishPointer';
 export type { LocatePointer } from '../input/usePublishPointer';
 export { ActionsProviderIfRoot } from '../canvas/SceneCanvas/ActionsProviderIfRoot';
 export { DepRegistryProviderIfRoot } from '../canvas/SceneCanvas/DepRegistryProviderIfRoot';
+
+// Types the signatures above name from sibling packages, so a consumer names them from core too.
+export type {
+  ColorOverride, ColorOverrideFn, ColorOverrideRegistry, EventTrack, HoldComposite, Keyframe, SampledTrack,
+  TimelineHandle, TimelineTrack, Track, TrackFace, TrimEdge, TrimOverride, TrimOverrideRegistry,
+} from '@weasel-js/animator';
+export type { EventModifiers } from '@weasel-js/gestures';
+export type { KeyBindingEvent } from '@weasel-js/routing';

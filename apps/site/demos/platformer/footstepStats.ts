@@ -52,7 +52,10 @@ export function createFootstepStats(): FootstepStats {
       settle();
       const s = { ...step, stretch };
       pending.push(s);
-      return () => { pending = pending.filter((p) => p !== s); };
+      return () => {
+        settle();
+        pending = pending.filter((p) => p !== s);
+      };
     },
     breakPairing() { stretch++; },
     read() {

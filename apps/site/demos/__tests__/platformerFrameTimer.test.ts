@@ -10,13 +10,13 @@ describe('createFrameTimer', () => {
     expect(stall.step).toBe(MAX_STEP);
   });
 
-  it('reports nothing for the stretch the page was hidden, and times the frame after it again', () => {
+  it('steps and reports nothing for the stretch the page was hidden, and times the frame after it again', () => {
     const timer = createFrameTimer(0);
     timer.frame(16);
     timer.resumed();
     const back = timer.frame(16 + 3_600_000);
     expect(back.reading).toBeNull();
-    expect(back.step).toBe(MAX_STEP);
+    expect(back.step).toBe(0);
     expect(timer.frame(3_600_032).reading).toBe(16);
   });
 });

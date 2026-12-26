@@ -1,9 +1,10 @@
 // Which leaves a schema lets a value be split by, and what is wrong with a
 // `scopes` that names something else: what a store warns of.
 
-import { type PrefGroup, prefHoldsValue, prefLeafLacks, prefLeaves, prefOverridesOf, type PrefEnum, type PrefLeaf } from '@weasel-js/prefs-schema';
+import { isPrefScope, PREF_ELSE, type PrefGroup, prefHoldsValue, prefLeafLacks, prefLeaves, prefOverridesOf, type PrefEnum, type PrefLeaf } from '@weasel-js/prefs-schema';
 import { prefCanAuto } from './autoReset';
-import { prefOverrideOptions, declaredSelectorsOf, prefStoredSelectors } from '@weasel-js/prefs-schema/internal';
+import { prefOverrideOptions, declaredSelectorsOf } from '@weasel-js/prefs-schema/internal';
+import { proposes, selectorsThrough } from './repairedOverrides';
 
 /** One thing wrong with a pref's scopes, or with what the schema admits. */
 export interface PrefScopeProblem {
@@ -91,7 +92,48 @@ function perProblems(at: string, leaf: PrefLeaf, leaves: ReadonlyMap<string, Pre
   return out;
 }
 
-/** Everything wrong with the `scopes` lists of `schema`'s prefs and with what it admits, in schema order. */
+/** What is wrong with the selectors `value`, which the schema writes for the leaf at `at` as its `source`, is split by:
+ *  one `scopes` does not name, and one met again under itself or under one of `outer`, which a read refuses. */
+function writtenProblems(at: string, source: string, value: unknown, scopes: readonly string[], outer: readonly string[] = []): PrefScopeProblem[] {
+  const unnamed = new Set<string>();
+  const twice = new Set<string>();
+  const walk = (inner: unknown, met: readonly string[]): void => {
+    if (!isPrefScope(inner)) return;
+    const path = inner.$by;
+    if (!scopes.includes(path)) unnamed.add(path);
+    else if (met.includes(path)) twice.add(path);
+    const under = [...met, path];
+    for (const member of Object.values(inner.$in)) walk(member, under);
+    if (Object.hasOwn(inner, PREF_ELSE)) walk(inner[PREF_ELSE], under);
+  };
+  walk(value, outer);
+  return [
+    ...[...unnamed].map((path): PrefScopeProblem => ({ code: 'default', at, path, problem: `its ${source} is split by "${path}", which its scopes do not name` })),
+    ...[...twice].map((path): PrefScopeProblem => ({ code: 'twice', at, path, problem: `its ${source} is split by "${path}" where it is already split by it` })),
+  ];
+}
+
+/** {@link writtenProblems} for every value the schema writes for the leaf at `at`: its `defaultScope`, its auto value, and
+ *  what its closed lists propose. */
+function writtenScopeProblems(at: string, leaf: PrefLeaf): PrefScopeProblem[] {
+  const scopes = declaredSelectorsOf(leaf) ?? [];
+  const out = [
+    ...writtenProblems(at, 'defaultScope', leaf.defaultScope, scopes),
+    ...writtenProblems(at, 'auto value', leaf.auto?.value, scopes),
+  ];
+  for (const path of new Set(scopes)) {
+    const overrides = prefOverridesOf(leaf, path);
+    if (!proposes(overrides)) continue;
+    const outer = selectorsThrough(scopes, path);
+    for (const [option, value] of Object.entries(overrides)) {
+      out.push(...writtenProblems(at, `value proposed for "${option}" of "${path}"`, value, scopes, outer));
+    }
+  }
+  return out;
+}
+
+/** Everything wrong with the `scopes` lists of `schema`'s prefs, with the split values it writes for them, and with what
+ *  it admits, in schema order. */
 export function checkPrefScopes(schema: PrefGroup): PrefScopeProblem[] {
   const leaves = prefLeaves(schema);
   const admitted = admittedSelectors(schema);
@@ -100,12 +142,8 @@ export function checkPrefScopes(schema: PrefGroup): PrefScopeProblem[] {
     if (leaves.has(path)) out.push({ code: 'admits', at: '', path, problem: `the schema admits "${path}", which is a pref` });
   }
   for (const [at, leaf] of leaves) {
-    const axes = declaredSelectorsOf(leaf);
-    for (const path of prefStoredSelectors(leaf.defaultScope)) {
-      if (axes?.includes(path)) continue;
-      out.push({ code: 'default', at, path, problem: `its defaultScope is split by "${path}", which its scopes do not name` });
-    }
-    if (!axes?.length) continue;
+    out.push(...writtenScopeProblems(at, leaf));
+    if (!leaf.scopes?.length) continue;
     if (!prefHoldsValue(leaf)) {
       out.push({ code: 'valueless', at, problem: `a ${leaf.kind} leaf holds no value to split` });
       continue;

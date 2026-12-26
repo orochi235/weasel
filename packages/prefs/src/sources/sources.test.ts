@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { AUTO } from '../autoReset';
+import { AUTO, type ResetWrite } from '../autoReset';
 import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs-schema';
 import { sourceLeafIsAtReset, sourceResetPlan } from './policy';
-import { createSelectionSource } from './selectionSource';
+import { createSelectionSource, type SelectionSourceInput } from './selectionSource';
 import { createRecordSource, createValuesSource } from './valuesSource';
 
 const SCHEMA = {
@@ -171,6 +171,30 @@ describe('createSelectionSource', () => {
   });
 });
 
+describe('an encoded leaf of a selection', () => {
+  const italic = {
+    kind: 'boolean', name: 'Italic', description: '', default: false,
+    encoding: { read: (held: unknown) => held === 'italic', write: (on: boolean) => (on ? 'italic' : undefined) },
+  } as unknown as PrefLeaf;
+
+  it.each<[string, SelectionSourceInput['shown']]>([
+    ['the default', undefined],
+    ['nothing', (_, held) => held],
+  ])('is at its reset once a reset removed it, shown as %s', (_, shown) => {
+    let held: unknown[] = [true, true];
+    const reset = vi.fn((plan: readonly ResetWrite[]) => { held = held.map(() => plan[0]!.value); });
+    const source = createSelectionSource({ leaves: { italic }, read: () => held, ...(shown ? { shown } : {}), write: () => {}, reset });
+    expect(source.isAtReset?.('italic')).toBe(false);
+    source.reset(['italic']);
+    expect(held).toEqual([undefined, undefined]);
+    expect(source.isAtReset?.('italic')).toBe(true);
+    source.reset(['italic']);
+    expect(reset).toHaveBeenCalledOnce();
+    held = [undefined, true];
+    expect(source.isAtReset?.('italic')).toBe(false);
+  });
+});
+
 describe('createValuesSource over another schema', () => {
   const CODE = { name: 'Layout', children: { grid: { kind: 'alias', name: 'Grid', description: '', default: undefined, of: 'view.grid' } } } as unknown as PrefGroup;
 
@@ -201,16 +225,28 @@ describe('createValuesSource over another schema', () => {
   });
 });
 
+describe('an alias whose target shares its path with a layout leaf', () => {
+  it('resets to what the schema the alias points into says', () => {
+    const size = (value: number) => ({ kind: 'number', name: 'Size', description: '', default: value });
+    const LAYOUT = { name: 'Layout', children: { size: size(20), sizeControl: { kind: 'alias', name: '', description: '', default: undefined, of: 'size' } } } as unknown as PrefGroup;
+    const OVER = { name: 'Settings', children: { size: size(10) } } as unknown as PrefGroup;
+    const source = createValuesSource(LAYOUT, () => ({ size: 20 }), vi.fn(), { over: OVER });
+    expect(sourceResetPlan(source, ['sizeControl'])).toMatchObject([{ path: 'size', value: 10 }]);
+    expect(sourceResetPlan(source, ['size'])).toEqual([]);
+  });
+});
+
 describe('record source fields', () => {
   const number = { kind: 'number', name: 'Size', description: '', default: 8 } as const;
 
-  it('passes the record or its dotted parent to an update', () => {
+  it('passes the values nested beside a field to an update', () => {
     const values = { width: 3, height: 4, 'tools.size': 5, 'tools.depth': 6, 'tools.style.weight': 7 };
     const source = createRecordSource({ width: number, 'tools.size': number }, values, vi.fn());
     const edit = vi.fn(() => 9);
     source.update('width', edit);
     source.update('tools.size', edit);
-    expect(edit.mock.calls).toEqual([[3, values], [5, { size: 5, depth: 6, style: { weight: 7 } }]]);
+    const tools = { size: 5, depth: 6, style: { weight: 7 } };
+    expect(edit.mock.calls).toEqual([[3, { width: 3, height: 4, tools }], [5, tools]]);
   });
 
   it('writes the default on reset when an unset field is shown as empty', () => {

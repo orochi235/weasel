@@ -1,9 +1,11 @@
 /**
  * Stateful test of a generative score through starts at any offset, stops, mood changes, and clock advances of
  * any length, stalls past a whole bar included. Within a run the bars reported count up, the first is the bar its
- * time falls in from the start at the tempo it started with, and at one tempo throughout so is each; `cueBar` counts the bars since the cue
- * last changed, any a stall skipped included, from the one in force at the start; the mood a bar reports was the one set when it was booked or one set since the bar before it;
- * `state()` is the last bar reported; and nothing is reported while stopped.
+ * time falls in from the start at the tempo bar 0 has, and at one tempo throughout so is each; `cueBar` counts the bars
+ * since the cue last changed, exactly when no bar was skipped or every mood a skipped bar could have shares the bar's
+ * cue, and never more than that count otherwise; the mood a bar reports was the one set when the bar before it was
+ * reported or one set since; `state()` is the last bar reported, across stops and starts too; and nothing is reported
+ * while stopped.
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
@@ -77,15 +79,19 @@ describe('createScore', () => {
       });
       for (const c of [{ kind: 'start', offset: 0 } as Cmd, ...cmds]) {
         if (c.kind === 'advance') await h.advance(c.ms, c.pace);
-        else if (c.kind === 'mood') { score.setMood(c.mood); moods.push(c.mood); }
+        else if (c.kind === 'mood') {
+          score.setMood(c.mood);
+          moods.push(c.mood);
+          // Set before bar 0 is booked and while its line is ahead, it is bar 0's mood, tempo and all.
+          if (runStart && bars.length === runStart.from && h.engine.now() < runStart.at) runStart.mood = c.mood;
+        }
         else if (c.kind === 'stop') { score.stop(); runStart = null; }
         else if (!score.isPlaying()) {
           runStart = { at: Math.max(0, h.engine.now() + c.offset), from: bars.length, mood: moods[moods.length - 1] };
           score.start(runStart.at);
         }
-        if (runStart && bars.length > runStart.from) {
-          expect(score.state()).toEqual(bars[bars.length - 1].state);
-        }
+        // The last bar booked, a stopped score's and one restarted but not yet booked included.
+        if (bars.length > 0) expect(score.state()).toEqual(bars[bars.length - 1].state);
         if (!runStart) continue;
         const run = bars.slice(runStart.from);
         for (let i = 0; i < run.length; i += 1) {
@@ -97,9 +103,12 @@ describe('createScore', () => {
           // At one tempo throughout, the bar a time falls in.
           if (fixed) expect(state.bar).toBe(Math.floor((when - runStart.at) / (240_000 / state.params.tempo) + 1e-9));
           if (prev) expect(when).toBeGreaterThan(prev.when);
-          // The bar before, or bar 0 as the start wrote it, which a stall may have skipped unreported.
-          const before = prev ? { cue: prev.state.cue.name, cueBar: prev.state.cueBar, bar: prev.state.bar } : { cue: readScoreCue(runStart.mood).name, cueBar: 0, bar: 0 };
-          expect(state.cueBar).toBe(before.cue === state.cue.name ? before.cueBar + state.bar - before.bar : 0);
+          // Bars a stall skipped whole took moods of their own, which the moods since the bar before cover.
+          const skipped = prev ? state.bar - prev.state.bar - 1 : state.bar;
+          const continued = prev && prev.state.cue.name === state.cue.name ? prev.state.cueBar + state.bar - prev.state.bar : null;
+          const oneCue = run[i].moods.every((m) => readScoreCue(m).name === state.cue.name);
+          if (skipped === 0 || oneCue) expect(state.cueBar).toBe(continued ?? skipped);
+          else expect(state.cueBar).toBeLessThanOrEqual(continued ?? skipped);
           expect(run[i].moods).toContainEqual(state.mood);
           seen.count(prev && state.bar - prev.state.bar > 1 ? 'skipped bars' : 'next bar');
         }

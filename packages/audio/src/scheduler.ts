@@ -20,6 +20,10 @@ export interface SchedulerOptions {
    *  sound late by that much. Never called for an event booked inside the
    *  lookahead or for a time already past, which no pass was meant to catch. */
   onLate?: (lateMs: number, when: number) => void;
+  /** Whether callbacks may fire now, asked before a pass or flush fires anything and again before each callback, since
+   *  the one before may have changed the answer. While it is false nothing fires and every unfired event stays queued.
+   *  The engine answers false once its context has closed, which a `statechange` event reports only later. */
+  canFire?: () => boolean;
 }
 
 interface Entry {
@@ -44,9 +48,14 @@ export interface Scheduler {
    *  true time to `source.start()` rather than "now". It runs on the first
    *  pass whose lookahead window reaches it — or, when the window already
    *  covers it and the scheduler is running, at the end of the current task,
-   *  in time order with everything else then due; booked by a callback that
-   *  end-of-task firing runs, it fires in one more such round, and one booked
-   *  from that round waits for a pass in a new task. `reportLate: false` keeps
+   *  in time order with everything else then due. At most two such end-of-task
+   *  rounds run between passes of the timer, however their bookings were made
+   *  (by ordinary code, by a callback, or by a callback after an `await`); a
+   *  booking past those waits for a zero-delay pass in a new task, so callbacks
+   *  that keep booking inside the lookahead cannot hold the thread in microtasks.
+   *  So a third separate booking inside one interval waits for that pass rather
+   *  than the end of its own task. A callback that throws, or returns a promise
+   *  that rejects, is reported with `console.error` and the rest still fire. `reportLate: false` keeps
    *  it from `onLate`, for a callback whose work no longer depends on when it
    *  runs. Returns a cancel that drops this event alone until it fires. */
   schedule(when: number, fire: (when: number) => void, key?: string, opts?: { reportLate?: boolean }): () => void;
@@ -56,6 +65,7 @@ export interface Scheduler {
   /** Drop every queued event, and the unfired rest of a batch being fired. Without this, a stop/start cycle fires
    *  everything that came due meanwhile in one burst on the first pass. */
   clear(): void;
+  /** Events not yet fired and not canceled: the queue, and the unfired rest of a batch being fired. */
   pending(): number;
 }
 
@@ -75,16 +85,31 @@ export function checkSchedulerTiming(opts: Pick<SchedulerOptions, 'lookahead' | 
 
 const LOOKAHEAD_MS = 100;
 const INTERVAL_MS = 25;
+/** End-of-task flushes allowed between two passes of the timer. */
+const FLUSH_ROUNDS = 2;
 
-/** Fire `due` in order, each past a callback that throws, taking each out just before it fires: `stop` puts what is
- *  left back in the queue and `clear` drops it, emptying `due` either way. An entry stays at the head of `due` while
+/** Report a rejection of what a callback returned, as a throw from it is reported: an async callback's failure would
+ *  otherwise be an unhandled rejection. */
+function reportRejection(out: unknown, what: string): void {
+  if (out !== null && (typeof out === 'object' || typeof out === 'function') && typeof (out as PromiseLike<unknown>).then === 'function') {
+    (out as PromiseLike<unknown>).then(undefined, (err: unknown) => {
+      console.error(`@weasel-js/audio scheduler: ${what} rejected`, err);
+    });
+  }
+}
+
+/** Fire `due`, held latest first so the next to fire is taken off its end in constant time, each past a callback that
+ *  throws, taking each out just before it fires: `stop` puts what is left back in the queue and `clear` drops it,
+ *  emptying `due` either way; once `canFire` refuses, the rest stays in `due`. An entry stays at the end of `due` while
  *  `onLate` reports it, so a `cancelKey`, `clear` or `stop` from inside `onLate` reaches it too. The clock is read for
  *  each entry, since the callbacks before it may have taken time. */
-function fireBatch(due: Entry[], now: () => number, onLate: SchedulerOptions['onLate']): void {
+function fireBatch(due: Entry[], now: () => number, onLate: SchedulerOptions['onLate'], canFire: () => boolean): void {
   while (due.length > 0) {
-    const entry = due[0]!;
+    // What is left stays in `due` for the caller to put back.
+    if (!canFire()) return;
+    const entry = due[due.length - 1]!;
     if (entry.canceled) {
-      due.shift();
+      due.pop();
       continue;
     }
     if (entry.waited) {
@@ -93,21 +118,26 @@ function fireBatch(due: Entry[], now: () => number, onLate: SchedulerOptions['on
         // Reported once: a `stop` inside `onLate` requeues it, and the pass that fires it later stays quiet.
         entry.waited = false;
         try {
-          onLate?.(at - entry.when, entry.when);
+          reportRejection(onLate?.(at - entry.when, entry.when), 'onLate');
         } catch (err) {
           console.error('@weasel-js/audio scheduler: onLate threw', err);
         }
         // `onLate` is the caller's code too: it may have canceled this event, cleared the batch or stopped.
-        if (due[0] !== entry || entry.canceled) continue;
+        if (due[due.length - 1] !== entry || entry.canceled) continue;
       }
     }
-    due.shift();
+    due.pop();
     try {
-      entry.fire(entry.when);
+      reportRejection(entry.fire(entry.when), 'callback');
     } catch (err) {
       console.error('@weasel-js/audio scheduler: callback threw', err);
     }
   }
+}
+
+/** Empty a batch, latest first, into a list of what was not canceled, in the order it would have fired. */
+function unfired(batch: Entry[]): Entry[] {
+  return batch.splice(0).reverse().filter((e) => !e.canceled);
 }
 
 /**
@@ -137,11 +167,12 @@ export function createScheduler(opts: SchedulerOptions): Scheduler {
   let armedMs = 0;
 
   let flushQueued = false;
-  /** How deep the queued flush is: 1 when ordinary code or a pass queued it, 2 when a flush's callback did. */
-  let queuedDepth = 1;
-  /** The depth of the flush firing now, 0 when none is. A booking from a nested flush's callback waits for a new task. */
-  let flushing = 0;
-  /** The unfired rest of the batch being fired, where `stop` and `clear` can reach it. */
+  /** Bumped by `stop`: a flush queued before it does nothing, even after a `start` in the same task. */
+  let flushRun = 0;
+  /** End-of-task flushes run since a pass last ran from its timer. Counted by task rather than by call stack, since a
+   *  callback that books after an `await` has left the flush's stack but not its run of microtasks. */
+  let rounds = 0;
+  /** The unfired rest of the batch being fired, latest first, where `stop` and `clear` can reach it. */
   let batch: Entry[] = [];
 
   const disarm = (): void => {
@@ -164,19 +195,27 @@ export function createScheduler(opts: SchedulerOptions): Scheduler {
     }, ms);
   };
 
+  const canFire = opts.canFire ?? ((): boolean => true);
+
   const fireDue = (): void => {
+    if (!canFire()) return;
     const now = opts.now();
     const horizon = now + lookahead;
     const due: Entry[] = [];
     const rest: Entry[] = [];
     for (const entry of queue) (entry.when <= horizon ? due : rest).push(entry);
     queue = rest;
-    due.sort((a, b) => a.when - b.when);
+    // Sorted, stably, then reversed: fired off the end, ties go in booking order.
+    due.sort((a, b) => a.when - b.when).reverse();
     batch = due;
-    fireBatch(due, opts.now, opts.onLate);
+    fireBatch(due, opts.now, opts.onLate, canFire);
+    // Refused partway: the unfired rest goes back ahead of later bookings, as `stop` puts it.
+    if (due.length > 0) queue = unfired(due).concat(queue);
   };
 
   const pass = (): void => {
+    // Only a timer calls this: a task of its own has run, so the end-of-task rounds start over.
+    rounds = 0;
     fireDue();
     // A callback that stopped and started the scheduler, or booked from a flush, has armed the next pass already.
     if (running && !armed) arm(interval);
@@ -184,15 +223,12 @@ export function createScheduler(opts: SchedulerOptions): Scheduler {
 
   // A microtask rather than firing inside `schedule()`: everything booked in
   // one task is fired as one batch, sorted by time, exactly as a pass would.
-  const flush = (): void => {
+  const flush = (run: number): void => {
+    if (run !== flushRun) return;
     flushQueued = false;
     if (!running) return;
-    flushing = queuedDepth;
-    try {
-      fireDue();
-    } finally {
-      flushing = 0;
-    }
+    rounds += 1;
+    fireDue();
   };
 
   return {
@@ -205,8 +241,12 @@ export function createScheduler(opts: SchedulerOptions): Scheduler {
       if (!running) return;
       running = false;
       disarm();
-      // The queue survives a stop, the unfired rest of a batch included.
-      queue.push(...batch.splice(0).filter((e) => !e.canceled));
+      flushRun += 1;
+      flushQueued = false;
+      // The queue survives a stop, the unfired rest of a batch included. That rest was booked before anything its
+      // callbacks added, so it goes first and the stable sort keeps booking order among ties; concatenated, not spread
+      // into a call, which a batch of a few hundred thousand entries would overflow.
+      queue = unfired(batch).concat(queue);
     },
     schedule(when, fire, key, entryOpts) {
       if (!Number.isFinite(when)) throw new RangeError(`@weasel-js/audio: a time to schedule at is finite, not ${when}`);
@@ -214,15 +254,14 @@ export function createScheduler(opts: SchedulerOptions): Scheduler {
       const entry: Entry = { when, fire, key, waited: waited && entryOpts?.reportLate !== false };
       queue.push(entry);
       if (running && !waited) {
-        // A callback a flush fires may book once more at the end of the task, so a pattern step started now sounds
-        // its events on time. Booked from that nested flush, a pass in a new task picks it up: callbacks that keep
-        // booking inside the lookahead cannot hold the thread in an endless run of microtasks.
-        if (flushing >= 2) {
+        // Two rounds, so a callback a flush fires may book once more at the end of the task and a pattern step started
+        // now sounds its events on time. Past them a pass in a new task picks it up.
+        if (rounds >= FLUSH_ROUNDS) {
           if (!(armed && armedMs === 0)) arm(0);
         } else if (!flushQueued) {
           flushQueued = true;
-          queuedDepth = flushing + 1;
-          queueMicrotask(flush);
+          const run = flushRun;
+          queueMicrotask(() => flush(run));
         }
       }
       return () => {
@@ -240,6 +279,10 @@ export function createScheduler(opts: SchedulerOptions): Scheduler {
       queue = [];
       batch.splice(0);
     },
-    pending: () => queue.length,
+    pending() {
+      let unfired = 0;
+      for (const e of batch) if (!e.canceled) unfired += 1;
+      return queue.length + unfired;
+    },
   };
 }

@@ -95,7 +95,7 @@ tool items, a stencil's and a paint kind's. A schema loaded as JSON writes the p
 `{ "name": "core:tune", "mark": "ui:markAdd" }`, and the schema editor's icon field has a mark
 picker. In JSX, `<Icon name={spec} />` takes a spec, and `mark` beside it replaces the spec's.
 
-Every renderer draws the pair the same way, from `markLayers` in `@weasel-js/icons`: the mark goes
+Every renderer draws the pair the same way, from `markLayers` in `@weasel-js/icons/mark`: the mark goes
 in the lower-right slot (`ICON_SLOTS.mark`), stroked at the subject's weight, and the subject is cut
 away under the convex hull of the mark's ink, grown by a band of clearance. A hull rather than the
 mark's outline: an outline has notches (between a dollar's bar and its S, inside a check), and a

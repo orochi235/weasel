@@ -8,13 +8,17 @@ between the page and the worker. The decisions here date from 2026-11-06.
 
 ```tsx
 // render.worker.ts — the consumer's own worker module
-import { registerNodeShape, serveSceneRender } from '@weasel-js/core/render-worker';
+import { defaultDrawOne, defaultPaintBounds, registerNodeShape, serveSceneRender } from '@weasel-js/core/render-worker';
 import { gemPainter } from './gemPainter'; // the painter the page registers too
 import './myFonts'; // registerFont, registerProgram({ glsl, wgsl }), …
 registerNodeShape(gemPainter);
 serveSceneRender({
   scene: { registry },
   shaders: [myProgram],
+  // optional: a drawOne of its own that defers to the default. It is not `defaultDrawOne`, so it
+  // passes the default's bounds to keep culling.
+  drawOne: (node, pose, view, ctx) => defaultDrawOne(node, pose, view, ctx),
+  paintBounds: defaultPaintBounds,
   animations: { glow: ({ animator, params }) => tweenVertexColors(animator, { ...params, ms: 400 }) },
 });
 

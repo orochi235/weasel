@@ -42,6 +42,14 @@ describe('createWeightAxes', () => {
     expect(store.get('gap', { weights: mode.from([0.25, 0.75]) })).toBe(7);
   });
 
+  it('keeps a selector the weights leave out left out, so it reads its own option', () => {
+    const cache = createRecordCache({ storage: createMemoryAdapter(), prefix: 'p.', initial: [['gap', { $by: MODE, $in: { dark: 12 } }]] });
+    const store = createPrefsStore(SCHEMA, cache);
+    const weights = axes.from(axes.to({ 'look.density': { roomy: 1 } }));
+    expect(weights).toEqual({ 'look.density': { compact: 0, roomy: 1 } });
+    expect(store.get('gap', { weights })).toBe(12);
+  });
+
   it('keeps a selector or option named like an Object.prototype member as data', () => {
     const axes = createWeightAxes(JSON.parse('{"__proto__": ["toString"]}') as Record<string, string[]>);
     const weights = axes.from([0.5]);

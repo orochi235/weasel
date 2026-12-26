@@ -56,8 +56,156 @@
    "minutes": 0.5541333333333334,
    "at": "2026-11-27T00:15:41.428Z",
    "findings": 0
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.20334780000000002,
+   "minutes": 0.11768333333333333,
+   "at": "2026-12-04T04:22:12.133Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+   "findings": 0
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "ingest",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.203646,
+   "minutes": 0.11928333333333334,
+   "at": "2026-12-04T13:55:52.486Z",
+   "matcher": "claude-opus-5-5",
+   "reviewed": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
+   "findings": 0
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.078542,
+   "minutes": 0.43628333333333336,
+   "at": "2026-12-24T08:37:33.821Z",
+   "findings": 0
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.1067223,
+   "minutes": 0.5183666666666666,
+   "at": "2026-12-24T08:38:06.063Z",
+   "findings": 0
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.0770197,
+   "minutes": 0.3837,
+   "at": "2026-12-24T08:38:29.988Z",
+   "findings": 0
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.13719520000000002,
+   "minutes": 1.00695,
+   "at": "2026-12-26T08:07:01.832Z",
+   "findings": 0
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.1268483,
+   "minutes": 1.0902333333333334,
+   "at": "2026-12-26T08:08:32.133Z",
+   "findings": 1
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.2629507,
+   "minutes": 0.8950166666666667,
+   "at": "2026-12-26T08:09:29.854Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 1
   }
  ],
- "defects": [],
- "lines": 69
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The Snap to Shapes guide loses two dash gaps at the box outlines",
+   "where": "apps/chart/icons/actions.mjs:13 (ACTIONS.snapShapes)",
+   "severity": "low",
+   "scenario": "When Chart draws the Snap to Shapes icon with the standard 1.5-unit stroke, the boxes' left edges at x=1.875 and x=11.875 fill the guide's 1.25-unit dash gaps at those positions. Each wall joins the two adjacent dashes into a solid run three pixels long at 16px. The right edges land inside dashes, so equivalent box crossings render differently.",
+   "fix": [
+    "apps/chart/src/icons.table.json"
+   ],
+   "size": "line",
+   "cause": "alternating dash phase at box edges",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A second chart dev server shares the first server's optimizer cache",
+   "where": "apps/chart/vite.config.ts:22 (defineConfig)",
+   "severity": "low",
+   "scenario": "Start chart on its default port, then start a second copy from the same checkout with `WAKE_EXTRA=33465 WEASEL_VITE_CACHE_DIR=/tmp/weasel-chart-extra npm run dev:chart -- --port 33465`. The chart config ignores the cache override that the site and Draw honor. Both servers write `node_modules/.vite-chart`, so a forced optimization on the second server can replace dependency chunks the first server is still serving. The two servers should use the requested separate caches.",
+   "fix": [
+    "apps/chart/vite.config.ts"
+   ],
+   "size": "line",
+   "cause": "fixed cache directory ignores the cache override",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  }
+ ],
+ "lines": 69,
+ "reviewAt": "1264a0e3263ecc4055971e4f97ffc25c0f09af6b",
+ "drifts": [
+  {
+   "after": 7,
+   "from": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "kept": 1
+  },
+  {
+   "after": 10,
+   "from": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "to": "1264a0e3263ecc4055971e4f97ffc25c0f09af6b",
+   "kept": 1
+  }
+ ]
 }

@@ -248,6 +248,66 @@
    "at": "2026-12-23T04:41:03.066Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.7616745,
+   "minutes": 4.37975,
+   "at": "2026-12-26T02:37:05.319Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.8674560000000001,
+   "minutes": 5.310383333333333,
+   "at": "2026-12-26T02:42:40.379Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 23,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/23-codex.md",
+   "costUsd": 0.7327187,
+   "minutes": 4.668983333333333,
+   "at": "2026-12-26T02:47:42.148Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 24,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/24-codex.md",
+   "costUsd": 0.6414835000000001,
+   "minutes": 3.4663833333333334,
+   "at": "2026-12-26T02:51:40.706Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 25,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/25-codex.md",
+   "costUsd": 0.7255894,
+   "minutes": 4.612116666666666,
+   "at": "2026-12-26T02:57:03.914Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
   }
  ],
  "defects": [
@@ -1964,14 +2024,18 @@
     14,
     18,
     19,
-    20
+    20,
+    21,
+    22
    ],
    "sources": {
     "codex": [
      14,
      18,
      19,
-     20
+     20,
+     21,
+     22
     ]
    },
    "fix": [
@@ -2080,11 +2144,13 @@
    "confidence": "sure",
    "firstOccasion": 15,
    "sightings": [
-    15
+    15,
+    25
    ],
    "sources": {
     "codex": [
-     15
+     15,
+     25
     ]
    }
   },
@@ -2121,17 +2187,20 @@
    "sightings": [
     15,
     16,
-    20
+    20,
+    21
    ],
    "sources": {
     "codex": [
      15,
      16,
-     20
+     20,
+     21
     ]
    },
    "fix": [
-    "packages/prefs/src/usePrefsStore.ts"
+    "packages/prefs/src/usePrefsStore.ts",
+    "packages/storage/src/writeQueue.ts"
    ]
   },
   {
@@ -2299,18 +2368,21 @@
    "fix": [
     "packages/prefs/src/storeWrites.ts",
     "packages/prefs/src/snapshot.ts",
-    "packages/prefs/src/prefBindings.ts"
+    "packages/prefs/src/prefBindings.ts",
+    "packages/prefs/src/leafRecord.ts"
    ],
    "size": "design",
    "cause": "encoded absence and resetting to default share one storage representation",
    "confidence": "sure",
    "firstOccasion": 17,
    "sightings": [
-    17
+    17,
+    22
    ],
    "sources": {
     "codex": [
-     17
+     17,
+     22
     ]
    }
   },
@@ -2387,6 +2459,487 @@
    "sources": {
     "codex": [
      19
+    ]
+   }
+  },
+  {
+   "id": "D92",
+   "claim": "Reordering a group cannot move a numeric child key",
+   "where": "packages/prefs/src/order.ts:25 (orderPrefGroup)",
+   "severity": "low",
+   "scenario": "A group has children keyed `'1'` and `'2'` and its stored order is `['2', '1']`. The function computes that order, but consumers enumerating the returned children still see `['1', '2']`, because ordinary objects enumerate integer index keys in numeric order.",
+   "size": "design",
+   "cause": "requested order represented by object insertion order",
+   "confidence": "sure",
+   "recurs": "D59",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    24
+   ],
+   "sources": {
+    "codex": [
+     21,
+     24
+    ]
+   }
+  },
+  {
+   "id": "D93",
+   "claim": "A nested proposal reads as the leaf default until an edit materializes it",
+   "where": "packages/prefs/src/repairedOverrides.ts:15 (repaired)",
+   "severity": "medium",
+   "scenario": "Read `size` before the first write in the nested proposal example in `store.scopeSpec.test.ts`. Dark mode proposes a split with compact 2 and roomy 8, but both read 1. The repair passes the entire split object to the number validator. Writing compact materializes the nested split, at which point roomy starts reading 8 even though that option was untouched.",
+   "size": "function",
+   "cause": "scalar repair applied to the scope envelope",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    22,
+    23,
+    24,
+    25
+   ],
+   "sources": {
+    "codex": [
+     21,
+     22,
+     23,
+     24,
+     25
+    ]
+   },
+   "fix": [
+    "packages/prefs/src/snapshot.ts"
+   ]
+  },
+  {
+   "id": "D94",
+   "claim": "A selector used only by a proposal can change a reading without notifying subscribers",
+   "where": "packages/prefs/src/snapshot.ts:170 (createSnapshots)",
+   "severity": "medium",
+   "scenario": "A custom leaf with a pass-through kind has a closed mode override that proposes a density split, and the caller replaces the held value with a mode scope containing an empty `$in`. Reading in the proposed mode follows density through the proposal. Setting density changes the result of `get`, but subscribers hear only about density, because the held scope contains no density branch for the dependency walk to find.",
+   "size": "function",
+   "cause": "dependency collection skips schema proposals",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D95",
+   "claim": "An encoded selection field still offers reset after being reset",
+   "where": "packages/prefs/src/sources/selectionSource.ts:52 (createSelectionSource)",
+   "severity": "medium",
+   "scenario": "Reset Italic on a selected text node. The panel writes the encoded reset value `undefined`, removing `fontStyle` so it renders upright. The panel source preserves absence for this leaf and the reset check compares that absence with the boolean default `false`. Reset remains available and plans the same removal again.",
+   "size": "function",
+   "cause": "encoded reset writes and reset comparisons use different representations",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    23,
+    25
+   ],
+   "sources": {
+    "codex": [
+     21,
+     23,
+     25
+    ]
+   },
+   "fix": [
+    "packages/prefs/src/autoReset.ts"
+   ]
+  },
+  {
+   "id": "D96",
+   "claim": "A removed selector option prevents clearing the last readable value",
+   "where": "packages/prefs/src/storeWrites.ts:88 (prefWrites)",
+   "severity": "medium",
+   "scenario": "A clearable numeric pref with default 8 has a stored mode scope containing `light: 5` and `classic: 7`. The new schema removes Classic from the plain mode enum. Clearing Light leaves a stamped scope containing only Classic. The read drops Classic and returns 8 instead of pinning the pref empty, because the clear counted the unreadable Classic member as a surviving value.",
+   "size": "function",
+   "cause": "write validation discards the filtered scope and keeps the original",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D97",
+   "claim": "Editing a nested proposal can persist its untouched infinite number as null",
+   "where": "packages/prefs/src/storeWrites.ts:138 (prefWrites)",
+   "severity": "medium",
+   "scenario": "Use a number with `endless: 'max'` and a mode override proposing a density scope with compact 2 and roomy Infinity. Set compact to 3. The nested scope copied into the record carries raw Infinity for roomy. JSON-backed storage writes it as null, so Roomy reads Infinity in the open store and the leaf default after reopening.",
+   "size": "function",
+   "cause": "proposed members enter storage after infinity encoding",
+   "confidence": "sure",
+   "recurs": "D51",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    25
+   ],
+   "sources": {
+    "codex": [
+     21,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D98",
+   "claim": "Converting weights to axes and back can erase an omitted selector's current choice",
+   "where": "packages/prefs/src/weightAxes.ts:30 (createWeightAxes)",
+   "severity": "medium",
+   "scenario": "Current mode is Dark and a scoped gap has Dark 12 and default 4. Pass weights for a different selector through the documented axes conversion. Before conversion the omitted mode keeps Dark and gap reads 12. After conversion, mode has an explicit all-zero weight row. The store replaces the Dark weight with that empty contribution and gap reads 4.",
+   "fix": [
+    "packages/prefs/src/snapshot.ts"
+   ],
+   "size": "function",
+   "cause": "zero-filled axis rows suppress the fallback for omitted selectors",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D99",
+   "claim": "A flat record source passes flat siblings to root-level updates",
+   "where": "packages/prefs/src/sources/valuesSource.ts:98 (recordParent)",
+   "severity": "low",
+   "scenario": "Create a record source with `{ 'mode': 'auto', 'view.zoom': 2 }`. An update of Mode that derives its next value from the root sibling object sees `siblings['view.zoom']` and cannot read `siblings.view.zoom`. An update below a dotted parent receives a nested object for its siblings, as does an update of the same root field through `createValuesSource`.",
+   "size": "line",
+   "cause": "the root branch skips nesting the flat values",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D100",
+   "claim": "Weighting a legacy selector's dependency changes the selector's read but leaves its dependents on the old option",
+   "where": "packages/prefs/src/store.ts:308 (readValue)",
+   "severity": "medium",
+   "scenario": "Use the supported legacy scope in store.scopeRead.test.ts, where mode=dark gives style=bold and pad=2, while mode=light gives style=plain and pad=1. With weights={mode:{light:1}}, get('style', {weights}) returns plain, but get('pad', {weights}) still returns 2. The one-hot read should follow plain to pad=1, as reading both with at={mode:'light'} does.",
+   "fix": [
+    "packages/prefs/src/snapshot.ts"
+   ],
+   "size": "design",
+   "cause": "weighted selector reads and dependent weights use separate resolutions",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D101",
+   "claim": "A version refusal after unmount can leave a stopped cache registered for the next mount",
+   "where": "packages/prefs/src/usePrefsStore.ts:71 (closeUnheldSoon)",
+   "severity": "medium",
+   "scenario": "Unmount the last holder while a failed write remains queued for retry. After the unmount flush attempt and its drain check finish, another tab announces a newer version. watchPrefsVersion calls stopWriting, which discards the queue and removes the storage listener. The discard issues no drain notification, so the shared entry stays registered with no holders or pending work. If the backing records are later replaced with compatible records, remounting still reuses the stopped cache and cannot persist.",
+   "fix": [
+    "packages/storage/src/writeQueue.ts"
+   ],
+   "size": "function",
+   "cause": "queue discard bypasses cache retirement notification",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D102",
+   "claim": "Generated CSS can use a package's server export while the app uses its browser export",
+   "where": "packages/prefs/src/vite.ts:89 (customConditions), packages/prefs/src/vite.ts:120 (buildSheet)",
+   "severity": "medium",
+   "scenario": "A prefs schema imports a defaults package that exposes different values through browser and default export conditions. The normal Vite client resolves browser. The stylesheet runner filters browser out of the client's conditions and imports the schema under its inline Node environment, so the generated variables can contain different defaults from the app.",
+   "size": "design",
+   "cause": "client export conditions stripped from stylesheet evaluation",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    25
+   ],
+   "sources": {
+    "codex": [
+     22,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D103",
+   "claim": "Pinning Auto can change a scoped empty value after reopening JSON storage",
+   "where": "packages/prefs/src/storeWrites.ts:146 (prefWrites.pin)",
+   "severity": "medium",
+   "scenario": "Set up a clearable number with Auto holding a light/dark scope whose shared value is 8 and whose light member is null, a clearable value repaired to undefined by repairPrefValue. In light mode, turning Auto off leaves the in-memory read empty because the pinned scope has an own light key with value undefined. JSON storage drops that key, so reopening shows 8 for light. Pinning should persist the same empty value that the store showed when pinned.",
+   "size": "function",
+   "cause": "pin serializes repaired undefined scope members as ordinary object properties",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D104",
+   "claim": "Clearing a scoped choice through its binding can select the fallback instead of deselecting",
+   "where": "packages/prefs/src/prefBindings.ts:90 (usePrefChoice)",
+   "severity": "medium",
+   "scenario": "Bind a clearable number with choices 4 and 8 and a light/dark scope shared at 4, with light overridden to 8. Deselect 8 in light mode. The binding writes undefined, which removes the light member, and the control comes back selected at 4. The binding promises a null value and no selection after clearing a clearable choice.",
+   "fix": [
+    "packages/prefs/src/storeWrites.ts",
+    "packages/prefs/src/store.ts"
+   ],
+   "size": "design",
+   "cause": "deselection mapped to removal of a scope override",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    25
+   ],
+   "sources": {
+    "codex": [
+     22,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D105",
+   "claim": "Editing one scoped option before the first storage read can erase the other options",
+   "where": "packages/prefs/src/storeWrites.ts:133 (prefWrites.set)",
+   "severity": "medium",
+   "scenario": "Backing storage has separate light and dark values for gap. Its initial read fails, and the user changes only the light gap before a retry succeeds. set builds a replacement gap record from the unread cache's default and queues it. The late read ignores the whole backing record for a queued key, so the successful write also replaces the untouched dark gap with its default. A one-option edit should preserve the other saved option.",
+   "fix": [
+    "packages/prefs/src/store.ts",
+    "packages/storage/src/records.ts"
+   ],
+   "size": "design",
+   "cause": "a scoped edit queues a full record built without the persisted base",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D106",
+   "claim": "A split default that repeats a selector is discarded without a schema warning",
+   "where": "packages/prefs/src/splitCheck.ts:104 (checkPrefScopes)",
+   "severity": "low",
+   "scenario": "A gap declares a mode axis, and its defaultScope contains mode again under its light branch, for example after wrapping a previous mode default in a new mode branch during a schema edit. prefStoredSelectors deduplicates the paths, so checkPrefScopes reports no problem. repairScope refuses the entire default, and even the valid dark branch reads the plain default. The schema check should flag the repeated axis on the branch.",
+   "size": "function",
+   "cause": "default-scope validation checks distinct selector names and loses their branch depth",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D107",
+   "claim": "Empty weights can make a legacy cyclic selector disagree with the selection it controls",
+   "where": "packages/prefs/src/store.ts:305 (readValue)",
+   "severity": "low",
+   "scenario": "Use the two legacy scoped selectors from store.scopeRead.test.ts, with a defaulting to light, a reading dark for both of b's options, and b reading dark when a is light. Snapshot cycle resolution settles a on light and b on dark, so get('a') returns light and the leaves split by a use light. get('a', { weights: {} }) folds a again under b's resolved dark option and returns dark, even though no selector weights were overridden.",
+   "size": "function",
+   "cause": "weighted fast path refolds a selector without checking for a weight override of its dependencies",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    24,
+    25
+   ],
+   "sources": {
+    "codex": [
+     23,
+     24,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D108",
+   "claim": "An unreadable scoped record keeps an auto-by-default leaf pinned",
+   "where": "packages/prefs/src/snapshot.ts:158 (createSnapshots)",
+   "severity": "medium",
+   "scenario": "A setting starts Auto at 40, has pinned default 10, and once had a per-theme scope. After a user pins a theme-specific value, an app update removes the theme selector. The old scope is now unreadable and the store's documented fallback is to read as nothing stored. Instead the snapshot shows the pinned default 10 and reports isAuto false and isSet true. The same schema with that record absent shows 40 with Auto on.",
+   "fix": [
+    "packages/prefs/src/storeWrites.ts"
+   ],
+   "size": "function",
+   "cause": "failed scope repair falls back only for the held value and skips unset and Auto classification",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D109",
+   "claim": "A synchronous storage callback can reenter store close and run teardown twice",
+   "where": "packages/prefs/src/store.ts:285 (createPrefsStore)",
+   "severity": "low",
+   "scenario": "A host closes a store with a queued edit. Its storage adapter synchronously publishes a change to a host listener during set, and the listener also calls store.close. The outer call has marked closed but has not assigned closing. The inner call detaches again and invokes onClose, then the outer call invokes onClose a second time. The cache's own close guard handles this call order, but the store returns two close promises and repeats the owner cleanup.",
+   "size": "function",
+   "cause": "close promise assigned after calling adapter-facing teardown",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D110",
+   "claim": "A layout leaf can shadow an alias's overlay target during reset",
+   "where": "packages/prefs/src/sources/policy.ts:27 (sourceResetPlan)",
+   "severity": "medium",
+   "scenario": "Give the overlay schema a numeric `size` with default 10. Give the layout a concrete `size` with default 20 and an alias `sizeControl` of `size`. The alias display resolves against the overlay. Reset planning resolves the target through `sourceRootAt`, which chooses the layout's concrete leaf. With a current size of 20, the plan can omit the reset entirely even though the alias's target should reset to 10.",
+   "fix": [
+    "packages/prefs/src/sources/valuesSource.ts"
+   ],
+   "size": "function",
+   "cause": "alias target lookup gives precedence to the layout schema",
+   "confidence": "sure",
+   "recurs": "D29",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    25
+   ],
+   "sources": {
+    "codex": [
+     24,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D111",
+   "claim": "Clearing the final option of a names-only closed scope leaves a stored preference",
+   "where": "packages/prefs/src/storeWrites.ts:47 (dropCleared)",
+   "severity": "low",
+   "scenario": "Take the Script clear test in `packages/prefs/src/store.scope.test.ts` and declare its Mode scope with `overrides: ['dark', 'light']`. Clear Light, then Dark. Both now read nothing, as they do at reset, but the store retains an empty scope and `isSet('script')` stays true. The names-only list proposes no value, so the final clear should remove the record just as it does for the open scope.",
+   "size": "function",
+   "cause": "empty scope retention tests for any override list instead of proposed values",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "codex": [
+     24
+    ]
+   }
+  },
+  {
+   "id": "D112",
+   "claim": "A scope write can persist a selector that the store refuses to read",
+   "where": "packages/prefs/src/storeWrites.ts:138 (prefWrites)",
+   "severity": "low",
+   "scenario": "A number pref declares a scope by a clearable enum, such as a layout choice that can be deselected. The scope checker warns, but the store still opens. Setting the number from 4 to 8 writes a scope by the refused selector, and the next get returns 4 because the read rejects that scope. The otherwise valid number edit should remain visible.",
+   "size": "function",
+   "cause": "writes use raw declared axes while reads use admitted and validated axes",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D113",
+   "claim": "Fixing an import that broke the first CSS load can leave the dev page in error",
+   "where": "packages/prefs/src/vite.ts:67 (load)",
+   "severity": "low",
+   "scenario": "Import the virtual CSS from the app and give a helper used exclusively by the schema a syntax error on the first load. The catch adds the helper as a watch file, then throws before Vite can link the helper to the stylesheet in CSS analysis. Saving the corrected helper clears the plugin's sheet cache, but Vite has no affected client module to reload. The virtual sheet recovers on a fresh request, while the open page can still show the error.",
+   "size": "function",
+   "cause": "the failure path registers filesystem watching without establishing a dev module dependency or triggering recovery",
+   "confidence": "likely",
+   "recurs": "D64",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
     ]
    }
   }
@@ -2503,7 +3056,7 @@
    "changed": false
   }
  ],
- "reviewAt": "6c2811db3e0a09ff6fd28d13863896d8084d1f1d",
+ "reviewAt": "67e4112a41d3d6f1ca2bea1b3b0b9ced183ea0d3",
  "firstArea": "prefs_2",
  "fixMoves": [
   {
@@ -2518,6 +3071,13 @@
    "after": 14,
    "from": "c14eec591b72de12bc804a6949612a5b26e7c3a1",
    "to": "4bb7ff6d69d901c064bf6fa4dfc6bce8dd5ee6ed",
+   "changed": true
+  },
+  {
+   "run": 1292,
+   "after": 20,
+   "from": "6c2811db3e0a09ff6fd28d13863896d8084d1f1d",
+   "to": "67e4112a41d3d6f1ca2bea1b3b0b9ced183ea0d3",
    "changed": true
   }
  ],

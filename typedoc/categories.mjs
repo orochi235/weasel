@@ -71,6 +71,12 @@ export const RULES = [
   ['packages/registry/src', 'Extension points'],
   ['packages/text/src', 'Text'],
   ['packages/text-dom/src', 'Text'],
+  // Reached through core's type re-exports of the sibling types its signatures name.
+  ['packages/prefs-kernel/src', 'Extension points'],
+  ['packages/animator/src', 'Rendering'],
+  ['packages/modes/src', 'Tools & gestures'],
+  ['packages/select/src', 'Selection & actions'],
+  ['packages/tiles/src', 'Rendering'],
 
   // Routing moved out of core; each part keeps the category its core directory had.
   ['packages/routing/src/interactions/actions', 'Selection & actions'],

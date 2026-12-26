@@ -320,3 +320,11 @@ export type {
   Discriminator,
 } from '@weasel-js/geom/curves';
 
+// Types the signatures above name from sibling packages, so a consumer names them from core too.
+export type {
+  AnchorSet, ConstrainPathEditOptions, ConstraintProjection, ConstraintProjections, EaseOptions, HandleRef,
+  PathCrossingsOptions, PathNearestStation, PathOpenFill, PathSnapTarget, PointOrigin, SegmentHit,
+  SolvePathConstraintsResult, SpiroKind, StaticPathSnapKind, SymmetricMap2, TransformPathOptions, TugMode,
+  UnsatisfiedConstraintsOptions,
+} from '@weasel-js/geom';
+export type { ScreenSpace, StrokeMetric, StrokeSpaces } from '@weasel-js/stroke';

@@ -120,7 +120,11 @@ function sayOw(g: GameRefs): void {
 
 /** One fixed step of simulation. Mutates `g` in place. */
 export function stepWorld(g: GameRefs, step: Input, hooks: WorldHooks): void {
-  const prevBottom = g.player.body.y + g.player.body.height / 2;
+  const start = {
+    x: g.player.body.x,
+    bottom: g.player.body.y + g.player.body.height / 2,
+    enemyX: g.enemies.map((e) => e.x),
+  };
   g.player = stepBody(g.player, WORLD, step, STEP);
   if (g.player.jumped) hooks.sound('jump', 0.6);
   if (g.player.landed) hooks.sound('land', 0.5);
@@ -157,7 +161,7 @@ export function stepWorld(g: GameRefs, step: Input, hooks: WorldHooks): void {
 
   g.enemies = g.enemies.map((e) => stepEnemy(e, WORLD, STEP));
 
-  for (const hit of resolveContacts(g.player.body, prevBottom, g.enemies, g.coins, g.invuln)) {
+  for (const hit of resolveContacts(g.player.body, start, g.enemies, g.coins, g.invuln)) {
     if (hit.kind === 'coin') {
       g.coins[hit.index].taken = true;
       g.score++;

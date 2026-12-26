@@ -24,3 +24,6 @@ export { createPointerSnapSession, type PointerSnapOptions } from '../domains/sn
 export { createSnapReadoutLayer } from '../domains/snap/readoutLayer';
 export { measuredSegmentCommands, pillCommands, tickedSegment } from '../domains/snap/readoutDraw';
 export type { SnapReadoutDep } from '../domains/snap/readoutDep';
+
+// Types the signatures above name from sibling packages, so a consumer names them from core too.
+export type { Flat, ProbeRole, SnapCandidate, SnapResolution, SnapTier, Vec } from '@weasel-js/geom/nd';

@@ -104,6 +104,21 @@ describe('what a flush answers', () => {
     await cache.close();
   });
 
+  it('tells the opener writes are drained, once, when stopping drops a write that was waiting to be retried', async () => {
+    const drained = vi.fn();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const storage = { ...createMemoryAdapter(), set: async () => { throw new Error('offline'); } };
+    const cache = openRecordsSync({ storage, prefix: 'p:' }, drained);
+    cache.set('a', 1);
+    expect(await cache.flush()).toBe(false);
+    expect(drained).not.toHaveBeenCalled();
+    cache.stopWriting();
+    await Promise.resolve();
+    expect(drained).toHaveBeenCalledTimes(1);
+    await cache.close();
+    warn.mockRestore();
+  });
+
   it('leaves a record closed over an unread store pending', async () => {
     const storage: StorageAdapter = { ...createMemoryAdapter(), list: async () => { throw new Error('blocked'); } };
     const cache = await openRecords({ storage, prefix: 'p:', retryMs: false });

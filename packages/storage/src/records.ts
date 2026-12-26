@@ -1,9 +1,9 @@
 import { createEmitter } from '@weasel-js/registry';
 import { cloneEqual, cloneEqualNow } from './cloneEqual';
 import { createFirstRead, type FirstRead } from './firstRead';
-import { createLocalWrites } from './localWrites';
+import { createLocalWrites, type RecordEdit } from './localWrites';
 import { onLeave } from './onLeave';
-import { createRemote } from './remote';
+import { createRemote, stillHeld } from './remote';
 import type { StorageAdapter, StorageChange, SyncStorageAdapter } from './types';
 import { createWriteQueue } from './writeQueue';
 
@@ -74,6 +74,10 @@ export interface OwnedRecordCache extends RecordCache {
   readonly revision: number;
   /** Hold these records without writing them back. */
   seed(entries: Iterable<[string, unknown]>): void;
+  /** `set`, or `delete` for `undefined`, by a write that changes part of the record. The first read landing after it
+   *  makes it again on the record it finds, so the rest of that record is kept; any other write to the record drops
+   *  it. Once the records are read it is a plain `set`. */
+  edit(name: string, value: unknown, edit: RecordEdit): void;
   /** Hear another writer's changes this cache did not take, because its own
    *  write to the record was queued or on its way: each a name and the value
    *  the other writer set, `undefined` for a delete. */
@@ -153,8 +157,10 @@ function buildCache(
     listen: () => subscription.start(),
     unlisten: () => subscription.stop(),
     take: (records) => {
+      const landed = local.land(() => new Map(records.map(([key, value]) => [key.slice(prefix.length), value])));
       // Skips every name with a write queued while unread, so those win.
       remote.apply(records);
+      emitChanges(stillHeld(landed, values));
       if (queue.size > 0) queue.schedule();
     },
     readBack: (keys) => remote.readBack(keys),
@@ -204,6 +210,7 @@ function buildCache(
     remote,
     unread: firstRead.unread,
     done: () => stopped || closing.began(),
+    same: sameNow,
     emit: emitChanges,
   });
 
@@ -225,6 +232,7 @@ function buildCache(
     ...held,
     set: local.set,
     delete: local.remove,
+    edit: local.edit,
     sameStored: sameNow,
     subscribe: changed.subscribe,
     flush: local.flush,
@@ -250,6 +258,7 @@ function inOrder(emit: (changes: RecordChange[]) => void): (changes: RecordChang
   const waiting: RecordChange[][] = [];
   let delivering = false;
   return (changes) => {
+    if (changes.length === 0) return;
     waiting.push(changes);
     if (delivering) return;
     delivering = true;

@@ -10,7 +10,9 @@
   "apps/site/demos/platformer/clips.ts",
   "apps/site/demos/platformer/entities.ts",
   "apps/site/demos/platformer/flagpole.ts",
-  "apps/site/demos/platformer/footsteps.ts"
+  "apps/site/demos/platformer/footstepStats.ts",
+  "apps/site/demos/platformer/footsteps.ts",
+  "apps/site/demos/platformer/frameTimer.ts"
  ],
  "occasions": [
   {
@@ -89,6 +91,54 @@
    "at": "2026-12-24T08:50:18.721Z",
    "matcher": "claude-opus-5-6",
    "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.3754965,
+   "minutes": 1.7919666666666667,
+   "at": "2026-12-26T05:40:24.598Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3696612,
+   "minutes": 2.1449333333333334,
+   "at": "2026-12-26T05:42:37.661Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.36587899999999995,
+   "minutes": 2.4031333333333333,
+   "at": "2026-12-26T05:45:35.535Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.3459737,
+   "minutes": 1.65485,
+   "at": "2026-12-26T05:48:03.404Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -389,6 +439,125 @@
      6
     ]
    }
+  },
+  {
+   "id": "D14",
+   "claim": "The flagpole can be caught from underneath its solid platform",
+   "where": "apps/site/demos/platformer/flagpole.ts:42 (grabsPole)",
+   "severity": "medium",
+   "scenario": "In WORLD, stay on the bottom ground and run right under the final raised platform. The 22-unit player fits in the 24-unit passage beneath it. At y=349 the player's head is y=338, so the grab succeeds against baseY=336 only if the player reaches above the base. During the normal jump under this platform, however, collision stops the head at y=336 exactly, and the inclusive comparison counts that touch from below as a catch. The run is won through a solid tile, and stepEnding moves the player up to the pole's landing point above the platform. A ceiling contact below the pole should not count as reaching it.",
+   "size": "line",
+   "cause": "bottom-end equality accepts contact from the underside",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A retraction can erase a footstep that has already fallen",
+   "where": "apps/site/demos/platformer/footstepStats.ts:55 (createFootstepStats)",
+   "severity": "medium",
+   "scenario": "Using the booking callback exposed by usePlatformerAudio, book a silent step for page time 1080, advance the page clock to 1090, and stop the booking before the next stats poll. The returned stop callback deletes the step from pending, so the next read reports zero instead of one. The same stop after a stats poll preserves the step, making the count depend on whether the HUD had polled.",
+   "size": "line",
+   "cause": "retraction removes a pending booking without settling elapsed steps",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The swarm can spawn a walker partly inside a wall",
+   "where": "apps/site/demos/platformer/entities.ts:34 (standingRow)",
+   "severity": "low",
+   "scenario": "Trigger the SceneScroller swarm at the initial spawn, x=60. Its ninth-unit spacing supplies a candidate at x=6 over the first ground tile. standingRow accepts the candidate because its center column is open, then createEnemies produces an 18-unit walker whose left edge is x=-3. tileAt treats the left boundary as solid, and stepEnemy checks only the leading edge, so an inward-moving walker stays partly in the wall for several fixed steps. Spawn placement should take the full collision box into account before adding the walker.",
+   "size": "function",
+   "cause": "spawn clearance checks only the center column",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Returning to the demo after a hidden tab advances the game by a tenth of a second",
+   "where": "apps/site/demos/platformer/frameTimer.ts:27 (createFrameTimer.frame)",
+   "severity": "medium",
+   "scenario": "Switch tabs while the player is falling toward a pit, then return after a few seconds. The resume flag hides the frame-time reading but still sends 100 ms to the simulation, enough for about twelve fixed steps and potentially a death on the first frame back. The frame loop is required to rebase its elapsed-time clock on resume.",
+   "fix": [
+    "apps/site/demos/__tests__/platformerFrameTimer.test.ts"
+   ],
+   "size": "line",
+   "cause": "resume suppresses the readout while retaining the suspended interval as simulation time",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A descending player can enter through an enemy's side and be awarded a stomp",
+   "where": "apps/site/demos/platformer/entities.ts:92 (resolveContacts)",
+   "severity": "medium",
+   "scenario": "On a fixed step, the player starts 0.5 world units above the enemy's top and 1 unit outside its side. At a downward speed of 300 the feet cross the top after about 1.7 ms, while running toward the enemy at a relative speed of 210 closes the horizontal gap after about 4.8 ms. By the end of the 8.3 ms step the boxes overlap. The contact is a stomp even though horizontal overlap began after the feet passed the top, so entry through the side should hurt.",
+   "fix": [
+    "apps/site/demos/platformer/world.ts",
+    "apps/site/demos/__tests__/platformerEntities.test.ts"
+   ],
+   "size": "design",
+   "cause": "stomp classification uses the previous vertical edge with end-of-step horizontal overlap",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -412,13 +581,40 @@
  },
  "lines": 720,
  "firstArea": "apps.site.demos.platformer_1",
- "reviewAt": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+ "reviewAt": "4ded940770249d3eaaf6e22ae7e21dd97c1eb09e",
  "drifts": [
   {
    "after": 2,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
    "kept": 1
+  },
+  {
+   "after": 7,
+   "from": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "to": "4ded940770249d3eaaf6e22ae7e21dd97c1eb09e",
+   "kept": 0.965,
+   "gained": 1
+  }
+ ],
+ "fixMoves": [
+  {
+   "run": 1671,
+   "after": 7,
+   "from": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "to": "aac699f8b0e22e91cb2d03345ef667970766c963",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 7,
+   "from": "aac699f8b0e22e91cb2d03345ef667970766c963",
+   "to": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "changed": false
   }
  ]
 }

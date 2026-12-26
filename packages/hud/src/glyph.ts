@@ -2,7 +2,8 @@ import type { DrawCommand } from '@weasel-js/core/renderer';
 import {
   DEG_TO_RAD, identity, mat3, multiply, pathFromD, rotateAboutPoint, scale, translate, type Affine, type Path,
 } from '@weasel-js/geom';
-import { ICON_FRAME, ICON_STROKE, iconParts, layerMarkup, markLayers, type IconGlyph, type IconRegistry, type IconSpec } from '@weasel-js/icons';
+import { ICON_FRAME, ICON_STROKE, iconParts, layerMarkup, type IconGlyph, type IconRegistry, type IconSpec } from '@weasel-js/icons';
+import { markLayers } from '@weasel-js/icons/mark';
 import { setOwn } from '@weasel-js/registry';
 import { solidFill } from '@weasel-js/paint';
 

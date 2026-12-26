@@ -100,8 +100,9 @@ export interface LiveVoice {
   source: SourceLike | null;
   /** A synth voice's envelope gain, between its sources and the chain. */
   env: GainNode | null;
-  /** Writes `rate` and `detune` to the node, once there is one. */
-  retune: (() => void) | null;
+  /** Writes `rate` and `detune` to the node, once there is one: told which of them a call changed, or nothing at the
+   *  start. A stream writes only its rate, and only when that is what changed, since detune does nothing on it. */
+  retune: ((change?: 'rate' | 'detune') => void) | null;
   /** A synth voice's note-off. Null for a buffer voice, and until it starts. */
   release: (() => void) | null;
   releasing: boolean;

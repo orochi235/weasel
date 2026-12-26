@@ -27,6 +27,31 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   first, and reports that side in `Route.side`; where no side is clear, as with overlapping boxes, it keeps the pin.
   An elbow still keeps a pinned side (scour fix 1677), since it can go around. The alternatives, drawing the segment
   through its own box and hiding Leaves by for Straight, were not taken (`apps.guide-stoat.src.steps.part3_2` D18).
+## Audit scour fix 1975 (2026-12-26): the prefs store
+
+- 2026-12-26 (the ruling's direction, scour fix 1975): an option of a scoped pref that Auto, a default, or an empty pin
+  held empty is stored as `null` once a write or a pin copies it into the record, so it stays empty after a reload
+  (`prefs.store` D97, D103). Writing one option of a pref pinned empty now leaves its others empty, where they took the
+  default (the fixer's call). A kind that counts `null` as a value, a paint, has no stored form for an empty option, so
+  one its schema gives as `undefined` is still lost on reload. `null` in an option of an unclearable pref whose default
+  is `undefined` now reads as empty, whatever its kind or `encoding`.
+- 2026-12-26 (the fixer's call, scour fix 1975): `PrefsStore.set` given a whole `PrefScope` split by a selector the schema
+  does not have, or by one twice, warns and ignores the write. Storing it, as before, lost the value held for one that
+  reads as nothing stored (`prefs.store` D112).
+- 2026-12-26 (the fixer's call, scour fix 1975): a value a closed list proposes that is split by the selector it is
+  proposed for, or by one the pref lists outside it, reads as the pref's default, since following it would never end
+  (`prefs.store` D93).
+- 2026-12-26 (the ruling's direction, scour fix 1975): under `weights`, a selector whose own stored value is still split
+  gives what it splits the one option it reads under those weights, its heaviest, rather than a mix in proportion. A
+  selector `weights` names still splits by exactly those weights (`prefs.store` D100, D107).
+- 2026-12-26 (the ruling's direction, scour fix 1975): `usePrefChoice` deselecting a scoped clearable pref holds it empty
+  for the selectors' current option, where `set(path, undefined)` still takes that option's value away and lets the
+  shared or proposed one through (`prefs.store` D104).
+- 2026-12-26 (the ruling's direction, scour fix 1975): `weaselPrefsCss` loads schemas under exactly the app's client
+  conditions, in a Vite environment of its own rather than through `runnerImport`, which always adds `node`. A schema's
+  packages are inlined and give their `browser` export, and one that cannot be evaluated in Node fails the build. Node
+  itself loads a CommonJS package, so what that package requires still resolves under Node's conditions (the fixer's
+  call: `prefs.store` D102).
 
 ## Audit scour fix 1950 (2026-12-26): animator's end delivery
 
@@ -362,7 +387,7 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   would need fewer fades. Keeping the longest run in order, whichever slots it held, was the alternative.
 
 - 2026-12-25 (the ruling's direction, scour fix 1787): a reverb's impulse at another sample rate than the context's is
-  resampled to it (windowed sinc whose transition band ends at the lower Nyquist, cutoff 1 − 2.75/64 of it with 64 crossings a side since scour fix 1905 D76, scaled by source rate / context rate so `normalize:
+  resampled to it (windowed sinc whose transition band ends at the lower Nyquist, cutoff 1 − 2.75/110 of it with 110 crossings a side since scour fix 1974 (audio.part1 D95; 64 from fix 1905 D76 left the flat band at 91.4%, not the 95% documented), scaled by source rate / context rate so `normalize:
   false` keeps its loudness) rather than refused with the package's own error.
 
 - 2026-12-25 (the ruling's direction, scour fix 1787): the audio scheduler's `cancelKey`, and the cancel `schedule`
@@ -3504,7 +3529,7 @@ Calls the lanes made without a ruling:
   one may, so setting it to `undefined`, or turning off an Auto that gives no value, stores an empty pin and `isSet` is
   true. Clearing the last value of a scoped pref pins the whole pref empty where holding nothing would read a default,
   a `defaultScope`, or Auto, so an option that read the plain default then reads `undefined` too. While another option
-  still holds a value, a cleared one reads the plain default, since a scope member cannot be stored empty.
+  still holds a value, one cleared by `set(path, undefined)` reads what is shared or proposed for it, else the default.
 - Open: negative stroke widths pass through the draw.io, DOT, and Mermaid readers unchanged.
 - A `Slider` key that cannot move its thumb sends neither `onInput` nor `onChange`, as `docs/conventions.md` ("Edit
   callbacks") has `onChange` skip an edit that changed nothing; it still keeps the key from the page (2026-11-20).
@@ -9760,6 +9785,25 @@ Calls the lanes made without a ruling:
   answers the frame on screen; `renderIds` without it still draws as `render` would now. Dropping the refresh for every
   id frame was the alternative.
 
+## Audit scour fix 1974 (2026-12-26): audio.part1 and audio.part2_1
+
+- 2026-12-26 (the ruling's direction, audio.part2_1 D88): a restream hands the element to the new voice without
+  pausing it. The earlier voice ends as any end does (its wait, listeners, chain and slot let go, its `onDone` or
+  `onDrop` reported) but the element plays straight on, and the new voice's `play()` refused while the element plays
+  (autoplay policy, say) is not a failure; it carries on a playback already heard, so its end is `onDone`. What can
+  still end both is an error of the element itself. Documenting that a refused restream loses the earlier stream was
+  the alternative; running both voices until the promise settled was ruled out, since they share one playhead.
+- 2026-12-26 (the ruling's direction, audio.part2_1 D75): a resumed engine's stale floor is the clock's reading when
+  the context was seen to stop running, not its reading when the `running` event arrives. The clock is frozen while
+  suspended, so this is where the backlog ends; a play made after the resume but before that event (straight after
+  `await engine.unlock()`, say) is booked at or past it and plays. The floor is still in place before `onRun` starts the
+  scheduler (audio.engine D33 D37). Reading the floor at the event's delivery was the alternative.
+- 2026-12-26 (the ruling's direction, audio.part2_1 D81): the scheduler bounds its end-of-task flushes by task, not
+  by call stack: at most two flush rounds run between passes of its timer, counted from the last pass a timer ran,
+  so a callback that rebooks after an `await` cannot hold the thread in microtasks. A third separate booking inside
+  one interval waits for a zero-delay pass instead of the end of its task; `schedule`'s doc says so. Inferring a new
+  task from `now()` having moved was ruled out, since a context's clock may move across microtasks.
+
 ## Audit scour fix 1905 (2026-12-25): audio.part2_1 and audio.part1
 
 - 2026-12-25 (the ruling's direction, audio.part1 D78): the pattern event kinds exclude one another's fields, following
@@ -9784,6 +9828,13 @@ Calls the lanes made without a ruling:
   line at now, so a mood set in the same task lands on bar 1 and bar 0 keeps the mood `start` found; after a start at
   a later time a mood set before bar 0 is booked plays from bar 0 (530e0bb384). A stall that skips bar 0 whole resumes
   on a bar that takes the mood last set. Re-booking a bar already reported (as `onBar` said it plays) was ruled out.
+  Extended 2026-12-26 (the ruling's direction, audio.part2_1 D73 D84 D68 D77): the score keeps each mood with the
+  engine time it was set, and a bar takes the last one set strictly before its line, the line read from the booked
+  step's time at the tempo the player counted with. So a bar whose line passed before the mood was set keeps the
+  earlier mood though a stall left it unbooked, and bars a stall skipped whole each had a mood, which `cueBar` counts
+  on through. `state()` stays on the last bar booked across a stop and a new `start` until the new run books one (bar 0
+  of the opening mood before any), and a mood set while bar 0's line is ahead also gives the player bar 0's tempo, so
+  a stall before it is counted in bar 0's steps.
 - 2026-12-25 (the ruling's direction, audio.part2_1 D48): `ScoreBarOptions.gain` bounds the notes starting on one
   step. The releases still ringing take the total to about 1.4 times it for bars of one mood and about 2 times across
   a mood change at a bar line (a held chord's 800 ms release under a plucked bar's full layers). The figures come from
@@ -9799,8 +9850,9 @@ Calls the lanes made without a ruling:
   disposed engine or a closed context does nothing) leaves `state()` on the last bar booked.
 - 2026-12-25 (the ruling's direction, audio.part2_1 D50): a stream whose element refuses `play()` or errors before
   playback began reports `onDrop('failed')`, never `onDone`; one stopped, paused, stolen or reset before `play()`
-  resolved reports `onDrop('stopped')`; an error after playback began stays `onDone`. 'Began' means `play()` resolved,
-  the only signal a media element gives. Keeping `onDone` for every stream end, against `types.ts`'s split between
+  resolved reports `onDrop('stopped')`; an error after playback began stays `onDone`. 'Began' means the element was
+  seen playing: its `playing` event, which comes first, or `play()` resolving (corrected by scour fix 1974,
+  audio.part2_1 D72 D89; the entry said `play()` resolving was the only signal). Keeping `onDone` for every stream end, against `types.ts`'s split between
   `onDone` (ended after it started) and `onDrop` (never began sounding), was the alternative.
 - 2026-12-26 (the ruling's direction, audio.part1 D75 D82): every harmonic wave in a kernel goes through one band
   limit, `bandLimitedSum`: each partial's weight falls along a raised cosine to 0 between 0.373 and 0.47 cycles a

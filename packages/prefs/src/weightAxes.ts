@@ -10,6 +10,8 @@ export interface PrefWeightAxes {
    *  other selector's, whatever dots either holds. */
   readonly paths: readonly (readonly [string, string])[];
   to(weights: PrefWeights): number[];
+  /** The weights at `axes`. A selector whose every option is 0 is left out, as one `to` found no weights for was, so a
+   *  read under them keeps that selector's own option. */
   from(axes: ArrayLike<number>): PrefWeights;
 }
 
@@ -31,7 +33,7 @@ export function createWeightAxes(options: Readonly<Record<string, readonly strin
         if (!Object.hasOwn(out, by)) setOwn(out, by, {});
         setOwn(getOwn(out, by)!, option, axes[i] ?? 0);
       });
-      return out;
+      return Object.fromEntries(Object.entries(out).filter(([, of]) => Object.values(of).some((weight) => weight !== 0)));
     },
   };
 }

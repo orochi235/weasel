@@ -1,0 +1,2665 @@
+{
+ "area": "audio.part1",
+ "commit": "b304d05907f360836880c10dcb00bef01a53d6b1",
+ "files": [
+  "packages/audio/src/analyser.ts",
+  "packages/audio/src/audioTime.ts",
+  "packages/audio/src/biquad.ts",
+  "packages/audio/src/buses.ts",
+  "packages/audio/src/createAudioEngine.ts",
+  "packages/audio/src/effects.ts",
+  "packages/audio/src/envelope.ts",
+  "packages/audio/src/impulse.ts",
+  "packages/audio/src/index.ts",
+  "packages/audio/src/insertPlan.ts",
+  "packages/audio/src/insertPump.ts",
+  "packages/audio/src/insertRoute.ts",
+  "packages/audio/src/insertSlot.ts",
+  "packages/audio/src/inserts.ts",
+  "packages/audio/src/lerp.ts",
+  "packages/audio/src/liveVoice.ts",
+  "packages/audio/src/oscillator.ts",
+  "packages/audio/src/param.ts",
+  "packages/audio/src/patchCheck.ts",
+  "packages/audio/src/patternLoad.ts",
+  "packages/audio/src/patternPlayer.ts",
+  "packages/audio/src/pbt.fixture.ts",
+  "packages/audio/src/periodicWave.ts",
+  "packages/audio/src/pitch.ts",
+  "packages/audio/src/ramp.ts",
+  "packages/audio/src/resample.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.5927358,
+   "minutes": 2.9413500000000004,
+   "at": "2026-12-26T09:14:28.599Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4610463,
+   "minutes": 2.0944833333333333,
+   "at": "2026-12-26T09:16:38.869Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.5837656,
+   "minutes": 2.9660833333333336,
+   "at": "2026-12-26T09:19:43.064Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5565538,
+   "minutes": 2.62665,
+   "at": "2026-12-26T09:22:37.974Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A freed sound's drop warns that the engine never loaded it",
+   "where": "packages/audio/src/createAudioEngine.ts:107 (bufferStarter.ready)",
+   "severity": "low",
+   "scenario": "`const s = await engine.load(url); engine.free(s); engine.play(s)`. The voice drops as `unready`, which is what `SoundCache.free` documents. But the console reports that the engine was handed a sound \"which this engine never loaded… A handle belongs to the engine that produced it\", which points the consumer at a cross-engine mix-up that never happened. The warning is latched once per engine, so a later real cross-engine mistake goes unreported after it.",
+   "fix": [
+    "packages/audio/src/voiceDrops.ts",
+    "packages/audio/src/soundCache.ts"
+   ],
+   "size": "function",
+   "cause": "one warning covers both \"freed\" and \"foreign handle\"",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "audio",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D6",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "resolveEnvelope passes NaN through despite promising every value in range",
+   "where": "packages/audio/src/envelope.ts:24 (resolveEnvelope)",
+   "severity": "low",
+   "scenario": "`resolveEnvelope({ sustain: NaN })` returns `sustain: NaN` (`Math.min(1, Math.max(0, NaN))` is NaN), and `envelopeLevel` / `envelopePoints` on it return NaN levels. It is exported and its type says \"every default filled in and every value in range\". Voice paths are guarded by `checkEnvelope`, so this bites a direct caller only.",
+   "size": "line",
+   "cause": "Math.min/max do not clamp NaN",
+   "confidence": "sure",
+   "fix": [
+    "packages/audio/src/envelope.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D2",
+    "sightings": [
+     6,
+     7
+    ],
+    "from": {
+     "area": "audio",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D14",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A fade short enough to finish synchronously makes the insert pump overwrite the cancel of the next crossfade",
+   "where": "packages/audio/src/insertPump.ts:52 (pump)",
+   "severity": "low",
+   "scenario": "`insertFadeMs: 0.0005`, which `checkSpan` accepts. Then `left = ms / 1000 ≤ 1e-6`, so `afterRamp` → `atAudioTime` runs its callback synchronously, inside the `afterRamp(...)` call. The callback sets `busy = false`, finishes the step and calls `pump()` recursively. That nested pump starts the next step and stores that step's async cancel in `cancel`. Back in the outer frame, `cancel = afterRamp(...)` then overwrites it with the spent cancel of the first ramp. A later `stop()` (bus `dispose`) cancels nothing, so the second step's timer still fires after `route.drop()`. Its `finish` then unlinks links that are already gone: `l.from.disconnect(l.gain)` throws from a timer callback, or `links.splice(-1, 1)` drops an unrelated link from the bookkeeping.",
+   "fix": [
+    "packages/audio/src/insertPump.ts"
+   ],
+   "size": "function",
+   "cause": "cancel assigned after a call that can re-enter pump",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D3",
+    "sightings": [
+     2,
+     5,
+     9
+    ],
+    "from": {
+     "area": "audio",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D19",
+     "sightings": [
+      7,
+      11
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A load in flight at dispose, or any load/decode/register after dispose, keeps its buffer though dispose promises to free every one",
+   "where": "packages/audio/src/createAudioEngine.ts:280 (createAudioEngine: load/loadAll/decode/register, dispose)",
+   "severity": "medium",
+   "scenario": "engine on a consumer-owned `context` (left open by dispose); `engine.load('music.ogg')` is awaiting fetch/decode when `engine.dispose()` runs `sounds.clear()`. The task then resolves and `store()` (soundCache.ts:37) puts the decoded buffer into `buffers` and `byUrl`, after the clear, so the disposed engine holds a full decoded track for as long as anything references it. Likewise `engine.register(buf)` / `engine.decode(bytes)` after dispose store with nothing ever to free them. Should: refuse (or drop the result of) a load/decode/register once disposed, as `analyser` and `graph` already refuse.",
+   "fix": [
+    "packages/audio/src/createAudioEngine.ts",
+    "packages/audio/src/soundCache.ts"
+   ],
+   "size": "function",
+   "cause": "no disposed guard on the sound-cache pass-throughs; clear() doesn't cover in-flight tasks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D4",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A delay effect's time below one render quantum is silently raised to one quantum by the feedback loop",
+   "where": "packages/audio/src/effects.ts:160 (createDelayEffect)",
+   "severity": "low",
+   "scenario": "`createDelayEffect(ctx, { time: 1 })` or `setTime(0)`: the `DelayNode` sits in a feedback cycle, and Web Audio clamps a cycled delay's `delayTime` to at least 128 frames (~2.9 ms at 44.1 kHz), so the repeats come at ~2.9 ms rather than the 0–2.9 ms the documented range `0..maxTime` and `checkTime` accept. Should: document/refuse a time below `128 / sampleRate`, or note the floor.",
+   "fix": [
+    "packages/audio/src/effects.ts"
+   ],
+   "size": "function",
+   "cause": "range check ignores the cycle's render-quantum floor",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D5",
+    "sightings": [
+     3,
+     4,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Moving an insert later in the chain pulls every slot it passes out of the signal path instead of only the moved one",
+   "where": "packages/audio/src/insertPlan.ts:15 (nextStep)",
+   "severity": "medium",
+   "scenario": "a bus chain live as [A, B, C]; `slotA.moveTo(2)` makes `order` [B, C, A]. `nextStep` compares `live[i]` with `wanted[i]` and takes out `wanted[i]`: step 1 out B (live[0]=A≠B), step 2 out C (live [A, C] vs wanted [C, A]), step 3 in B at 0, step 4 in C at 1. Four crossfades, during which B and C (say a compressor and a reverb) drop out of the signal while A stays in. The edit should be out A, in A at the end: two crossfades, and the untouched slots never stop sounding. Taking out `live[i]` instead fixes this case but breaks moving one slot earlier the same way (C to the front takes out A and B), so a correct rule keeps the longest run of `live` already in `order`'s relative order and takes out only the rest.",
+   "fix": [
+    "packages/audio/src/insertPlan.ts"
+   ],
+   "size": "function",
+   "cause": "greedy out-choice rather than longest-common-subsequence keep set",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D6",
+    "sightings": [
+     4,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "biquadCoefficients clamps frequency into (0, Nyquist), so its coefficients at 0 Hz and at or above Nyquist disagree with what the node does",
+   "where": "packages/audio/src/biquad.ts:30 (biquadCoefficients)",
+   "severity": "low",
+   "scenario": "`biquadCoefficients('lowpass', 0, 48000)` clamps to 1e-3 Hz. Every lowpass has unity gain at DC (H(1) = 1), so `biquadResponseDb` reports 0 dB at low frequencies, where a `BiquadFilterNode` set to frequency 0 outputs silence (browsers special-case f = 0 to all-zero coefficients). At `frequency ≥ sampleRate/2`, a node's lowpass passes everything flat, but the clamp to 0.4999·fs gives a filter with a double pole next to z = −1 and a resonant peak near Nyquist. Highpass, shelves and peaking have the same kind of mismatch at both ends. A sweep, or a UI drawing the response curve of a filter driven to either end, shows a curve the node does not produce. The doc promises \"the coefficients a `BiquadFilterNode` … runs\".",
+   "size": "function",
+   "cause": "clamping in place of the node's edge cases",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D7",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "envelopePoints with a negative gate returns points out of time order with a negative level, which envelopeLevel reports as 0",
+   "where": "packages/audio/src/envelope.ts:66 (envelopePoints)",
+   "severity": "low",
+   "scenario": "`envelopePoints(resolveEnvelope({ attack: 5 }), -1)` returns `[{at:0,value:0},{at:-1,value:-0.2},{at:29,value:0}]`. The second point is earlier than the first and has a negative level (`heldLevel` gives t/attack for a negative t). Scheduling those as ramps throws, or goes backward in time. `envelopeLevel(e, t, -1)` clamps the same case to `max(0, …)`, so the two exported functions answer one input two ways. The engine's own callers validate the duration with `checkSpan`, but both functions are public exports and neither clamps nor rejects a gate below 0.",
+   "size": "line",
+   "cause": "gate not clamped to ≥ 0",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D8",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "biquadCoefficients returns NaN coefficients for a non-finite frequency, Q or gain instead of throwing",
+   "where": "packages/audio/src/biquad.ts:32 (biquadCoefficients)",
+   "severity": "low",
+   "scenario": "`biquadCoefficients('lowpass', NaN, 48000)` → `Math.min(Math.max(NaN, 1e-3), …)` is NaN, so every coefficient is NaN and `biquadResponseDb` reads NaN; same for `Q: NaN` or `gain: NaN`. The doc lists a bad `type` as its only throw, and the package's rule elsewhere is that non-finite input throws `RangeError` (unruled.md, audit round eleven). A caller drawing a response curve from a slider value gets a blank curve with no error.",
+   "fix": [
+    "packages/audio/src/biquad.ts"
+   ],
+   "size": "line",
+   "cause": "no finiteness check on numeric inputs",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D9",
+    "sightings": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "An insert whose splice-in throws wedges the whole chain: every later edit rethrows it, and add never hands back the slot",
+   "where": "packages/audio/src/insertPump.ts:35 (pump)",
+   "severity": "medium",
+   "scenario": "`bus.inserts.add(effect)` where `effect.input`/`output` belong to another context (say an effect built on an `OfflineAudioContext` for a preview). `add` splices the slot into `order` and marks the effect `used`, then `pump()` → `route.begin` → `buildSlot` → `n.in.connect(s.effect.input)` throws `InvalidAccessError`. `add` throws, so the caller never gets the handle, but the slot stays in `order`. Every later `add`, `moveTo` or `remove` on that bus calls `pump()`, `nextStep` returns the same `in` step for the stuck slot, and that call throws the same error. The bus's chain cannot be edited until the consumer finds the stuck slot in `slots()` and removes it. Expected: a refused effect leaves the chain as it was (taken back out of `order` and `used`), so one bad add does not break the bus. If `effect.output.connect(n.wet)` is what throws, `n.in` is also left wired to the effect.",
+   "fix": [
+    "packages/audio/src/inserts.ts",
+    "packages/audio/src/insertSlot.ts"
+   ],
+   "size": "function",
+   "cause": "no rollback when a step's begin throws",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D10",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "createAudioEngine silently runs an unknown synthVoices value as 'nodes' instead of rejecting it",
+   "where": "packages/audio/src/createAudioEngine.ts:149 (engineSynth)",
+   "severity": "low",
+   "scenario": "a JS caller (or a config read from JSON) passes `synthVoices: 'Worklet'` or `'worklets'`. `opts.synthVoices === 'worklet'` is false, so every synth voice plays on nodes with no error or warning, and `unlock()` resolves without the worklet ever loading. Every other enumerated engine option (`steal`, `rolloff`) throws a `RangeError` on an unknown value before anything is made (docs/unruled.md, round seventy-eight: \"as every other engine option throws\"), so this one option answers the same question the other way.",
+   "fix": [
+    "packages/audio/src/createAudioEngine.ts",
+    "packages/audio/src/patchCheck.ts"
+   ],
+   "size": "line",
+   "cause": "unvalidated enum option",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D11",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A throw from a caller-supplied node disposal hook during patch-graph cleanup aborts dispose with the engine already marked disposed, so the remaining cleanup never runs and cannot be retried",
+   "where": "packages/audio/src/createAudioEngine.ts:322 (dispose)",
+   "severity": "low",
+   "scenario": "a caller's node disposal hook throws during dispose at line 332; the engine stops before clearing sounds, disposing buses, disconnecting master or closing an owned context, and calling dispose again exits at the initial guard",
+   "fix": [
+    "packages/audio/src/createAudioEngine.ts"
+   ],
+   "size": "line",
+   "cause": "disposed flag set before cleanup, and the patch-graph cleanup step is not isolated from throws",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D12",
+    "sightings": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "RMS reads silence for low-level signals that are exactly on the positive side of zero",
+   "where": "packages/audio/src/analyser.ts:68 (level)",
+   "severity": "medium",
+   "scenario": "A constant signal of +0.004 across the analysis window gives byte 128 for every sample, so level() returns 0 despite the nonzero RMS. The opposite polarity falls below byte 128 and reports a nonzero level for the same amplitude.",
+   "fix": [
+    "packages/audio/src/analyser.ts"
+   ],
+   "size": "function",
+   "cause": "unsigned byte quantization before RMS",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D13",
+    "sightings": [
+     12,
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Muting a bus during a fade to zero leaves it audible until the fade finishes",
+   "where": "packages/audio/src/buses.ts:119 (apply)",
+   "severity": "medium",
+   "scenario": "Call setGain(0, 1000) on a sounding bus and mute(true) midway through. audible() reports false immediately, but the equal-target shortcut leaves the scheduled tail audible. Soloing another bus during that fade has the same result.",
+   "fix": [
+    "packages/audio/src/buses.ts"
+   ],
+   "size": "function",
+   "cause": "target equality hides active automation when audibility changes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D14",
+    "sightings": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Response coefficients shift high cutoffs that are still below Nyquist",
+   "where": "packages/audio/src/biquad.ts:65 (biquadCoefficients)",
+   "severity": "low",
+   "scenario": "A 44.1 kHz analyser or filter plot requests a notch at 22048 Hz. It is inside the valid 22050 Hz Nyquist boundary, but the coefficients place its null at 22045.59 Hz, disagreeing with the requested Web Audio filter.",
+   "fix": [
+    "packages/audio/src/biquad.ts",
+    "packages/audio/src/worklet/voiceProcessor.gen.ts"
+   ],
+   "size": "line",
+   "cause": "cutoff clamped inside the valid frequency range",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D15",
+    "sightings": [
+     12,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Changing the caller's bus array after creation changes the default for graphs alone",
+   "where": "packages/audio/src/createAudioEngine.ts:329 (graph)",
+   "severity": "medium",
+   "scenario": "Pass a mutable ['sfx', 'music'] as buses, then sort the array for a mixer UI. graph() now feeds music, while play() still defaults to sfx and busNames() still reports sfx first. Clearing the caller's array instead makes graph() throw for an unknown bus.",
+   "fix": [
+    "packages/audio/src/createAudioEngine.ts"
+   ],
+   "size": "line",
+   "cause": "graph default reads mutable configuration after construction",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D16",
+    "sightings": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "One throwing insert cleanup skips all subsequent buses during disposal",
+   "where": "packages/audio/src/buses.ts:142 (dispose)",
+   "severity": "medium",
+   "scenario": "Add a custom effect whose dispose throws on the first bus, and a delay effect on the second bus. Engine disposal still disconnects the master, but never disposes the second bus chain or breaks its delay feedback loop. A retained second bus handle still accepts inserts after engine disposal.",
+   "fix": [
+    "packages/audio/src/buses.ts",
+    "packages/audio/src/inserts.ts",
+    "packages/audio/src/graph/wrapper.ts"
+   ],
+   "size": "function",
+   "cause": "bus teardown loop exits on the first caller exception",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D17",
+    "sightings": [
+     12,
+     13,
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Existing insert settlement promises can hang after disposal",
+   "where": "packages/audio/src/insertPump.ts:72 (stop)",
+   "severity": "medium",
+   "scenario": "Request settled() during a running insert crossfade and dispose the bus graph before it finishes. If an effect's dispose hook throws, the chain cancels the fade through stop() and never reaches release(). Previously returned promises stay pending even though a fresh settled() resolves immediately.",
+   "fix": [
+    "packages/audio/src/insertPump.ts",
+    "packages/audio/src/inserts.ts"
+   ],
+   "size": "function",
+   "cause": "stopped pump leaves waiters behind and depends on later fallible cleanup",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D18",
+    "sightings": [
+     12,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Reordering two inserts can bypass the effect the caller never moved",
+   "where": "packages/audio/src/insertPlan.ts:35 (nextStep)",
+   "severity": "medium",
+   "scenario": "With live inserts [reverb, compressor], move reverb to index 1. Both singleton subsequences are equally long, so the planner keeps reverb and temporarily bypasses the compressor. The compressor drops out of the signal path during a move that the planner says will leave every other effect sounding.",
+   "fix": [
+    "packages/audio/src/insertPlan.ts",
+    "packages/audio/src/inserts.ts"
+   ],
+   "size": "design",
+   "cause": "order-only tie breaking loses the edited slot's identity",
+   "confidence": "sure",
+   "recurs": "D6",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D19",
+    "sightings": [
+     12,
+     13,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Scheduled callbacks can fire after disposal or cancellation in the same lookahead pass",
+   "where": "packages/audio/src/createAudioEngine.ts:303 (schedule)",
+   "severity": "medium",
+   "scenario": "Schedule two callbacks due in the same lookahead window. Have the first dispose the engine or call cancelKey for the second callback's key. The second callback still runs because the scheduler moved both callbacks into its local due batch before calling the first.",
+   "fix": [
+    "packages/audio/src/scheduler.ts"
+   ],
+   "size": "function",
+   "cause": "cancellation only reaches the pending queue",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D20",
+    "sightings": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A throwing graph disposal hook leaves the disposed graph tracked by the engine",
+   "where": "packages/audio/src/createAudioEngine.ts:188 (patchGraphs)",
+   "severity": "medium",
+   "scenario": "Create a graph, add a custom node whose dispose hook throws, and dispose the graph while it is stopped. Graph teardown runs synchronously and propagates the hook error. The engine never installs the settled handler that removes the graph from its live set, so repeated failed disposals accumulate until engine disposal.",
+   "fix": [
+    "packages/audio/src/createAudioEngine.ts"
+   ],
+   "size": "line",
+   "cause": "tracking cleanup registered only on successful return",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D21",
+    "sightings": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Disposing a delay disconnects consumer wiring on the exposed node",
+   "where": "packages/audio/src/effects.ts:178 (createDelayEffect)",
+   "severity": "low",
+   "scenario": "Connect the exposed delay node to an analyser to monitor the echoes, then remove the effect from its insert slot. The promised feedback-loop cleanup also cuts the analyser connection because it disconnects every outgoing edge on the public node.",
+   "fix": [
+    "packages/audio/src/effects.ts"
+   ],
+   "size": "line",
+   "cause": "untargeted delay disconnect",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D22",
+    "sightings": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Zero-Q notch coefficients leave signal that the native filter removes",
+   "where": "packages/audio/src/biquad.ts:69 (biquadCoefficients)",
+   "severity": "low",
+   "scenario": "Use a notch at 1000 Hz with Q set to zero, for example when turning a notch's width all the way up in a filter editor. The native zero-Q interior notch is silent, while the numerical filter substitutes Q = 0.0001 and still passes DC and frequencies near Nyquist. This differs between native and numerical synthesis.",
+   "fix": [
+    "packages/audio/src/worklet/voiceProcessor.gen.ts"
+   ],
+   "size": "function",
+   "cause": "positive Q floor replaces the zero-Q limit",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D23",
+    "sightings": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A zero-release envelope returns a nonzero level at its end time",
+   "where": "packages/audio/src/envelope.ts:49 (envelopeLevel)",
+   "severity": "low",
+   "scenario": "Resolve an envelope with sustain 1 and release 0, then sample envelopeLevel at t = gate = 100 ms. It returns 1 while the final envelopePoints breakpoint and the voice kernel both end at zero at that time.",
+   "fix": [
+    "packages/audio/src/envelope.ts"
+   ],
+   "size": "line",
+   "cause": "inclusive held interval takes precedence over a zero-length release",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D24",
+    "sightings": [
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "An invalid fade option makes createBusGraph throw after the master is connected, leaving the connected master behind",
+   "where": "packages/audio/src/buses.ts:85 (createBusGraph)",
+   "severity": "low",
+   "scenario": "Call the exported createBusGraph with a negative fadeMs from a duration control. It connects the master to the supplied context's destination and a fader to that master before createInsertChain rejects the option. The caller receives no graph to disconnect, and retrying repeats the partial construction.",
+   "size": "line",
+   "cause": "fade validation occurs after wiring",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D25",
+    "sightings": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Disposing an analyser leaves it connected to outputs the consumer wired through its public node",
+   "where": "packages/audio/src/analyser.ts:103 (dispose)",
+   "severity": "low",
+   "scenario": "Use the public node for advanced wiring by connecting it to a recorder. Disposing the tap removes the input edge, but the disposed analyser remains attached to the recorder, including when engine.dispose() runs on a supplied context. The tap's owned node should detach from the graph on disposal.",
+   "size": "line",
+   "cause": "disposal assumes the exposed node has no outputs",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D26",
+    "sightings": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Constructing an engine on a closed context starts a scheduler with no possible audio output",
+   "where": "packages/audio/src/createAudioEngine.ts:251 (createAudioEngine)",
+   "severity": "medium",
+   "scenario": "Close a caller-owned context and pass it to createAudioEngine during a remount. The engine accepts the context and arms its recurring scheduler, even though the closed context cannot unlock and its clock cannot carry scheduled playback.",
+   "size": "line",
+   "cause": "context state is unchecked before starting resources",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D27",
+    "sightings": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Reverb rejects decoded impulses recorded at a different sample rate",
+   "where": "packages/audio/src/effects.ts:103 (createReverbEffect)",
+   "severity": "medium",
+   "scenario": "Pass a 44.1 kHz AudioBuffer decoded on another context to a 48 kHz engine as the documented impulse buffer. Assigning the buffer to the convolver throws instead of yielding a usable reverb. The public option describes loaded or synthesized buffers without the same-rate requirement.",
+   "size": "design",
+   "cause": "reverb passes arbitrary impulse buffers to a sample-rate-constrained node",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D28",
+    "sightings": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A canceled audio-clock wait leaves a custom timer armed when its handle is null",
+   "where": "packages/audio/src/audioTime.ts:42 (atAudioTime)",
+   "severity": "low",
+   "scenario": "Supply a one-shot timer pair backed by a host with one timer slot, using null as the handle for that slot. Dispose a bus graph during an insert fade. The cancel closure skips clearTimer for this valid opaque handle, leaving the host timer armed until it fires.",
+   "size": "function",
+   "cause": "null represents both no timer and a valid custom timer handle",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D29",
+    "sightings": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Delay feedback just below unity passes the check but can round to unity and repeat indefinitely",
+   "where": "packages/audio/src/effects.ts:134 (checkFeedback)",
+   "severity": "low",
+   "scenario": "A feedback slider approaches infinite sustain and sends 0.99999999. The preconversion guard accepts it, but the float32 AudioParam rounds it to 1. The feedback loop can retain a repeat at unity instead of decaying, while feedback() reports the accepted subunity value.",
+   "fix": [
+    "packages/audio/src/effects.ts"
+   ],
+   "size": "line",
+   "cause": "stability check precedes float32 conversion",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D30",
+    "sightings": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Closing a running context leaves ramp completion waiting on wall time",
+   "where": "packages/audio/src/audioTime.ts:62 (afterRamp)",
+   "severity": "low",
+   "scenario": "Start an insert edit with a five-second crossfade on a supplied running AudioContext, await the chain's settled promise, and close the context just after the edit begins. The close ends the audio immediately, but the transition and its cleanup wait almost five seconds because the statechange listener is only installed after a timer observes a stopped context.",
+   "fix": [
+    "packages/audio/src/audioTime.ts"
+   ],
+   "size": "function",
+   "cause": "close is only observed through a pending timer while running",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D31",
+    "sightings": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A resumed bus fade restarts from silence at the wrong gain",
+   "where": "packages/audio/src/buses.ts:131 (createBusGraph.apply)",
+   "severity": "medium",
+   "scenario": "Fade a bus from 1 to 0.5 over one second, mute it at 250 ms, then unmute it at 500 ms. At unmute the original automation would hold 0.75, but the mute has overwritten the fader with 0, so the remaining half-second ramps from 0 to 0.5. The audible envelope dips below even its final target. The bus should resume the gain trajectory that the mute masked.",
+   "size": "design",
+   "cause": "the bus gain ramp and audibility gate share one parameter",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D32",
+    "sightings": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Closing a borrowed context strands scheduled callbacks until engine disposal",
+   "where": "packages/audio/src/createAudioEngine.ts:283 (createAudioEngine)",
+   "severity": "medium",
+   "scenario": "Schedule a callback well beyond the lookahead, then close the caller-owned context while retaining the engine. The close hook stops the scheduler, whose stop preserves the queue. The clock will never resume, and schedule also continues to append callbacks after close. These closures and their captured data stay retained until keyed cancellation or explicit disposal.",
+   "size": "function",
+   "cause": "permanent closure is treated as a restartable scheduler stop",
+   "confidence": "sure",
+   "fix": [
+    "packages/audio/src/createAudioEngine.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D33",
+    "sightings": [
+     17,
+     18,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Mutating the caller's listener point changes the engine without moving existing voices",
+   "where": "packages/audio/src/createAudioEngine.ts:351 (createAudioEngine.setListener)",
+   "severity": "medium",
+   "scenario": "Set the listener from a mutable player-position object and start a looping positional voice. Update the object's x coordinate during simulation without calling setListener again, then start a second voice at the same source position. The new voice uses the mutated listener while the loop still plays with the previous pan and attenuation. Both should use the last submitted listener until setListener is called again. The options object has the same aliasing issue.",
+   "size": "function",
+   "cause": "listener inputs retained by reference",
+   "confidence": "sure",
+   "fix": [
+    "packages/audio/src/createAudioEngine.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D34",
+    "sightings": [
+     17,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A custom clock can be paired with a cancellation function that cannot cancel it",
+   "where": "packages/audio/src/createAudioEngine.ts:223 (engineClock)",
+   "severity": "medium",
+   "scenario": "Supply the documented setTimer-only override using a custom one-shot timer that returns an object token. Disposing the engine passes that token to the native clearTimeout, leaving the custom callback and its captures live until its deadline. The API should require a matching clearTimer for a custom timer or represent the pair as one option. Standalone bus insert chains accept the same mismatched pair.",
+   "fix": [
+    "packages/audio/src/types.ts",
+    "packages/audio/src/inserts.ts",
+    "packages/audio/src/createAudioEngine.ts"
+   ],
+   "size": "design",
+   "cause": "timer and cancellation injected independently",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D35",
+    "sightings": [
+     17,
+     18,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Envelope evaluation before onset returns a negative or infinite amplitude",
+   "where": "packages/audio/src/envelope.ts:40 (heldLevel)",
+   "severity": "low",
+   "scenario": "An envelope preview evaluates against elapsed time since a scheduled onset. One millisecond before onset, the default attack gives -0.2. With attack set to zero, the same query divides by zero and gives negative infinity. The note has not begun and should be silent in either case.",
+   "size": "line",
+   "cause": "the attack interpolation extends left of onset",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D36",
+    "sightings": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A callback scheduled inside lookahead fires while audio is suspended",
+   "where": "packages/audio/src/createAudioEngine.ts:319 (createAudioEngine.schedule)",
+   "severity": "medium",
+   "scenario": "Suspend a running context, then call schedule(engine.now() + 30, fire) with the default 100 ms lookahead. The scheduler remains running, so its microtask calls fire while the context is suspended. If fire hands the supplied time to play as documented, the voice is dropped as locked. The callback should wait until the context can start audio again.",
+   "fix": [
+    "packages/audio/src/resumeWatch.ts",
+    "packages/audio/src/createAudioEngine.ts",
+    "packages/audio/src/scheduler.ts"
+   ],
+   "size": "function",
+   "cause": "suspension leaves the scheduler's lookahead active",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D37",
+    "sightings": [
+     17,
+     18,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Freeing a foreign sound handle changes its later drop diagnostic",
+   "where": "packages/audio/src/createAudioEngine.ts:310 (createAudioEngine.free)",
+   "severity": "low",
+   "scenario": "Pass a sound registered by engine A to engine B's free, then attempt to play it on B. B's cache never owned or freed the buffer, but bufferStarter reports that the sound was freed because B marked it before checking its cache. It should still identify the sound as unknown to B.",
+   "size": "line",
+   "cause": "freed bookkeeping is independent of cache ownership",
+   "confidence": "sure",
+   "fix": [
+    "packages/audio/src/createAudioEngine.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D38",
+    "sightings": [
+     17,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Settlement can hang on a bypass ramp erased by a suspended edit",
+   "where": "packages/audio/src/insertPump.ts:48 (createInsertPump.settle)",
+   "severity": "medium",
+   "scenario": "Bypass an inserted effect while running, suspend before the crossfade ends, then clear the chain. Clear removes the slot synchronously because suspended structural edits use a zero fade. The settled promise still waits for the removed slot's bypass deadline and cannot resolve until resume, although the chain is empty and the ramp has been disconnected.",
+   "fix": [
+    "packages/audio/src/inserts.ts",
+    "packages/audio/src/insertPump.ts"
+   ],
+   "size": "design",
+   "cause": "bypass deadlines have no slot ownership or cancellation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D39",
+    "sightings": [
+     17,
+     18,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Independent pending moves remove the older moved effect first",
+   "where": "packages/audio/src/insertPlan.ts:70 (nextStep)",
+   "severity": "low",
+   "scenario": "While a splice-in fade keeps the pump busy, start with live order A, B, C, D, E. Move A after B, then move C after D. The plan preserves B, D and E, but takes A out first because it scans live order. The slot policy says the most recently moved effect, C, should leave first. This changes which effect temporarily drops out first during playback.",
+   "size": "function",
+   "cause": "removal selection ignores move stamps after selecting the kept run",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D40",
+    "sightings": [
+     17,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "The analyser underreports RMS when peaks exceed full scale",
+   "where": "packages/audio/src/analyser.ts:74 (createAnalyserTap.level)",
+   "severity": "low",
+   "scenario": "Tap a bus carrying a signal at amplitude 1.2 for half the sampled window and silence for the other half. The window's RMS is about 0.849 and fits the documented 0..1 output range, but the meter shows about 0.707. Samples are clipped individually before RMS, so peaks above full scale are hidden even when the result itself would fit.",
+   "size": "line",
+   "cause": "saturation applied to samples before RMS",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D41",
+    "sightings": [
+     17,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Resampling a short impulse can change the advertised wet level",
+   "where": "packages/audio/src/effects.ts:107 (createReverbEffect)",
+   "severity": "low",
+   "scenario": "With normalize disabled, use a one-frame 48 kHz unit impulse as a unity convolution response. In a 48 kHz context it has sum 1. In a 96 kHz context the resampler emits 0.5 plus approximately 0.317, so the DC wet gain drops about 1.8 dB. The advertised level preservation fails because the interpolation kernel extends outside the retained output window.",
+   "fix": [
+    "packages/audio/src/resample.ts",
+    "packages/audio/src/effects.ts"
+   ],
+   "size": "function",
+   "cause": "truncating the resampled tail loses kernel area",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D42",
+    "sightings": [
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Long compressor release settings are silently cut to one second",
+   "where": "packages/audio/src/effects.ts:231 (createCompressorEffect)",
+   "severity": "low",
+   "scenario": "Set release to 2000 ms for a slow gain recovery. The effect forwards 2 seconds to DynamicsCompressorNode.release, which has a 1-second maximum, so release takes place at the shorter setting. The options document only the units, leaving callers no way to distinguish an unsupported setting from an applied one.",
+   "size": "function",
+   "cause": "compressor parameter ranges are neither stated nor checked",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D43",
+    "sightings": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Retuning a future nonlooping buffer erases its predictable end from voice allocation",
+   "where": "packages/audio/src/createAudioEngine.ts:115 (bufferStarter)",
+   "severity": "medium",
+   "scenario": "With voiceLimit 1, play a short buffer for a future time and let the lookahead create its node. Call setRate(2) before that start, then book a second voice just after the first buffer's new end. The first voice now claims its slot indefinitely until its ended event, so a lookahead plan can count it against or provisionally cut it for the later voice. A pre-start retune has a predictable duration at the new rate and should keep a finite end.",
+   "size": "function",
+   "cause": "one retune path covers both pre-start and mid-playback changes",
+   "confidence": "sure",
+   "fix": [
+    "packages/audio/src/createAudioEngine.ts",
+    "packages/audio/src/voices.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D44",
+    "sightings": [
+     18,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Some band counts omit the highest FFT bin",
+   "where": "packages/audio/src/analyser.ts:96 (bands)",
+   "severity": "low",
+   "scenario": "Ask a default 2048-point analyser for 49 bands. The last upper edge floors 49 × (1024 / 49) to 1023, so bin 1023 contributes to no band. The last band's exclusive upper edge should be 1024 so the result includes the complete spectrum.",
+   "size": "line",
+   "cause": "rounded fractional band width",
+   "confidence": "sure",
+   "fix": [
+    "packages/audio/src/analyser.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D45",
+    "sightings": [
+     18,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "The stream overloads lose URL options when a caller forwards a union source",
+   "where": "packages/audio/src/createAudioEngine.ts:69 (AudioEngine.stream)",
+   "severity": "low",
+   "scenario": "A wrapper accepts a source of type HTMLMediaElement | string and forwards an options variable typed StreamOptions | StreamUrlOptions, containing crossOrigin only when the source is a URL. The call fails overload resolution even though both runtime forms are supported. The public type needs an entry point that can carry the correlation between the two arguments, such as a union of argument tuples.",
+   "size": "design",
+   "cause": "union overload narrows only the options argument",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D46",
+    "sightings": [
+     18,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "An already ordered insert chain still pays cubic planning cost",
+   "where": "packages/audio/src/insertPlan.ts:50 (longestInOrder)",
+   "severity": "low",
+   "scenario": "Restore a large effect rack in order through InsertChain.add, or poll settled() after it finishes. For an increasing list every earlier slot is a predecessor candidate, and copying and inserting into its run of stamps takes time proportional to that run's length. A check with 256 ordered slots consequently copies about 2.8 million stamps, even when there is no move to plan. Repeating that work for each splice during restore can stall control updates and delay completion of the audible transitions.",
+   "fix": [
+    "packages/audio/src/insertPlan.ts"
+   ],
+   "size": "function",
+   "cause": "full subsequence scoring for an already ordered live list",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D47",
+    "sightings": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Reverb accepts impulse buffers it cannot use",
+   "where": "packages/audio/src/effects.ts:107 (createReverbEffect)",
+   "severity": "low",
+   "scenario": "Pass a six-channel room recording decoded from a surround file, or an impulse made with impulseResponse(ctx, 1, { channels: 6 }). Both are valid AudioBuffers for the declared options, but ConvolverNode.buffer rejects channel counts other than one, two or four. A mismatched sample rate also causes the whole input to be resampled before this rejection. The reverb boundary should describe and enforce its supported layouts before resampling.",
+   "fix": [
+    "packages/audio/src/effects.ts",
+    "packages/audio/src/impulse.ts"
+   ],
+   "size": "design",
+   "cause": "unchecked native convolver channel constraint",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D48",
+    "sightings": [
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Custom timer handles can survive a canceled audio-clock wait",
+   "where": "packages/audio/src/audioTime.ts:34 (atAudioTime)",
+   "severity": "low",
+   "scenario": "Use AudioEngineOptions.setTimer with a timer service that returns an opaque cancellation handle and omit clearTimer, as the engine options permit. Start an insert fade and dispose the engine before it finishes. The default clearTimeout cannot cancel the service's timer, so its callback and captured graph state stay scheduled until the original deadline. If a running statechange rearms the wait before that deadline, the old callback can also clear the armed flag for the new timer and schedule an overlapping one.",
+   "fix": [
+    "packages/audio/src/types.ts",
+    "packages/audio/src/createAudioEngine.ts",
+    "packages/audio/src/inserts.ts",
+    "packages/audio/src/audioTime.ts"
+   ],
+   "size": "design",
+   "cause": "independent timer overrides and callbacks without arm identity",
+   "confidence": "likely",
+   "recurs": "D29",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D49",
+    "sightings": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "The response helper plots an aliased filter response past Nyquist",
+   "where": "packages/audio/src/biquad.ts:147 (biquadResponseDb)",
+   "severity": "low",
+   "scenario": "Plot a 32 kHz context's filter over a fixed 20 Hz to 20 kHz display, as when comparing a native filter response with the helper's result. At 20 kHz the helper returns the magnitude at the mirrored 12 kHz frequency. BiquadFilterNode.getFrequencyResponse marks that probe out of range with NaN. The helper makes that part of the plot appear to be a valid part of the filter's audible response.",
+   "fix": [
+    "packages/audio/src/biquad.ts"
+   ],
+   "size": "line",
+   "cause": "periodic transfer-function evaluation without a Nyquist domain check",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D50",
+    "sightings": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Stream options can book a media element against the audio clock",
+   "where": "packages/audio/src/createAudioEngine.ts:317 (stream)",
+   "severity": "medium",
+   "scenario": "Reuse `const opts: PlayOptions = { gain: 0.6, when: engine.now() + 2000 }` in `engine.stream(url, opts)`. This typechecks because omitting a property from an interface does not forbid it on an assigned variable. The whole options object reaches `voices.launch`, which delays starting the element until that booking enters lookahead. The streaming contract excludes `when`.",
+   "fix": [
+    "packages/audio/src/createAudioEngine.ts",
+    "packages/audio/src/types.ts"
+   ],
+   "size": "design",
+   "cause": "omitted fields remain structurally assignable and reach the shared voice launcher",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.engine",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D51",
+    "sightings": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A finite value past float32's range passes every audio param check, then throws from the AudioParam after writeParam has already canceled the ramp in flight",
+   "where": "packages/audio/src/param.ts:20 (writeParam / checkParam / checkGain / checkFinite / checkRate)",
+   "severity": "medium",
+   "scenario": "`engine.bus('music').setGain(1e39, 200)` while the bus is ramping: `checkGain` accepts the value because it is finite, `s.gain = 1e39` is kept, and `writeParam` calls `cancelScheduledValues(now)` and then `linearRampToValueAtTime(1e39, …)`. WebIDL's `float` conversion throws a TypeError on any double that rounds past ±2^128, and `AudioParam.value`, `setValueAtTime` and `linearRampToValueAtTime` all take `float`. So the call throws after the ramp in flight is gone, which is the outcome `writeParam`'s own comment says the early check exists to prevent. Because the value is kept, every later `apply()` that recomputes the bus (an unmute, an unsolo) throws again; `checkGain`'s doc names exactly this trap. The voice path breaks the same way. `voice.setGain(1e39)` stores `baseGain` and then throws. After that, `place()` throws for that voice on every `setPosition`, and `engine.setListener` → `respatialize()` throws partway through its loop, so the voices after it are never respatialized. The worklet path plays the same input: `voiceKernel`'s `tuning` clamps to FLOAT32_MAX, and the posted level is a JS number. So the two voice paths disagree on the same input.",
+   "fix": [
+    "packages/audio/src/param.ts",
+    "packages/audio/src/voices.ts",
+    "packages/audio/src/buses.ts"
+   ],
+   "size": "function",
+   "cause": "finiteness check where the param needs a float32 range check",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.inserts",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "audio",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D7",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "setTempo called outside a step moves the already-booked step's end, unlike the in-onStep path",
+   "where": "packages/audio/src/patternPlayer.ts:285 (createPatternPlayer → setTempo)",
+   "severity": "medium",
+   "scenario": "a player is running at 120 bpm (125 ms steps), and the step at T has been booked with its notes gated to 125 ms. A UI calls `setTempo(240)` between steps. `nextAt = max(lastAt + stepMs(), now)` puts the next step at T + 62.5 ms, using the new length, so it overlaps the booked step's notes. At 60 bpm it would leave a gap instead. Called from `onStep`, the same change books the next step at `when + ms`, the old length (\"which keeps its own length\"). The next step should come at `lastAt` plus the length that step was booked with.",
+   "fix": [
+    "packages/audio/src/patternPlayer.ts"
+   ],
+   "size": "line",
+   "cause": "next time recomputed from the new tempo instead of the booked step's length",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.inserts",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "audio",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D9",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "patternVoicePeaks leads each voice by lookahead only, but the slot is taken up to lookahead + tickInterval early, so the peak count is too low",
+   "where": "packages/audio/src/patternLoad.ts:52 (patternVoicePeaks, lead)",
+   "severity": "low",
+   "scenario": "a step's booking is a `waited` scheduler entry, so it fires on a pass anywhere in (at − lookahead − interval, at − lookahead]. Its voices are booked inside the window and take their slots at that microtask. Take a voice ending at t and the next voice on its bus sounding at t + lookahead + 10 ms: the computed spans don't overlap, but the engine can hold both slots at once. The peak is then one short, and against `voiceLimit` it fails to warn of a steal. Neither `tickInterval` nor the pass jitter shows up in the options.",
+   "fix": [
+    "packages/audio/src/patternLoad.ts"
+   ],
+   "size": "line",
+   "cause": "pass interval jitter not in the lead",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.inserts",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "audio",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D10",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "setEvents(events, length) called from beforeStep applies the new events to a step index computed with the old length",
+   "where": "packages/audio/src/patternPlayer.ts:220 (fire: step = count % length read before beforeStep)",
+   "severity": "medium",
+   "scenario": "a loop of length 16 at count 12. `beforeStep` calls `setEvents(newEvents, 8)`. `step` is still 12, so `byStep.get(12)` of the new 8-step pattern plays (nothing, or an event past its length that should never sound), and `onStep` reports step 12 of an 8-step pattern. The `!loop && count >= length` end check also ran against the old length. `beforeStep`'s doc promises \"events ... set here apply to this step\".",
+   "fix": [
+    "packages/audio/src/patternPlayer.ts"
+   ],
+   "size": "line",
+   "cause": "step derived before the hook that may change length",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.inserts",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D6",
+    "sightings": [
+     2,
+     3
+    ],
+    "from": {
+     "area": "audio",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D11",
+     "sightings": [
+      4,
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "An insert effect whose nodes cannot be wired makes add throw while leaving the slot in order, so every later chain edit throws again",
+   "where": "packages/audio/src/inserts.ts:130 (chain.add), packages/audio/src/insertSlot.ts:27 (buildSlot)",
+   "severity": "medium",
+   "scenario": "`bus.inserts.add({ input: nodeFromAnotherContext, output: … })` (an effect built on an `OfflineAudioContext`, say). `used.add(effect)` and `order.splice` happen, then `pump()` → `spliceIn` → `buildSlot` → `n.in.connect(effect.input)` throws `InvalidAccessError`. The slot stays in `order` with `nodes: null`, so every later `add`, `moveTo`, `remove` or `clear` on that bus calls `pump()`, whose `nextStep` returns the same `in` step and throws again; `settled()` never resolves. The effect is also marked used forever. Expected: a failed add leaves the chain as it was.",
+   "fix": [
+    "packages/audio/src/inserts.ts",
+    "packages/audio/src/insertRoute.ts",
+    "packages/audio/src/insertPump.ts"
+   ],
+   "size": "function",
+   "cause": "state committed before the throwing splice",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.inserts",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D7",
+    "sightings": [
+     5
+    ],
+    "from": {
+     "area": "audio",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D12",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "patternVoicePeaks measures a fractional-step event's slot from the event's own time, but the slot is taken a lookahead before the event's step boundary, so it under-counts voices",
+   "where": "packages/audio/src/patternLoad.ts:62 (patternVoicePeaks, from: at - lead)",
+   "severity": "medium",
+   "scenario": "The player books a fractional event with the whole step it sits in (`eventsByStep` floors the step). That step's booking fires up to a lookahead before `floor(step) * stepMs`, and `voices.launch` takes the slot in the next microtask, because the event's `when` is already inside the window. So the slot is held from `floor(step)*stepMs - lead`, but the code uses `step*stepMs - lead`. Example: 120 bpm with 4 steps per beat (125 ms steps) and lead 100. Hit A on step 0 lasts 300 ms. Hit B is on step 3.9. B's slot is taken at about 275–300 ms while A is still sounding, so 2 voices are held. The computed span for B starts at 387.5 ms, so the function reports a peak of 1. With `voiceLimit: 1` the real playback steals A.",
+   "size": "line",
+   "cause": "lead measured from the fractional time, not the booking step",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.inserts",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D8",
+    "sightings": [],
+    "from": {
+     "area": "audio",
+     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+     "id": "D23",
+     "sightings": [
+      10
+     ]
+    }
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "patternVoicePeaks accepts a NaN or negative lookahead without validation and silently miscounts peaks",
+   "where": "packages/audio/src/patternLoad.ts:44 (patternVoicePeaks)",
+   "severity": "low",
+   "scenario": "`patternVoicePeaks(events, { tempo: 120, lookahead: NaN })` (for example, an engine option read from a config that failed to parse) makes every span's `from` NaN. The edge sort's comparator then returns NaN, the sort order is undefined, and the reported peak is arbitrary instead of a throw. A negative lookahead shortens every span, so the peak comes out too low. Every other timing option here is checked (`checkTempo`, `checkSteps`, the `hitMs` result), and the engine refuses the same value through `checkSchedulerTiming`. This one should go through `checkSpan('lookahead', …)` too.",
+   "fix": [
+    "packages/audio/src/patternLoad.ts"
+   ],
+   "size": "line",
+   "cause": "unvalidated option",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.inserts",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D10",
+    "sightings": [
+     1,
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "A NaN insert index puts the effect at the front of the chain instead of being refused or clamped",
+   "where": "packages/audio/src/inserts.ts:117 (slot handle moveTo), packages/audio/src/inserts.ts:141 (chain.add)",
+   "severity": "low",
+   "scenario": "`slot.moveTo(NaN)` or `add(effect, { index: NaN })` (e.g. an index computed from an empty lookup): `Math.max(0, Math.min(NaN, n))` is NaN and `splice(NaN, 0, s)` treats it as 0, so the effect silently moves to the head of the chain. The doc says the index is \"Clamped\"; a non-finite index should throw or fall back to the end like a missing one.",
+   "size": "line",
+   "cause": "NaN passes through min/max clamp",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.inserts",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D12",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "A throwing insert dispose hook on fade-out completion makes the insert pump skip its next call, stranding queued edits and leaving settlement waiters pending",
+   "where": "packages/audio/src/insertPump.ts:54 (via insertRoute.ts:74, insertSlot.ts:57)",
+   "severity": "low",
+   "scenario": "An insert fades out and its optional dispose hook throws; later edits waiting behind the fade stay unapplied and callers awaiting settlement hang until something else drives the pump",
+   "fix": [
+    "packages/audio/src/insertPump.ts",
+    "packages/audio/src/insertRoute.ts"
+   ],
+   "cause": "dispose hook exception escapes before the pump reschedules",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.inserts",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D13",
+    "sightings": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "A throwing effect disposer in the chain's dispose prevents the rest of the chain from being retired",
+   "where": "packages/audio/src/inserts.ts:173 (dispose)",
+   "severity": "medium",
+   "scenario": "Install two custom effects and let the first effect's dispose callback throw while tearing down the bus. The second effect keeps its slot wiring and never receives its dispose callback. An existing settled promise can also stay pending because release is skipped after the pump has stopped.",
+   "size": "function",
+   "cause": "teardown stops on the first user callback error",
+   "confidence": "sure",
+   "fix": [
+    "packages/audio/src/inserts.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.inserts",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D14",
+    "sightings": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "clear stops removing the remaining effects if one effect's dispose callback throws",
+   "where": "packages/audio/src/inserts.ts:160 (clear)",
+   "severity": "medium",
+   "scenario": "Use fadeMs: 0 and add two effects, with a throwing dispose callback on the first. Calling clear removes the first, then throws before removing the second, which remains audible and listed in slots().",
+   "size": "function",
+   "cause": "clear does not isolate removal errors",
+   "confidence": "sure",
+   "fix": [
+    "packages/audio/src/inserts.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.inserts",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D15",
+    "sightings": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "Stopping a pattern from its detune callback leaves the newly started voices sounding",
+   "where": "packages/audio/src/patternPlayer.ts:146 (playStep)",
+   "severity": "medium",
+   "scenario": "Use a detune function that calls player.stop() at a particular step and returns 0. stop releases and clears the voices tracked so far, then playStep books the current event and all remaining events on that step. The stopped player can still sound those events and call onStep.",
+   "size": "function",
+   "cause": "playback is not checked after invoking the detune callback",
+   "confidence": "sure",
+   "fix": [
+    "packages/audio/src/patternPlayer.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.inserts",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D16",
+    "sightings": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "patternVoicePeaks treats looping buffer hits as finite, so voice peak estimates are too low",
+   "where": "packages/audio/src/patternLoad.ts:49 (patternVoicePeaks)",
+   "severity": "medium",
+   "scenario": "Put a buffer hit with loop: true in a repeating four-step pattern at 120 BPM. The default estimate gives that hit a 125 ms lifetime and reports one voice. Each pass actually starts another indefinitely looping buffer, so a finite voice pool eventually steals even when it exceeds the estimate.",
+   "size": "design",
+   "cause": "buffer duration estimation ignores the hit's loop flag",
+   "confidence": "sure",
+   "fix": [
+    "packages/audio/src/patternLoad.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.inserts",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D17",
+    "sightings": [
+     8,
+     9,
+     10,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Moving an effect to an adjacent position crossfades the other effect out of the chain",
+   "where": "packages/audio/src/inserts.ts:120 (moveTo)",
+   "severity": "low",
+   "scenario": "With settled slots A then B, call A.moveTo(1). The planner sees target ranks [1, 0], keeps A on its earliest-ending tie break, and removes and reinserts B. If B is an echo, its wet output fades out and its input is interrupted during the move even though the caller moved A and the planner claims the remaining effects keep sounding.",
+   "fix": [
+    "packages/audio/src/insertPlan.ts"
+   ],
+   "size": "design",
+   "cause": "only the target order reaches the planner",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.inserts",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D18",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "settled resolves before a bypass crossfade completes",
+   "where": "packages/audio/src/inserts.ts:162 (createInsertChain)",
+   "severity": "low",
+   "scenario": "On a running context with a stable insert order, call slot.bypass(true) and await chain.settled(). It resolves immediately while the wet route is still fading out over fadeMs. The documented graph catch-up promise should cover this edit too.",
+   "fix": [
+    "packages/audio/src/insertPump.ts"
+   ],
+   "size": "design",
+   "cause": "only structural transitions participate in settlement",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.inserts",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D19",
+    "sightings": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "Fresh effect wrappers around one node bypass exclusive insert ownership",
+   "where": "packages/audio/src/inserts.ts:146 (add)",
+   "severity": "medium",
+   "scenario": "Wrap a waveshaper twice using the documented single-node effect form and add both wrappers to the same chain. They pass the WeakSet check, and the inter-slot link feeds the waveshaper output back to itself through gains. Web Audio mutes the delay-free cycle. Adding the two wrappers to different buses also lets the shared node mix their inputs and send them to both buses.",
+   "fix": [
+    "packages/audio/src/inserts.ts",
+    "packages/audio/src/insertSlot.ts"
+   ],
+   "size": "design",
+   "cause": "ownership keyed by wrapper identity instead of effect endpoints",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.inserts",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D21",
+    "sightings": [
+     9,
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "A tempo change during event booking can split the gate and step timing",
+   "where": "packages/audio/src/patternPlayer.ts:250 (fire)",
+   "severity": "low",
+   "scenario": "A detune function calls setTempo(60) while booking a step at 120 BPM. playStep has already captured the 125 ms step size and uses it for event timing and gates. fire then reads the new 250 ms size and puts the next step 250 ms away, although the documented change applies from the next unbooked step.",
+   "fix": [
+    "packages/audio/src/patternPlayer.ts"
+   ],
+   "size": "line",
+   "cause": "step duration sampled twice across caller code",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.inserts",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D22",
+    "sightings": [
+     9,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "Triangle glides cross an abrupt amplitude change at the harmonic cutoff",
+   "where": "packages/audio/src/oscillator.ts:45 (triangle)",
+   "severity": "low",
+   "scenario": "Glide a worklet triangle through 375 Hz at 48 kHz, where dt crosses 1/128. The low side uses a triangle peaking at 1. The upper side sums the admitted odd harmonics, whose peak at phase 0.25 is only slightly lower. The dropped harmonics change the value immediately at the crossing instead of fading out.",
+   "fix": [
+    "packages/audio/src/oscillator.ts"
+   ],
+   "size": "design",
+   "cause": "hard switch between waveform implementations",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.inserts",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D23",
+    "sightings": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "patternVoicePeaks charges worklet patterns for slots before their synth voices can occupy them, so the peak estimate is too high",
+   "where": "packages/audio/src/patternLoad.ts:56 (patternVoicePeaks)",
+   "severity": "medium",
+   "scenario": "At 120 BPM and four steps per beat, play notes on adjacent steps with 50 ms gates and 30 ms releases through a worklet synth with a 100 ms lookahead. The estimator reports two overlapping slots because the second note's span starts 100 ms early. The worklet voice guard checks capacity at each note's sample start, 125 ms apart, so both notes play with one slot. A caller using the estimator to size a worklet bus gets the wrong peak with the engine's actual lookahead.",
+   "fix": [
+    "packages/audio/src/patternLoad.ts",
+    "packages/audio/src/patternLoad.test.ts",
+    "packages/audio/src/patternLoad.pbt.test.ts",
+    "packages/audio/README.md"
+   ],
+   "size": "design",
+   "cause": "one reservation model for both node and worklet voices",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "carried": {
+    "area": "audio.inserts",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D26",
+    "sightings": [
+     10,
+     13,
+     14
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D71",
+   "claim": "Reversing a gain ramp while it is in flight can jump the value back to the ramp's old anchor",
+   "where": "packages/audio/src/param.ts:21 (writeParam)",
+   "severity": "medium",
+   "scenario": "Bypass an insert with a 200 ms fade, then turn bypass off halfway through. Canceling the pending linear-ramp endpoint before reading the current gain can restore the preceding automation value. The new ramp then anchors to that old value, stepping the wet and dry gains instead of continuing from their halfway mix.",
+   "size": "function",
+   "cause": "automation canceled before capturing the held value",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.inserts",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D29",
+    "sightings": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "A fractional move index that resolves to the effect's current slot triggers an unnecessary splice",
+   "where": "packages/audio/src/inserts.ts:141 (moveTo)",
+   "severity": "low",
+   "scenario": "With A, B, C live and an insertion fade in flight, move B to index 0, then call A.moveTo(1.5). Splice truncates 1.5 to 1, A's current edited index, but the equality check records a fresh move. When the fade finishes, the planner prefers keeping B over the supposedly more recently moved A, so it splices out A even though only B changed position.",
+   "size": "line",
+   "cause": "inconsistent index normalization",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.inserts",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D30",
+    "sightings": [
+     13,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "A pattern player still appears to be playing after its audio context closes",
+   "where": "packages/audio/src/patternPlayer.ts:290 (createPatternPlayer)",
+   "severity": "medium",
+   "scenario": "Pass an AudioContext into the engine, start a looping pattern, and close the context through its Web Audio API. The engine's close hook stops the scheduler without disposing the engine, so the pending step never fires and the player keeps reporting true. Starting a new pattern on that engine also sets the same stuck state.",
+   "size": "function",
+   "cause": "player checks disposal but misses terminal context closure",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.inserts",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D31",
+    "sightings": [
+     13,
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "Upsampling a buffer with an impulse at its start changes the impulse's convolution gain",
+   "where": "packages/audio/src/resample.ts:43 (resampleBuffer)",
+   "severity": "medium",
+   "scenario": "Use a 24 kHz impulse response with the first sample equal to one and the rest zero in a 48 kHz reverb with normalize false. The interpolation kernel for the first impulse extends before output sample zero, so roughly a quarter of its scaled weight is dropped. Its output sum is about 0.75 instead of the promised 1, and a synthesized direct impulse loses roughly 2.5 dB.",
+   "size": "design",
+   "cause": "truncated boundary kernel loses impulse-response weight",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.inserts",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D32",
+    "sightings": [
+     13,
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "Gliding an oscillator through a harmonic cutoff can step its output",
+   "where": "packages/audio/src/oscillator.ts:26 (summedTriangle), packages/audio/src/oscillator.ts:89 (harmonicShape)",
+   "severity": "low",
+   "scenario": "Glide a worklet triangle from 7 to 9 kHz at 48 kHz. Crossing 8 kHz instantly removes the third harmonic, whose amplitude is about 0.09. At a phase where that harmonic is near its peak this introduces an abrupt discontinuity. A custom harmonic wave with a prominent third partial can step by much more at the same crossing.",
+   "size": "function",
+   "cause": "harmonics are dropped at full amplitude at the cutoff",
+   "confidence": "sure",
+   "recurs": "D23",
+   "fix": [
+    "packages/audio/src/worklet/voiceProcessor.gen.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.inserts",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D34",
+    "sightings": [
+     13,
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "Resampling an impulse response can alias content near the destination Nyquist frequency",
+   "where": "packages/audio/src/resample.ts:30 (resampleBuffer)",
+   "severity": "low",
+   "scenario": "Resample a 48 kHz impulse response with a narrowband component at 8.1 kHz for a 16 kHz context. The 16-crossing Blackman kernel centers its transition at 8 kHz and still passes a substantial fraction of 8.1 kHz. The downsample folds that energy to 7.9 kHz, adding an audible component that the claimed anti-alias filtering should suppress.",
+   "size": "function",
+   "cause": "filter transition centered at the folding frequency",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.inserts",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D36",
+    "sightings": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "Retiring an insert can free another slot's endpoints and strand its own",
+   "where": "packages/audio/src/insertSlot.ts:76 (retireSlot)",
+   "severity": "medium",
+   "scenario": "Add a mutable effect descriptor `const effect = { input: a, output: a }` and put node `b` in another slot. Replace the descriptor's fields with `b` while rebuilding the consumer's graph, then remove the first slot. The descriptor typechecks as an InsertEffect, but retirement tries to disconnect `b`, deletes `b` from the shared ownership set, and leaves `a` claimed. Now the still-routed `b` can be inserted again while `a` is refused even after retirement. Retirement should disconnect and free the same endpoints that were originally claimed.",
+   "fix": [
+    "packages/audio/src/inserts.ts"
+   ],
+   "size": "design",
+   "cause": "teardown re-reads the consumer's effect descriptor",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.inserts",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D37",
+    "sightings": [
+     14,
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "The pattern event union accepts a gate length on a buffer hit and silently drops it",
+   "where": "packages/audio/src/patternPlayer.ts:30 (PatternEvent)",
+   "severity": "low",
+   "scenario": "Pass `events: [{ step: 0, sound: kick, length: 0.5 }]` to the player. The union accepts the literal because `sound` is a hit property and `length` is a property of other union members. Playback chooses the hit path based on `sound`, and the buffer plays to completion even though the caller supplied a half-step gate. The hit variant should reject a gate length at compile time.",
+   "size": "design",
+   "cause": "event variants do not exclude one another's fields",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.inserts",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D38",
+    "sightings": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "Peak lookups for unused buses are typed as numbers but return undefined",
+   "where": "packages/audio/src/patternLoad.ts:36 (patternVoicePeaks)",
+   "severity": "low",
+   "scenario": "Read `patternVoicePeaks([], { tempo: 120 }).sfx.toFixed(0)` to display the default bus's load for an empty pattern. The return type says any string key has a number, but the null-prototype result intentionally has no own entry for an unused bus. With ordinary TypeScript settings the expression typechecks and then throws. The public result type should expose the possible absence the implementation documents.",
+   "size": "design",
+   "cause": "total string index signature on a sparse result",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.inserts",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D39",
+    "sightings": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "A removed insert's handle can still bypass or un-bypass it, changing the audio during its removal fade",
+   "where": "packages/audio/src/inserts.ts:129 (slotOf.bypass)",
+   "severity": "low",
+   "scenario": "Remove an active distortion insert and then apply a bypass toggle through its retained handle while the removal crossfade runs. The handle still rewrites the leaving slot's wet and dry gains and extends the chain's settling time. The removed slot should finish leaving with the signal it had at removal, consistent with move and remove ignoring handles no longer in the chain.",
+   "size": "line",
+   "cause": "bypass ignores the slot's removed flag",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.inserts",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D40",
+    "sightings": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "Reversing bypass while the context is suspended can leave settled waiting on an automation event that was canceled",
+   "where": "packages/audio/src/inserts.ts:135 (slotOf.bypass)",
+   "severity": "medium",
+   "scenario": "Wait for a slot's insertion to settle, start bypassing it, and suspend the context halfway through the ramp. Restore the slot while suspended. The zero-duration writes cancel both running gain ramps and apply the new state immediately, but the pump still holds their old deadline. Calling settled waits for the context clock to reach that deadline even though the chain is already settled and can stay suspended indefinitely.",
+   "fix": [
+    "packages/audio/src/insertPump.ts"
+   ],
+   "size": "design",
+   "cause": "the pump only aggregates ramp deadlines and cannot withdraw superseded automation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.inserts",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D41",
+    "sightings": [
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "High square and sawtooth notes produce folded (aliased) harmonics in the worklet",
+   "where": "packages/audio/src/oscillator.ts:35 (polyBlep)",
+   "severity": "low",
+   "scenario": "Play a 10 kHz sawtooth through the worklet at 48 kHz. The polynomial rounds the step, but its spectrum still has a third harmonic at 30 kHz, which folds into the output at 18 kHz. The square path uses the same correction and also retains an above-Nyquist third harmonic. The correction should suppress those components rather than introducing unrelated audible pitches.",
+   "fix": [
+    "packages/audio/src/worklet/voiceProcessor.gen.ts"
+   ],
+   "size": "function",
+   "cause": "the finite polynomial correction attenuates high harmonics without band-limiting the waveform",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.inserts",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D42",
+    "sightings": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "Late pattern events can lose their fractional timing together",
+   "where": "packages/audio/src/patternPlayer.ts:224 (fire)",
+   "severity": "medium",
+   "scenario": "At 120 BPM with four steps per beat, a scheduler stall fires a step 80 ms after its due time. Hits at that step and 0.5 steps later both get handed to the engine with past times, so it clamps them to the same current time. The documented flam of 62.5 ms collapses even though the late-step policy intentionally keeps this step.",
+   "size": "design",
+   "cause": "local event offsets applied to an already elapsed step origin",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.inserts",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D43",
+    "sightings": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "A band-limited harmonic wave can exceed its declared unit peak",
+   "where": "packages/audio/src/oscillator.ts:88 (harmonicShape)",
+   "severity": "low",
+   "scenario": "At a 48 kHz sample rate, play a 9 kHz worklet note with wave [1, 0, 1/3]. The normalization measures the full wave, which peaks near 0.943 because the third harmonic lowers its crest. Playback drops the 27 kHz third harmonic, leaving the fundamental scaled to a peak near 1.061. Peaks can exceed the documented normalized range before gain or mixing.",
+   "fix": [
+    "packages/audio/src/worklet/voiceProcessor.gen.ts"
+   ],
+   "size": "design",
+   "cause": "normalization uses harmonics absent from playback",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.inserts",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D44",
+    "sightings": [
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D85",
+   "claim": "Stall recovery can book a pattern step outside the lookahead",
+   "where": "packages/audio/src/patternPlayer.ts:224 (fire)",
+   "severity": "medium",
+   "scenario": "At 120 BPM with four steps per beat and the default 100 ms lookahead, a step scheduled for 125 ms fires after a main-thread stall at 376 ms. Recovery skips to 500 ms and immediately runs beforeStep, captures the events and tempo, and calls onStep. That step is still 124 ms away, so an edit made before the lookahead reaches it misses the step.",
+   "size": "function",
+   "cause": "recovery skips the scheduling horizon check",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "audio.inserts",
+    "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+    "id": "D45",
+    "sightings": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "A half-supplied timer pair makes createBusGraph throw partway, leaving a partially connected bus graph behind",
+   "where": "packages/audio/src/buses.ts:96 (createBusGraph)",
+   "severity": "medium",
+   "scenario": "Call the exported constructor on an existing context with one bus and only a custom setTimer, then catch the documented TypeError. The constructor connects the master to the destination and the first fader to the master before createInsertChain rejects the options. Repeated failures leave connected nodes in the caller's context with no returned graph to dispose.",
+   "fix": [
+    "packages/audio/src/buses.ts"
+   ],
+   "size": "line",
+   "cause": "timer validation after wiring",
+   "confidence": "sure",
+   "recurs": "D25",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "Reapplying a buffer voice's current rate discards its known end time",
+   "where": "packages/audio/src/createAudioEngine.ts:122 (bufferStarter)",
+   "severity": "medium",
+   "scenario": "Play a 100 ms one-shot at the default rate, then call setRate(1) during playback, for example when a playback control reapplies its current setting. No timing changed, but retune replaces the known end with Infinity. If another voice is booked for 110 ms on a bus with a limit of one before the first source's ended event is delivered, planning treats the first voice as overlapping and writes a steal cut. activeVoices can also count the finished source after 100 ms while delivery of ended is pending.",
+   "fix": [
+    "packages/audio/src/createAudioEngine.ts"
+   ],
+   "size": "function",
+   "cause": "retuning invalidates duration even when effective rate is unchanged",
+   "confidence": "sure",
+   "recurs": "D44",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "Mutating an event's step after it is set leaves it booked under its original step",
+   "where": "packages/audio/src/patternPlayer.ts:151 (eventsByStep)",
+   "severity": "medium",
+   "scenario": "Pass a mutable event at step 0, then change its step to 2 to prepare an edited event list before calling setEvents. If the running player reaches step 0 in between, its old bucket still contains the event, but playStep sees the new offset and schedules it two steps ahead. Edits or a tempo change before step 2 can no longer affect the prematurely booked voice.",
+   "fix": [
+    "packages/audio/src/patternPlayer.ts"
+   ],
+   "size": "function",
+   "cause": "the step index snapshots mutable event data only in the map key",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "Disposing the engine in beforeStep still reports the step as booked",
+   "where": "packages/audio/src/patternPlayer.ts:305 (createPatternPlayer)",
+   "severity": "low",
+   "scenario": "Use beforeStep to dispose the engine when an owning component closes. The player still calls the engine's play methods for the rest of the step and calls onStep, even though isPlaying already reports false, each voice is dropped and the next step cannot be scheduled. A detune callback that disposes the engine has the same outcome.",
+   "fix": [
+    "packages/audio/src/patternPlayer.ts"
+   ],
+   "size": "function",
+   "cause": "callback liveness checks omit engine disposal and context closure",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D90",
+   "claim": "A one-shot pattern becomes restartable before its pass has ended",
+   "where": "packages/audio/src/patternPlayer.ts:281 (createPatternPlayer)",
+   "severity": "medium",
+   "scenario": "Start a one-step nonlooping pattern at 120 BPM with the default four steps per beat, a one-step note and a 100 ms lookahead. The callback for the pass boundary at 125 ms can run at 25 ms and set running to false. A second start at 50 ms then starts a second pass over the first note even though start is documented as a no-op while the pass is playing.",
+   "fix": [
+    "packages/audio/src/patternPlayer.ts"
+   ],
+   "size": "function",
+   "cause": "a lookahead callback marks completion before the audio clock reaches the boundary",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D91",
+   "claim": "The AudioEngine.context documentation promises throws that engine methods do not produce",
+   "where": "packages/audio/src/createAudioEngine.ts:35 (AudioEngine.context)",
+   "severity": "low",
+   "scenario": "Close a caller-supplied context and then call engine.schedule. The context documentation says every call on a closed context throws, but schedule explicitly returns without doing anything, and its own documentation says the callback is dropped. A caller following the context description can miss the dropped work by waiting for an exception.",
+   "fix": [
+    "packages/audio/src/createAudioEngine.ts"
+   ],
+   "size": "line",
+   "cause": "a blanket lifecycle claim conflicts with individual method contracts",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D92",
+   "claim": "Closing the context can still let a booked callback fire",
+   "where": "packages/audio/src/createAudioEngine.ts:333 (schedule)",
+   "severity": "medium",
+   "scenario": "With a running supplied context, schedule a callback for now and call context.close() in the same task. The scheduler already queued its end-of-task microtask. Closing changes the context's control state before the queued statechange event runs, so the microtask can invoke the callback on the closed context. The guard runs only when adding the callback, although the API says closed contexts drop it.",
+   "size": "function",
+   "cause": "dispatch depends on asynchronous statechange",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D93",
+   "claim": "The two sides of an insert crossfade can run on different sample frames",
+   "where": "packages/audio/src/insertSlot.ts:43 (writeBypass)",
+   "severity": "low",
+   "scenario": "Bypass a unity-gain insert with the default 15 ms fade as the audio clock crosses a render quantum between the two writes. Each writeParam reads currentTime independently, so the wet fade can lead the dry fade by 128 samples. At 48 kHz the two paths then sum to about 0.82 for much of the fade, producing an audible dip despite unity routing on both sides. The same timing split affects structural fades and effect wet/dry ramps.",
+   "fix": [
+    "packages/audio/src/param.ts",
+    "packages/audio/src/insertRoute.ts",
+    "packages/audio/src/effects.ts"
+   ],
+   "size": "design",
+   "cause": "complementary ramps use independent clock reads",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D94",
+   "claim": "A disconnected bus input can abort insert teardown and strand its slots",
+   "where": "packages/audio/src/insertRoute.ts:40 (unlink)",
+   "severity": "medium",
+   "scenario": "Use a public BusGraph, add an insert, disconnect graph.input(name) to remove its outgoing audio routes, then call graph.dispose(). Web Audio throws when the route tries to disconnect the already absent targeted edge. drop has already emptied the live list and the chain has marked itself disposed, so slot retirement and effect disposal are skipped, and a retry cannot finish them.",
+   "size": "function",
+   "cause": "teardown assumes the public input's outgoing edge still exists",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D95",
+   "claim": "Resampling attenuates frequencies inside the stated flat passband",
+   "where": "packages/audio/src/resample.ts:8 (resampleBuffer)",
+   "severity": "low",
+   "scenario": "Downsample a 7.5 kHz tone from 48 kHz to 16 kHz. The tone is at 93.75% of the lower Nyquist, inside the stated 95% flat passband, but it falls in the Blackman transition. The sinc cutoff is centered at about 95.7%, with a transition half-width of about 4.3 percentage points. The flat part therefore ends around 91.4%, and a reverb impulse with content in that band loses more high end than documented.",
+   "size": "line",
+   "cause": "passband claim uses the transition center as its edge",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "carried": {
+  "area": "audio.engine",
+  "commit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+  "reviewAt": "b304d05907f360836880c10dcb00bef01a53d6b1",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/01-claude.md",
+    "costUsd": 1.083115,
+    "minutes": 2.929666666666667,
+    "at": "2026-11-29T15:33:20.560Z",
+    "findings": 0
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 0.8581753999999999,
+    "minutes": 2.7731833333333333,
+    "at": "2026-11-29T15:36:07.133Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 0.9183330000000001,
+    "minutes": 2.967633333333333,
+    "at": "2026-11-29T15:39:05.384Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 0.6622344,
+    "minutes": 2.1194,
+    "at": "2026-11-29T15:41:12.810Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 1.1075507999999998,
+    "minutes": 3.5174833333333333,
+    "at": "2026-11-29T15:44:44.088Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 1.5356282,
+    "minutes": 5.301283333333333,
+    "at": "2026-11-29T15:50:02.494Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 1.3744655999999997,
+    "minutes": 3.9865833333333334,
+    "at": "2026-11-29T15:54:01.890Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 1.5887512,
+    "minutes": 5.591833333333333,
+    "at": "2026-11-29T15:59:37.602Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 1.0866829999999998,
+    "minutes": 3.4442833333333334,
+    "at": "2026-11-29T16:03:04.479Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 10,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/10-codex.md",
+    "costUsd": 0,
+    "minutes": 0,
+    "at": "2026-12-04T04:39:12.369Z",
+    "reviewed": "6d6307fe81b58c1492ed470f0426aefea8d1e915",
+    "findings": 0
+   },
+   {
+    "n": 11,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/11-codex.md",
+    "costUsd": 0.14266399999999999,
+    "minutes": 0.18768333333333334,
+    "at": "2026-12-05T00:19:07.612Z",
+    "matcher": "claude-opus-5-5",
+    "reviewed": "de0cefd2b21863013c47074631217af414c4082a",
+    "findings": 1
+   },
+   {
+    "n": 12,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/12-codex.md",
+    "costUsd": 0.27840620000000005,
+    "minutes": 0.92085,
+    "at": "2026-12-23T22:08:05.957Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 13,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/13-codex.md",
+    "costUsd": 0.36315359999999997,
+    "minutes": 1.47675,
+    "at": "2026-12-23T22:09:35.721Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 14,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/14-codex.md",
+    "costUsd": 0.3014225,
+    "minutes": 0.9643333333333333,
+    "at": "2026-12-23T22:10:36.414Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 15,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/15-codex.md",
+    "costUsd": 0.3107236,
+    "minutes": 1.1164333333333334,
+    "at": "2026-12-23T22:11:45.343Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 10
+   },
+   {
+    "n": 16,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/16-codex.md",
+    "costUsd": 0.3048891,
+    "minutes": 1.1437499999999998,
+    "at": "2026-12-23T22:12:56.324Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 9
+   },
+   {
+    "n": 17,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/17-codex.md",
+    "costUsd": 0.4701561,
+    "minutes": 2.754566666666667,
+    "at": "2026-12-26T00:33:44.456Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 12
+   },
+   {
+    "n": 18,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/18-codex.md",
+    "costUsd": 0.39387510000000003,
+    "minutes": 1.9560333333333333,
+    "at": "2026-12-26T00:35:51.806Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 19,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/19-codex.md",
+    "costUsd": 0.44972049999999997,
+    "minutes": 2.7843,
+    "at": "2026-12-26T00:39:10.559Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 11
+   },
+   {
+    "n": 20,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/20-codex.md",
+    "costUsd": 0.45080610000000004,
+    "minutes": 2.487016666666667,
+    "at": "2026-12-26T00:41:51.063Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 8
+   },
+   {
+    "n": 21,
+    "source": "codex",
+    "model": "gpt-6.2-sol",
+    "kind": "review",
+    "file": "reviews/21-codex.md",
+    "costUsd": 0.4170106,
+    "minutes": 2.0744333333333334,
+    "at": "2026-12-26T00:44:03.204Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 9
+   }
+  ],
+  "after": 21,
+  "lines": 1287
+ },
+ "reviewAt": "b70649e7203a290bb6486db0f5fee8822a060909",
+ "fixMoves": [
+  {
+   "run": 1905,
+   "after": 0,
+   "from": "b304d05907f360836880c10dcb00bef01a53d6b1",
+   "to": "b70649e7203a290bb6486db0f5fee8822a060909",
+   "changed": true
+  }
+ ],
+ "lines": 2995
+}
