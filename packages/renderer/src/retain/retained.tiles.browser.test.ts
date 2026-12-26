@@ -103,7 +103,7 @@ function context(): WebGL2RenderingContext {
 
 const storeOf = (r: WeaselRenderer): RetainedSurfaces => (r as unknown as { retained: RetainedSurfaces }).retained;
 
-function pairOf(): Pair {
+function pairOf(tile = TILE): Pair {
   const tiledGl = context();
   const wholeGl = context();
   const p = {
@@ -111,7 +111,7 @@ function pairOf(): Pair {
     tiled: new WeaselRenderer({ gl: tiledGl, width: W, height: H, dpr: DPR }),
     whole: new WeaselRenderer({ gl: wholeGl, width: W, height: H, dpr: DPR }),
   };
-  storeOf(p.tiled).tile = TILE;
+  storeOf(p.tiled).tile = tile;
   storeOf(p.whole).tile = Infinity;
   open.push(p);
   return p;
@@ -181,6 +181,12 @@ describe('a retained surface drawn in tiles', () => {
     const samples = 4;
     expect(first.tiled.bytes).toBeLessThanOrEqual(DW * DH * 4 + TILE * TILE * (8 * samples + 4));
     expect(exact(frame(p, 0, 0, layer)).tiled).toMatchObject({ composited: 1 });
+  });
+
+  it('matches it where the bottom-left tile is the whole scratch buffer', () => {
+    // Divides both sides, so no tile is partial.
+    const p = pairOf(32);
+    exact(frame(p, 0, 0, () => ({ kind: 'group', retain: 'L', children: world() })));
   });
 
   it('matches it through a pan, margin past the buffer included', () => {

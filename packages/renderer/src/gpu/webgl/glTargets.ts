@@ -213,15 +213,19 @@ function ensureResolved(gl: WebGL2RenderingContext, cache: GlCache, target: GlTa
   });
 }
 
+/** Whether `source`'s samples may resolve straight into `dest`. ANGLE's Metal backend resolves past the rect it is
+ *  given, over a neighboring tile, so the whole source has to land where `dest`'s own edge clips the excess; and GL
+ *  resolves samples only into storage of their own format, RGBA8. */
+function resolvesDirectly(source: GlTarget, dest: GlTarget, { sx, sy, dx, dy, width, height }: ResolveExtent): boolean {
+  return sx === 0 && sy === 0 && dx === 0 && dy === 0 && width === source.width && height === source.height
+    && dest.width <= width && dest.height <= height && dest.color?.storage === 'rgba8';
+}
+
 /** Copy what `extent` names (`clipResolve`, never empty) of `source` into `dest`. A multisampled source's color is
  *  undefined afterwards. */
 export function resolve(gl: WebGL2RenderingContext, cache: GlCache, source: GlTarget, dest: GlTarget, extent: ResolveExtent): void {
   const { sx, sy, dx, dy, width, height } = extent;
-  // ANGLE's Metal backend resolves more of a multisampled buffer than the
-  // rect asked for, over a neighboring tile: only a whole-buffer resolve
-  // lands straight in the surface.
-  const indirect = source.samples > 0
-    && (dx !== 0 || dy !== 0 || sx !== 0 || sy !== 0 || width !== source.width || height !== source.height);
+  const indirect = source.samples > 0 && !resolvesDirectly(source, dest, extent);
   // Before anything else changes: it throws where the copy cannot be allocated, leaving the source's samples whole.
   const via = indirect ? ensureResolved(gl, cache, source) : null;
   if (indirect && !via) return;

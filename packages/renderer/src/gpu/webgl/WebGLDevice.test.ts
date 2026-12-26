@@ -595,6 +595,19 @@ describe('WebGLDevice resolve', () => {
     expect(scratch.bytes).toBe(before + 8 * 8 * 4);
   });
 
+  it.each([
+    ['larger than it', { width: 16, height: 16 }],
+    ['wider than it', { width: 9, height: 8 }],
+    ['of its size but opaque', { width: 8, height: 8, opaque: true }],
+  ])('resolves a whole multisampled buffer through the copy into a destination %s', (_, desc) => {
+    const { rec, gpu } = setup();
+    const scratch = gpu.createTarget({ width: 8, height: 8, samples: 4 });
+    const surface = gpu.createTarget(desc);
+    rec.reset();
+    gpu.resolve(scratch, surface, 8, 8, 0, 0);
+    expect(argsOf(rec, 'blitFramebuffer')).toHaveLength(2);
+  });
+
   it('rebinds the pass target and its scissor after a resolve', () => {
     const { rec, gpu } = setup();
     const scratch = gpu.createTarget({ width: 8, height: 8, samples: 4, stencil: true });

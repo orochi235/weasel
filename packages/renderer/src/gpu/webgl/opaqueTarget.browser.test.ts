@@ -1,4 +1,4 @@
-/** Writes to an opaque target's color land their RGB and leave its alpha reading 1. */
+/** Writes to an opaque target's color, and a resolve into one, land their RGB and leave its alpha reading 1. */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { WebGLDevice } from './WebGLDevice';
 import type { GpuTarget } from '../types';
@@ -51,6 +51,18 @@ describe('an opaque target written to', () => {
     write(target);
     expect(texel(target)).toEqual(expected);
     expect(destinationAlpha(target)).toBe(255);
+    expect(gl.getError()).toBe(gl.NO_ERROR);
+  });
+
+  it('takes a multisampled target of its own size', () => {
+    const source = gpu.createTarget({ width: SIDE, height: SIDE, samples: 4 });
+    const target = gpu.createTarget({ width: SIDE, height: SIDE, opaque: true });
+    gpu.beginPass({ target: source, viewport: FULL });
+    gl.clearColor(1, 0, 1, 0.5);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gpu.endPass();
+    gpu.resolve(source, target, SIDE, SIDE, 0, 0);
+    expect(texel(target)).toEqual([255, 0, 255, 255]);
     expect(gl.getError()).toBe(gl.NO_ERROR);
   });
 });
