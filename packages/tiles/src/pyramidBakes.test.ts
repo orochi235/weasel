@@ -171,3 +171,37 @@ describe('TilePyramid arrivals whose release runs caller code', () => {
     expect(pyramid.cache.get(A)?.stale).toBe(false);
   });
 });
+
+describe('TilePyramid pending, read after the bakes', () => {
+  it('counts a visible tile an edit made stale during a neighbor\'s bake, and reaches zero once rebaked', () => {
+    const pyramid = setup();
+    const both: PlaneTileView = { box: [10, 10, 250, 100], pxPerUnit: 2, ring: 0 };
+    const left: PlaneTileView = { box: [10, 10, 100, 100], pxPerUnit: 2, ring: 0 };
+    let f = 0;
+    for (; f < 3; f++) pyramid.run(left, f, () => 1, many);
+    expect(pyramid.run(left, f++, () => 1, many).pending).toBe(0);
+    const frame = pyramid.run(both, f++, (k) => {
+      if (scheme.idOf(k) === '1/1/0') pyramid.dirty([20, 20, 30, 30]);
+      return 1;
+    }, many);
+    expect(pyramid.cache.get(A)?.stale).toBe(true);
+    expect(frame.pending).toBeGreaterThan(0);
+    let last = frame;
+    for (let i = 0; i < 4; i++) last = pyramid.run(both, f++, () => 1, many);
+    expect(last.pending).toBe(0);
+    expect(pyramid.cache.get(A)?.stale).toBe(false);
+  });
+
+  it('counts a visible tile a bake\'s own code removed', () => {
+    const pyramid = setup();
+    const both: PlaneTileView = { box: [10, 10, 250, 100], pxPerUnit: 2, ring: 0 };
+    const left: PlaneTileView = { box: [10, 10, 100, 100], pxPerUnit: 2, ring: 0 };
+    pyramid.run(left, 0, () => 1, many);
+    const frame = pyramid.run(both, 1, (k) => {
+      if (scheme.idOf(k) === '1/1/0') pyramid.clear();
+      return 1;
+    }, many);
+    expect(pyramid.cache.get(A)).toBeUndefined();
+    expect(frame.pending).toBeGreaterThan(0);
+  });
+});

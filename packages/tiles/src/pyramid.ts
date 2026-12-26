@@ -148,30 +148,28 @@ export class TilePyramid<K, V, P> {
     // A screen tile that is a floor tile is one payload, as `levelUnderBytes` counts it.
     const shared = per === undefined ? 0 : sharedWithFloor(scheme, wanted, new Set(floor.map((k) => scheme.idOf(k))));
     const reserved = per === undefined ? Infinity : Math.max(0, Math.floor(max / per) - (2 * n + floor.length - shared));
-    const size = per ?? (this.cache.count > 0 ? this.cache.bytes / this.cache.count : undefined);
-    const reclaim = !Number.isFinite(max) ? 0 : reclaimableBytes({
+    const reclaimAt = (f: number) => (!Number.isFinite(max) ? 0 : reclaimableBytes({
       scheme: scheme as TileScheme<K, unknown>, tiles: this.cache.tiles(), isFloor: (id) => this.cache.isFloor(id),
-      onScreen, ring, frame, upTo, downTo,
-    });
-    const room = (missing: number): number => (size === undefined || !Number.isFinite(max)
-      ? reserved
-      : Math.min(reserved, Math.max(0, Math.floor((max - this.cache.bytes + reclaim) / size) - missing)));
-    const { order, must, waiting } = this.bakeOrder(floor, onScreen, ring, level, view, frame, room);
+      onScreen, ring, frame: f, upTo, downTo,
+    }));
+    const reclaim = reclaimAt(frame);
+    const { order, must, planned, refused } = this.bakeOrder(floor, onScreen, ring, level, view, frame, (missing) => this.room(reserved, reclaim, missing));
     // A cold cache has no size to price room by: a prefetch stops once the next tile would pass the bound.
     const full = () => {
       const c = this.cache.count;
       return Number.isFinite(max) && c > 0 && this.cache.bytes - reclaim + (per ?? this.cache.bytes / c) > max;
     };
-    let baked = 0, unfinished = 0, skipped = 0;
+    let baked = 0;
+    const unanswered = new Set<string>();
     const start = budget.clock();
     for (let i = 0; i < order.length; i++) {
       if (baked >= budget.tiles || (baked > 0 && budget.clock() - start >= budget.ms)) break;
       const key = order[i]!;
-      if (i >= must && full() && this.cache.get(scheme.idOf(key)) === undefined) {
-        skipped++;
+      const id = scheme.idOf(key);
+      if (i >= must && full() && this.cache.get(id) === undefined) {
+        refused.push(key);
         continue;
       }
-      const id = scheme.idOf(key);
       const made = this.bakes.ask(id, key);
       let payload: P | null;
       try {
@@ -182,10 +180,12 @@ export class TilePyramid<K, V, P> {
         throw error;
       }
       baked++;
-      if (payload === null) unfinished++;
-      else if (this.arrive(key, payload, frame, now)) unfinished++;
+      if (payload === null) unanswered.add(id);
+      else this.arrive(key, payload, frame, now);
     }
-    const pending = order.length - baked - skipped + unfinished + waiting;
+    // Read from the cache after the bakes, so a tile a bake's own code edited or removed counts.
+    const refusedIds = new Set(refused.map((k) => scheme.idOf(k)));
+    const stillWanted = this.stillWanted(planned.filter((k) => !refusedIds.has(scheme.idOf(k))), unanswered);
 
     const fadeMs = this.opts.fadeMs ?? 160;
     const shows = this.levelFade.step({
@@ -194,15 +194,22 @@ export class TilePyramid<K, V, P> {
       reaches: (z) => z - level <= downTo && level - z <= upTo,
     });
     const floorLevel = Math.min(...floor.map((k) => scheme.levelOf(k)));
-    const { draws, fading, stale } = pictureOf({
+    const input = {
       scheme: scheme as TileScheme<K, unknown>, cache: this.cache, onScreen, level, shows, frame, now, fadeMs, upTo, downTo, floorLevel,
-    });
+    };
+    const picture = pictureOf(input);
     // The tiles of the level the view is leaving are in use too. Left out, they would push those held for the next pan
     // or zoom past the count bound, to be baked again.
-    const fadingFrom = shows.from === level ? 0 : new Set(draws.filter((d) => scheme.levelOf(d.tile.key) !== level).map((d) => d.tile.id)).size;
+    const fadingFrom = shows.from === level ? 0 : new Set(picture.draws.filter((d) => scheme.levelOf(d.tile.key) !== level).map((d) => d.tile.id)).size;
     const workingSet = onScreen.length + ring.length + floor.length + fadingFrom;
     this.cache.trim(frame, workingSet);
-    return { level, draws, live: false, baked, pending, fading, stale };
+    const { draws, fading, stale } = picture;
+    // A prefetch refused for room still counts where the next frame will have room for it: tiles drawn last frame
+    // become reclaimable then, and nothing else would ask for that frame.
+    const missingNow = [...floor, ...onScreen].filter((k) => this.cache.get(scheme.idOf(k)) === undefined).length;
+    const refusedMissing = [...refusedIds].filter((id) => this.cache.get(id) === undefined).length;
+    const fitsNext = refusedMissing === 0 ? 0 : Math.min(refusedMissing, this.room(reserved, reclaimAt(frame + 1), missingNow));
+    return { level, draws, live: false, baked, pending: stillWanted + fitsNext, fading, stale };
   }
 
   /** Free every tile. */
@@ -213,12 +220,10 @@ export class TilePyramid<K, V, P> {
     this.cache.clear();
   }
 
-  /** Hold a baked payload, stale if an edit met the tile while its bake was out; answers whether it was.
-   *  The tile is installed stale, so nothing about it is left to decide once the replaced payload's release has run. */
-  private arrive(key: K, payload: P, frame: number, now: number): boolean {
-    const dirtiedAt = this.bakes.arrived(this.opts.scheme.idOf(key));
-    this.cache.put(key, payload, frame, now, dirtiedAt);
-    return dirtiedAt >= 0;
+  /** Hold a baked payload, stale if an edit met the tile while its bake was out. The tile is installed stale, so
+   *  nothing about it is left to decide once the replaced payload's release has run. */
+  private arrive(key: K, payload: P, frame: number, now: number): void {
+    this.cache.put(key, payload, frame, now, this.bakes.arrived(this.opts.scheme.idOf(key)));
   }
 
   private needs(key: K, frame: number): 'missing' | 'stale' | 'waiting' | null {
@@ -229,16 +234,39 @@ export class TilePyramid<K, V, P> {
     return t.dirtiedAt < frame - 1 ? 'stale' : 'waiting';
   }
 
+  /** How many missing tiles past `missing` of the screen's and floor's the byte bound has room for, under
+   *  `reserved`, counting `reclaim` bytes of held tiles as free. */
+  private room(reserved: number, reclaim: number, missing: number): number {
+    const max = this.cache.maxBytes, per = this.opts.bytesPerTile;
+    const size = per ?? (this.cache.count > 0 ? this.cache.bytes / this.cache.count : undefined);
+    if (size === undefined || !Number.isFinite(max)) return reserved;
+    return Math.min(reserved, Math.max(0, Math.floor((max - this.cache.bytes + reclaim) / size) - missing));
+  }
+
+  /** Of `planned`, each tile once, those missing or stale now, and those whose bake answered null. */
+  private stillWanted(planned: readonly K[], unanswered: ReadonlySet<string>): number {
+    const counted = new Set<string>();
+    for (const k of planned) {
+      const id = this.opts.scheme.idOf(k);
+      const t = this.cache.get(id);
+      if (t === undefined || t.stale) counted.add(id);
+    }
+    for (const id of unanswered) counted.add(id);
+    return counted.size;
+  }
+
   /** Floor, then what is missing on screen, then what is stale there, then what of the level above and
-   *  the ring needs a bake, up to `room` of it missing; and how many stale tiles wait out their hold before they can join it. */
+   *  the ring needs a bake, up to `room` of it missing. Answers too every tile it weighed, and the missing ones of the
+   *  level above and the ring it left out for room. */
   private bakeOrder(
     floor: readonly K[], onScreen: readonly K[], ring: readonly K[], level: number, view: V, frame: number,
     room: (missing: number) => number,
-  ): { order: K[]; must: number; waiting: number } {
+  ): { order: K[]; must: number; planned: K[]; refused: K[] } {
     const { scheme } = this.opts;
     const seen = new Set<string>();
     const out: K[] = [];
-    let waiting = 0, missing = 0;
+    const refused: K[] = [];
+    let missing = 0;
     const take = (k: K, want: 'missing' | 'stale' | 'either') => {
       const id = scheme.idOf(k);
       if (seen.has(id)) return;
@@ -246,8 +274,8 @@ export class TilePyramid<K, V, P> {
       if (need === null || (want !== 'either' && (need === 'missing') !== (want === 'missing'))) return;
       seen.add(id);
       if (need === 'missing') missing++;
-      if (need === 'waiting') waiting++;
-      else out.push(k);
+      // A stale tile waiting out its hold is still wanted, and joins the order a later frame.
+      if (need !== 'waiting') out.push(k);
     };
     for (const k of floor) take(k, 'either');
     for (const k of onScreen) take(k, 'missing');
@@ -260,11 +288,13 @@ export class TilePyramid<K, V, P> {
     const left = room(missing);
     const before = missing;
     for (const k of extra) {
-      take(k, missing - before < left ? 'either' : 'stale');
+      const roomy = missing - before < left;
+      if (!roomy && !seen.has(scheme.idOf(k)) && this.needs(k, frame) === 'missing') refused.push(k);
+      take(k, roomy ? 'either' : 'stale');
       // Kept ahead of tiles nothing wants now: evicted, it would only be baked again.
       const held = this.cache.get(scheme.idOf(k));
       if (held !== undefined) held.drawnAt = Math.max(held.drawnAt, frame - 1);
     }
-    return { order: out, must, waiting };
+    return { order: out, must, planned: [...floor, ...onScreen, ...extra], refused };
   }
 }
