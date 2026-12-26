@@ -19,7 +19,8 @@ const SETTLED = 1e-12;
 /** One step of a coloring filter over white input `w`, its state in `z`. */
 type Coloring = (w: number, z: Float64Array) => number;
 
-// Paul Kellet's refined filter: within 0.05 dB of -3 dB/octave above 9 Hz.
+// Paul Kellet's refined filter: within 0.05 dB of -3 dB/octave above 9 Hz at 44.1 kHz. Its coefficients are per
+// sample, so the corner moves up with the rate, to about 20 Hz at 96 kHz, still the bottom of hearing.
 const pink: Coloring = (w, z) => {
   z[0] = 0.99886 * z[0] + w * 0.0555179;
   z[1] = 0.99332 * z[1] + w * 0.0750759;
@@ -31,19 +32,35 @@ const pink: Coloring = (w, z) => {
   z[6] = w * 0.115926;
   return y;
 };
-// A leaky integrator: -6 dB/octave down to about 20 Hz, the bottom of hearing, without wandering off.
-const brown: Coloring = (w, z) => {
-  z[0] = 0.997 * z[0] + 0.003 * w;
+
+/** Where brown noise stops falling, in Hz: the corner a pole of 0.997 gives at 48 kHz, about 23 Hz, the bottom of
+ *  hearing. */
+const BROWN_CORNER_HZ = (-Math.log(0.997) * 48000) / (2 * Math.PI);
+
+/** Brown's leaky-integrator pole at `sampleRate`, set from its corner in Hz so the knee stays put at every rate. */
+export const brownPole = (sampleRate: number): number => Math.exp((-2 * Math.PI * BROWN_CORNER_HZ) / sampleRate);
+
+// A leaky integrator: -6 dB/octave down to its corner, without wandering off.
+const brown = (pole: number): Coloring => (w, z) => {
+  z[0] = pole * z[0] + (1 - pole) * w;
   return z[0];
 };
 
-/** Each coloring and its slowest pole. */
-const COLORINGS = { pink: [pink, 0.99886], brown: [brown, 0.997] } as const;
+/** Each coloring at `sampleRate`, and its slowest pole. */
+const coloring = (color: 'pink' | 'brown', sampleRate: number): readonly [Coloring, number] => {
+  if (color === 'pink') return [pink, 0.99886];
+  const pole = brownPole(sampleRate);
+  return [brown(pole), pole];
+};
 
-/** Samples of `color` noise, seeded so every context gets the same loop. The loop is periodic at its source, so
- *  the last sample leads into the first as any sample leads into the next: white needs nothing for that, and pink
- *  and brown filter one period of white input with their state settled on that same period. */
-export function noiseSamples(color: NoiseColor, length: number): Float32Array {
+/** Samples of `color` noise at `sampleRate`, seeded so every context gets the same loop. The loop is periodic at
+ *  its source, so the last sample leads into the first as any sample leads into the next: white needs nothing for
+ *  that, and pink and brown filter one period of white input with their state settled on that same period. Brown's
+ *  corner is set in Hz, so it needs the rate the samples play at. */
+export function noiseSamples(color: NoiseColor, length: number, sampleRate: number): Float32Array {
+  if (!(sampleRate > 0 && Number.isFinite(sampleRate))) {
+    throw new RangeError(`@weasel-js/audio: noise needs a positive sample rate, got ${sampleRate}`);
+  }
   const out = new Float32Array(length);
   let s = 0x9e3779b9;
   const input = new Float64Array(length);
@@ -54,7 +71,7 @@ export function noiseSamples(color: NoiseColor, length: number): Float32Array {
   if (color === 'white') {
     out.set(input);
   } else {
-    const [step, pole] = COLORINGS[color];
+    const [step, pole] = coloring(color, sampleRate);
     const z = new Float64Array(7);
     // Passes over the period until the slowest pole has forgotten the zero state, then the one kept.
     const settle = Math.ceil(Math.log(SETTLED) / Math.log(pole) / Math.max(1, length));
@@ -88,7 +105,7 @@ export function noiseBuffer(ctx: BaseAudioContext, color: NoiseColor): AudioBuff
   if (!buffer) {
     const length = Math.round(ctx.sampleRate * NOISE_SECONDS);
     buffer = ctx.createBuffer(1, length, ctx.sampleRate);
-    buffer.getChannelData(0).set(noiseSamples(color, length));
+    buffer.getChannelData(0).set(noiseSamples(color, length, ctx.sampleRate));
     byColor.set(color, buffer);
   }
   return buffer;

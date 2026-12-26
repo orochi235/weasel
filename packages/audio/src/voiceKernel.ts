@@ -192,7 +192,7 @@ export function noiseLoop(color: NoiseColor, sampleRate: number): Float32Array {
   if (loop) {
     loops.delete(key);
   } else {
-    loop = noiseSamples(color, Math.max(1, Math.round(sampleRate * NOISE_SECONDS)));
+    loop = noiseSamples(color, Math.max(1, Math.round(sampleRate * NOISE_SECONDS)), sampleRate);
     if (loops.size >= NOISE_LOOP_CACHE) loops.delete(loops.keys().next().value!);
   }
   loops.set(key, loop);

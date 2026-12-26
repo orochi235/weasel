@@ -37,7 +37,7 @@ describe('engine.playNoise', () => {
     expect(source.started).toEqual([0.02]);
     const buffer = source.buffer as { duration: number; getChannelData(c: number): Float32Array };
     expect(source.offsets[0]).toBeCloseTo(buffer.duration / 4, 9);
-    expect([...buffer.getChannelData(0)]).toEqual([...noiseSamples('pink', buffer.getChannelData(0).length)]);
+    expect([...buffer.getChannelData(0)]).toEqual([...noiseSamples('pink', buffer.getChannelData(0).length, ctx.sampleRate)]);
     const env = source.connectedTo[0] as FakeGain;
     expect(env.kind).toBe('gain');
     expect((env.connectedTo[0] as FakePanner).kind).toBe('panner');
@@ -275,8 +275,8 @@ describe('inharmonic notes', () => {
 describe('noiseSamples', () => {
   it('is repeatable, has no DC, sits at one RMS for every color and meets itself at the loop', () => {
     for (const color of ['white', 'pink', 'brown'] as const) {
-      const a = noiseSamples(color, 48000);
-      expect([...a.slice(0, 64)], color).toEqual([...noiseSamples(color, 48000).slice(0, 64)]);
+      const a = noiseSamples(color, 48000, 48000);
+      expect([...a.slice(0, 64)], color).toEqual([...noiseSamples(color, 48000, 48000).slice(0, 64)]);
       let sum = 0, sq = 0, step = 0;
       for (let i = 0; i < a.length; i += 1) {
         sum += a[i];
