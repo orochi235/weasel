@@ -112,6 +112,10 @@ export interface Annotations {
 export interface ConfigActionContext extends Pick<PrefActionContext, 'path'> {
   config: Record<string, unknown>;
   setConfig: (path: string, value: unknown) => void;
+  /** The value at a path as the panel drawing the action shows it: an auto setting's value in effect, a default
+   *  where nothing is held, a value of the schema it is drawn over. A labkit panel always tells it; a caller of a
+   *  run that leaves it out has it read `config`. */
+  read?: (path: string) => unknown;
 }
 
 /** What an `f.action` calls. */

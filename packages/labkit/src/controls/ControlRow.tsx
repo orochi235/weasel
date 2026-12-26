@@ -39,7 +39,7 @@ import { type ControlPack, spansGrid } from './controlPack';
 import { FieldChoicesFrom } from './fieldChoices';
 import { labField, siblingsAt, useLabFieldSetting } from './fields';
 import { inDialog, summarizeLeaf } from './inDialog';
-import { labRowContext } from './labSource';
+import { labReader, labRowContext } from './labSource';
 import { useRowAuto } from './rowAuto';
 import { UnwiredRow } from './rows';
 
@@ -74,6 +74,24 @@ export interface ControlRowProps<TC extends Record<string, unknown>> {
   /** The schema an alias points into, where that is not `resolved`'s: the row is drawn as the leaf of it at the
    *  alias's path, and reads and writes `config` there. A condition inside the row's leaf may read its settings. */
   over?: PrefGroup | PrefSection;
+}
+
+/** What an action drawn in a row is told it reads: the value at a path as the panel shows it, from the same reading
+ *  its source's `valueAt` gives. */
+function rowReader(
+  p: Pick<
+    ControlRowProps<Record<string, unknown>>,
+    'resolved' | 'config' | 'shown' | 'auto' | 'setRowAuto' | 'over'
+  >,
+): (path: string) => unknown {
+  return labReader({
+    resolved: p.resolved,
+    config: p.config,
+    shown: p.shown,
+    ...(p.auto === undefined ? {} : { auto: p.auto }),
+    ...(p.setRowAuto === undefined ? {} : { setRowAuto: p.setRowAuto }),
+    ...(p.over === undefined ? {} : { over: p.over }),
+  });
 }
 
 /** One leaf's row, as the panel draws it. Shared with `ControlMatrix`, whose
@@ -128,7 +146,11 @@ function TargetRow<TC extends Record<string, unknown>>(
   }
   if (prefDrawsActionRow(leaf) && !custom) {
     // An action's button reads its own label, so it takes the row's whole width with none beside it.
-    const action = boundAction(leaf, props.config, props.actionConfig ?? props.setConfig);
+    const action = boundAction(leaf, {
+      config: props.config,
+      setConfig: props.actionConfig ?? props.setConfig,
+      read: rowReader(props),
+    });
     return (
       <PropertySpan className="lk-control-actions">
         {leaf.kind === 'actions' ? (
@@ -190,6 +212,7 @@ function ActionRow({
   config,
   shown,
   actionConfig,
+  read,
   layout,
   disabled,
   error,
@@ -202,6 +225,8 @@ function ActionRow({
   'path' | 'leaf' | 'resolved' | 'config' | 'shown' | 'layout' | 'error' | 'over'
 > & {
   actionConfig: (path: string, value: unknown) => void;
+  /** What the action reads: the value at a path as the panel shows it. */
+  read: (path: string) => unknown;
   disabled: boolean;
   label: string;
   description: string | undefined;
@@ -218,7 +243,7 @@ function ActionRow({
         disabledReason={leaf.disabledReason}
       >
         <ActionLeaf
-          leaf={boundAction(leaf, config, actionConfig) as PrefAction}
+          leaf={boundAction(leaf, { config, setConfig: actionConfig, read }) as PrefAction}
           path={path}
           form="row"
           disabled={disabled}
@@ -264,7 +289,11 @@ function LeafRow<TC extends Record<string, unknown>>({
   if (custom) {
     // A renderer drawing its own row reads `pref.auto` to decide whether to offer the toggle.
     const offered = autoProps.onAutoChange !== undefined;
-    const bound = boundAction(leaf, config, actionConfig);
+    const bound = boundAction(leaf, {
+      config,
+      setConfig: actionConfig,
+      read: rowReader({ resolved, config, shown, auto, setRowAuto, over }),
+    });
     return spanned(
       custom(
         labRowContext(
@@ -287,6 +316,7 @@ function LeafRow<TC extends Record<string, unknown>>({
     return (
       <ActionRow
         {...{ path, leaf, resolved, config, shown, actionConfig, layout, disabled, error, over }}
+        read={rowReader({ resolved, config, shown, auto, setRowAuto, over })}
         inside={inside}
         label={label}
         description={description}

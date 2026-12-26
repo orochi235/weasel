@@ -65,11 +65,16 @@ function overOf(input: LabConfigInput): PrefGroup | PrefSection | undefined {
   return input.over ?? input.resolved.over;
 }
 
-/** A source over a lab's config. A reset of several leaves under one path is one write of that path's value, so
- *  it is one undo step: the whole config's, at `''`, for a reset of the root. A target outside the path that one
- *  of its aliases shows is reset by a write of its own. */
-export function createLabConfigSource(input: LabConfigInput): PrefsSource {
-  const { resolved, config, shown, setConfig, draftConfig, auto, setRowAuto } = input;
+/** What a lab's source reads from: its schemas, its values, and which rows can be auto. */
+type LabReadInput = Pick<
+  LabConfigInput,
+  'resolved' | 'config' | 'shown' | 'auto' | 'setRowAuto' | 'over'
+>;
+
+/** How a lab's source finds a leaf and reads the row at a path: the value each row shows, its default where nothing
+ *  holds one, an auto row's value in effect, and a path the lab's `over` holds. */
+function labReading(input: LabReadInput) {
+  const { resolved, config, shown, auto, setRowAuto } = input;
   const over = overOf(input);
   // An alias's target lives in `over`, found there where the panel's own schema holds nothing or only the alias.
   const rootOf = (path: string): PrefGroup | PrefSection =>
@@ -91,6 +96,21 @@ export function createLabConfigSource(input: LabConfigInput): PrefsSource {
     const value = unpinned ? autoShownAt(shown, path, leaf) : shownAt(config, path, leaf);
     return { value, mixed: false, each: [value], ...at };
   };
+  return { over, rootOf, leafOf, autoAt, valueAt };
+}
+
+/** What a lab's panel shows at a path, as its source's `valueAt` reads it: what an action's `read` is told there. */
+export function labReader(input: LabReadInput): (path: string) => unknown {
+  const { valueAt } = labReading(input);
+  return (path) => valueAt(path).value;
+}
+
+/** A source over a lab's config. A reset of several leaves under one path is one write of that path's value, so
+ *  it is one undo step: the whole config's, at `''`, for a reset of the root. A target outside the path that one
+ *  of its aliases shows is reset by a write of its own. */
+export function createLabConfigSource(input: LabConfigInput): PrefsSource {
+  const { resolved, config, shown, setConfig, draftConfig, auto, setRowAuto } = input;
+  const { over, rootOf, leafOf, autoAt, valueAt } = labReading(input);
   const write = (path: string, value: unknown, options?: { draft?: boolean }): void =>
     (options?.draft === true && draftConfig ? draftConfig : setConfig)(path, value);
   const source: PrefsSource = {
