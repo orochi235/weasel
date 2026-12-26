@@ -182,4 +182,29 @@ describe('projectAabbToScreen, property', () => {
       expect(projectAabbToScreen(box, viewProjectionOf(vp), rectOf(vp))).toBeNull();
     }), runs(RUNS));
   }, T);
+
+  it('covers the part of the pane a box with infinite sides does as one with those sides far off would', async () => {
+    const seen = tally();
+    const FAR_OFF = 1e6;
+    const sides = fc.tuple(...Array.from({ length: 6 }, () => fc.boolean())).filter((s) => s.some(Boolean));
+    await fc.assert(fc.property(viewport, v3(20), v3(5), v3(5), sides, (vp, at, a, b, [x0, y0, z0, x1, y1, z1]) => {
+      const near = boxNear(at, a, b);
+      const boxTo = (end: number): Aabb => ({
+        min: { x: x0 ? -end : near.min.x, y: y0 ? -end : near.min.y, z: z0 ? -end : near.min.z },
+        max: { x: x1 ? end : near.max.x, y: y1 ? end : near.max.y, z: z1 ? end : near.max.z },
+      });
+      const pane = rectOf(vp);
+      const [got, want] = [Infinity, FAR_OFF].map((end) => projectAabbToScreen(boxTo(end), viewProjectionOf(vp), pane));
+      expect(got === null).toBe(want === null);
+      if (!got || !want) return;
+      seen.count('drawn');
+      const within = (r: typeof got) => [
+        Math.min(Math.max(r.x, pane.x), pane.x + pane.width), Math.min(Math.max(r.x + r.width, pane.x), pane.x + pane.width),
+        Math.min(Math.max(r.y, pane.y), pane.y + pane.height), Math.min(Math.max(r.y + r.height, pane.y), pane.y + pane.height),
+      ];
+      const [g, e] = [within(got), within(want)];
+      for (let i = 0; i < 4; i++) expect(Math.abs(g[i]! - e[i]!)).toBeLessThanOrEqual(1e-3 * (1 + vp.width + vp.height));
+    }), runs(RUNS));
+    seen.atLeast('drawn', 100);
+  }, T);
 });

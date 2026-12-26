@@ -14,7 +14,7 @@ import { add, dot, len, scale, sub, type Vec3 } from '@weasel-js/geom/3d';
 import { pose3 } from './pose3';
 import { projectAabbToScreen } from './screen';
 import {
-  boundsOfTestNode, createTestScene, type TestScene,
+  boundsOfTestNode, createTestScene, type TestNode, type TestScene,
 } from './testScene';
 import type { NodeId } from '@weasel-js/core';
 
@@ -195,6 +195,24 @@ describe('createAreaSelect3dDep', () => {
     const scene = createTestScene();
     const area = createAreaSelect3dDep(world(scene), { get: () => [], set: () => {} });
     expect(area.hitTestArea({ x: 0, y: 0, width: 4, height: 4 })).toHaveLength(0);
+  });
+
+  it('catches a floor infinite across the ground, which a drag then moves', () => {
+    const scene = createTestScene();
+    const vp = viewport();
+    const floor = scene.add({ kind: 'mark', layer: 'solids', data: {}, pose: pose3({ x: 0, y: 0, z: 0 }) });
+    const w = {
+      ...world(scene, () => vp),
+      bounds: (n: TestNode) => (n.id !== floor ? boundsOfTestNode(n) : {
+        min: { x: -Infinity, y: n.pose.position.y - 0.1, z: -Infinity }, max: { x: Infinity, y: n.pose.position.y, z: Infinity },
+      }),
+    };
+    const area = createAreaSelect3dDep(w, { get: () => [], set: () => {} });
+    expect(area.hitTestArea({ x: 0, y: HEIGHT - 4, width: 4, height: 4 })).toEqual([floor]);
+    const node = scene.get(floor)!;
+    const moved = createPoseDescriptor(w).forNode!(node).translate!(node.pose, 100, 0);
+    expect(moved.position.x).toBeGreaterThan(0.5);
+    expect(moved.position.x).toBeLessThan(5);
   });
 
   it('takes nothing on a layer the asking view does not paint', () => {

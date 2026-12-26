@@ -157,6 +157,43 @@ export function inDepth(p: Clip): boolean {
 /** The three edges leaving corner `i` toward a higher bit, as bit masks. */
 const EDGE_BITS = [1, 2, 4] as const;
 
+/** Gathers the screen rectangle around clip points in front of the eye. */
+class ScreenHull {
+  private minX = Number.POSITIVE_INFINITY;
+  private minY = Number.POSITIVE_INFINITY;
+  private maxX = Number.NEGATIVE_INFINITY;
+  private maxY = Number.NEGATIVE_INFINITY;
+  private any = false;
+
+  constructor(private readonly pane: ScreenRect) {}
+
+  add(p: Clip): void {
+    if (!(p[3] > 0)) return;
+    const screen = ndcToScreen({ x: p[0] / p[3], y: p[1] / p[3] }, this.pane);
+    this.minX = Math.min(this.minX, screen.x);
+    this.minY = Math.min(this.minY, screen.y);
+    this.maxX = Math.max(this.maxX, screen.x);
+    this.maxY = Math.max(this.maxY, screen.y);
+    this.any = true;
+  }
+
+  /** Carries the sides facing `x` and `y`, signs with y up, out to the pane's edge where they stand short of it. */
+  runOff(x: number, y: number): void {
+    const { pane } = this;
+    if (x < 0) this.minX = Math.min(this.minX, pane.x);
+    if (x > 0) this.maxX = Math.max(this.maxX, pane.x + pane.width);
+    if (y > 0) this.minY = Math.min(this.minY, pane.y);
+    if (y < 0) this.maxY = Math.max(this.maxY, pane.y + pane.height);
+  }
+
+  /** `null` when nothing was in front of the eye, or it reached nowhere finite. */
+  rect(): ScreenRect | null {
+    if (!this.any) return null;
+    const out = { x: this.minX, y: this.minY, width: this.maxX - this.minX, height: this.maxY - this.minY };
+    return Number.isFinite(out.x + out.y + out.width + out.height) ? out : null;
+  }
+}
+
 /**
  * The screen rectangle a world-space box covers — the currency weasel's chrome
  * and `PoseDescriptor.getBounds` speak in. `null` when none of the box lies
@@ -167,6 +204,11 @@ const EDGE_BITS = [1, 2, 4] as const;
  * Dropping them reports a box that is too small for anything straddling the
  * near plane, and the error grows as the camera moves in: a solid the pointer
  * is inside of would outline as a sliver, or as nothing.
+ *
+ * The rectangle is finite for a box with an infinite side too. Where what the
+ * camera draws of one runs off across the screen without end, the rectangle
+ * stops at `rect`'s edge, or at the box's own finite extreme where that is
+ * already past the edge.
  */
 export function projectAabbToScreen(
   box: Aabb,
@@ -174,6 +216,9 @@ export function projectAabbToScreen(
   rect: ScreenRect,
 ): ScreenRect | null {
   if (!(rect.width > 0 && rect.height > 0)) return null;
+  if (AXES.some((a) => Math.abs(box.min[a]) === Infinity || Math.abs(box.max[a]) === Infinity)) {
+    return projectUnbounded(box, viewProjection, rect);
+  }
   const corners: Clip[] = [];
   for (let i = 0; i < 8; i++) {
     const corner: Vec3 = {
@@ -184,22 +229,7 @@ export function projectAabbToScreen(
     corners.push(transformPoint4(viewProjection, corner));
   }
 
-  let minX = Number.POSITIVE_INFINITY;
-  let minY = Number.POSITIVE_INFINITY;
-  let maxX = Number.NEGATIVE_INFINITY;
-  let maxY = Number.NEGATIVE_INFINITY;
-  let any = false;
-
-  const extend = (p: Clip): void => {
-    if (!(p[3] > 0)) return;
-    const screen = ndcToScreen({ x: p[0] / p[3], y: p[1] / p[3] }, rect);
-    minX = Math.min(minX, screen.x);
-    minY = Math.min(minY, screen.y);
-    maxX = Math.max(maxX, screen.x);
-    maxY = Math.max(maxY, screen.y);
-    any = true;
-  };
-
+  const hull = new ScreenHull(rect);
   for (let i = 0; i < 8; i++) {
     for (const bit of EDGE_BITS) {
       if (i & bit) continue;
@@ -207,12 +237,72 @@ export function projectAabbToScreen(
       const b = corners[i | bit];
       const span = depthSpan(a, b);
       if (!span) continue;
-      extend(clipAt(a, b, span[0]));
-      extend(clipAt(a, b, span[1]));
+      hull.add(clipAt(a, b, span[0]));
+      hull.add(clipAt(a, b, span[1]));
     }
   }
+  return hull.rect();
+}
 
-  if (!any) return null;
-  const out = { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
-  return Number.isFinite(out.x + out.y + out.width + out.height) ? out : null;
+const AXES = ['x', 'y', 'z'] as const;
+
+/** The share of a clip point's size under which a part of it is rounding. */
+const CLIP_ROUNDING = 1e-12;
+
+/** The same for its distance to a plane, which is small in earnest where the far plane is many times the near one. */
+const SIDE_ROUNDING = 16 * Number.EPSILON;
+
+const clipSize = (p: Clip): number => Math.max(Math.abs(p[0]), Math.abs(p[1]), Math.abs(p[2]), Math.abs(p[3]));
+
+/** {@link projectAabbToScreen} for a box with an infinite side. */
+function projectUnbounded(box: Aabb, m: Mat4, rect: ScreenRect): ScreenRect | null {
+  const drawn = CLIP_SIDES.reduce(clipCone, coneOf(box, m));
+  const hull = new ScreenHull(rect);
+  const endless: Clip[] = [];
+  for (const p of drawn) {
+    if (p[3] > CLIP_ROUNDING * clipSize(p)) hull.add(p);
+    else endless.push(p);
+  }
+  for (const p of endless) {
+    const least = CLIP_ROUNDING * clipSize(p);
+    hull.runOff(Math.abs(p[0]) > least ? p[0] : 0, Math.abs(p[1]) > least ? p[1] : 0);
+  }
+  return hull.rect();
+}
+
+/** `box` in clip space as the cone its corners, stood at finite ends, and the directions its infinite sides run off in
+ *  generate. Empty for a box holding nothing. */
+function coneOf({ min, max }: Aabb, m: Mat4): Clip[] {
+  let corners: Vec3[] = [{ x: 0, y: 0, z: 0 }];
+  const directions: Clip[] = [];
+  AXES.forEach((axis, i) => {
+    const [lo, hi] = [min[axis], max[axis]];
+    if (lo === Infinity || hi === -Infinity) corners = [];
+    if (lo === -Infinity) directions.push([-m[i * 4]!, -m[i * 4 + 1]!, -m[i * 4 + 2]!, -m[i * 4 + 3]!]);
+    if (hi === Infinity) directions.push([m[i * 4]!, m[i * 4 + 1]!, m[i * 4 + 2]!, m[i * 4 + 3]!]);
+    const ends = [lo, hi].filter((v) => Math.abs(v) !== Infinity);
+    corners = corners.flatMap((c) => (ends.length > 0 ? ends : [0]).map((v) => ({ ...c, [axis]: v })));
+  });
+  return corners.length > 0 ? [...corners.map((c) => transformPoint4(m, c)), ...directions] : [];
+}
+
+/** The generators of the part of `cone` where `side` is 0 or more. Every pair across it is crossed, not the box's edges
+ *  alone, since a slab infinite along two axes has none. */
+function clipCone(cone: readonly Clip[], side: (p: Clip) => number): Clip[] {
+  const at = cone.map((p) => {
+    const d = side(p);
+    return { p, d: Math.abs(d) <= SIDE_ROUNDING * clipSize(p) ? 0 : d };
+  });
+  const out = at.filter(({ d }) => d >= 0).map(({ p }) => p);
+  for (const a of at) {
+    if (!(a.d > 0)) continue;
+    for (const b of at) {
+      if (!(b.d < 0)) continue;
+      const t = a.d / (a.d - b.d);
+      const cut = lerpClip(a.p, b.p, t);
+      // Two opposite directions cancel, and what rounding leaves of them points nowhere.
+      if (clipSize(cut) > CLIP_ROUNDING * Math.max((1 - t) * clipSize(a.p), t * clipSize(b.p))) out.push(cut);
+    }
+  }
+  return out;
 }

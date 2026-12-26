@@ -1510,6 +1510,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   `hitTestArea`) is the same rect named from its other corner, as the marquee drag's `rectBetween` already makes it,
   rather than an empty area (5f06b1f0d).
 
+- 2026-12-25 (the fixer's call): the screen rectangle of a 3D box with an infinite side is finite. Where the drawn part
+  runs off without end, `projectAabbToScreen` stops at the pane's edge, or at the box's own finite extreme where that is
+  already past the edge, so a floor under a level camera spans the pane and stops at the far plane.
 - 2026-12-23 (the fixer's call): kernel3d's `remapBounds` and `fromBounds` answer the pose whose drawn box is the
   rectangle, perspective included, found by iteration, with the pose's position held at its camera depth. A remap
   matches the rectangle's middle and the geometric mean of its sides. Where none is found (the box would reach the
