@@ -52,7 +52,8 @@ function commands(scale = 1) {
   const clearGuides = vi.fn();
   const { result } = renderHook(() => {
     useCommands({
-      scene, pages: { shown: null } as unknown as DocPages, group: ID.group, report, onDocument, clearGuides,
+      scene, canvasSize: { width: 560, height: 320 }, pages: { shown: null } as unknown as DocPages, group: ID.group,
+      report, onDocument, clearGuides,
       onView: (next) => { view = typeof next === 'function' ? next(view) : next; },
     });
     return useActionsRegistry();

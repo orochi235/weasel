@@ -8,7 +8,6 @@ import type { StoatLayer, StoatData } from '../27-clipboard/model';
 import { loadFirstDocument } from './document';
 import { canRecolor, recolor } from '../27-clipboard/edits';
 import { dropOpens, openFromFile, saveToFile } from './file';
-import { CANVAS } from '../03-view/page';
 
 /** How far the main canvas may zoom: 25% to 400%. */
 const ZOOM_LIMITS = { min: 0.25, max: 4 };
@@ -21,6 +20,8 @@ interface CommandsOf {
   scene: Scene<StoatData, StoatLayer>;
   /** Sets the main canvas's view, which Stoat holds. */
   onView: Dispatch<SetStateAction<View>>;
+  /** The main canvas's size in CSS pixels: the zoom commands zoom about its center. */
+  canvasSize: { width: number; height: number };
   /** The scene's pages, from the frame. Fit page fits the one the view is on. */
   pages: DocPages;
   /** The group "Move group" and "Turn group" write to. */
@@ -37,7 +38,7 @@ interface CommandsOf {
 /** Stoat's own commands, each an action registered at the app's root: the menu bar's rows and the toolbars' buttons
  *  name them by id, and neither holds a click handler. One with a glyph is drawn by it on a toolbar. A command reads
  *  its callback afresh each time it runs, so it acts on the pages as they are then. */
-export function useCommands({ scene, onView, pages, group, report, onDocument, clearGuides }: CommandsOf): void {
+export function useCommands({ scene, onView, canvasSize, pages, group, report, onDocument, clearGuides }: CommandsOf): void {
   // What New and a loaded Open leave behind them. A load keeps the selected ids the new document has too, and every
   // Stoat document starts from the same ones; each is another node now, so nothing stays selected. The guides are
   // dropped outside the history, as the load is.
@@ -67,7 +68,7 @@ export function useCommands({ scene, onView, pages, group, report, onDocument, c
   const zoomBy = (factor: number) => onView((view) => {
     // Fitting a large page can leave the view past a limit, and clamping it from there would zoom the other way.
     const past = factor > 1 ? view.scale.x >= ZOOM_LIMITS.max : view.scale.x <= ZOOM_LIMITS.min;
-    return past ? view : zoomAt(view, { x: CANVAS.width / 2, y: CANVAS.height / 2 }, factor, ZOOM_LIMITS);
+    return past ? view : zoomAt(view, { x: canvasSize.width / 2, y: canvasSize.height / 2 }, factor, ZOOM_LIMITS);
   });
   useCommand('stoat.zoomIn', 'Zoom in', () => zoomBy(1.25), { icon: icon('ui:zoomIn') });
   useCommand('stoat.zoomOut', 'Zoom out', () => zoomBy(1 / 1.25), { icon: icon('ui:zoomOut') });
