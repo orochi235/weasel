@@ -10,8 +10,8 @@ import { asSteps } from './writeOrder';
 import { isInside, type Write, type WriteScope } from './writeLog';
 
 /** What one write is, for a save: the open journal it belongs to, an entry on the undo stack it made, or a write of
- *  the history's own no entry stands for whole (an undo or redo across a journal's edits); none for one whose entry
- *  has left the history. */
+ *  the history's own no entry stands for whole (an undo or redo across a journal's edits, or one whose entry has
+ *  since left the history). */
 type Owner = { journal: number } | { entry: Entry } | { write: Entry | undefined } | null;
 
 /** The undo entry the history recorded `w` in: its own, or the one the journal that made it committed as. */
@@ -21,14 +21,26 @@ function entryOf(w: Write, undo: ReadonlySet<Entry>): Entry | undefined {
   return committed ?? (w.back ? undefined : w.entry ?? w.of);
 }
 
-function ownerOf(w: Write, pending: readonly PendingCommit[], undo: ReadonlySet<Entry>, held: ReadonlySet<Entry>): Owner {
+function ownerOf(w: Write, pending: readonly PendingCommit[], undo: ReadonlySet<Entry>): Owner {
   const k = pending.findIndex((p) => p.scope !== undefined && isInside(w.scope, p.scope));
   if (k >= 0) return { journal: k };
   const entry = entryOf(w, undo);
   if (entry && undo.has(entry)) return { entry };
-  const named = w.entry ?? w.of;
-  if (named && !held.has(named)) return null;
-  return { write: named };
+  return { write: w.entry ?? w.of };
+}
+
+/** The undo stack as it stood before `writes`, worked back from `undoStack`: an undo had its entry on top, a push or
+ *  redo put its entry there. */
+function undoStackBefore(undoStack: readonly Entry[], writes: readonly Write[], owners: readonly Owner[]): Entry[] {
+  const stack = [...undoStack];
+  for (let i = writes.length - 1; i >= 0; i--) {
+    const w = writes[i]!, named = w.entry ?? w.of;
+    if (!named || (owners[i] && 'journal' in owners[i]!)) continue;
+    if (w.back) { if (stack[stack.length - 1] !== named) stack.push(named); continue; }
+    const at = stack.lastIndexOf(named);
+    if (at >= 0) stack.splice(at, 1);
+  }
+  return stack;
 }
 
 const sameOwner = (a: Owner, b: Owner): boolean => {
@@ -51,18 +63,19 @@ function halvesOf(writes: readonly Write[]): Halves {
  *  one, where the journals' commits go on top as they would be recorded. `log` is the history's, `horizon` how much
  *  of it the last clear or restore left behind. */
 export function interleavedSave(
-  log: readonly Write[], horizon: number, stacks: Stacks, pending: readonly PendingCommit[], held: ReadonlySet<Entry>,
+  log: readonly Write[], horizon: number, stacks: Stacks, pending: readonly PendingCommit[],
 ): { stacks: Stacks; steps: SaveStep[] } | undefined {
   const undo = new Set(stacks.undoStack);
   // A journal's writes from before the last clear stay with it, as the first of what it wrote; the history's own went
   // with the clear.
   const inJournal = (w: Write): boolean => pending.some((p) => p.scope !== undefined && isInside(w.scope, p.scope));
   const writes = [...log.slice(0, horizon).filter(inJournal), ...log.slice(horizon)];
-  const owners = writes.map((w) => ownerOf(w, pending, undo, held));
+  const owners = writes.map((w) => ownerOf(w, pending, undo));
   const first = owners.findIndex((o) => o !== null && 'journal' in o);
   if (first < 0 || !owners.slice(first).some((o) => o !== null && !('journal' in o))) return undefined;
-  // An entry written before the first journal write stays where the undo stack has it.
-  const before = new Set(owners.slice(0, first).flatMap((o) => (o && 'entry' in o ? [o.entry] : [])));
+  // The undo stack as the first journal write found it stays below; what the history did to it since goes in as writes.
+  const below = undoStackBefore(stacks.undoStack, writes.slice(first), owners.slice(first));
+  const before = new Set(below);
   const stretches: { owner: Owner; writes: Write[] }[] = [];
   owners.forEach((found, i) => {
     if (i < first || found === null) return;
@@ -73,7 +86,6 @@ export function interleavedSave(
     else stretches.push({ owner, writes: [writes[i]!] });
   });
   const count = (owner: Owner): number => stretches.filter((s) => sameOwner(s.owner, owner)).length;
-  const moved = new Set(stretches.flatMap(({ owner }) => (owner && 'entry' in owner ? [owner.entry] : [])));
   const steps: SaveStep[] = [];
   for (const { owner, writes: run } of stretches) {
     if (!owner) continue;
@@ -91,9 +103,8 @@ export function interleavedSave(
   }
   // A journal with no write left in the log goes on top, as its commit would.
   pending.forEach((commit, k) => { if (!owners.some((o) => o && 'journal' in o && o.journal === k)) steps.push({ commit }); });
-  const undoStack = stacks.undoStack.filter((e) => !moved.has(e));
-  const kept = new Set([stacks.floorId, ...undoStack.map((e) => e.id)]);
+  const kept = new Set([stacks.floorId, ...below.map((e) => e.id)]);
   // The redo stack, and a branch forking from an entry that moved, would step from states the saved line leaves out.
   const forks = new Map([...stacks.forks].filter(([from]) => kept.has(from)));
-  return { stacks: { ...stacks, undoStack, redoStack: [], forks }, steps };
+  return { stacks: { ...stacks, undoStack: below, redoStack: [], forks }, steps };
 }

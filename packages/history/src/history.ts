@@ -257,7 +257,7 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
       const stacks = { undoStack, redoStack, ...forks.state(), nextEntryId: recorder.nextEntryId() };
       const pending = journals.pending();
       const project = { at: now(), branching: options.branching ?? false, limit: historyLimit, anchored: clock.anchored() };
-      const ordered = base && pending.length > 0 ? interleavedSave(base.log, horizon, stacks, pending, new Set(heldEntries())) : undefined;
+      const ordered = base && pending.length > 0 ? interleavedSave(base.log, horizon, stacks, pending) : undefined;
       return snapshot(ordered
         ? projectCommits(ordered.stacks, ordered.steps, { ...project, anchored: false })
         : projectCommits(stacks, pending.map((commit) => ({ commit })), project), logger);
