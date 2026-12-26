@@ -49,6 +49,46 @@ afterEach(() => {
   drops = [];
 });
 
+describe('a silhouette past the pose box', () => {
+  // A block standing 20 off its footprint, its lid drawn up and to the right, as an oblique map draws a raised cell.
+  const raised = (over: Record<string, unknown> = {}) => registerNodeShape<{ block: boolean }, Box>({
+    id: 'test:block', matches: (n) => (n.data as { block?: boolean } | null)?.block === true, paint: () => [],
+    silhouette: (_n, p) => ({ kind: 'rect', x: p.x, y: p.y - 20, width: p.width + 10, height: p.height + 20 }), ...over,
+  });
+  const block = (extra: Record<string, unknown> = {}) => sceneWith({ x: 0, y: 100, width: 40, height: 40 }, { data: { block: true }, ...extra });
+
+  it('is picked where only the silhouette reaches, with no overflowBounds declared', () => {
+    drops.push(raised());
+    const scene = block();
+    expect(pick(scene, at(20, 85))).toEqual(['a']);
+    expect(pick(scene, at(47, 110))).toEqual(['a']);
+    expect(pick(scene, at(20, 70))).toEqual([]);
+    expect(pick(scene, regionPick(rectRegion({ x: 5, y: 82, width: 10, height: 5 }), 'touch', AUTO_POSE_DESCRIPTOR))).toEqual(['a']);
+  });
+
+  it('is picked over the node its lid covers', () => {
+    drops.push(raised());
+    const scene = block();
+    scene.add({ id: asNodeId('behind'), kind: 'mark', layer: 'main', pose: { x: 0, y: 60, width: 40, height: 40 }, data: null } as never);
+    scene.reorder(asNodeId('behind'), 0);
+    expect(pick(scene, at(20, 85)).at(-1)).toBe('a');
+    expect(pick(scene, at(20, 70))).toEqual(['behind']);
+  });
+
+  it("follows the pose's rotation", () => {
+    drops.push(raised());
+    // Turned half around its center (20, 120), the lid reaches down and to the left.
+    const scene = block({ pose: { x: 0, y: 100, width: 40, height: 40, rotation: Math.PI } });
+    expect(pick(scene, at(20, 155))).toEqual(['a']);
+    expect(pick(scene, at(20, 85))).toEqual([]);
+  });
+
+  it('is left to the pose box where the painter says it holds it', () => {
+    drops.push(raised({ overflowBounds: () => null }));
+    expect(pick(block(), at(20, 85))).toEqual([]);
+  });
+});
+
 describe('scenePickIndex freshness', () => {
   it('follows a pose op', () => {
     const scene = sceneWith({ x: 0, y: 0, width: 20, height: 20 });

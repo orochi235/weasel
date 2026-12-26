@@ -145,7 +145,8 @@ export interface NodeShapeEntry<TData = unknown, TPose = unknown> {
    *  out of it: a box no smaller than the silhouette, in its frame, or `null` where the pose box holds it.
    *  Picking asks it of every node of the kind a query misses, and its index boxes the node by it, so it
    *  must cost no layout; the silhouette is then asked only where this box is met. `ctx.scale` is the
-   *  view scale, as for `silhouette`. Absent, the pose box grown by `ink`'s reach is all a pick looks in. */
+   *  view scale, as for `silhouette`. Absent, a pick takes the silhouette's own box; declare it where the silhouette
+   *  is costly to build, or as `() => null` where the pose box always holds it. */
   overflowBounds?(node: Node<TData, string, TPose>, pose: TPose, ctx?: NodeSilhouetteCtx): Bounds | null;
   /** Snap to the node's pose box — its edges, corners and center — rather
    *  than its silhouette. For content whose silhouette is no drawn outline,

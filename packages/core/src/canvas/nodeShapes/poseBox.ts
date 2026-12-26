@@ -6,6 +6,10 @@ import { strokeReachAt } from '@weasel-js/renderer';
 
 export { paintsPose } from 'core/scene/builtInOutlines';
 
+/** The `overflowBounds` of a painter whose silhouette the pose box always holds, as every built-in's but text's does:
+ *  one function, so a pick tells it from a painter that has to be asked (`mayOverflow`) and asks nothing of it. */
+export const NO_OVERFLOW = (): null => null;
+
 /** The pose rect grown by how far `stroke` can paint outside it — the paint
  *  box of every built-in painter whose geometry the pose box contains. */
 export function poseBoxBounds(pose: unknown, stroke: Stroke | null, ctx: NodeInkCtx | undefined): Bounds | null {

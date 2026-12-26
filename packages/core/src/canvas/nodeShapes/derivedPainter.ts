@@ -13,6 +13,7 @@ import {
   type DashScale, type PickReach, type TrimmedOutline,
 } from './pickOutline';
 import { inkReach, inkStroke, pathCommand, withAnimatedStrokeTrim, withAnimatedTrim, withAnimatedVertexColors } from './nodePaint';
+import { NO_OVERFLOW } from './poseBox';
 import {
   INHERIT, resolveFill, resolveStroke, strokeTrimKey,
 } from '@weasel-js/paint';
@@ -140,6 +141,7 @@ export const DERIVED_PAINTER: NodeShapeEntry = {
   // a `ctx` this reports null, which `shapeCoversPoint` reads as "no
   // opinion": picking then falls back to that zero-sized pose.
   silhouette: (_node, _pose, ctx) => ctx?.derivedPath ?? null,
+  overflowBounds: NO_OVERFLOW,
   drawnBounds: (node, _pose, ctx) => derivedDrawnBounds(node, ctx),
   ink: (node, _pose, ctx) => {
     const d = node.data as PaintData | null;
