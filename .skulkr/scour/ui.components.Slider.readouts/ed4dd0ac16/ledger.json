@@ -4,6 +4,7 @@
  "files": [
   "packages/ui/src/components/Slider/ReadoutsAlong.tsx",
   "packages/ui/src/components/Slider/ReadoutsBelow.tsx",
+  "packages/ui/src/components/Slider/ReadoutsInline.tsx",
   "packages/ui/src/components/Slider/Slider.detents.stories.module.css",
   "packages/ui/src/components/Slider/Slider.detents.stories.tsx",
   "packages/ui/src/components/Slider/Slider.module.css",
@@ -151,6 +152,66 @@
    "costUsd": 0.4019761,
    "minutes": 1.9644333333333335,
    "at": "2026-12-22T21:19:53.753Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.42793060000000005,
+   "minutes": 2.379566666666667,
+   "at": "2026-12-26T03:58:20.390Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.6841911,
+   "minutes": 4.586166666666667,
+   "at": "2026-12-26T04:03:33.151Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.40756040000000004,
+   "minutes": 2.7394833333333333,
+   "at": "2026-12-26T04:07:15.506Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.3875716,
+   "minutes": 2.6786333333333334,
+   "at": "2026-12-26T04:10:41.412Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.4501826,
+   "minutes": 3.022066666666667,
+   "at": "2026-12-26T04:14:12.774Z",
    "matcher": "claude-opus-5-6",
    "findings": 6
   }
@@ -1169,13 +1230,370 @@
      13
     ]
    }
+  },
+  {
+   "id": "D45",
+   "claim": "Inline readouts print separators for values the caller hides",
+   "where": "packages/ui/src/components/Slider/ReadoutsInline.tsx:10 (ReadoutsInline)",
+   "severity": "low",
+   "scenario": "On a two-thumb slider, a custom renderReadout returns null for the first thumb and \"75%\" for the second → inline-after displays \"/ 75%\"; below-thumb displays only \"75%\". The separator should appear only between displayed values.",
+   "fix": [
+    "packages/ui/src/components/Slider/Slider.module.css",
+    "packages/ui/src/components/Slider/ReadoutsInline.tsx"
+   ],
+   "size": "function",
+   "cause": "separator follows thumb index",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "An empty inline readout still shortens the track",
+   "where": "packages/ui/src/components/Slider/Slider.module.css:182 (.readoutInline)",
+   "severity": "low",
+   "scenario": "A single-thumb slider uses a renderReadout that returns null until a value can be shown → its empty inline flex item still consumes the row gap plus its own start margin, shrinking the track. An empty below-thumb readout collapses its reserved space.",
+   "fix": [
+    "packages/ui/src/components/Slider/ReadoutsInline.tsx"
+   ],
+   "size": "function",
+   "cause": "spacing on an empty flex item",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A curved slider applies its stop-label and thumb layout to straight sliders nested inside it",
+   "where": "packages/ui/src/components/Slider/Slider.module.css:340 (.curved descendant rules)",
+   "severity": "medium",
+   "scenario": "A curved slider's custom readout renders a second, straight slider under RunScope fresh. The outer slider's .curved rules still match the inner thumb and stop-label layer → the thumb loses its normal positioning and the labels move into the rail instead of sitting under it.",
+   "size": "function",
+   "cause": "curved selectors cross slider roots",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     16,
+     17,
+     18
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Slider/Slider.module.css"
+   ]
+  },
+  {
+   "id": "D48",
+   "claim": "The Thumb count control appears in stories that ignore it",
+   "where": "packages/ui/src/components/Slider/Slider.stories.tsx:59 (meta)",
+   "severity": "low",
+   "scenario": "Open Single and change Thumb count from 3 to 5 → the same single thumb remains. Forge builds the control from the shared meta, while only Playground consumes the argument.",
+   "size": "line",
+   "cause": "Playground control registered globally",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Switching the magnetic stops story to strict leaves its thumb between detents",
+   "where": "packages/ui/src/components/Slider/Slider.stories.tsx:74 (keptTo)",
+   "severity": "medium",
+   "scenario": "Open EvenMagneticStops at its initial value of 1.3 and select strict in the Snap control → the thumb and readout still show 1.3 between the 1× and 2× stops until the thumb is moved. The story should give the strict slider an initial value on a surviving stop when that control changes.",
+   "size": "function",
+   "cause": "story state ignores snap and stops",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Slider/Slider.stories.tsx"
+   ]
+  },
+  {
+   "id": "D50",
+   "claim": "The Thumb fit control has no effect in the ThumbFit story",
+   "where": "packages/ui/src/components/Slider/Slider.stories.tsx:253 (ThumbFit)",
+   "severity": "low",
+   "scenario": "Open ThumbFit and change its inherited Thumb fit control → both example sliders retain their hard-coded fit. The comparison should hide that control, as it always presents both settings.",
+   "size": "line",
+   "cause": "shared control overridden in both examples",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Inline readout values wrap onto separate lines and can strand their separator",
+   "where": "packages/ui/src/components/Slider/Slider.module.css:182 (.readoutInline)",
+   "severity": "medium",
+   "scenario": "Narrow the Pair story until the flex row can fit one numeric value but has to shrink the inline readout. The spaces around the slash are wrap opportunities, so the readout can wrap and leave a slash at a line edge. Inline placement promises the values in one line beside the track.",
+   "size": "design",
+   "cause": "inline readout allows normal whitespace wrapping",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     17
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/Slider/Slider.module.css"
+   ]
+  },
+  {
+   "id": "D52",
+   "claim": "A strict track shows a click cursor even when presses on it do nothing",
+   "where": "packages/ui/src/components/Slider/Slider.module.css:52 (strict track cursor)",
+   "severity": "low",
+   "scenario": "In Even Strict Stops, set Track Click to None. Hovering bare track still shows a pointer cursor, but clicking there does nothing. The same mismatch occurs on the curved strict track. The cursor should reflect whether the track takes a press.",
+   "fix": [
+    "packages/ui/src/components/Slider/SliderBody.tsx",
+    "packages/ui/src/components/Slider/sliderDrags.ts"
+   ],
+   "size": "function",
+   "cause": "cursor chosen from snap mode alone",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Adding a Playground thumb adds another infinite thumb instead of filling a finite gap",
+   "where": "packages/ui/src/components/Slider/Slider.stories.tsx:394 (withThumbInWidestGap)",
+   "severity": "medium",
+   "scenario": "In Playground, enable the endless high end, focus the high thumb, press End, then click Add. With values 0, 0.5 and Infinity, the gap from 0.5 to Infinity wins and its midpoint is Infinity, so the new thumb lands on top of the existing endless thumb. Add should fill a gap within the finite range.",
+   "size": "function",
+   "cause": "infinity sentinel included in finite midpoint calculation",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "The log-scale region story labels an endless endpoint as zero",
+   "where": "packages/ui/src/components/Slider/Slider.stories.tsx:292 (regionEdge)",
+   "severity": "low",
+   "scenario": "In Regions on a Log Scale, enable the endless high end. The upper region's endpoint is reported as Infinity by the slider, and trimNumber formats it as 0. The label reads like a fall to zero on a positive logarithmic track. It should identify the endless endpoint.",
+   "size": "line",
+   "cause": "finite-number formatter used for infinity",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Curved readouts can overlap after a theme changes their line-height offset, because the rows are not re-stacked",
+   "where": "packages/ui/src/components/Slider/Slider.module.css:413 (.reachProbe)",
+   "severity": "low",
+   "scenario": "On a 240px bottom arc spanning 120 degrees with 16px inset, use overhang fit, no labeled stops, and 58px by 10px block readouts at 40% and 60%. Set the readout font size to 12px and lower the theme's leading-tight token from 3 to 1 without rendering React again. Both readouts move 24px inward and can overlap while retaining the drops calculated at the wider radius. Their fixed block sizes stay the same and the probe omits the 1lh offset actually used without labels.",
+   "fix": [
+    "packages/ui/src/components/Slider/ReadoutsAlong.tsx"
+   ],
+   "size": "function",
+   "cause": "resize probe measures a different fallback than the readout transform",
+   "confidence": "sure",
+   "recurs": "D25",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    18
+   ],
+   "sources": {
+    "codex": [
+     15,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Inline readouts can squeeze the slider's track to zero width",
+   "where": "packages/ui/src/components/Slider/Slider.module.css:182 (.readoutInline)",
+   "severity": "medium",
+   "scenario": "Increase the Pair or ThreeStops story's displayed precision through a wider numeric domain, or use several unit-bearing readouts in a narrow property panel. The flex item can wrap at its slash separators despite the inline renderer's one-line layout contract. If the longest unbreakable value fills the row, the track can shrink to zero because its minimum width is zero.",
+   "fix": [
+    "packages/ui/src/components/Slider/Slider.module.css"
+   ],
+   "size": "design",
+   "cause": "no width allocation for the inline readout and track",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "A nested slider inherits the outer slider's per-instance dimensions",
+   "where": "packages/ui/src/components/Slider/Slider.module.css:5 (.root)",
+   "severity": "medium",
+   "scenario": "In the nested-region setup from Slider.stopLabels.browser.test.tsx, the outer Slider supplies thumbSize={40} and the inner Slider omits thumbSize. The nested thumb and rail inset use 40px and 20px respectively, while the same inner Slider rendered alone uses 14px and 7px. An outer trackHeight prop likewise changes the nested track's height. Per-instance props should size only their own slider.",
+   "fix": [
+    "packages/ui/src/components/Slider/Slider.module.css",
+    "packages/ui/src/components/Slider/SliderBody.tsx"
+   ],
+   "size": "design",
+   "cause": "per-instance metrics are written to inheriting theme variables",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    18
+   ],
+   "sources": {
+    "codex": [
+     16,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Editing the bounds can leave an even-spaced stops story showing a value its stops cannot reach",
+   "where": "packages/ui/src/components/Slider/Slider.stories.tsx:74 (keptTo)",
+   "severity": "low",
+   "scenario": "In EvenMagneticStops, raise Min from 0.25 to 1.2 while the initial thumb is at 1.3×. Only 2× and 4× remain as stops, so the even span starts at 2×. The thumb draws directly over 2× while the readout still says 1.3×. The controlled value should stay within the displayed span after the bounds change.",
+   "fix": [
+    "packages/ui/src/components/Slider/Slider.stories.tsx"
+   ],
+   "size": "function",
+   "cause": "story uses raw bounds instead of the effective even span",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    18
+   ],
+   "sources": {
+    "codex": [
+     16,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Inward curved readouts can cover thumbs across the track",
+   "where": "packages/ui/src/components/Slider/ReadoutsAlong.tsx:34 (ReadoutsAlong)",
+   "severity": "low",
+   "scenario": "Use an inward-facing ring around a compact dial with a 15px track radius and two dot thumbs opposite each other. With no stop labels the first row starts about 24px along the inward normal at default metrics. The thumb across the ring is 30px away and occupies roughly 23–37px along that normal. A readout at the first thumb can land directly on the other thumb. Readout placement should account for the thumb it crosses.",
+   "fix": [
+    "packages/ui/src/components/Slider/SliderBody.tsx",
+    "packages/ui/src/components/Slider/alongBox.ts"
+   ],
+   "size": "design",
+   "cause": "collision checking omits thumbs away from the readout's own anchor",
+   "confidence": "likely",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
   }
  ],
  "target": 1000,
  "parent": "ui.components.Slider",
  "lines": 961,
  "firstArea": "ui.components.Slider_1",
- "reviewAt": "17680a465421069f957a5bd749a6cff835ca4507",
+ "reviewAt": "1a8fb0375d6f97f6c1a32f7473baba6b74f23d51",
  "fixMoves": [
   {
    "run": 375,
@@ -1225,6 +1643,13 @@
    "from": "a746021177754f604e980e5eb0ef5475f557fd8b",
    "to": "45b391ab88d5c9c8dbe0e72aa21dfde4a1a6e582",
    "kept": 0.99
+  },
+  {
+   "after": 13,
+   "from": "17680a465421069f957a5bd749a6cff835ca4507",
+   "to": "1a8fb0375d6f97f6c1a32f7473baba6b74f23d51",
+   "kept": 0.987,
+   "gained": 1
   }
  ]
 }

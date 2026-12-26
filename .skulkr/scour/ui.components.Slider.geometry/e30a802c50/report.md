@@ -1,11 +1,11 @@
 # ui.components.Slider.geometry: saturation
 
-Repeated blind reviews of the area `ui.components.Slider.geometry` (21 files, 909 lines) at the frozen commit
+Repeated blind reviews of the area `ui.components.Slider.geometry` (22 files, 909 lines) at the frozen commit
 `e30a802c50`, with no fixes between them, from `claude`, `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Stopped: D29 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.18. `skulkr scour report ui.components.Slider.geometry` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.35, or 40 occasions have run.
+Stopped: D46 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.36. `skulkr scour report ui.components.Slider.geometry` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -26,6 +26,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   9 | codex  |        9 |   4 |       22 |  13 |   4 |       40.8 |   18.8 |    33.5% | $0.35 |    $0.21 |     1.5 |
 |  10 | codex  |        9 |   0 |       22 |   7 |   8 |       24.8 |    2.8 |    12.1% | $0.35 |    $0.23 |     1.6 |
 |  11 | codex  |        9 |   2 |       24 |   8 |   6 |       28.8 |    4.8 |    12.6% | $0.35 |    $0.23 |     1.4 |
+|  12 | codex  |       10 |  10 |       34 |  18 |   6 |       58.8 |   24.8 |    26.1% | $0.52 |    $0.17 |     3.1 |
+|  13 | codex  |       10 |   6 |       40 |  19 |  11 |       55.1 |   15.1 |    22.8% | $0.47 |    $0.16 |     2.8 |
+|  14 | codex  |       11 |   2 |       42 |  16 |  12 |       51.9 |    9.9 |    16.5% | $0.54 |    $0.17 |     3.3 |
+|  15 | codex  |        8 |   1 |       43 |  16 |  11 |       53.9 |   10.9 |    15.3% | $0.49 |    $0.17 |     2.6 |
+|  16 | codex  |       10 |   1 |       44 |  15 |  12 |       52.8 |    8.8 |    12.9% | $0.57 |    $0.18 |     3.7 |
 
 ## Estimates
 
@@ -34,9 +39,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         6 |       20 |       24.1 |    4.1 |    11.8% |       – |
-| all sources    | Chao2     |        11 |       24 |       11.0 |   80.0 |    76.9% |       – |
-| claude × codex | Chapman   |         – |       24 |      104.0 |   80.0 |        – |       0 |
+| codex          | Chao2     |         5 |       20 |       23.3 |    3.3 |     9.8% |       – |
+| all sources    | Chao2     |        16 |       44 |       16.0 |  160.0 |    78.4% |       – |
+| claude × codex | Chapman   |         – |       44 |      204.0 |  160.0 |        – |       0 |
 
 ## Defects
 
@@ -87,3 +92,23 @@ Each source's column counts the occasions that found the defect.
 | D41 | An off-center thumb grab can make a track endpoint unreachable                                                                                                     | packages/ui/src/components/Slider/thumbDrags.ts:51 (thumbRun)                                |     9 |      0 |     3 | medium   |
 | D42 | A region drag stopped by its neighbor can land both thumbs off the step grid                                                                                       | packages/ui/src/components/Slider/regionPlace.ts:142 (shiftedPair)                           |    11 |      0 |     1 | medium   |
 | D43 | A strict region drag can change the region's width                                                                                                                 | packages/ui/src/components/Slider/regionDrag.ts:43 (regionRun)                               |    11 |      0 |     1 | medium   |
+| D44 | A curved gradient leaves gaps and bright overlaps at sharp corners                                                                                                 | packages/ui/src/components/Slider/paintGradientCurve.tsx:84 (spannedBand)                    |    12 |      0 |     2 | medium   |
+| D45 | A split path can paint the wrong color at the start of its next subpath                                                                                            | packages/ui/src/components/Slider/paintGradientCurve.tsx:86 (spannedBand)                    |    12 |      0 |     4 | medium   |
+| D46 | A bare-track press on a ring can move the farther thumb                                                                                                            | packages/ui/src/components/Slider/sliderDrags.ts:77 (trackRun)                               |    12 |      0 |     5 | medium   |
+| D47 | A logarithmic region jumps back to its start when it meets the ordered spacing limit                                                                               | packages/ui/src/components/Slider/regionPlace.ts:192 (shiftedPair)                           |    12 |      0 |     4 | medium   |
+| D48 | Region drags can cross a neighbor that moves during the gesture                                                                                                    | packages/ui/src/components/Slider/regionDrag.ts:23 (regionRun)                               |    12 |      0 |     5 | medium   |
+| D49 | A region can jump back to its start at a temporary restriction in a dynamic bound                                                                                  | packages/ui/src/components/Slider/regionPlace.ts:61 (boundedReach)                           |    12 |      0 |     2 | medium   |
+| D50 | A shift-drag never marks its grabbed thumb active                                                                                                                  | packages/ui/src/components/Slider/sliderDrags.ts:111 (sliderDrags)                           |    12 |      0 |     1 | low      |
+| D51 | Curved thumb removal can trigger before the pointer clears customized ticks                                                                                        | packages/ui/src/components/Slider/sliderGeometry.ts:99 (reachOf)                             |    12 |      0 |     5 | medium   |
+| D52 | A one-segment gradient on a full ring has a degenerate gradient axis                                                                                               | packages/ui/src/components/Slider/paintGradientCurve.tsx:86 (spannedBand)                    |    12 |      0 |     5 | medium   |
+| D53 | A thumb pile near the middle of a ring is mistaken for a pile at the seam                                                                                          | packages/ui/src/components/Slider/thumbPile.ts:36 (thumbInPile)                              |    12 |      0 |     2 | medium   |
+| D54 | A free region cannot move when an outer thumb is already crossed                                                                                                   | packages/ui/src/components/Slider/regionPlace.ts:12 (regionLimits)                           |    13 |      0 |     1 | medium   |
+| D55 | An illegal magnetic landing suppresses the legal unsnapped region position                                                                                         | packages/ui/src/components/Slider/regionPlace.ts:188 (shiftedPair)                           |    13 |      0 |     2 | medium   |
+| D56 | Shift-all skips a legal step when the pointer is exactly at a rounding boundary                                                                                    | packages/ui/src/components/Slider/thumbDragValues.ts:169 (roundingPoints)                    |    13 |      0 |     2 | medium   |
+| D57 | A finite bound inside the endless gap lets a single-thumb drag emit infinity                                                                                       | packages/ui/src/components/Slider/thumbDragValues.ts:36 (draggedValue)                       |    13 |      0 |     3 | medium   |
+| D58 | A shift-all drag can cross a thumb inserted while the drag is open                                                                                                 | packages/ui/src/components/Slider/thumbDrags.ts:109 (shiftAllRun)                            |    13 |      0 |     1 | medium   |
+| D59 | Slider callbacks promise to preserve numeric subtypes that edits replace with plain numbers                                                                        | packages/ui/src/components/Slider/types.ts:174 (SliderProps)                                 |    13 |      0 |     1 | low      |
+| D60 | A region leaves its current magnetic stop while the pointer is still within snap distance                                                                          | packages/ui/src/components/Slider/placeTogether.ts:21 (placeTogether)                        |    14 |      0 |     1 | medium   |
+| D61 | A fine step can make a bounded group drag block the UI                                                                                                             | packages/ui/src/components/Slider/regionPlace.ts:145 (gridWalk)                              |    14 |      0 |     1 | high     |
+| D62 | A shift-all drag ignores bounds that are updated mid-drag on thumbs it still holds                                                                                 | packages/ui/src/components/Slider/thumbDrags.ts:114 (shiftAllRun)                            |    15 |      0 |     2 | medium   |
+| D63 | Clicking an unticked slider thumb can delete it without a drag                                                                                                     | packages/ui/src/components/Slider/thumbDrags.ts:88 (thumbRun)                                |    16 |      0 |     1 | medium   |

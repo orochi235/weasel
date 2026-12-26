@@ -6,6 +6,7 @@
   "packages/icons/src/icons.table.ts",
   "packages/icons/src/index.ts",
   "packages/icons/src/mark.ts",
+  "packages/icons/src/markHull.ts",
   "packages/icons/src/names.ts",
   "packages/icons/src/pbt.fixture.ts",
   "packages/icons/src/react.ts",
@@ -216,6 +217,66 @@
    "at": "2026-12-24T01:17:02.715Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.3191717,
+   "minutes": 1.9152,
+   "at": "2026-12-26T04:08:15.402Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.32542380000000004,
+   "minutes": 2.10895,
+   "at": "2026-12-26T04:11:50.308Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.3485055,
+   "minutes": 2.2916333333333334,
+   "at": "2026-12-26T04:14:23.845Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.3721586,
+   "minutes": 2.2303333333333333,
+   "at": "2026-12-26T04:16:53.222Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 23,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/23-codex.md",
+   "costUsd": 0.3989667,
+   "minutes": 2.5857,
+   "at": "2026-12-26T04:19:44.403Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -470,11 +531,15 @@
    "confidence": "likely",
    "firstOccasion": 9,
    "sightings": [
-    9
+    9,
+    22
    ],
    "sources": {
     "claude": [
      9
+    ],
+    "codex": [
+     22
     ]
    }
   },
@@ -744,6 +809,314 @@
      18
     ]
    }
+  },
+  {
+   "id": "D23",
+   "claim": "Smooth path commands (S/T) reflect the control point from a preceding curve of the wrong family",
+   "where": "packages/icons/src/markHull.ts:101 (pathPoints)",
+   "severity": "medium",
+   "scenario": "A mark uses `M2 10 Q5 2 8 10 S12 10 16 10`. SVG starts the smooth cubic with its first control at (8,10), keeping that segment flat. The hull parser reflects the preceding quadratic control to (11,18), so the cut erases the subject below the visible mark. A smooth quadratic after a cubic has the same problem in reverse.",
+   "size": "function",
+   "cause": "one reflected control shared by cubic and quadratic commands",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    21,
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     21,
+     22,
+     23
+    ]
+   },
+   "fix": [
+    "packages/icons/src/markHull.ts"
+   ]
+  },
+  {
+   "id": "D24",
+   "claim": "A fallback cut keeps the mark's paint color in the luminance mask",
+   "where": "packages/icons/src/mark.ts:98 (outlineCut)",
+   "severity": "medium",
+   "scenario": "A custom mark has a light secondary stroke, such as `<path transform=\"translate(1 1)\" stroke=\"#fff\" d=\"M2 10H18\"/>`. The transform selects the fallback, which copies the white stroke into the cut. In the SVG renderer's luminance mask, white preserves the subject, so the clearance on both sides of that stroke disappears. HUD's destination-out rendering still erases there.",
+   "size": "function",
+   "cause": "fallback preserves paint that overrides the cut group's black paint",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Dropping a variant during its registration notice exposes an unknown variant whose tables are still live",
+   "where": "packages/icons/src/variants.ts:71 (createVariants.load)",
+   "severity": "medium",
+   "scenario": "A subscriber uses a variant's first arriving glyph to close a picker and drops the variant with `provideVariants({}, { replace: true })`. The nested replacement notice reports `unknown` while the glyphs and namespace claim still exist. A subscriber handling that notice cannot immediately register a different owner's table for the now-dropped namespace. The release becomes available only after the original add notice returns.",
+   "size": "function",
+   "cause": "table registration notifies before its release is saved",
+   "confidence": "sure",
+   "recurs": "D1",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    21,
+    23
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     21,
+     23
+    ]
+   },
+   "fix": [
+    "packages/icons/src/variants.ts"
+   ]
+  },
+  {
+   "id": "D26",
+   "claim": "Replacing base tables and dropping a variant in the same update can throw a namespace conflict",
+   "where": "packages/icons/src/react/IconRegistryProvider.tsx:37 (useOwnedRegistry)",
+   "severity": "medium",
+   "scenario": "A provider switches icon packs. The old pack's loaded `extra` variant owns the `badges` namespace. One render removes `extra` from `variants` and supplies a new base table for `badges` from the new pack. The base-table effect runs before the variant effect drops `extra`, so `registry.add` throws even though the final prop set has only one owner for the namespace.",
+   "size": "function",
+   "cause": "base tables install before obsolete variant tables are released",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    23
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     23
+    ]
+   },
+   "fix": [
+    "packages/icons/src/react/IconRegistryProvider.tsx"
+   ]
+  },
+  {
+   "id": "D27",
+   "claim": "A pen lift (moveto) with no following segment enlarges the mark cut",
+   "where": "packages/icons/src/markHull.ts:130 (pathPoints)",
+   "severity": "low",
+   "scenario": "A custom mark path ends with a pen lift, such as `M5 10H15 M2 2`. SVG draws just the horizontal stroke. The hull parser includes and inflates the trailing move, leaving a roughly triangular cut that erases part of the subject well above the mark.",
+   "size": "function",
+   "cause": "move-only subpaths counted as ink",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    21,
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     21,
+     22,
+     23
+    ]
+   },
+   "fix": [
+    "packages/icons/src/markHull.ts"
+   ]
+  },
+  {
+   "id": "D28",
+   "claim": "Inline CSS transforms on mark markup are ignored by the hull cut, so the mark is drawn in a different place from its cutout",
+   "where": "packages/icons/src/mark.ts:71 (hullCut)",
+   "severity": "medium",
+   "scenario": "A custom mark drawn as `<path style=\"transform:translate(6px, 6px)\" d=\"M2 2h4\"/>` is translated by the SVG renderer. The hull is still computed at the original coordinates, so the subject is cut in the wrong place. A transform the hull cannot read should select the documented outline fallback, which retains the style.",
+   "size": "line",
+   "cause": "transform detection checks only presentation attributes",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "An explicit stroke width in the mark's markup defeats the clearance in the outline fallback cut",
+   "where": "packages/icons/src/mark.ts:97 (outlineCut)",
+   "severity": "medium",
+   "scenario": "A custom mark uses `<path transform=\"translate(1 1)\" stroke-width=\"2\" d=\"M4 10h12\"/>`. The transform selects the outline fallback, which leaves the cut path at width 2, exactly the painted stroke's width. A subject line crossing the mark reaches its edge with no clearance. The cut needs the explicit stroke width plus the clearance on both sides.",
+   "size": "function",
+   "cause": "per-element stroke width overrides the widened cut group",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21,
+    23
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21,
+     23
+    ]
+   },
+   "fix": [
+    "packages/icons/src/mark.ts"
+   ]
+  },
+  {
+   "id": "D30",
+   "claim": "Invisible SVG geometry in a mark is counted in the hull, enlarging the mark's cut",
+   "where": "packages/icons/src/mark.ts:79 (hullCut)",
+   "severity": "low",
+   "scenario": "Register an exported SVG mark with a 20×20 background rectangle carrying `fill=\"none\" stroke=\"none\"` ahead of a small visible path. The invisible rectangle goes into the hull and the cut erases the subject across the whole slot, when clearance should follow the visible mark.",
+   "size": "function",
+   "cause": "adding outline points without checking whether either paint draws ink",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "The fallback cut's clearance shrinks when the mark uses a scale transform, because the added stroke is scaled with it",
+   "where": "packages/icons/src/mark.ts:116 (markLayers)",
+   "severity": "low",
+   "scenario": "Compose a bookmark mark authored in a 40-unit coordinate system and fitted to its 20-unit frame with `<g transform=\"scale(.5)\">…</g>`, as supported by the documented outline fallback. The transform also scales the cut's inherited stroke width, so the subject is cleared by only 0.75 units beyond the visible mark at the default slot, half the intended 1.5-unit clearance.",
+   "size": "design",
+   "cause": "frame-space clearance applied in local coordinates",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "The hull cut for a mark with mitered joins is computed as if the joins were round, so it does not account for the miter corners",
+   "where": "packages/icons/src/mark.ts:80 (hullCut)",
+   "severity": "low",
+   "scenario": "Author a sharp chevron mark with `<path stroke-linejoin=\"miter\" d=\"M5 13L10 5L15 13\"/>`. The visible join projects further above the apex than half the stroke width. The hull grows the path by a round pen and never reads the join, so a subject stroke above the visible tip gets less clearance than a subject stroke beside an edge.",
+   "fix": [
+    "packages/icons/src/markHull.ts"
+   ],
+   "size": "design",
+   "cause": "all stroke envelopes modeled as round",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Registry subscribers are notified of a variant's glyphs while the variant's status still reports loading",
+   "where": "packages/icons/src/variants.ts:71 (createVariants)",
+   "severity": "low",
+   "scenario": "Subscribe before calling `loadVariant('all')` for a table containing a new glyph. The listener sees that glyph and its namespace owner in the registration notification while `variantState('all')` is still `loading`. The registry waits until a later promise callback to report `loaded`. A picker that keeps its loading state until the variant is ready receives the new entries and the old status in the same snapshot.",
+   "size": "function",
+   "cause": "table registration and successful settlement publish separately",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "The hull cut extends past butt caps, clearing more than the mark's stroke covers at open ends",
+   "where": "packages/icons/src/mark.ts:81 (hullCut)",
+   "severity": "low",
+   "scenario": "Use the core hollow triangle marker from packages/core/icons/marker.mjs as a mark. The triangle's mitered tip projects farther than half its stroke width, so inflating the centerline by a round pen puts the knockout boundary closer than the promised clearance. The same glyph's butt-capped stem is given extra clearance behind its flat end.",
+   "fix": [
+    "packages/icons/src/markHull.ts"
+   ],
+   "size": "design",
+   "cause": "round pen assumed for every cap and join",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "The outline fallback cut of a clipped mark is clipped too, so it cannot clear a band past the clip edge",
+   "where": "packages/icons/src/mark.ts:91 (outlineCut)",
+   "severity": "low",
+   "scenario": "Use a core nudge-anchor glyph from packages/core/icons/anchor.mjs as a mark. Its hatched block is clipped by a nested SVG viewport. A subject stroke just outside the block's edge survives right up to the hatch, because the outline cut keeps the same viewport and clips away the clearance beyond it.",
+   "fix": [
+    "packages/icons/src/mark.ts"
+   ],
+   "size": "design",
+   "cause": "growing the stroke before the original clip",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
   }
  ],
  "lines": 713,
@@ -755,9 +1128,18 @@
    "after": 10,
    "from": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
    "to": "504b66bbdd41a191e146a34b7f705d78be8b6074"
+  },
+  {
+   "id": "D14",
+   "run": null,
+   "verdict": "fixed",
+   "after": 18,
+   "from": "f0d5667c645d5b4a352e14b2f7f9482180462b95",
+   "to": "33a4f29a832d145b89f0f55f561ba4765a46dc28",
+   "changed": true
   }
  ],
- "reviewAt": "f0d5667c645d5b4a352e14b2f7f9482180462b95",
+ "reviewAt": "c76efe01da654c136635d6a0eeeda54afbe3da32",
  "fixMoves": [
   {
    "run": 136,
@@ -773,6 +1155,13 @@
    "from": "d84d80fcfa589fb171ac235343e319211b7f07c1",
    "to": "f0d5667c645d5b4a352e14b2f7f9482180462b95",
    "kept": 0.999
+  },
+  {
+   "after": 18,
+   "from": "33a4f29a832d145b89f0f55f561ba4765a46dc28",
+   "to": "c76efe01da654c136635d6a0eeeda54afbe3da32",
+   "kept": 0.768,
+   "gained": 1
   }
  ]
 }

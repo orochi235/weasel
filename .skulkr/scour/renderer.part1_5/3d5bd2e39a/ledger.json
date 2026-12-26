@@ -1,0 +1,332 @@
+{
+ "area": "renderer.part1_5",
+ "commit": "3d5bd2e39ae0321934c8853984eb746c0c203a9d",
+ "files": [
+  "packages/renderer/src/index.ts",
+  "packages/renderer/src/internal.ts",
+  "packages/renderer/src/markerCommands.ts",
+  "packages/renderer/src/markerStrokes.bench.ts",
+  "packages/renderer/src/math/patternSpace.ts",
+  "packages/renderer/src/mesh.ts",
+  "packages/renderer/src/meshPaint/bake.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.3448041,
+   "minutes": 2.7245333333333335,
+   "at": "2026-12-26T07:02:58.295Z",
+   "findings": 4
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.39265560000000005,
+   "minutes": 2.1631833333333335,
+   "at": "2026-12-26T07:05:12.835Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.47906099999999996,
+   "minutes": 2.8081,
+   "at": "2026-12-26T07:08:07.372Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5278856000000001,
+   "minutes": 2.8792166666666668,
+   "at": "2026-12-26T07:11:05.478Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.4011659,
+   "minutes": 1.99145,
+   "at": "2026-12-26T07:13:10.075Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.3684929,
+   "minutes": 1.8846,
+   "at": "2026-12-26T07:15:08.378Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Placed marker commands disagree with live rendering at rounded mid-marker vertices",
+   "where": "packages/renderer/src/markerCommands.ts:119 (placedMarkerCommands)",
+   "severity": "medium",
+   "scenario": "Put a mid marker on the middle vertex of an open two-segment path with a rounded corner. The helper passes the authored path to markerPlacements, which uses the corner expansion's anchor-source map to place one head per authored vertex. The live renderer expands the path in withCornersResolved before it passes the path to drawHeads. On that expanded path the source map is gone, so the two endpoints of the corner curve look like separate authored vertices and can each get a head. The helper and live rendering should agree on both the count and the placement.",
+   "fix": [
+    "packages/renderer/src/draw/pathPaint.ts",
+    "packages/renderer/src/draw/cornersResolved.ts"
+   ],
+   "size": "function",
+   "cause": "authored anchor mapping lost before live marker placement",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Exporting only own-paint marker commands loses fill-before-outline ordering",
+   "where": "packages/renderer/src/markerCommands.ts:123 (placedMarkerCommands)",
+   "severity": "medium",
+   "scenario": "Export a gradient stroke to PDF with a carried marker that has an opaque solid fill and a default line-painted outline. Live rendering draws the fill and then the outline. The PDF outline fallback draws the line-painted outline as part of strokeToPath first, then appends the helper's own-paint fill. The fill covers the inner half of the outline. The split export API needs to preserve the paint order of the head parts.",
+   "fix": [
+    "packages/pdf/src/strokeOps.ts",
+    "packages/stroke/src/strokeToPath.ts",
+    "packages/stroke/src/headParts.ts"
+   ],
+   "size": "design",
+   "cause": "grouping head draws by paint frame discards their compositing order",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The marker benchmark silently runs every case when the filter value is missing",
+   "where": "packages/renderer/src/markerStrokes.bench.ts:18 (arg)",
+   "severity": "low",
+   "scenario": "Run the documented fleet benchmark command with a trailing --only after the output path, such as when an unquoted filter variable expands to nothing. The missing value becomes an empty regular expression, so the benchmark appends samples for the entire matrix to the comparison file. A present --only with no value should fail before running or writing samples.",
+   "fix": [
+    "packages/renderer/src/markerStrokes.bench.ts"
+   ],
+   "size": "function",
+   "cause": "missing option values are treated as absent options",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Marker command helpers accept unresolved screen sizes as world sizes",
+   "where": "packages/renderer/src/markerCommands.ts:107 (placedMarkerCommands)",
+   "severity": "medium",
+   "scenario": "At 3× zoom, pass a width-2 stroke with `markerEnd: { key: 'dot', size: { px: 12 } }` to markerDrawCommands with the resolved width and the spaces returned by resolveStrokeLengths. Keeping the original stroke typechecks, and the helper's documentation describes passing those spaces. Uniform zoom produces empty spaces, and markerPlacements resolves the raw size at scale 1. The returned marker unit spans 36 screen pixels instead of 12. The parameter type should require the resolved stroke returned alongside the spaces.",
+   "fix": [
+    "packages/renderer/src/markerCommands.ts",
+    "packages/p-touch/src/lbx/shapes.ts",
+    "docs/guide/content/reference/04-drawing/01-draw-commands.md"
+   ],
+   "size": "design",
+   "cause": "resolved marker placement accepts unresolved marker refs",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The benchmark reports the upper middle sample as the median",
+   "where": "packages/renderer/src/markerStrokes.bench.ts:71 (sample reporting)",
+   "severity": "low",
+   "scenario": "Run with the default 40 samples. The printed time is the 21st fastest sample, while the median is the mean of the 20th and 21st. With the supported `--samples 2` the printed result is always the slower sample.",
+   "size": "line",
+   "cause": "upper-middle indexing for even sample counts",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A one-texel mesh bake samples a bounding-box corner",
+   "where": "packages/renderer/src/meshPaint/bake.ts:113 (bakeMesh)",
+   "severity": "low",
+   "scenario": "Call the exported `bakeMesh` with size 1 and a rectangular patch whose left corners are red and right corners are blue. The sole texel is red because its center at (0.5, 0.5) maps to the minimum x and y of the patch. The single sample should represent the middle of the box, where this patch is purple. A solid curved patch that covers its box center but misses the minimum-x/minimum-y corner can instead bake fully transparent.",
+   "size": "line",
+   "cause": "the forced one-texel span centers the sampling lattice between texels at size 1",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A nonempty mesh patch can disappear when it falls between bake texel centers",
+   "where": "packages/renderer/src/meshPaint/bake.ts:127 (bakeMesh)",
+   "severity": "medium",
+   "scenario": "Convert a ramp with hard breaks at 49.9% and 50.1% into a mesh using meshFromStops, giving the band between them a contrasting opaque color. In a 256-wide bake the bounding box spans 255 sample intervals and the closest centers are at 127/255 and 128/255. No center lies inside the band, so none of its triangles paints a texel. The band is absent even though it has positive area and can be visible when the bake is magnified.",
+   "fix": [
+    "packages/renderer/src/meshPaint/patchRaster.ts",
+    "packages/renderer/src/meshPaint/meshShader.ts"
+   ],
+   "size": "design",
+   "cause": "center-only sampling drops subtexel patches",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A zero-width outline produces a marker command with no ink",
+   "where": "packages/renderer/src/markerCommands.ts:71 (drawsFor)",
+   "severity": "low",
+   "scenario": "Give an unpainted stroke a marker with fill set to 'none' and a red outline whose width is 0, for example to turn the outline off. placedMarkerCommands still emits a group in 'own' mode because drawsFor tests the paint and outline object but does not test the effective width. The renderer skips the zero-width stroke, so callers checking for actual marker draws get a false positive. The P-touch rectangle exporter uses that check to choose between an editable native rectangle and a raster fallback.",
+   "fix": [
+    "packages/renderer/src/markerCommands.ts"
+   ],
+   "size": "line",
+   "cause": "outline admitted without checking whether its width paints",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The benchmark can consume the next flag as the output filename when the output value is missing",
+   "where": "packages/renderer/src/markerStrokes.bench.ts:19 (arg)",
+   "severity": "low",
+   "scenario": "Run the benchmark with an accidentally empty unquoted output variable before --samples 1. It treats --samples as the filename and appends results to a file named --samples. If --out is last with its value missing, the run instead exits successfully without writing the requested results. A present flag that requires a value should reject the invocation before measuring.",
+   "fix": [
+    "packages/renderer/src/markerStrokes.bench.ts"
+   ],
+   "size": "function",
+   "cause": "unchecked positional lookup for option values",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Marker paint is cached before its bounds conversion is available",
+   "where": "packages/renderer/src/markerCommands.ts:28 (resolvePaint), packages/renderer/src/markerCommands.ts:61 (shapeDrawsFor)",
+   "severity": "medium",
+   "scenario": "Load a document whose carried arrowhead has its own bounds-relative mesh gradient, with the mesh kind declared through a lazy loader. On the first draw, commandPaint starts the load and returns the paint with its bounds coordinates still unconverted. shapeDrawsFor calls that resolved, so cachedMarkerHeads retains the command for the same path and stroke. When the mesh kind lands, the renderer redraws the cached command with the unconverted 0–1 patch instead of mapping it over the arrowhead's box. A head first drawn after registration gets the correctly converted paint.",
+   "fix": [
+    "packages/renderer/src/cache/markerCommandCache.ts",
+    "packages/renderer/src/paintToLocalUnits.ts"
+   ],
+   "size": "function",
+   "cause": "unresolved bounds mapping marked cacheable",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "renderer.part1",
+ "lines": 556
+}

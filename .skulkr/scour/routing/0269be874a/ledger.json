@@ -9,20 +9,12 @@
   "packages/routing/src/eligibility/exclusive.ts",
   "packages/routing/src/eligibility/index.ts",
   "packages/routing/src/eligibility/rule.ts",
+  "packages/routing/src/eligibility/rule.typetest.ts",
   "packages/routing/src/eligibility/ruleCtx.ts",
   "packages/routing/src/index.ts",
   "packages/routing/src/ingestion/ingestItems.ts",
   "packages/routing/src/internal.ts",
   "packages/routing/src/kitSettings.ts",
-  "packages/routing/src/menus/MenuHostContext.tsx",
-  "packages/routing/src/menus/compoundRows.ts",
-  "packages/routing/src/menus/menuHost.ts",
-  "packages/routing/src/menus/paths.ts",
-  "packages/routing/src/menus/pickMenu.ts",
-  "packages/routing/src/menus/resolveMenu.ts",
-  "packages/routing/src/menus/separators.ts",
-  "packages/routing/src/menus/types.ts",
-  "packages/routing/src/menus/valueRows.ts",
   "packages/routing/src/pbt.fixture.ts",
   "packages/routing/src/react.ts",
   "packages/routing/src/testing/registerAction.tsx",
@@ -283,6 +275,66 @@
    "at": "2026-12-22T22:27:05.226Z",
    "matcher": "claude-opus-5-6",
    "findings": 8
+  },
+  {
+   "n": 24,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/24-codex.md",
+   "costUsd": 0.49682940000000003,
+   "minutes": 3.22285,
+   "at": "2026-12-26T03:48:31.144Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 25,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/25-codex.md",
+   "costUsd": 0.4186759,
+   "minutes": 1.8948833333333333,
+   "at": "2026-12-26T03:50:36.567Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 26,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/26-codex.md",
+   "costUsd": 0.4367656,
+   "minutes": 2.024966666666667,
+   "at": "2026-12-26T03:52:47.270Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 27,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/27-codex.md",
+   "costUsd": 0.4996319,
+   "minutes": 2.6098500000000002,
+   "at": "2026-12-26T03:55:41.779Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 28,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/28-codex.md",
+   "costUsd": 0.460613,
+   "minutes": 2.2979166666666666,
+   "at": "2026-12-26T03:58:07.538Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
   }
  ],
  "defects": [
@@ -352,6 +404,10 @@
      1,
      19
     ]
+   },
+   "movedTo": {
+    "area": "routing.menus",
+    "id": "D1"
    }
   },
   {
@@ -380,6 +436,10 @@
     "codex": [
      21
     ]
+   },
+   "movedTo": {
+    "area": "routing.menus",
+    "id": "D2"
    }
   },
   {
@@ -442,6 +502,10 @@
      12,
      15
     ]
+   },
+   "movedTo": {
+    "area": "routing.menus",
+    "id": "D3"
    }
   },
   {
@@ -579,6 +643,10 @@
      7,
      12
     ]
+   },
+   "movedTo": {
+    "area": "routing.menus",
+    "id": "D4"
    }
   },
   {
@@ -611,6 +679,10 @@
      22,
      23
     ]
+   },
+   "movedTo": {
+    "area": "routing.menus",
+    "id": "D5"
    }
   },
   {
@@ -630,6 +702,10 @@
     "claude": [
      7
     ]
+   },
+   "movedTo": {
+    "area": "routing.menus",
+    "id": "D6"
    }
   },
   {
@@ -654,6 +730,10 @@
      8,
      14
     ]
+   },
+   "movedTo": {
+    "area": "routing.menus",
+    "id": "D7"
    }
   },
   {
@@ -676,6 +756,10 @@
     "claude": [
      11
     ]
+   },
+   "movedTo": {
+    "area": "routing.menus",
+    "id": "D8"
    }
   },
   {
@@ -802,7 +886,11 @@
    "fix": [
     "packages/routing/src/menus/resolveMenu.ts",
     "packages/routing/src/menus/compoundRows.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "routing.menus",
+    "id": "D9"
+   }
   },
   {
    "id": "D21",
@@ -832,7 +920,11 @@
    },
    "fix": [
     "packages/routing/src/menus/resolveMenu.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "routing.menus",
+    "id": "D10"
+   }
   },
   {
    "id": "D22",
@@ -858,7 +950,11 @@
    },
    "fix": [
     "packages/routing/src/menus/resolveMenu.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "routing.menus",
+    "id": "D11"
+   }
   },
   {
    "id": "D23",
@@ -877,6 +973,10 @@
     "codex": [
      17
     ]
+   },
+   "movedTo": {
+    "area": "routing.menus",
+    "id": "D12"
    }
   },
   {
@@ -929,6 +1029,10 @@
      19,
      20
     ]
+   },
+   "movedTo": {
+    "area": "routing.menus",
+    "id": "D13"
    }
   },
   {
@@ -1015,7 +1119,11 @@
    },
    "fix": [
     "packages/routing/src/menus/menuHost.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "routing.menus",
+    "id": "D14"
+   }
   },
   {
    "id": "D29",
@@ -1042,7 +1150,11 @@
    "fix": [
     "packages/routing/src/menus/pickMenu.ts",
     "packages/routing/src/menus/resolveMenu.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "routing.menus",
+    "id": "D15"
+   }
   },
   {
    "id": "D30",
@@ -1098,7 +1210,11 @@
    },
    "fix": [
     "packages/routing/src/menus/compoundRows.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "routing.menus",
+    "id": "D16"
+   }
   },
   {
    "id": "D32",
@@ -1166,6 +1282,10 @@
     "codex": [
      18
     ]
+   },
+   "movedTo": {
+    "area": "routing.menus",
+    "id": "D17"
    }
   },
   {
@@ -1188,6 +1308,10 @@
     "codex": [
      18
     ]
+   },
+   "movedTo": {
+    "area": "routing.menus",
+    "id": "D18"
    }
   },
   {
@@ -1210,6 +1334,10 @@
     "codex": [
      18
     ]
+   },
+   "movedTo": {
+    "area": "routing.menus",
+    "id": "D19"
    }
   },
   {
@@ -1233,6 +1361,10 @@
     "codex": [
      18
     ]
+   },
+   "movedTo": {
+    "area": "routing.menus",
+    "id": "D20"
    }
   },
   {
@@ -1365,6 +1497,10 @@
     "codex": [
      18
     ]
+   },
+   "movedTo": {
+    "area": "routing.menus",
+    "id": "D21"
    }
   },
   {
@@ -1389,6 +1525,10 @@
      19,
      20
     ]
+   },
+   "movedTo": {
+    "area": "routing.menus",
+    "id": "D22"
    }
   },
   {
@@ -1472,6 +1612,10 @@
     "codex": [
      20
     ]
+   },
+   "movedTo": {
+    "area": "routing.menus",
+    "id": "D23"
    }
   },
   {
@@ -1491,6 +1635,10 @@
     "codex": [
      20
     ]
+   },
+   "movedTo": {
+    "area": "routing.menus",
+    "id": "D24"
    }
   },
   {
@@ -1510,6 +1658,10 @@
     "codex": [
      21
     ]
+   },
+   "movedTo": {
+    "area": "routing.menus",
+    "id": "D25"
    }
   },
   {
@@ -1529,6 +1681,10 @@
     "codex": [
      21
     ]
+   },
+   "movedTo": {
+    "area": "routing.menus",
+    "id": "D26"
    }
   },
   {
@@ -1548,6 +1704,10 @@
     "codex": [
      21
     ]
+   },
+   "movedTo": {
+    "area": "routing.menus",
+    "id": "D27"
    }
   },
   {
@@ -1622,6 +1782,10 @@
      22,
      23
     ]
+   },
+   "movedTo": {
+    "area": "routing.menus",
+    "id": "D28"
    }
   },
   {
@@ -1645,6 +1809,10 @@
     "codex": [
      22
     ]
+   },
+   "movedTo": {
+    "area": "routing.menus",
+    "id": "D29"
    }
   },
   {
@@ -1712,6 +1880,10 @@
     "codex": [
      22
     ]
+   },
+   "movedTo": {
+    "area": "routing.menus",
+    "id": "D30"
    }
   },
   {
@@ -1736,6 +1908,10 @@
     "codex": [
      22
     ]
+   },
+   "movedTo": {
+    "area": "routing.menus",
+    "id": "D31"
    }
   },
   {
@@ -1799,6 +1975,10 @@
     "codex": [
      23
     ]
+   },
+   "movedTo": {
+    "area": "routing.menus",
+    "id": "D32"
    }
   },
   {
@@ -1819,6 +1999,10 @@
     "codex": [
      23
     ]
+   },
+   "movedTo": {
+    "area": "routing.menus",
+    "id": "D33"
    }
   },
   {
@@ -1857,6 +2041,330 @@
    "sources": {
     "codex": [
      23
+    ]
+   },
+   "movedTo": {
+    "area": "routing.menus",
+    "id": "D34"
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "A capability selector can make the exclusivity check hide a real binding conflict",
+   "where": "packages/routing/src/eligibility/exclusive.ts:157 (capabilityTerms)",
+   "severity": "medium",
+   "scenario": "A selector assembled from `const cap = { in: ['scene.edit'] as const, not: 'scene.edit' as const }` passes the declared type as `{ capability: cap }`. In a mode that allows `scene.edit`, both it and `{ capability: 'scene.edit' }` evaluate true. The conflict checker calls them exclusive because it interprets the first selector as forbidding the tag.",
+   "fix": [
+    "packages/routing/src/eligibility/rule.ts"
+   ],
+   "size": "design",
+   "cause": "overlapping capability variants with different precedence in the evaluator and prover",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    25,
+    27,
+    28
+   ],
+   "sources": {
+    "codex": [
+     24,
+     25,
+     27,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "Editing a pointer snapshot in place bypasses the store's change notification",
+   "where": "packages/routing/src/ambient/PointerContext.tsx:48 (createPointerStore)",
+   "severity": "medium",
+   "scenario": "A consumer reads `store.get()`, adjusts its `world.x` to snap a drop point, and calls `store.set(pos)` to publish the adjustment. The read returns the store's own writable object, so the adjustment has already changed the snapshot and `set` skips both notification and the version increment. Other readers can keep rendering the old position.",
+   "size": "design",
+   "cause": "mutable public type for an external store's shared snapshot",
+   "confidence": "sure",
+   "recurs": "D46",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    25,
+    26,
+    27,
+    28
+   ],
+   "sources": {
+    "codex": [
+     24,
+     25,
+     26,
+     27,
+     28
+    ]
+   },
+   "fix": [
+    "packages/routing/src/ambient/PointerContext.tsx"
+   ]
+  },
+  {
+   "id": "D68",
+   "claim": "Canvas coordinate conversion leaves ancestor scale in the coordinates of an SVG element",
+   "where": "packages/routing/src/viewport/clientToCanvas.ts:23 (layoutBoxOf)",
+   "severity": "medium",
+   "scenario": "Pass an outer SVG laid out at 200 × 100 CSS pixels under an ancestor with `scale(2)` to the documented canvas/SVG box helpers. The SVG has no offset dimensions, so `shownLayoutOf` supplies scale 1 and the layout box reads 400 × 200. A client point 100 pixels from the SVG's left edge maps to local x=100 instead of x=50. The labkit loupe already compensates for this case in its own SVG measurement path.",
+   "fix": [
+    "packages/gestures/src/ui/clientScale.ts",
+    "packages/routing/src/viewport/clientToCanvas.ts"
+   ],
+   "size": "function",
+   "cause": "missing SVG layout dimensions in the scale calculation",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    25,
+    26,
+    27,
+    28
+   ],
+   "sources": {
+    "codex": [
+     24,
+     25,
+     26,
+     27,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "Element size keeps measuring the old ref target when only the child commits",
+   "where": "packages/routing/src/viewport/useElementSize.ts:52 (elementSizeStore.follow)",
+   "severity": "medium",
+   "scenario": "A parent calls `useElementSize(ref)` and passes the ref to a child that uses local state to replace a 200px div with a 400px div. React updates the ref in the child commit while the parent and its layout effect can stay idle. The observer stays attached to the original div, and even a resize delivery for the removed div measures the old element. The reported size can stay stale until an unrelated parent commit.",
+   "size": "design",
+   "cause": "ref changes outside the measuring component's commits are invisible to its subscription",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    25,
+    26,
+    27,
+    28
+   ],
+   "sources": {
+    "codex": [
+     24,
+     25,
+     26,
+     27,
+     28
+    ]
+   },
+   "fix": [
+    "packages/routing/src/viewport/useElementSize.ts"
+   ]
+  },
+  {
+   "id": "D70",
+   "claim": "Element size counts the scrollbar gutter as usable content",
+   "where": "packages/routing/src/viewport/useElementSize.ts:41 (elementSizeStore.measure)",
+   "severity": "medium",
+   "scenario": "Observe a 300px-wide div without padding or border on a system with classic scrollbars. Its contents grow and a 15px vertical scrollbar appears. The content-box observer can report the new 285px width, but the hook discards its measurement and recomputes 300px from the border box, so a consumer sizing its drawing to the content still sees 300px.",
+   "size": "function",
+   "cause": "deriving observed content size from the border box without subtracting scrollbar space",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    25,
+    26,
+    27,
+    28
+   ],
+   "sources": {
+    "codex": [
+     24,
+     25,
+     26,
+     27,
+     28
+    ]
+   },
+   "fix": [
+    "packages/routing/src/viewport/useElementSize.ts",
+    "packages/routing/src/viewport/clientToCanvas.ts"
+   ]
+  },
+  {
+   "id": "D71",
+   "claim": "The selection API documents a range order that the implementation does not use",
+   "where": "packages/routing/src/vocabulary.ts:52 (SelectionApi.applyClick)",
+   "severity": "low",
+   "scenario": "In a scene with paint order A, B, C, set the selection to C, A, then Shift-click C without a `between` callback. The documented selection-order walk would contain A and C. Editing's `createSelection` walks the scene's render order and includes B as well. A standalone `useSelection` without a configured order instead replaces the selection with C.",
+   "size": "line",
+   "cause": "stale fallback-order documentation",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    26,
+    28
+   ],
+   "sources": {
+    "codex": [
+     24,
+     26,
+     28
+    ]
+   },
+   "fix": [
+    "packages/routing/src/vocabulary.ts"
+   ]
+  },
+  {
+   "id": "D72",
+   "claim": "A republished selection can change without a React update",
+   "where": "packages/routing/src/ambient/SelectionContext.tsx:39 (publishedOf)",
+   "severity": "medium",
+   "scenario": "A consumer calls `publishSelection(ids)`, then reuses its mutable selection buffer by replacing one id and calls `publishSelection(ids)` again. The content string changes and the claim store emits, but the provider memoizes its context on the same ids and kinds references. A memoized selection count or list can stay stale even after the publish. Published content should update consumers and stay stable between publishes.",
+   "size": "line",
+   "cause": "claims retain caller-owned arrays as snapshots",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    28
+   ],
+   "sources": {
+    "codex": [
+     25,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "Layout measurement discards known offset sizes when a client rect omits its dimensions",
+   "where": "packages/routing/src/viewport/clientToCanvas.ts:25 (layoutBoxOf)",
+   "severity": "low",
+   "scenario": "Pass a supported `ShownElement` adapter exposing `offsetWidth: 300` and `offsetHeight: 150` with a position-only client rect. The layout helper has both known sizes, but `layoutBoxOf` substitutes zero for each omitted client dimension and returns 0 × 0. It should use the available layout dimensions.",
+   "size": "line",
+   "cause": "absent client dimensions are treated as measured zeros",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "Canvas coordinates run in the wrong direction under a mirrored ancestor",
+   "where": "packages/routing/src/viewport/clientToCanvas.ts:75 (clientToCanvas)",
+   "severity": "medium",
+   "scenario": "A host mirrors a 200 px canvas with `scaleX(-1)`. Ten client pixels from the left edge correspond to local x = 190. The scale derived from the bounding rect is positive, so routing maps the pointer to x = 10. The inverse helper makes the same orientation error when placing an overlay.",
+   "fix": [
+    "packages/gestures/src/ui/clientScale.ts"
+   ],
+   "size": "design",
+   "cause": "a bounding-box ratio loses axis orientation",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    27,
+    28
+   ],
+   "sources": {
+    "codex": [
+     25,
+     27,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "A capability selector accepts two tests at once and silently discards one of them",
+   "where": "packages/routing/src/eligibility/rule.ts:13 (Selector)",
+   "severity": "medium",
+   "scenario": "Set capability to { in: ['scene.edit'], not: 'anchors.edit' }, which typechecks. In a mode allowing both tags, evaluation passes because checkCapability takes only the in branch. The exclusivity prover instead reads not and can suppress a conflict with a binding requiring anchors.edit. The type should reject a selector that combines these alternatives.",
+   "fix": [
+    "packages/routing/src/eligibility/rule.ts",
+    "packages/routing/src/eligibility/exclusive.ts"
+   ],
+   "size": "design",
+   "cause": "overlapping capability variants and inconsistent branch order",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26,
+    27,
+    28
+   ],
+   "sources": {
+    "codex": [
+     26,
+     27,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "A mode selector accepts two alternatives at once and silently ignores the inclusion list",
+   "where": "packages/routing/src/eligibility/rule.ts:12 (Selector)",
+   "severity": "medium",
+   "scenario": "A binding can declare mode: { in: ['normal', 'draw'], not: 'draw' } to limit it to normal mode. This typechecks, but checkMode returns true in any mode except draw, including a separate presentation mode. The type should reject the mixed shape and require a conjunction of two leaves.",
+   "fix": [
+    "packages/routing/src/eligibility/rule.ts"
+   ],
+   "size": "design",
+   "cause": "overlapping mode variants",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26,
+    27,
+    28
+   ],
+   "sources": {
+    "codex": [
+     26,
+     27,
+     28
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "The selection click documentation states the wrong mode for applyClick",
+   "where": "packages/routing/src/vocabulary.ts:47 (SelectionApi.applyClick)",
+   "severity": "low",
+   "scenario": "A consumer following the documented multi mode gets a type error because SelectionMode calls it multiple. With multiple selected and no between callback, the docs also say the range walks the selection's own order. The editing implementation actually walks the configured order or scene paint order and can select items absent from the current selection.",
+   "fix": [
+    "packages/routing/src/vocabulary.ts"
+   ],
+   "size": "line",
+   "cause": "stale selection API documentation",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26,
+    28
+   ],
+   "sources": {
+    "codex": [
+     26,
+     28
     ]
    }
   }
@@ -1933,7 +2441,7 @@
    "changed": false
   }
  ],
- "reviewAt": "9a1ce943b1ea94961ee50097f7e1002c5ade1460",
+ "reviewAt": "fbd544b8e4d7b0770e6d46f2d0e6b05dfa70ee51",
  "spotTried": [
   "D5"
  ],
@@ -1957,6 +2465,13 @@
    "after": 21,
    "from": "89fbfcaca877cc8f2264bd26b583e4e6a0908f9e",
    "to": "e0b017fb09d8f04a6efa24dadd5a6abe4546d3cb",
+   "changed": true
+  },
+  {
+   "run": 1148,
+   "after": 23,
+   "from": "9a1ce943b1ea94961ee50097f7e1002c5ade1460",
+   "to": "fbd544b8e4d7b0770e6d46f2d0e6b05dfa70ee51",
    "changed": true
   }
  ],

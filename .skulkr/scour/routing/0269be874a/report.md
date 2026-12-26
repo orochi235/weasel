@@ -1,11 +1,11 @@
 # routing: saturation
 
-Repeated blind reviews of the area `routing` (27 files, 3449 lines) at the frozen commit
+Repeated blind reviews of the area `routing` (19 files, 3449 lines) at the frozen commit
 `0269be874a`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.10. `skulkr scour report routing` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.35, or 40 occasions have run.
+Stopped: D67 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.38. `skulkr scour report routing` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -38,6 +38,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  21 | codex  |       16 |   3 |       51 |  23 |   7 |       87.0 |   36.0 |    18.6% | $0.65 |    $0.37 |     2.4 |
 |  22 | codex  |       10 |   9 |       60 |  32 |   7 |      129.8 |   69.8 |    24.1% | $0.45 |    $0.32 |     1.8 |
 |  23 | codex  |        8 |   5 |       65 |  34 |  10 |      120.3 |   55.3 |    23.8% | $0.37 |    $0.30 |     1.2 |
+|  24 | codex  |        6 |   6 |       71 |  40 |  10 |      147.7 |   76.7 |    27.0% | $0.50 |    $0.29 |     3.2 |
+|  25 | codex  |        8 |   3 |       74 |  38 |  15 |      120.2 |   46.2 |    24.0% | $0.42 |    $0.28 |     1.9 |
+|  26 | codex  |        7 |   3 |       77 |  40 |  12 |      141.1 |   64.1 |    24.3% | $0.44 |    $0.27 |     2.0 |
+|  27 | codex  |        8 |   0 |       77 |  37 |  14 |      124.1 |   47.1 |    21.3% | $0.50 |    $0.28 |     2.6 |
+|  28 | codex  |        9 |   0 |       77 |  35 |  12 |      126.2 |   49.2 |    19.0% | $0.46 |    $0.29 |     2.3 |
 
 ## Estimates
 
@@ -46,9 +51,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         2 |       15 |       22.6 |    7.6 |    33.5% |       – |
-| all sources    | Chao2     |        23 |       65 |       23.0 |  204.0 |    75.8% |       – |
-| codex × claude | Chapman   |         – |       65 |      269.0 |  204.0 |        – |       2 |
+| codex          | Chao2     |         5 |       12 |       12.2 |    0.2 |     1.2% |       – |
+| all sources    | Chao2     |        28 |       77 |       28.0 |  252.0 |    76.6% |       – |
+| codex × claude | Chapman   |         – |       77 |      329.0 |  252.0 |        – |       2 |
 
 ## Defects
 
@@ -121,3 +126,15 @@ Each source's column counts the occasions that found the defect.
 | D63 | An alias to a compound preference loses the exemption that keeps the target's self-enabling field usable                                         | packages/routing/src/menus/resolveMenu.ts:232 (rowsOf)                                                                             |    23 |     1 |      0 | medium   |
 | D64 | Content-box measurements round a fractional layout size when a transform flattens an axis                                                        | packages/routing/src/viewport/clientToCanvas.ts:24 (layoutBoxOf)                                                                   |    23 |     1 |      0 | low      |
 | D65 | A live menu definition that fails while being defined can leave a registration that can never be released                                        | packages/routing/src/menus/menuHost.ts:126 (hostOver)                                                                              |    23 |     1 |      0 | medium   |
+| D66 | A capability selector can make the exclusivity check hide a real binding conflict                                                                | packages/routing/src/eligibility/exclusive.ts:157 (capabilityTerms)                                                                |    24 |     4 |      0 | medium   |
+| D67 | Editing a pointer snapshot in place bypasses the store's change notification                                                                     | packages/routing/src/ambient/PointerContext.tsx:48 (createPointerStore)                                                            |    24 |     5 |      0 | medium   |
+| D68 | Canvas coordinate conversion leaves ancestor scale in the coordinates of an SVG element                                                          | packages/routing/src/viewport/clientToCanvas.ts:23 (layoutBoxOf)                                                                   |    24 |     5 |      0 | medium   |
+| D69 | Element size keeps measuring the old ref target when only the child commits                                                                      | packages/routing/src/viewport/useElementSize.ts:52 (elementSizeStore.follow)                                                       |    24 |     5 |      0 | medium   |
+| D70 | Element size counts the scrollbar gutter as usable content                                                                                       | packages/routing/src/viewport/useElementSize.ts:41 (elementSizeStore.measure)                                                      |    24 |     5 |      0 | medium   |
+| D71 | The selection API documents a range order that the implementation does not use                                                                   | packages/routing/src/vocabulary.ts:52 (SelectionApi.applyClick)                                                                    |    24 |     3 |      0 | low      |
+| D72 | A republished selection can change without a React update                                                                                        | packages/routing/src/ambient/SelectionContext.tsx:39 (publishedOf)                                                                 |    25 |     2 |      0 | medium   |
+| D73 | Layout measurement discards known offset sizes when a client rect omits its dimensions                                                           | packages/routing/src/viewport/clientToCanvas.ts:25 (layoutBoxOf)                                                                   |    25 |     1 |      0 | low      |
+| D74 | Canvas coordinates run in the wrong direction under a mirrored ancestor                                                                          | packages/routing/src/viewport/clientToCanvas.ts:75 (clientToCanvas)                                                                |    25 |     3 |      0 | medium   |
+| D75 | A capability selector accepts two tests at once and silently discards one of them                                                                | packages/routing/src/eligibility/rule.ts:13 (Selector)                                                                             |    26 |     3 |      0 | medium   |
+| D76 | A mode selector accepts two alternatives at once and silently ignores the inclusion list                                                         | packages/routing/src/eligibility/rule.ts:12 (Selector)                                                                             |    26 |     3 |      0 | medium   |
+| D77 | The selection click documentation states the wrong mode for applyClick                                                                           | packages/routing/src/vocabulary.ts:47 (SelectionApi.applyClick)                                                                    |    26 |     2 |      0 | low      |

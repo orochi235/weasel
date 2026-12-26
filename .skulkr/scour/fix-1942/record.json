@@ -1,0 +1,437 @@
+{
+ "run": 1942,
+ "areas": [
+  {
+   "area": "core.interactions.actions.part2",
+   "ledgerCommit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+   "size": 29,
+   "batches": [
+    {
+     "n": 1,
+     "on": "f7d46da3e008559ed20f60bbebd71c9a0a938cc2",
+     "defects": [
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/edit/nudge.ts",
+        "packages/editing/src/actions/transformAgain/transformSelection.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/planeInput.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/clone/action.ts",
+        "packages/editing/src/actions/move/action.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/planeInput.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/planeInput.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/dispatcher/deferredStart.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/planeInput.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/planeInput.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/planeInput.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/edit/nudge.ts",
+        "packages/editing/src/actions/move/action.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/transformFinish.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/transformFinish.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/transformFinish.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/transformFinish.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/moveNodes.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/moveNodes.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] (scour): fixed 0d5526fe21 (guided)",
+       "sha": "0d5526fe21"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] (scour): fixed cb8d01acdc (guided)",
+       "sha": "cb8d01acdc"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] (scour): fixed cbf8cc94db (guided)",
+       "sha": "cbf8cc94db"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] (scour): fixed cbf8cc94db (guided)",
+       "sha": "cbf8cc94db"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] (scour): fixed a197a0534d (guided)",
+       "sha": "a197a0534d"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] (scour): fixed a197a0534d (guided)",
+       "sha": "a197a0534d"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] (scour): fixed a197a0534d (guided)",
+       "sha": "a197a0534d"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] (scour): fixed a197a0534d (guided)",
+       "sha": "a197a0534d"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] (scour): fixed a197a0534d (guided)",
+       "sha": "a197a0534d"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] (scour): fixed e3215ce83e (guided)",
+       "sha": "e3215ce83e"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] (scour): fixed 8365806365 (guided)",
+       "sha": "8365806365"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] (scour): fixed 8365806365 (guided)",
+       "sha": "8365806365"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] (scour): fixed 8365806365 (guided)",
+       "sha": "8365806365"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] (scour): fixed dbfb8dca20 (guided)",
+       "sha": "dbfb8dca20"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] (scour): fixed 953aa43bf6 (guided)",
+       "sha": "953aa43bf6"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] (scour): fixed 49114d6127 (guided)",
+       "sha": "49114d6127"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour1942-core.interactions.actions.part2-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 20.9443,
+     "guided": true
+    },
+    {
+     "n": 2,
+     "on": "0d5526fe212932b2f37ef013944717115b04b762",
+     "defects": [
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/resolvePreviews.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/resolvePreviews.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/resolvePreviews.ts",
+        "packages/routing/src/interactions/actions/invoker.ts",
+        "packages/core/src/canvas/drawEnvelope.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/pathCommands/pathNodes.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/pathCommands/pathNodes.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/move/commit/geometryData.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/resizeOptions.ts",
+        "packages/core/src/interactions/actions/rotateOptions.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/spatialReference.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/testUtils.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/transform-again/memory.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/operands.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/useActionSet.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/interactions/actions/ActionsProvider.tsx",
+        "packages/routing/src/interactions/actions/registry.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] (scour): fixed 4fc116ca9e (guided)",
+       "sha": "4fc116ca9e"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed 4fc116ca9e (guided)",
+       "sha": "4fc116ca9e"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] (scour): fixed 49906b857e (guided)",
+       "sha": "49906b857e"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] (scour): fixed 2dc18f7ab1 (guided)",
+       "sha": "2dc18f7ab1"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] (scour): fixed 327f681730 (guided)",
+       "sha": "327f681730"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] (scour): fixed 42afe144d7 (guided)",
+       "sha": "42afe144d7"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] (scour): fixed dc8f381719 (guided)",
+       "sha": "dc8f381719"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed e51f5de958 (guided)",
+       "sha": "e51f5de958"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] (scour): fixed 3778812daf (guided)",
+       "sha": "3778812daf"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] (scour): fixed d992907949 (guided)",
+       "sha": "d992907949"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] (scour): fixed d4de17a28e (guided)",
+       "sha": "d4de17a28e"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] (scour): fixed f2df2c73ce (guided)",
+       "sha": "f2df2c73ce"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] (scour): fixed 8e138e7fca (guided)",
+       "sha": "8e138e7fca"
+      }
+     ],
+     "commits": 27,
+     "branch": "scour1942-core.interactions.actions.part2-b2",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 135.30485,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "f7d46da3e008559ed20f60bbebd71c9a0a938cc2",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 2,
+  "at": "2026-12-26T07:35:57.512Z"
+ },
+ "started": "2026-12-26T07:15:00.579Z",
+ "finished": "2026-12-26T08:49:44.000Z",
+ "landing": "main merged 83371038e3 by hand",
+ "landedAt": "2026-12-26T08:49:44.000Z"
+}

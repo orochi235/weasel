@@ -1,11 +1,11 @@
 # icons: saturation
 
-Repeated blind reviews of the area `icons` (15 files, 713 lines) at the frozen commit
+Repeated blind reviews of the area `icons` (16 files, 713 lines) at the frozen commit
 `6be7338b8b`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Stopped: D14 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.21. `skulkr scour report icons` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.35, or 40 occasions have run.
+Stopped: D23 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.19. `skulkr scour report icons` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -33,6 +33,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  16 | codex  |        4 |   1 |       20 |   9 |   7 |       25.4 |    5.4 |    21.5% | $0.26 |    $0.56 |     0.9 |
 |  17 | codex  |        4 |   0 |       20 |   8 |   7 |       24.3 |    4.3 |    17.2% | $0.24 |    $0.57 |     0.9 |
 |  18 | codex  |        4 |   2 |       22 |   9 |   8 |       26.8 |    4.8 |    17.7% | $0.26 |    $0.53 |     0.9 |
+|  19 | codex  |        5 |   5 |       27 |  14 |   8 |       38.6 |   11.6 |    25.8% | $0.32 |    $0.44 |     1.9 |
+|  20 | codex  |        7 |   2 |       29 |  11 |  13 |       33.4 |    4.4 |    16.9% | $0.33 |    $0.42 |     2.1 |
+|  21 | codex  |        6 |   1 |       30 |  11 |  10 |       35.8 |    5.8 |    15.8% | $0.35 |    $0.42 |     2.3 |
+|  22 | codex  |        6 |   3 |       33 |  13 |  11 |       40.3 |    7.3 |    17.2% | $0.37 |    $0.39 |     2.2 |
+|  23 | codex  |        7 |   2 |       35 |  14 |  10 |       44.4 |    9.4 |    16.9% | $0.40 |    $0.38 |     2.6 |
 
 ## Estimates
 
@@ -41,9 +46,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         6 |       10 |       12.2 |    2.2 |    14.0% |       – |
-| all sources    | Chao2     |        18 |       22 |       18.0 |   55.0 |    71.4% |       – |
-| codex × claude | Chapman   |         – |       22 |       77.0 |   55.0 |        – |       1 |
+| codex          | Chao2     |         5 |       14 |       22.4 |    8.4 |    20.4% |       – |
+| all sources    | Chao2     |        23 |       35 |       23.0 |   72.0 |    67.3% |       – |
+| codex × claude | Chapman   |         – |       35 |      107.0 |   72.0 |        – |       2 |
 
 ## Defects
 
@@ -61,7 +66,7 @@ Each source's column counts the occasions that found the defect.
 | D8  | markLayers' cut layer is not a filled silhouette for a mark part with an explicit fill="none"                                                                                                       | packages/icons/src/mark.ts:46 (markLayers)                                                                       |     7 |     0 |      1 | low      |
 | D9  | entries() reports overridden: true for an override that has no table glyph under it                                                                                                                 | packages/icons/src/registry.ts:124 (createIconRegistry → entries)                                                |     7 |     0 |      2 | low      |
 | D10 | markLayers' cut layer adds a second stroke-width to a mark part that already has one alongside stroke="none"                                                                                        | packages/icons/src/mark.ts:47 (markLayers)                                                                       |     8 |     0 |      1 | low      |
-| D11 | A failed variant load retries itself whenever the provider re-rendered during the load, which inline variants objects make routine                                                                  | packages/icons/src/variants.ts:73 (createVariants → load), with packages/icons/src/react/useIconVariant.ts:18–22 |     9 |     0 |      1 | low      |
+| D11 | A failed variant load retries itself whenever the provider re-rendered during the load, which inline variants objects make routine                                                                  | packages/icons/src/variants.ts:73 (createVariants → load), with packages/icons/src/react/useIconVariant.ts:18–22 |     9 |     1 |      1 | low      |
 | D12 | override accepts an unqualified ref that add would refuse, so the override is listed but never resolves                                                                                             | packages/icons/src/registry.ts:122 (createIconRegistry → override)                                               |    11 |     0 |      2 | low      |
 | D13 | markLayers' silhouette rewrite matches only double-quoted attribute spellings, so a glyph with single-quoted fill='none' or stroke='none' keeps its hollow fill or disabled stroke in the cut layer | packages/icons/src/mark.ts (markLayers)                                                                          |    13 |     4 |      0 | medium   |
 | D14 | A nested scope that switches to an empty table list keeps using the parent registry                                                                                                                 | packages/icons/src/react/IconRegistryProvider.tsx:40 (useOwnedRegistry)                                          |    14 |     5 |      0 | medium   |
@@ -73,3 +78,16 @@ Each source's column counts the occasions that found the defect.
 | D20 | A variant load started by a provider can finish after the provider unmounts and still register its glyphs                                                                                           | packages/icons/src/react/IconRegistryProvider.tsx:47 (useOwnedRegistry)                                          |    16 |     1 |      0 | low      |
 | D21 | Removing a variant before its loader starts still invokes the loader                                                                                                                                | packages/icons/src/variants.ts:59 (load)                                                                         |    18 |     1 |      0 | low      |
 | D22 | Invalid positive run counts select default coverage with a fresh seed                                                                                                                               | packages/icons/src/pbt.fixture.ts:9 (runs)                                                                       |    18 |     1 |      0 | low      |
+| D23 | Smooth path commands (S/T) reflect the control point from a preceding curve of the wrong family                                                                                                     | packages/icons/src/markHull.ts:101 (pathPoints)                                                                  |    19 |     5 |      0 | medium   |
+| D24 | A fallback cut keeps the mark's paint color in the luminance mask                                                                                                                                   | packages/icons/src/mark.ts:98 (outlineCut)                                                                       |    19 |     3 |      0 | medium   |
+| D25 | Dropping a variant during its registration notice exposes an unknown variant whose tables are still live                                                                                            | packages/icons/src/variants.ts:71 (createVariants.load)                                                          |    19 |     4 |      0 | medium   |
+| D26 | Replacing base tables and dropping a variant in the same update can throw a namespace conflict                                                                                                      | packages/icons/src/react/IconRegistryProvider.tsx:37 (useOwnedRegistry)                                          |    19 |     3 |      0 | medium   |
+| D27 | A pen lift (moveto) with no following segment enlarges the mark cut                                                                                                                                 | packages/icons/src/markHull.ts:130 (pathPoints)                                                                  |    19 |     5 |      0 | low      |
+| D28 | Inline CSS transforms on mark markup are ignored by the hull cut, so the mark is drawn in a different place from its cutout                                                                         | packages/icons/src/mark.ts:71 (hullCut)                                                                          |    20 |     1 |      0 | medium   |
+| D29 | An explicit stroke width in the mark's markup defeats the clearance in the outline fallback cut                                                                                                     | packages/icons/src/mark.ts:97 (outlineCut)                                                                       |    20 |     3 |      0 | medium   |
+| D30 | Invisible SVG geometry in a mark is counted in the hull, enlarging the mark's cut                                                                                                                   | packages/icons/src/mark.ts:79 (hullCut)                                                                          |    21 |     1 |      0 | low      |
+| D31 | The fallback cut's clearance shrinks when the mark uses a scale transform, because the added stroke is scaled with it                                                                               | packages/icons/src/mark.ts:116 (markLayers)                                                                      |    22 |     1 |      0 | low      |
+| D32 | The hull cut for a mark with mitered joins is computed as if the joins were round, so it does not account for the miter corners                                                                     | packages/icons/src/mark.ts:80 (hullCut)                                                                          |    22 |     2 |      0 | low      |
+| D33 | Registry subscribers are notified of a variant's glyphs while the variant's status still reports loading                                                                                            | packages/icons/src/variants.ts:71 (createVariants)                                                               |    22 |     1 |      0 | low      |
+| D34 | The hull cut extends past butt caps, clearing more than the mark's stroke covers at open ends                                                                                                       | packages/icons/src/mark.ts:81 (hullCut)                                                                          |    23 |     1 |      0 | low      |
+| D35 | The outline fallback cut of a clipped mark is clipped too, so it cannot clear a band past the clip edge                                                                                             | packages/icons/src/mark.ts:91 (outlineCut)                                                                       |    23 |     1 |      0 | low      |

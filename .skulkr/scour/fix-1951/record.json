@@ -1,0 +1,376 @@
+{
+ "run": 1951,
+ "areas": [
+  {
+   "area": "routing",
+   "ledgerCommit": "0269be874a5adbbc9f6a3bd2b580f6a1dd1dea4f",
+   "size": 12,
+   "batches": [
+    {
+     "n": 1,
+     "on": "e206f42bafcb2702d5ce0ff1f6feda9fabfd742a",
+     "defects": [
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "packages/gestures/src/ui/clientScale.ts",
+        "packages/routing/src/viewport/clientToCanvas.ts"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/viewport/clientToCanvas.ts"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/gestures/src/ui/clientScale.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/viewport/useElementSize.ts",
+        "packages/routing/src/viewport/clientToCanvas.ts"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/viewport/useElementSize.ts"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/eligibility/rule.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/eligibility/rule.ts"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/eligibility/rule.ts",
+        "packages/routing/src/eligibility/exclusive.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/vocabulary.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/vocabulary.ts"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/ambient/PointerContext.tsx"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/ambient/SelectionContext.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] (scour): fixed 98c0695029 (guided)",
+       "sha": "98c0695029"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] (scour): fixed b3cd577fbe (guided)",
+       "sha": "b3cd577fbe"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] (scour): fixed 1dab35ca68 (guided)",
+       "sha": "1dab35ca68"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] (scour): fixed e1726c82b4 (guided)",
+       "sha": "e1726c82b4"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] (scour): fixed 059f6f1120 (guided)",
+       "sha": "059f6f1120"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] (scour): fixed 1e542cf119 (guided)",
+       "sha": "1e542cf119"
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] (scour): fixed 1e542cf119 (guided)",
+       "sha": "1e542cf119"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] (scour): fixed 1e542cf119 (guided)",
+       "sha": "1e542cf119"
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "[D77] (scour): fixed 6570c08342 (guided)",
+       "sha": "6570c08342"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] (scour): fixed 6570c08342 (guided)",
+       "sha": "6570c08342"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] (scour): fixed 2601e56509 (guided)",
+       "sha": "2601e56509"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] (scour): fixed 389799db34 (guided)",
+       "sha": "389799db34"
+      }
+     ],
+     "commits": 25,
+     "branch": "scour1951-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 121.65608333333333,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "ui.components.IsoTile",
+   "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "size": 12,
+   "batches": [
+    {
+     "n": 1,
+     "on": "e206f42bafcb2702d5ce0ff1f6feda9fabfd742a",
+     "defects": [
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/IsoTile/IsoTile.tsx"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/IsoTile/IsoTile.tsx"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/IsoTile/tileTrace.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/IsoTile/tileTrace.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/IsoTile/tileTrace.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/IsoTile/IsoTile.tsx"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/IsoTile/TracedTile.tsx"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/IsoTile/TracedTile.tsx"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/IsoTile/TracedTile.tsx"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/useTextWidths.ts",
+        "packages/ui/src/components/IsoTile/TileStacks.tsx",
+        "packages/ui/src/components/IsoTile/tileStacksLayout.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/IsoTile/tileStacksLayout.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/IsoTile/tileStacksLayout.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] (scour): fixed 9d6b867c60 (guided)",
+       "sha": "9d6b867c60"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] (scour): fixed 90e35635d6 (guided)",
+       "sha": "90e35635d6"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed a3594de18a (guided)",
+       "sha": "a3594de18a"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] (scour): fixed a3594de18a (guided)",
+       "sha": "a3594de18a"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] (scour): fixed 1d4bb8c7b2 (guided)",
+       "sha": "1d4bb8c7b2"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed 1d4bb8c7b2 (guided)",
+       "sha": "1d4bb8c7b2"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] (scour): fixed 1d4bb8c7b2 (guided)",
+       "sha": "1d4bb8c7b2"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed 2982c4426e (guided)",
+       "sha": "2982c4426e"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] (scour): fixed f2b7a5a917 (guided)",
+       "sha": "f2b7a5a917"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] (scour): fixed 7944234138 (guided)",
+       "sha": "7944234138"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] (scour): fixed c20fe09735 (guided)",
+       "sha": "c20fe09735"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] (scour): fixed c20fe09735 (guided)",
+       "sha": "c20fe09735"
+      }
+     ],
+     "commits": 25,
+     "branch": "scour1951-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 121.65628333333333,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "e206f42bafcb2702d5ce0ff1f6feda9fabfd742a",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-26T07:49:36.697Z",
+ "finished": "2026-12-26T09:11:21.000Z",
+ "landing": "main merged 04c4291671 by hand",
+ "landedAt": "2026-12-26T09:11:21.000Z"
+}

@@ -163,6 +163,66 @@
    "at": "2026-12-24T05:50:27.313Z",
    "matcher": "claude-opus-5-6",
    "findings": 10
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.4614085,
+   "minutes": 3.0782000000000003,
+   "at": "2026-12-26T04:16:57.299Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.5639271,
+   "minutes": 4.131466666666666,
+   "at": "2026-12-26T04:21:36.704Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.5922837,
+   "minutes": 4.35925,
+   "at": "2026-12-26T04:26:31.313Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.5290176,
+   "minutes": 3.504383333333333,
+   "at": "2026-12-26T04:31:37.629Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.5179806,
+   "minutes": 3.6245166666666666,
+   "at": "2026-12-26T04:36:20.239Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
   }
  ],
  "defects": [
@@ -848,6 +908,570 @@
      13
     ]
    }
+  },
+  {
+   "id": "D28",
+   "claim": "A registry subscriber that calls cancelAll can miss canceling a color cycle, so the cycle keeps running",
+   "where": "packages/animator/src/colorCycle.ts:102 (cycleVertexColors)",
+   "severity": "medium",
+   "scenario": "Subscribe to color overrides and call animator.cancelAll() when a cycle's fill override appears. The notification runs before the cycle registers its keep-alive, so cancelAll sees no cycle and the call installs a running entry afterward. Canceling the animator from that notification should end the cycle and clear its override.",
+   "size": "function",
+   "cause": "override published before cancellation is registered",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17,
+     18
+    ]
+   },
+   "fix": [
+    "packages/animator/src/colorCycle.ts"
+   ]
+  },
+  {
+   "id": "D29",
+   "claim": "Canceling a color cycle also erases the colors an earlier animation retained",
+   "where": "packages/animator/src/colorCycle.ts:91 (cycleVertexColors)",
+   "severity": "medium",
+   "scenario": "Cancel a halfway fill tween so its sample stays painted, then put a cycle on that fill and cancel the cycle. The cycle calls registry.clear, which also removes the tween's resting target, and the painter jumps to its base colors. Removing the cycle should expose the colors the tween was holding.",
+   "fix": [
+    "packages/animator/src/colorRegistry.ts",
+    "packages/animator/src/colorCycle.ts"
+   ],
+   "size": "function",
+   "cause": "cycle cleanup uses a clear operation that drops both layers",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A stagger reads the wrong anchor colors when an interpolator reuses its output buffer",
+   "where": "packages/animator/src/colorHelpers.ts:215 (staggerVertexColors)",
+   "severity": "medium",
+   "scenario": "Use three anchors with origin 1, delay 20 ms and anchor duration 100 ms. At 50 ms with linear easing, the anchors sample 0.3, 0.5 and 0.3 in that order. A valid interpolate function that fills and returns one reusable number array for each call overwrites the cached 0.3 result with the 0.5 result. The last anchor then paints 0.5 instead of 0.3.",
+   "size": "line",
+   "cause": "cache retains caller-owned interpolation storage",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A color tween whose start fails retains a target for a node that never animated",
+   "where": "packages/animator/src/colorHelpers.ts:61 (tweenColors)",
+   "severity": "low",
+   "scenario": "Start a color tween whose custom interpolator throws on its first sample. The helper inserts a target before sampling and the engine rejects the animation before attaching it. Repeat for transient node ids and the registry retains each row even though no handle is returned and nothing paints. These failed starts should release the rows they created.",
+   "fix": [
+    "packages/animator/src/colorRegistry.ts",
+    "packages/animator/src/colorHelpers.ts"
+   ],
+   "size": "function",
+   "cause": "slot allocation precedes fallible startup with no rollback",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Advancing a loop before its current pass finishes leaves that previous pass running after the loop is canceled",
+   "where": "packages/animator/src/loop.ts:114 (createLoop)",
+   "severity": "medium",
+   "scenario": "Store a pass's next callback and call it to skip ahead, as loop.passes.test.ts does. Cancel the loop before the skipped pass finishes. Advance dropped the only handle to that pass without stopping it, so cancel stops only the new pass and the skipped one still emits ticks.",
+   "size": "function",
+   "cause": "advance forgets a pass that is still active",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A loop can wait on a stagger that already waits on the loop, so neither ever finishes",
+   "where": "packages/animator/src/loop.ts:22 (refuseUnwaitable)",
+   "severity": "medium",
+   "scenario": "Start a loop with a short tween first, then a stagger whose first item returns the loop handle. When the tween finishes, have the loop's second factory return the stagger handle. Both factories accept their handles because each cycle check searches only its own composite kind. Neither composite can complete, and pausing the loop recursively pauses the stagger and the loop again.",
+   "fix": [
+    "packages/animator/src/supervisor.ts",
+    "packages/animator/src/stagger.ts",
+    "packages/animator/src/loop.ts"
+   ],
+   "size": "design",
+   "cause": "separate dependency graphs omit edges between composite kinds",
+   "confidence": "sure",
+   "recurs": "D26",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "End watchers run before other animations have ticked on the same frame",
+   "where": "packages/animator/src/animatorEvents.ts:43 (AnimatorEvent)",
+   "severity": "medium",
+   "scenario": "Register a short target tween followed by a longer tween with onTick. On the short tween's finishing frame its end watcher runs from startOffsetTween's tick, before the later tween's onTick. A watcher relying on the documented ordering reads the previous frame's value from that later tween.",
+   "fix": [
+    "packages/animator/src/engine/offsetTween.ts",
+    "packages/animator/src/engine/frame.ts",
+    "packages/animator/src/engine/table.ts",
+    "packages/animator/src/animatorEvents.ts"
+   ],
+   "size": "design",
+   "cause": "end delivery is synchronous inside individual ticks",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A stagger calls a custom interpolator twice with the same clamped progress",
+   "where": "packages/animator/src/colorHelpers.ts:213 (staggerVertexColors)",
+   "severity": "low",
+   "scenario": "Use easeOutBack on two anchors whose local progress is 0.5 and 0.7 in one frame. Both easing outputs exceed 1, but differ, so the cache misses twice and the interpolator receives 1 twice despite the once-per-distinct-progress contract.",
+   "fix": [
+    "packages/animator/src/colorInterpolate.ts"
+   ],
+   "size": "function",
+   "cause": "caching by eased progress before clamping it for the callback",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     16,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Element styles inherited from a shared defaults object vanish in compositor keyframes",
+   "where": "packages/animator/src/elementTarget.ts:90 (writeStyle)",
+   "severity": "low",
+   "scenario": "Return a style object created with an enumerable prototype property for the value's opacity, such as Object.create({ opacity: value }). The inline path and compositor eligibility enumerate opacity, but the sampled keyframe spread drops it. An otherwise eligible compositor tween then has no opacity keyframes and cannot show the fade.",
+   "fix": [
+    "packages/animator/src/engine/handoff/eligible.ts",
+    "packages/animator/src/engine/handoff/run.ts"
+   ],
+   "size": "function",
+   "cause": "inline style and keyframes enumerate different property sets",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A color function without base colors masks a working color target",
+   "where": "packages/animator/src/colorRegistry.ts:213 (ColorOverrideRegistry.resolve)",
+   "severity": "medium",
+   "scenario": "Animate a path with `tweenVertexColors` using explicit arrays on a channel with no stored vertex colors, then install a function override on the channel, such as a cycle. The tween can supply colors by itself, but the function cannot run without a base and `resolve` returns undefined. An inapplicable function override should leave the animation's colors visible.",
+   "size": "function",
+   "cause": "function override presence is mistaken for an effective underlay",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     15,
+     17,
+     18
+    ]
+   },
+   "fix": [
+    "packages/animator/src/colorRegistry.ts"
+   ]
+  },
+  {
+   "id": "D38",
+   "claim": "Canceling a loop inside its factory can cancel another animator's handle",
+   "where": "packages/animator/src/loop.ts:139 (createLoop)",
+   "severity": "low",
+   "scenario": "A pass delegates to a second animator and the second animator's start watcher cancels the loop by key before returning its handle. The loop calls cancel on the foreign handle before checking ownership. The same return value is rejected without canceling the foreign run when the loop is still active.",
+   "size": "line",
+   "cause": "cancellation precedes ownership validation",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A second replacement animation can survive hosted animator disposal indefinitely",
+   "where": "packages/animator/src/createHostedAnimator.ts:49 (createHostedAnimator)",
+   "severity": "medium",
+   "scenario": "A cancel watcher drives a finite queue of two replacement tweens. Dispose cancels the first animation and starts replacement A through the watcher. The microtask cancels A and its watcher starts B. B's request for cleanup is ignored because the sweep is in progress, and the disposed host never ticks or sweeps B again. The public disposal contract promises cancellation for animations started by its cancel notifications.",
+   "size": "design",
+   "cause": "reentrant frame requests are discarded during the only post-disposal sweep",
+   "confidence": "sure",
+   "recurs": "D11",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     17,
+     18
+    ]
+   },
+   "fix": [
+    "packages/animator/src/createHostedAnimator.ts"
+   ]
+  },
+  {
+   "id": "D40",
+   "claim": "Element targets bypass the style writer required by their public type",
+   "where": "packages/animator/src/elementTarget.ts:83 (writeProperty)",
+   "severity": "low",
+   "scenario": "A structurally typed `StyledElement` forwards `style.setProperty` to its underlying element or a style store. Make a target with `style: value => ({ opacity: value })` and commit a new value. The target assigns a field on the wrapper and never invokes the declared writer, so the rendered opacity does not change. Custom properties do invoke the writer.",
+   "size": "function",
+   "cause": "ordinary CSS writes depend on undeclared CSSStyleDeclaration setters",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     15,
+     17
+    ]
+   },
+   "fix": [
+    "packages/animator/src/elementTarget.ts"
+   ]
+  },
+  {
+   "id": "D41",
+   "claim": "Compositor sampling can flatten a nonlinear element style into a constant",
+   "where": "packages/animator/src/elementTarget.ts:98 (createElementTarget)",
+   "severity": "medium",
+   "scenario": "Create an element target with `style: t => ({ opacity: 4 * t * (1 - t) })` and run a linear tween from 0 to 1 with `compositor: 'auto'`. The handoff discards every interior sample because the numeric axis is linear, then converts only the endpoints to CSS. Both endpoint opacities are zero, so the browser renders zero throughout instead of showing the midpoint opacity of one.",
+   "fix": [
+    "packages/animator/src/engine/handoff/run.ts",
+    "packages/animator/src/engine/handoff/motion.ts"
+   ],
+   "size": "function",
+   "cause": "keyframes are simplified before the style mapping",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "An element target can hand off to the compositor CSS that appears only after the start and needs the main thread",
+   "where": "packages/animator/src/elementTarget.ts:98 (createElementTarget)",
+   "severity": "medium",
+   "scenario": "A target's style returns only opacity at its committed start value, then adds `backgroundColor` for later values as a card fades in. A tween with `compositor: 'require'` passes the eligibility check against the committed value and hands the browser keyframes containing background color. The required-compositor mode should reject this run under the element target's documented property rule.",
+   "fix": [
+    "packages/animator/src/engine/handoff/eligible.ts",
+    "packages/animator/src/engine/handoff/run.ts",
+    "packages/animator/src/engine/handoff/start.ts"
+   ],
+   "size": "function",
+   "cause": "eligibility checks the committed style rather than the styles the run produces",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A failed frame request leaves a color cycle installed without a cancel handle",
+   "where": "packages/animator/src/colorCycle.ts:106 (cycleVertexColors)",
+   "severity": "low",
+   "scenario": "Use a hosted animator whose requestFrame throws during startup, as in the repository's holdRows startup-error test. cycleVertexColors throws after it has installed and subscribed to its override. The keep-alive registration has already added its table entry but has yet to attach its cancel callback. No handle is returned, and even cancelAll cannot remove the function override or its subscription.",
+   "fix": [
+    "packages/animator/src/engine/animatorApi.ts",
+    "packages/animator/src/engine/table.ts"
+   ],
+   "size": "function",
+   "cause": "cycle publishes before a fallible registration without rollback",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Numeric keys in a plain-object target disappear from its axis-name type",
+   "where": "packages/animator/src/axisNames.ts:9 (AxisName)",
+   "severity": "low",
+   "scenario": "Create a plain-object target over an object literal such as { 0: 10, 1: 20 }. Its default axes are named '0' and '1' by Object.keys, but Target.axisIndexes and hold options reject either string because the inferred keys are numeric literals and AxisName intersects them with string. Named access should accept the same field names the target declares at runtime.",
+   "size": "design",
+   "cause": "type drops numeric object keys before stringifying names",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Synchronous loop advancement can overflow the stack on a long run of skipped passes",
+   "where": "packages/animator/src/loop.ts:130 (createLoop)",
+   "severity": "medium",
+   "scenario": "Use the factory's synchronous next() pattern covered in loop.test.ts to skip passes with no work. A long run of skipped entries, such as thousands of hidden items before the next visible item in an imported scene, nests one advance and factory call per entry before any returns. A finite count still throws a stack overflow instead of reaching the visible entry.",
+   "size": "function",
+   "cause": "synchronous next recursively advances the loop",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     18
+    ]
+   },
+   "fix": [
+    "packages/animator/src/loop.ts"
+   ]
+  },
+  {
+   "id": "D46",
+   "claim": "A newly opened color hold is invisible to direct painters until a frame fills the table",
+   "where": "packages/animator/src/colorRegistry.ts:254 (paints)",
+   "severity": "low",
+   "scenario": "Open a fixed red hold on a fresh fill target and immediately resolve colors to render a preview. The hold is active and the target has a shown value, yet has, get and resolve all ignore it until a table show callback sets held during an animator frame. This differs from starting a tween on the same target, which can be painted before the next frame.",
+   "fix": [
+    "packages/animator/src/colorRegistry.ts"
+   ],
+   "size": "function",
+   "cause": "paint eligibility uses a frame-delayed activity snapshot",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Named custom axes are unusable through typed numeric and array targets",
+   "where": "packages/animator/src/axisNames.ts:6 (AxisName)",
+   "severity": "low",
+   "scenario": "Create a number target with custom TargetAxes naming its single axis opacity, or a two-number array target with custom names x and y. The documented TargetAxes.names field accepts those names and the runtime axis resolver supports them, but target.axisIndexes(['opacity']) and a typed hold with axes: ['x'] are rejected by TypeScript because AxisName is always never for these value types. The declared names should be usable or the target types should reject the unsupported configuration.",
+   "fix": [
+    "packages/animator/src/axisNames.ts",
+    "packages/animator/src/target.ts",
+    "packages/animator/src/targetTypes.ts"
+   ],
+   "size": "design",
+   "cause": "named-axis types infer names from the value shape alone",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Vertex colors from an old anchor count mask the edited path's colors",
+   "where": "packages/animator/src/colorRegistry.ts:211 (resolve)",
+   "severity": "medium",
+   "scenario": "Cancel a vertex-color tween on a two-anchor path, then add a third anchor and give the edited path a 12-channel base palette. resolve still returns the canceled tween's eight channels. PathLayer rejects that result and paints without vertex colors, even though it received a valid palette for the edited path.",
+   "size": "line",
+   "cause": "slot length unchecked when replacing the base",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "An element target rejects a defined held-value option whose value is undefined",
+   "where": "packages/animator/src/elementTarget.ts:111 (createElementTarget)",
+   "severity": "low",
+   "scenario": "Use T = number | undefined, mapping undefined to an automatic/default opacity with custom axes and a corresponding style function. The held options accept value: undefined and provide everything needed to display the initial value. Construction throws as if the value field were omitted, while the get/set variant accepts the same initial value.",
+   "size": "line",
+   "cause": "value presence inferred from its contents",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A spring cannot replace a color animation after the path's anchor count changes",
+   "where": "packages/animator/src/colorHelpers.ts:128 (springVertexColors)",
+   "severity": "medium",
+   "scenario": "While a two-anchor fill tween runs, add an anchor, then call springVertexColors with valid three-anchor from and to palettes on the same node and channel. The helper promises to interrupt the previous animation, but the registry throws on the length mismatch before animator.spring can claim the key. The previous tween keeps running against the old topology.",
+   "fix": [
+    "packages/animator/src/colorRegistry.ts"
+   ],
+   "size": "function",
+   "cause": "target lookup precedes interruption across shape changes",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -915,7 +1539,7 @@
  },
  "lines": 1384,
  "firstArea": "animator_1",
- "reviewAt": "90acdd07c75d0c3cd75efd83792f8e3277d57d78",
+ "reviewAt": "c66218bea23cbe21c739e1293e9abdab9eb67180",
  "fixMoves": [
   {
    "run": 751,
@@ -932,6 +1556,32 @@
    "to": "90acdd07c75d0c3cd75efd83792f8e3277d57d78",
    "kept": 0.979,
    "lost": 3
+  },
+  {
+   "after": 13,
+   "from": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "to": "c66218bea23cbe21c739e1293e9abdab9eb67180",
+   "kept": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D13",
+   "run": null,
+   "verdict": "fixed",
+   "after": 13,
+   "from": "90acdd07c75d0c3cd75efd83792f8e3277d57d78",
+   "to": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "changed": true
+  },
+  {
+   "id": "D17",
+   "run": null,
+   "verdict": "fixed",
+   "after": 13,
+   "from": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "to": "14c47f9d2f0257779eddb5e71c76ce4c86f732bf",
+   "changed": false
   }
  ]
 }

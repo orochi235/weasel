@@ -1,0 +1,513 @@
+{
+ "run": 1950,
+ "areas": [
+  {
+   "area": "animator.colors",
+   "ledgerCommit": "c1f6644a671e83c3d9d2d7357ee5f8c277ce10b2",
+   "size": 21,
+   "batches": [
+    {
+     "n": 1,
+     "on": "e206f42bafcb2702d5ce0ff1f6feda9fabfd742a",
+     "defects": [
+      {
+       "id": "D34",
+       "recurrent": true,
+       "files": [
+        "packages/animator/src/engine/offsetTween.ts",
+        "packages/animator/src/engine/frame.ts",
+        "packages/animator/src/engine/table.ts",
+        "packages/animator/src/animatorEvents.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": true,
+       "files": [
+        "packages/animator/src/colorRegistry.ts",
+        "packages/animator/src/colorCycle.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": true,
+       "files": [
+        "packages/animator/src/colorCycle.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/engine/animatorApi.ts",
+        "packages/animator/src/engine/table.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/colorRegistry.ts",
+        "packages/animator/src/colorHelpers.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/colorRegistry.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/colorInterpolate.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/colorHelpers.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/colorRegistry.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/colorRegistry.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/colorRegistry.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/engine/handoff/eligible.ts",
+        "packages/animator/src/engine/handoff/run.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/engine/handoff/run.ts",
+        "packages/animator/src/engine/handoff/motion.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/engine/handoff/eligible.ts",
+        "packages/animator/src/engine/handoff/run.ts",
+        "packages/animator/src/engine/handoff/start.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/axisNames.ts",
+        "packages/animator/src/target.ts",
+        "packages/animator/src/targetTypes.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/axisNames.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/loop.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/loop.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/loop.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/elementTarget.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/animator/src/elementTarget.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] (scour): fixed 88caf9a253 (guided)",
+       "sha": "88caf9a253"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] (scour): fixed 49b13baa01 (guided)",
+       "sha": "49b13baa01"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed e9061f73b3 (guided)",
+       "sha": "e9061f73b3"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] (scour): fixed e9061f73b3 (guided)",
+       "sha": "e9061f73b3"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] (scour): fixed c72fd5de38 (guided)",
+       "sha": "c72fd5de38"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] (scour): fixed c72fd5de38 (guided)",
+       "sha": "c72fd5de38"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] (scour): fixed 3d471a398e (guided)",
+       "sha": "3d471a398e"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] (scour): fixed 3d471a398e (guided)",
+       "sha": "3d471a398e"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] (scour): fixed 0f11c3312d (guided)",
+       "sha": "0f11c3312d"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] (scour): fixed 0f11c3312d (guided)",
+       "sha": "0f11c3312d"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] (scour): fixed 6c99624085 (guided)",
+       "sha": "6c99624085"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] (scour): fixed 7a90efaa7e (guided)",
+       "sha": "7a90efaa7e"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] (scour): fixed 36458170c3 (guided)",
+       "sha": "36458170c3"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] (scour): fixed 36458170c3 (guided)",
+       "sha": "36458170c3"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] (scour): fixed 4ee7b4e426 (guided)",
+       "sha": "4ee7b4e426"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] (scour): fixed 4ee7b4e426 (guided)",
+       "sha": "4ee7b4e426"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed 2e1c975a4c (guided)",
+       "sha": "2e1c975a4c"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] (scour): fixed 2e1c975a4c (guided)",
+       "sha": "2e1c975a4c"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] (scour): fixed 2e1c975a4c (guided)",
+       "sha": "2e1c975a4c"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] (scour): fixed e229981bc1 (guided)",
+       "sha": "e229981bc1"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] (scour): fixed 9855d1a839 (guided)",
+       "sha": "9855d1a839"
+      }
+     ],
+     "commits": 25,
+     "branch": "scour1950-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 121.93745,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "icons",
+   "ledgerCommit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+   "size": 13,
+   "batches": [
+    {
+     "n": 1,
+     "on": "e206f42bafcb2702d5ce0ff1f6feda9fabfd742a",
+     "defects": [
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/icons/src/mark.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/icons/src/mark.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/icons/src/markHull.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/icons/src/markHull.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/icons/src/mark.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/icons/src/mark.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/icons/src/mark.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/icons/src/mark.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/icons/src/markHull.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/icons/src/markHull.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/icons/src/variants.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/icons/src/variants.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/icons/src/react/IconRegistryProvider.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed 3e4f815ac4 (guided)",
+       "sha": "3e4f815ac4"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] (scour): fixed 3e4f815ac4 (guided)",
+       "sha": "3e4f815ac4"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed 3e4f815ac4 (guided)",
+       "sha": "3e4f815ac4"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] (scour): fixed 3e4f815ac4 (guided)",
+       "sha": "3e4f815ac4"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] (scour): fixed 3e4f815ac4 (guided)",
+       "sha": "3e4f815ac4"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] (scour): fixed 3e4f815ac4 (guided)",
+       "sha": "3e4f815ac4"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] (scour): fixed 3e4f815ac4 (guided)",
+       "sha": "3e4f815ac4"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] (scour): fixed 3e4f815ac4 (guided)",
+       "sha": "3e4f815ac4"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed 3e4f815ac4 (guided)",
+       "sha": "3e4f815ac4"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed 3e4f815ac4 (guided)",
+       "sha": "3e4f815ac4"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] (scour): fixed ea67243b3e (guided)",
+       "sha": "ea67243b3e"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] (scour): fixed ea67243b3e (guided)",
+       "sha": "ea67243b3e"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] (scour): fixed 0f472eb036 (guided)",
+       "sha": "0f472eb036"
+      }
+     ],
+     "commits": 25,
+     "branch": "scour1950-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 121.93771666666666,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "e206f42bafcb2702d5ce0ff1f6feda9fabfd742a",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-26T07:49:19.687Z",
+ "finished": "2026-12-26T08:45:56.000Z",
+ "landing": "main merged 831d9d0a5e by hand",
+ "landedAt": "2026-12-26T08:45:56.000Z"
+}

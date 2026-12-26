@@ -1,11 +1,11 @@
 # ui.components.IsoTile: saturation
 
-Repeated blind reviews of the area `ui.components.IsoTile` (16 files, 532 lines) at the frozen commit
+Repeated blind reviews of the area `ui.components.IsoTile` (18 files, 532 lines) at the frozen commit
 `ed4dd0ac16`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
-Stopped: D11 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.21. `skulkr scour report ui.components.IsoTile` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.35, or 40 occasions have run.
+Stopped: the next defect would cost about $0.42, over the limit of $0.35 (4× the $0.09 going rate). The next defect should cost about $0.42. `skulkr scour report ui.components.IsoTile` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -25,6 +25,10 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   8 | codex  |        8 |   1 |       23 |  11 |   4 |       36.2 |   13.2 |    21.7% | $0.25 |    $0.14 |     1.0 |
 |   9 | codex  |        8 |   2 |       25 |  11 |   6 |       34.0 |    9.0 |    17.9% | $0.25 |    $0.14 |     1.1 |
 |  10 | codex  |        5 |   0 |       25 |  10 |   7 |       31.4 |    6.4 |    14.4% | $0.26 |    $0.15 |     1.2 |
+|  11 | codex  |       11 |  11 |       36 |  21 |   7 |       64.6 |   28.6 |    27.7% | $0.36 |    $0.11 |     2.2 |
+|  12 | codex  |        7 |   0 |       36 |  14 |  14 |       42.4 |    6.4 |    15.2% | $0.30 |    $0.12 |     1.6 |
+|  13 | codex  |        8 |   0 |       36 |  12 |  10 |       42.6 |    6.6 |    12.3% | $0.30 |    $0.13 |     1.8 |
+|  14 | codex  |        7 |   1 |       37 |  13 |  10 |       44.8 |    7.8 |    12.5% | $0.32 |    $0.14 |     1.7 |
 
 ## Estimates
 
@@ -33,9 +37,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         5 |       15 |       17.0 |    2.0 |     8.5% |       – |
-| all sources    | Chao2     |        10 |       25 |       10.0 |   40.0 |    61.5% |       – |
-| codex × claude | Chapman   |         – |       25 |       65.0 |   40.0 |        – |       2 |
+| codex          | Chao2     |         4 |       12 |       13.1 |    1.1 |     5.5% |       – |
+| all sources    | Chao2     |        14 |       37 |       14.0 |   72.0 |    66.1% |       – |
+| codex × claude | Chapman   |         – |       37 |      109.0 |   72.0 |        – |       2 |
 
 ## Defects
 
@@ -68,3 +72,15 @@ Each source's column counts the occasions that found the defect.
 | D23 | A standalone pickable tile can render as a button with no accessible name                                                                             | packages/ui/src/components/IsoTile/IsoTile.tsx:64 (IsoTile)                                                                                    |     8 |     2 |      0 | medium   |
 | D24 | A trace shared between charts can clear while another chart is still hovered                                                                          | packages/ui/src/components/IsoTile/useTrace.ts:20 (useTrace)                                                                                   |     9 |     1 |      0 | medium   |
 | D25 | In right-to-left layouts the trailing label can extend back over the stacks                                                                           | packages/ui/src/components/IsoTile/TileStacks.module.css:26 (.trailing)                                                                        |     9 |     1 |      0 | medium   |
+| D26 | A tile reports its own focus when a child control inside it receives focus                                                                            | packages/ui/src/components/IsoTile/IsoTile.tsx:80 (IsoTile)                                                                                    |    11 |     4 |      0 | medium   |
+| D27 | One pointer leaving a tile clears its hover trace while another pointer is still hovering it                                                          | packages/ui/src/components/IsoTile/TracedTile.tsx:31 (TracedTile)                                                                              |    11 |     4 |      0 | medium   |
+| D28 | A pickable chart tile with an empty title loses its accessible name                                                                                   | packages/ui/src/components/IsoTile/TracedTile.tsx:36 (TracedTile)                                                                              |    11 |     2 |      0 | medium   |
+| D29 | Increasing the shelf label font size lets labels overlap the tiles                                                                                    | packages/ui/src/components/IsoTile/TileShelf.tsx:66 (TileShelf)                                                                                |    11 |     1 |      0 | medium   |
+| D30 | Replacing the trace object while a tile is hovered can leave onTrace having last reported null                                                        | packages/ui/src/components/IsoTile/useTrace.ts:27 (useTrace)                                                                                   |    11 |     4 |      0 | medium   |
+| D31 | Synchronously removing a hovered tile from within onTrace can strand its claim, leaving its key traced                                                | packages/ui/src/components/IsoTile/TracedTile.tsx:27 (TracedTile)                                                                              |    11 |     4 |      0 | medium   |
+| D32 | A nested trace change back to the same key can notify a subscriber twice                                                                              | packages/ui/src/components/IsoTile/tileTrace.ts:29 (createTileTrace)                                                                           |    11 |     4 |      0 | medium   |
+| D33 | Unsubscribing during a trace notification still lets the removed listener run                                                                         | packages/ui/src/components/IsoTile/tileTrace.ts:29 (createTileTrace)                                                                           |    11 |     4 |      0 | low      |
+| D34 | Combining regular ticks with a milestone tick can draw the same label twice                                                                           | packages/ui/src/components/IsoTile/tileStacksLayout.ts:22 (ticksFor)                                                                           |    11 |     2 |      0 | low      |
+| D35 | Clicking a child control inside shadow DOM also picks the tile                                                                                        | packages/ui/src/components/IsoTile/IsoTile.tsx:72 (IsoTile)                                                                                    |    11 |     2 |      0 | low      |
+| D36 | Releasing a trace can overwrite a new claim made during the release notification                                                                      | packages/ui/src/components/IsoTile/TracedTile.tsx:32 (TracedTile)                                                                              |    11 |     1 |      0 | low      |
+| D37 | Repeated tick positions can leave an obsolete label after a tick update                                                                               | packages/ui/src/components/IsoTile/TileStacks.tsx:60 (TileStacks)                                                                              |    14 |     1 |      0 | low      |

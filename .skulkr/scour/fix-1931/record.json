@@ -1,0 +1,533 @@
+{
+ "run": 1931,
+ "areas": [
+  {
+   "area": "ui.components.Slider.geometry",
+   "ledgerCommit": "e30a802c50384569827af522dc0e74a87a50acd9",
+   "size": 20,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0982c4dc7c15d1d7b831c4d068b58622a2554e32",
+     "defects": [
+      {
+       "id": "D60",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/regionPlace.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/regionPlace.ts"
+       ]
+      },
+      {
+       "id": "D61",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/thumbDragValues.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/regionPlace.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/regionPlace.ts",
+        "packages/ui/src/components/Slider/thumbDragValues.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/thumbDragValues.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Slider/regionDrag.ts",
+        "packages/ui/src/components/Slider/sliderDrags.ts",
+        "packages/ui/src/components/Slider/regionPlace.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/thumbDrags.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/sliderDrags.ts",
+        "packages/ui/src/components/Slider/thumbDrags.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/regionPlace.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Slider/sliderDrags.ts",
+        "packages/ui/src/components/Slider/thumbPile.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/thumbPile.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/thumbDrags.ts",
+        "packages/ui/src/components/Slider/sliderDrags.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/thumbDrags.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/thumbDrags.ts",
+        "packages/ui/src/components/Slider/sliderDrags.ts",
+        "packages/ui/src/components/Slider/thumbKeys.ts",
+        "packages/ui/src/components/Slider/thumbDragValues.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Slider/sliderGeometry.ts",
+        "packages/ui/src/components/Slider/SliderMarks.tsx",
+        "packages/ui/src/components/Slider/SliderBody.tsx"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/paintGradientCurve.tsx",
+        "packages/ui/src/components/Slider/paintGradientTrack.module.css"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/paintGradientCurve.tsx",
+        "packages/ui/src/components/Slider/paintGradientCurve.browser.test.tsx"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Slider/paintGradientCurve.tsx",
+        "packages/ui/src/components/Slider/paintGradientCurve.browser.test.tsx"
+       ]
+      },
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/Slider.tsx",
+        "packages/ui/src/components/Slider/thumbParts.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D60",
+       "verdict": "fixed",
+       "line": "[D60] (scour): fixed 565145c6ec (guided)",
+       "sha": "565145c6ec"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] (scour): fixed 565145c6ec (guided)",
+       "sha": "565145c6ec"
+      },
+      {
+       "id": "D61",
+       "verdict": "fixed",
+       "line": "[D61] (scour): fixed 565145c6ec (guided)",
+       "sha": "565145c6ec"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] (scour): fixed 565145c6ec (guided)",
+       "sha": "565145c6ec"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] (scour): fixed 565145c6ec (guided)",
+       "sha": "565145c6ec"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] (scour): fixed 565145c6ec (guided)",
+       "sha": "565145c6ec"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] (scour): fixed f4e7e24b46 (guided)",
+       "sha": "f4e7e24b46"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] (scour): fixed f4e7e24b46 (guided)",
+       "sha": "f4e7e24b46"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] (scour): fixed f4e7e24b46 (guided)",
+       "sha": "f4e7e24b46"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] (scour): fixed b582b312d8 (guided)",
+       "sha": "b582b312d8"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] (scour): fixed f25915db2a (guided)",
+       "sha": "f25915db2a"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] (scour): fixed f25915db2a (guided)",
+       "sha": "f25915db2a"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] (scour): fixed 5f3d29d070 (guided)",
+       "sha": "5f3d29d070"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] (scour): fixed 75c6dd84b0 (guided)",
+       "sha": "75c6dd84b0"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] (scour): fixed c1d276b685 (guided)",
+       "sha": "c1d276b685"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] (scour): fixed c313baf697 (guided)",
+       "sha": "c313baf697"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] (scour): fixed c331bab61a (guided)",
+       "sha": "c331bab61a"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] (scour): fixed beb6a0087c (guided)",
+       "sha": "beb6a0087c"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] (scour): fixed beb6a0087c (guided)",
+       "sha": "beb6a0087c"
+      },
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] (scour): fixed 4c7ba51876 (guided)",
+       "sha": "4c7ba51876"
+      }
+     ],
+     "commits": 30,
+     "branch": "scour1931-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 218.1951,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "ui.components.Slider.readouts",
+   "ledgerCommit": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+   "size": 15,
+   "batches": [
+    {
+     "n": 1,
+     "on": "0982c4dc7c15d1d7b831c4d068b58622a2554e32",
+     "defects": [
+      {
+       "id": "D59",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/SliderBody.tsx",
+        "packages/ui/src/components/Slider/alongBox.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": true,
+       "files": [
+        "packages/ui/src/components/Slider/Slider.module.css",
+        "packages/ui/src/components/Slider/ReadoutsInline.tsx"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/ReadoutsInline.tsx"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/Slider.module.css",
+        "packages/ui/src/components/Slider/SliderBody.tsx"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/Slider.module.css"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/SliderBody.tsx",
+        "packages/ui/src/components/Slider/sliderDrags.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/Slider.module.css"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/Slider.module.css"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/Slider.stories.tsx"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/Slider.stories.tsx"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/Slider.stories.tsx"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/Slider.stories.tsx"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/Slider.stories.tsx"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/Slider.stories.tsx"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Slider/ReadoutsAlong.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D59",
+       "verdict": "fixed",
+       "line": "[D59] (scour): fixed 787f2ac08b (guided)",
+       "sha": "787f2ac08b"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] (scour): fixed ac754fbeba (guided)",
+       "sha": "ac754fbeba"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] (scour): fixed ac754fbeba (guided)",
+       "sha": "ac754fbeba"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] (scour): fixed f447130b0d (guided)",
+       "sha": "f447130b0d"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] (scour): fixed f447130b0d (guided)",
+       "sha": "f447130b0d"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] (scour): fixed 1d51a963f4 (guided)",
+       "sha": "1d51a963f4"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] (scour): fixed d62bc2573b (guided)",
+       "sha": "d62bc2573b"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] (scour): fixed d62bc2573b (guided)",
+       "sha": "d62bc2573b"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] (scour): fixed 2da6ebf8cc (guided)",
+       "sha": "2da6ebf8cc"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] (scour): fixed 2da6ebf8cc (guided)",
+       "sha": "2da6ebf8cc"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] (scour): fixed f720705126 (guided)",
+       "sha": "f720705126"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] (scour): fixed f720705126 (guided)",
+       "sha": "f720705126"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] (scour): fixed 7ceed25ce6 (guided)",
+       "sha": "7ceed25ce6"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] (scour): fixed a8a290af85 (guided)",
+       "sha": "a8a290af85"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] (scour): fixed 1f9f406854 (guided)",
+       "sha": "1f9f406854"
+      }
+     ],
+     "commits": 30,
+     "branch": "scour1931-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 218.19526666666667,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "0982c4dc7c15d1d7b831c4d068b58622a2554e32",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-26T06:13:04.618Z",
+ "finished": "2026-12-26T09:10:53.000Z",
+ "landing": "main merged 6032cac6e3 by hand",
+ "landedAt": "2026-12-26T09:10:53.000Z"
+}

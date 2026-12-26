@@ -13,10 +13,12 @@
   "packages/ui/src/components/IsoTile/TileStacks.module.css",
   "packages/ui/src/components/IsoTile/TileStacks.stories.tsx",
   "packages/ui/src/components/IsoTile/TileStacks.tsx",
+  "packages/ui/src/components/IsoTile/TracedTile.tsx",
   "packages/ui/src/components/IsoTile/index.ts",
   "packages/ui/src/components/IsoTile/isoGeometry.ts",
   "packages/ui/src/components/IsoTile/tileShelfLayout.ts",
   "packages/ui/src/components/IsoTile/tileStacksLayout.ts",
+  "packages/ui/src/components/IsoTile/tileTrace.ts",
   "packages/ui/src/components/IsoTile/useTrace.ts"
  ],
  "occasions": [
@@ -129,6 +131,54 @@
    "at": "2026-12-23T01:58:40.191Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.36458830000000003,
+   "minutes": 2.2301166666666665,
+   "at": "2026-12-26T04:57:10.361Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.2958573,
+   "minutes": 1.5585,
+   "at": "2026-12-26T04:58:48.570Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.302691,
+   "minutes": 1.8345833333333332,
+   "at": "2026-12-26T05:00:45.928Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.31618040000000003,
+   "minutes": 1.7112833333333333,
+   "at": "2026-12-26T05:02:35.544Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -733,11 +783,301 @@
      9
     ]
    }
+  },
+  {
+   "id": "D26",
+   "claim": "A tile reports its own focus when a child control inside it receives focus",
+   "where": "packages/ui/src/components/IsoTile/IsoTile.tsx:80 (IsoTile)",
+   "severity": "medium",
+   "scenario": "Put an SVG link inside a pickable tile and tab from outside the tile directly to the link. React bubbles the link's focus event to the tile, which calls the tile's onFocus even though the link owns focus. Tabbing from the tile to its link likewise fires the tile's onBlur followed by a spurious onFocus. The tile should report focus on its own button only.",
+   "size": "function",
+   "cause": "unfiltered bubbling focus events",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "One pointer leaving a tile clears its hover trace while another pointer is still hovering it",
+   "where": "packages/ui/src/components/IsoTile/TracedTile.tsx:31 (TracedTile)",
+   "severity": "medium",
+   "scenario": "On a touch-enabled laptop, leave the mouse over an item, then touch and lift a finger on the same item. Pointer enter for the touch replaces the mouse's hover claim. When the touch pointer leaves, the tile releases its only claim and the highlight disappears while the mouse remains over it. The trace should retain the mouse's claim.",
+   "fix": [
+    "packages/ui/src/components/IsoTile/IsoTile.tsx"
+   ],
+   "size": "design",
+   "cause": "a single hover slot for multiple pointers",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A pickable chart tile with an empty title loses its accessible name",
+   "where": "packages/ui/src/components/IsoTile/TracedTile.tsx:36 (TracedTile)",
+   "severity": "medium",
+   "scenario": "Map an item with key 'd1' and a blank optional title field to a pickable shelf or stack. The tile renders an empty aria-label and an empty SVG title with no text on its faces, leaving an unnamed button. The key should name the button when there is no usable title.",
+   "size": "line",
+   "cause": "name fallback checks absence only",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Increasing the shelf label font size lets labels overlap the tiles",
+   "where": "packages/ui/src/components/IsoTile/TileShelf.tsx:66 (TileShelf)",
+   "severity": "medium",
+   "scenario": "Set --wzl-font-size-2xs to 30px as in the browser test for shelf font changes. The chart expands each group's width, but the labels still have baselines 11 units below the board. The capital letters extend above the board into the standing tiles. The label row should make vertical room for the same font size it measures for width.",
+   "fix": [
+    "packages/ui/src/useTextWidths.ts",
+    "packages/ui/src/components/IsoTile/TileStacks.tsx",
+    "packages/ui/src/components/IsoTile/tileStacksLayout.ts"
+   ],
+   "size": "function",
+   "cause": "fixed label row height paired with theme-driven font size",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Replacing the trace object while a tile is hovered can leave onTrace having last reported null",
+   "where": "packages/ui/src/components/IsoTile/useTrace.ts:27 (useTrace)",
+   "severity": "medium",
+   "scenario": "Hover item 'a' in a chart using its own trace, then pass it a freshly shared trace while the pointer stays put. The tile's layout cleanup releases 'a' on the old trace while the chart's passive listener still hears it, so onTrace receives null. The tile's new layout effect claims 'a' on the new trace before the chart subscribes there. The chart consequently shows 'a' but its callback's last value is null, potentially clearing a separate chart driven by that callback.",
+   "fix": [
+    "packages/ui/src/components/IsoTile/TracedTile.tsx"
+   ],
+   "size": "design",
+   "cause": "child claim effects run before parent subscription setup",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Synchronously removing a hovered tile from within onTrace can strand its claim, leaving its key traced",
+   "where": "packages/ui/src/components/IsoTile/TracedTile.tsx:27 (TracedTile)",
+   "severity": "medium",
+   "scenario": "Use a shared trace and have onTrace synchronously filter out the newly hovered item with React DOM's flushSync so another component can measure the filtered chart. The trace calls onTrace inside claim, before the tile saves the returned release function. Unmount cleanup therefore has no release to call. The shared trace keeps showing the removed tile's key even after the mouse leaves the chart.",
+   "fix": [
+    "packages/ui/src/components/IsoTile/tileTrace.ts"
+   ],
+   "size": "design",
+   "cause": "claim publication precedes registration of its cleanup",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A nested trace change back to the same key can notify a subscriber twice",
+   "where": "packages/ui/src/components/IsoTile/tileTrace.ts:29 (createTileTrace)",
+   "severity": "medium",
+   "scenario": "Subscribe one listener that claims a temporary preview key 'b' on seeing 'a' and immediately releases it, with a guard to run only once. Subscribe a second listener that records the current item. The nested release delivers 'a' to the second listener, then the outer notification resumes and delivers 'a' again because traced has returned to its original value. Consecutive unchanged keys should produce one notification.",
+   "size": "function",
+   "cause": "reentrancy guard compares keys instead of notification versions",
+   "confidence": "sure",
+   "recurs": "D13",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Unsubscribing during a trace notification still lets the removed listener run",
+   "where": "packages/ui/src/components/IsoTile/tileTrace.ts:29 (createTileTrace)",
+   "severity": "low",
+   "scenario": "The first subscriber closes a trace inspector when an item becomes active and calls its trace unsubscribe during teardown. If the inspector's subscriber was registered after the first subscriber, it still runs for that same change and can try to update its disposed inspector. The notification should honor the unsubscribe before calling it.",
+   "size": "line",
+   "cause": "listener snapshot is dispatched without checking current membership",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Combining regular ticks with a milestone tick can draw the same label twice",
+   "where": "packages/ui/src/components/IsoTile/tileStacksLayout.ts:22 (ticksFor)",
+   "severity": "low",
+   "scenario": "A caller combines regular ticks [1, 5, 10] with a milestone at column 5. Both copies of 5 survive and render at the same coordinates with the same React key. The label is overpainted, and duplicate keys make updates to these children ambiguous. Each column should receive one tick label.",
+   "size": "line",
+   "cause": "repeated tick values become repeated React keys",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Clicking a child control inside shadow DOM also picks the tile",
+   "where": "packages/ui/src/components/IsoTile/IsoTile.tsx:72 (IsoTile)",
+   "severity": "low",
+   "scenario": "Put a web component containing a native button in an open shadow root inside a tile's SVG foreignObject child. Clicking the inner button triggers its action and also the tile's onClick. The browser retargets the event to the custom-element host, which the helper does not recognize as a control. The documented child-control behavior should leave the click to the button.",
+   "size": "line",
+   "cause": "click handling uses the retargeted element instead of the composed path",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Releasing a trace can overwrite a new claim made during the release notification",
+   "where": "packages/ui/src/components/IsoTile/TracedTile.tsx:32 (TracedTile)",
+   "severity": "low",
+   "scenario": "An integrator restores focus to a selected tile when a trace releases during keyboard navigation. If the onTrace callback refocuses the same tile synchronously while its blur handler releases its focus claim, the nested focus event saves a fresh claim. The outer release then clears the saved disposer. Blurring again or unmounting the tile has no disposer to call, leaving the trace stuck.",
+   "size": "line",
+   "cause": "clearing the claim slot after synchronous notification",
+   "confidence": "likely",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Repeated tick positions can leave an obsolete label after a tick update",
+   "where": "packages/ui/src/components/IsoTile/TileStacks.tsx:60 (TileStacks)",
+   "severity": "low",
+   "scenario": "Merge tick positions from two sources, producing [1, 2, 2, 3], then change to [3, 1] on the same chart. Both labels for 2 get the same React key. On the reorder, the keyed reconciliation map retains only the later 2, so the earlier SVG text can remain in the DOM even though the caller removed that tick.",
+   "fix": [
+    "packages/ui/src/components/IsoTile/tileStacksLayout.ts"
+   ],
+   "size": "line",
+   "cause": "tick positions are filtered without deduplication before use as React keys",
+   "confidence": "likely",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
   }
  ],
  "target": 2600,
  "lines": 532,
- "reviewAt": "713869e1041b1379e9a465edbd462fc1ba3078fb",
+ "reviewAt": "99e38fc0dac049603127a3158a0c61f4fa467f3f",
  "fixMoves": [
   {
    "run": 527,
@@ -756,6 +1096,42 @@
    "from": "4a5c3c795dd86739d101befd88dc0858434268a4",
    "to": "92f4e6a1b4b4fa8d380ecc577da2289b4575ef81",
    "changed": false
+  },
+  {
+   "id": "D11",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "713869e1041b1379e9a465edbd462fc1ba3078fb",
+   "to": "71c128ca90ed021e57d0aca4d1aacf831224bf6a",
+   "changed": true
+  },
+  {
+   "id": "D13",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "71c128ca90ed021e57d0aca4d1aacf831224bf6a",
+   "to": "71c128ca90ed021e57d0aca4d1aacf831224bf6a",
+   "changed": false
+  },
+  {
+   "id": "D14",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "71c128ca90ed021e57d0aca4d1aacf831224bf6a",
+   "to": "71c128ca90ed021e57d0aca4d1aacf831224bf6a",
+   "changed": false
+  },
+  {
+   "id": "D15",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "71c128ca90ed021e57d0aca4d1aacf831224bf6a",
+   "to": "71c128ca90ed021e57d0aca4d1aacf831224bf6a",
+   "changed": false
   }
  ],
  "drifts": [
@@ -765,6 +1141,13 @@
    "to": "713869e1041b1379e9a465edbd462fc1ba3078fb",
    "kept": 1,
    "gained": 1
+  },
+  {
+   "after": 10,
+   "from": "71c128ca90ed021e57d0aca4d1aacf831224bf6a",
+   "to": "99e38fc0dac049603127a3158a0c61f4fa467f3f",
+   "kept": 1,
+   "gained": 2
   }
  ]
 }
