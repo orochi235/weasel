@@ -291,8 +291,13 @@ document as it opens, and replays it a frame per event: Start moves by the drag'
 and divided by the view's scale, and the history holds one entry. The second replays the same recording twice and
 finds the same poses both times, with one entry in the history, so the second replay began from the baseline and
 not from where the first ended. The third presses Record, drags on the canvas, and finds the readout counting every
-event the drag dispatched, before and after pressing Stop. The next three each begin a recording from a state the
-replay has to put back: an edit to undo, a box to delete, and the select tool. The seventh finds the history held
-while a recording runs, and the eighth hands the example another document and finds only that one replayed over.
+event the drag dispatched, before and after pressing Stop. The next five each begin a recording from a state the
+replay has to put back: an edit to undo, a box to delete, the select tool, a group entered before Record, and a
+nudge that Transform Again repeats though another was made between Stop and Replay. The next finds that a
+right-click opens no menu. Two more play live input against a replay: a drag, a wheel, and a Delete made while it
+plays change nothing, and Stop replay ends it by click and by key. Two replay pastes: a copy and a paste recorded
+through the bar, and a pasted image, played from the recording and again from the file it saves as. Then one finds
+the history held while a recording runs, and the next hands the example another document and finds only that one
+replayed over.
 The last sends the seam to each end in a narrow frame and finds the canvas and the history inside it. They run in a
 real browser because the canvas paints and hit-tests there.
