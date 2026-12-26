@@ -197,12 +197,15 @@ export class TilePyramid<K, V, P> {
     const input = {
       scheme: scheme as TileScheme<K, unknown>, cache: this.cache, onScreen, level, shows, frame, now, fadeMs, upTo, downTo, floorLevel,
     };
-    const picture = pictureOf(input);
+    let picture = pictureOf(input);
     // The tiles of the level the view is leaving are in use too. Left out, they would push those held for the next pan
     // or zoom past the count bound, to be baked again.
     const fadingFrom = shows.from === level ? 0 : new Set(picture.draws.filter((d) => scheme.levelOf(d.tile.key) !== level).map((d) => d.tile.id)).size;
     const workingSet = onScreen.length + ring.length + floor.length + fadingFrom;
     this.cache.trim(frame, workingSet);
+    // Trim never evicts a tile drawn this frame, but a release it runs may clear the pyramid or replace a drawn tile:
+    // the picture is then drawn again from what is held, with no bake, release or fade step.
+    if (picture.draws.some((d) => this.cache.get(d.tile.id) !== d.tile)) picture = pictureOf(input);
     const { draws, fading, stale } = picture;
     // A prefetch refused for room still counts where the next frame will have room for it: tiles drawn last frame
     // become reclaimable then, and nothing else would ask for that frame.
