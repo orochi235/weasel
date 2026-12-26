@@ -130,7 +130,10 @@ function walk(a: unknown, b: unknown, seen: Seen, blobs: [Blob, Blob][]): boolea
         && 'cause' in a === 'cause' in b && eq((a as Error).cause, (b as Error).cause);
     case '[object File]':
     case '[object Blob]':
-      return a === b || (blobMetaEqual(a as Blob, b as Blob) && blobs.push([a as Blob, b as Blob]) > 0);
+      return blobEqual(a as Blob, b as Blob, blobs);
+    case '[object FileList]':
+      // A clone writes a list's files, as a quad's corners, by value: one also held beside it is a separate object there.
+      return listEqual([...(a as FileList)], [...(b as FileList)], (x, y) => blobEqual(x as File, y as File, blobs));
     case '[object Object]':
       // A clone reads any object's own enumerable keys back onto a plain one, whatever its prototype was.
       return keysEqual(Object.keys(a), b, a, eq);
@@ -186,8 +189,6 @@ function platformParts(tag: string, value: object): unknown[] | undefined {
       const { name, message } = value as DOMException;
       return [name, message];
     }
-    case '[object FileList]':
-      return Array.from(value as FileList);
     case '[object ImageData]': {
       const { width, height, colorSpace, data } = value as ImageData;
       // Its bytes alone, copied: a browser's clone does not keep the buffer they sit in.
@@ -206,7 +207,7 @@ function platformParts(tag: string, value: object): unknown[] | undefined {
     }
     case '[object DOMQuad]': {
       const { p1, p2, p3, p4 } = value as DOMQuad;
-      return [p1, p2, p3, p4];
+      return [p1, p2, p3, p4].flatMap(({ x, y, z, w }) => [x, y, z, w]);
     }
     case '[object DOMMatrix]':
     case '[object DOMMatrixReadOnly]': {
@@ -258,6 +259,11 @@ function buffersEqual(a: ArrayBuffer, b: ArrayBuffer): boolean {
 
 function bytesEqual(a: Uint8Array, b: Uint8Array): boolean {
   return a.length === b.length && a.every((v, i) => v === b[i]);
+}
+
+/** Whether two files may be equal, their bytes left in `blobs` to read. */
+function blobEqual(a: Blob, b: Blob, blobs: [Blob, Blob][]): boolean {
+  return a === b || (blobMetaEqual(a, b) && blobs.push([a, b]) > 0);
 }
 
 function blobMetaEqual(a: Blob, b: Blob): boolean {

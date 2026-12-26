@@ -29,5 +29,14 @@ it('compares an ImageData by its pixels, wherever they sit in their buffer', asy
   const inside = new Uint8ClampedArray(new Uint8ClampedArray([9, 9, 9, 9, 1, 2, 3, 4]).buffer, 4, 4);
   expect(await cloneEqual(new ImageData(inside, 1), new ImageData(pixels(4), 1))).toBe(true);
   expect(await cloneEqual(new ImageData(inside, 1), new ImageData(pixels(5), 1))).toBe(false);
-  expect(await cloneEqual(new ImageData(inside, 1), new ImageData(inside, 1, { colorSpace: 'display-p3' }))).toBe(false);
+  expect(await cloneEqual(new ImageData(inside, 1), new ImageData(inside, 1, 1, { colorSpace: 'display-p3' }))).toBe(false);
+});
+
+it('matches the clone of a value holding a DOMQuad or FileList beside one of its own parts', async () => {
+  const corners = quad(0);
+  const list = files('ab', 'c');
+  for (const held of [{ corners, first: corners.p1 }, { first: corners.p1, corners }, { list, first: list[0] }, { first: list[0], list }]) {
+    expect(await cloneEqual(held, structuredClone(held))).toBe(true);
+  }
+  expect(await cloneEqual({ corners, first: corners.p1 }, { corners: structuredClone(corners), first: new DOMPoint(5) })).toBe(false);
 });
