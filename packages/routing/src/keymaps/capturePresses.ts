@@ -1,5 +1,5 @@
 import { pressButtonOf, type PointerButton, type PointerDownEvent } from '@weasel-js/gestures';
-import { MENU_AFTER_RELEASE_MS, menuPointerOf, nativeMenus } from '../interactions/dispatcher/channels/nativeMenus';
+import { MENU_AFTER_RELEASE_MS, menuIsOf, menuPointerOf, nativeMenus } from '../interactions/dispatcher/channels/nativeMenus';
 import { isMissedRelease, reportsButtons } from '../interactions/pointerSession/pointerSession';
 import { viewOf } from '../interactions/pointerSession/swallowClick';
 import { take } from './captureSpec';
@@ -21,8 +21,8 @@ export interface CapturedPress {
 
 /** A press that came up, for as long as what the browser follows it with can still arrive. */
 interface Released {
-  x: number;
-  y: number;
+  clientX: number;
+  clientY: number;
   at: number;
   /** Until the task of its release ends. */
   now: boolean;
@@ -49,8 +49,9 @@ export interface CapturedPresses {
   settle(): void;
 }
 
-/** The presses just released, and whether a trailing event is one of theirs. */
-function releasedPresses(changed: () => void) {
+/** The presses just released, and whether a trailing event is one of theirs: by the pointer it names, else within
+ *  `tapPx` of a release, as `nativeMenus` matches a menu. */
+function releasedPresses(tapPx: () => number, changed: () => void) {
   const marks = new Map<number, Released>();
   const drop = (id: number, mark: Released): void => {
     if (marks.get(id) !== mark) return;
@@ -60,7 +61,7 @@ function releasedPresses(changed: () => void) {
   return {
     any: () => marks.size > 0,
     add(e: PointerEvent): void {
-      const mark: Released = { x: e.clientX, y: e.clientY, at: e.timeStamp, now: true };
+      const mark: Released = { clientX: e.clientX, clientY: e.clientY, at: e.timeStamp, now: true };
       marks.set(e.pointerId, mark);
       setTimeout(() => { mark.now = false; }, 0);
       // A touch tap's click is an input event of its own after the release.
@@ -72,9 +73,10 @@ function releasedPresses(changed: () => void) {
     },
     owns(e: MouseEvent, named: number | undefined): boolean {
       if (named !== undefined) return marks.has(named);
-      // From a browser that names no pointer. A click made by a key or a script counts no presses.
-      return [...marks.values()].some((m) => m.now
-        || (e.detail > 0 && m.x === e.clientX && m.y === e.clientY && e.timeStamp - m.at < MENU_AFTER_RELEASE_MS));
+      // From a browser that names no pointer, whose click may be rounded to whole pixels or moved onto the element
+      // tapped. A click made by a key or a script counts no presses.
+      return [...marks].some(([id, m]) => m.now
+        || (e.detail > 0 && menuIsOf(e, id, [m], tapPx()) && e.timeStamp - m.at < MENU_AFTER_RELEASE_MS));
     },
   };
 }
@@ -97,7 +99,7 @@ export function capturedPresses(target: EventTarget, tapPx: () => number, on: Pr
     if (!settled || live.size > 0 || released.any()) return;
     for (const [type, fn] of listeners) view.removeEventListener(type, fn, true);
   };
-  const released = releasedPresses(stopWhenIdle);
+  const released = releasedPresses(tapPx, stopWhenIdle);
 
   /** The one way a press ends; `up` is the event that showed it had come up. */
   const end = (id: number, up?: PointerEvent): CapturedPress | undefined => {
@@ -131,6 +133,7 @@ export function capturedPresses(target: EventTarget, tapPx: () => number, on: Pr
   listen('pointerdown', (e) => {
     const { pointerId } = e as PointerEvent;
     released.forget(pointerId);
+    menus.forget(pointerId);
     lose(pointerId);
   });
   listenHeld('pointermove', (e, press) => {

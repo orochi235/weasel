@@ -530,6 +530,38 @@ describe('the presses captureGesture takes', () => {
     expect(await got).toBeNull();
   });
 
+  it("takes a tap's click from a browser that names no pointer and rounds the click's position", async () => {
+    const ctl = new AbortController();
+    const got = captureGesture(window, { kinds: ['drag'], signal: ctl.signal });
+    fire('pointerdown', { pointerId: 8, pointerType: 'touch', clientX: 10.4, clientY: 20.6 });
+    fire('pointerup', { pointerId: 8, pointerType: 'touch', clientX: 10.4, clientY: 20.6 });
+    await new Promise((r) => setTimeout(r, 5));
+    const click = (x: number): boolean => {
+      const e = new MouseEvent('click', { bubbles: true, cancelable: true, clientX: x, clientY: 21, detail: 1 });
+      window.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    expect(click(300)).toBe(false);
+    expect(click(10)).toBe(true);
+    ctl.abort();
+    expect(await got).toBeNull();
+  });
+
+  it("leaves the page its menu for a right click elsewhere just after one on the target", async () => {
+    const { target, other, heard, send } = page('contextmenu');
+    const ctl = new AbortController();
+    const got = captureGesture(target, { kinds: ['drag'], signal: ctl.signal });
+    send(target, 'pointerdown', { button: 2, buttons: 2 });
+    expect(send(target, 'contextmenu', { button: 2 }).defaultPrevented).toBe(true);
+    send(target, 'pointerup', { button: 2 });
+    send(other, 'pointerdown', { button: 2, buttons: 2, clientX: 200 });
+    expect(send(other, 'contextmenu', { button: 2, clientX: 200 }).defaultPrevented).toBe(false);
+    expect(heard).toEqual(['contextmenu']);
+    send(other, 'pointerup', { button: 2, clientX: 200 });
+    ctl.abort();
+    expect(await got).toBeNull();
+  });
+
   it('waits past a secondary drag whose menu comes after its release, as on Windows', async () => {
     const got = captureGesture(window, { kinds: ['contextMenu'] });
     fire('pointerdown', { button: 2, buttons: 2 });

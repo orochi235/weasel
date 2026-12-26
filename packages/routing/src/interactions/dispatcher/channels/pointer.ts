@@ -318,6 +318,8 @@ export function pointerInput(core: PointerDispatchCore, opts: PointerInputOption
   return {
     onPointerDown(e) {
       doubles.pressed();
+      // A menu of this pointer from here on is this press's, whether this surface takes it or not.
+      menus.forget(e.pointerId);
       claims.releasesTaken(e.pointerId);
       if (!canvas) return;
       const taken = takesPress(e, canvas, opts);
