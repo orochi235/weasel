@@ -2,6 +2,7 @@ import { createEmitter } from '@weasel-js/registry';
 import type { Op } from './op';
 import { changedIn, closeScope, openScope, steppedOps, type TakenBack, type WriteScope } from './writeLog';
 import { stepOf } from './entryOps';
+import { holdingSkips } from './heldSkips';
 import type { Entry } from './serialized';
 import type { Halves } from './runs';
 import { _createHistoryInternal, _journalAccessInternal, type CreateHistoryOptions, type History, type HistoryEntry, type HistoryStep, type RecordEntryOptions } from './history';
@@ -9,6 +10,11 @@ import { _createHistoryInternal, _journalAccessInternal, type CreateHistoryOptio
 const RESUMERS = new WeakMap<Journal, () => void>();
 /** A journal opened inside another, to the one it was opened in. */
 const ENCLOSING = new WeakMap<Journal, Journal>();
+
+/** Whether `j` is open, active or suspended: not yet committed or cancelled. Not part of the public API. */
+export function _journalUnclosedInternal(j: Journal): boolean {
+  return RESUMERS.has(j);
+}
 
 /** Throw when a journal other than `except` is active on a history. Not part of the public API. */
 export function _refuseWhileActiveInternal(active: Journal | null, except?: Journal): void {
@@ -316,23 +322,26 @@ export function createJournalInternal(
     },
     cancel(): void {
       requireActive();
-      const open = openWithin(journal);
-      const scopes = new Map(open.map((parts) => [_journalAccessInternal(parts.inner).writes!, parts]));
-      // It rewinds to the state it opened in, so it restores the selection it opened under, as its commit's entry would.
-      const taken = _journalAccessInternal(inner).takeBack(selectionBefore);
-      // None heard of until all have closed: a listener may edit the history around them.
-      const tells = new Map(open.reverse().map((parts) => [parts, parts.end()]));
-      // Each journal hears the writes taken back of it, a step per stretch of them, in the order they were taken back.
-      const told = new Set<Parts>();
-      for (const { scope, step } of cancelSteps(taken, (made) => {
-        for (let at: WriteScope | undefined = made; at; at = at.within) if (scopes.has(at)) return at;
-        return undefined;
-      })) {
-        const parts = scopes.get(scope)!;
-        told.add(parts);
-        tells.get(parts)!([step]);
-      }
-      for (const [parts, tell] of tells) if (!told.has(parts)) tell([]);
+      // Skips met taking the writes back are delivered once every journal has closed and been heard of.
+      holdingSkips(() => {
+        const open = openWithin(journal);
+        const scopes = new Map(open.map((parts) => [_journalAccessInternal(parts.inner).writes!, parts]));
+        // It rewinds to the state it opened in, so it restores the selection it opened under, as its commit's entry would.
+        const taken = _journalAccessInternal(inner).takeBack(selectionBefore);
+        // None heard of until all have closed: a listener may edit the history around them.
+        const tells = new Map(open.reverse().map((parts) => [parts, parts.end()]));
+        // Each journal hears the writes taken back of it, a step per stretch of them, in the order they were taken back.
+        const told = new Set<Parts>();
+        for (const { scope, step } of cancelSteps(taken, (made) => {
+          for (let at: WriteScope | undefined = made; at; at = at.within) if (scopes.has(at)) return at;
+          return undefined;
+        })) {
+          const parts = scopes.get(scope)!;
+          told.add(parts);
+          tells.get(parts)!([step]);
+        }
+        for (const [parts, tell] of tells) if (!told.has(parts)) tell([]);
+      });
     },
     suspend(): void {
       requireActive();
