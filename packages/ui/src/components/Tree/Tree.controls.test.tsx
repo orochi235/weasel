@@ -50,6 +50,36 @@ describe('Tree with row controls', () => {
   });
 });
 
+describe('a key on a row\'s controls', () => {
+  it.each(['altKey', 'ctrlKey', 'metaKey'])('leaves Up and Down held with %s alone', (mod) => {
+    render(<Tree aria-label="T" nodes={NODES} defaultExpandedIds={['g']} />);
+    const button = screen.getByLabelText('Hide Ex');
+    act(() => button.focus());
+    for (const key of ['ArrowUp', 'ArrowDown']) expect(fireEvent.keyDown(button, { key, [mod]: true })).toBe(true);
+    expect(document.activeElement).toBe(button);
+  });
+
+  it.each([
+    ['hidden', <button key="n" type="button" hidden>No</button>],
+    ['in a hidden wrapper', <span key="n" hidden><button type="button">No</button></span>],
+    ['inert', <span key="n" {...{ inert: true }}><button type="button">No</button></span>],
+  ])('steps past one that is %s, and stays on the row where there is no other', (_, none) => {
+    const yes = (name: string) => <button key={name} type="button">{name}</button>;
+    render(<Tree aria-label="T" nodes={[
+      { id: 'a', label: 'A', controls: [none, yes('One'), <span key="again">{none}</span>, yes('Two')] },
+      { id: 'b', label: 'B', controls: none },
+    ]} />);
+    act(() => row('A').focus());
+    fireEvent.keyDown(row('A'), { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(screen.getByText('One'));
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(screen.getByText('Two'));
+    act(() => row('B').focus());
+    fireEvent.keyDown(row('B'), { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(row('B'));
+  });
+});
+
 describe('a key a row\'s control claims', () => {
   it.each(['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Escape'])('%s stays with the control', (key) => {
     const controls = <button type="button" aria-label="Open" onKeyDown={(e) => e.preventDefault()} />;

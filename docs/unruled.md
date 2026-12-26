@@ -9,6 +9,22 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1881 (2026-12-25): ui's Tree
+
+- 2026-12-25 (the ruling's direction, scour fix 1881): a `Tree` row's tooltip follows whichever of the pointer and keyboard focus
+  came to a row last, and goes back to the other's row when it leaves. Escape closes it until either comes to a row again,
+  and is kept from the rest of the page only when the row itself has focus (ui.components.Tree D44, D47, D51).
+- 2026-12-25 (scour fix 1881): Shift with an arrow onto a `Tree` row no range holds selects the rest of the range up to it,
+  which is nothing where every row in it is one no range holds (ui.components.Tree D41).
+- 2026-12-25 (the ruling's direction, scour fix 1881): a `Tree` under `selectionMode="single"` shows, drags, and moves only the
+  first of several `selectedIds` in tree order. The rest come back with `'multiple'` (ui.components.Tree D45).
+- 2026-12-25 (the ruling's direction, scour fix 1881): a `Tree` node's `leading`, `trailing`, `controls`, or `tooltip` counts as
+  not given when React draws nothing for it: null, undefined, a boolean, the empty string, or an array or fragment of only
+  those. A component that renders nothing still counts (ui.components.Tree D50).
+- 2026-12-25 (the ruling's direction, scour fix 1881): a point where an ancestor's overflow clips a `Tree` away is off the
+  tree, for a drag begun in it and for one from outside. What merely lies over the tree at that point does not count
+  (ui.components.Tree D36).
+
 ## Audit scour fix 1836 (2026-12-25): the schema editor's drags and selection
 
 - 2026-12-25 (the ruling's direction, scour fix 1836): a drag over `PrefSchemaEditor`'s live preview that opened a page

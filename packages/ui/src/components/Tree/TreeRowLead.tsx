@@ -1,5 +1,6 @@
 import { isInControlWithin, modHeld, pressedElementOf } from '@weasel-js/gestures';
 import type { HTMLAttributes, MouseEvent, ReactNode } from 'react';
+import { drawsNothing } from '../../drawsNothing';
 import { DisclosureMark } from '../Disclosure';
 import s from './Tree.module.css';
 
@@ -12,13 +13,21 @@ interface Props {
   onToggle(all: boolean): void;
 }
 
+const keepToMark = (e: MouseEvent): void => {
+  e.stopPropagation();
+  e.preventDefault();
+};
+
 /** A fold mark's click folds and does nothing else: it activates no row, selects none, and follows no link the row
- *  is. */
-function fold(onToggle: (all: boolean) => void) {
-  return (e: MouseEvent) => {
-    e.stopPropagation();
-    e.preventDefault();
-    onToggle(modHeld(e) || e.shiftKey);
+ *  is, by any button. */
+function foldMark(onToggle: (all: boolean) => void) {
+  return {
+    'data-tree-twisty': '',
+    onClick: (e: MouseEvent) => {
+      keepToMark(e);
+      onToggle(modHeld(e) || e.shiftKey);
+    },
+    onAuxClick: keepToMark,
   };
 }
 
@@ -28,19 +37,19 @@ export function TreeRowLead({ foldBy, branch, open, leading, onToggle }: Props) 
   if (foldBy === 'leading' && branch) {
     // A branch with no glyph of its own folds by the mark a twisty would draw.
     return (
-      <span className={s.leading} data-tree-twisty="" data-open={open ? '' : undefined} onClick={fold(onToggle)}>
-        {leading ?? <DisclosureMark open={open} />}
+      <span className={s.leading} data-open={open ? '' : undefined} {...foldMark(onToggle)}>
+        {drawsNothing(leading) ? <DisclosureMark open={open} /> : leading}
       </span>
     );
   }
   return (
     <>
       {foldBy === 'twisty' && (
-        <span className={s.twisty} aria-hidden="true" data-tree-twisty={branch ? '' : undefined} onClick={branch ? fold(onToggle) : undefined}>
+        <span className={s.twisty} aria-hidden="true" {...(branch ? foldMark(onToggle) : {})}>
           {branch && <DisclosureMark open={open} />}
         </span>
       )}
-      {leading != null && <span className={s.leading}>{leading}</span>}
+      {!drawsNothing(leading) && <span className={s.leading}>{leading}</span>}
     </>
   );
 }

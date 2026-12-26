@@ -48,6 +48,13 @@ describe('Alt+arrows on a row beneath a selected one', () => {
     expect(document.activeElement).toBe(item('C'));
   });
 
+  it('moves the selected ancestor of a row that is not selected itself', () => {
+    const onMove = setup(['p']);
+    key('ArrowLeft', 'C');
+    expect(onMove.mock.calls).toEqual([[['p'], { parentId: null, index: 1 }]]);
+    expect(document.activeElement).toBe(item('C'));
+  });
+
   it('moves every selected row that shares the ancestor\'s parent', () => {
     const onMove = setup(['a', 'p', 'c']);
     key('ArrowDown', 'C');
@@ -141,5 +148,15 @@ describe('Alt+Right under a closed branch', () => {
     key('ArrowRight', 'B');
     act(() => { live.become(over); live.open(['g']); });
     stays(onMove);
+  });
+
+  it('moves nothing while the branch it opened is folded away in another', () => {
+    const onMove = vi.fn();
+    const nodes: TreeNode[] = [{ id: 'top', label: 'Top', children: NODES }];
+    const tree = (open: string[]) => <Tree aria-label="T" nodes={nodes} expandedIds={open} onExpandedChange={() => {}} onMove={onMove} />;
+    const { rerender } = renderWithIcons(tree(['top']));
+    key('ArrowRight', 'B');
+    rerender(tree(['g']));
+    expect(onMove).not.toHaveBeenCalled();
   });
 });

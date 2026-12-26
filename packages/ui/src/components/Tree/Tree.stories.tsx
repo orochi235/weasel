@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@weasel-js/forge';
-import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { startThresholdDrag } from '@weasel-js/routing';
+import { useMemo, useRef, useState } from 'react';
+import { isContextPress } from '@weasel-js/gestures';
+import { useControlDrags } from '@weasel-js/routing/react';
 import { Badge } from '@weasel-js/ui/components/Badge';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { Input } from '@weasel-js/ui/components/Input';
@@ -220,26 +221,30 @@ export const DropFromOutside: Story = {
     const [at, setAt] = useState<{ x: number; y: number } | null>(null);
     const drop = useRef<TreeDropHandle>(null);
     const made = useRef(0);
-    const press = (label: string) => (e: ReactPointerEvent<HTMLElement>) => {
-      const pointOf = (ev: PointerEvent) => ({ x: ev.clientX, y: ev.clientY });
-      startThresholdDrag(e, {
-        onStart: (ev) => setAt(pointOf(ev)),
-        onMove: (ev) => setAt(pointOf(ev)),
-        onEnd: (ev) => {
-          const target = drop.current?.targetAt(pointOf(ev));
-          if (target) {
+    const shelf = useRef<HTMLUListElement>(null);
+    useControlDrags(shelf, [{
+      id: 'shelf.file.drag',
+      label: 'Drag file',
+      opens: 'travel',
+      begin({ element, event }) {
+        const label = element.closest('li')?.textContent;
+        if (!label || isContextPress(event)) return null;
+        return {
+          move: setAt,
+          end(_, release) {
+            setAt(null);
+            const target = release && drop.current?.targetAt(release.at);
+            if (!target) return;
             const added = { id: `new${++made.current}`, label };
             setNodes((n) => insertAt(n, [added], target));
-          }
-          setAt(null);
-        },
-        onCancel: () => setAt(null),
-      });
-    };
+          },
+        };
+      },
+    }]);
     return (
       <div className={css.outside}>
-        <ul className={css.shelf} aria-label="New files">
-          {NEW_FILES.map((label) => <li key={label} onPointerDown={press(label)}>{label}</li>)}
+        <ul ref={shelf} className={css.shelf} aria-label="New files">
+          {NEW_FILES.map((label) => <li key={label}>{label}</li>)}
         </ul>
         <Tree {...args} aria-label="Files" nodes={nodes} defaultExpandedIds={['src', 'components']} externalDrag={at} dropRef={drop} />
       </div>
