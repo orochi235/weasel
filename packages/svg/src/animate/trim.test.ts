@@ -127,7 +127,7 @@ describe('dashTracksOf through easings that turn between keys', () => {
   };
 
   it('draws the flash of a linear() spike that no even sample lands on', () => {
-    const tracks = { 'a.trim.start': [{ t: 0, value: 0.9 }], 'a.trim.end': [{ t: 0, value: 0 }, { t: 1000, value: 0.8, easing: { linear: [0, [0, 0.5], [1.5, 0.51], [0, 0.52], 1] } }] };
+    const tracks = { 'a.trim.start': [{ t: 0, value: 0.9 }], 'a.trim.end': [{ t: 0, value: 0 }, { t: 1000, value: 0.8, easing: { linear: [0, [0, 0.5], [1.5, 0.51], [0, 0.52], 1] } as never }] };
     expect(drawn(tracks, [500, 510, 530])).toEqual([null, [0.9, 1], null]);
   });
 

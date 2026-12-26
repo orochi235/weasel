@@ -1,5 +1,5 @@
 import { isBlitsEasing, resolveKeyEasing, type KeyEasing } from '@weasel-js/animator';
-import { cubicAxisExtremaTs, cubicEvalAt, easingBezier, easingDataOf, maxOf, minOf } from '@weasel-js/geom';
+import { cubicAxisExtremaTs, cubicEvalAt, easingBezier, easingDataOf, lerp, maxOf, minOf } from '@weasel-js/geom';
 import { KEY_BUDGET } from '../smilLayout';
 
 type Jump = 'start' | 'end' | 'none' | 'both';
@@ -119,7 +119,7 @@ function withinSpan(pts: readonly Point[]): Point[] {
     if (hit >= 0) return pts[hit].v;
     const [a, b] = [pts[Math.min(Math.max(below, 0), n - 2)], pts[Math.min(Math.max(below, 0), n - 2) + 1]];
     if (a.t === b.t) return u < a.t ? a.v : b.v;
-    return a.v + (b.v - a.v) * ((u - a.t) / (b.t - a.t));
+    return lerp(a.v, b.v, (u - a.t) / (b.t - a.t));
   };
   const inside = pts.filter((p) => p.t >= 0 && p.t <= 1);
   return [...(inside[0]?.t === 0 ? [] : [{ t: 0, v: at(0) }]), ...inside, ...(inside.at(-1)?.t === 1 ? [] : [{ t: 1, v: at(1) }])];

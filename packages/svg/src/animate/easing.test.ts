@@ -191,7 +191,7 @@ describe('steps past the key budget', () => {
 });
 
 describe('linear() stops outside the span', () => {
-  const expand = (linear: (number | number[])[]) => smilTimingOf({ linear }).expand!.map((p) => ({ t: rounded(p.t), v: rounded(p.v) }));
+  const expand = (linear: (number | number[])[]) => smilTimingOf({ linear } as never).expand!.map((p) => ({ t: rounded(p.t), v: rounded(p.v) }));
 
   it('writes out only what lies within 0 to 1, with a point where the curve crosses either end', () => {
     expect(expand([[0, -0.2], [1, 1.2]])).toEqual([{ t: 0, v: 0.1429 }, { t: 1, v: 0.8571 }]);
