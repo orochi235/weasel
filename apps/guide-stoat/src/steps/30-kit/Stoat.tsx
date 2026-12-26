@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   BETWEEN_GESTURES, SceneCanvas, WeaselProvider, createPagesLayer, createToolOptionValues,
-  defaultCommitAdapter, defineAction, fitViewToBounds, isPageStructure, key,
+  defaultCommitAdapter, defineAction, isPageStructure, key,
   pagesBounds, useAction, useDepSource, useYoke, usePlacedPages, useScene,
   type PasteOmission, type RectPose, type SceneCanvasApi, type SceneCanvasIngestion, type SceneCanvasSelectTool,
   type SceneNode,
@@ -31,6 +31,7 @@ import { DispatchLog, WatchTrace } from '../15-keys/DispatchLog';
 import { icon } from '../../icons.gen';
 import { PageCaption } from './PageCaption';
 import { useOpeningFit } from '../25-followers/pages';
+import { useOverviewFit } from '../23-containers/overviewFit';
 import { paintAction } from '../27-clipboard/paint';
 import { Panels } from './Panels';
 import { Preferences } from './Preferences';
@@ -166,11 +167,9 @@ function StoatEditor() {
   // recoloring, and moving the group, each an action. Open reports what it did to the status line, and a document it loads starts
   // with no guides, as Chapter 19 has it.
   useCommands({ scene, canvas, pages: shownPages, group: ID.group, report: setFileStatus, didLoad: clearGuides });
-  // The overview shows every page, and fits them again when the pages change.
+  // The overview shows every page, and fits them again when the pages change, however far out that takes it.
   const [overview, setOverview] = useState<SceneCanvasApi | null>(null);
-  useEffect(() => {
-    overview?.setView((view) => fitViewToBounds(run, OVERVIEW, view) ?? view);
-  }, [overview, run]);
+  const overviewViewport = useOverviewFit(overview, run, OVERVIEW);
   // --8<-- [start:toolbars]
   // Where each toolbar sits is this person's, so it is a preference: the dock reports a move, and keeps nothing.
   const [layout, setLayout] = usePref(prefs, 'shell.toolbars');
@@ -253,6 +252,7 @@ function StoatEditor() {
                   className="stoat-workspace"
                   width={OVERVIEW.width}
                   height={OVERVIEW.height}
+                  viewport={overviewViewport}
                   scene={scene}
                   selection={selection}
                   features={features}
