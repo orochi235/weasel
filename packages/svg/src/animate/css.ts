@@ -4,6 +4,7 @@
  */
 import type { Clip } from '@weasel-js/animator';
 import { lerp } from '@weasel-js/geom';
+import { dimension } from '../propertyLengths';
 import type { SerializeOptions } from '../serializeOptions';
 import type { SvgNode } from '../types';
 import { cssTimingOf, exactPointsOf, numText, rounded } from './easing';
@@ -27,7 +28,7 @@ const LENGTHS = new Set(['stroke-width', 'font-size', 'letter-spacing', 'word-sp
 
 /** `text` as `prop` takes it in CSS: a length in px, path data inside `path()` on one line, `none` bare. */
 function cssValue(prop: string, text: string): string {
-  if (LENGTHS.has(prop) && /^-?[\d.]+(?:e-?\d+)?$/.test(text)) return `${text}px`;
+  if (LENGTHS.has(prop) && dimension(text.trim())?.unit === '') return `${text.trim()}px`;
   // A CSS string cannot hold the line breaks path data may.
   if (prop === 'd') return /^\s*none\s*$/i.test(text) ? 'none' : `path("${text.replace(/\s+/g, ' ')}")`;
   return text;

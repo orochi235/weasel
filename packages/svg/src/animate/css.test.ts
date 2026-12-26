@@ -146,6 +146,20 @@ describe('serializeCssAnimatedSvg', () => {
     expect(keyframes(out, 'a-d')).toContain('d: path("M0 0L5 0")');
   });
 
+  it('gives a signed length its px as it does an unsigned one', () => {
+    const out = serializeCssAnimatedSvg([path('a')], clipOf({ 'a.stroke-width': [{ t: 0, value: '+20' }, { t: 1000, value: '30' }] }));
+    expect(keyframes(out, 'a-stroke-width')).toMatch(/0% \{ stroke-width: \+20px;.*100% \{ stroke-width: 30px \}/);
+  });
+
+  it('cuts a color or length tween at the value it shows there, rather than holding its first', () => {
+    const out = serializeCssAnimatedSvg([path('a')], clipOf({
+      'a.stroke': [{ t: 0, value: '#ff0000' }, { t: 1000, value: '#0000ff' }],
+      'a.stroke-width': [{ t: 0, value: '2px' }, { t: 1000, value: '10px' }],
+    }, { duration: 500 }));
+    expect(keyframes(out, 'a-stroke')).toMatch(/0% \{ stroke: #ff0000;[^}]*\} 100% \{ stroke: rgba\(127.5, 0, 127.5, 1\) \}/);
+    expect(keyframes(out, 'a-stroke-width')).toMatch(/0% \{ stroke-width: 2px;[^}]*\} 100% \{ stroke-width: 6px \}/);
+  });
+
   it('shows a viewer asking for reduced motion each property at its end, by a later rule', () => {
     const clip = clipOf({ 'a.trim.end': [{ t: 0, value: 0 }, { t: 1000, value: 1 }], 'a.opacity': [{ t: 0, value: 0.5 }] });
     expect(serializeCssAnimatedSvg([path('a')], clip)).not.toContain('prefers-reduced-motion');
