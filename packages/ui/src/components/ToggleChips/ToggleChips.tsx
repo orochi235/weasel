@@ -48,13 +48,13 @@ export function ToggleChips<V extends string | number = string>(props: ToggleChi
   // A sweep's steps the caller does not preview itself are drawn as a draft over the selection.
   const draft = useSweepDraft(refilled);
   const model = draft.model;
-  const guard = useSweepGuard();
   // Only a set a sweep can change keeps touches from scrolling what it sits in.
   const sweeps = Boolean(props.sweep) && items.some((_, i) => usable(i));
   const roving = useRovingTabIndex({ itemSelector: `.${s.chip}`, ...selectionRoving(model, items.length, usable) });
+  const guard = useSweepGuard(roving.rootRef);
 
   const set = (
-    <div ref={roving.rootRef} onKeyDown={roving.onKeyDown} role="group" {...naming} className={[s.root, sweeps && s.sweep, className].filter(Boolean).join(' ')}>
+    <div ref={roving.rootRef} onKeyDown={roving.onKeyDown} role="group" {...naming} className={[s.root, className].filter(Boolean).join(' ')} data-sweeps={sweeps ? '' : undefined}>
       {items.map((item, i) => {
         const state = model.stateOf(i);
         return (

@@ -12,6 +12,11 @@
   gap: var(--wzl-space-3) var(--wzl-space-6);
 }
 
+/* A sweep is a touch drag across the set, so only a sweeping set keeps the touch from scrolling. */
+.root[data-sweeps] {
+  touch-action: none;
+}
+
 /* What a sweep reaches: the box and its label, nothing beside them. */
 .item {
   display: flex;

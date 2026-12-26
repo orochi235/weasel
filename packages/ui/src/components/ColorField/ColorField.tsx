@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { useNativeLabel } from '../../useNativeLabel';
+import { useLabelledByText, useNativeLabel } from '../../useNativeLabel';
 import { hexAlpha, withAlpha01 } from '@weasel-js/paint';
 import { OpacityRange } from '../OpacityRange/OpacityRange';
 import { ColorChip, useRecordApplied, type AppliedColor } from './ColorChip';
@@ -28,8 +28,9 @@ export interface ColorFieldProps extends HoldProps {
   /** No color is held, and whatever paints comes from a fallback: drawn as `mixed` is, without saying the
    *  values disagree, so an opacity edit cannot write the placeholder back as a color. */
   unset?: boolean;
-  /** Show the opacity slider; emitted values are `#rrggbbaa`. A color pick on a `mixed` or `unset` field emits
-   *  `#rrggbb` until the slider moves: the opacity is each target's own, and the consumer keeps it. Without it, a
+  /** Show the opacity slider; emitted values are `#rrggbbaa`. A color pick on a `mixed` or `unset` field, or one with
+   *  no `value`, emits `#rrggbb` until the slider moves: the opacity is each target's own, and the consumer keeps it. A
+   *  pick over a `value` that cannot be read replaces one held color, so it emits `#rrggbbff`. Without it, a
    *  pick emits `#rrggbb`, or `#rrggbbaa` keeping the alpha of a translucent `value`. */
   alpha?: boolean;
   /** Draw the opacity slider inert, for a consumer that drops alpha. */
@@ -113,8 +114,15 @@ export function ColorField(props: ColorFieldProps) {
   // A placeholder with no color edit yet: the alpha slider has nothing real to compose against, so keep it disabled
   // until the first color edit lands.
   const alphaLocked = placeholder && picked === null;
-  // A pick that began on a placeholder stays RGB-only, though a preview has since made the field determinate.
-  const pickRgb = (rgb: string, began: boolean): string => (began && alphaDraft === null ? rgb : compose(rgb, visibleAlpha));
+  // A pick that began where the opacity is each target's own (mixed, unset, no value) stays RGB-only, though a preview
+  // has since made the field determinate. A value that cannot be read is one held color, black only as a stand-in, so a
+  // pick over it composes as any other.
+  const targetsOwnOpacity = mixed || blank;
+  const pickBegan = useRef<boolean | null>(null);
+  const pickRgb = (rgb: string): string => {
+    pickBegan.current ??= targetsOwnOpacity;
+    return pickBegan.current && alphaDraft === null ? rgb : compose(rgb, visibleAlpha);
+  };
 
   // The value the gesture in flight began from. A preview of that same color sends it as the caller wrote it, so a
   // cancel's restore, or a drag back to the start, gives back `rgba(…)` or a name rather than its hex.
@@ -134,13 +142,22 @@ export function ColorField(props: ColorFieldProps) {
     onCancel?.();
   };
 
-  // A `<label>` of the input names it, and the clear button and the slider after it; `aria-label` overrides it.
+  // One name for every part, the first of: `aria-label`, the field's label, a `<label>` of the input, "Color". The
+  // clear button and the slider are named after it by its text; the input by the attribute that gives it.
   const root = useRef<HTMLSpanElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const native = useNativeLabel(input, props['aria-label'] === undefined, { asText: true, frame: root });
-  const labelled = props['aria-label'] ?? (native?.text || undefined);
+  const explicit = props['aria-label'];
   // Inside a `Field`, the chip takes the field's id, label, description and error, as every single-value control does.
-  const field = useFieldControl({ id, 'aria-label': props['aria-label'], 'aria-describedby': hold.attrs['aria-describedby'] });
+  const field = useFieldControl({ id, 'aria-label': explicit, 'aria-describedby': hold.attrs['aria-describedby'] });
+  const fieldLabel = explicit === undefined ? field['aria-labelledby'] : undefined;
+  const fieldText = useLabelledByText(input, fieldLabel);
+  const native = useNativeLabel(input, explicit === undefined && fieldLabel === undefined, { asText: true, frame: root });
+  const labelled = explicit ?? (fieldText || undefined) ?? (native?.text || undefined);
+  // A label outside the field names the input itself; one wrapped around it would take in the clear button's name, so
+  // the input gets the label's clean reading instead.
+  const inputLabel = explicit ?? (fieldLabel !== undefined || (native !== null && !native.wraps && native.text !== '')
+    ? undefined
+    : (native?.text || 'Color'));
 
   const recordApplied = useRecordApplied();
   const apply = (next: string) => onChange(next) ?? next;
@@ -155,18 +172,21 @@ export function ColorField(props: ColorFieldProps) {
         refuses={hold.refuses}
         {...hold.attrs}
         {...field}
-        aria-label={labelled === undefined && field['aria-labelledby'] === undefined ? 'Color' : props['aria-label']}
-        onInput={(rgb, began) => {
+        aria-label={inputLabel}
+        onInput={(rgb) => {
           setPicked(rgb);
-          preview(pickRgb(rgb, began));
+          preview(pickRgb(rgb));
         }}
-        onChange={(rgb, began) => {
+        onChange={(rgb) => {
+          const next = pickRgb(rgb);
+          pickBegan.current = null;
           settle();
           setPicked(null);
           setAlphaDraft(null);
-          return apply(pickRgb(rgb, began));
+          return apply(next);
         }}
         onCancel={() => {
+          pickBegan.current = null;
           setPicked(null);
           cancel();
         }}

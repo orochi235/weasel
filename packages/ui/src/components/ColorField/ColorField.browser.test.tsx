@@ -39,3 +39,11 @@ test.each(['none', 'active'] as const)('a swatch focused by keyboard is ringed b
     await commands.forcedColors('none');
   }
 });
+
+test.each([['mixed', { mixed: true }], ['unset', { unset: true }]] as const)('the checkerboard of a %s field dims as the field is disabled', (_, held) => {
+  const { rerender } = render(<ColorField {...held} onChange={() => {}} aria-label="Fill" />);
+  const chip = screen.getByLabelText('Fill').parentElement!;
+  expect(getComputedStyle(chip, '::after').opacity).toBe('1');
+  rerender(<ColorField {...held} disabled onChange={() => {}} aria-label="Fill" />);
+  expect(getComputedStyle(chip, '::after').opacity).toBe('0.5');
+});

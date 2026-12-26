@@ -37,6 +37,25 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   input. The pointer channel tells an opening by the stack's new `openings()` count, not by the innermost id, since
   reopening a keymap starts it over. Narrowing `KeymapDef.leader`'s type was the alternative, and would not have
   closed the hole an override opens (routing.keymaps D51).
+## Audit scour fix 1862 (2026-12-25): ColorField over a color it cannot read
+
+- 2026-12-25 (the ruling's direction, scour fix 1862): with `alpha`, a `ColorField` pick over a `value` it cannot read
+  (`var(…)`, `lab(…)`) emits `#rrggbbff` in preview and commit, as the `alpha` doc promises: it replaces one held color.
+  Six digits stay for a pick on a `mixed` or `unset` field, or one with no `value`, whose opacity is each target's own.
+  `PropertyField`'s color with a numeric `alpha` keeps that alpha over such a pick until its slider moves, judging the
+  pick against the opaque alpha the field was drawing (ui.components.part1_2 D73).
+
+## Audit scour fix 1862 (2026-12-25): CheckboxGroup and Switch form resets
+
+- 2026-12-25 (the ruling's direction, scour fix 1862): a `CheckboxGroup` owns its form's reset rather than its boxes:
+  once a reset has gone ahead (no listener canceled it), it makes one `onChange` with every item free to change back
+  to its state in the group's `value` at mount, a disabled item keeping its own. It reports nothing when that is
+  already the selection, and refuses the reset while held. Its boxes, `Checkbox` or `Switch`, report none of their
+  own (ui.components.part1_2 D59).
+- 2026-12-25 (the fixer's call, scour fix 1862): `Switch` takes a form reset as `Checkbox` does, once the reset has
+  gone ahead and not before, in place of React Aria's, which reset it from inside the event, ahead of a React
+  `onReset` that could cancel it. Leaving the switch on React Aria's reset was the alternative (ui.components.part1_2
+  D54).
 
 ## Audit scour fix 1832 (2026-12-25): draw-style XML
 

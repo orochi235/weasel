@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { ToggleChips } from './ToggleChips';
-import s from './ToggleChips.module.css';
 
 const ITEMS = [
   { value: 'a', label: 'A' },
@@ -24,9 +23,9 @@ const pressed = () => screen.getAllByRole('button').map((b) => b.getAttribute('a
 describe('ToggleChips', () => {
   it('holds touches from scrolling only while it sweeps', () => {
     const { rerender } = render(<Chips />);
-    expect(screen.getByRole('group').classList.contains(s.sweep!)).toBe(false);
+    expect(screen.getByRole('group').hasAttribute('data-sweeps')).toBe(false);
     rerender(<Chips sweep />);
-    expect(screen.getByRole('group').classList.contains(s.sweep!)).toBe(true);
+    expect(screen.getByRole('group').hasAttribute('data-sweeps')).toBe(true);
   });
 
   it('keeps a set disabled for a reason in the tab order, its chips reachable by the arrows', () => {
@@ -43,11 +42,11 @@ describe('ToggleChips', () => {
       <ToggleChips aria-label="letters" sweep items={items} value={[]} onChange={() => {}} {...props} />
     );
     const { rerender } = render(at({ disabled: true }));
-    expect(screen.getByRole('group').classList.contains(s.sweep!)).toBe(false);
+    expect(screen.getByRole('group').hasAttribute('data-sweeps')).toBe(false);
     rerender(at({ readOnly: true }));
-    expect(screen.getByRole('group').classList.contains(s.sweep!)).toBe(false);
+    expect(screen.getByRole('group').hasAttribute('data-sweeps')).toBe(false);
     rerender(at({}, ITEMS.map((it) => ({ ...it, disabled: true }))));
-    expect(screen.getByRole('group').classList.contains(s.sweep!)).toBe(false);
+    expect(screen.getByRole('group').hasAttribute('data-sweeps')).toBe(false);
   });
 
   it('keeps a number and the string of its digits apart as chips', () => {

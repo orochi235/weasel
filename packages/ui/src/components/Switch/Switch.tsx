@@ -10,6 +10,7 @@ import type { HoldProps } from '../Disabled';
 import { useRacHeldRef, useRacHold } from '../Disabled/racHold';
 import { shows, useFieldControl } from '../Field/fieldSemantics';
 import { modifiersOf, type ToggleModifiers } from '../toggleModifiers';
+import { useToggleFormReset } from '../Checkbox/toggleFormReset';
 import s from './Switch.module.css';
 
 /**
@@ -54,6 +55,19 @@ export const Switch = forwardRef(function Switch(
   const selected = isSelected ?? own;
   const input = useObjectRef(useMemo(() => mergeRefs(ref, inputRef), [ref, inputRef]));
   useRacHeldRef(input, access);
+  // React Aria resets the switch from inside the reset event, before a listener can cancel it; this takes the reset
+  // once it has gone ahead instead, as Checkbox does, and React Aria's report of it is dropped below.
+  const [initial] = useState(props.defaultSelected ?? props.isSelected ?? false);
+  const reset = useToggleFormReset(input, {
+    checked: selected,
+    indeterminate,
+    initial,
+    refuses: access.state !== 'enabled',
+    onReset: (next) => {
+      setOwn(next);
+      onChange?.(next, modifiersOf(undefined));
+    },
+  });
   // ARIA gives `switch` no mixed state, so a mixed one speaks as a checkbox. React Aria writes no aria-checked, and
   // writes its role only when the role it renders changes, so neither is put back under this.
   useEffect(() => {
@@ -87,6 +101,7 @@ export const Switch = forwardRef(function Switch(
         onClickCapture?.(e);
       }}
       onChange={(on) => {
+        if (reset.dispatching()) return;
         // A click clears the native mixed state, which only a change of `indeterminate` would set again.
         if (input.current) input.current.indeterminate = indeterminate;
         const next = indeterminate || on;

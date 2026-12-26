@@ -7,6 +7,8 @@ import { Disabled, ReadOnly } from '../Disabled';
 
 type ResetToggleProps = {
   children?: ReactNode;
+  name?: string;
+  value?: string;
   className?: string;
   isSelected?: boolean;
   defaultSelected?: boolean;
@@ -14,9 +16,8 @@ type ResetToggleProps = {
   onChange?: (isSelected: boolean, modifiers: { alt: boolean }) => void;
 };
 
-/** The form-reset cases Checkbox and Switch run alike, so the two stay interchangeable. `restoresAtOnce` says the box
- *  shows its selection again as soon as the reset ends, before anything renders. */
-function formResetCases(Toggle: ComponentType<ResetToggleProps>, role: 'checkbox' | 'switch', restoresAtOnce: boolean) {
+/** The form-reset cases Checkbox and Switch run alike, so the two stay interchangeable. */
+function formResetCases(Toggle: ComponentType<ResetToggleProps>, role: 'checkbox' | 'switch') {
   const box = () => screen.getByRole(role) as HTMLInputElement;
   const reset = async () => {
     act(() => box().form!.reset());
@@ -76,9 +77,49 @@ function formResetCases(Toggle: ComponentType<ResetToggleProps>, role: 'checkbox
     rerender(ui(true));
     await reset();
     expect(onChange).not.toHaveBeenCalled();
-    if (restoresAtOnce) expect(box().checked).toBe(true);
+    expect(box().checked).toBe(true);
     rerender(ui(true, 'b'));
     expect(box().checked).toBe(true);
+  });
+
+  it('keeps its selection through a reset that a React onReset cancels, and reports nothing', async () => {
+    const onChange = vi.fn();
+    render(<form onReset={(e) => { e.stopPropagation(); e.preventDefault(); }}><Toggle onChange={onChange}>x</Toggle></form>);
+    fireEvent.click(box());
+    onChange.mockClear();
+    await reset();
+    expect(box().checked).toBe(true);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('goes ahead with a reset whose React onReset only stops its propagation', async () => {
+    const onChange = vi.fn();
+    render(<form onReset={(e) => e.stopPropagation()}><Toggle onChange={onChange}>x</Toggle></form>);
+    fireEvent.click(box());
+    await reset();
+    expect(box().checked).toBe(false);
+    expect(onChange).toHaveBeenLastCalledWith(false, { alt: false });
+  });
+
+  it('is right in form data read as the reset returns, held or not', () => {
+    const ui = (on: boolean) => (
+      <form>
+        <Toggle isSelected={on} readOnly name="held" value="y">x</Toggle>
+        <Toggle defaultSelected={false} name="free" value="y">y</Toggle>
+      </form>
+    );
+    const { rerender } = render(ui(false));
+    rerender(ui(true));
+    const [, free] = screen.getAllByRole(role) as HTMLInputElement[];
+    fireEvent.click(free!);
+    const form = free!.form!;
+    let data: FormData | undefined;
+    act(() => {
+      form.reset();
+      data = new FormData(form);
+    });
+    expect(data!.get('held')).toBe('y');
+    expect(data!.get('free')).toBeNull();
   });
 }
 
@@ -147,7 +188,7 @@ describe('Checkbox', () => {
   });
 
   describe('on a form reset', () => {
-    formResetCases(Checkbox, 'checkbox', true);
+    formResetCases(Checkbox, 'checkbox');
 
     it('keeps the mixed mark through a form reset', async () => {
       render(<form><Checkbox isSelected indeterminate readOnly>x</Checkbox></form>);

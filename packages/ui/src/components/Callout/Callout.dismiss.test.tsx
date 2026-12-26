@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
+import { createPortal } from 'react-dom';
 import userEvent from '@testing-library/user-event';
 import { Pressable } from '../Pressable';
 import { ComboBox } from '../ComboBox';
@@ -68,6 +69,90 @@ describe('Callout onDismiss and Escape', () => {
     await new Promise((r) => setTimeout(r, 0));
     await userEvent.setup().click(screen.getByRole('button', { name: 'outside' }));
     expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  it('stays quiet for a close in the same turn as an Escape a menu inside took', async () => {
+    const onDismiss = vi.fn();
+    const onOpenChange = vi.fn();
+    renderWithIcons(
+      <>
+        <button type="button">outside</button>
+        <Callout open anchorRect={RECT} title="Note" onDismiss={onDismiss} onOpenChange={onOpenChange}>
+          <ComboBox aria-label="Fruit" options={OPTIONS} />
+        </Callout>
+      </>,
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('combobox', { name: 'Fruit' }));
+    await user.keyboard('{ArrowDown}');
+    // The open menu hides the rest of the page from assistive technology, the outside button included.
+    const outside = screen.getByRole('button', { name: 'outside', hidden: true });
+    act(() => {
+      fireEvent.keyDown(screen.getByRole('combobox', { name: 'Fruit' }), { key: 'Escape' });
+      outside.focus();
+    });
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  it('stays quiet for a close in the same turn as an Escape a child handled and stopped', () => {
+    const onDismiss = vi.fn();
+    const onOpenChange = vi.fn();
+    renderWithIcons(
+      <>
+        <button type="button">outside</button>
+        <Callout open anchorRect={RECT} title="Note" onDismiss={onDismiss} onOpenChange={onOpenChange}>
+          <input
+            aria-label="Name"
+            onKeyDown={(e) => {
+              if (e.key !== 'Escape') return;
+              e.stopPropagation();
+              screen.getByRole('button', { name: 'outside' }).focus();
+            }}
+          />
+        </Callout>
+      </>,
+    );
+    const input = screen.getByRole('textbox', { name: 'Name' });
+    act(() => input.focus());
+    act(() => {
+      fireEvent.keyDown(input, { key: 'Escape' });
+    });
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  it('closes and reports for an Escape from content it portaled elsewhere', () => {
+    const onDismiss = vi.fn();
+    renderWithIcons(
+      <Callout defaultOpen anchorRect={RECT} title="Note" onDismiss={onDismiss}>
+        {createPortal(<input aria-label="Aside" />, document.body)}
+      </Callout>,
+    );
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Aside' }), { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps an Escape it handles from the overlays around it', () => {
+    const onDismiss = vi.fn();
+    const around = vi.fn();
+    renderWithIcons(
+      <div onKeyDown={around}>
+        <Callout defaultOpen anchorRect={RECT} title="Note" onDismiss={onDismiss}>Body</Callout>
+      </div>,
+    );
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(around).not.toHaveBeenCalled();
+  });
+
+  it('honors isKeyboardDismissDisabled', () => {
+    const onDismiss = vi.fn();
+    renderWithIcons(<Callout defaultOpen isKeyboardDismissDisabled anchorRect={RECT} title="Note" onDismiss={onDismiss}>Body</Callout>);
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    expect(screen.getByRole('dialog')).toBeTruthy();
     expect(onDismiss).not.toHaveBeenCalled();
   });
 
