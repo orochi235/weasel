@@ -1,8 +1,17 @@
 import type { Op } from './types';
 import { priorFor } from './alreadyHolds';
+import { writeWithRollback } from './writeWithRollback';
 
 interface SetLayerAdapter {
   setLayer(id: string, layer: string): void;
+  getNode?(id: string): { layer: unknown } | undefined;
+  getChildren?(parentId: string | null): readonly string[];
+}
+
+/** A node under a relayered one and the layer it held of its own. */
+export interface HeldLayer {
+  id: string;
+  layer: string;
 }
 
 /** Arguments to {@link createSetLayerOp}: move node `id` from layer `from` to layer `to`. */
@@ -12,28 +21,75 @@ export interface SetLayerArgs {
   to: string;
   label?: string;
   coalesceKey?: string;
+  /** Layers to put back under `id` once it is on `to`, parents first: a scene relayers a whole subtree, so the
+   *  inverse of a relayer names each descendant whose own layer differed from its root's. One gone, or already on
+   *  its layer, is skipped. */
+  restore?: HeldLayer[];
+  /** The descendants whose layer differed from `id`'s as this op first applied, preorder. Written by `apply`, and
+   *  what the inverse restores. */
+  held?: HeldLayer[];
 }
 
-/** Op: set a node's `layer` tag, inverting back to what it replaced (see `Prior`). `coalesceKey`
- *  defaults to `setLayer:${id}` so successive layer changes to the same node
+/** Every node under `id` whose layer is not `layer`, preorder, read through the adapter's tree reads; empty where it
+ *  has none. */
+function layersUnder(a: SetLayerAdapter, id: string, layer: unknown): HeldLayer[] {
+  if (!a.getNode || !a.getChildren) return [];
+  const out: HeldLayer[] = [];
+  const walk = (at: string): void => {
+    for (const child of a.getChildren!(at)) {
+      const node = a.getNode!(child);
+      if (!node) continue;
+      if (node.layer !== layer) out.push({ id: child, layer: node.layer as string });
+      walk(child);
+    }
+  };
+  walk(id);
+  return out;
+}
+
+/** Op: set a node's `layer` tag, inverting back to what it replaced (see `Prior`), its descendants' own layers
+ *  included. `coalesceKey` defaults to `setLayer:${id}` so successive layer changes to the same node
  *  merge into one undo entry within the history's coalesce window. Pass an
  *  explicit key to opt out. */
 export function createSetLayerOp(args: SetLayerArgs): Op {
-  const { id, to, label, coalesceKey = `setLayer:${id}` } = args;
-  const self: SetLayerArgs = { id, from: args.from, to, label, coalesceKey };
+  const { id, to, label, coalesceKey = `setLayer:${id}`, restore } = args;
+  const self: SetLayerArgs = {
+    id, from: args.from, to, label, coalesceKey,
+    ...(restore ? { restore } : {}), ...(args.held ? { held: args.held } : {}),
+  };
   return {
     name: 'setLayer',
     args: self,
     label,
     coalesceKey,
     apply(adapter) {
-      const { held, prior } = priorFor(adapter, id, self.from, to, (node) => node.layer as string, (a, b) => a === b);
+      const a = adapter as SetLayerAdapter;
+      const { held, prior } = priorFor(adapter, id, self.from, to, (node) => node.layer as string, (l, r) => l === r);
       self.from = prior;
-      (adapter as SetLayerAdapter).setLayer(id, to);
-      return held ? false : undefined;
+      const under = layersUnder(a, id, a.getNode?.(id)?.layer);
+      if (under.length > 0) self.held = under;
+      else delete self.held;
+      let restored = false;
+      writeWithRollback((onRollback) => {
+        a.setLayer(id, to);
+        onRollback(() => {
+          a.setLayer(id, prior);
+          for (const d of under) a.setLayer(d.id, d.layer);
+        });
+        for (const d of restore ?? []) {
+          const node = a.getNode?.(d.id);
+          if (a.getNode && (!node || node.layer === d.layer)) continue;
+          a.setLayer(d.id, d.layer);
+          restored = true;
+        }
+      });
+      return held && !restored ? false : undefined;
     },
     invert() {
-      return createSetLayerOp({ id, from: to, to: self.from, label, coalesceKey });
+      return createSetLayerOp({
+        id, from: to, to: self.from, label, coalesceKey,
+        ...(self.held ? { restore: self.held } : {}),
+      });
     },
   };
 }

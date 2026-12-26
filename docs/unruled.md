@@ -82,6 +82,12 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-25 (scour fix 1880): `scrollRange` reads an extent past the container's bounds by no more than rounding (one
   part in 10^12 of the container's position and size) as no overhang, since a strategy now measures away from the
   origin and a container whose content fits would otherwise take the wheel (`core.input~b2` D40).
+## Audit scour fix 1886 (2026-12-25): reorder predicates
+
+- 2026-12-25 (the ruling's direction, scour fix 1886): `canBringForward` and `canSendBackward` take an optional
+  `layerOf` and then answer for the layer-aware reorder op, from the same per-layer partition (`perLayer`); without it
+  they keep answering for the flat `bringForward` and `sendBackward`, rather than changing what the two-argument form
+  means (`core.core.ops` D34).
 
 ## Audit scour fix 1836 (2026-12-25): the schema editor's drags and selection
 

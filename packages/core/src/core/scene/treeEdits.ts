@@ -12,6 +12,7 @@ import type { Recorder } from './recorder';
 import { SceneMembershipError } from './staleReplay';
 import { statedFields } from './statedFields';
 import { slotIndex } from './treeOrder';
+import { parentMisfit } from './treeRules';
 import { isPageStructure } from './nodeGates';
 import { refuseTiltedPage } from './uprightPages';
 import type { AddNodeSpec, Node, NodeId, Scene } from './types';
@@ -21,7 +22,7 @@ export interface TreeEditsEnv<TData, TLayer extends string, TPose> {
   generateId(): NodeId;
   store: Pick<
     ReturnType<typeof createNodeStore<TData, TLayer, TPose>>,
-    'requireNode' | 'siblingsOf' | 'descendants' | 'removalClosure' | 'stageNodeFunctions' | 'noteLiveRemove' | 'dependents'
+    'requireNode' | 'siblingsOf' | 'removalClosure' | 'stageNodeFunctions' | 'noteLiveRemove' | 'dependents'
   >;
   locks: Pick<LockGuard<TLayer>, 'refuse' | 'refuseLayer' | 'lifted'>;
   layers: Pick<ReturnType<typeof createLayerStack<TLayer>>, 'requireLayerIndex' | 'assertSubtreeLayer'>;
@@ -75,11 +76,12 @@ export function createTreeEdits<TData, TLayer extends string, TPose>(
   env: TreeEditsEnv<TData, TLayer, TPose>,
 ): TreeEdits<TData, TLayer, TPose> {
   const { nodes, fnFields } = env;
-  const { requireNode, siblingsOf, descendants, removalClosure, stageNodeFunctions } = env.store;
+  const { requireNode, siblingsOf, removalClosure, stageNodeFunctions } = env.store;
   const { refuse, refuseLayer } = env.locks;
   const { requireLayerIndex, assertSubtreeLayer } = env.layers;
   const { record, edit } = env.recorder;
   const { noteArrival, noteDeparture, noteChange } = env.arrivals;
+  const ruleReads = { node: (id: string) => nodes.get(id as NodeId), layerIndex: requireLayerIndex };
 
   /** Check that `spec` can be placed, and answer with the `kit:add` payload
    *  that places it. Throws on an id collision, an unknown layer, a locked
@@ -161,13 +163,11 @@ export function createTreeEdits<TData, TLayer extends string, TPose>(
       refuse(id, 'move');
       if (parent !== null) {
         refuse(parent, 'move nodes into');
-        const p = requireNode(parent);
-        assertSubtreeLayer(id, node.layer, parent, p.layer);
-        if (parent === id) throw new Error('Scene: cannot parent a node to itself');
-        const desc: NodeId[] = [];
-        descendants(id, desc);
-        if (desc.includes(parent)) {
-          throw new Error('Scene: cannot parent a node to its own descendant');
+        switch (parentMisfit(ruleReads, id, node.layer, parent)) {
+          case 'missing': requireNode(parent); break;
+          case 'sinks': assertSubtreeLayer(id, node.layer, parent, requireNode(parent).layer); break;
+          case 'self': throw new Error('Scene: cannot parent a node to itself');
+          case 'descendant': throw new Error('Scene: cannot parent a node to its own descendant');
         }
       }
       const fromParent = node.parent;

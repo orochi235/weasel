@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createDeleteOp } from './delete';
 import { defaultOpRegistry } from './registry';
+import { createHistory } from './createHistory';
 import { makeScene, POSE } from 'core/scene/testing/makeScene';
 import { sceneMutators } from 'core/scene/sceneMutators';
 
@@ -303,5 +304,69 @@ describe('createDeleteOp — slot anchoring', () => {
     expect(s.get(a)?.data).toEqual({ label: 'a' });
     expect(s.get(d)?.dependsOn).toEqual([a]);
     expect(s.roots).toEqual([a, d]);
+  });
+});
+
+describe('createDeleteOp anchors every detached node it takes', () => {
+  it('puts a cascaded dependent back before the sibling that followed it, after another root left', () => {
+    const s = makeScene();
+    const add = (label: string, dependsOn?: string[]) => s.add({
+      kind: 'mark', layer: 'structures', pose: POSE, data: { label }, ...(dependsOn ? { dependsOn: dependsOn as never } : {}),
+    });
+    const x = add('x');
+    const a = add('a');
+    const b = add('b');
+    const c = add('c', [a]);
+    const d = add('d');
+    const m = sceneMutators(s);
+    const op = createDeleteOp({ node: m.getNode(a)! });
+    op.apply(m);
+    expect(s.roots).toEqual([x, b, d]);
+    s.untracked(() => s.remove(x));
+    op.invert().apply(m);
+    expect(s.roots).toEqual([a, b, c, d]);
+    const rebuilt = defaultOpRegistry.rebuild(op.name!, JSON.parse(JSON.stringify(op.args)))!;
+    rebuilt.apply(m);
+    rebuilt.invert().apply(m);
+    expect(s.roots).toEqual([a, b, c, d]);
+  });
+});
+
+describe('createDeleteOp on an adapter that removes only the subtree', () => {
+  /** `makeAdapter`, refusing a child put under a parent that is not there, as a strict tree does. */
+  function strict() {
+    const adapter = makeAdapter([leaf('g', 0), leaf('c', 1, 'g'), leaf('d', 2, 'g')]);
+    const insert = adapter.insertNode;
+    adapter.insertNode = (o: Obj, index?: number) => {
+      if (o.parent !== null && !adapter.nodes.has(o.parent)) throw new Error(`no parent "${o.parent}"`);
+      insert(o, index);
+    };
+    return adapter;
+  }
+
+  it('deletes a group then its child in one batch, and undo brings both back', () => {
+    const adapter = strict();
+    const history = createHistory(adapter);
+    history.applyOps([
+      createDeleteOp<Obj>({ node: adapter.getNode('g')! }),
+      createDeleteOp<Obj>({ node: adapter.getNode('c')! }),
+    ], 'Delete');
+    expect(adapter.nodes.size).toBe(0);
+    history.undo();
+    expect([...adapter.nodes.keys()].sort()).toEqual(['c', 'd', 'g']);
+    expect(adapter.getChildren('g')).toEqual(['c', 'd']);
+    history.redo();
+    expect(adapter.nodes.size).toBe(0);
+  });
+
+  it('deletes a group then its child across two entries, and the second records nothing', () => {
+    const adapter = strict();
+    const history = createHistory(adapter);
+    const child = adapter.getNode('c')!;
+    history.apply(createDeleteOp<Obj>({ node: adapter.getNode('g')! }));
+    const second = createDeleteOp<Obj>({ node: child });
+    expect(second.apply(adapter as never)).toBe('noop');
+    history.undo();
+    expect(adapter.getChildren('g')).toEqual(['c', 'd']);
   });
 });

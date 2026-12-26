@@ -14,8 +14,9 @@ export interface SetSelectionArgs {
 }
 
 /** Op: replace the current selection with `to`; inverts back to `from`.
- *  Reports a no-op when the selection is already `to`, read through the
- *  adapter's `getSelection` where it has one and from `from` otherwise. */
+ *  Reports a no-op when the write leaves the selection as it was, read back
+ *  through the adapter's `getSelection` where it has one, since the adapter
+ *  may keep less than `to`; without one, when `from` is `to`. */
 export function createSetSelectionOp(args: SetSelectionArgs): Op {
   const { from, to, label } = args;
   const argsForSerial = { from, to, label };
@@ -25,11 +26,14 @@ export function createSetSelectionOp(args: SetSelectionArgs): Op {
     label,
     apply(adapter) {
       const a = adapter as SelectionAdapter;
-      const live = [...(a.getSelection?.() ?? from)];
-      const held = sameList(live, to);
+      const live = a.getSelection ? [...a.getSelection()] : [...from];
       a.setSelection([...to]);
-      if (!held) argsForSerial.from = live;
-      return held ? false : undefined;
+      // What the adapter kept: it may keep less than it was given, as the
+      // scene keeps only reachable, outermost ids.
+      const after = a.getSelection ? a.getSelection() : to;
+      const changed = !sameList(live, after);
+      if (changed) argsForSerial.from = live;
+      return changed ? undefined : false;
     },
     invert() {
       return createSetSelectionOp({ from: to, to: argsForSerial.from, label });

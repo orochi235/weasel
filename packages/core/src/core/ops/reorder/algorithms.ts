@@ -64,28 +64,80 @@ export function moveToIndex(list: string[], ids: string[], index: number): strin
 }
 
 /**
- * True iff `bringForward(list, ids)` would change `list` — i.e. at least one
- * id in `ids` is present in `list` AND has a non-moving (non-`ids`) neighbor
- * above it. Mirrors the swap rule in `bringForward`: a moving id only swaps
- * up when its upper neighbor isn't also moving, so a contiguous block at the
- * top is correctly reported as "can't move forward".
- *
- * Use this to drive button-disabled state in toolbars / menus so the user
- * never fires a no-op reorder onto the undo stack.
+ * `children` with `step` run over each layer's siblings apart, siblings on other layers keeping their slots: paint order
+ * is layer-major, so a step passes the next sibling on the same layer. `layerOf` answering `undefined` throughout (a
+ * store with no layers) runs it over the list whole. The one partition the reorder op and its predicates share.
  */
-export function canBringForward(list: string[], ids: string[]): boolean {
+export function perLayer(
+  children: readonly string[],
+  layerOf: (id: string) => string | undefined,
+  step: (siblings: string[]) => string[],
+): string[] {
+  const out = children.slice();
+  for (const indices of layerSlots(children, layerOf)) {
+    const after = step(indices.map((i) => children[i]!));
+    indices.forEach((slot, k) => { out[slot] = after[k]!; });
+  }
+  return out;
+}
+
+/** Each layer's slots in `children`, in order. */
+function layerSlots(children: readonly string[], layerOf: (id: string) => string | undefined): number[][] {
+  const slots = new Map<string | undefined, number[]>();
+  children.forEach((id, i) => {
+    const layer = layerOf(id);
+    const held = slots.get(layer);
+    if (held) held.push(i);
+    else slots.set(layer, [i]);
+  });
+  return [...slots.values()];
+}
+
+function canStepForward(list: readonly string[], ids: readonly string[]): boolean {
   const movingSet = new Set(ids);
   for (let i = 0; i < list.length - 1; i++) {
-    if (movingSet.has(list[i]) && !movingSet.has(list[i + 1])) return true;
+    if (movingSet.has(list[i]!) && !movingSet.has(list[i + 1]!)) return true;
   }
   return false;
 }
 
-/** Symmetric to `canBringForward` — see that docstring. */
-export function canSendBackward(list: string[], ids: string[]): boolean {
+function canStepBackward(list: readonly string[], ids: readonly string[]): boolean {
   const movingSet = new Set(ids);
   for (let i = 1; i < list.length; i++) {
-    if (movingSet.has(list[i]) && !movingSet.has(list[i - 1])) return true;
+    if (movingSet.has(list[i]!) && !movingSet.has(list[i - 1]!)) return true;
   }
   return false;
+}
+
+/** Whether `can` holds for some layer's siblings in `list`, or for `list` whole without `layerOf`. */
+function onSomeLayer(
+  list: readonly string[],
+  ids: readonly string[],
+  layerOf: ((id: string) => string | undefined) | undefined,
+  can: (siblings: readonly string[], ids: readonly string[]) => boolean,
+): boolean {
+  if (!layerOf) return can(list, ids);
+  return layerSlots(list, layerOf).some((indices) => can(indices.map((i) => list[i]!), ids));
+}
+
+/**
+ * Whether bringing `ids` forward would change `list`: at least one id in it has a sibling that is not moving above it.
+ * A run of moving ids at the top cannot move. With `layerOf`, the answer is the reorder op's (`createReorderOp`,
+ * `reorderSiblings`), which steps each id past the next sibling on its own layer; a toolbar gating that op passes the
+ * layer read, `(id) => scene.get(id)?.layer`. Without it, the answer is the flat `bringForward`'s.
+ *
+ * Use this to drive button-disabled state in toolbars / menus so the user
+ * never fires a no-op reorder onto the undo stack.
+ */
+export function canBringForward(
+  list: readonly string[], ids: readonly string[], layerOf?: (id: string) => string | undefined,
+): boolean {
+  return onSomeLayer(list, ids, layerOf, canStepForward);
+}
+
+/** Whether sending `ids` backward would change `list`, read as {@link canBringForward} reads a step forward. */
+export function canSendBackward(
+  list: readonly string[], ids: readonly string[], layerOf?: (id: string) => string | undefined,
+): boolean {
+  return onSomeLayer(list, ids, layerOf, canStepBackward);
 }

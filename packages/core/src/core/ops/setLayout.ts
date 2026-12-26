@@ -1,6 +1,8 @@
 import type { Op } from './types';
 import type { LayoutStrategy } from '../../layout/types';
 import { priorFor } from './alreadyHolds';
+import { sameValue } from '../scene/sameValue';
+import { writeWithRollback } from './writeWithRollback';
 
 /** A container's layout as an op names it: the strategy itself, its key in
  *  the scene's `SceneRegistry.layout`, or `null` for none. */
@@ -12,6 +14,17 @@ interface SetLayoutAdapter<TPose> {
    *  already in place. */
   resolveLayout?(key: string): LayoutStrategy<TPose> | undefined;
   getLayoutKey?(layout: LayoutStrategy<TPose>): string | undefined;
+  getNode?(id: string): { pose: unknown; parent?: string | null } | undefined;
+  getChildren?(parentId: string | null): readonly string[];
+  setPose?(id: string, pose: unknown): void;
+  /** Write a pose as a layout write. The scene's adapters have it. */
+  setLayoutPose?(id: string, pose: unknown): void;
+}
+
+/** A stored pose an arrangement moved, as it was before. */
+export interface LaidOutPose {
+  id: string;
+  pose: unknown;
 }
 
 /** Arguments to {@link createSetLayoutOp}: swap container `id`'s layout
@@ -22,6 +35,25 @@ export interface SetLayoutArgs<TPose = unknown> {
   to: LayoutRef<TPose>;
   label?: string;
   coalesceKey?: string;
+  /** Stored poses to write back once the layout is set, where they differ: an inverse's, naming what the
+   *  arrangement it undoes moved. */
+  restore?: LaidOutPose[];
+  /** What the first apply's arrangement moved, as it was: the container's, its subtree's and its ancestors' stored
+   *  poses that changed. Written by `apply`; what the inverse restores. */
+  moved?: LaidOutPose[];
+}
+
+/** The ids whose stored poses arranging `id` can move: it, its subtree, and its ancestors. Empty without tree reads. */
+function arrangeable<TPose>(a: SetLayoutAdapter<TPose>, id: string): string[] {
+  if (!a.getNode || !a.getChildren) return [];
+  const out: string[] = [];
+  const walk = (at: string): void => {
+    out.push(at);
+    for (const child of a.getChildren!(at)) walk(child);
+  };
+  walk(id);
+  for (let at = a.getNode(id)?.parent ?? null; at !== null; at = a.getNode(at)?.parent ?? null) out.push(at);
+  return out;
 }
 
 /**
@@ -33,8 +65,10 @@ export interface SetLayoutArgs<TPose = unknown> {
  * persisted history names its layouts by registry key.
  */
 export function createSetLayoutOp<TPose = unknown>(args: SetLayoutArgs<TPose>): Op {
-  const { id, from, to, label, coalesceKey } = args;
-  const argsForSerial = { id, from, to, label, coalesceKey };
+  const { id, from, to, label, coalesceKey, restore } = args;
+  const argsForSerial: SetLayoutArgs<TPose> = {
+    id, from, to, label, coalesceKey, ...(restore ? { restore } : {}), ...(args.moved ? { moved: args.moved } : {}),
+  };
   return {
     name: 'setLayout',
     args: argsForSerial,
@@ -48,12 +82,34 @@ export function createSetLayoutOp<TPose = unknown>(args: SetLayoutArgs<TPose>): 
         adapter, id, from, to, (node) => (node.layout ?? null) as LayoutRef<TPose>,
         (left, right) => resolve(left) === resolve(right),
       );
-      a.setLayout(id, to);
+      // The arrangement is part of what the op changes. Inside an open scene
+      // batch it settles after the op returns and the scene records it, so
+      // nothing reads as moved here.
+      const ids = arrangeable(a, id);
+      const before = ids.map((nid) => ({ id: nid, pose: a.getNode!(nid)?.pose }));
+      const setPose = a.setLayoutPose ?? a.setPose;
+      writeWithRollback((onRollback) => {
+        a.setLayout(id, to);
+        onRollback(() => a.setLayout(id, prior));
+        for (const r of restore ?? []) {
+          const node = a.getNode?.(r.id);
+          if (!setPose || (a.getNode && (!node || sameValue(node.pose, r.pose)))) continue;
+          const was = node?.pose;
+          setPose.call(a, r.id, r.pose);
+          if (node) onRollback(() => setPose.call(a, r.id, was));
+        }
+      });
+      const moved = before.filter((b) => b.pose !== undefined && !sameValue(a.getNode!(b.id)?.pose, b.pose));
+      if (moved.length > 0) argsForSerial.moved = moved;
+      else delete argsForSerial.moved;
       if (!held) argsForSerial.from = prior !== null && typeof prior !== 'string' ? a.getLayoutKey?.(prior) ?? prior : prior;
-      return held ? false : undefined;
+      return held && moved.length === 0 ? false : undefined;
     },
     invert() {
-      return createSetLayoutOp<TPose>({ id, from: to, to: argsForSerial.from, label, coalesceKey });
+      return createSetLayoutOp<TPose>({
+        id, from: to, to: argsForSerial.from, label, coalesceKey,
+        ...(argsForSerial.moved ? { restore: argsForSerial.moved } : {}),
+      });
     },
   };
 }

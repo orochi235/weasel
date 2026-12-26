@@ -8,6 +8,8 @@ import { runs, tally, timeoutFor } from '../../pbt.fixture';
 import {
   bringForward, bringToFront, canBringForward, canSendBackward, moveToIndex, sendBackward, sendToBack,
 } from './algorithms';
+import { reorderSiblings } from './index';
+import { sameList } from '@weasel-js/registry';
 
 const N = 300;
 const T = timeoutFor(N, 1);
@@ -48,6 +50,20 @@ describe('reorder primitives', () => {
     }), runs(N));
     t.atLeast('can', N / 5);
     t.atLeast('cannot', N / 20);
+  }, T);
+
+  it('with layerOf, canBringForward and canSendBackward say exactly when the layer-aware reorder changes the list', async () => {
+    const t = tally();
+    await fc.assert(fc.property(setup, fc.array(fc.constantFrom('l1', 'l2', 'l3'), { minLength: 12, maxLength: 12 }), ({ list, ids }, layers) => {
+      const layerOf = (id: string) => layers[Number(id.slice(1))];
+      for (const [direction, can] of [['forward', canBringForward], ['backward', canSendBackward]] as const) {
+        const changed = !sameList(reorderSiblings(list, ids, direction, layerOf), list);
+        expect(can(list, ids, layerOf)).toBe(changed);
+        t.count(changed ? 'changes' : 'stays');
+      }
+    }), runs(N));
+    t.atLeast('changes', N / 5);
+    t.atLeast('stays', N / 20);
   }, T);
 
   it('each moved id goes up (down) at most one place past a still neighbor, never down (up), and the two are mirrors', async () => {

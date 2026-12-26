@@ -37,7 +37,9 @@ export interface LifecycleAdapter<TNode extends { id: string }, TPose> extends P
 
 /** Wrap an adapter so inserts and removals animate — the scene-graph
  *  equivalent of CSS enter/leave transitions. The result is the adapter it
- *  was given, with `insertNode`, `removeNode`, and `setPose` replaced.
+ *  was given, with `insertNode`, `removeNode`, and `setPose` replaced, and
+ *  `getNode`, where it has one, answering nothing for a node that is leaving
+ *  or that its removal will take.
  *
  *  On an adapter with `poseTarget` an exit is only shown: the document holds the
  *  node's own pose until it goes. Elsewhere both are written each frame, a removal
@@ -54,10 +56,20 @@ export function animateLifecycle<
   const entrances = createEntrances(adapter, animator, opts);
   const exits = createExits(adapter, animator, opts);
 
+  // The document still holds a leaving node until its exit ends, but its removal is done: read through `getNode`, it
+  // and everything its removal takes are gone, so an undo puts them back rather than finding them present.
+  // `getNodes`, `getPose` and `poseTarget` still answer for them, since they draw the exit.
+  const getNode = (adapter as { getNode?: (id: string) => TNode | undefined }).getNode;
+  const reads = typeof getNode === 'function'
+    ? { getNode: (id: string) => (exits.holder(id) === undefined ? getNode.call(adapter, id) : undefined) }
+    : {};
+
   return overlayAdapter(adapter, {
+    ...reads,
     insertNode(object: TNode, index?: number): void {
-      // A node back before its exit ended replaces the one leaving, which the adapter still holds.
-      exits.hasten(object.id);
+      // A node back before its exit ended replaces the one leaving, which the adapter still holds; so does one its
+      // removal takes, which can be put back ahead of the leaving node itself.
+      exits.hasten(exits.holder(object.id) ?? object.id);
       adapter.insertNode(object, index);
       entrances.end(object.id);
       if (opts.enterFrom) entrances.start(object.id, opts.enterFrom);

@@ -14,10 +14,10 @@ export type { DeleteArgs, PlacedNode } from '../core/ops/delete';
 export type { SetSelectionArgs } from '../core/ops/select';
 export type { SetTextArgs } from '../core/ops/setText';
 export type { SetDataArgs } from '../core/ops/setData';
-export type { SetLayerArgs } from '../core/ops/setLayer';
+export type { HeldLayer, SetLayerArgs } from '../core/ops/setLayer';
 export type { SetDependsOnArgs } from '../core/ops/setDependsOn';
 export type { NodeFlagArgs } from '../core/ops/nodeFlags';
-export type { SetLayoutArgs, LayoutRef } from '../core/ops/setLayout';
+export type { LaidOutPose, SetLayoutArgs, LayoutRef } from '../core/ops/setLayout';
 export type {
   ReorderDirection, ReorderArgs, MoveToIndexArgs, ReorderRestoreEntry, ChildOrder, SetChildOrderArgs,
 } from '../core/ops/reorder';

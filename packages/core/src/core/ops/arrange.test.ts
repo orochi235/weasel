@@ -33,4 +33,40 @@ describe('createArrangeOp', () => {
     createArrangeOp({ placed: [{ id: 'a', from: 0, to: 1 }] }).apply({ setPose: (id: string, pose: unknown) => { plain.push([id, pose]); } });
     expect(plain).toEqual([['a', 1]]);
   });
+
+  function poseStore(initial: Record<string, number>) {
+    const poses = { ...initial };
+    return {
+      poses,
+      getNode: (id: string) => (id in poses ? { pose: poses[id] } : undefined),
+      setPose: (id: string, pose: unknown) => { poses[id] = pose as number; },
+    };
+  }
+
+  it('undoes to the pose it overwrote, not a baseline a later edit overtook', () => {
+    const store = poseStore({ a: 20 });
+    const op = createArrangeOp({ placed: [{ id: 'a', from: 10, to: 30 }] });
+    expect(op.apply(store)).toBeUndefined();
+    expect(store.poses.a).toBe(30);
+    op.invert().apply(store);
+    expect(store.poses.a).toBe(20);
+    const rebuilt = defaultOpRegistry.rebuild(op.name!, JSON.parse(JSON.stringify(op.args)))!;
+    rebuilt.invert().apply(store);
+    expect(store.poses.a).toBe(20);
+  });
+
+  it('reports a no-op when every node already holds its destination', () => {
+    const store = poseStore({ a: 30, b: 5 });
+    const op = createArrangeOp({ placed: [{ id: 'a', from: 10, to: 30 }, { id: 'b', from: 1, to: 5 }] });
+    expect(op.apply(store)).toBe('noop');
+    expect(op.elideNoop).toBe(true);
+  });
+
+  it('counts a change when any one placement moves', () => {
+    const store = poseStore({ a: 30, b: 1 });
+    const op = createArrangeOp({ placed: [{ id: 'a', from: 10, to: 30 }, { id: 'b', from: 1, to: 5 }] });
+    expect(op.apply(store)).toBeUndefined();
+    op.invert().apply(store);
+    expect(store.poses).toEqual({ a: 10, b: 1 });
+  });
 });

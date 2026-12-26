@@ -1,7 +1,7 @@
 import { writeWithRollback } from './writeWithRollback';
 import type { Op } from './types';
 import { sameList } from '@weasel-js/registry';
-import { captureSlot, resolveSlot, slotFromIndex, type OrderedReader, type SiblingSlot } from './slot';
+import { captureSlot, resolveSlot, serialSlot, slotFromIndex, type OrderedReader, type SiblingSlot } from './slot';
 
 interface ReparentAdapter extends OrderedReader {
   /** Where `id` sits now. An adapter that has it is read over `fromParentId`, which a caller can have stale. */
@@ -33,30 +33,31 @@ export interface ReparentArgs {
   coalesceKey?: string;
 }
 
-/** Move `id` to `slot` among `parentId`'s children. No-op when `id` isn't
+/** Move `id` to `slot` among `parentId`'s children, answering whether that wrote. No-op when `id` isn't
  *  there or is already in place. */
 function placeAt(
   a: ReparentAdapter,
   parentId: string | null,
   id: string,
   slot: SiblingSlot,
-): void {
+): boolean {
   const current = a.getChildren(parentId);
   const from = current.indexOf(id);
-  if (from < 0) return;
+  if (from < 0) return false;
   const next = current.slice();
   next.splice(from, 1);
   const resolved = resolveSlot(next, slot);
   const to = resolved === undefined ? next.length : Math.max(0, Math.min(resolved, next.length));
-  if (from === to) return;
+  if (from === to) return false;
   next.splice(to, 0, id);
   a.setChildOrder(parentId, next);
+  return true;
 }
 
 /** Present when the caller named a destination at all; `undefined` leaves
  *  placement to the adapter. */
 function optionalSlot(slot: SiblingSlot | undefined, index: number | undefined): SiblingSlot | undefined {
-  if (slot) return slot;
+  if (slot) return serialSlot(slot);
   return index === undefined ? undefined : slotFromIndex(index);
 }
 
@@ -92,6 +93,11 @@ export function createReparentOp(args: ReparentArgs): Op {
       const parent = live !== undefined && a.getChildren(live).includes(id) ? live : fromParentId;
       const before = a.getChildren(parent).slice();
       const observed = captureSlot(a, parent, id);
+      fromParentId = argsForSerial.fromParentId = parent;
+      if (observed) fromSlot = argsForSerial.fromSlot = observed;
+      // Staying under the same parent at a named slot is a reorder at most:
+      // setParent would append and then move it back, two writes for none.
+      if (toSlot && observed && parent === toParentId) return placeAt(a, parent, id, toSlot) ? undefined : false;
       writeWithRollback((onRollback) => {
         a.setParent(id, toParentId);
         onRollback(() => {
@@ -100,8 +106,6 @@ export function createReparentOp(args: ReparentArgs): Op {
         });
         if (toSlot) placeAt(a, toParentId, id, toSlot);
       });
-      fromParentId = argsForSerial.fromParentId = parent;
-      if (observed) fromSlot = argsForSerial.fromSlot = observed;
       return parent === toParentId && sameList(before, a.getChildren(toParentId)) ? false : undefined;
     },
     invert() {

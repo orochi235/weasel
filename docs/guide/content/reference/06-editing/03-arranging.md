@@ -119,8 +119,10 @@ The action turns direction and distance into a `ReorderDirection` and builds one
 The algorithms take a sibling list in z-order (index 0 at the bottom, the last on top) and return a new list.
 `bringForward` and `sendBackward` swap each moving id with its non-moving neighbor, so a run of moving ids moves
 as a block and a block already at the end stays. `bringToFront` and `sendToBack` move the ids to the end or the
-start, keeping their relative order. `canBringForward(list, ids)` and `canSendBackward(list, ids)` answer whether
-the adjacent forms would change `list`, for a button's disabled state.
+start, keeping their relative order. `canBringForward(list, ids, layerOf)` and `canSendBackward(list, ids, layerOf)`
+answer whether the reorder op's step would change `list`, for a button's disabled state: the op steps each id past the
+next sibling on its own layer, so a toolbar passes the layer read, `(id) => scene.get(id)?.layer`. Without `layerOf`
+they answer for the flat `bringForward` and `sendBackward`.
 
 - **Reorder works within each parent.** The ids are grouped by their current parent, and each parent's child order
   is rewritten on its own: nothing changes parent.

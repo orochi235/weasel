@@ -76,9 +76,23 @@ export function locateChild(a: ParentedReader, id: string): ChildPosition | null
   return index < 0 ? null : { parentId, index };
 }
 
+/** `index` as a finite integer that places alike, since JSON writes `Infinity` and `NaN` as `null`, which a rebuilt
+ *  op reads as 0: a move to the end would reload as a move to the start. `Infinity` becomes the largest safe
+ *  integer, which still places last; `NaN` becomes 0, and a fraction is truncated. */
+export function serialIndex(index: number): number {
+  if (index === Infinity) return Number.MAX_SAFE_INTEGER;
+  return Number.isFinite(index) ? Math.trunc(index) : 0;
+}
+
 /** Normalize the `index` sugar every op factory accepts into a slot. */
 export function slotFromIndex(index: number | undefined): SiblingSlot {
-  return { index: index ?? -1 };
+  return { index: index === undefined ? -1 : serialIndex(index) };
+}
+
+/** `slot` with its ordinal as {@link serialIndex} writes it, so it survives a JSON round trip. */
+export function serialSlot<S extends SiblingSlot>(slot: S): S {
+  const index = serialIndex(slot.index);
+  return index === slot.index ? slot : { ...slot, index };
 }
 
 /** The parent a node claims; `null` for a root. */

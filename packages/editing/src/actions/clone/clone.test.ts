@@ -18,6 +18,7 @@ interface StubScene {
   setPose(id: NodeId, pose: unknown): void;
   add(spec: AddNodeSpec<unknown, string, unknown>): NodeId;
   remove(id: NodeId): void;
+  removalClosure(ids: readonly NodeId[]): readonly NodeId[];
   move(id: NodeId, parent: NodeId | null, index?: number): void;
   update(id: NodeId, patch: { data: unknown }): void;
   setLayer(id: NodeId, layer: string): void;
@@ -72,6 +73,7 @@ function makeStubScene(
       return id;
     },
     remove() { /* unused */ },
+    removalClosure(ids: readonly NodeId[]) { return ids; },
     move() { /* unused */ },
     update() { /* unused */ },
     setLayer() { /* unused */ },
