@@ -270,7 +270,13 @@ export function useInsertDepSource(
         // Inserted only where the scene took it: an adapter that says it applied the batch to the scene is checked
         // against the scene, and one that records elsewhere and answers nothing is taken at its word.
         if (outcome.applied === false || (outcome.applied === true && sc.get(built.id) === undefined)) return null;
-        built.inserted?.(String(built.id), registry);
+        // The node is in: a hook that throws after it (an editor that fails to open) is reported, not read as a
+        // refused insert that would put the old selection back over the new node.
+        try {
+          built.inserted?.(String(built.id), registry);
+        } catch (err) {
+          console.error(`[weasel] insert: the "${extras.kind}" factory's inserted hook threw after the node was inserted.`, err);
+        }
         return built.id;
       },
     };

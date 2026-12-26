@@ -103,6 +103,48 @@ describe('useInsertDepSource', () => {
     expect(inserted).toHaveBeenCalledWith('srv-0', reg);
   });
 
+  it('still answers the id when the inserted hook throws after the node went in, and reports the throw', () => {
+    const applyOps = vi.fn();
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const note = vi.fn(() => ({ data: {}, inserted: () => { throw new Error('no editor'); } }));
+    let reg!: DepRegistry;
+    function Wire() {
+      useInsertDepSource(makeScene(), { applyOps }, { note } as never);
+      return null;
+    }
+    render(
+      <DepRegistryProvider>
+        <Wire />
+        <Capture onR={(r) => { reg = r; }} />
+      </DepRegistryProvider>,
+    );
+    try {
+      expect((reg.get as any)('insert').commit({ x: 0, y: 0, width: 10, height: 10 }, { kind: 'note' })).toBe('srv-0');
+      expect(applyOps).toHaveBeenCalledTimes(1);
+      expect(error).toHaveBeenCalledWith(expect.stringContaining('"note"'), expect.any(Error));
+    } finally {
+      error.mockRestore();
+    }
+  });
+
+  it('lets a factory throw before the apply reach the caller', () => {
+    const applyOps = vi.fn();
+    const note = vi.fn(() => { throw new Error('bad factory'); });
+    let reg!: DepRegistry;
+    function Wire() {
+      useInsertDepSource(makeScene(), { applyOps }, { note } as never);
+      return null;
+    }
+    render(
+      <DepRegistryProvider>
+        <Wire />
+        <Capture onR={(r) => { reg = r; }} />
+      </DepRegistryProvider>,
+    );
+    expect(() => (reg.get as any)('insert').commit({ x: 0, y: 0, width: 10, height: 10 }, { kind: 'note' })).toThrow('bad factory');
+    expect(applyOps).not.toHaveBeenCalled();
+  });
+
   it("hands a factory's `batch` and `inserted` hooks back from `build`, bound to the minted id", () => {
     const inserted = vi.fn();
     const note = vi.fn(() => ({ data: {}, batch: (id: string) => ({ join: `note:${id}` }) as never, inserted }));
