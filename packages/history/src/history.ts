@@ -92,31 +92,31 @@ function retentionActions(
   hostDrop: <T>(drop: () => T) => T,
 ): Pick<History, 'prune' | 'branches' | 'dropRedo' | 'dropBranch' | 'switchBranch'> {
   return {
+    // `onEvict` hears of an eviction once the step that made it is published: after the step's listeners, in turn with
+    // any step queued ahead of it.
     prune(t) {
       const evicted = forks.evictBefore(t);
       const notify = forks.takeEvictions();
-      if (evicted.length > 0) clock.bump(stepOf('prune', evicted));
-      notify();
+      if (evicted.length > 0) clock.bump(stepOf('prune', evicted), false, notify);
+      else clock.later(notify);
     },
     branches: forks.branches,
     dropRedo() {
       if (redoStack.length === 0) return;
       const dropped = hostDrop(() => forks.retireRedo(forks.forkPoint()));
-      const notify = forks.takeEvictions();
-      clock.bump(stepOf('drop', dropped));
-      notify();
+      clock.bump(stepOf('drop', dropped), false, forks.takeEvictions());
     },
     dropBranch(id) {
       const dropped = hostDrop(() => forks.discard(id));
       const notify = forks.takeEvictions();
-      if (dropped) clock.bump(stepOf('drop', dropped));
-      notify();
+      if (dropped) clock.bump(stepOf('drop', dropped), false, notify);
+      else clock.later(notify);
     },
     switchBranch(id) {
       const chosen = forks.switchTo(id);
       const notify = forks.takeEvictions();
-      if (chosen) clock.bump(stepOf('branch', chosen));
-      notify();
+      if (chosen) clock.bump(stepOf('branch', chosen), false, notify);
+      else clock.later(notify);
     },
   };
 }

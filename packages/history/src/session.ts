@@ -278,9 +278,7 @@ export function openSession(env: SessionEnv): OpenSession {
     // Closed before the stacks change, so a listener that hears of it finds no session to discard again.
     close();
     const { gone } = restack(taken, selected);
-    const notify = forks.takeEvictions();
-    clock.bump(clock.observed() ? { ...stepOf('discard', gone), applied: appliedBy(taken) } : undefined);
-    notify();
+    clock.bump(clock.observed() ? { ...stepOf('discard', gone), applied: appliedBy(taken) } : undefined, false, forks.takeEvictions());
   }
 
   const handle: HistorySession = {

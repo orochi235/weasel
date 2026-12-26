@@ -78,9 +78,7 @@ export function createRecorder(env: RecorderEnv) {
     undoStack.push(entry);
     const retired = forks.retireRedo(at);
     forks.evictPast(historyLimit);
-    const notify = forks.takeEvictions();
-    clock.bump(clock.observed() ? pushStep(entry, retired, applied) : undefined, anchor);
-    notify();
+    clock.bump(clock.observed() ? pushStep(entry, retired, applied) : undefined, anchor, forks.takeEvictions());
   }
 
   function pushOrCoalesce(applied: Op[], label: string, owned = false): void {
