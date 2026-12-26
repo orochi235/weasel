@@ -5,7 +5,6 @@ import type { PoseDescriptor, RectPose, Scene } from '@weasel-js/core/engine';
 import { insertLanding } from './lands';
 
 type Data = { width: number; height: number };
-const IDENTITY: RectPose = { x: 0, y: 0, width: 1, height: 1 };
 
 /** A scene whose quantize rule snaps a node's size, held in its data, up to a whole 10. */
 function dataScene(): Scene<unknown, string, unknown> {
@@ -28,7 +27,7 @@ const dataDescriptor: PoseDescriptor<unknown> = {
 };
 
 const bounds = { x: 0, y: 0, width: 13, height: 27 };
-const dep = { peek: () => ({ kind: 'mark', parent: null, layer: 'main', data: { width: 13, height: 27 }, pose: IDENTITY }) };
+const dep = { peek: () => ({ kind: 'mark', parent: null, layer: 'main', data: { width: 13, height: 27 }, pose: { ...bounds } }) };
 
 describe('insertLanding', () => {
   it('lands where a rule that quantizes only data commits the node', () => {
