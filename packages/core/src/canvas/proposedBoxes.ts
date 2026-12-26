@@ -32,6 +32,7 @@ export function proposedBoxes<TNode extends { id: string }, TPose>(
     view,
     {
       forLayer, camera: null, derivedPathOf: walk.derivedPathOf, drawnPose: cfg.drawnPose, shapes: cfg.shapes, prune: proposed.only,
+      flagsOf: cfg.flagsOf?.(),
     } as unknown as Parameters<typeof buildSceneTree>[3],
   );
   if (group?.kind !== 'group') return [];
