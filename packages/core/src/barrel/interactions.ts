@@ -86,3 +86,10 @@ export * from '../animation';
 // ─── The `drawnBoxes` dep: the box move, resize, rotate, flip, align and distribute measure ─
 export { drawnBoxes, drawnBoxesIn, poseBoxes } from '../interactions/actions/drawnBoxes';
 export type { DrawnBoxes, DrawnBoxesDeps, DrawnBoxesSource } from '../interactions/actions/drawnBoxes';
+
+// Types the signatures above name from sibling packages, so a consumer names them from core too.
+export type {
+  AnimationHandle, BlitsEasing, ClipBinder, ClipValue, EventBookingHandle, Interpolate, Joint, JointTransform,
+  KeyEasing, Skeleton, SkeletonPose, Skin, StaggerDelay, StaggerOptions, TimelineEvent,
+} from '@weasel-js/animator';
+export type { LengthRun, LengthTable } from '@weasel-js/geom';

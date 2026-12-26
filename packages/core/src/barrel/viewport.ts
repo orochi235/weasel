@@ -141,3 +141,15 @@ export { gateLayer } from '../core/layers/gateLayer';
 export type { GateLayerOptions } from '../core/layers/gateLayer';
 export { useCanvasFocus } from '@weasel-js/react';
 export type { UseCanvasFocusOptions, UseCanvasFocusReturn } from '@weasel-js/react';
+
+// Types the signatures above name from sibling packages, so a consumer names them from core too.
+export type {
+  AnimationInfo, AnimationKind, Animator, AnimatorEvent, AnimatorListener, AxisBuffer, CancelOptions, DecayOptions,
+  EventBooking, LiveAnimation, LoopFactory, LoopOptions, Naming, NestedTimeline, NotCallable, OffTargets,
+  PhysicsHandle, PhysicsOptions, SpringOptions, StaggerBuilder, StaggerFactory, StaggerItemSpringOptions,
+  StaggerItemTweenOptions, StaggerOnTarget, StaggerPerItem, StaggerSpringOptions, StaggerTargetSpringOptions,
+  StaggerTargetTweenOptions, StaggerTweenOptions, TargetAxes, TargetsIn, TimelineClock, TimelineOptions,
+  TweenLoopOptions, TweenOptions,
+} from '@weasel-js/animator';
+export type { FramedRect } from '@weasel-js/geom';
+export type { ElementSizeOptions } from '@weasel-js/routing/react';

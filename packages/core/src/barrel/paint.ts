@@ -151,3 +151,10 @@ export {
   hexToRgba,
   rgbaToHex,
 } from '@weasel-js/paint';
+
+// Types the signatures above name from sibling packages, so a consumer names them from core too.
+export type {
+  ColorFn, ColorFnContext, ColorLiteral, ColorRamp, ColorRef, ColorSeqFn, ColorSource, HexForm, InCommandUnits,
+  ResolvablePatternKind,
+} from '@weasel-js/paint';
+export type { GpuProgram, GpuTexture, GpuUniformArray, GpuUniformData, GpuUniformType } from '@weasel-js/renderer';
