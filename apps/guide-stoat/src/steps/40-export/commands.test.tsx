@@ -18,12 +18,13 @@ const PAGE_2: PlacedPage = { id: 'page-2', index: 1, x: 640, y: 0, width: 600, h
 
 /** Chapter 40's commands over its first document: the view starting at `start`, the pages laid out as `placed` with
  *  the view on `current`, and the canvas drawing `shown` of them. */
-function commands({
-  start = { x: 0, y: 0, scale: { x: 1, y: 1 } } as View,
-  placed = [PAGE_1, PAGE_2] as readonly PlacedPage[],
-  current = PAGE_1 as PlacedPage | null,
-  shown = placed,
+function commands(given: {
+  start?: View; placed?: readonly PlacedPage[]; current?: PlacedPage | null; shown?: readonly PlacedPage[];
 } = {}) {
+  const start = given.start ?? { x: 0, y: 0, scale: { x: 1, y: 1 } };
+  const placed = given.placed ?? [PAGE_1, PAGE_2];
+  const current = given.current === undefined ? PAGE_1 : given.current;
+  const shown = given.shown ?? placed;
   const scene = createFirstScene();
   const clearGuides = vi.fn();
   let view = start;

@@ -17,7 +17,7 @@ export const LINK_STROKE: Stroke = { paint: { color: '#525252' }, width: 2, mark
 type At = { x: number; y: number };
 /** One end of a link as the scene hands it over: the box and the pose it is shown at, in the link's own frame.
  *  `undefined` for a box the scene no longer holds. */
-type End = DerivedDep<RectPose> | undefined;
+type End = Pick<DerivedDep<RectPose>, 'pose'> | undefined;
 
 /** The share of the way along (dx, dy), from the center of a box, at which that line leaves the box's outline as the
  *  painter draws it, the rounded corners as their straight chords. At 1 or more, the line ends inside. */
