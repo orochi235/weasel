@@ -11,6 +11,23 @@ const RESUMERS = new WeakMap<Journal, () => void>();
 /** A journal opened inside another, to the one it was opened in. */
 const ENCLOSING = new WeakMap<Journal, Journal>();
 
+/** Each journal handle that stands in for another → the one it stands in for: a scene's over the history's own, an
+ *  editing session's over its scene's. */
+const STANDS_FOR = new WeakMap<Journal, Journal>();
+
+/** Note that `handle` stands in for `journal`, and answer `handle`. Not part of the public API. */
+export function _standingForInternal(handle: Journal, journal: Journal): Journal {
+  STANDS_FOR.set(handle, journal);
+  return handle;
+}
+
+/** The history's own journal under `handle`, which it knows journals by. Not part of the public API. */
+export function _ownJournalInternal(handle: Journal): Journal {
+  let at = handle;
+  for (let next = STANDS_FOR.get(at); next !== undefined; next = STANDS_FOR.get(at)) at = next;
+  return at;
+}
+
 /** Whether `j` is open, active or suspended: not yet committed or cancelled. Not part of the public API. */
 export function _journalUnclosedInternal(j: Journal): boolean {
   return RESUMERS.has(j);
@@ -44,6 +61,24 @@ const PARTS = new WeakMap<Journal, Parts>();
 function openWithin(j: Journal): Parts[] {
   const parts = PARTS.get(j)!;
   return [parts, ...[...parts.children].flatMap(openWithin)];
+}
+
+/**
+ * Commit every journal still open inside `journal`, innermost first and each under the label it was opened with,
+ * resuming a suspended one to commit it, so that `journal` itself can commit: their edits are kept, landing in
+ * `journal`, which stays open. `journal` may be a handle that stands in for one, as a scene's does. A journal that
+ * refuses to commit throws, and those not reached yet stay open.
+ */
+export function commitJournalsWithin(journal: Journal): void {
+  const parts = PARTS.get(_ownJournalInternal(journal));
+  if (!parts) return;
+  // Newest first, but the active one before any: a suspended one resumes only once none beside it is active.
+  const children = [...parts.children].reverse().sort((a, b) => Number(b.isActive()) - Number(a.isActive()));
+  for (const child of children) {
+    if (!child.isActive()) parts.inner.resumeJournal(child);
+    commitJournalsWithin(child);
+    child.commit();
+  }
 }
 
 /** The journal open inside `j` now, which applies and undoes in its place, or null. Not part of the public API. */

@@ -9807,3 +9807,10 @@ Calls the lanes made without a ruling:
   `kind`. The machine, `canEnterModeOn` and the mode shortcuts all ask `isRestingMode`, so a `normal` declared
   `strict` opens no transaction and every entry key works from it; every other strict mode still binds no entry key
   (`modes` D50).
+- 2026-12-26 (the ruling's direction, scour fix 1963): `useModeMachine` attaches in an insertion effect, so a child's
+  mount-time edit is the initial mode's, and stops in a layout effect's cleanup; the accessor follows the host and
+  the recording the machine, so a new host wrapper over the same history leaves the mode open (`modes` D32, D39, D42).
+- 2026-12-26 (the ruling's direction, scour fix 1963): unmounting `useModeMachine` over a journal still open inside
+  the mode's lands that journal in the mode's, keeping its edits, through the new `commitJournalsWithin` in
+  `@weasel-js/history`, and then the mode's on the history. `ModeMachine.detach()` still refuses, so a caller can
+  retry (`modes` D38).
