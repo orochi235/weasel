@@ -211,9 +211,10 @@ function StoatEditor() {
   const [canvas, setCanvas] = useState<SceneCanvasApi | null>(null);
   // Both canvases join one yoke, so they have one active tool between them.
   const yoke = useYoke();
-  // The overview shows every page, and fits them again when the pages change.
+  // The overview shows every page, and fits them again when the pages change, and when another document is put in the
+  // scene's place, though its pages take the same room: a pan or zoom of the last one's overview is not this one's.
   const [overview, setOverview] = useState<SceneCanvasApi | null>(null);
-  const overviewViewport = useOverviewFit(overview, run, null);
+  const overviewViewport = useOverviewFit(overview, run, documents);
   // The rest of Stoat's commands: New, Open, and Save, zooming and fitting, recoloring, and moving the group, each an
   // action. New and Open report what they did to the status line, and a document put in the scene's place counts,
   // so the view goes to its first page, and drops the last one's guides.

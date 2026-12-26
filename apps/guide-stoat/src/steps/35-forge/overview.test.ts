@@ -39,3 +39,13 @@ it("keeps the canvas's own zoom limit for a run that fits above it", () => {
   expect(setView.mock.calls[0]![0].scale.x).toBeGreaterThan(DEFAULT_MIN_ZOOM);
   expect(minOf(hook.result.current.zoom)).toBe(DEFAULT_MIN_ZOOM);
 });
+
+it('fits the overview again for another document whose pages take the same room', () => {
+  const { setView, hook } = overviewOf(runOf(2));
+  expect(setView).toHaveBeenCalledTimes(1);
+  hook.rerender({ key: 0 });
+  expect(setView).toHaveBeenCalledTimes(1);
+  hook.rerender({ key: 1 });
+  expect(setView).toHaveBeenCalledTimes(2);
+  expect(setView.mock.calls[1]![0]).toEqual(setView.mock.calls[0]![0]);
+});
