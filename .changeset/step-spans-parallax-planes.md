@@ -1,7 +1,7 @@
 ---
-'@weasel-js/core': patch
-'@weasel-js/editing': patch
-'@weasel-js/measure': patch
+'@weasel-js/core': major
+'@weasel-js/editing': major
+'@weasel-js/measure': major
 ---
 
 A nudge, Transform Again, or a duplicate of a selection spanning parallax layers keeps the nodes' spacing on screen, as a drag does

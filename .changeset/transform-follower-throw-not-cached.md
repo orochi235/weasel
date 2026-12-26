@@ -1,5 +1,5 @@
 ---
-'@weasel-js/core': patch
+'@weasel-js/core': major
 ---
 
 A drag frame a transform follower throws on shows the dragged nodes with nothing following them, rather than the previous frame's followers
