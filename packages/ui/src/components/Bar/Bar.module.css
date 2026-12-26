@@ -218,8 +218,9 @@
   white-space: nowrap;
 }
 
-/* A disabled control dims itself; the name beside it is the bar's to dim. */
-.field:has(:disabled, [data-disabled]) > :is(.label, .after) {
+/* A disabled control dims itself; the name beside it is the bar's to dim. The field's own state, not any part of it:
+   a stepper at its limit is disabled in a live field. */
+.field[data-disabled] > :is(.label, .after) {
   opacity: 0.5;
   filter: var(--wzl-disabled-filter);
 }

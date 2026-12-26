@@ -40,6 +40,8 @@ export function BarField<T extends string = string>(typed: BarFieldProps<T>) {
     className: turn.turned ? `${className} ${t.turned}` : className,
     'data-orientation': o,
     'data-turned': turn.turned ? '' : undefined,
+    // The field itself is disabled, which a part of its control (a stepper at its limit) being so does not say.
+    'data-disabled': p.disabled ? '' : undefined,
     ref: turn.ref,
   });
   if (p.readOnly) {

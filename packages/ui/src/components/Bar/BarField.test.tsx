@@ -57,6 +57,15 @@ describe('BarField', () => {
     expect(onChange).toHaveBeenCalledWith(true);
   });
 
+  it('marks the field disabled by its own state, not by a stepper at its limit', () => {
+    const { container, rerender } = render(<BarField kind="number" name="Size" steppers min={1} value={1} onChange={() => {}} />);
+    const field = () => container.firstElementChild!;
+    expect(container.querySelector('button:disabled')).not.toBeNull();
+    expect(field()).not.toHaveAttribute('data-disabled');
+    rerender(<BarField kind="number" name="Size" steppers min={1} value={1} disabled onChange={() => {}} />);
+    expect(field()).toHaveAttribute('data-disabled');
+  });
+
   it('draws a radio enum as segments, which a bar has room for', () => {
     const { container } = render(
       <BarField kind="enum" control="radio" name="Align" value="left" options={options} onChange={() => {}} />,
