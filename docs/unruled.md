@@ -9708,7 +9708,8 @@ Calls the lanes made without a ruling:
   opacity, through `paintWithColor`, so a 30% `#9ecae1` sits on the first swatch, choosing that swatch changes
   nothing, and the slider announces the opacity beside the swatch. Reading a faded fill as outside the palette was the
   alternative, and would send the thumb to -1 for every swatch chosen on a faded box
-  (apps.guide-stoat.src.steps.36-large D49, D61).
+  (apps.guide-stoat.src.steps.36-large D49, D61). The same holds in Chapters 23, 25, 26, and 27 since scour fix 1992
+  (apps.guide-stoat.src.steps.26-text D30, D32).
 ## Audit scour fix 1815 (2026-12-25): menus
 
 - 2026-12-25 (the ruling's direction, scour fix 1815): a resize no longer closes an open menu while a field of it is
