@@ -89,7 +89,8 @@ export function pxProperty(style: CSSStyleDeclaration, name: string): number | n
 function thicknessOf(band: SVGElement | null): number {
   if (!band) return UNSTYLED_THICKNESS;
   const style = getComputedStyle(band);
-  const height = pxProperty(style, '--_rp-track-height') ?? pxProperty(style, '--rp-track-height');
+  const own = style.getPropertyValue('--_rp-track-height').trim() !== '';
+  const height = pxProperty(style, own ? '--_rp-track-height' : '--rp-track-height');
   if (height !== null) return height;
   if (style.getPropertyValue('--rp-band').trim() === '') return UNSTYLED_THICKNESS;
   const w = Number.parseFloat(style.strokeWidth);
