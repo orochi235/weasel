@@ -1,4 +1,4 @@
-import { lerp } from './lerp';
+import { rampedValue } from './ramp';
 import { checkFinite, checkGain, checkParamValue, checkPoint, checkRate } from './param';
 import type { Scheduler } from './scheduler';
 import { copyPoint, spatialize, type SpatialOptions, type SpatialPoint } from './spatialize';
@@ -66,9 +66,7 @@ const dropped = (id: number): VoiceHandle => ({
 
 /** The gain `voice`'s last `setGain` ramp has reached at context time `t`, or its gain when none is running. */
 function rampedGain(voice: LiveVoice, t: number): number {
-  if (!(voice.rampEnd > t)) return voice.baseGain;
-  const span = voice.rampEnd - voice.rampStart;
-  return lerp(voice.rampFrom, voice.baseGain, span > 0 ? Math.max(0, (t - voice.rampStart) / span) : 1);
+  return rampedValue(voice.rampFrom, voice.baseGain, voice.rampStart, voice.rampEnd, t);
 }
 
 function teardownVoice(voice: LiveVoice, reason: VoiceDropReason, live: Map<number, LiveVoice>): void {

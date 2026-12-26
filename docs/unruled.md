@@ -9346,3 +9346,8 @@ Calls the lanes made without a ruling:
   Clamping quietly, as the node does, was the alternative.
 - 2026-12-25 (the ruling's direction, audio.engine D41): `level()` sums the raw float samples and returns
   `Math.min(1, rms)`, keeping D13's 0..1 result without clamping each sample.
+- 2026-12-25 (the ruling's direction, audio.engine D32): a bus heard again partway through its own `setGain` ramp
+  steps its fader to the level that ramp has reached and ramps on to the same end. The level comes from the ramp's
+  own start (`BusState.rampFrom`, `rampStart`, set by `setGain` from the level the previous ramp had reached, heard or
+  not), not from the fader, which a mute or another bus's solo holds at 0. Voices and buses share one helper,
+  `rampedValue` (`packages/audio/src/ramp.ts`). A second gain node as the audibility gate was the alternative.
