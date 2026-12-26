@@ -87,7 +87,7 @@ export function swapOps(
   scene: Scene<unknown, string, unknown>,
   a: string,
   b: string,
-  deps: Pick<ActionDeps, 'poseDescriptor' | 'geometryProjection'> = {},
+  deps: Pick<ActionDeps, 'poseDescriptor' | 'geometryProjection' | 'view'> = {},
   label = 'Swap',
 ): Op[] | null {
   const doc = documentOf(scene);
@@ -107,7 +107,7 @@ export function swapOps(
   const landed = new Map([[a, pageOf(pb.parent)], [b, pageOf(pa.parent)]]);
   // A follower inside either that the swap sends to another page leaves it; its own move writes it, once.
   const leaving = new Set([...rehomedFollowers(doc, landed).keys()].filter((id) => landedRootOf(doc, landed, id) !== null));
-  const all = moveEachOps(doc, [{ ids: [a], dx, dy }, { ids: [b], dx: -dx, dy: -dy }], { poseDescriptor: deps.poseDescriptor }, label);
+  const all = moveEachOps(doc, [{ ids: [a], dx, dy }, { ids: [b], dx: -dx, dy: -dy }], { poseDescriptor: deps.poseDescriptor, view: deps.view }, label);
   if (all.length === 0 && (dx !== 0 || dy !== 0)) return null;
   const moved = all.filter((op) => !leaving.has((op.args as { id?: NodeId } | undefined)?.id as NodeId));
   const ops: Op[] = [...moved];

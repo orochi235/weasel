@@ -27,7 +27,7 @@ export function previewGhostItems(
   const source: GesturePreviewSource = {
     previewIds: () => new Set(ids),
     previewPose: (id) => dragged.get(id)?.pose ?? null,
-    previewData: (id) => dragged.get(id)?.data ?? null,
+    previewData: (id) => dragged.get(id)?.data ?? undefined,
   };
   const { result } = renderHook(() => usePreviewGhostLayer({ scene, sceneSlot: slotOf(scene) as never }));
   return paintedItems(result.current.draw({ getPreviewSources: () => [source] }, spec.view, DIMS) as DrawCommand[]);

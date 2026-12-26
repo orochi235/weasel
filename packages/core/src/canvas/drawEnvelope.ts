@@ -124,29 +124,7 @@ export function debugRecordsNodes(data: unknown): boolean {
   return sink !== null && (sink.wantsNodeRecords?.() ?? true);
 }
 
-/** First non-null `previewPose(id)` across `sources`, or `null`. */
-export function previewPoseIn(
-  sources: readonly GesturePreviewSource[],
-  id: string,
-): unknown {
-  for (const s of sources) {
-    const p = s.previewPose?.(id);
-    if (p != null) return p;
-  }
-  return null;
-}
-
-/** First non-null `previewData(id)` across `sources`, or `null`. */
-export function previewDataIn(
-  sources: readonly GesturePreviewSource[],
-  id: string,
-): unknown {
-  for (const s of sources) {
-    const d = s.previewData?.(id);
-    if (d != null) return d;
-  }
-  return null;
-}
+export { previewDataIn, previewPoseIn } from './previewLookup';
 
 const EMPTY_SOURCES: readonly GesturePreviewSource[] = [];
 const EMPTY_OVERLAYS: readonly OngoingOverlay[] = [];

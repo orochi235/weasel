@@ -164,7 +164,7 @@ export function createMoveLabelAction(opts: MoveLabelOptions = {}): Action {
           },
           previewData: (id) => {
             const next = id === p.labelId ? proposed() : null;
-            return next === null ? null : movedLabelData(next.now.data, next.spot);
+            return next === null ? undefined : movedLabelData(next.now.data, next.spot);
           },
           onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {
             const moved = reason === 'commit' && pointer !== null;

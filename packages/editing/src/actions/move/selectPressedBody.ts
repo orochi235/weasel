@@ -1,6 +1,6 @@
 import { asNodeId, type NodeId } from '@weasel-js/core';
 import { pressTarget } from '@weasel-js/core/engine';
-import type { InvocationCtx, OngoingHandle } from '@weasel-js/routing';
+import { isEmptyOngoingHandle, type Action, type InvocationCtx, type OngoingHandle, type OngoingInvoker } from '@weasel-js/routing';
 import type {} from '@weasel-js/core';
 
 const NO_MODS = { alt: false, ctrl: false, meta: false, shift: false };
@@ -44,4 +44,24 @@ export function startOnPressedBody(ctx: InvocationCtx, start: () => OngoingHandl
   if (handle !== null) return handle;
   restore();
   return {};
+}
+
+/**
+ * `action`, its drag started on the pressed body ({@link startOnPressedBody}) before anything else it wraps reads the
+ * selection. Wrap it outside `inPlane`: the hit test then reads the press in the camera's world, as it classifies, and
+ * the plane is picked from the selection it leaves. A start that declines with an empty handle, or throws, puts the
+ * selection back.
+ */
+export function onPressedBody<A extends Action>(action: A): A {
+  const inner = action.invoker as OngoingInvoker;
+  return {
+    ...action,
+    invoker: {
+      ...inner,
+      start: (ctx: InvocationCtx, opts) => startOnPressedBody(ctx, () => {
+        const handle = inner.start(ctx, opts);
+        return isEmptyOngoingHandle(handle) ? null : handle;
+      }),
+    } satisfies OngoingInvoker,
+  };
 }

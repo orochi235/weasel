@@ -169,7 +169,7 @@ export function createSequenceDragAction(opts: SequenceEditOptions = {}): Action
             const pose = p?.carried.get(id);
             return open && at !== null && p !== null && pose !== undefined ? endpoints?.get(id)?.pose ?? previewOf(p, pose, at) : null;
           },
-          previewData: (id) => open ? endpoints?.get(id)?.data ?? null : null,
+          previewData: (id) => open ? endpoints?.get(id)?.data : undefined,
           onEnd(end: InvocationCtx, reason: 'commit' | 'cancel'): void {
             open = false;
             if (reason !== 'commit' || at === null) return;

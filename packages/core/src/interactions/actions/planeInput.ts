@@ -9,7 +9,7 @@
  * `inPlane` wraps an action so its input is carried into the plane of the
  * layer it edits before the action reads it, and the chrome it publishes back
  * comes out in the camera's world. A dep that answers in world points
- * (`nodeAtPoint`, `snap`) keeps speaking the camera's world, and the seam
+ * (`nodeAtPoint`, `hitAt`, `snap`) keeps speaking the camera's world, and the seam
  * converts at its boundary.
  *
  * A selection can span planes. The edit is measured in one of them, and a
@@ -18,15 +18,18 @@
  *
  * The map is read afresh on every call: a camera panning under a held drag, or
  * a plane whose factors are being animated, moves the node with the pointer.
+ * A point the dispatcher recorded earlier, the press or a trail sample, is
+ * carried with the camera it was measured by, which the wrapper's `watch`
+ * keeps as each arrives.
  */
 import type {
-  Action, ActionDeps, AffordanceHit, BindingOptions, DragSample, InvocationCtx, OngoingHandle,
-  OngoingOverlay, WorldPoint,
+  Action, ActionDeps, AffordanceHit, BindingOptions, DragSample, DragWatch, InvocationCtx, OngoingHandle,
+  OngoingInvoker, OngoingOverlay, WorldPoint,
 } from '@weasel-js/routing';
 import type { Scene } from 'core/scene/types';
 import { asNodeId } from 'core/scene/types';
 import {
-  deriveParallaxView, fromPlane, planeMap, planeToPlane, rectFromPlane, rectToPlane, toPlane,
+  deriveParallaxView, fromPlane, planeMap, planeToPlane, rectToPlane, toPlane,
   type ParallaxOptions, type PlaneMap,
 } from 'core/viewport/parallax';
 import type { View } from 'core/viewport/view';
@@ -34,9 +37,8 @@ import type { PoseDescriptor } from 'core/geometry/poseDescriptor';
 import type { NodeAtPointDep, SnapDep, ViewApi } from './depSchema';
 import { finiteThroughout } from './finiteFrame';
 import type { SnapBegin } from './snapDep';
-import { multiply, type Affine, type Point, type Rect } from '@weasel-js/geom';
-import { getOwn } from '@weasel-js/registry';
-import { insertPreviewExtent, type InsertPreviewOverlay } from '../../canvas/insertPreviewExtent';
+import type { Point } from '@weasel-js/geom';
+import { overlayFromPlane } from './planeOverlay';
 import type { ImmediateParams } from '@weasel-js/routing';
 
 /** Which scene layer an invocation edits, read once as it starts. `undefined`
@@ -86,8 +88,8 @@ export function carryPose<P>(d: PoseDescriptor<P>, pose: P, m: PlaneMap | null):
 }
 
 /** `action`, with its input carried into the plane of the layer `layerOf`
- *  names. An action in a scene with no `parallax` layer, or invoked with no
- *  scene or view to read a plane from, runs exactly as it would unwrapped.
+ *  names. An action editing a layer with no `parallax`, or invoked with no
+ *  scene or view to read a plane from, sees its input as it would unwrapped.
  *
  *  An immediate action's points are its params' `world` and `press`; each
  *  is carried when present. `enabled` is asked about its `at` in the plane. */
@@ -97,10 +99,10 @@ export function inPlane<A extends Action>(action: A, layerOf: EditedLayerOf): A 
   const declared = action.requires ?? [];
   const requires = [...new Set([...declared, 'scene', 'operands', 'view'])];
   const gate = action.enabled;
-  const enabled: Action['enabled'] = gate && ((deps, at, ...rest) => {
-    const plane = deps ? livePlane(deps, layerOf(deps, undefined, at), declared, null) : null;
-    if (plane === null) return gate(deps, at, ...rest);
-    return gate(plane.deps, at && toPlane(plane.map(), at), ...rest);
+  const enabled: Action['enabled'] = gate && ((deps, at, carried, params, ...rest) => {
+    const plane = deps ? livePlane(deps, layerOf(deps, affordanceIn(params), at), declared, null) : null;
+    if (plane === null) return gate(deps, at, carried, params, ...rest);
+    return gate(plane.deps, at && toPlane(plane.map(), at), carried, params, ...rest);
   });
   if (inner.timing === 'immediate') {
     return {
@@ -111,7 +113,8 @@ export function inPlane<A extends Action>(action: A, layerOf: EditedLayerOf): A 
         timing: 'immediate',
         run(deps: ActionDeps, params?: Readonly<Pick<ImmediateParams, 'world' | 'press'>> & Record<string, unknown>): void | 'pass' {
           const { world, press } = params ?? {};
-          const plane = livePlane(deps, layerOf(deps, undefined, press ?? world), declared, null);
+          // The grabbed affordance names the layer as it does for an ongoing invocation; the press picks the page.
+          const plane = livePlane(deps, layerOf(deps, affordanceIn(params), press ?? world), declared, null);
           if (plane === null) return inner.run(deps, params);
           if (!world && !press) return inner.run(plane.deps, params);
           const m = plane.map();
@@ -124,31 +127,159 @@ export function inPlane<A extends Action>(action: A, layerOf: EditedLayerOf): A 
       },
     } as A;
   }
+  const ongoing = inner as OngoingInvoker;
   return {
     ...action,
     requires,
     ...(enabled ? { enabled } : {}),
     invoker: {
-      ...inner,
+      ...ongoing,
+      watch(ctx: InvocationCtx): DragWatch | undefined {
+        const own = ongoing.watch?.(ctx);
+        const viewApi = ctx.deps.view as ViewApi | undefined;
+        if (!viewApi) return own;
+        return new CameraWatch(() => viewApi.get(), own, ctx.drag?.watch);
+      },
       start(ctx: InvocationCtx, opts?: BindingOptions): OngoingHandle {
         // A press that is no finite number lands nowhere: nothing is under it to drag.
         if (!finiteThroughout(ctx.world) || !finiteThroughout(ctx.drag?.start)) return {};
+        const watch = ctx.drag?.watch instanceof CameraWatch ? ctx.drag.watch : undefined;
         const plane = livePlane(
-          ctx.deps, layerOf(ctx.deps, ctx.drag?.affordance, ctx.drag?.start ?? ctx.world), declared, ctx.drag?.start ?? null,
+          ctx.deps, layerOf(ctx.deps, ctx.drag?.affordance, ctx.drag?.start ?? ctx.world), declared,
+          ctx.drag ? { at: ctx.drag.start, watch } : null,
         );
-        if (plane === null) return inner.start(ctx, opts);
-        return planeHandle(inner.start(plane.carry(ctx), opts), plane);
+        if (plane === null) return watch ? rewatched(ongoing.start(rewatch(ctx), opts)) : ongoing.start(ctx, opts);
+        return planeHandle(ongoing.start(plane.carry(ctx), opts), plane);
       },
     },
   } as A;
 }
 
+/** The camera each sample of a drag's trail was measured by, kept as the dispatcher records it: what `inPlane`
+ *  watches a drag with. The wrapped action's own watch, when it has one, is told the same and handed to it. */
+class CameraWatch implements DragWatch {
+  /** By sample: the camera in force as it arrived. The press's is the first; a trail a hand-off went on from takes
+   *  what the passing watch kept, else the camera at the hand-off. */
+  readonly cameras: View[] = [];
+
+  constructor(
+    private readonly camera: () => View,
+    readonly inner: DragWatch | undefined,
+    passed: DragWatch | undefined,
+  ) {
+    if (passed instanceof CameraWatch) for (const c of passed.cameras) this.cameras.push(c);
+  }
+
+  sampled(trail: readonly DragSample[]): void {
+    if (trail.length < this.cameras.length) this.cameras.length = trail.length;
+    if (this.cameras.length < trail.length) {
+      const now = this.camera();
+      while (this.cameras.length < trail.length) this.cameras.push(now);
+    }
+    this.inner?.sampled(trail);
+  }
+}
+
+/** `c` as the wrapped action sees it: its own watch, not the wrapper's. */
+function rewatch(c: InvocationCtx): InvocationCtx {
+  const watch = c.drag?.watch;
+  if (!(watch instanceof CameraWatch)) return c;
+  const drag = { ...c.drag! };
+  if (watch.inner) drag.watch = watch.inner;
+  else delete drag.watch;
+  return { ...c, drag };
+}
+
+/** `handle`, handed each callback's context with the wrapped action's own watch. */
+function rewatched(handle: OngoingHandle): OngoingHandle {
+  const out: OngoingHandle = { ...handle };
+  if (handle.onMove) out.onMove = (c) => handle.onMove!(rewatch(c));
+  if (handle.onEnd) out.onEnd = (c, reason) => handle.onEnd!(rewatch(c), reason);
+  if (handle.onWheel) out.onWheel = (c) => handle.onWheel!(rewatch(c));
+  return out;
+}
+
+/** The affordance an immediate invocation's params carry (`ImmediateParams.affordance`), when they carry one. */
+function affordanceIn(params: Readonly<Record<string, unknown>> | undefined): AffordanceHit | undefined {
+  const a = params?.['affordance'];
+  return a !== null && typeof a === 'object' && typeof (a as { kind?: unknown }).kind === 'string'
+    ? a as AffordanceHit
+    : undefined;
+}
+
 interface LivePlane {
   map(): PlaneMap;
+  /** Whether the edit runs in a plane: the edited layer has `parallax`, or had it earlier in this run. Until then the
+   *  input passes through as it came. */
+  active(): boolean;
   /** The invocation's deps, speaking the plane's world. */
   deps: ActionDeps;
-  /** `ctx` in the plane's world. */
-  carry(ctx: InvocationCtx): InvocationCtx;
+  /** `ctx` in the plane's world; for an `onEnd` when `ending`, whose trail is its own to keep. */
+  carry(ctx: InvocationCtx, ending?: boolean): InvocationCtx;
+}
+
+const IDENTITY: PlaneMap = { scale: { x: 1, y: 1 }, offset: { x: 0, y: 0 } };
+
+/** `viewApi` as the plane of `layer` shows it: a screen-pixel tolerance, and anything else an action reads off the
+ *  camera, read at the plane's scale. */
+function planeViewOf(
+  viewApi: ViewApi,
+  parallaxOf: (layer: string) => ParallaxOptions | undefined,
+  layer: string,
+): ViewApi {
+  const parallax = (): ParallaxOptions | undefined => parallaxOf(layer);
+  return Object.defineProperties(Object.create(viewApi), {
+    get: {
+      value: (): View => {
+        const p = parallax();
+        const camera = viewApi.get();
+        return p ? deriveParallaxView(camera, p) : camera;
+      },
+    },
+    // Where the scene gives neither plane a `parallax`, a plane the view handed in already answers (an enclosing
+    // seam's, or a host's), as it did unwrapped.
+    plane: {
+      value: (): PlaneMap | null => {
+        const p = parallax();
+        return p ? planeMap(viewApi.get(), p) : viewApi.plane?.() ?? IDENTITY;
+      },
+    },
+    planeOf: {
+      value: (id: string): PlaneMap | null => {
+        const edited = parallax();
+        const own = parallaxOf(id);
+        if (!edited && !own) return viewApi.planeOf?.(id) ?? null;
+        const camera = viewApi.get();
+        return planeToPlane(edited ? planeMap(camera, edited) : null, own ? planeMap(camera, own) : null);
+      },
+    },
+  }) as ViewApi;
+}
+
+/** `bag` speaking the plane's world: its view replaced by `view`, and each point-taking dep the action `declared`
+ *  carried out of the plane through `map`. Over the dispatcher's bag rather than a copy of it, so every other read
+ *  still goes through whatever checks the bag makes; the dispatcher's dev bag throws on an undeclared read. */
+function planeDeps(bag: ActionDeps, declared: readonly string[], view: ViewApi, map: () => PlaneMap): ActionDeps {
+  const deps = Object.create(bag) as typeof bag;
+  const override = (name: string, value: unknown) =>
+    Object.defineProperty(deps, name, { value, enumerable: true });
+  override('view', view);
+  const nodeAtPoint = declared.includes('nodeAtPoint') ? bag.nodeAtPoint as NodeAtPointDep | undefined : undefined;
+  if (nodeAtPoint) {
+    override('nodeAtPoint', ((p, exclude) => nodeAtPoint(fromPlane(map(), p), exclude)) as NodeAtPointDep);
+  }
+  const hitAt = declared.includes('hitAt') ? bag['hitAt'] as ((world: Point) => unknown) | undefined : undefined;
+  if (hitAt) {
+    // A hit test classifies a point of the camera's world.
+    override('hitAt', (p: Point) => hitAt(fromPlane(map(), p)));
+  }
+  const snap = declared.includes('snap') ? bag.snap as SnapDep | undefined : undefined;
+  if (snap) {
+    // A session runs in the plane; a target the camera draws, a grid or a
+    // ruler guide, is carried into it.
+    override('snap', { begin: (req: SnapBegin) => snap.begin({ ...req, plane: map }) } satisfies SnapDep);
+  }
+  return deps;
 }
 
 function livePlane(
@@ -157,197 +288,111 @@ function livePlane(
   /** What the wrapped action declared. The dispatcher's dev deps bag throws
    *  on any other read, so the seam converts only the deps it can see. */
   declared: readonly string[],
-  /** The drag's press point in the camera's world, when there is a drag. */
-  pressedAt: WorldPoint | null,
+  /** The drag's press point in the camera's world, and the watch keeping the camera of each of its samples, when
+   *  there is a drag. */
+  press: { at: WorldPoint; watch: CameraWatch | undefined } | null,
 ): LivePlane | null {
   const scene = bag.scene as Scene<unknown, string, unknown> | undefined;
   const viewApi = bag.view as ViewApi | undefined;
   if (layer === undefined || !scene || !viewApi) return null;
-  if (!scene.layers.some((l) => l.parallax !== undefined)) return null;
   const parallaxOf = (id: string): ParallaxOptions | undefined => scene.layers.find((l) => l.id === id)?.parallax;
   const parallax = (): ParallaxOptions | undefined => parallaxOf(layer);
 
-  const IDENTITY: PlaneMap = { scale: { x: 1, y: 1 }, offset: { x: 0, y: 0 } };
-  const map = (): PlaneMap => {
+  const mapAt = (camera: View): PlaneMap => {
     const p = parallax();
-    return p ? planeMap(viewApi.get(), p) : IDENTITY;
+    return p ? planeMap(camera, p) : IDENTITY;
   };
+  const map = (): PlaneMap => mapAt(viewApi.get());
 
-  // A screen-pixel tolerance, and anything else an action reads off the
-  // camera, has to be read at the plane's scale.
-  const planeView = Object.defineProperties(Object.create(viewApi), {
-    get: {
-      value: (): View => {
-        const p = parallax();
-        const camera = viewApi.get();
-        return p ? deriveParallaxView(camera, p) : camera;
-      },
-    },
-    plane: { value: map },
-    planeOf: {
-      value: (id: string): PlaneMap | null => {
-        const edited = parallax();
-        const own = parallaxOf(id);
-        const camera = viewApi.get();
-        return planeToPlane(edited ? planeMap(camera, edited) : null, own ? planeMap(camera, own) : null);
-      },
-    },
-  }) as ViewApi;
+  const deps = planeDeps(bag, declared, planeViewOf(viewApi, parallaxOf, layer), map);
 
-  // Over the dispatcher's bag rather than a copy of it, so every other read
-  // still goes through whatever checks the bag makes.
-  const deps = Object.create(bag) as typeof bag;
-  const override = (name: string, value: unknown) =>
-    Object.defineProperty(deps, name, { value, enumerable: true });
-  override('view', planeView);
-  const nodeAtPoint = declared.includes('nodeAtPoint')
-    ? bag.nodeAtPoint as NodeAtPointDep | undefined
-    : undefined;
-  if (nodeAtPoint) {
-    override('nodeAtPoint', ((p, exclude) => nodeAtPoint(fromPlane(map(), p), exclude)) as NodeAtPointDep);
-  }
-  const snap = declared.includes('snap') ? bag.snap as SnapDep | undefined : undefined;
-  if (snap) {
-    // A session runs in the plane; a target the camera draws, a grid or a
-    // ruler guide, is carried into it.
-    override('snap', { begin: (req: SnapBegin) => snap.begin({ ...req, plane: map }) } satisfies SnapDep);
-  }
+  const watch = press?.watch;
+  // The camera sample `i` of the trail was measured by: the watch's, else the one in force now.
+  const cameraOf = (i: number): View => watch?.cameras[i] ?? viewApi.get();
+  // Whether anything has been carried into a plane yet; once it has, the run stays in it.
+  let entered = false;
+  const active = (): boolean => entered || parallax() !== undefined;
+  // The drag's origin, and a handle's fixed point, are fixed in the plane under the camera the press was measured by,
+  // whatever the camera does after; fixed when the run first enters the plane.
+  let pressMap: PlaneMap | null = null;
+  let start0: WorldPoint | null = null;
+  const enter = (): void => {
+    if (entered) return;
+    entered = true;
+    if (press === null) return;
+    pressMap = mapAt(cameraOf(0));
+    start0 = toPlane(pressMap, press.at);
+  };
+  if (active()) enter();
 
-  // The drag's origin, and a handle's fixed point, are fixed in the plane at
-  // the moment it was pressed, whatever the camera does after.
-  const pressMap = pressedAt ? map() : null;
-  const start0 = pressedAt && pressMap ? toPlane(pressMap, pressedAt) : null;
-  const trail = trailCarrier();
+  // The trail in the plane: each sample carried once, by the camera it was measured by.
+  const trailOut: DragSample[] = [];
+  let lastCamera: View | null = null;
+  let lastMap = IDENTITY;
+  const trail = (points: DragSample[], ending: boolean): DragSample[] => {
+    // The dispatcher may hand over a fresh array (its release and cancel pass a copy), so the trail is told by
+    // length, never by array identity; one shorter than what was carried starts over.
+    if (points.length < trailOut.length) trailOut.length = 0;
+    for (let i = trailOut.length; i < points.length; i++) {
+      const camera = cameraOf(i);
+      if (camera !== lastCamera) {
+        lastCamera = camera;
+        lastMap = mapAt(camera);
+      }
+      trailOut.push({ ...points[i]!, ...toPlane(lastMap, points[i]!) });
+    }
+    // `onMove` reads the live trail, as the dispatcher hands it; an `onEnd` keeps its own copy.
+    return ending ? trailOut.slice() : trailOut;
+  };
 
   return {
     map,
+    active,
     deps,
-    carry(c) {
+    carry(c, ending = false) {
+      if (!active()) {
+        const out = rewatch(c);
+        // The dispatcher hands `onMove` and `onEnd` an empty bag; only `start`'s is carried.
+        return c.deps === bag ? { ...out, deps } : out;
+      }
+      enter();
       const m = map();
-      const out: InvocationCtx = { ...c, world: toPlane(m, c.world) };
+      const out: InvocationCtx = { ...rewatch(c), world: toPlane(m, c.world) };
       if (c.gatePoint) out.gatePoint = toPlane(m, c.gatePoint);
-      if (c.drag) {
-        const start = start0 ?? toPlane(m, c.drag.start);
-        const current = toPlane(m, c.drag.current);
-        const aff = c.drag.affordance;
+      if (out.drag) {
+        const d = out.drag;
+        const start = start0 ?? toPlane(m, d.start);
+        const current = toPlane(m, d.current);
+        const aff = d.affordance;
         out.drag = {
-          ...c.drag,
+          ...d,
           start,
           current,
           delta: { x: current.x - start.x, y: current.y - start.y },
-          ...(c.drag.points ? { points: trail(c.drag.points, m) } : {}),
+          ...(d.points ? { points: trail(d.points, ending) } : {}),
           ...(aff?.fixedPoint ? { affordance: { ...aff, fixedPoint: toPlane(pressMap ?? m, aff.fixedPoint) } } : {}),
         };
       }
-      // The dispatcher hands `onMove` and `onEnd` an empty bag; only `start`'s is carried.
       if (c.deps === bag) out.deps = deps;
       return out;
     },
   };
 }
 
-/** The drag trail in the plane, for one drag: only the samples added since
- *  the last call are mapped, each with the map in force when it arrived. A
- *  sample marks the plane point under the pointer then, as `start` does, and a
- *  camera moving after does not slide it. The dispatcher may hand over a fresh
- *  array (its release and cancel pass a copy), so the trail is told by length,
- *  never by array identity; one shorter than what was mapped starts over. */
-function trailCarrier(): (points: DragSample[], m: PlaneMap) => DragSample[] {
-  let out: DragSample[] = [];
-  return (points, m) => {
-    if (points.length < out.length) out = [];
-    for (let i = out.length; i < points.length; i++) {
-      out.push({ ...points[i], ...toPlane(m, points[i]) });
-    }
-    // A copy, so a snapshot taken on `onEnd` is not the live accumulator.
-    return out.slice();
-  };
-}
-
 function planeHandle(handle: OngoingHandle, plane: LivePlane): OngoingHandle {
   const out: OngoingHandle = { ...handle };
   if (handle.onMove) out.onMove = (c) => handle.onMove!(plane.carry(c));
-  if (handle.onEnd) out.onEnd = (c, reason) => handle.onEnd!(plane.carry(c), reason);
+  if (handle.onEnd) out.onEnd = (c, reason) => handle.onEnd!(plane.carry(c, true), reason);
   if (handle.onWheel) out.onWheel = (c) => handle.onWheel!(plane.carry(c));
   if (handle.overlay) {
     out.overlay = () => {
       const ov = handle.overlay!();
-      if (!ov) return ov;
+      if (!ov || !plane.active()) return ov;
       const m = plane.map();
       return Array.isArray(ov)
         ? (ov as readonly OngoingOverlay[]).map((o) => overlayFromPlane(o, m))
         : overlayFromPlane(ov as OngoingOverlay, m);
     };
-  }
-  return out;
-}
-
-/** An overlay drawn in the plane, in the camera's world: what every painter
- *  reads an overlay as. */
-function overlayFromPlane(ov: OngoingOverlay, m: PlaneMap): OngoingOverlay {
-  const pt = (p: Point) => fromPlane(m, p);
-  switch (ov.kind) {
-    case 'marquee':
-      return { ...ov, start: pt(ov.start), current: pt(ov.current) };
-    case 'lasso':
-      return { ...ov, vertices: ov.vertices.map(pt), current: pt(ov.current) };
-    case 'polyline':
-    case 'brush':
-      return { ...ov, points: ov.points.map(pt) };
-    case 'reason':
-      return { ...ov, at: pt(ov.at) };
-    case 'insertPreview': {
-      const lands = ov.lands ?? radialLandsUnder(ov, m);
-      return {
-        ...ov,
-        bounds: rectFromPlane(m, ov.bounds),
-        extras: insertExtrasFromPlane(ov.shape, ov.extras, m),
-        ...(lands ? { lands: rectFromPlane(m, lands) } : {}),
-        ...(ov.anchorPoint ? { anchorPoint: pt(ov.anchorPoint) } : {}),
-        ...(ov.copies ? { copies: ov.copies.map((a) => affineFromPlane(m, a)) } : {}),
-      };
-    }
-  }
-}
-
-/** Where a radial insert drawn in the plane lands, when `m` scales the plane's
- *  axes apart: one radius cannot carry that, so the preview is fitted to it. */
-function radialLandsUnder(ov: InsertPreviewOverlay, m: PlaneMap): Rect | undefined {
-  if (m.scale.x === m.scale.y || (ov.shape !== 'polygon' && ov.shape !== 'star')) return undefined;
-  return insertPreviewExtent(ov).bounds;
-}
-
-/** `a`, an affine of the plane's world, as the one of the camera's world that
- *  draws the same: into the plane, through `a`, and back out. */
-function affineFromPlane(m: PlaneMap, a: Affine): Affine {
-  const into: Affine = [m.scale.x, 0, 0, m.scale.y, m.offset.x, m.offset.y];
-  const out: Affine = [1 / m.scale.x, 0, 0, 1 / m.scale.y, -m.offset.x / m.scale.x, -m.offset.y / m.scale.y];
-  return multiply(multiply(out, a), into);
-}
-
-/** Which `extras` keys each kit insert shape carries geometry in: points, and radii. */
-type PlaneExtraKey = 'a' | 'b' | 'center' | 'radius' | 'outerRadius';
-const PLANE_EXTRAS: Readonly<Record<string, { points: readonly PlaneExtraKey[]; radii: readonly PlaneExtraKey[] }>> = {
-  line: { points: ['a', 'b'], radii: [] },
-  polygon: { points: ['center'], radii: ['radius'] },
-  star: { points: ['center'], radii: ['outerRadius'] },
-  pencil: { points: [], radii: [] },
-};
-
-/** The geometry the kit's insert kinds carry in `extras`, in the camera's
- *  world. A consumer kind's extras are opaque, and pass through. */
-function insertExtrasFromPlane(shape: string, extras: unknown, m: PlaneMap): unknown {
-  const keys = getOwn(PLANE_EXTRAS, shape);
-  if (!keys || extras === null || typeof extras !== 'object') return extras;
-  const e = extras as Partial<Record<PlaneExtraKey | 'samples', unknown>>;
-  const pt = (p: unknown) => fromPlane(m, p as Point);
-  // Under a map scaling the axes apart, `radialLandsUnder` fits the shape.
-  const r = (v: unknown) => (typeof v === 'number' ? v / ((m.scale.x + m.scale.y) / 2) : v);
-  const out: Partial<Record<PlaneExtraKey | 'samples', unknown>> = { ...e };
-  for (const key of keys.points) if (e[key]) out[key] = pt(e[key]);
-  for (const key of keys.radii) if (Object.hasOwn(e, key)) out[key] = r(e[key]);
-  if (shape === 'pencil' && Array.isArray(e['samples'])) {
-    out['samples'] = (e['samples'] as DragSample[]).map((s) => ({ ...s, ...pt(s) }));
   }
   return out;
 }

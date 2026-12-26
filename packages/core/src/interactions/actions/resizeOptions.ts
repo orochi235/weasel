@@ -20,8 +20,10 @@ export interface ResizeOptions {
   transient?: boolean;
   /** Fired when the resize starts, with the ids it writes. */
   onRunStart?: (ids: string[]) => void;
-  /** Fired once per `onRunStart`: `true` when the resize wrote to the
-   *  document, `false` on cancel, a behavior abort, or no change. */
+  /** Fired once per `onRunStart`: `true` when the release was committed, the
+   *  resize's own write or a behavior's claim on it, which may write nothing
+   *  (a behavior answering `[]`); `false` on cancel, a behavior abort, or no
+   *  change. */
   onRunEnd?: (committed: boolean) => void;
   /** Expand the incoming id into leaf ids, for resizing a group: the kit
    *  resizes the union AABB of the leaves' bounds and remaps each leaf into
