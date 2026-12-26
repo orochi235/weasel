@@ -3195,7 +3195,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   store a reader of the last client point (`PaintedCursorState.setPointerFrom`), so it still measures nothing then.
 - 2026-12-22 (cursor audit 1018): Cursor types allow marks only on glyphs with slots and allow either a fixed
   size or a world radius. Runtime resolution still rejects an invalid mark from an untyped caller and gives
-  a valid world radius precedence over a fixed size.
+  a valid world radius precedence over a fixed size. Since scour fix 2044 (2026-12-26) the bare `CursorForOptions` and
+  `CursorGlyphOptions` are the options of a glyph that can carry a mark, so they hold one; a value of the bare type no
+  longer passes for a glyph with no slot, which takes `CursorForOptions<'resize'>` or `BakeOptions`.
 - 2026-12-25 (the fixer's call, cursor scour fix 1794): `brushRing(r, 'px')` gives the glyph size `r × 24 / 9.9`
   unrounded, at least one pixel, so the painted tier draws the radius asked for; the baked tier takes the fractional
   size as `bakeCursor` does. Rejected: rounding in `brushRing`, which cannot know the tier `resolveCursor` picks.
