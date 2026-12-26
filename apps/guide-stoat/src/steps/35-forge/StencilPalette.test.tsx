@@ -77,3 +77,11 @@ it.each([
     removed.mockRestore();
   }
 });
+
+it.each(['Enter', ' '])('adds one stencil for one press of %j held through its repeats', (key) => {
+  const { cell, ingest } = palette();
+  fireEvent.keyDown(cell('Note'), { key });
+  fireEvent.keyDown(cell('Note'), { key, repeat: true });
+  fireEvent.keyDown(cell('Note'), { key, repeat: true });
+  expect(ingest).toHaveBeenCalledTimes(1);
+});
