@@ -6,7 +6,7 @@ import { parseSvg } from './parse';
 const RED = '#ff0000';
 const BLUE = '#0000ff';
 const GREEN = '#00ff00';
-const blend = { interpolate: 'srgb', hue: 'shorter' } as const;
+const blend = { interpolate: 'rgb', hue: 'shorter' } as const;
 /** The color `stops` draw at `t`, as the canvas does: padded past the ends. */
 const at = (stops: readonly GradStop[], t: number): readonly number[] => colorSampler({ ...blend, stops: [...stops] })(t);
 /** Whether two colors are within what sampling an eased span to plain stops leaves. */
