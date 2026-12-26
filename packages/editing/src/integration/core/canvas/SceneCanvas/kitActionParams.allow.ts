@@ -53,6 +53,7 @@ export const ACTION_LITERALS: Readonly<Record<string, Readonly<Record<string, st
   'packages/path-tools/src/tug/tugPath.ts': { 8: 'reach: how near an open end a press takes it', 10: RADIX },
   'packages/path-tools/src/pathEffects/actions.ts': { 3: 'count: a tween with a spine has three sources' },
   'packages/path-tools/src/pathEffects/spine.ts': { 3: 'count: a tween with a spine has three sources' },
+  'packages/path-tools/src/knead/knead.ts': { 4: 'stride: a vertex color holds four channels' },
   'packages/path-tools/src/shapeBuilder/shapeBuilderActions.ts': { '1e-9': 'a floor that keeps a zero scale from dividing' },
   'packages/path-tools/src/spiro/useSpiroTool.ts': { 3: 'count: the fewest points a closed spiro has' },
   'packages/rig/src/weight/weightActions.ts': { 1.25: 'the brush size keys\' step, a tool option step' },
