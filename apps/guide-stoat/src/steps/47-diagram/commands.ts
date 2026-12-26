@@ -1,5 +1,5 @@
 import type { Dispatch, SetStateAction } from 'react';
-import { HOME_VIEW, useCommand, zoomAt, type NodeId, type PlacedPage, type Scene, type View } from '@weasel-js/core';
+import { HOME_VIEW, useCommand, type NodeId, type PlacedPage, type Scene, type View } from '@weasel-js/core';
 import { downloadExport, useNewCommand, useOpenCommand, useSaveCommand, type DocPages } from '@weasel-js/editor';
 import { icon } from '../../icons.gen';
 import type { StoatLayer, StoatData } from './model';
@@ -11,6 +11,7 @@ import { exportBoxes, type StoatFormat } from './exporting';
 import { dropOpens, openFromFile, saveToFile } from './file';
 import { LEAST_ZOOM, loadLargeDocument } from './large';
 import { MOVE_STEP, canMoveDown, reachOfPages } from '../05-tree/reach';
+import { zoomWithin } from '../03-view/zoomWithin';
 
 /** How far the zoom commands may zoom: 2% to 400%. */
 const ZOOM_LIMITS = { min: LEAST_ZOOM, max: 4 };
@@ -94,7 +95,7 @@ export function useCommands({ scene, onView, canvasSize, pages, group, report, o
   // --8<-- [end:auto-layout-command]
   // The zoom commands zoom about the canvas's center.
   const zoomBy = (factor: number) => onView((view) => (
-    zoomAt(view, { x: canvasSize.width / 2, y: canvasSize.height / 2 }, factor, ZOOM_LIMITS)
+    zoomWithin(view, { x: canvasSize.width / 2, y: canvasSize.height / 2 }, factor, ZOOM_LIMITS)
   ));
   useCommand('stoat.zoomIn', 'Zoom in', () => zoomBy(1.25), { icon: icon('ui:zoomIn') });
   useCommand('stoat.zoomOut', 'Zoom out', () => zoomBy(1 / 1.25), { icon: icon('ui:zoomOut') });

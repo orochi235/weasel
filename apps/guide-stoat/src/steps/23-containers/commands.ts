@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import {
-  HOME_VIEW, addPage, adjacentPage, defineAction, nextPageId, pagesOf, useActionsRegistry, zoomAt, type Action,
+  HOME_VIEW, addPage, adjacentPage, defineAction, nextPageId, pagesOf, useActionsRegistry, type Action,
   type NodeId, type PlacedPage, type Scene, type SceneCanvasApi,
 } from '@weasel-js/core';
 import { icon } from '../../icons.gen';
@@ -11,6 +11,7 @@ import { canRecolor, recolor } from './edits';
 import { openFromFile, saveToFile } from './file';
 import { shownPage, viewForPage } from './pages';
 import { MOVE_STEP, canMoveDown, reachOfPages } from '../05-tree/reach';
+import { zoomWithin } from '../03-view/zoomWithin';
 
 /** How far the zoom commands may zoom: 25% to 400%. */
 const ZOOM_LIMITS = { min: 0.25, max: 4 };
@@ -57,7 +58,7 @@ function commandsOf({ scene, canvas, pages, group, report }: CommandsOf): Action
   const zoomBy = (factor: number) => {
     if (!canvas) return;
     const { width, height } = sizeOf(canvas);
-    canvas.setView((view) => zoomAt(view, { x: width / 2, y: height / 2 }, factor, ZOOM_LIMITS));
+    canvas.setView((view) => zoomWithin(view, { x: width / 2, y: height / 2 }, factor, ZOOM_LIMITS));
   };
   // Fits a page chosen from the one the canvas shows most of: that page itself, or the next in page order.
   const show = (pick: (shown: PlacedPage | null) => PlacedPage | null) => {

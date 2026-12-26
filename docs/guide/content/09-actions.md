@@ -99,6 +99,11 @@ registry's `register(action)` for each, which is what `useAction` does for one:
 --8<-- "stoat/src/steps/09-actions/commands.ts"
 ```
 
+The zoom commands go through `zoomWithin` (`03-view/zoomWithin.ts`), which leaves a view alone when it already
+stands at or past the limit in the direction asked: a canvas narrower than this one can fit the page below 25%,
+and clamping from there would make Zoom out enlarge it. "Move group" is disabled, with a reason, before a move would
+take the group past the pan limit, by Chapter 5's `canMoveDown`.
+
 **Registrants stack per id.** Registering an id already held in the same scope covers the earlier action, and the
 newest one is live; releasing it uncovers the one beneath. So a component can stand in for an action while it is
 mounted, and the original comes back when it unmounts.

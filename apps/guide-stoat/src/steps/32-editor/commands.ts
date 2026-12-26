@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from 'react';
 import {
-  HOME_VIEW, useCommand, zoomAt, type NodeId, type Scene, type SceneCanvasViewport, type View,
+  HOME_VIEW, useCommand, type NodeId, type Scene, type SceneCanvasViewport, type View,
 } from '@weasel-js/core';
 import { useNewCommand, useOpenCommand, useSaveCommand, type DocPages } from '@weasel-js/editor';
 import { icon } from '../../icons.gen';
@@ -10,6 +10,7 @@ import { canRecolor, recolor } from '../27-clipboard/edits';
 import { dropOpens, openFromFile, saveToFile } from './file';
 import { CANVAS } from '../03-view/page';
 import { MOVE_STEP, canMoveDown, reachOfPages } from '../05-tree/reach';
+import { zoomWithin } from '../03-view/zoomWithin';
 
 /** How far the main canvas may zoom: 25% to 400%. */
 const ZOOM_LIMITS = { min: 0.25, max: 4 };
@@ -56,9 +57,8 @@ export function useCommands({ scene, onView, pages, group, report, onDocument }:
   // --8<-- [end:use-commands]
   // The zoom commands zoom about the canvas's center.
   const zoomBy = (factor: number) => onView((view) => {
-    // Fitting a large page can leave the view past a limit, and clamping it from there would zoom the other way.
-    const past = factor > 1 ? view.scale.x >= ZOOM_LIMITS.max : view.scale.x <= ZOOM_LIMITS.min;
-    return past ? view : zoomAt(view, { x: CANVAS.width / 2, y: CANVAS.height / 2 }, factor, ZOOM_LIMITS);
+    // Fitting a large page can leave the view past a limit, and zoomWithin leaves it there rather than zoom back.
+    return zoomWithin(view, { x: CANVAS.width / 2, y: CANVAS.height / 2 }, factor, ZOOM_LIMITS);
   });
   useCommand('stoat.zoomIn', 'Zoom in', () => zoomBy(1.25), { icon: icon('ui:zoomIn') });
   useCommand('stoat.zoomOut', 'Zoom out', () => zoomBy(1 / 1.25), { icon: icon('ui:zoomOut') });

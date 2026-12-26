@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import {
-  HOME_VIEW, defineAction, fitViewToPage, useActionsRegistry, zoomAt, type Action, type NodeId, type Scene,
+  HOME_VIEW, defineAction, fitViewToPage, useActionsRegistry, type Action, type NodeId, type Scene,
   type SceneCanvasApi,
 } from '@weasel-js/core';
 import { icon } from '../../icons.gen';
@@ -9,6 +9,7 @@ import { canRecolor, recolor } from './edits';
 import { openFromFile, saveToFile } from './file';
 import { CANVAS, PAGE } from '../03-view/page';
 import { MOVE_STEP, canMoveDown } from '../05-tree/reach';
+import { zoomWithin } from '../03-view/zoomWithin';
 
 /** How far the zoom commands may zoom: 25% to 400%. */
 const ZOOM_LIMITS = { min: 0.25, max: 4 };
@@ -31,7 +32,7 @@ interface CommandsOf {
 function commandsOf({ scene, canvas, group, report, onOpen }: CommandsOf): Action[] {
   // The zoom commands zoom about the canvas's center.
   const zoomBy = (factor: number) => canvas?.setView((view) => (
-    zoomAt(view, { x: CANVAS.width / 2, y: CANVAS.height / 2 }, factor, ZOOM_LIMITS)
+    zoomWithin(view, { x: CANVAS.width / 2, y: CANVAS.height / 2 }, factor, ZOOM_LIMITS)
   ));
   // One write to the group's pose moves or turns everything in it. Ungrouping it removes the group and locking it
   // freezes it, and these refuse.

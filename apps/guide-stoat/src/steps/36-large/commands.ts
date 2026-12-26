@@ -1,5 +1,5 @@
 import type { Dispatch, SetStateAction } from 'react';
-import { HOME_VIEW, clampView, useCommand, zoomAt, type ClampBounds, type NodeId, type Scene, type View } from '@weasel-js/core';
+import { HOME_VIEW, clampView, useCommand, type ClampBounds, type NodeId, type Scene, type View } from '@weasel-js/core';
 import { useNewCommand, useOpenCommand, useSaveCommand, type DocPages } from '@weasel-js/editor';
 import { icon } from '../../icons.gen';
 import type { StoatLayer, StoatData } from './model';
@@ -8,6 +8,7 @@ import { canRecolor, recolor } from './edits';
 import { dropOpens, openFromFile, saveToFile } from './file';
 import { LEAST_ZOOM, loadLargeDocument } from './large';
 import { MOVE_STEP, canMoveDown } from '../05-tree/reach';
+import { zoomWithin } from '../03-view/zoomWithin';
 
 /** How far the main canvas zooms, by its wheel, keys, and pinch and by the zoom commands alike: from 2% to the kit's
  *  own most, 800%. One range, so a command never undoes a zoom the canvas made. */
@@ -77,7 +78,7 @@ export function useCommands({
   // The zoom commands zoom about the canvas's center, and stop at the pan limit, as the canvas's own zooms do. The view
   // is Stoat's state, so this write does not pass through the canvas's clamp.
   const zoomBy = (factor: number) => onView((view) => clampView(
-    zoomAt(view, { x: canvasSize.width / 2, y: canvasSize.height / 2 }, factor, ZOOM_LIMITS), panLimit, canvasSize,
+    zoomWithin(view, { x: canvasSize.width / 2, y: canvasSize.height / 2 }, factor, ZOOM_LIMITS), panLimit, canvasSize,
   ));
   useCommand('stoat.zoomIn', 'Zoom in', () => zoomBy(1.25), { icon: icon('ui:zoomIn') });
   useCommand('stoat.zoomOut', 'Zoom out', () => zoomBy(1 / 1.25), { icon: icon('ui:zoomOut') });
