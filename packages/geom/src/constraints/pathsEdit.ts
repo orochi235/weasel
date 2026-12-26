@@ -280,7 +280,9 @@ export function constrainPathsEdit(items: readonly PathsEditItem[], links: reado
       satisfied: !failing.has(k),
     };
   });
-  return { items: outItems, links: outLinks, converged: solved.converged };
+  // A replaced list has to hold whole: one of it left out of the solve, as a misfit or one the edit dropped, fails it.
+  const lost = [...replaced].some((old) => misfit.has(old) || !keptAt.has(old));
+  return { items: outItems, links: outLinks, converged: solved.converged && !lost };
 }
 
 /**

@@ -131,6 +131,25 @@ describe('constrainPathsEdit', () => {
     expect(r.items[1].unsatisfied).toEqual([0]);
     expect(r.converged).toBe(true);
   });
+  it('fails a replaced list one of whose constraints names an anchor the path lacks', () => {
+    const line = poly([0, 0], [10, 0]);
+    const r = constrainPathsEdit([{ before: line, after: line, constraints: [{ kind: 'fixed', anchor: 2 }], replaces: true }]);
+    expect(r.items[0].unsatisfied).toEqual([0]);
+    expect(r.converged).toBe(false);
+    // A list that is not replaced did not hold before the edit either, so its misfit does not fail it.
+    const kept = constrainPathsEdit([{ before: line, after: line, constraints: [{ kind: 'fixed', anchor: 2 }] }]);
+    expect(kept.converged).toBe(true);
+  });
+
+  it('fails a replaced list one of whose constraints the edit drops with an anchor it removed', () => {
+    const before = square();
+    const edit = editAnchorSetTracked(before, (set) => { deleteAnchorsAt(set, [2]); })!;
+    const constraints: PathConstraint[] = [{ kind: 'fixed', anchor: 2 }];
+    const r = constrainPathsEdit([{ before, after: edit.path, constraints, origins: edit.origins, replaces: true }]);
+    expect(r.items[0].constraints).toEqual([]);
+    expect(r.converged).toBe(false);
+  });
+
   it('holds an untouched path\'s anchor whose onPath already failed and is skipped', () => {
     const tri = poly([200, 0], [250, -50], [230, -100]);
     // Anchor 4 is meant to sit on segment 0 → 1 but does not, so the solve skips that constraint.
