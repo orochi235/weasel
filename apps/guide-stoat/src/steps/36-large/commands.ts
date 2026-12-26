@@ -7,6 +7,7 @@ import { loadFirstDocument } from './document';
 import { canRecolor, recolor } from './edits';
 import { dropOpens, openFromFile, saveToFile } from './file';
 import { LEAST_ZOOM, loadLargeDocument } from './large';
+import { MOVE_STEP, canMoveDown } from '../05-tree/reach';
 
 /** How far the main canvas zooms, by its wheel, keys, and pinch and by the zoom commands alike: from 2% to the kit's
  *  own most, 800%. One range, so a command never undoes a zoom the canvas made. */
@@ -98,7 +99,17 @@ export function useCommands({
     const pose = scene.get(group)!.pose;
     scene.batch(label, () => scene.setPose(group, { ...pose, ...change(pose) }));
   };
-  useCommand('stoat.moveGroup', 'Move group', () => poseGroup('Move group', (pose) => ({ y: pose.y + 40 })), { enabled: canPoseGroup });
+  // A move that would take the group past where the view can pan is refused, so it can always be found again.
+  const canMoveGroup = () => {
+    const posable = canPoseGroup();
+    if (posable !== true) return posable;
+    return canMoveDown(scene, group, panLimit) || 'Moving the group further would take it out of view';
+  };
+  useCommand(
+    'stoat.moveGroup', 'Move group',
+    () => { if (canMoveGroup() === true) poseGroup('Move group', (pose) => ({ y: pose.y + MOVE_STEP })); },
+    { enabled: canMoveGroup },
+  );
   useCommand(
     'stoat.turnGroup', 'Turn group',
     () => poseGroup('Turn group', (pose) => ({ rotation: (pose.rotation ?? 0) + TURN })),

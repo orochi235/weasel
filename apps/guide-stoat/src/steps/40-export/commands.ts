@@ -3,12 +3,13 @@ import { HOME_VIEW, useCommand, zoomAt, type NodeId, type PlacedPage, type Scene
 import { downloadExport, useNewCommand, useOpenCommand, useSaveCommand, type DocPages } from '@weasel-js/editor';
 import { icon } from '../../icons.gen';
 import type { StoatLayer, StoatData } from '../36-large/model';
-import { loadFirstDocument } from './document';
+import { PAGE_SIZE, loadFirstDocument } from './document';
 import { canRecolor, recolor } from './edits';
 import { exportBoxes, type StoatFormat } from './exporting';
 import { dropOpens, openFromFile, saveToFile } from '../36-large/file';
 import { loadLargeDocument } from './large';
 import { CANVAS } from '../03-view/page';
+import { MOVE_STEP, canMoveDown, reachOfPages } from '../05-tree/reach';
 
 /** How far the zoom commands may zoom: 10% to 400%. A page of the large document fits at about 11%. */
 const ZOOM_LIMITS = { min: 0.1, max: 4 };
@@ -95,7 +96,18 @@ export function useCommands({ scene, onView, pages, group, report, onDocument }:
     const pose = scene.get(group)!.pose;
     scene.batch(label, () => scene.setPose(group, { ...pose, ...change(pose) }));
   };
-  useCommand('stoat.moveGroup', 'Move group', () => poseGroup('Move group', (pose) => ({ y: pose.y + 40 })), { enabled: canPoseGroup });
+  // A move that would take the group past where the view can pan is refused, so it can always be found again.
+  const canMoveGroup = () => {
+    const posable = canPoseGroup();
+    if (posable !== true) return posable;
+    const reach = reachOfPages(pages.placed, { x: 0, y: 0, ...PAGE_SIZE });
+    return canMoveDown(scene, group, reach) || 'Moving the group further would take it out of view';
+  };
+  useCommand(
+    'stoat.moveGroup', 'Move group',
+    () => { if (canMoveGroup() === true) poseGroup('Move group', (pose) => ({ y: pose.y + MOVE_STEP })); },
+    { enabled: canMoveGroup },
+  );
   useCommand(
     'stoat.turnGroup', 'Turn group',
     () => poseGroup('Turn group', (pose) => ({ rotation: (pose.rotation ?? 0) + TURN })),

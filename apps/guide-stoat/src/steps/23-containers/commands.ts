@@ -10,6 +10,7 @@ import { PAGE_SIZE } from './document';
 import { canRecolor, recolor } from './edits';
 import { openFromFile, saveToFile } from './file';
 import { shownPage, viewForPage } from './pages';
+import { MOVE_STEP, canMoveDown, reachOfPages } from '../05-tree/reach';
 
 /** How far the zoom commands may zoom: 25% to 400%. */
 const ZOOM_LIMITS = { min: 0.25, max: 4 };
@@ -76,6 +77,13 @@ function commandsOf({ scene, canvas, pages, group, report }: CommandsOf): Action
     const pose = scene.get(group)!.pose;
     scene.batch(label, () => scene.setPose(group, { ...pose, ...change(pose) }));
   };
+  // A move that would take the group past where the view can pan is refused, so it can always be found again.
+  const canMoveGroup = () => {
+    const posable = canPoseGroup();
+    if (posable !== true) return posable;
+    const reach = reachOfPages(pages, { x: 0, y: 0, ...PAGE_SIZE });
+    return canMoveDown(scene, group, reach) || 'Moving the group further would take it out of view';
+  };
   return [
     defineAction({
       id: 'stoat.save', label: 'Save', icon: icon('ui:save'),
@@ -126,8 +134,11 @@ function commandsOf({ scene, canvas, pages, group, report }: CommandsOf): Action
     }),
     defineAction({
       id: 'stoat.moveGroup', label: 'Move group',
-      invoker: { timing: 'immediate', run: () => poseGroup('Move group', (pose) => ({ y: pose.y + 40 })) },
-      enabled: canPoseGroup,
+      invoker: {
+        timing: 'immediate',
+        run: () => { if (canMoveGroup() === true) poseGroup('Move group', (pose) => ({ y: pose.y + MOVE_STEP })); },
+      },
+      enabled: canMoveGroup,
     }),
     defineAction({
       id: 'stoat.turnGroup', label: 'Turn group',
