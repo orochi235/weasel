@@ -3,7 +3,7 @@
  * tokens: comments, top-level splitting, names, and single declarations.
  */
 import { cssUnescape } from '@weasel-js/registry';
-import { closeOf, closerOf, cssTokens, escapeEnd, tokenAt, type CssToken } from './cssTokens';
+import { closeOf, closerOf, cssTokens, escapeEnd, isDelim, tokenAt, type CssToken } from './cssTokens';
 
 /** One `prop: value [!important]` declaration. */
 export interface Declaration {
@@ -88,7 +88,6 @@ export function nameOf(s: string): { value: string; quoted: boolean } | null {
 }
 
 const PROP_NAME = /^-?[a-z_][a-z0-9_-]*$/;
-const IMPORTANT = /!\s*important\s*$/i;
 
 /**
  * Parse a CSS declaration block — a `style=""` value or a rule body — in
@@ -103,15 +102,23 @@ export function parseDeclarations(block: string): Declaration[] {
   return out;
 }
 
+/** Where the `!important` that ends `value` starts; null where none does. */
+function priorityAt(value: string): number | null {
+  if (!value.includes('!')) return null;
+  const tokens = [...cssTokens(value)].filter((t) => t.kind !== 'space');
+  const [bang, word] = tokens.slice(-2);
+  return isDelim(bang, '!') && word?.kind === 'ident' && word.value.toLowerCase() === 'important' ? bang.start : null;
+}
+
 /** Parse one `prop: value [!important]`, or null when it is malformed. */
 export function parseDeclaration(text: string): Declaration | null {
   const colon = text.indexOf(':');
   if (colon < 0) return null;
   const prop = cssUnescape(text.slice(0, colon).trim()).toLowerCase();
   if (!PROP_NAME.test(prop)) return null;
-  let value = text.slice(colon + 1).trim();
-  const important = IMPORTANT.test(value);
-  if (important) value = value.replace(IMPORTANT, '').trim();
+  const written = text.slice(colon + 1).trim();
+  const priority = priorityAt(written);
+  const value = priority === null ? written : written.slice(0, priority).trim();
   if (!value) return null;
-  return { prop, value, important };
+  return { prop, value, important: priority !== null };
 }

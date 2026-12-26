@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { keyframesOf, ownProp } from '../cascade/cascade';
-import { selectorText } from './cssScan';
+import { parseDeclarations, selectorText } from './cssScan';
 import { specificity, specificityFor } from './specificity';
 import { parseStylesheet } from './stylesheet';
 
@@ -50,6 +50,11 @@ describe('stylesheet tokens', () => {
     parseStylesheet('@import "theme.css"', 0, { onWarn: (m) => warnings.push(m) });
     expect(warnings).toEqual(['@import "theme.css" is not fetched; its rules do not apply']);
     expect(fill('@layer a { @layer x, y } @layer a.y { rect { fill: #f00 } } @layer a.x { rect { fill: #00f } }')).toBe('#f00');
+  });
+
+  it('reads !important by its tokens, escaped or not', () => {
+    expect(fill('rect { fill: #f00 !\\69 mportant; fill: #00f }')).toBe('#f00');
+    expect(parseDeclarations('font-family: Rock\\!important')).toEqual([{ prop: 'font-family', value: 'Rock\\!important', important: false }]);
   });
 
   it('ends a prelude only outside url() and brackets', () => {
