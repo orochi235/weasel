@@ -178,6 +178,22 @@ describe('createScheduler', () => {
     expect(h.scheduler.pending()).toBe(0);
   });
 
+  it("counts a callback's unfired siblings as pending, less one it canceled", () => {
+    const h = harness();
+    const seen: number[] = [];
+    h.scheduler.start();
+    h.scheduler.schedule(10, () => {
+      seen.push(h.scheduler.pending());
+      h.scheduler.cancelKey('k');
+      seen.push(h.scheduler.pending());
+    });
+    h.scheduler.schedule(10, vi.fn());
+    h.scheduler.schedule(10, vi.fn(), 'k');
+    h.tick();
+    expect(seen).toEqual([2, 1]);
+    expect(h.scheduler.pending()).toBe(0);
+  });
+
   it('drops cancelled events from the pending count', () => {
     const h = harness();
     h.scheduler.schedule(500, vi.fn(), 'k');

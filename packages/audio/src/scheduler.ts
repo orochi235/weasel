@@ -56,6 +56,7 @@ export interface Scheduler {
   /** Drop every queued event, and the unfired rest of a batch being fired. Without this, a stop/start cycle fires
    *  everything that came due meanwhile in one burst on the first pass. */
   clear(): void;
+  /** Events not yet fired and not canceled: the queue, and the unfired rest of a batch being fired. */
   pending(): number;
 }
 
@@ -242,6 +243,10 @@ export function createScheduler(opts: SchedulerOptions): Scheduler {
       queue = [];
       batch.splice(0);
     },
-    pending: () => queue.length,
+    pending() {
+      let unfired = 0;
+      for (const e of batch) if (!e.canceled) unfired += 1;
+      return queue.length + unfired;
+    },
   };
 }
