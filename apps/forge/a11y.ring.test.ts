@@ -340,8 +340,8 @@ describe('unringed where focus starts and how Tab moves it', () => {
 
   it('reads Tab keeping the one stop of a modal as the order wrapping, and reports a stop that keeps it beside others', async () => {
     const modal = host.appendChild(document.createElement('div'));
+    // A contained modal holds Tab without saying aria-modal; its role is enough.
     modal.setAttribute('role', 'dialog');
-    modal.setAttribute('aria-modal', 'true');
     const search = modal.appendChild(button('search', true));
     const browser = keyboard(() => [start(), search]);
     const tab = browser.userEvent.keyboard;
