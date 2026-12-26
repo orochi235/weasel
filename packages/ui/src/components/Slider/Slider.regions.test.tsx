@@ -51,6 +51,23 @@ describe('Slider regions', () => {
     expect(order).toEqual(['region 0', '20', 'region 1', '60', 'region 2']);
   });
 
+  it.each([
+    ['free', {}],
+    ['free under strict stops', { snap: 'strict' as const, stops: Array.from({ length: 21 }, (_, i) => i * 5) }],
+  ])('moves a %s region past a crossed outer thumb, which holds only an ordered one', (_, extra) => {
+    const thumbs = [70, 20, 40, 60].map((value) => ({ value }));
+    const free = setup({ thumbs, ...extra });
+    fireEvent.pointerDown(free.region(2), { clientX: 120, clientY: 12, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 140, clientY: 12 });
+    expect(values(free.onInput)).toEqual([70, 25, 45, 60]);
+    free.unmount();
+    const ordered = setup({ thumbs, constraint: 'ordered', ...extra });
+    fireEvent.pointerDown(ordered.region(2), { clientX: 120, clientY: 12, button: 0 });
+    fireEvent.pointerMove(document, { clientX: 140, clientY: 12 });
+    const moved = ordered.onInput.mock.calls.at(-1)?.[0].map((t: Thumb) => t.value) ?? [70, 20, 40, 60];
+    expect(moved[2]).toBeLessThanOrEqual(60);
+  });
+
   it('drags an inner region, moving both its thumbs, and commits once', () => {
     const { region, onInput, onChange } = setup();
     fireEvent.pointerDown(region(1), { clientX: 160, clientY: 12, button: 0 });

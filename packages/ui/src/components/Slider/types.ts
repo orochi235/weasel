@@ -149,6 +149,8 @@ export type SliderStop = Stop<ReactNode>;
  * move both of them: one lands on a stop or the `step` grid and the other is
  * carried the same track distance, so the region keeps its span, and under
  * `snap: 'strict'` each moves the same number of stops, so the span may change.
+ * Under `constraint: 'ordered'` the two keep off their outer neighbors; free,
+ * only the track and their own `bounds` hold them, as they hold a free thumb.
  * Thumbs moved together land only where every one of them may rest; a press that does not
  * travel past the drag threshold is left as a click on what the region drew,
  * and a press on a region is never a track press. Without `regionDrag`, a

@@ -5,12 +5,12 @@ import { gridValue, keepsApart, reachOf, roundingPoints, type DragSpan, type Tog
 import type { Thumb } from './types';
 
 /** Where, as track fractions, each of the two thumbs bounding region `index` can go when they travel together, before
- *  their `bounds` (see {@link boundedReach}). Ordered, they keep off their outer neighbors as a dragged thumb does. */
+ *  their `bounds`. Ordered, they keep off their outer neighbors as a dragged thumb does; free,
+ *  only the track holds them, as it holds a free dragged thumb, so a crossed outer thumb does not pin the region. */
 export function regionLimits(thumbs: readonly Thumb[], index: number, f: readonly number[], toFraction: (v: number) => number, span: DragSpan): [[number, number], [number, number]] {
   const [a, b] = [index - 1, index];
   const { min, max } = span;
-  let below = index >= 2 ? f[index - 2]! : 0;
-  let above = index + 1 < thumbs.length ? f[index + 1]! : 1;
+  let [below, above] = [0, 1];
   if (span.ordered) {
     // The two move together, so neither stops the other: each thumb's neighbor limit is read with its partner left out.
     const without = (i: number) => thumbs.filter((_, j) => j !== i).map(({ value }) => ({ value }));

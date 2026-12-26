@@ -9552,3 +9552,7 @@ Calls the lanes made without a ruling:
   forbids the search may close on any legal edge of it, never an illegal one; so may shift-all on a non-linear track
   with a step, where thumbs rounding by themselves can open and close an ordered gap many times. A start that is not
   legal moves only to a legal landing at the request (ui.components.Slider.geometry D60, D49, D61, D55, D47, D56).
+- 2026-12-26 (the ruling's direction, scour fix 1931): a dragged region on a free `Slider` is held only by the track and
+  its two thumbs' own `bounds`, as a free dragged thumb is, and passes other thumbs; only under `constraint: 'ordered'`
+  does it keep off its outer neighbors. Widening the free limits to where the thumbs already sit was the alternative,
+  and would still stop a free region where a free thumb passes (ui.components.Slider.geometry D54).
