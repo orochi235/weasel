@@ -10,6 +10,7 @@ import type { Entry, HistoryLogger } from './serialized';
 import type { HistorySelection, HistoryStep } from './historyTypes';
 import { stepOf } from './entryOps';
 import { rollBack } from './rollback';
+import { holdingSkips } from './heldSkips';
 import { logBatch, logStep, type WriteScope } from './writeLog';
 
 /** The entries a walk moved, in the order moved, and what it applied for each. */
@@ -29,6 +30,8 @@ export interface WalkEnv {
   writes(): WriteScope | undefined;
   /** Tells the history's listeners of a step. */
   report(step: HistoryStep): void;
+  /** Runs `fn` once every step reported so far has been heard. */
+  later(fn: () => void): void;
 }
 
 /** The selections each entry a walk from the stacks' depth to `n` would cross holds now, and a way to put them back. */
@@ -160,15 +163,17 @@ export function createWalk(env: WalkEnv) {
   }
 
   /** Run a walk and report what it applied whenever it leaves the stacks somewhere new, a throw
-   *  partway through included. */
+   *  partway through included; the skips it met are delivered after that. */
   function reported(kind: 'undo' | 'redo' | 'goto', walk: (into: Walked) => void): void {
-    const start = undoStack.length;
-    const into: Walked = { walked: [], applied: [], recovered: true };
-    try {
-      walk(into);
-    } finally {
-      if (undoStack.length !== start || !into.recovered) env.report(stepOf(kind, into.walked, into.applied));
-    }
+    holdingSkips(() => {
+      const start = undoStack.length;
+      const into: Walked = { walked: [], applied: [], recovered: true };
+      try {
+        walk(into);
+      } finally {
+        if (undoStack.length !== start || !into.recovered) env.report(stepOf(kind, into.walked, into.applied));
+      }
+    }, env.later);
   }
 
   return { walkTo, walkOrReturn, reported, readSelection };

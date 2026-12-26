@@ -21,6 +21,13 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   any tracked journal's lifecycle moves by a step that is not the scene's own. `@weasel-js/history` says closed from
   suspended through the internal `_journalUnclosedInternal` (`core.core.scene.recording` D41, D46).
 
+## Audit scour fix 1917 (2026-12-26): history replay
+
+- 2026-12-26 (the ruling's direction, scour fix 1917): `RestoreOptions.onSkip` is delivered once the undo, redo, goto,
+  journal cancel or session discard that met the skip has finished and its step has been heard, in the order met, a
+  step that threw included, rather than from inside the op as the step reached it; a throw from it is logged. The
+  rejected alternative was refusing stack changes made during a step (`history_2` D25).
+
 ## Audit scour fix 1866 (2026-12-25): the outline parser and machine fonts
 
 - 2026-12-25 (the ruling's direction, scour fix 1866): an outline face applies `GSUB`'s required variation feature,

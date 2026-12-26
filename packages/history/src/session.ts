@@ -10,6 +10,7 @@ import { inverses, type Applier } from './replay';
 import { isPlain, plainRun, runsOf, type Run } from './runs';
 import { entryTouchedIds, type Entry, type HistoryLogger } from './serialized';
 import { textOf } from './textOf';
+import { holdingSkips } from './heldSkips';
 import type { VersionClock } from './versionClock';
 import { closeScope, openScope, steppedOps, takeBack, type TakenBack, type WriteScope } from './writeLog';
 import type { HistorySelection, HistorySession } from './historyTypes';
@@ -255,7 +256,10 @@ export function openSession(env: SessionEnv): OpenSession {
     return { gone, bridged: across !== undefined };
   }
 
-  function discard(): void {
+  /** Skips met while discarding are delivered once the discard has been heard. */
+  const discard = (): void => holdingSkips(discarding, clock.later);
+
+  function discarding(): void {
     if (state !== 'open') return;
     env.refuseJournal();
     for (const j of env.unclosedJournals()) {

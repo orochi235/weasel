@@ -184,7 +184,7 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
   const { applyBatch, stepRuns } = createApplier(adapter, logger, currentWrites);
 
   const { walkTo, walkOrReturn, reported, readSelection } = createWalk({
-    undoStack, redoStack, selection, stepRuns, logger, writes: currentWrites, report: clock.bump,
+    undoStack, redoStack, selection, stepRuns, logger, writes: currentWrites, report: clock.bump, later: clock.later,
   });
 
   const recorder = createRecorder({

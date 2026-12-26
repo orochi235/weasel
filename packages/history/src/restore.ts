@@ -6,6 +6,8 @@ import { deepEqual } from '@weasel-js/registry';
 import type { Op, ReplayMemory } from './op';
 import { isPlain, pairedRun, plainRun, type Halves, type Run } from './runs';
 import { noteRollbackSkip, rollingBack } from './rollback';
+import { holdSkip } from './heldSkips';
+import { textOf } from './textOf';
 import {
   entryTouchedIds,
   type Entry, type HistoryLogger, type SerializedHistory, type SerializedHistoryEntry, type SerializedOp, type SerializedRun, type Stacks,
@@ -17,8 +19,8 @@ import {
  * - `'strict'`, the default: the restore throws {@link HistoryRestoreError} and the history is left
  *   as it was.
  * - `'best-effort'`: the op becomes a placeholder that changes nothing, so its entry keeps its place
- *   in the stack; the report lists it, and each undo or redo that steps past it calls `onSkip`, though not
- *   the replays that put back a step that threw.
+ *   in the stack; the report lists it, and each undo or redo that steps past it calls `onSkip` once the step
+ *   has settled, though not for the replays that put back a step that threw.
  */
 export type HistoryRecovery = 'strict' | 'best-effort';
 
@@ -46,8 +48,11 @@ export interface HistoryRestoreReport {
 export interface RestoreOptions {
   /** Defaults to `'strict'`. */
   recovery?: HistoryRecovery;
-  /** Best-effort only: called each time an undo, redo or goto steps past a restored op it cannot
-   *  apply, as the step reaches it; not when a step that threw is put back, or a goto walks back. */
+  /** Best-effort only: called each time an undo, redo, goto, journal cancel or session discard steps past a
+   *  restored op it cannot apply, or a rebuilt op reports one through `RebuildContext.skipped`. Calls wait until the
+   *  step has finished and its listeners have heard of it, a step that threw included, and come in the order met, so
+   *  the callback may clear, step or edit the history. None comes for the replays that put back a step that threw, or
+   *  a goto's walk back. A throw from it is logged. */
   onSkip?: (skip: UnresolvedOp) => void;
   /** Asked first for each op this restore rebuilds, before the history's own `rebuildOp`; `null` falls
    *  through to it. For an owner that learns how to rebuild some ops only once the history exists. */
@@ -116,8 +121,17 @@ export function rebuilt(
 
   function reportSkip(skip: UnresolvedOp): void {
     if (recovery !== 'best-effort') return;
-    if (rollingBack()) noteRollbackSkip();
-    else options.onSkip?.(skip);
+    if (rollingBack()) return noteRollbackSkip();
+    const { onSkip } = options;
+    if (!onSkip) return;
+    const deliver = (): void => {
+      try {
+        onSkip(skip);
+      } catch (err) {
+        logger.warn(`onSkip callback threw for "${skip.name}" in entry id=${skip.entryId} "${skip.label}": ${textOf(err)}`);
+      }
+    };
+    if (!holdSkip(deliver)) deliver();
   }
 
   function op(so: SerializedOp, se: SerializedHistoryEntry): Op {
