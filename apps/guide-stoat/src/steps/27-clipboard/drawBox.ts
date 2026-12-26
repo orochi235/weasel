@@ -21,9 +21,6 @@ const boxOutline = ({ x, y, width, height }: RectPose) => roundRectPath(x, y, wi
 /** A lane's outline, rounded half as far as a box's, which it is drawn and picked by alike. */
 const laneOutline = ({ x, y, width, height }: RectPose) => roundRectPath(x, y, width, height, CORNER / 2);
 
-const boxOutline = ({ x, y, width, height }: RectPose) => roundRectPath(x, y, width, height, CORNER);
-const laneOutline = ({ x, y, width, height }: RectPose) => roundRectPath(x, y, width, height, CORNER / 2);
-
 /** How a body painted in `fill` and `stroke` inks its outline, for picking: its interior only while it has a fill. */
 function bodyInk(fill: Fill, stroke: Stroke, ctx: NodeInkCtx | undefined): NodeInk {
   const resolved = resolveStroke(stroke);

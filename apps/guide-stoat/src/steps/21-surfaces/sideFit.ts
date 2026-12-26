@@ -41,9 +41,9 @@ export function useSideFit(preferred: number, content: number): SideFit {
   // What the sidebar's border and scrollbar add to the width of its panels, once measured.
   const [chrome, setChrome] = useState<number | null>(null);
   useLayoutEffect(() => {
-    const panels = side.current;
+    const panels = body.current?.querySelector<HTMLElement>('.stoat-side');
     if (panels && bodyWidth > 0) setChrome(panels.offsetWidth - panels.clientWidth);
-  }, [side, bodyWidth, sideWidth]);
+  }, [bodyWidth, sideWidth]);
   const min = Math.max(SIDE.min, content);
   // The chrome is the sidebar's, outside the panels' width, so it comes out of the room the frame leaves them.
   const room = bodyWidth - LEAST_STAGE - SEAM - (chrome ?? 0);
