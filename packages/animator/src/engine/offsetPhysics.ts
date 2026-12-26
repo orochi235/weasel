@@ -160,7 +160,7 @@ export function startOffsetPhysics<T>(
 
   const id = interrupted?.id ?? ctx.nextId();
   const waits = restWaits(ctx, id, !o.onTick, () => voices, () => {
-    // An `onDone` that throws still takes it off the table, as it does from a tick.
+    // A setter that throws as it commits still takes it off the table, as it does from a tick.
     try { finish(); } finally { ctx.finish(id); }
   });
   const interrupts = o.interrupt !== false;
@@ -190,12 +190,13 @@ export function startOffsetPhysics<T>(
     const commits = taken ? zeroOffset(ax) : shown;
     leaveTarget(ctx, s as never, commit ? () => commitOffset(s, voices.own().value, moved, commits) : null, () => voices.stop());
   };
+  /** It ended on its own: the frame, or whatever takes it off the table, runs its `onDone` then. */
+  let done = false;
   /** A coast commits where it stopped, and so does one played back to its start; a spring
    *  drops what is left under the threshold. */
   const finish = (commit = dest == null): true => {
     leave(commit);
-    ctx.reportEnd(id);
-    o.onDone?.();
+    done = true;
     return true;
   };
   /** What it shows, for `onTick`. */
@@ -207,6 +208,7 @@ export function startOffsetPhysics<T>(
   let steered = 0;
   if (!o.onTick) seed.due = 0;
   seed.onCancel = (commit = true) => leave(commit);
+  seed.onFinish = () => { if (done) o.onDone?.(); };
   seed.stopsAt = (at) => (left ? at : stoppedAt(ax, at, behind, voices.own().value, voices.moved()));
   seed.tick = (nowMs, scale) => {
     if (ctx.tripwire()) { leave(true); return true; }

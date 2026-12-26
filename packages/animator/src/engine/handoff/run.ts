@@ -54,21 +54,17 @@ function backwardOf(table: Handoffs['host']['table'], a: ActiveAnimation | undef
 }
 
 /** Starts the main-thread continuation of run `id`, `a` on the table, from `local` ms into
- *  `motion` at the pace `a` held. The run ends with it, whichever way it leaves, unless
- *  `canceling()` says the run's own cancel is what ends it. */
+ *  `motion` at the pace `a` held. The run ends with it, whichever way it leaves: `completed` where
+ *  it finishes, unless `canceling()` says the run's own cancel is what ends it. */
 function carryOn(
   hs: Handoffs, id: number, a: ActiveAnimation | undefined, motion: Motion, local: number, ends: RunEnds,
-  canceling: () => boolean,
+  canceling: () => boolean, completed: () => void,
 ): AnimationHandle {
   const { ctx, table } = hs.host;
   const backward = backwardOf(table, a);
   let child: AnimationHandle;
   try {
-    child = ends.takeBack(motion, local, backward, () => {
-      if (!ctx.has(id)) return;
-      ctx.reportEnd(id);
-      try { ends.onDone?.(); } finally { ctx.finish(id); }
-    });
+    child = ends.takeBack(motion, local, backward, () => { if (ctx.has(id)) completed(); });
   } catch (error) {
     // The run has let go already: with nothing carrying it on, it leaves the table.
     table.retire(id);
@@ -99,6 +95,8 @@ export function launch(
   let canceling = false;
   /** The browser animation reached its end, or its start played backward. */
   let finished = false;
+  /** It ended on its own, or its continuation did: `onDone` runs as it leaves the table. */
+  let done = false;
   /** Asks for the frame that ends the run once the browser animation has: the run asks for no
    *  frames until then. Its own clock decides whether it has ended, since the browser's counts
    *  time the animator's does not, such as time hidden. */
@@ -143,8 +141,7 @@ export function launch(
   const end = (atStart: boolean): true => {
     const at = atStart ? motion.at(0) : ends.endCommit(motion);
     commitAndLetGo(at, () => at ?? s.axes.to(s.get()));
-    ctx.reportEnd(id);
-    ends.onDone?.();
+    done = true;
     return true;
   };
   const release = (): void => {
@@ -153,7 +150,10 @@ export function launch(
     // Going forward the continuation commits where the run stands, which shows it; going backward
     // the committed value stays the destination, so where the run stands is shown inline.
     letGo(backwardOf(table, a) ? motion.at(at) : null);
-    child = carryOn(hs, id, a, motion, at, ends, () => canceling);
+    child = carryOn(hs, id, a, motion, at, ends, () => canceling, () => {
+      done = true;
+      ctx.finish(id);
+    });
   };
   const handoff = {
     read: () => motion.at(local()),
@@ -182,6 +182,7 @@ export function launch(
     if (finished) { finished = false; hs.place(placed); ctx.sleep(id, motion.ms - at); }
     return false;
   };
+  seed.onFinish = () => { if (done) ends.onDone?.(); };
   seed.onCancel = (commit = true) => {
     canceling = true;
     if (child) { child.cancel({ commit }); return; }

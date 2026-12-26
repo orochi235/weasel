@@ -34,7 +34,7 @@ export interface TableHost {
 export interface Table {
   readonly animations: Map<number, ActiveAnimation>;
   infoOf(a: ActiveAnimation): AnimationInfo;
-  /** Reports `id` as finished, ahead of its `onDone`, so whatever that handler starts is heard
+  /** Reports `id` as finished, ahead of its `onFinish`, so whatever that handler starts is heard
    *  after it. Nothing revives a primitive; a timeline, which can be revived, is reported as it
    *  leaves the table. */
   reportEnd(id: number): void;
@@ -68,7 +68,8 @@ export interface Table {
   readonly waiting: number;
   register(seed: AnimationSeed): AnimationHandle;
   cancelStartsOnError<T>(start: () => T): T;
-  /** Takes `id` off the table as finished. */
+  /** Takes `id` off the table as finished: reports its `end`, runs its `onFinish`, then lets it go.
+   *  A throw from `onFinish` is reported as its `error`, after the `end`, and goes no further. */
   finish(id: number): void;
   /** Takes `a` off the table with no report of its own: it ended and then threw. */
   drop(a: ActiveAnimation): void;
@@ -188,11 +189,29 @@ export function createTable(host: TableHost): Table {
     if (hub.watched) hub.emit({ type: 'end', animation: infoOf(a) });
   };
 
+  const finish = (id: number): void => {
+    const a = animations.get(id);
+    if (!a) return;
+    a.finishing = false;
+    reportEnd(id);
+    const [threw, thrown] = attempt(() => a.onFinish?.());
+    // Gone already where its `onFinish` canceled it, which reported its leaving.
+    if (animations.get(id) === a) {
+      remove(a);
+      fireCompletion(id);
+    }
+    if (!threw) return;
+    console.error('useAnimator: animation onDone threw; retiring it', thrown);
+    if (hub.watched) hub.emit({ type: 'error', animation: infoOf(a), error: thrown });
+  };
+
   // Animations whose `onCancel` is running: one that starts under its own key or cancels itself is retired once.
   const retiring = new Set<number>();
   const retire = (id: number, by?: ActiveAnimation, error?: true, commit = true): void => {
     const a = animations.get(id);
     if (!a || retiring.has(id)) return;
+    // Its tick ended it this frame already: it has let go of its target, and ends as it would have.
+    if (a.finishing) { finish(id); return; }
     retiring.add(id);
     // A throw from it, a target's setter as the animation commits, still takes it off the table;
     // the throw goes on after, but one retired for a throw of its own has had its throw reported.
@@ -292,18 +311,16 @@ export function createTable(host: TableHost): Table {
     get waiting() { return schedule.waiting; },
     register,
     cancelStartsOnError,
-    finish(id) {
-      const a = animations.get(id);
-      if (!a) return;
-      reportEnd(id);
-      remove(a);
-      fireCompletion(id);
-    },
+    finish,
     drop(a) {
       remove(a);
       fireCompletion(a.id);
     },
-    cancelAll: (cleared) => cancelEvery({ animations, retiring, codec, hub, clear: roster.clear, fireCompletion }, cleared),
+    cancelAll: (cleared) => {
+      // One whose tick ended it this frame finishes first, as it would have had the frame gone on.
+      for (const a of [...animations.values()]) if (a.finishing && animations.get(a.id) === a) finish(a.id);
+      cancelEvery({ animations, retiring, codec, hub, clear: roster.clear, fireCompletion }, cleared);
+    },
     watchCompletion,
   };
 }
