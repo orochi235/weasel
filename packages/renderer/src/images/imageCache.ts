@@ -12,15 +12,15 @@
  */
 
 import { createEmitter } from '@weasel-js/registry';
-import { imageSourceInLatestFrame, releaseImageSource } from '../cache/GLImageCache';
-import { _resetBitmapHoldsForTests, beginBitmapLoad, closeDropped, closeUnlessOwned, holdImageBitmaps, owned } from './bitmapHolds';
+import { carryLatestDraw, releaseImageSource } from '../cache/GLImageCache';
+import { _resetBitmapHoldsForTests, beginBitmapLoad, closeDropped, closeUnlessOwned, holdImageBitmaps, owned, type BitmapLoad } from './bitmapHolds';
 import {
   _resetBitmapNamesForTests, bitmapSrc, isBitmapSrc, mintedHere, namedBitmap, retireBitmapName,
 } from './bitmapNames';
-import { decodeVector, isVectorImageSrc, loadImageBitmap, type ImageLoader } from './imageLoader';
-import {
-  createVectorRaster, firstVectorScale, forgetMissedScales, landVectorRaster, rasterTarget, vectorRasterSize, type VectorRaster,
-} from './vectorRaster';
+import { isVectorImageSrc, loadImageBitmap, type ImageLoader } from './imageLoader';
+import { openImage } from './openImage';
+import { forgetMissedScales, landVectorRaster, rasterTarget, vectorRasterSize, type VectorRaster } from './vectorRaster';
+import { nextToDrop } from './imageBudget';
 import { noteImageRead } from './imageReads';
 import { imagePatternTextureId, trackedImagePatterns } from '../patterns/imagePatternId';
 import { invalidateTextureConsumers, unregisterTexture } from '../textures/registerTexture';
@@ -33,9 +33,11 @@ export type { ImageNodeData, ImageRasterSize, ImageStatus } from './imageTypes';
 interface Entry {
   status: ImageStatus;
   bitmap?: ImageBitmap;
+  /** The size a raster source's loader said it declares, where that may not be the bitmap's. */
+  natural?: ImageRasterSize;
   vector?: VectorRaster;
-  /** While `'loading'`: settles when the load lands or fails. */
-  done?: Promise<unknown>;
+  /** While `'loading'`: the load. */
+  load?: BitmapLoad;
   /** The value of `reads` when this entry was last read. */
   readAt: number;
 }
@@ -52,6 +54,9 @@ let budgetBytes = DEFAULT_BUDGET_BYTES;
 let reads = 0;
 /** `reads` as the last {@link enforceBudget} left it. */
 let readsAtLastPass = 0;
+/** The sources that landed since the {@link enforceBudget} pass running began. */
+const landing = new Set<string>();
+let dropping = false;
 let ready = createEmitter();
 
 let loader: ImageLoader = loadImageBitmap;
@@ -69,21 +74,9 @@ export function imageLoader(): ImageLoader {
   return loader;
 }
 
-/** Load through `from`, a synchronous throw read as a rejection so the entry settles. */
-function load(from: ImageLoader, src: string, size?: ImageRasterSize): Promise<ImageBitmap> {
-  try {
-    return from(src, size);
-  } catch (error) {
-    return Promise.reject(error);
-  }
-}
-
 function notify(): void {
   ready.emit();
 }
-
-const bytesOf = (bitmap: ImageBitmap | undefined): number =>
-  (bitmap ? bitmap.width * bitmap.height * 4 : 0);
 
 /**
  * Drop least recently read images until the cache fits its budget. Run when a
@@ -96,29 +89,21 @@ const bytesOf = (bitmap: ImageBitmap | undefined): number =>
  * that never draws through GL would reload on every pass.
  */
 function enforceBudget(landed: string): void {
-  const aliases = new Map<ImageBitmap, number>();
-  let total = 0;
-  for (const { bitmap } of cache.values()) {
-    if (!bitmap) continue;
-    const count = aliases.get(bitmap) ?? 0;
-    if (count === 0) total += bytesOf(bitmap);
-    aliases.set(bitmap, count + 1);
-  }
-  if (total > budgetBytes) {
-    const idle = [...cache].filter(([src, entry]) =>
-      src !== landed && entry.bitmap !== undefined && entry.readAt <= readsAtLastPass
-      && !imageSourceInLatestFrame(entry.bitmap));
-    idle.sort((a, b) => a[1].readAt - b[1].readAt);
-    for (const [src, entry] of idle) {
-      if (total <= budgetBytes) break;
-      const { bitmap } = entry;
-      if (!bitmap) continue;
-      const count = aliases.get(bitmap)! - 1;
-      if (count === 0) total -= bytesOf(bitmap);
-      aliases.set(bitmap, count);
+  landing.add(landed);
+  // Dropping an image tells the texture registry's subscribers, who may land another: the pass running spares it
+  // and weighs it, since it looks at the cache afresh for each image it drops.
+  if (dropping) return;
+  dropping = true;
+  try {
+    for (;;) {
+      const src = nextToDrop(cache, budgetBytes, landing, readsAtLastPass);
+      if (src === undefined) break;
       // What waited on an abandoned re-raster hears of it from the caller's notify, after this loop.
       forget(src);
     }
+  } finally {
+    dropping = false;
+    landing.clear();
   }
   readsAtLastPass = reads;
   budgetPass++;
@@ -136,26 +121,14 @@ export function setImageCacheBudget(bytes: number): number {
   return previous;
 }
 
-async function loadInitial(src: string): Promise<{ bitmap: ImageBitmap; vector?: VectorRaster }> {
-  // The entry keeps the loader it started with: a later `setImageLoader` is for sources not loaded yet.
-  const from = loader;
-  if (!isVectorImageSrc(src)) return { bitmap: await load(from, src) };
-  if (from !== loadImageBitmap) {
-    const bitmap = await load(from, src);
-    return { bitmap, vector: createVectorRaster(bitmap, (size) => load(from, src, size)) };
-  }
-  const { natural, rasterize } = await decodeVector(src);
-  const asked = firstVectorScale(natural);
-  const bitmap = await rasterize(vectorRasterSize(natural, asked));
-  return { bitmap, vector: createVectorRaster(bitmap, rasterize, { natural, asked }) };
-}
-
 function startLoad(src: string): void {
-  const entry: Entry = { status: 'loading', readAt: ++reads };
+  // Before the loader is called: one that reads the cache as it starts finds this load to wait for.
+  const inFlight = beginBitmapLoad();
+  const entry: Entry = { status: 'loading', readAt: ++reads, load: inFlight };
   cache.set(src, entry);
-  const settleLoad = beginBitmapLoad();
-  entry.done = loadInitial(src).then(
-    ({ bitmap, vector }) => {
+  // The entry keeps the loader it started with: a later `setImageLoader` is for sources not loaded yet.
+  void openImage(loader, src).then(
+    ({ bitmap, natural, vector }) => {
       // The entry may have been replaced/cleared mid-flight (reset, etc.);
       // only commit if this src is still the one we started loading.
       if (cache.get(src) !== entry) {
@@ -167,6 +140,7 @@ function startLoad(src: string): void {
         status: 'ready',
         bitmap,
         readAt: entry.readAt,
+        natural,
         vector,
       });
       enforceBudget(src);
@@ -186,7 +160,7 @@ function startLoad(src: string): void {
       }
       notify();
     },
-  ).finally(settleLoad);
+  ).finally(inFlight.settle);
 }
 
 function maybeReraster(src: string, entry: Entry, v: VectorRaster, drawnAt: ImageRasterSize): void {
@@ -194,9 +168,8 @@ function maybeReraster(src: string, entry: Entry, v: VectorRaster, drawnAt: Imag
   const target = rasterTarget(v, drawnAt, entry.bitmap, budgetPass);
   if (target === undefined) return;
 
-  v.pending = target;
-  const settleLoad = beginBitmapLoad();
-  v.pendingDone = v.rasterize(vectorRasterSize(v.natural, target)).then(
+  const inFlight = v.pending = beginBitmapLoad();
+  void v.rasterize(vectorRasterSize(v.natural, target)).then(
     (bitmap) => {
       if (cache.get(src) !== entry) {
         closeUnlessOwned(bitmap);
@@ -204,11 +177,16 @@ function maybeReraster(src: string, entry: Entry, v: VectorRaster, drawnAt: Imag
       }
       v.pending = undefined;
       const old = entry.bitmap;
-      if (old !== bitmap) owned(bitmap);
-      entry.bitmap = bitmap;
-      landVectorRaster(v, target, bitmap);
-      if (old && old !== bitmap) closeDropped(old);
-      enforceBudget(src);
+      if (!landVectorRaster(v, target, bitmap, old)) closeUnlessOwned(bitmap);
+      else if (old !== bitmap) {
+        owned(bitmap);
+        entry.bitmap = bitmap;
+        if (old) {
+          carryLatestDraw(old, bitmap);
+          closeDropped(old);
+        }
+        enforceBudget(src);
+      }
       notify();
     },
     () => {
@@ -219,7 +197,7 @@ function maybeReraster(src: string, entry: Entry, v: VectorRaster, drawnAt: Imag
       // A reader waiting on a larger raster hears that none is coming.
       notify();
     },
-  ).finally(settleLoad);
+  ).finally(inFlight.settle);
 }
 
 /** Synchronous read. Returns the decoded bitmap when ready; otherwise returns
@@ -257,21 +235,26 @@ export function getImageBitmap(src: string, drawnAt?: ImageRasterSize): ImageBit
 export function adoptBitmapSrc(src: string, bitmap: ImageBitmap): void {
   if (mintedHere(src)) throw new Error(`weasel imageCache: ${src} was minted here; there is nothing to adopt`);
   failedImages.delete(src);
-  const old = cache.get(src)?.bitmap;
+  const replaced = cache.get(src);
+  const old = replaced?.bitmap;
   if (old !== bitmap) owned(bitmap);
   cache.set(src, { status: 'ready', bitmap, readAt: ++reads });
-  if (old && old !== bitmap) closeDropped(old);
+  if (replaced) loadOf(replaced)?.settle();
+  if (old && old !== bitmap) {
+    carryLatestDraw(old, bitmap);
+    closeDropped(old);
+  }
   enforceBudget(src);
   notify();
 }
 
-/** The size `src` decoded at before any re-rasterizing, once it has: a
- *  vector source's raster changes with the size it is drawn at, and this
- *  does not. `undefined` while it loads or after it failed.
+/** The size `src` declares, once it has decoded: a vector source's raster
+ *  changes with the size it is drawn at, and this does not. `undefined` while it loads or after it failed.
  *  @internal */
 export function imageNaturalSize(src: string): ImageRasterSize | undefined {
   const entry = cache.get(src);
-  if (entry?.vector) return entry.vector.natural;
+  const natural = entry?.vector?.natural ?? entry?.natural;
+  if (natural) return natural;
   const bitmap = entry?.bitmap ?? namedBitmap(src);
   return bitmap ? { width: bitmap.width, height: bitmap.height } : undefined;
 }
@@ -283,16 +266,30 @@ export function heldImageBitmapFor(src: string): ImageBitmap | undefined {
   return mintedHere(src) ? namedBitmap(src) : cache.get(src)?.bitmap;
 }
 
+/** {@link heldImageBitmapFor} for a picture standing in while another loads: it counts toward what the budget keeps,
+ *  since one dropped would not load again.
+ *  @internal */
+export function standInImageBitmap(src: string): ImageBitmap | undefined {
+  const entry = cache.get(src);
+  if (entry) entry.readAt = ++reads;
+  return heldImageBitmapFor(src);
+}
+
 /** Whether a load of `src`, or a re-raster of a vector source at another size, is in flight:
  *  whether {@link subscribeImageReady} will hear of a new bitmap for it. */
 export function imagePending(src: string): boolean {
   const entry = cache.get(src);
-  return entry?.status === 'loading' || entry?.vector?.pending !== undefined;
+  return entry !== undefined && loadOf(entry) !== undefined;
 }
 
+/** What `entry` has in flight: its load, or a re-raster at another size. Whatever takes an entry out of the cache
+ *  settles it, since what it answers will not be installed. */
+const loadOf = (entry: Entry): BitmapLoad | undefined => entry.load ?? entry.vector?.pending;
+
 /**
- * Settles once every load in flight now has landed or failed, a vector source's re-raster
- * included: what a synchronous render issued after it draws in place of a placeholder.
+ * Settles once every load in flight now has landed, failed, or been abandoned (its source released
+ * or handed a bitmap), a vector source's re-raster included: what a synchronous render issued after
+ * it draws in place of a placeholder.
  * Given `srcs`, only those sources' loads are waited for, so a render waits on its own pictures and not on
  * every load on the page; an empty list resolves at once.
  * Resolves with how many loads it waited for; loads started after the call are not among
@@ -300,11 +297,11 @@ export function imagePending(src: string): boolean {
  * as such.
  */
 export function imageLoadsSettled(srcs?: Iterable<string>): Promise<number> {
-  const waits: Promise<unknown>[] = [];
+  const waits: Promise<void>[] = [];
   const entries = srcs === undefined ? cache.values() : entriesOf(srcs);
   for (const entry of entries) {
-    if (entry.status === 'loading' && entry.done) waits.push(entry.done);
-    if (entry.vector?.pending !== undefined && entry.vector.pendingDone) waits.push(entry.vector.pendingDone);
+    const inFlight = loadOf(entry);
+    if (inFlight) waits.push(inFlight.done);
   }
   return Promise.all(waits).then(() => waits.length);
 }
@@ -345,8 +342,10 @@ function forget(src: string): boolean {
   const id = imagePatternTextureId(src);
   const tracked = trackedImagePatterns.delete(id);
   if (!unregisterTexture({ id }) && tracked) invalidateTextureConsumers();
+  const abandoned = entry && loadOf(entry);
+  abandoned?.settle();
   if (entry?.bitmap) closeDropped(entry.bitmap);
-  return entry?.status === 'loading' || entry?.vector?.pending !== undefined;
+  return abandoned !== undefined;
 }
 
 /** Load a `src` whose last load failed again, or let the next draw of a loaded vector source ask again for the
@@ -385,5 +384,6 @@ export function _resetImageCacheForTests(): void {
   reads = 0;
   readsAtLastPass = 0;
   budgetPass = 0;
+  landing.clear();
   _resetBitmapHoldsForTests();
 }

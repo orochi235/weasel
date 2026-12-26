@@ -111,7 +111,7 @@ export function markerHeads(
 
 /** `stroke` with its width `width`, as `MarkerCtx` promises a head's geometry: the same object when it already is,
  *  so a cache keyed on the stroke still finds it. */
-export function withResolvedWidth(stroke: Stroke, width: number): Stroke {
+export function withResolvedWidth<S extends Pick<Stroke, 'width'>>(stroke: S, width: number): S {
   return stroke.width === width ? stroke : { ...stroke, width };
 }
 

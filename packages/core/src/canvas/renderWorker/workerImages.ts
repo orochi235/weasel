@@ -5,13 +5,14 @@
  * answers from its own image cache with a copy it transfers.
  */
 import {
-  getImageBitmap, imageLoader, imagePending, imageStatus, isBitmapSrc, isVectorImageSrc, loadImageBitmap, setImageLoader, subscribeImageReady,
+  getImageBitmap, imageLoader, imageNaturalSize, imagePending, imageStatus, isBitmapSrc, isVectorImageSrc, loadImageBitmap, setImageLoader, subscribeImageReady,
   type ImageLoader, type ImageRasterSize,
 } from '@weasel-js/renderer';
 import type { FromWorker, ToWorker } from './protocol';
 
-type Waiter = { resolve: (b: ImageBitmap) => void; reject: (e: Error) => void };
-type Ask = (src: string, size: ImageRasterSize | undefined) => Promise<ImageBitmap>;
+type Loaded = Awaited<ReturnType<ImageLoader>>;
+type Waiter = { resolve: (b: Loaded) => void; reject: (e: Error) => void };
+type Ask = (src: string, size: ImageRasterSize | undefined) => Promise<Loaded>;
 
 /** Every page this realm's hosts serve, oldest first. The image cache is the realm's, so a load
  *  asks each page in turn until one answers: a `bitmapSrc` name is only the page that minted it's. */
@@ -47,7 +48,7 @@ export function loadFromPage(ask: (request: Extract<FromWorker, { type: 'image' 
   const waiting = new Map<number, Waiter>();
   let next = 0;
   let closed = false;
-  const askPage: Ask = (src, size) => new Promise<ImageBitmap>((resolve, reject) => {
+  const askPage: Ask = (src, size) => new Promise<Loaded>((resolve, reject) => {
     // A load that copied the page list before this page closed still reaches it, and moves on.
     if (closed) return reject(new Error('weasel render worker: the page closed'));
     const id = ++next;
@@ -70,7 +71,8 @@ export function loadFromPage(ask: (request: Extract<FromWorker, { type: 'image' 
       const waiter = waiting.get(answer.id);
       if (!waiter) return;
       waiting.delete(answer.id);
-      if (answer.bitmap) waiter.resolve(answer.bitmap);
+      const { bitmap, natural } = answer;
+      if (bitmap) waiter.resolve(natural ? { bitmap, natural } : bitmap);
       else waiter.reject(new Error(answer.error ?? `weasel render worker: the page could not load ${answer.src}`));
     },
     dispose() {
@@ -88,21 +90,18 @@ export function loadFromPage(ask: (request: Extract<FromWorker, { type: 'image' 
 
 /**
  * Answer a worker's request for `src` from the page's image cache, once it holds a raster at
- * least `size` large or has finished trying. Returns a function that stops waiting.
+ * least `size` large or has finished trying. A larger one is answered scaled down to `size`. Returns a function that stops waiting.
  */
 export function answerImage(
   request: Extract<FromWorker, { type: 'image' }>,
   reply: (answer: Extract<ToWorker, { type: 'image' }>) => void,
 ): () => void {
   const { id, src, size } = request;
-  let landings = 0;
-  let seen: ImageBitmap | undefined;
-  let first = true;
   let stopped = false;
-  const send = (copy: ImageBitmap) => {
+  const send = (copy: ImageBitmap, natural: ImageRasterSize | undefined) => {
     if (stopped) return copy.close();
     try {
-      reply({ type: 'image', id, src, bitmap: copy });
+      reply({ type: 'image', id, src, bitmap: copy, ...(natural && { natural }) });
     } catch (e) {
       copy.close();
       reply({ type: 'image', id, src, error: String(e) });
@@ -110,16 +109,18 @@ export function answerImage(
   };
   const attempt = (): boolean => {
     const bitmap = getImageBitmap(src, size);
-    // The ready notice is the page's, for any source: only a new raster of this one is a landing.
-    if (!first && bitmap !== seen) landings++;
-    first = false;
-    seen = bitmap;
     const bigEnough = !size || (bitmap && bitmap.width >= size.width && bitmap.height >= size.height);
-    // A raster smaller than asked for waits for one re-raster landing, no longer, and for none when
-    // the page starts none: its texture side may be smaller than the worker's.
-    if (bitmap && (bigEnough || landings > 0 || !imagePending(src))) {
+    // A raster smaller than asked for waits while the page is rasterizing this source, and no longer: the read
+    // above starts one for `size` unless the page has found it cannot make one that large.
+    if (bitmap && (bigEnough || !imagePending(src))) {
       // A copy, so the page's own stays whole and the worker's cache can own the one it gets.
-      createImageBitmap(bitmap).then(send, (e: unknown) => {
+      // Scaled to the size asked for where the page's is larger, which the page may have every reason to keep.
+      const larger = size && bigEnough && (bitmap.width > size.width || bitmap.height > size.height);
+      const copy = larger
+        ? createImageBitmap(bitmap, { resizeWidth: size.width, resizeHeight: size.height, resizeQuality: 'high' })
+        : createImageBitmap(bitmap);
+      const natural = imageNaturalSize(src);
+      copy.then((b) => send(b, natural), (e: unknown) => {
         if (!stopped) reply({ type: 'image', id, src, error: String(e) });
       });
       return true;

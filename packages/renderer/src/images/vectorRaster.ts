@@ -1,4 +1,5 @@
 import { framesBegunSince, markFramesBegun, maxImageTextureSide, type FrameMarks } from '../cache/GLImageCache';
+import type { BitmapLoad } from './bitmapHolds';
 import type { ImageRasterSize } from './imageCache';
 
 /** One vector raster may hold at most 64MB of RGBA. */
@@ -11,13 +12,13 @@ export interface VectorRaster {
   natural: ImageRasterSize;
   rasterize: (size: ImageRasterSize) => Promise<ImageBitmap>;
   scale: number;
-  pending?: number;
-  /** Settles when the re-raster `pending` names lands or fails. */
-  pendingDone?: Promise<unknown>;
+  /** The re-raster in flight. */
+  pending?: BitmapLoad;
   /** Scales whose rasterizing failed since a raster last landed. */
   failed: Set<number>;
-  /** Scales answered at another size since a raster last landed as asked. */
-  missed: Set<number>;
+  /** Scales answered at another size, each with the scale the answer came to, until a raster at least that large
+   *  lands as asked. */
+  missed: Map<number, number>;
   /** The scale the last shrink left, until something asks for more. */
   shrunkTo?: number;
   /** The largest scale a shrunk raster was asked to grow back to. One raster
@@ -48,13 +49,16 @@ export function vectorRasterSize(natural: ImageRasterSize, scale: number): Image
 
 const sameSize = (a: ImageRasterSize, b: ImageRasterSize): boolean => a.width === b.width && a.height === b.height;
 
+/** The scale `bitmap`'s own dimensions come to. */
+const fitOf = (natural: ImageRasterSize, bitmap: ImageBitmap): number =>
+  Math.min(bitmap.width / natural.width, bitmap.height / natural.height);
+
 function landedScale(natural: ImageRasterSize, asked: number, bitmap: ImageBitmap): number {
-  if (sameSize(vectorRasterSize(natural, asked), bitmap)) return asked;
-  return Math.min(bitmap.width / natural.width, bitmap.height / natural.height);
+  return sameSize(vectorRasterSize(natural, asked), bitmap) ? asked : fitOf(natural, bitmap);
 }
 
-/** Bookkeeping for a source whose first raster is `bitmap`. `natural` and the scale `asked` are absent where the
- *  loader does not say what size the source declares; the first raster is then its natural size. */
+/** Bookkeeping for a source whose first raster is `bitmap`. `declared` is absent where the loader does not say
+ *  what size the source declares; the first raster is then its natural size. */
 export function createVectorRaster(
   bitmap: ImageBitmap, rasterize: VectorRaster['rasterize'], declared?: { natural: ImageRasterSize; asked: number },
 ): VectorRaster {
@@ -64,21 +68,33 @@ export function createVectorRaster(
     rasterize,
     scale: declared ? landedScale(natural, declared.asked, bitmap) : 1,
     failed: new Set(),
-    missed: new Set(),
+    missed: new Map(),
     floor: 0,
     floorAskedAt: { pass: 0, frames: new WeakMap() },
   };
 }
 
-/** Record that `bitmap` answered the re-raster asked at `target`. */
-export function landVectorRaster(raster: VectorRaster, target: number, bitmap: ImageBitmap): void {
-  const landed = landedScale(raster.natural, target, bitmap);
-  raster.shrunkTo = target > raster.scale ? undefined : landed;
-  raster.scale = landed;
+/** Record that `bitmap` answered the re-raster asked at `target` while `held` was the raster. Returns whether it
+ *  takes `held`'s place: one of another size than asked does only if it is nearer what was asked for. */
+export function landVectorRaster(
+  raster: VectorRaster, target: number, bitmap: ImageBitmap, held: ImageBitmap | undefined,
+): boolean {
+  const { natural, missed } = raster;
+  const landed = landedScale(natural, target, bitmap);
+  const grow = target > raster.scale;
   raster.failed.clear();
-  // Two sizes that are both answered short would clear each other, and ask again every frame.
-  if (landed === target) raster.missed.clear();
-  else raster.missed.add(target);
+  if (landed === target) {
+    // It shows the loader can answer this size, and says nothing of a larger one. Two sizes both answered short
+    // would clear each other, and ask again every frame.
+    for (const scale of missed.keys()) if (scale <= target) missed.delete(scale);
+  } else {
+    missed.set(target, landed);
+    const from = held ? fitOf(natural, held) : raster.scale;
+    if (grow ? landed <= from : landed >= from) return false;
+  }
+  raster.shrunkTo = grow ? undefined : landed;
+  raster.scale = landed;
+  return true;
 }
 
 /** Let the scales given up on be asked for again. Returns whether there were any. */
@@ -105,9 +121,22 @@ function rasterScaleFor(natural: ImageRasterSize, drawnAt: ImageRasterSize): num
 
 /** Whether nothing has asked for the floor in a while: counted in frames, which many reads in one frame or
  *  many images landing between two do not advance, or in landings where no renderer is live to begin any. */
-function floorIdle({ floorAskedAt }: VectorRaster, bitmap: ImageBitmap | undefined, budgetPass: number): boolean {
-  const frames = framesBegunSince(floorAskedAt.frames, bitmap);
+function floorIdle(
+  { natural, floor, floorAskedAt }: VectorRaster, bitmap: ImageBitmap | undefined, budgetPass: number,
+): boolean {
+  // Only a view showing the picture large enough to need the floor holds it. One of no known size, an infinite
+  // one, might.
+  const frames = framesBegunSince(floorAskedAt.frames, bitmap, (drawn) =>
+    drawn.width === Infinity || drawn.height === Infinity || (rasterScaleFor(natural, drawn) ?? 0) >= floor);
   return frames === undefined ? budgetPass - floorAskedAt.pass >= FLOOR_IDLE_PASSES : frames >= FLOOR_IDLE_FRAMES;
+}
+
+/** The scale to ask for in place of `target`, which was answered at another size: what that answer came to, where it
+ *  would still sharpen `held`, or `undefined` where asking again gains nothing. */
+function missedTarget({ natural, missed }: VectorRaster, target: number, held: ImageBitmap | undefined): number | undefined {
+  const answered = missed.get(target)!;
+  if (held && answered <= fitOf(natural, held)) return undefined;
+  return missed.has(answered) ? target : answered;
 }
 
 export function rasterTarget(
@@ -130,6 +159,7 @@ export function rasterTarget(
   const exceedsSide = bitmap !== undefined && Math.max(bitmap.width, bitmap.height) > maxImageTextureSide();
   const target = grow || exceedsSide ? wanted : Math.max(wanted, raster.floor);
   if (!grow && !exceedsSide && target * SHRINK_SLACK > raster.scale) return undefined;
-  if (raster.failed.has(target) || raster.missed.has(target)) return undefined;
-  return bitmap && sameSize(vectorRasterSize(raster.natural, target), bitmap) ? undefined : target;
+  const asked = raster.missed.has(target) ? (grow ? missedTarget(raster, target, bitmap) : undefined) : target;
+  if (asked === undefined || raster.failed.has(asked)) return undefined;
+  return bitmap && sameSize(vectorRasterSize(raster.natural, asked), bitmap) ? undefined : asked;
 }

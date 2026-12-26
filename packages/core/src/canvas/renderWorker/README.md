@@ -124,7 +124,8 @@ syncs it, as on the page.
 **Images.** The worker's image cache decodes rasters itself, with `fetch` and
 `createImageBitmap`. An SVG needs an `<img>` to rasterize from, so the worker's loader
 (`setImageLoader`) asks the page, which answers from its own image cache with a clone of the
-raster. An SVG raster is then held in both caches.
+raster, scaled down where the worker asked for a smaller one, and the size the SVG declares. An SVG
+raster is then held in both caches.
 
 **Bitmaps the page made.** A `bitmapSrc` name carries a token of the realm that minted it, so the
 page's names and the worker's never collide. A name the worker's cache does not hold and did not

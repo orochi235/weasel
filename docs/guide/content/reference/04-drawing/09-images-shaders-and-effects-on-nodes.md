@@ -111,13 +111,13 @@ adopts.
 | `getImageBitmap(src, drawnAt?)` | The bitmap, or `undefined` and a load started. `drawnAt` (`ImageRasterSize`, device pixels) matters only for a vector source. |
 | `imageStatus(src)` | `'idle'` (never asked), `'loading'`, `'ready'`, or `'error'`. |
 | `imagePending(src)` | Whether a load, or a vector re-raster, is in flight. |
-| `imageLoadsSettled()` | Settles once every load in flight at the call has landed or failed, re-rasters included, with how many it waited for. Never rejects. |
+| `imageLoadsSettled()` | Settles once every load in flight at the call has landed, failed, or been abandoned by a release or an adopted bitmap, re-rasters included, with how many it waited for. Never rejects. |
 | `subscribeImageReady(cb)` | Calls `cb` after any load lands or fails. Returns the unsubscribe. |
 | `retryImage(src)` | Loads a failed `src` again, or lets a loaded SVG ask again for a size its re-raster failed at. Does nothing in any other state; a failure otherwise lasts for the page's life. |
 | `releaseImage(src)` | Closes the bitmap, frees every renderer's textures for it (an image pattern's included), drops a decoded SVG, and abandons a load in flight. A later read loads it again. |
 | `setImageCacheBudget(bytes)` | Sets the decoded RGBA the cache aims to hold and returns the previous value. Default 256 MB; `Infinity` never drops. Takes effect when the next image lands. |
 | `holdImageBitmaps()` | Keeps every bitmap the cache drops open until the returned release is called. Release is idempotent. |
-| `setImageLoader(fn)`, `imageLoader()` | Replace how a `src` becomes a bitmap (`ImageLoader`, `(src, size?) => Promise<ImageBitmap>`), or read the current one. `null` restores `loadImageBitmap`, the default, which a replacement can fall back on. |
+| `setImageLoader(fn)`, `imageLoader()` | Replace how a `src` becomes a bitmap (`ImageLoader`, `(src, size?) => Promise<ImageBitmap | LoadedImage>`), or read the current one. A `LoadedImage`, `{ bitmap, natural }`, says what size the source declares where the bitmap may be another. `null` restores `loadImageBitmap`, the default, which a replacement can fall back on. |
 | `imageReadsDuring(fn)` | Runs `fn` and answers `{ value, srcs }`: every `src` it asked `getImageBitmap` for, once each, in order. Calls nest. |
 | `releaseImageSource(key)` | Frees the texture every live renderer holds for `key` (a bitmap). For an owner replacing a source it will never draw again; a later draw uploads it again. |
 

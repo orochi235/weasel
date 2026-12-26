@@ -10,7 +10,7 @@
 import { tryParseColor } from '@weasel-js/paint';
 import { warnOnce } from '../warnOnce';
 import { lerpPremultiplied, type ColorSpace } from '@weasel-js/paint';
-import { evalPatch, isValidPatch, patchBounds, type MeshPatch, type MeshPoint } from './surface';
+import { evalPatch, hasArea, isValidPatch, patchBounds, type MeshPatch, type MeshPoint } from './surface';
 import { PatchRaster, type PatchVertex } from './patchRaster';
 import type { Rect } from '@weasel-js/geom';
 
@@ -37,7 +37,7 @@ export interface BakedMesh {
   pixels: Uint8ClampedArray;
   /** RGBA8 coverage in alpha, or absent when color alpha already gives coverage. */
   coverage?: Uint8ClampedArray;
-  /** Texels on a side; `MESH_BAKE_SIZE` unless the caller asked otherwise. */
+  /** Texels on a side: `MESH_BAKE_SIZE`, or the size the caller asked for, rounded up to a whole texel. */
   size: number;
   /** Where the bitmap sits in paint space, which is what the shader maps a
    *  fragment through. */
@@ -46,19 +46,19 @@ export interface BakedMesh {
 
 type Rgba = readonly [number, number, number, number];
 
-/** `patch`'s corner colors, or `null` for a patch that is not drawn: one that cannot be evaluated, or with a
- *  color that does not parse, which warns once. */
+/** `patch`'s corner colors, or `null` for a patch that is not drawn: one that cannot be evaluated, one
+ *  collapsed to no area, or one with a color that does not parse, which warns once. */
 function drawableColors(patch: MeshPatch): Rgba[] | null {
   if (!isValidPatch(patch)) return null;
   const corners = patch.colors.map((color) => tryParseColor(color));
   const unread = patch.colors.find((_, i) => corners[i] === null);
-  if (unread === undefined) return corners as Rgba[];
+  if (unread === undefined) return hasArea(patch) ? corners as Rgba[] : null;
   warnOnce(`mesh-color:${unread}`, `weasel: a mesh patch's color '${unread}' does not parse; the patch is not drawn`);
   return null;
 }
 
 /** The union of the bounds of every patch that is drawn, or `null` when none is: a patch with a color that
- *  does not parse is not. */
+ *  does not parse is not, nor is one collapsed onto a line or a curve. */
 export function meshBounds(patches: readonly MeshPatch[]): MeshRect | null {
   let minX = Infinity;
   let minY = Infinity;
@@ -95,7 +95,7 @@ function gridOf(patch: MeshPatch, corners: Rgba[], grid: number, space: ColorSpa
 
 /**
  * Rasterize `patches` into a square bitmap covering their union, or `null`
- * when no patch is drawable.
+ * when no patch is drawable. `size` is rounded up to a whole number, one at least.
  */
 export function bakeMesh(
   patches: readonly MeshPatch[],
@@ -104,6 +104,7 @@ export function bakeMesh(
 ): BakedMesh | null {
   const box = meshBounds(patches);
   if (!box) return null;
+  size = Math.max(1, Math.ceil(size));
   const raster = new PatchRaster(size);
   const grid = gridFor(size);
   // The box maps onto texel *centers*, not texel edges: a corner of the mesh

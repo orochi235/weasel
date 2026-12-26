@@ -1,10 +1,12 @@
+import type { DrawnSize } from '../cache/GLImageCache';
 import type { TextureWrap } from '../cache/GLTextureCache';
 import type { GpuTexture } from '../gpu/types';
 import type { TextureEntry } from '../textures/registerTexture';
 import type { DrawContext } from './drawContext';
 
-export function uploadBitmap(ctx: DrawContext, bitmap: ImageBitmap): void {
-  ctx.imageCache.upload(bitmap, bitmap);
+/** Upload `bitmap` for a draw that shows it at `size`, or at one it cannot say. */
+export function uploadBitmap(ctx: DrawContext, bitmap: ImageBitmap, size?: DrawnSize): void {
+  ctx.imageCache.upload(bitmap, bitmap, size);
   ctx.retainedSources?.addBitmap(bitmap);
 }
 

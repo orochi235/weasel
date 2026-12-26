@@ -156,6 +156,12 @@ const BERNSTEIN = (t: number): [number, number, number, number] => {
   return [s * s * s, 3 * s * s * t, 3 * s * t * t, t * t * t];
 };
 
+/** The derivative of each of `BERNSTEIN`'s weights. */
+const BERNSTEIN_SLOPE = (t: number): [number, number, number, number] => {
+  const s = 1 - t;
+  return [-3 * s * s, 3 * s * (s - 2 * t), 3 * t * (2 * s - t), 3 * t * t];
+};
+
 function evalTensor(patch: { points: TensorPatchPoints }, u: number, v: number): MeshPoint {
   const net = tensorNet(patch);
   const bu = BERNSTEIN(u);
@@ -236,6 +242,44 @@ export function bicubicNet(patch: MeshPatch<unknown>): MeshPoint[][] {
     }
   }
   return n;
+}
+
+/** Six distinct parameters: the cross product of a bicubic surface's partials has degree 5 in each, so one zero
+ *  at all 6 × 6 of them is zero everywhere. */
+const AREA_SAMPLES = [0.5, 0.3, 0.7, 0.1, 0.9, 0].map((t) => ({ at: BERNSTEIN(t), slope: BERNSTEIN_SLOPE(t) }));
+
+/** Rounding a collapsed patch's partials can carry, in units of its coordinates' own rounding. */
+const AREA_ROUNDING = 1024 * Number.EPSILON;
+
+/** `false` for a valid patch collapsed onto a line, a curve, or a point, whose surface has no area anywhere. */
+export function hasArea(patch: MeshPatch<unknown>): boolean {
+  const net = bicubicNet(patch).flat();
+  const x = unitAxis(net.map((p) => p.x));
+  const y = unitAxis(net.map((p) => p.y));
+  if (!x || !y) return false;
+  const tolerance = AREA_ROUNDING * (x.reach + y.reach);
+  return AREA_SAMPLES.some((u) => AREA_SAMPLES.some((v) => {
+    const cross = weighNet(x.values, u.slope, v.at) * weighNet(y.values, u.at, v.slope)
+      - weighNet(y.values, u.slope, v.at) * weighNet(x.values, u.at, v.slope);
+    return Math.abs(cross) > tolerance;
+  }));
+}
+
+/** One axis of a net scaled to an extent of 1, and how far from the origin it reaches in extents, which is what
+ *  its rounding grows with. `null` when it has no extent. */
+function unitAxis(values: readonly number[]): { values: number[]; reach: number } | null {
+  const lo = Math.min(...values);
+  const hi = Math.max(...values);
+  const extent = hi - lo;
+  if (!(extent > 0)) return null;
+  return { values: values.map((v) => (v - lo) / extent), reach: Math.max(Math.abs(lo), Math.abs(hi)) / extent };
+}
+
+/** A flattened net's values summed under the weights `wu` along `u` and `wv` along `v`. */
+function weighNet(values: readonly number[], wu: readonly number[], wv: readonly number[]): number {
+  let sum = 0;
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) sum += wu[i] * wv[j] * values[i * 4 + j];
+  return sum;
 }
 
 /** Control point `k` of the cubic `c` cut to `[a, b]`: its blossom at `a` taken `3 − k` times and `b` `k` times. */

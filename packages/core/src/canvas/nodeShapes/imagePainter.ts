@@ -5,7 +5,7 @@ import type { Stroke } from '@weasel-js/paint';
 import type { NodeShapeEntry } from 'canvas/NodeShape';
 import type { Node, RectPose } from 'core/scene/types';
 import {
-  getImageBitmap, imageStatus, type ImageNodeData, type ImageRasterSize,
+  getImageBitmap, imageStatus, standInImageBitmap, type ImageNodeData, type ImageRasterSize,
 } from '@weasel-js/renderer';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { paintsPose, poseBoxBounds } from './poseBox';
@@ -36,11 +36,10 @@ export function drawnSize(
 }
 
 /** `image.previous`'s bitmap while `image.src` is still on its way: never once `src` has failed,
- *  and never one that would have to load. */
-function previousBitmap(image: ImageNodeData['image'], size: ImageRasterSize | undefined): ImageBitmap | undefined {
-  const prev = image.previous;
-  if (prev === undefined || imageStatus(image.src) === 'error' || imageStatus(prev) !== 'ready') return undefined;
-  return getImageBitmap(prev, size);
+ *  and never one that would have to load, at another size included. */
+function previousBitmap(image: ImageNodeData['image']): ImageBitmap | undefined {
+  if (image.previous === undefined || imageStatus(image.src) === 'error') return undefined;
+  return standInImageBitmap(image.previous);
 }
 
 /** Raster-image painter. Renders `data.image.src` (URL / blob: / data-URI)
@@ -63,7 +62,7 @@ export const IMAGE_PAINTER: NodeShapeEntry<unknown, RectPose> = {
     const size = drawnSize(p, d.image.source, ctx?.pixelScale);
     const bmp = ctx?.resolveImage
       ? ctx.resolveImage(node as unknown as Node<unknown, string, unknown>)
-      : getImageBitmap(d.image.src, size) ?? previousBitmap(d.image, size);
+      : getImageBitmap(d.image.src, size) ?? previousBitmap(d.image);
     if (bmp) {
       return [{
         kind: 'image',

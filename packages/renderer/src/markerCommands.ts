@@ -11,7 +11,7 @@ import type { CommandPaint, CommandStroke } from '@weasel-js/paint';
 import { type Affine, mat3, type Path, type PolygonPath, boundsOfPath, transformPath } from '@weasel-js/geom';
 import {
   markerPlacementMap, markerPlacements, markerShape, type MarkerEntry, type MarkerPaint,
-  type MarkerPlacement, type StrokeSpaces,
+  type MarkerPlacement, type StrokeSpaces, widthHasInk, withResolvedWidth,
 } from '@weasel-js/stroke';
 import type { GroupDrawCommand, PathDrawCommand } from './DrawCommand';
 import { commandPaint } from './patterns/commandPaint';
@@ -100,7 +100,8 @@ export function markerDrawCommands(
  * Every marker head for `path` under `stroke` as the renderer draws it. A draw in a head's own paint is
  * the head's shape at its anchor in a group that places it, so that paint, resolved against the unplaced
  * shape, turns with the head; a draw in the line's paint is the placed shape, its paint left in the
- * line's frame. `paints: 'own'` leaves out the draws in the line's paint, which `strokeToPath` holds
+ * line's frame. `strokeWidth` is the already resolved width; one with nothing to draw has no heads
+ * either. `paints: 'own'` leaves out the draws in the line's paint, which `strokeToPath` holds
  * under `markers: 'line'`.
  */
 export function placedMarkerCommands(
@@ -111,13 +112,15 @@ export function placedMarkerCommands(
   spaces: StrokeSpaces = {},
   paints: 'all' | 'own' = 'all',
 ): (PathDrawCommand | GroupDrawCommand)[] {
+  if (!widthHasInk(strokeWidth)) return [];
+  const sized = withResolvedWidth(stroke, strokeWidth);
   const origin = path.kind === 'polygon' ? path.origin : undefined;
   const out: (PathDrawCommand | GroupDrawCommand)[] = [];
-  for (const at of markerPlacements(path, stroke, strokeWidth, flattenTolerance, spaces)) {
-    const shape = markerShape(at.entry, at.size, stroke, flattenTolerance);
+  for (const at of markerPlacements(path, sized, strokeWidth, flattenTolerance, spaces)) {
+    const shape = markerShape(at.entry, at.size, sized, flattenTolerance);
     const [a, b, c, d, tx, ty] = markerPlacementMap(at);
     const map: Affine = [a, b, c, d, tx + (origin?.x ?? 0), ty + (origin?.y ?? 0)];
-    for (const { cmd, inLineFrame } of shapeDraws(at.entry, shape, at.size, stroke)) {
+    for (const { cmd, inLineFrame } of shapeDraws(at.entry, shape, at.size, sized)) {
       if (!inLineFrame) out.push({ kind: 'group', transform: mat3.fromAffine(map), children: [cmd] });
       else if (paints === 'all') out.push(placedDraw(cmd, map, at.space));
     }
