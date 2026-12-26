@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { namedPrefType, type PrefBoolean, type PrefNumber } from '@weasel-js/prefs';
 import { KitSettingsProvider } from '@weasel-js/react';
 import { benchKinds, type CustomKinds } from '@weasel-js/prefs/edit';
@@ -87,6 +87,44 @@ describe('KindEditor', () => {
     fireEvent.click(within(screen.getByRole('region', { name: 'Attributes' })).getByRole('button', { name: 'c' }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Value stored' }), { target: { value: 'd' } });
     expect(screen.getByText('Holds a')).toBeInTheDocument();
+  });
+
+  it('leaves the history keys to a field holding typing the bench has not taken', () => {
+    renderWithIcons(<KindEditor startOn="string" />);
+    const field = card('Preferences form').getByRole('textbox', { name: 'Sample string' });
+    settle(field, 'hello');
+    act(() => field.focus());
+    fireEvent.change(field, { target: { value: 'hello there' } });
+    expect(fireEvent.keyDown(field, { key: 'z', ...MOD })).toBe(true);
+    expect(card('Bar').getByRole('textbox', { name: 'Sample string' })).toHaveValue('hello');
+    fireEvent.change(field, { target: { value: 'hello' } });
+    expect(fireEvent.keyDown(field, { key: 'z', ...MOD })).toBe(false);
+    expect(card('Bar').getByRole('textbox', { name: 'Sample string' })).toHaveValue('');
+  });
+
+  it('leaves them to a field in the popover too', () => {
+    renderWithIcons(<KindEditor startOn="string" />);
+    settle(card('Preferences form').getByRole('textbox', { name: 'Sample string' }), 'hello');
+    fireEvent.click(card('Popover').getByRole('button'));
+    const field = within(screen.getByRole('dialog')).getByRole('textbox', { name: 'Sample string' });
+    act(() => field.focus());
+    fireEvent.change(field, { target: { value: 'hello there' } });
+    expect(fireEvent.keyDown(field, { key: 'z', ...MOD })).toBe(true);
+    fireEvent.change(field, { target: { value: 'hello' } });
+    expect(fireEvent.keyDown(field, { key: 'z', ...MOD })).toBe(false);
+    expect(within(screen.getByRole('region', { name: 'Bar', hidden: true })).getByRole('textbox', { name: 'Sample string', hidden: true })).toHaveValue('');
+  });
+
+  it('steps back twice from the inspector’s field', () => {
+    renderWithIcons(<KitSettingsProvider value={{ history: { coalesceMs: 0 } }}><KindEditor startOn="string" /></KitSettingsProvider>);
+    const field = card('Node properties').getByRole('textbox', { name: 'Sample string' });
+    settle(field, 'one');
+    settle(field, 'two');
+    act(() => field.focus());
+    for (const left of ['one', '']) {
+      expect(fireEvent.keyDown(field, { key: 'z', ...MOD })).toBe(false);
+      expect(field).toHaveValue(left);
+    }
   });
 
   describe('an edit in the inspector', () => {

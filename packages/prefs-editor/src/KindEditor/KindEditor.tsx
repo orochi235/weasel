@@ -1,4 +1,4 @@
-import { useMemo, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { useLayoutEffect, useMemo, useReducer, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { historyKey } from '@weasel-js/core';
 import { isPrefLeaf, repairPrefValue, type PrefLeaf } from '@weasel-js/prefs';
 import {
@@ -8,6 +8,7 @@ import {
 import { ActionButton, Icon, type LeafRenderer, ResizeHandle, ToggleChips, ToolGroup } from '@weasel-js/ui';
 import { AttributesPane } from '../PrefSchemaEditor/AttributesPane';
 import { EditorPrefsProvider, useEditorPrefs, useEditorSize, type PrefSchemaEditorPrefs } from '../PrefSchemaEditor/editorPrefs';
+import { useFieldDraft } from '../PrefSchemaEditor/useFieldDraft';
 import { icon } from '../icons.gen';
 import { KindList } from './KindList';
 import { Surfaces, type BenchSurface } from './Surfaces';
@@ -51,13 +52,18 @@ const ignore = (): void => {};
  * every surface a schema draws a leaf on at once — a preferences form, a node's properties, a bar, tool options, a
  * popover, a menu, and the ghost a schema editor drags — all holding one value, so an edit on any of them shows on the
  * rest. The sample's attributes are edited beside them, and a strip of states (disabled, read-only, mixed, error,
- * changed) holds every surface at once. Each change is a step that Undo and Redo, or Mod+Z and Shift+Mod+Z, take back.
+ * changed) holds every surface at once. Each change is a step that Undo and Redo, or Mod+Z and Shift+Mod+Z, take back,
+ * but for a text field holding typing the bench has not taken, which undoes that itself.
  */
 export function KindEditor({ kinds = NO_KINDS, types = NO_TYPES, renderers, startOn = 'number', surfaces, prefs, bar, className }: KindEditorProps) {
   const doc = useBench(() => ({ leaf: sampleLeafOf(startOn, types, kinds), value: undefined, holds: [] }));
   const { leaf, holds } = doc.bench;
   // The stored value is left as it was, so widening an attribute again brings it back.
   const value = useMemo(() => doc.bench.value === undefined ? leaf.default : repairPrefValue(leaf, doc.bench.value), [leaf, doc.bench.value]);
+  // The inspector's field redraws a pass after `value` changes, once its scene holds it, so typing settles on that pass.
+  const [drawn, redraw] = useReducer((n: number) => n + 1, 0);
+  useLayoutEffect(() => { redraw(); }, [value]);
+  const fieldDraft = useFieldDraft(leaf, drawn);
   const editorPrefs = useEditorPrefs(prefs);
   const listWidth = useEditorSize('kindListWidth', editorPrefs);
   const attrWidth = useEditorSize('kindAttributesWidth', editorPrefs);
@@ -85,7 +91,7 @@ export function KindEditor({ kinds = NO_KINDS, types = NO_TYPES, renderers, star
   const setValue = (v: unknown) => doc.commit({ ...doc.bench, value: v }, 'value');
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const to = historyKey(e);
-    if (!to || e.defaultPrevented) return;
+    if (!to || e.defaultPrevented || fieldDraft.in(e.target)) return;
     e.preventDefault();
     doc.step(to);
   };
@@ -96,7 +102,7 @@ export function KindEditor({ kinds = NO_KINDS, types = NO_TYPES, renderers, star
 
   return (
     <EditorPrefsProvider value={editorPrefs}>
-      <div className={[s.editor, className].filter(Boolean).join(' ')} style={style} onKeyDownCapture={onKey}>
+      <div className={[s.editor, className].filter(Boolean).join(' ')} style={style} onFocusCapture={fieldDraft.onFocus} onKeyDownCapture={onKey}>
         <div className={s.bar} role="group" aria-label="Kind tools">
           <div className={s.barLead}>{bar}</div>
           <ToggleChips aria-label="States" items={holdItems} value={canMix ? holds : holds.filter((hold) => hold !== 'mixed')} onChange={(next) => doc.commit({ ...doc.bench, holds: next })} />
