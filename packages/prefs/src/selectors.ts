@@ -1,5 +1,8 @@
 // What a stored scope may be split by: the selectors a store knows, and the options of each.
 
+import type { PrefLeaf } from '@weasel-js/prefs-schema';
+import { declaredSelectorsOf } from '@weasel-js/prefs-schema/internal';
+
 /** The selectors of a store's schema. */
 export interface SelectorSource {
   /** The options of each leaf a value may be split by. */
@@ -20,3 +23,7 @@ export const knownSelectorsOf = (source: SelectorSource): string[] => [...readSe
 /** A selector's options: `null` for an admitted one, and `undefined` for a path that is neither. */
 export const optionsOf = (source: SelectorSource, path: string): readonly string[] | null | undefined =>
   readSelectorsOf(source).get(path) ?? (source.admitted?.has(path) ? null : undefined);
+
+/** The selectors a write splits `leaf` by, outermost first: each it declares that a read takes, once. */
+export const writtenSelectorsOf = (source: SelectorSource, leaf: PrefLeaf): string[] =>
+  [...new Set(declaredSelectorsOf(leaf))].filter((path) => optionsOf(source, path) !== undefined);

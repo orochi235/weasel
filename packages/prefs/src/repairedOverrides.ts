@@ -24,10 +24,12 @@ const splitsInward = (leaf: PrefLeaf, selector: string, value: unknown): boolean
 };
 
 /** `leaf`'s override list for `selector`, each value it proposes mapped by `fn` at every option it is split into. A
- *  value split by `selector` or one outside it counts as the leaf's default. */
-export const mapProposed = (leaf: PrefLeaf, selector: string, overrides: PrefOverrides | undefined, fn: (value: unknown) => unknown): PrefOverrides | undefined =>
+ *  value split by `selector` or one outside it, or one that is not `readable`, counts as the leaf's default. */
+export const mapProposed = (
+  leaf: PrefLeaf, selector: string, overrides: PrefOverrides | undefined, fn: (value: unknown) => unknown, readable: (value: unknown) => boolean = () => true,
+): PrefOverrides | undefined =>
   proposes(overrides)
-    ? Object.fromEntries(Object.entries(overrides).map(([option, value]) => [option, mapScopeValues(splitsInward(leaf, selector, value) ? value : leaf.default, fn)]))
+    ? Object.fromEntries(Object.entries(overrides).map(([option, value]) => [option, mapScopeValues(splitsInward(leaf, selector, value) && readable(value) ? value : leaf.default, fn)]))
     : overrides;
 
 const lookupsFor = createPart((validators: Validators) => createPart((leaf: PrefLeaf): PrefOverridesLookup => {

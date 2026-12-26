@@ -17,6 +17,12 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   default (the fixer's call). A kind that counts `null` as a value, a paint, has no stored form for an empty option, so
   one its schema gives as `undefined` is still lost on reload. `null` in an option of an unclearable pref whose default
   is `undefined` now reads as empty, whatever its kind or `encoding`.
+- 2026-12-26 (the fixer's call, scour fix 1975): `PrefsStore.set` given a whole `PrefScope` split by a selector the schema
+  does not have, or by one twice, warns and ignores the write. Storing it, as before, lost the value held for one that
+  reads as nothing stored (`prefs.store` D112).
+- 2026-12-26 (the fixer's call, scour fix 1975): a value a closed list proposes that is split by the selector it is
+  proposed for, or by one the pref lists outside it, reads as the pref's default, since following it would never end
+  (`prefs.store` D93).
 
 ## Audit scour fix 1950 (2026-12-26): animator's end delivery
 

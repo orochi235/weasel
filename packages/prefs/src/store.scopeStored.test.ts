@@ -1,5 +1,5 @@
 import { createMemoryAdapter, createRecordCache } from '@weasel-js/storage';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { type PrefGroup, PREF_ELSE } from '@weasel-js/prefs-schema';
 import { recordValue } from './stamp';
 import { createPrefsStore } from './store';
@@ -9,12 +9,13 @@ const byMode = (own: Record<string, unknown>) => ({ $by: 'mode', $in: own });
 const at = (option: string, by = 'mode') => ({ at: { [by]: option } });
 
 /** A store of `mode` (dark, light), `density` (compact, roomy), and `gap`, a number scoped by mode unless told otherwise. */
-const make = (gap: object, stored?: unknown) => {
+const make = (gap: object, stored?: unknown, extra: object = {}) => {
   const schema = {
     name: 'Test',
     children: {
       mode: enumOf('dark', 'light'),
       density: enumOf('compact', 'roomy'),
+      ...extra,
       gap: { kind: 'number', name: 'Gap', description: '', default: 8, scopes: [{ selector: 'mode' }], ...gap },
     },
   } as unknown as PrefGroup;
@@ -134,5 +135,36 @@ describe('clearing the last option of a closed scope', () => {
   it('keeps the record where the list proposes one', () => {
     const { store, cache } = clearBoth({ dark: 3, light: 4 });
     expect([store.isSet('gap'), recordValue(cache.get('gap'))]).toEqual([true, byMode({})]);
+  });
+});
+
+describe('a write to a pref whose scopes the schema refuses in part', () => {
+  const extra = {
+    layout: { ...enumOf('list', 'grid'), clearable: true },
+    on: { kind: 'boolean', name: 'On', description: '', default: true },
+  };
+
+  it.each([
+    ['a clearable selector', ['layout']],
+    ['a boolean one', ['on']],
+    ['a refused one beside one it takes', ['on', 'mode']],
+    ['one listed twice', ['mode', 'mode']],
+  ])('reads back what was written: %s', (_, selectors) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { store, reopened } = make({ scopes: selectors.map((selector) => ({ selector })) }, undefined, extra);
+    store.set('gap', 5);
+    store.set('gap', 6);
+    expect([store.get('gap'), reopened().get('gap')]).toEqual([6, 6]);
+    if (selectors.includes('mode')) expect(store.get('gap', at('light'))).toBe(8);
+    warn.mockRestore();
+  });
+
+  it('warns of a whole value split by a selector the schema lacks, and keeps what it held', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { store } = make({}, 5);
+    store.set('gap', { $by: 'theme', $in: { a: 9 } });
+    expect(store.get('gap')).toBe(5);
+    expect(warn).toHaveBeenCalledOnce();
+    warn.mockRestore();
   });
 });
