@@ -9814,3 +9814,10 @@ Calls the lanes made without a ruling:
   the mode's lands that journal in the mode's, keeping its edits, through the new `commitJournalsWithin` in
   `@weasel-js/history`, and then the mode's on the history. `ModeMachine.detach()` still refuses, so a caller can
   retry (`modes` D38).
+- 2026-12-26 (scour fix 1963, found while testing `modes` D39): attaching in an insertion effect opens the initial
+  mode's journal there, and a scene notifies as a journal opens, so a component already subscribed to the scene through
+  `useSyncExternalStore` makes React log "useInsertionEffect must not schedule updates" (dev only; the update still
+  lands). It happens only for a non-normal `initial`, or a machine remade over the same history with new modes, whose
+  old journal must close before the new one opens. An unmount, and a machine remade over another history, close in a
+  layout cleanup and log nothing. Silencing it fully needs a way to hold a scene's notices across React's commit
+  phases, which no scene API offers.

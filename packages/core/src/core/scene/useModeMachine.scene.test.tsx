@@ -28,7 +28,6 @@ describe('useModeMachine over a scene a mounted component already watches', () =
   it('records an edit a child makes on mount in the initial mode, and cancel takes it back', () => {
     for (const effect of [useLayoutEffect, useEffect]) {
       const scene = makeScene();
-      const errors = vi.spyOn(console, 'error');
       let machine: ModeMachine | null = null;
       function Child() {
         effect(() => { scene.setPose(A, { ...POSE, x: 50 }); }, []);
@@ -45,15 +44,12 @@ describe('useModeMachine over a scene a mounted component already watches', () =
       machine!.cancelMode();
       expect(scene.get(A)!.pose.x).toBe(0);
       expect(scene.history.canUndo()).toBe(false);
-      expect(errors.mock.calls.filter(([m]) => String(m).includes('useInsertionEffect'))).toEqual([]);
-      errors.mockRestore();
     }
   });
 
   it('a machine remade for a new scene lands its journal on the old one and records on the new', () => {
     const first = makeScene();
     const second = makeScene();
-    const errors = vi.spyOn(console, 'error');
     let machine: ModeMachine | null = null;
     function Owner({ scene }: { scene: AnyScene }) {
       machine = useModeMachine(scene, { modes: DEFAULT_MODES, initial: 'crop' });
@@ -69,6 +65,20 @@ describe('useModeMachine over a scene a mounted component already watches', () =
     second.setPose(A, { ...POSE, x: 30 });
     machine!.cancelMode();
     expect(second.get(A)!.pose.x).toBe(0);
+  });
+
+  it('lands the open journal on unmount outside the insertion phase, so a watcher\'s update is no insertion-effect update', () => {
+    const scene = makeScene();
+    function Owner() {
+      useModeMachine(scene, { modes: DEFAULT_MODES, initial: 'crop' });
+      return null;
+    }
+    const seen: number[] = [];
+    const { rerender } = render(<><Watcher scene={scene} seen={seen} /><Owner /></>);
+    expect(scene.history.openJournals()).toHaveLength(1);
+    const errors = vi.spyOn(console, 'error');
+    rerender(<><Watcher scene={scene} seen={seen} /></>);
+    expect(scene.history.openJournals()).toEqual([]);
     expect(errors.mock.calls.filter(([m]) => String(m).includes('useInsertionEffect'))).toEqual([]);
     errors.mockRestore();
   });

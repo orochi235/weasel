@@ -14,6 +14,14 @@ export interface ModeMachineHost {
  *  the hook attaches the machine while it is mounted. */
 export type UseModeMachineOptions = Omit<CreateModeMachineOptions, 'history' | 'detached'>;
 
+/** Whether a machine `useModeMachine` made records, and on which history. */
+interface Recording {
+  readonly history: CreateModeMachineOptions['history'];
+  attached: boolean;
+  /** Its layout cleanup stopped it, as StrictMode's simulated unmount does, so its next layout effect attaches it. */
+  stopped: boolean;
+}
+
 /** Stop `machine` recording for good: every journal still open inside its mode's lands there, innermost first and
  *  suspended ones included, keeping their edits, and then the mode's journal lands on the history. `detach` alone
  *  refuses a journal still open inside, so a caller can retry; an unmounting hook has no one left to. */
@@ -48,41 +56,47 @@ export function useModeMachine(host: ModeMachineHost, opts: UseModeMachineOption
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [modes, history, journalSoftModes],
   );
-  // Which machine records now. Recording follows the machine alone, which is remade only for a new history or set of
-  // modes; the accessor follows the host, so a new wrapper over the same history moves it without closing the mode.
-  const recording = useRef<{ machine: ModeMachine; attached: boolean; stopped: boolean } | null>(null);
+  // Each machine made here that may still record, and how. Recording follows the machine alone, which is remade only
+  // for a new history or set of modes; the accessor follows the host, so a new wrapper over the same history moves it
+  // without closing the mode.
+  const recordings = useRef(new Map<ModeMachine, Recording>());
   // Attached in an insertion effect, which runs before any descendant's layout or passive effect, so an edit a child
   // makes on mount is the open mode's.
   useInsertionEffect(() => {
-    const prev = recording.current;
-    // A machine remade over the same history must let go of its journal before the new one opens its own.
-    if (prev?.attached && prev.machine !== machine) {
-      prev.attached = false;
-      teardown(prev.machine);
+    const all = recordings.current;
+    for (const [other, rec] of all) {
+      if (other === machine) continue;
+      // A machine remade over the same history must let go of its journal before the new one opens its own; one over
+      // another history lets go in its layout cleanup, as an unmount does.
+      if (rec.attached && rec.history === history) {
+        rec.attached = false;
+        teardown(other);
+      }
+      if (!rec.attached) all.delete(other);
     }
-    const now = { machine, attached: false, stopped: false };
-    recording.current = now;
+    const rec: Recording = { history, attached: false, stopped: false };
+    all.set(machine, rec);
     machine.attach();
-    now.attached = true;
-  }, [machine]);
+    rec.attached = true;
+  }, [machine, history]);
   useInsertionEffect(() => {
     // An attach that threw leaves the host as it was.
-    if (recording.current?.machine !== machine || !recording.current.attached) return;
+    if (!recordings.current.get(machine)?.attached) return;
     host.setActiveJournalAccessor(() => machine.getActiveJournal());
     return () => host.setActiveJournalAccessor(null);
   }, [host, machine]);
   // Stopped in a layout effect's cleanup, which an unmount runs after the insertion effects' and StrictMode runs
   // again, re-attaching on its second mount.
   useLayoutEffect(() => {
-    const now = recording.current;
-    if (now?.machine === machine && now.stopped) {
-      now.stopped = false;
+    const rec = recordings.current.get(machine);
+    if (rec?.stopped) {
+      rec.stopped = false;
       machine.attach();
-      now.attached = true;
+      rec.attached = true;
     }
     return () => {
-      const was = recording.current;
-      if (was?.machine !== machine || !was.attached) return;
+      const was = recordings.current.get(machine);
+      if (!was?.attached) return;
       was.attached = false;
       was.stopped = true;
       teardown(machine);
