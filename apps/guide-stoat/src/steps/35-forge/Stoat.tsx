@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
 import {
-  BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, createToolOptionValues, defineAction, fitViewToBounds, isPageStructure,
+  BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, createToolOptionValues, defineAction, isPageStructure,
   key, pagesBounds, useAction, useDepSource, useYoke,
   type PasteOmission, type RectPose, type SceneCanvasApi, type SceneCanvasIngestion,
   type SceneCanvasSelectTool, type SceneCanvasViewport, type View,
@@ -40,6 +40,7 @@ import { stoatPreset } from './preset';
 import { useRulers } from './rulers';
 import { listedOf } from '../27-clipboard/SelectionList';
 import { DOCKS, OVERVIEW } from '../31-themes/shell';
+import { useOverviewFit } from './overview';
 import { useSideFit } from './sideFit';
 import { StencilPalette } from './StencilPalette';
 import { stoatTheme } from '../31-themes/theme';
@@ -212,9 +213,7 @@ function StoatEditor() {
   const yoke = useYoke();
   // The overview shows every page, and fits them again when the pages change.
   const [overview, setOverview] = useState<SceneCanvasApi | null>(null);
-  useEffect(() => {
-    overview?.setView((shown) => fitViewToBounds(run, OVERVIEW, shown) ?? shown);
-  }, [overview, run]);
+  const overviewViewport = useOverviewFit(overview, run, null);
   // The rest of Stoat's commands: New, Open, and Save, zooming and fitting, recoloring, and moving the group, each an
   // action. New and Open report what they did to the status line, and a document put in the scene's place counts,
   // so the view goes to its first page, and drops the last one's guides.
@@ -307,6 +306,7 @@ function StoatEditor() {
                   snap={snap.on ? SNAP_ON : SNAP_OFF}
                   selectTool={DRAG_OPTIONS}
                   layers={{ page: { layer: paper, before: 'grid' } }}
+                  viewport={overviewViewport}
                   yoke={yoke}
                   toolOptionValues={toolOptions}
                 />
