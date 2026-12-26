@@ -122,7 +122,13 @@ export async function sweepCoverageAsync<T extends object>(o: {
   base: T; table: Coverage<T>; samples: Samples<T>; write(item: T): Promise<Swept>;
 }): Promise<readonly string[]> {
   const writes: Promise<Swept>[] = [];
-  sweepCoverage({ ...o, write: (item) => (writes.push(o.write(item)), { out: null, warnings: [] }) });
+  try {
+    sweepCoverage({ ...o, write: (item) => (writes.push(o.write(item)), { out: null, warnings: [] }) });
+  } catch (error) {
+    // The writes already begun are settled, so a rejection among them is not left unhandled behind this error.
+    void Promise.allSettled(writes);
+    throw error;
+  }
   const written = await Promise.all(writes);
   let next = 0;
   return sweepCoverage({ ...o, write: () => written[next++]! });

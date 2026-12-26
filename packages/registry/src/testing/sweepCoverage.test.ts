@@ -127,3 +127,21 @@ it('holds an excused value of a lost field to leaving the output as unset does',
   expect(sweep(write, TABLE, samples)).toEqual(['pad = 8 is excused, and changed the output.']);
   expect(sweep(good, TABLE, samples)).toEqual([]);
 });
+
+it('leaves no write unhandled when a later write throws before it is awaited', async () => {
+  const unhandled: unknown[] = [];
+  const hear = (reason: unknown) => { unhandled.push(reason); };
+  process.on('unhandledRejection', hear);
+  try {
+    let n = 0;
+    const write = (): Promise<Swept> => {
+      if (n++ === 0) return Promise.reject(new Error('baseline'));
+      throw new Error('second');
+    };
+    await expect(sweepCoverageAsync({ base: { name: 'a' }, table: TABLE, samples: SAMPLES, write })).rejects.toThrow('second');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(unhandled).toEqual([]);
+  } finally {
+    process.off('unhandledRejection', hear);
+  }
+});
