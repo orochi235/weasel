@@ -163,10 +163,11 @@ function actDepthStuck(): boolean {
 
 const global = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
 
-aroundEach(async (runTest, context) => {
+// Destructured: in a file whose `it` is a `test.extend`, vitest parses this hook's second argument as a fixture
+// request and refuses a plain identifier, failing every test in the file.
+aroundEach(async (runTest, { task, signal }) => {
   guardWaits();
-  const life: Life = { name: context.task.fullTestName ?? context.task.name, refused: false, warned: false, running: new Set() };
-  const { signal } = context;
+  const life: Life = { name: task.fullTestName ?? task.name, refused: false, warned: false, running: new Set() };
   const actEnvironment = global.IS_REACT_ACT_ENVIRONMENT;
   await lives.run(life, runTest);
   // Only a timeout or a cancel leaves a body running; its hooks (RTL's cleanup among them) have had their act() calls.
