@@ -23,6 +23,8 @@ export function fillDataFromSvg(
   if (paint.kind === 'solid') {
     return paint.opacity != null ? { ...solid(paint.color), opacity: paint.opacity } : solid(paint.color);
   }
+  // A held gradient's coordinates are the document's, where a scene node holds a paint in its document's space too.
+  if (paint.held) return paint.paint;
   return fillInBoxFrame(paint.paint, box);
 }
 

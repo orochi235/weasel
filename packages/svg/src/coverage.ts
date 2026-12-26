@@ -123,7 +123,7 @@ export const GROUP_STROKE_COVERAGE: Coverage<SvgStroke> = {
 };
 
 export const PAINT_COVERAGE: CoverageByKind<SvgPaint> = {
-  none: {}, solid: { color: 'kept', opacity: 'kept' }, gradient: { paint: 'kept' },
+  none: {}, solid: { color: 'kept', opacity: 'kept' }, gradient: { paint: 'kept', held: 'kept' },
 };
 
 /** A gradient's stop, as `gradientStops` writes it. */

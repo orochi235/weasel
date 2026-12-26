@@ -12,7 +12,7 @@ import { noteDropped } from './dropped';
 import { SMIL_TAGS } from './smilElement';
 import { ownOf } from './own';
 import { statedDashScale, withDashScale } from './statedLength';
-import { isNonUniform, paintThroughMatrix, strokeThroughMatrix } from './paintThroughMatrix';
+import { heldIn, heldStrokeIn, isNonUniform, paintThroughMatrix, strokeThroughMatrix } from './paintThroughMatrix';
 import type { GradientTable } from './readGradients';
 import { deriveStyle, styleValue, type StyleContext } from './cascade';
 import { SUPPORTED_LEAF_TAGS, lowerLeaf, shapeGeometry, storable, writtenBoxOf } from './lowerLeaf';
@@ -82,10 +82,10 @@ function parseShape(
   const evenodd = styleValue(leafStyle, 'fill-rule') === 'evenodd';
   noteUnbaked(el, evenodd && path.kind === 'polygon' ? { ...path, fillRule: 'evenodd' } : path);
   const nonScaling = isNonScalingStroke(el, 'shape');
-  const readOne = withOutlinedStroke(el, readStroke(leafStyle, gradients, onWarn, nonScaling, hasPrivateMarkers(el)));
+  const readOne = withOutlinedStroke(el, readStroke(leafStyle, gradients, onWarn, nonScaling, hasPrivateMarkers(el), true));
   const dashScale = dashScaleOf(el, tag, fontSizeOf(leafStyle), readOne, onWarn);
   const ownStroke = readOne && withDashScale(readOne, dashScale);
-  const ownFill = readPaint(leafStyle, 'fill', gradients, onWarn);
+  const ownFill = readPaint(leafStyle, 'fill', gradients, onWarn, true);
   const unbaked = unbakedOf(el, (m) => lowerLeaf(el, tag, m, quiet, fontSizeOf(leafStyle)), evenodd);
   // SVG strokes and paints the shape before the transforms, which stretch both with it: the frame keeps them.
   const framed = !unbaked && needsFrame({ fill: ownFill, stroke: ownStroke }, multiply(ctm, localTransform));
@@ -117,8 +117,9 @@ function parseShape(
   const box = () => writtenBoxOf(el, tag, fontSizeOf(leafStyle));
   const frame = framed ? baked : undefined;
   const warnOf = (paint: SvgPaint) => (frame && stretchesPaint(paint, frame) ? quiet : onWarn);
-  const fill = paintThroughMatrix(ownFill, baked, warnOf(ownFill), box);
-  const stroke = ownStroke && strokeThroughMatrix(ownStroke, baked, warnOf(ownStroke.paint), box);
+  const fill = heldIn(paintThroughMatrix(ownFill, baked, warnOf(ownFill), box), !!frame);
+  const carried = ownStroke && strokeThroughMatrix(ownStroke, baked, warnOf(ownStroke.paint), box);
+  const stroke = carried && heldStrokeIn(carried, !!frame);
   if (!frame && stroke && typeof stroke.width === 'number' && isNonUniform(baked)) {
     onWarn(`<${tag}> stroke sits under a skew or non-uniform scale; its width takes the uniform part only`);
   }

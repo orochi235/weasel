@@ -27,7 +27,7 @@ export function paintAttrs(
   includeOpacity = true,
 ): string[] {
   if (paint.kind === 'none') return [`${name}="none"`];
-  const out = [`${name}="${paint.kind === 'solid' ? escapeAttr(paint.color) : registry.ref(paint.paint)}"`];
+  const out = [`${name}="${paint.kind === 'solid' ? escapeAttr(paint.color) : registry.ref(paint.paint, paint.held)}"`];
   if (includeOpacity) out.push(...opacityAttr(`${name}-opacity`, svgPaintOpacity(paint)));
   return out;
 }

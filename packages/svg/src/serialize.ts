@@ -134,12 +134,12 @@ export function registerPaintServers(nodes: readonly SvgNode[], registry: PaintS
   for (const n of nodes) {
     if (n.kind === 'group') {
       if (n.clip) registry.clipId(n.clip);
-      if (n.fill?.kind === 'gradient' && !n.inherits?.fill) registry.register(n.fill.paint);
-      if (n.stroke?.paint.kind === 'gradient' && !n.inherits?.stroke) registry.register(n.stroke.paint.paint);
+      if (n.fill?.kind === 'gradient' && !n.inherits?.fill) registry.register(n.fill.paint, n.fill.held);
+      if (n.stroke?.paint.kind === 'gradient' && !n.inherits?.stroke) registry.register(n.stroke.paint.paint, n.stroke.paint.held);
       registerPaintServers(n.children, registry);
     } else if (n.kind === 'path') {
-      if (n.fill.kind === 'gradient') registry.register(n.fill.paint);
-      if (n.stroke && n.stroke.paint.kind === 'gradient') registry.register(n.stroke.paint.paint);
+      if (n.fill.kind === 'gradient') registry.register(n.fill.paint, n.fill.held);
+      if (n.stroke && n.stroke.paint.kind === 'gradient') registry.register(n.stroke.paint.paint, n.stroke.paint.held);
     } else if (n.kind === 'text') {
       // This pre-pass is load-bearing: `<defs>` is emitted before the body, so
       // a paint first seen while writing an element would be referenced by an

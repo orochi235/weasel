@@ -11,7 +11,7 @@
  */
 import { boundsOfPath, poseFrameOf, poseLinearOf, transformPath, type Path, type PoseLinear } from '@weasel-js/core';
 import { invert, multiply, transformPoint, translate, type Affine } from '@weasel-js/geom';
-import { isNonUniform, paintThroughMatrix, stretchesRadial, strokeThroughMatrix, uniformScaleOf } from './paintThroughMatrix';
+import { isNonUniform, heldIn, heldStrokeIn, paintThroughMatrix, stretchesRadial, strokeThroughMatrix, uniformScaleOf } from './paintThroughMatrix';
 import type { SvgDraftPose } from './draftPose';
 import type { Matrix, SvgPaint, SvgPathNode, SvgStroke } from './types';
 
@@ -47,8 +47,9 @@ export function storedFrameOf(world: Path, m: Affine): Affine | null {
   return multiply(translate(x - cx, y - cy), back);
 }
 
-/** Whether `m` makes an ellipse of `paint`'s circle, as it does a radial gradient's (`stretchesRadial`). */
-export const stretchesPaint = (paint: SvgPaint, m: Matrix): boolean => paint.kind === 'gradient' && stretchesRadial(paint.paint, m);
+/** Whether `m` makes an ellipse of `paint`'s circle, as it does a radial gradient's (`stretchesRadial`). A held
+ *  gradient is not stretched by its element's frame. */
+export const stretchesPaint = (paint: SvgPaint, m: Matrix): boolean => paint.kind === 'gradient' && !paint.held && stretchesRadial(paint.paint, m);
 
 /** Whether a path painted with `fill` and `stroke`, drawn under `m`, needs `m` kept as its frame: one with a
  *  stroke whose lengths scale with the drawing, or a radial gradient for either paint, under a skew or an
@@ -66,7 +67,7 @@ export interface PathContent {
 }
 
 /** `content` carried through `m`: its path, its fill, and its stroke as a group transform carries them, their
- *  lengths at `scale`. */
+ *  lengths at `scale`. A held gradient keeps its coordinates and takes `m` on in the map it holds. */
 function contentThrough(content: PathContent, m: Matrix, scale = uniformScaleOf(m)): PathContent {
   const box = () => boundsOfPath(content.path);
   return {
@@ -87,7 +88,11 @@ const backScaleOf = (frame: Matrix): number => 1 / uniformScaleOf(frame);
 export function withFrame(node: SvgPathNode, frame: Matrix): SvgPathNode {
   const { rotation: _r, frame: _f, ...rest } = node;
   const kept = needsFrame(node, frame);
-  return { ...rest, ...contentThrough(node, frame), ...(kept ? { frame } : {}) };
+  const content = contentThrough(node, frame);
+  // A held gradient is placed in the coordinates the path now has, which are the document's where it is framed.
+  const fill = heldIn(content.fill, kept);
+  const stroke = content.stroke && heldStrokeIn(content.stroke, kept);
+  return { ...rest, ...content, fill, ...(stroke ? { stroke } : {}), ...(kept ? { frame } : {}) };
 }
 
 /** `node`'s path, fill and stroke in its frame's own coordinates, where SVG draws them under the

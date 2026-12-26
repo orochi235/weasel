@@ -2,6 +2,7 @@ import { fillsOpenSubpaths, pathToD, splitByClosure } from '@weasel-js/geom';
 import { getPaintKind, nativeSvgKind } from '@weasel-js/paint-kinds';
 import { getMarker, isPatternPaint, markerKeyOf, markerOf } from '@weasel-js/core';
 import type { MarkerEntry, Paint, MarkerRef, Path } from '@weasel-js/core';
+import type { Matrix } from './types';
 import { deepEqual, escapeAttr } from '@weasel-js/registry';
 import { opaqueHexOfBytes, tryParseColor } from '@weasel-js/paint';
 import { gradientXml, usesRampAttrs } from './gradients';
@@ -59,7 +60,14 @@ export class PaintServerRegistry {
   private clips: Path[] = [];
   private clipIds = new Map<Path, string>();
 
-  register(paint: Paint): string {
+  // A held gradient's def per paint and the map it is held under (`SvgPaint.held`), and that map by def.
+  private heldKeys = new Map<Paint, Map<string, Paint>>();
+  private heldOf = new Map<Paint, Matrix>();
+
+  /** The def `paint` is written as, under `held` where it is held: a def of its own per map it is held under, which
+   *  its `gradientTransform` writes. */
+  register(paint: Paint, held?: Matrix): string {
+    if (held) return this.register(this.heldKeyOf(paint, held));
     const existing = this.byPaint.get(paint);
     if (existing) return existing;
     const id = this.mintId(isPatternPaint(paint) ? 'pat' : 'grad', 'paint');
@@ -75,8 +83,8 @@ export class PaintServerRegistry {
    * the reference takes the fallback instead of dropping the fill, which is
    * the difference between a flat shape and a vanished one.
    */
-  ref(paint: Paint): string {
-    const id = this.register(paint);
+  ref(paint: Paint, held?: Matrix): string {
+    const id = this.register(paint, held);
     if (hasNativeSvgForm(paint)) return `url(#${id})`;
     return `url(#${id}) ${paintFallback(paint)}`;
   }
@@ -89,7 +97,7 @@ export class PaintServerRegistry {
   /** Whether any registered paint serializes outside SVG's own vocabulary, so
    *  the root has to declare {@link WEASEL_NS}. */
   usesPrivateNamespace(): boolean {
-    return this.order.some((paint) => !hasNativeSvgForm(paint) || usesRampAttrs(paint))
+    return this.order.some((paint) => !hasNativeSvgForm(paint) || usesRampAttrs(paint)) || this.heldOf.size > 0
       // A marker def is read back as a kit marker only from a document declaring the namespace.
       || this.privateAttrs || this.markers.size > 0;
   }
@@ -146,6 +154,18 @@ export class PaintServerRegistry {
     return id;
   }
 
+  /** The key a held `paint` is registered under: one per paint and map, the same object each time it is asked. */
+  private heldKeyOf(paint: Paint, held: Matrix): Paint {
+    const byMap = this.heldKeys.get(paint) ?? this.heldKeys.set(paint, new Map()).get(paint)!;
+    const at = held.join(' ');
+    const known = byMap.get(at);
+    if (known) return known;
+    const key = { ...paint } as Paint;
+    byMap.set(at, key);
+    this.heldOf.set(key, held);
+    return key;
+  }
+
   /** Emit `<defs>...</defs>` XML for every registered paint server, marker
    *  and clip path. */
   toDefsXml(onWarn?: (m: string) => void): string {
@@ -154,7 +174,7 @@ export class PaintServerRegistry {
     }
     const parts: string[] = ['<defs>'];
     for (const paint of this.order) {
-      parts.push(paintServerXml(this.byPaint.get(paint)!, paint, onWarn));
+      parts.push(paintServerXml(this.byPaint.get(paint)!, paint, onWarn, this.heldOf.get(paint)));
     }
     for (const [id, def] of this.markers) {
       const { entry } = def;
@@ -189,7 +209,8 @@ export class PaintServerRegistry {
  *  override of a built-in kind exports as it renders. The referencing element
  *  already carries `fill="url(#id)"`, so a silent omission is a dangling
  *  reference and the shape vanishes in a viewer. */
-function paintServerXml(id: string, paint: Paint, onWarn?: (m: string) => void): string {
+function paintServerXml(id: string, paint: Paint, onWarn?: (m: string) => void, held?: Matrix): string {
+  if (held) return gradientXml(id, paint, held);
   const kind = getPaintKind(paint.kind);
   const custom = kind?.toSvg?.(id, paint);
   if (custom) return custom;

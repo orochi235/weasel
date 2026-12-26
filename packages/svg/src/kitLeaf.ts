@@ -159,9 +159,12 @@ function leafOnOutline(outline: Path, data: Pick<SvgKitLeafData, 'fill' | 'strok
   const frame = (poseLinearOf(pose) || (pose.rotation && held)) && poseFrameOf(pose);
   const moved = (p: SvgPaint): SvgPaint => (heldStill(p) ? { kind: 'none' } : p);
   if (frame && needsFrame({ fill: moved(node.fill), stroke: stroke && { ...stroke, paint: moved(stroke.paint) } }, frame)) {
-    // SVG strokes and paints the path before the frame, so both stretch with it as the canvas draws them.
+    // SVG strokes and paints the path before the frame, so both stretch with it as the canvas draws them. A paint
+    // placed in the document's space is held there, its coordinates kept, so the frame stretches it no more than
+    // the canvas does.
     const back = invert(frame)!;
-    const inFrame = (p: SvgPaint): SvgPaint => (heldStill(p) ? paintThroughMatrix(p, back) : p);
+    const inFrame = (p: SvgPaint): SvgPaint => (!heldStill(p) ? p
+      : p.kind === 'gradient' && HOLDABLE.has(p.paint.kind) ? { ...p, held: back } : paintThroughMatrix(p, back));
     return withFrame({
       ...node, path: stroke?.trim ? asPolygonPath(node.path) : node.path, fill: inFrame(node.fill),
       ...(stroke ? { stroke: { ...stroke, paint: inFrame(stroke.paint) } } : {}),
@@ -181,6 +184,9 @@ function leafOnOutline(outline: Path, data: Pick<SvgKitLeafData, 'fill' | 'strok
   } else if (pose.rotation) node.rotation = pose.rotation;
   return node;
 }
+
+/** The paint kinds a def can hold in the document's space under a frame, by its `gradientTransform`. */
+const HOLDABLE = new Set(['linear-gradient', 'radial-gradient', 'conic-gradient']);
 
 const heldStill = (paint: SvgPaint): boolean => paint.kind === 'gradient' && inDocumentSpace(paint.paint);
 

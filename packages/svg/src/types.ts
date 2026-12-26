@@ -40,7 +40,15 @@ export const IDENTITY_MATRIX: Matrix = identity();
 export type SvgPaint =
   | { kind: 'none' }
   | { kind: 'solid'; color: string; opacity?: number }
-  | { kind: 'gradient'; paint: Paint };
+  | {
+    kind: 'gradient';
+    paint: Paint;
+    /** A gradient held in the document's space while its element is drawn under a frame (`SvgPathNode.frame`):
+     *  the map from its coordinates into the element's, which the frame does not stretch. The identity on a framed
+     *  node, whose content is in the document's coordinates; the frame's inverse where the element is written
+     *  under it, as a `gradientTransform` on a def marked `wzl:held`. */
+    held?: Matrix;
+  };
 
 /** Stroke description: a paint plus structural line parameters. */
 export interface SvgStroke {
