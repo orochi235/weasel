@@ -100,10 +100,13 @@ export function colorIndexOf(scene: StoatScene, id: NodeId): number {
   return isSolidPaint(paint) ? BOX_COLORS.indexOf(paint.color) : -1;
 }
 
-/** The box's stored data with its fill replaced by `color`, or undefined when it is gone, locked, or already has it. */
+/** The box's stored data with its fill recolored to `color`, or undefined when it is gone, locked, or already has it.
+ *  A palette color says nothing of opacity, so the fill keeps the opacity it had, as the kit's color-only edit does. */
 export function boxWithColor(scene: StoatScene, id: NodeId, color: string | undefined): StoatData | undefined {
   const data = scene.get(id)?.data;
   if (color === undefined || data?.role !== 'box' || scene.isLocked(id)) return undefined;
-  if (isSolidPaint(data.fill.paint) && data.fill.paint.color === color) return undefined;
-  return { ...data, fill: { paint: { color } } };
+  const paint = data.fill.paint;
+  if (isSolidPaint(paint) && paint.color === color) return undefined;
+  const opacity = (paint as { opacity?: number } | undefined)?.opacity;
+  return { ...data, fill: { paint: opacity === undefined ? { color } : { color, opacity } } };
 }
