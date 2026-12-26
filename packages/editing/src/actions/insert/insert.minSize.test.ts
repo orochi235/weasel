@@ -54,6 +54,14 @@ describe('insertShape — a minimum size', () => {
     expect(extras).toMatchObject({ rotation: 0, radius: expect.closeTo(48 / Math.sqrt(3), 4) });
   });
 
+  it('keeps the exact end, and its landing, on axes that already meet the minimum', () => {
+    const landings = { start: 'a', end: 'b' };
+    const got = insertShape({ kind: 'rect', minSize: { width: 20, height: 20 } },
+      { shaped: { start: { x: 100.1, y: 0 }, current: { x: 0.1, y: 50 } }, altHeld: false, landings }, null, 0);
+    expect(got.ends.end).toEqual({ x: 0.1, y: 50 });
+    expect(got.ends.landings).toEqual(landings);
+  });
+
   it('leaves a line alone, which has no area to hold', () => {
     expect(shape({ kind: 'line', minSize: MIN }, { x: 0, y: 0 }, { x: 4, y: 0 }).bounds)
       .toEqual({ x: 0, y: 0, width: 4, height: 0 });

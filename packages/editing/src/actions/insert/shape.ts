@@ -43,11 +43,16 @@ function reachMinimum(
 ): InsertPoint {
   // A center drag makes a box twice its reach.
   const k = mode === 'center' ? 0.5 : 1;
-  const reach = (d: number, m: number) => (Math.abs(d) >= m * k ? d : (d < 0 ? -1 : 1) * m * k);
+  // An axis that already meets the minimum keeps its exact coordinate: rebuilt as start plus the difference it can
+  // come out a rounding off, and a snap's landing is looked up by the exact point.
+  const reach = (from: number, to: number, m: number) => {
+    const d = to - from;
+    return Math.abs(d) >= m * k ? to : from + (d < 0 ? -1 : 1) * m * k;
+  };
   return {
     ...current,
-    x: start.x + reach(current.x - start.x, min.width),
-    y: start.y + reach(current.y - start.y, min.height),
+    x: reach(start.x, current.x, min.width),
+    y: reach(start.y, current.y, min.height),
   };
 }
 
