@@ -1,5 +1,6 @@
 import { afterEach, describe, it, expect, onTestFinished, vi } from 'vitest';
 import { DOUBLE_CLICK_MAX_MS, DRAG_THRESHOLD_PX, key } from '@weasel-js/gestures';
+import { MENU_AFTER_RELEASE_MS } from '../interactions/dispatcher/channels/nativeMenus';
 import { captureGesture } from './captureGesture';
 
 const fire = (type: string, init: PointerEventInit = {}): PointerEvent => {
@@ -618,6 +619,76 @@ describe('the key captureGesture settles on', () => {
       send('keyup', settling);
       expect(send('keydown', { ...settling, repeat: true })).toBe(false);
     }
+  });
+
+  it('keeps its keyup from the page, but not the keyup of a Cmd standing in for one', async () => {
+    const early: string[] = [];
+    const earlier = (e: Event): void => { early.push((e as KeyboardEvent).key); };
+    window.addEventListener('keyup', earlier, true);
+    onTestFinished(() => { window.removeEventListener('keyup', earlier, true); });
+    const button = document.body.appendChild(document.createElement('button'));
+    onTestFinished(() => { button.remove(); });
+    const late: string[] = [];
+    button.addEventListener('keyup', (e) => { late.push(e.key); });
+    const up = (init: KeyboardEventInit): boolean => {
+      const e = new KeyboardEvent('keyup', { bubbles: true, cancelable: true, ...init });
+      button.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    button.focus();
+    for (const settling of [{ key: ' ', code: 'Space' }, { key: 'Escape', code: 'Escape' }]) {
+      const got = captureGesture(window, { kinds: ['key'] });
+      button.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...settling }));
+      await got;
+      expect(up(settling)).toBe(true);
+    }
+    expect(late).toEqual([]);
+    // A listener the window had before the capture still hears it, and releases its key.
+    expect(early).toEqual([' ', 'Escape']);
+
+    const cmd = captureGesture(window, { kinds: ['key'] });
+    send('keydown', a);
+    await cmd;
+    send('keydown', { key: 'Meta', code: 'MetaLeft', metaKey: true });
+    expect(up({ key: 'Meta', code: 'MetaLeft' })).toBe(false);
+    expect(late).toEqual(['Meta']);
+  });
+
+  it("keeps the menu a captured menu key raises from the page, at its keydown or just after its keyup", async () => {
+    const menu = (): boolean => {
+      const e = new PointerEvent('contextmenu', { bubbles: true, cancelable: true, pointerId: -1, pointerType: '' });
+      window.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    const menuKey = { key: 'ContextMenu', code: 'ContextMenu' };
+    const atDown = captureGesture(window, { kinds: ['key'] });
+    send('keydown', menuKey);
+    expect(await atDown).toEqual(key('ContextMenu'));
+    expect(menu()).toBe(true);
+    expect(menu()).toBe(false);
+    send('keyup', menuKey);
+
+    vi.useFakeTimers();
+    const shiftF10 = { key: 'F10', code: 'F10', shiftKey: true };
+    const atUp = captureGesture(window, { kinds: ['key'] });
+    send('keydown', shiftF10);
+    expect(await atUp).toEqual(key('Shift+F10'));
+    expect(send('keyup', shiftF10)).toBe(true);
+    expect(menu()).toBe(true);
+
+    // Waited for only so long after the keyup, and only until the next key.
+    const late = captureGesture(window, { kinds: ['key'] });
+    send('keydown', menuKey);
+    await late;
+    send('keyup', menuKey);
+    vi.advanceTimersByTime(MENU_AFTER_RELEASE_MS);
+    expect(menu()).toBe(false);
+    const next = captureGesture(window, { kinds: ['key'] });
+    send('keydown', menuKey);
+    await next;
+    send('keydown', { key: 'b', code: 'KeyB' });
+    expect(menu()).toBe(false);
+    send('keyup', menuKey);
   });
 
   it('is let go when its keyup was missed: at a fresh press, a blur, or the keyup of a Cmd held meanwhile', async () => {

@@ -300,7 +300,8 @@ the kit settings.
 - **What it takes is kept from the page** (`preventDefault` and `stopImmediatePropagation`, in the capture phase), so no
   other listener on `target` hears it but a capture-phase one added before the capture: the
   `click`, `auxclick`, `dblclick`, and `contextmenu` a browser follows a press with, and the rest of a press,
-  or the autorepeat of the key, still held when it settles. A back or forward button's press, and a click made by
+  or of the key's press, still to come when it settles: the key's autorepeat, its keyup, and, for a key that opens
+  a menu (ContextMenu, Shift+F10), the `contextmenu` the browser raises for it. A back or forward button's press, and a click made by
   a key or a script, go to the page. It leaves the pointer alone when no pointer kind is asked for, and keys other than
   Escape when no key kind is.
 
@@ -308,7 +309,7 @@ the kit settings.
 
 `packages/routing/src/keymaps/`: `index.ts`, `keymapStack.ts`, `createKeymapContribution.ts`, `describeKeymap.ts`,
 `useInnermostKeymap.ts`, `useOpenKeymap.ts`, `captureGesture.ts`, `captureKey.ts`, `capturePointer.ts`, `capturePresses.ts`,
-`guardRepeats.ts`, and `captureSpec.ts`; `packages/routing/src/interactions/dispatcher/`: `channels/keymapKeys.ts`, `channels/keyboard.ts`
+`guardKeyPress.ts`, and `captureSpec.ts`; `packages/routing/src/interactions/dispatcher/`: `channels/keymapKeys.ts`, `channels/keyboard.ts`
 (autorepeat, AltGr), `keymapRoute.ts`, `dispatcher.ts` (the passes), `walk.ts` (`keymapPass`), `dispatcherApi.ts`,
 `attachInput.ts` (`closeAll`), and `useGestureDispatcher.tsx` (the stack and `leaderUnbound`);
 `packages/routing/src/contributions/types.ts`, `eligibility.ts`, and `useContributions.ts` (overlays);

@@ -2,7 +2,7 @@ import { chordKey, isApplePlatform, type ChordSource, type EventModifiers } from
 import { imeKey } from '@weasel-js/ui-input';
 import { typedWithAltGraph } from '../interactions/keyHelpers';
 import { capturePointer, type CaptureThresholds, type PointerCapture } from './capturePointer';
-import { guardRepeats } from './guardRepeats';
+import { guardKeyPress } from './guardKeyPress';
 import { specOf, take, type CaptureKind, type CapturedSpec } from './captureSpec';
 
 export type { CaptureKind, CapturedSpec } from './captureSpec';
@@ -61,8 +61,8 @@ function chordOf(k: KeyboardEvent): ChordSource & EventModifiers {
  * (`chordKey`), less the Ctrl and Alt of a character AltGr typed. Escape, or
  * an abort, resolves `null`. What it takes is `preventDefault`ed and stopped,
  * the click a browser follows a press with included, and the rest of a press,
- * or the autorepeat of the key, still held when it settles, so nothing else
- * acts on it. A press of the mouse's back or forward button, and a click made
+ * or of the key's press (its autorepeat, its keyup, and the menu a menu key
+ * raises), still to come when it settles, so nothing else acts on it. A press of the mouse's back or forward button, and a click made
  * by a key or a script, are left to the page. The pointer
  * is left alone when no pointer kind is asked for, and keys other than Escape
  * when no key kind is.
@@ -87,14 +87,14 @@ export function captureGesture(target: EventTarget, opts: CaptureGestureOptions 
       if (settled) return;
       settled = true;
       capture?.stop();
-      repeats.settle();
+      keyPress.settle();
       opts.signal?.removeEventListener('abort', onAbort);
       for (const [type, fn] of listeners) target.removeEventListener(type, fn, true);
       resolve(spec);
     };
     const onAbort = (): void => { done(null); };
 
-    const repeats = guardRepeats(target);
+    const keyPress = guardKeyPress(target);
     opts.signal?.addEventListener('abort', onAbort);
     listen('keydown', (e) => {
       const k = e as KeyboardEvent;
@@ -111,7 +111,7 @@ export function captureGesture(target: EventTarget, opts: CaptureGestureOptions 
       const escape = k.key === 'Escape' && !k.metaKey && !k.ctrlKey && !k.altKey && !k.shiftKey;
       if (!escape && !keyKind) return;
       take(k);
-      repeats.hold(k);
+      keyPress.hold(k);
       done(escape || !keyKind ? null : { ...specOf(keyKind, chord, apple), key: typed });
     });
     if (pointer) capture = capturePointer(target, kinds, apple, opts, listen, done);
