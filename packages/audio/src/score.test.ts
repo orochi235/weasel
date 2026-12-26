@@ -241,3 +241,108 @@ describe('createScore on a disposed engine', () => {
     expect(score.isPlaying()).toBe(false);
   });
 });
+
+describe('createScore, a stall inside a bar already reported', () => {
+  // Investigation is 100 bpm, 150 ms steps: an eighth-note ostinato two steps long, a bass on steps 0 and 8.
+  const STEP = 150;
+  /** Let steps up to `bookedTo` book, then stall so the next step fires 200 ms late: two steps skipped. */
+  const stall = async (h: Awaited<ReturnType<typeof engineHarness>>, bookedTo: number) => {
+    await h.run(bookedTo * STEP - h.engine.now());
+    h.ctx._advance((bookedTo + 1) * STEP + 200 - h.engine.now());
+    h.timers.fire();
+    await h.flush();
+  };
+  const startsAt = (h: Awaited<ReturnType<typeof engineHarness>>, ms: number) => h.starts().filter((t) => t === ms).length;
+
+  it('sounds the note begun on a skipped step and still held, from the step resumed on', async () => {
+    const h = await engineHarness();
+    createScore(h.engine, { mood: home('investigation') }).start(0);
+    // Steps 0..2 booked; step 3 fires late, the player resumes on step 5. The note of step 4 is held to step 6.
+    await stall(h, 2);
+    expect(startsAt(h, 5 * STEP)).toBe(1);
+  });
+
+  it('leaves a bass begun on a step already booked where it is, so it is not doubled', async () => {
+    const h = await engineHarness();
+    createScore(h.engine, { mood: home('investigation') }).start(0);
+    // Bar 2 has built its bass. Steps 0..2 of bar 2 booked; the player resumes on step 5 of it.
+    await stall(h, 32 + 2);
+    // Only the ostinato note of step 4 moves to step 5; the bass of step 0 is still sounding.
+    expect(startsAt(h, (32 + 5) * STEP)).toBe(1);
+  });
+
+  it('recovers each of two stalls in one bar, moving nothing booked before the second', async () => {
+    const h = await engineHarness();
+    createScore(h.engine, { mood: home('investigation') }).start(0);
+    await stall(h, 2);
+    expect(startsAt(h, 5 * STEP)).toBe(1);
+    await stall(h, 6);
+    // The note of step 8 moves to step 9; the one moved to step 5 before is not booked again.
+    expect(startsAt(h, 9 * STEP)).toBe(1);
+    expect(startsAt(h, 5 * STEP)).toBe(1);
+  });
+});
+
+describe('createScore, which bar a mood reaches', () => {
+  it('keeps bar 0 on the mood start found when the mood is set in the same task, and lands it on bar 1', async () => {
+    const { engine, run } = await engineHarness();
+    const seen: string[] = [];
+    const score = createScore(engine, { mood: home('dread'), onBar: (state) => seen.push(state.cue.name) });
+    score.start();
+    score.setMood(home('urgency'));
+    await run(4100);
+    expect(seen).toEqual(['dread', 'urgency']);
+  });
+
+  it('lands a mood set inside the lookahead before a bar line, after that bar is booked, on the bar after', async () => {
+    const { engine, run } = await engineHarness();
+    const seen: string[] = [];
+    const score = createScore(engine, { mood: home('dread'), onBar: (state) => seen.push(state.cue.name) });
+    score.start(0);
+    // Bar 1's line is at 4000; its first step is booked by the pass at 3900.
+    await run(3960);
+    expect(seen).toEqual(['dread', 'dread']);
+    score.setMood(home('wonder'));
+    await run(4100);
+    expect(seen).toEqual(['dread', 'dread', 'wonder']);
+  });
+
+  it('gives the bar a stall resumes on the new mood when the stall skipped bar 0 whole', async () => {
+    const { ctx, engine, run } = await engineHarness();
+    const seen: string[] = [];
+    const score = createScore(engine, { mood: home('dread'), onBar: (state) => seen.push(state.cue.name) });
+    score.start();
+    score.setMood(home('wonder'));
+    ctx._advance(4500);
+    await run(100);
+    expect(seen).toEqual(['wonder']);
+  });
+});
+
+describe('createScore, a start it refuses', () => {
+  it('throws on a start time that is not finite, keeping the last bar booked', async () => {
+    const { engine, run } = await engineHarness();
+    const score = createScore(engine, { mood: home('urgency') });
+    score.start(0);
+    await run(2 * URGENT_BAR);
+    score.stop();
+    const before = score.state();
+    expect(before.bar).toBeGreaterThan(0);
+    expect(() => score.start(Number.NaN)).toThrow(RangeError);
+    expect(score.state()).toEqual(before);
+    expect(score.isPlaying()).toBe(false);
+  });
+
+  it('does nothing on a disposed engine, keeping the last bar booked', async () => {
+    const { engine, run } = await engineHarness();
+    const score = createScore(engine, { mood: home('urgency') });
+    score.start(0);
+    await run(2 * URGENT_BAR);
+    score.stop();
+    const before = score.state();
+    engine.dispose();
+    score.start(0);
+    expect(score.state()).toEqual(before);
+    expect(score.isPlaying()).toBe(false);
+  });
+});
