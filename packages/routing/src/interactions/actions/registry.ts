@@ -147,13 +147,10 @@ export interface ActionsRegistry {
 
 // ─── Registration-time validation ─────────────────────────────────────────
 
-/** Validate that `id` is usable as an action id in the route grammar.
- *  Rejects ids that start with a reserved sigil (would shadow future
- *  grammar extensions) and ids that collide with phase keywords (would
- *  parse as the bare-phase shorthand). Mirrors `defineTool`'s tool-id
- *  validation. */
+/** Validate that `id` is usable as an action id: not empty, no reserved sigil first, not a phase keyword
+ *  (`reservedIdProblem`). That is the reserved part of a tool id's rule; an action id is not a channel, so a phase
+ *  list's delimiters are its own. */
 export function validateActionId(id: string): void {
-  // The reserved part of a channel id's rule; an action id is not a channel, so a phase-list delimiter is its own.
   const problem = reservedIdProblem(id);
   if (problem !== undefined) throw new Error(`weasel: action id "${id}" ${problem}`);
 }
