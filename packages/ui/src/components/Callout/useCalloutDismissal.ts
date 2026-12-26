@@ -90,14 +90,16 @@ export function useCalloutDismissal(options: CalloutDismissalOptions): CalloutDi
   useEffect(() => {
     if (modal || !isOpen || !popover) return;
     const doc = popover.ownerDocument;
-    const ends = new Set<() => void>();
+    // The stop of each pointer's press in progress, by pointer.
+    const presses = new Map<number, () => void>();
     const down = (e: PointerEvent) => {
       const pressed = { event: e, target: e.composedPath()[0] ?? e.target, closes: closes.current };
       const stop = onPointerEnd(e, (end) => {
-        ends.delete(stop);
+        if (presses.get(e.pointerId) === stop) presses.delete(e.pointerId);
         if (end?.type === 'pointerup') release(pressed);
       });
-      ends.add(stop);
+      presses.get(e.pointerId)?.();
+      presses.set(e.pointerId, stop);
     };
     // On the press's own release, after React has dispatched the press, so it is known to be in the callout's tree
     // or not. A press canceled, or one whose release the document never saw, closes nothing.
@@ -112,8 +114,8 @@ export function useCalloutDismissal(options: CalloutDismissalOptions): CalloutDi
     doc.addEventListener('pointerdown', down, true);
     return () => {
       doc.removeEventListener('pointerdown', down, true);
-      for (const stop of ends) stop();
-      ends.clear();
+      for (const stop of presses.values()) stop();
+      presses.clear();
     };
   }, [modal, isOpen, popover, latest, latestWatched]);
 
