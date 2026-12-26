@@ -267,19 +267,35 @@ describe('a draw', () => {
     ]);
   });
 
-  it('reads an instanced attribute by instance, and the whole buffer where its indices are unknown', () => {
+  /** Two uploads, of one vertex each, to the first two slots of a buffer that attribute 0 reads with `divisor`. */
+  function twoSlots(divisor: number) {
     const recorder = createGLRecorder();
     const { gl } = recorder;
     gl.bindVertexArray(gl.createVertexArray());
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 0, 0);
-    gl.vertexAttribDivisor(1, 1);
-    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.vertexAttribDivisor(0, divisor);
+    gl.enableVertexAttribArray(0);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, floats(1, 1));
     gl.bufferSubData(gl.ARRAY_BUFFER, 8, floats(2, 2));
+    const given = () => recorder.calls.flatMap((call) => {
+      const draw = recordedDraw(call);
+      return draw ? [draw.uploads.map((u) => [...u])] : [];
+    });
+    return { gl, given };
+  }
+
+  it('reads an instanced attribute by instance, whatever vertices it draws', () => {
+    const { gl, given } = twoSlots(1);
     gl.drawArraysInstanced(gl.TRIANGLES, 100, 3, 1);
-    gl.drawElementsInstanced(gl.TRIANGLES, 3, gl.UNSIGNED_SHORT, 0, 1);
-    expect(recorder.calls.flatMap((call) => recordedDraw(call)?.uploads.map((u) => [...u]) ?? [])).toEqual([[1, 1], [2, 2]]);
+    gl.drawElementsInstanced(gl.TRIANGLES, 3, gl.UNSIGNED_SHORT, 0, 2);
+    expect(given()).toEqual([[[1, 1]], [[2, 2]]]);
+  });
+
+  it('reads the whole buffer where its indices are unknown', () => {
+    const { gl, given } = twoSlots(0);
+    gl.drawElements(gl.TRIANGLES, 3, gl.UNSIGNED_SHORT, 0);
+    expect(given()).toEqual([[[1, 1], [2, 2]]]);
   });
 
   it('keeps the index bytes across a reset, and forgets them with the buffer', () => {
