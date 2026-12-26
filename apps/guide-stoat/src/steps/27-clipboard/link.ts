@@ -49,6 +49,12 @@ function endsOf([from, to]: readonly End[]): [At, At] | null {
   return a.share + b.share < 1 ? [a.at, b.at] : null;
 }
 
+/** Whether a link between boxes at these two poses, in one frame, has a line to draw: boxes that touch or overlap
+ *  leave it none, and a link written between them would be neither drawn nor picked. */
+export function linkDraws(from: RectPose, to: RectPose): boolean {
+  return endsOf([{ pose: from }, { pose: to }]) !== null;
+}
+
 /** A link's `derivePath`: the line the kit's painter draws and a press picks. `null` draws nothing. */
 export function linkPath(_link: unknown, ends: readonly End[]): Path | null {
   const line = endsOf(ends);

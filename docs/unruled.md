@@ -9996,3 +9996,13 @@ Calls the lanes made without a ruling:
   deep 0.032 → 0.050 and 0.035 → 0.053 ms (+50%, the ancestor climb itself); 100 readers of a container 0.021 → 0.039
   ms, now reaching 40 nodes rather than 20; a 1000-child group drag 0.145 → 0.159 ms. The added ~0.02 ms a frame is
   kept: skipping it needs a cache of which sources have descendants, kept true across every structural edit.
+
+## Audit scour fix 1985 (2026-12-26): Chapter 30's connect drag
+
+- 2026-12-26 (the ruling's direction, scour fix 1985): a connect drag in Chapter 30 let go outside the canvas it began
+  on links nothing, though the world point there may lie over a box: the box is clipped from view at that point, so
+  linking it is the less correct behavior (`apps.guide-stoat.src.steps.30-kit_2` D20). A release with no client point,
+  or a drag with no input surface, counts as inside.
+- 2026-12-26 (the ruling's direction, scour fix 1985): a connect drag in Chapter 30 whose source became locked or hidden
+  mid-drag links nothing at the release, since the kit gives a locked node no selection chrome and the handle the drag
+  came from is gone (`apps.guide-stoat.src.steps.30-kit_2` D26). Chapter 36 does not check either of these yet.
