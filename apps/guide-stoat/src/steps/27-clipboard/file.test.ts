@@ -72,3 +72,30 @@ it('still loads the first file when a second picker is canceled', async () => {
   expect(await first).toBe('Opened only.json, history restored');
   expect(boxCount(scene)).toBe(2);
 });
+
+it('says a document loaded only once it is in the scene, even when its history then fails', async () => {
+  const scene = sceneOf();
+  const loaded = vi.fn();
+  expect(await openFromFile(scene, loaded)).toBe('Nothing opened');
+  disk.picks.push(new File(['not json'], 'bad.json'));
+  expect(await openFromFile(scene, loaded)).toMatch(/^Could not open bad\.json/);
+  const slow = queueFile('slow.json', 3);
+  const quick = queueFile('quick.json', 1);
+  const first = openFromFile(scene, loaded);
+  const second = openFromFile(scene, loaded);
+  quick.read();
+  await second;
+  slow.read();
+  await first;
+  expect(loaded).toHaveBeenCalledTimes(1);
+  const saved = sceneOf();
+  const id = saved.add({ kind: 'mark', layer: 'boxes', pose: { x: 0, y: 0, width: 10, height: 10 }, data: box });
+  saved.remove(id);
+  const doc = JSON.parse(JSON.stringify(encodeSceneDocument(saved))) as {
+    history: { history: { undoStack: { baseOps: { args?: unknown }[] }[] } };
+  };
+  delete doc.history.history.undoStack[0].baseOps[0].args;
+  disk.picks.push(new File([JSON.stringify(doc)], 'broken-history.json'));
+  expect(await openFromFile(scene, loaded)).toMatch(/without its history/);
+  expect(loaded).toHaveBeenCalledTimes(2);
+});
