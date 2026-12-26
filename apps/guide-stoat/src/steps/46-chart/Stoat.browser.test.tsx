@@ -87,12 +87,14 @@ function atHome() {
   const history = () => within(view.getByRole('listbox', { name: 'History', hidden: true }));
   const entries = () => history().queryAllByRole('option', { hidden: true }).map((option) => option.textContent);
   const color = (at: At) => colorAt(canvas, at);
-  /** Pans the main canvas with the wheel, `deltaX` CSS pixels a notch, `notches` times. */
-  const pan = (deltaX: number, notches: number) => {
+  /** Pans the main canvas with the wheel, `deltaX` CSS pixels a notch, `notches` times, with a pause between notches
+   *  as a real wheel leaves: fifty sent at once moved the view barely a page. */
+  const pan = async (deltaX: number, notches: number) => {
     for (let i = 0; i < notches; i++) {
       canvas.dispatchEvent(new WheelEvent('wheel', {
         bubbles: true, cancelable: true, deltaX, deltaY: 0, deltaMode: 0, clientX: rect.left + 100, clientY: rect.top + 100,
       }));
+      await pause(50);
     }
   };
   /** Whether any of `wanted`, as `#rrggbb`, is painted anywhere on the canvas. */
@@ -174,9 +176,9 @@ it('pans the main canvas to a box far off the pages, and around the pages of a d
   const content = ['#9ecae1', '#fcbba1'];
   const empty = atHome();
   // Far left, then far right: the pages stay in reach.
-  empty.pan(-400, 50);
+  await empty.pan(-1000, 8);
   await expect.poll(() => empty.shows(...content)).toBe(true);
-  empty.pan(400, 50);
+  await empty.pan(1000, 8);
   await expect.poll(() => empty.shows(...content)).toBe(true);
   cleanup();
   await pause(50);
@@ -197,7 +199,7 @@ it('pans the main canvas to a box far off the pages, and around the pages of a d
   const { pan, shows } = atHome();
   await expect.poll(() => shows(content[0]!)).toBe(true);
   expect(shows(far)).toBe(false);
-  pan(400, 50);
+  await pan(1000, 8);
   // Past the pages, which a view held to them would never leave, and on to the box.
   await expect.poll(() => shows(...content), SOON).toBe(false);
   await expect.poll(() => shows(far), SOON).toBe(true);
