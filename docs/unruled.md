@@ -15,6 +15,11 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   its type, `AutoResolverConfig`, says so: `Object.prototype`'s names are declared `unknown`, so `c.hasOwnProperty('x')`
   is a compile error while `Object.hasOwn`, `in` and reads work; a resolver typed `Record<string, unknown>` is still
   accepted (`labkit.config.auto` D38).
+- 2026-12-26 (the ruling's direction, scour fix 1920): `applyConfigWrite` reads an ignored `AUTO` as the value not
+  mentioning it. An `AUTO` entry of a written list takes the entry held at its index, and where the held list has no
+  such index the entry is left out, so neither a symbol nor `undefined` lands in the list; a record's key with nothing
+  held stays absent; and a value holding nothing but sentinels pins nothing and writes nothing, as `AUTO` at each leaf
+  would (D25, D28, D29, D35).
 
 ## Audit scour fix 1866 (2026-12-25): the outline parser and machine fonts
 

@@ -17,7 +17,8 @@ import {
 import { type LeafContext, sourceLeafContext } from '@weasel-js/ui/components/PrefsSource';
 import type { ReactNode } from 'react';
 import { useMemo } from 'react';
-import { applyConfigWrite, resolveAutoConfig } from '../config/autoConfig';
+import { resolveAutoConfig } from '../config/autoConfig';
+import { applyConfigWrite } from '../config/configWrite';
 import { configValueAt, isConfigPathUnder, withConfigValueAt } from '../config/path';
 import { isEncodedLeaf } from '../config/storedDefault';
 import type { ResolvedConfig } from '../config/types';

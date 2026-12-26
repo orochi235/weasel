@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { settingsConfig, settingsJson } from '../chrome/trialActions';
 import type { TrialChromeContext } from '../chrome/types';
 import { AUTO } from './auto';
-import { applyConfigWrite, resolveAutoConfig, startAutoPathsOf } from './autoConfig';
+import { resolveAutoConfig, startAutoPathsOf } from './autoConfig';
+import { applyConfigWrite } from './configWrite';
 import type { ConfigShape } from './types';
 import { f } from './builder';
 import { withOverValues } from './over';
@@ -491,5 +492,68 @@ describe('what a resolver reads of a config drawn over another schema', () => {
     };
     expect(instrument.seen).toBe(want);
     expect(panel.seen).toBe(want);
+  });
+});
+
+describe('applyConfigWrite, with sentinels nested in what it writes', () => {
+  const schema = resolveConfigSchema(
+    f.schema({
+      style: f
+        .object({ offset: f.object({ x: f.number(1), y: f.number(1) }) })
+        .auto(() => ({ offset: { x: 8, y: 9 } })),
+      camera: f.object({ position: f.object({ x: f.number(1), y: f.number(2) }) }).auto(),
+      group: f.group({ size: f.number(4) }),
+      list: f.list([1, 2], f.number(0)),
+    }),
+    [],
+  );
+
+  it('pins an object a field record is written into, an ignored field at what it showed', () => {
+    const config = { style: { offset: { x: 1, y: 1 } } };
+    const next = applyConfigWrite(schema, config, ['style'], 'style.offset', { x: 12, y: AUTO });
+    expect(next.autoPaths).toEqual([]);
+    expect(next.config).toEqual({ style: { offset: { x: 12, y: 9 } } });
+  });
+
+  it('seeds the object from what the trial shows, where it is given', () => {
+    const config = { style: { offset: { x: 1, y: 1 } } };
+    const shown = { style: { offset: { x: 5, y: 6 } } };
+    const next = applyConfigWrite(schema, config, ['style'], 'style.x', 3, shown);
+    expect(next.config).toEqual({ style: { offset: { x: 5, y: 6 }, x: 3 } });
+    const field = applyConfigWrite(schema, config, ['style'], 'style.offset.x', 12, shown);
+    expect(field.config).toEqual({ style: { offset: { x: 12, y: 6 } } });
+  });
+
+  it('leaves an auto object alone where all it is written is ignored sentinels', () => {
+    const config = { camera: { position: { x: 1, y: 2 } } };
+    for (const [path, value] of [
+      ['camera.position', { x: AUTO }],
+      ['camera', { position: { x: AUTO } }],
+      ['camera', { x: AUTO }],
+    ] as const) {
+      const next = applyConfigWrite(schema, config, ['camera'], path, value);
+      expect(next.autoPaths).toEqual(['camera']);
+      expect(next.config).toBe(config);
+    }
+  });
+
+  it('keeps a field it does not hold absent', () => {
+    const next = applyConfigWrite(schema, { group: { size: 4 } }, [], 'group', {
+      size: 8,
+      legacy: AUTO,
+    });
+    expect(next.config).toStrictEqual({ group: { size: 8 } });
+    expect(Object.hasOwn((next.config as { group: object }).group, 'legacy')).toBe(false);
+  });
+
+  it('reads an entry of a list as the entry held at its index, leaving out one with none', () => {
+    const config = { list: [1, 2] };
+    expect(applyConfigWrite(schema, config, [], 'list', [AUTO, 12]).config).toEqual({
+      list: [1, 12],
+    });
+    expect(applyConfigWrite(schema, config, [], 'list', [5, 6, AUTO]).config).toEqual({
+      list: [5, 6],
+    });
+    expect(applyConfigWrite(schema, config, [], 'list', [AUTO]).config).toBe(config);
   });
 });

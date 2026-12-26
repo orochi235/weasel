@@ -67,6 +67,7 @@ export function useTrialEdits({
     schema,
     mounted,
     marks: shownMarks ? annotations : null,
+    asRun,
   });
 
   // Marks are undone through weasel history, not through labkit's snapshot

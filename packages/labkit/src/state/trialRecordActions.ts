@@ -1,7 +1,7 @@
 import type { History } from '@weasel-js/core';
 import type { ColorModePreference } from '@weasel-js/theme';
 import type { ClockPosition } from '../clock/trialClock';
-import { applyConfigWrite } from '../config/autoConfig';
+import { applyConfigWrite } from '../config/configWrite';
 import { ownAt } from '../config/path';
 import { withColorMode, withSectionCollapsed, withSidebarWidth, withTitle } from './trialFields';
 import type { InstrumentHooks, LabStoreState, TrialRecord } from './types';
@@ -12,8 +12,9 @@ export interface TrialRecordActions {
   removeTrial: (id: string) => void;
   updateTrialState: <TS>(id: string, next: TS | ((prev: TS) => TS)) => void;
   /** Write one config value. `path` is dotted for a value nested under an
-   *  `f.group`, and the bare key for one at the root. */
-  updateTrialConfig: (id: string, path: string, value: unknown) => void;
+   *  `f.group`, and the bare key for one at the root. `shown` is the config as the trial shows it, resolved for it
+   *  with its reports over: an auto object the write pins is seeded from it (`applyConfigWrite`). */
+  updateTrialConfig: (id: string, path: string, value: unknown, shown?: unknown) => void;
   updateTrialView: (id: string, view: unknown) => void;
   updateTrialSidebarWidth: (id: string, width: number) => void;
   /** Set the color mode a trial's content is drawn in. `'auto'` returns it to the lab's. */
@@ -61,7 +62,7 @@ export function trialRecordActions(
       }));
     },
 
-    updateTrialConfig: (id, path, value) => {
+    updateTrialConfig: (id, path, value, shown) => {
       set((s) => ({
         trials: s.trials.map((w) => {
           if (w.id !== id) return w;
@@ -69,7 +70,7 @@ export function trialRecordActions(
           const schema = ownAt(hooks().configSchemas, w.instrumentName);
           // The sentinel is never stored: it becomes membership in `auto`, and
           // the pinned value at the path is left exactly where it is.
-          const next = applyConfigWrite(schema, w.config, was, path, value);
+          const next = applyConfigWrite(schema, w.config, was, path, value, shown);
           if (next.config === w.config && next.autoPaths === was) return w;
           const { auto: _was, ...kept } = w;
           const record: TrialRecord = { ...kept, config: next.config };

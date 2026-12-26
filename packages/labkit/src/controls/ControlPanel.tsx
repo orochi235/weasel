@@ -261,6 +261,7 @@ function PanelBody<TC extends Record<string, unknown>>({
     { group: resolved.group, over, asker: resolved.asker },
     config,
     { setConfig, draftConfig },
+    shown,
   );
   const prefs = useLabConfigSource({
     resolved,

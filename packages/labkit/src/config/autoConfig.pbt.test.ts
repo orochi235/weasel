@@ -7,7 +7,8 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { own, runs, tally, timeoutFor } from '../pbt.fixture';
 import { AUTO } from './auto';
-import { applyConfigWrite, resolveAutoConfig } from './autoConfig';
+import { resolveAutoConfig } from './autoConfig';
+import { applyConfigWrite } from './configWrite';
 import { f } from './builder';
 import { configValueAt } from './path';
 import { resolveConfigSchema } from './resolve';
@@ -241,5 +242,130 @@ describe('applyConfigWrite', () => {
       );
     },
     timeoutFor(RUNS, 2),
+  );
+});
+
+/** A field of a written record: left out, a value, or `AUTO`. */
+const field = fc.oneof(
+  fc.constant(undefined),
+  fc.integer({ min: 0, max: 3 }),
+  fc.constant(AUTO),
+);
+/** An entry of a written list. */
+const entry = fc.oneof(fc.integer({ min: 0, max: 3 }), fc.constant(AUTO));
+const recordOf = (keys: readonly string[]) =>
+  fc.tuple(...keys.map(() => field)).map((values) => {
+    const out: Record<string, unknown> = {};
+    keys.forEach((k, i) => {
+      if (values[i] !== undefined) out[k] = values[i];
+    });
+    return out;
+  });
+
+/** Whether a written record or list holds nothing but sentinels, which writes nothing. */
+const onlySentinels = (v: Record<string, unknown> | unknown[]): boolean => {
+  const values = Array.isArray(v) ? v : Object.values(v);
+  return values.length > 0 && values.every((x) => x === AUTO);
+};
+
+/** `held` written over by `written`, each `AUTO` in it reading as what `held` has there, or left out. */
+const overRecord = (held: Record<string, unknown> | undefined, written: Record<string, unknown>) => {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(written)) {
+    if (v !== AUTO) out[k] = v;
+    else if (held && Object.hasOwn(held, k)) out[k] = held[k];
+  }
+  return out;
+};
+
+describe('applyConfigWrite, compound values', () => {
+  it(
+    'treats an ignored sentinel, nested, listed or absent, as the value not mentioning it',
+    async () => {
+      const schema = resolveConfigSchema(
+        f.schema({
+          a: f.number(0).auto(),
+          b: f.number(0),
+          g: f.group({ c: f.number(0).auto(), d: f.number(0) }),
+          o: f.object({ x: f.number(0), y: f.number(0) }).auto(() => ({ x: 7, y: 8 })),
+          l: f.list([0, 0], f.number(0)),
+        }),
+        [],
+      );
+      const canAuto = new Set(['a', 'g.c', 'o']);
+      const write = fc.oneof(
+        fc.tuple(fc.constantFrom('a', 'b', 'g.c', 'g.d', 'o.x', 'o.y'), entry),
+        fc.tuple(fc.constant('g'), recordOf(['c', 'd'])),
+        fc.tuple(fc.constant('o'), fc.oneof(recordOf(['x', 'y']), fc.constant(AUTO))),
+        fc.tuple(fc.constant('l'), fc.array(entry, { maxLength: 3 })),
+      );
+      const t = tally();
+      await fc.assert(
+        fc.property(fc.array(write, { maxLength: 10 }), (list) => {
+          // `g.d` starts absent, so an ignored sentinel there must not bring it in as `undefined`.
+          let config: Record<string, unknown> = { a: 0, b: 0, g: { c: 0 }, o: { x: 0, y: 0 }, l: [0, 0] };
+          let autoPaths: readonly string[] = [];
+          const model = structuredClone(config) as {
+            a: number;
+            b: number;
+            g: Record<string, unknown>;
+            o: Record<string, unknown>;
+            l: unknown[];
+          };
+          const unpinned = new Set<string>();
+          for (const [path, value] of list) {
+            ({ config, autoPaths } = applyConfigWrite(schema, config, autoPaths, path, value));
+            if (value === AUTO) {
+              if (canAuto.has(path)) unpinned.add(path);
+            } else if (path === 'g') {
+              const v = value as Record<string, unknown>;
+              if (onlySentinels(v)) {
+                t.count('only sentinels');
+                if (v.c === AUTO) unpinned.add('g.c');
+              } else {
+                if (v.d === AUTO && !Object.hasOwn(model.g, 'd')) t.count('absent');
+                model.g = overRecord(model.g, v);
+                if (v.c === AUTO) unpinned.add('g.c');
+                else unpinned.delete('g.c');
+              }
+            } else if (path === 'o') {
+              const v = value as Record<string, unknown>;
+              if (!onlySentinels(v)) {
+                const ignored = Object.values(v).includes(AUTO);
+                if (ignored && unpinned.has('o')) t.count('nested');
+                // An object written into only in part reads its other fields as it showed them while auto.
+                const base = unpinned.has('o') && ignored ? { x: 7, y: 8 } : model.o;
+                model.o = overRecord(base, v);
+                unpinned.delete('o');
+              }
+            } else if (path === 'l') {
+              const v = value as unknown[];
+              if (!onlySentinels(v)) {
+                if (v.includes(AUTO)) t.count('listed');
+                model.l = v.flatMap((x, i) =>
+                  x !== AUTO ? [x] : i < model.l.length ? [model.l[i]] : [],
+                );
+              }
+            } else if (path === 'o.x' || path === 'o.y') {
+              if (unpinned.has('o')) model.o = { x: 7, y: 8 };
+              unpinned.delete('o');
+              model.o = { ...model.o, [path.slice(2)]: value };
+            } else if (path === 'g.c' || path === 'g.d') {
+              model.g = { ...model.g, [path.slice(2)]: value };
+              unpinned.delete(path);
+            } else {
+              (model as Record<string, unknown>)[path] = value;
+              unpinned.delete(path);
+            }
+            expect(new Set(autoPaths)).toEqual(unpinned);
+            expect(autoPaths.length).toBe(unpinned.size);
+            expect(config).toStrictEqual(model);
+          }
+        }),
+        runs(RUNS),
+      );
+      for (const what of ['only sentinels', 'absent', 'nested', 'listed']) t.atLeast(what, 5);
+    },
+    timeoutFor(RUNS, 3),
   );
 });
