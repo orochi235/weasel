@@ -131,10 +131,9 @@ export function ensurePipeline(
     }),
   });
   const slot = slotFor(made, geometry, target, state);
-  program.unsettled.add(made);
   // Popped innermost first, then put back in the order they were pushed.
   const popped = TRIAL_SCOPES.map(() => device.popErrorScope()).reverse();
-  void Promise.all(popped).then((found) => {
+  const answered = Promise.all(popped).then((found) => {
     program.unsettled.delete(made);
     const errors = found.filter((e): e is GPUError => e !== null);
     if (errors.length === 0) return;
@@ -143,8 +142,15 @@ export function ensurePipeline(
     if (typeof GPUUncapturedErrorEvent === 'undefined') return;
     for (const error of errors) device.dispatchEvent(new GPUUncapturedErrorEvent('uncapturederror', { error }));
   }, () => { program.unsettled.delete(made); });
+  program.unsettled.set(made, answered);
   program.pipelines.set(key, slot);
   return made;
+}
+
+/** The promises of the scopes still open on `candidate`'s and `predecessor`'s pipelines: what a trial between them
+ *  waits on before it can answer. */
+export function trialWaits(candidate: WgpuProgram, predecessor: WgpuProgram): Promise<void>[] {
+  return [...predecessor.unsettled.values(), ...candidate.unsettled.values()];
 }
 
 /** Make `candidate`'s pipeline for each state `predecessor` has a working one for, and answer whether the GPU has

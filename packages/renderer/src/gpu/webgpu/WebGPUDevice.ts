@@ -11,7 +11,7 @@ import type {
 } from '../types';
 import { BufferUsage, ShaderStage } from './flags';
 import { Frame, UniformRing } from './wgpuFrame';
-import { DEFAULT_ATTRIBUTE, drawWrites, needsDefaultAttribute, ensurePipeline, triedAs } from './wgpuPipelines';
+import { DEFAULT_ATTRIBUTE, drawWrites, needsDefaultAttribute, ensurePipeline, triedAs, trialWaits } from './wgpuPipelines';
 import { scissorIsEmpty } from '../scissor';
 import { NDC_GROUP, WgpuProgram, type WgpuProgramHost } from './wgpuProgram';
 import * as res from './wgpuResources';
@@ -103,7 +103,11 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
 
   holdInTrial(candidate: GpuProgram, predecessor: GpuProgram | null): void {
     const program = candidate as WgpuProgram;
-    program.trial = predecessor && (() => triedAs(this.device, program, predecessor as WgpuProgram));
+    const before = predecessor as WgpuProgram | null;
+    program.trial = before && {
+      tried: () => triedAs(this.device, program, before),
+      waits: () => trialWaits(program, before),
+    };
   }
 
   createBuffer<K extends GpuBuffer['kind']>(kind: K, init: number | ArrayBufferView, usage: GpuBufferUsage): GpuBuffer<K> {

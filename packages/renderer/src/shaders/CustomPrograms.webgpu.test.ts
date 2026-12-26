@@ -25,7 +25,7 @@ async function drawing() {
     return fake.passCalls.filter(([m]) => m === 'setPipeline').at(-1)?.[1];
   };
   await frame();
-  return { fake, frame, working: await frame() };
+  return { fake, r, frame, working: await frame() };
 }
 
 describe('a custom program replaced on WebGPU', () => {
@@ -61,6 +61,30 @@ describe('a custom program replaced on WebGPU', () => {
     registerProgram('fx', source('vec4f(0.5)'), { replace: true });
     for (let i = 0; i < 4; i++) expect(await frame()).toBe(working);
     expect(console.error).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects registerProgramAsync for a replacement whose pipeline the GPU refuses, its predecessor drawing on', async () => {
+    const { fake, r, frame, working } = await drawing();
+    fake.failPipelines = true;
+    const replacement = registerProgram('fx', source('vec4f(0.5)'), { replace: true });
+    await expect(r.registerProgramAsync(replacement)).rejects.toBeInstanceOf(ShaderCompileError);
+    expect(await frame()).toBe(working);
+  });
+
+  it('resolves registerProgramAsync for a replacement only once it draws in its predecessor\'s place', async () => {
+    const { r, frame, working } = await drawing();
+    const replacement = registerProgram('fx', source('vec4f(0.5)'), { replace: true });
+    await r.registerProgramAsync(replacement);
+    const now = await frame();
+    expect(now).toBeDefined();
+    expect(now).not.toBe(working);
+  });
+
+  it('resolves registerProgramAsync for a replacement superseded while it waits', async () => {
+    const { r } = await drawing();
+    const first = r.registerProgramAsync(registerProgram('fx', source('vec4f(0.5)'), { replace: true }));
+    r.registerProgram(registerProgram('fx', source('vec4f(0.25)'), { replace: true }));
+    await expect(first).resolves.toBeUndefined();
   });
 
   it('reports a source that fails its first compile once', async () => {
