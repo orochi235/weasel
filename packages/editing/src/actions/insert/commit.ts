@@ -45,7 +45,12 @@ export function commitInsert(
     const r = reduceBehaviorEnd(session.behaviors, session.gestureCtx);
     if (r === null) return false;
     // An empty claim lands nothing, so the press's selection clear is put back rather than lost unrecorded.
-    if (r !== undefined) return r.length > 0 && commitBehaviorOps(session, resolved, [...selectionOps(session), ...r]);
+    if (r !== undefined) {
+      if (r.length === 0) return false;
+      // The selection op leads the batch, so it carries the name the behavior's own ops give the entry.
+      const label = readRunLifecycle(resolved, 'Insert', session.behaviors).labelFor(r);
+      return commitBehaviorOps(session, resolved, [...selectionOps(session, label), ...r]);
+    }
   }
 
   const { bounds, extras, ends } = insertShape(resolved, frame, points, userRotation, session.snap.landingAt, session.place.site);
@@ -80,7 +85,7 @@ function commitBehaviorOps(session: InsertSession, resolved: Record<string, unkn
 }
 
 /** The press's selection clear, as ops for a behavior's batch. */
-function selectionOps(session: Pick<InsertSession, 'priorSelection'>) {
+function selectionOps(session: Pick<InsertSession, 'priorSelection'>, label: string) {
   const prior = session.priorSelection;
-  return prior.length > 0 ? [ops.setSelection({ from: prior, to: [], label: 'Insert' })] : [];
+  return prior.length > 0 ? [ops.setSelection({ from: prior, to: [], label })] : [];
 }

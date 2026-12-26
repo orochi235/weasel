@@ -27,6 +27,28 @@ describe('insert: a behavior that answers with a selection', () => {
   });
 });
 
+describe("insert: a behavior's labeled ops", () => {
+  it('name the entry the same with and without a prior selection to clear', () => {
+    for (const prior of [[], ['a']]) {
+      const scene = createScene({ systemLayers: [{ id: 'main' }] });
+      let sel: string[] = [...prior];
+      const operands = { get: () => sel, clear: () => { sel = []; }, set: (next: readonly string[]) => { sel = [...next]; } };
+      const insert: InsertDep = { commit: () => 'n' as NodeId };
+      const ctx = (x: number, y: number): InvocationCtx => ({
+        world: { x, y }, screen: { x, y }, modifiers: { alt: false, ctrl: false, meta: false, shift: false },
+        deps: { insert, scene, operands },
+      } as unknown as InvocationCtx);
+      const badge = { id: 'badge', kind: 'mark', parent: null, layer: 'main', pose: { x: 0, y: 0, width: 4, height: 4 }, data: {} };
+      const creates: InsertBehavior<unknown> = { onEnd: () => [ops.insert({ node: badge as never, label: 'Create badge' })] };
+      if (insertAction.invoker?.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
+      const h = insertAction.invoker.start(ctx(0, 0), { params: { kind: 'rect' }, behaviors: [creates] });
+      h.onMove?.(ctx(20, 20));
+      h.onEnd?.(ctx(20, 20), 'commit');
+      expect(scene.historyEntries().at(-1)?.label).toBe('Create badge');
+    }
+  });
+});
+
 describe('insert: a press whose setup throws', () => {
   it('puts the selection back and ends the start\'s snap session', () => {
     let sel: string[] = ['a'];
