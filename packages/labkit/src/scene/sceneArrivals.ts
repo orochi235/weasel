@@ -78,6 +78,9 @@ function createSceneArrivals<TData, TLayer extends string, TPose>(
     } finally {
       if (pending === mine) pending = null;
     }
+    // Once the scene has loaded and nothing waits: what a listener edits then is an edit of the loaded scene, which
+    // `useTrialScene` saves, and a step its history tells the trial of.
+    if (mine.arrival.reset) sceneResetsOf(scene).emit();
   };
   const loadPending = ({ arrival, undo }: NonNullable<typeof pending>): void => {
     if (!undo) {
@@ -139,9 +142,7 @@ function load<TData, TLayer extends string, TPose>(
   // The JSON carries no selection, so a Reset takes the fresh scene's, whether it reloads a stored scene or the
   // fresh one's own. One that selects nothing leaves the selection made outside it (`useSelection`'s `initial`), and
   // `setSelection` narrows what it is given to the nodes that came back.
-  if (reset || !stored) {
-    const selected = (fresh ?? create()).getSelection();
-    if (selected.length > 0) scene.setSelection(selected);
-  }
-  if (reset) sceneResetsOf(scene).emit();
+  if (!reset && stored) return;
+  const selected = (fresh ?? create()).getSelection();
+  if (selected.length > 0) scene.setSelection(selected);
 }

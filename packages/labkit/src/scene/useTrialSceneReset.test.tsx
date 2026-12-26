@@ -47,6 +47,34 @@ describe('useTrialSceneReset', () => {
     expect(seen).toEqual([0]);
   });
 
+  it('saves an edit a Reset listener makes as an edit of the scene it reset to', async () => {
+    let live: Scene<unknown, 'main', Pose> | null = null;
+    let saved: State['scene'] = null;
+    function Body({ ctx }: { ctx: RenderContext<State, Record<string, never>> }) {
+      const scene = useTrialScene(ctx, create);
+      live = scene;
+      saved = ctx.state.scene;
+      useTrialSceneReset(scene, () =>
+        scene.add({ kind: 'mark', layer: 'main', data: {}, pose: BOX }),
+      );
+      return null;
+    }
+    const instrument = defineInstrument<State, Record<string, never>>({
+      name: 'Scene',
+      initialState: () => ({ scene: null }),
+      undo: {},
+      render: (ctx) => <Body ctx={ctx} />,
+    });
+    await renderSettled(<Lab instruments={[instrument]} />, { wrapper: withIcons });
+    act(() => {
+      requireValue(live).add({ kind: 'mark', layer: 'main', data: {}, pose: BOX });
+      requireValue(live).add({ kind: 'mark', layer: 'main', data: {}, pose: BOX });
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Reset trial' }));
+    expect(requireValue(live).nodes.size).toBe(1);
+    expect(requireValue(saved as State['scene']).nodes).toHaveLength(1);
+  });
+
   it("selects what the factory selects on a Reset to a stored opening scene", async () => {
     const opening = create();
     const a = opening.add({ kind: 'mark', layer: 'main', data: {}, pose: BOX });
