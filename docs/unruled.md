@@ -223,7 +223,7 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   would need fewer fades. Keeping the longest run in order, whichever slots it held, was the alternative.
 
 - 2026-12-25 (the ruling's direction, scour fix 1787): a reverb's impulse at another sample rate than the context's is
-  resampled to it (windowed sinc, cutoff at the lower Nyquist, scaled by source rate / context rate so `normalize:
+  resampled to it (windowed sinc whose transition band ends at the lower Nyquist, cutoff 1 − 2.75/64 of it with 64 crossings a side since scour fix 1905 D76, scaled by source rate / context rate so `normalize:
   false` keeps its loudness) rather than refused with the package's own error.
 
 - 2026-12-25 (the ruling's direction, scour fix 1787): the audio scheduler's `cancelKey`, and the cancel `schedule`
@@ -2660,6 +2660,11 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   start time in the past, bar 0 included) is written from the step it resumed on: a note begun earlier and held past
   that step sounds from it with the rest of its length, and one already over stays skipped. The pattern player still
   skips the steps it missed; only the score moves held notes.
+  Extended 2026-12-25 (the ruling's direction, scour fix 1905, audio.part2_1 D46): recovery is keyed to the gap in
+  booked steps, not the bar's first report. Whenever a step's count is more than one past the last booked in the run,
+  the bar is rewritten from the step resumed on, even a bar already reported; there only notes begun on the skipped
+  steps move, since one begun on a step already booked is sounding and moving it would double it. The bar's mood,
+  `current` and `onBar` are left alone.
 - 2026-11-11 (second property pass, my call): `impulseResponse` refuses a `decayDb` below -770, where the rising
   tail ends past float32's range, as well as one that is not finite, and a `channels` that is not a whole number
   above 0.
@@ -9529,3 +9534,58 @@ Calls the lanes made without a ruling:
   own start (`BusState.rampFrom`, `rampStart`, set by `setGain` from the level the previous ramp had reached, heard or
   not), not from the fader, which a mute or another bus's solo holds at 0. Voices and buses share one helper,
   `rampedValue` (`packages/audio/src/ramp.ts`). A second gain node as the audibility gate was the alternative.
+
+## Audit scour fix 1905 (2026-12-25): audio.part2_1 and audio.part1
+
+- 2026-12-25 (the ruling's direction, audio.part1 D78): the pattern event kinds exclude one another's fields, following
+  `StreamOptions`' `when?: undefined`: `PatternHit` declares `length`, `pitch`, `noise`, `wave`, `envelope`, `glide` and
+  `filter` as `?: undefined`, `PatternNote` declares `sound`, `noise`, `rate` and `loop`, and `PatternNoise` declares
+  `sound`, `pitch`, `wave`, `glide` and `loop`. An explicit `undefined` still type-checks, so the player and
+  `patternVoicePeaks` tell the kinds apart by `e.sound !== undefined` and `e.noise !== undefined`, not `in`. Giving a
+  hit a gate (stopping its buffer at `length` steps) was the alternative.
+- 2026-12-25 (the ruling's direction, audio.part1 D79): `patternVoicePeaks` returns `Partial<Record<string, number>>`,
+  so a lookup for a bus the pattern does not use is typed `number | undefined`, as the null-prototype table already
+  reads. Filling in zeros was the alternative; the function is not given the engine's bus names.
+- 2026-12-25 (the ruling's direction, audio.part1 D83): a pattern step fired late, but less than a step late, keeps its
+  events' phase by the rule the player keeps for steps: of the event times already past, only the latest plays, at once
+  (every event due then, so a chord stays whole); those due before it are skipped, and those still ahead are booked at
+  their own times. Playing every overdue event at once (the burst) and shifting the whole step later were ruled out.
+- 2026-12-25 (the ruling's direction, audio.part1 D85): a pattern step a stall skipped to is booked again through the
+  scheduler rather than captured in the late step's firing, so its `beforeStep`, events and `onStep` happen no further
+  ahead than the lookahead. The player keeps no copy of the lookahead.
+- 2026-12-25 (the ruling's direction, audio.part2_1 D58 D61): a mood reaches the first bar not yet booked whose line
+  was still ahead when `setMood` was called. A bar is settled once booked, up to a lookahead before it sounds, so a
+  mood set inside that window lands on the bar after; the docs said 'the next bar line'. `start()` at now puts bar 0's
+  line at now, so a mood set in the same task lands on bar 1 and bar 0 keeps the mood `start` found; after a start at
+  a later time a mood set before bar 0 is booked plays from bar 0 (530e0bb384). A stall that skips bar 0 whole resumes
+  on a bar that takes the mood last set. Re-booking a bar already reported (as `onBar` said it plays) was ruled out.
+- 2026-12-25 (the ruling's direction, audio.part2_1 D48): `ScoreBarOptions.gain` bounds the notes starting on one
+  step. The releases still ringing take the total to about 1.4 times it for bars of one mood and about 2 times across
+  a mood change at a bar line (a held chord's 800 ms release under a plucked bar's full layers). The figures come from
+  a sweep over pairs of moods with layers built up, kept as `scoreBar.headroom.test.ts`. Cutting the old bar's
+  releases at the bar line was the alternative, already turned down on 2026-11-23 (9d8a8db99e).
+- 2026-12-25 (the ruling's direction, audio.part2_1 D47 D55): the mode gives a score's progression its roots and a
+  triad its tones, and `spread` opens only a triad; quartal (0, 7, 12, 17) and cluster (0, 1, 6) chords are fixed
+  stacks above the root that can leave the mode and ignore `spread`. The docs say so, and ScoreDemo shows `spread` as
+  not applying beside such a chord. Forcing `spread` to 1 by harmony (breaking the one-axis-per-setting rule) and
+  opening the fixed stacks (inventing voicings) were the alternatives.
+- 2026-12-25 (the ruling's direction, audio.part2_1 D65): `Score.start` hands the start to its pattern player first and
+  resets its own state only once the player is playing, so a refused start (a time that is not finite throws; a
+  disposed engine or a closed context does nothing) leaves `state()` on the last bar booked.
+- 2026-12-25 (the ruling's direction, audio.part2_1 D50): a stream whose element refuses `play()` or errors before
+  playback began reports `onDrop('failed')`, never `onDone`; one stopped, paused, stolen or reset before `play()`
+  resolved reports `onDrop('stopped')`; an error after playback began stays `onDone`. 'Began' means `play()` resolved,
+  the only signal a media element gives. Keeping `onDone` for every stream end, against `types.ts`'s split between
+  `onDone` (ended after it started) and `onDrop` (never began sounding), was the alternative.
+- 2026-12-26 (the ruling's direction, audio.part1 D75 D82): every harmonic wave in a kernel goes through one band
+  limit, `bandLimitedSum`: each partial's weight falls along a raised cosine to 0 between 0.373 and 0.47 cycles a
+  sample, matching Chromium's `OscillatorNode` (measured in the `browser` project). Square and sawtooth stay on the
+  polyBLEP form below 1/512 cycles a sample (folded partials -57 to -62 dB) and are the sum from 1/256, blended between;
+  matching the triangle's 72 dB would need the sum down to about 1/4096, 2048 partials a sample on the audio thread.
+- 2026-12-26 (the ruling's direction, audio.part2_1 D53): brown noise's pole is `exp(-2π·f / sampleRate)` with `f`
+  chosen so 48 kHz keeps 0.997 (about 23 Hz), so `noiseSamples` takes the sample rate and the knee holds at every
+  rate. Pink's coefficients are unchanged.
+- 2026-12-26 (the ruling's direction, audio.part2_1 D49): each sound-cache epoch has an `AbortController` whose signal
+  `load` passes to `fetchFn`; `clear` aborts it and pending loads and decodes reject at once, even when a custom
+  `fetchFn` ignores the signal. A decode that cannot be canceled has its late result dropped and its late rejection
+  swallowed.

@@ -26,10 +26,11 @@ export interface InsertEffect {
  *  the old route into the new one. */
 export interface InsertSlot {
   readonly effect: InsertEffect;
-  /** Route around the effect (`true`) or back through it. */
+  /** Route around the effect (`true`) or back through it. Does nothing once the slot is removed: it leaves with the
+   *  routing it had. */
   bypass(on: boolean): void;
   bypassed(): boolean;
-  /** Clamped to the chain. Throws a `RangeError` on NaN. */
+  /** A fraction is truncated toward 0, then the index is clamped to the chain. Throws a `RangeError` on NaN. */
   moveTo(index: number): void;
   /** Take the effect out, then call its `dispose`. Idempotent. */
   remove(): void;
@@ -39,7 +40,7 @@ export interface InsertSlot {
 
 /** Where `InsertChain.add` puts an effect, and whether it starts bypassed. */
 export interface InsertAddOptions {
-  /** Default: the end of the chain. Clamped; throws a `RangeError` on NaN. */
+  /** Default: the end of the chain. A fraction is truncated toward 0, then clamped; throws a `RangeError` on NaN. */
   index?: number;
   /** Add it routed around, for a later `bypass(false)`. Default false. */
   bypassed?: boolean;
@@ -72,10 +73,11 @@ export interface OwnedInsertChain {
   dispose(): void;
 }
 
-/** `index` clamped to `0..max`; NaN, which `splice` would read as 0, throws. */
+/** `index` truncated toward 0, as `splice` reads it, and clamped to `0..max`; NaN, which `splice` would read as 0,
+ *  throws. Callers compare the result with a slot's place, so it is the index really used. */
 function clampIndex(index: number, max: number): number {
   if (Number.isNaN(index)) throw new RangeError('@weasel-js/audio: an insert index is a number, not NaN');
-  return Math.max(0, Math.min(index, max));
+  return Math.max(0, Math.min(Math.trunc(index), max));
 }
 
 // Across every chain: a slot's removal disposes its effect, which must not pull it out from under another chain.
@@ -127,14 +129,15 @@ export function createInsertChain(
   };
   const { pump, settled, recheck, stop } = createInsertPump(ctx, timers, fade, next, begin, heldUntil);
 
-  const slotOf = (effect: InsertEffect, bypassed: boolean): Slot => {
+  const slotOf = (effect: InsertEffect, input: AudioNode, output: AudioNode, bypassed: boolean): Slot => {
     const s: Slot = {
-      effect, bypassed, removed: false, moved: 0, nodes: null, bypassEnd: -Infinity, handle: null as never,
+      effect, input, output, bypassed, removed: false, moved: 0, nodes: null, bypassEnd: -Infinity, handle: null as never,
     };
     s.handle = {
       effect,
       bypass(on) {
-        if (s.bypassed === on) return;
+        // A removed slot (or one a dispose took out) fades out with the signal it had: membership covers both.
+        if (order.indexOf(s) < 0 || s.bypassed === on) return;
         s.bypassed = on;
         // The slot keeps where its crossfade ends; `settled()` waits for it, and stops waiting for one this erases.
         writeBypass(ctx, s, fade());
@@ -172,15 +175,17 @@ export function createInsertChain(
       if (disposed || used.has(effect)) {
         throw new Error(`@weasel-js/audio: ${disposed ? 'the insert chain is disposed' : 'that effect is already in an insert slot'}`);
       }
-      if (!endpointsFree(effect)) {
+      // Read once: the slot names these two nodes from here to its retirement, whatever the object answers later.
+      const { input, output } = effect;
+      if (!endpointsFree(input, output)) {
         throw new Error('@weasel-js/audio: that effect\'s input or output node is already in an insert slot');
       }
       const at = clampIndex(addOpts.index ?? order.length, order.length);
-      const s = slotOf(effect, addOpts.bypassed ?? false);
+      const s = slotOf(effect, input, output, addOpts.bypassed ?? false);
       // Wired before anything is committed: an effect that cannot be wired leaves the chain as it was.
       buildSlot(ctx, s);
       used.add(effect);
-      claimEndpoints(effect);
+      claimEndpoints(s);
       order.splice(at, 0, s);
       pump();
       return s.handle;

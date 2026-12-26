@@ -220,10 +220,11 @@ export function createWorkletVoices(ctx: BaseAudioContext, deps: WorkletVoicesDe
     },
     noise(noise) {
       const patch = ownNoise(noise);
+      // A random point in the loop, so two hits in a row are not the same hit. Drawn at the call, as the node path
+      // draws it: a `random` that disposes the engine is then seen by `launch`, before the voice holds a slot.
+      const seed = deps.random();
       return starter((voice, at, level, pan) => ({
-        kind: 'noise', id: voice.id, at, level, pan, rate: voice.rate, detune: voice.detune, patch,
-        // A random point in the loop, so two hits in a row are not the same hit.
-        seed: deps.random(),
+        kind: 'noise', id: voice.id, at, level, pan, rate: voice.rate, detune: voice.detune, patch, seed,
       }), patch);
     },
     dispose() {

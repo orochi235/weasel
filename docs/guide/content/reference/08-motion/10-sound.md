@@ -49,7 +49,7 @@ bad option leaks no worker and no context.
 | `insertFadeMs` | `15` | Crossfade for every insert edit and bypass, and every graph edit, ms. Finite, 0 or more. |
 | `synthVoices` | `'nodes'` | Where `playNote` and `playNoise` make samples: `'nodes'` or `'worklet'`. See "Synth voices". |
 | `random` | `Math.random` | Uniform in [0, 1), for where in its loop a noise voice starts. |
-| `fetchFn` | `fetch` | What `load` fetches with. |
+| `fetchFn` | `fetch` | What `load` fetches with, called as `fetchFn(url, { signal })`. |
 
 A timing option out of range throws a `RangeError`, as does a `synthVoices` other than the two names.
 
@@ -100,7 +100,7 @@ engine's handle drops as `'unready'` with a console warning.
 - **`loadAll`** returns a record with no prototype, so a misspelled key reads `undefined`.
 - **`free`** lets go of the buffer. A voice already playing it plays on; one that comes due later drops as
   `'unready'`, and a later `load` of its URL fetches again.
-- **`dispose`** clears the cache; a `load` or `decode` still pending then rejects rather than store its buffer.
+- **`dispose`** clears the cache; a `load` or `decode` still pending then rejects at once, and its fetch is aborted through the `signal` `load` passes to `fetchFn`.
 
 `createSoundCache(ctx, fetchFn?): SoundCache` is the cache on its own, with the same methods plus
 `buffer(handle)`, which returns the `AudioBuffer` or `null`, and `clear()`.
@@ -292,15 +292,16 @@ load (one console warning), synth voices play on nodes. `unlock()` waits for the
 
 ### Kernels: voices as samples
 
-The same voices as arithmetic, with no `AudioContext`. A kernel band-limits a square or a sawtooth and leaves out a
-harmonic at or past Nyquist; pan, position, and routing are not a kernel's.
+The same voices as arithmetic, with no `AudioContext`. A kernel band-limits every harmonic wave one way: partials fade
+out over the third of an octave below Nyquist, as an `OscillatorNode`'s do, and none past it is kept; pan, position,
+and routing are not a kernel's.
 
 | Function | What it does |
 |---|---|
 | `createNoteKernel(note: KernelNote, sampleRate)` | A `VoiceKernel` for a note. `KernelNote` is a note's `pitch`, `wave`, `envelope`, `glide`, `filter`, `duration`, `gain`, and `detune`. |
 | `createNoiseKernel(noise: KernelNoise, sampleRate, random?)` | The same for noise; `KernelNoise` adds `noise` and `rate`, drops the note fields. |
 | `renderNote(note, sampleRate)`, `renderNoise(noise, sampleRate, random?)` | The whole voice through its release, `duration + release` ms, as a `Float32Array`. Throws a `RangeError` without a `duration`. |
-| `noiseSamples(color, length)` | A seeded noise loop, the same in every context, its end pulled onto its start. |
+| `noiseSamples(color, length, sampleRate)` | A seeded noise loop, the same in every context at that rate, its end pulled onto its start. Brown's corner is set in Hz (about 23), so it needs the rate. |
 | `biquadCoefficients(type, frequency, sampleRate, Q?, gain?, into?)` | A `BiquadFilterNode`'s `BiquadCoefficients` by the Web Audio formulas; `into` reuses an object. Throws on an unknown `type` or a NaN. |
 | `biquadResponseDb(c, hz, sampleRate)` | Those coefficients' response at `hz`, dB. |
 
@@ -340,7 +341,8 @@ playing the missed ones at once.
 A `PatternEvent` is a `PatternNote` (`playNote`'s options less `when` and `duration`), a `PatternNoise`
 (`playNoise`'s, likewise), or a `PatternHit` (`play`'s less `when`, plus `sound`). Each has a `step`, which may be
 fractional: `2.25` sounds a quarter step after step 2, for swing or a drag. A note or noise takes `length`, its gate
-in steps, default 1.
+in steps, default 1. The three kinds exclude one another's fields, so a hit given a `length` (which it would ignore,
+playing to its end) does not type-check; another kind's field given as `undefined` is allowed.
 
 | `PatternPlayerOptions` field | Default | Meaning |
 |---|---|---|
@@ -355,18 +357,23 @@ in steps, default 1.
 
 | `PatternPlayer` member | Meaning |
 |---|---|
-| `start(when?)` | From step 0 at `when`, default now. A no-op while playing or on a disposed engine; throws on a `when` that is not finite. |
+| `start(when?)` | From step 0 at `when`, default now. A no-op while playing, or on a disposed engine or a closed context; throws on a `when` that is not finite. |
 | `stop()` | Books nothing further and releases every voice it started. |
-| `isPlaying()`, `tempo()` | State. A player on a disposed engine is not playing. |
+| `isPlaying()`, `tempo()` | State. A player on a disposed engine or a closed context is not playing; on a suspended one it still is. |
 | `setTempo(bpm)` | From the next step not yet booked. Called from `onStep`, the reported step keeps its length. |
 | `setDetune(detune)`, `setEvents(events, length?)` | From the next step not yet booked. A value that is not finite throws and keeps the old one. |
+
+A step that fires late keeps phase. Up to a step late, it still plays: of its event times already past, only the
+latest sounds, at once (a chord whole), the earlier ones are skipped, and those still ahead sound at their own times,
+so a flam or swing does not collapse into one hit. More than a step late, the player resumes on the next step still
+ahead and books it as any other, no further ahead than the lookahead, so an edit made before then reaches it.
 
 One event that throws does not silence the rest of its step or the steps after it: every event is tried, the next
 step is booked, and then the first error is rethrown from the pass.
 
 `patternLength(events, stepsPerBeat = 4)` is through the last event, rounded up to a whole beat.
-`patternVoicePeaks(events, opts: PatternVoicePeaksOptions): Record<string, number>` is the most voices the pattern
-holds at once on each bus, to set against `voiceLimit` before it plays; a note holds its voice through its gate and
+`patternVoicePeaks(events, opts: PatternVoicePeaksOptions): Partial<Record<string, number>>` is the most voices the
+pattern holds at once on each bus, absent for a bus the pattern does not use, to set against `voiceLimit` before it plays; a note holds its voice through its gate and
 release, and with `loop` the tail of a pass counts against the next. Its options are the player's `tempo`,
 `stepsPerBeat`, `length`, and `loop`, plus `bus` (default `'sfx'`; pass the engine's first bus where it has other
 names), `lookahead` (default 100), and `hitMs`, how long a buffer hit sounds (default one step).
@@ -379,14 +386,15 @@ its tempo. A **mood** (`ScoreMood`) is `valence` (-1 dark to 1 bright), `tension
 A value out of range reads as its nearest end; a missing or NaN axis throws a `RangeError`.
 
 `ScoreOptions` is `mood`, `onBar(state, when)`, called as each bar's first step is booked, and the
-`ScoreBarOptions`: `tonic` (semitones above C, default 0), `bus` (default the engine's first), `gain` (the most the
-notes starting on one step add up to, default 0.5), and `seed` (the order an ostinato takes chord tones, default
+`ScoreBarOptions`: `tonic` (semitones above C, default 0), `bus` (default the engine's first; `createScore` throws on
+one the engine does not have), `gain` (the most the notes starting on one step add up to, default 0.5; releases ringing
+from earlier steps take the total to about 1.4 times that in one mood, and about 2 times across a mood change), and `seed` (the order an ostinato takes chord tones, default
 rising).
 
 | `Score` member | Meaning |
 |---|---|
-| `start(when?)`, `stop()`, `isPlaying()` | As a pattern player's, from bar 0. |
-| `mood()`, `setMood(mood)` | The mood the next bar takes; a copy is kept. |
+| `start(when?)`, `stop()`, `isPlaying()` | As a pattern player's, from bar 0. A start the player refuses leaves `state()` on the last bar booked. |
+| `mood()`, `setMood(mood)` | The mood the next bar not yet booked takes; a copy is kept. A bar is settled once booked, up to a lookahead before it sounds, so a mood set inside that window lands on the bar after. Set in the task that started the score at now, it lands on bar 1; after a start at a later time, it reaches bar 0 until bar 0 is booked. |
 | `state()` | The `ScoreState` of the bar most recently booked: `bar`, `cueBar` (bars since the cue changed), `mood`, `cue`, and `params`. |
 
 **Cues.** `SCORE_CUES` lists the stock devices a mood can land on (`ScoreCue`: `name`, `mood`, and `device`, a
@@ -399,12 +407,14 @@ inverse squared distance. These devices work on a listener without asking, so a 
 | Setting | From | Values |
 |---|---|---|
 | `mode` | valence | A `ScoreMode`, brightest first: `lydian`, `ionian`, `dorian`, `aeolian`, `phrygian`. `SCORE_MODES` holds each one's semitones. |
-| `register`, `spread` | valence | The tonic's MIDI note; octaves a chord opens across, 1 to 3. |
+| `register`, `spread` | valence | The tonic's MIDI note; octaves a triadic chord opens across, 1 to 3 (a quartal or cluster chord keeps its fixed stack). |
 | `harmony`, `layers` | tension | `'triadic'`, `'quartal'`, or `'cluster'`; the most layers a pulsed score builds to. |
 | `tempo`, `density` | urgency | 60 to 140 bpm; notes a beat, 0 (no pulse), 1, 2, or 4. |
-| `articulation`, `harmonicRhythm`, `attack` | urgency | `'sustained'` or `'plucked'`; bars a chord lasts; attack ms. |
+| `articulation`, `harmonicRhythm`, `attack` | urgency | `'sustained'` or `'plucked'`; bars a chord lasts; attack ms of the ostinato and an unpulsed bar's chord (the bass and the built-up pad keep their own). |
 
-`scoreChord(params, chord, tonic = 0)` is a chord's MIDI notes, root first. `scoreBar(params, bar, opts?, built?)`
+`scoreChord(params, chord, tonic = 0)` is a chord's MIDI notes, root first. The mode gives the progression's roots
+and a triad's tones; quartal (root, fifth, octave, and the fourth above) and cluster (root, minor second, tritone)
+stack fixed intervals above the root, which can leave the mode. `scoreBar(params, bar, opts?, built?)`
 is one bar as `PatternNote[]` for a player `SCORE_BAR_STEPS` (16) long; `built` counts the bars layers have built
 over, default `bar`. The same arguments always write the same bar.
 
@@ -514,7 +524,9 @@ differences:
 - **`crossOrigin`** is set on an element made from a URL; a cross-origin URL needs CORS and `'anonymous'`, or the
   graph receives silence.
 - **It counts toward its bus's voice limit** and can be stolen, so music wants a bus of its own. The element ending,
-  erroring, or being paused by the page ends the voice.
+  erroring, being paused by the page, or being reset (`src` changed and `load()`) ends the voice. One that errors or
+  refuses to play before playback begins reports `onDrop('failed')` rather than `onDone`, one stopped or paused
+  before then `onDrop('stopped')`, and an element made from a URL has its download aborted once the voice ends.
 
 ## Testing
 

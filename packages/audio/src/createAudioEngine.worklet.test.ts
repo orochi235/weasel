@@ -164,6 +164,17 @@ describe("synthVoices: 'worklet'", () => {
     expect(posted('noise')[0]).toMatchObject({ seed: 0.75, patch: { noise: 'pink', duration: 50 } });
   });
 
+  it('drops a noise voice as disposed when the random callback disposes the engine, posting nothing', async () => {
+    let dispose: (() => void) | null = null;
+    const { engine, worklet } = await harness({ random: () => { dispose?.(); return 0.5; } });
+    dispose = () => engine.dispose();
+    const onDrop = vi.fn();
+    engine.playNoise({ noise: 'white', onDrop });
+    await Promise.resolve();
+    expect(onDrop.mock.calls).toEqual([['disposed']]);
+    expect(worklet.nodes.flatMap((n) => n.posted.filter((m) => m.kind === 'noise'))).toEqual([]);
+  });
+
   it('throws on a bad pitch at the call, as a node voice does', async () => {
     const { engine, worklet } = await harness();
     expect(() => engine.playNote({ pitch: 'H9' })).toThrow();

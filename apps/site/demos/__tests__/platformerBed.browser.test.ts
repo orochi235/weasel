@@ -25,10 +25,10 @@ const bookPass = (events: readonly PatternEvent[]) => (engine: AudioEngine) => {
   for (const e of events) {
     const when = e.step * STEP_MS;
     const detune = drift(e.step);
-    if ('sound' in e) continue;
+    if (e.sound !== undefined) continue;
     const { step: _step, length = 1, ...voice } = e;
     const booked = { ...voice, detune, when, duration: length * STEP_MS };
-    if ('noise' in booked) engine.playNoise(booked);
+    if (booked.noise !== undefined) engine.playNoise(booked);
     else engine.playNote(booked);
   }
 };

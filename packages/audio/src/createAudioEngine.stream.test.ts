@@ -249,6 +249,7 @@ describe('engine.stream', () => {
     const onDone = vi.fn();
     const voice = engine.stream(el as never, { onDone });
     tick();
+    await flush();
     const { gain } = chainOf(sources[0]);
     voice.stop(200);
     expect(gain.gain.ramps.at(-1)).toEqual({ value: 0, at: 0.2 });
@@ -268,6 +269,7 @@ describe('engine.stream', () => {
     const onDone = vi.fn();
     const voice = engine.stream(el as never, { onDone });
     tick();
+    await flush();
     el._fire('ended');
     await flush();
     expect(onDone).toHaveBeenCalledTimes(1);
@@ -282,6 +284,7 @@ describe('engine.stream', () => {
     const onDone = vi.fn();
     const voice = engine.stream(el as never, { onDone });
     tick();
+    await flush();
     el.pause();
     el._fire('pause');
     await flush();
@@ -351,6 +354,150 @@ describe('engine.stream', () => {
     engine.dispose();
     await flush();
     expect(streaming.has(el as never)).toBe(false);
+  });
+
+  it('reports failed, never onDone, for a stream that could not start, and onDone for one that played', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { engine, tick } = await harness();
+    const run = async (setup: (el: FakeMediaElement) => void, end: (el: FakeMediaElement, v: { stop(): void }) => void,
+      begin: boolean) => {
+      const el = createFakeMediaElement();
+      setup(el);
+      const onDone = vi.fn();
+      const onDrop = vi.fn();
+      const voice = engine.stream(el as never, { onDone, onDrop });
+      tick();
+      if (begin) await flush();
+      end(el, voice);
+      await flush();
+      expect(voice.isPlaying()).toBe(false);
+      return [onDrop.mock.calls.map((c) => c[0]), onDone.mock.calls.length];
+    };
+    const none = () => {};
+    const rejected = (el: FakeMediaElement) => { el._rejectPlay = new Error('NotSupportedError'); };
+    expect(await run(rejected, none, false)).toEqual([['failed'], 0]);
+    expect(await run(none, (el) => el._fire('error'), false)).toEqual([['failed'], 0]);
+    expect(await run(none, (el) => el._fire('error'), true)).toEqual([[], 1]);
+    expect(await run(none, (_el, v) => v.stop(), false)).toEqual([['stopped'], 0]);
+    expect(await run(none, (el) => { el.pause(); el._fire('pause'); }, false)).toEqual([['stopped'], 0]);
+    expect(await run(none, (_el, v) => v.stop(), true)).toEqual([[], 1]);
+    warn.mockRestore();
+  });
+
+  it('ends when its element is reset, ignoring an emptied left queued or followed by a swap that plays on', async () => {
+    const { engine, tick } = await harness();
+    const el = createFakeMediaElement('/a.ogg');
+    el._settle('emptied');             // a source change made before the voice started, its event still queued
+    const voice = engine.stream(el as never);
+    tick();
+    await flush();
+    el._deliver('emptied');
+    await flush();
+    expect(voice.isPlaying()).toBe(true);
+    // A swap the caller plays on at once.
+    el.src = '/b.ogg';
+    el._settle('emptied');
+    void el.play();
+    el._deliver('emptied');
+    await flush();
+    expect(voice.isPlaying()).toBe(true);
+    // A reset with nothing playing after it.
+    el.removeAttribute('src');
+    el.load();
+    await flush();
+    expect(voice.isPlaying()).toBe(false);
+    expect(el._listenerCount()).toBe(0);
+    expect(engine.activeVoices()).toBe(0);
+  });
+
+  it('aborts the download of an element it made from a URL once playback ends, and only that element', async () => {
+    const made: FakeMediaElement[] = [];
+    vi.stubGlobal('Audio', function Audio() {
+      const el = createFakeMediaElement();
+      made.push(el);
+      return el;
+    });
+    const { engine, tick } = await harness();
+    const buffering = engine.stream('/a.mp3');
+    tick();
+    buffering.stop();
+    engine.stream('/b.mp3');
+    tick();
+    await flush();
+    made[1]!._fire('ended');
+    await flush();
+    expect(made.map((e) => [e.src, e._loads])).toEqual([['', 1], ['', 1]]);
+    // Stopped before it started: no element at all.
+    engine.stream('/c.mp3').stop();
+    tick();
+    expect(made).toHaveLength(2);
+    // The caller's element keeps its source.
+    const own = createFakeMediaElement('/own.ogg');
+    engine.stream(own as never).stop();
+    tick();
+    const later = engine.stream(own as never);
+    tick();
+    later.stop();
+    expect([own.src, own._loads]).toEqual(['/own.ogg', 0]);
+  });
+
+  it('holds a fade through a suspension and ends it early only on a close', async () => {
+    const { ctx, engine, sources, tick } = await harness();
+    const el = createFakeMediaElement();
+    const onDone = vi.fn();
+    const voice = engine.stream(el as never, { onDone });
+    tick();
+    await flush();
+    voice.stop(500);
+    ctx._advance(100);
+    tick();
+    ctx._setState('suspended');
+    tick();
+    expect(el.paused).toBe(false);
+    ctx._setState('running');
+    tick();
+    expect(el.paused).toBe(false);
+    ctx._advance(400);
+    tick();
+    expect(el.paused).toBe(true);
+    await flush();
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(sources[0].connectedTo).toEqual([]);
+
+    const next = await harness();
+    const el2 = createFakeMediaElement();
+    const v2 = next.engine.stream(el2 as never);
+    next.tick();
+    await flush();
+    v2.stop(500);
+    next.ctx._advance(100);
+    await next.ctx.close();
+    expect(el2.paused).toBe(true);
+  });
+
+  it('leaves no wait behind for a withdrawn steal, and plays on through a suspension', async () => {
+    const { ctx, engine, tick } = await harness({
+      voiceLimit: 1,
+      fetchFn: (async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) })) as never,
+    });
+    const sound = await engine.load('/a.wav');
+    const el = createFakeMediaElement();
+    const stream = engine.stream(el as never, { bus: 'sfx', loop: true });
+    tick();
+    await flush();
+    const baseline = ctx._listenerCount();
+    // Booked inside the lookahead: it takes the slot, cutting the stream at its time, until it is canceled.
+    const future = engine.play(sound, { bus: 'sfx', when: engine.now() + 50 });
+    tick();
+    expect(ctx._listenerCount()).toBeGreaterThan(baseline);
+    future.stop();
+    expect(ctx._listenerCount()).toBe(baseline);
+    ctx._setState('suspended');
+    ctx._setState('running');
+    ctx._advance(200);
+    tick();
+    await flush();
+    expect([stream.isPlaying(), el.paused]).toEqual([true, false]);
   });
 
   it('stops with its cancelKey', async () => {

@@ -18,9 +18,12 @@ export function writeParam(
   // Before the cancel: an AudioParam refuses either, and would throw with the ramp in flight gone.
   checkParam(value, rampMs);
   const now = ctx.currentTime;
+  // Read before the cancel: with a ramp's endpoint gone, `.value` can fall back to the anchor
+  // before it, and the new ramp would step back there.
+  const held = param.value;
   param.cancelScheduledValues(now);
   if (rampMs && rampMs > 0) {
-    param.setValueAtTime(param.value, now);
+    param.setValueAtTime(held, now);
     param.linearRampToValueAtTime(value, now + rampMs / 1000);
   } else {
     param.value = value;

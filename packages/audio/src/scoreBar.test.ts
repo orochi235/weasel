@@ -112,3 +112,15 @@ describe('scoreBar', () => {
     }
   });
 });
+
+describe('scoreBar attack', () => {
+  it('gives a plucked ostinato the attack its settings ask for', () => {
+    const p = { ...params('investigation'), attack: 25 };
+    expect(p.articulation).toBe('plucked');
+    const pulses = scoreBar(p, 8).filter((e) => e.gain === 0.5 * 0.4);
+    expect(pulses.length).toBeGreaterThan(0);
+    for (const e of pulses) expect(e.envelope?.attack).toBe(25);
+    // The plucked shape otherwise holds.
+    expect(pulses[0].envelope).toMatchObject({ decay: 140, sustain: 0.2, release: 80 });
+  });
+});

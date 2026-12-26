@@ -465,3 +465,94 @@ describe('createPatternPlayer, a length set in beforeStep', () => {
     expect(player.isPlaying()).toBe(false);
   });
 });
+
+describe('createPatternPlayer, a step fired late', () => {
+  it('plays the latest overdue event at once, books those ahead, and skips earlier ones', async () => {
+    const { ctx, engine, run, timers, flush, starts } = await harness();
+    createPatternPlayer(engine, {
+      tempo: 120, length: 4, loop: false,
+      // Unsorted on purpose: the player compares times, not list order.
+      events: [{ step: 1.9, pitch: 220 }, { step: 1, pitch: 220 }, { step: 1.5, pitch: 220 }, { step: 1.25, pitch: 220 }],
+    }).start(0);
+    await run(0);
+    // Step 1 is due at 125 and fires half a step late, at 190: 1 (125) and 1.25 (156) are behind 1.5 (187.5).
+    ctx._advance(190);
+    timers.fire();
+    await flush();
+    await run(100);
+    expect(starts()).toEqual([190, 238]);
+  });
+
+  it('keeps a chord whole when it is the latest overdue time', async () => {
+    const { ctx, engine, run, timers, flush, starts } = await harness();
+    createPatternPlayer(engine, {
+      tempo: 120, length: 4, loop: false,
+      events: [{ step: 1, pitch: 220 }, { step: 1, pitch: 277 }, { step: 1, pitch: 330 }],
+    }).start(0);
+    await run(0);
+    ctx._advance(175);
+    timers.fire();
+    await flush();
+    expect(starts()).toEqual([175, 175, 175]);
+  });
+
+  it('captures a step a stall skipped to no earlier than the lookahead before it', async () => {
+    const { ctx, engine, run, timers, flush } = await harness();
+    const counts: number[] = [];
+    const player = createPatternPlayer(engine, {
+      tempo: 120, length: 8, events: [{ step: 4, pitch: 220 }],
+      onStep: (_s, when, count) => counts.push(count, when),
+    });
+    player.start(0);
+    await run(0);
+    // Step 1, due at 125, fires at 376: the player resumes on step 4 at 500, still 124 ms away.
+    ctx._advance(376);
+    timers.fire();
+    await flush();
+    expect(counts).toEqual([0, 0]);
+    // An edit made before the lookahead reaches 500 lands on that step.
+    player.setEvents([{ step: 4, pitch: 330 }], 8);
+    await run(100);
+    expect(counts).toEqual([0, 0, 4, 500]);
+    expect(ctx._oscillators.map((o) => o.frequency.holds[0].value)).toEqual([330]);
+  });
+});
+
+describe('createPatternPlayer on a closed context', () => {
+  it('is not playing once its context closes mid-pattern', async () => {
+    const { ctx, engine, run } = await harness();
+    const player = createPatternPlayer(engine, { tempo: 120, length: 4, events: [{ step: 0, pitch: 'C4' }] });
+    player.start(0);
+    await run(200);
+    await ctx.close();
+    expect(player.isPlaying()).toBe(false);
+  });
+
+  it('does not start on a closed context', async () => {
+    const { ctx, engine } = await harness();
+    await ctx.close();
+    const player = createPatternPlayer(engine, { tempo: 120, length: 4, events: [{ step: 0, pitch: 'C4' }] });
+    player.start(0);
+    expect(player.isPlaying()).toBe(false);
+  });
+
+  it('still counts as playing on a suspended context', async () => {
+    const { ctx, engine, run } = await harness();
+    const player = createPatternPlayer(engine, { tempo: 120, length: 4, events: [{ step: 0, pitch: 'C4' }] });
+    player.start(0);
+    await run(100);
+    await ctx.suspend();
+    expect(player.isPlaying()).toBe(true);
+  });
+});
+
+describe('createPatternPlayer, an event carrying another kind\'s field as undefined', () => {
+  it('plays a note given an explicit noise: undefined as a note', async () => {
+    const { engine, run, starts } = await harness();
+    createPatternPlayer(engine, {
+      tempo: 120, length: 4, loop: false, events: [{ step: 0, pitch: 220, noise: undefined, sound: undefined }],
+    }).start(0);
+    await run(100);
+    expect(starts()).toEqual([0]);
+  });
+});

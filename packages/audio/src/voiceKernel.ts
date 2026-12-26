@@ -9,7 +9,7 @@ import { envelopeLevel, resolveEnvelope, type Envelope } from './envelope';
 import { lerp } from './lerp';
 import { checkFinite, checkGain, checkRate, FLOAT32_MAX } from './param';
 import { sineShape, waveShape } from './oscillator';
-import { NOISE_SECONDS, checkNoise, isInharmonic, noiseSamples, resolveNote } from './synthVoice';
+import { NOISE_SECONDS, checkNoise, isInharmonic, noiseSamples, noiseStartSample, resolveNote } from './synthVoice';
 import type { NoiseColor, NoiseOptions, NoteOptions, VoiceFilter } from './types';
 
 /** What of a `playNote` call shapes its samples. Routing, position, and timing
@@ -192,7 +192,7 @@ export function noiseLoop(color: NoiseColor, sampleRate: number): Float32Array {
   if (loop) {
     loops.delete(key);
   } else {
-    loop = noiseSamples(color, Math.max(1, Math.round(sampleRate * NOISE_SECONDS)));
+    loop = noiseSamples(color, Math.max(1, Math.round(sampleRate * NOISE_SECONDS)), sampleRate);
     if (loops.size >= NOISE_LOOP_CACHE) loops.delete(loops.keys().next().value!);
   }
   loops.set(key, loop);
@@ -208,9 +208,7 @@ export function createNoiseKernel(
 ): VoiceKernel {
   checkNoise(noise);
   const loop = noiseLoop(noise.noise, sampleRate);
-  // On a whole sample: between two, white noise is their average, and quieter for it.
-  const seed = random();
-  let at = Number.isFinite(seed) ? Math.min(loop.length - 1, Math.max(0, Math.floor(seed * loop.length))) : 0;
+  let at = noiseStartSample(random(), loop.length);
   return createKernel(noise, sampleRate, (_t, tune) => {
     const i = Math.floor(at);
     const a = loop[i];

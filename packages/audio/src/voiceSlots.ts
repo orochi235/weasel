@@ -8,7 +8,7 @@ import { makeRoom, stealRank } from './voicePool';
  */
 
 /** Seconds far enough past any context's clock to stand for no stop: a source node takes no `stop(Infinity)`, so a
- *  cut withdrawn from a voice with no end of its own is moved here. */
+ *  cut withdrawn from a voice with no end of its own is moved here, unless its source can withdraw a stop itself. */
 const NEVER_S = Number.MAX_SAFE_INTEGER;
 
 /** The gain the 'quietest' policy ranks a voice by: one on its way out goes first. */
@@ -51,7 +51,9 @@ export function settle(voice: LiveVoice): void {
     const stop = Math.min(voice.fadeEnd, voice.cut?.at ?? Infinity, voice.endsItself ? Infinity : voice.ends);
     if (stop !== written.stop) {
       try {
-        source.stop(Number.isFinite(stop) ? stop / 1000 : NEVER_S);
+        if (Number.isFinite(stop)) source.stop(stop / 1000);
+        else if (source.unstop) source.unstop();
+        else source.stop(NEVER_S);
         written.stop = stop;
       } catch { /* already ended */ }
     }

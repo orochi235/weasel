@@ -14,6 +14,13 @@ describe('createScore options', () => {
     expect(() => createScore(engine, { mood: home('dread'), gain: 0.2, tonic: 3 })).not.toThrow();
   });
 
+  it('refuses a bus the engine does not have, at the call', async () => {
+    const { engine } = await engineHarness();
+    expect(() => createScore(engine, { mood: home('dread'), bus: 'nope' })).toThrow(/unknown bus/);
+    expect(() => createScore(engine, { mood: home('dread'), bus: 'sfx' })).not.toThrow();
+    expect(() => createScore(engine, { mood: home('dread') })).not.toThrow();
+  });
+
   it('plays a mood set after start but before bar 0 is booked from bar 0', async () => {
     const { engine, run } = await engineHarness();
     const seen: string[] = [];

@@ -25,7 +25,7 @@ describe('@weasel-js/audio public surface', () => {
   });
 
   it('exports the noise and inharmonic voice surface', () => {
-    expect(audio.noiseSamples('pink', 64)).toHaveLength(64);
+    expect(audio.noiseSamples('pink', 64, 48000)).toHaveLength(64);
     const bell: audio.Inharmonic = audio.PARTIAL_PRESETS.bell;
     const filter: audio.VoiceFilter = { frequency: 200, amount: 800, envelope: { decay: 40, sustain: 0 } };
     const hiss: audio.NoiseOptions = { noise: 'white', filter };
