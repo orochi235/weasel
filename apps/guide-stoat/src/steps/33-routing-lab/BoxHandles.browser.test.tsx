@@ -53,8 +53,9 @@ describe.each([['step 33', routeInstrument], ['step 34', pagesRoute]])('%s', (_n
     frame!.scrollTop = 50;
     pointer(document, 'pointermove', x + 10, y);
     pointer(document, 'pointerup', x + 10, y);
-    // The page moved up 50 under a pointer that stayed: the grabbed point is 50 further down the world.
-    expect(placed(box)).toEqual([ROUTE_BOXES.from.x + 10, ROUTE_BOXES.from.y + 50]);
+    // The page moved up 50 under a pointer that stayed: the grabbed point is 50 further down the world. The drag's
+    // listeners are native, so React renders the commit after them, not inside the dispatch.
+    await expect.poll(() => placed(box)).toEqual([ROUTE_BOXES.from.x + 10, ROUTE_BOXES.from.y + 50]);
   });
 
   it('moves a box as far as the pointer under a lab shown at twice its size', async () => {
@@ -65,6 +66,6 @@ describe.each([['step 33', routeInstrument], ['step 34', pagesRoute]])('%s', (_n
     pointer(box, 'pointerdown', x, y);
     pointer(document, 'pointermove', x + 20, y + 10);
     pointer(document, 'pointerup', x + 20, y + 10);
-    expect(placed(box)).toEqual([ROUTE_BOXES.from.x + 10, ROUTE_BOXES.from.y + 5]);
+    await expect.poll(() => placed(box)).toEqual([ROUTE_BOXES.from.x + 10, ROUTE_BOXES.from.y + 5]);
   });
 });
