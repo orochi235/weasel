@@ -24,7 +24,7 @@ import { Rulers } from '@weasel-js/ui-canvas/components/Rulers';
 import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import { ActionButton } from '../16-tools/ActionButton';
 import { ARRANGE } from '../15-keys/arrange';
-import { useCommands } from './commands';
+import { VIEWPORT, useCommands } from './commands';
 import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, STOAT_SCENE } from './document';
 import { addBox, canAddBox } from './edits';
 import { DispatchLog, WatchTrace } from '../15-keys/DispatchLog';
@@ -160,7 +160,7 @@ function StoatEditor() {
   const [opening] = useState(() => viewForPage(adjacentPage(pages, null, 1), CANVAS, HOME_VIEW));
   // The rest of Stoat's commands: saving and opening, zooming, fitting and turning pages, adding one, recoloring,
   // and moving the group, each an action. Open reports what it did to the status line.
-  useCommands({ scene, canvas, pages, group: ID.group, report: setFileStatus });
+  useCommands({ scene, canvas, pages: shownPages, group: ID.group, report: setFileStatus });
   // The overview shows every page, and fits them again when the pages change, as far out as that takes.
   const [overview, setOverview] = useState<SceneCanvasApi | null>(null);
   const overviewViewport = useOverviewFit(overview, run, OVERVIEW);
@@ -234,6 +234,7 @@ function StoatEditor() {
               selectTool={DRAG_OPTIONS}
               defaultView={opening}
               viewBounds={panLimit}
+              viewport={VIEWPORT}
               layers={{ page: { layer: paper, before: 'grid' } }}
               claimKeys
               ambient={ARRANGE}

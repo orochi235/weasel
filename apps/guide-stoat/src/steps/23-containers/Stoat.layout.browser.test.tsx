@@ -40,6 +40,31 @@ async function inFrame(width: number, height = 800) {
   return { view, app, stage, canvas, seam, panels, overview, settled };
 }
 
+/** Whether the first page is whole in the canvas: paper just inside its left and right edges, and none just outside
+ *  its left one. The second page lies to its right, so the right edge has paper on both sides. */
+function showsPage(canvas: HTMLCanvasElement): boolean {
+  const { width: w, height: h } = canvas.getBoundingClientRect();
+  const scale = Math.min((w - 32) / 600, (h - 32) / 300);
+  const bare = colorAt(canvas, 4, 4);
+  const at = (x: number) => colorAt(canvas, w / 2 + x, h / 2 + 150 * scale - 4);
+  return at(-300 * scale - 4) === bare && at(-300 * scale + 4) !== bare && at(300 * scale - 4) !== bare;
+}
+
+it('opens on the whole first page at the size the canvas settles at, in a frame that stacks the panels', async () => {
+  const { canvas, seam } = await inFrame(420);
+  expect(seam).toBeNull();
+  await expect.poll(() => showsPage(canvas)).toBe(true);
+});
+
+it('fits the page at the size a frame narrowed just before Fit page leaves the canvas', async () => {
+  const { view, canvas, settled } = await inFrame(1024);
+  const frame = view.container.firstElementChild as HTMLElement;
+  frame.style.width = '700px';
+  fireEvent.click(view.getByRole('button', { name: 'Fit page' }));
+  await settled();
+  await expect.poll(() => showsPage(canvas)).toBe(true);
+});
+
 it.each([1024, 832, 420])('keeps the widest sidebar inside a %ipx frame, and fits the whole page beside it', async (width) => {
   const { view, app, canvas, seam, panels, settled } = await inFrame(width);
   if (seam) fireEvent.keyDown(seam, { key: 'End' });

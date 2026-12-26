@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import {
   HOME_VIEW, addPage, adjacentPage, defineAction, nextPageId, pagesOf, useActionsRegistry, zoomAt, type Action,
-  type NodeId, type PlacedPage, type Scene, type SceneCanvasApi,
+  type NodeId, type PlacedPage, type Scene, type SceneCanvasApi, type SceneCanvasViewport,
 } from '@weasel-js/core';
 import { icon } from '../../icons.gen';
 import { canAddPage } from '../23-containers/canAddPage';
@@ -13,6 +13,8 @@ import { shownPage, sizeOf, viewForPage } from '../25-followers/pages';
 
 /** How far the zoom commands may zoom: 25% to 400%. */
 const ZOOM_LIMITS = { min: 0.25, max: 4 };
+/** The main canvas's own ways to zoom, the wheel, the zoom keys, and a pinch, held to what the commands are. */
+export const VIEWPORT: SceneCanvasViewport = { zoom: ZOOM_LIMITS, touchZoom: ZOOM_LIMITS };
 /** How far one "Turn group" turns it: 15 degrees. */
 const TURN = Math.PI / 12;
 
@@ -20,7 +22,7 @@ interface CommandsOf {
   scene: Scene<StoatData, StoatLayer>;
   /** The canvas whose view the View commands set, once it has mounted. */
   canvas: SceneCanvasApi | null;
-  /** The pages where the page run's layout put them, which Fit page and Next page choose from. */
+  /** The pages Fit page and Next page choose from: the shown ones, where the page run's layout put them. */
   pages: readonly PlacedPage[];
   /** The group "Move group" and "Turn group" write to. */
   group: NodeId;
@@ -35,7 +37,11 @@ function commandsOf({ scene, canvas, pages, group, report }: CommandsOf): Action
   const zoomBy = (factor: number) => {
     if (!canvas) return;
     const { width, height } = sizeOf(canvas);
-    canvas.setView((view) => zoomAt(view, { x: width / 2, y: height / 2 }, factor, ZOOM_LIMITS));
+    canvas.setView((view) => {
+      // A fit can leave the view past a limit, and clamping it from there would zoom the other way.
+      const past = factor > 1 ? view.scale.x >= ZOOM_LIMITS.max : view.scale.x <= ZOOM_LIMITS.min;
+      return past ? view : zoomAt(view, { x: width / 2, y: height / 2 }, factor, ZOOM_LIMITS);
+    });
   };
   // Fits a page chosen from the one the canvas shows most of: that page itself, or the next in page order.
   const show = (pick: (shown: PlacedPage | null) => PlacedPage | null) => {
@@ -43,6 +49,8 @@ function commandsOf({ scene, canvas, pages, group, report }: CommandsOf): Action
     const size = sizeOf(canvas);
     canvas.setView((view) => viewForPage(pick(shownPage(pages, view, size)), size, view));
   };
+  // Every page hidden, or none at all, leaves nothing to fit.
+  const hasPage = () => pages.length > 0 || 'No page is shown';
   // One write to the group's pose moves or turns everything in it. Ungrouping it removes the group and locking it
   // freezes it, and these refuse.
   const canPoseGroup = () => {
@@ -74,6 +82,7 @@ function commandsOf({ scene, canvas, pages, group, report }: CommandsOf): Action
     defineAction({
       id: 'stoat.fitPage', label: 'Fit page', icon: icon('ui:fit'),
       invoker: { timing: 'immediate', run: () => show((shown) => shown) },
+      enabled: hasPage,
     }),
     defineAction({
       id: 'stoat.actualSize', label: '100%', icon: icon('ui:reset'),
@@ -84,6 +93,7 @@ function commandsOf({ scene, canvas, pages, group, report }: CommandsOf): Action
       invoker: {
         timing: 'immediate', run: () => show((shown) => adjacentPage(pages, shown?.id ?? null, 1, { wrap: true })),
       },
+      enabled: hasPage,
     }),
     // A page edit is one undo entry. The page run's layout places the new page after the last.
     defineAction({

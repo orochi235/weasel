@@ -25,7 +25,7 @@ import { Rulers } from '@weasel-js/ui-canvas/components/Rulers';
 import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import { ActionButton } from '../16-tools/ActionButton';
 import { ARRANGE } from '../15-keys/arrange';
-import { useCommands, useOpeningFit } from './commands';
+import { VIEWPORT, useCommands, useOpeningFit, usePageFit } from './commands';
 import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, STOAT_SCENE } from './document';
 import { BoxColorSlider } from './BoxColorSlider';
 import { addBox, canAddBox } from './edits';
@@ -160,9 +160,10 @@ function StoatEditor() {
   const yoke = useYoke();
   // The rest of Stoat's commands: saving and opening, zooming, fitting and turning pages, adding one, recoloring,
   // and moving the group, each an action. Open reports what it did to the status line.
-  useCommands({ scene, canvas, pages, group: ID.group, report: setFileStatus });
-  // The canvas opens on the first page, whole, once its stage has given it a size.
-  useOpeningFit(canvas, pages);
+  // Fit page and Next page choose from the shown pages, as the paper does. A fit waits for the canvas's camera to
+  // measure the size the canvas is laid out at.
+  const fitView = usePageFit(canvas);
+  useCommands({ scene, canvas, pages: shownPages, fitView, group: ID.group, report: setFileStatus });
   // The overview shows every page, and fits them again when the pages change, as far out as that takes.
   const [overview, setOverview] = useState<SceneCanvasApi | null>(null);
   const overviewViewport = useOverviewFit(overview, run, OVERVIEW);
@@ -170,6 +171,8 @@ function StoatEditor() {
   // less, which only what is shown follows, and it is never narrower than the overview it holds.
   const side = useSideWidth(prefs);
   const fit = useSideFit(side.value, OVERVIEW.width);
+  // The canvas opens on the first shown page, whole, once the panels have settled around it.
+  useOpeningFit(canvas, shownPages, fit.settled, fitView);
   return (
     <div className="stoat">
       {/* The preferences dialog, opened by a command that the File menu and the toolbar name. */}
@@ -240,6 +243,7 @@ function StoatEditor() {
               snap={snap.on ? SNAP_ON : SNAP_OFF}
               selectTool={DRAG_OPTIONS}
               viewBounds={panLimit}
+              viewport={VIEWPORT}
               layers={{ page: { layer: paper, before: 'grid' } }}
               claimKeys
               ambient={ARRANGE}

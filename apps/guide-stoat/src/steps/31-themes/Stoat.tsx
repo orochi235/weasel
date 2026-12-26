@@ -26,7 +26,7 @@ import { StoatMenuBar } from './StoatMenuBar';
 import { useShownPages } from '../23-containers/paper';
 import { omissionNote, useStoatClipboard } from '../28-menus/clipboard';
 import { CommandDialogs } from './CommandDialogs';
-import { useCommands } from '../27-clipboard/commands';
+import { VIEWPORT, useCommands } from '../27-clipboard/commands';
 import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, STOAT_SCENE } from '../27-clipboard/document';
 import { addBox, canAddBox } from '../27-clipboard/edits';
 import { DispatchLog, WatchTrace } from '../15-keys/DispatchLog';
@@ -188,7 +188,7 @@ function StoatEditor() {
   const [opening] = useState(() => viewForPage(adjacentPage(pages, null, 1), CANVAS, HOME_VIEW));
   // The rest of Stoat's commands: saving and opening, zooming, fitting and turning pages, adding one, recoloring,
   // and moving the group, each an action. Open reports what it did to the status line.
-  useCommands({ scene, canvas, pages, group: ID.group, report: setFileStatus });
+  useCommands({ scene, canvas, pages: shownPages, group: ID.group, report: setFileStatus });
   // A hidden page's name goes with it.
   const captioned = pages.filter((page) => {
     const node = pageNodeOf(scene, page.id);
@@ -246,6 +246,7 @@ function StoatEditor() {
                 selectTool={DRAG_OPTIONS}
                 defaultView={opening}
                 viewBounds={panLimit}
+                viewport={VIEWPORT}
                 layers={{ page: { layer: paper, before: 'grid' } }}
                 claimKeys
                 ambient={ARRANGE}

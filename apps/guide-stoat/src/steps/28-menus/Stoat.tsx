@@ -29,7 +29,7 @@ import { StoatMenuBar } from './StoatMenuBar';
 import { useShownPages } from '../23-containers/paper';
 import { omissionNote, useStoatClipboard } from './clipboard';
 import { CommandDialogs } from './CommandDialogs';
-import { useCommands } from '../27-clipboard/commands';
+import { VIEWPORT, useCommands } from '../27-clipboard/commands';
 import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, STOAT_SCENE } from '../27-clipboard/document';
 import { BoxColorSlider } from '../27-clipboard/BoxColorSlider';
 import { addBox, canAddBox } from '../27-clipboard/edits';
@@ -172,7 +172,7 @@ function StoatEditor() {
   const yoke = useYoke();
   // The rest of Stoat's commands: saving and opening, zooming, fitting and turning pages, adding one, recoloring,
   // and moving the group, each an action. Open reports what it did to the status line.
-  useCommands({ scene, canvas, pages, group: ID.group, report: setFileStatus });
+  useCommands({ scene, canvas, pages: shownPages, group: ID.group, report: setFileStatus });
   // The overview shows every page, and fits them again when the pages change, as far out as that takes.
   const [overview, setOverview] = useState<SceneCanvasApi | null>(null);
   const overviewViewport = useOverviewFit(overview, run, OVERVIEW);
@@ -181,7 +181,7 @@ function StoatEditor() {
   const side = useSideWidth(prefs);
   const fit = useSideFit(side.value, OVERVIEW.width);
   // The canvas fills its stage, so it opens on the first page, whole, once the layout around it has settled.
-  useOpeningFit(canvas, pages, fit.settled);
+  useOpeningFit(canvas, shownPages, fit.settled);
   return (
     <div className="stoat">
       {/* --8<-- [start:menu-hosts] */}
@@ -269,6 +269,7 @@ function StoatEditor() {
               snap={snap.on ? SNAP_ON : SNAP_OFF}
               selectTool={DRAG_OPTIONS}
               viewBounds={panLimit}
+              viewport={VIEWPORT}
               layers={{ page: { layer: paper, before: 'grid' } }}
               claimKeys
               ambient={ARRANGE}
