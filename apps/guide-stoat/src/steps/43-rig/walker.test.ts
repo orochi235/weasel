@@ -11,6 +11,8 @@ const trackOf = (target: string) => WALK_CYCLE.tracks.find(
   (track): track is ClipSampledTrack => track.kind === 'sampled' && track.target === target,
 )!;
 const RIG = trackOf('rig:walker');
+/** The clip's length, which the walk cycle always gives. */
+const DURATION = WALK_CYCLE.duration!;
 
 /** One field of the rig's pose at `t` ms, sampled from the file's own keys and easings. */
 const fieldAt = (joint: string, field: keyof JointTransform, t: number): number => sampleTrack<number>({
@@ -43,14 +45,14 @@ function legPointsAt(t: number): { x: number; y: number }[] {
 }
 
 it('keeps every point of both legs at or above the ground through the whole cycle, between keys as well as on them', () => {
-  for (let t = 0; t <= WALK_CYCLE.duration; t += 5) {
+  for (let t = 0; t <= DURATION; t += 5) {
     const lowest = Math.max(...legPointsAt(t).map((p) => p.y));
     expect(lowest, `at ${t} ms`).toBeLessThanOrEqual(GROUND);
   }
 });
 
 it('keeps the legs inside the bounds a view of the walk fits', () => {
-  for (let t = 0; t <= WALK_CYCLE.duration; t += 25) {
+  for (let t = 0; t <= DURATION; t += 25) {
     for (const p of legPointsAt(t)) {
       expect(p.x).toBeGreaterThanOrEqual(WALK_BOUNDS.x);
       expect(p.x).toBeLessThanOrEqual(WALK_BOUNDS.x + WALK_BOUNDS.width);
