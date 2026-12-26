@@ -86,9 +86,11 @@ describe('Callout onDismiss and Escape', () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole('combobox', { name: 'Fruit' }));
     await user.keyboard('{ArrowDown}');
+    // The open menu hides the rest of the page from assistive technology, the outside button included.
+    const outside = screen.getByRole('button', { name: 'outside', hidden: true });
     act(() => {
       fireEvent.keyDown(screen.getByRole('combobox', { name: 'Fruit' }), { key: 'Escape' });
-      screen.getByRole('button', { name: 'outside' }).focus();
+      outside.focus();
     });
     expect(onOpenChange).toHaveBeenCalledWith(false);
     expect(onDismiss).not.toHaveBeenCalled();

@@ -58,13 +58,11 @@ export function useToggleFormReset(input: RefObject<HTMLInputElement | null>, op
         if (e.defaultPrevented) return;
         const now = latest.current;
         if (!now.owner && !now.refuses && now.initial !== now.checked) now.onReset(now.initial);
-        // Once the change has rendered, or been declined, draw what the box says.
-        afterDispatch(() => {
-          const el = input.current;
-          if (!el) return;
-          el.checked = latest.current.checked;
-          el.indeterminate = latest.current.indeterminate;
-        });
+        // Draw what the box says, for an owner that declined: one that took the change renders it over this.
+        const el = input.current;
+        if (!el) return;
+        el.checked = now.checked;
+        el.indeterminate = now.indeterminate;
       });
     };
     doc.addEventListener('reset', onReset, true);

@@ -147,7 +147,7 @@ describe('Callout', () => {
         !
       </Callout>,
     );
-    const popover = screen.getByRole('dialog').parentElement!;
+    const popover = screen.getByRole('dialog').closest<HTMLElement>('[data-weasel-overlay]')!;
     expect(popover.hasAttribute('data-grade')).toBe(false);
     expect(popover.style.getPropertyValue('--wzl-tint')).toBe('#224a63');
     expect(popover.style.position).not.toBe('');
@@ -159,7 +159,7 @@ describe('Callout', () => {
         !
       </Callout>,
     );
-    const popover = screen.getByRole('dialog').parentElement!;
+    const popover = screen.getByRole('dialog').closest<HTMLElement>('[data-weasel-overlay]')!;
     expect(popover.style.getPropertyValue('--wzl-tint')).toBe('#224a63');
     expect(popover.style.outlineColor).toBe('red');
   });
@@ -175,7 +175,7 @@ describe('Callout', () => {
         !
       </Callout>,
     );
-    const popover = screen.getByRole('dialog').parentElement;
+    const popover = screen.getByRole('dialog').closest<HTMLElement>('[data-weasel-overlay]');
     expect(popover?.dataset.grade).toBe('danger');
   });
 
@@ -239,10 +239,11 @@ describe('Callout', () => {
     // user read this and waved it away".
     const onDismiss = vi.fn();
     renderWithIcons(<ProgrammaticSubject onDismiss={onDismiss} />);
+    const dialog = screen.getByRole('dialog');
     fireEvent.pointerDown(document.body);
     fireEvent.pointerUp(document.body);
     fireEvent.click(document.body);
-    fireEvent.focusOut(screen.getByRole('dialog'));
+    fireEvent.focusOut(dialog);
     expect(onDismiss).not.toHaveBeenCalled();
   });
 

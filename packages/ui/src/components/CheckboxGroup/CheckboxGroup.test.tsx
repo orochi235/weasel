@@ -192,7 +192,7 @@ describe('CheckboxGroup', () => {
           now = checked(control);
         });
         expect(now).toEqual([true, true, false, false]);
-        await reset(form);
+        await act(() => new Promise((r) => setTimeout(r, 0)));
         expect(seen).toEqual([['a', 'b']]);
         expect(checked(control)).toEqual([true, true, false, false]);
       });
