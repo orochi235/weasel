@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { INHERIT } from '@weasel-js/core';
+import { INHERIT, inheritedPaintOf, withInheritedPaint } from '@weasel-js/core';
 import { parseSvg } from '../read/parse';
 import { serializeSvg } from '../write/serialize';
 import { svgNodesToKitDrafts } from '../unpack/unpack';
@@ -151,6 +151,41 @@ describe('importing a group’s paint', () => {
   });
 });
 
+describe('a paint a <g> states nothing of, or turns off', () => {
+  const CLIP = '<clipPath id="c"><rect width="8" height="8"/></clipPath>';
+  const OUTER = 'fill="#ff0000" stroke="#0000ff"';
+  /** The fill and stroke the last draft of `body` shows, its containers' resolved. */
+  const shown = (body: string) => {
+    let n = 0;
+    const all = svgNodesToKitDrafts(parseSvg(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:wzs="urn:weasel-js:scene">${CLIP}${body}</svg>`, { keepHidden: true }), () => `d${++n}`);
+    const leaf = all.at(-1)!;
+    const above: (typeof all)[number][] = [];
+    for (let id = leaf.parentId; id !== null; id = above.at(-1)!.parentId) above.push(all.find((d) => d.id === id)!);
+    const { fill, stroke } = withInheritedPaint(leaf.data as { fill?: unknown; stroke?: unknown }, inheritedPaintOf(leaf, above)) as Record<string, { paint: { color: string } } | null | undefined>;
+    return [fill?.paint.color, stroke?.paint.color];
+  };
+  const NONE = 'fill="none" stroke="none"';
+  const HIDES = '<animate attributeName="display" from="none" to="inline" dur="1s"/>';
+
+  it.each([
+    ['a clip\u2019s wrapper', (attrs: string) => `<g ${OUTER}><g ${attrs}><rect clip-path="url(#c)" width="9" height="9"/></g></g>`],
+    ['an animated display\u2019s wrapper', (attrs: string) => `<g ${OUTER}><g ${attrs}><rect id="r" display="none" width="9" height="9">${HIDES}</rect></g></g>`],
+    ['a page', (attrs: string) => `<g ${OUTER}><g ${attrs} wzs:role="page" wzs:page-id="p">${RECT}</g></g>`],
+    ['a mark\u2019s children', (attrs: string) => `<g ${OUTER} wzs:role="mark">${RECT}<g ${attrs}>${RECT}</g></g>`],
+  ])('reaches a shape through %s, and is kept from it by a reset', (_name, body) => {
+    expect(shown(body(''))).toEqual(['#ff0000', '#0000ff']);
+    expect(shown(body(NONE))).toEqual([undefined, undefined]);
+    expect(shown(body('style="stroke:initial"'))).toEqual(['#ff0000', undefined]);
+  });
+
+  it('keeps a stroke a group turns off through a write and a read', () => {
+    const read = (xml: string) => (parseSvg(xml).nodes[0] as SvgGroupNode).children[0] as SvgGroupNode;
+    const first = read(svg(`<g stroke="#ff0000"><g stroke="none">${RECT}</g></g>`));
+    expect(first.stroke?.paint).toEqual({ kind: 'none' });
+    expect(read(serializeSvg([{ kind: 'group', stroke: { paint: { kind: 'solid', color: '#ff0000' }, width: 1 }, children: [first] }])).stroke).toEqual(first.stroke);
+  });
+});
+
 describe('exporting a container’s paint', () => {
   type N = { kind: string; data: unknown; pose: { x: number; y: number; width: number; height: number } };
   const box = { x: 0, y: 0, width: 10, height: 10 };
@@ -191,6 +226,18 @@ describe('exporting a container’s paint', () => {
     const paths = out.match(/<path [^>]*>/g)!;
     expect(paths).toHaveLength(2);
     for (const p of paths) expect(p).toContain('stroke="none"');
+  });
+
+  it('states none on a container with no paint inside one with a paint', () => {
+    const nodes: Record<string, N> = {
+      a: { kind: 'group', data: { fill: RED, stroke: { ...RED, width: 2 } }, pose: box },
+      b: { kind: 'group', data: {}, pose: box },
+      l: { kind: 'mark', data: { path, fill: INHERIT, stroke: INHERIT }, pose: box },
+    };
+    const kids: Record<string, string[]> = { a: ['b'], b: ['l'] };
+    const tree: SvgKitTree = { roots: ['a'], childrenOf: (id) => kids[id] ?? [], get: (id) => nodes[id] };
+    const outer = svgNodesFromKit(tree)[0] as SvgGroupNode;
+    expect(outer.children[0]).toMatchObject({ fill: { kind: 'none' }, stroke: { paint: { kind: 'none' } } });
   });
 
   it('reads back as the same inheritance', () => {

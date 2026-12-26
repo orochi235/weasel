@@ -3,6 +3,7 @@ import { getOwn } from '@weasel-js/registry';
 import { INHERIT, isSolidPaint, resolveFill, resolveStroke, type Fill, type Stroke } from '@weasel-js/core';
 import type { SvgKitLeafData } from './fromKit';
 import { hasWidth, svgPaintFromKit, svgStrokeFromKit, type SvgKitPose } from './kitPaint';
+import { NO_STROKE } from '../paint/groupPaint';
 import type { SvgGroupNode, SvgNode } from '../types';
 
 /** What a leaf's `'inherit'` fill and stroke resolve to — its nearest
@@ -31,12 +32,15 @@ const carriesStroke = (s: Stroke | null): boolean => s != null && carries(s) && 
 /** A container's paint as its group's: its own where it has one, marked
  *  inherited where it takes it from above and a group written above, `carried`, holds it. */
 export function groupPaintFromKit(
-  own: SvgKitLeafData | null, below: SvgKitInherited, pose: SvgKitPose, carried: boolean,
+  own: SvgKitLeafData | null, up: SvgKitInherited, below: SvgKitInherited, pose: SvgKitPose, carried: boolean,
 ): Partial<SvgGroupNode> {
   const out: Partial<SvgGroupNode> = {};
   if (below.fill?.paint) out.fill = svgPaintFromKit(below.fill.paint, pose);
   const stroke = svgStrokeFromKit(below.stroke, pose);
   if (stroke) out.stroke = stroke;
+  // A container with none under one with a paint states it, or SVG's cascade would hand the outer one on.
+  if (!out.fill && carried && up.fill?.paint) out.fill = { kind: 'none' };
+  if (!out.stroke && carried && svgStrokeFromKit(up.stroke, pose)) out.stroke = NO_STROKE;
   const fill = carried && own?.fill === INHERIT && carries(below.fill);
   const strokes = carried && own?.stroke === INHERIT && carriesStroke(below.stroke);
   if (fill || strokes) out.inherits = { ...(fill ? { fill: true } : {}), ...(strokes ? { stroke: true } : {}) };

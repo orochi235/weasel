@@ -126,9 +126,10 @@ export interface SvgGroupNode {
   clip?: Path;
   opacity?: number;
   /** The fill its children take when they set none — written as the group's
-   *  own `fill`. Absent when neither it nor an enclosing group sets one. */
+   *  own `fill`. Absent when it states nothing, which leaves an enclosing group's
+   *  to reach its children; `{ kind: 'none' }` keeps that from them. */
   fill?: SvgPaint;
-  /** As `fill`, for the stroke; absent too when the one in effect is none. */
+  /** As `fill`, for the stroke: a `paint` of kind `'none'` is a stroke the group turns off. */
   stroke?: SvgStroke;
   inherits?: SvgInherits;
   /** Kept by `ParseOptions.keepHidden` from content SVG does not render:
