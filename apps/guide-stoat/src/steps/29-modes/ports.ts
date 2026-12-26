@@ -1,5 +1,5 @@
 import {
-  ellipsePath, rotatedRectCorners, worldPoseOf,
+  ellipsePath, nodeGates, rotatedRectCorners, worldPoseOf,
   type DrawCommand, type NodeId, type RectPose, type Scene, type SceneNode,
 } from '@weasel-js/core';
 import { isConnector, type PathData } from './document';
@@ -22,12 +22,16 @@ const RADIUS = 5;
 export const PORT_FILL = '#f59e0b';
 const PORT_EDGE = '#78350f';
 
-/** The shapes that offer ports: every node with a fill that is not a connector. A drawing with no fill, or a
- *  group, offers none. */
+/** The shapes that offer ports: every shown node with a fill that is not a connector. A drawing with no fill, a
+ *  group, or a node hidden by its own flag, a group's, or its layer's offers none. A locked shape still does: a
+ *  connector does not edit the shape it joins. */
 export function shapesOf<TLayer extends string>(
   scene: PortsScene<TLayer>,
 ): readonly SceneNode<PathData, TLayer, RectPose>[] {
-  return scene.renderOrderNodes().filter((node) => node.data.fill != null && !isConnector(node));
+  const gates = nodeGates(scene);
+  return scene.renderOrderNodes().filter((node) => (
+    node.data.fill != null && !isConnector(node) && !gates.hidden(node)
+  ));
 }
 
 // --8<-- [start:ports-of]
