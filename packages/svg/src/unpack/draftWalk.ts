@@ -104,8 +104,9 @@ function visitGroup<TData>(
     // Nothing beneath has a box, so any draft beneath is a kept empty group.
     const kept = w.drafts.length > at + 1 || (w.options.keepEmpty?.(n) ?? false) || holdsEffect(n);
     if (!kept) w.drafts.splice(at, 1);
-    else if (n.clip) draft.pose = boxOfPath(n.clip);
-    return null;
+    if (!kept || !n.clip) return null;
+    draft.pose = boxOfPath(n.clip);
+    return draft.pose;
   }
   const outline = n.clip ? outlineIn(n.clip, pose) : null;
   if (outline) draft.data.path = outline.path;

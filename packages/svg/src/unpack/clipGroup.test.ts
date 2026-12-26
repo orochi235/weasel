@@ -98,6 +98,13 @@ describe('a clipped <g>', () => {
     const [page] = svgNodesFromKit(tree) as SvgGroupNode[];
     expect(page.clip).toEqual({ kind: 'rect', x: 5, y: 6, width: 7, height: 8 });
   });
+
+  it('bounds the group around it by its clip where it is kept with nothing in it', () => {
+    let n = 0;
+    const [outer] = svgNodesToKitDrafts([{ kind: 'group', children: [{ kind: 'group', clip: { kind: 'rect', x: 5, y: 6, width: 7, height: 8 }, children: [] }] }],
+      () => `n${n++}`, { keepEmpty: (g) => g.clip !== undefined });
+    expect(outer!.pose).toEqual({ x: 5, y: 6, width: 7, height: 8 });
+  });
 });
 
 describe('a clipping group with a frame, through a file', () => {
