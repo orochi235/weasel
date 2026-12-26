@@ -59,13 +59,17 @@ const PAPER = '#ffffff';
 /** Snapping to the other boxes, lanes, and groups: lines through their edges and centers, and the gaps already
  *  between them. Holding Alt over one measures its distance from the selection. The backdrop, links, and the pages
  *  offer nothing. */
-const ALIGNMENT = createSpacingHintsPreset({
-  align: true,
+const spacingHints = (snaps: boolean) => createSpacingHintsPreset({
+  align: snaps,
+  spacing: snaps,
   filter: (node) => {
     const role = (node.data as { role?: string } | undefined)?.role;
     return role === 'box' || role === 'lane' || (node.kind === 'group' && !isPageStructure(node));
   },
 });
+/** The preset with "To other boxes" ticked, and unticked: unticked, it offers no snap, and holding Alt still measures. */
+const ALIGNMENT = spacingHints(true);
+const MEASURE_ONLY = spacingHints(false);
 /** The snap settings with snapping on and off. Off, no source answers, as though Ctrl were held. */
 const SNAP_ON = { enabled: true };
 const SNAP_OFF = { enabled: false };
@@ -111,12 +115,12 @@ function StoatEditor() {
   const panLimit = useMemo(() => ({
     x: run.x - PAN_MARGIN, y: run.y - PAN_MARGIN, width: run.width + 2 * PAN_MARGIN, height: run.height + 2 * PAN_MARGIN,
   }), [run]);
-  // What each canvas does beyond drawing: every kit behavior, Stoat's own, alignment where the preferences ask for it,
+  // What each canvas does beyond drawing: every kit behavior, Stoat's own, the spacing hints, snapping to the other boxes where the preferences ask for it,
   // and the grid, drawn across the pages and snapped to, a darker line every `accentEvery`. The main canvas adds its
   // rulers while the preferences show them.
   const features = useMemo(
     () => [
-      presets.draw, stoatPreset, ...(snap.toBoxes ? [ALIGNMENT] : []),
+      presets.draw, stoatPreset, snap.toBoxes ? ALIGNMENT : MEASURE_ONLY,
       createGridPreset({ spacing, accentEvery, bounds: () => run }),
     ],
     [spacing, accentEvery, snap.toBoxes, run],
