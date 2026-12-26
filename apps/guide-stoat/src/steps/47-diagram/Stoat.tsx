@@ -34,7 +34,7 @@ import { addBox, canAddBox } from './edits';
 import { DispatchLog } from '../14-drags/DispatchLog';
 import { registerStoatExports } from './exporting';
 import { ICONS } from '../36-large/icons';
-import { useOverviewFit } from '../36-large/overview';
+import { OVERVIEW, useOverviewFit } from '../36-large/overview';
 import { MENUS, TITLES } from './menus';
 import { paintAction } from './paint';
 import { useShownPages } from '../23-containers/paper';
