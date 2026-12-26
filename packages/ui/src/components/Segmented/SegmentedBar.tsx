@@ -12,7 +12,7 @@ import {
   type SingleSelection,
   type Sweep,
 } from '@weasel-js/ui-input';
-import { SWEEP_INDEX_ATTR, useSegmentSweepDrags, useSweepGuard, type SegmentSweep, type SegmentSweepEdit } from './segmentSweep';
+import { SWEEP_INDEX_ATTR, useSegmentSweepDrags, useSweepDraft, useSweepGuard, type SegmentSweep } from './segmentSweep';
 import s from './segmentedControl.module.css';
 import { SegmentCell, SLOT_ATTR } from './segmentCell';
 import { SegmentedRow, segmentClassName, segmentPlaceProps, useCurvedRun, useSegmentedTiling, type SegmentedGridProps, type SegmentState } from './segmentedRow';
@@ -84,18 +84,16 @@ export type SegmentedBarCommonProps = SegmentedGridProps & DisableableProps & {
 
 /** What a {@link SegmentedBar} mode that sets several segments takes. */
 export interface SegmentedSweepProps<V> {
-  /** A drag across the segments sets every one it reaches to what the press set the pressed one to, each change
-   *  reported as it happens; pressed with Alt, it turns on the segments it reaches and every other one off. Escape
-   *  or a lost pointer puts them back. `true` sweeps from any segment; a function decides per press. A segment that
-   *  runs a drag of its own takes the press instead. */
+  /** A drag across the segments sets every one it reaches to what the press set the pressed one to; pressed with Alt,
+   *  it turns on the segments it reaches and every other one off. It is one edit (docs/conventions.md, "Edit
+   *  callbacks"): each step goes to `onInput`, or is drawn by the bar where there is none, the release commits through
+   *  `onChange`, and Escape or a lost pointer abandons it through `onCancel`, which a caller holding mixed values
+   *  restores them on. In `'each'` mode every segment it reached reports through its own callbacks. `true` sweeps from
+   *  any segment; a function decides per press. A segment that runs a drag of its own takes the press instead. */
   sweep?: SegmentSweep<NoInfer<V>>;
   /** Turning off the last segment on turns every one on instead, whether a click, a key or a sweep did it; a sweep
    *  that leaves none on does so as it ends. For a filter, where nothing on shows nothing. Default false. */
   refill?: boolean;
-  /** Runs each sweep as one edit of the consumer's: begun as it starts, committed on release, and canceled by Escape
-   *  or a lost pointer, which then puts nothing back through `onChange` itself. For segments whose state a list of
-   *  booleans cannot put back, such as a mixed one. */
-  sweepEdit?: SegmentSweepEdit;
 }
 
 /**
@@ -144,6 +142,9 @@ interface Behavior {
   /** The selection, for a mode that has one. */
   model?: SelectionModel;
 }
+
+/** The model a bar with no selection drafts over: nothing on, and nothing to edit. */
+const NO_MODEL: SelectionModel = createSelectionModel<never>({ value: null, onChange: () => {} }, []);
 
 function behaviorOf<V extends string | number>(
   props: SegmentedBarProps<V>,
@@ -202,7 +203,10 @@ export function SegmentedBar<V extends string | number = string>(props: Segmente
   const access = useButtonAccess({ ...props, holdsValue }).state;
   const held = access !== 'enabled';
   const usable = (i: number): boolean => !held && items[i] !== undefined && !items[i].disabled;
-  const behavior = behaviorOf(props, items, usable);
+  const plainBehavior = behaviorOf(props, items, usable);
+  // A sweep's steps the caller does not preview itself are drawn as a draft over the selection.
+  const draft = useSweepDraft(plainBehavior.model ?? NO_MODEL);
+  const behavior = plainBehavior.model ? { ...plainBehavior, model: draft.model } : plainBehavior;
   const tiles = useSegmentedTiling(props);
   const resolved = useControlSize(size);
   // One cell in a row makes every segment a cell, so the row's first and last stay the same kind of element.
@@ -219,7 +223,7 @@ export function SegmentedBar<V extends string | number = string>(props: Segmente
   // The sweep's drag is offered a press ahead of a curved row's scroll, so a press it declines scrolls the row. Only a
   // bar some segment of which a sweep can change now keeps touches from panning what it sits in.
   const sweepDrags = useSegmentSweepDrags(roving.rootRef, sweep && behavior.model
-    ? { rootRef: roving.rootRef, values: items.map((it) => it.value), sweepable: usable, model: behavior.model, sweep, refill: 'refill' in props && props.refill, edit: 'sweepEdit' in props ? props.sweepEdit : undefined, swept: guard.swept }
+    ? { rootRef: roving.rootRef, values: items.map((it) => it.value), sweepable: usable, model: behavior.model, sweep, refill: 'refill' in props && props.refill, onDraft: draft.onDraft, swept: guard.swept }
     : null);
   const sweeps = sweepDrags.length > 0 && items.some((_, i) => usable(i));
   // A curved row too long for its run scrolls from a drag, except one a slot's control owns.

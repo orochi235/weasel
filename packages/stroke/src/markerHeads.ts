@@ -10,7 +10,7 @@ import { extractPolylines, type Polyline } from '@weasel-js/geom/tessellate';
 import { createWarnOnce } from '@weasel-js/registry';
 import { markerOf, type MarkerEntry } from './strokeMarkers';
 import { markerKeyOf, resolveMarkerSize, strokeInsets } from './markerInset';
-import { markerSitesOnCut } from './markerSites';
+import { markerSitesOnCut, type MarkerSite } from './markerSites';
 import { headInset, trimInSpace } from './tessellate/insets';
 import { strokeFlattening } from './tessellate/flattening';
 import { ribbonAligns } from './tessellate/stroke';
@@ -168,14 +168,23 @@ export function markerPlacements(
           continue;
         }
         const size = resolveMarkerSize(ref, strokeWidth);
-        const angle = entry.orient === undefined || entry.orient === 'auto' ? site.angle : entry.orient;
-        const at = { role: site.role, entry, size, x: site.x, y: site.y, angle };
+        const { x, y, angle } = turned(site, entry.orient);
+        const at = { role: site.role, entry, size, x, y, angle };
         byRole[site.role].push(space ? { ...at, space } : at);
       }
     }
     out.push(...byRole.start, ...byRole.mid, ...byRole.end);
   }
   return out;
+}
+
+/** Where a head at `site` goes and the way it points under `orient`. A fixed angle turns a seated head about its
+ *  back, which stays on the line's cut, so its anchor moves off the shaft's axis onto its own. */
+function turned(site: MarkerSite, orient: MarkerEntry['orient']): { x: number; y: number; angle: number } {
+  if (orient === undefined || orient === 'auto') return site;
+  if (site.cut === undefined) return { x: site.x, y: site.y, angle: orient };
+  const inset = Math.hypot(site.x - site.cut.x, site.y - site.cut.y);
+  return { x: site.cut.x + inset * Math.cos(orient), y: site.cut.y + inset * Math.sin(orient), angle: orient };
 }
 
 /** `pl` with points of its own, for a step that maps them in place. */

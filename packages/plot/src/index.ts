@@ -66,7 +66,7 @@ export {
   type PlotRootData, type PlotRootTrait, type PlotSceneData, type PlotSpec, type PlotSpecsOptions, type ReplacePlotOptions,
 } from './plotScene';
 
-export { PLOT_AGGREGATE_BELOW_PX, plotShape, registerPlotShape, type PlotShapeOptions, type RegisterPlotShapeOptions } from './plotShape';
+export { PLOT_AGGREGATE_BELOW_PX, plotShape, plotSummarizes, registerPlotShape, type PlotShapeOptions, type RegisterPlotShapeOptions } from './plotShape';
 export { binXySeries, type XyBins, type XyReach } from './xychart/bins';
 export { handlesOf, plotEditorOf, type PlotEditor, type PlotHandle, type PlotRemoval } from './editing/editors';
 export { commitPlotDelete, plotDeletes } from './editing/deleteMarks';

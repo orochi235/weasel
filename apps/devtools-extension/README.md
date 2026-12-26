@@ -65,6 +65,13 @@ The project copies the built files, so rerun the script after each build.
 
 `src/browserApi.ts` reads the API from `browser` (Firefox, Safari) or `chrome` (Chrome, Edge).
 
+It asks for two permissions besides its host access: `scripting`, to read each frame's hook and to wake a tab that
+loaded before the extension did, and `webNavigation`, to list a tab's frames. Both script each frame on its own
+(`src/eachFrame.ts`): an all-frames injection fails whole when the browser refuses one frame, such as an iframe from
+a page no extension may script, and that would hide weasel in the frames it may. A browser shows a newly asked
+permission when it updates the extension, so `webNavigation` ("read your browsing history" in Chrome's wording) is
+asked for once, on the update that adds it.
+
 A tab with weasel in several frames shows one list of roots: the top frame's ids as they are, and
 each other frame's as `frame<N>/<id>`, labeled `(frame N)`. Each frame keeps its own handshake: the panel's version
 names every answering frame's version once, a frame that predates session tags is served beside

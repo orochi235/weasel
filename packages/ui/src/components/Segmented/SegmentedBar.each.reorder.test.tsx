@@ -18,7 +18,9 @@ function Bar({ order, calls }: { order: readonly Key[]; calls: string[] }) {
         value: v,
         label: v,
         selected: on[v],
-        onChange: (next: boolean) => { calls.push(`${v}:${next}`); setOn((o) => ({ ...o, [v]: next })); },
+        onChange: (next: boolean) => { setOn((o) => ({ ...o, [v]: next })); },
+        // Each step is previewed here, so a test reads every one as it lands.
+        onInput: (next: boolean) => { calls.push(`${v}:${next}`); setOn((o) => ({ ...o, [v]: next })); },
       }))}
     />
   );
@@ -47,7 +49,7 @@ describe('SegmentedBar each-mode sweep over items that change mid-drag', () => {
     expect(calls).toEqual(['a:true', 'c:true']);
     utils.rerender(<Bar order={['c', 'a', 'b']} calls={calls} />);
     pressEscape();
-    expect(calls).toEqual(['a:true', 'c:true', 'c:false', 'a:false']);
+    expect(calls).toEqual(['a:true', 'c:true', 'a:false', 'c:false']);
   });
 
   it("restores no removed segment's state onto the segment that takes its place", () => {

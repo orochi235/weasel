@@ -3,8 +3,13 @@ import type { NodeId } from 'core/scene/types';
 import type { Op } from 'core/ops/types';
 import { createInsertOp } from 'core/ops/create';
 import { createSetLockedOp } from 'core/ops/nodeFlags';
-import { copiedRoots, derivedSources } from '../selectionSubtree';
+import { copiedRoots, subtreeIds } from '../selectionSubtree';
 import type { AnyScene } from 'core/scene/anyScene';
+import { worldEditToStorage, type Path } from '@weasel-js/geom';
+import { effectivePose } from 'core/scene/effectivePose';
+import { isRectPose } from 'core/geometry/autoPoseDescriptor';
+import { sceneDerivedPathOf } from 'canvas/derivedPath';
+import { scenePoseFrame } from '../poseFrame';
 
 /** What a copy is stored with. */
 export interface CopyPlacement {
@@ -14,9 +19,37 @@ export interface CopyPlacement {
 }
 
 /** Where a copy of `node` is stored. `isRoot` is true for a selected
- *  node and false for one copied because an ancestor was. `source` is true for one copied, under its own parent,
- *  because a copy derives from it (`derivedSources`), and for what it holds. */
-export type PlaceCopy = (id: NodeId, node: AnyNode, isRoot: boolean, source: boolean) => CopyPlacement;
+ *  node and false for one copied because an ancestor was. A derived node whose sources are not all copied arrives
+ *  as the plain node its copy will be (`standalone`), at the pose and with the path it shows. */
+export type PlaceCopy = (id: NodeId, node: AnyNode, isRoot: boolean) => CopyPlacement;
+
+/** `node` as a copy stores it when what it derives from is not all in `copied`: a plain node at the pose it shows,
+ *  holding the path it shows as `data.path` where it derived its path, following nothing, and naming in `dependsOn`
+ *  only what is copied with it. `node` itself when it derives nothing or everything it derives from is copied. */
+function standalone(scene: AnyScene, node: AnyNode, copied: ReadonlySet<string>): AnyNode {
+  const deps = node.dependsOn;
+  if ((node.derivePose === undefined && node.derivePath === undefined) || !Array.isArray(deps)) return node;
+  if (deps.every((dep) => copied.has(dep))) return node;
+  const { derivePose: _pose, derivePath: _path, dependsOn: _deps, ...plain } = node;
+  const kept = deps.filter((dep) => copied.has(dep));
+  const out = { ...plain, pose: effectivePose(scene, node), ...(kept.length > 0 ? { dependsOn: kept } : {}) } as AnyNode;
+  return node.derivePath === undefined ? out : withShownPath(scene, node, out);
+}
+
+/** `plain` holding the path `node` derives and shows, stored as a path leaf stores one: in the box of a pose fit to
+ *  it. `plain` as it is where `node` shows no path or has no box pose. */
+function withShownPath(scene: AnyScene, node: AnyNode, plain: AnyNode): AnyNode {
+  const path: Path | null = sceneDerivedPathOf(scene)(node);
+  const frame = scenePoseFrame(scene);
+  const world = frame.world(node.id);
+  if (path === null || !isRectPose(world)) return plain;
+  // The derived path is drawn where it is, whatever the node's own turn: it is stored under an unturned box.
+  const stored = worldEditToStorage({ x: world.x, y: world.y, width: world.width, height: world.height }, path);
+  const pose = frame.local(node.id, stored.pose);
+  if (pose === null) return plain;
+  const data = plain.data !== null && typeof plain.data === 'object' ? plain.data : {};
+  return { ...plain, pose, data: { ...data, path: stored.path } } as AnyNode;
+}
 
 function copySubtree(
   scene: AnyScene,
@@ -29,16 +62,17 @@ function copySubtree(
   copyOf: Map<NodeId, NodeId>,
   relock: NodeId[],
   layers: { move: { from: string; to: string } | null; rank: ReadonlyMap<string, number>; floor?: string },
-  source = false,
+  copied: ReadonlySet<string>,
 ): NodeId | null {
-  const node = scene.get(id);
-  if (!node || copyOf.has(id)) return null;
+  const stored = scene.get(id);
+  if (!stored || copyOf.has(id)) return null;
+  const node = standalone(scene, stored, copied);
   const newId = scene.mintId();
   copyOf.set(id, newId);
   const { move, rank, floor } = layers;
   const mapped = move !== null && node.layer === move.from ? move.to : node.layer;
   const layer = floor !== undefined && (rank.get(mapped) ?? -1) < (rank.get(floor) ?? -1) ? floor : mapped;
-  const { pose, data = node.data } = place(id, node, isRoot, source);
+  const { pose, data = node.data } = place(id, node, isRoot);
   const copy = { ...node, id: newId, pose, data, parent, layer } as AnyNode;
   // Locked once its children are in: the scene refuses an add under a locked node.
   if (copy.locked === true) {
@@ -47,7 +81,7 @@ function copySubtree(
   }
   ops.push(createInsertOp<AnyNode>({ node: copy, label }));
   for (const child of scene.childrenOf(id)) {
-    copySubtree(scene, child, newId, false, place, label, ops, copyOf, relock, { ...layers, floor: layer }, source);
+    copySubtree(scene, child, newId, false, place, label, ops, copyOf, relock, { ...layers, floor: layer }, copied);
   }
   return newId;
 }
@@ -59,9 +93,9 @@ function copySubtree(
  * subtree shared the source's layer, or keeps its source's parent when that is undefined.
  * Every copied child is at or above its copied parent's layer.
  *
- * A copy whose pose derives from an id list brings copies of what it is drawn from (`derivedSources`), each under
- * its source's parent and left out of `copies`, so it lands where it is put. A copy that derives only its path
- * follows the copy of each node in its list that was copied, and the original of each that was not.
+ * A copy of a node deriving its pose or path from an id list follows the copies when everything in the list is
+ * copied with it. When not, it is stored plain, at the pose and with the path it shows (`standalone`), and follows
+ * nothing: what `place` makes of that pose, an offset say, is where it lands.
  */
 export function copyOps(
   scene: AnyScene,
@@ -75,17 +109,15 @@ export function copyOps(
   const copyOf = new Map<NodeId, NodeId>();
   const relock: NodeId[] = [];
   const rank = new Map(scene.layers.map(({ id }, index) => [id, index]));
-  for (const id of copiedRoots(scene, ids)) {
+  const roots = copiedRoots(scene, ids);
+  const copied = new Set<string>(roots.flatMap((root) => subtreeIds(scene, root)));
+  for (const id of roots) {
     const parent = rootParent !== undefined ? rootParent : scene.get(id)?.parent ?? null;
     const from = scene.get(id)?.layer;
     const to = rootParent === undefined || rootParent === null ? undefined : scene.get(rootParent)?.layer;
     const moveLayer = from !== undefined && to !== undefined && from !== to ? { from, to } : null;
-    const newId = copySubtree(scene, id, parent, true, place, label, ops, copyOf, relock, { move: moveLayer, rank, floor: to });
+    const newId = copySubtree(scene, id, parent, true, place, label, ops, copyOf, relock, { move: moveLayer, rank, floor: to }, copied);
     if (newId) copies.push(newId);
-  }
-  for (const id of copiedRoots(scene, derivedSources(scene, ids))) {
-    const node = scene.get(id);
-    if (node) copySubtree(scene, id, node.parent ?? null, false, place, label, ops, copyOf, relock, { move: null, rank }, true);
   }
   for (const op of ops) {
     const node = (op.args as { node: AnyNode }).node;

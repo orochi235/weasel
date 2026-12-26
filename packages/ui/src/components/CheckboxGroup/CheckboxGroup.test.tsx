@@ -140,6 +140,38 @@ describe('CheckboxGroup', () => {
       expect(seen.at(-1)).toEqual(['a', 'b']);
       expect(checked()).toEqual([true, true, false, false]);
     });
+
+    it('reports a sweep once as it is released', () => {
+      const { fire, seen } = setup([]);
+      fire('pointerdown', 5);
+      fire('pointermove', 15);
+      expect(checked()).toEqual([true, true, false, false]);
+      expect(seen).toEqual([]);
+      fire('pointerup', 15);
+      expect(seen).toEqual([['a', 'b']]);
+    });
+
+    it('puts a mixed box back mixed when a sweep that set it is canceled, with onCancel alone', () => {
+      const seen: string[][] = [];
+      const onCancel = vi.fn();
+      render(<Group initial={['a']} seen={seen} sweep mixedValues={['b']} onCancel={onCancel} />);
+      const items = boxes().map((b) => b.closest('[data-sweep-index]')!);
+      document.elementFromPoint = (_x: number, y: number) => items[Math.floor(y / 10)] ?? null;
+      const fire = (type: string, y: number): void => {
+        act(() => {
+          items[Math.floor(y / 10)]!.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, button: 0, buttons: 1, clientX: 5, clientY: y }));
+        });
+      };
+      fire('pointerdown', 15);
+      fire('pointermove', 35);
+      expect(checked()).toEqual([true, true, false, true]);
+      act(() => { items[1]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
+      expect(checked()).toEqual([true, false, false, false]);
+      expect((boxes()[1] as HTMLInputElement).indeterminate).toBe(true);
+      expect(seen).toEqual([]);
+      expect(onCancel).toHaveBeenCalledTimes(1);
+      fire('pointerup', 35);
+    });
   });
 
   it('takes a Field\'s name, description and error on the group, leaving its boxes to their own labels', () => {

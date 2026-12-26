@@ -114,9 +114,8 @@ export function coreStrokeAttrs(stroke: Stroke | null | undefined, registry: Pai
   return attrs;
 }
 
-/** Which ends of an element were cut back for their heads, which then take their seated defs, and the directions
- *  the cut shaft leaves along there, which a fixed-angle head's def is seated along. */
-export interface MarkerSeat { start: boolean; end: boolean; startShaft?: number; endShaft?: number }
+/** Which ends of an element were cut back for their heads, which then take their seated defs. */
+export interface MarkerSeat { start: boolean; end: boolean }
 
 /** `seat` says which ends of the element were cut back for their heads, which then take their seated defs. */
 export function strokeAttrsFor(
@@ -172,8 +171,7 @@ function markerAttrs(
     const ref = stroke[field];
     if (ref === undefined) continue;
     const seated = field === 'markerStart' ? seat?.start : field === 'markerEnd' ? seat?.end : false;
-    const shaft = field === 'markerStart' ? seat?.startShaft : field === 'markerEnd' ? seat?.endShaft : undefined;
-    const id = registry.markerId(ref, seated ?? false, shaft);
+    const id = registry.markerId(ref, seated ?? false);
     if (id === undefined) {
       warn(`marker "${typeof ref === 'string' ? ref : ref.key}" is not registered, so the stroke is written without it`);
       continue;

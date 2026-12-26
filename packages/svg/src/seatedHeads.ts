@@ -11,13 +11,10 @@ import { drawsAsGroup, paintOnWhole } from './openSubpathFill';
 import { seatCutOf } from './seatCut';
 import type { SvgGroupNode, SvgPathNode } from './types';
 
-/** Which ends of a path element were cut back for a seated head, the directions the cut shaft leaves along
- *  there (`SeatCut`), and the path as authored. */
+/** Which ends of a path element were cut back for a seated head, and the path as authored. */
 export interface Seat {
   start: boolean;
   end: boolean;
-  startShaft?: number;
-  endShaft?: number;
   authored: Path;
   /** The mid markers are drawn along the line as authored, by a path written after the cut shaft. */
   midApart?: true;

@@ -134,7 +134,7 @@ function withoutLock<T extends { locked?: boolean }>(fields: T): Omit<T, 'locked
 }
 
 /** Point each copy that derives from an id list at the copies made with it, and at the original of any that was not
- *  copied, as core's `copyOps` does. */
+ *  copied. Core's `copyOps` stores such a copy plain instead, since 2026-12-25; a bake still keeps the link. */
 function followCopies(scene: AnyScene, copyOf: ReadonlyMap<NodeId, NodeId>): void {
   for (const sub of copyOf.values()) {
     const deps = scene.get(sub)?.dependsOn;

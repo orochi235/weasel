@@ -1,6 +1,6 @@
 import { useRef, type ReactElement, type ReactNode } from 'react';
 import { createSelectionModel, refilling, soloFrom, type MultipleSelection } from '@weasel-js/ui-input';
-import { SegmentSweeper, SWEEP_INDEX_ATTR, useSweepGuard } from '../Segmented/segmentSweep';
+import { SegmentSweeper, SWEEP_INDEX_ATTR, useSweepDraft, useSweepGuard } from '../Segmented/segmentSweep';
 import type { SegmentedSweepProps } from '../Segmented/SegmentedBar';
 import { Checkbox } from '../Checkbox/Checkbox';
 import { Switch } from '../Switch/Switch';
@@ -49,7 +49,10 @@ export function CheckboxGroup<V extends string | number = string>(props: Checkbo
   const usable = (i: number): boolean => !held && items[i] !== undefined && !items[i].disabled;
   const values = items.map((it) => it.value);
   const plain = createSelectionModel<V>({ ...props, mode: 'multiple' }, values);
-  const model = props.refill ? refilling(plain, items.length, usable) : plain;
+  const refilled = props.refill ? refilling(plain, items.length, usable) : plain;
+  // A sweep's steps the caller does not preview itself are drawn as a draft over the selection.
+  const draft = useSweepDraft(refilled);
+  const model = draft.model;
   const guard = useSweepGuard();
   const root = useRef<HTMLDivElement>(null);
   const Box = control === 'switch' ? Switch : Checkbox;
@@ -87,7 +90,7 @@ export function CheckboxGroup<V extends string | number = string>(props: Checkbo
   return (
     <>
       {holdScope(props, set)}
-      {props.sweep && <SegmentSweeper rootRef={root} values={values} sweepable={usable} model={model} sweep={props.sweep} refill={props.refill} edit={props.sweepEdit} swept={guard.swept} />}
+      {props.sweep && <SegmentSweeper rootRef={root} values={values} sweepable={usable} model={model} sweep={props.sweep} refill={props.refill} onDraft={draft.onDraft} swept={guard.swept} />}
     </>
   );
 }

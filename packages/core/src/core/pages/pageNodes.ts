@@ -152,7 +152,8 @@ export function pagesOf<TData, TLayer extends string, TPose>(scene: Scene<TData,
   };
 }
 
-/** The scene's pages where they sit in world space; empty when it has no page run. */
+/** The scene's pages where they sit in world space; empty when it has no page run. Pages are upright (the scene
+ *  refuses a turned pose on page structure), so a page is its box at its world place. */
 export function placedPagesOf<TData, TLayer extends string, TPose>(scene: Scene<TData, TLayer, TPose>): PlacedPage[] {
   const s = asAny(scene);
   const run = pageRunOf(s);

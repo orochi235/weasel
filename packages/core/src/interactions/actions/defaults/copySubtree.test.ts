@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { copyOps } from './copySubtree';
 import { createScene } from 'core/scene/scene';
 import type { Node, RectPose } from 'core/scene/types';
+import { boundsOfPath, polygonFromPoints, type Path } from '@weasel-js/geom';
 
 type N = Node<{ label: string }, 'main', RectPose>;
 const POSE: RectPose = { x: 0, y: 0, width: 10, height: 10 };
@@ -30,16 +31,53 @@ describe('copyOps and a derived node', () => {
     expect(scene.get(edge)!.dependsOn).toEqual([a, b]);
   });
 
-  it('points at the copy of each dependency copied with it, and at the original of the rest', () => {
+  it('stores an edge copied without all it depends on plain, with the path it showed, following only its copies', () => {
     const { scene, a, b, edge } = makeScene();
     const copies = copy(scene, [edge, a]);
-    expect(copies.get('edge')!.dependsOn).toEqual([copies.get('a')!.id, b]);
+    const plain = copies.get('edge')!;
+    expect(plain.derivePath).toBeUndefined();
+    expect(plain.dependsOn).toEqual([copies.get('a')!.id]);
+    expect(scene.get(edge)!.dependsOn).toEqual([a, b]);
   });
 
-  it('keeps following the originals when none of them was copied', () => {
+  it('stores an edge copied alone plain at what it showed, following nothing', () => {
+    const scene = createScene<{ label: string; path?: unknown }, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const a = scene.add({ kind: 'mark', layer: 'main', pose: { x: 0, y: 0, width: 10, height: 10 }, data: { label: 'a' } });
+    const b = scene.add({ kind: 'mark', layer: 'main', pose: { x: 100, y: 50, width: 10, height: 10 }, data: { label: 'b' } });
+    const wire = scene.add({
+      kind: 'mark', layer: 'main', pose: POSE, data: { label: 'edge' }, dependsOn: [a, b],
+      derivePath: (_n, deps) => polygonFromPoints(deps.map((d) => ({ x: (d!.pose as RectPose).x, y: (d!.pose as RectPose).y }))),
+    });
+    const { ops } = copyOps(scene as never, [wire], (_id, node) => ({ pose: node.pose }), 'Copy');
+    const plain = (ops[0]!.args as { node: N & { data: { path?: Path } } }).node;
+    expect(plain.derivePath).toBeUndefined();
+    expect(plain.dependsOn).toBeUndefined();
+    // The path it drew, from (0, 0) to (100, 50), held in the box that fits it.
+    expect(plain.pose).toMatchObject({ x: 0, y: 0, width: 100, height: 50 });
+    expect(plain.data.path && boundsOfPath(plain.data.path)).toMatchObject({ x: 0, y: 0, width: 100, height: 50 });
+    expect(plain.data.label).toBe('edge');
+  });
+
+  it('stores a pose-derived node copied alone plain at the pose it showed', () => {
+    const scene = createScene<{ label: string }, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const a = scene.add({ kind: 'mark', layer: 'main', pose: { x: 40, y: 20, width: 10, height: 10 }, data: { label: 'a' } });
+    const link = scene.add({
+      kind: 'mark', layer: 'main', pose: POSE, data: { label: 'link' }, dependsOn: [a],
+      derivePose: (_n, deps) => (deps[0]?.pose as RectPose | undefined) ?? null,
+    });
+    const { ops } = copyOps(scene as never, [link], (_id, node) => ({ pose: node.pose }), 'Copy');
+    expect(ops).toHaveLength(1);
+    const plain = (ops[0]!.args as { node: N }).node;
+    expect(plain.derivePose).toBeUndefined();
+    expect(plain.dependsOn).toBeUndefined();
+    expect(plain.pose).toEqual({ x: 40, y: 20, width: 10, height: 10 });
+  });
+
+  it('leaves the original deriving as it did', () => {
     const { scene, a, b, edge } = makeScene();
-    const copies = copy(scene, [edge]);
-    expect(copies.get('edge')!.dependsOn).toEqual([a, b]);
+    copy(scene, [edge]);
+    expect(scene.get(edge)!.dependsOn).toEqual([a, b]);
+    expect(scene.get(edge)!.derivePath).toBeDefined();
   });
 });
 

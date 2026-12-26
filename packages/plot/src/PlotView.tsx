@@ -1,13 +1,15 @@
 import {
-  createScene, SceneCanvas, WeaselProvider, useLatest, useScene, type CanvasSize, type Paint, type RectPose, type Scene,
+  createScene, HOME_VIEW, SceneCanvas, WeaselProvider, useLatest, useScene, type CanvasSize, type Paint, type RectPose, type Scene,
+  type View,
 } from '@weasel-js/core';
-import { useEffect, useMemo, useState, type ReactElement } from 'react';
+import * as corePresets from '@weasel-js/core/presets';
+import { useEffect, useMemo, useState, useSyncExternalStore, type ReactElement } from 'react';
 import { createTextPreset } from '@weasel-js/text-tools';
 import { createPlotEditingContribution } from './editing/createPlotEditingContribution';
 import { usePlotTextEdit } from './editing/textEdit';
 import { textMeasure, type PlotMeasure } from './measure';
 import type { PlotData } from './plotData';
-import { registerPlotShape } from './plotShape';
+import { plotSummarizes, registerPlotShape } from './plotShape';
 import { plotRootsIn, plotSpecs, replacePlotData, type PlotSceneData, type PlotSpec } from './plotScene';
 import { usePlotPropsSync } from './plotViewSync';
 import type { PlotTheme } from './theme';
@@ -83,12 +85,20 @@ const fillStyle = (width: number | undefined, height: number | undefined) => ({
 // The chart's nodes are drawn from its spec, so the general edits (delete, nudge, group, paste) stay off: they would
 // change nodes the spec owns.
 const FEATURES = [presets.pick, presets.escape] as const;
+/** A summarizing chart zooms in from its whole, never out past it. */
+const SUMMARY_VIEWPORT = { zoom: { min: 1 }, touchZoom: { min: 1 }, recenter: () => HOME_VIEW } as const;
+/** The device pixels to a CSS pixel, which a summary's spacing is measured in. */
+const pixelRatio = (): number => (typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1);
 
 /**
  * A chart on its own canvas, edited by dragging its marks (a bar's end, a
  * line's point, a task's span) and by double-clicking its text to edit it in
  * place. Each edit is one undo entry. Text paints only
  * in a registered font family, so register the theme's (`registerCanvasFont`).
+ *
+ * A chart whose values stand too close to tell apart when shown whole draws as a summary of them, and only then
+ * the view pans and zooms (core's `view` preset): zooming in brings its marks, and their drag handles, back, and
+ * Cmd+0 (Ctrl+0) returns to the whole chart, which the view never zooms out or pans past.
  */
 export function PlotView(props: PlotViewProps): ReactElement {
   return (
@@ -126,7 +136,22 @@ function Inner(props: PlotViewProps): ReactElement {
     label: edit.label, ...(measure ? { measure } : {}),
   }), measure);
 
-  const features = useMemo(() => [...FEATURES, createTextPreset({ editor: textEditor })], [textEditor]);
+  // Read on each scene change, so an edit or a new size that makes the chart summarize, or stop, is seen.
+  const summarizing = () => plotSummarizes(scene.get(rootId as never), { ...(measure ? { measure } : {}), pixelRatio: pixelRatio() });
+  const summarizes = useSyncExternalStore(scene.subscribe, summarizing, summarizing);
+  const [view, setView] = useState<View>(HOME_VIEW);
+  // A chart that starts or stops summarizing is shown whole: one that stops has nothing left to zoom it back.
+  const [wasSummarizing, setWasSummarizing] = useState(summarizes);
+  if (wasSummarizing !== summarizes) {
+    setWasSummarizing(summarizes);
+    setView(HOME_VIEW);
+  }
+  const bounds = useMemo(() => (size === null ? undefined : { x: 0, y: 0, width: size.width, height: size.height }), [size]);
+
+  const features = useMemo(
+    () => [...FEATURES, ...(summarizes ? [corePresets.view] : []), createTextPreset({ editor: textEditor })],
+    [textEditor, summarizes],
+  );
 
   return (
     // Positioned, so the in-place text editor's overlay is placed against the box it is measured from.
@@ -139,6 +164,9 @@ function Inner(props: PlotViewProps): ReactElement {
         width={width}
         height={height}
         {...(fills ? { onResize: setMeasured } : {})}
+        view={view}
+        onViewChange={setView}
+        {...(summarizes ? { viewport: SUMMARY_VIEWPORT, ...(bounds ? { viewBounds: bounds } : {}) } : {})}
         {...(background ? { backgroundFill: background } : {})}
         {...(label ? { 'aria-label': label } : {})}
       />

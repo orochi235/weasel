@@ -1111,8 +1111,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   `AlignAdapter` and `DistributeAdapter` need `getParent`, and `OrderedAdapter`'s methods are
   required. `BooleansAdapter.getZOrder` is gone. An op applied to an object without the tree
   methods throws where it used to skip.
-- 2026-10-13 (pass 6): A duplicate or clone re-points each `dependsOn` id that was copied and keeps
-  the rest on the originals.
+- 2026-10-13 (pass 6): A duplicate or clone re-points each `dependsOn` id that was copied. A derived node whose
+  sources are not all copied is stored plain at the pose or path it shows, offset, and follows nothing (Mike,
+  2026-12-25).
 - 2026-10-13 (pass 6): `<SceneCanvas layouts>` and `sceneToAdapter({ layouts })` are gone, with
   `useLayoutArrivals`, `layoutArrivalHandler`, `LayoutSource`, and `LayoutArrivalOptions`: a
   container's layout is the one its node declares. `useLayoutDepSource` is `(scene, reflow?)`;
@@ -3051,9 +3052,7 @@ Calls the round made:
 Rulings and TODO pickups that landed in the same batch are here too.
 
 - A drag whose `start`, deferred by `dragThresholdPx`, throws ends as a cancel, and `start` is not retried (Mike,
-  2026-11-09). An ongoing action on a key, click or wheel commits the handle a second firing replaces; the latest
-  stays in flight until the next firing or a cancel-all. A `start` that tears the dispatcher down has its handle
-  canceled.
+  2026-11-09). A `start` that tears the dispatcher down has its handle canceled.
 - A stroke with base width 0 draws, hits and edits as nothing, its heads and per-vertex widths included (Mike,
   2026-11-09).
 - Cmd-click (Ctrl off macOS) toggles, Shift-click ranges, `select.deep` is Cmd+Alt-click. A range takes what a
@@ -7667,7 +7666,7 @@ Calls the lanes made without a ruling:
 - 2026-12-23 (the fixer's call): `resolveAll` and `explain` mark every binding a hover would run `would-fire`, so a hover
   may have several, since a dispatch runs them all. `resolveOnly` and the record's `fired` name the first.
 - 2026-12-23 (the fixer's call): an ongoing action started by a drop or a paste reads its items from a new
-  `InvocationCtx.arrival`, `{ items, via }`. How long such a handle stays in flight is unchanged.
+  `InvocationCtx.arrival`, `{ items, via }`. Like any one-shot input's, its handle commits at once (2026-12-25).
 - 2026-12-23 (the fixer's call): when an action is begun again from inside a `beginUiOngoing` of it (from its `start`, a
   subscription, or the prior handle's end), the later begin keeps the action and the earlier returns `null`. A nested
   begin inside `start` used to be committed in favor of the outer one.
@@ -8899,7 +8898,8 @@ Calls the lanes made without a ruling:
   was the alternative (ui.components.PanelCells.cells D9).
 - 2026-12-25 (the ruling's direction, scour fix 1752): a selection panel's flag bar is an `each` bar whose segments can
   be mixed. An Alt-click solo turns every other editable flag off in every node, a mixed one included. A sweep runs as
-  one edit through the flags' drafts (`SegmentedBar`'s `sweepEdit`): its release commits each flag it changed, and
+  one edit through the flags' drafts (each flag's `onInput`, under the edit callbacks every sweep reports through since
+  scour fix 1841): its release commits each flag it changed, and
   Escape or a lost pointer drops the drafts, so each node gets back its own value, where the bar's own revert could
   only write the mixed flag off everywhere. This settles the round-thirty open entry on Escape over a mixed segment
   (ui.components.PanelCells.cells D12, D14).

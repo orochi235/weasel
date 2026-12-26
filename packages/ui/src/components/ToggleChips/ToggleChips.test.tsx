@@ -170,7 +170,27 @@ describe('ToggleChips', () => {
       fire('pointermove', 15);
       fire('pointerup', 15);
       fireEvent.click(buttons[1]!, { detail: 1 });
-      expect(seen).toEqual([['a'], ['a', 'b']]);
+      expect(seen).toEqual([['a', 'b']]);
+    });
+
+    it('puts a mixed chip back mixed when a sweep that set it is canceled, reporting only onCancel', () => {
+      const onChange = vi.fn();
+      const onCancel = vi.fn();
+      render(<ToggleChips aria-label="letters" sweep items={ITEMS} value={['a']} mixedValues={['b']} onChange={onChange} onCancel={onCancel} />);
+      const buttons = screen.getAllByRole('button');
+      document.elementFromPoint = (x: number) => buttons[Math.floor(x / 10)] ?? null;
+      const fire = (type: string, x: number): void => {
+        act(() => {
+          buttons[Math.floor(x / 10)]!.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, button: 0, buttons: 1, clientX: x, clientY: 5 }));
+        });
+      };
+      fire('pointerdown', 15);
+      fire('pointermove', 25);
+      expect(pressed()).toEqual(['true', 'true', 'false', 'false', 'false']);
+      fire('pointercancel', 25);
+      expect(pressed()).toEqual(['true', 'mixed', 'false', 'false', 'false']);
+      expect(onChange).not.toHaveBeenCalled();
+      expect(onCancel).toHaveBeenCalledTimes(1);
     });
 
     it('puts the chips back when the sweep is canceled', () => {

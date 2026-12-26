@@ -197,8 +197,8 @@ function drawnMarkerFrom(
   const k = el.getAttribute('markerUnits') === 'userSpaceOnUse' && strokeWidth > 0
     ? userScale / strokeWidth
     : 1;
-  // A seated def's reference point sits on the head's back, `inset` behind the tip the kit anchors at, along
-  // the shaft: off the marker's +x for a fixed-angle head.
+  // A seated def's reference point sits on the head's back, `inset` behind the tip the kit anchors at, along the
+  // marker's +x; one written before 2026-12-25 for a fixed-angle head put it along the shaft instead.
   const seatedBy = weaselAttr(el, 'seated') === 'true' ? markerInsetAttr(el) / (sx * k) : 0;
   const givenX = markerRef(el, 'refX', vb?.x ?? 0, vb?.width ?? width);
   const back = Math.hypot(givenX, givenY);

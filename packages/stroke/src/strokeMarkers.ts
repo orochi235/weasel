@@ -48,7 +48,9 @@ export interface MarkerEntry {
    *  V needs 0 or its arms stop meeting the line. */
   inset?: number;
   /** `'auto'` (default) follows the line; a number is a fixed angle in
-   *  radians, ignoring the line — SVG's `orient="<angle>"`. */
+   *  radians, ignoring the line — SVG's `orient="<angle>"`. A start or end
+   *  head with an inset keeps its back on the line's cut and turns about it,
+   *  so its anchor sits `inset` from the cut along the fixed angle. */
   orient?: 'auto' | number;
   /** The stroke fields `path` reads besides `ctx.size` — `[]` for a shape
    *  drawn from size alone. Declared, a head is reused across stroke objects
