@@ -26,3 +26,15 @@ it('folds nothing while it wraps', () => {
   expect(screen.getByRole('toolbar')).not.toHaveAttribute('data-overflow');
   expect(screen.getByRole('button', { name: 'b' })).toBeInTheDocument();
 });
+
+it('leaves More focusable on a bar disabled for a reason, saying why, and opening nothing', () => {
+  render(<Bar label="Tools" overflow="menu" disabled disabledReason="Locked by Ann">{cells(['a', 'b'])}</Bar>);
+  const more = screen.getByRole('button', { name: 'More' });
+  expect(more).not.toHaveAttribute('disabled');
+  expect(more).toHaveAttribute('aria-disabled', 'true');
+  expect(more).toHaveAccessibleDescription('Locked by Ann');
+  more.focus();
+  expect(more).toHaveFocus();
+  fireEvent.click(more);
+  expect(screen.queryByRole('dialog', { name: 'More' })).toBeNull();
+});

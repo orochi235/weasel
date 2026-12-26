@@ -6,7 +6,7 @@ import { useOverlayPortal } from '../../overlays/portalHost';
 import { BarMarkContext } from './barOrder';
 import a from '../ActionButton/ActionButton.module.css';
 import type { BarSide } from './barSide';
-import { useDisabled } from '../Disabled';
+import { useRacHold } from '../Disabled/racHold';
 import { drawBarItem, inBarMenu, type LineItem } from './barItems';
 import { BAR_LANE } from './barMarks';
 import { OpenedFromBar } from './barOpened';
@@ -18,13 +18,21 @@ import { useOverlayMark } from '../../overlays/overlayOwner';
 export function BarOverflow({ label, open, onOpenChange, children, side }: { label: string; open: boolean; onOpenChange: (open: boolean) => void; children: ReactNode; side?: BarSide }) {
   const overlayMark = useOverlayMark();
   const { anchor, provide, ready } = useOverlayPortal();
-  const { disabled } = useDisabled();
+  // Held as any of the bar's controls is: a bar disabled for a reason leaves More focusable, saying why.
+  const hold = useRacHold({});
+  const off = hold.access.state === 'disabled';
   return (
-    <DialogTrigger isOpen={open} onOpenChange={onOpenChange}>
+    <DialogTrigger isOpen={open && !off} onOpenChange={onOpenChange}>
       {anchor}
-      <RACButton isDisabled={disabled} aria-label={label} className={a.action}>
+      {hold.wrap(<RACButton
+        isDisabled={hold.rac.isDisabled}
+        aria-describedby={hold.rac['aria-describedby']}
+        {...(off && hold.access.reachable ? { 'data-held': 'disabled' } : {})}
+        {...hold.focus}
+        aria-label={label}
+        className={a.action}>
         <Icon name={icon('more')} size={16} />
-      </RACButton>
+      </RACButton>)}
       {ready && provide(
         <Popover className={s.popover} {...(side ? { placement: side } : {})} {...overlayMark}>
           <PopoverDialog className={s.menu} aria-label={label}>
