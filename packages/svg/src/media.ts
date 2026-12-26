@@ -8,7 +8,7 @@
 
 import { absolutePx } from './absoluteUnits';
 import { ConditionSyntaxError, evaluateCondition, triAnd, triNot, type Tri } from './condition';
-import { splitTopLevel } from './cssScan';
+import { splitTopLevel, stripComments } from './cssScan';
 import { fontSizeOf } from './fontSize';
 import { outerViewportOf } from './lengths';
 import { presentationAttribute } from './properties';
@@ -76,12 +76,14 @@ export const DEFAULT_MEDIA_ENVIRONMENT: SvgMediaEnvironment = {
  * The environment a parse of this `<svg>` evaluates media against: the
  * defaults, with the viewport its percentages read (`outerViewportOf`), which
  * is 300 × 150 on a side nothing sizes. `overrides` win over all of it.
+ * `fontSize` is the root's computed font size, for an `em` side; without it, its own `style` or attribute's.
  */
 export function mediaEnvironmentFor(
   root: Element,
   overrides: Partial<SvgMediaEnvironment> = {},
+  fontSize = fontSizeOf({ 'font-size': rootFontSize(root) ?? undefined }),
 ): SvgMediaEnvironment {
-  const { width, height } = outerViewportOf(root, fontSizeOf({ 'font-size': rootFontSize(root) ?? undefined }));
+  const { width, height } = outerViewportOf(root, fontSize);
   return {
     ...DEFAULT_MEDIA_ENVIRONMENT,
     width,
@@ -258,7 +260,8 @@ function evaluateQuery(query: string, env: SvgMediaEnvironment): Tri {
  * unknown feature or value is unknown, which never matches, even under `not`.
  */
 export function evaluateMediaQuery(list: string, env: SvgMediaEnvironment): boolean {
-  const src = list.trim().toLowerCase();
+  // A comment is whitespace wherever it sits in the list, as in any CSS.
+  const src = stripComments(list).trim().toLowerCase();
   if (src === '') return true;
   return splitTopLevel(src, ',').some((raw) => {
     const query = raw.trim();

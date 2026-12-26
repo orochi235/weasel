@@ -5,11 +5,8 @@
 import { unionAabb } from '@weasel-js/core';
 import type { SvgGroupNode, SvgNode, SvgPathNode } from './types';
 import { groupTakes, markTakes, takesOf, takesThrough, type Takes } from './draftTakes';
-import { framedTextDraft, type FramedTextParts, framedTextParts } from './framedText';
+import { framedTextDraft, framedTextReading, type FramedTextReading } from './framedText';
 import { groupBoxParts } from './groupBox';
-import { boxContentIn } from './framedPath';
-import { fadeFill } from './fadePaint';
-import { fillDataFromSvg } from './draftPaint';
 import type { SvgDraftPose } from './draftPose';
 import type { FadeWalk } from './draftFades';
 import { boxOfPath, boxPaint, clippingGroup, containerPaint, emptyResultOf, leafDraft, type leafPusher, NO_INHERIT } from './draftLeaf';
@@ -48,7 +45,7 @@ export function visitNode<TData>(w: DraftWalk<TData>, source: SvgNode, parentId:
 function clippedMark<TData>(w: DraftWalk<TData>, source: SvgNode): SvgGroupNode | null {
   // A clipped group is never a painted box (`groupBoxParts`), so `visitFaded` reads it as itself.
   if (source.kind !== 'group' || !source.clip) return null;
-  if (source.textFrame && framedTextParts(source)) return null;
+  if (source.textFrame && framedTextReading(source)) return null;
   if (scenePageOf(source) !== undefined) return null;
   const [own, kids] = source.children;
   if (!own || own.kind === 'group' || (kids !== undefined && kids.kind !== 'group') || kids?.boolean) return null;
@@ -65,7 +62,7 @@ function visitFaded<TData>(w: DraftWalk<TData>, source: SvgNode, parentId: strin
     const { pose, data } = leafDraft(n, takes, k);
     return w.pushLeaf(n, parentId, pose, data, () => leafDraft(n, takes, 1).data);
   }
-  const framed = n.textFrame ? framedTextParts(n) : null;
+  const framed = n.textFrame ? framedTextReading(n) : null;
   if (framed) return visitFramedText(w, n, framed, parentId, k);
   const page = scenePageOf(n);
   if (page !== undefined) return visitPage(w, n, page, parentId, k, from);
@@ -81,14 +78,14 @@ function visitFaded<TData>(w: DraftWalk<TData>, source: SvgNode, parentId: strin
   if (own && own.kind !== 'group' && (kids === undefined || kids.kind === 'group') && isMarkGroup(w, n)) {
     return visitMark(w, n, own, kids, more, parentId, k, from, takes);
   }
-  return visitGroup(w, n, boxed?.box ?? null, parentId, k, takes);
+  return visitGroup(w, n, boxed ?? null, parentId, k, takes);
 }
 
 const isMarkGroup = <TData>(w: DraftWalk<TData>, n: SvgGroupNode): boolean =>
   w.options.mark ? w.options.mark(n) : hasSceneRole(n, 'mark');
 
 function visitGroup<TData>(
-  w: DraftWalk<TData>, n: SvgGroupNode, box: SvgPathNode | null,
+  w: DraftWalk<TData>, n: SvgGroupNode, boxed: { box: SvgPathNode; pose: SvgDraftPose } | null,
   parentId: string | null, k: number, takes: TakesNow,
 ): SvgDraftPose | null {
   const { label, locked, minSize, effect } = sceneGroupFields(n);
@@ -111,7 +108,8 @@ function visitGroup<TData>(
   w.drafts.push(draft);
   const at = w.drafts.length - 1;
   const acc = unionAabb(n.children.map((c) => visitNode(w, c, draft.id, k, groupTakes(n, takes, k))));
-  const boxPose = box && boxOfPath(box.path);
+  // The box's own pose, turn and frame included, where no scene metadata states the group's.
+  const boxPose = boxed?.pose ?? null;
   const pose = groupPoseOf(sceneMetaOf(n), acc) ?? boxPose ?? (n.clip && acc ? boxOfPath(n.clip) : acc);
   if (!pose) {
     // Nothing beneath has a box, so any draft beneath is a kept empty group.
@@ -121,7 +119,7 @@ function visitGroup<TData>(
     return null;
   }
   draft.pose = pose;
-  Object.assign(draft.data, containerPaint(n, takes, draft.pose, k), box ? boxPaint(box, draft.pose, k) : {});
+  Object.assign(draft.data, containerPaint(n, takes, draft.pose, k), boxed ? boxPaint(boxed.box, draft.pose, k) : {});
   return boxPose && !n.clip ? unionAabb([boxPose, acc]) : draft.pose;
 }
 
@@ -135,17 +133,16 @@ function visitPage<TData>(w: DraftWalk<TData>, n: SvgGroupNode, page: string, pa
   return pose;
 }
 
-function visitFramedText<TData>(w: DraftWalk<TData>, n: SvgGroupNode, parts: FramedTextParts, parentId: string | null, k: number): SvgDraftPose | null {
+function visitFramedText<TData>(w: DraftWalk<TData>, n: SvgGroupNode, reading: FramedTextReading, parentId: string | null, k: number): SvgDraftPose | null {
   const source: SvgLeafNode = {
-    ...parts.text, ...(n.meta ? { meta: n.meta } : {}), ...(n.hidden ? { hidden: true } : {}), ...(n.id !== undefined ? { id: n.id } : {}),
+    ...reading.parts.text, ...(n.meta ? { meta: n.meta } : {}), ...(n.hidden ? { hidden: true } : {}), ...(n.id !== undefined ? { id: n.id } : {}),
+    ...(n.animatedFrom ? { animatedFrom: n.animatedFrom } : {}),
   };
+  const { edge, shadow } = reading;
   // One function of the opacity, so an animation that fades the frame rebuilds its glyphs and its box from it at 1.
   const draft = (by: number) => {
-    const text = leafDraft(parts.text, NO_INHERIT, by);
-    const content = boxContentIn(parts.box, text.pose);
-    const box = boxOfPath(content.path);
-    const paint = fillDataFromSvg(content.fill, box);
-    return framedTextDraft(parts, text, box, paint && fadeFill(paint, by));
+    const { pose, data } = framedTextDraft(reading.parts, by);
+    return { pose, data: { ...data, ...(edge ? { edge } : {}), ...(shadow ? { shadow } : {}) } };
   };
   const { pose, data } = draft(k);
   return w.pushLeaf(source, parentId, pose, data, () => draft(1).data);

@@ -8,7 +8,7 @@
 import { boundsOfPath, poseFrameOf, transformPath } from '@weasel-js/core';
 import { placeNode } from './placeBox';
 import { placeTextNode } from './readText';
-import { needsBox, paintThroughMatrix, strokeThroughMatrix } from './paintThroughMatrix';
+import { heldIn, heldStrokeIn, needsBox, paintThroughMatrix, strokeThroughMatrix } from './paintThroughMatrix';
 import { framedContentOf, withFrame } from './framedPath';
 import { isIdentity, multiply } from './transform';
 import { IDENTITY_MATRIX, type Matrix, type SvgNode, type SvgPaint, type SvgPathNode } from './types';
@@ -69,8 +69,8 @@ function bakePath(n: SvgPathNode, m: Matrix): SvgPathNode {
     return {
       ...rest,
       path: transformPath(n.path, whole),
-      fill: paintThroughMatrix(n.fill, whole, undefined, () => box),
-      ...(n.stroke ? { stroke: strokeThroughMatrix(n.stroke, whole, undefined, () => box) } : {}),
+      fill: heldIn(paintThroughMatrix(n.fill, whole, undefined, () => box), false),
+      ...(n.stroke ? { stroke: heldStrokeIn(strokeThroughMatrix(n.stroke, whole, undefined, () => box), false) } : {}),
     };
   }
   const out = withFrame(local ? { ...rest, ...local } : rest, whole);

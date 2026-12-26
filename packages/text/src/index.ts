@@ -45,6 +45,7 @@ export {
   lineBreakOpportunities, isHardLineBreak, NO_BREAK, BREAK_ALLOWED, BREAK_MANDATORY,
 } from './layout/lineBreak/lineBreaks';
 export { hangs } from './layout/lineBreak/wrapLines';
+export { separatesWords } from './layout/layoutLines';
 export {
   cachedLayoutRuns,
   evictRuns,
@@ -57,7 +58,7 @@ export { TEXT_FIT_TOLERANCE, type TextFit } from './layout/textFit';
 export { bakeTextFit } from './bakeTextFit';
 export type { TextPoseLayout, TextPoseLayoutInput } from './layout/textPoseLayout';
 export type { BidiEngine, BidiReordering, BidiAnalysis } from './layout/bidiSeam';
-export { registerBidi, registeredBidi, paragraphDirection, warnRtlWithoutEngine } from './layout/bidiRegistry';
+export { registerBidi, registeredBidi, paragraphDirection, warnRtlWithoutEngine, holdsRtl } from './layout/bidiRegistry';
 export type { TextShaper, ShapedGlyph, ShapedCluster, ShapingContext } from './layout/shaperSeam';
 export { registerShaper, registeredShaper, warnShapingWithoutEngine } from './layout/shaperRegistry';
 export type { RegisterEngineOptions } from './layout/engineSlot';

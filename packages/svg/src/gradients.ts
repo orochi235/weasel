@@ -9,19 +9,21 @@ import { nativeSvgSpace } from '@weasel-js/paint-kinds';
 import { isGradientPaint, type Paint, type PaintUnits } from '@weasel-js/core';
 import { stopsXml, writtenRamp, type WrittenRamp } from './gradientStops';
 import { WEASEL_NS_PREFIX } from './svgTag';
-import { trimNumber } from './transform';
+import { formatMatrix, trimNumber } from './transform';
+import type { Matrix } from './types';
 
 export { WEASEL_NS, WEASEL_NS_PREFIX } from './svgTag';
 
 /**
- * The attributes of a gradient whose blend SVG cannot state: its own
- * `color-interpolation` carries `sRGB` and `linearRGB` only. Namespaced, so a
- * foreign renderer ignores them, which leaves it blending in sRGB. That is a
- * shifted midpoint rather than a lost paint, so these gradients keep their
- * native element and take no fallback color.
+ * The attributes of a gradient's blend. SVG's own `color-interpolation` carries `sRGB` and `linearRGB` only, so
+ * `'srgb-linear'` is written there too, for a renderer that reads it. Every other space SVG cannot state, and the
+ * private attributes carry each one: namespaced, so a foreign renderer ignores them, which leaves it blending in
+ * sRGB. That is a shifted midpoint rather than a lost paint, so these gradients keep their native element and take
+ * no fallback color.
  */
 function rampAttrs({ interpolate, hue }: WrittenRamp): string {
   return (nativeSvgSpace(interpolate) ? '' : ` ${WEASEL_NS_PREFIX}:interpolate="${interpolate}"`)
+    + (interpolate === 'srgb-linear' ? ' color-interpolation="linearRGB"' : '')
     + (hue === 'longer' ? ` ${WEASEL_NS_PREFIX}:hue="longer"` : '');
 }
 
@@ -40,10 +42,21 @@ function gradientUnitsAttr(units: PaintUnits | undefined): string {
   return units === 'bounds' ? 'objectBoundingBox' : 'userSpaceOnUse';
 }
 
-export function gradientXml(id: string, paint: Paint): string {
+/** The attributes of a gradient held in the document's space under its element's frame (`SvgPaint.held`): the map
+ *  into the element's coordinates, and the mark saying its own are the document's, so a reader neither warns of
+ *  the transform nor stretches the paint by the element's. */
+export const HELD_ATTR = 'held';
+
+function heldAttrs(held: Matrix | undefined): string {
+  if (!held) return '';
+  const m = formatMatrix(held);
+  return `${m ? ` gradientTransform="${m}"` : ''} ${WEASEL_NS_PREFIX}:${HELD_ATTR}="true"`;
+}
+
+export function gradientXml(id: string, paint: Paint, held?: Matrix): string {
   if (!isGradientPaint(paint)) return '';
   const ramp = writtenRamp(paint);
-  const [attrs, stops] = [rampAttrs(ramp), stopsXml(ramp.stops)];
+  const [attrs, stops] = [rampAttrs(ramp) + heldAttrs(held), stopsXml(ramp.stops)];
   if (paint.kind === 'linear-gradient') {
     return (
       `<linearGradient id="${id}" gradientUnits="${gradientUnitsAttr(paint.units)}" ` +

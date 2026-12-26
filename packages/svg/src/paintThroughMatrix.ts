@@ -3,8 +3,9 @@
  * element's geometry was baked with, so the two stay registered.
  */
 import { isPatternPaint, paintToLocalUnits, placedPaintThrough, type Paint, type StrokeNib, type VertexWidth } from '@weasel-js/core';
-import { isNonUniform, uniformScaleOf, type Rect } from '@weasel-js/geom';
-import type { Matrix, SvgPaint, SvgStroke } from './types';
+import { isNonUniform, multiply, uniformScaleOf, type Rect } from '@weasel-js/geom';
+import { IDENTITY_MATRIX, type Matrix, type SvgPaint, type SvgStroke } from './types';
+import { isIdentity } from './transform';
 import { scaleStroke } from './metricScale';
 import { carryUserScale } from './userScale';
 
@@ -114,7 +115,33 @@ export function documentPaintThrough(paint: Paint, back: Matrix, onWarn?: (messa
 export function paintThroughMatrix(
   paint: SvgPaint, m: Matrix, onWarn?: (message: string) => void, box?: BoxOf, scale = uniformScaleOf(m),
 ): SvgPaint {
-  return paint.kind === 'gradient' ? { ...paint, paint: fillThroughMatrix(paint.paint, m, onWarn, box, scale) } : paint;
+  if (paint.kind !== 'gradient') return paint;
+  // A held gradient keeps its coordinates, and the map into its element's takes `m` on.
+  if (paint.held) return { ...paint, held: multiply(m, paint.held) };
+  return { ...paint, paint: fillThroughMatrix(paint.paint, m, onWarn, box, scale) };
+}
+
+/** `paint` in its element's own coordinates: a held gradient's carried through the map it holds, unless that is
+ *  the identity, which leaves them exactly as they are. */
+export function settledPaint(paint: SvgPaint, onWarn?: (message: string) => void): SvgPaint {
+  if (paint.kind !== 'gradient' || !paint.held) return paint;
+  const { held, ...rest } = paint;
+  return isIdentity(held) ? rest : paintThroughMatrix(rest, held, onWarn);
+}
+
+/** `paint` as a path node holds it (`SvgPaint.held`): a held gradient placed in its element's coordinates, and
+ *  still held, at the identity, where the element is `framed`, since those are then the document's. */
+export function heldIn(paint: SvgPaint, framed: boolean): SvgPaint {
+  if (paint.kind !== 'gradient' || !paint.held) return paint;
+  const placed = settledPaint(paint) as Extract<SvgPaint, { kind: 'gradient' }>;
+  return framed ? { ...placed, held: IDENTITY_MATRIX } : placed;
+}
+
+/** `stroke` with its paint as {@link heldIn} gives it: the same stroke where that is unchanged, else a copy keeping
+ *  the scale it was carried at. */
+export function heldStrokeIn(stroke: SvgStroke, framed: boolean): SvgStroke {
+  const paint = heldIn(stroke.paint, framed);
+  return paint === stroke.paint ? stroke : carryUserScale(stroke, { ...stroke, paint });
 }
 
 /** `stroke` through `m`: its lengths at `m`'s uniform scale, or at `scale` where the caller knows it more exactly

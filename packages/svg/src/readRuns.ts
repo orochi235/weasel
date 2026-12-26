@@ -3,7 +3,7 @@
 import { resolveScreenLength, type Stroke } from '@weasel-js/core';
 import { resolveRunFace, resolveTextStyle, scriptMetricsFor, type StyledRun, type TextStyle } from '@weasel-js/text';
 import { joinLines, LineTracker, statesLines } from './tspanLines';
-import { breaksOf } from './hardBreaks';
+import { breaksOf, HYPHEN_ATTR, SOFT_HYPHEN } from './hardBreaks';
 import { TextTurns, turnRuns, turnsOf } from './glyphTurns';
 import { type Piece, placeTspanRun, readList, TextShifts } from './glyphShifts';
 import { type Moves, movesOf, NO_MOVES, raiseRuns, risesOver, TextMoves } from './glyphRises';
@@ -88,7 +88,9 @@ export function readRuns(
     const read = (nested(onWarn, () => Array.from(el.childNodes).flatMap((child): (Piece & { hidden: boolean })[] => {
       if (child.nodeType === 1 && leftOutOfText(child as Element)) return [];
       if (child.nodeType === 1 && tagOf((child as Element)) === 'tspan') {
-        return tspanStretches(child as Element, onWarn, sizeOf).map(({ at, chain, text, flat }) => {
+        return tspanStretches(child as Element, onWarn, sizeOf).map(({ at, chain, text: shown, flat }) => {
+          // A line written as the layout broke it ends in the hyphen it draws, which the text holds as a soft hyphen.
+          const text = chain.at(-1)!.hasAttribute(HYPHEN_ATTR) ? SOFT_HYPHEN : shown;
           const run = styled.run(chain, text, flat);
           const shifted = chain.some(declaresShift);
           return { tspan: at, run: spaced(flat ?? at, shifted ? run : { ...run, ...inheritedShift }), hidden: hiddenFlat(styled.style(chain), flat) };

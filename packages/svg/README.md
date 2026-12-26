@@ -120,10 +120,13 @@ else, so an unrelated kind that fails to load cannot fail the export.
 
 ### A gradient's blend
 
-SVG blends a gradient's stops evenly in sRGB, so a paint's `interpolate`, its
-`hue: 'longer'`, and a stop's `ease` have no SVG spelling either. They go out as
-`wzl:interpolate`, `wzl:hue`, and, as JSON, `wzl:ease`, on elements that stay
-native:
+SVG blends a gradient's stops evenly in sRGB, or in linear RGB where its
+`color-interpolation` is `linearRGB`, so a paint's `interpolate` other than those
+two, its `hue: 'longer'`, and a stop's `ease` have no SVG spelling either. They go
+out as `wzl:interpolate`, `wzl:hue`, and, as JSON, `wzl:ease`, on elements that
+stay native. An `interpolate` of `'srgb-linear'` is written as
+`color-interpolation="linearRGB"` too, and a gradient that states that and no
+`wzl:interpolate` is read as `'srgb-linear'`:
 
 ```xml
 <linearGradient id="grad0" gradientUnits="objectBoundingBox"

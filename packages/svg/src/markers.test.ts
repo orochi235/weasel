@@ -368,6 +368,17 @@ describe('a marker\'s viewport', () => {
     expect(warnings).toEqual([expect.stringContaining('clips an outlined shape to its viewport')]);
   });
 
+  it('keeps an outlined part whose miter reaches into it, though its path lies outside', () => {
+    // The tip is at x 3.5, past the 3-wide viewport, and its miter reaches 1.58 back toward it.
+    const body = '<path d="M5 1L3.5 1.5L5 2" fill="none" stroke="#000" stroke-width="1"/>';
+    const { markers, warnings } = read(body);
+    expect(markers![0]).toBeDefined();
+    expect(boxOf(markers![0])).toEqual([3.5, 1, 1.5, 1]);
+    expect(warnings).toEqual([expect.stringContaining('clips an outlined shape to its viewport')]);
+    // Round joins reach only half the width, so the same part lies wholly outside.
+    expect(read(body.replace('/>', ' stroke-linejoin="round"/>')).warnings).toEqual([]);
+  });
+
   it('leaves a marker this package wrote as it was, however far it reaches', () => {
     const { nodes, markers } = read(LONG, 'markerWidth="3" markerHeight="3" overflow="visible"');
     const again = parseSvg(serializeSvg(nodes));

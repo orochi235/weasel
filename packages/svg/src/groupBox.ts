@@ -5,6 +5,12 @@
  * as that one group.
  */
 import type { SvgGroupNode, SvgPathNode } from './types';
+import type { SvgDraftPose } from './draftPose';
+import { boxPaint, leafDraft, NO_INHERIT } from './draftLeaf';
+import { groupBoxLeaf } from './kitLeaf';
+import { sceneMetaOf } from './sceneMeta';
+import { groupPoseOf } from './sceneMetaFields';
+import { writtenAlike } from './writtenAlike';
 import { tagOf } from './svgTag';
 
 /** The attribute marking the `<g>` a group that paints its box is written as. */
@@ -23,14 +29,21 @@ export const isBareContent = (g: SvgGroupNode, also: readonly (keyof SvgGroupNod
   Object.keys(g).every((k) => CONTENT_KEYS.has(k) || (also as readonly string[]).includes(k))
   && (g.fill === undefined || g.inherits?.fill === true) && (g.stroke === undefined || g.inherits?.stroke === true);
 
-/** `g` as the group it was written from, and its box, where it has the shape a painted
- *  group is written in, else `null`: a marked `<g>` something has since edited reads as
- *  the group it now is. */
-export function groupBoxParts(g: SvgGroupNode): { group: SvgGroupNode; box: SvgPathNode } | null {
+/** `g` as the group it was written from, its box, and the pose that box was written at, where `g` holds a box that
+ *  `groupBoxLeaf` writes as `g` draws it and then a bare `<g>` of its content; else `null`, and a marked `<g>`
+ *  something has since edited reads as the group it now is. The box is tried at the pose `g`'s scene metadata states,
+ *  then at its own: its box with the turn or the frame it carries. */
+export function groupBoxParts(g: SvgGroupNode): { group: SvgGroupNode; box: SvgPathNode; pose: SvgDraftPose } | null {
   if (!g.groupBox || g.clip) return null;
   const [box, content, ...rest] = g.children;
   if (rest.length > 0 || box?.kind !== 'path' || content?.kind !== 'group') return null;
   if (!isBareContent(content)) return null;
+  const stated = groupPoseOf(sceneMetaOf(g), null);
+  const pose = [stated, leafDraft(box, NO_INHERIT, 1).pose].find((at): at is SvgDraftPose => {
+    const written = at && groupBoxLeaf(boxPaint(box, at, 1), at);
+    return !!written && writtenAlike(written, box);
+  });
+  if (!pose) return null;
   const { groupBox: _marked, ...outer } = g;
-  return { box, group: { ...outer, children: content.children, ...(content.clip ? { clip: content.clip } : {}) } };
+  return { box, pose, group: { ...outer, children: content.children, ...(content.clip ? { clip: content.clip } : {}) } };
 }

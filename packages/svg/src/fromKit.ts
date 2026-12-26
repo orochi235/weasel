@@ -108,7 +108,11 @@ export function svgNodesFromKit<TId extends string>(
   const { include, leaf, group, mark, stamp } = options;
   const warn = warnOncePerCall(options.onWarn);
   const shapes = options.shapes ?? nodeShapesOf(tree);
-  const compose = tree.composition?.compose as ((parent: SvgKitPose, child: SvgKitPose) => SvgKitPose) | undefined;
+  const composition = tree.composition;
+  // Called on its owner: a composition may read its own settings through `this`.
+  const compose = composition
+    ? (parent: SvgKitPose, child: SvgKitPose): SvgKitPose => composition.compose(parent as never, child as never) as SvgKitPose
+    : undefined;
   // `frame`: the world pose of the frame `id` is stored in, null at the top. `carried`: whether a `<g>`
   // written above holds `up`, which is false at the top of a walk that starts below the tree's top, and
   // under a container written as its children alone.
@@ -140,7 +144,7 @@ export function svgNodesFromKit<TId extends string>(
     };
     const authored = content();
     if (authored.length === 0) return [];
-    return [...authored, ...copiesOf(node).map((transform): SvgGroupNode => ({ kind: 'group', transform, children: content() }))];
+    return [...authored, ...copiesOf(node).map((transform): SvgGroupNode => ({ kind: 'group', transform, children: content().map(asCopy) }))];
   };
   /** `id`'s ancestors, outermost first. */
   const ancestorsOf = (id: TId): SvgKitTreeNode[] => {
@@ -183,7 +187,7 @@ export function svgNodesFromKit<TId extends string>(
     const data = isGroup || painted !== undefined || custom !== undefined ? null : resolvedData(own ?? {}, up);
     for (const d of isGroup ? [{ stroke: own?.stroke }, { stroke: own?.border }] : [data]) sayVertexColors(warn, d as { vertexColors?: unknown; stroke?: unknown } | null);
     const drawn = isGroup ? null : painted !== undefined ? painted : markInherits(
-      custom !== undefined ? custom : svgLeafFromKit(data!, node.pose), own ?? {}, carried ? up : NO_UP_PAINT,
+      custom !== undefined ? custom : svgLeafFromKit(data!, node.pose), own ?? {}, carried ? up : NO_UP_PAINT, node.pose,
     );
     const self = drawn && stamp ? stamp(id, drawn) : drawn;
     if (!isGroup && tree.childrenOf(id).length === 0) return self;
@@ -198,7 +202,7 @@ export function svgNodesFromKit<TId extends string>(
       return mark ? mark(id, g) : g;
     }
     // The clip travels with each copy, so it goes inside the transform.
-    const copied = (): SvgGroupNode[] => copies.map((transform) => ({ kind: 'group', transform, children: [content()] }));
+    const copied = (): SvgGroupNode[] => copies.map((transform) => ({ kind: 'group', transform, children: [asCopy(content())] }));
     const withCopies = (g: SvgGroupNode): SvgGroupNode => (copies.length === 0 ? g : { kind: 'group', children: [g, ...copied()] });
     if (isGroup) {
       const box = groupBoxLeaf(own, node.pose);
@@ -220,5 +224,38 @@ export function svgNodesFromKit<TId extends string>(
     const chain = ancestorsOf(id);
     out.push(...emit(id, paintAbove(chain), frameAbove(chain), false));
   }
+  nameCopies(out);
   return out;
+}
+
+/** `n` as a node of a copy: each node in it that is named names, as `copyOf`, the authored node it repeats. A copy
+ *  is emitted afresh, so nothing here is shared with the authored branch. */
+function asCopy<T extends SvgNode>(n: T): T {
+  const marked = n.id === undefined ? n : { ...n, copyOf: n.copyOf ?? n.id };
+  return marked.kind === 'group' ? { ...marked, children: marked.children.map(asCopy) } : marked;
+}
+
+/** Give each node of a copy an id of its own, `<source>-copy<n>`, clear of every other id written: SVG holds an id
+ *  once, and a reference to a repeated one is ambiguous. */
+function nameCopies(nodes: readonly SvgNode[]): void {
+  const used = new Set<string>();
+  const copies: SvgNode[] = [];
+  const visit = (n: SvgNode): void => {
+    if (n.copyOf !== undefined) copies.push(n);
+    else if (n.id !== undefined) used.add(n.id);
+    if (n.kind === 'group') n.children.forEach(visit);
+  };
+  nodes.forEach(visit);
+  const counts = new Map<string, number>();
+  for (const n of copies) {
+    const source = n.copyOf!;
+    let k = counts.get(source) ?? 0;
+    let id: string;
+    do {
+      id = `${source}-copy${++k}`;
+    } while (used.has(id));
+    counts.set(source, k);
+    used.add(id);
+    n.id = id;
+  }
 }

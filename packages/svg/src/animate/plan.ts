@@ -300,7 +300,8 @@ export function serializeAnimated(
   given: SvgNode[], clip: Clip, opts: SerializeOptions, format: ClipFormat, write: (plan: ClipPlan, warn: Warn) => Written,
 ): string {
   const warn = createWarnOnce(opts.onWarn);
-  const { nodes, clip: dashed, trimmed } = withTrimsAsDashes(given, clip, warn);
+  const copies = copiesIn(given);
+  const { nodes, clip: dashed, trimmed } = withTrimsAsDashes(given, withCopyTracks(clip, copies), warn);
   const lowered = withoutUnwritableMorphs(nodes, dashed, warn);
   // Text is planned as what it is written as; `serializeSvg` says what that loses.
   const asWritten = withTextMode(nodes, opts.text ?? 'live', () => {}).nodes;
@@ -308,7 +309,13 @@ export function serializeAnimated(
   const drawn = nodeKindsIn(withTrimsDrawn(asWritten));
   const kinds = new Map([...nodeKindsIn(asWritten)].filter(([id]) => drawn.has(id)));
   const texts = new Set([...nodeKindsIn(nodes)].filter(([, kind]) => kind === 'text').map(([id]) => id));
-  const own = opts.decorate;
+  const decorated = opts.decorate;
+  // A copy takes its source's decoration, which the written animation's then joins.
+  const own = decorated && {
+    ...decorated,
+    attrsOf: (id: string) => decorated.attrsOf?.(id) ?? sourceOf(copies, id, (s) => decorated.attrsOf?.(s)),
+    childrenOf: (id: string) => decorated.childrenOf?.(id) ?? sourceOf(copies, id, (s) => decorated.childrenOf?.(s)),
+  };
   const plan = planClip(lowered, kinds, format, warn, groupReachesIn(asWritten, texts));
   const written = write(plan, warn);
   const style = [own?.style, written.style].filter(Boolean).join('\n');
@@ -326,6 +333,34 @@ export function serializeAnimated(
       childrenOf,
     },
   });
+}
+
+/** Each node of a copy in `nodes` (`copyOf`), by its id, with the id of the node it repeats. */
+function copiesIn(nodes: readonly SvgNode[], out = new Map<string, string>()): Map<string, string> {
+  for (const n of nodes) {
+    if (n.id !== undefined && n.copyOf !== undefined) out.set(n.id, n.copyOf);
+    if (n.kind === 'group') copiesIn(n.children, out);
+  }
+  return out;
+}
+
+/** What `read` gives the node `id` repeats, where `id` is a copy's. */
+const sourceOf = <T>(copies: ReadonlyMap<string, string>, id: string, read: (source: string) => T | undefined): T | undefined => {
+  const source = copies.get(id);
+  return source === undefined ? undefined : read(source);
+};
+
+/** `clip` with each track that moves a node moving each copy of it too, as the canvas draws a copy of what moves. */
+function withCopyTracks(clip: Clip, copies: ReadonlyMap<string, string>): Clip {
+  if (copies.size === 0) return clip;
+  const bySource = new Map<string, string[]>();
+  for (const [copy, source] of copies) bySource.set(source, [...(bySource.get(source) ?? []), copy]);
+  const tracks = clip.tracks.flatMap((t) => {
+    const at = t.kind === 'sampled' && t.target !== undefined ? targetOf(t.target) : null;
+    const repeats = at ? bySource.get(at[0]) ?? [] : [];
+    return [t, ...repeats.map((copy) => ({ ...t, target: `${copy}.${at![1]}` }))];
+  });
+  return tracks.length === clip.tracks.length ? clip : { ...clip, tracks };
 }
 
 /** A frame inserted at `t`, holding a lerp of two values already written, which always has text. */

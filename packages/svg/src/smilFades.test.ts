@@ -49,7 +49,7 @@ describe('opacity fades', () => {
   it('fades a framed text\'s glyphs and its box with an animated ancestor, from a factor that starts at 0', () => {
     const { dataAt } = play('<g id="g"><animate attributeName="opacity" from="0" to="1" dur="1s"/>'
       + '<g id="note" data-weasel-text-frame="true"><rect x="0" y="0" width="40" height="20" fill="#ffff00"/>'
-      + '<text x="4" y="14" fill="#000000">hi</text></g></g>');
+      + '<text x="4" y="4" dominant-baseline="text-before-edge" data-weasel-width="32" data-weasel-height="12" fill="#000000">hi</text></g></g>');
     const half = dataAt('note', 500);
     expect(half.fill?.paint?.opacity).toBeCloseTo(0.5, 5);
     expect(half.background?.paint?.opacity).toBeCloseTo(0.5, 5);

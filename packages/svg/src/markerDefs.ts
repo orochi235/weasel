@@ -9,8 +9,8 @@
  * cannot cut, and for a mid marker, it references the unseated def.
  */
 
-import { markerKeyOf, markerOf, resolveMarkerSize } from '@weasel-js/core';
-import type { MarkerEntry, MarkerPaint, MarkerRef, ScreenLength } from '@weasel-js/core';
+import { markerKeyOf, markerOf, resolveMarkerSize, transformPath } from '@weasel-js/core';
+import type { MarkerEntry, MarkerPaint, MarkerRef, Path, ScreenLength, Stroke } from '@weasel-js/core';
 import { RAD_TO_DEG, pathToD } from '@weasel-js/geom';
 import { trimNumber } from './transform';
 import { escapeAttr } from '@weasel-js/registry';
@@ -24,6 +24,28 @@ export interface MarkerDef {
   entry: MarkerEntry;
   size?: ScreenLength;
   seated: boolean;
+  /** The stroke the marker belongs to, its width resolved, which the entry's `path` is given. */
+  stroke?: Stroke;
+}
+
+/** The stroke a def with none of its own draws for: black, one unit wide. */
+const NO_STROKE: Stroke = { paint: { kind: 'solid', color: '#000' }, width: 1 };
+
+/** Whether `entry`'s drawing can differ from one stroke to another: it writes its def through {@link markerDefXml},
+ *  and does not declare that its geometry reads no stroke field (`reads: []`). */
+export const drawsPerStroke = (entry: MarkerEntry): boolean => !entry.toSvg && !(entry.reads !== undefined && entry.reads.length === 0);
+
+/** What `def` draws, in its marker's units: the entry's path for its stroke, at the marker unit a sized reference
+ *  resolves to, or for an unsized one at the stroke's width, then taken back to one stroke width per unit as
+ *  `markerUnits="strokeWidth"` scales it, so a length the drawing takes from the stroke lands right. */
+export function markerDrawing(def: MarkerDef): Path {
+  const { key, entry, size } = def;
+  const stroke = def.stroke ?? NO_STROKE;
+  if (size !== undefined) return entry.path({ size: resolveMarkerSize({ key, size }, 1), stroke });
+  const w = typeof stroke.width === 'number' ? stroke.width : stroke.width?.px ?? 1;
+  const at = w > 0 && Number.isFinite(w) ? w : 1;
+  const drawn = entry.path({ size: at, stroke });
+  return at === 1 ? drawn : transformPath(drawn, [1 / at, 0, 0, 1 / at, 0, 0]);
 }
 
 /** Whether `entry`'s def carries `wzl:inset`: SVG has no way to say how far
@@ -90,9 +112,10 @@ function idOfKey(key: string): string {
 export function markerDefXml(id: string, def: MarkerDef, onWarn?: (m: string) => void): string {
   const { key, entry, size, seated } = def;
   const unit = size === undefined ? 1 : resolveMarkerSize({ key, size }, 1);
-  const path = entry.path({ size: unit, stroke: { paint: { kind: 'solid', color: '#000' } } });
+  const path = markerDrawing(def);
   const d = pathToD(path);
-  const fill = markerPaintAttrs('fill', entry.fill, id, onWarn);
+  const rule = path.kind === 'polygon' && path.fillRule === 'evenodd' ? ' fill-rule="evenodd"' : '';
+  const fill = markerPaintAttrs('fill', entry.fill, id, onWarn) + rule;
   const outline = entry.outline
     ? ` ${markerPaintAttrs('stroke', entry.outline.paint, id, onWarn)} stroke-width="${trimNumber(entry.outline.width * unit)}"`
       + ' stroke-linecap="round" stroke-linejoin="round"'

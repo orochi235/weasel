@@ -12,19 +12,30 @@ function readFileBytes(file: File): Promise<Uint8Array> {
 
 const DECLARED = /^<\?xml\s[^>]*?\bencoding\s*=\s*["']([A-Za-z][\w.:-]*)["']/;
 
-/** The encoding `bytes` are in: the charset `type` names, else a byte-order mark's, else the XML declaration's,
- *  else UTF-8. One `TextDecoder` does not know reads as UTF-8. */
+/** The encoding `bytes` are in: the first of these a `TextDecoder` knows, in order. The charset `type` names; a
+ *  byte-order mark's; UTF-16 told by the zero byte beside a leading `<`, where a declaration cannot be read byte by
+ *  byte; the XML declaration's, unless it names UTF-16, which bytes it could be read from as ASCII are not; UTF-8. */
 function encodingOf(type: string, bytes: Uint8Array): string {
   const charset = /;\s*charset\s*=\s*"?([^";\s]+)/i.exec(type)?.[1];
-  const declared = DECLARED.exec(String.fromCharCode(...bytes.subarray(0, 256)))?.[1];
   const bom = bytes[0] === 0xfe && bytes[1] === 0xff ? 'utf-16be'
     : bytes[0] === 0xff && bytes[1] === 0xfe ? 'utf-16le'
       : bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf ? 'utf-8' : undefined;
-  const label = charset ?? bom ?? declared ?? 'utf-8';
+  const wide = bytes[0] === 0x3c && bytes[1] === 0x00 ? 'utf-16le'
+    : bytes[0] === 0x00 && bytes[1] === 0x3c ? 'utf-16be' : undefined;
+  const declared = DECLARED.exec(String.fromCharCode(...bytes.subarray(0, 256)))?.[1];
+  for (const label of [charset, bom, wide, declared && !/^utf-?16/i.test(declared) ? declared : undefined]) {
+    const known = label && knownEncoding(label);
+    if (known) return known;
+  }
+  return 'utf-8';
+}
+
+/** The encoding a `TextDecoder` reads `label` as, or undefined where it knows no such label. */
+function knownEncoding(label: string): string | undefined {
   try {
     return new TextDecoder(label).encoding;
   } catch {
-    return 'utf-8';
+    return undefined;
   }
 }
 

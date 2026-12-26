@@ -3,7 +3,9 @@ import { translate, type Affine, type Path } from '@weasel-js/geom';
 import { INHERIT } from '@weasel-js/core';
 import { svgNodesFromKit, type SvgKitTree, type SvgKitTreeNode } from './fromKit';
 import { serializeSvg } from './serialize';
-import type { SvgGroupNode } from './types';
+import type { SvgGroupNode, SvgNode } from './types';
+import type { Clip } from '@weasel-js/animator';
+import { serializeCssAnimatedSvg } from './animate/css';
 
 const square: Path = { kind: 'rect', x: 0, y: 0, width: 10, height: 10 };
 const pose = { x: 0, y: 0, width: 10, height: 10 };
@@ -58,5 +60,43 @@ describe('svgNodesFromKit: a container drawing copies', () => {
     // The paint sits on the one group around the original and its copy, and neither path writes a fill of its own.
     expect(svg.match(/fill="#ff0000"/g)).toHaveLength(1);
     expect(svg.indexOf('fill="#ff0000"')).toBeLessThan(svg.indexOf('transform='));
+  });
+});
+
+describe('svgNodesFromKit: ids under copies', () => {
+  /** `g` copies `h`, which copies its child `a`, every node stamped with its scene id. */
+  function nested(): SvgNode[] {
+    const nodes: Record<string, SvgKitTreeNode> = {
+      g: { kind: 'group', data: {}, pose, copiesFromPose: () => [translate(40, 0)] },
+      h: { kind: 'group', data: {}, pose, copiesFromPose: () => [translate(0, 40), translate(0, 80)] },
+      a: { kind: 'path', data: { path: square }, pose },
+    };
+    const tree: SvgKitTree = { roots: ['g'], childrenOf: (id) => (id === 'g' ? ['h'] : id === 'h' ? ['a'] : []), get: (id) => nodes[id] };
+    return svgNodesFromKit(tree, { stamp: (id, n) => ({ ...n, id }), group: (id, n) => ({ ...n, id }) });
+  }
+  const named = (nodes: readonly SvgNode[], out: SvgNode[] = []): SvgNode[] => {
+    for (const n of nodes) {
+      if (n.id !== undefined) out.push(n);
+      if (n.kind === 'group') named(n.children, out);
+    }
+    return out;
+  };
+
+  it('repeats no id, copies inside copies included, and names the node each copy repeats', () => {
+    const all = named(nested());
+    const ids = all.map((n) => n.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(all.filter((n) => n.copyOf === undefined).map((n) => n.id).sort()).toEqual(['a', 'g', 'h']);
+    expect(all.filter((n) => n.copyOf === 'a')).toHaveLength(5);
+    expect(all.filter((n) => n.copyOf === 'h')).toHaveLength(1);
+  });
+
+  it('animates every copy of an animated child, and decorates each copy as its source', () => {
+    const clip: Clip = { version: 1, duration: 1000, tracks: [{ kind: 'sampled', target: 'a.opacity', keys: [{ t: 0, value: 0 }, { t: 1000, value: 1 }] }] } as Clip;
+    const out = serializeCssAnimatedSvg(nested(), clip, { decorate: { attrsOf: (id) => (id === 'a' ? { 'data-k': 'v' } : undefined) } });
+    for (const id of named(nested()).filter((n) => n.id === 'a' || n.copyOf === 'a').map((n) => n.id!)) {
+      expect(out).toContain(`#${id} {`);
+      expect(out).toMatch(new RegExp(`id="${id}"[^>]*data-k="v"`));
+    }
   });
 });
