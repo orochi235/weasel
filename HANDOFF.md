@@ -4,7 +4,22 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## Fifty more delves are running (2026-12-25, msb account, from 18:28 EST), start here
+## The real minus sign is written, tested once, and not merged (2026-12-25, msb account, evening), start here
+
+Mike, word for word, 2026-12-25: "are there handoff questions about minus signs?", then "yes, real minus everywhere", then "and make sure the numeric version of oswald has the right glyph at that code point".
+Branch `real-minus`, worktree `.worktrees/real-minus` (no install in it; its tests run on the fleet).
+- **Done:** every number weasel shows a person writes a negative with U+2212: `formatUnit`, scale ticks, pref units, effect parameters, setting summaries, conditions in words, ruler and gap labels, debug readouts, demos, guide readouts, and labs. Eight changesets, six of them breaking.
+  Text a machine reads (SVG, CSS, ISO dates, aria values, JSON) and the devtools' JavaScript values keep the hyphen.
+- **The font needed nothing:** `oswald-tabular-digits.woff2` has U+2212, as wide as its digits at every weight, its bar level with the plus sign's, and `faces.css` covers the code point.
+- **First fleet run, on afbd3de355:** eleven failures, all from this change: ten tests that matched or parsed a hyphen, and labkit's formatting. All are fixed in 913216242e. The rerun is on the merge with `main`, 713bfa24f1; its log is
+  `/private/tmp/claude-501/s/186888934965/scratchpad/real-minus-fleet3.log`, whose last line is `exit N`.
+- **Next:** once that is green, merge `main` in again, run `npm run test:batch -- HEAD` from the worktree with the fleet idle, or give the branch to whoever has a batch open ("Weasel hand batches 19 and 20" ran the last ones), and fast-forward `main`.
+  Then `skulkr scour rule quantity.units D79 fixed --why "Mike, 2026-12-25: real minus everywhere" --in <the commit on main> --tenant weasel`, delete the D79 mentions below, and remove the worktree and branch. The `docs/unruled.md` entry goes with the merge.
+- Nothing approves a push of `main`.
+
+**Asked of Mike, not answered:** whether to move `packages/svg/src`'s flat files into topic folders (`smil/`, `css/`, `read/`, `serialize/`), which would give `smil` its own areas. Don't start it without a yes, nor before the `svg.groups` and `svg.animate` delves end and their fixes land.
+
+## Fifty more delves are running (2026-12-25, msb account, from 18:28 EST)
 
 Mike, word for word, 2026-12-25 ~18:25: "push, and then let's delve another 50 areas". `main` was pushed through 8bd3dd740f; that approval covers nothing later.
 The fifty rank highest by priority weight (6 minus the tier) times estimated unseen defects per thousand lines, the order the twelve below used, leaving those twelve out. What is left of the cut: `skulkr scour delve ls --tenant weasel`.
@@ -12,6 +27,7 @@ The fifty rank highest by priority weight (6 minus the tier) times estimated uns
 - Delves pause at 60% of msb's week (29% at the start; it resets 2026-12-26 21:00 EST). The guided session's watcher does that, `ctl/delve-cap60.sh`, pid 39911: if that session ends, start another.
 - **The number to move:** areas ended of fifty, from `grep started ~/.local/state/weasel-skulkr/scour/delve-drain.log` since 23:28 UTC and each `delve-<area>.log`'s "stopped" line. Report what they found when all have ended.
 - Their defects go to the guided session's pools.
+- `node ~/.local/state/weasel-skulkr/round50/watch50.mjs ~/.local/state/weasel-skulkr/round50`, in the background, exits with a digest at each tenth area ended, on trouble, or when the drain goes; run it again after each exit. Mike gets a report at each ten and a full table at the end.
 
 ## The round of delves by priority and what is left to find is done (2026-12-25, msb account, 12:55 to about 14:30 EST)
 
