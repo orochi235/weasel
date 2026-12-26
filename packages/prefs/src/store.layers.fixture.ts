@@ -34,6 +34,8 @@ export interface World {
   selectors: Selector[];
   defaultScope: PrefScope | undefined;
   clearable: boolean;
+  /** Whether `g.n` and `g.m` default to nothing, rather than to {@link DEFAULT}. */
+  noDefault: boolean;
   auto: { on?: boolean; value?: unknown } | undefined;
   /** What `g.n` lists as its `layers`. */
   holders: string[] | undefined;
@@ -81,7 +83,7 @@ const storedOf = (selectors: Selector[], clearable: boolean): fc.Arbitrary<unkno
     { weight: 1, arbitrary: scopeOf([OLD, ...selectors], leaf) },
     { weight: 1, arbitrary: scopeOf([swapped[0]!, OLD, ...swapped.slice(1)], leaf) },
     { weight: 1, arbitrary: scopeOf([selectors[0]!, selectors[0]!], leaf) },
-    { weight: 2, arbitrary: fc.constantFrom<unknown>(autoRecord(0), emptyRecord(0)) },
+    { weight: 3, arbitrary: fc.constantFrom<unknown>(autoRecord(0), autoRecord(0), emptyRecord(0)) },
   );
 };
 
@@ -106,9 +108,9 @@ const selectorSets: fc.Arbitrary<Selector[]> = fc.oneof(
 
 export const world: fc.Arbitrary<World> = fc.tuple(selectorSets, fc.boolean(), fc.integer({ min: 1, max: 4 })).chain(([selectors, clearable, count]) =>
   fc.record({
-    selectors: fc.constant(selectors), clearable: fc.constant(clearable),
+    selectors: fc.constant(selectors), clearable: fc.constant(clearable), noDefault: fc.boolean(),
     defaultScope: fc.option(scopeOf(selectors), { nil: undefined, freq: 2 }),
-    auto: fc.option(fc.record({ on: fc.boolean(), value: fc.oneof(value, scopeOf(selectors)) }, { requiredKeys: [] }), { nil: undefined, freq: 2 }),
+    auto: fc.option(fc.record({ on: fc.boolean(), value: fc.oneof({ weight: 1, arbitrary: value }, { weight: 3, arbitrary: scopeOf(selectors) }) }, { requiredKeys: [] }), { nil: undefined, freq: 2 }),
     holders: fc.option(fc.shuffledSubarray(['l0', 'l1', 'l2', 'l3', 'elsewhere'], { minLength: 1 }), { nil: undefined, freq: 2 }),
     layers: fc.tuple(...Array.from({ length: count }, (_, i) => layerOf({ selectors, clearable }, `l${i}`))),
     pick: fc.nat(),
@@ -140,7 +142,7 @@ export const opOf = (w: World): fc.Arbitrary<Op> => {
     { weight: 1, arbitrary: set(fc.constant('g.m'), fc.oneof(value, fc.constant(undefined)), fc.constant(undefined)) },
     ...enums.map((s) => ({ weight: 1, arbitrary: set(fc.constant(s.by), fc.constantFrom(...s.ids.slice(0, s.options)), fc.constant(undefined)) })),
     { weight: 8, arbitrary: fc.record({ do: fc.constant('reset' as const), path: fc.constantFrom('g.n', 'g.n', 'g.n', 'g', 'mode', 'g.m', undefined), at, cascade: fc.boolean(), layer }) },
-    { weight: 4, arbitrary: fc.record({ do: fc.constant('auto' as const), next: fc.boolean(), layer }) },
+    { weight: 6, arbitrary: fc.record({ do: fc.constant('auto' as const), next: fc.constantFrom(true, false, false), layer }) },
     { weight: 4, arbitrary: fc.record({ do: fc.constantFrom('lock' as const, 'unlock' as const), paths: fc.array(lockable, { minLength: 1, maxLength: 2 }), layer }) },
   );
 };
@@ -155,12 +157,14 @@ const overridesOf = ({ list }: Selector) => {
   return { overrides: proposes ? own([...list]) : [...list.keys()] };
 };
 
+export const defaultOf = (w: World): number | undefined => (w.noDefault ? undefined : DEFAULT);
+
 /** A store of `w`, over `bare` alone where given. */
 export function storeOf(w: World, bare?: OwnedRecordCache): { store: PrefsStore<PrefGroup>; caches: OwnedRecordCache[] } {
   const where = w.selectors.find(({ by }) => by === 'where');
   const mode = w.selectors.find(({ by }) => by === 'mode');
   const n = {
-    kind: 'number', name: 'N', description: '', default: DEFAULT, clearable: w.clearable, ...(w.auto ? { auto: w.auto } : {}),
+    kind: 'number', name: 'N', description: '', default: defaultOf(w), clearable: w.clearable, ...(w.auto ? { auto: w.auto } : {}),
     ...(w.holders ? { layers: w.holders } : {}), ...(w.defaultScope ? { defaultScope: w.defaultScope } : {}),
     scopes: w.selectors.map((s) => ({ selector: s.by, ...overridesOf(s) })),
   };
@@ -168,7 +172,7 @@ export function storeOf(w: World, bare?: OwnedRecordCache): { store: PrefsStore<
     name: 'S', ...(where ? { admits: ['where'] } : {}),
     children: {
       ...(mode ? { mode: enumLeaf(mode) } : {}), old: enumLeaf(OLD),
-      g: { name: 'G', children: { n, m: { kind: 'number', name: 'M', description: '', default: DEFAULT, clearable: w.clearable } } },
+      g: { name: 'G', children: { n, m: { kind: 'number', name: 'M', description: '', default: defaultOf(w), clearable: w.clearable } } },
     },
   } as unknown as PrefGroup;
   const caches = bare ? [bare] : w.layers.map(({ records }) => createRecordCache({ storage: createMemoryAdapter(), prefix: 'p.', initial: Object.entries(records) }));
@@ -210,7 +214,7 @@ function pruned(w: World, v: unknown): unknown {
 export function heldBy(w: World, record: unknown): 'auto' | 'empty' | typeof NONE | { value: unknown } {
   if (record === undefined) return NONE;
   if (isMark(record, '$auto')) return canAuto(w) ? 'auto' : NONE;
-  if (isMark(record, '$empty')) return w.clearable ? 'empty' : NONE;
+  if (isMark(record, '$empty')) return w.clearable || w.noDefault ? 'empty' : NONE;
   const v = unstamped(record);
   if (!isReadable(w, v)) return NONE;
   const left = pruned(w, v);
@@ -224,6 +228,10 @@ export function emptySplitsIn(w: World, v: unknown, path = ''): string[] {
   if (path !== '' && (left === NONE || !holdsAnything(left))) return [path];
   return [...Object.entries(v.$in), [PREF_ELSE, v[PREF_ELSE]] as const].flatMap(([id, member]) => emptySplitsIn(w, member, `${path}/${v.$by} ${id}`));
 }
+
+/** Whether `v` holds something for an option its selector's list leaves out. */
+export const holdsUnlisted = (w: World, v: unknown): boolean => isScope(v)
+  && (Object.keys(v.$in).some((id) => !isListed(selectorIn(w, v.$by)!, id)) || membersOf(v).some((member) => holdsUnlisted(w, member)));
 
 export function chainOf(s: Selector, id: string): string[] {
   const out: string[] = [];
@@ -318,7 +326,7 @@ export interface Reading {
 export function readingOf(w: World, now: Now, at: PrefSelection, from = 0): Reading {
   const held = asked(w, now, 'g.n', from).map((i) => ({ i, held: heldBy(w, now[i]!['g.n']) })).filter((each) => each.held !== NONE);
   const nearest = held[0];
-  const read = (v: unknown): unknown => (v === NONE ? DEFAULT : v === null ? undefined : v);
+  const read = (v: unknown): unknown => (v === NONE ? defaultOf(w) : v === null ? undefined : v);
   if (nearest ? nearest.held === 'auto' : w.auto?.on) {
     return { value: w.auto!.value === undefined ? undefined : read(walk(w, given(w, w.auto!.value), at, undefined).value), isAuto: true, layer: nearest?.i };
   }

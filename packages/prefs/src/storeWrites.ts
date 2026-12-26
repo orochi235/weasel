@@ -9,7 +9,7 @@ import { type LayerReach, ownMemberOf, resetScope, schemaAt, stopsOf, withMember
 import { scopeGivenBy } from './scopeQueries';
 import { holdersOf, knownSelectorsOf, readStored, resolveSelection, scopeReachOf, type Snapshot, type SnapshotSource } from './snapshot';
 import { prefStartsAuto } from './autoReset';
-import { holdsValue, keptOf } from './layeredSource';
+import { holdsValue, keptOf, withoutEmptied } from './layeredSource';
 import { askLayers } from './layerQueries';
 import { fitsPrefLeaf, type LayerCache } from './layers';
 import { canPinEmpty, type LeafRecord, leafRecordOf } from './leafRecord';
@@ -17,7 +17,7 @@ import { repairedOverridesOf } from './repairedOverrides';
 import { emptyRecord, stampRecord } from './stamp';
 
 /** JSON storage cannot keep an infinity; `repairPrefValue` reads these back. */
-export const encodeInfinity = (leaf: PrefLeaf, value: unknown): unknown => {
+const encodeInfinity = (leaf: PrefLeaf, value: unknown): unknown => {
   if (leaf.kind === 'number') return value === Infinity || value === -Infinity ? String(value) : value;
   // A list or map that declares no item (an app's validator reads it) holds entries nothing here describes.
   const { item } = leaf as Partial<PrefList | PrefMap>;
@@ -42,7 +42,7 @@ export const encodeInfinity = (leaf: PrefLeaf, value: unknown): unknown => {
 
 /** `held` with every member that holds `undefined` left out: an option written clear reads as one never written.
  *  `undefined` where nothing is left. */
-export const dropCleared = (held: unknown, overrides?: ReturnType<typeof prefOverridesLookup>): unknown => {
+const dropCleared = (held: unknown, overrides?: ReturnType<typeof prefOverridesLookup>): unknown => {
   if (!isPrefScope(held)) return held;
   const $in: Record<string, unknown> = {};
   for (const [option, member] of Object.entries(held.$in)) {
@@ -166,7 +166,7 @@ export function prefWrites({ cache, selectors, readSelectors, admitted, groups, 
 }
 
 /** What a record marked empty holds, for every option. */
-export const PINNED_EMPTY = Symbol('pinned empty');
+const PINNED_EMPTY = Symbol('pinned empty');
 
 /** Whether one option of a split leaf can be stored as holding nothing: `null` reads as nothing there. */
 export const canClearOption = (leaf: PrefLeaf): boolean => prefIsClearable(leaf) && prefValueAbsent(leaf, null);
@@ -215,11 +215,14 @@ export function ownWrites({ source, cache, current, version }: OwnWritesSource):
   const store = (path: string, stored: unknown): void => cache.set(path, stored === undefined || stored === PREF_NO_MEMBER ? undefined : stampRecord(stored, version));
   const storeEmpty = (path: string, leaf: PrefLeaf): void => cache.set(path, canPinEmpty(leaf) ? emptyRecord(version) : undefined);
 
+  /** `held` without what a closed list leaves out, nor any split that empties: its option follows again. */
+  const listed = (held: unknown, overridesOf: ReturnType<typeof prefOverridesLookup>): unknown => withoutEmptied(dropUnlisted(held, overridesOf), held);
+
   /**
    * What the layer holds once `next` is written where `under` names, `PREF_NO_MEMBER` leaving nothing there. It is split
    * as the pref declares, and further only by what the layer or the schema already splits. Nothing the schema gives is
    * copied in: an option it gives a value, or a list proposes one for, takes a plain value being split only because it
-   * read that value. `stored` itself where nothing is left out for being absent already.
+   * read that value. Clearing an option that held nothing answers `stored` itself, unchanged.
    */
   const written = (leaf: PrefLeaf, own: Pick<OwnHeld, 'stored' | 'kept' | 'layer'>, under: PrefSelection, next: unknown): unknown => {
     const lists = repairedOverridesOf(leaf, source.validators);
@@ -264,8 +267,8 @@ export function ownWrites({ source, cache, current, version }: OwnWritesSource):
   /** `held`, what an auto leaf reads as, with a value for every option its record would otherwise leave to a layer
    *  behind it, as the leaf reads it now. */
   const filled = (leaf: PrefLeaf, held: unknown, schema: unknown): unknown => {
-    if (held === PREF_NO_MEMBER) return leaf.default === undefined ? held : encodeInfinity(leaf, leaf.default);
-    if (held === undefined) return canClearOption(leaf) ? null : PREF_NO_MEMBER;
+    if (held === PREF_NO_MEMBER && leaf.default !== undefined) return encodeInfinity(leaf, leaf.default);
+    if (held === undefined || held === PREF_NO_MEMBER) return canClearOption(leaf) ? null : PREF_NO_MEMBER;
     if (!isPrefScope(held)) return encodeInfinity(leaf, held);
     const lists = repairedOverridesOf(leaf, source.validators);
     const by = held.$by;
@@ -278,7 +281,7 @@ export function ownWrites({ source, cache, current, version }: OwnWritesSource):
       const overridesOf = prefOverridesLookup(leaf);
       if (isPrefScope(value)) {
         const encoded = mapScopeValues(value, (member) => (member === undefined && canClearOption(leaf) ? null : encodeInfinity(leaf, member)));
-        const whole = dropCleared(encoded, overridesOf);
+        const whole = dropCleared(listed(encoded, overridesOf), overridesOf);
         if (whole === undefined) storeEmpty(path, leaf);
         else store(path, holdsValue(whole) ? whole : PREF_NO_MEMBER);
         return;
@@ -292,7 +295,7 @@ export function ownWrites({ source, cache, current, version }: OwnWritesSource):
       const own = ownHeldOf(source, cache, path, leaf);
       // Every option reads nothing already, and a value in its place would leave the others to the layers behind.
       if (encoded === undefined && own.is === 'empty') return;
-      const base = own.is === 'value' ? own : { ...own, stored: PREF_NO_MEMBER, kept: PREF_NO_MEMBER };
+      const base = own.is === 'value' ? { ...own, stored: listed(own.stored, overridesOf) } : { ...own, stored: PREF_NO_MEMBER, kept: PREF_NO_MEMBER };
       const next = encoded !== undefined ? encoded : canClearOption(leaf) ? null : PREF_NO_MEMBER;
       const now = current();
       const under = write?.at ? resolveSelection(source, now.selectorsHeld, write.at) : now.selection;

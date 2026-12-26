@@ -1,7 +1,7 @@
 // How a store reads several layers: their caches as the one it reads, and the
 // snapshots it takes of what they amount to.
 
-import { createPart, deepEqual, setOwn } from '@weasel-js/registry';
+import { createPart, deepEqual, getOwn, setOwn } from '@weasel-js/registry';
 import type { OwnedRecordCache } from '@weasel-js/storage';
 import { isPrefScope, LOCKS_RECORD, PREF_ELSE, type PrefLeaf, type PrefScope, repairPrefValue } from '@weasel-js/prefs-schema';
 import { prefOverridesLookup, repairScope } from '@weasel-js/prefs-schema/internal';
@@ -102,24 +102,26 @@ export interface LayerHolding {
 export const holdsValue = (held: unknown): boolean =>
   isPrefScope(held) ? Object.values(held.$in).some(holdsValue) || (Object.hasOwn(held, PREF_ELSE) && holdsValue(held[PREF_ELSE])) : held !== FOLD_NOTHING;
 
+/** `left`, what is left of `from`, without each split that held a value and now holds none: {@link FOLD_NOTHING} where that is
+ *  all of it. */
+export function withoutEmptied(left: unknown, from: unknown): unknown {
+  if (left === from || !isPrefScope(left) || !isPrefScope(from)) return left;
+  const $in: Record<string, unknown> = {};
+  for (const [option, member] of Object.entries(left.$in)) {
+    const kept = withoutEmptied(member, getOwn(from.$in, option));
+    if (kept !== FOLD_NOTHING) setOwn($in, option, kept);
+  }
+  const rest = Object.hasOwn(left, PREF_ELSE) ? withoutEmptied(left[PREF_ELSE], from[PREF_ELSE]) : FOLD_NOTHING;
+  const out: PrefScope = { $by: left.$by, $in, ...(rest === FOLD_NOTHING ? {} : { [PREF_ELSE]: rest }) };
+  return holdsValue(out) || !holdsValue(from) ? out : FOLD_NOTHING;
+}
+
 /** What `stored` holds for `leaf`, each value as `read` has it, with those it answers {@link FOLD_NOTHING} for left out, and
  *  every split that leaves with no value. A split stored holding none keeps its place. {@link FOLD_NOTHING} where nothing is
  *  left, or `stored` is split in a way no store can read. */
 export function keptOf(source: SnapshotSource, leaf: PrefLeaf, stored: unknown, read: (value: unknown) => unknown): unknown {
   if (!isPrefScope(stored)) return read(stored);
-  /** `repaired`, what is left of `from` once repaired. */
-  const fitting = (repaired: unknown, from: unknown): unknown => {
-    if (!isPrefScope(repaired) || !isPrefScope(from)) return repaired;
-    const $in: Record<string, unknown> = {};
-    for (const [option, member] of Object.entries(repaired.$in)) {
-      const left = fitting(member, from.$in[option]);
-      if (left !== FOLD_NOTHING) setOwn($in, option, left);
-    }
-    const rest = Object.hasOwn(repaired, PREF_ELSE) ? fitting(repaired[PREF_ELSE], from[PREF_ELSE]) : FOLD_NOTHING;
-    const out: PrefScope = { $by: repaired.$by, $in, ...(rest === FOLD_NOTHING ? {} : { [PREF_ELSE]: rest }) };
-    return holdsValue(out) || !holdsValue(from) ? out : FOLD_NOTHING;
-  };
-  return fitting(repairScope(stored, knownSelectorsOf(source), (path) => holdersOf(source, path), read, prefOverridesLookup(leaf)) ?? FOLD_NOTHING, stored);
+  return withoutEmptied(repairScope(stored, knownSelectorsOf(source), (path) => holdersOf(source, path), read, prefOverridesLookup(leaf)) ?? FOLD_NOTHING, stored);
 }
 
 /** What `stored` holds for `leaf`, repaired, with what does not fit it left out: {@link FOLD_NOTHING} where that is no value. */

@@ -67,7 +67,10 @@ export interface PrefsStore<S extends PrefGroup> {
    *  leaves the others to the layers behind. `undefined` pins the leaf empty in that layer, hiding those behind it. For one
    *  option of a scoped leaf it does where the leaf is clearable, stored as `null`, unless `null` is a value of its kind.
    *  For any other scoped leaf what the option held is dropped, so it reads what lies behind, and a record left holding
-   *  nothing goes. */
+   *  nothing goes.
+   *
+   *  A record split in another order than the schema's is made over in the schema's, in a store of one layer too: it keeps
+   *  only what it reads under the current options, at every other option, and loses the rest. */
   set<P extends PrefPath<S>>(path: P, value: PrefValueAt<S, P> | PrefScope, write?: { at?: PrefSelection; cascade?: boolean; layer?: string }): void;
   /** Runs `write`, telling subscribers once, when it ends, of every leaf it changed, at the value each is left at.
    *  Reads inside it see each write at once. Nests, the outermost telling; a throw keeps and tells of the writes
@@ -146,7 +149,8 @@ export interface PrefsStore<S extends PrefGroup> {
    *
    *  It goes to one layer, as `set` does. Among several, it does nothing where the leaf read from that layer on already is
    *  as asked; true stores a mark even for a leaf that starts auto, since a layer behind may pin it, and false stores what
-   *  was read from that layer on, for every option. */
+   *  was read from that layer on, for every option. An option that read nothing is stored as nothing only where the leaf is
+   *  clearable: where it isn't, and has no default, the option is left out and reads what lies behind. */
   setAuto(path: PrefPath<S>, next: boolean, write?: { layer?: string }): void;
   /** Every leaf's value as a nested tree. The same object until something
    *  changes, for each choice of options `at` names, and each `layer`, too: with `at`, the tree as
@@ -280,7 +284,8 @@ export function createPrefsStore<S extends PrefGroup>(
     warned = true;
     console.warn(`[prefs] write to a closed store${path === undefined ? '' : ` at "${path}"`}; it will not persist`);
   };
-  const cacheOf = (index: number): LayerCache => following(() => layersNow()[index]!.cache);
+  // A lone layer's own cache is the store's, and needs no list of layers made to reach it.
+  const cacheOf = (index: number): LayerCache => ('layers' in persistent ? following(() => layersNow()[index]!.cache) : records as LayerCache);
   const editsOfOne = (own: LayerCache): LeafEdits => storeResets({
     source, cache: own, current, version, writes: prefWrites({
       cache: own, selectors: source.selectors, readSelectors: source.readSelectors, admitted, groups: source.groups, chainOf: source.chainOf, version,

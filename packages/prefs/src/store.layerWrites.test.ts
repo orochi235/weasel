@@ -78,6 +78,33 @@ describe('what a write stores in one of several layers', () => {
     expect(store.get('n', { at: { where: 'ui', mode: 'light' } })).toBe(2);
   });
 
+  it('keeps only the options a closed list names', () => {
+    const listed = (...overrides: string[]) => ({ selector: 'where', overrides });
+    const { store, held } = make(group({ n: number({ scopes: [listed('ui')] }) }), { user: { n: where({ core: 5, ui: 1 }) } });
+    store.set('n', 2, at('ui'));
+    expect(held().user).toEqual(where({ ui: 2 }));
+    store.set('n', where({ core: 5, ui: 3 }));
+    expect(held().user).toEqual(where({ ui: 3 }));
+    store.set('n', where({ core: 5 }));
+    expect([held(), store.isSet('n', { layer: 'user' })]).toEqual([{}, false]);
+    // An option whose own split loses all it held follows again.
+    const inner = make(group({ mode: MODE, n: number({ scopes: [listed('ui', 'ui/a'), { selector: 'mode', overrides: ['dark'] }] }) }));
+    inner.store.set('n', where({ ui: 1, 'ui/a': mode({ light: 5 }) }));
+    expect([inner.held().user, inner.store.get('n', at('ui/a'))]).toEqual([where({ ui: 1 }), 1]);
+  });
+
+  it('makes a value split in another order over, by what it reads under the current options', () => {
+    const schema = group({ mode: MODE, n: number({ scopes: [{ selector: 'where' }, { selector: 'mode' }] }) });
+    const record = { n: mode({ dark: 2, light: 4 }, 3) };
+    const { store, held } = make(schema, { user: record });
+    const { store: one } = alone(schema, record);
+    for (const each of [store, one]) {
+      each.set('n', 9, at('ui'));
+      expect([each.get('n', at('ui')), each.get('n', { at: { where: 'core', mode: 'light' } })]).toEqual([9, 2]);
+    }
+    expect(held().user).toEqual(where({ ui: 9 }, 2));
+  });
+
   it('does not take the default for a value split in another order that holds none', () => {
     const { store, held } = make(group({ mode: MODE, n: number({ scopes: [{ selector: 'where' }, { selector: 'mode' }] }) }), { user: { n: mode({ light: 4 }) }, shipped: { n: 6 } });
     store.set('n', 9, at('ui'));
@@ -129,6 +156,21 @@ describe('a write a nearer layer hides', () => {
     store.set('n', 9, at('core'));
     store.set('m', 9);
     expect(warnings()).toHaveLength(1);
+  });
+
+  it.each(['user', 'shipped'])('is warned of where a nearer layer decides that the leaf is not auto, though "%s" gives the value read', (behind) => {
+    const { store } = make(group({ n: scoped({ auto: {} }) }), { flags: { n: where({ ui: 1 }) }, [behind]: { n: 3 } });
+    store.setAuto('n', true);
+    expect([store.isAuto('n'), store.isAuto('n', { layer: 'user' }), warnings()]).toEqual([false, true, [expect.stringContaining('"flags"')]]);
+    store.setAuto('n', false);
+    store.setAuto('n', true);
+    expect(warnings()).toHaveLength(1);
+  });
+
+  it('is warned of where a nearer layer marks the leaf auto', () => {
+    const { store } = make(group({ n: scoped({ auto: { value: where({ ui: 4 }) } }) }), { flags: { n: autoRecord(0) } });
+    store.set('n', 9, at('core'));
+    expect([store.isAuto('n'), warnings()]).toEqual([true, [expect.stringContaining('"flags"')]]);
   });
 
   it('is not warned of where the layer was named, or the value read is the one written', () => {
@@ -276,6 +318,15 @@ describe('auto in one of several layers', () => {
     const before = reads();
     store.setAuto('n', false);
     expect([reads(), before, held().user]).toEqual([before, [50, 50, 60, 60], where({ ui: 50, core: 60 }, 60)]);
+  });
+
+  it('pins an option that read nothing at nothing, over a value behind', () => {
+    const extra = { clearable: true, default: undefined, auto: { value: where({ ui: 3 }) } };
+    const { store, held } = make(group({ n: scoped(extra) }), { user: { n: autoRecord(0) }, shipped: { n: 7 } });
+    const reads = () => [store.get('n', at('ui')), store.get('n', at('core')), store.get('n')];
+    expect(reads()).toEqual([3, undefined, undefined]);
+    store.setAuto('n', false);
+    expect([reads(), held().user]).toEqual([[3, undefined, undefined], where({ ui: 3 }, null)]);
   });
 
   it('is settled by what the layer reads, not the whole store', () => {

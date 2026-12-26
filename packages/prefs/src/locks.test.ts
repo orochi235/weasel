@@ -62,6 +62,20 @@ describe('locking', () => {
     expect([warnings().length, store.layers()[1]!.locks]).toEqual([1, ['gates']]);
   });
 
+  it('of a closed store, or a write to it, changes what it reads and no cache, and warns once', async () => {
+    const { store, entries } = make(schema, { project: { n: 9 }, user: { n: 5 } });
+    await store.close();
+    const before = JSON.stringify(entries());
+    store.set('n', 6, { layer: 'user' });
+    store.set('gates.min', 4);
+    expect([store.get('n', { layer: 'user' }), store.get('gates.min')]).toEqual([6, 4]);
+    store.lock('n', { layer: 'project' });
+    expect([store.blocked('n'), store.layers()[1]!.locks]).toEqual([{ why: 'locked', by: 'project' }, ['n']]);
+    store.unlock('n', { layer: 'project' });
+    expect([store.blocked('n'), store.layers()[1]!.locks]).toEqual([undefined, []]);
+    expect([JSON.stringify(entries()), warnings()]).toEqual([before, [expect.stringContaining('closed store')]]);
+  });
+
   it('is told of in a store with one layer that can', () => {
     const { store, cache } = alone(schema, {}, { canLock: true });
     const heard: PrefChange[][] = [];

@@ -12,7 +12,7 @@ import { runs, tally, timeoutFor } from '@weasel-js/prefs-schema/testing/pbt.fix
 import { LOCKS_RECORD } from './layers';
 import type { PrefChange, PrefsStore } from './store';
 import {
-  chainOf, DEFAULT, emptySplitsIn, heldBy, isScope, locksOf, mayHold, NONE, type Now, type Op, opOf, optionOf, own, PATHS, type Reading, readingOf, schemaScope, selected, selectorsOf, storeOf,
+  chainOf, defaultOf, emptySplitsIn, heldBy, holdsUnlisted, isScope, locksOf, mayHold, NONE, type Now, type Op, opOf, optionOf, own, PATHS, type Reading, readingOf, schemaScope, selected, selectorsOf, storeOf,
   targetOf, unstamped, walk, type Walk, type World, world,
 } from './store.layers.fixture';
 
@@ -73,7 +73,7 @@ function agrees(w: World, store: PrefsStore<PrefGroup>, now: Now, grid: readonly
       expect((store.values({ at, layer }) as { g: { n: unknown } }).g.n, say).toBe(value);
       const origin = store.origin('g.n', { at, layer });
       expect([origin.layer, origin.from === 'auto', origin.from === 'value'], say).toEqual([by === undefined ? undefined : w.layers[by]!.name, isAuto, !isAuto && by !== undefined]);
-      if (origin.from === 'default') expect(value, say).toBe(DEFAULT);
+      if (origin.from === 'default') expect(value, say).toBe(defaultOf(w));
       const back = { at: origin.at, layer: origin.layer ?? layer };
       expect({ value: store.get('g.n', back), origin: store.origin('g.n', back) }, say).toEqual({ value, origin });
       t.count(`${origin.from}${origin.layer ? ' by a layer' : ''} read back`);
@@ -268,6 +268,7 @@ function check(w: World, ops: readonly Op[], weights: Record<string, Record<stri
     if (op.do === 'set' && target(op.path).why === undefined) {
       const { index } = target(op.path);
       const from = w.layers[index]!.name;
+      if (op.path === 'g.n' && after[index]!['g.n'] !== before[index]!['g.n']) expect(holdsUnlisted(w, unstamped(after[index]!['g.n'])), say).toBe(false);
       if (isScope(op.value)) {
         // It replaces the record whole. One holding nothing leaves no record, or a mark that the leaf is empty.
         const [is, given] = [after[index]!['g.n'], heldBy(w, op.value)].map((record) => (isScope(record) ? heldBy(w, record) : record));
@@ -289,8 +290,10 @@ function check(w: World, ops: readonly Op[], weights: Record<string, Record<stri
       const { index } = target('g.n');
       const [then, now] = [viewOf(w, before, grid, index), viewOf(w, after, grid, index)];
       expect(now[0]!.isAuto, say).toBe(op.next);
-      // One that can't be left empty is pinned at its default where auto read nothing.
-      if (!op.next) expect(now.map(({ value }) => value), say).toEqual(then.map(({ value }) => (value === undefined && !w.clearable ? DEFAULT : value)));
+      // One that isn't clearable is pinned at its default where auto read nothing. With none, no record can say so of one option.
+      if (!op.next) then.forEach(({ value }, i) => {
+        if (value !== undefined || w.clearable || !w.noDefault) expect(now[i]!.value, say).toBe(value === undefined && !w.clearable ? defaultOf(w) : value);
+      });
       t.count(op.next ? 'turned auto' : 'pinned');
     }
     readsAsAsked(w, store, after, grid);
@@ -345,7 +348,7 @@ describe('a store over random layers', () => {
       )), ([w, ops, weights]) => {
         const stored = w.layers.flatMap(({ records }) => Object.keys(records));
         const has: [string, boolean][] = [
-          ['defaultScope', w.defaultScope !== undefined], ['auto', w.auto !== undefined], ['starts auto', w.auto?.on === true], ['layers listed', w.holders !== undefined],
+          ['defaultScope', w.defaultScope !== undefined], ['auto', w.auto !== undefined], ['starts auto', w.auto?.on === true], ['no default', w.noDefault], ['layers listed', w.holders !== undefined],
           ['selector stored', stored.includes('mode')], ['locks stored', stored.includes(LOCKS_RECORD)],
         ];
         for (const [what, isSo] of has) if (isSo) t.count(`a world with ${what}`);
@@ -354,7 +357,7 @@ describe('a store over random layers', () => {
       }),
       runs(600),
     );
-    for (const what of ['defaultScope', 'auto', 'starts auto', 'layers listed', 'selector stored', 'locks stored']) t.atLeast(`a world with ${what}`, 30);
+    for (const what of ['defaultScope', 'auto', 'starts auto', 'no default', 'layers listed', 'selector stored', 'locks stored']) t.atLeast(`a world with ${what}`, 30);
     for (const what of ['written', 'layer', 'reset of nothing', 'read what was written', 'as a bare cache', 'weighed', 'overrides', 'cascaded']) t.atLeast(what, 50);
     for (const what of ['locked', 'readOnly', 'reset', 'given up', 'put back below']) t.atLeast(what, 10);
     for (const what of ['turned auto', 'pinned', 'lock', 'unlock']) t.atLeast(what, 3);

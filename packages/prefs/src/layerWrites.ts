@@ -101,11 +101,13 @@ export function layerWrites({ source, layered, layersNow, writes, edits, batch, 
   const warnIfHidden = (path: string, index: number, at: PrefSelection | undefined): void => {
     const key = ['hidden', path];
     if (index <= 0 || warned.has(compositeKey(key))) return;
-    const by = layered.origin(path, { at }).layer;
-    if (by === undefined || indexOf(by) >= index) return;
     const [read, own] = [layered.from(undefined), layered.from(layers[index]!.name)];
-    if (read.auto.has(path) === own.auto.has(path) && deepEqual(readValue(source, read, path, { at }), readValue(source, own, path, { at }))) return;
-    warnOnce(key, `a write at "${path}" went to the layer "${layers[index]!.name}", and is not read: the nearer layer "${by}" holds a value there`);
+    const isAutoHidden = read.auto.has(path) !== own.auto.has(path);
+    const by = isAutoHidden ? layered.nearest(path) : layered.origin(path, { at }).layer;
+    if (by === undefined || indexOf(by) >= index) return;
+    if (!isAutoHidden && deepEqual(readValue(source, read, path, { at }), readValue(source, own, path, { at }))) return;
+    const why = !isAutoHidden ? 'holds a value there' : read.auto.has(path) ? 'marks the leaf auto' : 'pins the leaf, so it is not auto';
+    warnOnce(key, `a write at "${path}" went to the layer "${layers[index]!.name}", and is not read: the nearer layer "${by}" ${why}`);
   };
 
   return {
@@ -145,14 +147,13 @@ export function layerWrites({ source, layered, layersNow, writes, edits, batch, 
         warnOfLacking(path ?? '', layer!);
         return;
       }
-      const resets = edits.map(({ resets }) => resets);
       const made = new Map<number, ReturnType<LeafEdits['resets']>>();
       // Settled for every leaf before any is written: the check of a kind the app registered may throw.
       const changes = under.flatMap((p) => {
         const each = leaves.get(p)!;
         if (!leaf && blockOf(p, each, layer)) return [];
         const index = targetOf(each, layer);
-        if (!made.has(index)) made.set(index, resets[index]!(write?.at, write?.cascade));
+        if (!made.has(index)) made.set(index, edits[index]!.resets(write?.at, write?.cascade));
         return made.get(index)!(p, each) ?? [];
       });
       const change = (): void => changes.forEach((each) => each());

@@ -85,6 +85,8 @@ export interface LayerQueries {
   reading(path: string, read?: LayerRead, view?: LayersView): PrefReading;
   overrides(path: string, selector: string, read?: LayerRead): readonly string[];
   holding(path: string, read?: Read): readonly string[];
+  /** The nearest layer with anything stored for the leaf, which decides whether it is auto. Those a lock hides are left out. */
+  nearest(path: string): string | undefined;
   /** Whether anything is stored for the leaf, or the record, at `path`: in `layer` alone, given one. */
   isSet(path: string, layer?: string): boolean;
   layers(): readonly PrefLayerInfo[];
@@ -152,6 +154,10 @@ export function layerQueries(source: SnapshotSource, snapshots: Snapshots | Laye
       const { is } = leafRecordOf(cache, path, leaf);
       // One layer's record holds what the schema proposes from its first write, so nothing else stops its walk.
       return is === 'unset' || (is === 'value' && !answers(now.held.get(path), FOLD_NOTHING)) ? [] : [names[0]!];
+    },
+    nearest: (path) => {
+      const held = several?.asked(path, 0)[0];
+      return held && names[held.index];
     },
     isSet: (path, layer) => {
       const index = indexOf(layer);
