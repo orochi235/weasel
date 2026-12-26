@@ -210,14 +210,14 @@
 }
 
 /* The stencil palette is built by hand, so its looks are written here, on the tokens the kit's own rows use: a strip
-   of rows, each a picture and a name. */
-.stoat-stencils {
+   of cells, each a picture and a name, that wraps when its column is narrow. The strip is the grid's one row. */
+.stoat-stencil-row {
   display: flex;
   flex-wrap: wrap;
   gap: var(--wzl-space-2);
 }
 
-/* A press on a row may become a carry, so it shows a hand, and touch must not scroll the page from it. */
+/* A press on a cell may become a carry, so it shows a hand, and touch must not scroll the page from it. */
 .stoat-stencil {
   display: flex;
   gap: var(--wzl-space-3);
@@ -236,7 +236,7 @@
   background: var(--wzl-surface-hover);
 }
 
-/* The roving highlight is the focus ring: one row holds it, and the arrow keys and typed letters move it. */
+/* The roving highlight is the focus ring: one cell holds it, and the arrow keys and typed letters move it. */
 .stoat-stencil:focus-visible {
   outline: calc(2 * var(--wzl-border-w)) solid var(--wzl-focus-ring);
   outline-offset: calc(-2 * var(--wzl-border-w));

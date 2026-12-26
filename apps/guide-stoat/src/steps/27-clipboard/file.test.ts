@@ -72,3 +72,18 @@ it('still loads the first file when a second picker is canceled', async () => {
   expect(await first).toBe('Opened only.json, history restored');
   expect(boxCount(scene)).toBe(2);
 });
+
+it('tells the app a document loaded, so it can drop what it keeps beside one, and not for one that did not', async () => {
+  const loaded = vi.fn();
+  const good = queueFile('good.json', 1);
+  const opening = openFromFile(sceneOf(), loaded);
+  good.read();
+  await opening;
+  expect(loaded).toHaveBeenCalledTimes(1);
+  const bad = queueFile('bad.json', 1);
+  const failing = openFromFile(sceneOf(), loaded);
+  bad.fail();
+  await failing;
+  expect(await openFromFile(sceneOf(), loaded)).toBe('Nothing opened');
+  expect(loaded).toHaveBeenCalledTimes(1);
+});

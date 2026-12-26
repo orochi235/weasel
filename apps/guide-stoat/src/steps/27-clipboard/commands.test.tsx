@@ -14,7 +14,7 @@ function commands() {
   const scene = createScene<StoatData, StoatLayer, RectPose>(STOAT_SCENE);
   const report = vi.fn();
   const { result } = renderHook(() => {
-    useCommands({ scene, canvas: null, pages: [], group: ID.group, report });
+    useCommands({ scene, canvas: null, pages: [], group: ID.group, report, clearGuides: () => {} });
     return useActionsRegistry();
   }, { wrapper: WeaselProvider });
   const run = (id: string) => act(async () => { result.current!.trigger(dynamicActionId(id)); });

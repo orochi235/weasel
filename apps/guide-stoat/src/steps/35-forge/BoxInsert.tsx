@@ -1,6 +1,6 @@
 import {
-  asNodeId, createCommitSelectionOps, defaultCommitAdapter, insertSite, useDepRegistry, useDepSource,
-  type InsertDep, type InsertExtrasCommon, type NodeId, type PresetComponentProps, type RectPose,
+  asNodeId, createCommitSelectionOps, defaultCommitAdapter, insertSite, minSizeOf, useDepRegistry, useDepSource,
+  type InsertDep, type InsertExtrasCommon, type NodeId, type Paint, type PresetComponentProps, type RectPose,
 } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
 import type { InsertStyle } from '@weasel-js/editing';
@@ -24,6 +24,10 @@ function onBoxes(scene: PresetComponentProps['scene'], kind: string, insert: () 
     return id;
   });
 }
+
+/** A paint the insert's style names: `null` paints none of it, and a missing one is the preference's color. */
+const paintOf = (styled: Paint | null | undefined, preferred: () => string): { paint?: Paint } =>
+  styled === null ? {} : { paint: styled ?? { color: preferred() } };
 
 /** Stoat's `insert` dep, as a component of Stoat's preset: the canvas renders it with the scene it draws, after the
  *  kit's `insert` preset's component, so it covers that one's dep. An insert of the kind `box` makes a box and its
@@ -54,11 +58,14 @@ export function BoxInsert({ scene }: PresetComponentProps) {
         into: deps.get('insertInto')?.get(), canDropInto: deps.get('canDropInto'),
       });
       // Painted in the colors the insert carries, as a stencil's does, and otherwise in the preferences' colors, read
-      // as the box is made.
+      // as the box is made. A color the style sets to None paints nothing. The minimum the box was drawn to, if any, is
+      // kept, so a resize holds to it as it does for the kit's own kinds.
+      const minSize = minSizeOf(extras);
       const box: BoxData = {
         role: 'box',
-        fill: { paint: style?.fill ?? { color: prefs.get('newBox.fill') } },
-        stroke: { paint: style?.stroke ?? { color: prefs.get('newBox.stroke') }, width: style?.strokeWidth ?? 2 },
+        fill: paintOf(style?.fill, () => prefs.get('newBox.fill')),
+        stroke: { ...paintOf(style?.stroke, () => prefs.get('newBox.stroke')), width: style?.strokeWidth ?? 2 },
+        ...(minSize ? { minSize } : {}),
       };
       const label = labelData(typeof text === 'string' ? text : 'Drawn');
       const applied = scene.applyBatch([

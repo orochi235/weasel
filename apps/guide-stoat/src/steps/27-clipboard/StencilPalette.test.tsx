@@ -40,19 +40,70 @@ it('keeps a ghost for each finger carrying, and leaves one alone when another fi
   expect(ghostFills()).toEqual([]);
 });
 
-it('adds nothing with the release of a carry Escape canceled, and adds again on the next click', async () => {
+/** Gives each button a 100 by 40 box at the client origin, which jsdom lays out as nothing. */
+function laidOut(buttons: HTMLElement[]) {
+  for (const button of buttons) button.getBoundingClientRect = () => new DOMRect(0, 0, 100, 40);
+}
+/** The click a browser raises after a pointer's release, which counts the press. */
+const pointerClick = (button: HTMLElement) => fireEvent.click(button, { detail: 1 });
+
+it('adds a box for a press let go on its button, and none for the click the browser raises after', () => {
   const { buttons, ingest } = mount();
+  laidOut(buttons);
+  const mouse = finger(1, 'mouse');
+  mouse.down(buttons[0]);
+  mouse.up(12);
+  pointerClick(buttons[0]);
+  expect(ingest).toHaveBeenCalledTimes(1);
+});
+
+it('adds nothing for a press let go just off its button', () => {
+  const { buttons, ingest } = mount();
+  laidOut(buttons);
+  const mouse = finger(1, 'mouse');
+  mouse.down(buttons[0]);
+  mouse.up(101);
+  pointerClick(buttons[0]);
+  expect(ingest).not.toHaveBeenCalled();
+});
+
+it('adds a box for a click no pointer made, as Enter and Space raise', () => {
+  const { buttons, ingest } = mount();
+  fireEvent.click(buttons[1]);
+  expect(ingest).toHaveBeenCalledWith([expect.objectContaining({ text: STENCILS[1].id })]);
+});
+
+it.each<[string, (button: HTMLElement) => void]>([
+  ['Escape', (button) => fireEvent.keyDown(button, { key: 'Escape' })],
+  ['the window losing focus', () => fireEvent.blur(window)],
+])('adds nothing with the release of a carry %s canceled, and adds again on the next tap', (_, cancel) => {
+  const { buttons, ingest } = mount();
+  laidOut(buttons);
   const mouse = finger(1, 'mouse');
   mouse.down(buttons[0]);
   mouse.move(80);
-  fireEvent.keyDown(buttons[0], { key: 'Escape' });
+  cancel(buttons[0]);
   expect(ghostFills()).toEqual([]);
-  // Held a while, then let go back on the button it left.
-  await new Promise((done) => setTimeout(done, 20));
+  // Let go back on the button it left.
   mouse.up(10);
-  fireEvent.click(buttons[0]);
+  pointerClick(buttons[0]);
   expect(ingest).not.toHaveBeenCalled();
-  await new Promise((done) => setTimeout(done, 0));
-  fireEvent.click(buttons[0]);
+  mouse.down(buttons[0]);
+  mouse.up(10);
+  pointerClick(buttons[0]);
   expect(ingest).toHaveBeenCalledTimes(1);
+});
+
+it('adds the tap of a still finger while another finger carries and lets go', () => {
+  const { buttons, ingest } = mount();
+  laidOut(buttons);
+  const [first, second] = [finger(1), finger(2)];
+  first.down(buttons[0]);
+  second.down(buttons[2]);
+  second.move(300);
+  second.up(300);
+  first.up(10);
+  pointerClick(buttons[0]);
+  expect(ingest).toHaveBeenCalledTimes(1);
+  expect(ingest).toHaveBeenCalledWith([expect.objectContaining({ text: STENCILS[0].id })]);
 });
