@@ -31,6 +31,12 @@ describe('the extension manifest', () => {
     expect(manifestFor('chrome', '2.0.1').version).toBe('2.0.1');
   });
 
+  it('may script a tab and list its frames', () => {
+    for (const target of ['chrome', 'firefox'] as const) {
+      expect(manifestFor(target, '1.0.0').permissions).toEqual(['scripting', 'webNavigation']);
+    }
+  });
+
   it('bridges every frame, an about:blank or srcdoc iframe among them', () => {
     for (const target of ['chrome', 'firefox'] as const) {
       expect(manifestFor(target, '1.0.0').content_scripts).toEqual([

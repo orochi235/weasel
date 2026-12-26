@@ -19,6 +19,19 @@ export interface PortLike {
   readonly onDisconnect: ExtEvent<[port: PortLike]>;
 }
 
+/** One `scripting.executeScript` call: every frame of a tab, or the frames `frameIds` names. */
+export interface Injection {
+  target: { tabId: number; allFrames?: boolean; frameIds?: number[] };
+  files?: string[];
+  func?: () => unknown;
+  world?: 'MAIN' | 'ISOLATED';
+}
+
+export interface InjectionResult {
+  frameId?: number;
+  result?: unknown;
+}
+
 export interface ExtensionApi {
   runtime: {
     /** Undefined in a content script orphaned by its extension's reload or removal. */
@@ -36,12 +49,11 @@ export interface ExtensionApi {
     readonly onRemoved?: ExtEvent<[tabId: number]>;
   };
   scripting?: {
-    executeScript(injection: {
-      target: { tabId: number; allFrames: boolean };
-      files?: string[];
-      func?: () => unknown;
-      world?: 'MAIN' | 'ISOLATED';
-    }): Promise<{ frameId?: number; result?: unknown }[] | undefined>;
+    executeScript(injection: Injection): Promise<InjectionResult[] | undefined>;
+  };
+  webNavigation?: {
+    /** Null where the tab is gone. */
+    getAllFrames(details: { tabId: number }): Promise<{ frameId: number }[] | null>;
   };
   action?: {
     setBadgeText(details: { tabId: number; text: string }): Promise<void> | void;
