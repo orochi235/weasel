@@ -58,3 +58,15 @@ it('still loads the first file when a second picker is canceled', async () => {
   expect(await first).toBe('Opened only.json, history restored');
   expect(boxCount(scene)).toBe(2);
 });
+
+it('tells of a load once its history has settled, and of nothing when the file is refused', async () => {
+  const scene = sceneOf(1);
+  scene.undo();
+  const loaded = vi.fn(() => expect(scene.canUndo()).toBe(true));
+  disk.picks.push({ name: 'broken.json', text: () => Promise.resolve('not a document') });
+  expect(await openFromFile(scene, loaded)).toMatch(/^Could not open broken\.json/);
+  expect(loaded).not.toHaveBeenCalled();
+  queueFile('good.json', 1).read();
+  expect(await openFromFile(scene, loaded)).toBe('Opened good.json, history restored');
+  expect(loaded).toHaveBeenCalledTimes(1);
+});

@@ -6,7 +6,7 @@ import {
 import { icon } from '../../icons.gen';
 import type { StoatLayer, StoatData } from '../09-actions/model';
 import { canRecolor, recolor } from './edits';
-import { openFromFile, saveToFile } from './file';
+import { openFromFile, saveToFile } from '../11-save/file';
 import { PAGE } from '../03-view/page';
 import { MOVE_STEP, canMoveDown } from '../05-tree/reach';
 
