@@ -138,8 +138,12 @@ function buildCache(
   // clears `stopped`, which is the opener's choice.
   let stopped = !(options.writable ?? true);
   let closed = false;
-  const closing = createClosing(async () => {
+  const endFirstRead = (): void => {
     firstRead.stopRetrying();
+    local.forget();
+  };
+  const closing = createClosing(async () => {
+    endFirstRead();
     try {
       return await queue.close();
     } finally {
@@ -215,7 +219,7 @@ function buildCache(
   });
 
   const detach = (): void => {
-    firstRead.stopRetrying();
+    endFirstRead();
     remote.stop();
     subscription.stop();
     stopFlushingOnLeave();

@@ -36,6 +36,8 @@ export interface LocalWrites {
   /** Make the writes a first read held up again, in order, on the `records` it found (`undefined` for one deleted since
    *  it was listed), each record then queued in place of what it was queued as. Returns the changes, none of them told yet. */
   land(records: Iterable<[string, unknown]>): RecordChange[];
+  /** Let go of the writes held for a first read, for a cache none will land in. */
+  forget(): void;
   /** Send queued writes now; false also once a write was made after the cache was done. */
   flush(): Promise<boolean>;
   /** Whether a write was made after the cache was done, which is never sent. */
@@ -100,6 +102,7 @@ export function createLocalWrites(o: LocalWritesOptions): LocalWrites {
       set(name, value);
     },
     land,
+    forget: () => void log.take(),
     flush: async () => (await queue.flush()) && !lost,
     lost: () => lost,
   };
