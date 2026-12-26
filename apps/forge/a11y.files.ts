@@ -14,3 +14,15 @@ export function unresolvedKeys(tables: Readonly<Record<string, object>>, files: 
     Object.keys(entries).filter((key) => !known.has(key)).map((key) => `${table}: ${key}`),
   );
 }
+
+/**
+ * The story roots a story put straight into `body` beside its host: each child of `body` not among `before`, the
+ * children it had before the story mounted, that does not hold `host`. React Aria's live announcer is left out: it
+ * is the library's, not the story's.
+ */
+export function portaledRoots(before: ReadonlySet<Element>, host: Element, body: HTMLElement = document.body): HTMLElement[] {
+  return [...body.children].filter(
+    (el): el is HTMLElement =>
+      el instanceof HTMLElement && !before.has(el) && !el.contains(host) && el.getAttribute('data-live-announcer') !== 'true',
+  );
+}

@@ -3,7 +3,7 @@ import '@weasel-js/forge/frame.css';
 import { loadStories, runAxe, runStory } from '@weasel-js/forge/test';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import index from 'virtual:forge-a11y-index';
-import { STORY_MODULES as modules, storyKey } from './a11y.files';
+import { STORY_MODULES as modules, portaledRoots, storyKey } from './a11y.files';
 import { excused, JUDGED, KNOWN, stale, type Unswept, UNSWEPT, unsweptProblem } from './a11y.known';
 import { type Browser, finishing, unringed } from './a11y.ring';
 import { shardOf } from './a11y.shards';
@@ -23,8 +23,8 @@ let browser: Browser;
 const MODES = ['light', 'dark'] as const;
 const FOCUS_RING = 'focus-ring';
 
-/** Waits out every finite animation in `host`, its own fade-in included: axe judges text by the opacity it has now. */
-const settled = (host: HTMLElement) => finishing(host.getAnimations({ subtree: true }));
+/** Waits out every finite animation in `root`, its own fade-in included: axe judges text by the opacity it has now. */
+const settled = (root: HTMLElement) => finishing(root.getAnimations({ subtree: true }));
 
 /** Loads a story file under the identity the workshop's index gives it (`a11y.index.ts`): its title, autoTitle's where
  *  the meta names none, and its meta's `id`. */
@@ -62,13 +62,19 @@ const judgeFile = async (path: string) => {
   const seen = new Map<string, Set<string>>();
   const setAside = (rule: string, story: string) => seen.set(rule, (seen.get(rule) ?? new Set()).add(story));
   let runs = 0;
+  /** Set once a mode finds no story of the file to sweep: KNOWN's entries for it can then never be met. */
+  let noneSwept = false;
 
   it.for(MODES)('passes axe in %s mode', { timeout: 120_000 }, async (mode, { skip }) => {
     const { mod, title, metaId, stories } = await loadFile(path);
     const swept = stories.filter((s) => s.isolate === null && !unswept?.stories.includes(s.exportName));
-    if (swept.length === 0) skip('no story of the file is swept');
+    if (swept.length === 0) {
+      noneSwept = true;
+      skip('no story of the file is swept');
+    }
     const found: string[] = [];
     for (const story of swept) {
+      const before = new Set(document.body.children);
       await runStory(mod, story.exportName, path, title, {
         setup,
         metaId,
@@ -76,13 +82,18 @@ const judgeFile = async (path: string) => {
         check: async (host) => {
           await settled(host);
           expect(host.closest('[data-wzl-mode]')?.getAttribute('data-wzl-mode')).toBe(mode);
-          const report = await runAxe(host, { page: false, off });
-          for (const v of report.violations) {
-            if (excused(known, v.id, story.exportName)) {
-              setAside(v.id, story.exportName);
-              continue;
+          // What the story put straight into the body is the story's too: a dialog or popover portaled there.
+          const portals = portaledRoots(before, host);
+          for (const root of portals) await settled(root);
+          for (const root of [host, ...portals]) {
+            const report = await runAxe(root, { page: false, off });
+            for (const v of report.violations) {
+              if (excused(known, v.id, story.exportName)) {
+                setAside(v.id, story.exportName);
+                continue;
+              }
+              for (const node of v.nodes) found.push(`${story.name}: ${v.id} (${v.impact}) ${node.target.join(' ')}\n    ${node.html.slice(0, 240)}\n    ${node.failureSummary ?? v.help}`);
             }
-            for (const node of v.nodes) found.push(`${story.name}: ${v.id} (${v.impact}) ${node.target.join(' ')}\n    ${node.html.slice(0, 240)}\n    ${node.failureSummary ?? v.help}`);
           }
           // Not an axe rule: every stop Tab reaches draws a ring. Checked in one mode, to halve the tabbing.
           if (mode !== 'light') return;
@@ -97,7 +108,8 @@ const judgeFile = async (path: string) => {
   });
 
   it.runIf(Object.keys(known).length > 0)('still has every violation KNOWN lists for it', () => {
-    if (runs < MODES.length) return;
+    // A mode that failed reports itself. With no story swept nothing set an entry aside, so every one is stale.
+    if (!noneSwept && runs < MODES.length) return;
     expect(stale(known, seen)).toEqual([]);
   });
 };
