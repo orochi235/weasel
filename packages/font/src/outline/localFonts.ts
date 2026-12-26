@@ -75,9 +75,12 @@ const WEIGHT_WORDS: readonly (readonly [string, number])[] = [
 const WIDTH_WORDS = /cond|wide|narrow|compress|expanded|extended|^x{0,2}(?:cn|ext|exp|compr)$/;
 
 /** Lowercased, with a split weight name closed up: "Demi Bold" and
- *  "Semi-Bold" read as the single words the table above lists. */
+ *  "Semi-Bold" read as the single words the table above lists, and an
+ *  abbreviated one ("XLight", "X Bold") as the word it abbreviates. */
 function joinWeightWords(style: string): string {
-  return style.toLowerCase().replace(/\b(extra|ultra|semi|demi)[\s_-]+/g, '$1');
+  return style.toLowerCase()
+    .replace(/\bx[\s_-]*(?=light|bold|black|heavy)/g, 'extra')
+    .replace(/\b(extra|ultra|semi|demi)[\s_-]+/g, '$1');
 }
 
 /**

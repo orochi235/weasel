@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { canQueryLocalFonts, enableLocalFontOutlines, parseFontStyle, registerLocalFontOutlines } from './localFonts';
 import { subscribeGlyphReady } from '../glyphReady';
-import { glyphOutline, listFontOutlines, loadFontOutlines, outlineCssSource, registerFontOutlines, unregisterFontOutlines, _resetFontOutlinesForTests } from './outlineRegistry';
+import { glyphOutline, listFontOutlines, loadFontOutlines, outlineCssSource, outlineStatus, registerFontOutlines, unregisterFontOutlines, _resetFontOutlinesForTests } from './outlineRegistry';
 import { synthesizeCollection } from './fontFiles.fixture';
 import { writeFont } from './writtenFont.fixture';
 
@@ -405,5 +405,25 @@ describe('enableLocalFontOutlines', () => {
 
     await expect(enableLocalFontOutlines()).rejects.toThrow(/denied/);
     expect(listFontOutlines()).toEqual([]);
+  });
+});
+
+describe('the variant an installed face takes', () => {
+  beforeEach(() => {
+    _resetFontOutlinesForTests();
+    vi.unstubAllGlobals();
+  });
+
+  const src = (family: string, weight: number, style: 'normal' | 'italic' = 'normal') =>
+    (outlineCssSource(family, weight, style) as { src?: string } | null)?.src;
+
+  it('reads an X-abbreviated extra weight as the extra weight, so XLight and Light keep their own slots', async () => {
+    expect(parseFontStyle('XLight').weight).toBe(200);
+    expect(parseFontStyle('X Bold').weight).toBe(800);
+    expect(parseFontStyle('XBlack Italic')).toEqual({ weight: 950, style: 'italic' });
+    vi.stubGlobal('queryLocalFonts', vi.fn(async () => [fontData('Probe', 'XLight'), fontData('Probe', 'Light')]));
+    expect(await enableLocalFontOutlines()).toMatchObject({ faces: 2 });
+    expect(src('Probe', 200)).toBe('local("Probe-XLight")');
+    expect(src('Probe', 300)).toBe('local("Probe-Light")');
   });
 });
