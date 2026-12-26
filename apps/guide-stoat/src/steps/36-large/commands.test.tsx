@@ -169,7 +169,7 @@ it('refuses Fit page, saying why, in a document with no pages', () => {
 });
 
 it('fits the page to the canvas as it is laid out when Fit page runs, not as it last rendered', async () => {
-  const page = { id: 'page-1', x: 0, y: 0, width: 800, height: 600 };
+  const page = { id: 'page-1', index: 0, x: 0, y: 0, width: 800, height: 600 };
   const measured = { width: 300, height: 200 };
   const { run, view } = commands(HOME_VIEW, { shown: page } as unknown as DocPages, measured);
   await run('stoat.fitPage');
