@@ -13,6 +13,17 @@ describe('an animation\'s underlying value', () => {
       '<rect id="r" opacity="0.25" width="10" height="10"/>', 'r.opacity')).toBe(1);
   });
 
+  it('is the initial one where CSS reverts a transform or geometry attribute, and the attribute under revert-layer', () => {
+    const first = (word: string) => {
+      const parsed = parseSvg(`<svg xmlns="http://www.w3.org/2000/svg"><style>@keyframes f { to { x: 50px; transform: translate(9px, 0) } } #r { x: ${word}; transform: ${word}; animation: f 1s linear forwards }</style>`
+        + '<rect id="r" x="7" transform="translate(20)" width="10" height="10"/></svg>');
+      expect(parsed.warnings).toEqual([]);
+      return parsed.clip!.tracks.map((t) => (t as ClipSampledTrack).keys[0].value);
+    };
+    expect(first('revert')).toEqual([0, [0, 0, 0, 0, 1, 0, 0, 1, 0, 0]]);
+    expect(first('revert-layer')).toEqual([7, [0, 0, 20, 0, 1, 0, 0, 1, 0, 0]]);
+  });
+
   it('resolves a currentColor paint to the color it computes to', () => {
     expect(firstValue('@keyframes f { to { fill: #00f } } #r { animation: f 1s linear forwards }',
       '<rect id="r" color="red" fill="currentColor" width="10" height="10"/>', 'r.fill')).toEqual([1, 0, 0, 1]);

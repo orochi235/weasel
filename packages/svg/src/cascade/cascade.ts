@@ -23,6 +23,7 @@ import {
   CascadeLayers, parseStylesheet, type StyleRule, type StylesheetContext,
 } from '../stylesheets/stylesheet';
 import { computeFontRelative, fontSizeOf } from '../properties/fontSize';
+import { READ_PAST_CASCADE } from '../properties/geometryProperties';
 import { parseUrlRef } from '../properties/color';
 import { isQuietAttribute } from './attributes';
 import { longhandsOf } from './shorthands';
@@ -181,7 +182,8 @@ const ANIMATION_TAGS = new Set(['animate', 'set', 'animatetransform', 'animateco
  * `!important` inline (CSS Cascade 5, SVG2). Layers order the rules within
  * each importance, reversed for `!important`. A value CSS rejects is dropped,
  * as CSS drops it, so the one below it stands. `revert` rolls back every author
- * declaration and `revert-layer` those of its own layer, leaving the property unset where nothing is left.
+ * declaration, presentation attributes among them, and `revert-layer` those of its own layer, leaving the property unset
+ * where nothing is left.
  */
 const cascaded = (el: Element): ReadonlyMap<string, string> => cascadeOf(el).values;
 
@@ -214,8 +216,9 @@ function cascadeWith(el: Element, sheet: BoundSheet | null): Cascade {
   };
   const takeLonghand = (prop: string, value: string): void => {
     const word = value.trim().toLowerCase();
-    // Every declaration here is the author's, and no user-agent rule sets an SVG property.
-    const rolledBack = word === 'revert' ? undefined : word === 'revert-layer' ? below.get(prop) : value;
+    // Every declaration here is the author's, and no user-agent rule sets an SVG property. An attribute read outside the
+    // cascade is the author's too, so a `revert` of it leaves the word that overrides it.
+    const rolledBack = word === 'revert' ? (READ_PAST_CASCADE.has(prop) ? 'unset' : undefined) : word === 'revert-layer' ? below.get(prop) : value;
     if (rolledBack === undefined) out.delete(prop);
     else out.set(prop, rolledBack);
   };
