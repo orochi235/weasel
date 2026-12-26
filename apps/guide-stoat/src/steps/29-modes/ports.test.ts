@@ -46,8 +46,9 @@ it('declines a port of another shape that lies on the source port', () => {
       fill: { paint: { color: '#a1d99b' } },
     }),
   ]);
-  const from = portNear(scene, { x: 160, y: 100 })!;
-  expect(from.at).toEqual({ x: 160, y: 100 });
+  // The drag starts from the rectangle's port; a press there could take either shape's, both being under it.
+  const from = portsOf(scene).find((port) => port.node === 'start' && port.at.x === 160 && port.at.y === 100)!;
+  expect(from).toBeDefined();
   expect(portNear(scene, { x: 160, y: 100 }, from)).toBeNull();
   // A port of the other shape away from the source is still taken.
   expect(portNear(scene, { x: 230, y: 55 }, from)?.node).toBe('end');
