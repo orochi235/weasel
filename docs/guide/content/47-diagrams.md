@@ -122,8 +122,9 @@ itself.
 
 An `avoid` connector's route is worked out when an edit happens and stored in its data, so drawing it never searches.
 `useAvoidRouting` installs that search as an edit pass (Chapter 25), which reroutes what each edit disturbed in the
-edit's own undo entry, and a follower that previews the reroute while a drag runs. Both canvases show one scene, so
-only the main one mounts it, as a child beside its keymap hint:
+edit's own undo entry, and a follower that previews the reroute while a drag runs. Both canvases show one scene and
+both can drag, so each mounts it: the two share one edit pass and router, and each canvas has its own follower, so a
+drag in the overview previews the reroute it commits as a drag in the main canvas does:
 
 ```ts
 --8<-- "stoat/src/steps/47-diagram/diagram.ts:avoid-routing"
