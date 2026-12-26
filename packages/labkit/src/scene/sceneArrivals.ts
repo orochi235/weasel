@@ -134,14 +134,13 @@ function load<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>,
   { stored, reset, create }: Arrival<TData, TLayer, TPose>,
 ): void {
-  if (stored) {
-    scene.loadState(stored);
-  } else {
-    // The JSON carries no selection, so a Reset takes the fresh scene's too. One that selects nothing leaves the
-    // selection made outside it (`useSelection`'s `initial`), narrowed to the nodes that came back.
-    const fresh = create();
-    scene.loadState(fresh.toJSON());
-    const selected = fresh.getSelection();
+  const fresh = stored ? null : create();
+  scene.loadState(stored ?? (fresh as Scene<TData, TLayer, TPose>).toJSON());
+  // The JSON carries no selection, so a Reset takes the fresh scene's, whether it reloads a stored scene or the
+  // fresh one's own. One that selects nothing leaves the selection made outside it (`useSelection`'s `initial`), and
+  // `setSelection` narrows what it is given to the nodes that came back.
+  if (reset || !stored) {
+    const selected = (fresh ?? create()).getSelection();
     if (selected.length > 0) scene.setSelection(selected);
   }
   if (reset) sceneResetsOf(scene).emit();

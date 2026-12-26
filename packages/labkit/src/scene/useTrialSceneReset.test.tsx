@@ -15,6 +15,7 @@ type Pose = { x: number; y: number; width: number; height: number };
 type State = SceneTrialState<unknown, 'main', Pose>;
 
 const create = () => createScene<unknown, 'main', Pose>({ systemLayers: [{ id: 'main' }] });
+const BOX: Pose = { x: 0, y: 0, width: 10, height: 10 };
 
 describe('useTrialSceneReset', () => {
   it('calls back on Reset, after the fresh scene has loaded', async () => {
@@ -44,5 +45,33 @@ describe('useTrialSceneReset', () => {
     expect(seen).toEqual([]);
     await userEvent.click(screen.getByRole('button', { name: 'Reset trial' }));
     expect(seen).toEqual([0]);
+  });
+
+  it("selects what the factory selects on a Reset to a stored opening scene", async () => {
+    const opening = create();
+    const a = opening.add({ kind: 'mark', layer: 'main', data: {}, pose: BOX });
+    const b = opening.add({ kind: 'mark', layer: 'main', data: {}, pose: BOX });
+    const stored = opening.toJSON();
+    const selecting = () => {
+      const fresh = create();
+      fresh.loadState(stored);
+      fresh.setSelection([a]);
+      return fresh;
+    };
+    let live: Scene<unknown, 'main', Pose> | null = null;
+    function Body({ ctx }: { ctx: RenderContext<State, Record<string, never>> }) {
+      live = useTrialScene(ctx, selecting);
+      return null;
+    }
+    const instrument = defineInstrument<State, Record<string, never>>({
+      name: 'Scene',
+      initialState: () => ({ scene: stored }),
+      undo: {},
+      render: (ctx) => <Body ctx={ctx} />,
+    });
+    await renderSettled(<Lab instruments={[instrument]} />, { wrapper: withIcons });
+    act(() => requireValue(live).setSelection([b]));
+    await userEvent.click(screen.getByRole('button', { name: 'Reset trial' }));
+    expect(requireValue(live).getSelection()).toEqual([a]);
   });
 });
