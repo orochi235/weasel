@@ -88,6 +88,57 @@ describe('a trace shared between charts', () => {
   });
 });
 
+describe('a chart given a new trace', () => {
+  function Swap({ joined, onTrace }: { joined: boolean; onTrace: (key: string | null) => void }) {
+    const trace = useTileTrace();
+    return <TileStacks aria-label="stacks" columns={COLUMNS} trace={joined ? trace : undefined} onPick={pick} onTrace={onTrace} />;
+  }
+
+  it('last tells onTrace the key the new trace holds when a tile stays hovered across the swap', () => {
+    const onTrace = vi.fn();
+    const { rerender } = render(<Swap joined={false} onTrace={onTrace} />);
+    fireEvent.pointerEnter(tile('stacks', 'a'));
+    rerender(<Swap joined onTrace={onTrace} />);
+    expect(onTrace).toHaveBeenLastCalledWith('a');
+    expect(shown('stacks')).toEqual(['a']);
+  });
+
+  it('tells onTrace what a trace it moves to is already tracing', () => {
+    function Busy({ joined, onTrace }: { joined: boolean; onTrace: (key: string | null) => void }) {
+      const trace = useTileTrace();
+      return (
+        <>
+          <TileStacks aria-label="stacks" columns={COLUMNS} trace={joined ? trace : undefined} onPick={pick} onTrace={onTrace} />
+          <TileShelf aria-label="shelf" groups={GROUPS} trace={trace} onPick={pick} />
+        </>
+      );
+    }
+    const onTrace = vi.fn();
+    const { rerender } = render(<Busy joined={false} onTrace={onTrace} />);
+    fireEvent.pointerEnter(tile('shelf', 'b'));
+    expect(onTrace).not.toHaveBeenCalled();
+    rerender(<Busy joined onTrace={onTrace} />);
+    expect(onTrace.mock.calls).toEqual([['b']]);
+  });
+
+  it('stays silent mounting onto a trace already tracing a key', () => {
+    function Late({ second, onTrace }: { second: boolean; onTrace: (key: string | null) => void }) {
+      const trace = useTileTrace();
+      return (
+        <>
+          <TileShelf aria-label="shelf" groups={GROUPS} trace={trace} onPick={pick} />
+          {second && <TileStacks aria-label="stacks" columns={COLUMNS} trace={trace} onPick={pick} onTrace={onTrace} />}
+        </>
+      );
+    }
+    const onTrace = vi.fn();
+    const { rerender } = render(<Late second={false} onTrace={onTrace} />);
+    fireEvent.pointerEnter(tile('shelf', 'b'));
+    rerender(<Late second onTrace={onTrace} />);
+    expect(onTrace).not.toHaveBeenCalled();
+  });
+});
+
 describe('a chart\'s own trace', () => {
   const shelf = (props: Partial<TileShelfProps>): ReactNode => <TileShelf aria-label="shelf" groups={GROUPS} onPick={pick} {...props} />;
 
