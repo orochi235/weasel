@@ -38,8 +38,12 @@ const HOOKS = new Map<string, TokenHook>(TOKEN_HOOKS.map((hook) => [hook.name, h
 /** The override hook named `name` (without `--wzl-`), or `undefined` for a theme token. */
 export const tokenHookFor = (name: string): TokenHook | undefined => HOOKS.get(name);
 
-/** What a hook reads as where nothing sets it, as the prefs hold it: nothing, for one whose fallback is no value to pin. */
-export const hookUnsetCss = (hook: TokenHook): string => (hook.noPinDefault ? '' : hook.value);
+/**
+ * What a hook reads as where nothing sets it, as the prefs hold it: its fallback, or nothing for one whose fallback is
+ * no value to pin (`noPinDefault`) or is no single value (`varies`, whose reads fall back differently). Where this is
+ * empty, an empty value is the hook left unset and anything typed is a pin.
+ */
+export const hookUnsetCss = (hook: TokenHook): string => (hook.noPinDefault || hook.varies ? '' : hook.value);
 
 type DeclaredToken = { type?: string; description?: string; scope?: readonly string[] } | undefined;
 

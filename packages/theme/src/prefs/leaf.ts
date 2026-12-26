@@ -3,7 +3,7 @@
 import { rgbaToHex, tryParseColor } from '@weasel-js/paint';
 import type { PrefLeaf, PrefLinearUnit, PrefNumber } from '@weasel-js/prefs';
 import { readCssNumber } from '../values/cssNumber.ts';
-import type { TokenRow } from './tokens.ts';
+import { hookUnsetCss, type TokenRow } from './tokens.ts';
 
 const NUMERIC_TYPES: ReadonlySet<string> = new Set(['dimension', 'number', 'duration', 'fontWeight']);
 const DEFAULT_UNIT: ReadonlyMap<string, string> = new Map([['dimension', 'px'], ['duration', 'ms']]);
@@ -34,7 +34,8 @@ export type TokenLeafKind = Pick<PrefNumber, 'kind' | 'unit'> | { kind: 'color';
  * which is what a `var()`, a `calc()`, a font stack, or a shadow is edited as.
  */
 export function tokenLeafKind(row: TokenRow): TokenLeafKind {
-  const values = Object.values(row.css);
+  const values = valuesOfKind(row);
+  if (values.length === 0) return { kind: 'string' };
   if (row.type === 'color' && values.every((css) => hexOf(css) !== undefined)) return { kind: 'color', alpha: true };
   if (NUMERIC_TYPES.has(row.type)) {
     const read = values.map(readCssNumber);
@@ -45,6 +46,17 @@ export function tokenLeafKind(row: TokenRow): TokenLeafKind {
     }
   }
   return { kind: 'string' };
+}
+
+/**
+ * The CSS that decides `row`'s kind. A hook shown empty where unset leaves its empty text out, and one that `varies`
+ * adds its listed fallback, so a numeric one stays a number in its unit; a `noPinDefault` fallback is no value it holds.
+ */
+function valuesOfKind(row: TokenRow): string[] {
+  const values = Object.values(row.css);
+  if (!row.hook || hookUnsetCss(row.hook) !== '') return values;
+  const set = values.filter((css) => css !== '');
+  return row.hook.noPinDefault ? set : [...set, row.hook.value];
 }
 
 /**
@@ -70,7 +82,8 @@ export function prefOfCss(leaf: PrefLeaf, css: string | undefined): unknown {
   return read && (read.unit === suffixOf(leaf) || isBareZero(read)) ? read.value : undefined;
 }
 
-/** The CSS text of a value `leaf` holds. */
+/** The CSS text of a value `leaf` holds: empty for none, as an empty pin holds. */
 export function cssOfPref(leaf: PrefLeaf, value: unknown): string {
+  if (value === undefined || value === null) return '';
   return leaf.kind === 'number' ? `${value as number}${suffixOf(leaf)}` : String(value);
 }

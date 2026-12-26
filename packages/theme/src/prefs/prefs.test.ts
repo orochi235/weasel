@@ -132,6 +132,53 @@ describe('a hook whose fallback is no value to pin', () => {
   });
 });
 
+describe('a hook whose reads fall back to different values', () => {
+  it('shows unset with no default, keeping a number in its unit, and pins any value typed', () => {
+    expect(LEAVES.get('button.button-icon-size')).toMatchObject({ kind: 'number', unit: { scale: 1, suffix: 'px' }, default: undefined });
+    const store = open(SCHEMA);
+    store.setAuto('button.button-icon-size', false);
+    expect(themePrefsPins(store)).toEqual({});
+    store.set('button.button-icon-size', 14);
+    expect(themePrefsPins(store)).toEqual({ 'button-icon-size': '14px' });
+  });
+
+  it('pins none, the listed fallback of a bevel, where it is typed', () => {
+    expect(LEAVES.get('bevel.bevel-pressed')).toMatchObject({ kind: 'string', default: '' });
+    const store = open(SCHEMA);
+    store.set('bevel.bevel-pressed', 'none');
+    expect(themePrefsPins(store)).toEqual({ 'bevel-pressed': 'none' });
+  });
+
+  it('drops the shared member at an option whose own member is unset', () => {
+    const theme = defineTheme({ name: 'hook-split', extends: weaselTheme, pins: { 'bevel-raised': { by: 'mode', light: 'inset 1px 1px #ffffff' } } });
+    const store = open(themePrefsSchema(theme));
+    store.set('bevel.bevel-raised', { $by: 'axis.mode', $else: '0 1px 0 #000000', $in: { light: '' } });
+    expect(themePrefsPins(store)).toEqual({ 'bevel-raised': { by: 'mode', dark: '0 1px 0 #000000' } });
+  });
+});
+
+describe('a hook held at its one fallback', () => {
+  it('compares in the leaf\'s own form, so a color shown as hex is still its fallback', () => {
+    const store = open(SCHEMA);
+    const leaf = LEAVES.get('canvas.canvas-cut-fill')!;
+    expect(leaf.kind).toBe('color');
+    store.set('canvas.canvas-cut-fill', leaf.default as string);
+    expect(themePrefsPins(store)).toEqual({});
+  });
+
+  it('pins the fallback where the base theme pins the hook to something else', () => {
+    const fallback = LEAVES.get('field.field-border')!.default as string;
+    const lit = defineTheme({ name: 'lit-all', extends: weaselTheme, pins: { 'field-border': '2px solid red' } });
+    const store = open(themePrefsSchema(lit));
+    store.set('field.field-border', fallback);
+    expect(themePrefsPins(store)).toEqual({ 'field-border': fallback });
+    const half = defineTheme({ name: 'lit-half', extends: weaselTheme, pins: { 'field-border': { by: 'mode', light: '2px solid red' } } });
+    const split = open(themePrefsSchema(half));
+    split.set('field.field-border', { $by: 'axis.mode', $in: { light: fallback, dark: fallback } });
+    expect(themePrefsPins(split)).toEqual({ 'field-border': { by: 'mode', light: fallback } });
+  });
+});
+
 describe('values a store kept when every token was split by every axis', () => {
   const kept = (records: Record<string, unknown>) =>
     openPrefsSync(SCHEMA, { storage: createMemoryAdapter(new Map(Object.entries(records).map(([path, value]) => [`t.${path}`, { $at: 0, value }]))), prefix: 't.' });
@@ -332,7 +379,7 @@ describe('a token a theme resolves at only some selections', () => {
   it('reads as its fallback where it is a hook', () => {
     const theme = defineTheme({ name: 'hook-gap', extends: weaselTheme, pins: { 'bevel-raised': { by: 'mode', light: 'inset 1px 1px #ffffff' } } });
     const leaf = prefLeaves(themePrefsSchema(theme)).get('bevel.bevel-raised')!;
-    expect(leaf.auto?.value).toEqual({ $by: 'axis.mode', $in: { light: 'inset 1px 1px #ffffff', dark: 'none' } });
+    expect(leaf.auto?.value).toEqual({ $by: 'axis.mode', $in: { light: 'inset 1px 1px #ffffff', dark: '' } });
   });
 });
 

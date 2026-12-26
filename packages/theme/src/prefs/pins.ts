@@ -27,19 +27,53 @@ function optionsIn(schema: PrefGroup): OptionsOf {
 }
 
 /**
- * `held` in theme's `{ by, … }` form, each option without a value of its own given the scope's shared one. A value
- * whose CSS is `unset`, a hook's own fallback, is left out, and so is a split left with no member: kit CSS resolves
- * that fallback per element, which a pin would freeze where the theme is applied.
+ * What makes a leaf's value no pin, for an override hook. `empty`: the hook is shown empty where unset (its fallback
+ * is no value to pin, or `varies` along its reads), so only an empty value is unset. Otherwise `fallback`, the hook's
+ * one fallback in the leaf's own form, is no pin where the base theme also leaves the hook at it (`auto`, the leaf's
+ * `auto.value`, says where), since kit CSS resolves that fallback per element and a pin would freeze it where the
+ * theme is applied. Where the base pins the hook to something else, the fallback typed is a pin, or the base's stays.
  */
-function pinOf(leaf: PrefLeaf, held: unknown, options: OptionsOf, unset: string | undefined): Varying<PinValue> | undefined {
+interface HookUnset {
+  readonly empty: boolean;
+  readonly fallback: unknown;
+  readonly auto: unknown;
+}
+
+function hookUnsetOf(leaf: PrefLeaf, name: string): HookUnset | undefined {
+  const hook = tokenHookFor(name);
+  if (!hook) return undefined;
+  const css = hookUnsetCss(hook);
+  return { empty: css === '', fallback: prefOfCss(leaf, css) ?? css, auto: leaf.auto?.value };
+}
+
+/** Whether `value`, a leaf value or a split of them, is `want` at every selection agreeing with `at`, by selector path. */
+function isEverywhere(value: unknown, at: Readonly<Record<string, string>>, want: unknown): boolean {
+  if (!isPrefScope(value)) return value === want;
+  const fixed = getOwn(at, value.$by);
+  const members = fixed !== undefined && Object.hasOwn(value.$in, fixed)
+    ? [getOwn(value.$in, fixed)]
+    : [...Object.values(value.$in), ...(Object.hasOwn(value, PREF_ELSE) ? [value[PREF_ELSE]] : [])];
+  return members.every((member) => isEverywhere(member, at, want));
+}
+
+/**
+ * `held` in theme's `{ by, … }` form, each option without a value of its own given the scope's shared one, and an
+ * option whose own value is no pin given none. `at` is the selection, by selector path, `held` applies at. An empty
+ * value is no pin, and nor is a split left with no member.
+ */
+function pinOf(leaf: PrefLeaf, held: unknown, options: OptionsOf, unset: HookUnset | undefined, at: Readonly<Record<string, string>>): Varying<PinValue> | undefined {
   if (!isPrefScope(held)) {
     const css = cssOfPref(leaf, held);
-    return css === unset ? undefined : css;
+    if (css === '') return undefined;
+    if (unset === undefined || unset.empty) return css;
+    const own = prefOfCss(leaf, css) ?? css;
+    return own === unset.fallback && isEverywhere(unset.auto, at, unset.fallback) ? undefined : css;
   }
   const out: Record<string, unknown> = {};
   const put = (value: string, member: unknown): void => {
-    const pin = pinOf(leaf, member, options, unset);
+    const pin = pinOf(leaf, member, options, unset, { ...at, [held.$by]: value });
     if (pin !== undefined) setOwn(out, value, pin);
+    else Reflect.deleteProperty(out, value);
   };
   const shared = Object.hasOwn(held, PREF_ELSE);
   for (const value of shared ? options(held.$by) : []) put(value, held[PREF_ELSE]);
@@ -63,7 +97,8 @@ export function themePrefsSelection(store: ThemePrefsSource): AxisChoice {
  * hex, a number in its unit, and a string as it is held. A leaf following its
  * default is no pin, so the token keeps its rule in the theme the pins go
  * over: an alias left alone still follows a primitive that was pinned. Nor
- * is an override hook held at its own fallback, at a selection or at all.
+ * is an override hook left unset: empty, for one shown empty where unset, or
+ * else held at its own fallback where the base theme leaves it there too.
  */
 export function themePrefsPins(store: ThemePrefsSource): Record<string, Varying<PinValue>> {
   const out: Record<string, Varying<PinValue>> = {};
@@ -71,8 +106,7 @@ export function themePrefsPins(store: ThemePrefsSource): Record<string, Varying<
   for (const [path, leaf] of prefLeaves(store.schema)) {
     if (themeAxisOf(path) !== undefined || !store.isSet(path)) continue;
     const name = themeTokenOf(path);
-    const hook = tokenHookFor(name);
-    const pin = pinOf(leaf, store.scope(path) ?? store.get(path), options, hook && hookUnsetCss(hook));
+    const pin = pinOf(leaf, store.scope(path) ?? store.get(path), options, hookUnsetOf(leaf, name), {});
     if (pin !== undefined) setOwn(out, name, pin);
   }
   return out;

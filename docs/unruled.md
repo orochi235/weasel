@@ -2407,11 +2407,13 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   row that draws it; `PropertyField` and `DialogRow` stay as a row with its control already in it, and the selection
   panel's `LabeledRow` keeps its own grid layout and reads only `onReset`. labkit's `ControlRow` and the form's
   `LeafRow` set the scope; a labkit custom row renderer is not wrapped in one, and sets its own.
-- Open (2026-11-20, audit round 56): an override hook marked `varies` (`button-icon-size`, `params-label-tracking`,
+- 2026-12-26 (scour theme_4 F33): an override hook marked `varies` (`button-icon-size`, `params-label-tracking`,
   `tree-indent`, and the rest in `packages/theme/src/hooks/`) falls back to different values at different reads, so
-  the theme prefs schema shows one of them, its listed `value`, as the unset value, and pinning what it shows
-  changes the reads that fall back to another. Whether the schema shows such a hook with no unset value, or shows
-  the per-read values from its description, is open. `check:token-reads` holds every other hook's reads to its value.
+  the theme prefs schema shows it as it shows a `noPinDefault` hook: empty, with no default. An empty value is no
+  pin, and anything typed is one, its listed `value` (`none`, `14px`) included; a numeric one keeps its number leaf
+  and unit, its kind taken from that `value`. A hook with one fallback still pins nothing when held at it, compared
+  in the leaf's own form, but only where the base theme leaves the hook at it too. The alternative was showing the
+  per-read values from the description. `check:token-reads` holds every other hook's reads to its value.
 - 2026-11-22 (my call, audit round 67): a `Bar` along a curve draws no `framed` strip and does not `wrap`; it warns
   when given either rather than drawing a strip along the curve. A `framed="status"` bar there is still a `<footer>`.
 - 2026-11-23 (my call, audit round 79): in the theme editor, editing a token whose own pin varies by an axis the
