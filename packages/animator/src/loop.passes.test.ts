@@ -138,20 +138,21 @@ describe('a loop that skipped a pass', () => {
 
   it('pauses the skipped pass with the loop', () => {
     const { animator, at } = setup();
-    let skipped = 0;
+    let skipped = -1;
     const skips: (() => void)[] = [];
     const loop = animator.loop((i, next) => {
       skips[i] = next;
-      return animator.tween({ from: 0, to: 1, ms: 1000, onTick: () => { if (i === 0) skipped += 1; }, onDone: next });
+      return animator.tween({ from: 0, to: 1, ms: 1000, easing: 'linear', onTick: (v) => { if (i === 0) skipped = v; }, onDone: next });
     });
     at(0);
     skips[0]!();
-    at(16);
+    at(100);
     loop.pause();
     const seen = skipped;
-    at(32);
-    at(48);
-    expect(skipped).toBe(seen);
+    expect(seen).toBeGreaterThan(0);
+    at(200);
+    at(300);
+    expect(skipped).toBeCloseTo(seen, 9);
     loop.cancel();
   });
 
