@@ -10,6 +10,7 @@ import { treePreorder } from './treeOrder';
 import type { PoseComposition } from './composeFrame';
 import { RIGID_POSE_COMPOSITION } from './composePose';
 import { localizeWorldPoses } from './worldSave';
+import { foldable } from './rigidFoldable';
 import { withKitRegistry } from './kitRegistry';
 import { assertSnapshotShape, SnapshotKeyError } from './snapshotShape';
 import { isPageStructure } from './nodeGates';
@@ -158,7 +159,11 @@ export function specsFromSerialized<TData, TLayer extends string, TPose>(
   json = upgradedSave(json, registry);
   const specs = currentSpecs(json, withKitRegistry(registry), opts);
   if (json.version === 3) return specs;
-  return localizeWorldPoses(specs, opts.composition ?? (RIGID_POSE_COMPOSITION as PoseComposition<TPose>));
+  const composition = opts.composition ?? (RIGID_POSE_COMPOSITION as PoseComposition<TPose>);
+  // The rigid fold reads only rects: a nested pose it cannot read is refused, saying to pass the composition, before
+  // localizing it would throw or read NaN.
+  if (composition === RIGID_POSE_COMPOSITION) foldable(specs, undefined);
+  return localizeWorldPoses(specs, composition);
 }
 
 /** `json` with each node passed through the registry's `upgrades`, in key order, and checked again. */
