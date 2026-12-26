@@ -67,6 +67,11 @@ function endsOf([from, to]: readonly End[]): [At, At] | null {
   return from && to ? linkEnds(from.pose, to.pose, CORNER) : null;
 }
 
+/** Whether a link between boxes at these two poses, in one frame, has a line to draw. */
+export function linkDraws(from: RectPose, to: RectPose): boolean {
+  return linkEnds(from, to, CORNER) !== null;
+}
+
 /** A link's `derivePath`: the line the kit's painter draws and a press picks. `null` draws nothing. */
 export function linkPath(_link: unknown, ends: readonly End[]): Path | null {
   const line = endsOf(ends);
