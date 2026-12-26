@@ -26,8 +26,7 @@ interface View {
   last: Map<string, string>;
 }
 
-/** `changed` hears the records each time another writer replaces them. */
-export function createUrlHashRecords(changed: (records: Records) => void): UrlHashRecords {
+export function createUrlHashRecords(): UrlHashRecords {
   const timeline = createUrlHashTimeline();
   const views = new Set<View>();
   /** Hands each subscriber the changes to its own view. */
@@ -98,7 +97,6 @@ export function createUrlHashRecords(changed: (records: Records) => void): UrlHa
   /** Tell each subscriber what changed. Every view is brought up to date before any subscriber is called, since a
    *  callback may write. */
   function deliver(next: Records): void {
-    changed(next);
     const due = new Map<View, StorageChange[]>();
     for (const view of views) {
       due.set(view, changesUnder(view.prefix, view.last, next));

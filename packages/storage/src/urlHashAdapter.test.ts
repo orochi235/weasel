@@ -131,7 +131,7 @@ describe('an edit over an anchor, whatever the fragment it replaced or the event
     const { createUrlHashRecords } = await import('./urlHashRecords');
     go(fragment({ a: 1, b: 2 }));
     go('section');
-    const fresh = createUrlHashRecords(() => {});
+    const fresh = createUrlHashRecords();
     fresh.edit('c', '3');
     deliver();
     expect(Object.fromEntries(fresh.read())).toEqual({ a: '1', b: '2', c: '3' });

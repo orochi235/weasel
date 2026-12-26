@@ -47,7 +47,7 @@ it('ends as if every event had come at once', async () => {
     if (refusing) t.count('refused');
     else replaceState(...args);
   });
-  const url = createUrlHashRecords(() => {});
+  const url = createUrlHashRecords();
   let count = 0;
 
   await fc.assert(fc.property(fc.array(step, { minLength: 1, maxLength: 14 }), (steps) => {
