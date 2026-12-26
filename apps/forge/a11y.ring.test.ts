@@ -60,7 +60,8 @@ describe('unringed', () => {
     // A stop that appears once the first is focused, as a revealed control does.
     ringed.addEventListener('focus', () => { late ??= host.appendChild(button('late', false)); });
     const start = () => [...document.querySelectorAll<HTMLElement>('button')];
-    expect(await unringed(host, keyboard(() => [...start(), ...(late ? [late] : [])]))).toEqual(['<button> "late"']);
+    // Once appended, the late stop is among the buttons in document order, after the first.
+    expect(await unringed(host, keyboard(start))).toEqual(['<button> "late"']);
   });
 
   it('reads each stop unfocused as it is when Tab reaches it, not as it was before tabbing', async () => {
@@ -86,6 +87,9 @@ describe('unringed', () => {
     } as unknown as Animation;
     // Only a subtree read lists a pseudo-element's animations.
     seam.getAnimations = (options?: GetAnimationsOptions) => (options?.subtree ? [fade] : []);
+    // The ring's part is drawn differently focused, so the pictures decide.
+    seam.addEventListener('focus', () => { seam.style.outlineStyle = 'solid'; });
+    seam.addEventListener('blur', () => { seam.style.outlineStyle = 'none'; });
     const start = () => document.querySelector<HTMLElement>('button')!;
     const browser = keyboard(() => [start(), seam]);
     browser.page.screenshot = async () => (drawn && document.activeElement === seam ? 'ring' : 'plain');
@@ -181,16 +185,186 @@ describe('unringed on a stop whose ring cannot be taken on trust', () => {
     const input = button('input', false);
     field.append(input);
     host.append(field);
-    field.getBoundingClientRect = () => new DOMRect(0, 0, 200, 100);
+    field.getBoundingClientRect = () => new DOMRect(20, 20, 200, 100);
     input.getBoundingClientRect = () => new DOMRect(80, 40, 20, 20);
     field.addEventListener('focusin', () => { field.style.outlineStyle = 'solid'; });
     field.addEventListener('focusout', () => { field.style.outlineStyle = 'none'; });
     const browser = keyboard(() => [start(), input]);
     browser.page.screenshot = async ({ element }) => {
       const { left, width } = (element as HTMLElement).style;
-      return Number.parseFloat(left) <= -4 && Number.parseFloat(width) >= 208 ? painted() : 'inside the field';
+      return Number.parseFloat(left) <= 16 && Number.parseFloat(width) >= 208 ? painted() : 'inside the field';
     };
     expect(await unringed(host, browser)).toEqual([]);
+  });
+});
+
+describe('unringed on what draws a ring', () => {
+  const start = () => document.querySelector<HTMLElement>('button')!;
+  let released: AbortController;
+  beforeEach(() => { released = new AbortController(); });
+  afterEach(() => released.abort());
+  /** Draws an outline on `box` while focus is inside it, as `:focus-within` does. */
+  const within = (box: HTMLElement) =>
+    document.addEventListener('focusin', (e) => { box.style.outlineStyle = box.contains(e.target as Node) ? 'solid' : 'none'; }, { signal: released.signal });
+
+  it('pictures a field wrapper two levels above its input when it draws the ring, far from the input', async () => {
+    const field = document.createElement('div');
+    const inner = document.createElement('div');
+    const input = button('input', false);
+    inner.append(input);
+    field.append(inner);
+    host.append(field);
+    field.getBoundingClientRect = () => new DOMRect(20, 20, 200, 100);
+    inner.getBoundingClientRect = () => new DOMRect(70, 30, 40, 40);
+    input.getBoundingClientRect = () => new DOMRect(80, 40, 20, 20);
+    within(field);
+    const browser = keyboard(() => [start(), input]);
+    browser.page.screenshot = async ({ element }) => {
+      const { left, width } = (element as HTMLElement).style;
+      return Number.parseFloat(left) <= 16 && Number.parseFloat(width) >= 208 ? painted() : 'inside the field';
+    };
+    expect(await unringed(host, browser)).toEqual([]);
+  });
+
+  it('moves its probe out of a portaled menu that draws the ring while focus is within it', async () => {
+    const wrapper = document.body.appendChild(document.createElement('div'));
+    const menu = wrapper.appendChild(document.createElement('div'));
+    menu.textContent = 'menu';
+    const item = menu.appendChild(button('item', false));
+    within(menu);
+    expect(await unringed(host, keyboard(() => [start(), item]))).toEqual([]);
+  });
+
+  it('counts no picture change as a ring where nothing that draws one changed: an animation, or text selected on focus', async () => {
+    const moving = button('moving', false);
+    host.append(moving);
+    let frame = 0;
+    const animated = keyboard(() => [start(), moving]);
+    animated.page.screenshot = async () => `frame ${++frame}`;
+    expect(await unringed(host, animated)).toEqual(['<button> "moving"']);
+
+    host.replaceChildren();
+    const selecting = button('selecting', false);
+    host.append(selecting);
+    const selected = keyboard(() => [start(), selecting]);
+    selected.page.screenshot = async () => (document.activeElement === selecting ? 'text selected' : 'plain');
+    expect(await unringed(host, selected)).toEqual(['<button> "selecting"']);
+  });
+
+  it('reports a ringed stop whose pictures keep changing by themselves as not compared', async () => {
+    const stop = button('stop', true);
+    host.append(stop);
+    let frame = 0;
+    const browser = keyboard(() => [start(), stop]);
+    browser.page.screenshot = async () => `${painted()} frame ${++frame}`;
+    expect(await unringed(host, browser)).toEqual(['<button> "stop" could not be compared focused and not']);
+  });
+
+  it('counts a text-free decoration mounted on focus as a ring, and text appearing on focus as none', async () => {
+    const badge = button('badge', false);
+    const tipped = button('tipped', false);
+    host.append(badge, tipped);
+    badge.addEventListener('focus', () => badge.append(document.createElementNS('http://www.w3.org/2000/svg', 'path')));
+    badge.addEventListener('blur', () => badge.querySelector('path')?.remove());
+    tipped.addEventListener('focus', () => { host.appendChild(document.createElement('span')).textContent = 'a tooltip'; });
+    tipped.addEventListener('blur', () => host.querySelector('span')?.remove());
+    const browser = keyboard(() => [start(), badge, tipped]);
+    browser.page.screenshot = async () => `${host.querySelector('path') ? 'ring' : ''} ${host.querySelector('span') ? 'tip' : ''}`;
+    expect(await unringed(host, browser)).toEqual(['<button> "tipped"']);
+  });
+});
+
+describe('unringed and a tooltip the focus brings', () => {
+  it('leaves the tooltip out of its pictures, which mounts and moves on a clock of its own', async () => {
+    const stop = button('stop', true);
+    host.append(stop);
+    stop.addEventListener('focus', () => { document.body.appendChild(document.createElement('div')).textContent = 'a tooltip'; });
+    stop.addEventListener('blur', () => { [...document.body.children].find((el) => el.textContent === 'a tooltip')?.remove(); });
+    let frame = 0;
+    const browser = keyboard(() => [document.querySelector<HTMLElement>('button')!, stop]);
+    browser.page.screenshot = async () => {
+      const tip = [...document.body.children].find((el) => el.textContent === 'a tooltip') as HTMLElement | undefined;
+      return `${painted()} ${tip && tip.style.visibility !== 'hidden' ? `tip at ${++frame}` : ''}`;
+    };
+    expect(await unringed(host, browser)).toEqual([]);
+  });
+});
+
+describe('unringed where focus starts and how Tab moves it', () => {
+  const start = () => document.querySelector<HTMLElement>('button')!;
+
+  it('starts from the stop the story left focus on, before an overlay focusing the start would close', async () => {
+    const trigger = button('trigger', true);
+    host.append(trigger);
+    // forge portals a weasel overlay into the host; this menu closes once focus leaves it.
+    const menu = host.appendChild(document.createElement('div'));
+    const item = menu.appendChild(button('item', false));
+    const released = new AbortController();
+    document.addEventListener('focusin', (e) => { if (!menu.contains(e.target as Node)) menu.remove(); }, { signal: released.signal });
+    focusOf.call(item);
+    try {
+      expect(await unringed(host, keyboard(() => [start(), trigger, ...(menu.isConnected ? [item] : [])]))).toEqual(['<button> "item"']);
+    } finally {
+      released.abort();
+    }
+  });
+
+  it('presses Tab again on a control that takes the first for itself, and judges the stops after it', async () => {
+    const editor = button('editor', true);
+    const after = button('after', false);
+    host.append(editor, after);
+    let held = false;
+    const browser = keyboard(() => [start(), editor, after]);
+    const tab = browser.userEvent.keyboard;
+    browser.userEvent.keyboard = async (text) => {
+      // The first Tab on the editor commits its edit and keeps focus.
+      if (document.activeElement === editor && !held) {
+        held = true;
+        return;
+      }
+      return tab(text);
+    };
+    expect(await unringed(host, browser)).toEqual(['<button> "after"']);
+  });
+
+  it('reports a stop that keeps focus through every Tab, and the stops it left unchecked', async () => {
+    const sink = button('sink', true);
+    host.append(sink, button('after', false));
+    const browser = keyboard(() => [start(), sink]);
+    const tab = browser.userEvent.keyboard;
+    browser.userEvent.keyboard = async (text) => (document.activeElement === sink ? undefined : tab(text));
+    expect(await unringed(host, browser)).toEqual([
+      'the walk ended early: <button> "sink" kept focus through 3 presses of Tab, so the stops after it went unchecked',
+    ]);
+  });
+
+  it('reads Tab keeping the one stop of a modal as the order wrapping, and reports a stop that keeps it beside others', async () => {
+    const modal = host.appendChild(document.createElement('div'));
+    // A contained modal holds Tab without saying aria-modal; its role is enough.
+    modal.setAttribute('role', 'dialog');
+    const search = modal.appendChild(button('search', true));
+    const browser = keyboard(() => [start(), search]);
+    const tab = browser.userEvent.keyboard;
+    // The modal keeps Tab inside it: with one stop, Tab lands on that stop again.
+    browser.userEvent.keyboard = async (text) => (document.activeElement === search ? undefined : tab(text));
+    expect(await unringed(host, browser)).toEqual([]);
+    modal.append(button('close', true));
+    expect(await unringed(host, browser)).toEqual([
+      'the walk ended early: <button> "search" kept focus through 3 presses of Tab, so the stops after it went unchecked',
+    ]);
+  });
+
+  it('keeps its start marker out of the story layout', async () => {
+    const stop = button('stop', true);
+    host.append(stop);
+    const browser = keyboard(() => [start(), stop]);
+    let position = '';
+    browser.page.screenshot = async () => {
+      position = getComputedStyle(start()).position;
+      return painted();
+    };
+    await unringed(host, browser);
+    expect(position).toBe('fixed');
   });
 });
 

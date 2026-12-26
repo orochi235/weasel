@@ -1,0 +1,116 @@
+import './paintedColor.browser.test.css';
+import { afterEach, describe, expect, it } from 'vitest';
+import { colorAt, contrastAt, tokenChain } from '@weasel-js/forge/testing/loupe';
+
+// Where a box paints, where a word is drawn, and what a hit test finds under a point are layout, which jsdom has none of.
+
+afterEach(() => {
+  document.body.replaceChildren();
+});
+
+function story(): HTMLElement {
+  document.body.insertAdjacentHTML(
+    'beforeend',
+    `<div class="fg-pc-root">
+      <div class="fg-pc-round"><p class="fg-pc-corner">MM</p></div>
+      <div class="fg-pc-back"></div><p class="fg-pc-caption">Hi</p>
+      <div class="fg-pc-blue"></div><div class="fg-pc-red"></div>
+      <p class="fg-pc-gap">A          B</p>
+      <p class="fg-pc-fill">Hi</p>
+    </div>`,
+  );
+  return document.querySelector('.fg-pc-root') as HTMLElement;
+}
+
+const q = (root: Element, selector: string) => root.querySelector(selector) as HTMLElement;
+
+/** The center of `el`'s own text as drawn. */
+function textCenter(el: Element) {
+  const range = document.createRange();
+  range.selectNodeContents(el.firstChild!);
+  const r = range.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}
+
+/** A client point at `x, y` in `el`'s own box. */
+function inBox(el: Element, x: number, y: number) {
+  const r = el.getBoundingClientRect();
+  return { x: r.left + x, y: r.top + y };
+}
+
+describe('the paints at the aim', () => {
+  it('leaves out a rounded box outside its curve, where text set over its corner is on the host', () => {
+    const root = story();
+    const round = q(root, '.fg-pc-round');
+    expect(colorAt(inBox(round, 2, 150), root)).toMatchObject({ element: root, property: 'background-color' });
+    const got = contrastAt('live', { within: root, point: inBox(round, 4, 4) });
+    expect('ratio' in got && got.ratio).toBeCloseTo(21, 1);
+  });
+
+  it('measures a caption against the separate opaque panel behind it', () => {
+    const root = story();
+    const got = contrastAt('live', { within: root, point: textCenter(q(root, '.fg-pc-caption')) });
+    expect('ratio' in got && got.ratio).toBeCloseTo(21, 1);
+  });
+
+  it('names a translucent panel over an opaque sibling, not the host', () => {
+    const root = story();
+    expect(colorAt(inBox(q(root, '.fg-pc-blue'), 60, 40), root)).toMatchObject({
+      element: q(root, '.fg-pc-red'),
+      property: 'background-color',
+    });
+  });
+
+  it('finds the background in the gap between two words of one run', () => {
+    const root = story();
+    const point = textCenter(q(root, '.fg-pc-gap'));
+    expect(colorAt(point, root)).toMatchObject({ element: root, property: 'background-color' });
+    expect(contrastAt('live', { within: root, point })).toEqual({ unavailable: 'No text under the aim' });
+  });
+
+  it('names the text fill that paints the text, and follows its declaration', () => {
+    const root = story();
+    const fill = q(root, '.fg-pc-fill');
+    const at = colorAt(textCenter(fill), root);
+    expect(at).toMatchObject({ element: fill, property: '-webkit-text-fill-color', value: 'rgb(0, 0, 255)' });
+    expect(at && 'property' in at ? tokenChain(at)[0] : null).toMatchObject({ property: '-webkit-text-fill-color', declared: 'blue' });
+  });
+});
+
+describe('what the probe reaches', () => {
+  /** A white host holding a component whose open shadow root draws a label in its own rule's color. */
+  function shadowStory(): { root: HTMLElement; label: HTMLElement } {
+    document.body.insertAdjacentHTML('beforeend', '<div class="fg-pc-root"><div class="fg-pc-host"></div></div>');
+    const root = document.querySelector('.fg-pc-root') as HTMLElement;
+    const shadow = q(root, '.fg-pc-host').attachShadow({ mode: 'open' });
+    shadow.innerHTML =
+      '<style>.fg-pc-in { color: var(--fg-pc-ink); font-size: 30px; pointer-events: none; }</style><span class="fg-pc-in">inside</span>';
+    return { root, label: shadow.querySelector('.fg-pc-in') as HTMLElement };
+  }
+
+  it('reads text drawn inside an open shadow root by its own tree’s rules, inherited through its host', () => {
+    const { root, label } = shadowStory();
+    const at = colorAt(textCenter(label), root);
+    expect(at).toMatchObject({ element: label, property: 'color', value: 'rgb(0, 128, 0)' });
+    const chain = at && 'property' in at ? tokenChain(at) : [];
+    expect(chain.map((l) => [l.property, l.declared])).toEqual([
+      ['color', 'var(--fg-pc-ink)'],
+      ['--fg-pc-ink', 'rgb(0, 128, 0)'],
+    ]);
+    expect(chain[1]?.element).toBe(root);
+    const got = contrastAt('live', { within: root, point: textCenter(label) });
+    expect(got).toHaveProperty('ratio');
+    // The probe's sheet is gone from the root once the hit test is over.
+    expect((label.getRootNode() as ShadowRoot).adoptedStyleSheets).toHaveLength(0);
+  });
+
+  it('reads an overlay that keeps the pointer off with an inline important rule, and leaves its style as it was', () => {
+    const root = story();
+    const caption = q(root, '.fg-pc-caption');
+    const overlay = root.appendChild(document.createElement('div'));
+    const style = 'left: 200px; top: 20px; width: 180px; height: 80px; background-color: rgb(0, 128, 0); pointer-events: none !important';
+    overlay.setAttribute('style', style);
+    expect(colorAt(textCenter(caption), root)).toMatchObject({ element: overlay, property: 'background-color' });
+    expect(overlay.getAttribute('style')).toBe(style);
+  });
+});

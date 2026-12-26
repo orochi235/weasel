@@ -105,6 +105,7 @@ export { createRoutedSource } from './regions/routedSource';
 export type { LoupeSource, LoupeSourceTarget } from './sourceLens';
 export { drawSourceLens, resolveLoupeSource, sourceBoxIn, sourcePlacementIn } from './sourceLens';
 export type { PerAxis } from './sources/lensAim';
+export { lensFactor } from './sources/lensAim';
 export type {
   LensCapture,
   LensDescribeContext,

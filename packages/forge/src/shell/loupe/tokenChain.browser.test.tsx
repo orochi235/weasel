@@ -35,11 +35,14 @@ function rangeOf(el: Element): Range {
   return range;
 }
 
-function boxColor(root: HTMLElement): ColorAt {
-  const at = colorAt(centerOf(root.querySelector('.fg-tc-box')!), root);
-  expect(at).not.toBeNull();
-  return at!;
+/** What `colorAt` names at the point, where it names a color. */
+function named(point: { x: number; y: number }, root: HTMLElement): ColorAt {
+  const at = colorAt(point, root);
+  expect(at).toHaveProperty('property');
+  return at as ColorAt;
 }
+
+const boxColor = (root: HTMLElement): ColorAt => named(centerOf(root.querySelector('.fg-tc-box')!), root);
 
 describe('tokenChain', () => {
   it('follows background-color through two tokens to a literal', () => {
@@ -81,9 +84,9 @@ describe('tokenChain', () => {
     const root = story();
     const range = document.createRange();
     range.selectNodeContents(root.querySelector('.fg-tc-text')!.firstChild!);
-    const at = colorAt(centerOf(range), root);
+    const at = named(centerOf(range), root);
     expect(at).toMatchObject({ property: 'color', element: root.querySelector('.fg-tc-text') });
-    expect(tokenChain(at!).map((l) => l.property)).toEqual(['color', '--wzl-fg', '--wzl-gray-900']);
+    expect(tokenChain(at).map((l) => l.property)).toEqual(['color', '--wzl-fg', '--wzl-gray-900']);
   });
 
   it('takes an inline declaration over every rule', () => {

@@ -84,13 +84,24 @@ function collect(rules: CSSRuleList, doc: Document, host: Element, into: StyleRu
   }
 }
 
-/** Every block of declarations `doc` applies, in source order. */
-export function styleRulesOf(doc: Document): StyleRule[] {
+/** A tree stylesheets apply in: a document, or a shadow root, whose elements the document's rules do not reach. */
+export type StyleScope = Document | ShadowRoot;
+
+/** The tree whose stylesheets apply to `el`. */
+export function scopeOf(el: Element): StyleScope {
+  const root = el.getRootNode();
+  return root.nodeType === Node.DOCUMENT_FRAGMENT_NODE && 'host' in root ? (root as ShadowRoot) : el.ownerDocument;
+}
+
+/** Every block of declarations `scope` applies to its own elements, in source order. */
+export function styleRulesOf(scope: StyleScope): StyleRule[] {
+  const doc = scope.nodeType === Node.DOCUMENT_NODE ? (scope as Document) : (scope as ShadowRoot).ownerDocument;
+  const top = scope.nodeType === Node.DOCUMENT_NODE ? doc.documentElement : (scope as ShadowRoot).host;
   const out: StyleRule[] = [];
-  for (const sheet of sheetsOf(doc)) {
+  for (const sheet of sheetsOf(scope)) {
     if (!mediaHolds(sheet.media, doc)) continue;
     const rules = cssRulesOf(sheet);
-    if (rules) collect(rules, doc, sheet.ownerNode?.parentElement ?? doc.documentElement, out);
+    if (rules) collect(rules, doc, sheet.ownerNode?.parentElement ?? top, out);
   }
   return out;
 }

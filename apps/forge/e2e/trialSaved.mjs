@@ -1,8 +1,8 @@
 /**
- * Whether labkit's default IndexedDB store holds `record`, a trial's record name within its lab, with this config label
- * and story state. Playwright runs it in the page from its source, so it reads nothing outside itself.
+ * Whether labkit's default IndexedDB store holds the record stored under `key`, the whole key with its lab's prefix,
+ * with this config label and story state. Playwright runs it in the page from its source, so it reads nothing outside itself.
  */
-export function readTrialSaved({ record, label, n }) {
+export function readTrialSaved({ key: want, label, n }) {
   return new Promise((resolve) => {
     let db = null;
     let settled = false;
@@ -32,7 +32,7 @@ export function readTrialSaved({ record, label, n }) {
             finish(
               keys.result.some(
                 (key, i) =>
-                  String(key).replace(/^lk:[^:]+:/, '') === record &&
+                  key === want &&
                   values.result[i]?.config?.label === label &&
                   values.result[i]?.state?.n === n,
               ),

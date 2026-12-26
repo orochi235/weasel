@@ -26,10 +26,18 @@ const ready: FrameReady = {
   layout: 'centered',
   viewport: null,
 };
+/** A frame host for trial `id`, holding a frame in its slot as FrameView's does. */
+function frameHost(id: string): HTMLElement {
+  const host = document.createElement('div');
+  host.dataset.fgHost = id;
+  host.appendChild(document.createElement('div')).className = 'fg-frame-slot';
+  host.firstElementChild!.appendChild(document.createElement('iframe'));
+  return host;
+}
+
 /** The trial's own frame host, whose scroll a copy follows. */
-const main = document.createElement('div');
-main.dataset.fgHost = 't1';
-const COPY = { id: 't1~lens-a', main, globals: { mode: 'dark' }, args: { label: 'B' }, factor: 2 } as const;
+const main = frameHost('t1');
+const COPY = { id: 't1~lens-a', main, globals: { mode: 'dark' }, args: { label: 'B' }, factor: { x: 2, y: 2 } } as const;
 
 let frames: TrialFrames;
 let mainSend: (msg: ToFrame) => void;
@@ -64,7 +72,7 @@ afterEach(() => {
 });
 
 type CopyProp = { readonly id: string; readonly main: HTMLElement; readonly globals: { readonly mode: string };
-  readonly args: { readonly label: string }; readonly factor: number };
+  readonly args: { readonly label: string }; readonly factor: { readonly x: number; readonly y: number } };
 
 /** A copy of the trial `t1`'s isolated story, or with `null` the trial's own view, its frame's half of the protocol
  *  played by the test. */
@@ -139,8 +147,13 @@ describe('FrameView copy', () => {
     const win = container.querySelector<HTMLIFrameElement>('iframe.fg-frame-view')!.contentWindow!;
     const resized = vi.fn();
     win.addEventListener('resize', resized);
-    rerender({ ...COPY, factor: 3 });
+    rerender({ ...COPY, factor: { x: 3, y: 3 } });
     expect(resized).toHaveBeenCalledTimes(1);
+    // An equal factor in a new object is no rescale; one axis changing alone is.
+    rerender({ ...COPY, factor: { x: 3, y: 3 } });
+    expect(resized).toHaveBeenCalledTimes(1);
+    rerender({ ...COPY, factor: { x: 3, y: 1.5 } });
+    expect(resized).toHaveBeenCalledTimes(2);
   });
 
   it('drops a write to an arg the comparison sets, and passes others to the trial', async () => {
@@ -209,14 +222,28 @@ describe('FrameView', () => {
   });
 
   it('forgets where its frame stood once the frame is gone', async () => {
-    const { frame, unmount } = await mountCopy(null);
+    const { frame, container, unmount } = await mountCopy(null);
+    const iframe = container.querySelector('iframe')!;
     frame.send({ type: 'scroll', left: 3, top: 250 });
     await flush();
     unmount();
     await flush();
-    const next = document.createElement('div');
-    next.dataset.fgHost = 't1';
+    // The same element, moved to a new host, starts its next document at the top.
+    const next = frameHost('t1');
+    next.querySelector('.fg-frame-slot')!.replaceChildren(iframe);
     expect(scrollOf(next)).toEqual({ left: 0, top: 0 });
+  });
+
+  it('keeps apart the positions of two frames showing the same trial id, as two workshops can', () => {
+    const [one, two] = [frameHost('t1'), frameHost('t1')];
+    reportFrameScroll(one, { left: 0, top: 300 });
+    reportFrameScroll(two, { left: 4, top: 20 });
+    expect(scrollOf(one)).toEqual({ left: 0, top: 300 });
+    expect(scrollOf(two)).toEqual({ left: 4, top: 20 });
+    // A frame moved to another host carries where it stood.
+    const moved = frameHost('t1');
+    moved.querySelector('.fg-frame-slot')!.replaceChildren(one.querySelector('iframe')!);
+    expect(scrollOf(moved)).toEqual({ left: 0, top: 300 });
   });
 });
 

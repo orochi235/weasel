@@ -17,8 +17,8 @@ function host(story: HTMLElement): HTMLElement {
   return el;
 }
 
-const rect = (el: Element, top: number, height: number) => {
-  el.getBoundingClientRect = () => ({ top, height, bottom: top + height, left: 0, right: 100, width: 100, x: 0, y: top, toJSON: () => ({}) });
+const rect = (el: Element, top: number, height: number, left = 0) => {
+  el.getBoundingClientRect = () => ({ top, height, bottom: top + height, left, right: left + 100, width: 100, x: left, y: top, toJSON: () => ({}) });
 };
 
 /** Runs check `what` with `frame.evaluate` calling into `el`, as Playwright's locator would. */
@@ -50,6 +50,17 @@ describe("forge csf checks' host reads", () => {
     rect(story, 10, 0);
     await expect(run(/apps\/draw story/, el)).rejects.toThrow(/off screen/);
     rect(story, 10, 200);
+    await expect(run(/apps\/draw story/, el)).resolves.toBeUndefined();
+  });
+
+  it('find a story off screen to either side, its top and height unchanged', async () => {
+    const story = document.createElement('div');
+    const el = host(story);
+    rect(story, 10, 200, innerWidth + 1);
+    await expect(run(/apps\/draw story/, el)).rejects.toThrow(/off screen/);
+    rect(story, 10, 200, -101);
+    await expect(run(/apps\/draw story/, el)).rejects.toThrow(/off screen/);
+    rect(story, 10, 200, innerWidth - 50);
     await expect(run(/apps\/draw story/, el)).resolves.toBeUndefined();
   });
 });

@@ -264,10 +264,11 @@ function useCopyFrame({ copy, setup, globals, host, frame, pending, link }: Copy
 
   // No observer in the frame sees the lens's transform, which is outside its document, so a canvas there measures the
   // scale it is shown at again only on a resize.
-  const factor = copy?.factor;
+  const fx = copy?.factor.x;
+  const fy = copy?.factor.y;
   useEffect(() => {
-    if (factor !== undefined) frame.current?.contentWindow?.dispatchEvent(new Event('resize'));
-  }, [factor, frame]);
+    if (fx !== undefined) frame.current?.contentWindow?.dispatchEvent(new Event('resize'));
+  }, [fx, fy, frame]);
 
   // Applied once the copy has rendered, when its document is tall enough to stand where the trial's does.
   const main = copy?.main;

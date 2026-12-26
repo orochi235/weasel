@@ -16,7 +16,7 @@ import {
 import { Fragment, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { revealVar } from '../cssVars/reveal';
 import type { ForgeComparison } from './conditions';
-import { colorAt, paintedText } from './paintedColor';
+import { colorAt, paintedText, paintsAt } from './paintedColor';
 import { tokenChain } from './tokenChain';
 import { trialAt } from './trialAt';
 
@@ -73,10 +73,10 @@ function ofPixels(capture: LensCapture | undefined, point: LoupePoint): Contrast
 
 /**
  * The contrast of what lies under a lens's aim. Over a Live source it is the
- * text drawn at `point` inside `within` against the background behind it, each
- * as painted, found by the same hit test as the Token readout's;
- * over Pixels it is the pixel at `point`, in host px, against the most
- * distant color within two pixels of it in `capture`.
+ * topmost text drawn at `point` inside `within` against what is drawn behind
+ * it, each composited from every paint there (`paintsAt`, the list the Token
+ * readout reads too); over Pixels it is the pixel at `point`, in host px,
+ * against the most distant color within two pixels of it in `capture`.
  */
 export function contrastAt(
   source: 'live' | 'pixels',
@@ -84,15 +84,14 @@ export function contrastAt(
 ): ContrastReading {
   if (source === 'pixels') return ofPixels(at.capture, at.point);
   const { within } = at;
-  const found = within ? colorAt(at.point, within) : null;
-  if (!within || found?.property !== 'color') return { unavailable: NO_TEXT };
-  const painted = paintedText(found.element, within);
+  const painted = within ? paintedText(paintsAt(within, at.point)) : null;
+  if (!painted) return { unavailable: NO_TEXT };
   if ('unreadable' in painted) return { unavailable: unreadable(painted.unreadable) };
   if ('undetermined' in painted) return { unavailable: UNDETERMINED };
   const { text, background } = painted;
   if (background[3] < 1) return { unavailable: NO_BACKGROUND };
   const ratio = luminanceContrast(relativeLuminance(text[0], text[1], text[2]), relativeLuminance(background[0], background[1], background[2]));
-  const large = isLarge(getComputedStyle(found.element));
+  const large = isLarge(getComputedStyle(painted.element));
   return { ratio, ...wcagLevels(ratio, large), large };
 }
 
@@ -246,6 +245,7 @@ export function tokenAt(
   const { within, point } = aim;
   const at = within ? colorAt(point, within) : null;
   if (!at) return { unavailable: NO_COLOR };
+  if ('undetermined' in at) return { unavailable: UNDETERMINED };
   if (!tryParseColor(at.value)) return { unavailable: unreadable(at.value) };
   const chain = tokenChain(at);
   // The last declaration is the color only where it reads as the one computed: a `color-mix()`, a `var()` falling back

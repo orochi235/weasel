@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeMatchMedia } from '@weasel-js/core/testing/matchMedia';
 import { endpoint, hosts, payload, request, revisions, settle, shown, stubBitmaps } from './pixels.fixture';
 import { createPixelsSource } from './pixelsSource';
@@ -39,4 +39,18 @@ it("redraws a lens's capture at the display's new density", async () => {
 
   expect(canvas?.width).toBe(320);
   handle.detach();
+});
+
+describe('hosts()', () => {
+  let stubbed: unknown;
+  it('stands in for the hit test while a test runs', () => {
+    const { a } = hosts();
+    stubbed = document.elementsFromPoint;
+    expect(document.elementsFromPoint(50, 50)).toEqual([a]);
+  });
+
+  it('leaves no stand-in behind for the next test', () => {
+    expect(stubbed).toBeTypeOf('function');
+    expect(document.elementsFromPoint).not.toBe(stubbed);
+  });
 });

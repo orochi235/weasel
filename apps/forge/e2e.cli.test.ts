@@ -19,6 +19,13 @@ describe.each(['smoke.mjs', 'csf.mjs'])('forge e2e %s', (name) => {
     expect(status).toBe(2);
     expect(stderr).toMatch(/--expect-persist/);
   });
+
+  it('refuses more positionals than its usage declares before running anything', () => {
+    const { status, stderr } = run(name, 'http://[::1]:1/', 'shot.png', 'extra.png');
+    expect(status).toBe(2);
+    expect(stderr).toMatch(/at most 2 positional/);
+    expect(stderr).toMatch(/usage: node apps\/forge\/e2e\//);
+  });
 });
 
 describe('forge e2e smoke.mjs --expect-persisted', () => {

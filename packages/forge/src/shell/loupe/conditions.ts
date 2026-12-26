@@ -1,10 +1,10 @@
 import { clampCaptureDpr } from '../../vite/capture/payload';
 import type { LabMode } from '@weasel-js/labkit';
-import { withConfigValueAt } from '@weasel-js/labkit/config';
+import { type ConfigNode, type ConfigSchema, isConfigBranch, withConfigValueAt } from '@weasel-js/labkit/config';
 import { systemColorScheme } from '@weasel-js/react';
 import type { StoryGlobals } from '../../protocol/messages';
 import { effectiveGlobals, FOLLOW_APP, GLOBALS_KEY, type GlobalDeclarations } from '../globals';
-import { getOwn } from '@weasel-js/registry';
+import { createPart, getOwn } from '@weasel-js/registry';
 
 /** What a lens compares the story against: the opposite color mode, or globals, args and a DPR of its own. */
 export type ForgeComparison =
@@ -33,6 +33,67 @@ export interface ResolveContext {
 
 const NO_ARGS: Readonly<Record<string, unknown>> = {};
 
+/** The value-holding leaf of `schema` at dotted `path`, as the compare menu names one; none at a branch or a gap. */
+function leafAt(schema: ConfigSchema<unknown>, path: string): ConfigNode | undefined {
+  let shape = schema.nodes;
+  const segments = path.split('.');
+  for (const [i, segment] of segments.entries()) {
+    const entry = Object.hasOwn(shape, segment) ? shape[segment] : undefined;
+    if (entry === undefined) return undefined;
+    if (isConfigBranch(entry)) {
+      shape = entry.children;
+      continue;
+    }
+    return i === segments.length - 1 ? entry : undefined;
+  }
+  return undefined;
+}
+
+const sameValue = (a: unknown, b: unknown): boolean =>
+  Object.is(a, b) || (typeof a === 'object' && a !== null && describeValue(a) === describeValue(b));
+
+/** Whether `leaf` takes `value`: one of its options where it lists them, else a value of its kind. */
+function takes(leaf: ConfigNode, value: unknown): boolean {
+  const options = leaf.annotations.options;
+  if (options && options.length > 0) return options.some((o) => sameValue(o.value, value));
+  if (leaf.kind === 'boolean') return typeof value === 'boolean';
+  const like = leaf.default;
+  if (like === undefined || like === null) return true;
+  return typeof like === typeof value && Array.isArray(like) === Array.isArray(value) && value !== null;
+}
+
+/** The args among `args` each with no leaf in `schema` that takes it. */
+export function strayArgs(args: Readonly<Record<string, unknown>>, schema: ConfigSchema<unknown>): string[] {
+  return Object.entries(args)
+    .filter(([path, value]) => {
+      const leaf = leafAt(schema, path);
+      return !leaf || !takes(leaf, value);
+    })
+    .map(([path]) => path);
+}
+
+/** Each comparison's args as each schema takes them, kept so a re-resolve answers the same object. */
+const argsBySchema = createPart((_args: Readonly<Record<string, unknown>>) => new WeakMap<ConfigSchema<unknown>, Readonly<Record<string, unknown>>>());
+
+/**
+ * The args of `args` that a story of `schema` takes: each where the schema has a value-holding leaf at its path that
+ * takes its value. A comparison chosen over one story can sit over another; an arg the other has no place for leaves
+ * it as it is. `args` itself where every one applies, or where the schema is unknown.
+ */
+export function argsFor(
+  args: Readonly<Record<string, unknown>>,
+  schema: ConfigSchema<unknown> | null | undefined,
+): Readonly<Record<string, unknown>> {
+  if (!schema || args === NO_ARGS) return args;
+  const held = argsBySchema(args);
+  const known = held.get(schema);
+  if (known) return known;
+  const stray = new Set(strayArgs(args, schema));
+  const taken = stray.size === 0 ? args : Object.fromEntries(Object.entries(args).filter(([path]) => !stray.has(path)));
+  held.set(schema, taken);
+  return taken;
+}
+
 /** `value` with `App` read from the lab's own mode and `auto` from the OS, as the story would be shown. */
 function shownMode(value: string, ctx: ResolveContext): string {
   const followed = value === FOLLOW_APP ? ctx.labMode : value;
@@ -56,9 +117,15 @@ export function oppositeMode(base: StoryGlobals, ctx: ResolveContext): { from: s
 /**
  * The conditions `c` asks for, starting from `base` — the globals the story renders under before the comparison,
  * pins included. Resolved when a lens renders rather than when the comparison is chosen, so opposite mode keeps
- * showing the opposite after the lab's mode changes; a mode with no opposite leaves the story as it is.
+ * showing the opposite after the lab's mode changes; a mode with no opposite leaves the story as it is. Given the
+ * story's `schema`, its args are only those the story takes (`argsFor`).
  */
-export function resolveComparison(c: ForgeComparison | null, base: StoryGlobals, ctx: ResolveContext): ResolvedConditions {
+export function resolveComparison(
+  c: ForgeComparison | null,
+  base: StoryGlobals,
+  ctx: ResolveContext,
+  schema?: ConfigSchema<unknown> | null,
+): ResolvedConditions {
   if (c === null) return { globals: base, args: NO_ARGS, dpr: null };
   if (c.kind === 'opposite-mode') {
     const { to } = oppositeMode(base, ctx);
@@ -66,7 +133,7 @@ export function resolveComparison(c: ForgeComparison | null, base: StoryGlobals,
   }
   return {
     globals: c.globals ? { ...base, ...c.globals } : base,
-    args: c.args ?? NO_ARGS,
+    args: argsFor(c.args ?? NO_ARGS, schema),
     dpr: c.dpr ?? null,
   };
 }
@@ -93,6 +160,8 @@ export interface DescribeAgainst {
   storyGlobals?: StoryGlobals | undefined;
   /** False on a lens that shows no Pixels, where a DPR comparison changes nothing. */
   pixels?: boolean;
+  /** The story's config schema, where known: an arg it has no place for is named as not applying. */
+  schema?: ConfigSchema<unknown> | null | undefined;
 }
 
 /** `value` as a lens names it: a primitive as itself, anything else as JSON. */
@@ -123,24 +192,29 @@ export function describeComparison(c: ForgeComparison, declarations: GlobalDecla
     const pinned = declared(key);
     return pinned === undefined ? label : `${label} (the story declares ${pinned})`;
   });
-  const args = Object.entries(c.args ?? {}).map(([path, value]) => `Arg ${path} = ${describeValue(value)}`);
+  const stray = new Set(c.args && against?.schema ? strayArgs(c.args, against.schema) : []);
+  const args = Object.entries(c.args ?? {}).map(([path, value]) => {
+    const label = `Arg ${path} = ${describeValue(value)}`;
+    return stray.has(path) ? `${label} (not in this story)` : label;
+  });
   const dpr = c.dpr != null ? [`DPR ${clampCaptureDpr(c.dpr)}×${against?.pixels === false ? ' (Pixels only)' : ''}`] : [];
   return [...globals, ...args, ...dpr].join(', ') || 'As it is';
 }
 
 /**
  * How a lens over a trial names `c`: against that trial's own globals, pins included, as the lens renders it, the
- * globals its story declares for itself, and whether the lens shows Pixels.
+ * globals its story declares for itself, the args its schema has no place for, and whether the lens shows Pixels.
  */
 export function describeLens(
   c: ForgeComparison,
   lab: LabConditions,
-  trial: { config: unknown; storyGlobals?: StoryGlobals | undefined },
+  trial: { config: unknown; storyGlobals?: StoryGlobals | undefined; schema?: ConfigSchema<unknown> | null | undefined },
   pixels: boolean,
 ): string {
   const pins = (trial.config as Record<string, unknown> | null | undefined)?.[GLOBALS_KEY];
   const base = effectiveGlobals(lab.labValues, pins, lab.declarations);
-  return describeComparison(c, lab.declarations, { base, ctx: resolveContextOf(lab), storyGlobals: trial.storyGlobals, pixels });
+  const { storyGlobals, schema } = trial;
+  return describeComparison(c, lab.declarations, { base, ctx: resolveContextOf(lab), storyGlobals, pixels, schema });
 }
 
 /** `config` with each of `args` written at its path. */

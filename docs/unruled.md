@@ -9,6 +9,20 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1904 (2026-12-25): forge's font globals and accessibility sweep
+
+- 2026-12-25 (the ruling's direction, scour fix 1904): forge's Font globals set the story scope's own font tokens and
+  no longer reach a box a story themes explicitly with a nested `ThemeProvider`, such as Interstellar's `Page`: that
+  box keeps the theme its provider publishes, so its CSS and its `useTheme` agree. The trial's own providers still
+  get the chosen faces, through the `fontTheme` the frame publishes (`apps.forge` D44).
+- 2026-12-25 (the ruling's direction, scour fix 1904): forge's focus-ring sweep counts a stop ringed only where a part
+  that may draw its ring (the stop, what it holds, or an ancestor up to its portal's root, each with `::before` and
+  `::after`) is drawn differently focused, or a text-free decoration mounts on focus, and the pictures of those parts
+  differ too. Keeping 2026-12-24's call that a style change alone is never a ring, a pixel change alone is not one
+  either: selected text, an animation or a tooltip appearing on focus is none. Pictures that differ by themselves are
+  taken again with the page's animations held still, and a stop still moving is reported as not compared
+  (`apps.forge` D30, D35, D40, D42, D49).
+
 ## Audit scour fix 1866 (2026-12-25): the outline parser and machine fonts
 
 - 2026-12-25 (the ruling's direction, scour fix 1866): an outline face applies `GSUB`'s required variation feature,
@@ -7755,6 +7769,23 @@ Calls the lanes made without a ruling:
 - 2026-12-22 (the fixer's call, scour fix 1110): Token and Contrast read past an element whose `opacity`, or whose
   ancestor's, is 0, to what is drawn beneath it, though a hit test finds the faded one first. Contrast takes
   `-webkit-text-fill-color` for the text where it is set, since that is what paints it.
+- 2026-12-25 (the ruling's direction, scour fix 1904): Token and Contrast read one list of what is painted at the
+  point, built from the whole hit stack. Token names the topmost paint that contributes there, as declared and with its
+  own alpha: a translucent overlay is named over what it covers, never passed for its backdrop, while a fully
+  transparent box is passed through. Where that paint is an image, a gradient, a replaced or SVG element, or a clipped
+  background, Token says the color is undetermined rather than naming a fallback color it hides.
+- 2026-12-25 (the fixer's call, scour fix 1904): Contrast composites a translucent paint lying over the chosen text
+  onto both the text and its background, as the eye sees them through it, rather than reading only what lies beneath
+  the text. Where what lies over the text is opaque, it reports no text.
+
+## The loupe's comparisons
+
+- 2026-12-25 (the ruling's direction, scour fix 1904): a comparison's arg applies only where the story under the lens
+  has a value-holding leaf at its path that takes its value: the leaf's kind, and one of its options where it lists
+  them. Elsewhere the story renders as it is, and the lens's label says the arg is not in this story. The comparison
+  stays on the lens, so moving back to a story that takes it applies it again. It is decided once, in
+  `resolveComparison` from the trial's schema, for Live copies and Pixels captures alike; an unknown schema leaves the
+  args as they are. Scoping a comparison to the story it was chosen on was the alternative.
 
 ## Audit scour fix 1144 (2026-12-23): Safari's trackpad pinch
 
