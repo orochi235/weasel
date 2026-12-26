@@ -1,5 +1,5 @@
 ---
-"@weasel-js/renderer": patch
+"@weasel-js/renderer": major
 ---
 
 On WebGL, moving a scissor rect after handing it to a pass no longer leaves a draw's target sampling stale mipmaps.

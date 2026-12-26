@@ -1,5 +1,5 @@
 ---
-"@weasel-js/renderer": patch
+"@weasel-js/renderer": major
 ---
 
 `createGLRecorder` gives a vertex upload's stride to the first draw that reads its bytes, not to the first draw of any range of its buffer.

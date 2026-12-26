@@ -1,5 +1,5 @@
 ---
-"@weasel-js/renderer": patch
+"@weasel-js/renderer": major
 ---
 
 `createGLRecorder` treats every handle from before a context loss or restore as dead, and its `isContextLost()` answers true from the loss to the restore.

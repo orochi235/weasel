@@ -1,6 +1,6 @@
 ---
 '@weasel-js/core': minor
-'@weasel-js/hud': patch
+'@weasel-js/hud': major
 ---
 
 An eyedropper or loupe reading a canvas at a fractional pixel density samples the device pixel under the pointer
