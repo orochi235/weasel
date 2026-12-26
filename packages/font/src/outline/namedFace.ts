@@ -5,7 +5,7 @@
  */
 
 import { fontMembers, type FontMember } from './sfnt';
-import { decodeName, isWide, type NameRecord, nameRecordCount, nameRecords } from './nameTable';
+import { decodeName, isWide, languageTags, type NameRecord, nameRecordCount, nameRecords } from './nameTable';
 import { type Coordinates, type FvarInstance, readInstances } from './variation/coordinates';
 
 /** One font's own bytes, and where on its axes the face stands: `null` for the font as it is stored. */
@@ -43,13 +43,25 @@ const MACINTOSH = 1;
 const WINDOWS = 3;
 const US_ENGLISH = 0x409;
 
-/** Whether a Windows language ID is some locale's English. The low 10 bits name the language; IDs from 0x8000 on index
- *  the table's own language tags. */
-const isEnglish = (language: number): boolean => language < 0x8000 && (language & 0x3ff) === 0x09;
+/**
+ * 0 for US or unmarked English, 1 for another locale's, `null` for another language. A Windows language ID's low 10
+ * bits name the language; IDs from 0x8000 on index the table's own language tags (`tags`), as a format 1 table's
+ * Unicode and Windows records may.
+ */
+function englishRank(r: NameRecord, tags: readonly string[]): 0 | 1 | null {
+  if (r.language >= 0x8000) {
+    if (!isWide(r)) return null;
+    const tag = (tags[r.language - 0x8000] ?? '').toLowerCase();
+    return tag === 'en' || tag === 'en-us' ? 0 : tag.startsWith('en-') ? 1 : null;
+  }
+  if (r.platform !== WINDOWS || (r.language & 0x3ff) !== 0x09) return null;
+  return r.language === US_ENGLISH ? 0 : 1;
+}
 
 /** Lower is better: English first, the US's before another locale's, and UTF-16 before the Macintosh encodings. */
-function nameRank(r: NameRecord): number {
-  if (r.platform === WINDOWS && isEnglish(r.language)) return r.language === US_ENGLISH ? 0 : 1;
+function nameRank(r: NameRecord, tags: readonly string[]): number {
+  const english = englishRank(r, tags);
+  if (english !== null) return english;
   if (r.platform === MACINTOSH && r.language === 0) return 2;
   return isWide(r) ? 3 : 4;
 }
@@ -65,17 +77,18 @@ function namesIn(table: DataView, spend: Spend): NameOf {
     if (held) held.push(r);
     else byId.set(r.id, [r]);
   }
-  for (const records of byId.values()) records.sort((a, b) => nameRank(a) - nameRank(b));
-  return (id) => {
+  const tags = languageTags(table);
+  spend(tags.length);
+  for (const records of byId.values()) records.sort((a, b) => nameRank(a, tags) - nameRank(b, tags));
+  // Members sharing the table share this lookup, and each asks for the same IDs: a name is decoded and paid for once.
+  return memo((id) => {
     for (const r of byId.get(id) ?? []) {
       spend(r.length + 1);
-      const text = r.platform === MACINTOSH && r.encoding === 0
-        ? new TextDecoder('macintosh').decode(new Uint8Array(table.buffer, table.byteOffset + r.at, r.length))
-        : decodeName(table, r);
+      const text = decodeName(table, r);
       if (text) return text;
     }
     return null;
-  };
+  });
 }
 
 /** Letters and digits only, as a PostScript name derived from other names keeps them. */

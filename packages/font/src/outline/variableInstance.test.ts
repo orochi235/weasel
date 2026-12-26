@@ -262,10 +262,13 @@ describe('an instance whose GPOS substitutes its pair kerning away', () => {
 
 describe('an instance whose variation tables are damaged', () => {
   const bold = (bytes: ArrayBuffer) => createOpenTypeParser('WeaselFixture-Bold')(bytes);
+  // GSUB is whole, so Bold still sets its period as the accent, which the default instance does not.
+  const unswapped = <T>(of: Record<string, T>): Record<string, T> =>
+    Object.fromEntries(Object.entries(of).filter(([key]) => !key.includes('.')));
 
   it('kerns as the default instance when GDEF\'s variation store lies past the table', async () => {
     const face = await bold(damaged('GDEF', (t) => t.setUint32(14, 0xffffff00)));
-    expect(kerningOf(face)).toEqual(kerningOf(await named('Regular')));
+    expect(unswapped(kerningOf(face))).toEqual(unswapped(kerningOf(await named('Regular'))));
   });
 
   it('sets its line as the default instance when MVAR\'s variation store lies past the table', async () => {
@@ -276,8 +279,8 @@ describe('an instance whose variation tables are damaged', () => {
   it('draws and spaces as the default instance when gvar is cut short and HVAR is gone', async () => {
     const face = await bold(damaged('gvar', (t) => t.setUint32(16, 0xffffff00), 'variable-no-hvar.ttf'));
     const standard = await named('Regular');
-    expect(outlinesOf(face)).toEqual(outlinesOf(standard));
-    expect(advancesOf(face)).toEqual(advancesOf(standard));
+    expect(unswapped(outlinesOf(face))).toEqual(unswapped(outlinesOf(standard)));
+    expect(unswapped(advancesOf(face))).toEqual(unswapped(advancesOf(standard)));
   });
 
   it('spaces by gvar when HVAR cannot be read', async () => {
@@ -295,6 +298,30 @@ describe('an instance whose variation tables are damaged', () => {
       const store = t.getUint32(14);
       t.setUint16(store + t.getUint32(store + 2), 3);
     }));
-    expect(kerningOf(face)).toEqual(kerningOf(await named('Regular')));
+    expect(unswapped(kerningOf(face))).toEqual(unswapped(kerningOf(await named('Regular'))));
+  });
+});
+
+describe.each(INSTANCES)('the %s instance\'s required substitutions', (style) => {
+  // The fixture's rvrn sets the period as the acute accent from halfway up the weight axis on.
+  const swapped = style === 'Bold' || style === 'BlackCondensed';
+
+  it('draw, space and kern a character by the glyph rvrn puts in its place, as the cut font does', async () => {
+    const [face, cut] = [await named(style), await instanced(style)];
+    const [period, acute] = [code('.'), code('\u00b4')];
+    expect(face.glyphD(period) === face.glyphD(acute)).toBe(swapped);
+    expect(face.advanceOf(period) === face.advanceOf(acute)).toBe(swapped);
+    expect(face.glyphD(period)).toBe(cut.glyphD(period));
+    expect(face.advanceOf(period)).toBe(cut.advanceOf(period));
+    for (const c of CHARS) expect(face.kernOf(c.codePointAt(0)!, period)).toBe(cut.kernOf(c.codePointAt(0)!, period));
+    const e = face.embedding!();
+    expect(e.glyphIndexOf(period) === e.glyphIndexOf(acute)).toBe(swapped);
+  });
+});
+
+describe('the stored default instance\'s required substitutions', () => {
+  it('leave the period its own glyph, where rvrn applies only from halfway up the weight axis', async () => {
+    const face = await createOpenTypeParser()(fixture('variable.ttf'));
+    expect(face.glyphD(code('.'))).not.toBe(face.glyphD(code('\u00b4')));
   });
 });

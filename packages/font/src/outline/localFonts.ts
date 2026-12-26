@@ -75,9 +75,12 @@ const WEIGHT_WORDS: readonly (readonly [string, number])[] = [
 const WIDTH_WORDS = /cond|wide|narrow|compress|expanded|extended|^x{0,2}(?:cn|ext|exp|compr)$/;
 
 /** Lowercased, with a split weight name closed up: "Demi Bold" and
- *  "Semi-Bold" read as the single words the table above lists. */
+ *  "Semi-Bold" read as the single words the table above lists, and an
+ *  abbreviated one ("XLight", "X Bold") as the word it abbreviates. */
 function joinWeightWords(style: string): string {
-  return style.toLowerCase().replace(/\b(extra|ultra|semi|demi)[\s_-]+/g, '$1');
+  return style.toLowerCase()
+    .replace(/\bx[\s_-]*(?=light|bold|black|heavy)/g, 'extra')
+    .replace(/\b(extra|ultra|semi|demi)[\s_-]+/g, '$1');
 }
 
 /**
@@ -88,15 +91,22 @@ function joinWeightWords(style: string): string {
  */
 export function parseFontStyle(style: string): { weight: number; style: FontStyle } {
   const s = joinWeightWords(style);
-  return { weight: weightOf(s) ?? 400, style: isSlanted(s) ? 'italic' : 'normal' };
+  return { weight: weightIn(s)?.weight ?? 400, style: slantIn(s) ? 'italic' : 'normal' };
 }
 
-/** The weight `s` names, by the substring scan {@link WEIGHT_WORDS} is ordered for. */
-function weightOf(s: string): number | undefined {
-  return WEIGHT_WORDS.find(([word]) => s.includes(word))?.[1] ?? numberedWeight(s);
+/** The weight `s` names and the word naming it, by the substring scan {@link WEIGHT_WORDS} is ordered for; a
+ *  numbered weight has no word. */
+function weightIn(s: string): { weight: number; word: string } | undefined {
+  const hit = WEIGHT_WORDS.find(([word]) => s.includes(word));
+  if (hit) return { weight: hit[1], word: hit[0] };
+  const numbered = numberedWeight(s);
+  return numbered === undefined ? undefined : { weight: numbered, word: '' };
 }
 
-const isSlanted = (s: string): boolean => s.includes('italic') || s.includes('oblique');
+/** The slant word `s` holds. Italic wins over oblique where it holds both. */
+function slantIn(s: string): 'italic' | 'oblique' | undefined {
+  return s.includes('italic') ? 'italic' : s.includes('oblique') ? 'oblique' : undefined;
+}
 
 /** A Japanese face's numbered weight, `W0` to `W9` (Hiragino Sans), as hundreds. */
 const NUMBERED_WEIGHT = /(?:^|[\s_-])w(\d)(?=$|[\s_-])/;
@@ -153,7 +163,8 @@ export interface LocalFontOutlinesResult {
   families: readonly string[];
   /** Total faces this call registered across those families, less any a subscriber replaced or dropped as it landed. */
   faces: number;
-  /** Installed faces left unregistered because the app had registered that variant itself. */
+  /** Installed faces left unregistered because the app had registered that variant itself, counting only the app's
+   *  registrations still in place once every face has landed. */
   kept: number;
 }
 
@@ -172,8 +183,74 @@ function spellingsOf(families: readonly string[] | undefined): (installed: strin
   return (installed) => wanted.get(caselessFamily(installed)) ?? [];
 }
 
+/** One installed face as a candidate for a slot, under one spelling of its family. */
+interface Candidate {
+  family: string;
+  font: LocalFontData;
+  weight: number;
+  style: FontStyle;
+  /** How many words of its style string say something besides weight and slant. */
+  qualifiers: number;
+  /** Slanted by an "Oblique" alone, which a true Italic of the same slot beats. */
+  oblique: boolean;
+  /** The weight word that set its weight ("heavy", "black"); empty for a numbered weight or none. */
+  word: string;
+}
+
+/** The part of a PostScript name after its last hyphen, where its style conventionally sits in English
+ *  ("Foo-BoldItalic"); empty where the name has no hyphen. */
+function postscriptStyle(name: string): string {
+  const at = name.lastIndexOf('-');
+  return at < 0 ? '' : name.slice(at + 1);
+}
+
 /**
- * The installed face for each (family, weight, style) slot, and the family to register it under.
+ * The variant `font` takes. Its style string decides what it states; a weight or slant it does not state (a localized
+ * "Gras Italique") comes from its PostScript name's style part, read by the same tables, and is 400 or upright where
+ * neither states it.
+ */
+function variantOf(font: LocalFontData): Pick<Candidate, 'weight' | 'style' | 'oblique' | 'word'> {
+  const s = joinWeightWords(font.style);
+  const ps = joinWeightWords(postscriptStyle(font.postscriptName));
+  const weight = weightIn(s) ?? weightIn(ps);
+  const slant = slantIn(s) ?? slantIn(ps);
+  return {
+    weight: weight?.weight ?? 400, word: weight?.word ?? '',
+    style: slant ? 'italic' : 'normal', oblique: slant === 'oblique',
+  };
+}
+
+/**
+ * Settle Heavy against Black, which the weight table reads alike (CSS names 900 "Heavy" as well). Where a family has a
+ * plain Heavy and a plain Black of one slant and nothing at 800 in it, Heavy is the lighter of the two and takes 800;
+ * otherwise both stay at 900, where {@link outranks} gives Black the slot.
+ */
+function settleHeavyAndBlack(candidates: readonly Candidate[]): void {
+  const groups = new Map<string, Candidate[]>();
+  for (const c of candidates) {
+    const key = `${c.family}|${c.style}`;
+    groups.set(key, [...(groups.get(key) ?? []), c]);
+  }
+  for (const group of groups.values()) {
+    const plain = (word: string) => group.some((c) => c.word === word && c.qualifiers === 0);
+    if (!plain('heavy') || !plain('black') || group.some((c) => c.weight === 800)) continue;
+    for (const c of group) if (c.word === 'heavy') c.weight = 800;
+  }
+}
+
+/** Whether `a` takes a slot from `b`: fewer qualifiers, then a true Italic over an Oblique, then a Black over a Heavy
+ *  sharing 900. A full tie keeps the face enumerated first. */
+function outranks(a: Candidate, b: Candidate): boolean {
+  const rank = (c: Candidate) => [c.qualifiers, c.oblique ? 1 : 0, c.word === 'heavy' ? 1 : 0];
+  const ra = rank(a);
+  const rb = rank(b);
+  const at = ra.findIndex((v, i) => v !== rb[i]);
+  return at >= 0 && ra[at]! < rb[at]!;
+}
+
+/**
+ * The installed face for each (family, weight, style) slot, the family to register it under, and the variant it takes
+ * there, which can differ from what {@link parseFontStyle} reads of its style alone.
  *
  * Several can land on one slot: "Avenir Next Demi Bold" and "Avenir Next Display Demi Bold" both reduce to
  * 600/normal, and the least-qualified name takes it. A face of another width ("Helvetica Neue Condensed Black")
@@ -181,25 +258,31 @@ function spellingsOf(families: readonly string[] | undefined): (installed: strin
  */
 function chooseFaces(
   data: readonly LocalFontData[], families: readonly string[] | undefined,
-): Iterable<{ family: string; font: LocalFontData }> {
+): Iterable<{ family: string; font: LocalFontData; variant: { weight: number; style: FontStyle } }> {
   const spellings = spellingsOf(families);
-  const chosen = new Map<string, { family: string; font: LocalFontData; qualifiers: number }>();
+  const candidates: Candidate[] = [];
   for (const font of data) {
     const words = styleQualifiers(font.style);
     if (words.some((word) => WIDTH_WORDS.test(word))) continue;
-    const { weight, style } = parseFontStyle(font.style);
-    for (const family of spellings(font.family)) {
-      const key = `${family}|${weight}|${style}`;
-      const prev = chosen.get(key);
-      if (prev && prev.qualifiers <= words.length) continue;
-      chosen.set(key, { family, font, qualifiers: words.length });
-    }
+    const variant = variantOf(font);
+    for (const family of spellings(font.family)) candidates.push({ family, font, qualifiers: words.length, ...variant });
   }
-  return chosen.values();
+  settleHeavyAndBlack(candidates);
+  const chosen = new Map<string, Candidate>();
+  for (const c of candidates) {
+    const key = `${c.family}|${c.weight}|${c.style}`;
+    const prev = chosen.get(key);
+    if (!prev || outranks(c, prev)) chosen.set(key, c);
+  }
+  return [...chosen.values()].map(({ family, font, weight, style }) => ({ family, font, variant: { weight, style } }));
 }
 
-/** The requests holding one face this module registered. `release` drops the face's current registration. */
-interface FaceHold { count: number; release: () => void }
+/** The requests holding one face this module registered. `release` drops the face's current registration, and
+ *  `source` names the installed face it was made from. */
+interface FaceHold { count: number; release: () => void; source: string }
+
+/** Which installed face `font` is, the same across queries, each of which hands back new `FontData` objects. */
+const sourceOf = (font: LocalFontData): string => font.postscriptName || `${font.fullName}|${font.style}`;
 
 /** The hold on each registration this module made. A later call may replace any of them, whatever `replace` says. */
 const holds = new WeakMap<OutlineFaceInfo, FaceHold>();
@@ -247,19 +330,20 @@ export async function registerLocalFontOutlines(
   const data = await query.call(globalThis);
   const wanted = new Set<string>();
   const made: (() => boolean)[] = [];
+  const kept: (() => boolean)[] = [];
   const releases: (() => void)[] = [];
-  let kept = 0;
-  for (const { family, font } of chooseFaces(data, opts.families)) {
-    const variant = parseFontStyle(font.style);
+  for (const { family, font, variant } of chooseFaces(data, opts.families)) {
     const current = () => outlineCssSource(family, variant.weight, variant.style)?.registration;
     const existing = current();
     wanted.add(family);
     const held = existing && holds.get(existing);
     if (existing && !held && !opts.replace) {
-      kept++;
+      kept.push(() => current() === existing);
       continue;
     }
-    if (held && share && !opts.replace) {
+    // Shared only while it is still the face this request chose and can still serve: a failed load stays failed, and
+    // a newer installed face chosen for the slot replaces it, the requests holding the old one passing to it below.
+    if (held && share && !opts.replace && held.source === sourceOf(font) && existing?.status !== 'failed') {
       releases.push(retain(held));
       continue;
     }
@@ -273,8 +357,9 @@ export async function registerLocalFontOutlines(
     });
     made.push(() => current() === registration);
     // Requests holding the face this replaced still want one here, so their hold passes to the new registration.
-    const hold = held ?? { count: 0, release };
+    const hold = held ?? { count: 0, release, source: '' };
     hold.release = release;
+    hold.source = sourceOf(font);
     holds.set(registration, hold);
     releases.push(retain(hold));
   }
@@ -282,7 +367,9 @@ export async function registerLocalFontOutlines(
   const outlined = new Set(listFontOutlines().map((face) => face.family));
   const families = [...wanted].filter((family) => outlined.has(family)).sort((a, b) => a.localeCompare(b));
   return {
-    result: { families, faces: made.filter((isCurrent) => isCurrent()).length, kept },
+    result: {
+      families, faces: made.filter((isCurrent) => isCurrent()).length, kept: kept.filter((isCurrent) => isCurrent()).length,
+    },
     release: () => { for (const release of releases.splice(0)) release(); },
   };
 }
