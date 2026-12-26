@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { createKeymapStack } from './keymapStack';
+import { createKeymapStack, type KeymapStack } from './keymapStack';
 
 const ids = (s: ReturnType<typeof createKeymapStack>) => s.open().map((k) => k.id);
 
@@ -46,6 +46,20 @@ describe('createKeymapStack', () => {
     expect(ids(s)).toEqual(['outer', 'inner']);
   });
 
+  it('closes the tapped levels beneath the one an input that went past them opened, down to the innermost held one', () => {
+    for (const passing of [(s: KeymapStack) => { s.cascaded(); }, (s: KeymapStack) => { s.inputSeen(true); }]) {
+      const s = createKeymapStack();
+      s.push('held', 'Held', { heldBy: 'g1' });
+      s.push('tapped', 'Tapped');
+      s.batch(() => {
+        passing(s);
+        s.push('other', 'Other');
+      });
+      expect(ids(s)).toEqual(['held', 'other']);
+      expect(s.open()[0]!.usedWhileHeld).toBe(true);
+    }
+  });
+
   it('closes once-levels down to the innermost held one', () => {
     const s = createKeymapStack();
     s.push('outer', 'Outer', { heldBy: 'g1' });
@@ -69,6 +83,17 @@ describe('createKeymapStack', () => {
     s.push('inner', 'Inner');
     s.batch(() => s.closeInnermost());
     expect(ids(s)).toEqual(['outer']);
+  });
+
+  it('counts an Escape that closes a level above a held one as input for it, so its release closes it', () => {
+    const s = createKeymapStack();
+    s.batch(() => s.push('a', 'A', { heldBy: 'g1' }));
+    s.push('b', 'B');
+    s.batch(() => s.closeInnermost());
+    expect(ids(s)).toEqual(['a']);
+    expect(s.innermost()?.usedWhileHeld).toBe(true);
+    s.release('g1');
+    expect(ids(s)).toEqual([]);
   });
 
   it('closeAll empties the stack and notifies once', () => {

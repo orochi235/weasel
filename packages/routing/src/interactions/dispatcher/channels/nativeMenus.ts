@@ -12,11 +12,11 @@ export function menuPointerOf(e: MouseEvent): number | null | undefined {
 }
 
 /** A point in client pixels, as an event or a sample carries it. */
-interface ClientPoint { clientX: number; clientY: number }
+export interface ClientPoint { clientX: number; clientY: number }
 
 /** Whether `e` is the menu of the press `pointerId` made: by the pointer it names, or, from a browser that does not
  *  say, by opening within `tapPx` of one of `points`. */
-function menuIsOf(e: MouseEvent, pointerId: number, points: readonly (ClientPoint | undefined)[], tapPx: number): boolean {
+export function menuIsOf(e: MouseEvent, pointerId: number, points: readonly (ClientPoint | undefined)[], tapPx: number): boolean {
   const named = menuPointerOf(e);
   if (named !== undefined) return named === pointerId;
   return points.some((at) => at !== undefined
@@ -45,6 +45,10 @@ export function nativeMenus(latest: ReadonlyMap<number, ClientPoint>, tapPx: () 
       const secondary = held.get(pointerId)?.secondary;
       held.delete(pointerId);
       if (secondary && up) released = { pointerId, at: { clientX: up.clientX, clientY: up.clientY }, time: up.timeStamp };
+    },
+    /** A fresh press of `pointerId` began, taken or not: a menu of that pointer is now the new press's. */
+    forget(pointerId: number): void {
+      if (released?.pointerId === pointerId) released = null;
     },
     /** The held pointers `e` could stand for, in press order. */
     heldFor: (e: MouseEvent): number[] => heldFor(e).map(([id]) => id),

@@ -2,10 +2,10 @@
  * What a hint, a menu or a binding list shows for a keymap: its rows, Escape
  * first, and each key's path through the leaders that reach it.
  */
-import { detectPlatform, formatShortcut, keyLegendsFromMods, type GestureSpec, type ModifierKey, type Platform, type ShortcutInput } from '@weasel-js/gestures';
+import { detectPlatform, formatShortcut, keyLegendsFromMods, modKey, type GestureSpec, type ModifierKey, type Platform, type ShortcutInput } from '@weasel-js/gestures';
 import type { Action } from '../interactions/actions/action';
 import { actionBindings, type GestureBinding } from '../interactions/actions/binding';
-import { bindingShortcuts, boundVariant, keycapsOf, keySpecShortcut, keySpecShortcuts } from '../interactions/actions/actionShortcuts';
+import { bindingShortcuts, boundVariant, distinctShortcuts, keySpecKeycaps, keySpecShortcut } from '../interactions/actions/actionShortcuts';
 import { NO_OVERRIDES, overriddenBindings, overrideActionBindings, withoutOwnerChannel, type ResolvedBindingOverrides } from '../interactions/actions/bindingOverrides';
 import { keymapLeaderId, leaderBindings, type KeymapDef } from './createKeymapContribution';
 import type { OpenKeymap } from './keymapStack';
@@ -59,10 +59,12 @@ function kindWord(spec: Exclude<GestureSpec, { kind: 'key' | 'keyHeld' }>): stri
 
 const MOD_ORDER: readonly ModifierKey[] = ['mod', 'ctrl', 'meta', 'alt', 'shift'];
 
-/** `spec`'s held modifiers, named as `platform`'s keyboard prints them. */
+/** `spec`'s held modifiers, named as `platform`'s keyboard prints them. `mod` is the platform's own key, as the matcher
+ *  folds it, so that key asked for by its name too is named once. */
 function modWords(spec: GestureSpec, platform: Platform): string[] {
   const mods = 'mods' in spec ? spec.mods : undefined;
-  const held = MOD_ORDER.filter((m) => mods?.[m] === true).map((name) => ({ name }));
+  const folded = mods?.mod === true ? modKey(platform === 'macos') : null;
+  const held = MOD_ORDER.filter((m) => mods?.[m] === true && m !== folded).map((name) => ({ name }));
   return keyLegendsFromMods(held, { platform, legend: 'text' }).map((k) => k.label);
 }
 
@@ -100,11 +102,13 @@ export interface DescribeKeymapOptions {
   platform?: Platform;
 }
 
-/** `spec` once per keycap it names, so that each gets a row; a spec that is no key as it is. */
-export const perKeycap = (spec: GestureSpec): GestureSpec[] =>
-  spec.kind === 'key' || spec.kind === 'keyHeld'
-    ? keycapsOf(spec.key, Boolean('mods' in spec && spec.mods?.alt)).map((key) => ({ ...spec, key }))
-    : [spec];
+/** `spec` once per keycap it names, by `key` or by `code` alone, so that each gets a row; a spec that is no key as it
+ *  is. Each names its keycap alone, without the `code` that would name the others again. */
+export function perKeycap(spec: GestureSpec): GestureSpec[] {
+  if (spec.kind !== 'key' && spec.kind !== 'keyHeld') return [spec];
+  const { code: _code, ...rest } = spec;
+  return keySpecKeycaps(spec).map((key) => ({ ...rest, key }));
+}
 
 /**
  * The bindings that can run in `keymap` under `overrides`: its own, overridden, less the plain Escape an override may
@@ -114,10 +118,7 @@ export const runnableBindings = (
   keymap: Pick<KeymapDef, 'id' | 'bindings'>,
   overrides: ResolvedBindingOverrides = NO_OVERRIDES,
 ): GestureBinding[] =>
-  overriddenBindings(keymap.bindings, keymap.id, overrides).flatMap((b) => {
-    const spec = withoutPlainEscape(b.spec);
-    return spec ? [{ ...b, spec }] : [];
-  });
+  overriddenBindings(keymap.bindings, keymap.id, overrides).flatMap((b) => withoutPlainEscape(b.spec).map((spec) => ({ ...b, spec })));
 
 /** The rows a hint lists for an open keymap, under the overrides in force. */
 export function describeKeymap(
@@ -170,11 +171,15 @@ export function keymapShortcuts(
   overrides: ResolvedBindingOverrides = NO_OVERRIDES,
 ): ReadonlyMap<string, readonly ShortcutInput[]> {
   const leader = [leaderStepOf(def, overrides)];
-  const out = new Map<string, ShortcutInput[]>();
+  const specs = new Map<string, GestureSpec[]>();
   for (const b of runnableBindings(def, overrides)) {
-    if (b.spec.kind !== 'key') continue;
-    const chips = keySpecShortcuts(b.spec).map((chip) => ({ ...chip, leader }));
-    if (chips.length > 0) out.set(b.actionId, [...(out.get(b.actionId) ?? []), ...chips]);
+    if (b.spec.kind === 'key') specs.set(b.actionId, [...(specs.get(b.actionId) ?? []), b.spec]);
+  }
+  const out = new Map<string, ShortcutInput[]>();
+  for (const [id, keys] of specs) {
+    // Drawn once each, as `keymapActionShortcuts` draws them.
+    const chips = distinctShortcuts(keys).map((chip) => ({ ...chip, leader }));
+    if (chips.length > 0) out.set(id, chips);
   }
   return out;
 }

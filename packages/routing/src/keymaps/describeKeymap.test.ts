@@ -4,7 +4,7 @@ import type { Action } from '../interactions/actions/action';
 import { resolveBindingOverrides } from '../interactions/actions/bindingOverrides';
 import { dynamicActionId } from '../interactions/actions/actionIds';
 import { tuneAction } from '../interactions/actions/tuning';
-import { describeKeymap, keymapActionShortcuts, keymapShortcuts } from './describeKeymap';
+import { describeGesture, describeKeymap, keymapActionShortcuts, keymapShortcuts } from './describeKeymap';
 import type { KeymapDef } from './createKeymapContribution';
 import type { OpenKeymap } from './keymapStack';
 
@@ -48,6 +48,15 @@ describe('describeKeymap', () => {
       .toEqual([undefined, 'Cmd-click', 'Cmd-Option-drag']);
     expect(describeKeymap(cmdClick, actions, undefined, { platform: 'windows' }).rows.map((r) => r.gesture))
       .toEqual([undefined, 'Ctrl-click', 'Win-Alt-drag']);
+  });
+
+  it('names the key `mod` stands for once when a spec also asks for it by name', () => {
+    const words = (spec: GestureSpec, platform: 'macos' | 'windows') => describeGesture(spec, { platform });
+    expect(words({ kind: 'click', mods: { mod: true, ctrl: true } }, 'windows')).toBe('Ctrl-click');
+    expect(words({ kind: 'click', mods: { mod: true, meta: true } }, 'macos')).toBe('Cmd-click');
+    expect(words({ kind: 'key', key: '1', mods: { mod: true, ctrl: true } }, 'windows')).toBe('Ctrl-1');
+    // Two keys on a Mac.
+    expect(words({ kind: 'click', mods: { mod: true, ctrl: true } }, 'macos')).toBe('Cmd-Control-click');
   });
 
   it("tells a pointer gesture's button and direction apart", () => {
@@ -98,6 +107,24 @@ describe('describeKeymap', () => {
       .toEqual(['Escape', 'Delete', 'Backspace', '[', 'Hold X', 'Hold Y', 'Ctrl-1', 'Ctrl-2']);
   });
 
+  it('lists the keys a menu draws for each binding, those only its code names included', () => {
+    const specs: GestureSpec[] = [
+      { kind: 'key', key: 'F13', code: ['F13', 'ShiftLeft'] },
+      { kind: 'key', key: [], code: 'KeyX' },
+      { kind: 'key', key: ['Delete', 'Backspace'] },
+      { kind: 'key', key: ['[', '{'], code: 'BracketLeft' },
+      { kind: 'key', key: [']', '‘'], mods: { alt: true } },
+      { kind: 'key', key: 'é', code: 'Digit2' },
+      { kind: 'key', key: 'q', code: ['KeyQ', 'KeyW'], mods: { mod: true, shift: 'optional' } },
+    ];
+    for (const spec of specs) {
+      const def: KeymapDef = { id: 'loupe', label: 'Loupe', leader: key('L'), bindings: [{ spec, actionId: 'zoom' }] };
+      const hint = describeKeymap({ ...level, bindings: def.bindings }, actions).rows.slice(1).map((r) => r.shortcut);
+      const menu = (keymapShortcuts(def).get('zoom') ?? []).map(({ leader: _leader, ...chip }) => chip);
+      expect(hint, JSON.stringify(spec)).toEqual(menu);
+    }
+  });
+
   it("names a binding that picks a variant by the variant's label", () => {
     const flip: Action = { id: 'flip', label: 'Flip', variants: [
       { key: 'x', label: 'Flip Horizontal', params: { axis: 'x' } },
@@ -124,6 +151,17 @@ describe('describeKeymap', () => {
     const d = describeKeymap(level, actions, resolveBindingOverrides([{ 'loupe#0': key('='), 'loupe#1': null }]));
     expect(d.rows.map((r) => r.label)).toEqual(['Close', 'Zoom in', 'Peek']);
     expect(d.rows[1]!.shortcut?.key).toBe('=');
+  });
+
+  it('lists what an Escape override still runs: a key its code names, and Escape with an optional modifier held', () => {
+    const d = describeKeymap(level, actions, resolveBindingOverrides([{
+      'loupe#0': { kind: 'key', key: 'Escape', code: 'KeyQ' },
+      'loupe#1': { kind: 'key', key: 'q', code: 'Escape' },
+      'loupe#2': { kind: 'key', key: 'Escape', mods: { shift: 'optional' } },
+    }]));
+    expect(d.rows.map((r) => [r.label, formatShortcut(r.shortcut, { platform: 'windows' })])).toEqual([
+      ['Close', 'Esc'], ['Zoom in', 'Q'], ['Pin', 'Q'], ['Peek', 'Shift+Esc'],
+    ]);
   });
 
   it('leaves out the plain Escape an override names, which closes the keymap instead', () => {
@@ -165,6 +203,17 @@ describe('keymapShortcuts', () => {
     expect(keysUnder(key('Escape'))).toEqual([]);
     expect(keysUnder({ kind: 'key', key: ['Escape', '='] })).toEqual(['=']);
     expect(keysUnder(key('Shift+Escape'))).toEqual(['Escape']);
+  });
+
+  it('draws a key bound twice to one action once, as keymapActionShortcuts does', () => {
+    const twice: KeymapDef = { ...def, bindings: [
+      { spec: { ...key('X'), phase: 'initial' }, actionId: 'zoom' },
+      { spec: { ...key('X'), phase: 'engaged' }, actionId: dynamicActionId('zoom'), opts: { params: { step: 2 } } },
+      { spec: key('Y'), actionId: 'zoom' },
+    ] };
+    const all = keymapShortcuts(twice).get('zoom');
+    expect(all?.map((c) => c.key)).toEqual(['X', 'Y']);
+    expect(all).toEqual(keymapActionShortcuts(twice, actions[0]!));
   });
 
   it('keeps the path through a keymap whose leader no chip can draw', () => {

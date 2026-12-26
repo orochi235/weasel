@@ -6,6 +6,7 @@
  */
 import { createEmitter } from '@weasel-js/registry';
 import type { GestureBinding } from '../interactions/actions/binding';
+import type { Contribution } from '../contributions/types';
 
 /** What a key no open keymap binds does: `'modal'` swallows it and leaves the
  *  keymap open; `'cascade'` closes the keymap and dispatches it as if none were. */
@@ -18,7 +19,8 @@ export const KEYMAP_HOLD = 'hold';
 export interface OpenKeymap {
   readonly id: string;
   readonly label: string;
-  /** The keymap's bindings as declared, for a hint to list. */
+  /** The keymap's bindings, for a hint to list: its installed entry's as they are now, or else those it was opened
+   *  with. */
   readonly bindings: readonly GestureBinding[];
   /** The gesture id of the leader holding this level open, while it is held,
    *  or {@link KEYMAP_HOLD}. */
@@ -46,22 +48,27 @@ export interface KeymapStack {
    *  for one more input. */
   release(heldBy: string): void;
   /** Close the innermost level: Escape. Inside `batch` that is the innermost now which no earlier close of the
-   *  input took; levels opened after the call stay. */
+   *  input took; levels opened after the call stay. The close is input for the held levels left, which it marks used,
+   *  but for those this same input opened. */
   closeInnermost(): void;
-  /** One of the keymaps took this input, or a pointer gesture went past them.
-   *  Marks held levels used and closes once-levels down to the innermost held one. */
-  inputSeen(): void;
+  /** One of the keymaps took this input, or, with `passed`, a pointer stroke went on past them.
+   *  Marks held levels used and closes once-levels down to the innermost held one. A level this input opened stays;
+   *  so do the tapped levels beneath it when a keymap's own binding opened it, but not when the input went past them. */
+  inputSeen(passed?: boolean): void;
   /** A key no keymap binds was swallowed: held levels count it as input, and nothing closes. */
   swallowed(): void;
   /** A gesture in flight took this keystroke ahead of the keymaps, as Escape canceling it: the keystroke is spent,
    *  held levels count it as input, and nothing closes. */
   spent(): void;
-  /** This input went on past the keymaps: as `inputSeen`, remembered as a cascade. */
+  /** This input went on past the keymaps: as `inputSeen(true)`, remembered as a cascade. */
   cascaded(): void;
   /** What the keymaps made of the input in progress. */
   verdict(): KeymapVerdict;
   /** Close every level and drop queued closes. */
   closeAll(): void;
+  /** How many levels have ever been opened, a keymap started over included: an input opened one if this moved across
+   *  it, whatever the innermost id says. Optional for a stack of the host's own, which then never reports one. */
+  openings?(): number;
   /** Run `fn` as one raw input: closes made inside apply when it returns. Nests. */
   batch<T>(fn: () => T): T;
   subscribe(listener: () => void): () => void;
@@ -120,8 +127,35 @@ function createInput() {
   };
 }
 
+/** The installed entries a {@link FollowingKeymapStack} reads its levels' bindings and labels from. */
+export type InstalledKeymaps = ReadonlyMap<string, Pick<Contribution<unknown>, 'bindings' | 'eligibility' | 'presentation'>>;
+
+/** A {@link KeymapStack} whose open levels show what their installed keymap entries say now. */
+export interface FollowingKeymapStack extends KeymapStack {
+  /** The installed entries changed: each open level, and each one opened from here on, whose id names an installed
+   *  keymap entry takes that entry's bindings and label, notifying only if one differs. Neither closes nor restarts a
+   *  level. A level with no installed entry keeps what it was opened with. */
+  follow(entries: InstalledKeymaps): void;
+}
+
+/** What the installed entry `id` says a level of it shows, or `null` where none is installed as a keymap. */
+function installedOf(entries: InstalledKeymaps, id: string): { label?: string; bindings: readonly GestureBinding[] } | null {
+  const entry = entries.get(id);
+  if (!entry?.eligibility.keymap) return null;
+  const label = entry.presentation?.label;
+  return { bindings: entry.bindings ?? [], ...(label !== undefined ? { label } : {}) };
+}
+
+const sameBindings = (a: readonly GestureBinding[], b: readonly GestureBinding[]): boolean =>
+  a === b || (a.length === b.length && a.every((x, i) => x === b[i]));
+
 /** An empty {@link KeymapStack}. `useGestureDispatcher` makes one per surface. */
 export function createKeymapStack(): KeymapStack {
+  return createFollowingKeymapStack();
+}
+
+/** {@link createKeymapStack}, following its installed entries: what `useGestureDispatcher` keeps. */
+export function createFollowingKeymapStack(): FollowingKeymapStack {
   let levels: Level[] = [];
   let version = 0;
   const changed = createEmitter();
@@ -130,6 +164,7 @@ export function createKeymapStack(): KeymapStack {
   let openings = 0;
   let verdict: KeymapVerdict = null;
   let snapshot: readonly OpenKeymap[] = [];
+  let installed: InstalledKeymaps = new Map();
 
   const notify = (): void => {
     snapshot = levels.map(({ openedIn: _, opening: __, ...rest }) => Object.freeze({ ...rest }));
@@ -144,13 +179,22 @@ export function createKeymapStack(): KeymapStack {
     return levels !== before;
   };
 
-  const settle = (): void => {
+  /** Levels opened by this very input: the leader that opened one is part of the input, not the input it was opened
+   *  for. It is still input for the held levels beneath. */
+  const openedNow = (l: Level): boolean => l.openedIn === serial && input.running();
+
+  /** `passed`: the input went on past the keymaps rather than through the innermost's own binding. */
+  const settle = (passed: boolean): void => {
     const before = levels;
-    // Levels opened by this very input are exempt: the leader that opened one
-    // is part of the input, not the input it was opened for. It is still input for the held levels beneath.
-    const opened = (l: Level) => l.openedIn === serial && input.running();
-    if (levels.some(opened)) {
-      if (markUsed((l) => !opened(l))) notify();
+    const first = levels.findIndex(openedNow);
+    if (first !== -1) {
+      const used = markUsed((l) => !openedNow(l));
+      // Went past the keymaps beneath into another's leader: that was their next input too. A nested leader stacks.
+      if (passed) {
+        const beneath = withoutTapped(levels.slice(0, first));
+        if (beneath.length < first) levels = [...beneath, ...levels.slice(first)];
+      }
+      if (used || levels !== before) notify();
       return;
     }
     const used = markUsed();
@@ -161,9 +205,11 @@ export function createKeymapStack(): KeymapStack {
   return {
     open: () => snapshot,
     innermost: () => snapshot.at(-1) ?? null,
-    push: (id, label, opts) => {
+    push: (id, given, opts) => {
       const heldBy = opts?.heldBy;
-      const bindings = opts?.bindings ?? [];
+      const now = installedOf(installed, id);
+      const bindings = now?.bindings ?? opts?.bindings ?? [];
+      const label = now?.label ?? given;
       // Opening a keymap that is already open starts it over rather than stacking a copy.
       const open = levels.findIndex((l) => l.id === id);
       if (open !== -1) levels = levels.slice(0, open);
@@ -202,18 +248,19 @@ export function createKeymapStack(): KeymapStack {
         run: () => {
           const left = levels.filter((l) => l.opening !== opening);
           if (left.length === levels.length) return;
-          levels = left;
+          // Escape is input for the held levels it leaves, but for those this same input opened.
+          levels = withUsed(left, (l) => !openedNow(l));
           notify();
         },
       });
     },
-    inputSeen: () => {
+    inputSeen: (passed = false) => {
       if (input.running()) verdict ??= 'taken';
-      input.later({ run: settle });
+      input.later({ run: () => { settle(passed); } });
     },
     cascaded: () => {
       if (input.running()) verdict = 'cascaded';
-      input.later({ run: settle });
+      input.later({ run: () => { settle(true); } });
     },
     swallowed: () => {
       if (markUsed()) notify();
@@ -223,11 +270,25 @@ export function createKeymapStack(): KeymapStack {
       if (markUsed()) notify();
     },
     verdict: () => verdict,
+    openings: () => openings,
     closeAll: () => {
       input.drop();
       if (levels.length === 0) return;
       levels = [];
       notify();
+    },
+    follow: (entries) => {
+      installed = entries;
+      let differs = false;
+      levels = levels.map((l) => {
+        const now = installedOf(entries, l.id);
+        if (!now) return l;
+        const label = now.label ?? l.label;
+        if (label === l.label && sameBindings(now.bindings, l.bindings)) return l;
+        differs = true;
+        return { ...l, label, bindings: now.bindings };
+      });
+      if (differs) notify();
     },
     batch: (fn) => input.batch(fn, { start: () => { serial++; verdict = null; }, end: () => { verdict = null; } }),
     subscribe: changed.subscribe,

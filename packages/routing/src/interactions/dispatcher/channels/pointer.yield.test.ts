@@ -20,7 +20,7 @@ function pressInput(onClick?: () => void, onDispatch?: (ev: InputEvent) => void)
     toWorld: (x: number, y: number) => ({ x, y }), toViewLocal: (x: number, y: number) => ({ x, y }),
     toCanvasLocal: (x: number, y: number) => ({ x, y }), target: () => ({ id: null }),
     dispatch: (ev: InputEvent) => { onDispatch?.(ev); return 'unhandled'; }, dispatcherNow: () => ({ resolveOnly: () => null, inFlight: () => new Map() }),
-    ctxNow: () => ({}), disposed: () => false,
+    ctxNow: () => ({}), disposed: () => false, keymaps: () => undefined,
   } as unknown as PointerDispatchCore;
   const released = vi.fn();
   const input = pointerInput(core, {

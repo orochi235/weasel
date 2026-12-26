@@ -69,4 +69,16 @@ describe('a native menu after a secondary release', () => {
     expect(menus.take(unnamed(300))).toBe(false);
     expect(menus.take(unnamed(90))).toBe(true);
   });
+
+  it('belongs to no later press of the same pointer, taken or not', () => {
+    const { menus, press, release } = setup();
+    press(1, 50);
+    release(1, 50);
+    menus.forget(1);
+    expect(menus.take(named(1, 50))).toBe(false);
+    press(2, 50);
+    release(2, 50);
+    menus.forget(1);
+    expect(menus.take(named(2, 50))).toBe(true);
+  });
 });

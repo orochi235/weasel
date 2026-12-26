@@ -171,7 +171,8 @@ export function routeThroughKeymap(
   const firstOfDouble = event.kind === 'click' && passes.binds(settled(event, 'doubleclick'));
   const fallsBack = event.kind === 'longpress' && outcome === 'unhandled'
     && passes.binds({ ...event, kind: 'contextmenu' });
-  if (stroke && !firstOfDouble && !fallsBack) effects.inputSeen();
+  // Past the keymaps: a leader it ran opens its keymap in place of the tapped ones it went past.
+  if (stroke && !firstOfDouble && !fallsBack) effects.inputSeen(true);
   return outcome;
 }
 
