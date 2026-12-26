@@ -32,7 +32,6 @@ function wideKeyword(value: string): string | null {
   return word !== undefined && !name!.quoted && CSS_WIDE_KEYWORDS.has(word) ? word : null;
 }
 
-const TYPES = /^(?:normal|(?:inline-)?size|scroll-state|(?:inline-)?size\s+scroll-state|scroll-state\s+(?:inline-)?size)$/i;
 /** Names a condition would read as its own words, with the ones no custom identifier may be. */
 const RESERVED = ['none', 'and', 'or', 'not', 'default'];
 
@@ -49,7 +48,22 @@ export function containerLonghands(value: string): [string, string][] | null {
 /** Whether CSS drops `prop: value` for a container longhand. False for any other property. */
 export function isContainerLonghandInvalid(prop: string, value: string): boolean {
   if ((prop !== 'container-type' && prop !== 'container-name') || wideKeyword(value)) return false;
-  return prop === 'container-type' ? !TYPES.test(value.trim()) : containerNames(value) === null;
+  return prop === 'container-type' ? containerType(value) === null : containerNames(value) === null;
+}
+
+/** What a `container-type` value makes its element: a container of `size`, where it names one, and of scroll state,
+ *  in either order. Null where it is not a `container-type`. */
+function containerType(value: string): { size: QueryContainer['type'] | null; scrollState: boolean } | null {
+  let size: QueryContainer['type'] | null = null;
+  let scrollState = false;
+  const words = [...cssTokens(value)].filter((t) => t.kind !== 'space').map((t) => (t.kind === 'ident' ? t.value.toLowerCase() : null));
+  if (words.length === 1 && words[0] === 'normal') return { size, scrollState };
+  for (const word of words) {
+    if ((word === 'size' || word === 'inline-size') && size === null) size = word;
+    else if (word === 'scroll-state' && !scrollState) scrollState = true;
+    else return null;
+  }
+  return words.length > 0 ? { size, scrollState } : null;
 }
 
 /** The names a `container-name` value lists, unescaped, none for `none`; null where it is not a list of names. */
@@ -63,20 +77,20 @@ function containerNames(value: string): string[] | null {
 /** Whether `prop: value`, valid CSS, is a container longhand {@link queryContainerOf} reads as asked. */
 export function isContainerLonghandRead(prop: string, value: string): boolean {
   if ((prop !== 'container-type' && prop !== 'container-name') || wideKeyword(value) === 'inherit') return false;
-  return prop === 'container-name' || !value.toLowerCase().includes('scroll-state');
+  return prop === 'container-name' || !containerType(value)?.scrollState;
 }
 
 /**
  * The size container the root is, sized by `media`'s viewport and with the
- * computed font size `fontSize`, or `null` when its `container-type` is not
- * `size` or `inline-size`. `declared` reads a
- * cascaded property of the root, the `container` shorthand already expanded.
+ * computed font size `fontSize`, or `null` when its `container-type` names
+ * neither `size` nor `inline-size`. `declared` reads a cascaded property of the
+ * root, the `container` shorthand already expanded.
  */
 export function queryContainerOf(
   declared: (prop: string) => string | undefined, media: SvgMediaEnvironment, fontSize: number,
 ): QueryContainer | null {
-  const type = (declared('container-type') ?? '').trim().toLowerCase();
-  if (type !== 'size' && type !== 'inline-size') return null;
+  const type = containerType(declared('container-type') ?? '')?.size;
+  if (!type) return null;
   const names = containerNames(declared('container-name') ?? '') ?? [];
   return { names, type, width: media.width, height: media.height, fontSize };
 }

@@ -51,6 +51,16 @@ describe('@container against the root <svg>', () => {
     expect(fillOf('@container (block-size > 1px) { rect { fill: red } }')).toEqual(RED);
   });
 
+  it('answers size queries for a container that is one of scroll state too', () => {
+    const css = '@container (inline-size > 1px) { rect { fill: red } }';
+    for (const type of ['inline-size scroll-state', 'scroll-state size', 's\\69 ze SCROLL-STATE']) {
+      expect([type, fillOf(css, `container-type: ${type}`)]).toEqual([type, RED]);
+    }
+    expect(fillOf(css, 'container-type: scroll-state')).toEqual(BLACK);
+    expect(fillOf(css, 'container-type: size; container-type: size inline-size')).toEqual(RED);
+    expect(fillOf('@container (height > 1px) { rect { fill: red } }', 'container-type: scroll-state inline-size')).toEqual(BLACK);
+  });
+
   it('matches a named query against the names the root declares', () => {
     const root = 'container-type: size; container-name: card page';
     expect(fillOf('@container page (min-width: 1px) { rect { fill: red } }', root)).toEqual(RED);
