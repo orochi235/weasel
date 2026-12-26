@@ -6,7 +6,7 @@ import { refTarget, resolveTokens } from '../../model/dtcg/resolve.ts';
 import type { RawToken } from '../../model/dtcg/types.ts';
 import type { BakedTheme } from '../bake.ts';
 import { VAR_REF, type AxisDependency } from '../deps.ts';
-import { scrollbarRules, stylesScrollbars } from '../../apply/scrollbars.ts';
+import { scrollbarRules, scrollbarTokensOf } from '../../apply/scrollbars.ts';
 import { chainDecls, gatedDecls, schemeHelper, toggleDecls, type Context, type Stamp } from './contexts.ts';
 
 /** One theme to write as CSS: its baked tokens and the axes each token depends on. */
@@ -392,8 +392,7 @@ export function emitCss(themes: readonly EmitInput[]): string {
     blocks(lines, plan, (attrs) => [`${wzlAttr('theme', plan.theme)}${attrs} {`]);
   }
 
-  if (themes.some((t) => stylesScrollbars(Object.keys(t.baked.tokens)))) {
-    lines.push(...scrollbarRules(themes.flatMap((t) => Object.keys(t.baked.axes))));
-  }
+  const bars = scrollbarTokensOf(themes.flatMap((t) => Object.keys(t.baked.tokens)));
+  if (bars.length > 0) lines.push(...scrollbarRules(themes.flatMap((t) => Object.keys(t.baked.axes)), bars));
   return lines.join('\n');
 }

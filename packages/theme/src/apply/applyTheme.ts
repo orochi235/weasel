@@ -3,20 +3,26 @@ import { blendOwnTokens, heaviestAxisChoice, type AxisWeights } from '../values/
 import { resolveOwnTokens, themeAxes } from '../model/resolveTheme';
 import type { Theme } from '../model/theme';
 import { declarableValue } from './declarationValue';
-import { stylesScrollbars } from './scrollbars';
+import { scrollbarTokensOf } from './scrollbars';
 import { holdRule, styleRootOf, type StyleRoot } from './themeSheet';
 import { warnThemeOnce } from './warnOnce';
 import { getOwn } from '@weasel-js/registry';
 
 export { __resetThemeSheet } from './themeSheet';
 
-/** The declarations of `tokens`, less any whose value would end its declaration or rule. */
-function declarations(theme: Theme, tokens: Readonly<Record<string, string>>): string[] {
-  return Object.entries(tokens).flatMap(([name, value]) => {
-    if (declarableValue(value)) return [`${name}: ${value};`];
-    warnThemeOnce(`value\0${theme.name}\0${name}\0${value}`, `applyTheme: theme "${theme.name}" leaves out ${name}, whose value "${value}" would end its rule.`);
-    return [];
-  });
+/** The declarations of `tokens`, less any whose value would end its declaration or rule, and the names it kept. */
+function declarations(theme: Theme, tokens: Readonly<Record<string, string>>): { decls: string[]; kept: string[] } {
+  const decls: string[] = [];
+  const kept: string[] = [];
+  for (const [name, value] of Object.entries(tokens)) {
+    if (declarableValue(value)) {
+      decls.push(`${name}: ${value};`);
+      kept.push(name);
+    } else {
+      warnThemeOnce(`value\0${theme.name}\0${name}\0${value}`, `applyTheme: theme "${theme.name}" leaves out ${name}, whose value "${value}" would end its rule.`);
+    }
+  }
+  return { decls, kept };
 }
 
 /** Warns, once each, of a selection axis `theme` does not declare (unless `ignoreUnknownAxes`) and of a value its axis lacks. */
@@ -49,7 +55,7 @@ export interface ApplyThemeOptions {
   ignoreUnknownAxes?: boolean;
 }
 
-/** The axis pairs, rule body and scrollbar flag `applyTheme` holds for `theme` at `selection`. */
+/** The axis pairs, rule body and scrollbar tokens the body declares, that `applyTheme` holds for `theme` at `selection`. */
 function themeRule(theme: Theme, selection: AxisChoice, options: ApplyThemeOptions) {
   const axes = themeAxes(theme);
   const sel = fullAxisChoice(axes, selection);
@@ -58,8 +64,9 @@ function themeRule(theme: Theme, selection: AxisChoice, options: ApplyThemeOptio
   const scheme = Object.entries(leaning).map(([a, v]) => axisScheme(axes, a, v)).find((s) => s !== undefined);
   // The theme's own tokens: a built-in one it leaves out is the page's, not declared again here.
   const tokens = options.weights ? blendOwnTokens(theme, options.weights, sel) : resolveOwnTokens(theme, sel);
-  const body = [...(scheme ? [`color-scheme: ${scheme};`] : []), ...declarations(theme, tokens)].join(' ');
-  const scrollbars = stylesScrollbars(Object.keys(tokens).map((k) => k.slice('--wzl-'.length)));
+  const { decls, kept } = declarations(theme, tokens);
+  const body = [...(scheme ? [`color-scheme: ${scheme};`] : []), ...decls].join(' ');
+  const scrollbars = scrollbarTokensOf(kept.map((k) => k.slice('--wzl-'.length)));
   return { picked, body, scrollbars };
 }
 
