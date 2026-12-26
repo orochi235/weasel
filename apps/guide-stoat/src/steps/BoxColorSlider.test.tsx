@@ -92,6 +92,14 @@ describe.each(SLIDERS)('%s', (_step, { BoxColorSlider, boxColorOf }) => {
     expect(scene.canRedo()).toBe(true);
   });
 
+  it('announces the swatch a drag previews, and the stored one again once the drag is canceled', () => {
+    const slider = mount(sceneWith({ color: BOX_COLORS[0]! }));
+    slider.drag(0, 80);
+    expect(slider.thumb().getAttribute('aria-valuetext')).toBe(BOX_COLORS[2]);
+    slider.escape();
+    expect(slider.thumb().getAttribute('aria-valuetext')).toBe(BOX_COLORS[0]);
+  });
+
   it('leaves a full history whole through a canceled drag', () => {
     const scene = sceneWith({ color: BOX_COLORS[0]! }, 20);
     for (let i = 0; i < 20; i++) scene.batch(`Lock ${i}`, () => scene.setLayerLocked('backdrop', i % 2 === 0));
