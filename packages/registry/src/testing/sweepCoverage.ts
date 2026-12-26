@@ -44,9 +44,12 @@ function added(now: readonly string[], before: readonly string[]): string[] {
   });
 }
 
+/** What a `lost` rule says of one value: the sentence it is reported with, or why nothing is said of it. */
+type Verdict = { readonly sentence: string } | 'unset' | 'carried';
+
 interface Probe {
   name: string;
-  rule: { lost?: (value: unknown) => string | undefined } | 'kept' | 'warned' | 'read' | 'inert';
+  rule: { lost: (value: unknown) => Verdict } | 'kept' | 'warned' | 'read' | 'inert';
   sample: Sample<unknown, object>;
   run(value?: { set: unknown }): Swept;
   /** What the codec gives with the field left out, where the item sets it already. */
@@ -79,11 +82,18 @@ function probe({ name, rule, sample, run, unset }: Probe): string[] {
     } else if (rule === 'inert') {
       if (outputs(swept) || changesWarnings(swept)) faults.push(`${at} is declared inert, and changed the ${outputs(swept) ? 'output' : 'warnings'}.`);
     } else {
-      const sentence = rule.lost!(value);
-      if (sentence === undefined) {
-        if (changesWarnings(swept)) faults.push(`${at} is excused, and changed the warnings.`);
+      const verdict = rule.lost(value);
+      if (verdict === 'carried') {
+        if (!outputs(swept)) faults.push(`${at} is declared carried, and left the output as it was.`);
+        if (warns(swept)) faults.push(`${at} is declared carried, and warned.`);
         continue;
       }
+      if (verdict === 'unset') {
+        if (changesWarnings(swept)) faults.push(`${at} is excused, and changed the warnings.`);
+        if (outputs(swept) && !swept.fallback) faults.push(`${at} is excused, and changed the output.`);
+        continue;
+      }
+      const { sentence } = verdict;
       said++;
       if (!swept.warnings.includes(sentence)) faults.push(`${at} is declared lost, and nothing said so.`);
       else if (base.warnings.includes(sentence)) faults.push(`${at} cannot be checked: the item it is set on already gives its warning.`);
@@ -112,8 +122,10 @@ export function sweepCoverage<T extends object>(o: {
       name: String(field),
       rule: typeof rule === 'string' ? rule : rule.inert !== undefined ? 'inert' : {
         lost: (value) => {
-          if (rule.unless?.(value, { ...item, [field]: value }) === true) return undefined;
-          return typeof rule.lost === 'string' ? rule.lost : rule.lost(value);
+          const set = { ...item, [field]: value };
+          if (rule.unless?.(value, set) === true) return 'unset';
+          if (rule.carries?.(value, set) === true) return 'carried';
+          return { sentence: typeof rule.lost === 'string' ? rule.lost : rule.lost(value) };
         },
       },
       sample: sample as Sample<unknown, object>,
@@ -178,7 +190,10 @@ export function sweepVocabulary<R extends Readonly<Record<string, KeyRule>>>(o: 
           const trial = new Map(Object.entries(pairs));
           trial.set(key, value as string);
           const warning = vocabularyWarning(o.vocabulary, key, value as string, trial, String);
-          return typeof warning === 'string' ? warning : undefined;
+          if (typeof warning === 'string') return { sentence: warning };
+          const get = (neighbor: string) => trial.get(neighbor);
+          const unset = o.vocabulary.unset?.(value as string) === true || rule.unless?.(value as string, get) === true;
+          return !unset && rule.carries?.(value as string, get) === true ? 'carried' : 'unset';
         },
       },
       sample: sample as Sample<unknown, object>,

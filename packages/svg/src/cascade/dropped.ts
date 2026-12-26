@@ -2,7 +2,7 @@
  * Reporting what an element sets and the parser drops: each property, whether an attribute, a `style`, or a stylesheet
  * set it, and each attribute that is no property.
  */
-import { bagOf, getOwn, vocabulary, type KeyRule, type Vocabulary, type Warnings } from '@weasel-js/registry';
+import { bagOf, excuseOf, getOwn, vocabulary, type KeyRule, type Vocabulary, type Warnings } from '@weasel-js/registry';
 import { ATTRIBUTES, unset } from './attributes';
 import { declarationsOf, unreadAttributesOf, type StyleContext } from './cascade';
 import { OWN, type ElementKind } from './own';
@@ -32,9 +32,9 @@ const VOCABULARIES = Object.fromEntries(Object.entries(OWN).map(([kind, rules]) 
   kind, vocabulary<Readonly<Record<string, KeyRule>>>({ ...inherited, ...PLACING, ...rules }, { unset, skip }),
 ])) as Readonly<Record<ElementKind, Vocabulary<Readonly<Record<string, KeyRule>>>>>;
 
-type Loss = { readonly prop: string } & Extract<InheritedRule, { lost: string }>;
+interface Loss { readonly prop: string; readonly lost: string; readonly excused: Extract<InheritedRule, { lost: string }>['unless'] }
 const lossesOn = (kind: LeafKind): readonly Loss[] => Object.entries(UNREAD_INHERITED as Readonly<Record<string, InheritedRule>>)
-  .flatMap(([prop, rule]) => (rule.lost !== undefined && rule.on.includes(kind) ? [{ prop, ...rule }] : []));
+  .flatMap(([prop, rule]) => (rule.lost !== undefined && rule.on.includes(kind) ? [{ prop, lost: rule.lost, excused: excuseOf(rule) }] : []));
 /** What each kind loses of a property it inherits. */
 const INHERITED_LOSSES: Partial<Readonly<Record<ElementKind, readonly Loss[]>>> = {
   shape: lossesOn('shape'), image: lossesOn('image'), text: lossesOn('text'), tspan: lossesOn('tspan'), gradient: lossesOn('gradient'),
@@ -63,8 +63,8 @@ export function noteDropped(el: Element, kind: ElementKind, style?: StyleContext
   if (style === undefined || losses === undefined) return;
   const around: Readonly<Record<string, string | undefined>> = style;
   const fillable = tagOf(el) !== 'line';
-  for (const { prop, lost, unless } of losses) {
+  for (const { prop, lost, excused } of losses) {
     const value = getOwn(around, prop);
-    if (value !== undefined && !unset(value) && unless?.(value, (k) => getOwn(around, k), fillable) !== true) warnings.add(lost);
+    if (value !== undefined && !unset(value) && excused?.(value, (k) => getOwn(around, k), fillable) !== true) warnings.add(lost);
   }
 }

@@ -107,7 +107,8 @@ export type FieldRule<V, T> =
   | 'kept'                        // written, or written as near as the codec warns of itself
   | { readonly inert: string }    // carries nothing here; the string says why
   | { readonly lost: string | ((value: V) => string);      // the sentence reported
-      readonly unless?: (value: V, item: T) => boolean };  // true where the value says nothing
+      readonly unless?: (value: V, item: T) => boolean;    // true where the value says nothing
+      readonly carries?: (value: V, item: T) => boolean }; // true where the codec does carry the value
 
 /** A rule for every field of `T`. A field the model gains, or loses, fails to typecheck. */
 export type Coverage<T extends object> =
@@ -124,7 +125,7 @@ export type SharedLosses<T extends object> =
 
 export interface Loss { readonly field: string; readonly lost: string }
 
-/** Every `lost` field `item` sets, less those its `unless` excuses. */
+/** Every `lost` field `item` sets, less those its `unless` or `carries` excuses. */
 export function lossesOf<T extends object>(table: Coverage<T>, item: T): Loss[];
 ```
 
@@ -190,7 +191,8 @@ not hold. `documentFromScene` already takes a `warn` option for what it reports.
 
 ```ts
 export type KeyRule = 'read' | { readonly inert: string }
-  | { readonly lost: string; readonly unless?: (value: string, get: (key: string) => string | undefined) => boolean };
+  | { readonly lost: string; readonly unless?: (value: string, get: (key: string) => string | undefined) => boolean;
+      readonly carries?: (value: string, get: (key: string) => string | undefined) => boolean };
 
 export interface Vocabulary<R extends Record<string, KeyRule>> { readonly rules: R }
 export type ReadKey<R> = { [K in keyof R & string]: R[K] extends 'read' ? K : never }[keyof R & string];
@@ -257,7 +259,9 @@ For each field, each value is set alone on `base`, written, and compared with `b
 | Rule | Must hold |
 |---|---|
 | `'kept'` | every `changes` value alters the text **or** adds a warning the item without it does not give, and at least one alters the text |
-| `lost` | the sentence appears, does not where `unless` excuses the value, and is not given by the item without the field; the text is unchanged, unless the writer says it fell back to another way of drawing (`fallback`) |
+| `lost` | the sentence appears, and is not given by the item without the field; the text is unchanged, unless the writer says it fell back to another way of drawing (`fallback`) |
+| `lost`, a value `unless` excuses | text and warnings are both unchanged, the text unless the writer fell back |
+| `lost`, a value it `carries` | the text is altered, and no warning is added |
 | `'warned'` | at least one `changes` value adds a warning, and none is lost without a word; a warning the value takes away counts for nothing |
 | `inert` | text and warnings are both unchanged |
 | any | every `same` value leaves both unchanged: no false warning |

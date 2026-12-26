@@ -22,6 +22,13 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   is still compared with the base. `sweepCoverage` is unchanged, since its base is a `T` whose required fields cannot be
   unset. The Lottie samples that meant what leaving the key out does were corrected: a trim's `m` of 1, an `ind` and a
   precomposition's `id` nothing names, and a null layer, which draws nothing, as one of no type does (`registry` D71).
+- 2026-12-26 (the ruling's direction, scour fix 1996): a `lost` rule takes a second predicate, `carries`, for a value the
+  codec does write or read, and `unless` means only that a value says nothing. Both keep the loss from being reported.
+  The sweeps hold a value `unless` excuses to leaving the output and the warnings as they were, and one the codec
+  `carries` to changing the output with no warning. Moved to `carries`: svg's `color-interpolation: linearRGB`, the
+  `note` outline in a Mermaid class diagram, a Mermaid block diagram's grid with cells placed, and the colors of a
+  Mermaid sequence region, whose own table reports those it loses. Dismissing the finding, with `unless` covering
+  both, was the alternative (`registry` D84).
 
 ## Audit scour fix 1991 (2026-12-26): Stoat steps 20 and 23
 

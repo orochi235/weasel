@@ -15,13 +15,15 @@ export type FieldRule<V, T> =
    *  more than the field's own value. */
   | 'warned'
   /** Carries nothing in this format; the string says why. */
-  | { readonly inert: string; readonly lost?: never; readonly unless?: never }
+  | { readonly inert: string; readonly lost?: never; readonly unless?: never; readonly carries?: never }
   | {
     readonly inert?: never;
     /** The sentence reported. */
     readonly lost: string | ((value: V) => string);
     /** True where `value` says nothing, so nothing was lost: a default, an empty list. */
     readonly unless?: (value: V, item: T) => boolean;
+    /** True where the codec does carry `value`, as a format with one outline of its own does that one. */
+    readonly carries?: (value: V, item: T) => boolean;
   };
 
 /** Every field of every member of `T`, a union read member by member rather than as the fields all members share. */
@@ -55,7 +57,15 @@ export interface Loss {
 interface LostRule {
   readonly field: string | symbol;
   readonly lost: string | ((value: unknown) => string);
-  readonly unless: ((value: unknown, item: object) => boolean) | undefined;
+  readonly excused: Excuse<[value: unknown, item: object]> | undefined;
+}
+
+type Excuse<A extends readonly unknown[]> = (...at: A) => boolean;
+
+/** Whether a `lost` rule reports nothing of a value, as either of its predicates says, or `undefined` where it has neither. */
+export function excuseOf<A extends readonly unknown[]>({ unless, carries }: { readonly unless?: Excuse<A>; readonly carries?: Excuse<A> }): Excuse<A> | undefined {
+  if (unless === undefined || carries === undefined) return unless ?? carries;
+  return (...at) => unless(...at) || carries(...at);
 }
 
 /** The enumerable own keys of a coverage table, including symbols. */
@@ -66,20 +76,20 @@ export function coverageKeys(table: object): (string | symbol)[] {
 /** A table's lost rules, indexed once for all items. */
 const lostRulesOf = createPart((table: object): readonly LostRule[] =>
   coverageKeys(table).flatMap((field) => {
-    const rule = getOwn(table as Record<PropertyKey, string | Partial<LostRule>>, field);
-    return typeof rule === 'object' && rule.lost !== undefined ? [{ field, lost: rule.lost, unless: rule.unless }] : [];
+    const rule = getOwn(table as Record<PropertyKey, FieldRule<unknown, object>>, field);
+    return typeof rule === 'object' && rule.lost !== undefined ? [{ field, lost: rule.lost, excused: excuseOf(rule) }] : [];
   }));
 
 const NONE: readonly Loss[] = Object.freeze([]);
 
-/** Every `lost` field `item` sets, less those its rule's `unless` excuses. */
+/** Every `lost` field `item` sets, less those its rule's `unless` or `carries` excuses. */
 export function lossesOf<T extends object>(table: Coverage<T>, item: T): readonly Loss[] {
   const rules = lostRulesOf(table);
   let losses: Loss[] | undefined;
   for (let i = 0; i < rules.length; i++) {
-    const { field, lost, unless } = rules[i]!;
+    const { field, lost, excused } = rules[i]!;
     const value = getOwn(item as Record<PropertyKey, unknown>, field);
-    if (value === undefined || (unless !== undefined && unless(value, item))) continue;
+    if (value === undefined || (excused !== undefined && excused(value, item))) continue;
     (losses ??= []).push({ field, lost: typeof lost === 'string' ? lost : lost(value) });
   }
   return losses ?? NONE;
@@ -91,10 +101,10 @@ export function lossReporter<T extends object>(table: Coverage<T>, report: (lost
   let pending = lostRulesOf(table);
   const said = new Set<string>();
   return (item) => {
-    for (const { field, lost, unless } of pending) {
+    for (const { field, lost, excused } of pending) {
       if (typeof lost === 'string' && said.has(lost)) continue;
       const value = getOwn(item as Record<PropertyKey, unknown>, field);
-      if (value === undefined || (unless !== undefined && unless(value, item))) continue;
+      if (value === undefined || (excused !== undefined && excused(value, item))) continue;
       if (typeof lost === 'string') {
         if (said.has(lost)) continue;
         said.add(lost);
@@ -109,13 +119,15 @@ export function lossReporter<T extends object>(table: Coverage<T>, report: (lost
 export type KeyRule =
   | 'read'
   /** Draws nothing and says nothing a reader needs; the string says why. */
-  | { readonly inert: string; readonly lost?: never; readonly unless?: never }
+  | { readonly inert: string; readonly lost?: never; readonly unless?: never; readonly carries?: never }
   | {
     readonly inert?: never;
     /** The sentence reported. */
     readonly lost: string;
     /** True where `value` says nothing, given what the file sets beside it: `get` answers any key, declared or not. */
     readonly unless?: (value: string, get: (key: string) => string | undefined) => boolean;
+    /** True where the reader does read `value`, given the same. */
+    readonly carries?: (value: string, get: (key: string) => string | undefined) => boolean;
   };
 
 /** The keys a reader knows, as {@link vocabulary} makes them. */
@@ -164,7 +176,7 @@ export function vocabularyWarning<V>(
   if (rule === undefined) return skip?.(key) === true ? undefined : UNKNOWN_VOCABULARY_KEY;
   if (typeof rule === 'object' && rule.lost !== undefined) {
     const get = (neighbor: string) => pairs.has(neighbor) ? text(pairs.get(neighbor) as V) : undefined;
-    if (rule.unless?.(value, get) !== true) return rule.lost;
+    if (rule.unless?.(value, get) !== true && rule.carries?.(value, get) !== true) return rule.lost;
   }
   return undefined;
 }
