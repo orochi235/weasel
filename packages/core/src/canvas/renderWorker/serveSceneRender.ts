@@ -18,9 +18,9 @@ import { registerShaders } from '../registerShaders';
 import { createSceneViewTiles } from '../sceneViewTiles';
 import { createLodState, type LodState } from '../lod/lodState';
 import { createLodSkipsDiff } from '../lod/lodSkips';
-import type { AnimationOp, FromWorker, ToWorker } from './protocol';
+import type { FromWorker, ToWorker } from './protocol';
 import { createSceneMirror, type SceneMirror, type SceneMirrorOptions } from './sceneMirror';
-import { createWorkerAnimations, type WorkerAnimation } from './workerAnimations';
+import { createWorkerAnimations, type TakenAnimation, type WorkerAnimation } from './workerAnimations';
 import { foldAnimationOp } from './foldAnimationOp';
 import { loadFromPage } from './workerImages';
 import { createSceneSampler } from './sampleScene';
@@ -170,7 +170,9 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
   /** Whether the last frame whose inputs failed to land has had its retry. */
   let refusedRetried = false;
   /** Animator calls that arrived before the scene they play on landed, run once it has. */
-  const held: AnimationOp[] = [];
+  const held: TakenAnimation[] = [];
+  /** The number of the last animator call taken in: one the page sends again, its frame's answer lost, is skipped. */
+  let taken = 0;
   const skips = createLodPublisher();
   const sampler = createSceneSampler(options.shaders);
 
@@ -183,8 +185,13 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
     if (landed) refusedRetried = false;
     else if (!refusedRetried) { refusedRetried = true; dirty(); }
     const { scene } = mirror;
-    animations.at(msg.at, msg.resumed === true);
-    for (const op of msg.animations ?? []) foldAnimationOp(held, op);
+    animations.at(msg.at);
+    for (const { n, ...call } of msg.animations ?? []) {
+      if (n <= taken) continue;
+      taken = n;
+      // Held or run, it is taken in.
+      foldAnimationOp(held, call as TakenAnimation);
+    }
     const failed = scene && held.length > 0 ? animations.run(takeRunnable(held, sceneRefused), scene) : [];
     animations.advance();
     let painted = false;
@@ -216,7 +223,10 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
       case 'frame': {
         const { landed, painted } = frame(msg);
         const lod = skips.next(painting?.lodState, msg, painted);
-        post({ type: 'drawn', id: msg.id, ...(landed ? {} : { lost: true }), ...(lod ? { lod } : {}) });
+        post({
+          type: 'drawn', id: msg.id, ...(landed ? {} : { lost: true }), ...(lod ? { lod } : {}),
+          ...(msg.animations ? { taken } : {}),
+        });
         return;
       }
       case 'ping':
@@ -271,11 +281,18 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
 /** The calls of `held` to run now, taken out of it. A `play` goes after the scene changes its
  *  frame carries, so a program plays on the scene the page showed when it asked: while that scene
  *  was refused, every call from the first `play` on waits for a frame whose scene lands (the page
- *  sends the whole scene next). Calls ahead of it steer runs that exist already, and go now. */
-function takeRunnable(held: AnimationOp[], sceneRefused: boolean): AnimationOp[] {
+ *  sends the whole scene next). Calls ahead of it steer runs that exist already, and go now, and so
+ *  does every resume, which says what time went unseen and runs no code. */
+function takeRunnable(held: TakenAnimation[], sceneRefused: boolean): TakenAnimation[] {
   if (!sceneRefused) return held.splice(0);
-  const at = held.findIndex((op) => op.op === 'play');
-  return held.splice(0, at < 0 ? held.length : at);
+  const at = held.findIndex((call) => call.op?.op === 'play');
+  if (at < 0) return held.splice(0);
+  const now = held.splice(0, at);
+  for (let i = 0; i < held.length;) {
+    if (held[i]!.resumed) now.push(...held.splice(i, 1));
+    else i++;
+  }
+  return now;
 }
 
 /** What tells the page that `msg` failed, where it waits on an answer. */

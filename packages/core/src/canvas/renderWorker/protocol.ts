@@ -63,6 +63,12 @@ export type AnimationOp =
  *  position and rate, which it follows backward as well as forward. */
 export type FrameTime = { time: number } | { elapsed: number; rate: number };
 
+/** An animator call as it crosses: numbered in the order the page made it, and stamped with the time it was made,
+ *  which the worker's animator reaches before applying it. `resumed`: the page's frames came back at `at` after time
+ *  nobody saw, which the animator does not count. The page sends each again with every frame until a `drawn` says
+ *  the worker took it in, and the worker skips a number it already took. */
+export type WireAnimation = { n: number; at: FrameTime } & ({ op: AnimationOp } | { resumed: true });
+
 /** Everything a frame reads beside the scene, each field present only when it changed. */
 export interface FrameInputs {
   view?: View;
@@ -85,9 +91,8 @@ export interface FrameInputs {
   alpha?: [string, number][];
   /** Sent every frame. */
   at?: FrameTime;
-  /** The page's frames are back after time nobody saw. */
-  resumed?: true;
-  animations?: AnimationOp[];
+  /** Every animator call the worker has not said it took, oldest first. */
+  animations?: WireAnimation[];
 }
 
 export type ToWorker =
@@ -119,8 +124,9 @@ export type FromWorker =
   /** The worker took the canvas and can paint. */
   | { type: 'ready' }
   /** Frame `id` landed, or failed to paint. `lost`: some of what it carried failed to land, so
-   *  the page sends everything next. `lod` is present when the collapsed nodes moved. */
-  | { type: 'drawn'; id: number; lost?: true; lod?: LodSkipsDelta }
+   *  the page sends everything next. `lod` is present when the collapsed nodes moved. `taken`: the number of the
+   *  last animator call the worker has taken in, present when the frame carried any. */
+  | { type: 'drawn'; id: number; lost?: true; lod?: LodSkipsDelta; taken?: number }
   /** `painting`: whether the host holds a canvas it can paint, which settles a start whose `ready` was lost. */
   | { type: 'pong'; id: number; painting: boolean }
   /** Something the worker owns changed its pixels: an image or glyph landed, or a lost context

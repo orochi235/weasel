@@ -4,12 +4,15 @@ import { createGLRecorder } from '@weasel-js/renderer/testing/glRecorder';
 import { createScene } from '../../core/scene/scene';
 import { asNodeId, type RectPose, type Scene } from '../../core/scene/types';
 import { createFrameWriter } from './frameWriter';
-import type { FromWorker, ToWorker } from './protocol';
+import type { AnimationOp, FromWorker, ToWorker, WireAnimation } from './protocol';
 import { registerNodeShape } from '../NodeShape';
 import { hostSceneRender, type RenderPort } from './serveSceneRender';
 import type { WorkerAnimation } from './workerAnimations';
 
 const VIEW = { x: 0, y: 0, scale: { x: 1, y: 1 } };
+let made = 0;
+/** Animator calls as the page sends them: numbered in order, made at time 0. */
+const calls = (...ops: AnimationOp[]): WireAnimation[] => ops.map((op) => ({ n: ++made, at: { time: 0 }, op }));
 
 /** A worker host on a port the test speaks for the page, painting through a recorded context. */
 function host(animations: Record<string, WorkerAnimation> = {}, shaders?: readonly ShaderProgramHandle[]) {
@@ -72,18 +75,18 @@ describe('hostSceneRender', () => {
     const render = vi.spyOn(WeaselRenderer.prototype, 'render');
     const played = vi.fn();
     const { frame, out } = host({ glow: () => { played(); } });
-    frame({ animations: [{ op: 'play', id: 1, key: 'nope' }, { op: 'play', id: 2, key: 'glow' }] });
+    frame({ animations: calls({ op: 'play', id: 1, key: 'nope' }, { op: 'play', id: 2, key: 'glow' }) });
     expect(played).toHaveBeenCalledTimes(1);
     expect(render).toHaveBeenCalledTimes(1);
-    expect(out).toContainEqual({ type: 'drawn', id: 1 });
+    expect(out).toContainEqual({ type: 'drawn', id: 1, taken: expect.any(Number) });
     expect(out).toContainEqual({ type: 'error', message: expect.stringMatching(/nope/) });
   });
 
   it('runs animator calls that arrived before the scene loaded once it has', () => {
     const played = vi.fn();
     const { send, frame, out } = host({ glow: () => { played(); } });
-    send({ type: 'frame', id: 99, at: { time: 0 }, scene: { removed: ['x'] }, animations: [{ op: 'play', id: 1, key: 'glow' }] });
-    expect(out).toContainEqual({ type: 'drawn', id: 99, lost: true });
+    send({ type: 'frame', id: 99, at: { time: 0 }, scene: { removed: ['x'] }, animations: calls({ op: 'play', id: 1, key: 'glow' }) });
+    expect(out).toContainEqual({ type: 'drawn', id: 99, lost: true, taken: expect.any(Number) });
     expect(played).not.toHaveBeenCalled();
     frame();
     expect(played).toHaveBeenCalledTimes(1);
@@ -91,7 +94,7 @@ describe('hostSceneRender', () => {
 
   it('reports every animator call in a frame that failed, not only the first', () => {
     const { frame, out } = host();
-    frame({ animations: [{ op: 'play', id: 1, key: 'nope' }, { op: 'play', id: 2, key: 'gone' }] });
+    frame({ animations: calls({ op: 'play', id: 1, key: 'nope' }, { op: 'play', id: 2, key: 'gone' }) });
     expect(out.filter((m) => m.type === 'error')).toEqual([
       { type: 'error', message: expect.stringMatching(/nope/) },
       { type: 'error', message: expect.stringMatching(/gone/) },
@@ -177,10 +180,10 @@ describe('hostSceneRender', () => {
     const bad = (id: number) => send({
       type: 'frame', id, at: { time: 0 },
       scene: { nodes: [{ id: 'b', kind: 'mark', layer: 'nowhere', pose: {}, data: {} } as never], order: ['a', 'b'] },
-      view: VIEW, size: { width: 30, height: 30, dpr: 1 }, animations: [{ op: 'play', id, key: 'glow' }],
+      view: VIEW, size: { width: 30, height: 30, dpr: 1 }, animations: calls({ op: 'play', id, key: 'glow' }),
     });
     bad(2);
-    expect(out).toContainEqual({ type: 'drawn', id: 2, lost: true });
+    expect(out).toContainEqual({ type: 'drawn', id: 2, lost: true, taken: expect.any(Number) });
     expect(out.filter((m) => m.type === 'error')).toHaveLength(1);
     expect(resize).toHaveBeenCalledWith({ width: 30, height: 30, dpr: 1 });
     // The play waits for the scene it was asked on.
@@ -201,11 +204,11 @@ describe('hostSceneRender', () => {
         return animator.tween({ from: 0, to: 1, ms: 1000, onTick: () => {}, onCancel: () => seen.push('canceled') });
       },
     });
-    frame({ animations: [{ op: 'play', id: 1, key: 'spin' }] });
+    frame({ animations: calls({ op: 'play', id: 1, key: 'spin' }) });
     send({
       type: 'frame', id: 50, at: { time: 0 },
       scene: { nodes: [{ id: 'b', kind: 'mark', layer: 'nowhere', pose: {}, data: {} } as never], order: ['a', 'b'] },
-      animations: [{ op: 'cancel', id: 1 }, { op: 'play', id: 2, key: 'spin' }],
+      animations: calls({ op: 'cancel', id: 1 }, { op: 'play', id: 2, key: 'spin' }),
     });
     expect(seen).toEqual(['a', 'canceled']);
     frame();
@@ -261,7 +264,7 @@ describe('hostSceneRender', () => {
     const { frame, out, stop } = host({
       spin: ({ animator }) => animator.tween({ from: 0, to: 1, ms: 1000, onTick: () => {}, onCancel: canceled }),
     });
-    frame({ animations: [{ op: 'play', id: 1, key: 'spin' }] });
+    frame({ animations: calls({ op: 'play', id: 1, key: 'spin' }) });
     const before = out.length;
     stop();
     expect(canceled).toHaveBeenCalledTimes(1);
@@ -391,5 +394,26 @@ describe('hostSceneRender', () => {
     frame();
     expect((await reads()).ids).toBe(true);
     vi.unstubAllGlobals();
+  });
+
+  it('runs an animator call the page sends again once, and says which it took in, held ones among them', () => {
+    const played = vi.fn();
+    const { send, frame, out } = host({ glow: () => { played(); } });
+    const glow = calls({ op: 'play', id: 1, key: 'glow' });
+    frame({ animations: glow });
+    // Its answer was lost: the page sends it again with the next frame.
+    frame({ animations: glow });
+    expect(played).toHaveBeenCalledTimes(1);
+    expect(out.filter((m) => m.type === 'drawn').map((m) => (m as { taken?: number }).taken)).toEqual([glow[0]!.n, glow[0]!.n]);
+    // Held for a refused scene, a play still counts as taken in, and runs once the scene lands.
+    const held = calls({ op: 'play', id: 2, key: 'glow' });
+    send({
+      type: 'frame', id: 60, at: { time: 0 }, animations: held,
+      scene: { nodes: [{ id: 'b', kind: 'mark', layer: 'nowhere', pose: {}, data: {} } as never], order: ['a', 'b'] },
+    });
+    expect(played).toHaveBeenCalledTimes(1);
+    expect(out.at(-1)).toEqual({ type: 'drawn', id: 60, lost: true, taken: held[0]!.n });
+    frame({ animations: held });
+    expect(played).toHaveBeenCalledTimes(2);
   });
 });

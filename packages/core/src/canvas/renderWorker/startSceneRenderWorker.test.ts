@@ -5,6 +5,7 @@ import { startSceneRenderWorker } from './startSceneRenderWorker';
 import type { ToWorker } from './protocol';
 import { fakeWorker } from './testing/fakeWorker';
 import { answerImage } from './workerImages';
+import { oneStamp } from './animationStamp';
 
 vi.mock('./workerImages', () => ({ answerImage: vi.fn() }));
 
@@ -20,8 +21,11 @@ function start() {
   });
   const w = fakeWorker();
   const client = startSceneRenderWorker(w.worker, canvas(), { scene, view: VIEW, width: 10, height: 10, dpr: 1 });
-  /** The worker painted the last frame it was sent. */
-  const drawn = () => w.answer({ type: 'drawn', id: frames(w.posted).at(-1)!.id });
+  /** The worker painted the last frame it was sent, and took in every animator call it carried. */
+  const drawn = () => {
+    const last = frames(w.posted).at(-1)!;
+    w.answer({ type: 'drawn', id: last.id, ...(last.animations ? { taken: last.animations.at(-1)!.n } : {}) });
+  };
   return { scene, client, drawn, ...w };
 }
 
@@ -112,10 +116,15 @@ describe('startSceneRenderWorker, the worker animator', () => {
     client.resumed();
     client.sync();
     const first = frames(posted)[0]!;
+    // Made while the frame loop was away, the calls count as made when it came back.
+    const back = first.animations![0]!.at;
     expect(first).toMatchObject({
       at: { time: expect.any(Number) },
-      resumed: true,
-      animations: [{ op: 'play', id: fade.id, key: 'fade', params: { to: 1 } }, { op: 'scale', id: fade.id, scale: 2 }],
+      animations: [
+        { n: 1, at: back, resumed: true },
+        { n: 2, at: back, op: { op: 'play', id: fade.id, key: 'fade', params: { to: 1 } } },
+        { n: 3, at: back, op: { op: 'scale', id: fade.id, scale: 2 } },
+      ],
     });
     drawn();
     const listeners: (() => void)[] = [];
@@ -129,7 +138,9 @@ describe('startSceneRenderWorker, the worker animator', () => {
     expect(due).toHaveBeenCalled();
     client.sync();
     // The time the last frame stood at was on the page's timeline, not the clock's.
-    expect(frames(posted)[1]).toEqual({ type: 'frame', id: ID, at: { elapsed: 250, rate: 0 }, resumed: true });
+    expect(frames(posted)[1]).toEqual({
+      type: 'frame', id: ID, at: { elapsed: 250, rate: 0 }, animations: [{ n: 4, at: { elapsed: 250, rate: 0 }, resumed: true }],
+    });
     drawn();
     // A seek made while the page's frames were away still plays.
     client.resumed();
@@ -138,7 +149,7 @@ describe('startSceneRenderWorker, the worker animator', () => {
     drawn();
     client.update({ clock: undefined });
     client.sync();
-    expect(frames(posted).at(-1)).toEqual({ type: 'frame', id: ID, at: AT, resumed: true });
+    expect(frames(posted).at(-1)).toEqual({ type: 'frame', id: ID, at: AT, animations: [{ n: 5, at: AT, resumed: true }] });
     void scene;
   });
 
@@ -149,7 +160,47 @@ describe('startSceneRenderWorker, the worker animator', () => {
       client.animator.setTimeScale(i);
     }
     client.sync();
-    expect(frames(posted).at(-1)!.animations).toEqual([{ op: 'scaleAll', scale: 99 }]);
+    expect(frames(posted).at(-1)!.animations).toEqual([{ n: 1, at: AT, op: { op: 'scaleAll', scale: 99 } }]);
+  });
+
+  it('sends an animator call again with each frame until the worker says it took it, and never folds into it', () => {
+    vi.useFakeTimers();
+    try {
+      const { client, posted, answer, drawn } = start();
+      client.animator.pause();
+      client.sync();
+      const pause = { n: 1, at: AT, op: { op: 'pauseAll' } };
+      expect(frames(posted)[0]!.animations).toEqual([pause]);
+      // Lost on the way, or its answer lost on the way back: the timeout sends it again, ahead of what came since.
+      client.animator.resume();
+      vi.advanceTimersByTime(10_000);
+      client.sync();
+      const resume = { n: 2, at: AT, op: { op: 'resumeAll' } };
+      expect(frames(posted)[1]!.animations).toEqual([pause, resume]);
+      // The first frame lands late, having taken the pause in: only the resume goes again.
+      answer({ type: 'drawn', id: frames(posted)[0]!.id, taken: 1 });
+      vi.advanceTimersByTime(10_000);
+      client.sync();
+      expect(frames(posted)[2]!.animations).toEqual([resume]);
+      drawn();
+      client.sync();
+      expect(frames(posted)[3]!.animations).toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('stamps a call made inside oneStamp with the time the first call there read, on every client', () => {
+    const a = start();
+    const b = start();
+    let t = 100;
+    const now = vi.spyOn(performance, 'now').mockImplementation(() => t++);
+    oneStamp(() => { a.client.animator.play('fade'); b.client.animator.play('fade'); });
+    now.mockRestore();
+    a.client.sync();
+    b.client.sync();
+    expect(frames(a.posted)[0]!.animations![0]!.at).toEqual({ time: 100 });
+    expect(frames(b.posted)[0]!.animations![0]!.at).toEqual({ time: 100 });
   });
 
   it('posts an image answer the page has at once, and stops a pending one on dispose', () => {
@@ -226,7 +277,7 @@ describe('startSceneRenderWorker, the worker animator', () => {
     expect(frames(posted)).toHaveLength(0);
     expect(due).toHaveBeenCalledTimes(1);
     client.sync();
-    expect(frames(posted)[0]).toMatchObject({ scene: { reset: expect.anything() }, view: VIEW, animations: [{ op: 'scaleAll', scale: 2 }] });
+    expect(frames(posted)[0]).toMatchObject({ scene: { reset: expect.anything() }, view: VIEW, animations: [{ n: 1, op: { op: 'scaleAll', scale: 2 } }] });
     warn.mockRestore();
   });
 

@@ -11,7 +11,8 @@ import type { View } from '../../core/viewport/view';
 import type { CanvasIdReadOptions } from '../canvasExtension';
 import { resolveDpr } from '../canvasRenderer';
 import type { SceneViewLayers } from '../sceneViewRender';
-import type { FromWorker, ToWorker } from './protocol';
+import type { FrameTime, FromWorker, ToWorker } from './protocol';
+import { stampOf } from './animationStamp';
 import { createFrameWriter } from './frameWriter';
 import { createFrameSync } from './frameSync';
 import { createRequests } from './requests';
@@ -73,8 +74,9 @@ export interface SceneRenderWorker<TData, TLayer extends string, TPose> {
   subscribe(fn: () => void): () => void;
   /** The worker's animator, which plays the programs its module registered. */
   readonly animator: WorkerAnimator;
-  /** The host's frame loop is back after time nobody saw: the worker's animator does not count it,
-   *  unless it follows a clock, whose position stands whatever the frame loop missed. */
+  /** The host's frame loop is back after time nobody saw: the worker's animator does not count it, and the animator
+   *  calls made meanwhile count as made now; unless it follows a clock, whose position stands whatever the frame loop
+   *  missed. */
   resumed(): void;
   /** The `pickId`s the worker's last frame painted over `rect`, CSS pixels from the canvas's
    *  top-left: `WeaselRenderer.renderIds` on that frame, a round trip away. `null` when there is
@@ -214,9 +216,14 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
   const health = watchWorkerHealth(worker, { timeout, post, warn: warnOnce, fatal: release, lost });
 
   const frameSync = createFrameSync({ frames, acks: frameAcks, post, due: due.emit, warn: warnOnce, stopped: () => stopped });
+  /** Where the animator's timeline stands now: the followed clock's position, or the page's time. */
+  const timeNow = (): FrameTime => {
+    const { clock } = inputs;
+    return clock ? { elapsed: clock.clock.elapsed, rate: clock.clock.rate } : { time: performance.now() };
+  };
   const animator = workerAnimator((op) => {
     if (stopped) return;
-    frameSync.queue(op);
+    frameSync.queue(op, stampOf(timeNow));
     due.emit();
   });
 
@@ -225,6 +232,8 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
     reads.settle(msg);
     if (stopped) return;
     if (msg.type === 'drawn') {
+      // Even from a frame that timed out: what it took in need not go again.
+      if (msg.taken !== undefined) frameSync.taken(msg.taken);
       (skips ??= createLodSkips()).apply(msg.lod);
       // Settled as landed, not lost: the worker asks for its own retry, and a frame refused
       // every time must not resend the whole scene each frame.
@@ -260,21 +269,17 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
       if (sceneMoved) frames.forgetScene();
       if (sceneMoved || clockMoved) watch();
       // The last frame's time stands on the old clock's timeline, or the page's.
-      if (clockMoved) frameSync.resume();
+      if (clockMoved) frameSync.resume(stampOf(timeNow));
     },
     sync() {
       if (stopped) return false;
-      const { clock } = inputs;
-      frameSync.sync(
-        () => frames.write(inputs as unknown as SceneRenderInputs<unknown, string, unknown>),
-        clock ? { elapsed: clock.clock.elapsed, rate: clock.clock.rate } : { time: performance.now() },
-      );
+      frameSync.sync(() => frames.write(inputs as unknown as SceneRenderInputs<unknown, string, unknown>), timeNow());
       return true;
     },
     subscribe: due.subscribe,
     animator,
     // On a clock the clock's position is the time, hidden or not, as `useAnimator({ clock })` has it.
-    resumed() { if (!inputs.clock) frameSync.resume(); },
+    resumed() { if (!inputs.clock) frameSync.resume(stampOf(timeNow)); },
     readIds: reads.readIds,
     sampleColor: reads.sampleColor,
     snapshot: reads.snapshot,

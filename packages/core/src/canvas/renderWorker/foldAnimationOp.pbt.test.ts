@@ -37,7 +37,7 @@ function record(queue: readonly AnimationOp[]): string[] {
     return h;
   };
   const anims = createWorkerAnimations({ a: program('a'), b: program('b') }, () => {});
-  anims.at({ time: 0 }, false);
+  anims.at({ time: 0 });
   anims.run(SENT.map((id, i) => ({ op: 'play', id, key: KEYS[i % 2]!, params: { n: id } })), scene);
   anims.run(queue, scene);
   log.push(`end ${read(anims.animator)}`);

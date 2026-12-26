@@ -9,6 +9,16 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1857 (2026-12-25): render worker animator timing
+
+- 2026-12-25 (the ruling's direction, my reading of it): a worker animator call applies at the time it was made, a
+  frame carrying it brings the worker's animator to that time first, and calls with equal times share one step. A
+  call made on another timeline than its frame's (the clock came or went between) applies at the frame's start. A
+  call held for a refused scene applies where the animator stands when the time it was made is behind it on the
+  page's timeline; on a clock it follows the clock back to that position, as a seek would. Calls made while the frame
+  loop was stopped are restamped to the resume, read once for a whole stack. Folding a pause, resume or scale into a
+  later one keeps the later one's time.
+
 ## Audit scour fix 1832 (2026-12-25): draw-style XML
 
 - 2026-12-25 (the ruling's direction, scour fix 1832): draw-style XML warns, once a document, that a header row's band

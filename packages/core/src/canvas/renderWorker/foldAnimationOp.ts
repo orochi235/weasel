@@ -38,44 +38,59 @@ function supersedes(next: AnimationOp, op: AnimationOp): boolean {
   }
 }
 
+/** A queued call: the call itself, or the call with what goes beside it (its time). Anything else in the queue is
+ *  a barrier no call folds across. */
+export type Foldable = AnimationOp | { op: AnimationOp } | { op?: undefined };
+
+const opOf = (item: Foldable): AnimationOp | null =>
+  typeof item.op === 'string' ? item as AnimationOp : item.op ?? null;
+
 /** Whether a cancel the same as `next` is queued with no play after it. */
-function repeats(ops: readonly AnimationOp[], next: AnimationOp): boolean {
+function repeats(ops: readonly Foldable[], next: AnimationOp): boolean {
   for (let i = ops.length - 1; i >= 0; i--) {
-    const op = ops[i]!;
-    if (op.op === 'play') return false;
+    const op = opOf(ops[i]!);
+    if (!op || op.op === 'play') return false;
     if (op.op === next.op && (op as { id?: number }).id === (next as { id?: number }).id
       && (op as { key?: string }).key === (next as { key?: string }).key) return true;
   }
   return false;
 }
 
-/** Remove from `ops` each one `drop` says to, keeping the order of the rest. */
-function remove(ops: AnimationOp[], drop: (op: AnimationOp) => boolean): void {
+/** Remove from `ops` each call `drop` says to, keeping the order of the rest. */
+function remove(ops: Foldable[], drop: (op: AnimationOp) => boolean): void {
   let kept = 0;
-  for (const op of ops) if (!drop(op)) ops[kept++] = op;
+  for (const item of ops) {
+    const op = opOf(item);
+    if (!op || !drop(op)) ops[kept++] = item;
+  }
   ops.length = kept;
 }
 
-/** Add `next` to `ops`, dropping what it makes moot. */
-export function foldAnimationOp(ops: AnimationOp[], next: AnimationOp): void {
-  if (next.op === 'cancel' && ops.some((op) => op.op === 'play' && op.id === next.id)) {
+/** Add `item` to `ops`, dropping what its call makes moot. */
+export function foldAnimationOp<T extends Foldable>(ops: T[], item: T): void {
+  const next = opOf(item);
+  if (!next) { ops.push(item); return; }
+  if (next.op === 'cancel' && ops.some((q) => { const op = opOf(q); return op?.op === 'play' && op.id === next.id; })) {
     // The run never starts, so nothing it would have run or been told happens.
     remove(ops, (op) => (op.op === 'play' && op.id === next.id) || onRun(op, next.id));
     return;
   }
   if (next.op === 'cancelAll') {
-    const unplayed = new Set(ops.flatMap((op) => (op.op === 'play' ? [op.id] : [])));
+    const unplayed = new Set(ops.flatMap((q) => { const op = opOf(q); return op?.op === 'play' ? [op.id] : []; }));
     if (unplayed.size > 0) remove(ops, (op) => (op.op === 'play' || 'id' in op) && unplayed.has((op as IdOp).id));
   }
   if (barrier(next)) {
     if (next.op !== 'play' && repeats(ops, next)) return;
-    ops.push(next);
+    ops.push(item);
     return;
   }
   let from = 0;
-  for (let i = ops.length - 1; i >= 0; i--) if (barrier(ops[i]!)) { from = i + 1; break; }
+  for (let i = ops.length - 1; i >= 0; i--) {
+    const op = opOf(ops[i]!);
+    if (!op || barrier(op)) { from = i + 1; break; }
+  }
   let kept = from;
-  for (let i = from; i < ops.length; i++) if (!supersedes(next, ops[i]!)) ops[kept++] = ops[i]!;
+  for (let i = from; i < ops.length; i++) if (!supersedes(next, opOf(ops[i]!)!)) ops[kept++] = ops[i]!;
   ops.length = kept;
-  ops.push(next);
+  ops.push(item);
 }

@@ -1,9 +1,13 @@
 /**
  * One frame in flight at a time: what the page sends when its host asks for a frame, what it
  * holds back while one is out, and what it does when one lands or is lost.
+ *
+ * Animator calls are the one thing a lost frame cannot rebuild from the page's state, so each is numbered as it is
+ * first sent and goes again with every frame until a `drawn` says the worker took it in; the worker skips a number it
+ * already took, so a call whose frame landed and whose answer was lost still runs once.
  */
 import type { FrameWriter, FrameMessage } from './frameWriter';
-import type { AnimationOp, FrameTime, ToWorker } from './protocol';
+import type { AnimationOp, FrameTime, ToWorker, WireAnimation } from './protocol';
 import type { Requests } from './requests';
 import { foldAnimationOp } from './foldAnimationOp';
 import { cloneablePart } from './cloneable';
@@ -11,12 +15,14 @@ import { cloneablePart } from './cloneable';
 export interface FrameSync {
   /** Send the next frame, at `at`, or mark one owed while one is in flight. */
   sync(write: () => FrameMessage, at: FrameTime): void;
-  /** An animator call to send with the next frame, folded into those already waiting (`foldAnimationOp`): a
-   *  stopped frame loop holds one call per run played and not canceled, one per distinct cancel, and between each
-   *  two of those one call per state. */
-  queue(op: AnimationOp): void;
-  /** The next frame says the page's frames are back after time nobody saw. */
-  resume(): void;
+  /** An animator call made at `at`, to send with the next frame, folded into those not yet sent
+   *  (`foldAnimationOp`): a stopped frame loop holds one call per run played and not canceled, one per distinct
+   *  cancel, and between each two of those one call per state. A call already sent is never folded into. */
+  queue(op: AnimationOp, at: FrameTime): void;
+  /** The page's frames came back at `at` after time nobody saw: the calls not yet sent count as made then. */
+  resume(at: FrameTime): void;
+  /** The worker took in every animator call numbered up to `n`. */
+  taken(n: number): void;
 }
 
 export function createFrameSync(hooks: {
@@ -28,8 +34,12 @@ export function createFrameSync(hooks: {
   stopped: () => boolean;
 }): FrameSync {
   const { frames, acks, post, due, warn, stopped } = hooks;
-  const ops: AnimationOp[] = [];
-  let resumed = false;
+  /** Calls not yet sent, which a later call may fold. */
+  const unsent: { op: AnimationOp; at: FrameTime }[] = [];
+  let resumedAt: FrameTime | null = null;
+  /** Calls sent and not yet taken in, oldest first. */
+  const sent: WireAnimation[] = [];
+  let numbered = 0;
   let inFlight = false;
   let owed = false;
 
@@ -57,11 +67,8 @@ export function createFrameSync(hooks: {
         ask(kept);
       }
     } catch (e) {
-      // Nothing of the frame arrived, so the next carries everything, and the animator calls go
-      // with it.
+      // Nothing of the frame arrived, so the next carries everything, the animator calls among it.
       frames.lost();
-      if (msg.animations) ops.unshift(...msg.animations);
-      if (msg.resumed) resumed = true;
       warn('a frame could not be sent:', e);
       due();
       return;
@@ -74,12 +81,22 @@ export function createFrameSync(hooks: {
       if (inFlight) { owed = true; return; }
       const msg = write();
       msg.at = at;
-      if (resumed) msg.resumed = true;
-      resumed = false;
-      if (ops.length > 0) msg.animations = ops.splice(0);
+      if (resumedAt) sent.push({ n: ++numbered, at: resumedAt, resumed: true });
+      resumedAt = null;
+      for (const { op, at: made } of unsent) sent.push({ n: ++numbered, at: made, op });
+      unsent.length = 0;
+      if (sent.length > 0) msg.animations = sent.slice();
       send(msg);
     },
-    queue: (op) => { foldAnimationOp(ops, op); },
-    resume: () => { resumed = true; },
+    queue: (op, at) => { foldAnimationOp(unsent, { op, at }); },
+    resume: (at) => {
+      resumedAt = at;
+      for (const q of unsent) q.at = at;
+    },
+    taken: (n) => {
+      let drop = 0;
+      while (drop < sent.length && sent[drop]!.n <= n) drop++;
+      sent.splice(0, drop);
+    },
   };
 }
