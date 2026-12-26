@@ -9494,3 +9494,15 @@ Calls the lanes made without a ruling:
   the page from the camera's world and stores a shape that lands on a layer of another plane in that plane
   (`insertExtentInPlane`; a factory is handed the carried box). Recording the edited layer's id on the ends, which a
   dep would have to turn into a map with a view it may not have, was the alternative.
+- 2026-12-25 (the ruling's direction, editing.actions.insert D49 D60 D42 D69 D55 D66 D33 D63 D43 D32): an insert's
+  move is a transaction. Its frame holds what a move changes (the site, the start unsnapped and snapped, the snap's
+  landings, how far carries moved the shape, the end's offset from the pointer), and a move that is refused or throws
+  puts the session's site, start and snap back at the last accepted frame (the snap's start is re-placed from the
+  frame's unsnapped start), so the next carry goes the whole distance from there. A Space carry moves the last
+  accepted shape with its start, at its size. A behavior's `start` answer during a carry is read as during a resize,
+  relative to the start the carry put down (the behavior is handed that start and the shape at its size), and with no
+  answer the start is where the carry put it: a behavior that shifted the start before the carry and stops answering
+  loses its shift, as it would in a resize frame. Translating the previous frame's shaped start, so an unanswered
+  shift stayed, was the alternative; it made a behavior that answers relative to what it is handed add its shift
+  again on every carry frame. On resume the end's offset from the pointer is the carried end as the snap left it,
+  before the behaviors, less the pointer, and it applies to every later move of the gesture.

@@ -199,8 +199,11 @@ no-ops with no insert in flight.
   and star carry a rotation, so only they turn. The polygon and star tools bind it to Shift+wheel while engaged.
 - **`insert.reposition`**, while held, carries the shape with the pointer instead of resizing it: the start
   moves by the pointer's step, unsnapped, and snaps where it lands, and the container is picked again under the
-  carried site. The end keeps its distance from the start rather than snapping on its own, so the shape keeps its
-  size. Letting go resumes resizing from there. `INSERT_REPOSITION_BINDING` binds it to Space held
+  carried site. The shape is the last accepted one carried with its start, so it keeps its size: the end does not
+  snap, Alt keeps the state it had, a behavior's `start` answer moves the whole shape (unless a target holds the
+  start), and its `current` answer is ignored. An explicit `center` param moves with it. The end's snap landing
+  stays while a carry leaves the shape where it was, and is dropped once it moves. Letting go resumes resizing from
+  the carried end: the end keeps its offset from the pointer, so a resume with no pointer motion changes nothing. `INSERT_REPOSITION_BINDING` binds it to Space held
   while engaged (id `insert.reposition.held`), so Space between drags is left to the hand tool. Every shape
   tool carries it.
 

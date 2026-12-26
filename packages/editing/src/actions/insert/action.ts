@@ -1,18 +1,17 @@
 import type { Action, DragSample, InvocationCtx, OngoingOverlay } from '@weasel-js/routing';
 import { defineAction, resolveParams } from '@weasel-js/routing';
 import type { ModSpec } from '@weasel-js/gestures';
-import { shapeKindInfo, runBehaviorCancel, inPlane, insertLayer, copiesWithin, scenePaintedPoseOf } from '@weasel-js/core';
+import { shapeKindInfo, runBehaviorCancel, inPlane, insertLayer, copiesWithin, scenePaintedPoseOf, finiteFrame } from '@weasel-js/core';
 import { SNAP_ROLE_MODS, SNAP_ROLES } from '@weasel-js/core/engine';
 import { cancelQuietly } from '../../cancelQuietly';
-import { acceptFrame, releaseMoved } from '../endRun';
+import { releaseMoved } from '../endRun';
 import { closeInsert, commitInsert } from './commit';
-import { carryStart, nextFrame } from './frame';
+import { nextFrame, restoreFrame } from './frame';
 import type { InsertLiveGesture } from './live';
 import { insertParams } from './params';
-import { beginInsert, viewPlaneOf } from './session';
+import { beginInsert, viewPlaneOf, type InsertFrame } from './session';
 import { insertKind, insertShape } from './shape';
 import { landedBounds } from './lands';
-import type { InsertPoint } from '@weasel-js/core/engine';
 import type { NodeId } from '@weasel-js/core';
 import { INSERT_GROUP } from '../../actionGroups';
 
@@ -23,6 +22,9 @@ export const INSERT_DRAG_THRESHOLD_PX = 8;
 /** The modifiers an `insert` drag binding lets be held from the press: Alt, which draws from the
  *  center, and the snap roles' keys ({@link SNAP_ROLE_MODS}). */
 export const INSERT_DRAG_MODS: ModSpec = { ...SNAP_ROLE_MODS, alt: 'optional' };
+
+/** What a frame draws and carries, which must stay finite for it to be accepted. */
+const shownBy = (f: InsertFrame): unknown => [f.shaped, f.site, f.rawStart, f.carried, f.offset];
 
 /**
  * Drag-to-insert. The node `kind` is read from `opts.params.kind`.
@@ -69,24 +71,27 @@ export const insertAction: Action = inPlane(defineAction({
       // The press's view, whose `planeOf` maps the plane the insert is drawn in into each layer's.
       const planeLookup = viewPlaneOf(ctx.deps.view);
 
-      // The move the last frame was tried for, accepted or not, and whether one came since the press.
+      // The move the last frame was shaped for, accepted or dropped (one that threw is not), and whether one came
+      // since the press.
       let tried: InvocationCtx = ctx;
       let sampled = false;
+      // A move is a transaction: the frame holds everything it changes, and one dropped or thrown leaves the site,
+      // the start, the snap, and the landings where the last accepted frame put them.
       const step = (moveCtx: InvocationCtx): void => {
         // Where the pointer came back after a release the page never saw is no point of the drag.
         if (moveCtx.unseenRelease === true) return;
-        tried = moveCtx;
         sampled = true;
-        const carried = { to: null as InsertPoint | null };
-        const next = acceptFrame(frame, { gctx: session.gestureCtx, key: 'current' }, moveCtx, () => {
-          if (gesture.repositioning) {
-            carryStart(session, frame.pointer, moveCtx.world, moveCtx);
-            carried.to = { x: moveCtx.world.x, y: moveCtx.world.y };
-          }
-          return nextFrame(session, readers, frame, moveCtx, gesture);
-        }, (f) => f.shaped);
-        // The carry has moved the start even when the frame is dropped, so the pointer it carried to stands.
-        frame = next === frame && carried.to ? { ...frame, pointer: carried.to } : next;
+        const carrying = gesture.repositioning;
+        let next: InsertFrame;
+        try {
+          next = finiteFrame(frame, moveCtx, () => nextFrame(session, readers, frame, moveCtx, gesture), shownBy);
+        } catch (err) {
+          restoreFrame(session, frame, carrying);
+          throw err;
+        }
+        tried = moveCtx;
+        if (next === frame) restoreFrame(session, frame, carrying);
+        frame = next;
       };
 
       return {
@@ -99,9 +104,7 @@ export const insertAction: Action = inPlane(defineAction({
           // sides ticking via ArrowUp mid-drag) reflect in the live preview.
           const resolved = resolveParams(session.opts?.params);
           if (shapeKindInfo(insertKind(resolved))?.insertPreview === false) return null;
-          const { bounds, extras, ends } = insertShape(
-            resolved, frame, frame.points, gesture.userRotation, session.snap.landingAt, session.place.site,
-          );
+          const { bounds, extras, ends } = insertShape(resolved, frame, frame.points, gesture.userRotation, frame.site);
           // Where the shape will land decides the copies it will be drawn in, at the poses painted now.
           const parent = session.place.parent();
           // Each container makes its copies in its own plane, carried here into the one the insert is drawn in.

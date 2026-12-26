@@ -82,20 +82,23 @@ export interface InsertShape {
  *  toggle and not the binding's nominal `originMode`. */
 export function insertShape(
   resolved: Readonly<Partial<InsertParams>> | undefined,
-  frame: Pick<InsertFrame, 'shaped' | 'altHeld'>,
+  /** `carried`: how far carries moved the shape, which an explicit `center` param moves by too. `landings`: the
+   *  snap's landings for the shaped ends. */
+  frame: Pick<InsertFrame, 'shaped' | 'altHeld'> & Partial<Pick<InsertFrame, 'carried' | 'landings'>>,
   points: ReadonlyArray<DragSample> | null,
   userRotation: number,
-  /** The snap's landing for an end at `p` (`SpanSnap.landingAt`). */
-  landingAt?: (p: InsertPoint) => unknown,
   /** The point that picked the container (`InsertEnds.site`). */
   site?: InsertPoint,
 ): InsertShape {
   const mode = effectiveOriginMode(resolved?.['originMode'], frame.altHeld);
   const kind = insertKind(resolved);
   const { start, current: aim } = resolveEndpoints(frame.shaped, kind, mode);
+  const center = resolved?.['center'] as InsertPoint | undefined;
+  const by = frame.carried;
+  const moved = center && by && (by.x !== 0 || by.y !== 0) ? { center: { x: center.x + by.x, y: center.y + by.y } } : {};
   // A minimum grows the extent only: a radial shape still turns the way the pointer went.
   const extras = buildExtras(
-    { ...(resolved ?? {}), originMode: mode },
+    { ...(resolved ?? {}), ...moved, originMode: mode },
     start.x, start.y, aim.x, aim.y,
     points,
   );
@@ -114,7 +117,9 @@ export function insertShape(
   if (style) (extras as { style?: InsertStyle }).style = style;
   // A from-center line's drag starts at its center, not at the end mirrored from the pointer.
   const from = frame.shaped.start;
-  const landings = landingAt && endLandings(landingAt(from), landingAt(current));
+  const got = frame.landings;
+  const sameAs = (p: InsertPoint, q: InsertPoint) => p.x === q.x && p.y === q.y;
+  const landings = got && endLandings(got.start, sameAs(current, frame.shaped.current) ? got.end : undefined);
   const drag: InsertEnds = {
     start: { x: from.x, y: from.y },
     end: { x: current.x, y: current.y },

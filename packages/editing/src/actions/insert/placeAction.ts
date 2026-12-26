@@ -89,9 +89,12 @@ export const placeAction: Action = inPlane(defineAction({
         const landing = out?.landing;
         const { bounds, extras, ends } = insertShape(
           binding,
-          { shaped: { start: at, current: { x: at.x + size.width / 2, y: at.y + size.height / 2 } }, altHeld: false },
+          {
+            shaped: { start: at, current: { x: at.x + size.width / 2, y: at.y + size.height / 2 } },
+            altHeld: false,
+            ...(landing !== undefined ? { landings: { start: landing } } : {}),
+          },
           null, 0,
-          (p) => (p === at ? landing : undefined),
           { x, y },
         );
         fitRadialExtras(extras, size);

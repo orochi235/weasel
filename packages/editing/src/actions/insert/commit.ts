@@ -37,7 +37,7 @@ export interface InsertCommitOptions {
  *  trail as the release left it. */
 export function commitInsert(
   session: InsertSession,
-  frame: Pick<InsertFrame, 'shaped' | 'altHeld'>,
+  frame: Pick<InsertFrame, 'shaped' | 'altHeld'> & Partial<Pick<InsertFrame, 'carried' | 'landings' | 'site'>>,
   points: ReadonlyArray<DragSample> | null,
   userRotation: number,
   { told, parent }: InsertCommitOptions = {},
@@ -62,7 +62,7 @@ export function commitInsert(
   }
 
   // The dep judges whether the shape is worth a node: a 3D host sizes its own footprint from the ends.
-  const { bounds, extras, ends } = insertShape(resolved, frame, points, userRotation, session.snap.landingAt, session.place.site);
+  const { bounds, extras, ends } = insertShape(resolved, frame, points, userRotation, frame.site ?? session.place.site);
 
   const plane = session.plane();
   const pinned = { ...ends, ...(plane ? { plane } : {}), ...(parent === undefined ? {} : { parent }) };
