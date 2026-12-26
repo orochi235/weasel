@@ -1,5 +1,5 @@
 ---
-'@weasel-js/routing': minor
+'@weasel-js/routing': major
 ---
 
 A keymap opened by a pointer press stays open for the next input instead of closing, or running its click, on the press's own release

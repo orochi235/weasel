@@ -1,5 +1,5 @@
 ---
-'@weasel-js/routing': patch
+'@weasel-js/routing': major
 ---
 
 `captureGesture` captures a touch drag on a scrollable page instead of letting the browser scroll

@@ -1,5 +1,5 @@
 ---
-'@weasel-js/routing': patch
+'@weasel-js/routing': major
 ---
 
 `describeGesture` names a modifier once when a spec asks for it both as `mod` and by its own name: `Ctrl-click`, not `Ctrl-Ctrl-click`

@@ -1,5 +1,5 @@
 ---
-'@weasel-js/routing': patch
+'@weasel-js/routing': major
 ---
 
 The hint of an open keymap lists its current bindings and label after the keymap is redefined, as routing runs them
