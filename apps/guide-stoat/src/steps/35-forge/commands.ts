@@ -21,6 +21,8 @@ export function zoomLimitsOf(
   placed: DocPages['placed'], canvasSize: { width: number; height: number },
 ): { min: number; max: number } {
   let { min, max } = ZOOM_RANGE;
+  // A canvas not yet measured fits nothing, and the frame fits no page in it either.
+  if (!(canvasSize.width > 0 && canvasSize.height > 0)) return { min, max };
   for (const page of placed) {
     const fit = fitViewToBounds(page, canvasSize, HOME_VIEW, { padding: FIT_PADDING });
     if (fit === null) continue;
