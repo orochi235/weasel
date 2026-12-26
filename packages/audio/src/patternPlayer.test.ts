@@ -250,6 +250,29 @@ describe('createPatternPlayer', () => {
     expect(pitches).toEqual([220, 330]);
   });
 
+  it('plays an event mutated after setEvents at the step it had when set, until it is set again', async () => {
+    const { engine, run, starts } = await harness();
+    const player = createPatternPlayer(engine, { tempo: 120, length: 4, loop: false });
+    const note = { step: 0, pitch: 220 };
+    player.setEvents([note], 4);
+    player.start(0);
+    // Edited ahead of a setEvents that never comes: the booked copy keeps step 0.
+    note.step = 2;
+    await run(600);
+    expect(starts()).toEqual([0]);
+  });
+
+  it('copies the events it is created with', async () => {
+    const { engine, run, starts } = await harness();
+    const note = { step: 1, pitch: 220 };
+    const player = createPatternPlayer(engine, { tempo: 120, events: [note] });
+    note.step = 7;
+    player.start(0);
+    await run(300);
+    // Still on step 1 (125 ms), and the default length came from the copy too.
+    expect(starts()).toEqual([125]);
+  });
+
   it('skips steps it slept through, in phase, rather than playing them in a burst', async () => {
     const { ctx, engine, run, starts } = await harness();
     createPatternPlayer(engine, {

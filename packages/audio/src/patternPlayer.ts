@@ -57,6 +57,7 @@ export interface PatternPlayerOptions {
   tempo: number;
   /** Steps per beat, a whole number. Default 4, so a step is a sixteenth note in 4/4. */
   stepsPerBeat?: number;
+  /** Copied (shallowly), as `setEvents` copies them: editing an event afterwards changes nothing. */
   events?: readonly PatternEvent[];
   /** Steps in one pass, a whole number. Default: through the last event, rounded up to a whole
    *  beat. */
@@ -97,7 +98,9 @@ export interface PatternPlayer {
    *  number that is not finite, keeping the detune it had. */
   setDetune(detune: PatternDetune): void;
   /** Takes effect from the next step not yet booked. Throws a `RangeError` on an
-   *  event whose step is not finite, keeping the events it had. */
+   *  event whose step is not finite, keeping the events it had. Each event is
+   *  copied (shallowly), so editing one afterwards changes nothing until it is
+   *  passed here again. */
   setEvents(events: readonly PatternEvent[], length?: number): void;
 }
 
@@ -142,7 +145,8 @@ export function checkEventSteps(events: readonly PatternEvent[]): void {
   }
 }
 
-/** `events` under the step each starts in. Throws on an event whose step is not finite. */
+/** `events` under the step each starts in. Throws on an event whose step is not finite. The events are the player's
+ *  own copies, so the step an event is filed under and the step it is played at are read from one object. */
 function eventsByStep(events: readonly PatternEvent[]): Map<number, PatternEvent[]> {
   checkEventSteps(events);
   const byStep = new Map<number, PatternEvent[]>();
@@ -242,8 +246,9 @@ export function createPatternPlayer(engine: AudioEngine, opts: PatternPlayerOpti
   let byStep = new Map<number, PatternEvent[]>();
   const setEvents = (events: readonly PatternEvent[], len?: number): void => {
     if (len !== undefined) checkSteps('length', len);
-    byStep = eventsByStep(events);
-    length = len ?? patternLength(events, stepsPerBeat);
+    const own = events.map((e) => ({ ...e }));
+    byStep = eventsByStep(own);
+    length = len ?? patternLength(own, stepsPerBeat);
   };
   setEvents(opts.events ?? [], opts.length);
 
