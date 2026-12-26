@@ -38,7 +38,7 @@ export interface Offender {
  */
 export const ALLOWED: Record<string, Record<string, string>> = {
   'packages/labkit/src/theme/base.less': { '.lk-root': "a lab's page root" },
-  'packages/theme/src/fonts.css': { ':where([data-wzl-theme])': "a themed subtree's root, in the kit's opt-in typography" },
+  'packages/theme/src/fonts.css': { ':where([data-wzl-theme], [data-wzl-mode], [data-wzl-density])': "a themed subtree's root, or one stamping a built-in axis, in the kit's opt-in typography" },
   'packages/forge/src/frame/index/index.css': {
     '.fg-index': "the root of forge's index page",
     '.fg-index__description': 'the index page sets its prose in the body face',
@@ -80,9 +80,26 @@ export function isRoleFamily(family: string): boolean {
 const isAppFamily = (family: string) =>
   family.startsWith('var(') && [...family.matchAll(/var\(\s*(--[\w-]+)/g)].every((m) => ROLE.test(m[1]!) || BASE.test(m[1]!));
 
+/** A selector list's selectors: split at its own commas, not those inside `:where(…)` or `:is(…)`. */
+function selectorList(list: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let from = 0;
+  for (let i = 0; i < list.length; i++) {
+    if (list[i] === '(') depth++;
+    else if (list[i] === ')') depth--;
+    else if (list[i] === ',' && depth === 0) {
+      out.push(list.slice(from, i).trim());
+      from = i + 1;
+    }
+  }
+  out.push(list.slice(from).trim());
+  return out;
+}
+
 const isAllowed = (file: string, selectors: readonly string[]) => {
   const own = selectors[selectors.length - 1] ?? '';
-  return own.split(',').map((s) => s.trim()).every((s) => DOC_ROOT.test(s) || Object.hasOwn(ALLOWED[file] ?? {}, s));
+  return selectorList(own).every((s) => DOC_ROOT.test(s) || Object.hasOwn(ALLOWED[file] ?? {}, s));
 };
 
 export function offenders(file: string, source: string): Offender[] {

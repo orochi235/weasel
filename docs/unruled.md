@@ -2419,6 +2419,11 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   and unit, its kind taken from that `value`. A hook with one fallback still pins nothing when held at it, compared
   in the leaf's own form, but only where the base theme leaves the hook at it too. The alternative was showing the
   per-read values from the description. `check:token-reads` holds every other hook's reads to its value.
+- 2026-12-26 (scour theme_1 D32, the ruling's direction): `fonts.css` declares `font-family` and `font-weight` again
+  on an element stamping only `data-wzl-mode` or `data-wzl-density`, as on a `data-wzl-theme` root, at no specificity,
+  so an axis-only element sets its text in the face and weight its tokens hold there. The cost: an axis-only element
+  inside a container with a consumer's own face goes back to the kit's face, as a `data-wzl-theme` element already
+  did. The file names only the built-in axes; a theme varying its font along its own axis needs the same rule.
 - 2026-11-22 (my call, audit round 67): a `Bar` along a curve draws no `framed` strip and does not `wrap`; it warns
   when given either rather than drawing a strip along the curve. A `framed="status"` bar there is still a `<footer>`.
 - 2026-11-23 (my call, audit round 79): in the theme editor, editing a token whose own pin varies by an axis the

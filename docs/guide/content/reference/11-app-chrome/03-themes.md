@@ -474,7 +474,7 @@ the pair. `npm run check:numeric` holds every stylesheet to that.
 | `capText.module.css` | `.capText`: `text-box: trim-both cap alphabetic`, so a centered label's capitals sit on the control's middle. |
 | `inherited.module.css` | `.inherited`: a value in effect but not chosen here, drawn in the secondary accent rather than dimmed. It remaps every accent token, since each resolves where it is declared. |
 | `sizer.module.css` | `.sizer`: holds a box at the width of the widest of its children, each an invisible candidate stacked in one grid cell. |
-| `fonts.css` | `faces.css` plus the document font: `:root`, and any `[data-wzl-theme]` root at no specificity, set in `--wzl-font-ui` at `--wzl-font-weight-normal`. |
+| `fonts.css` | `faces.css` plus the document font: `:root`, and at no specificity any `[data-wzl-theme]` root or element stamping `data-wzl-mode` or `data-wzl-density`, set in `--wzl-font-ui` at `--wzl-font-weight-normal`. A theme varying its font along an axis of its own needs the same rule for that axis's attribute. |
 | `faces.css` | The `@font-face` rules alone: Oswald, Oswald Tabular, and Inter, served from the package. |
 
 Without `fonts.css` the token stacks fall back to `system-ui`; nothing is fetched from a third-party host either
