@@ -2,6 +2,7 @@ import type { Point } from '../paths/cubicMath';
 import { DEG_TO_RAD, wrapPositive } from '../angle';
 import { clamp } from '../scalar';
 import type { TrackAtOptions, TrackNearest, TrackShape, TrackStation } from './shape';
+import { withBend } from './bend';
 
 /** An axis-aligned elliptical arc track. `start` and `end` are directions seen from the center, in degrees clockwise
  *  from 12 o'clock on a y-down plane, as an arc's are; equal `start` and `end` is the whole ellipse. */
@@ -194,5 +195,10 @@ export function ellipseShape(input: EllipseTrackSpec): EllipseTrackShape {
     },
   };
   Object.defineProperty(shape, 'ellipse', { value: spec, enumerable: false });
-  return shape as EllipseTrackShape;
+  // It bends away from its normal, by one over its radius of curvature (a²cos²t + b²sin²t)^(3/2) / ab.
+  const bend = (f: number): number => {
+    const t = (e.t0 + sign * offsetAt(raw === 0 && (f < 0 || f > 1) ? wrapPositive(f, 1) : f)) * DEG_TO_RAD;
+    return -(a * b) / Math.hypot(a * Math.cos(t), b * Math.sin(t)) ** 3;
+  };
+  return withBend(shape as EllipseTrackShape, a > 0 && b > 0 ? bend : undefined);
 }

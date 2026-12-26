@@ -179,3 +179,44 @@ describe('shiftTrack at corners', () => {
     expect(ring.closed).toBe(true);
   });
 });
+
+describe('shiftTrack exactly at a center of curvature', () => {
+  /** The radius of curvature of an ellipse of radii a by b at the point seen `deg` clockwise from 12 o'clock. */
+  const radiusAt = (a: number, b: number, deg: number) => {
+    const r = (deg * Math.PI) / 180;
+    const t = Math.atan2(b * Math.sin(r), a * Math.cos(r));
+    return Math.hypot(a * Math.cos(t), b * Math.sin(t)) ** 3 / (a * b);
+  };
+
+  test('an ellipse whose sweep holds its tight vertex folds once the shift reaches b² / a there', () => {
+    // 30 to 150 o'clock-degrees passes 3 o'clock, where the radius of curvature is 50² / 100 = 25.
+    const e = ellipseShape({ center, radiusX: 100, radiusY: 50, start: 30, end: 150 });
+    expect(shiftTrack(e, -24.99)).not.toBeNull();
+    expect(shiftTrack(e, -25)).toBeNull();
+    expect(shiftTrack(e, -25.01)).toBeNull();
+  });
+
+  test('the upper half of an ellipse folds at its ends, exactly at b² / a', () => {
+    const e = ellipseShape({ center, radiusX: 100, radiusY: 50, start: 270, end: 90 });
+    expect(shiftTrack(e, -24.99)).not.toBeNull();
+    expect(shiftTrack(e, -25)).toBeNull();
+  });
+
+  test('an ellipse whose sweep misses its tight vertex folds at the tighter of its ends', () => {
+    const e = ellipseShape({ center, radiusX: 100, radiusY: 50, start: 300, end: 60 });
+    const r = radiusAt(100, 50, 60);
+    expect(r).toBeGreaterThan(25);
+    expect(shiftTrack(e, -r * (1 - 1e-6))).not.toBeNull();
+    expect(shiftTrack(e, -r)).toBeNull();
+    expect(shiftTrack(e, -r * (1 + 1e-6))).toBeNull();
+  });
+
+  test('a path is held to the radius of curvature of its own curves', () => {
+    // A quadratic from (0,0) with its control at (50,-50) to (100,0): tightest at its apex, where the radius is 50.
+    const q = pathShape(pathFromD('M0 0 Q50 -50 100 0'))!;
+    expect(shiftTrack(q, -49.99)).not.toBeNull();
+    expect(shiftTrack(q, -50)).toBeNull();
+    // Outward it bends away from the shift, and never folds.
+    expect(shiftTrack(q, 500)).not.toBeNull();
+  });
+});

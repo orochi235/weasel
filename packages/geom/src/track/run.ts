@@ -11,6 +11,7 @@ import type {
 } from './shape';
 import { RAD_TO_DEG } from '../angle';
 import { nearestInStretch } from './slice';
+import { bendOf, withBend } from './bend';
 
 /** A station as a run places an item: `normal` is the item's up after any flip, `tangent` its reading direction,
  *  `angle` the CSS rotation in degrees that tips an upright item to the place (0 = upright, clockwise positive, in
@@ -136,7 +137,9 @@ export function trackRun(shape: TrackShape, from = 0, to = 1, options: TrackRunO
     return foot.side ? { ...result, side: swap(foot.side) } : result;
   };
 
-  return {
+  const bend = bendOf(shape);
+  // Read against the flipped normal, a bend toward the shape's normal is away from the run's.
+  return withBend<TrackRun>({
     kind: shape.kind,
     length: shape.length * Math.abs(span),
     closed,
@@ -152,5 +155,5 @@ export function trackRun(shape: TrackShape, from = 0, to = 1, options: TrackRunO
     at,
     toShape,
     nearest,
-  };
+  }, bend && ((g) => sgn * bend(toShape(g))));
 }

@@ -2,6 +2,7 @@ import { DEG_TO_RAD } from '../angle';
 import { clamp, lerp } from '../scalar';
 import { arcShape, type ArcTrackShape } from './arc';
 import { ellipseShape, type EllipseTrackShape } from './ellipse';
+import { bendOf, withBend } from './bend';
 import { lineShape, type TrackLiftSide, type TrackNearest, type TrackShape } from './shape';
 
 /** The direction of `p` seen from `c`, in degrees clockwise from 12 o'clock on a y-down plane. */
@@ -28,7 +29,8 @@ export function trackSlice(shape: TrackShape, from: number, to: number): TrackSh
     list?.filter(({ f }) => lo < f && f < hi).map((entry) => ({ ...entry, f: (entry.f - lo) / span }));
   const lifts = inside(shape.lifts);
   const corners = inside(shape.corners);
-  return {
+  const bend = bendOf(shape);
+  return withBend<TrackShape>({
     kind: shape.kind,
     length: shape.length * span,
     closed: false,
@@ -49,7 +51,7 @@ export function trackSlice(shape: TrackShape, from: number, to: number): TrackSh
       const foot = options?.open ? shape.nearest(p, { open: true, about: lo + (options.about ?? 0.5) * span }) : bounded;
       return { ...foot, f: (foot.f - lo) / span, distance: bounded.distance };
     },
-  };
+  }, bend && ((g) => bend(lerp(lo, hi, g))));
 }
 
 /** The direction from an ellipse's center, radii `rx` by `ry`, to the point whose normal is `n`, as `seen` reads it. Read

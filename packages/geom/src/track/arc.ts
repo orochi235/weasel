@@ -2,6 +2,7 @@ import type { Point } from '../paths/cubicMath';
 import { DEG_TO_RAD, wrapPositive } from '../angle';
 import { clamp } from '../scalar';
 import type { TrackAtOptions, TrackShape, TrackStation } from './shape';
+import { withBend } from './bend';
 
 /** An arc track: degrees clockwise from 12 o'clock on a y-down plane. Equal `start` and `end` is a whole circle. */
 export interface ArcTrackSpec {
@@ -61,5 +62,6 @@ export function arcShape(input: ArcTrackSpec): ArcTrackShape {
     },
   };
   Object.defineProperty(shape, 'arc', { value: spec, enumerable: false });
-  return shape as ArcTrackShape;
+  // It bends away from its normal, by one over its radius everywhere.
+  return withBend(shape as ArcTrackShape, radius > 0 ? () => -1 / radius : undefined);
 }

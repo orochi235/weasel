@@ -5,6 +5,7 @@ import { measurePath } from '../paths/pathMeasure';
 import { clamp } from '../scalar';
 import type { TrackShape, TrackStation } from './shape';
 import { wrapPositive } from '../angle';
+import { pathBendAt, withBend } from './bend';
 
 /** A track shape that remembers the path it was built from, so path data can be drawn as the path itself. */
 export type PathTrackShape = TrackShape & { readonly path: Path };
@@ -65,5 +66,6 @@ export function pathShape(path: Path, options: { flattenTolerance?: number } = {
     },
   };
   Object.defineProperty(shape, 'path', { value: path, enumerable: false });
-  return shape as PathTrackShape;
+  const bend = (f: number): number => pathBendAt(path, (closed && (f < 0 || f > 1) ? wrapPositive(f, 1) : f) * length);
+  return withBend(shape as PathTrackShape, length > 0 ? bend : undefined);
 }

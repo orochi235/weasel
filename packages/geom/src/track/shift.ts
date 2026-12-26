@@ -3,6 +3,7 @@ import { clamp, lerp } from '../scalar';
 import type { TrackAtOptions, TrackCorner, TrackNearestOptions, TrackShape, TrackStation } from './shape';
 
 import { nearestWithin } from './slice';
+import { bendOf, peakBend, reachesCenter, withBend } from './bend';
 
 const SAMPLES = 256;
 
@@ -100,6 +101,10 @@ export function shiftTrack(shape: TrackShape, shift: number): TrackShape | null 
     table.push(table.at(-1)! + Math.hypot(step.x, step.y));
   });
   if (!regular) return null;
+  // The chord test misses a station that only stops, where the shift meets the radius of curvature exactly; a shape
+  // that knows its curvature is held to that radius itself, at the samples and the sharpest bend between them.
+  const bend = bendOf(shape);
+  if (bend && shape.length > 0 && reachesCenter(peakBend(bend, fractions, shift))) return null;
   const length = table[last]!;
   const startRatio = table[1]! > 0 ? fractions[1]! / table[1]! : 1 / shape.length;
   const endRatio = table[last]! > table[last - 1]! ? (1 - fractions[last - 1]!) / (table[last]! - table[last - 1]!) : 1 / shape.length;
@@ -182,7 +187,11 @@ export function shiftTrack(shape: TrackShape, shift: number): TrackShape | null 
       return { ...open, f: fromBase(open.f), distance: bounded.distance };
     },
   };
-  return shifted;
+  // Shifted along the normal, a bend k toward it becomes k / (1 - shift k): the center of curvature is that much nearer.
+  return withBend(shifted, bend && ((f) => {
+    const k = bend(toBase(f));
+    return k / (1 - shift * k);
+  }));
 }
 
 function interpolateTable(keys: readonly number[], values: readonly number[], key: number): number {
