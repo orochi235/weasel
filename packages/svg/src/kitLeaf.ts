@@ -164,7 +164,7 @@ function leafOnOutline(outline: Path, data: Pick<SvgKitLeafData, 'fill' | 'strok
     // the canvas does.
     const back = invert(frame)!;
     const inFrame = (p: SvgPaint): SvgPaint => (!heldStill(p) ? p
-      : p.kind === 'gradient' && HOLDABLE.has(p.paint.kind) ? { ...p, held: back } : paintThroughMatrix(p, back));
+      : p.kind === 'gradient' && HOLDABLE.has(p.paint.kind ?? '') ? { ...p, held: back } : paintThroughMatrix(p, back));
     return withFrame({
       ...node, path: stroke?.trim ? asPolygonPath(node.path) : node.path, fill: inFrame(node.fill),
       ...(stroke ? { stroke: { ...stroke, paint: inFrame(stroke.paint) } } : {}),

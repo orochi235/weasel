@@ -6,7 +6,7 @@ import { sampleTrack, type Clip, type ClipSampledTrack, type SampledTrack } from
 import { boundsOfPath, identity, multiply, rotatePathAbout, transformPath, type Affine, type Path, type Rect } from '@weasel-js/geom';
 import { dashPattern, tryParseColor } from '@weasel-js/paint';
 import { lossesOf } from '@weasel-js/registry';
-import { framedContentOf, svgBoundsOf, type SvgGroupNode, type SvgNode, type SvgPaint, type SvgPathNode, type SvgStroke } from '@weasel-js/svg';
+import { framedContentOf, settledPaint, svgBoundsOf, type SvgGroupNode, type SvgNode, type SvgPaint, type SvgPathNode, type SvgStroke } from '@weasel-js/svg';
 import {
   createWarnOnce, nodeKindsIn, pathsIn, planClip, strokeLossWarning, strokelessTrimWarning, trimEdgesOf, trimsByLength, uniformScaleOf, type Frame, type PlannedTrack,
   type Warn,
@@ -91,7 +91,10 @@ function leavesOf(nodes: readonly SvgNode[], warn: Warn, ctm: Affine = identity(
     const content = framedContentOf(node);
     if (content) {
       const { frame, ...rest } = node;
-      return leafOf({ ...rest, ...content }, multiply(ctm, frame!), opacity);
+      // A layer has no transform of a gradient's own, so one held in the document's space is placed in the frame.
+      const fill = settledPaint(content.fill);
+      const stroke = content.stroke && { ...content.stroke, paint: settledPaint(content.stroke.paint) };
+      return leafOf({ ...rest, ...content, fill, ...(stroke ? { stroke } : {}) }, multiply(ctm, frame!), opacity);
     }
     return leafOf(node, ctm, opacity);
   });

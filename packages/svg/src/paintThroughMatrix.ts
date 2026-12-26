@@ -133,7 +133,7 @@ export function settledPaint(paint: SvgPaint, onWarn?: (message: string) => void
  *  still held, at the identity, where the element is `framed`, since those are then the document's. */
 export function heldIn(paint: SvgPaint, framed: boolean): SvgPaint {
   if (paint.kind !== 'gradient' || !paint.held) return paint;
-  const placed = settledPaint(paint);
+  const placed = settledPaint(paint) as Extract<SvgPaint, { kind: 'gradient' }>;
   return framed ? { ...placed, held: IDENTITY_MATRIX } : placed;
 }
 

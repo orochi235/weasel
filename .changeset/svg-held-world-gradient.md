@@ -10,6 +10,7 @@ out as ellipses where the canvas draws circles. The path now holds the gradient 
 writes the frame's inverse as the gradient's `gradientTransform`, on a def marked `wzl:held`, so the element's
 transform undoes it exactly. Reading such a def neither warns about the transform nor stretches the paint, and a
 scene reads it back as the `'world'` gradient it was. The same gradient under two different frames gets a def for
-each. `SvgPaint`'s gradient arm gains an optional `held` matrix saying so.
+each. `SvgPaint`'s gradient arm gains an optional `held` matrix saying so, and `settledPaint(paint)` places such a
+gradient in its element's own coordinates for a reader with no gradient transform of its own.
 
 <!-- entry: fix api data visual -->
