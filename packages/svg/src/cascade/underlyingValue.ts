@@ -1,12 +1,12 @@
 /** The value an animated property shows where no animation sets it, as an animation reads it. */
 import { getOwn } from '@weasel-js/registry';
-import { declaredOf, keepsParent, resolveCurrentColor } from './cascade';
+import { declaredOf, resolveCurrentColor } from './cascade';
 import { geometryAttribute } from '../cssAnimation/cssGeometry';
 import { CSS_GEOMETRY } from '../properties/geometryProperties';
 import { lengthAxisOf, shapeGeometry } from '../read/lowerLeaf';
 import { CSS_WIDE_KEYWORDS, PROPERTIES, type InheritedPropertyName } from '../properties/properties';
 import { autoRadii, parsePoints } from '../read/shapes';
-import { styleAt } from './styleAt';
+import { inheritedFrom, styleAt } from './styleAt';
 import { tagOf } from '../read/svgTag';
 import { instanceParentOf } from './useInstances';
 
@@ -38,15 +38,6 @@ function inheritedValueOf(el: Element, prop: InheritedPropertyName): string | nu
   return styleAt(el)[prop] ?? getOwn(INITIAL, prop) ?? null;
 }
 
-/** What `el` says of `prop`, a CSS-wide keyword as it is written. */
-function saidOf(el: Element, prop: string, cascaded: boolean): string | null {
-  const declared = declaredOf(el, prop);
-  if (cascaded) return declared;
-  const geometry = lengthAxisOf(tagOf(el), prop) !== undefined || getOwn(CSS_GEOMETRY, tagOf(el))?.includes(prop) === true;
-  const wide = declared !== null && CSS_WIDE_KEYWORDS.has(declared.trim().toLowerCase());
-  return geometry && !wide ? geometryAttribute(el, prop) : declared ?? el.getAttribute(prop);
-}
-
 /** The length shape `el` is drawn with for `prop`, in user units. */
 function drawnLength(el: Element, prop: string): string {
   const g = shapeGeometry(el, tagOf(el), () => {});
@@ -56,13 +47,15 @@ function drawnLength(el: Element, prop: string): string {
 
 /** A property that does not inherit unless set to `inherit`; `cascaded` where the cascade, not the attribute, has its value. */
 function ownValueOf(el: Element, prop: string, cascaded: boolean): string | null {
-  for (let at: Element | null = el; at;) {
-    const own = saidOf(at, prop, cascaded);
+  const initial = getOwn(INITIAL, prop) ?? null;
+  if (lengthAxisOf(tagOf(el), prop) !== undefined) return drawnLength(el, prop);
+  if (getOwn(CSS_GEOMETRY, tagOf(el))?.includes(prop) === true) return geometryAttribute(el, prop) ?? initial;
+  for (let at: Element | null = el; at; at = instanceParentOf(at)) {
+    const own = declaredOf(at, prop) ?? (cascaded ? null : at.getAttribute(prop));
     const word = own?.trim().toLowerCase();
-    if (at === el && word !== 'inherit' && lengthAxisOf(tagOf(el), prop) !== undefined) return drawnLength(el, prop);
-    if (own !== null && !keepsParent(own)) return word === 'initial' ? (getOwn(INITIAL, prop) ?? null) : own;
-    if (word !== 'inherit') break;
-    at = instanceParentOf(at);
+    if (word === 'inherit') continue;
+    if (own === null || CSS_WIDE_KEYWORDS.has(word!)) return initial;
+    return at === el ? own : inheritedFrom(at, own);
   }
-  return getOwn(INITIAL, prop) ?? null;
+  return initial;
 }

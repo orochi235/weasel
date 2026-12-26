@@ -11,6 +11,7 @@ const only = <N extends SvgNode>(body: string): N => {
   expect(nodes).toHaveLength(1);
   return nodes[0] as N;
 };
+const boxOfFirst = (body: string) => boundsOfPath((only<SvgGroupNode>(body).children[0] as SvgPathNode).path);
 const boxOf = (body: string) => boundsOfPath(only<SvgPathNode>(body).path);
 
 describe('a shape sized and placed in CSS', () => {
@@ -35,6 +36,15 @@ describe('a shape sized and placed in CSS', () => {
     expect(rect('', 'transform:revert')).toMatchObject({ x: 5 });
     expect(rect('', 'x:9px;x:revert-layer;transform:revert-layer')).toMatchObject({ x: 25 });
     expect(rect('@layer a { rect { x: revert; transform: revert } } @layer b { rect { x: 9px; x: revert-layer; transform: revert-layer } }')).toMatchObject({ x: 0 });
+  });
+
+  it('takes its parent\'s value under inherit', () => {
+    const shape = (g: string, own: string) => boxOfFirst(`<g ${g}><rect x="3" width="5" height="10" ${own}/></g>`);
+    expect(shape('style="x: 40px"', 'style="x: inherit"')).toMatchObject({ x: 40 });
+    expect(shape('style="x: 2em" font-size="20"', 'font-size="5" style="x: inherit"')).toMatchObject({ x: 40 });
+    expect(shape('style="x: 10%"', 'style="x: inherit"')).toMatchObject({ x: 10 });
+    expect(shape('', 'style="x: inherit"')).toMatchObject({ x: 0 });
+    expect(shape('style="transform: translate(4px)"', 'style="transform: inherit"')).toMatchObject({ x: 11 });
   });
 
   it('reads a transform, about its origin, in place of the attribute', () => {
