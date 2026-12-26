@@ -155,10 +155,12 @@ export function admitSlot(voice: LiveVoice): void {
   replan(voice.slots);
 }
 
-/** The processor did not carry out `voice`'s cut, its thief having started already: it plays on. */
-export function readmitSlot(voice: LiveVoice): void {
-  if (!voice.source || voice.source.ended || !voice.cut) return;
-  voice.cut = null;
+/** The processor did not carry out `voice`'s cut by `by` at `at` (context seconds), its thief having started
+ *  already: it plays on. An answer about a cut since replaced changes nothing: the processor holds the newer one. */
+export function readmitSlot(voice: LiveVoice, answer: { by: number; at: number }): void {
+  const sent = voice.written.cut;
+  if (!voice.source || voice.source.ended || !sent || sent.by.id !== answer.by || sent.at / 1000 !== answer.at) return;
+  if (sameCut(voice.cut, sent)) voice.cut = null;
   // The processor never applied it, so there is nothing to withdraw.
   voice.written.cut = null;
   settle(voice);

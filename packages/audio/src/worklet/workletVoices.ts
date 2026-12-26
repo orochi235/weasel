@@ -28,8 +28,8 @@ export interface WorkletVoicesDeps {
   steal: StealPolicy;
   /** The processor started `voice` past the limit. */
   over(voice: LiveVoice): void;
-  /** The processor did not carry out a steal of `voice`. */
-  kept(voice: LiveVoice): void;
+  /** The processor did not carry out the steal of `voice` by voice `by` at `at`, context seconds. */
+  kept(voice: LiveVoice, cut: { by: number; at: number }): void;
   /** Drop `voice`, booked and not yet due, as `'failed'`: its bus's processor is gone. */
   fail(voice: LiveVoice): void;
 }
@@ -130,14 +130,14 @@ export function createWorkletVoices(ctx: BaseAudioContext, deps: WorkletVoicesDe
       });
       const booked: Bus['booked'] = new Map();
       node.port.onmessage = (e: MessageEvent<FromProcessor>) => {
-        const { kind, id } = e.data;
-        const entry = booked.get(id);
+        const { data } = e;
+        const entry = booked.get(data.id);
         if (!entry) return;
-        if (kind === 'over') deps.over(entry.voice);
-        else if (kind === 'kept') deps.kept(entry.voice);
+        if (data.kind === 'over') deps.over(entry.voice);
+        else if (data.kind === 'kept') deps.kept(entry.voice, data);
         else {
-          booked.delete(id);
-          entry.source.end(e.data.unheard === true);
+          booked.delete(data.id);
+          entry.source.end(data.unheard === true);
         }
       };
       try {

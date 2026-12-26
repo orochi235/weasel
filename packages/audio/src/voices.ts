@@ -23,8 +23,8 @@ export interface Voices {
   respatialize(): void;
   /** A voice processor started `voice` past its bus's limit: stop a node voice to make up for it. */
   over(voice: LiveVoice): void;
-  /** A voice processor did not carry out the steal of `voice`. */
-  kept(voice: LiveVoice): void;
+  /** A voice processor did not carry out the steal of `voice` by voice `by` at `at`, context seconds. */
+  kept(voice: LiveVoice, cut: { by: number; at: number }): void;
   /** Drop `voice` as `'failed'`: what was to play it is gone. */
   fail(voice: LiveVoice): void;
 }

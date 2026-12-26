@@ -186,9 +186,21 @@ describe('createVoiceMixer', () => {
     for (const id of [1, 2]) mixer.receive(note({ id, patch: held }), 0);
     mixer.receive(note({ id: 3, at: 1, patch: held }), 0);
     run(mixer, 1);
-    expect(mixer.receive({ kind: 'cut', id: 1, at: 0, by: 2 }, BLOCK)).toEqual({ kind: 'kept', id: 1 });
+    expect(mixer.receive({ kind: 'cut', id: 1, at: 0, by: 2 }, BLOCK)).toEqual({ kind: 'kept', id: 1, by: 2, at: 0 });
     expect(mixer.receive({ kind: 'cut', id: 1, at: 0.5, by: 3 }, BLOCK)).toBeUndefined();
     expect(run(mixer, 1, BLOCK).ended).toEqual([]);
+  });
+
+  it('drops an earlier cut when it answers kept to a later one, as a cut replaces any before it', () => {
+    const mixer = createVoiceMixer(RATE);
+    const held = { pitch: 440, envelope: { attack: 0 } };
+    for (const id of [1, 2]) mixer.receive(note({ id, patch: held }), 0);
+    mixer.receive(note({ id: 3, at: 1, patch: held }), 0);
+    run(mixer, 1);
+    expect(mixer.receive({ kind: 'cut', id: 1, at: 0.01, by: 3 }, BLOCK)).toBeUndefined();
+    expect(mixer.receive({ kind: 'cut', id: 1, at: 0.005, by: 2 }, BLOCK)).toEqual({ kind: 'kept', id: 1, by: 2, at: 0.005 });
+    // The engine records no cut now, so neither may the processor: voice 1 plays past 10 ms.
+    for (let b = 1; b < 8; b += 1) expect(run(mixer, 1, b * BLOCK).ended).toEqual([]);
   });
 
   it('keeps a cut apart from a stop: a later stop leaves the cut, and a withdrawn cut leaves the stop', () => {

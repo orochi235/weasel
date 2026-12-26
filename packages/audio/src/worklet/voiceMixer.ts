@@ -111,7 +111,10 @@ export function createVoiceMixer(
         const thief = event.by === undefined ? undefined : byId.get(event.by);
         // Begun, or begun and already over: the guard has made its room.
         if (event.at !== null && event.by !== undefined && (!thief || thief.begin >= 0)) {
-          return { kind: 'kept', id: v.id };
+          // It replaces any cut before, as every cut does, though this one is not taken.
+          v.cut = Infinity;
+          v.stop = Math.min(v.halt, v.taken);
+          return { kind: 'kept', id: v.id, by: event.by, at: event.at };
         }
         v.cut = event.at === null ? Infinity : Math.max(frame, frameOf(event.at));
         v.stop = Math.min(v.halt, v.cut, v.taken);

@@ -168,11 +168,35 @@ describe('the voice limit on the audio clock, while the main thread is stalled',
     a.stop(500);
     ctx._advance(50);
     // The processor's answer: the thief had begun, and it made its own room.
-    node().port.onmessage?.({ data: { kind: 'kept', id: 1 } });
+    node().port.onmessage?.({ data: { kind: 'kept', id: 1, by: 2, at: 0.1 } });
     expect(a.isPlaying()).toBe(true);
     expect(engine.activeVoices()).toBe(2);
     ctx._advance(500);
     expect(engine.activeVoices()).toBe(1);
+  });
+});
+
+describe('a late kept answer', () => {
+  it('leaves a newer cut of the same voice in place', async () => {
+    const { engine, run, stall, wake, node } = await harness({ voiceLimit: 1 });
+    const a = engine.playNote(held({}));
+    await run(25);
+    const x = engine.playNote(held({ when: 100 }));
+    await run(50);
+    const cuts = () => node().posted.filter((m) => m.kind === 'cut');
+    expect(cuts()).toEqual([{ kind: 'cut', id: 1, at: 0.1, by: 2 }]);
+    // X goes before it starts, and Y books the cut of A in its place.
+    x.stop();
+    engine.playNote(held({ when: 150 }));
+    await run(10);
+    expect(cuts().at(-1)).toEqual({ kind: 'cut', id: 1, at: 0.15, by: 3 });
+    // X's answer, late: it must not clear Y's cut on the engine's side.
+    node().port.onmessage?.({ data: { kind: 'kept', id: 1, by: 2, at: 0.1 } });
+    // Past Y's start, before the processor's ended for A arrives: the engine counts A out at its cut.
+    stall(90);
+    expect(engine.activeVoices()).toBe(1);
+    await wake();
+    expect(a.isPlaying()).toBe(false);
   });
 });
 
