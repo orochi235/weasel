@@ -20,11 +20,13 @@ const bounds = (e: MenuNumberEntry): SpinBounds => ({ step: e.step ?? 1, min: e.
 const stepFrom = (e: MenuNumberEntry, value: number | undefined): number =>
   value ?? (e.min === undefined ? 0 : e.min - (e.step ?? 1));
 
-/** Whether a step up (`dir` 1) or down (-1) from `value` moves a number row anywhere: never for a disabled row, which
+/** Whether a step up (`dir` 1) or down (-1) from `value` changes a number row: never for a disabled row, which
  *  {@link MenuNumberValues.spin} refuses. A row with no value lands on its minimum, or steps from 0 with none, as
- *  spin does. */
+ *  spin does, and any number it lands on is a change from none. */
 export function menuNumberCanStep(e: MenuNumberEntry, value: number | undefined, dir: 1 | -1): boolean {
-  return !e.disabled && canSpin(dir > 0 ? 'ArrowUp' : 'ArrowDown', stepFrom(e, value), bounds(e));
+  if (e.disabled) return false;
+  const key = dir > 0 ? 'ArrowUp' : 'ArrowDown';
+  return value === undefined ? spinKey(key, stepFrom(e, value), bounds(e)) !== null : canSpin(key, value, bounds(e));
 }
 
 /** Number rows that remember what was set while the menu is open; `changed` hears each write, and nothing is
