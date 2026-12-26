@@ -100,6 +100,40 @@ export function parseTokenValue(type: string, text: string): TokenValue {
   return raw;
 }
 
+const asNumber = (raw: string): number | null => (raw.trim() !== '' && Number.isFinite(Number(raw)) ? Number(raw) : null);
+
+/** Text typed over `previous`, kept a number when `previous` was one: `4` edited to `8` stays a number, not `'8'`, and
+ *  a field cleared over a number keeps it rather than turning it into `''`. */
+export const keepNumberness = (raw: string, previous: unknown): string | number =>
+  typeof previous !== 'number' ? raw : raw.trim() === '' ? previous : (asNumber(raw) ?? raw);
+
+/** The DTCG type `value` is spelled in as text: `type`, unless that has no spelling for the list `value` is, when four
+ *  numbers read as an ease and any other list as a font stack, so editing the text keeps it a list. */
+export function textTypeOf(type: unknown, value: unknown): string {
+  const t = typeof type === 'string' ? type : 'string';
+  if (!Array.isArray(value) || t === 'cubicBezier' || t === 'fontFamily') return t;
+  return value.length === 4 && value.every((x) => typeof x === 'number') ? 'cubicBezier' : 'fontFamily';
+}
+
+/** A list's numeric items as numbers, for a `number` token holding a list. */
+const numbersIn = (v: TokenValue): TokenValue => (Array.isArray(v) ? v.map((x) => (typeof x === 'string' ? (asNumber(x) ?? x) : x)) : v);
+
+/** Text typed over `previous`, a value of DTCG `type`, in the shape a definition stores: a number stays one, a list
+ *  one in the spelling {@link textTypeOf} gives it, its items numbers on a `number` token, and a number typed as a
+ *  `number`, or as a `fontWeight` over nothing, a number. Text over a value written out as text stays text. */
+export function tokenValueFromText(type: string | undefined, raw: string, previous: unknown): TokenValue {
+  if (typeof previous === 'number') return keepNumberness(raw, previous);
+  if (Array.isArray(previous)) {
+    const list = parseTokenValue(textTypeOf(type, previous), raw);
+    return type === 'number' ? numbersIn(list) : list;
+  }
+  // Text written out as text stays text: a stack or a curve spelled as one string keeps that spelling.
+  if (typeof previous === 'string' && refPath(previous.trim()) === null && type !== 'number') return raw.trim();
+  // With nothing before it to follow, a weight is stored as the number DTCG spells it in.
+  const numeric = type === 'number' || (type === 'fontWeight' && previous === undefined);
+  return numeric ? (asNumber(raw) ?? raw) : parseTokenValue(textTypeOf(type, previous), raw);
+}
+
 /** A DTCG color object in CSS's own notation for its space: hex for an in-gamut sRGB color, nothing converted. */
 function colorObject(v: Record<string, unknown>): string | undefined {
   const { colorSpace: space, components, alpha = 1 } = v;

@@ -1,8 +1,9 @@
 import { isPlainObject } from '@weasel-js/core';
-import { type AxisDefs, isByAxis, type AxisChoice, type ThemeDefinition } from '@weasel-js/theme';
+import { type AxisDefs, isByAxis, type AxisChoice, type ThemeDefinition, TOKEN_MANIFEST, tokenValueFromText } from '@weasel-js/theme';
 import { axisDependencies } from '@weasel-js/theme/engine';
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { EditError, type Holder, ownAt, type ScaleEditResult, type Slot } from './saveScales';
+import { TOKEN_PREFIX } from './trialTheme';
 
 const REFERENCE = /\{[^}]+\}/;
 /** The layers a token's value can be written out in, in the order the definition resolves a name. */
@@ -13,7 +14,31 @@ function derived(entry: unknown): boolean {
   const value = isPlainObject(entry) ? entry.value : entry;
   if (isPlainObject(entry) && (value === undefined || entry.alpha !== undefined)) return true;
   if (typeof value === 'string') return REFERENCE.test(value);
+  if (Array.isArray(value)) return value.some((item) => typeof item === 'string' && REFERENCE.test(item));
   return typeof value !== 'number';
+}
+
+/** The DTCG type an entry or any of its axis branches declares. */
+function declaredType(entry: unknown): string | undefined {
+  if (isByAxis(entry)) {
+    for (const [key, branch] of Object.entries(entry)) {
+      const type = key === 'by' ? undefined : declaredType(branch);
+      if (type !== undefined) return type;
+    }
+    return undefined;
+  }
+  return isPlainObject(entry) && typeof entry.type === 'string' ? entry.type : undefined;
+}
+
+const MANIFEST_TYPES = new Map(TOKEN_MANIFEST.map((row) => [row.name, row.type]));
+
+/** `token`'s DTCG type, as the definition's layers declare it, else as the default theme's manifest does. */
+function tokenType(definition: ThemeDefinition, token: string): string | undefined {
+  for (const layer of LAYERS) {
+    const type = declaredType(getOwn((definition[layer] ?? {}) as Holder, token));
+    if (type !== undefined) return type;
+  }
+  return MANIFEST_TYPES.get(`${TOKEN_PREFIX}${token}`);
 }
 
 /** The axis value `selection` reads for `axis`. Throws when it does not say. */
@@ -58,31 +83,34 @@ function dependentAxes(definition: ThemeDefinition, token: string): string[] {
   return Object.keys(definition.axes ?? {}).filter((axis) => axes.has(axis));
 }
 
-/** A written-out pin value in place of `old`, keeping its type and description and dropping what derived it. */
-function literal(old: unknown, value: string): unknown {
-  if (!isPlainObject(old)) return value;
-  const { alpha: _alpha, value: _value, ...kept } = old;
-  return { ...kept, value };
+/**
+ * A written-out pin value in place of `old`, keeping its type and description and dropping what derived it. `text` is
+ * stored in the shape the token's type stores: a list for a font stack or a curve, a number for a number.
+ */
+function literal(old: unknown, text: string, type: string | undefined): unknown {
+  if (!isPlainObject(old)) return tokenValueFromText(type, text, old);
+  const { alpha: _alpha, value: previous, ...kept } = old;
+  return { ...kept, value: tokenValueFromText(typeof old.type === 'string' ? old.type : type, text, previous) };
 }
 
 /**
  * `entry`, a pin or nothing, made to give `value` wherever the axes the token varies on read as `selection` does,
  * and what it gave before everywhere else. A pin branch it leaves out keeps overriding nothing.
  */
-function pinOver(entry: unknown, axes: readonly string[], selection: AxisChoice, value: string, defs: AxisDefs, where: string): unknown {
+function pinOver(entry: unknown, axes: readonly string[], selection: AxisChoice, value: string, type: string | undefined, defs: AxisDefs, where: string): unknown {
   if (isByAxis(entry)) {
     const at = picked(selection, entry.by, where);
     const rest = axes.filter((axis) => axis !== entry.by);
-    return { ...entry, [at]: pinOver(getOwn(entry, at), rest, selection, value, defs, `${where}.${at}`) };
+    return { ...entry, [at]: pinOver(getOwn(entry, at), rest, selection, value, type, defs, `${where}.${at}`) };
   }
   const [axis, ...rest] = axes;
-  if (axis === undefined) return literal(entry, value);
+  if (axis === undefined) return literal(entry, value, type);
   const at = picked(selection, axis, where);
   const others = entry === undefined ? [] : Object.keys(getOwn(defs, axis)?.values ?? {}).filter((v) => v !== at);
   return {
     by: axis,
     ...Object.fromEntries(others.map((v) => [v, entry])),
-    [at]: pinOver(entry, rest, selection, value, defs, `${where}.${at}`),
+    [at]: pinOver(entry, rest, selection, value, type, defs, `${where}.${at}`),
   };
 }
 
@@ -145,19 +173,22 @@ function attempt(root: ThemeDefinition, write: () => void): ScaleEditResult {
 /** Writes one edit into `root`, which it mutates. */
 function writeEdit(root: ThemeDefinition, token: string, value: string, selection: AxisChoice): void {
   if (!Object.hasOwn(axisDependencies(root), token)) throw new EditError(`the theme defines no token "${token}"`);
+  const type = tokenType(root, token);
   const slot = writtenSlot(root, token, selection);
   if (slot) {
     const entry = ownAt(slot.holder, slot.key);
-    setOwn(slot.holder, String(slot.key), isPlainObject(entry) ? { ...entry, value } : value);
+    const own = isPlainObject(entry) && typeof entry.type === 'string' ? entry.type : type;
+    const stored = tokenValueFromText(own, value, isPlainObject(entry) ? entry.value : entry);
+    setOwn(slot.holder, String(slot.key), isPlainObject(entry) ? { ...entry, value: stored } : stored);
     return;
   }
   const pins = ((root as { pins?: Holder }).pins ??= {});
-  setOwn(pins, token, pinOver(ownAt(pins, token), dependentAxes(root, token), selection, value, root.axes ?? {}, `pins.${token}`));
+  setOwn(pins, token, pinOver(ownAt(pins, token), dependentAxes(root, token), selection, value, type, root.axes ?? {}, `pins.${token}`));
 }
 
 /**
  * `definition` with each edited token saved for `selection`. `edits` is keyed by token name, without the `--wzl-`
- * prefix. A value the definition writes out (a pin, a component or a literal semantic) is replaced in the branch the
+ * prefix, and holds each value as text, which is stored in the shape the token's type stores. A value the definition writes out (a pin, a component or a literal semantic) is replaced in the branch the
  * selection reads. A token the theme derives gets a pin instead, over only the axis values that select the edited
  * value, so the derivation still gives every other token, and this one everywhere else.
  */

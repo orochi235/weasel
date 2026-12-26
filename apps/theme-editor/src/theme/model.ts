@@ -1,5 +1,5 @@
 import { deepEqual, getOwn, isPlainObject, setOwn } from '@weasel-js/registry';
-import { isByAxis, parseTokenValue, type AxisChoice, type AxisDefs, type PinValue, type Theme, type ThemeDefinition, type TokenValue, type Varying } from '@weasel-js/theme';
+import { isByAxis, type AxisChoice, type AxisDefs, type PinValue, type Theme, type ThemeDefinition, type Varying } from '@weasel-js/theme';
 import {
   bakeChain,
   declaredSteps,
@@ -115,35 +115,6 @@ export function runtimeTheme(def: ThemeDefinition, lookup: Lookup, name: string 
     }),
     null,
   )!;
-}
-
-const asNumber = (raw: string): number | null => (raw.trim() !== '' && Number.isFinite(Number(raw)) ? Number(raw) : null);
-
-/** Text typed over `previous`, kept a number when `previous` was one: `4` edited to `8` stays a number, not `'8'`, and
- *  a field cleared over a number keeps it rather than turning it into `''`. */
-export const keepNumberness = (raw: string, previous: unknown): string | number =>
-  typeof previous !== 'number' ? raw : raw.trim() === '' ? previous : (asNumber(raw) ?? raw);
-
-/** The DTCG type `value` is spelled in as text: `type`, unless that has no spelling for the list `value` is, when four
- *  numbers read as an ease and any other list as a font stack, so editing the text keeps it a list. */
-export function textTypeOf(type: unknown, value: unknown): string {
-  const t = typeof type === 'string' ? type : 'string';
-  if (!Array.isArray(value) || t === 'cubicBezier' || t === 'fontFamily') return t;
-  return value.length === 4 && value.every((x) => typeof x === 'number') ? 'cubicBezier' : 'fontFamily';
-}
-
-/** A list's numeric items as numbers, for a `number` token holding a list. */
-const numbersIn = (v: TokenValue): TokenValue => (Array.isArray(v) ? v.map((x) => (typeof x === 'string' ? (asNumber(x) ?? x) : x)) : v);
-
-/** Text typed over `previous`, a value of DTCG `type`, in the shape a definition stores: a number stays one, a list
- *  one in the spelling {@link textTypeOf} gives it, its items numbers on a `number` token. */
-export function tokenValueFromText(type: string | undefined, raw: string, previous: unknown): TokenValue {
-  if (typeof previous === 'number') return keepNumberness(raw, previous);
-  if (Array.isArray(previous)) {
-    const list = parseTokenValue(textTypeOf(type, previous), raw);
-    return type === 'number' ? numbersIn(list) : list;
-  }
-  return type === 'number' ? (asNumber(raw) ?? raw) : parseTokenValue(textTypeOf(type, previous), raw);
 }
 
 function withEntry<T>(record: Readonly<Record<string, T>> | undefined, key: string, value: T): Record<string, T> {

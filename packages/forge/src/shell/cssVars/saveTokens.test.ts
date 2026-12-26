@@ -1,4 +1,4 @@
-import type { ThemeDefinition } from '@weasel-js/theme';
+import { isByAxis, serializeTokenValue, textTypeOf, THEME_SOURCES, type ThemeDefinition } from '@weasel-js/theme';
 import { describe, expect, it } from 'vitest';
 import { derive } from '@weasel-js/theme/engine';
 import { applyScaleEdits } from './saveScales';
@@ -189,5 +189,70 @@ describe('canSave', () => {
     expect(canSave(theme, 'space-2', dark)).toBe(true);
     expect(canSave(theme, 'accent', { density: 'comfortable' })).toBe(false);
     expect(canSave(theme, 'nowhere', dark)).toBe(false);
+  });
+});
+
+describe('applyTokenEdits stores edited text in the shape the token type stores', () => {
+  const typed: ThemeDefinition = {
+    name: 'typed',
+    semantics: { leading: { value: 1.4, type: 'number' }, 'weight-bold': { value: 600, type: 'fontWeight' } },
+    components: {
+      'panel-title-font': { value: ['Oswald', 'sans-serif'], type: 'fontFamily' },
+      'title-font': { value: ['{font-ui}', 'serif'], type: 'fontFamily' },
+    },
+    pins: {
+      'ease-out-back': { value: [0.34, 1.56, 0.64, 1], type: 'cubicBezier' },
+      'font-ui': { by: 'mode', dark: { value: ['Inter', 'sans-serif'], type: 'fontFamily' }, light: { value: ['Arial'], type: 'fontFamily' } },
+    },
+    axes: { mode: { default: 'dark', values: { dark: {}, light: {} } } },
+  };
+  const at = { mode: 'dark' };
+
+  it('writes a curve, a font stack, a weight and a number as a list or a number', () => {
+    const next = saved(
+      applyTokenEdits(typed, { 'ease-out-back': 'cubic-bezier(0.3, 1.5, 0.6, 1)', 'font-ui': 'Inter, serif', leading: '1.5', 'weight-bold': '500' }, at),
+    );
+    expect(next.pins?.['ease-out-back']).toEqual({ value: [0.3, 1.5, 0.6, 1], type: 'cubicBezier' });
+    expect(next.pins?.['font-ui']).toEqual({ by: 'mode', dark: { value: ['Inter', 'serif'], type: 'fontFamily' }, light: { value: ['Arial'], type: 'fontFamily' } });
+    expect(next.semantics?.leading).toEqual({ value: 1.5, type: 'number' });
+    expect(next.semantics?.['weight-bold']).toEqual({ value: 500, type: 'fontWeight' });
+  });
+
+  it('replaces a written-out list in place, and pins over a list holding a reference', () => {
+    const next = saved(applyTokenEdits(typed, { 'panel-title-font': 'Oswald, serif', 'title-font': 'Lato' }, at));
+    expect(next.components?.['panel-title-font']).toEqual({ value: ['Oswald', 'serif'], type: 'fontFamily' });
+    expect(next.pins?.['panel-title-font']).toBeUndefined();
+    expect(next.components?.['title-font']).toEqual(typed.components?.['title-font']);
+    expect(next.pins?.['title-font']).toEqual(['Lato']);
+  });
+
+  it('pins a derived token in its type\'s shape', () => {
+    const derivedWeight: ThemeDefinition = { name: 'd', semantics: { base: { value: 300, type: 'fontWeight' }, bold: { ref: 'base', type: 'fontWeight' } } };
+    expect(saved(applyTokenEdits(derivedWeight, { bold: '500' }, {})).pins?.bold).toBe(500);
+  });
+
+  it('gives back the same definition for every written-out value saved as it serializes', () => {
+    const definitions = [typed, theme, ...Object.values(THEME_SOURCES).filter((d): d is ThemeDefinition => d !== undefined)];
+    const layers = ['pins', 'semantics', 'components'] as const;
+    let checked = 0;
+    for (const definition of definitions) {
+      const selection = Object.fromEntries(Object.entries(definition.axes ?? {}).map(([axis, def]) => [axis, def.default]));
+      for (const [i, layer] of layers.entries()) {
+        for (const [token, entry] of Object.entries(definition[layer] ?? {})) {
+          // The first layer holding a token is the one a save writes.
+          if (layers.slice(0, i).some((earlier) => Object.hasOwn(definition[earlier] ?? {}, token))) continue;
+          if (isByAxis(entry)) continue;
+          const object = typeof entry === 'object' && !Array.isArray(entry) ? (entry as { value?: unknown; type?: string; alpha?: number }) : null;
+          const value = object ? object.value : entry;
+          if (value === undefined || object?.alpha !== undefined || JSON.stringify(value).includes('{')) continue;
+          const text = serializeTokenValue(textTypeOf(object?.type, value), value as never);
+          const result = applyTokenEdits(definition, { [token]: text }, selection);
+          if (!result.ok) continue;
+          checked++;
+          expect([definition.name, token, result.definition]).toEqual([definition.name, token, definition]);
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(10);
   });
 });

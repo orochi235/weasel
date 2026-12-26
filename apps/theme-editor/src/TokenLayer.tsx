@@ -1,11 +1,11 @@
 import { getOwn } from '@weasel-js/registry';
-import type { AxisChoice, PinObject, ThemeDefinition, Varying } from '@weasel-js/theme';
+import { keepNumberness, tokenValueFromText, type AxisChoice, type PinObject, type ThemeDefinition, type Varying } from '@weasel-js/theme';
 import type { DeriveResult } from '@weasel-js/theme/engine';
 import { type OnTokenChange, type TokenCategory, type TokenChange, TokenPanel, tokenCategory } from '@weasel-js/ui/components/TokenPanel';
 import { useEffect, useRef, useState } from 'react';
 import styles from './ThemeEditor.module.css';
 import { layerEntries } from './theme/entries';
-import { LAYERS, clearPinAt, keepNumberness, leafAt, tokenValueFromText, setPin, withoutUnreachableAt, writeAlong, writeAt, type LayerId } from './theme/model';
+import { LAYERS, clearPinAt, leafAt, setPin, withoutUnreachableAt, writeAlong, writeAt, type LayerId } from './theme/model';
 
 export interface TokenLayerProps {
   readonly layer: LayerId;
