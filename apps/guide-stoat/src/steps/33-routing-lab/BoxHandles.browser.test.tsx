@@ -66,6 +66,8 @@ describe.each([['step 33', routeInstrument], ['step 34', pagesRoute]])('%s', (_n
     pointer(box, 'pointerdown', x, y);
     pointer(document, 'pointermove', x + 20, y + 10);
     pointer(document, 'pointerup', x + 20, y + 10);
-    await expect.poll(() => placed(box)).toEqual([ROUTE_BOXES.from.x + 10, ROUTE_BOXES.from.y + 5]);
+    // Dividing the scale out of a measured rect leaves float error in the millionths.
+    const rounded = () => placed(box).map((v) => Math.round(v * 1000) / 1000);
+    await expect.poll(rounded).toEqual([ROUTE_BOXES.from.x + 10, ROUTE_BOXES.from.y + 5]);
   });
 });
