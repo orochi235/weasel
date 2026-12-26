@@ -93,6 +93,24 @@ describe('TilePyramid bakes out', () => {
   });
 });
 
+describe('TilePyramid bakes out, judged by their own tiles', () => {
+  it('takes a long-out bake as fresh after an edit elsewhere, and stale after one that meets it', () => {
+    const far = setup();
+    far.run(view(10, 10), 0, () => null, many);
+    panAway(far, 0);
+    far.dirty([50_000, 50_000, 50_010, 50_010]);
+    far.run(view(10, 10), 20, () => 1, many);
+    expect(far.cache.get(A)?.stale).toBe(false);
+
+    const near = setup();
+    near.run(view(10, 10), 0, () => null, many);
+    panAway(near, 0);
+    near.dirty([20, 20, 30, 30]);
+    near.run(view(10, 10), 20, () => 1, many);
+    expect(near.cache.get(A)?.stale).toBe(true);
+  });
+});
+
 describe('TilePyramid arrivals whose release runs caller code', () => {
   /** A held, an edit, its rebake out and met by a second edit: the next frame's bake answers `2` for it. */
   function metRebake(release: (pyramid: TilePyramid<PlaneTileKey, PlaneTileView, number>, p: number) => void) {

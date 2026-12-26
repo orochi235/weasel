@@ -4,7 +4,7 @@
  * which tiles to bake in what order under a budget. The payload and how it is baked are the caller's.
  */
 import { BakeLedger } from './bakeLedger';
-import { DEFAULT_MIN_TILE_COUNT, TileCache, tileMeets, type HeldTile, type TileCacheOptions } from './cache';
+import { TileCache, tileMeets, type HeldTile, type TileCacheOptions } from './cache';
 import { levelUnderBytes, wantedOrNull } from './pyramidLevel';
 import { LevelFade } from './levelFade';
 import { pictureOf } from './pyramidPicture';
@@ -107,8 +107,8 @@ export class TilePyramid<K, V, P> {
 
   /** The bake of `key` out now was thrown away: nothing of it will arrive, and its next bake starts over
    *  from content after every edit so far, whatever edit met the bake thrown away. A baker that cancels a
-   *  bake calls this: the pyramid keeps a record of every bake it stopped polling until that tile is asked
-   *  for again or restarted. */
+   *  bake calls this: the pyramid keeps a record of every bake out, with the edits that met it, until it
+   *  arrives or is restarted. */
   restartBake(key: K): void {
     this.bakes.restart(this.opts.scheme.idOf(key));
   }
@@ -167,7 +167,7 @@ export class TilePyramid<K, V, P> {
         skipped++;
         continue;
       }
-      this.bakes.ask(scheme.idOf(key), key, frame);
+      this.bakes.ask(scheme.idOf(key), key);
       const payload = bake(key);
       baked++;
       if (payload === null) unfinished++;
@@ -190,7 +190,6 @@ export class TilePyramid<K, V, P> {
     const fadingFrom = shows.from === level ? 0 : new Set(draws.filter((d) => scheme.levelOf(d.tile.key) !== level).map((d) => d.tile.id)).size;
     const workingSet = onScreen.length + ring.length + floor.length + fadingFrom;
     this.cache.trim(frame, workingSet);
-    this.bakes.trim(Math.max(2 * workingSet, this.opts.minCount ?? DEFAULT_MIN_TILE_COUNT));
     return { level, draws, live: false, baked, pending, fading, stale };
   }
 
