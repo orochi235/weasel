@@ -588,4 +588,46 @@ describe('overrides from more than one writer on one painted state', () => {
       expect(painted.getOverride()).toBeNull();
     }
   });
+
+  it("keeps a later writer's override showing through a base change and a release, and moves its own up when set again", () => {
+    const { painted, sink } = harness();
+    sink.setBase(ring);
+    sink.setOverride(big);
+    const later = { ...big, size: 100 } as const;
+    painted.setOverride(later);
+    sink.setBase({ ...ring, worldRadius: 20 });
+    expect(painted.getOverride()).toEqual(later);
+    sink.release!();
+    expect(painted.getOverride()).toEqual(later);
+    sink.setOverride(big);
+    expect(painted.getOverride()).toEqual(big);
+    painted.setOverride(null);
+    sink.setOverride(null);
+    expect(painted.getOverride()).toBeNull();
+  });
+
+  it('carries an override held through a base change to a new painted state', () => {
+    let painted = createPaintedCursorState();
+    const old = painted;
+    const sink = createCursorSink({ element: () => undefined, painted: () => painted });
+    sink.setOverride(big);
+    painted = createPaintedCursorState();
+    sink.setBase(ring);
+    expect(old.getOverride()).toBeNull();
+    expect(painted.getOverride()).toEqual(big);
+  });
+
+  it('moves its override up when the write of it is finished by a nested base change', () => {
+    const painted = createPaintedCursorState();
+    let nest = false;
+    const sink = createCursorSink({
+      element: () => undefined,
+      painted: () => { if (nest) { nest = false; sink.setBase(ring); } return painted; },
+    });
+    sink.setOverride(big);
+    painted.setOverride({ ...big, size: 100 });
+    nest = true;
+    sink.setOverride(big);
+    expect(painted.getOverride()).toEqual(big);
+  });
 });

@@ -41,8 +41,8 @@ export interface CursorSinkTarget {
 interface Attachment {
   /** Whether the base there is the sink's, which makes the override slot its own too. */
   base: boolean;
-  /** Whether the sink holds an override entry there. */
-  override: boolean;
+  /** The override the sink wrote there, or null for none. */
+  override: ResolvedCursor | null;
 }
 
 /** What a sink wants a painted state to show. */
@@ -66,7 +66,7 @@ function paintedWriter(): (painted: PaintedCursorState | undefined, want: Painte
 
   const clearOverride = (store: PaintedCursorState, at: Attachment): void => {
     const owned = at.override;
-    at.override = false;
+    at.override = null;
     if (at.base) store.clearOverrides();
     else if (owned) store.setOverride(null, owner);
   };
@@ -76,7 +76,10 @@ function paintedWriter(): (painted: PaintedCursorState | undefined, want: Painte
     store.setBase(null);
   };
   const writeOverride = (store: PaintedCursorState, at: Attachment, cursor: ResolvedCursor): void => {
-    at.override = true;
+    // Written again, an entry would move ahead of one another writer wrote since. Each `setOverride` hands in a new
+    // object, so only a write that is not about the override stops here.
+    if (at.override === cursor) return;
+    at.override = cursor;
     // A CSS override silences the layer too, or a painted base keeps drawing
     // under the native cursor.
     store.setOverride(cursor.kind === 'painted' ? cursor : 'none', owner);
@@ -94,7 +97,7 @@ function paintedWriter(): (painted: PaintedCursorState | undefined, want: Painte
       attachments.delete(store);
     }
     if (!painted) return true;
-    const at = attachments.get(painted) ?? { base: false, override: false };
+    const at = attachments.get(painted) ?? { base: false, override: null };
     attachments.set(painted, at);
     if (want.ownsBase) {
       at.base = true;
@@ -115,8 +118,9 @@ function paintedWriter(): (painted: PaintedCursorState | undefined, want: Painte
 const cssOf = (cursor: ResolvedCursor, layer = true): string =>
   (cursor.kind === 'css' ? cursor.css : layer ? 'none' : cursor.fallback ?? 'default');
 
+/** The sink's own copy of a cursor to show, or null for none. */
 const shown = (cursor: ResolvedCursor | null): ResolvedCursor | null =>
-  (cursor !== null && cssOf(cursor) !== '' ? cursor : null);
+  (cursor !== null && cssOf(cursor) !== '' ? { ...cursor } : null);
 
 /** How many CSS strings a sink remembers an element's verdict on. The hover pump writes on every move, mostly the
  *  same few strings; a brush resized continuously bakes a new one each step. */
