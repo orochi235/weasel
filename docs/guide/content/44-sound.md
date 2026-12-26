@@ -31,7 +31,8 @@ each its own time, which goes to Web Audio's `start(when)`. The audio thread the
 whatever the main thread is doing.
 
 A play booked inside that window does not wait for the next pass: it fires at the end of the task that asked for it.
-That is how the example's click is booked, a few milliseconds past `now()`:
+By then the audio clock may have moved on, so a sound asked for now is booked a few milliseconds past `now()`. The
+example books its click that way, and starts its pattern with the same lead:
 
 ```ts
 --8<-- "stoat/src/steps/44-sound/click.ts:click-lead-ms"
@@ -117,7 +118,11 @@ step still ahead of the clock, keeping time, rather than playing the missed ones
 step as it is booked, up to a lookahead before it sounds, which is where the log and the lab's readout come from.
 
 Play makes the player at the press, but starts it only once the context is running, so the first note is heard rather
-than dropped. A step booked while the context is suspended logs nothing:
+than dropped, and starts it `BOOKING_LEAD_MS` ahead of the clock, as the click is booked. A step booked while the
+context is suspended logs nothing. A step that fires late, but less than a step late, still plays: the engine starts
+its note at once, so the log shows the time it really starts, with nothing ahead, rather than the step's own time,
+which `onStep` hears and which keeps the pattern in time. The tempo reaches the player in a layout effect, in the
+commit that shows it, so no scheduler pass between that commit and the paint can book a step at the old tempo:
 
 ```ts
 --8<-- "stoat/src/steps/44-sound/pattern.ts:toggle-pattern"

@@ -8,7 +8,7 @@ import { viewWorldToScreen, worldPoseOf, type RectPose } from '@weasel-js/core';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
 import { defaultConfigOf, labIndexedDbAdapter } from '@weasel-js/labkit';
 import { ID, createFirstScene } from '../40-export/document';
-import { CLICK_LEAD_MS } from './click';
+import { BOOKING_LEAD_MS } from './click';
 import { NOTES, PATTERN, STEPS_PER_BEAT } from './pattern';
 import { patternInstrument } from './patternInstrument';
 import { STORAGE_KEY } from './PatternLab';
@@ -131,7 +131,7 @@ it('books one click, ahead of the audio clock, when a drag snaps', async () => {
   const [click] = app.bookings();
   expect(click?.sound).toBe('Click');
   expect(click?.step).toBeNull();
-  expect(click?.ahead).toBeCloseTo(CLICK_LEAD_MS, 1);
+  expect(click?.ahead).toBeCloseTo(BOOKING_LEAD_MS, 1);
 });
 
 it('books nothing for a drag that does not snap', async () => {
@@ -156,7 +156,9 @@ it("books the pattern's notes a step apart at the lab's tempo", async () => {
   notes.forEach((note, i) => {
     expect(note.sound).toBe(NOTES[note.step]);
     const before = notes[i - 1];
-    if (!before) return;
+    // A step fired late is logged when its note really starts, now, with nothing ahead, so only steps booked on time
+    // are a whole number of steps apart.
+    if (!before || note.ahead === 0 || before.ahead === 0) return;
     // A stalled pass skips ahead whole steps, so the gap is a whole number of them.
     const steps = (note.step - before.step + length) % length;
     expect(steps).toBeGreaterThan(0);

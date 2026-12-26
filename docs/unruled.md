@@ -9,6 +9,14 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1978 (2026-12-26): guide-stoat's sound example
+
+- 2026-12-26 (the ruling's direction, scour fix 1978): step 44's Booked log and the lab's readout show a pattern step
+  at the time its note really starts, `max(step time, now)` read once as the step is booked, with ahead measured
+  from that `now`, so a step fired late but less than a step late shows nothing ahead rather than a negative lead.
+  The audio package's `onStep` still hands the step's own time, which keeps the pattern's phase
+  (`apps.guide-stoat.src.steps.44-sound` D15).
+
 ## Audit scour fix 1950 (2026-12-26): animator's end delivery
 
 - 2026-12-26 (the ruling's direction, scour fix 1950): a tween's, a spring's, a coast's or a handed-off run's `onDone`
