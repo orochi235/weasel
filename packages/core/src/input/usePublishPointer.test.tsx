@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { type ReactNode, useRef } from 'react';
 import { act, cleanup, createEvent, fireEvent, render } from '@testing-library/react';
 import { PointerContextProvider, createPointerStore } from '@weasel-js/routing/react';
+import { arbiterOf } from './pointerArbiter';
 import { usePublishPointer } from './usePublishPointer';
 
 function Surface({ viewId, testId = viewId ?? 'none', children }: {
@@ -48,6 +49,23 @@ afterEach(() => {
   cleanup();
   delete (document as { elementFromPoint?: unknown }).elementFromPoint;
 });
+
+/** Publish `el` into `store` as `viewId`, halving client points; returns the stop. */
+function publishFrom(store: ReturnType<typeof createPointerStore>, el: HTMLElement, viewId: string): () => void {
+  return arbiterOf(store).add(el, (e) => ({ world: { x: e.clientX / 2, y: e.clientY / 2 }, viewId }));
+}
+
+/** A host in the page and a canvas in its shadow root. */
+function shadowCanvas(mode: ShadowRootMode) {
+  const host = document.body.appendChild(document.createElement('div'));
+  const inner = host.attachShadow({ mode }).appendChild(document.createElement('div'));
+  return { host, inner };
+}
+
+/** Dispatch a pointer event that crosses shadow boundaries, as a browser's do. */
+function composedAt(type: string, el: EventTarget, clientX: number, clientY: number, buttons = 0): void {
+  el.dispatchEvent(new PointerEvent(type, { clientX, clientY, buttons, pointerId: 1, bubbles: true, composed: true }));
+}
 
 describe('usePublishPointer', () => {
   it('publishes the innermost view when nested surfaces share a pointer store', () => {
@@ -163,7 +181,7 @@ describe('usePublishPointer', () => {
     const { store, a } = mount();
     fireEvent.pointerDown(a, { pointerId: 1, buttons: 1 });
     moveAt(a, 20, 40, 1);
-    fireEvent.pointerUp(a, { pointerId: 1 });
+    pointerAt('pointerUp', a, 20, 40);
     expect(store.get()).toEqual({ world: { x: 10, y: 20 }, viewId: 'a' });
   });
 
@@ -291,6 +309,140 @@ describe('usePublishPointer', () => {
     });
     expect(store.get()).toEqual({ world: { x: 150, y: 4 }, viewId: 'a' });
     home.insertBefore(a, next);
+  });
+
+  it.each(['open', 'closed'] as const)('keeps a drag released over content slotted into its surface in an %s root', (mode) => {
+    const host = document.body.appendChild(document.createElement('div'));
+    const root = host.attachShadow({ mode });
+    const wrapper = root.appendChild(document.createElement('div'));
+    wrapper.append(document.createElement('slot'));
+    const slotted = host.appendChild(document.createElement('div'));
+    Object.defineProperty(root, 'elementFromPoint', { value: () => slotted });
+    const store = createPointerStore();
+    const stop = publishFrom(store, wrapper, 'wrapper');
+    composedAt('pointerdown', wrapper, 20, 40, 1);
+    composedAt('pointermove', wrapper, 20, 40, 1);
+    composedAt('pointerup', slotted, 20, 40);
+    expect(store.get()).toEqual({ world: { x: 10, y: 20 }, viewId: 'wrapper' });
+    stop();
+    host.remove();
+  });
+
+  it.each(['host first', 'inner first'])('keeps a drag with a surface in the shadow root of another, registered %s', (order) => {
+    const { host, inner } = shadowCanvas('open');
+    const store = createPointerStore();
+    const add = [() => publishFrom(store, host, 'host'), () => publishFrom(store, inner, 'inner')];
+    if (order === 'inner first') add.reverse();
+    const stops = add.map((f) => f());
+    composedAt('pointerdown', inner, 20, 40, 1);
+    composedAt('pointermove', document.body, 300, 8, 1);
+    expect(store.get()?.viewId).toBe('inner');
+    for (const stop of stops) stop();
+    host.remove();
+  });
+
+  it('publishes the surface under the first move after a release the page never saw', () => {
+    const { store, a, b } = mount();
+    hitTest((x) => (x >= 100 ? b : a));
+    pointerAt('pointerDown', b, 110, 8, 1);
+    moveAt(document.body, 300, 8, 1);
+    moveAt(a, 20, 40, 0);
+    expect(store.get()).toEqual({ world: { x: 10, y: 20 }, viewId: 'a' });
+  });
+
+  it('publishes the surface under a pointer once the one holding it is adopted into its document', () => {
+    const store = createPointerStore();
+    const doc = document.body.appendChild(document.createElement('iframe')).contentDocument!;
+    const other = doc.body.appendChild(doc.createElement('div'));
+    const moved = document.body.appendChild(document.createElement('div'));
+    const stops = [publishFrom(store, moved, 'moved'), publishFrom(store, other, 'other')];
+    composedAt('pointerdown', moved, 4, 4, 1);
+    doc.body.append(moved);
+    composedAt('pointermove', other, 20, 40, 1);
+    expect(store.get()).toEqual({ world: { x: 10, y: 20 }, viewId: 'other' });
+    for (const stop of stops) stop();
+  });
+
+  it.each([true, false])('hovers a surface in a closed shadow root, a surface on its host too: %s', (outer) => {
+    const { host, inner } = shadowCanvas('closed');
+    const store = createPointerStore();
+    const stops = [publishFrom(store, inner, 'inner')];
+    if (outer) stops.push(publishFrom(store, host, 'host'));
+    composedAt('pointermove', inner, 20, 40);
+    expect(store.get()).toEqual({ world: { x: 10, y: 20 }, viewId: 'inner' });
+    for (const stop of stops) stop();
+    host.remove();
+  });
+
+  it('publishes a move once where every surface under it is in sight of the document', () => {
+    const { host, inner } = shadowCanvas('open');
+    const store = createPointerStore();
+    const stops = [publishFrom(store, host, 'host'), publishFrom(store, inner, 'inner')];
+    const seen: unknown[] = [];
+    store.subscribe(() => { seen.push(store.get()?.viewId); });
+    composedAt('pointermove', inner, 20, 40);
+    expect(seen).toEqual(['inner']);
+    for (const stop of stops) stop();
+    host.remove();
+  });
+
+  it('clears what a pointer published once it is over an area with no world point, hovering or held', () => {
+    const store = createPointerStore();
+    const el = document.body.appendChild(document.createElement('div'));
+    const stop = arbiterOf(store).add(el, (e) => (e.clientX < 100 ? { world: { x: e.clientX, y: 0 }, viewId: 'a' } : null));
+    composedAt('pointermove', el, 20, 0);
+    composedAt('pointermove', el, 120, 0);
+    expect(store.get()).toBeNull();
+    composedAt('pointerdown', el, 20, 0, 1);
+    composedAt('pointermove', el, 20, 0, 1);
+    composedAt('pointermove', el, 120, 0, 1);
+    expect(store.get()).toBeNull();
+    composedAt('pointermove', el, 30, 0, 1);
+    expect(store.get()?.world.x).toBe(30);
+    moveAt(el, 120, 0, 0, 2);
+    expect(store.get()?.world.x).toBe(30);
+    stop();
+    el.remove();
+  });
+
+  it('publishes the release point of a drag that comes back over its surface with no move to say so', () => {
+    const { store, a } = mount();
+    hitTest((x) => (x >= 100 ? document.body : a));
+    pointerAt('pointerDown', a, 4, 4, 1);
+    moveAt(a, 300, 8, 1);
+    pointerAt('pointerUp', a, 20, 40);
+    expect(store.get()).toEqual({ world: { x: 10, y: 20 }, viewId: 'a' });
+  });
+
+  it.each(['torn down', 'adopted'])('stops watching a press in a popout once its surface is %s, another still mounted', (how) => {
+    const store = createPointerStore();
+    const main = document.body.appendChild(document.createElement('div'));
+    const doc = document.body.appendChild(document.createElement('iframe')).contentDocument!;
+    const canvas = doc.body.appendChild(doc.createElement('div'));
+    const open = new Map<string, number>();
+    const add = doc.addEventListener.bind(doc);
+    const remove = doc.removeEventListener.bind(doc);
+    doc.addEventListener = (...args: Parameters<typeof add>) => { open.set(args[0], (open.get(args[0]) ?? 0) + 1); add(...args); };
+    doc.removeEventListener = (...args: Parameters<typeof remove>) => { open.set(args[0], (open.get(args[0]) ?? 0) - 1); remove(...args); };
+    const stopMain = publishFrom(store, main, 'main');
+    const stopCanvas = publishFrom(store, canvas, 'canvas');
+    composedAt('pointerdown', canvas, 4, 4, 1);
+    composedAt('pointermove', doc.body, 300, 8, 1);
+    expect(store.get()?.viewId).toBe('canvas');
+    expect(open.get('pointerup')).toBeGreaterThan(0);
+    if (how === 'torn down') {
+      stopCanvas();
+      expect(store.get()).toBeNull();
+    } else {
+      document.body.append(canvas);
+      composedAt('pointermove', main, 20, 40);
+      expect(store.get()?.viewId).toBe('main');
+    }
+    expect([...open.values()].every((n) => n === 0)).toBe(true);
+    if (how === 'adopted') stopCanvas();
+    stopMain();
+    main.remove();
+    canvas.remove();
   });
 
   it('agrees with the publishing rules over random walks across nested and sibling surfaces', () => {

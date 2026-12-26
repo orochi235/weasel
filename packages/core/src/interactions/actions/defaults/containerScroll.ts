@@ -7,12 +7,13 @@
 import { invert, transformPoint, pathContainsPoint, type Rect, rectContainsPoint } from '@weasel-js/geom';
 import { ownClipOf } from 'canvas/ownClip';
 import { defineAction, type ActionDeps } from '@weasel-js/routing';
-import { poseDescriptorForNode, type PoseDescriptor } from 'core/geometry/poseDescriptor';
+import { poseDescriptorForNode, translatePoseViaDescriptor, type PoseDescriptor } from 'core/geometry/poseDescriptor';
 import { targetTransformOf, worldToLocal } from 'core/geometry/targetFrame';
 import { composeWorldPose } from 'core/scene/composePose';
-import { sceneKeyOf } from '../../../layout/sceneKey';
+import { sceneLayoutSource } from 'core/scene/layoutPass';
 import { nodeGates } from 'core/scene/nodeGates';
 import { scenePoseAdapter } from 'core/scene/scenePoseAdapter';
+import { strategyView, viewedContainer } from 'core/scene/strategyView';
 import type { NodeId } from 'core/scene/types';
 import { wheelPan } from 'core/viewport/wheelHandler';
 import { scenePoseFrame } from '../poseFrame';
@@ -31,33 +32,40 @@ export interface ScrollRange {
 /**
  * How far `id`'s content can scroll: the span its layout's `contentExtent`
  * reaches past its bounds, read through the document fold the layout pass
- * arranges it in. Measured in the container's own frame, the axes a scroll
- * offset runs along, so a turned container scrolls by its own length rather
- * than its box's. `null` for a node whose layout reports no extent, one whose
+ * arranges it in. The strategy sees the container as the pass shows it,
+ * upright where its unturned box sits, so the span runs along the axes a scroll
+ * offset does and a turned container scrolls by its own length rather than its box's. `null` for a node whose layout reports no extent, one whose
  * pose is not a frame or is a singular one, and under a composition that cannot scroll.
  */
 export function scrollRange(scene: AnyScene, id: NodeId, descriptor: PoseDescriptor<unknown>): ScrollRange | null {
   const layout = scene.layoutOf(id);
   const node = scene.get(id);
-  const { compose, decompose, scroll } = scene.composition;
-  if (!layout?.contentExtent || !node || !scroll) return null;
+  const { composition } = scene;
+  if (!layout?.contentExtent || !node || !composition.scroll) return null;
   const doc = scenePoseAdapter(scene);
   if (doc.definesFrame?.(id) === false) return null;
-  const world = composeWorldPose(doc, id, compose);
-  const own = decompose(world, world);
-  if (own === null) return null;
-  const b = poseDescriptorForNode(descriptor, node).getBounds(own);
-  const children: { id: string; pose: unknown; node: ReturnType<AnyScene['get']> }[] = [];
-  for (const cid of scene.childrenOf(id)) {
-    const pose = decompose(world, composeWorldPose(doc, cid, compose));
-    if (pose === null) return null;
-    children.push({ id: cid as string, pose, node: scene.get(cid) });
-  }
-  const e = layout.contentExtent({ id: id as string, bounds: b, node, sceneKey: sceneKeyOf(scene) }, children);
-  return {
-    x: [Math.min(0, e.x - b.x), Math.max(0, e.x + e.width - (b.x + b.width))],
-    y: [Math.min(0, e.y - b.y), Math.max(0, e.y + e.height - (b.y + b.height))],
-  };
+  const world = (at: NodeId): unknown => composeWorldPose(doc, at, composition.compose);
+  const own = poseDescriptorForNode(descriptor, node);
+  const view = strategyView(
+    world(id),
+    composition,
+    (p) => own.getBounds(p),
+    (p, from, to) => translatePoseViaDescriptor(p, to.x - from.x, to.y - from.y, own),
+  );
+  if (view === null) return null;
+  const { container, children } = viewedContainer(view, sceneLayoutSource(scene), id, world);
+  const e = layout.contentExtent(container, children);
+  const b = view.bounds;
+  return { x: overhang(e.x, e.width, b.x, b.width), y: overhang(e.y, e.height, b.y, b.height) };
+}
+
+/** How far the span at `from` runs past the one at `at` on each side. Rounding far from the origin is not a span: a
+ *  container whose content fits would take the wheel for it. */
+function overhang(from: number, length: number, at: number, size: number): readonly [number, number] {
+  const rounding = (Math.abs(at) + Math.abs(size)) * 1e-12;
+  const before = from - at;
+  const after = from + length - (at + size);
+  return [before < -rounding ? before : 0, after > rounding ? after : 0];
 }
 
 const canScroll = (r: ScrollRange): boolean => r.x[0] < r.x[1] || r.y[0] < r.y[1];

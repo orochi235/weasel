@@ -34,6 +34,18 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   live `<tr>`s, taken again when the columns change, not a second rendering of their cells: a cell's component mounts
   once, the copy carries no `id`, `name`, or `form`, and its fields show their values as they stood when the copy was
   taken (D46, D50, D54, D61).
+## Audit scour fix 1880 (2026-12-25): input
+
+- 2026-12-25 (the ruling's direction, scour fix 1880): a key poll attached to an element finds that the element was
+  adopted into another document when it is next read (`isDown`, `isKeyDown`, `take`, `codes`, `modifiers`), releases at
+  once, and tells its subscribers in a microtask. A subscriber that never reads hears of it at the next read or key
+  event. Weakening the documented promise to "at the next key event" was the alternative (`core.input~b1` D35).
+- 2026-12-25 (the ruling's direction, scour fix 1880): `snapBackOrDelete` takes a `Path` pose with no `origin`, as its
+  runtime default already reads one; any other pose without `x` and `y` still has to give one. Changing the overview to
+  say a `Path` needs an `origin` was the alternative (`core.input~b2` D48).
+- 2026-12-25 (scour fix 1880): `scrollRange` reads an extent past the container's bounds by no more than rounding (one
+  part in 10^12 of the container's position and size) as no overhang, since a strategy now measures away from the
+  origin and a container whose content fits would otherwise take the wheel (`core.input~b2` D40).
 
 ## Audit scour fix 1836 (2026-12-25): the schema editor's drags and selection
 

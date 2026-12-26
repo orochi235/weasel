@@ -12,6 +12,7 @@
 const RADIX = 'parseInt radix';
 
 export const ACTION_LITERALS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  'packages/core/src/interactions/actions/defaults/containerScroll.ts': { '1e-12': 'the rounding a scroll range is read past, relative to where the container sits' },
   'packages/core/src/interactions/actions/defaults/viewportZoom.ts': { 1.25: 'view: the zoom keys\' step, chosen by the variant' },
   'packages/editing/src/actions/distribute/action.tsx': { 3: 'count: the fewest nodes there is a between to distribute' },
   'packages/editing/src/actions/insert/action.ts': { 8: 'threshold: how far a press travels before an insert drags out a size' },

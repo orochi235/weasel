@@ -140,6 +140,35 @@ describe('containerScrollAction', () => {
     [...r.x, ...r.y].forEach((v, i) => expect(v).toBeCloseTo([0, 0, 0, 100][i], 9));
   });
 
+  /** A container of `pose` holding one 50 by 40 child at its top, with the content `extent` reports. */
+  function withExtent(pose: RectPose, extent: NonNullable<LayoutStrategy<RectPose>['contentExtent']>) {
+    const scene = createScene<null, 'l', RectPose>({
+      systemLayers: [{ id: 'l' }],
+      composition: RIGID_POSE_COMPOSITION,
+      initial: [{ id: C, kind: 'group', layer: 'l', data: null, pose, layout: { ...overflowingStack(), contentExtent: extent } }],
+    });
+    scene.add({ kind: 'mark', layer: 'l', pose: { x: 0, y: 0, width: 50, height: 40 }, data: null, parent: C });
+    return scrollRange(scene as never, C, AUTO_POSE_DESCRIPTOR)!;
+  }
+
+  it.each([0, Math.PI / 2])('hands contentExtent the container upright where it sits in the world, turned %d', (rotation) => {
+    const seen: RectPose[] = [];
+    const r = withExtent({ x: 100, y: 100, width: 50, height: 100, rotation } as RectPose, ({ bounds }, [child]) => {
+      seen.push(bounds, child!.pose);
+      return { ...bounds, height: 260 - bounds.y };
+    });
+    [...r.x, ...r.y].forEach((v, i) => expect(v).toBeCloseTo([0, 0, 0, 60][i]!, 9));
+    [[100, 100, 50, 100], [100, 100, 50, 40]].forEach((want, i) => {
+      const { x, y, width, height } = seen[i]!;
+      [x, y, width, height].forEach((v, k) => expect(v).toBeCloseTo(want[k]!, 9));
+    });
+  });
+
+  it('reads no range out of the rounding in an extent that fits', () => {
+    const r = withExtent({ x: 0, y: 0.1, width: 50, height: 100 }, ({ bounds: b }) => ({ ...b, height: b.height + 2e-14 }));
+    expect(r).toEqual({ x: [0, 0], y: [0, 0] });
+  });
+
   it('takes a wheel only over a turned container\'s own area, not its box\'s corners', () => {
     const { deps } = setup(5, Math.PI / 4);
     expect(containerScrollAction.enabled!(deps, { x: 125, y: 150 })).toBe(true);

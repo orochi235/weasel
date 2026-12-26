@@ -53,7 +53,7 @@ carry one as a group does. `scene.layoutOf(id)` answers it, or `null`.
 | `contains` | No | `(containerPose, point) => boolean` | The move action, to test whether a world point is in a container that is not a rectangle. Handed the world pose and world point, not the upright view. Absent, the container's box in its own upright frame, so a turned container holds what its drawn box covers. |
 | `dropRegion` | No | `(container) => DropRegion | null` | The move action, choosing the drop container. A region replaces the body and `contains` as the hit area. It is authored from the top-left of the container's upright bounds. |
 | `acceptsDrop` | No | `(container, drop) => boolean` | The move action, before any drop-target work. `false` passes the drag to the next container under it. |
-| `contentExtent` | No | `(container, children) => ContainerBounds` | Core's container scroll (`scrollRange`), for the region a scrolled container's content covers. Absent, the bounds. |
+| `contentExtent` | No | `(container, children) => ContainerBounds` | Core's container scroll (`scrollRange`), for the region a scrolled container's content covers, in the frame of `container.bounds`. Absent, the bounds. |
 | `releaseDrop` | No | `(container, children, dragged) => Op[] | null` | The move action, when one of this container's own children is released outside every layout container. |
 
 - **Poses and bounds are world, seen upright.** Every member sees a turned container in its own frame,
@@ -89,7 +89,7 @@ carry one as a group does. `scene.layoutOf(id)` answers it, or `null`.
 | `LayoutContainer` | `id`, `bounds: ContainerBounds`, and optional `node`, the container's scene node, for a strategy that reads settings off it; `sceneKey`, which scene it is in (below); and `previousBounds`, the bounds its children were last arranged in, when a resize has changed them since. |
 | `ContainerBounds` | geom's `Rect`: `x`, `y`, `width`, `height`, world units. |
 | `LayoutChild<TPose>` | `id`, `pose`, and optional `node`. |
-| `LayoutArrival<TPose>` | `poses: Map<string, TPose>`, world poses to write (a child left out keeps its pose), and optional `bounds`, the container's new world bounds. |
+| `LayoutArrival<TPose>` | `poses: Map<string, TPose>`, poses to write (a child left out keeps its world pose), and optional `bounds`, the container's new bounds. Both are in the frame the strategy was handed, upright for a turned container. |
 | `LayoutDragged<TPose>` | `id`, `originPose` (before the drag), `pose` (what the pointer proposes, before snapping), `sourceContainerId: string | null`, and optional `node`. |
 | `LayoutDropMember<TPose>` | A `LayoutDragged` and `probe: { x, y }`, the point a snap reads this member at, in the space of a target's `origin` and `hitBounds`. |
 | `LayoutDrop<TPose>` | `members`, every dragged child in drag order. The first leads: a target says where it lands and the snap picks at its probe. The rest land where the strategy puts them once the lead has. |

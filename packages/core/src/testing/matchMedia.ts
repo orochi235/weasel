@@ -1,5 +1,7 @@
+import { mediaList } from '@weasel-js/react/testing/mediaList';
+
 /**
- * Minimal `MediaQueryList` double with a manual `fire()`.
+ * A `matchMedia` double with a manual `fire()`, which sends `change` whether or not the answer changed.
  *
  * Shared by every test that needs to drive the device profile's queries —
  * `useDeviceProfile` and `useCanvasSize` both watch them, and they must be
@@ -7,28 +9,26 @@
  * change looks like.
  */
 export function makeMatchMedia(matches: Record<string, boolean>) {
-  const listeners = new Map<string, Set<(e: { matches: boolean }) => void>>();
   const state = { ...matches };
-  const mm = (query: string) => ({
-    get matches() { return state[query] ?? false; },
-    media: query,
-    addEventListener: (_: string, cb: (e: { matches: boolean }) => void) => {
-      if (!listeners.has(query)) listeners.set(query, new Set());
-      listeners.get(query)!.add(cb);
-    },
-    removeEventListener: (_: string, cb: (e: { matches: boolean }) => void) => {
-      listeners.get(query)?.delete(cb);
-    },
-  });
+  /** Each list with a subscription, and how many it has. */
+  const live = new Map<ReturnType<typeof mediaList>, number>();
+  const watching = (query: string) => [...live.keys()].filter((list) => list.media === query);
+  const mm = (query: string) => {
+    const list = mediaList(query, () => state[query] ?? false, (_, added) => {
+      const count = (live.get(list) ?? 0) + (added ? 1 : -1);
+      if (count > 0) live.set(list, count);
+      else live.delete(list);
+    });
+    return list;
+  };
   return {
     mm,
     fire(query: string, matches: boolean) {
       state[query] = matches;
-      // As DOM dispatch does: the listeners as they were when the event fired, less any removed before its turn,
-      // so a listener that removes and re-adds itself runs once rather than forever.
-      const live = listeners.get(query);
-      for (const cb of [...(live ?? [])]) if (live!.has(cb)) cb({ matches });
+      for (const list of watching(query)) {
+        list.dispatchEvent(Object.assign(new Event('change'), { media: query, matches }));
+      }
     },
-    listenerCount: (query: string) => listeners.get(query)?.size ?? 0,
+    listenerCount: (query: string) => watching(query).reduce((n, list) => n + live.get(list)!, 0),
   };
 }
