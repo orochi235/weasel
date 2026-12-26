@@ -42,9 +42,9 @@ export interface CaptureClient {
   subscribe(listener: () => void): () => void;
   /** Asks the endpoint whether it can take captures, unless an ask is already out. */
   poll(): void;
-  /** A capture of `payload`, or null when the endpoint answers that it cannot take one; throws on any other failure,
-   *  no answer in `TAKE_DEADLINE_MS` included. */
-  take(payload: CapturePayload): Promise<ImageBitmap | null>;
+  /** A capture of `payload`, or why the endpoint refused this one; throws on any other failure, no answer in
+   *  `TAKE_DEADLINE_MS` included. A refusal also sets `status`, unless a later request has answered already. */
+  take(payload: CapturePayload): Promise<ImageBitmap | { refused: string }>;
 }
 
 /** What the endpoint's JSON body says, each field kept only where it has the type the endpoint sends. */
@@ -122,7 +122,7 @@ export function createCaptureClient(base: string, send: typeof fetch): CaptureCl
       const got = await within(TAKE_DEADLINE_MS, (signal) => shoot(payload, signal));
       if ('refused' in got) {
         answer(at, got.refused);
-        return null;
+        return got;
       }
       answer(at, true);
       return got;

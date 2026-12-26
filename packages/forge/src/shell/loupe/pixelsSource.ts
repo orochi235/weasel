@@ -69,12 +69,21 @@ export function createPixelsSource(opts: PixelsSourceOptions): PixelsSource {
     },
     attach(slot, first) {
       client.poll();
-      const lens = attachPixelsLens(slot, first, shared, () => {
-        lenses.delete(lens);
-        const side = lens.side();
+      // A side no attached lens shows any longer keeps nothing: on a detach, and on a lens moving to another side.
+      const release = (side: string) => {
         if (![...lenses].some((l) => l.side() === side)) shots.drop(side);
         follow();
-      });
+      };
+      const lens = attachPixelsLens(
+        slot,
+        first,
+        shared,
+        () => {
+          lenses.delete(lens);
+          release(lens.side());
+        },
+        release,
+      );
       lenses.add(lens);
       follow();
       return lens;
@@ -82,7 +91,7 @@ export function createPixelsSource(opts: PixelsSourceOptions): PixelsSource {
     async capture(request): Promise<LensCapture | { reason: string }> {
       const aimed = aim(opts.payloadFor, request, document);
       if ('reason' in aimed) return { reason: aimed.reason };
-      const shot = await shots.take(request, aimed);
+      const shot = await shots.take(request, aimed, 'capture');
       if ('reason' in shot) return { reason: shot.reason };
       const { bitmap } = shot;
       const { dpr } = shot.payload;

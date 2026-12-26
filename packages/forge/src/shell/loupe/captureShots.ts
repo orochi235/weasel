@@ -30,7 +30,13 @@ interface Flight {
   key: string;
   revision: number;
   done: Promise<Shot | { reason: string }>;
+  /** The sides a capture-only request asked for it under: each keeps it only where no lens is showing another target. */
+  readers: Set<string>;
 }
+
+/** Who asks: the lens attached to the side, whose target decides what the side keeps, or a request that only captures,
+ *  as a Pixel grid's or Difference's does, which reads what the side holds without changing what it keeps. */
+export type ShotReader = 'lens' | 'capture';
 
 /** One lens side: its lens, its DPR, and whether it shows the comparison or the story as it is. */
 export const sideOf = (r: Request): string => `${r.lensId}:${r.dpr}${r.conditions === null ? '' : ':compared'}`;
@@ -40,17 +46,20 @@ export const sideOf = (r: Request): string => `${r.lensId}:${r.dpr}${r.condition
 export interface CaptureShots {
   revision(): number;
   /** The capture of `target` the request's side holds, taken since the last story edit. The lens's other side holding
-   *  one shares it. */
+   *  one shares it. Asked by the lens showing the side: `target` is now the side's, and a capture out for another
+   *  target no longer replaces what it shows. */
   held(request: Request, target: Target): Shot | null;
   /** Whether a capture of `target` is out for the request's lens. */
   awaiting(request: Request, target: Target): boolean;
   /**
    * The capture of `target` for the request's side: the one held, the one already out for the same lens, or a new one.
-   * Its side keeps it, unless the side has asked for another since or was let go of; then it is closed after its
-   * callers' turn. Answers why when the endpoint refuses or the story is edited meanwhile, and throws on any other failure.
+   * Asked by the side's lens (the default), its side keeps it unless the lens has aimed elsewhere since or the side was
+   * let go of. Asked by a capture-only `reader`, the side keeps it only where it is the lens's target or no lens shows
+   * the side, and what the lens waits for is left alone. A shot no side keeps is closed after its callers' turn.
+   * Answers why when the endpoint refuses or the story is edited meanwhile, and throws on any other failure.
    */
-  take(request: Request, target: Target): Promise<Shot | { reason: string }>;
-  /** Lets go of a side: it keeps nothing, a capture still out for it included. */
+  take(request: Request, target: Target, reader?: ShotReader): Promise<Shot | { reason: string }>;
+  /** Lets go of a side: it keeps nothing, a capture still out for it included, and its lens's target is forgotten. */
   drop(side: string): void;
   /** Drops every shot, the story having been edited. */
   clear(): void;
@@ -75,8 +84,10 @@ export function createCaptureShots(
 ): CaptureShots {
   const shots = new Map<string, Shot>();
   const out = new Set<Flight>();
-  // The capture each side last asked for, while it is out: the only one the side will keep.
+  // The capture each side's lens last asked for, while it is out.
   const wants = new Map<string, Flight>();
+  // The target key each side's lens last aimed at: while a lens shows the side, only a capture of it is kept there.
+  const targets = new Map<string, string>();
 
   const letGo = (shot: Shot | undefined) => {
     if (!shot) return;
@@ -115,7 +126,9 @@ export function createCaptureShots(
       shot.bitmap.close();
       return { reason: STORY_CHANGED };
     }
-    const keepers = [...wants].filter(([, wanted]) => wanted === flight).map(([side]) => side);
+    const shown = attached();
+    const asked = new Set([...[...wants].filter(([, wanted]) => wanted === flight).map(([side]) => side), ...flight.readers]);
+    const keepers = [...asked].filter((side) => !shown.has(side) || targets.get(side) === flight.key);
     for (const side of keepers) keep(side, shot);
     for (const side of keepers) hooks.kept?.(side);
     const kept = keepers.length > 0;
@@ -127,47 +140,52 @@ export function createCaptureShots(
     const at = revision();
     const run = async () => {
       try {
-        const bitmap = await client.take(payload);
-        if (bitmap !== null) return land(flight, { lensId, key, payload, revision: at, bitmap });
-        const status = client.status();
-        return { reason: unavailableText('pixels', status === true ? 'the capture was refused' : status) };
+        const got = await client.take(payload);
+        if ('refused' in got) return { reason: unavailableText('pixels', got.refused) };
+        return land(flight, { lensId, key, payload, revision: at, bitmap: got });
       } finally {
         out.delete(flight);
         for (const [side, wanted] of [...wants]) if (wanted === flight) wants.delete(side);
         hooks.changed?.();
       }
     };
-    const flight: Flight = { lensId, key, revision: at, done: run() };
+    const flight: Flight = { lensId, key, revision: at, done: run(), readers: new Set() };
     out.add(flight);
     hooks.changed?.();
     return flight;
   };
   const flying = (lensId: string, key: string) => [...out].find((f) => isOf(f, lensId, key));
 
-  const held = (request: Request, { key }: Target): Shot | null => {
+  const held = (request: Request, { key }: Target, reader: ShotReader): Shot | null => {
     const side = sideOf(request);
+    if (reader === 'lens') targets.set(side, key);
     const own = shots.get(side);
     const found = own && isOf(own, request.lensId, key) ? own : [...shots.values()].find((s) => isOf(s, request.lensId, key));
     if (!found) return null;
-    // Now what the side asked for last: a capture still out for it no longer replaces it.
-    wants.delete(side);
-    if (found !== own) keep(side, found);
+    if (reader === 'lens') {
+      // Now what the lens shows: a capture still out for it no longer replaces it.
+      wants.delete(side);
+      if (found !== own) keep(side, found);
+    } else if (found !== own && !attached().has(side)) keep(side, found);
     return found;
   };
 
   return {
     revision,
-    held,
+    held: (request, target) => held(request, target, 'lens'),
     awaiting: (request, { key }) => flying(request.lensId, key) !== undefined,
-    async take(request, target) {
-      const shot = held(request, target);
+    async take(request, target, reader = 'lens') {
+      const shot = held(request, target, reader);
       if (shot) return shot;
       const flight = flying(request.lensId, target.key) ?? launch(request.lensId, target);
-      wants.set(sideOf(request), flight);
+      if (reader === 'lens') wants.set(sideOf(request), flight);
+      else flight.readers.add(sideOf(request));
       return flight.done;
     },
     drop(side) {
       wants.delete(side);
+      targets.delete(side);
+      for (const flight of out) flight.readers.delete(side);
       evict(side);
       hooks.changed?.();
     },

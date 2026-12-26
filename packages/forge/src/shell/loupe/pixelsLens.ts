@@ -75,7 +75,14 @@ export interface PixelsLens extends LensSourceHandle<ForgeComparison> {
  * that, or with no wait where the lens already has that capture on its way. The last image stays up until the new one
  * arrives, and a capture that started before a story edit is dropped.
  */
-export function attachPixelsLens(slot: HTMLElement, first: Request, shared: PixelsShared, onDetach: () => void): PixelsLens {
+export function attachPixelsLens(
+  slot: HTMLElement,
+  first: Request,
+  shared: PixelsShared,
+  onDetach: () => void,
+  /** Told of the side it left, once its new side has measured, so a shot both share is handed over first. */
+  onLeave: (side: string) => void = () => {},
+): PixelsLens {
   const doc = slot.ownerDocument;
   const canvas = doc.createElement('canvas');
   canvas.className = 'fg-lens-pixels';
@@ -89,9 +96,15 @@ export function attachPixelsLens(slot: HTMLElement, first: Request, shared: Pixe
   /** The rest before its next capture, and what it is for. */
   let resting: { timer: ReturnType<typeof setTimeout>; side: string; key: string; revision: number; x: number; y: number } | null = null;
   let started = false;
+  /** The target whose capture last failed, and why, said over the lens until an image or another target replaces it. */
+  let failed: { side: string; key: string } | null = null;
   const say = (text: string | null) => {
     empty.hidden = text === null;
     empty.textContent = text ?? '';
+  };
+  const fail = (token: { side: string; key: string }, text: string) => {
+    failed = { side: token.side, key: token.key };
+    say(text);
   };
   const cancel = () => {
     clearTimeout(resting?.timer);
@@ -104,12 +117,12 @@ export function attachPixelsLens(slot: HTMLElement, first: Request, shared: Pixe
       const got = await shared.shots.take(request, target);
       if (waiting !== token) return;
       waiting = null;
-      if ('reason' in got) say(got.reason);
+      if ('reason' in got) fail(token, got.reason);
       else measure();
     } catch (err) {
       if (waiting !== token) return;
       waiting = null;
-      say(`Capture failed: ${messageOf(err)}`);
+      fail(token, `Capture failed: ${messageOf(err)}`);
     }
   };
   const schedule = (target: Target) => {
@@ -139,13 +152,18 @@ export function attachPixelsLens(slot: HTMLElement, first: Request, shared: Pixe
     watchSize(aimed.hit?.host ?? null);
     if ('reason' in aimed) {
       waiting = null;
+      failed = null;
       cancel();
       blank(canvas);
       say(aimed.reason);
       return;
     }
     const shot = shared.shots.held(request, aimed);
-    say(null);
+    // Why the last capture of this target failed stays said until it has an image.
+    if (shot || failed?.side !== sideOf(request) || failed.key !== aimed.key) {
+      failed = null;
+      say(null);
+    }
     if (shot) {
       waiting = null;
       cancel();
@@ -169,8 +187,10 @@ export function attachPixelsLens(slot: HTMLElement, first: Request, shared: Pixe
     },
     side: () => sideOf(request),
     update(next) {
+      const was = sideOf(request);
       request = next;
       measure();
+      if (sideOf(next) !== was) onLeave(was);
     },
     detach() {
       waiting = null;
