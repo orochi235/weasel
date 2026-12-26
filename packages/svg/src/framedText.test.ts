@@ -222,3 +222,16 @@ describe('a text frame whose padding passes half its shorter side', () => {
     expect(drafts[0]).toMatchObject({ pose: WIDE, data: { padding: 25 } });
   });
 });
+
+describe('a padded text with no background and no clip', () => {
+  it('round-trips its outer box and its padding', () => {
+    const pose = { x: 10, y: 20, width: 160, height: 120, rotation: 0.3 };
+    const node = svgLeafFromKit({ text: 'pad', padding: 12 }, pose)!;
+    expect(node.kind).toBe('group');
+    const drafts = svgNodesToKitDrafts(parseSvg(serializeSvg([node])), String);
+    expect(drafts).toHaveLength(1);
+    expect(drafts[0]!.pose).toMatchObject({ x: expect.closeTo(10, 4), y: expect.closeTo(20, 4), width: expect.closeTo(160, 4), height: expect.closeTo(120, 4), rotation: expect.closeTo(0.3, 6) });
+    expect(drafts[0]!.data).toMatchObject({ text: 'pad', padding: expect.closeTo(12, 4) });
+    expect(drafts[0]!.data).not.toHaveProperty('background');
+  });
+});

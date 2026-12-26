@@ -1,6 +1,7 @@
 /**
- * Reading back a text node with a background or a clip, which `svgLeafFromKit` writes as a group: its box, its
- * edge, then its text, the whole clipped where the node clips, under a group of its shadow where it casts one.
+ * Reading back a text node with a background, a clip, or a padding, which `svgLeafFromKit` writes as a group: its
+ * box, its edge, then its text, the whole clipped where the node clips, under a group of its shadow where it casts
+ * one.
  */
 import { boundsOfPath, transformPath, type Fill } from '@weasel-js/core';
 import { parseColor } from '@weasel-js/paint';
@@ -19,7 +20,7 @@ import { frameOf } from './sceneMetaNode';
 import { writtenAlike } from './writtenAlike';
 import { tagOf } from './svgTag';
 
-/** The attribute marking the `<g>` a text node with a background or a clip is written as. */
+/** The attribute marking the `<g>` a text node with a background, a clip, or a padding is written as. */
 export const TEXT_FRAME_ATTR = 'data-weasel-text-frame';
 
 /** `{ textFrame: true }` where `el` is such a `<g>`, else `{}`. */
