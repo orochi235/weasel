@@ -129,7 +129,7 @@ function StoatEditor() {
     ],
     [spacing, accentEvery, snap.toBoxes, run],
   );
-  const { rulers, preset: rulersPreset, guides } = useRulers();
+  const { rulers, preset: rulersPreset, guides, clearGuides } = useRulers();
   // The guides stay, drawn and snapped to, while the rulers are hidden.
   const mainFeatures = useMemo(
     () => [...features, guides, ...(showRulers ? [rulersPreset] : [])],
@@ -159,11 +159,13 @@ function StoatEditor() {
   // Both canvases join one yoke, so they have one active tool between them.
   const yoke = useYoke();
   // The rest of Stoat's commands: saving and opening, zooming, fitting and turning pages, adding one, recoloring,
-  // and moving the group, each an action. Open reports what it did to the status line.
-  // Fit page and Next page choose from the shown pages, as the paper does. A fit waits for the canvas's camera to
-  // measure the size the canvas is laid out at.
+  // and moving the group, each an action. Open reports what it did to the status line, and drops the guides placed
+  // over the last document, outside the history. Fit page and Next page choose from the shown pages, as the paper
+  // does, and a fit waits for the canvas's camera to measure the size the canvas is laid out at.
   const fitView = usePageFit(canvas);
-  useCommands({ scene, canvas, pages: shownPages, fitView, group: ID.group, report: setFileStatus });
+  useCommands({
+    scene, canvas, pages: shownPages, fitView, group: ID.group, report: setFileStatus, didLoad: clearGuides,
+  });
   // The overview shows every page, and fits them again when the pages change, as far out as that takes.
   const [overview, setOverview] = useState<SceneCanvasApi | null>(null);
   const overviewViewport = useOverviewFit(overview, run, OVERVIEW);

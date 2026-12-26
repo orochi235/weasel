@@ -8,7 +8,11 @@ import { openFromFile } from './file';
 const disk = vi.hoisted(() => ({ picks: [] as unknown[] }));
 vi.mock('@weasel-js/storage', () => ({ pickFile: () => Promise.resolve(disk.picks.shift() ?? null), downloadBlob: () => {} }));
 
+/** What Open calls once it has replaced the document. */
+const didLoad = vi.fn();
+
 afterEach(() => {
+  didLoad.mockClear();
   disk.picks = [];
 });
 
@@ -44,21 +48,23 @@ it('reports a document that loaded with a history it could not restore as opened
   disk.picks.push(new File([JSON.stringify(doc)], 'broken-history.json'));
   const scene = sceneOf();
   scene.add({ kind: 'mark', layer: 'boxes', pose: { x: 0, y: 0, width: 10, height: 10 }, data: box });
-  const status = await openFromFile(scene);
+  const status = await openFromFile(scene, didLoad);
   expect(scene.renderOrderNodes()).toHaveLength(sceneOf().renderOrderNodes().length);
   expect(status).toMatch(/^Opened broken-history\.json, without its history: /);
+  expect(didLoad).toHaveBeenCalledTimes(1);
 });
 
 it.each(['read', 'fail'] as const)('keeps the file chosen last when an earlier one finishes later, by %s', async (late) => {
   const scene = sceneOf();
   const slow = queueFile('slow.json', 3);
   const quick = queueFile('quick.json', 1);
-  const first = openFromFile(scene);
-  const second = openFromFile(scene);
+  const first = openFromFile(scene, didLoad);
+  const second = openFromFile(scene, didLoad);
   quick.read();
   expect(await second).toBe('Opened quick.json, history restored');
   slow[late]();
   expect(await first).toBeNull();
+  expect(didLoad).toHaveBeenCalledTimes(1);
   expect(boxCount(scene)).toBe(1);
   expect(scene.canUndo()).toBe(true);
 });
@@ -66,8 +72,9 @@ it.each(['read', 'fail'] as const)('keeps the file chosen last when an earlier o
 it('still loads the first file when a second picker is canceled', async () => {
   const scene = sceneOf();
   const only = queueFile('only.json', 2);
-  const first = openFromFile(scene);
-  expect(await openFromFile(scene)).toBe('Nothing opened');
+  const first = openFromFile(scene, didLoad);
+  expect(await openFromFile(scene, didLoad)).toBe('Nothing opened');
+  expect(didLoad).not.toHaveBeenCalled();
   only.read();
   expect(await first).toBe('Opened only.json, history restored');
   expect(boxCount(scene)).toBe(2);

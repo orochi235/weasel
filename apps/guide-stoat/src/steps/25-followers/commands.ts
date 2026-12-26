@@ -29,11 +29,14 @@ interface CommandsOf {
   group: NodeId;
   /** Where Open reports what it did, for the status line. */
   report: (status: string) => void;
+  /** Called once Open has replaced the document, before its history is put back: not for a failed, canceled, or
+   *  overtaken Open. */
+  didLoad: () => void;
 }
 
 /** Stoat's own commands, each an action: the menu bar's rows and the toolbar's buttons name them by id, and neither
  *  holds a click handler. One with a glyph is drawn by it on the toolbar. */
-function commandsOf({ scene, canvas, pages, group, report }: CommandsOf): Action[] {
+function commandsOf({ scene, canvas, pages, group, report, didLoad }: CommandsOf): Action[] {
   // The zoom commands zoom about the canvas's center.
   const zoomBy = (factor: number) => canvas?.setView((view) => (
     // A fit can leave the view past a limit, and clamping it from there would zoom the other way.
@@ -64,7 +67,10 @@ function commandsOf({ scene, canvas, pages, group, report }: CommandsOf): Action
     }),
     defineAction({
       id: 'stoat.open', label: 'Open', icon: icon('ui:open'),
-      invoker: { timing: 'immediate', run: () => void openFromFile(scene).then((status) => { if (status !== null) report(status); }) },
+      invoker: {
+        timing: 'immediate',
+        run: () => void openFromFile(scene, didLoad).then((status) => { if (status !== null) report(status); }),
+      },
     }),
     defineAction({
       id: 'stoat.zoomIn', label: 'Zoom in', icon: icon('ui:zoomIn'),
@@ -122,11 +128,12 @@ function commandsOf({ scene, canvas, pages, group, report }: CommandsOf): Action
 
 /** Registers Stoat's commands for the component's lifetime, and again when the canvas they act on mounts or the
  *  pages move. */
-export function useCommands({ scene, canvas, pages, group, report }: CommandsOf): void {
+export function useCommands({ scene, canvas, pages, group, report, didLoad }: CommandsOf): void {
   const registry = useActionsRegistry();
   useEffect(() => {
     if (!registry) return;
-    const disposers = commandsOf({ scene, canvas, pages, group, report }).map((action) => registry.register(action));
+    const actions = commandsOf({ scene, canvas, pages, group, report, didLoad });
+    const disposers = actions.map((action) => registry.register(action));
     return () => disposers.forEach((dispose) => { dispose(); });
-  }, [registry, scene, canvas, pages, group, report]);
+  }, [registry, scene, canvas, pages, group, report, didLoad]);
 }
