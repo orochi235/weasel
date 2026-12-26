@@ -136,10 +136,12 @@ export type KeySamples<R> = { readonly [K in keyof R]: Sample<string, Readonly<R
 /**
  * The faults of `vocabulary`: each key's samples set alone on `base` and given to `read`, and then a key it does not
  * name, which must be named in a warning. A `'read'` key may change the output or only warn, as a turn that a diagram
- * cannot draw does.
+ * cannot draw does. `stray` is the key and value to try for that last check, for a vocabulary whose `skip` or `unset`
+ * passes over every name the sweep would make up; with none given and none of those reportable, the check is a fault.
  */
 export function sweepVocabulary<R extends Readonly<Record<string, KeyRule>>>(o: {
   vocabulary: Vocabulary<R>; samples: KeySamples<R>; base?: Readonly<Record<string, string>>; read(pairs: Readonly<Record<string, string>>): Swept;
+  stray?: { readonly key: string; readonly value: string };
 }): readonly string[] {
   const { rules } = o.vocabulary;
   const occupied = new Set([...Object.keys(rules), ...Object.keys(o.base ?? {})]);
@@ -163,14 +165,28 @@ export function sweepVocabulary<R extends Readonly<Record<string, KeyRule>>>(o: 
     });
   });
   const base = new Map(Object.entries(o.base ?? {}));
-  const baseWarnings = o.read({ ...o.base }).warnings;
-  const probeValues = ['x', '1', 'true'];
-  for (const key of ['sweep_stray_key', 'unexpected', 'other', ...Array.from({ length: occupied.size + 1 }, (_, i) => `unknown_${i}`)]) {
-    if (occupied.has(key)) continue;
-    const value = probeValues.find((candidate) => vocabularyWarning(o.vocabulary, key, candidate, base, String) === UNKNOWN_VOCABULARY_KEY);
-    if (value === undefined) continue;
-    if (!added(o.read({ ...o.base, [key]: value }).warnings, baseWarnings).some((w) => w.includes(key))) faults.push('A key the vocabulary does not name is dropped without a word.');
-    break;
+  const reportable = (key: string, value: string) => vocabularyWarning(o.vocabulary, key, value, base, String) === UNKNOWN_VOCABULARY_KEY;
+  let stray: { key: string; value: string } | undefined;
+  if (o.stray !== undefined) {
+    const { key, value } = o.stray;
+    if (getOwn(rules, key) !== undefined) faults.push(`The stray key ${key} is one the vocabulary declares.`);
+    else if (occupied.has(key)) faults.push(`The stray key ${key} is one the base or a sample's given sets.`);
+    else if (!reportable(key, value)) faults.push(`The stray key ${key} = ${show(value)} is one the vocabulary does not report.`);
+    else stray = { key, value };
+  } else {
+    const probeValues = ['x', '1', 'true'];
+    for (const key of ['sweep_stray_key', 'unexpected', 'other', ...Array.from({ length: occupied.size + 1 }, (_, i) => `unknown_${i}`)]) {
+      if (occupied.has(key)) continue;
+      const value = probeValues.find((candidate) => reportable(key, candidate));
+      if (value === undefined) continue;
+      stray = { key, value };
+      break;
+    }
+    if (stray === undefined) faults.push('The check for a key the vocabulary does not name could not run: every name it tried is skipped or unset. Pass `stray`.');
+  }
+  if (stray !== undefined) {
+    const baseWarnings = o.read({ ...o.base }).warnings;
+    if (!added(o.read({ ...o.base, [stray.key]: stray.value }).warnings, baseWarnings).some((w) => w.includes(stray.key))) faults.push('A key the vocabulary does not name is dropped without a word.');
   }
   return faults;
 }
