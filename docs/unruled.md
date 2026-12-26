@@ -9825,3 +9825,7 @@ Calls the lanes made without a ruling:
   the `derivePose` of a container deriving from its children gives it a stand-in answering null, so it stays an
   envelope and its children keep their placement; the stand-in saves the original key back. Children's poses are not
   rebased (`core.core.scene.serialization` D37).
+- 2026-12-26 (the ruling's direction, scour fix 1963): `changesSince` and `childrenVersion` take the conservative
+  reach for derivations: a change reaches the direct dependents of every ancestor of the changed node, whether or not
+  the derivation reads through `DerivedDep.children`, since the scene cannot tell which do. Over-reporting is accepted;
+  a missed node is not (`core.core.scene.serialization` D38). Numbers: `tests/perf/scene/changes-reach.bench.ts`.

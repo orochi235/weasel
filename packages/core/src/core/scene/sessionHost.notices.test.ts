@@ -69,3 +69,18 @@ describe("a listener's edit during a session's edit", () => {
     }
   }
 });
+
+describe('the session acting when a notice returns', () => {
+  it('is the one whose edit sent it', () => {
+    const s = setup();
+    const { scene, b } = s;
+    const host = sessionHostOf(scene)!;
+    arm(s, 'scene');
+    const caller = host.open();
+    host.actingAs(caller, () => {
+      scene.setPose(b, box(50));
+      expect(host.acting()).toBe(caller);
+    });
+  });
+});
+
