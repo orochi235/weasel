@@ -134,7 +134,7 @@ A set names ids, not tools. Tools built by hooks come with a hook that builds th
 ## Sources and strategies
 
 Chapter 19 wrote a snap source for the connector's drag, and Chapter 47 deleted it with the connector. The feature
-brings one for moving a box: the dragged box's center lands on another box's center.
+brings one for moving one box: the dragged box's center lands on another box's center.
 
 ```ts
 --8<-- "stoat/src/steps/48-feature/centers.ts"
@@ -142,7 +142,8 @@ brings one for moving a box: the dragged box's center lands on another box's cen
 
 A move offers a source three probes of role `box`, at the dragged box's corner, its center, and its far corner,
 measured with its stroke. This source answers the center probe only, and lists only `'move'` in `gestures`, so a
-resize and the box tool never see it. Its reach is three times the canvas's default, as Chapter 19's was, and its id
+resize and the box tool never see it. Those probes measure the whole subject's box, so when several nodes move, the
+center probe sits between them; the source reads the subject from `q.ids` and answers only when it is one box. Its reach is three times the canvas's default, as Chapter 19's was, and its id
 must be unique on the canvas: two sources sharing one throw when a gesture begins.
 
 Three more units act on content rather than input. A **layout strategy** (Chapter 23) places a container's children
