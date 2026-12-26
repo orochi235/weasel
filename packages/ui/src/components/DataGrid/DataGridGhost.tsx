@@ -7,8 +7,8 @@ import s from './DataGrid.module.css';
 
 interface DataGridGhostProps<Row> {
   ghost: ReorderGhost;
-  /** The grid's body, which the ghost's columns are measured against. */
-  from: HTMLTableSectionElement;
+  /** The grid's table, which the ghost's columns are measured against. */
+  from: HTMLTableElement;
   rows: readonly Row[];
   columns: readonly DataGridColumn<Row>[];
 }
@@ -16,7 +16,7 @@ interface DataGridGhostProps<Row> {
 /** The dragged rows drawn again under the pointer, their columns as wide as the grid's, leading columns left blank. */
 export function DataGridGhost<Row extends { id: string }>({ ghost, from, rows, columns }: DataGridGhostProps<Row>) {
   const widths = useMemo(
-    () => Array.from(from.closest('table')?.tHead?.rows[0]?.cells ?? [], (c) => c.offsetWidth),
+    () => Array.from(from.tHead?.rows[0]?.cells ?? [], (c) => c.offsetWidth),
     [from],
   );
   const leading = Math.max(0, widths.length - columns.length);

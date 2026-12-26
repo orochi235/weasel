@@ -96,6 +96,10 @@ export interface DataGridProps<Row extends { id: string }> extends HoldProps {
 
 const SORTED_REFUSAL = 'Clear the sort to reorder rows';
 
+/** The table's rows as the reorder hook reads them: each `<tbody>` a run of rows, the `<thead>`, headings and detail
+ *  rows left out. */
+const ROW_ELEMENTS = { groupSelector: 'tbody', rowSelector: 'tr:not([data-detail-of], [data-group])' } as const;
+
 /**
  * Sortable table for inspector-style data. Rows are keyed by `id`. Clicking a
  * sortable header cycles ascending, descending, unsorted; nullish and NaN values sort
@@ -115,7 +119,7 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
   const [sort, setSort] = useSort(defaultSort ?? null, columns);
   const [expanded, toggleExpanded] = useExpanded(expandedIds, defaultExpandedIds, onExpandedChange, rows);
   const detailIdBase = useId();
-  const [body, setBody] = useState<HTMLTableSectionElement | null>(null);
+  const [table, setTable] = useState<HTMLTableElement | null>(null);
 
   const locale = useFieldLocale();
   const groups = useMemo(() => {
@@ -145,13 +149,13 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
     selectedIds: [],
     onReorder: (ids, target) => onReorder?.(ids, target),
     reorderRefused,
-    rowSelector: ':not([data-detail-of], [data-group])',
+    ...ROW_ELEMENTS,
   });
   const dragEnabled = !!onReorder;
   const dragRef = drag.containerProps.ref;
-  const setBodyRef = useCallback((el: HTMLTableSectionElement | null) => {
+  const setTableRef = useCallback((el: HTMLTableElement | null) => {
     dragRef(el);
-    setBody(el);
+    setTable(el);
   }, [dragRef]);
   const detailEnabled = !!renderDetail;
   const colCount = columns.length + (dragEnabled ? 1 : 0) + (detailEnabled ? 1 : 0);
@@ -160,25 +164,28 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
 
   return hold.wrap(hold.scope(
     <div className={cls} data-held={hold.held}>
-      <table className={s.table}>
+      <table className={s.table} ref={dragEnabled ? setTableRef : undefined}>
         <DataGridHead
           columns={columns} sort={sort} onSort={cycleSort} dragEnabled={dragEnabled} detailEnabled={detailEnabled} hold={hold}
         />
-        <tbody ref={dragEnabled ? setBodyRef : undefined}>
-          {shownRows.length === 0 && (
+        {shownRows.length === 0 ? (
+          <tbody>
             <tr>
               <td colSpan={colCount} className={s.empty}>
                 {empty}
               </td>
             </tr>
-          )}
-          {groups.map((g) => [
-            g.key !== null && (
-              <tr key={`group:${g.key}`} className={s.groupRow} data-group={g.key}>
-                <th colSpan={colCount} scope="colgroup">{groupHeader ? groupHeader(g.key, g.rows) : g.key}</th>
+          </tbody>
+        ) : groups.map((g) => (
+          // Each group is a row group of its own, keyed by its key, so its rows keep their identity when groups trade
+          // places, its heading labels its rows alone, and no row id meets a heading's key.
+          <tbody key={g.key ?? ''}>
+            {g.key !== null && (
+              <tr className={s.groupRow} data-group={g.key}>
+                <th colSpan={colCount} scope="rowgroup">{groupHeader ? groupHeader(g.key, g.rows) : g.key}</th>
               </tr>
-            ),
-            ...g.rows.map((row, j) => {
+            )}
+            {g.rows.map((row, j) => {
               const i = g.start + j;
               return (
                 <DataGridRow
@@ -205,12 +212,12 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
                   }}
                 />
               );
-            }),
-          ])}
-        </tbody>
+            })}
+          </tbody>
+        ))}
       </table>
-      {dragEnabled && drag.state.ghost && body && (
-        <DataGridGhost ghost={drag.state.ghost} from={body} rows={shownRows} columns={columns} />
+      {dragEnabled && drag.state.ghost && table && (
+        <DataGridGhost ghost={drag.state.ghost} from={table} rows={shownRows} columns={columns} />
       )}
     </div>,
   ));
