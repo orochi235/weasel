@@ -67,7 +67,11 @@ export function nextStep(order: readonly Slot[], live: readonly Slot[]): Step | 
   // Out now, back in at its place on a later step: every live slot outside the run kept in `order`'s relative order,
   // so a move takes out only moved slots and every slot nobody moved keeps sounding.
   const keep = longestInOrder(live.map((s) => order.indexOf(s)), live.map((s) => s.moved));
-  const out = live.find((_, k) => !keep.has(k));
+  // Every slot outside the run was moved, so the stamps decide which leaves first: the most recently moved.
+  let out: Slot | null = null;
+  for (let k = 0; k < live.length; k += 1) {
+    if (!keep.has(k) && (out === null || live[k].moved > out.moved)) out = live[k];
+  }
   if (out) return { kind: 'out', slot: out };
   const i = order.findIndex((s) => !live.includes(s));
   if (i < 0) return null;
