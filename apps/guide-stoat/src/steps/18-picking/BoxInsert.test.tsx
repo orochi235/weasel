@@ -1,12 +1,18 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
-import { SceneCanvas, asNodeId, createScene, worldPoseOf, type FeaturePreset, type RectPose } from '@weasel-js/core';
+import {
+  SceneCanvas, asNodeId, createScene, worldPoseOf, type FeaturePreset, type RectPose, type SelectionApi,
+} from '@weasel-js/core';
 import { createEnteredGroup } from '@weasel-js/core/engine';
+import { useSelection } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
 import type { StoatData, StoatLayer } from './model';
 import { stoatPreset } from './preset';
 import { stoatPreset as stoatPreset19 } from '../19-snapping/preset';
+import { stoatPreset as stoatPreset17 } from '../17-presets/preset';
 import { stoatPreset as stoatPreset20 } from '../20-schemas/preset';
+import { stoatPreset as stoatPreset21 } from '../21-surfaces/preset';
+import { stoatPreset as stoatPreset22 } from '../22-editing/preset';
 
 beforeAll(() => {
   const proto = HTMLCanvasElement.prototype as unknown as Record<string, unknown>;
@@ -18,7 +24,10 @@ afterEach(cleanup);
 
 const GROUP = asNodeId('group');
 
-describe.each([['18', stoatPreset], ['19', stoatPreset19], ['20', stoatPreset20]])("step %s's box insert", (_step, preset: FeaturePreset) => {
+describe.each([
+  ['17', stoatPreset17], ['18', stoatPreset], ['19', stoatPreset19], ['20', stoatPreset20], ['21', stoatPreset21],
+  ['22', stoatPreset22],
+])("step %s's box insert", (_step, preset: FeaturePreset) => {
   const FEATURES = [presets.draw, preset];
 
   /** A canvas with the box tool active over a scene holding one group, turned by `rotation`. */
@@ -26,9 +35,18 @@ describe.each([['18', stoatPreset], ['19', stoatPreset19], ['20', stoatPreset20]
     const scene = createScene<StoatData, StoatLayer, RectPose>({ systemLayers: [{ id: 'backdrop', locked: true }, { id: 'boxes' }] });
     scene.add({ id: GROUP, kind: 'group', layer: 'boxes', pose: { x: 100, y: 20, width: 150, height: 150, rotation }, data: { role: 'group' } });
     const entered = createEnteredGroup(scene);
-    const { container } = render(
-      <SceneCanvas scene={scene} features={FEATURES} width={300} height={200} enteredGroup={entered} defaultActiveTool="box" />,
-    );
+    const held: { selection: SelectionApi | null } = { selection: null };
+    function Canvas() {
+      const selection = useSelection({ scene, mode: 'multiple' });
+      held.selection = selection;
+      return (
+        <SceneCanvas
+          scene={scene} features={FEATURES} width={300} height={200} enteredGroup={entered} selection={selection}
+          defaultActiveTool="box"
+        />
+      );
+    }
+    const { container } = render(<Canvas />);
     const canvas = container.querySelector('canvas')!;
     const fire = (type: string, x: number, y: number) => act(() => {
       canvas.dispatchEvent(new PointerEvent(type, {
@@ -43,8 +61,15 @@ describe.each([['18', stoatPreset], ['19', stoatPreset19], ['20', stoatPreset20]
       act(during);
       fire('pointerup', 180, 90);
     };
+    /** Drags from (120, 40) to `to` through the point halfway. */
+    const drag = (to: { x: number; y: number }) => {
+      fire('pointerdown', 120, 40);
+      fire('pointermove', (120 + to.x) / 2, (40 + to.y) / 2);
+      fire('pointermove', to.x, to.y);
+      fire('pointerup', to.x, to.y);
+    };
     const boxes = () => scene.renderOrderNodes().filter((n) => n.data.role === 'box');
-    return { scene, entered, draw, boxes };
+    return { scene, entered, draw, drag, boxes, selection: () => held.selection! };
   }
 
   const worldCenter = (scene: ReturnType<typeof setup>['scene'], id: ReturnType<typeof asNodeId>) => {
@@ -83,5 +108,15 @@ describe.each([['18', stoatPreset], ['19', stoatPreset19], ['20', stoatPreset20]
     draw(when === 'during' ? lock : undefined);
     expect(boxes()).toEqual([]);
     expect(scene.historyEntries().map((entry) => entry.label)).not.toContain('Draw box');
+  });
+
+  const FLAT = [['level', { x: 200, y: 40 }], ['vertical', { x: 120, y: 120 }]] as const;
+  it.each(FLAT)('makes no box from a %s drag, whose preview draws nothing', (_how, to) => {
+    const { scene, drag, boxes, selection } = setup();
+    act(() => selection().set([GROUP]));
+    drag(to);
+    expect(boxes()).toEqual([]);
+    expect(scene.historyEntries().map((entry) => entry.label)).not.toContain('Draw box');
+    expect(selection().get()).toEqual([GROUP]);
   });
 });

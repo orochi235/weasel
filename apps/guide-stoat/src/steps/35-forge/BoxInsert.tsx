@@ -1,5 +1,6 @@
 import {
-  asNodeId, createCommitSelectionOps, defaultCommitAdapter, insertSite, useDepRegistry, useDepSource,
+  asNodeId, createCommitSelectionOps, defaultCommitAdapter, insertPreviewExtent, insertSite, isInsertPreviewDrawn,
+  useDepRegistry, useDepSource,
   type InsertDep, type InsertExtrasCommon, type NodeId, type PresetComponentProps, type RectPose,
 } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
@@ -41,6 +42,8 @@ export function BoxInsert({ scene }: PresetComponentProps) {
       // A locked layer takes no insert, and the scene throws on one rather than decline it.
       if (scene.layers.find((layer) => layer.id === 'boxes')?.locked) return null;
       if (extras.kind !== 'box') return onBoxes(scene, extras.kind, () => below()?.commit(bounds, extras, ends, select) ?? null);
+      // A drag whose preview draws nothing, a box of no width or no height, makes no box.
+      if (ends && !isInsertPreviewDrawn(insertPreviewExtent({ shape: extras.kind, bounds, extras }))) return null;
       // The box tool's options arrive as params of the insert: a kind of Stoat's own carries every param through, and
       // the kit gathers the style params, the stroke's width among them, under `style`.
       const { label: text, style } = extras as { label?: unknown; style?: InsertStyle };
