@@ -1,11 +1,11 @@
 # modes: saturation
 
-Repeated blind reviews of the area `modes` (18 files, 589 lines) at the frozen commit
+Repeated blind reviews of the area `modes` (19 files, 589 lines) at the frozen commit
 `6be7338b8b`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.15. `skulkr scour report modes` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
+Stopped: D36 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.24. `skulkr scour report modes` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -33,6 +33,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  16 | codex  |       15 |   4 |       24 |   8 |   9 |       27.3 |    3.3 |    14.8% | $0.37 |    $0.34 |     1.8 |
 |  17 | codex  |       10 |   1 |       25 |   8 |   6 |       30.0 |    5.0 |    12.8% | $0.33 |    $0.34 |     1.5 |
 |  18 | codex  |       11 |   2 |       27 |  10 |   4 |       38.8 |   11.8 |    14.0% | $0.30 |    $0.33 |     1.2 |
+|  19 | codex  |        8 |   8 |       35 |  18 |   4 |       73.4 |   38.4 |    23.1% | $0.46 |    $0.26 |     2.7 |
+|  20 | codex  |       10 |   5 |       40 |  18 |   9 |       57.1 |   17.1 |    19.9% | $0.43 |    $0.24 |     2.5 |
+|  21 | codex  |        7 |   2 |       42 |  17 |  10 |       55.8 |   13.8 |    17.3% | $0.48 |    $0.24 |     2.8 |
+|  22 | codex  |       12 |   2 |       44 |  16 |   8 |       59.3 |   15.3 |    14.5% | $0.60 |    $0.24 |     3.3 |
+|  23 | codex  |        9 |   3 |       47 |  17 |  10 |       60.8 |   13.8 |    14.2% | $0.53 |    $0.24 |     3.0 |
 
 ## Estimates
 
@@ -41,8 +46,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources    | Chao2     |        18 |       27 |       18.0 |   92.0 |    77.3% |       – |
-| codex × claude | Chapman   |         – |       27 |      119.0 |   92.0 |        – |       0 |
+| codex          | Chao2     |         5 |       20 |       23.3 |    3.3 |    10.7% |       – |
+| all sources    | Chao2     |        23 |       47 |       23.0 |  172.0 |    78.5% |       – |
+| codex × claude | Chapman   |         – |       47 |      219.0 |  172.0 |        – |       0 |
 
 ## Defects
 
@@ -81,3 +87,23 @@ Each source's column counts the occasions that found the defect.
 | D29 | A commit observer sees the closed journal as still active while the machine settles                                                                                                    | packages/modes/src/machine.ts:74 (settle)                                                                    |    17 |     1 |      0 | medium   |
 | D30 | Pattern-shaped capability tags typecheck but can never pass eligibility                                                                                                                | packages/modes/src/capabilities.ts:18 (CapabilityTag)                                                        |    18 |     1 |      0 | low      |
 | D31 | Discard skips reapplying an undone pre-session edit when an earlier history entry was evicted                                                                                          | packages/modes/src/historySession.ts:78 (discard)                                                            |    18 |     1 |      0 | medium   |
+| D32 | Failed React attachment leaves the host's journal accessor installed                                                                                                                   | packages/modes/src/useModeMachine.ts:41 (useModeMachine)                                                     |    19 |     2 |      0 | medium   |
+| D33 | A mode switch can lose its requested target to a synchronous listener                                                                                                                  | packages/modes/src/enterModeOn.ts:23 (enterModeOn)                                                           |    19 |     4 |      0 | medium   |
+| D34 | Discard can evict an unrelated alternate future from bounded history                                                                                                                   | packages/modes/src/historySession.ts:115 (discard)                                                           |    19 |     2 |      0 | medium   |
+| D35 | A listener that refills the undo stack can make discard invert an edit twice                                                                                                           | packages/modes/src/historySession.ts:46 (step)                                                               |    19 |     3 |      0 | medium   |
+| D36 | An unjournaled session retains IDs of permanently evicted edits                                                                                                                        | packages/modes/src/sessionLog.ts:64 (note)                                                                   |    19 |     5 |      0 | medium   |
+| D37 | Rebuilding an evicted redo entry loses its recorded selection                                                                                                                          | packages/modes/src/redoAtEntry.ts:37 (stepOnto)                                                              |    19 |     4 |      0 | medium   |
+| D38 | Unmount over an open child journal leaves the mode attached                                                                                                                            | packages/modes/src/useModeMachine.ts:44 (useModeMachine)                                                     |    19 |     5 |      0 | high     |
+| D39 | An initial mode misses edits made by a child on mount                                                                                                                                  | packages/modes/src/useModeMachine.ts:40 (useModeMachine)                                                     |    19 |     3 |      0 | medium   |
+| D40 | Discard can undo an unrelated entry installed by a history restore                                                                                                                     | packages/modes/src/historySession.ts:60 (stepBack)                                                           |    20 |     2 |      0 | medium   |
+| D41 | A notification during attach can leave normal mode holding an open transaction                                                                                                         | packages/modes/src/machine.ts:78 (record)                                                                    |    20 |     3 |      0 | high     |
+| D42 | Rerendering with an equivalent host wrapper commits an open mode                                                                                                                       | packages/modes/src/useModeMachine.ts:47 (useModeMachine)                                                     |    20 |     2 |      0 | medium   |
+| D43 | Capability noun edits bypass registry invalidation and can desynchronize the noun from its key                                                                                         | packages/modes/src/nouns.ts:58 (registerCapabilityNoun)                                                      |    20 |     1 |      0 | low      |
+| D44 | A history observer registered earlier can discard a mode before its latest edit is logged, so discard misses that edit                                                                 | packages/modes/src/historySession.ts:33 (beginHistorySession)                                                |    20 |     2 |      0 | medium   |
+| D45 | Discard can leave the first value of an evicted coalesced edit in the document                                                                                                         | packages/modes/src/historySession.ts:20 (takenBack)                                                          |    21 |     1 |      0 | high     |
+| D46 | Discarding a coalesced edit can restore an older selection                                                                                                                             | packages/modes/src/historySession.ts:100 (takeBackRest)                                                      |    21 |     1 |      0 | medium   |
+| D47 | A journal-open notification during enterMode can strand a second mode's journal                                                                                                        | packages/modes/src/machine.ts:110 (enterMode)                                                                |    22 |     2 |      0 | medium   |
+| D48 | Discard can resurrect a node after history skipped its undo                                                                                                                            | packages/modes/src/historySession.ts:101 (takeBackRest)                                                      |    22 |     1 |      0 | medium   |
+| D49 | A discard requested from a history listener can invert a mode edit twice                                                                                                               | packages/modes/src/historySession.ts:108 (discard)                                                           |    23 |     1 |      0 | medium   |
+| D50 | A strict baseline mode disables every shortcut for entering another mode                                                                                                               | packages/modes/src/machine.ts:66 (createModeMachine)                                                         |    23 |     1 |      0 | medium   |
+| D51 | Validation failure freezes the mode definitions the caller needs to correct                                                                                                            | packages/modes/src/registry.ts:39 (createModeRegistry)                                                       |    23 |     1 |      0 | low      |

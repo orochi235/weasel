@@ -25,6 +25,7 @@
   "packages/core/src/core/ops/setText.ts",
   "packages/core/src/core/ops/slot.ts",
   "packages/core/src/core/ops/types.ts",
+  "packages/core/src/core/ops/writeWithRollback.ts",
   "packages/core/src/core/ops/writtenBy.ts"
  ],
  "occasions": [
@@ -182,6 +183,66 @@
    "at": "2026-12-20T16:25:02.719Z",
    "matcher": "claude-opus-5-5",
    "findings": 11
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.6033947,
+   "minutes": 3.3842333333333334,
+   "at": "2026-12-26T01:32:12.808Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.5211149,
+   "minutes": 2.7062166666666667,
+   "at": "2026-12-26T01:35:00.781Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.5297008,
+   "minutes": 2.74925,
+   "at": "2026-12-26T01:37:51.161Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.5351182,
+   "minutes": 2.4638833333333334,
+   "at": "2026-12-26T01:40:22.110Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.5814030000000001,
+   "minutes": 3.2459166666666666,
+   "at": "2026-12-26T01:43:40.235Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
   }
  ],
  "defects": [
@@ -872,6 +933,695 @@
      14
     ]
    }
+  },
+  {
+   "id": "D29",
+   "claim": "Undoing an arrangement restores the requested baseline pose rather than the newer pose the arrangement actually overwrote",
+   "where": "packages/core/src/core/ops/arrange.ts:56 (createArrangeOp)",
+   "severity": "medium",
+   "scenario": "Build a replayable arrangement from x=10 to x=30. Before it applies, another edit moves the node to x=20. The adapter can read x=20 and the failure rollback would restore it, but a successful apply followed by invert restores x=10. Undo should restore x=20, the pose this apply replaced.",
+   "fix": [
+    "packages/core/src/core/ops/arrange.ts"
+   ],
+   "size": "function",
+   "cause": "live before-state is used only for failure rollback",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     17,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Rolling back a cascade insertion can delete a node the insertion skipped",
+   "where": "packages/core/src/core/ops/create.ts:56 (createInsertOp)",
+   "severity": "medium",
+   "scenario": "Undo a delete of source S and its dependents D and E after D has already been restored independently. The scene allows a node to name a source before it exists, as treeEdits.addPayload's dependedBy capture documents. The insert skips D, restores S, and then fails to restore E because E's destination layer is locked. The compensating remove of S cascades to D. D existed before the apply and should survive the failed undo.",
+   "fix": [
+    "packages/core/src/core/ops/create.ts",
+    "packages/core/src/core/scene/sceneMutators.ts",
+    "packages/core/src/core/ops/delete.ts"
+   ],
+   "size": "design",
+   "cause": "cascade removal used as an insert compensator",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     17,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Undoing a delete while its delete animation is running leaves the deletion scheduled",
+   "where": "packages/core/src/core/ops/create.ts:53 (createInsertOp)",
+   "severity": "medium",
+   "scenario": "Use core history with a scene-backed adapter wrapped by the documented animateLifecycle with exitTo and a nonzero duration. Delete a node and undo before its exit ends. Delete captured a nonempty cascade, but the node is still readable during the exit, so the inverse skips it. The skipped insertNode call is what would have hastened the exit and put the node back. The animation finishes and removes the node after undo.",
+   "fix": [
+    "packages/core/src/core/ops/create.ts",
+    "packages/core/src/animation/wrappers/animateLifecycle.ts"
+   ],
+   "size": "design",
+   "cause": "presence check treats a pending deletion as an already-restored node",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A value write that was a no-op can, when its mixed batch is undone, undo someone else's edit",
+   "where": "packages/core/src/core/ops/alreadyHolds.ts:47 (priorFor)",
+   "severity": "medium",
+   "scenario": "Queue a setData op from A to B. Another edit has already written B before the queued op runs. Push the queued op together with an actual change to a second node through core createHistory. The first op reports false but retains A as its inverse target. History's recordedOps retains it because it has no elideNoop flag. Undo restores A on the first node even though the batch only changed the second node. The same issue affects the other priorFor-backed value ops.",
+   "fix": [
+    "packages/core/src/core/ops/nodeFlags.ts",
+    "packages/core/src/core/ops/setData.ts",
+    "packages/core/src/core/ops/setDependsOn.ts",
+    "packages/core/src/core/ops/setLayer.ts",
+    "packages/core/src/core/ops/setLayout.ts",
+    "packages/core/src/core/ops/setPath.ts",
+    "packages/core/src/core/ops/setPose.ts",
+    "packages/core/src/core/ops/setText.ts",
+    "packages/core/src/core/ops/alreadyHolds.ts"
+   ],
+   "size": "design",
+   "cause": "mixed-batch undo keeps an inverse for a write that reported no change",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    17,
+    19
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     17,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A selection request that is filtered back to the existing selection still records an undo step",
+   "where": "packages/core/src/core/ops/select.ts:29 (createSetSelectionOp)",
+   "severity": "medium",
+   "scenario": "With group G already selected, apply a selection op to [G, childOfG] through defaultCommitAdapter. Scene selection keeps only G, but the op compares the unfiltered request to [G] and reports a mutation. Pushing through core history adds an entry even though selection and document are unchanged.",
+   "fix": [
+    "packages/core/src/core/ops/select.ts"
+   ],
+   "size": "function",
+   "cause": "no-op detection compares against the request before selection normalization",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "The canBringForward/canSendBackward button predicates disagree with the layer-aware reorder ops",
+   "where": "packages/core/src/core/ops/reorder/algorithms.ts:76 (canBringForward, canSendBackward)",
+   "severity": "low",
+   "scenario": "Follow the exported helper's toolbar guidance for siblings [A on layer 1, B on layer 2]. canBringForward enables the button for A and canSendBackward enables it for B. createReorderOp does nothing in both cases because each node occupies its layer's only slot, so an enabled control has no effect.",
+   "fix": [
+    "packages/core/src/core/ops/reorder/algorithms.ts",
+    "packages/core/src/core/ops/reorder/index.ts"
+   ],
+   "size": "design",
+   "cause": "toolbar guidance pairs a flat-list predicate with a layer-partitioned command",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Undoing a reorder throws after an unrelated sibling has been removed",
+   "where": "packages/core/src/core/ops/reorder/index.ts:129 (createPartitionedReorderOp.invert)",
+   "severity": "medium",
+   "scenario": "Use core history with sceneMutators. Reorder A forward in [A, B, C], then remove C outside that history, for example through a scene.untracked edit. The inverse submits the original [A, B, C] to setChildOrder. The scene rejects C as a non-child, leaving A and B reordered and blocking the undo entry. The moveToIndex inverse has the same failure at line 210. Undo should restore A and B's order while leaving C deleted.",
+   "fix": [
+    "packages/core/src/core/ops/reorder/index.ts",
+    "packages/core/src/core/ops/reorder/setChildOrder.ts"
+   ],
+   "size": "design",
+   "cause": "full sibling snapshot replayed without reconciling live membership",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Layer changes recorded by writtenBy do not reach descendants, so later ops in the batch see them on the wrong layer",
+   "where": "packages/core/src/core/ops/writtenBy.ts:118 (createRecorder)",
+   "severity": "medium",
+   "scenario": "Inspect a batch that relayers group G and then runs a registered host op that reads G's child's layer to choose which data to write, using the documented custom-op registry and adapter getNode. writtenBy calls the host op with the child still on its old layer. On commit, the scene's setLayer relayers the whole subtree, so the same host op writes different data. A transform follower consuming writtenBy can therefore compute from the wrong staged data.",
+   "fix": [
+    "packages/core/src/core/ops/writtenBy.ts",
+    "packages/core/src/core/scene/fieldEdits.ts"
+   ],
+   "size": "function",
+   "cause": "recorder implements a subtree mutation as a single-node update",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16,
+    19
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Inspecting an anonymous op through writtenBy can consume the original op's real first apply",
+   "where": "packages/core/src/core/ops/writtenBy.ts:30 (writtenBy)",
+   "severity": "medium",
+   "scenario": "Pass writtenBy a pose op together with an anonymous guide move of the form exercised by recordEntryInBatch.test.ts. The guide op captures the current guide position and writes a closed-over value from apply. The inspection moves the real guide, and the later commit captures that new position as the guide's undo baseline. The guide should stay in place until commit and return to its original position on undo.",
+   "fix": [
+    "packages/core/src/core/ops/writtenBy.ts"
+   ],
+   "size": "function",
+   "cause": "anonymous ops are applied by reference during inspection",
+   "confidence": "sure",
+   "recurs": "D25",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     15,
+     17,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Undoing a relayer collapses a mixed-layer subtree onto one layer instead of restoring each descendant's own layer",
+   "where": "packages/core/src/core/ops/setLayer.ts:35 (createSetLayerOp.invert)",
+   "severity": "medium",
+   "scenario": "Use core createHistory with sceneMutators over a scene. Group G is on layer 1 and its child is on layer 2, a legal parent-child arrangement. Relayer G to layer 3 and undo. The adapter's setLayer moves the whole subtree on each call. Invert only remembers G's old layer, so both nodes land on layer 1 and the child's former paint layer is lost. Scene-owned applyBatch captures the individual writes, but direct op history relies on this inverse.",
+   "fix": [
+    "packages/core/src/core/ops/setLayer.ts",
+    "packages/core/src/core/scene/sceneMutators.ts"
+   ],
+   "size": "design",
+   "cause": "scalar inverse for a subtree mutation",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     15,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Undoing a layout assignment in direct op history keeps the newly arranged poses instead of restoring the previous ones",
+   "where": "packages/core/src/core/ops/setLayout.ts:55 (createSetLayoutOp.invert)",
+   "severity": "medium",
+   "scenario": "Use core createHistory with sceneMutators. Apply a named stack layout to an absolute-positioned group whose child is away from the stack slot. setLayout reflows the child into the slot. Undo sets layout back to null, which has no strategy to restore the child's former position. The child stays at the stack slot. Scene-owned applyBatch captures the reflow writes, but direct op history relies on this inverse.",
+   "fix": [
+    "packages/core/src/core/ops/setLayout.ts",
+    "packages/core/src/core/scene/sceneMutators.ts"
+   ],
+   "size": "design",
+   "cause": "inverse captures the strategy and loses its pose side effects",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    18
+   ],
+   "sources": {
+    "codex": [
+     15,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A cascaded insert reports a change when every node it would insert is already present",
+   "where": "packages/core/src/core/ops/create.ts:51 (createInsertOp)",
+   "severity": "medium",
+   "scenario": "Apply a cascaded insert through standalone history to a store that already holds every entry. The loop skips every write and returns undefined, which history treats as a mutation. An undo entry is created whose inverse can delete the existing group and its children.",
+   "fix": [
+    "packages/core/src/core/ops/create.ts"
+   ],
+   "size": "function",
+   "cause": "no-op branch returns mutation signal",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Undoing a stale selection op can restore a selection the op never replaced",
+   "where": "packages/core/src/core/ops/select.ts:31 (createSetSelectionOp)",
+   "severity": "medium",
+   "scenario": "Build an edit and selection op while A is selected, with B as the destination. Select B before applying the batch. The edit changes the document and the selection op reports false, but the mixed entry retains the selection op with A as its inverse. Undo can select A even though B was selected before the batch, on an adapter that owns selection outside the scene history's selection tracking.",
+   "fix": [
+    "packages/core/src/core/ops/select.ts"
+   ],
+   "size": "function",
+   "cause": "retained no-op uses stale selection snapshot",
+   "confidence": "sure",
+   "recurs": "D19",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "The writtenBy recorder accepts pose writes after an invalid reparent",
+   "where": "packages/core/src/core/ops/writtenBy.ts:105 (createRecorder)",
+   "severity": "medium",
+   "scenario": "Pass writtenBy a reparent of a group into its own child followed by a pose change. The recorder returns a pose under the child as if the batch could run. The scene refuses the cycle before the pose write, so the batch should yield no prediction.",
+   "fix": [
+    "packages/core/src/core/scene/treeEdits.ts",
+    "packages/core/src/core/ops/writtenBy.ts"
+   ],
+   "size": "function",
+   "cause": "recorder skips the scene's parent validation",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    19
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "The writtenBy recorder keeps selected descendants that a scene would filter out of the selection",
+   "where": "packages/core/src/core/ops/writtenBy.ts:129 (createRecorder)",
+   "severity": "low",
+   "scenario": "Select a group and its child in a batch, then run a registered op that copies getSelection into a node's data. The recorder predicts both ids. The default scene adapter keeps the outermost ids, so the real data contains only the group.",
+   "fix": [
+    "packages/core/src/core/scene/sceneSelection.ts",
+    "packages/core/src/core/ops/writtenBy.ts"
+   ],
+   "size": "function",
+   "cause": "selection recorder only deduplicates ids",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    19
+   ],
+   "sources": {
+    "codex": [
+     16,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Polygon setPath ops restored from JSON carry broken geometry buffers",
+   "where": "packages/core/src/core/ops/setPath.ts:47 (createSetPathOp)",
+   "severity": "medium",
+   "scenario": "Apply a polygon edit with ordinary PolygonPath commands and coords, then JSON-round-trip the standalone history snapshot. JSON turns Uint8Array and Float32Array into objects with numeric keys and no length. The registry rebuild forwards these objects as path buffers, so undo or redo hands the path adapter malformed geometry instead of restoring a polygon.",
+   "fix": [
+    "packages/core/src/core/ops/registry.ts"
+   ],
+   "size": "function",
+   "cause": "op args contain typed buffers without a JSON codec",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Undoing a delete can restore a cascaded dependent on the wrong side of a surviving sibling",
+   "where": "packages/core/src/core/ops/delete.ts:102 (captureCascade)",
+   "severity": "medium",
+   "scenario": "Root order is [X, A, B, C, D], with C depending on A. Delete A through the op, which takes C too, then remove X separately before undo. A comes back before its surviving anchor B. C uses its old ordinal 3 and lands after D, although its former successor D is still present and could anchor it.",
+   "fix": [
+    "packages/core/src/core/ops/create.ts"
+   ],
+   "size": "design",
+   "cause": "only the primary node's slot retains a sibling anchor",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "An arrangement that changes nothing still reports a change and creates an undo entry",
+   "where": "packages/core/src/core/ops/arrange.ts:62 (createArrangeOp)",
+   "severity": "low",
+   "scenario": "Replay a recorded arrangement after the node already reached its destination pose. The adapter can write nothing and the op still reports a change because placed is nonempty. In core history this records an undo step that can move the node back to the old from pose.",
+   "size": "function",
+   "cause": "counts requested placements instead of effective writes",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     19
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/ops/arrange.ts"
+   ]
+  },
+  {
+   "id": "D47",
+   "claim": "A failed undo of a directional reorder can leave the child order changed because its rollback is wrong",
+   "where": "packages/core/src/core/ops/reorder/index.ts:133 (createPartitionedReorderOp)",
+   "severity": "medium",
+   "scenario": "In core history, push a batch whose later op brings a forward from [a,b,c] to [b,a,c] and whose earlier op can fail on undo. Change the order outside that history to [b,c,a]. Undo first restores [a,b,c], then hits the earlier inverse's failure. Rollback runs the original directional command and leaves [b,a,c]. A failed undo should leave [b,c,a].",
+   "size": "function",
+   "cause": "the inverse replaces the exact order it captured with a fresh relative reorder",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A failed undo of a move-to-index op can leave the child order changed because its rollback is wrong",
+   "where": "packages/core/src/core/ops/reorder/index.ts:213 (createMoveToIndexOp)",
+   "severity": "medium",
+   "scenario": "Push a batch ending with a move of a to index 1 from [a,b,c], then independently set the order to [b,c,a]. If undo restores [a,b,c] and then an earlier inverse throws, rollback re-executes the move to index 1, producing [b,a,c] instead of the order held at the start of undo.",
+   "size": "function",
+   "cause": "the inverse overrides exact snapshot rollback with the original index command",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A reparent to the end of a parent's children can replay at the beginning after the op is restored from JSON",
+   "where": "packages/core/src/core/ops/reparent.ts:50 (placeAt)",
+   "severity": "low",
+   "scenario": "Move a node into a group with siblings using toIndex: Infinity, the end-of-list convention also used in scene ordering. Serialize the undone entry through JSON and restore it. Infinity in the destination slot becomes null, which passes resolveSlot's nonnegative test. Math.min then coerces it to zero, so redo puts the node before the group's other children.",
+   "fix": [
+    "packages/core/src/core/ops/slot.ts"
+   ],
+   "size": "line",
+   "cause": "the destination ordinal is not normalized before serialization",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "The writtenBy recorder drops the resize anchor on pose writes and reports an unquantized pose",
+   "where": "packages/core/src/core/ops/writtenBy.ts:61 (createRecorder)",
+   "severity": "medium",
+   "scenario": "On a scene with an output grid and an anchored resize, run the path-edit transform follower over a setPose op. The recorder puts the raw destination pose into the follower's view. The commit quantizes the pose with the resize anchor, so the follower can compute its edits against a different position and size from the committed geometry.",
+   "size": "function",
+   "cause": "the recorder does not model the stored-pose write or forward its options",
+   "confidence": "likely",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Undoing a fresh insert cascades and removes dependents that existed before the insert",
+   "where": "packages/core/src/core/ops/create.ts:61 (createInsertOp)",
+   "severity": "medium",
+   "scenario": "A scene already holds a derived mark referring to an id that will be inserted later, a case anticipated by treeEdits.addPayload's dependedBy capture. Apply an insert for that id through core createHistory with sceneMutators. Undo calls createDeleteOp, whose removeNode takes the dependent along with the insert. Undo should restore the prior scene, including the mark that was already there.",
+   "fix": [
+    "packages/core/src/core/ops/delete.ts",
+    "packages/core/src/core/scene/sceneMutators.ts"
+   ],
+   "size": "design",
+   "cause": "inverse uses a general cascade delete without remembering prior dependents",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Deleting a group and then one of its children in the same batch can break undo on adapters that remove only the subtree",
+   "where": "packages/core/src/core/ops/delete.ts:138 (createDeleteOp)",
+   "severity": "medium",
+   "scenario": "Apply deletes for a group and its child in that order on an adapter whose getNode reads the tree, whose removeNode cascades through children and ignores absent IDs, and which omits getRemovalClosure because it has no extra cascade rules. The second delete captures nothing but still reports a write. Undo tries to insert the child into the still-missing group before undoing the group delete. A tree adapter that requires the parent to exist throws.",
+   "size": "design",
+   "cause": "authoritative absence is inferred solely from the optional extended cascade reader",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "The writtenBy recorder misses node data rewritten by a dependency retarget",
+   "where": "packages/core/src/core/ops/writtenBy.ts:119 (createRecorder)",
+   "severity": "medium",
+   "scenario": "Retarget a path effect whose data records its first source in foundHidden from [A, B] to [B, A]. Scene fieldEdits remaps foundHidden from [0] to [1] and writes data in the same edit. The recorder changes only dependsOn and omits the effect from the result, or returns its old data if the batch also sets its pose.",
+   "size": "function",
+   "cause": "recorder omits the data side effect of scene retargeting",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19
+    ]
+   },
+   "fix": [
+    "packages/core/src/core/ops/writtenBy.ts"
+   ]
+  },
+  {
+   "id": "D54",
+   "claim": "Rolling back a dependency retarget in a failed batch can lose a path effect's hidden-source record",
+   "where": "packages/core/src/core/ops/setDependsOn.ts:40 (createSetDependsOnOp)",
+   "severity": "medium",
+   "scenario": "Use the standalone core history with sceneMutators. Retarget an effect from [A, B] to [B] when A is recorded in foundHidden, then let a later op fail. The forward setter drops the reference to A. The inverse restores the source list, but the setter can no longer infer that A was recorded as hidden, so the batch leaves the effect's data changed after rollback.",
+   "fix": [
+    "packages/core/src/core/scene/sceneMutators.ts",
+    "packages/core/src/core/ops/setDependsOn.ts"
+   ],
+   "size": "design",
+   "cause": "inverse restores only the dependency field of a coupled mutation",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "The writtenBy recorder reports a pose write for locked or missing nodes that the scene would not write",
+   "where": "packages/core/src/core/ops/writtenBy.ts:61 (createRecorder)",
+   "severity": "medium",
+   "scenario": "Read a batch setting poses on a live node and a node deleted after the batch was constructed. The recorder silently skips the missing node and returns a pose for the survivor. The scene commit adapter rejects the missing node and the entire batch fails. A locked target also receives a predicted pose despite the commit setter rejecting the write.",
+   "size": "function",
+   "cause": "recorder pose writes bypass scene target validation",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Reparenting a child to the slot it already occupies writes two reorders instead of being a no-op",
+   "where": "packages/core/src/core/ops/reparent.ts:96 (createReparentOp)",
+   "severity": "medium",
+   "scenario": "Apply an op asking to keep the first child of [a, b, c] at index 0 under its existing parent through the scene mutators. setParent moves a to the end, then placeAt moves it back. The op reports false after two real writes. With a bare scene adapter the intermediate order is observable and the two writes can each enter history.",
+   "fix": [
+    "packages/core/src/core/ops/reparent.ts"
+   ],
+   "size": "function",
+   "cause": "replay uses an implicit destination slot whose effect depends on the current parent",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
   }
  ],
  "lines": 1512,
@@ -884,15 +1634,48 @@
    "from": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
    "to": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
    "changed": true
+  },
+  {
+   "id": "D13",
+   "run": null,
+   "verdict": "fixed",
+   "after": 14,
+   "from": "3f5e9ee780946168e52b45c24a32dec715cd1d98",
+   "to": "3f5e9ee780946168e52b45c24a32dec715cd1d98",
+   "changed": false
+  },
+  {
+   "id": "D14",
+   "run": null,
+   "verdict": "fixed",
+   "after": 14,
+   "from": "3f5e9ee780946168e52b45c24a32dec715cd1d98",
+   "to": "3f5e9ee780946168e52b45c24a32dec715cd1d98",
+   "changed": false
   }
  ],
- "reviewAt": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+ "reviewAt": "fa339899edd9c70e43deca7e3cbcc4f4f8c9084c",
  "drifts": [
   {
    "after": 9,
    "from": "f0e60c4afb9a65b30827ec7f0960258ac23bc82e",
    "to": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "kept": 0.991
+  },
+  {
+   "after": 14,
+   "from": "3f5e9ee780946168e52b45c24a32dec715cd1d98",
+   "to": "fa339899edd9c70e43deca7e3cbcc4f4f8c9084c",
+   "kept": 0.947
+  }
+ ],
+ "fixMoves": [
+  {
+   "run": 797,
+   "after": 14,
+   "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
+   "to": "3f5e9ee780946168e52b45c24a32dec715cd1d98",
+   "changed": true
   }
  ]
 }

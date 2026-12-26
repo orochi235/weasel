@@ -1,11 +1,11 @@
 # geom.track: saturation
 
-Repeated blind reviews of the area `geom.track` (17 files, 1504 lines) at the frozen commit
+Repeated blind reviews of the area `geom.track` (10 files, 1504 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
-Stopped: D15 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.23. `skulkr scour report geom.track` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
+Stopped: D35 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.20. `skulkr scour report geom.track` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -25,6 +25,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   8 | codex  |       11 |   1 |       28 |  10 |   9 |       32.9 |    4.9 |    14.5% | $0.33 |    $0.20 |     1.8 |
 |   9 | codex  |       11 |   1 |       29 |  10 |   8 |       34.6 |    5.6 |    12.6% | $0.36 |    $0.20 |     2.0 |
 |  10 | codex  |       13 |   2 |       31 |  11 |   7 |       38.8 |    7.8 |    12.2% | $0.36 |    $0.20 |     2.1 |
+|  11 | codex  |       15 |  15 |       46 |  26 |   7 |       89.9 |   43.9 |    26.2% | $0.42 |    $0.14 |     3.0 |
+|  12 | codex  |       16 |   6 |       52 |  22 |  17 |       65.0 |   13.0 |    17.5% | $0.45 |    $0.14 |     3.7 |
+|  13 | codex  |        8 |   2 |       54 |  22 |  14 |       70.0 |   16.0 |    16.7% | $0.30 |    $0.14 |     1.7 |
+|  14 | codex  |       13 |   2 |       56 |  21 |  13 |       71.8 |   15.8 |    14.5% | $0.46 |    $0.14 |     3.8 |
+|  15 | codex  |       12 |   2 |       58 |  22 |  11 |       78.5 |   20.5 |    14.2% | $0.40 |    $0.14 |     2.9 |
 
 ## Estimates
 
@@ -33,9 +38,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         5 |       17 |       21.0 |    4.0 |     8.3% |       – |
-| all sources    | Chao2     |        11 |       31 |       10.0 |  110.5 |    78.1% |       – |
-| codex × claude | Chapman   |         – |       31 |      141.5 |  110.5 |        – |       1 |
+| codex          | Chao2     |         5 |       27 |       39.1 |   12.1 |    14.1% |       – |
+| all sources    | Chao2     |        16 |       58 |       15.0 |  286.0 |    83.1% |       – |
+| codex × claude | Chapman   |         – |       58 |      344.0 |  286.0 |        – |       1 |
 
 ## Defects
 
@@ -74,3 +79,30 @@ Each source's column counts the occasions that found the defect.
 | D29 | A zero-width slice of a vertical line loses its orientation                                                                           | packages/geom/src/track/slice.ts:18 (trackSlice)                                     |     9 |     1 |      0 | low      |
 | D30 | Angle snapping can choose a line farther away than another allowed line                                                               | packages/geom/src/snap/stepLine.ts:21 (stepLine)                                     |    10 |     1 |      0 | low      |
 | D31 | A stretch's nearest can miss a short subpath altogether when the whole-path nearest lies outside the stretch                          | packages/geom/src/track/slice.ts:76 (nearestWithin)                                  |    10 |     1 |      0 | medium   |
+| D32 | Closed-track layout documents a different cutoff from the one it uses                                                                 | packages/geom/src/track/line.ts:51 (placeLineAlong)                                  |    11 |     3 |      0 | medium   |
+| D33 | Ellipse projection can choose the farther end of the minor axis                                                                       | packages/geom/src/track/ellipse.ts:127 (footBetween)                                 |    11 |     4 |      0 | medium   |
+| D34 | A nearly complete circle can disappear from its SVG representation                                                                    | packages/geom/src/track/pathData.ts:19 (arcsD)                                       |    11 |     1 |      0 | medium   |
+| D35 | A reversed SVG stretch ending at a pen lift can draw across the lift                                                                  | packages/geom/src/track/pathData.ts:63 (polylineD)                                   |    11 |     5 |      0 | medium   |
+| D36 | A zero-width SVG stretch at a pen lift draws a bridge across it                                                                       | packages/geom/src/track/pathData.ts:59 (polylineD)                                   |    11 |     3 |      0 | medium   |
+| D37 | Editing exposed arc metadata changes the SVG without changing the track                                                               | packages/geom/src/track/arc.ts:61 (arcShape)                                         |    11 |     5 |      0 | medium   |
+| D38 | Bend classification counts the heading change across a pen lift                                                                       | packages/geom/src/track/shift.ts:17 (bendSide)                                       |    11 |     5 |      0 | medium   |
+| D39 | Offset construction accepts an ellipse shifted exactly to a center of curvature                                                       | packages/geom/src/track/shift.ts:44 (shiftTrack)                                     |    11 |     2 |      0 | medium   |
+| D40 | Open projection of a shifted slice assumes its continuation is a straight ray                                                         | packages/geom/src/track/shift.ts:107 (shiftTrack)                                    |    11 |     3 |      0 | medium   |
+| D41 | Slicing an RTL line run switches the side of its normal                                                                               | packages/geom/src/track/slice.ts:21 (trackSlice)                                     |    11 |     3 |      0 | medium   |
+| D42 | Open projection can select a pen-lift side that a run or slice cannot return                                                          | packages/geom/src/track/run.ts:112 (trackRun)                                        |    11 |     5 |      0 | medium   |
+| D43 | Fitting sequences with negative gaps can report protruding items as unclipped                                                         | packages/geom/src/track/place.ts:47 (runPlaces)                                      |    11 |     1 |      0 | medium   |
+| D44 | A shifted closed polygon is marked closed while its endpoints are apart                                                               | packages/geom/src/track/shift.ts:84 (shiftTrack)                                     |    11 |     2 |      0 | medium   |
+| D45 | A zero-radius arc projects to arbitrary fractions of a point track                                                                    | packages/geom/src/track/arc.ts:45 (arcShape.nearest)                                 |    11 |     1 |      0 | low      |
+| D46 | Restricted projection can miss a sharp corner on a continuous path                                                                    | packages/geom/src/track/slice.ts:96 (nearestContinuous)                              |    11 |     4 |      0 | medium   |
+| D47 | Ellipse projection disagrees with a circle at the same full-turn seam                                                                 | packages/geom/src/track/ellipse.ts:187 (ellipseShape.nearest)                        |    12 |     1 |      0 | low      |
+| D48 | Open ellipse projection can stick to the wrong side of the unwrapping cut                                                             | packages/geom/src/track/ellipse.ts:193 (ellipseShape.nearest)                        |    12 |     1 |      0 | medium   |
+| D49 | A run's endpoint mapping can move a slice across a pen lift                                                                           | packages/geom/src/track/run.ts:84 (trackRun.toShape)                                 |    12 |     1 |      0 | medium   |
+| D50 | An outward offset of a sharp corner counts an undrawn diagonal as length                                                              | packages/geom/src/track/shift.ts:45 (shiftTrack)                                     |    12 |     4 |      0 | medium   |
+| D51 | An extended shifted ellipse stops using arc length past a partial sweep                                                               | packages/geom/src/track/shift.ts:55 (shiftTrack.toBaseOpen)                          |    12 |     2 |      0 | medium   |
+| D52 | Editing a returned pen-lift point changes later stations but leaves projection behind                                                 | packages/geom/src/track/path.ts:35 (pathShape.at)                                    |    12 |     3 |      0 | medium   |
+| D53 | Drawing a partial stretch of a path cuts across its sharp corners instead of passing through them                                     | packages/geom/src/track/pathData.ts:70 (polylineD)                                   |    13 |     2 |      0 | medium   |
+| D54 | A shifted partial ellipse can fold when followed past its endpoint                                                                    | packages/geom/src/track/shift.ts:78 (shiftTrack)                                     |    13 |     1 |      0 | medium   |
+| D55 | Following a zero-width run extends it in a straight line                                                                              | packages/geom/src/track/place.ts:64 (runPlaceAt)                                     |    14 |     1 |      0 | low      |
+| D56 | Roundoff can activate the overflow offset for a sequence that fits exactly                                                            | packages/geom/src/track/place.ts:39 (runPlaces)                                      |    14 |     1 |      0 | low      |
+| D57 | Editing exposed ellipse metadata leaves the ellipse's readers describing different curves                                             | packages/geom/src/track/ellipse.ts:196 (ellipseShape)                                |    15 |     1 |      0 | medium   |
+| D58 | A placement offset is silently ignored when the items fit                                                                             | packages/geom/src/track/place.ts:41 (runPlaces)                                      |    15 |     1 |      0 | medium   |
