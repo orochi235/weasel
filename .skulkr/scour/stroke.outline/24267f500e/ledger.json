@@ -4,6 +4,8 @@
  "files": [
   "packages/stroke/src/strokeMarkerShapes.ts",
   "packages/stroke/src/strokeMarkers.ts",
+  "packages/stroke/src/strokeSpaces.ts",
+  "packages/stroke/src/strokeToPath.bench.ts",
   "packages/stroke/src/strokeToPath.ts",
   "packages/stroke/src/tessellate/dash.ts",
   "packages/stroke/src/tessellate/expandPolyline.ts",
@@ -154,6 +156,66 @@
    "matcher": "gpt-6.2-sol",
    "reviewed": "5b3525567b6e4139329653e2fd28697547e90a88",
    "findings": 0
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.6093769,
+   "minutes": 4.384116666666666,
+   "at": "2026-12-26T02:54:57.050Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.3424005,
+   "minutes": 2.0997833333333333,
+   "at": "2026-12-26T02:58:03.832Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.38455419999999996,
+   "minutes": 2.4226666666666667,
+   "at": "2026-12-26T03:00:47.944Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.45615100000000003,
+   "minutes": 2.9591,
+   "at": "2026-12-26T03:04:12.948Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.5045801999999999,
+   "minutes": 3.354983333333333,
+   "at": "2026-12-26T03:07:55.996Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -420,18 +482,25 @@
     "packages/stroke/src/markerInset.ts",
     "packages/stroke/src/strokeMarkerShapes.ts",
     "packages/stroke/src/tessellate/stroke.ts",
-    "tessellate/stroke.ts:"
+    "tessellate/stroke.ts:",
+    "packages/stroke/src/markerHeads.ts",
+    "packages/stroke/src/strokeToPath.ts",
+    "packages/stroke/src/tessellate/expandPolyline.ts"
    ],
-   "size": "function",
+   "size": "design",
    "cause": "inset ignores cap extension",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 6,
    "sightings": [
     6,
     7,
     10,
     11,
-    12
+    12,
+    14,
+    15,
+    17,
+    18
    ],
    "sources": {
     "claude": [
@@ -440,6 +509,12 @@
      10,
      11,
      12
+    ],
+    "codex": [
+     14,
+     15,
+     17,
+     18
     ]
    }
   },
@@ -573,6 +648,352 @@
      11
     ]
    }
+  },
+  {
+   "id": "D19",
+   "claim": "A ribbon-only metric stretches marker outlines that should stay in path units",
+   "where": "packages/stroke/src/strokeToPath.ts:115 (outlineOf)",
+   "severity": "medium",
+   "scenario": "Call `strokeToPath` on a horizontal line with width 10, `markerEnd: 'bar'`, and `metric: { p: 2, q: 0, r: 0.5 }`. The bar's shape is placed in path units, but the recursive outline applies the ribbon metric to its width. The vertical bar comes back 5 units thick across its center rather than 10. The documented metric applies only to the ribbon.",
+   "size": "line",
+   "cause": "ribbon options forwarded to marker outline",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17,
+     18
+    ]
+   },
+   "fix": [
+    "packages/stroke/src/strokeToPath.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "Outlining a curved marker can return curve commands",
+   "where": "packages/stroke/src/strokeToPath.ts:119 (outlineOf)",
+   "severity": "medium",
+   "scenario": "Outline a line with an inline filled marker drawn as `M0 0 Q-1 2 -2 0 Q-1 -2 0 0 Z`, positioned clear of the shaft by its inset. The raw marker curves reach the curve-preserving `pathUnion`, so the output can contain Q commands despite the public M/L/Z guarantee. The inner/outer cut also passes the raw source path to a curve-preserving boolean.",
+   "size": "function",
+   "cause": "curve-preserving booleans receive unflattened operands",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     18
+    ]
+   },
+   "fix": [
+    "packages/stroke/src/strokeToPath.ts"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "A nonuniform outline frame changes authored corner geometry",
+   "where": "packages/stroke/src/strokeToPath.ts:73 (strokeToPath)",
+   "severity": "medium",
+   "scenario": "Pass a polygon with a live circular corner radius and `frame: [4, 0, 0, 1, 0, 0]`. The inverse transform scales the corner radius by the mean scale and leaves its spec live. Stroking resolves a new circular corner in the frame, and the forward transform turns it into an ellipse. The result follows a different centerline from the curved path supplied by the caller.",
+   "size": "function",
+   "cause": "inverse frame transform leaves live corner specs",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A dash that revisits a closed path's start can be joined across an initial gap",
+   "where": "packages/stroke/src/tessellate/dash.ts:315 (closeOut)",
+   "severity": "medium",
+   "scenario": "Stroke `M0 0 L2 0 L0 0 L0 4 L3 4 L3 0 Z` with `dash: [6, 4]`, `dashOffset: 6`, and butt caps. The first 4 units are off, the first dash starts on the second visit to the origin, and a later dash reaches the seam at length 18. The two dashes acquire a corner join at the origin even though the phase at the actual start was off and both ends should be capped there.",
+   "size": "function",
+   "cause": "seam detection uses position in place of traversal state",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     17,
+     18
+    ]
+   },
+   "fix": [
+    "packages/stroke/src/tessellate/dash.ts"
+   ]
+  },
+  {
+   "id": "D23",
+   "claim": "A square dash dot loses its orientation when a later dash reaches the seam",
+   "where": "packages/stroke/src/tessellate/dash.ts:316 (closeOut)",
+   "severity": "medium",
+   "scenario": "Stroke `M0 0 L10 10 L10 -10 L0 -10 Z` with width 10, square caps, and `dash: [0, 10, 50, 10]`. There is a 45-degree square dot at the start and a dash from arc length 10 through the end at about 54.14. The splice appends the dot as a repeated point, so expansion draws just the vertical tail's axis-aligned cap. Ink at (-6, 0) from the rotated dot disappears.",
+   "size": "function",
+   "cause": "seam splice absorbs a zero-length dash and discards its tangent",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A start cap takes the color of a preceding zero-length segment",
+   "where": "packages/stroke/src/tessellate/expandPolyline.ts:120 (expandPolyline)",
+   "severity": "medium",
+   "scenario": "Stroke `M0 0 L0 0 L30 0` with a square cap and different per-vertex colors at the first and second anchors. The first quad starts at the second anchor after the zero-length segment is skipped. The cap's new vertices use the first anchor, making the cap fade into a color the attached segment does not use at that end.",
+   "size": "line",
+   "cause": "cap provenance uses point zero instead of the first emitted segment",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "The ribbon-only metric measures a world marker's inset in the wrong space",
+   "where": "packages/stroke/src/strokeToPath.ts:104 (outlineOf)",
+   "severity": "medium",
+   "scenario": "Outline a 100-unit horizontal line with width 10, butt caps, `markerEnd: 'triangle-hollow'`, and `metric: { p: 2, q: 0, r: 0.5 }`. The marker remains in path units, with its rear bar at x=57.5. The plain inset is measured after the metric doubles the centerline length, so the shaft ends at x=78.75 and shows through the hollow.",
+   "size": "line",
+   "cause": "the legacy metric branch passes a world inset as a ribbon-space number",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     17,
+     18
+    ]
+   },
+   "fix": [
+    "packages/stroke/src/strokeToPath.ts"
+   ]
+  },
+  {
+   "id": "D26",
+   "claim": "The outline fills notches between overlapping round dash caps",
+   "where": "packages/stroke/src/tessellate/dash.ts:280 (fills)",
+   "severity": "low",
+   "scenario": "Outline a long horizontal stroke with width 100, round caps, and `dash: [20, 8]`. At each gap midpoint, the mesh's cap facets pull both edges in by about 0.35 units. The outline merges the adjacent dashes into a full-width straight strip, adding ink there even with a requested flatten tolerance of 0.1.",
+   "size": "function",
+   "cause": "cap overlap is treated as complete coverage of the gap's width",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     16,
+     17,
+     18
+    ]
+   },
+   "fix": [
+    "packages/stroke/src/tessellate/stroke.ts",
+    "packages/stroke/src/tessellate/ribbon.ts"
+   ]
+  },
+  {
+   "id": "D27",
+   "claim": "Stroke flattening can accept a chord whose screen-metric cap points in the wrong direction",
+   "where": "packages/stroke/src/tessellate/flattening.ts:21 (strokeFlattening)",
+   "severity": "medium",
+   "scenario": "Tessellate `M0 0 Q0.5 5 0 10` with width 10, butt caps, tolerance 1, and metric `{ p: 4, q: 0, r: 0.25 }`. The world-space offset check accepts one vertical chord because the control point is just 0.5 units away. In ribbon space the actual initial tangent is proportional to (2, 1.25), so the cap on the accepted chord misses the endpoint direction by about 58 degrees. The discrepancy is larger than the edge tolerance that the offset check is meant to enforce.",
+   "fix": [
+    "packages/stroke/src/tessellate/stroke.ts",
+    "packages/stroke/src/markerHeads.ts",
+    "packages/geom/src/flatten.ts"
+   ],
+   "size": "design",
+   "cause": "flatness measures the stroke offset before the anisotropic metric",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "An aligned outline clips against a different boundary from the renderer",
+   "where": "packages/stroke/src/strokeToPath.ts:107 (outlineOf)",
+   "severity": "medium",
+   "scenario": "Outline `M0 0 Q5 -2 10 0 L10 10 L0 10 Z` with width 0.4, inner alignment, and flatten tolerance 3. Both the stroke and the renderer's clipping fill flatten the top arc to the chord at y=0. The outline intersects the ribbon with the original curve, which reaches y=-1 around x=5. The outline can include (5, -0.2), where the renderer's clipping fill removes the stroke.",
+   "size": "function",
+   "cause": "alignment cut ignores the fill flattening used by the renderer",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Marker entries accumulate under every key used with a shared drawing",
+   "where": "packages/stroke/src/strokeMarkers.ts:89 (markerFromDrawing)",
+   "severity": "low",
+   "scenario": "An editor reuses one arrow drawing for imported connectors and gives each connector's marker a distinct document-scoped key. After deleting connectors or closing documents, retaining that shared drawing also retains every key, entry and any lazily parsed coordinates. Repeated imports grow the cache for the lifetime of the shared drawing.",
+   "size": "design",
+   "cause": "unbounded per-drawing key map",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Square dots due at an interior dash boundary can inherit the next segment's direction",
+   "where": "packages/stroke/src/tessellate/dash.ts:238 (dashRuns)",
+   "severity": "low",
+   "scenario": "Dash M0 0 L10 0 L20 10 with [0,10] and square caps. The dot due at length 10 is queued when the horizontal segment ends, then flushed with the diagonal segment's tangent. Ending the path at the same boundary instead uses the horizontal tangent for that dot, so appending a segment rotates ink already present at the endpoint.",
+   "size": "function",
+   "cause": "pending dot has no stored boundary tangent",
+   "confidence": "likely",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Dotted strokes paint standalone move commands, so a subpath with only a move gets a dot",
+   "where": "packages/stroke/src/tessellate/dash.ts:258 (dashRuns)",
+   "severity": "medium",
+   "scenario": "Draw M10 10 M30 30 L50 30 with dash [0,5] and round caps. The extractor emits an open, one-point polyline for the first moveto. The dash walk traverses no segments, then its end-dot branch duplicates the move point into a drawable dot. The standalone moveto should contribute no ink.",
+   "size": "line",
+   "cause": "end-dot synthesis runs on open subpaths without a segment",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    18
+   ],
+   "sources": {
+    "codex": [
+     16,
+     18
+    ]
+   },
+   "fix": [
+    "packages/stroke/src/tessellate/dash.ts"
+   ]
+  },
+  {
+   "id": "D32",
+   "claim": "Reflecting a rect through a stroke frame moves its per-vertex widths to different corners",
+   "where": "packages/stroke/src/strokeToPath.ts:73 (strokeToPath)",
+   "severity": "medium",
+   "scenario": "Convert a rect with vertex widths `[20, 2, 2, 2]` and `frame: [-1, 0, 0, 1, 0, 0]`. The inverse transform normalizes the reflected rectangle, so its first corner in frame coordinates maps back to the original top-right. The widest part appears there instead of at the original top-left anchor, because the width array stays in its original order.",
+   "size": "function",
+   "cause": "normalized rect reflection discards anchor order",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Stroke conversion discards the outline's local origin",
+   "where": "packages/stroke/src/strokeToPath.ts:87 (outlineOf)",
+   "severity": "medium",
+   "scenario": "Outline a polygon line with origin (100000,0), local endpoints (0,0) and (20000,0), and width 10 with butt caps. The ring is rebased around local x=10000 by the geometry package. Reattaching the input origin replaces that local origin, shifting the returned outline left by 10000 units. Its x range is 90000–110000 and should be 100000–120000.",
+   "fix": [
+    "packages/stroke/src/strokeToPath.ts"
+   ],
+   "size": "line",
+   "cause": "nested origins replaced instead of added",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -592,7 +1013,8 @@
     "matcher": "claude-opus-5-5",
     "findings": 4
    }
-  ]
+  ],
+  "lines": 3497
  },
  "lines": 938,
  "spotFixes": [
@@ -614,6 +1036,24 @@
    "changed": false
   }
  ],
- "reviewAt": "28d56097bb9b66451c105a1f8d08399e81f61d25",
- "firstArea": "stroke_2"
+ "reviewAt": "f18dcbc31b66fcb48ac45d60fecc8732639f572b",
+ "firstArea": "stroke_2",
+ "fixMoves": [
+  {
+   "run": 757,
+   "after": 13,
+   "from": "28d56097bb9b66451c105a1f8d08399e81f61d25",
+   "to": "ac3dc806ffc7f0444d416ef5cc8dab05d6c92348",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 13,
+   "from": "ac3dc806ffc7f0444d416ef5cc8dab05d6c92348",
+   "to": "f18dcbc31b66fcb48ac45d60fecc8732639f572b",
+   "kept": 0.859,
+   "gained": 2
+  }
+ ]
 }

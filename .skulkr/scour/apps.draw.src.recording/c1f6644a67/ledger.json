@@ -4,7 +4,8 @@
  "files": [
   "apps/draw/src/persistence.ts",
   "apps/draw/src/prefs.ts",
-  "apps/draw/src/recording/baseline.ts"
+  "apps/draw/src/recording/baseline.ts",
+  "apps/draw/src/recording/editorTarget.ts"
  ],
  "occasions": [
   {
@@ -152,6 +153,54 @@
    "at": "2026-12-24T06:04:12.079Z",
    "matcher": "claude-opus-5-6",
    "findings": 3
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.6443930000000001,
+   "minutes": 3.2125833333333333,
+   "at": "2026-12-26T01:49:02.425Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.7180175,
+   "minutes": 3.9101166666666667,
+   "at": "2026-12-26T01:53:00.225Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.5500636000000001,
+   "minutes": 3.182066666666667,
+   "at": "2026-12-26T01:56:17.873Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.5494356,
+   "minutes": 2.54575,
+   "at": "2026-12-26T01:58:54.841Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -700,6 +749,380 @@
      12
     ]
    }
+  },
+  {
+   "id": "D23",
+   "claim": "Replay preferences incorrectly say Undo history is lost",
+   "where": "apps/draw/src/prefs.ts:219 (PREFS.recording.afterPlay)",
+   "severity": "low",
+   "scenario": "Draw a rectangle, play a recording with “Put my drawing back,” then press Undo. The rectangle is removed because the pre-Play undo stack was restored. The preference description says that stack is lost and can deter users from playing a recording over work they want to keep editing.",
+   "size": "line",
+   "cause": "stale description after paired-history restoration",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A recorded Undo cannot reach edits made before Record, so it does nothing or diverges on replay",
+   "where": "apps/draw/src/recording/baseline.ts:114 (baselineOf)",
+   "severity": "medium",
+   "scenario": "Draw a rectangle, start recording, invoke Undo, and stop. The rectangle disappears during capture. Play that file with “Keep the replay’s drawing.” The rectangle is in the baseline, but scene.loadState clears history and the recording carries no paired stack, so the recorded Undo leaves the rectangle on the page.",
+   "fix": [
+    "packages/replay/src/recording.ts",
+    "apps/draw/src/recording/editorTarget.ts",
+    "packages/replay/src/recordingIO.ts"
+   ],
+   "size": "design",
+   "cause": "recording captures scene data without its undo stack",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Replay inherits or loses the entered group that governs picking and insertion",
+   "where": "apps/draw/src/recording/editorTarget.ts:30 (editorRecordingParts)",
+   "severity": "medium",
+   "scenario": "Enter a group, start recording, and draw a rectangle. Leave the group before playing the file. The rectangle was inserted into the group during capture, but replay starts with no entered group and inserts it outside. Conversely, playing a root-level recording while a group with the same id is entered can route presses into that group. The entered-group store lives alongside the scene, and scene snapshots and the recording target omit it.",
+   "fix": [
+    "apps/draw/src/recording/baseline.ts",
+    "apps/draw/src/recording/useRecording.ts",
+    "packages/replay/src/recording.ts",
+    "apps/draw/src/recording/editorTarget.ts",
+    "apps/draw/src/useEditorAmbient.ts"
+   ],
+   "size": "design",
+   "cause": "entered-group scope omitted from replay state",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Playing over Path Edit resets what Discard can take back",
+   "where": "apps/draw/src/recording/baseline.ts:128 (baselineOf.restore)",
+   "severity": "medium",
+   "scenario": "Set “Undo inside a mode” to document history, enter Path Edit, move an anchor, then play a recording with “Put my drawing back.” The mode has a history session instead of a journal, so Play leaves it and stops its session. Restore re-enters Path Edit with a fresh session. Cmd+Escape now leaves the anchor in its moved position instead of discarding the pre-Play edit as it would have before Play.",
+   "fix": [
+    "apps/draw/src/recording/editorTarget.ts",
+    "packages/modes/src/machine.ts"
+   ],
+   "size": "design",
+   "cause": "journal-only guard misses an open document-history mode session",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Replay opens Path Edit without the recorded anchor selection",
+   "where": "apps/draw/src/recording/editorTarget.ts:39 (editorRecordingParts)",
+   "severity": "medium",
+   "scenario": "Select an anchor on a path, then start recording and press Delete. Play the recording from a fresh editor with no anchor selection. The recorded mode and scene node selection come back, but the path edit host has no selected anchors, so Delete can take the node-deletion path instead of removing the recorded anchor. The two Delete cases are exercised in packages/path-tools/src/pathEdit/anchorTwins.canvas.test.tsx.",
+   "fix": [
+    "apps/draw/src/recording/baseline.ts",
+    "apps/draw/src/recording/useRecording.ts",
+    "apps/draw/src/useEditorAmbient.ts",
+    "packages/replay/src/recording.ts",
+    "apps/draw/src/recording/editorTarget.ts",
+    "packages/replay/src/recordingIO.ts"
+   ],
+   "size": "design",
+   "cause": "node selection and mode target omit the path edit host's anchor selection",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Replay draws under the current symmetry session instead of the recorded one",
+   "where": "apps/draw/src/recording/baseline.ts:114 (baselineOf.snapshot)",
+   "severity": "medium",
+   "scenario": "Turn on symmetry, start recording, and draw a rectangle. Turn off symmetry and play that recording. The symmetry group comes back in the scene, but the active insertion target is kept separately by useSymmetrySession and remains off. The replay inserts a regular rectangle outside the group instead of producing mirrored copies.",
+   "fix": [
+    "apps/draw/src/recording/editorTarget.ts",
+    "apps/draw/src/recording/useRecording.ts",
+    "apps/draw/src/useSymmetry.ts",
+    "packages/replay/src/recording.ts",
+    "apps/draw/src/Workspace.tsx",
+    "packages/symmetry/src/useSymmetrySession.ts"
+   ],
+   "size": "design",
+   "cause": "baseline replaces scene data without restoring the live symmetry target",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A drawing gesture can snap to a different position during replay",
+   "where": "apps/draw/src/recording/baseline.ts:114 (baselineOf.snapshot)",
+   "severity": "medium",
+   "scenario": "Record a rectangle drag with snapping to the grid enabled and its endpoint close to a grid line. Turn snapping off and replay. The same pointer events now use the unsnapped endpoint because Workspace passes the live view.snapping preference into the canvas. A recording that toggles snapping with its shortcut can also persist that change through “Put my drawing back,” since the teardown only releases tool options.",
+   "fix": [
+    "apps/draw/src/recording/editorTarget.ts",
+    "apps/draw/src/recording/useRecording.ts",
+    "apps/draw/src/useGrid.ts",
+    "packages/replay/src/recording.ts",
+    "apps/draw/src/prefs.ts",
+    "apps/draw/src/useEditorAmbient.ts",
+    "apps/draw/src/Workspace.tsx",
+    "packages/replay/src/recordingIO.ts"
+   ],
+   "size": "design",
+   "cause": "gesture-affecting view preferences are outside the baseline and its temporary settings",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A rejected recording baseline can discard a pending SVG import",
+   "where": "apps/draw/src/recording/baseline.ts:152 (baselineOf.restore)",
+   "severity": "low",
+   "scenario": "While a large SVG import is still reading, play a file with valid replay metadata and view but a baseline whose nodes are invalid. pagedDrawing can throw before apply runs. The catch still reloads the original scene through putBack, and useRecording advances the document-replacement token. The import then sees itself as stale and silently drops even though the replay never replaced the original document.",
+   "fix": [
+    "apps/draw/src/recording/useRecording.ts"
+   ],
+   "size": "function",
+   "cause": "unconditional rollback triggers document-replacement side effects before any baseline load",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Leaving a recorded Path Edit session restores the playback tool instead of the recorded tool",
+   "where": "apps/draw/src/recording/baseline.ts:80 (apply)",
+   "severity": "medium",
+   "scenario": "With Select active, enter Path Edit on a selected path, start recording, press Escape, and drag on an empty part of the page. Play from normal mode with Rectangle active. The baseline enters Path Edit, but the mode's tool hook remembers Rectangle as the displaced tool. The recorded Escape restores Rectangle, so the drag creates a shape instead of acting as a Select drag.",
+   "fix": [
+    "apps/draw/src/recording/editorTarget.ts",
+    "packages/routing/src/tools/useModeDefaultTool.ts",
+    "packages/replay/src/recording.ts",
+    "apps/draw/src/recording/useRecording.ts",
+    "packages/replay/src/recordingIO.ts"
+   ],
+   "size": "design",
+   "cause": "baseline captures the tool inside the mode but omits the tool its exit restores",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Replaying an older recording exits the current mode, despite the baseline's compatibility rule for recordings that predate the field",
+   "where": "apps/draw/src/recording/baseline.ts:76 (apply)",
+   "severity": "low",
+   "scenario": "Set “Undo inside a mode” to “The document's history,” open Path Edit, and play an older recording without a `mode` field whose scene still has that path. The shared `RecordingBaseline` contract says an absent mode keeps the current mode. Play passes the journal check but exits Path Edit unconditionally, then skips re-entry because the field is absent.",
+   "size": "function",
+   "cause": "absent mode falls through to normal after the unconditional exit",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Playback replaces the tool that leaving the user's own restored Path Edit session returns to",
+   "where": "apps/draw/src/recording/baseline.ts:130 (baselineOf)",
+   "severity": "medium",
+   "scenario": "Set Undo inside a mode to The document's history, enter Path Edit from Select, then play a recording that ends in normal mode with Rectangle active. Restore re-enters Path Edit while Rectangle is active. The restored editor looks the same until Escape, when Rectangle comes back instead of Select.",
+   "fix": [
+    "apps/draw/src/recording/editorTarget.ts",
+    "packages/routing/src/tools/useModeDefaultTool.ts"
+   ],
+   "size": "design",
+   "cause": "restoration omits the mode's return tool",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Restoring the editor after replay drops undoable ruler guide changes",
+   "where": "apps/draw/src/recording/editorTarget.ts:55 (editorRecordingParts)",
+   "severity": "medium",
+   "scenario": "Drag a guide out of the ruler, play a recording with Put my drawing back selected, then press Undo. The guide is still present, but its undo entry was dropped by history serialization. Undo can now act on an older drawing edit instead of removing the guide.",
+   "fix": [
+    "apps/draw/src/recording/baseline.ts",
+    "packages/core/src/core/persistence/sceneDocument.ts"
+   ],
+   "size": "design",
+   "cause": "persistence history excludes session-only guide operations",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "The default restore policy leaves guides made by the replay behind",
+   "where": "apps/draw/src/recording/baseline.ts:137 (baselineOf)",
+   "severity": "medium",
+   "scenario": "With rulers visible, record dragging out a guide. Remove the guide, then play with Put my drawing back selected. The end of playback reloads the original drawing, but the new guide stays in the ruler's live store and still affects snapping.",
+   "fix": [
+    "apps/draw/src/recording/editorTarget.ts",
+    "apps/draw/src/Workspace.tsx",
+    "packages/editor/src/useEditorRulers.ts"
+   ],
+   "size": "design",
+   "cause": "restore reloads the scene without restoring the guide store",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "The \"All of it\" recording preference still drops ordinary pointer moves",
+   "where": "apps/draw/src/prefs.ts:208 (PREFS)",
+   "severity": "low",
+   "scenario": "Select All of it and record mouse movement with successive pointer events 8 ms apart. Draw supplies only the profile and leaves the recorder's 16 ms throttle in effect, so a move 8 ms after a kept move is discarded, even in full mode.",
+   "fix": [
+    "apps/draw/src/recording/useRecording.ts"
+   ],
+   "size": "line",
+   "cause": "full profile still uses default throttle",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -723,7 +1146,7 @@
  },
  "lines": 968,
  "firstArea": "apps.draw.src.part2_2",
- "reviewAt": "dc5b0fa6088c75774e99d97c1e18f88e5e91e44f",
+ "reviewAt": "94db7a83e2a833d531ec70821e14f031cee33312",
  "fixMoves": [
   {
    "run": 198,
@@ -741,6 +1164,24 @@
    "kept": 0.998,
    "gained": 1,
    "lost": 4
+  },
+  {
+   "after": 13,
+   "from": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "to": "94db7a83e2a833d531ec70821e14f031cee33312",
+   "kept": 1,
+   "gained": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D13",
+   "run": null,
+   "verdict": "fixed",
+   "after": 13,
+   "from": "dc5b0fa6088c75774e99d97c1e18f88e5e91e44f",
+   "to": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "changed": true
   }
  ]
 }

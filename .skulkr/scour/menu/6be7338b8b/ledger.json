@@ -240,6 +240,66 @@
    "at": "2026-12-24T01:14:27.076Z",
    "matcher": "claude-opus-5-6",
    "findings": 8
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.4163096,
+   "minutes": 2.39865,
+   "at": "2026-12-26T02:21:17.324Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.37110810000000005,
+   "minutes": 1.8053833333333333,
+   "at": "2026-12-26T02:23:29.876Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 23,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/23-codex.md",
+   "costUsd": 0.36855119999999997,
+   "minutes": 1.59145,
+   "at": "2026-12-26T02:25:09.030Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 24,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/24-codex.md",
+   "costUsd": 0.40342069999999997,
+   "minutes": 2.3958333333333335,
+   "at": "2026-12-26T02:27:40.650Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 25,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/25-codex.md",
+   "costUsd": 0.4096803,
+   "minutes": 2.4326666666666665,
+   "at": "2026-12-26T02:30:27.035Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
   }
  ],
  "defects": [
@@ -446,18 +506,23 @@
    "severity": "low",
    "scenario": "A row declares `access: 'İ'` (U+0130, the Turkish capital dotted I). `accessLetter` takes the first code point and then folds it, and `'İ'.toLowerCase()` is `i` + U+0307, so the stored letter is two code points. The plain `i` key folds to `i` and never matches, so on a Turkish keyboard only Shift+İ reaches the row. The entries doc promises that access letters are \"compared ignoring case\". By contrast, `access: 'I'` matches both `i` and `I`.",
    "fix": [
-    "packages/menu/src/access.ts"
+    "packages/menu/src/access.ts",
+    "packages/menu/src/keyPlan.ts"
    ],
-   "size": "line",
+   "size": "function",
    "cause": "fold applied after taking the first code point; the fold can expand to two",
    "confidence": "sure",
    "firstOccasion": 9,
    "sightings": [
-    9
+    9,
+    24
    ],
    "sources": {
     "claude": [
      9
+    ],
+    "codex": [
+     24
     ]
    }
   },
@@ -803,11 +868,13 @@
    "confidence": "sure",
    "firstOccasion": 18,
    "sightings": [
-    18
+    18,
+    23
    ],
    "sources": {
     "codex": [
-     18
+     18,
+     23
     ]
    }
   },
@@ -889,6 +956,383 @@
      20
     ]
    }
+  },
+  {
+   "id": "D29",
+   "claim": "Repeated Space can activate a row during typeahead",
+   "where": "packages/menu/src/controller.ts:174 (createMenuController.key)",
+   "severity": "medium",
+   "scenario": "With a single item named Open File, type Open and hold Space. The initial Space extends the matching search to \"Open \". Its repeat passes the repeat guard, the search for \"Open  \" misses, and the key plan chooses Open File. A repeated Space should only contribute search text or be consumed without activation.",
+   "fix": [
+    "packages/menu/src/keyPlan.ts",
+    "packages/menu/src/controller.ts"
+   ],
+   "size": "function",
+   "cause": "the repeat guard checks whether a search is active without checking whether it consumes Space",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    22,
+    23,
+    24,
+    25
+   ],
+   "sources": {
+    "codex": [
+     21,
+     22,
+     23,
+     24,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A redraw keeps picker geometry after removing its highlighted row",
+   "where": "packages/menu/src/controller.ts:224 (createMenuController.setEntries)",
+   "severity": "medium",
+   "scenario": "Register a picker rectangle for a highlighted root color row, then redraw with that color row gone. The stack becomes [null] but retains the picker rectangle. A subsequent hover on another row heading through the old triangle can be deferred for 300 ms despite the picker having lost its anchor.",
+   "size": "function",
+   "cause": "redraw treats every surviving level as an unchanged highlight",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    22,
+    23,
+    24,
+    25
+   ],
+   "sources": {
+    "codex": [
+     21,
+     22,
+     23,
+     24,
+     25
+    ]
+   },
+   "fix": [
+    "packages/menu/src/controller.ts"
+   ]
+  },
+  {
+   "id": "D31",
+   "claim": "A redraw that tightens a text row's length leaves its held value over the new limit",
+   "where": "packages/menu/src/heldValues.ts:100 (createHeldValues)",
+   "severity": "medium",
+   "scenario": "Open a text row whose initial value is empty and maxLength is 12, write \"abcdef\", then redraw that key with the same initial value and maxLength 3. textValue still returns \"abcdef\", although the row now takes at most three UTF-16 units and new writes are cut to that limit.",
+   "size": "function",
+   "cause": "text carry omits the length fitting applied on writes",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    22,
+    23,
+    24,
+    25
+   ],
+   "sources": {
+    "codex": [
+     21,
+     22,
+     23,
+     24,
+     25
+    ]
+   },
+   "fix": [
+    "packages/menu/src/heldValues.ts"
+   ]
+  },
+  {
+   "id": "D32",
+   "claim": "Replacing a color row with its picker in a redraw drops the held color",
+   "where": "packages/menu/src/carryStack.ts:43 (carriedRows)",
+   "severity": "medium",
+   "scenario": "Open Fill with an initial color of #000000 and set it to #ff0000. Redraw Fill as a same-key submenu whose edits row still declares #000000. Reading the picker color returns #000000 and writes through the captured old Fill still use its old setter. The color and its live setter should carry to the edits row, as they do for the reverse transition.",
+   "fix": [
+    "packages/menu/src/controller.ts",
+    "packages/menu/src/heldValues.ts"
+   ],
+   "size": "design",
+   "cause": "one map key is used for both the rendered row and its backing color",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A rejected number write stays held when its setter redraws with tighter bounds before throwing",
+   "where": "packages/menu/src/heldValues.ts:50 (createHeld.put)",
+   "severity": "medium",
+   "scenario": "A number row opens at 10 with max 100. Its setter for 80 synchronously redraws the same row at initial value 10 and max 50, then throws. The attempted 80 carries as 50 and escapes rollback because 50 differs from 80. The row should still hold 10 after the rejected write.",
+   "size": "function",
+   "cause": "rollback identifies a pending write by its pre-fit value",
+   "confidence": "sure",
+   "recurs": "D20",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    22,
+    23,
+    24,
+    25
+   ],
+   "sources": {
+    "codex": [
+     21,
+     22,
+     23,
+     24,
+     25
+    ]
+   },
+   "fix": [
+    "packages/menu/src/heldValues.ts"
+   ]
+  },
+  {
+   "id": "D34",
+   "claim": "A successful write can leave the replacement row marked as unwritten",
+   "where": "packages/menu/src/heldValues.ts:56 (createHeld.put)",
+   "severity": "medium",
+   "scenario": "A redraw clamps held zoom from 80 to 50, so 50 is marked for delivery on its next write. Writing 50 calls the setter, which redraws the row with the same declared value and bounds. The replacement inherits the undelivered flag and the next identical write calls the setter again, even though 50 was already delivered.",
+   "size": "function",
+   "cause": "successful write clears delivery state only for the pre-redraw object",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    22,
+    23,
+    24,
+    25
+   ],
+   "sources": {
+    "codex": [
+     21,
+     22,
+     23,
+     24,
+     25
+    ]
+   },
+   "fix": [
+    "packages/menu/src/heldValues.ts"
+   ]
+  },
+  {
+   "id": "D35",
+   "claim": "Retaining a captured value row retains every intermediate redraw in memory",
+   "where": "packages/menu/src/heldValues.ts:69 (createHeld.carry)",
+   "severity": "medium",
+   "scenario": "Cache a captured slider row as the controller API supports, then repeatedly redraw the open menu with freshly constructed rows while editing. The retained first row keeps the chain of every subsequent row and its setter alive, and reads through that first entry traverse the entire chain on every call. Only the current replacement needs to remain reachable through the captured row.",
+   "size": "design",
+   "cause": "forwarding values strongly reference each successive weak key",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    22,
+    24,
+    25
+   ],
+   "sources": {
+    "codex": [
+     21,
+     22,
+     24,
+     25
+    ]
+   },
+   "fix": [
+    "packages/menu/src/heldValues.ts"
+   ]
+  },
+  {
+   "id": "D36",
+   "claim": "A reinserted value row can write through the setter of a removed row",
+   "where": "packages/menu/src/heldValues.ts:67 (createHeld.carry)",
+   "severity": "medium",
+   "scenario": "Save a reusable number entry A, redraw its key as B, temporarily remove the row, then show the original A again. A write using the displayed entry A follows the surviving A-to-B link and invokes B's setter. Reinsertion should use A's value, bounds, and setter.",
+   "fix": [
+    "packages/menu/src/controller.ts"
+   ],
+   "size": "function",
+   "cause": "forwarding is cleared for carried destinations only",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21,
+    24
+   ],
+   "sources": {
+    "codex": [
+     21,
+     24
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A highlight subscriber can close a keep-open menu and its action still runs afterwards",
+   "where": "packages/menu/src/controller.ts:154 (createMenuController.choose)",
+   "severity": "low",
+   "scenario": "Subscribe a headless host that disposes the menu when the highlight leaves its permitted rows, then press a previously unhighlighted keepOpen item. Publishing the highlight calls that subscriber synchronously and disposes the menu. choose then invokes the captured action on the disposed menu. It should finish the selection before publishing the highlight, or recheck that the menu and row still take the action.",
+   "size": "function",
+   "cause": "selection crosses a synchronous subscriber callback without revalidating",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A left or top button menu shifts as if it preferred the opposite side",
+   "where": "packages/menu/src/placement.ts:64 (placeMenuUnder)",
+   "severity": "low",
+   "scenario": "In a 300 px wide viewport, a button spans x = 130–170 and a 200 px menu requests the left side. Neither side fits. The left request uses the right-first fallback and starts at x = 100, while shifting the preferred left placement into bounds gives x = 0. The same reversal affects a top request that fits on neither vertical side.",
+   "fix": [
+    "packages/menu/src/placement.ts"
+   ],
+   "size": "function",
+   "cause": "both physical sides share the forward fallback",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    25
+   ],
+   "sources": {
+    "codex": [
+     22,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A parent padding hover cancels an unrelated pending submenu open",
+   "where": "packages/menu/src/hover.ts:84 (createHover)",
+   "severity": "low",
+   "scenario": "A root submenu is open. Hover a submenu row in its child panel, then send hover(0, null) while crossing the root panel padding or leaving it. The parent hover is supposed to leave the open child panel in place and otherwise be ignored, but hoverNow first cancels the child panel's pending open. The child row stays highlighted and its submenu never opens without another pointer event.",
+   "fix": [
+    "packages/menu/src/hover.ts"
+   ],
+   "size": "function",
+   "cause": "parent no-op hover clears shared pending work before deciding to do nothing",
+   "confidence": "likely",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "An old row reference keeps writing through its replacement row after that replacement has been removed",
+   "where": "packages/menu/src/heldValues.ts:21 (createHeld)",
+   "severity": "medium",
+   "scenario": "Capture a number row A, redraw it as B with a newer setter, and then remove B in another redraw. A write through A still invokes B's setter even though its row is gone. The documented fallback for a captured entry whose row is gone is that entry's own setter.",
+   "size": "function",
+   "cause": "forwarding links still resolve to the last replacement after it leaves the menu",
+   "confidence": "sure",
+   "recurs": "D23",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A blank maximum-only number row reports that it cannot step up to zero",
+   "where": "packages/menu/src/numberValues.ts:27 (menuNumberCanStep)",
+   "severity": "medium",
+   "scenario": "For a blank row with max 0, no minimum and step 1, menuNumberCanStep returns false for up. The real spin writes 0 and changes the visible value from blank to 0. A renderer using the predicate to enable its up control can hide that available operation.",
+   "size": "line",
+   "cause": "the step predicate compares against the synthetic starting number",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    25
+   ],
+   "sources": {
+    "codex": [
+     24,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Redrawing one occurrence of a shared row can redirect writes from another submenu",
+   "where": "packages/menu/src/carryStack.ts:43 (carriedRows)",
+   "severity": "medium",
+   "scenario": "Two submenus reuse the same text entry object from a common configuration. Redraw the second submenu with a disabled replacement of that entry and keep the original in the first. carriedRows overwrites the first submenu's A-to-A pair with the second's A-to-B pair. Edits on the first submenu's unchanged enabled row are then refused by B.",
+   "fix": [
+    "packages/menu/src/heldValues.ts",
+    "packages/menu/src/controller.ts"
+   ],
+   "size": "design",
+   "cause": "object identity alone cannot distinguish occurrences in different submenu paths",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    25
+   ],
+   "sources": {
+    "codex": [
+     24,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A failed typeahead extension prevents starting a new search with the current letter",
+   "where": "packages/menu/src/keyPlan.ts:49 (planKey)",
+   "severity": "medium",
+   "scenario": "With \"Save\" and \"Print\" and no access letters, type \"s\" then \"p\" within 500 ms. \"sp\" finds nothing, but the fallback retries \"sp\" and leaves Save highlighted. The November 20 ruling says a failed extension proceeds as with no search, so \"p\" should start a fresh search and highlight Print.",
+   "size": "line",
+   "cause": "fallback typeahead reuses the rejected prefix",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
   }
  ],
  "lines": 826,
@@ -901,9 +1345,36 @@
    "from": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
    "to": "8fd8ff4d7f275e4e5f226e9ee6ef30501ee98c56",
    "changed": true
+  },
+  {
+   "id": "D12",
+   "run": null,
+   "verdict": "fixed",
+   "after": 20,
+   "from": "5078e47a46d048e348ce8702b3f6ba396d3f292f",
+   "to": "33a4f29a832d145b89f0f55f561ba4765a46dc28",
+   "changed": true
+  },
+  {
+   "id": "D13",
+   "run": null,
+   "verdict": "fixed",
+   "after": 20,
+   "from": "33a4f29a832d145b89f0f55f561ba4765a46dc28",
+   "to": "33a4f29a832d145b89f0f55f561ba4765a46dc28",
+   "changed": false
+  },
+  {
+   "id": "D14",
+   "run": null,
+   "verdict": "fixed",
+   "after": 20,
+   "from": "33a4f29a832d145b89f0f55f561ba4765a46dc28",
+   "to": "33a4f29a832d145b89f0f55f561ba4765a46dc28",
+   "changed": false
   }
  ],
- "reviewAt": "5078e47a46d048e348ce8702b3f6ba396d3f292f",
+ "reviewAt": "5426dd5147e80dc68ac04c6e15acf04c2796eb99",
  "fixMoves": [
   {
    "run": 731,
@@ -920,6 +1391,12 @@
    "to": "5078e47a46d048e348ce8702b3f6ba396d3f292f",
    "kept": 0.969,
    "gained": 2
+  },
+  {
+   "after": 20,
+   "from": "33a4f29a832d145b89f0f55f561ba4765a46dc28",
+   "to": "5426dd5147e80dc68ac04c6e15acf04c2796eb99",
+   "kept": 0.965
   }
  ]
 }

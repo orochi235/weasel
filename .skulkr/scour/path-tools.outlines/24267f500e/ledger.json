@@ -2,6 +2,9 @@
  "area": "path-tools.outlines",
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
+  "packages/path-tools/src/icons.table.ts",
+  "packages/path-tools/src/index.ts",
+  "packages/path-tools/src/kitSettings.ts",
   "packages/path-tools/src/knead/knead.ts",
   "packages/path-tools/src/knead/kneadTargets.ts",
   "packages/path-tools/src/knead/useKneadTool.ts",
@@ -9,6 +12,7 @@
   "packages/path-tools/src/outlines/createOutlinesAction.tsx",
   "packages/path-tools/src/outlines/outlineStroke.ts",
   "packages/path-tools/src/outlines/outlineStrokeAction.tsx",
+  "packages/path-tools/src/outlines/partPaint.ts",
   "packages/path-tools/src/outlines/replaceWithPaths.ts",
   "packages/path-tools/src/outlines/sceneOutlinesAdapter.ts",
   "packages/path-tools/src/outlines/useCreateOutlinesAdapter.ts",
@@ -16,14 +20,14 @@
   "packages/path-tools/src/pathCommands/cutJoin.ts",
   "packages/path-tools/src/pathCommands/joinAnchorData.ts",
   "packages/path-tools/src/pathCommands/livePathEdit.ts",
-  "packages/path-tools/src/pathCommands/pieceOrigins.ts",
   "packages/path-tools/src/pathCommands/releaseCompound.ts",
   "packages/path-tools/src/pathCommands/simplifyOffset.ts",
   "packages/path-tools/src/pathCommands/turnedOrigins.ts",
   "packages/path-tools/src/pathEffects/actions.ts",
   "packages/path-tools/src/pathEffects/effectForms.ts",
   "packages/path-tools/src/pathEffects/hiding.ts",
-  "packages/path-tools/src/pathEffects/params.ts"
+  "packages/path-tools/src/pathEffects/params.ts",
+  "packages/path-tools/src/pathEffects/readable.ts"
  ],
  "occasions": [
   {
@@ -147,6 +151,18 @@
    "at": "2026-12-24T04:23:51.017Z",
    "matcher": "claude-opus-5-6",
    "findings": 10
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.7773646000000001,
+   "minutes": 4.09385,
+   "at": "2026-12-26T02:15:47.016Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
   }
  ],
  "defects": [
@@ -361,7 +377,11 @@
    "severity": "medium",
    "scenario": "a path whose stroke carries `vertexColors` (a per-anchor color ramp) is outlined. The region is filled with `{ paint: painted.paint }` alone, so the gradient along the stroke turns into the one solid stroke paint. Expected: the result looks as the stroke did, or the loss is refused or stated; nothing carries the colors over to the filled region.",
    "fix": [
-    "packages/path-tools/src/outlines/outlineStroke.ts"
+    "packages/path-tools/src/outlines/outlineStroke.ts",
+    "packages/core/src/domains/paths/strokeRegion.ts",
+    "packages/path-tools/src/outlines/createOutlines.ts",
+    "packages/path-tools/src/outlines/replaceWithPaths.ts",
+    "packages/path-tools/src/outlines/sceneOutlinesAdapter.ts"
    ],
    "size": "design",
    "cause": "only `paint` copied from the stroke into the outline's fill",
@@ -371,7 +391,8 @@
     3,
     4,
     7,
-    8
+    8,
+    12
    ],
    "sources": {
     "claude": [
@@ -380,7 +401,8 @@
     ],
     "codex": [
      7,
-     8
+     8,
+     12
     ]
    }
   },
@@ -1480,6 +1502,259 @@
      9
     ]
    }
+  },
+  {
+   "id": "D59",
+   "claim": "Outline Stroke skips visible markers on an unpainted line",
+   "where": "packages/path-tools/src/outlines/outlineStroke.ts:64 (outlinedPaths)",
+   "severity": "medium",
+   "scenario": "Import an SVG line with stroke=\"none\" and an end marker whose arrowhead has its own solid fill. The renderer can draw that head without a line paint, and resolveStroke preserves the marker-bearing stroke, but outlinedPaths skips strokePartsOfLocal because the line paint is absent. Outline Stroke leaves the visible arrowhead live instead of converting it to a filled path.",
+   "size": "function",
+   "cause": "line paint gates all stroke parts",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Outline Stroke is enabled for stroked text that has no glyphs to outline",
+   "where": "packages/path-tools/src/outlines/outlineStroke.ts:80 (outlineStrokeDisabledReason)",
+   "severity": "low",
+   "scenario": "Select whitespace-only text with a visible stroke setting in the default scene adapter. The outline advertises a stroke, but its parts are empty. The count callback returns zero, and planOutlines still considers the node a replacement candidate and returns no disabled reason. Running the command returns no-stroke. The action should be disabled once the empty outline is known.",
+   "fix": [
+    "packages/path-tools/src/outlines/replaceWithPaths.ts"
+   ],
+   "size": "function",
+   "cause": "zero parts still qualify as a replacement",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "An outline retry after font loading can convert text in a different document",
+   "where": "packages/path-tools/src/outlines/createOutlinesAction.tsx:35 (withOutlines)",
+   "severity": "medium",
+   "scenario": "Invoke Create Outlines on text while its font is loading, then change the scene supplied to the mounted canvas. The default adapter uses live SceneLeafReads, so after loading, getNode and apply read the new scene. If both documents have a text node with the captured id, the command converts the new document's text. The retry should stay bound to the original scene or be discarded after the switch.",
+   "fix": [
+    "packages/path-tools/src/outlines/sceneOutlinesAdapter.ts"
+   ],
+   "size": "function",
+   "cause": "retry captures ids but reads a live scene",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Outline Stroke drops the retained fill's per-anchor colors",
+   "where": "packages/path-tools/src/outlines/outlineStroke.ts:67 (outlinedPaths)",
+   "severity": "medium",
+   "scenario": "Outline a stroked path with a solid base fill and per-anchor fill colors painted by the path renderer. The action retains the fill as a separate path with the same geometry but sends only fill and stroke in the part spec. The scene factory creates the fill child with carry=false, so it renders the base fill alone. The fill part should keep the original color array.",
+   "fix": [
+    "packages/path-tools/src/outlines/createOutlines.ts",
+    "packages/path-tools/src/outlines/replaceWithPaths.ts",
+    "packages/path-tools/src/outlines/sceneOutlinesAdapter.ts"
+   ],
+   "size": "design",
+   "cause": "paint spec omits per-anchor fill colors",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "Knead removes varying stroke widths when it adds anchors",
+   "where": "packages/path-tools/src/knead/knead.ts:131 (strokeFrom.commit)",
+   "severity": "medium",
+   "scenario": "Use Girth to vary the width along an open path, then Knead a long segment where the brush inserts intermediate anchors. Both the preview and commit use withPath without origins. Its anchor-count check discards the entire width array, so the stroke becomes uniform while being pushed. The retained anchors should keep their widths and the inserted anchors should get interpolated widths.",
+   "fix": [
+    "packages/geom/src/paths/kneadPath.ts"
+   ],
+   "size": "design",
+   "cause": "brush refinement has no anchor provenance",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "Joining an imported close-then-draw subpath leaves its reversed widths unswapped",
+   "where": "packages/path-tools/src/pathCommands/turnedOrigins.ts:26 (turnedOrigins)",
+   "severity": "low",
+   "scenario": "Import a path with a closed contour followed by a drawing command without a move, plus an explicit open subpath. Give the implicit open subpath asymmetric widths with Girth and Join so the implicit subpath is reversed. pathToAnchors counts the subpath opened after Z, while turnedOrigins advances its index only on M. Origins in the reversed subpath can keep left and right widths on the wrong sides, particularly where a coincident join removed the neighbor used to infer reversal.",
+   "size": "line",
+   "cause": "implicit subpath openings omitted from origin indexing",
+   "confidence": "likely",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "Join misaligns vertex paint after re-encoding implicit subpath starts",
+   "where": "packages/path-tools/src/pathCommands/cutJoin.ts:101 (planJoin)",
+   "severity": "low",
+   "scenario": "Join two selected paths, one imported with a drawing command immediately after Z and with per-anchor widths from Girth. pathToAnchors synthesizes a start anchor for the implicit subpath and anchorsToPath writes it as an explicit M in the joined input. joinedAnchorData concatenates arrays counted in the original command streams, which lack that M. From the inserted start onward the origins address the wrong width or color entries.",
+   "fix": [
+    "packages/path-tools/src/pathCommands/joinAnchorData.ts"
+   ],
+   "size": "function",
+   "cause": "paint arrays use pre-normalization anchor indices",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "Creating an along effect accepts a spine that Set Path rejects",
+   "where": "packages/path-tools/src/pathEffects/actions.ts:86 (sourcesFor)",
+   "severity": "medium",
+   "scenario": "Select a normal filled shape and a zero-length path such as M 10 10 L 10 10, then invoke Bend Along Path. readsAsSource accepts the path because it has an outline, but bendAlongPath returns null. Creation inserts an empty effect. Set Path rejects the same path through measuresAsPath, which tests its measured length.",
+   "size": "function",
+   "cause": "spine checked as a shape source",
+   "confidence": "sure",
+   "recurs": "D43",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "Roughen can hide text whose effective runs contain only spaces",
+   "where": "packages/path-tools/src/pathEffects/readable.ts:7 (setsInk)",
+   "severity": "low",
+   "scenario": "A text node has text set to \"Title\" and a nonempty runs array whose only run contains spaces. The text layout uses the runs in preference to text, so the node produces no outline. setsInk also checks the unused \"Title\" value. Roughen accepts the node, hides it by default, and selects an effect with no geometry.",
+   "size": "line",
+   "cause": "ink detection ignores run precedence",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "Repeat Along shows Count 5 while drawing more than five copies",
+   "where": "packages/path-tools/src/pathEffects/params.ts:115 (EFFECT_DEFAULTS)",
+   "severity": "medium",
+   "scenario": "Invoke Repeat Along Path with spacing of 10 and omit count for a 10-unit-wide shape on a 200-unit open spine. The effect leaves count unset, so the station generator fits ten copies. The selected effect's settings panel shows Count 5 from the form default. The default shown by the form should match the limit that the effect actually uses.",
+   "fix": [
+    "packages/path-tools/src/pathEffects/effectForms.ts",
+    "packages/path-tools/src/pathEffects/settingsForm.ts"
+   ],
+   "size": "design",
+   "cause": "an unset count has different meanings in the form and geometry",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "Repeat Along loses infinite spacing after a JSON round trip",
+   "where": "packages/path-tools/src/pathEffects/params.ts:31 (spacingOf)",
+   "severity": "low",
+   "scenario": "Invoke Repeat Along Path with the supported spacing Infinity for one copy on a sufficiently long open spine. The effect stores Infinity in node data. JSON serialization turns it into null, and the repeat implementation treats null like zero spacing and produces the default five copies when the document is reopened. The saved form needs to preserve the single-copy spacing mode.",
+   "fix": [
+    "packages/core/src/core/scene/pathEffects/effects.ts"
+   ],
+   "size": "design",
+   "cause": "non-JSON sentinel stored in node data",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "Join darkens uncolored anchors when their paint is used as a vertex color",
+   "where": "packages/path-tools/src/pathCommands/joinAnchorData.ts:81 (joinedAnchorData)",
+   "severity": "medium",
+   "scenario": "Join two open paths with the same solid mid-gray stroke. Give the first a stroke vertex-color array with white at the join and leave the second without an array. joinedAnchorData writes the second path's mid-gray base into its new vertex colors, then keeps the first path's mid-gray base on the resulting stroke. The renderer multiplies the two, so the second path becomes darker despite the bases being identical. A white fallback would preserve the color for identical bases.",
+   "size": "function",
+   "cause": "absolute color used where the renderer expects a multiplier",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -1503,7 +1778,7 @@
  },
  "lines": 1617,
  "firstArea": "path-tools.part2_1",
- "reviewAt": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+ "reviewAt": "3b56bde600b2bf623261754fd0e6e1dd6dec9a05",
  "fixMoves": [
   {
    "run": 415,
@@ -1517,6 +1792,13 @@
    "after": 6,
    "from": "2a927cea7b2f4af86fe26b0f5fabcf762b6effea",
    "to": "2df492f229af44a5cede92de566cc0cc23b101a8",
+   "changed": true
+  },
+  {
+   "run": 1731,
+   "after": 11,
+   "from": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "to": "3b56bde600b2bf623261754fd0e6e1dd6dec9a05",
    "changed": true
   }
  ],
@@ -1546,6 +1828,15 @@
    "after": 11,
    "from": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
    "to": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "changed": false
+  },
+  {
+   "id": "D10",
+   "run": null,
+   "verdict": "filed",
+   "after": 12,
+   "from": "3b56bde600b2bf623261754fd0e6e1dd6dec9a05",
+   "to": "3b56bde600b2bf623261754fd0e6e1dd6dec9a05",
    "changed": false
   }
  ]

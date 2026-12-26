@@ -1,0 +1,600 @@
+{
+ "run": 1917,
+ "areas": [
+  {
+   "area": "history_1",
+   "ledgerCommit": "a4e95c0c3b0f355e31ed2487eaa31832f5c977a3",
+   "size": 14,
+   "batches": [
+    {
+     "n": 1,
+     "on": "dbfbd07e59355ad6d9930a5eef095a1afafb2d4a",
+     "defects": [
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/forks.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/history.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/forks.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/history.ts",
+        "packages/history/src/recording.ts",
+        "packages/history/src/journal.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/journalSlot.ts",
+        "packages/history/src/writeLog.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/journal.ts"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/writeLog.ts",
+        "packages/history/src/history.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/journal.ts",
+        "packages/history/src/writeLog.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/journalSlot.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/journal.ts",
+        "packages/history/src/writeLog.ts",
+        "packages/history/src/journalSlot.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/history.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/recording.ts"
+       ]
+      },
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/versionClock.ts",
+        "packages/history/src/history.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/recording.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed 7e8c8e53f2 (guided)",
+       "sha": "7e8c8e53f2"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed 7e8c8e53f2 (guided)",
+       "sha": "7e8c8e53f2"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] (scour): fixed 7e8c8e53f2 (guided)",
+       "sha": "7e8c8e53f2"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] (scour): fixed 7e8c8e53f2 (guided)",
+       "sha": "7e8c8e53f2"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed 9a0a10bf57 (guided)",
+       "sha": "9a0a10bf57"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] (scour): fixed 483064c745 (guided)",
+       "sha": "483064c745"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] (scour): fixed 483064c745 (guided)",
+       "sha": "483064c745"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] (scour): fixed 3ccd1a4508 (guided)",
+       "sha": "3ccd1a4508"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] (scour): fixed fbeb34f729 (guided)",
+       "sha": "fbeb34f729"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] (scour): fixed 5685bd2371 (guided)",
+       "sha": "5685bd2371"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "[D27] (scour): fixed 0c3ceecc9c (guided)",
+       "sha": "0c3ceecc9c"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] (scour): fixed a7f05f9c6f (guided)",
+       "sha": "a7f05f9c6f"
+      },
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed 0f49a87cde (guided)",
+       "sha": "0f49a87cde"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] (scour): fixed d9e81327c7 (guided)",
+       "sha": "d9e81327c7"
+      }
+     ],
+     "commits": 43,
+     "branch": "scour1917-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 178.92013333333333,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "history_2",
+   "ledgerCommit": "a4e95c0c3b0f355e31ed2487eaa31832f5c977a3",
+   "size": 10,
+   "batches": [
+    {
+     "n": 1,
+     "on": "dbfbd07e59355ad6d9930a5eef095a1afafb2d4a",
+     "defects": [
+      {
+       "id": "D22",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/writeLog.ts",
+        "packages/history/src/replay.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/walk.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/replay.ts"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/writeLog.ts"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/writeLog.ts"
+       ]
+      },
+      {
+       "id": "D23",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/runs.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/runs.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/restore.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/restore.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/entryOps.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D22",
+       "verdict": "fixed",
+       "line": "[D22] (scour): fixed 4bcb71f0ee (guided)",
+       "sha": "4bcb71f0ee"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed f5b07e8d16 (guided)",
+       "sha": "f5b07e8d16"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed f5b07e8d16 (guided)",
+       "sha": "f5b07e8d16"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed 7107d4cf92 (guided)",
+       "sha": "7107d4cf92"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed 8dd621cd4a (guided)",
+       "sha": "8dd621cd4a"
+      },
+      {
+       "id": "D23",
+       "verdict": "fixed",
+       "line": "[D23] (scour): fixed 9d1d103fc7 (guided)",
+       "sha": "9d1d103fc7"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed 9d1d103fc7 (guided)",
+       "sha": "9d1d103fc7"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed 53c588d583 (guided)",
+       "sha": "53c588d583"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] (scour): fixed e41c24417b (guided)",
+       "sha": "e41c24417b"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] (scour): fixed 74a791a374 (guided)",
+       "sha": "74a791a374"
+      }
+     ],
+     "commits": 43,
+     "branch": "scour1917-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 178.92053333333334,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "core.core.scene.recording",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 14,
+   "batches": [
+    {
+     "n": 1,
+     "on": "dbfbd07e59355ad6d9930a5eef095a1afafb2d4a",
+     "defects": [
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/sceneJournals.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/journal.ts",
+        "packages/core/src/core/scene/sceneRecording.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/sceneJournals.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/sceneRecording.ts",
+        "packages/core/src/core/scene/outerOps.ts",
+        "packages/core/src/core/scene/useSceneOptions.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/appliedLog.ts",
+        "packages/core/src/core/scene/recorder.ts",
+        "packages/core/src/core/scene/sceneReplay.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/recorder.ts",
+        "packages/core/src/core/scene/notifier.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/recorder.ts",
+        "packages/core/src/core/scene/outerOps.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/sceneRecording.ts",
+        "packages/core/src/core/scene/appliedLog.ts",
+        "packages/core/src/core/scene/opTable.ts",
+        "packages/core/src/core/scene/kitOps.ts",
+        "packages/core/src/core/scene/staleReplay.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/sceneRecording.ts",
+        "packages/core/src/core/scene/appliedLog.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/effectivePose.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/sceneEdits.ts",
+        "packages/core/src/core/scene/treeEdits.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/core/scene/sessionHost.ts",
+        "packages/core/src/core/scene/scrollOffsets.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/serialization.ts",
+        "packages/core/src/core/scene/rigidFoldable.ts",
+        "packages/core/src/core/scene/worldSave.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/sceneChanges.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] (scour): fixed 7d012c2c65 (guided)",
+       "sha": "7d012c2c65"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] (scour): fixed 346d7352c8 (guided)",
+       "sha": "346d7352c8"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] (scour): fixed d338bc7ca4 (guided)",
+       "sha": "d338bc7ca4"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] (scour): fixed d338bc7ca4 (guided)",
+       "sha": "d338bc7ca4"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] (scour): fixed 079f674ea5 (guided)",
+       "sha": "079f674ea5"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] (scour): fixed 079f674ea5 (guided)",
+       "sha": "079f674ea5"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] (scour): fixed 2f4ce631ba (guided)",
+       "sha": "2f4ce631ba"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] (scour): fixed 031e43bbb5 (guided)",
+       "sha": "031e43bbb5"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] (scour): fixed 3293625064 (guided)",
+       "sha": "3293625064"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] (scour): fixed 8b2e47e627 (guided)",
+       "sha": "8b2e47e627"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] (scour): fixed 939397c74f (guided)",
+       "sha": "939397c74f"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed 4a2a8214e8 (guided)",
+       "sha": "4a2a8214e8"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] (scour): fixed 5e2a0e3c09 (guided)",
+       "sha": "5e2a0e3c09"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] (scour): fixed 5dbaab2864 (guided)",
+       "sha": "5dbaab2864"
+      }
+     ],
+     "commits": 43,
+     "branch": "scour1917-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 178.92086666666665,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "dbfbd07e59355ad6d9930a5eef095a1afafb2d4a",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-26T05:13:29.418Z",
+ "finished": "2026-12-26T06:46:20.000Z",
+ "landing": "main merged 1dac539afb by hand",
+ "landedAt": "2026-12-26T06:46:20.000Z"
+}

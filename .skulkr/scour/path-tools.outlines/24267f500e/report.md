@@ -1,11 +1,11 @@
 # path-tools.outlines: saturation
 
-Repeated blind reviews of the area `path-tools.outlines` (22 files, 1617 lines) at the frozen commit
+Repeated blind reviews of the area `path-tools.outlines` (26 files, 1617 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.11. `skulkr scour report path-tools.outlines` rewrites this file from the ledger.
+Not stopped yet. The next defect should cost about $0.10. `skulkr scour report path-tools.outlines` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -26,6 +26,7 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   9 | codex  |       10 |   5 |       34 |  22 |   8 |       60.9 |   26.9 |    39.5% | $0.43 |    $0.22 |     2.0 |
 |  10 | codex  |       14 |   7 |       41 |  26 |  10 |       71.4 |   30.4 |    37.4% | $0.59 |    $0.20 |     3.3 |
 |  11 | codex  |       10 |   4 |       45 |  29 |   9 |       87.5 |   42.5 |    36.9% | $0.42 |    $0.19 |     1.9 |
+|  12 | codex  |       13 |  12 |       57 |  41 |   9 |      142.6 |   85.6 |    45.3% | $0.78 |    $0.17 |     4.1 |
 
 ## Estimates
 
@@ -34,8 +35,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources    | Chao2     |        12 |       46 |       11.0 |  169.0 |    78.6% |       – |
-| codex × claude | Chapman   |         – |       45 |      215.0 |  170.0 |        – |       1 |
+| codex          | Chao2     |         1 |       13 |          – |      – |        – |       – |
+| all sources    | Chao2     |        13 |       58 |       12.0 |  229.0 |    79.8% |       – |
+| codex × claude | Chapman   |         – |       57 |      287.0 |  230.0 |        – |       1 |
 
 ## Defects
 
@@ -52,7 +54,7 @@ Each source's column counts the occasions that found the defect.
 | D7  | A non-outline error thrown during an outline conversion becomes an unhandled promise rejection                                                                          | packages/path-tools/src/outlines/createOutlinesAction.tsx:65 (createOutlinesAction.invoker.run); also outlineStrokeAction.tsx:31 |     2 |     0 |      1 | low      |
 | D8  | Path-effect count params are clamped at the bottom but not the top, so one large value hangs the derivation                                                             | packages/path-tools/src/pathEffects/params.ts:30 (effectSettings)                                                                |     2 |     0 |      1 | low      |
 | D9  | Expand to Paths throws when one selected effect is a source of another selected effect above it                                                                         | packages/path-tools/src/pathEffects/actions.ts:270 (expandPathEffectAction.run)                                                  |     3 |     0 |      1 | medium   |
-| D10 | Outline Stroke drops a stroke's per-anchor colors                                                                                                                       | packages/path-tools/src/outlines/outlineStroke.ts:68 (applyOutlineStroke)                                                        |     3 |     2 |      2 | medium   |
+| D10 | Outline Stroke drops a stroke's per-anchor colors                                                                                                                       | packages/path-tools/src/outlines/outlineStroke.ts:68 (applyOutlineStroke)                                                        |     3 |     3 |      2 | medium   |
 | D11 | Switching a tween to "Space by: Distance" shows Distance 10 but the effect keeps spacing by count                                                                       | packages/path-tools/src/pathEffects/effectForms.ts:22 (PATH_EFFECT_PARAMS.tween.distance)                                        |     4 |     0 |      1 | medium   |
 | D12 | Set Path/Set Spine onto an already-hidden source loses the old source's foundHidden record on undo                                                                      | packages/path-tools/src/pathEffects/hiding.ts:52 (takenOps)                                                                      |     4 |     1 |      1 | low      |
 | D13 | useCreateOutlinesAdapter's doc promises a silent no-op outside a DepRegistryProvider, but it throws                                                                     | packages/path-tools/src/outlines/useCreateOutlinesAdapter.ts:5 (useCreateOutlinesAdapter)                                        |     5 |     0 |      1 | low      |
@@ -101,3 +103,15 @@ Each source's column counts the occasions that found the defect.
 | D56 | The package entry example overstates what the combined preset enables                                                                                                   | packages/path-tools/src/index.ts:4 (package documentation)                                                                       |     – |     0 |      0 | low      |
 | D57 | The package reference points readers to a draw preset that core does not export.                                                                                        | packages/path-tools/src/index.ts:3 (package documentation)                                                                       |     – |     0 |      0 | low      |
 | D58 | The package overview points Drape users to a subpath that does not export the Drape factory                                                                             | packages/path-tools/src/index.ts:4 (package documentation)                                                                       |     – |     0 |      0 | low      |
+| D59 | Outline Stroke skips visible markers on an unpainted line                                                                                                               | packages/path-tools/src/outlines/outlineStroke.ts:64 (outlinedPaths)                                                             |    12 |     1 |      0 | medium   |
+| D60 | Outline Stroke is enabled for stroked text that has no glyphs to outline                                                                                                | packages/path-tools/src/outlines/outlineStroke.ts:80 (outlineStrokeDisabledReason)                                               |    12 |     1 |      0 | low      |
+| D61 | An outline retry after font loading can convert text in a different document                                                                                            | packages/path-tools/src/outlines/createOutlinesAction.tsx:35 (withOutlines)                                                      |    12 |     1 |      0 | medium   |
+| D62 | Outline Stroke drops the retained fill's per-anchor colors                                                                                                              | packages/path-tools/src/outlines/outlineStroke.ts:67 (outlinedPaths)                                                             |    12 |     1 |      0 | medium   |
+| D63 | Knead removes varying stroke widths when it adds anchors                                                                                                                | packages/path-tools/src/knead/knead.ts:131 (strokeFrom.commit)                                                                   |    12 |     1 |      0 | medium   |
+| D64 | Joining an imported close-then-draw subpath leaves its reversed widths unswapped                                                                                        | packages/path-tools/src/pathCommands/turnedOrigins.ts:26 (turnedOrigins)                                                         |    12 |     1 |      0 | low      |
+| D65 | Join misaligns vertex paint after re-encoding implicit subpath starts                                                                                                   | packages/path-tools/src/pathCommands/cutJoin.ts:101 (planJoin)                                                                   |    12 |     1 |      0 | low      |
+| D66 | Creating an along effect accepts a spine that Set Path rejects                                                                                                          | packages/path-tools/src/pathEffects/actions.ts:86 (sourcesFor)                                                                   |    12 |     1 |      0 | medium   |
+| D67 | Roughen can hide text whose effective runs contain only spaces                                                                                                          | packages/path-tools/src/pathEffects/readable.ts:7 (setsInk)                                                                      |    12 |     1 |      0 | low      |
+| D68 | Repeat Along shows Count 5 while drawing more than five copies                                                                                                          | packages/path-tools/src/pathEffects/params.ts:115 (EFFECT_DEFAULTS)                                                              |    12 |     1 |      0 | medium   |
+| D69 | Repeat Along loses infinite spacing after a JSON round trip                                                                                                             | packages/path-tools/src/pathEffects/params.ts:31 (spacingOf)                                                                     |    12 |     1 |      0 | low      |
+| D70 | Join darkens uncolored anchors when their paint is used as a vertex color                                                                                               | packages/path-tools/src/pathCommands/joinAnchorData.ts:81 (joinedAnchorData)                                                     |    12 |     1 |      0 | medium   |

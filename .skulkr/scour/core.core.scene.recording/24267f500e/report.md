@@ -1,11 +1,11 @@
 # core.core.scene.recording: saturation
 
-Repeated blind reviews of the area `core.core.scene.recording` (15 files, 1206 lines) at the frozen commit
+Repeated blind reviews of the area `core.core.scene.recording` (14 files, 1206 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `claude`, `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Stopped: D13 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.16. `skulkr scour report core.core.scene.recording` rewrites this file from the ledger.
+Stopped: D32 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.29. `skulkr scour report core.core.scene.recording` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -28,6 +28,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  11 | codex  |        6 |   3 |       23 |  15 |   6 |       40.0 |   17.0 |    42.1% | $0.45 |    $0.37 |     1.9 |
 |  12 | codex  |       10 |   4 |       27 |  17 |   5 |       53.5 |   26.5 |    37.5% | $0.43 |    $0.33 |     1.8 |
 |  13 | codex  |        6 |   2 |       29 |  18 |   5 |       58.9 |   29.9 |    35.1% | $0.44 |    $0.32 |     2.1 |
+|  14 | codex  |        8 |   8 |       37 |  26 |   5 |       99.8 |   62.8 |    44.3% | $0.70 |    $0.27 |     3.7 |
+|  15 | codex  |        8 |   4 |       41 |  26 |   9 |       76.1 |   35.1 |    38.1% | $0.70 |    $0.26 |     3.7 |
+|  16 | codex  |        4 |   2 |       43 |  27 |   9 |       81.0 |   38.0 |    37.5% | $0.43 |    $0.26 |     1.8 |
+|  17 | codex  |        5 |   1 |       44 |  26 |  10 |       75.8 |   31.8 |    33.5% | $0.68 |    $0.27 |     3.6 |
+|  18 | codex  |        6 |   3 |       47 |  28 |  10 |       84.0 |   37.0 |    33.6% | $0.63 |    $0.27 |     3.0 |
 
 ## Estimates
 
@@ -36,9 +41,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         5 |       21 |       60.2 |   39.2 |    36.3% |       – |
-| all sources    | Chao2     |        14 |       29 |       13.0 |  168.0 |    85.3% |       – |
-| claude × codex | Chapman   |         – |       29 |      197.0 |  168.0 |        – |       0 |
+| codex          | Chao2     |         5 |       18 |       26.0 |    8.0 |    25.8% |       – |
+| all sources    | Chao2     |        19 |       47 |       18.0 |  312.0 |    86.9% |       – |
+| claude × codex | Chapman   |         – |       47 |      359.0 |  312.0 |        – |       0 |
 
 ## Defects
 
@@ -77,3 +82,21 @@ Each source's column counts the occasions that found the defect.
 | D29 | Updating cyclic plain data can overflow the stack in sameValue before the edit runs                                                                                               | packages/core/src/core/scene/sameValue.ts:11 (sameValue)                                                                                                  |    12 |      0 |     1 | low      |
 | D30 | An idle edit pass disables coalescing for bare registered ops                                                                                                                     | packages/core/src/core/scene/recorder.ts:239 (record)                                                                                                     |    13 |      0 |     1 | medium   |
 | D31 | Adapter-only applyBatch entries do not notify scene subscribers                                                                                                                   | packages/core/src/core/scene/sceneRecording.ts:176 (applyBatch)                                                                                           |    13 |      0 |     1 | medium   |
+| D32 | Loading a snapshot exposes the old document with its previews already cleared                                                                                                     | packages/core/src/core/scene/scene.ts:287 (loadState)                                                                                                     |    14 |      0 |     5 | medium   |
+| D33 | A failed peer replay can overwrite a receiver's newer field value when it rolls back                                                                                              | packages/core/src/core/scene/sceneReplay.ts:40 (replayOps)                                                                                                |    14 |      0 |     2 | high     |
+| D34 | Render-order cache invalidation retains removed nodes until the next paint-order read                                                                                             | packages/core/src/core/scene/renderOrder.ts:47 (invalidate)                                                                                               |    14 |      0 |     2 | medium   |
+| D35 | Generated initial ids can collide with explicit ids later in the same initial list                                                                                                | packages/core/src/core/scene/scene.ts:213 (buildScene)                                                                                                    |    14 |      0 |     3 | medium   |
+| D36 | Rolling back a replay can record a new local history entry                                                                                                                        | packages/core/src/core/scene/sceneRecording.ts:170 (replay)                                                                                               |    14 |      0 |     3 | high     |
+| D37 | Journal recordEntry ignores explicit entry options when called inside a scene batch                                                                                               | packages/core/src/core/scene/sceneJournals.ts:52 (wrapJournal.recordEntry)                                                                                |    14 |      0 |     2 | medium   |
+| D38 | Replaying a peer's reparent can leave the receiver's old child list unreported as changed                                                                                         | packages/core/src/core/scene/sceneRecording.ts:170 (replay)                                                                                               |    14 |      0 |     1 | medium   |
+| D39 | Loading a legacy save with nullable poses throws before the missing-composition diagnostic is reached                                                                             | packages/core/src/core/scene/scene.ts:338 (loadScene)                                                                                                     |    14 |      0 |     2 | low      |
+| D40 | A failed peer replay applies and reverts a registered operation twice                                                                                                             | packages/core/src/core/scene/sceneReplay.ts:40 (replayOps)                                                                                                |    15 |      0 |     1 | medium   |
+| D41 | Closing a scene journal through its external parent leaves scene subscribers stale                                                                                                | packages/core/src/core/scene/sceneJournals.ts:148 (createSceneJournals)                                                                                   |    15 |      0 |     1 | medium   |
+| D42 | An adapter-only edit that changes selection can leave other sessions unaware of its undo entry                                                                                    | packages/core/src/core/scene/sceneRecording.ts:109 (createSceneRecording)                                                                                 |    15 |      0 |     1 | medium   |
+| D43 | Removal reports can resolve a path effect with the wrong painter                                                                                                                  | packages/core/src/core/scene/scene.ts:48 (removalView)                                                                                                    |    15 |      0 |     1 | medium   |
+| D44 | A journal's redo can be discarded by a batch that fails                                                                                                                           | packages/core/src/core/scene/sceneJournals.ts:65 (wrapJournal.dropRedo)                                                                                   |    16 |      0 |     1 | medium   |
+| D45 | Failed replay clears previews and scroll offsets for nodes it restores                                                                                                            | packages/core/src/core/scene/sceneRecording.ts:170 (replay)                                                                                               |    16 |      0 |     2 | medium   |
+| D46 | A suspended external journal is not counted as unclosed, so it can survive a document replacement by loadState                                                                    | packages/core/src/core/scene/sceneJournals.ts:193 (unclosed)                                                                                              |    17 |      0 |     1 | medium   |
+| D47 | recordOp accepts payloads unrelated to the handler it will call                                                                                                                   | packages/core/src/core/scene/sceneRecording.ts:206 (recordOp)                                                                                             |    18 |      0 |     1 | medium   |
+| D48 | A journal cancel subscriber can write a document change with no undo entry                                                                                                        | packages/core/src/core/scene/sceneJournals.ts:97 (wrapJournal.cancel)                                                                                     |    18 |      0 |     1 | medium   |
+| D49 | Changing the journal accessor mid-batch can record the batch on a different stack                                                                                                 | packages/core/src/core/scene/sceneRecording.ts:218 (createSceneRecording)                                                                                 |    18 |      0 |     1 | medium   |
