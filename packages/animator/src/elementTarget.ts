@@ -122,7 +122,7 @@ function writeStyle(el: StyledElement, css: ElementStyle, written: Set<string>):
  * main thread. Given `axes` with `names`, the target answers to those names, as `createTarget`'s does.
  */
 export function createElementTarget<T, const N extends string = string>(
-  opts: ElementTargetOptions<T, N> & { axes: TargetAxes<T, N> & { names: readonly N[] } },
+  opts: ElementTargetOptions<T, N> & { axes: TargetAxes<T, N> },
 ): Target<T, AxisPaths<N>>;
 export function createElementTarget<T>(opts: ElementTargetOptions<T>): Target<T>;
 export function createElementTarget<T>(opts: ElementTargetOptions<T>): Target<T> {

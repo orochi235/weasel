@@ -254,16 +254,17 @@ export function isTarget(x: unknown): x is Target<unknown> {
 }
 
 /** The state behind a target `createTarget` made. */
-export function stateOf<T>(target: Target<T>): TargetState<T> {
+export function stateOf<T, N extends string = AxisName<T>>(target: Target<T, N>): TargetState<T> {
   const s = states.get(target);
   if (!s) throw new Error('animator: `target` was not made by createTarget');
   return s as unknown as TargetState<T>;
 }
 
-/** Make a {@link Target} over a value the caller owns. Given `axes` with `names`, the target
- *  answers to those names and their paths in place of what `T`'s shape would name. */
+/** Make a {@link Target} over a value the caller owns. Given `axes`, the target answers to the
+ *  names they give and their paths, in place of what `T`'s shape would name; to any name where
+ *  their type does not say. */
 export function createTarget<T, const N extends string = string>(
-  opts: TargetOptions<T, N> & { axes: TargetAxes<T, N> & { names: readonly N[] } },
+  opts: TargetOptions<T, N> & { axes: TargetAxes<T, N> },
 ): Target<T, AxisPaths<N>>;
 export function createTarget<T>(opts: TargetOptions<T>): Target<T>;
 export function createTarget<T>(opts: TargetOptions<T>): Target<T> {
