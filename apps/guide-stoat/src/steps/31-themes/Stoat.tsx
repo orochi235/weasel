@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   BETWEEN_GESTURES, SceneCanvas, WeaselProvider, createPagesLayer,
-  createToolOptionValues, defaultCommitAdapter, defineAction, fitViewToBounds, isPageStructure, key,
-  pageNodeOf, pagesBounds, useAction, useDepSource, useYoke, usePlacedPages, useScene,
+  createToolOptionValues, defaultCommitAdapter, defineAction, isPageStructure, key,
+  pagesBounds, useAction, useDepSource, useYoke, usePlacedPages, useScene,
   type PasteOmission, type RectPose, type SceneCanvasApi, type SceneCanvasIngestion, type SceneCanvasSelectTool,
 } from '@weasel-js/core';
 import { clampMinSize, useSelection } from '@weasel-js/editing';
@@ -34,6 +34,7 @@ import { icon } from '../../icons.gen';
 import { PageCaption } from '../30-kit/PageCaption';
 import { useOpeningFit } from '../25-followers/pages';
 import { useSideFit } from '../30-kit/sideFit';
+import { useOverviewFit } from './overview';
 import { paintAction } from '../27-clipboard/paint';
 import { Panels } from './Panels';
 import { Preferences } from './Preferences';
@@ -118,8 +119,8 @@ function StoatEditor() {
   const [accentEvery] = usePref(prefs, 'grid.accentEvery');
   const [snap] = usePrefGroup(prefs, 'snap');
   const [showRulers] = usePref(prefs, 'rulers.visible');
-  // The pages where the page run's layout put them, the paper drawn under the shown ones, and the box around
-  // them all.
+  // The pages where the page run's layout put them, the shown ones, which get paper and a caption and are the ones
+  // Fit page and Next page choose from, and the box around them all.
   const pages = usePlacedPages(scene);
   const shownPages = useShownPages(scene, pages);
   const paper = useMemo(() => createPagesLayer(shownPages, { fill: PAPER }), [shownPages]);
@@ -140,11 +141,13 @@ function StoatEditor() {
     ],
     [spacing, accentEvery, snap.toBoxes, run],
   );
-  const { rulers, preset: rulersPreset, guides } = useRulers();
-  // The guides stay, drawn and snapped to, while the rulers are hidden.
+  const { rulers, preset: rulersPreset, guides, clearGuides } = useRulers();
+  // The guides stay, drawn and snapped to, while the rulers are hidden, and the overview draws and snaps to them too:
+  // they are the document's guides, whichever canvas an edit is made in. Only the main canvas has the rulers.
+  const guidedFeatures = useMemo(() => [...features, guides], [features, guides]);
   const mainFeatures = useMemo(
-    () => [...features, guides, ...(showRulers ? [rulersPreset] : [])],
-    [features, guides, rulersPreset, showRulers],
+    () => [...guidedFeatures, ...(showRulers ? [rulersPreset] : [])],
+    [guidedFeatures, rulersPreset, showRulers],
   );
   // Where the tools' options are kept: one store both canvases tune their actions from and the options bar writes.
   const [toolOptions] = useState(createToolOptionValues);
@@ -184,17 +187,10 @@ function StoatEditor() {
   useOpeningFit(canvas, pages, settled);
   // The rest of Stoat's commands: saving and opening, zooming, fitting and turning pages, adding one, recoloring,
   // and moving the group, each an action. Open reports what it did to the status line.
-  useCommands({ scene, canvas, pages, group: ID.group, report: setFileStatus });
-  // A hidden page's name goes with it.
-  const captioned = pages.filter((page) => {
-    const node = pageNodeOf(scene, page.id);
-    return node === null || !scene.isHidden(node);
-  });
+  useCommands({ scene, canvas, pages: shownPages, group: ID.group, report: setFileStatus, clearGuides });
   // The overview shows every page, and fits them again when the pages change.
   const [overview, setOverview] = useState<SceneCanvasApi | null>(null);
-  useEffect(() => {
-    overview?.setView((view) => fitViewToBounds(run, OVERVIEW, view) ?? view);
-  }, [overview, run]);
+  const overviewViewport = useOverviewFit(overview, run);
   // Where each toolbar sits is this person's, so it is a preference: the dock reports a move, and keeps nothing.
   const [layout, setLayout] = usePref(prefs, 'shell.toolbars');
   // The dock redraws a bar only when handed a new bar object, so the bars are built again on every render, as the
@@ -253,7 +249,7 @@ function StoatEditor() {
               </SceneCanvas>
               {/* The rulers' chrome, over the canvas's top and left edges; the canvas's entry takes the drags. */}
               {showRulers && <Rulers rulers={rulers} />}
-              {captioned.map((page) => <PageCaption key={page.id} canvas={canvas} page={page} />)}
+              {shownPages.map((page) => <PageCaption key={page.id} canvas={canvas} page={page} />)}
               {/* The last command run with params, which a change here reruns in place: over a corner of the canvas. */}
               <LastOperationPanel className="stoat-last-operation" />
             </div>
@@ -275,10 +271,11 @@ function StoatEditor() {
                   height={OVERVIEW.height}
                   scene={scene}
                   selection={selection}
-                  features={features}
+                  features={guidedFeatures}
                   ingestion={ingestion}
                   snap={snap.on ? SNAP_ON : SNAP_OFF}
                   selectTool={DRAG_OPTIONS}
+                  viewport={overviewViewport}
                   layers={{ page: { layer: paper, before: 'grid' } }}
                   yoke={yoke}
                   toolOptionValues={toolOptions}
