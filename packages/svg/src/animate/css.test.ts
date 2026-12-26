@@ -291,6 +291,13 @@ describe('serializeCssAnimatedSvg', () => {
     }
   });
 
+  it('keeps the turn a bezier makes before the cut, where both cut ends show one value', () => {
+    const keys: ClipKey[] = [{ t: 0, value: 0.5 }, { t: 1000, value: 1, easing: { bezier: [1 / 3, 0, 2 / 3, -1 / 3] } }];
+    const back = trackIn(parseSvg(serializeCssAnimatedSvg([path('a')], clipOf({ 'a.opacity': keys }, { duration: 500 }))).clip, 'a.opacity');
+    for (const t of [100, 250, 333, 400, 500]) expect(at(back, t), String(t)).toBeCloseTo(at({ kind: 'sampled', keys }, t) as number, 3);
+    expect(at(back, 333) as number).toBeLessThan(0.49);
+  });
+
   it('writes a trim edge to 7 decimals of the path, finer than other values', () => {
     const out = serializeCssAnimatedSvg([path('a')], clipOf({ 'a.trim.end': [{ t: 0, value: 0.123456789 }, { t: 1000, value: 1 }] }));
     expect(keyframes(out, 'a-stroke-dasharray')).toContain('stroke-dasharray: 0.1234568 1.0001');

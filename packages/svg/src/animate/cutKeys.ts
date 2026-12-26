@@ -1,6 +1,7 @@
 /** A track's keys cut to the pass that plays. */
 import { resolveKeyEasing, type ClipKey } from '@weasel-js/animator';
-import { cutEasing, easingPastCut } from '../smilLayout';
+import { cubicAxisExtremaTs, cubicEvalAt, lerp } from '@weasel-js/geom';
+import { bezierPart, cutEasing, easingPastCut } from '../smilLayout';
 import { lottieTangentsOf } from './easing';
 import { piecesInto } from './keysThrough';
 
@@ -14,12 +15,29 @@ const eased = ({ t, value }: ClipKey, easing: ClipKey['easing'] | null | undefin
 /** The span `from`–`to` as spans eased by nothing, a bezier written out, or a hold, the forms a cut can keep part of. */
 function cuttable(from: ClipKey, to: ClipKey, blend: Blend): ClipKey[] {
   if (blend(from.value, to.value, 0) === null) return [eased(to, STEP)];
-  return piecesInto(from, to, (v) => blend(from.value, to.value, v)!).map((k) => {
+  const pieces = piecesInto(from, to, (v) => blend(from.value, to.value, v)!);
+  return pieces.map((k, n) => {
+    const before = pieces[n - 1] ?? from;
     const tangents = lottieTangentsOf(k.easing);
-    if ('hold' in tangents) return eased(k, STEP);
-    if ('expand' in tangents) return k;
+    if ('hold' in tangents) return [eased(k, STEP)];
+    if ('expand' in tangents) return [k];
     const { o, i } = tangents;
-    return eased(k, o.x === o.y && i.x === i.y ? undefined : { bezier: [o.x, o.y, i.x, i.y] });
+    return o.x === o.y && i.x === i.y ? [eased(k, undefined)] : oneWayParts(before, k, [o.x, o.y, i.x, i.y], blend);
+  }).flat();
+}
+
+/**
+ * `to`, eased from `from` by `bezier`, as keys at each turn of its value, each eased by its part of the curve: so each
+ * moves one way, and a cut through one keeps what the curve reached before it, which its two ends do not say.
+ */
+function oneWayParts(from: ClipKey, to: ClipKey, bezier: [number, number, number, number], blend: Blend): ClipKey[] {
+  const [x1, y1, x2, y2] = bezier;
+  const at = [0, ...cubicAxisExtremaTs(0, y1, y2, 1).sort((a, b) => a - b), 1];
+  return at.slice(1).map((s, n) => {
+    const part = bezierPart(bezier, at[n], s);
+    if (n === at.length - 2) return eased(to, part && { bezier: part });
+    const [x, y] = cubicEvalAt(0, 0, x1, y1, x2, y2, 1, 1, s);
+    return eased({ t: lerp(from.t, to.t, x), value: blend(from.value, to.value, y)! }, part && { bezier: part });
   });
 }
 
