@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { FitLabel, labelForms } from '../FitLabel/FitLabel';
 import { type DistributiveOmit, PropertyControl, type PropertyControlProps } from '../Properties/PropertyField';
 import { PropertyReadout } from '../Properties/PropertyReadout';
@@ -36,6 +36,7 @@ export function BarField<T extends string = string>(typed: BarFieldProps<T>) {
   const { icon, ...p } = typed as unknown as PropertyControlProps & BarFieldCellProps;
   const o = useRun().orientation;
   const turn = useTurnToFit(o === 'vertical', s.bar);
+  const switchId = useId();
   const field = (className: string) => ({
     className: turn.turned ? `${className} ${t.turned}` : className,
     'data-orientation': o,
@@ -84,10 +85,12 @@ export function BarField<T extends string = string>(typed: BarFieldProps<T>) {
       );
     case 'boolean':
       if (p.control === 'switch') {
+        // The switch draws its own <label>, which may not hold another, so its words name its box by id, as the
+        // checkbox's <label> around it does.
         return (
           <span {...field(s.field)}>
-            <PropertyControl {...p} />
-            <span className={s.after} aria-hidden="true">{p.name}</span>
+            <PropertyControl {...p} id={switchId} />
+            <label htmlFor={switchId} className={s.after} aria-hidden="true">{p.name}</label>
           </span>
         );
       }

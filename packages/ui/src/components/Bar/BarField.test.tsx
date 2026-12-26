@@ -57,6 +57,13 @@ describe('BarField', () => {
     expect(onChange).toHaveBeenCalledWith(true);
   });
 
+  it("toggles a switch from a click on its words, as a checkbox's words do", () => {
+    const onChange = vi.fn();
+    render(<BarField kind="boolean" control="switch" name="Snap" value={false} onChange={onChange} />);
+    fireEvent.click(screen.getByText('Snap'));
+    expect(onChange).toHaveBeenCalledWith(true);
+  });
+
   it('marks the field disabled by its own state, not by a stepper at its limit', () => {
     const { container, rerender } = render(<BarField kind="number" name="Size" steppers min={1} value={1} onChange={() => {}} />);
     const field = () => container.firstElementChild!;

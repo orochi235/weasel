@@ -45,7 +45,7 @@ export interface PropertyFieldBase extends DisableableProps {
   /** Class on the control element itself. */
   className?: string;
   /** Id for the control element, for a `<label htmlFor>` outside it. A control no `<label>` may name — a radio
-   *  group, a toggle, a menu, a switch, a paint — takes no id. In a row, the row supplies it. */
+   *  group, a toggle, a menu, a paint — takes no id; a switch puts it on its box. In a row, the row supplies it. */
   id?: string;
 }
 
