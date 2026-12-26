@@ -4,6 +4,7 @@ import {
   defaultCommitAdapter, defineAction, fitViewToBounds, isPageStructure, key,
   pagesBounds, useAction, useDepSource, useYoke, usePlacedPages, useScene,
   type PasteOmission, type RectPose, type SceneCanvasApi, type SceneCanvasIngestion, type SceneCanvasSelectTool,
+  type SceneNode,
 } from '@weasel-js/core';
 import { clampMinSize, useSelection } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
@@ -50,16 +51,18 @@ const PAN_MARGIN = 200;
 const NO_PAGES = { x: 0, y: 0, ...PAGE_SIZE };
 /** The paper's color. */
 const PAPER = '#ffffff';
-/** Snapping to the other boxes, lanes, and groups: lines through their edges and centers, and the gaps already
- *  between them. Holding Alt over one measures its distance from the selection. The backdrop, links, and the pages
+/** What snapping and measuring take as the other boxes: boxes, lanes, and groups. The backdrop, links, and the pages
  *  offer nothing. */
-const ALIGNMENT = createSpacingHintsPreset({
-  align: true,
-  filter: (node) => {
-    const role = (node.data as { role?: string } | undefined)?.role;
-    return role === 'box' || role === 'lane' || (node.kind === 'group' && !isPageStructure(node));
-  },
-});
+const BOXES = (node: SceneNode<unknown, string, unknown>): boolean => {
+  const role = (node.data as { role?: string } | undefined)?.role;
+  return role === 'box' || role === 'lane' || (node.kind === 'group' && !isPageStructure(node));
+};
+/** Snapping to the other boxes: lines through their edges and centers, and the gaps already between them. The
+ *  "To other boxes" preference turns it off. */
+const ALIGNMENT = createSpacingHintsPreset({ align: true, filter: BOXES, readout: false });
+/** Holding Alt over a box measures its distance from the selection: no snapping, so it stays whatever the
+ *  preferences say about snapping. */
+const MEASURE = createSpacingHintsPreset({ id: 'stoat.measure', spacing: false, filter: BOXES });
 /** The snap settings with snapping on and off. Off, no source answers, as though Ctrl were held. */
 const SNAP_ON = { enabled: true };
 const SNAP_OFF = { enabled: false };
@@ -106,14 +109,14 @@ function StoatEditor() {
     x: run.x - PAN_MARGIN, y: run.y - PAN_MARGIN, width: run.width + 2 * PAN_MARGIN, height: run.height + 2 * PAN_MARGIN,
   }), [run]);
   const { rulers, preset: rulersPreset, guides, clearGuides } = useRulers();
-  // What each canvas does beyond drawing: every kit behavior, Stoat's own, alignment where the preferences ask for it,
-  // the grid, drawn across the pages and snapped to, a darker line every `accentEvery`, and the guides, drawn and
-  // snapped to in both canvases whether or not the rulers show. The main canvas adds its rulers while the preferences
-  // show them. Stoat's preset includes the kit's text preset, so each canvas paints the labels and has an editor of its
-  // own for them.
+  // What each canvas does beyond drawing: every kit behavior, Stoat's own, the Alt-hover measure, alignment where the
+  // preferences ask for it, the grid, drawn across the pages and snapped to, a darker line every `accentEvery`, and the
+  // guides, drawn and snapped to in both canvases whether or not the rulers show. The main canvas adds its rulers while
+  // the preferences show them. Stoat's preset includes the kit's text preset, so each canvas paints the labels and has
+  // an editor of its own for them.
   const features = useMemo(
     () => [
-      presets.draw, stoatPreset, ...(snap.toBoxes ? [ALIGNMENT] : []),
+      presets.draw, stoatPreset, MEASURE, ...(snap.toBoxes ? [ALIGNMENT] : []),
       createGridPreset({ spacing, accentEvery, bounds: () => run }), guides,
     ],
     [spacing, accentEvery, snap.toBoxes, run, guides],
