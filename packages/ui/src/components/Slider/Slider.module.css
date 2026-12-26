@@ -195,6 +195,28 @@
   vertical-align: middle;
 }
 
+/* None of its values draws anything: out of flow, so it takes no gap or margin from the track, and still measured, so
+ * a value that fills brings it back. */
+.readoutInline[data-empty] {
+  position: absolute;
+  margin: 0;
+}
+
+/* A value and the separator after it. A box, which a resize observer measures as a plain inline span is not. */
+.readoutItem {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+/* Its spaces kept, though they open and close a box. */
+.readoutSep {
+  white-space: pre;
+}
+
+.readoutSep[data-hidden] {
+  display: none;
+}
+
 .notched {
   background: var(--thumb-svg, none);
   background-size: 100% 100%;
