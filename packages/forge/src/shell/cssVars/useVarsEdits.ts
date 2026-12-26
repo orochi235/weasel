@@ -3,7 +3,7 @@ import type { TokenChange } from '@weasel-js/ui/components/TokenPanel';
 import { useMemo } from 'react';
 import { type CssOverrides, useCssOverrides } from './overrides';
 import { liveScales, scaleValuesFor } from './themeScales';
-import { SCALES_VALUE, useVarsHistory, type VarsHistory, type VarsState } from './varsHistory';
+import { SCALES_VALUE, type VarsChange, useVarsHistory, type VarsHistory, type VarsState } from './varsHistory';
 
 /** The CSS variable edits of the trial this is rendered inside, and how to make one. */
 export interface VarsEdits {
@@ -23,6 +23,26 @@ export interface VarsEdits {
   cancelPreview(): void;
 }
 
+/** Overrides each of `changes`' variables, or drops its override for `null`. */
+function written(changes: readonly TokenChange[]): VarsChange {
+  const changed = new Set(changes.map((change) => change.name));
+  const set = changes.flatMap(({ name, value }) => (value === null ? [] : [[name, value] as const]));
+  return {
+    tokens: [...changed],
+    apply: (now) => ({ ...now, overrides: Object.fromEntries([...Object.entries(now.overrides).filter(([name]) => !changed.has(name)), ...set]) }),
+  };
+}
+
+/** Regenerates `group`'s steps from `next`; null where the group has no scale. */
+function scaled(group: string, next: TokenScale): VarsChange | null {
+  const values = scaleValuesFor(group, next);
+  if (!values) return null;
+  return {
+    tokens: values.map(([name]) => name),
+    apply: (now) => ({ overrides: { ...now.overrides, ...Object.fromEntries(values) }, scales: { ...now.scales, [group]: next } }),
+  };
+}
+
 /** The trial's variable overrides and scale edits, each change one undoable step. The trial's views follow the overrides. */
 export function useVarsEdits(): VarsEdits {
   const [overrides, setOverrides] = useCssOverrides();
@@ -36,30 +56,21 @@ export function useVarsEdits(): VarsEdits {
   const live = (next: VarsState): VarsState => ({ ...next, scales: liveScales(next.scales, next.overrides) });
   const history: VarsHistory = {
     ...opened,
-    commit: (next, key) => opened.commit(live(next), key),
+    commit: (change, key) => opened.commit({ tokens: change.tokens, apply: (state) => live(change.apply(state)) }, key),
     settle: (before, clean) => opened.settle(before, (state) => live(clean(state))),
-  };
-  const written = (changes: readonly TokenChange[], now: VarsState = history.current()): VarsState => {
-    const changed = new Set(changes.map((change) => change.name));
-    const kept = Object.entries(now.overrides).filter(([name]) => !changed.has(name));
-    const set = changes.flatMap(({ name, value }) => (value === null ? [] : [[name, value] as const]));
-    return { ...now, overrides: Object.fromEntries([...kept, ...set]) };
-  };
-  const scaled = (group: string, next: TokenScale): VarsState | null => {
-    const values = scaleValuesFor(group, next);
-    if (!values) return null;
-    const now = history.current();
-    return { overrides: { ...now.overrides, ...Object.fromEntries(values) }, scales: { ...now.scales, [group]: next } };
   };
   const write = (changes: readonly TokenChange[]) => history.commit(written(changes), `token:${changes.map((change) => change.name).join(' ')}`);
   const editScale = (group: string, next: TokenScale) => {
-    const state = scaled(group, next);
-    if (state) history.commit(state, `scale:${group}`);
+    const change = scaled(group, next);
+    if (change) history.commit(change, `scale:${group}`);
   };
   const previewWrite = (changes: readonly TokenChange[]) => history.preview(written(changes));
   const previewScale = (group: string, next: TokenScale, steps?: readonly TokenChange[]) => {
-    const state = scaled(group, next);
-    if (state) history.preview(steps ? written(steps, state) : state);
+    const change = scaled(group, next);
+    if (!change) return;
+    if (!steps) return history.preview(change);
+    const over = written(steps);
+    history.preview({ tokens: [...change.tokens, ...over.tokens], apply: (state) => over.apply(change.apply(state)) });
   };
   return { overrides, edited, history, write, editScale, previewWrite, previewScale, cancelPreview: history.cancel };
 }

@@ -238,3 +238,81 @@ describe('useVarsEdits previews', () => {
     expect(edits[0]!.overrides).toEqual({});
   });
 });
+
+describe('a commit during another gesture', () => {
+  /** `--wzl-a` dragged from 1px to 20px, and `--wzl-b` committed while the drag is held. */
+  async function committedMidDrag() {
+    const edits = await mount(1, { history: { coalesceMs: 0 } });
+    act(() => edits[0]!.write([{ name: '--wzl-a', value: '1px' }]));
+    await act(async () => {});
+    act(() => edits[0]!.previewWrite([{ name: '--wzl-a', value: '20px' }]));
+    await act(async () => {});
+    act(() => edits[0]!.write([{ name: '--wzl-b', value: 'red' }]));
+    await act(async () => {});
+    expect(edits[0]!.overrides).toEqual({ '--wzl-a': '20px', '--wzl-b': 'red' });
+    return edits;
+  }
+
+  it('leaves the drag open, so a cancel puts its token back and keeps the commit', async () => {
+    const edits = await committedMidDrag();
+    // A slider previews its start again before it cancels.
+    act(() => {
+      edits[0]!.previewWrite([{ name: '--wzl-a', value: '1px' }]);
+      edits[0]!.cancelPreview();
+    });
+    expect(edits[0]!.overrides).toEqual({ '--wzl-a': '1px', '--wzl-b': 'red' });
+    act(() => edits[0]!.history.step('undo'));
+    expect(edits[0]!.overrides).toEqual({ '--wzl-a': '1px' });
+  });
+
+  it('undoes a released drag to where it began, then the commit', async () => {
+    const edits = await committedMidDrag();
+    act(() => edits[0]!.write([{ name: '--wzl-a', value: '30px' }]));
+    await act(async () => {});
+    expect(edits[0]!.overrides).toEqual({ '--wzl-a': '30px', '--wzl-b': 'red' });
+    act(() => edits[0]!.history.step('undo'));
+    expect(edits[0]!.overrides).toEqual({ '--wzl-a': '1px', '--wzl-b': 'red' });
+    act(() => edits[0]!.history.step('undo'));
+    expect(edits[0]!.overrides).toEqual({ '--wzl-a': '1px' });
+  });
+
+  it('counts a scale\'s steps as its tokens', async () => {
+    const edits = await mount(1, { history: { coalesceMs: 0 } });
+    act(() => edits[0]!.previewScale('font', fontScale));
+    await act(async () => {});
+    // A step of the scale being dragged is that drag's own release.
+    act(() => edits[0]!.write([{ name: fontSteps[0]!, value: '9px' }]));
+    await act(async () => {});
+    act(() => edits[0]!.cancelPreview());
+    expect(Object.keys(edits[0]!.overrides).sort()).toEqual([...fontSteps].sort());
+    expect(edits[0]!.overrides[fontSteps[0]!]).toBe('9px');
+  });
+});
+
+describe('a commit that changes nothing', () => {
+  it('records no step and keeps the redo steps', async () => {
+    const edits = await mount(1, { history: { coalesceMs: 0 } });
+    act(() => edits[0]!.write([{ name: '--wzl-a', value: '6px' }]));
+    await act(async () => {});
+    act(() => edits[0]!.write([{ name: '--wzl-b', value: 'red' }]));
+    await act(async () => {});
+    act(() => edits[0]!.history.step('undo'));
+    act(() => edits[0]!.write([{ name: '--wzl-a', value: '6px' }]));
+    expect(edits[0]!.history.canRedo).toBe(true);
+    act(() => edits[0]!.history.step('undo'));
+    expect(edits[0]!.overrides).toEqual({});
+  });
+
+  it('lets go of a drag released where it began, with no step', async () => {
+    const edits = await mount(1, { history: { coalesceMs: 0 } });
+    act(() => edits[0]!.write([{ name: '--wzl-a', value: '6px' }]));
+    await act(async () => {});
+    act(() => edits[0]!.previewWrite([{ name: '--wzl-a', value: '9px' }]));
+    await act(async () => {});
+    act(() => edits[0]!.write([{ name: '--wzl-a', value: '6px' }]));
+    expect(edits[0]!.overrides).toEqual({ '--wzl-a': '6px' });
+    act(() => edits[0]!.history.step('undo'));
+    expect(edits[0]!.overrides).toEqual({});
+    expect(edits[0]!.history.canUndo).toBe(false);
+  });
+});
