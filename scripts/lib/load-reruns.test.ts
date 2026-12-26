@@ -122,6 +122,11 @@ describe('rerunPlan', () => {
     expect(rerunPlan([{ ...timedOutRun, otherFailures: true }, clean])).toEqual({ files: [], settles: [], timeoutRuns: [timeoutRun] });
   });
 
+  it('names a file that failed with no failed test by the file alone', () => {
+    const hook = { ...timedOutRun, timedOut: [{ file: 'h.test.ts', failed: [] }] };
+    expect(rerunPlan([hook]).timeoutRuns).toEqual([{ process: 0, files: ['h.test.ts'], failed: ['h.test.ts'] }]);
+  });
+
   it('plans both kinds of rerun, and no file twice', () => {
     const both = { ...timedOutRun, networkChanged: true, files: ['a.test.ts', 'b.browser.test.ts'] };
     expect(rerunPlan([both])).toEqual({ files: ['b.browser.test.ts'], settles: [0], timeoutRuns: [timeoutRun] });

@@ -70,7 +70,8 @@ export function rerunPlan(reports) {
     const dropped = r.networkChanged ? r.files.filter((f) => !slow.includes(f)) : [];
     dropped.forEach((f) => files.add(f));
     if (slow.length) {
-      const failed = r.timedOut.flatMap((t) => t.failed.map((name) => `${t.file} > ${name}`));
+      // A hook that ran out of time leaves its tests skipped, so the file alone names what failed.
+      const failed = r.timedOut.flatMap((t) => (t.failed.length ? t.failed.map((name) => `${t.file} > ${name}`) : [t.file]));
       timeoutRuns.push({ process: i, files: slow.sort(), failed });
     }
     const uncovered = r.files.some((f) => !dropped.includes(f) && !slow.includes(f));

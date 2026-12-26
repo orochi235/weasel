@@ -4,6 +4,12 @@ const FAILED = /^onto: failed (\d+)\/(\d+) (\S+)$/;
 const TALLY = /^onto: tests (\d+) passed (\d+) failed (\d+) skipped$/;
 
 /**
+ * Whether `text` states how far a process's run is or how it ended. A process that reruns part of a run
+ * states those for its own few tests, so its lines of this kind are dropped.
+ */
+export const isRunTotal = (text) => [PLAN, PROGRESS, FAILED, TALLY].some((r) => r.test(text));
+
+/**
  * Folds the onto progress lines of several vitest processes into the lines one process would have
  * printed. Each child's reporter states running totals, not increments, so passing their lines on
  * unchanged would have onto's bar jump between them; and onto keeps only the last `onto: tests`

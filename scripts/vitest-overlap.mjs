@@ -18,7 +18,7 @@ import { cpus, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
-import { mergeProgress } from './lib/merge-progress.mjs';
+import { isRunTotal, mergeProgress } from './lib/merge-progress.mjs';
 import { roomToOverlap, sampleLoad } from './lib/node-load.mjs';
 import { browserShape } from './lib/browser-shape.mjs';
 import { rerunPlan, timeoutRerunArgs } from './lib/load-reruns.mjs';
@@ -126,8 +126,10 @@ const readReport = (i) => {
   }
 };
 const plan = rerunPlan(runs.map((_, i) => readReport(i)));
+// A rerun's totals would stand for the whole run's, which are already out; its other lines go through.
 const rerun = (argv, own) => {
-  const child = spawn(process.execPath, [VITEST, ...argv], { env: own, stdio: ['inherit', 'inherit', 'inherit', 'ignore'] });
+  const child = spawn(process.execPath, [VITEST, ...argv], { env: own, stdio: ['inherit', 'inherit', 'inherit', 'pipe'] });
+  createInterface({ input: child.stdio[3] }).on('line', (text) => isRunTotal(text) || emit(text));
   children.push(child);
   return exited(child);
 };
