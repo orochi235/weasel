@@ -1,10 +1,10 @@
 // Imports a schema module in Node as the app's client loads it, for the stylesheet plugin.
 
-import { readFile } from 'node:fs/promises';
 import { isAbsolute } from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { createRunnableDevEnvironment, parseAst, resolveConfig, type Plugin, type ResolvedConfig, type RunnableDevEnvironment } from 'vite';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { createRunnableDevEnvironment, resolveConfig, type Plugin, type ResolvedConfig, type RunnableDevEnvironment } from 'vite';
 import { ESModulesEvaluator, type EvaluatedModuleNode, type ModuleRunnerContext } from 'vite/module-runner';
+import { CommonJsGraph, isCommonJs } from './commonJs';
 
 /** What `config` substitutes in the app's modules: its `define`, and every `import.meta.env` variable. The runner reads
  *  no env files and is always a dev server, so it would work these out differently. */
@@ -12,18 +12,6 @@ const appDefines = (config: ResolvedConfig): Record<string, unknown> => ({
   ...Object.fromEntries(Object.entries(config.env).map(([key, value]) => [`import.meta.env.${key}`, JSON.stringify(value)])),
   ...config.define,
 });
-
-/** Whether an installed package's file is CommonJS, which the runner cannot evaluate itself. */
-async function isCommonJs(file: string): Promise<boolean> {
-  if (file.endsWith('.cjs')) return true;
-  if (!file.endsWith('.js') || !file.includes('/node_modules/')) return false;
-  try {
-    return !parseAst(await readFile(file, 'utf8')).body.some((node) => /^(Import|Export)/.test(node.type));
-  } catch {
-    // CommonJS may hold what a module may not, such as a top-level `return`.
-    return true;
-  }
-}
 
 /** Adds each file loaded to `read`, and each CommonJS one to `commonJs`, whose code it leaves to Node. */
 const trackFiles = (read: Set<string>, commonJs: Set<string>): Plugin => ({
@@ -39,9 +27,14 @@ const trackFiles = (read: Set<string>, commonJs: Set<string>): Plugin => ({
   },
 });
 
-/** Remembers the module whose own code threw first; those importing it reject after it, with the same error. */
+/** Evaluates each CommonJS file through `graph`, and remembers the module whose own code threw first; those importing it
+ *  reject after it, with the same error. */
 class BlamingEvaluator extends ESModulesEvaluator {
   threw: string | undefined;
+
+  constructor(private readonly commonJs: ReadonlySet<string>, private readonly graph: CommonJsGraph) {
+    super();
+  }
 
   override async runInlinedModule(context: ModuleRunnerContext, code: string, module?: Readonly<EvaluatedModuleNode>): Promise<unknown> {
     try {
@@ -52,9 +45,10 @@ class BlamingEvaluator extends ESModulesEvaluator {
     }
   }
 
-  override async runExternalModule(file: string): Promise<unknown> {
+  override async runExternalModule(url: string): Promise<unknown> {
+    const file = url.startsWith('file:') ? fileURLToPath(url) : url;
     try {
-      return await super.runExternalModule(file);
+      return this.commonJs.has(file) ? this.graph.evaluate(file) : await super.runExternalModule(url);
     } catch (error) {
       this.threw ??= file;
       throw error;
@@ -64,10 +58,9 @@ class BlamingEvaluator extends ESModulesEvaluator {
 
 /**
  * An environment resolving exactly as the app's client does. Vite's `runnerImport` always adds the `node` condition, so
- * a package listing it before `browser` would give its server file. Every package is inlined, since Node would resolve
- * the imports of one left to it under its own conditions.
+ * a package listing it before `browser` would give its server file. Every package is inlined, since Node would resolve the imports of one left to it under its own conditions.
  */
-async function clientLikeEnvironment(config: ResolvedConfig, plugin: Plugin, evaluator: BlamingEvaluator): Promise<RunnableDevEnvironment> {
+async function clientLikeEnvironment(config: ResolvedConfig, tracker: Plugin, evaluator: BlamingEvaluator): Promise<RunnableDevEnvironment> {
   const { preserveSymlinks, builtins: _, ...client } = config.environments.client!.resolve;
   const resolved = await resolveConfig({
     configFile: false,
@@ -77,7 +70,7 @@ async function clientLikeEnvironment(config: ResolvedConfig, plugin: Plugin, eva
     mode: config.mode,
     define: appDefines(config),
     logLevel: 'error',
-    plugins: [plugin],
+    plugins: [tracker],
     resolve: { alias: config.resolve.alias, preserveSymlinks },
     environments: {
       inline: {
@@ -90,10 +83,11 @@ async function clientLikeEnvironment(config: ResolvedConfig, plugin: Plugin, eva
   return createRunnableDevEnvironment('inline', resolved, { runnerOptions: { evaluator, hmr: { logger: false } }, hot: false });
 }
 
-/** What the module at `file` exports, loaded as `config`'s client loads it. Adds each file it reads to `read` as it goes. */
+/** What the module at `file` exports, loaded as `config`'s client loads it. Adds each file it reads to `read` as it
+ *  goes. */
 export async function importSchemaModule(config: ResolvedConfig, file: string, read: Set<string>): Promise<Record<string, unknown>> {
   const commonJs = new Set<string>();
-  const evaluator = new BlamingEvaluator();
+  const evaluator = new BlamingEvaluator(commonJs, new CommonJsGraph(read));
   const environment = await clientLikeEnvironment(config, trackFiles(read, commonJs), evaluator);
   const fetchModule = environment.fetchModule.bind(environment);
   let unloadable = false;

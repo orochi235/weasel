@@ -89,6 +89,7 @@ const VITE_SERVER_TESTS = [
   'packages/forge/src/vite/watchRecovery.test.ts',
   'packages/labkit/src/vite/labRoutes.vite.test.ts',
   'packages/labkit/src/vite/labStale.vite.test.ts',
+  'packages/prefs/src/vite.app.vite.test.ts',
   'packages/prefs/src/vite.test.ts',
   'scripts/vite-prebundle.vite.test.ts',
   'scripts/vite-runner-lazy.vite.test.ts',
