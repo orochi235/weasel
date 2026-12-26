@@ -103,16 +103,6 @@ export function leafDraft(n: SvgLeafNode, takes: { fill: boolean; stroke: boolea
   } };
 }
 
-/** A claimed `<g>` with a clip of its own, as a group clipping it: the clip
- *  reaches the mark's own element too, which a mark's own clip does not. */
-export function clippingGroup(n: SvgGroupNode): SvgGroupNode {
-  const { clip, ...unclipped } = n;
-  return {
-    kind: 'group', clip, children: [unclipped],
-    ...(n.fill ? { fill: n.fill } : {}), ...(n.stroke ? { stroke: n.stroke } : {}), ...(n.inherits ? { inherits: n.inherits } : {}),
-  };
-}
-
 /** A group's paint as its container's `data`, which its children's `'inherit'` reads. */
 export function containerPaint(
   n: SvgGroupNode, takes: { fill: boolean; stroke: boolean }, box: SvgDraftBounds,
