@@ -46,18 +46,19 @@ function mount() {
 
 it('drops a paint preview unkept when the selection changes under it', async () => {
   const { scene, fillOf, select, fillEditor } = mount();
-  select(ID.done);
-  const before = { done: fillOf(ID.done), start: fillOf(ID.start), entries: scene.historyEntries().length };
-  const stop = (await fillEditor()).getByLabelText('Stop 1');
-  fireEvent.input(stop, { target: { value: '#00ff00' } });
-
+  // Start and Work are both solid, so one color field would serve either.
   select(ID.start);
-  // The release the old editor would have heard: a run still open would commit here, to Done.
-  fireEvent.blur(stop);
+  const before = { start: fillOf(ID.start), work: fillOf(ID.work), entries: scene.historyEntries().length };
+  const field = (await fillEditor()).getByLabelText('Fill');
+  fireEvent.input(field, { target: { value: '#00ff00' } });
+
+  select(ID.work);
+  // The end of the edit the old field would have heard: a run still open would commit here, to Start.
+  fireEvent.blur(field);
 
   expect(scene.historyEntries()).toHaveLength(before.entries);
-  expect(fillOf(ID.done)).toEqual(before.done);
   expect(fillOf(ID.start)).toEqual(before.start);
+  expect(fillOf(ID.work)).toEqual(before.work);
 });
 
 it("seeds a box's gradient from its own paint, not from another box's", async () => {
