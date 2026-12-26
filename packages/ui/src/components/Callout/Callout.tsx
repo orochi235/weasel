@@ -5,6 +5,7 @@ import {
   OverlayArrow,
   Dialog as RACDialog,
   OverlayTriggerStateContext,
+  PopoverContext,
 } from 'react-aria-components';
 import { Popover, type PopoverProps } from '../Popover';
 import { useOverlayPortal, type OverlayPortalProps, type WithoutPortalTarget } from '../../overlays/portalHost';
@@ -81,8 +82,8 @@ export type CalloutProps = Omit<
  * Anchored callout with an arrow pointing at its source — a trigger
  * element, an arbitrary `triggerRef`, or a client-space `anchorRect`.
  * Wraps React Aria Popover + Dialog; positioning, collision flipping, and
- * focus behavior come from the underlying primitives, and Escape is handled
- * here.
+ * focus behavior come from the underlying primitives, and Escape and outside
+ * presses are handled here.
  */
 export function Callout(props: CalloutProps) {
   const overlayMark = useOverlayMark();
@@ -124,9 +125,19 @@ export function Callout(props: CalloutProps) {
   const outer = useContext(OverlayTriggerStateContext);
   const composed = open === undefined && defaultOpen === undefined && outer !== null;
   const state = useOpenState({ open, defaultOpen, onOpenChange });
+  // A `CalloutTrigger`'s element, whose press toggles the callout through the trigger's state, when it runs on that.
+  const triggerOfComposed = (useContext(PopoverContext) as { triggerRef?: RefObject<Element | null> } | null)?.triggerRef;
   const [popover, setPopover] = useState<HTMLElement | null>(null);
-  const { keysProps } = useCalloutDismissal({ state, onDismiss, popover, isKeyboardDismissDisabled });
-  useTriggerOpenChange(composed ? state.isOpen : undefined, onOpenChange);
+  const { watched, keysProps } = useCalloutDismissal({
+    state,
+    onDismiss,
+    modal,
+    popover,
+    trigger: anchorRect !== undefined ? undefined : (triggerRef ?? (composed ? triggerOfComposed : undefined)),
+    isKeyboardDismissDisabled,
+    shouldCloseOnInteractOutside,
+  });
+  useTriggerOpenChange(composed ? watched.isOpen : undefined, onOpenChange);
   const titleId = useId();
   const titled = shows(title);
   const nudge = useAnchorNudge(anchorRect);
@@ -141,7 +152,7 @@ export function Callout(props: CalloutProps) {
       {/* Harmless while closed — RAC reads the ref only when the popover is open. */}
       {anchorRect !== undefined && <RectAnchor rect={anchorRect} nudge={nudge} anchorRef={anchorRef} />}
       {ready && provide(
-        <OverlayTriggerStateContext.Provider value={state}>
+        <OverlayTriggerStateContext.Provider value={watched}>
           <Popover
             {...rest}
             ref={setPopover}

@@ -1,6 +1,8 @@
 import {
   type ContextType,
   type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+  type RefObject,
   useEffect,
   useMemo,
   useRef,
@@ -15,26 +17,51 @@ export interface CalloutDismissalOptions {
   /** The open state the popover runs on: a `CalloutTrigger`'s, or one the callout holds. */
   state: OverlayTriggerState;
   onDismiss: (() => void) | undefined;
+  modal: boolean;
   /** The popover's root, once mounted. */
   popover: HTMLElement | null;
+  /** The element it opens from, whose own press toggles it. */
+  trigger: RefObject<Element | null> | undefined;
   /** The caller's: Escape leaves the callout up. */
   isKeyboardDismissDisabled: boolean | undefined;
+  /** The caller's: an outside press on an element it refuses leaves the callout up. */
+  shouldCloseOnInteractOutside: ((element: Element) => boolean) | undefined;
 }
 
 /** What `Callout` wires in. */
 export interface CalloutDismissal {
+  /** The state to hand the popover: `state`, counting its closes. */
+  watched: OverlayTriggerState;
   /** Spread on the element of the callout's own that wraps its dialog inside the popover. */
   keysProps: {
     onKeyDown: (e: ReactKeyboardEvent) => void;
+    onPointerDownCapture: (e: ReactPointerEvent) => void;
   };
 }
 
 /**
- * Closes a callout on Escape, reporting `onDismiss`. It is decided where the event is handled, in React's tree, so
- * content the callout portals elsewhere counts as inside it.
+ * Closes a callout on Escape, reporting `onDismiss`, and a non-modal one on a press outside it, reporting only through
+ * its state. Both are decided where the event is handled, in React's tree, so content the callout portals elsewhere
+ * counts as inside it.
  */
 export function useCalloutDismissal(options: CalloutDismissalOptions): CalloutDismissal {
+  const { state, modal, popover } = options;
   const latest = useLatest(options);
+  // Every close the popover makes, by any path, so a press whose blur already closed it closes it only once.
+  const closes = useRef(0);
+  const watched = useMemo(
+    () => ({
+      ...state,
+      close: () => {
+        closes.current++;
+        state.close();
+      },
+    }),
+    [state],
+  );
+  const latestWatched = useLatest(watched);
+  // The pointerdowns that reached the callout's own React tree: in it, or in an overlay or portal opened from it.
+  const inside = useRef(new WeakSet<Event>());
 
   const keysProps = useMemo(() => ({
     // React Aria's popover keeps its own Escape off, so this one handler both closes and reports. It acts as React
@@ -48,12 +75,44 @@ export function useCalloutDismissal(options: CalloutDismissalOptions): CalloutDi
       if (fromAnotherOverlay(e.target, root)) return;
       e.stopPropagation();
       e.preventDefault();
-      latest.current.state.close();
+      latestWatched.current.close();
       onDismiss?.();
     },
-  }), [latest]);
+    onPointerDownCapture: (e: ReactPointerEvent) => {
+      inside.current.add(e.nativeEvent);
+    },
+  }), [latest, latestWatched]);
 
-  return { keysProps };
+  // React Aria's non-modal popover closes only as focus leaves it, and the callout leaves focus where it was when it
+  // opened; so it hears an outside press itself, in its own document.
+  const isOpen = state.isOpen;
+  useEffect(() => {
+    if (modal || !isOpen || !popover) return;
+    const doc = popover.ownerDocument;
+    let press: { event: Event; target: EventTarget | null; closes: number } | null = null;
+    const down = (e: PointerEvent) => {
+      press = { event: e, target: e.composedPath()[0] ?? e.target, closes: closes.current };
+    };
+    // On release, after React has dispatched the press, so the press is known to be in the callout's tree or not.
+    const up = () => {
+      const pressed = press;
+      press = null;
+      if (!pressed || inside.current.has(pressed.event) || closes.current !== pressed.closes) return;
+      const { trigger, shouldCloseOnInteractOutside } = latest.current;
+      const target = pressed.target;
+      if (!isElement(target) || popover.contains(target) || trigger?.current?.contains(target)) return;
+      if (shouldCloseOnInteractOutside && !shouldCloseOnInteractOutside(target)) return;
+      latestWatched.current.close();
+    };
+    doc.addEventListener('pointerdown', down, true);
+    doc.addEventListener('pointerup', up, true);
+    return () => {
+      doc.removeEventListener('pointerdown', down, true);
+      doc.removeEventListener('pointerup', up, true);
+    };
+  }, [modal, isOpen, popover, latest, latestWatched]);
+
+  return { watched, keysProps };
 }
 
 function isElement(target: EventTarget | null): target is Element {

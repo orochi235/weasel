@@ -83,8 +83,6 @@ describe('Callout with only defaultOpen', () => {
 
     it(`${modal ? 'stays up through' : 'closes on'} an outside click (${name})`, async () => {
       const { onOpenChange, onDismiss } = subject();
-      // A non-modal popover gives up on the click as focus leaves it, so focus starts inside, as after any use.
-      act(() => screen.getByRole(role(modal)).focus());
       await userEvent.setup().click(screen.getByText('outside'));
       if (modal) {
         expect(screen.getByRole('alertdialog')).toBeTruthy();
@@ -97,6 +95,15 @@ describe('Callout with only defaultOpen', () => {
     });
   }
 
+  it('reports one close for an outside click whose blur closes it too', async () => {
+    const onOpenChange = vi.fn();
+    renderWithIcons(<Uncontrolled anchoring="anchorRect" onOpenChange={onOpenChange} onDismiss={vi.fn()} />);
+    act(() => screen.getByRole('dialog').focus());
+    await userEvent.setup().click(screen.getByText('outside'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(onOpenChange.mock.calls).toEqual([[false]]);
+  });
+
   it('closes only itself inside another overlay', () => {
     const outer = enclosingOverlay();
     renderWithIcons(
@@ -107,6 +114,47 @@ describe('Callout with only defaultOpen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close callout' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(outer.close).not.toHaveBeenCalled();
+  });
+});
+
+describe('Callout pinned open, on an outside press', () => {
+  function Pinned({ onOpenChange, refuse }: { onOpenChange: (open: boolean) => void; refuse?: boolean }) {
+    return (
+      <>
+        <button type="button">outside</button>
+        <Callout
+          open anchorRect={RECT} title="Note" onOpenChange={onOpenChange}
+          shouldCloseOnInteractOutside={refuse ? (el) => el.textContent !== 'outside' : undefined}
+        >
+          <button type="button">inside</button>
+        </Callout>
+      </>
+    );
+  }
+
+  it('reports the close once, whether or not focus was inside', async () => {
+    const onOpenChange = vi.fn();
+    renderWithIcons(<Pinned onOpenChange={onOpenChange} />);
+    const user = userEvent.setup();
+    await user.click(screen.getByText('outside'));
+    expect(onOpenChange.mock.calls).toEqual([[false]]);
+    act(() => screen.getByRole('button', { name: 'inside' }).focus());
+    await user.click(screen.getByText('outside'));
+    expect(onOpenChange.mock.calls).toEqual([[false], [false]]);
+  });
+
+  it('stays quiet for a press inside it', async () => {
+    const onOpenChange = vi.fn();
+    renderWithIcons(<Pinned onOpenChange={onOpenChange} />);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'inside' }));
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  it('honors shouldCloseOnInteractOutside', async () => {
+    const onOpenChange = vi.fn();
+    renderWithIcons(<Pinned onOpenChange={onOpenChange} refuse />);
+    await userEvent.setup().click(screen.getByText('outside'));
+    expect(onOpenChange).not.toHaveBeenCalled();
   });
 });
 
@@ -123,6 +171,36 @@ describe('Callout under a CalloutTrigger', () => {
     composed(onOpenChange);
     fireEvent.click(screen.getByRole('button', { name: 'Explain' }));
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
+  });
+
+  it('closes on an outside click after its trigger opened it, with focus left on the trigger', async () => {
+    const onOpenChange = vi.fn();
+    renderWithIcons(
+      <>
+        <button type="button">outside</button>
+        <CalloutTrigger>
+          <Pressable><button type="button">Explain</button></Pressable>
+          <Callout title="Heads up" onOpenChange={onOpenChange}>Body</Callout>
+        </CalloutTrigger>
+      </>,
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Explain' }));
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    await user.click(screen.getByText('outside'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
+    expect(screen.getByText('outside')).toHaveFocus();
+  });
+
+  it('leaves a press on its trigger to the trigger, which closes it once', async () => {
+    const onOpenChange = vi.fn();
+    composed(onOpenChange);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Explain' }));
+    await user.click(screen.getByRole('button', { name: 'Explain' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
   });
