@@ -213,6 +213,14 @@ describe('segmentBetween', () => {
     expect(segmentBetween(lens, 1, 0)).toEqual([1, 0]);
   });
 
+  it('joins nothing to an index the path has no anchor at, such as -1 before its first', () => {
+    const open = new PathBuilder().moveTo(0, 0).lineTo(10, 0).lineTo(20, 0).build() as PolygonPath;
+    expect(segmentBetween(open, -1, 2)).toBeNull();
+    expect(segmentBetween(open, 2, -1)).toBeNull();
+    expect(segmentBetween(open, 2, 3)).toBeNull();
+    expect(segmentBetween(open, 1, 2)).toEqual([1, 2]);
+  });
+
   it('answers no closing segment for a closed subpath of one anchor', () => {
     const dot = new PathBuilder().moveTo(0, 0).close().moveTo(10, 0).lineTo(20, 0).build() as PolygonPath;
     expect(segmentBetween(dot, 0, 0)).toBeNull();

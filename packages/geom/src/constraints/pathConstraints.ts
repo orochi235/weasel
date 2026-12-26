@@ -119,9 +119,13 @@ export function nextAnchors(path: PolygonPath): number[] {
  * The segment of `path` joining anchors `a` and `b`, as the pair in the order
  * the path runs it, or null when no segment joins them. Where two segments
  * join them — a closed subpath of two anchors — the one from `a` to `b`. A
- * one-anchor loop with a handle joins its anchor to itself.
+ * one-anchor loop with a handle joins its anchor to itself. An index `path`
+ * has no anchor at joins nothing.
  */
 export function segmentBetween(path: PolygonPath, a: number, b: number): AnchorPair | null {
   const next = nextAnchors(path);
+  // -1 is where a path ends, not an anchor: an index the path lacks joins nothing.
+  const own = (i: number) => Number.isInteger(i) && i >= 0 && i < next.length;
+  if (!own(a) || !own(b)) return null;
   return next[a] === b ? [a, b] : next[b] === a ? [b, a] : null;
 }
