@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PathBuilder, polygonFromPoints } from '../paths/builder';
 import { deleteAnchorsAt, moveHandleTo, translateAnchorBy } from '../paths/anchorEdits';
 import { editAnchorSetTracked } from '../paths/anchorOrigins';
+import { joinSubpathEnds } from '../paths/joinAnchors';
 import { reverseSubpaths } from '../paths/pathStructure';
 import type { PolygonPath } from '../path';
 import { pathAnchorPoints } from './pathConstraints';
@@ -131,6 +132,19 @@ describe('constrainPathsEdit', () => {
     expect(r.items[1].unsatisfied).toEqual([0]);
     expect(r.converged).toBe(true);
   });
+  it('skips an onPath that held only on a chord no segment drew, when the edit draws one between its ends', () => {
+    // Anchor 4 sits on the chord from the end of one subpath, (0, 50), to the start of the next, (100, 50).
+    const before = new PathBuilder().moveTo(0, 0).lineTo(0, 50).moveTo(100, 50).lineTo(100, 0)
+      .moveTo(50, 50).lineTo(50, 80).build() as PolygonPath;
+    const constraints: PathConstraint[] = [{ kind: 'onPath', anchor: 4, segment: [1, 2] }];
+    const edit = editAnchorSetTracked(before, (set) =>
+      joinSubpathEnds(set, { sub: 0, end: 'last' }, { sub: 1, end: 'first' }, { tension: 0.5 }))!;
+    const r = constrainPathsEdit([{ before, after: edit.path, constraints, origins: edit.origins }]);
+    expect(r.items[0].path).toBe(edit.path);
+    expect(r.items[0].unsatisfied).toEqual([0]);
+    expect(r.converged).toBe(true);
+  });
+
   it('fails a replaced list one of whose constraints names an anchor the path lacks', () => {
     const line = poly([0, 0], [10, 0]);
     const r = constrainPathsEdit([{ before: line, after: line, constraints: [{ kind: 'fixed', anchor: 2 }], replaces: true }]);

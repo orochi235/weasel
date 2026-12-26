@@ -7,7 +7,8 @@
 import type { PolygonPath } from '../path';
 import type { PointOrigin } from '../paths/anchorOrigins';
 import { unsatisfiedConstraints } from './check';
-import { anchorsBefore, nextAnchors, pathAnchorPoints, withAnchorPoints } from './pathConstraints';
+import { anchorsBefore, nextAnchorsOver, pathAnchorPoints, withAnchorPoints } from './pathConstraints';
+import { orientedMaps, orientOnPath } from './orient';
 import { anchorsTurned, remapThrough } from './remap';
 import { FLOAT32_EPSILON, type ConstraintPoint, type HandleRef } from './points';
 import type { ConstraintProjection, ConstraintProjections } from './projection';
@@ -129,10 +130,6 @@ function linkAnchorAt(link: PathLink, counts: readonly number[], a: number): { p
   return place < 0 ? undefined : { place, anchor: a - local[place] };
 }
 
-/** {@link nextAnchors} of every path, numbered over them all from `offsets`. */
-const runsOf = (paths: readonly PolygonPath[], offsets: readonly number[]): number[] =>
-  paths.flatMap((path, i) => nextAnchors(path).map((next) => (next < 0 ? -1 : offsets[i] + next)));
-
 /** Global index `g` as an item and its anchor there. */
 function itemOf(g: number, offsets: readonly number[]): { item: number; anchor: number } {
   let item = 0;
@@ -203,14 +200,20 @@ export function constrainPathsEdit(items: readonly PathsEditItem[], links: reado
   const wasAll = was.flat();
   const nowAll = now.flat();
   const wasFrom = items.flatMap((it, i) => was[i].map(() => it.before.origin));
-  const broken = new Set(unsatisfiedConstraints(wasAll, all, {
-    axisAngles: angles, projections: all.map((_, i) => mapsOf(i)), float32: true, storedFrom: wasFrom,
-  }).filter((i) => !replaced.has(i)));
+  const nextBefore = nextAnchorsOver(items.map((it) => it.before));
+  // Before the edit, an `onPath` holds only on a segment the paths drew, measured the way they ran it.
+  const oriented = all.map((c) => orientOnPath(c, nextBefore));
+  const broken = new Set([
+    ...unsatisfiedConstraints(wasAll, oriented.map((o, i) => o?.constraint ?? all[i]), {
+      axisAngles: angles, projections: all.map((_, i) => orientedMaps(mapsOf(i), !!oriented[i]?.swapped)), float32: true, storedFrom: wasFrom,
+    }),
+    ...oriented.flatMap((o, i) => (o || misfit.has(i) ? [] : [i])),
+  ].filter((i) => !replaced.has(i)));
   const remapped = remapThrough(all, {
     wasAnchor,
     turned: items.flatMap((it, i) => (it.origins ? anchorsTurned(it.after, it.origins) : now[i].map(() => false))),
-    nextBefore: runsOf(items.map((it) => it.before), wasStart),
-    nextAfter: runsOf(items.map((it) => it.after), nowStart),
+    nextBefore,
+    nextAfter: nextAnchorsOver(items.map((it) => it.after)),
   });
   const kept = remapped.map((r) => r.constraint);
   const from = remapped.map((r) => r.from);

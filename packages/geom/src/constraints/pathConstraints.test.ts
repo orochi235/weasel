@@ -10,6 +10,7 @@ import type { PolygonPath } from '../path';
 import { unsatisfiedConstraints } from './check';
 import { pathAnchorPoints, anchorsBefore, segmentBetween, solvePathConstraints, withAnchorPoints } from './pathConstraints';
 import { constrainPathEdit } from './pathsEdit';
+import { unsatisfiedPathConstraints } from './pathsCheck';
 import { remapConstraints } from './remap';
 import type { PathConstraint } from './types';
 import type { ConstraintPoint } from './points';
@@ -196,6 +197,24 @@ describe('onPath through an edit', () => {
     const r = constrainPathEdit(before, edit.path, [{ kind: 'onPath', anchor: 2, segment: [0, 1] }], { origins: edit.origins });
     expect(r.converged).toBe(true);
     expect(pathAnchorPoints(r.path)).toEqual(pathAnchorPoints(edit.path));
+  });
+});
+
+describe('solvePathConstraints on segments', () => {
+  it('leaves out of the solve an onPath whose two anchors no segment joins, and reports it', () => {
+    // An open right angle, 0 → 1 → 2, and a fourth anchor off the diagonal from 0 to 2 the path never draws.
+    const path = new PathBuilder().moveTo(0, 0).lineTo(100, 0).lineTo(100, 100).moveTo(30, 50).lineTo(30, 90).build() as PolygonPath;
+    const r = solvePathConstraints(path, [{ kind: 'onPath', anchor: 3, segment: [0, 2] }]);
+    expect(r.converged).toBe(false);
+    expect(r.unsatisfied).toEqual([0]);
+    expect(r.path).toBe(path);
+  });
+
+  it('solves an onPath named against the run on the curve drawn', () => {
+    const path = new PathBuilder().moveTo(0, 0).curveTo(10, -60, 70, -20, 100, 0).moveTo(42.5, -20).lineTo(42.5, -50).build() as PolygonPath;
+    const r = solvePathConstraints(path, [{ kind: 'onPath', anchor: 2, segment: [1, 0] }]);
+    expect(r.converged).toBe(true);
+    expect(unsatisfiedPathConstraints([r.path], [{ kind: 'onPath', anchor: 2, segment: [0, 1] }])).toEqual([]);
   });
 });
 

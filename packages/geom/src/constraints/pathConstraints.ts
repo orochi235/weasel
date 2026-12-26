@@ -7,6 +7,7 @@ import type { PolygonPath } from '../path';
 import { anchorPointIndices, heldBy, type PointOrigin } from '../paths/anchorOrigins';
 import { anchorAt, editAnchorSet } from '../paths/anchorEdits';
 import { isOneAnchorLoop, pathToAnchors } from '../paths/anchors';
+import { orientedMaps, orientOnPath } from './orient';
 import type { ConstraintPoint } from './points';
 import { solveConstraints, type SolveConstraintsOptions, type SolveConstraintsResult } from './solve';
 import type { AnchorPair, PathConstraint } from './types';
@@ -37,7 +38,10 @@ export interface SolvePathConstraintsResult extends SolveConstraintsResult {
 /**
  * Solve `constraints` over the anchors of `path` and write the result back,
  * carrying each moved anchor's handles with it so its curves keep their
- * shape, except where a `tangent` turned them.
+ * shape, except where a `tangent` turned them. An `onPath` is solved on the
+ * curve its two anchors' segment draws, whichever order it names them in;
+ * one whose anchors no segment joins is left out of the solve and reported
+ * in `unsatisfied`, with `converged` false.
  */
 export function solvePathConstraints(
   path: PolygonPath,
@@ -45,8 +49,18 @@ export function solvePathConstraints(
   opts: SolveConstraintsOptions = {},
 ): SolvePathConstraintsResult {
   const points = pathAnchorPoints(path);
-  const result = solveConstraints(points, constraints, opts);
-  return { ...result, path: withAnchorPoints(path, points, result.points) };
+  const next = nextAnchors(path);
+  const oriented = constraints.map((c) => orientOnPath(c, next));
+  const undrawn = oriented.flatMap((o, i) => (o ? [] : [i]));
+  const result = solveConstraints(points, oriented.map((o, i) => o?.constraint ?? constraints[i]), {
+    ...opts,
+    skip: [...(opts.skip ?? []), ...undrawn],
+    ...(opts.projections ? { projections: oriented.map((o, i) => orientedMaps(opts.projections?.[i], !!o?.swapped)) } : {}),
+  });
+  const unsatisfied = [...new Set([...result.unsatisfied, ...undrawn])].sort((a, b) => a - b);
+  return {
+    ...result, unsatisfied, converged: result.converged && undrawn.length === 0, path: withAnchorPoints(path, points, result.points),
+  };
 }
 
 /**
@@ -113,6 +127,17 @@ export function nextAnchors(path: PolygonPath): number[] {
     sub.forEach((_, i) => out.push(i + 1 < sub.length ? base + i + 1 : wraps ? base : -1));
   });
   return out;
+}
+
+/** {@link nextAnchors} of every path, their anchors numbered one path after another, so an anchor's next is only ever on its own path. */
+export function nextAnchorsOver(paths: readonly PolygonPath[]): number[] {
+  let base = 0;
+  return paths.flatMap((path) => {
+    const from = base;
+    const own = nextAnchors(path);
+    base += own.length;
+    return own.map((n) => (n < 0 ? -1 : from + n));
+  });
 }
 
 /**
