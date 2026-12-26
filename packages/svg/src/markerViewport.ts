@@ -1,7 +1,7 @@
 /** A `<marker>`'s viewport: where `markerWidth` and `markerHeight` place its content, and what `overflow` clips of it. */
 import { boundsOfPath, pathContainsRect, type Path, type PolygonPath, type Rect } from '@weasel-js/geom';
 import { pathIntersect } from '@weasel-js/geom/booleans';
-import type { MarkerDrawing } from '@weasel-js/core';
+import { strokedBounds, type MarkerDrawing, type Stroke } from '@weasel-js/core';
 import { declaredOf, styleValue, type StyleContext } from './cascade';
 import { markerPaint } from './markerAttrs';
 import { ownOf } from './own';
@@ -55,6 +55,20 @@ export function partOutline(
 }
 
 const grown = (r: Rect, by: number): Rect => ({ x: r.x - by, y: r.y - by, width: r.width + 2 * by, height: r.height + 2 * by });
+
+/** The box `part` inks, outlined `width` wide: its caps, joins, and miters as its own style draws them, SVG's
+ *  initial butt caps, miter joins, and miter limit of 4 where it states none. */
+function inkOf(part: MarkerPart, width: number): Rect {
+  const box = boundsOfPath(part.path);
+  if (!(width > 0)) return box;
+  const stroke: Stroke = {
+    paint: { kind: 'solid', color: '#000' }, width,
+    cap: styleValue(part.style, 'stroke-linecap', quiet) ?? 'butt',
+    join: styleValue(part.style, 'stroke-linejoin', quiet) ?? 'miter',
+    miterLimit: styleValue(part.style, 'stroke-miterlimit', quiet) ?? 4,
+  };
+  return strokedBounds(part.path, stroke, 1) ?? box;
+}
 const quiet = (): void => {};
 
 /**
@@ -69,7 +83,7 @@ export function partsWithin(
   const clip: Path = { kind: 'rect', ...viewport };
   return parts.flatMap((part): MarkerPart[] => {
     const outline = partOutline(part, gradients, quiet);
-    const ink = grown(boundsOfPath(part.path), outline ? outline.width / 2 : 0);
+    const ink = inkOf(part, outline ? outline.width : 0);
     if (pathContainsRect({ kind: 'rect', ...grown(viewport, slack) }, ink)) return [part];
     const apart = ink.x >= viewport.x + viewport.width || ink.y >= viewport.y + viewport.height
       || ink.x + ink.width <= viewport.x || ink.y + ink.height <= viewport.y;
