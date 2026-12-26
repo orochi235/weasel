@@ -1,6 +1,7 @@
 /** Render pipelines, made once per program for each state a draw asks of it.
  *  WebGPU bakes blend, write masks and stencil compare, masks and op into a
  *  pipeline; only the stencil reference is set per draw. */
+import { createPart } from '@weasel-js/registry';
 import type { BlendFactor, BlendFactors } from '../../effects/compositeOp';
 import type { GpuDrawState, GpuStencilState } from '../types';
 import { ColorWrite } from './flags';
@@ -96,12 +97,13 @@ export function drawWrites(program: WgpuProgram, state: { colorWrite: boolean; i
 const TRIAL_SCOPES: readonly GPUErrorFilter[] = ['validation', 'out-of-memory', 'internal'];
 
 /** Each device's pipeline answers still outstanding, those in every program's `unsettled`. */
-const outstanding = new WeakMap<GPUDevice, Set<Promise<void>>>();
+const outstandingOf = createPart((_device: GPUDevice) => new Set<Promise<void>>());
 
 /** Settles once `device` has answered for every pipeline asked of it, each refusal by then handed on as an
  *  uncaptured error. */
 export async function pipelineAnswers(device: GPUDevice): Promise<void> {
-  for (let waits = outstanding.get(device); waits?.size;) await Promise.all(waits);
+  const waits = outstandingOf(device);
+  while (waits.size > 0) await Promise.all(waits);
 }
 
 /** The pipeline a draw of `program` is drawn with, or `null` where the GPU
@@ -143,8 +145,7 @@ export function ensurePipeline(
   const slot = slotFor(made, geometry, target, state);
   // Popped innermost first, then put back in the order they were pushed.
   const popped = TRIAL_SCOPES.map(() => device.popErrorScope()).reverse();
-  const waits = outstanding.get(device) ?? new Set();
-  outstanding.set(device, waits);
+  const waits = outstandingOf(device);
   const settle = (): void => {
     program.unsettled.delete(made);
     waits.delete(answered);
