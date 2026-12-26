@@ -1,5 +1,7 @@
 /* What everything on a bar's line stands at, straight or along a curve. Fields stand at the small height; an unsized
-   bar's buttons keep 28px, ruled 2026-11-17. Every label on the line shares the small font size. */
+   bar's buttons keep 28px, ruled 2026-11-17. Every label on the line shares the small font size. A class of its own
+   beside `.bar` rather than composed into it: code finds a bar by `.bar` as a selector, which a composed class name,
+   two names in one string, breaks. */
 .lineSizes {
   --wzl-field-h: var(--wzl-control-h-sm);
   --wzl-field-font-size: var(--wzl-font-size-sm);
@@ -9,7 +11,6 @@
 
 /* A bar's line. It has no frame: the strip it sits on is the host's. */
 .bar {
-  composes: lineSizes;
   /* Holds the reorder live region, which is absolute, inside the bar. */
   position: relative;
   display: flex;
