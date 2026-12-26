@@ -5,6 +5,7 @@ import { createCursorSink } from './cursorSink';
 import { brushRing } from './brushRing';
 import { createPaintedCursorState } from './paintedCursorState';
 import { resolveCursor } from './resolve';
+import type { ResolvedCursor } from './resolve';
 
 const ring = { kind: 'painted', glyph: 'brush', angle: 0, worldRadius: 12 } as const;
 
@@ -520,5 +521,44 @@ describe('a style write that runs host code', () => {
     armed = true;
     sink.setOverride(grab);
     expect(el.style.cursor).toBe('help');
+  });
+});
+
+describe('overrides from more than one writer on one painted state', () => {
+  const big = { kind: 'painted', glyph: 'rotate', angle: 0, size: 200 } as const;
+  const grab = { kind: 'css', css: 'grab' } as const;
+  const wait = { kind: 'css', css: 'wait' } as const;
+  const expected = (c: ResolvedCursor) => (c.kind === 'painted' ? c : 'none');
+
+  it("keeps an override other code set over the sink's CSS one, though it is the same 'none'", () => {
+    const { painted, sink } = harness();
+    painted.setBase(ring);
+    sink.setOverride(grab);
+    painted.setOverride('none');
+    sink.setOverride(null);
+    expect(painted.getOverride()).toBe('none');
+    expect(painted.active()).toBe(false);
+  });
+
+  it.each([
+    ['two CSS', grab, wait],
+    ['two painted', big, { ...big, size: 100 } as const],
+    ['a CSS then a painted', grab, big],
+    ['a painted then a CSS', big, grab],
+  ] as const)('with %s overrides, shows the one left whichever clears first, and none once both have', (_, x, y) => {
+    for (const firstClear of ['earlier', 'later'] as const) {
+      const painted = createPaintedCursorState();
+      painted.setPointer(5, 5);
+      const a = createCursorSink({ element: () => undefined, painted: () => painted });
+      const b = createCursorSink({ element: () => undefined, painted: () => painted });
+      a.setOverride(x);
+      b.setOverride(y);
+      expect(painted.getOverride()).toEqual(expected(y));
+      const [first, second, left] = firstClear === 'earlier' ? [a, b, y] : [b, a, x];
+      first.setOverride(null);
+      expect(painted.getOverride()).toEqual(expected(left));
+      second.setOverride(null);
+      expect(painted.getOverride()).toBeNull();
+    }
   });
 });

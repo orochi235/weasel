@@ -13,8 +13,6 @@ import type { PaintedCursorState } from './paintedCursorState';
 
 import type { ResolvedCursor } from './resolve';
 
-type PaintedOverride = ReturnType<PaintedCursorState['getOverride']>;
-
 /** The one writer of a surface's cursor: a base slot and an override slot that wins while set. */
 export interface CursorSink {
   /** The cursor shown while nothing overrides it, or null for none. `rest`
@@ -43,9 +41,8 @@ export interface CursorSinkTarget {
 interface Attachment {
   /** Whether the base there is the sink's, which makes the override slot its own too. */
   base: boolean;
-  /** The override the sink last wrote, and the one it replaced, which clearing puts back unless other code has
-   *  written one since. */
-  override: { readonly wrote: PaintedOverride; readonly prior: PaintedOverride } | null;
+  /** Whether the sink holds an override entry there. */
+  override: boolean;
 }
 
 /** What a sink wants a painted state to show. */
@@ -63,13 +60,15 @@ interface PaintedWant {
  */
 function paintedWriter(): (painted: PaintedCursorState | undefined, want: PaintedWant) => boolean {
   const attachments = new Map<PaintedCursorState, Attachment>();
+  /** The sink's name for its own entry in each state's overrides. */
+  const owner = {};
   let writes = 0;
 
   const clearOverride = (store: PaintedCursorState, at: Attachment): void => {
     const owned = at.override;
-    at.override = null;
-    if (at.base) store.setOverride(null);
-    else if (owned && store.getOverride() === owned.wrote) store.setOverride(owned.prior);
+    at.override = false;
+    if (at.base) store.clearOverrides();
+    else if (owned) store.setOverride(null, owner);
   };
   const clearBase = (store: PaintedCursorState, at: Attachment): void => {
     if (!at.base) return;
@@ -77,13 +76,10 @@ function paintedWriter(): (painted: PaintedCursorState | undefined, want: Painte
     store.setBase(null);
   };
   const writeOverride = (store: PaintedCursorState, at: Attachment, cursor: ResolvedCursor): void => {
-    const now = store.getOverride();
-    const prior = at.base ? null : at.override && now === at.override.wrote ? at.override.prior : now;
+    at.override = true;
     // A CSS override silences the layer too, or a painted base keeps drawing
     // under the native cursor.
-    const wrote = cursor.kind === 'painted' ? cursor : 'none';
-    at.override = { wrote, prior };
-    store.setOverride(wrote);
+    store.setOverride(cursor.kind === 'painted' ? cursor : 'none', owner);
   };
 
   return (painted, want) => {
@@ -98,7 +94,7 @@ function paintedWriter(): (painted: PaintedCursorState | undefined, want: Painte
       attachments.delete(store);
     }
     if (!painted) return true;
-    const at = attachments.get(painted) ?? { base: false, override: null };
+    const at = attachments.get(painted) ?? { base: false, override: false };
     attachments.set(painted, at);
     if (want.ownsBase) {
       at.base = true;

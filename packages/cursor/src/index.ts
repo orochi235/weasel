@@ -29,6 +29,6 @@ export type { CursorGlyph, CursorMark, CursorMarkSlot, CursorPath } from './type
 // Painted-cursor store — the slot a surface's painted cursor lives in, shared
 // between whoever decides it and the layer that draws it.
 export { createPaintedCursorState } from './paintedCursorState';
-export type { PaintedCursor, PaintedCursorFrame, PaintedCursorState } from './paintedCursorState';
+export type { PaintedCursor, PaintedCursorFrame, PaintedCursorState, PaintedOverride } from './paintedCursorState';
 export { createCursorSink } from './cursorSink';
 export type { CursorSink, CursorSinkTarget } from './cursorSink';
