@@ -3,7 +3,7 @@
  * Runs vitest in Playwright's Linux image, for the browser tests CI's ubuntu runner fails and a Mac passes.
  * Needs Docker on the machine it runs on; send it to one that has it:
  *
- *   onto do --kind test --node studio --task <name> --expect 15m -- node scripts/browser-linux.mjs [vitest args]
+ *   onto do --kind test --only studio --task <name> --expect 15m -- node scripts/browser-linux.mjs [vitest args]
  *
  * With no arguments it runs `--project=browser`. The tree goes in as a tarball, without `node_modules`,
  * `.git` or build output, and `npm ci` installs Linux binaries inside; only the npm cache persists, in the

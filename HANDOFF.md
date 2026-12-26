@@ -18,12 +18,8 @@ The fifty rank highest by priority weight (6 minus the tier) times estimated uns
 Move its flat files (about 185) into topic folders (`smil/`, `css/`, `read/`, `serialize/`, and so on), then recut the svg areas so `smil` has its own. `svg.groups` landed in batch 27 (b304d05907). `svg.animate` is guided run 1885; the guided session says when it is on `main`,
 and starts no other svg work until it hears that the split has landed. Before moving anything, check that no open branch touches `packages/svg/src`. It is a move only: no behavior change, and the package's exports stay as they are.
 
-**The onto change: a job must not stick to one machine** (kouhai t-1502 and t-1503). Mike, word for word, ~21:30: "things shouldn't "get stuck" on one machine. they should take an opening, try it, and then if it fails, get put back in the pool instead of sticking to the bad one",
-then "i don't even care about the refusal that much" (leave keiei's settings alone) and "install the onto change once it passes review".
-- Branch `node-first`, worktree `~/src/onto/.worktrees/node-first`. `--node` becomes a first choice, `--only` is the strict form, and benchmarks and `--in` stay strict. A job that does not start goes back to the pool.
-- Reviewed in full at 0d63d3c6 (3,274 tests passed on the fleet). One change was asked for: `confirmHeld` in `internal/holding/keeping.go` still waited for the same machine when a job lost its slot during the sync. A subagent of this session is making it, with tests, merging onto's `main`, and changing `.skulkr/gate` to `--only studio`.
-- **Left:** review that last change (nothing launched twice, `--only` still strict), see the full suite green on the final tip, merge into onto's `main` in `~/src/onto` (its post-merge hook installs `~/.local/bin/onto`; check with `go version -m`), restart the agent on the machine that hosts the queue, since a running agent keeps its old binary,
-  and prove it with a small job whose `--node` cannot take it. Other machines need nothing. Installing is approved; pushing onto to GitHub is not. Then settle both kouhai items and tell the guided session.
+**onto no longer lets a job stick to one machine** (installed 2026-12-25 22:41, onto 96c9946e, local `main`, not pushed). `--node` is a first choice: a job goes elsewhere when that machine has no room, turns it down, or fails to start it. `--only` insists on one machine; `--kind bench` and `--in` with `--node` still do too.
+A command started before 22:41 still has the old binary, and waits for the node it named.
 
 ## Guided fix drives and hand merges (2026-12-25, msb account, from ~18:45 EST), start here too
 
