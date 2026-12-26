@@ -23,10 +23,9 @@ import {
   CascadeLayers, parseStylesheet, type StyleRule, type StylesheetContext,
 } from '../stylesheets/stylesheet';
 import { computeFontRelative, fontSizeOf } from '../properties/fontSize';
-import { READ_PAST_CASCADE } from '../properties/geometryProperties';
 import { parseUrlRef } from '../properties/color';
 import { isQuietAttribute } from './attributes';
-import { longhandsOf } from './shorthands';
+import { LayeredValues } from './layered';
 import { tagOf } from '../read/svgTag';
 
 export { parseDeclarations, specificity, type Declaration, type Specificity };
@@ -192,8 +191,8 @@ const ANIMATION_TAGS = new Set(['animate', 'set', 'animatetransform', 'animateco
  * `!important` inline (CSS Cascade 5, SVG2). Layers order the rules within
  * each importance, reversed for `!important`. A value CSS rejects is dropped,
  * as CSS drops it, so the one below it stands. `revert` rolls back every author
- * declaration, presentation attributes among them, and `revert-layer` those of its own layer, leaving the property unset
- * where nothing is left.
+ * declaration, presentation attributes among them, and `revert-layer` those of its own layer, normal and `!important`
+ * alike, leaving the property unset where nothing is left (`LayeredValues`).
  */
 const cascaded = (el: Element): ReadonlyMap<string, string> => cascadeOf(el).values;
 
@@ -209,55 +208,17 @@ export const statedOf = createPart((el: Element): ReadonlyMap<string, string> =>
 function cascadeWith(el: Element, sheet: BoundSheet | null): Cascade {
   const matched = (sheet ? sheet.rules : []).filter((r) => matches(el, r.selector)
     && (!r.containers || containersHold(el, r.containers, sheet!)));
-  const inline = parseDeclarations(el.getAttribute('style') ?? '');
-  const out = new Map<string, string>();
-  // What the layers below the one being applied gave, which `revert-layer` rolls back to.
-  let below: ReadonlyMap<string, string> = out;
-  const enterLayer = (): void => {
-    below = new Map(out);
-  };
-  const take = (prop: string, value: string, written: string): void => {
-    const longhands = longhandsOf(prop, value);
-    if (longhands === null) {
-      sheet?.onWarn?.(`${written} is not a valid ${prop}; it is ignored, as CSS ignores it`);
-      return;
-    }
-    for (const [longhand, part] of longhands) takeLonghand(longhand, part);
-  };
-  const takeLonghand = (prop: string, value: string): void => {
-    const word = value.trim().toLowerCase();
-    // Every declaration here is the author's, and no user-agent rule sets an SVG property. An attribute read outside the
-    // cascade is the author's too, so a `revert` of it leaves the word that overrides it.
-    const rolledBack = word === 'revert' ? (READ_PAST_CASCADE.has(prop) ? 'unset' : undefined) : word === 'revert-layer' ? below.get(prop) : value;
-    if (rolledBack === undefined) out.delete(prop);
-    else out.set(prop, rolledBack);
-  };
-  enterLayer();
+  const layered = new LayeredValues(sheet?.onWarn);
   const timed = ANIMATION_TAGS.has(tagOf(el));
   let others: string[] | undefined;
   for (const name of el.getAttributeNames()) {
     if (ATTRIBUTE_PROPERTIES.has(name)) {
-      if (timed && name === 'fill') continue;
-      const attr = el.getAttribute(name)!;
-      take(name, attr, `${name}="${attr}"`);
+      if (!timed || name !== 'fill') layered.attribute(name, el.getAttribute(name)!);
     } else if (!isQuietAttribute(name)) (others ??= []).push(name);
   }
-  const importantOrder = [...matched].sort((x, y) => y.rank - x.rank || compareCascade(x, y));
-  for (const [important, ordered] of [[false, matched], [true, importantOrder]] as const) {
-    const declare = (d: Declaration): void => {
-      if (d.important === important) take(d.prop, d.value, `${d.prop}: ${d.value}`);
-    };
-    let rank: number | null = null;
-    for (const r of ordered) {
-      if (r.rank !== rank) {
-        rank = r.rank;
-        enterLayer();
-      }
-      r.declarations.forEach(declare);
-    }
-    enterLayer();
-    inline.forEach(declare);
-  }
+  const byImportance = [...matched].sort((x, y) => y.rank - x.rank || compareCascade(x, y));
+  layered.declare(matched, byImportance, parseDeclarations(el.getAttribute('style') ?? ''));
+  const out = layered.values();
   for (const prop of UNREAD_PAINT_UNSETS) {
     const value = out.get(prop);
     if (value == null || CSS_WIDE_KEYWORDS.has(value.trim().toLowerCase()) || readProperty(prop, value) !== undefined) continue;

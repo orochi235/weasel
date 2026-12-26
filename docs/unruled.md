@@ -9,6 +9,16 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 2064 (2026-12-26): the SVG cascade
+
+- 2026-12-26 (the ruling's direction, scour fix 2064): in `parseSvg`, an `!important` `revert-layer` rolls back its
+  layer's normal and `!important` declarations alike, to what the layers below give. A normal unlayered rule over that
+  layer does not come back, and one in a `style` attribute leaves `!important` rules standing (svg.cascade D20).
+- 2026-12-26 (the ruling's direction, scour fix 2064): `revert` on `transform` or a geometry property in `parseSvg`
+  rolls back the attribute too, and on the root's `width` leaves that side unsized (svg.cascade D37).
+- 2026-12-26 (the fixer's call, scour fix 2064): a function in a `font` shorthand before its size is the weight where a
+  size follows it, and the size otherwise, since `calc()` is not worked out here (svg.cascade D35).
+
 ## Audit scour fix 1991 (2026-12-26): Stoat steps 20 and 23
 
 - 2026-12-26 (the ruling's direction, scour fix 1991): unticking "To other boxes" in Stoat (steps 20 to 47) turns off

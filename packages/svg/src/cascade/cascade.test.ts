@@ -363,6 +363,18 @@ describe('cascade layers', () => {
     expect(fill('rect { fill: #f00 }', 'fill="#00f" style="fill: revert-layer"')).toBe('#f00');
     expect(fill('@layer a { rect { fill: #f00 } } rect { fill: revert }', 'fill="#00f"')).toBeNull();
   });
+  it('rolls an !important revert-layer back past both importances of its own layer', () => {
+    expect(fill('@layer a { rect { fill: #f00; fill: revert-layer !important } }', 'fill="#00f"')).toBe('#00f');
+    expect(fill('@layer a { rect { fill: #0f0 } } @layer b { rect { fill: #f00; fill: revert-layer !important } }')).toBe('#0f0');
+    expect(fill('@layer a { rect { fill: revert-layer !important } } rect { fill: #f00 }', 'fill="#00f"')).toBe('#00f');
+    expect(fill('@layer a { rect { fill: #0f0 !important } } @layer b { rect { fill: revert-layer !important } }')).toBe('#0f0');
+  });
+  it('rolls an !important revert-layer in a style attribute back to the rules', () => {
+    const inline = 'fill="#00f" style="fill: #f00; fill: #ff0 !important; fill: revert-layer !important"';
+    expect(fill('', inline)).toBe('#00f');
+    expect(fill('rect { fill: #0f0 }', inline)).toBe('#0f0');
+    expect(fill('rect { fill: #0f0 !important }', inline)).toBe('#0f0');
+  });
   it('lets a revert child take its parent paint', () => {
     const { nodes } = parseSvg('<svg xmlns="http://www.w3.org/2000/svg"><g fill="#ff0000"><rect width="5" height="5" style="fill: revert"/></g></svg>');
     expect(((nodes[0] as SvgGroupNode).children[0] as SvgPathNode).fill).toMatchObject({ kind: 'solid', color: '#ff0000' });
