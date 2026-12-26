@@ -1,0 +1,547 @@
+{
+ "run": 1843,
+ "areas": [
+  {
+   "area": "ui.components.Bar",
+   "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "size": 35,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b594c42133d52bb73d5f71466745f28a32971fff",
+     "defects": [
+      {
+       "id": "D87",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/Bar.module.css",
+        "packages/ui/src/components/Bar/barFrames.module.css"
+       ]
+      },
+      {
+       "id": "D86",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/Bar.module.css"
+       ]
+      },
+      {
+       "id": "D93",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/Bar.module.css"
+       ]
+      },
+      {
+       "id": "D83",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/Bar.module.css",
+        "packages/ui/src/components/Bar/barFrames.module.css"
+       ]
+      },
+      {
+       "id": "D84",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/useTurnToFit.ts"
+       ]
+      },
+      {
+       "id": "D77",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarAlong.tsx",
+        "packages/ui/src/components/PrefsBar/PrefsBar.tsx"
+       ]
+      },
+      {
+       "id": "D92",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarAlong.tsx"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarField.tsx",
+        "packages/ui/src/components/Bar/Bar.module.css",
+        "packages/ui/src/components/Bar/BarField.fixtures.tsx"
+       ]
+      },
+      {
+       "id": "D75",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarField.tsx"
+       ]
+      },
+      {
+       "id": "D69",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarField.tsx",
+        "packages/ui/src/components/Bar/popFace.tsx"
+       ]
+      },
+      {
+       "id": "D74",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/barItems.tsx"
+       ]
+      },
+      {
+       "id": "D82",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/barFrames.module.css"
+       ]
+      },
+      {
+       "id": "D72",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/barFrames.module.css",
+        "packages/ui/src/components/Bar/BarLine.tsx"
+       ]
+      },
+      {
+       "id": "D79",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/useBarOverflow.ts"
+       ]
+      },
+      {
+       "id": "D71",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/useBarOverflow.ts"
+       ]
+      },
+      {
+       "id": "D63",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/useBarOverflow.ts",
+        "packages/ui/src/components/Bar/useMenuLeast.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D87",
+       "verdict": "fixed",
+       "line": "[D87] (scour): fixed a752830829 (guided)",
+       "sha": "a752830829"
+      },
+      {
+       "id": "D86",
+       "verdict": "fixed",
+       "line": "[D86] (scour): fixed 4ab2e21197 (guided)",
+       "sha": "4ab2e21197"
+      },
+      {
+       "id": "D93",
+       "verdict": "fixed",
+       "line": "[D93] (scour): fixed 476b4b2a96 (guided)",
+       "sha": "476b4b2a96"
+      },
+      {
+       "id": "D83",
+       "verdict": "fixed",
+       "line": "[D83] (scour): fixed d43e19bb74 (guided)",
+       "sha": "d43e19bb74"
+      },
+      {
+       "id": "D84",
+       "verdict": "fixed",
+       "line": "[D84] (scour): fixed d43e19bb74 (guided)",
+       "sha": "d43e19bb74"
+      },
+      {
+       "id": "D77",
+       "verdict": "fixed",
+       "line": "[D77] (scour): fixed 705702c44f (guided)",
+       "sha": "705702c44f"
+      },
+      {
+       "id": "D92",
+       "verdict": "fixed",
+       "line": "[D92] (scour): fixed 75978ddcf9 (guided)",
+       "sha": "75978ddcf9"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] (scour): fixed c2b341888d (guided)",
+       "sha": "c2b341888d"
+      },
+      {
+       "id": "D75",
+       "verdict": "fixed",
+       "line": "[D75] (scour): fixed 92415ac484 (guided)",
+       "sha": "92415ac484"
+      },
+      {
+       "id": "D69",
+       "verdict": "fixed",
+       "line": "[D69] (scour): fixed 373f18eebb (guided)",
+       "sha": "373f18eebb"
+      },
+      {
+       "id": "D74",
+       "verdict": "fixed",
+       "line": "[D74] (scour): fixed 373f18eebb (guided)",
+       "sha": "373f18eebb"
+      },
+      {
+       "id": "D82",
+       "verdict": "fixed",
+       "line": "[D82] (scour): fixed 38699844dc (guided)",
+       "sha": "38699844dc"
+      },
+      {
+       "id": "D72",
+       "verdict": "fixed",
+       "line": "[D72] (scour): fixed 69be61829f (guided)",
+       "sha": "69be61829f"
+      },
+      {
+       "id": "D79",
+       "verdict": "fixed",
+       "line": "[D79] (scour): fixed 9c69ef666f (guided)",
+       "sha": "9c69ef666f"
+      },
+      {
+       "id": "D71",
+       "verdict": "fixed",
+       "line": "[D71] (scour): fixed 236a23965b (guided)",
+       "sha": "236a23965b"
+      },
+      {
+       "id": "D63",
+       "verdict": "fixed",
+       "line": "[D63] (scour): fixed 236a23965b (guided)",
+       "sha": "236a23965b"
+      }
+     ],
+     "commits": 13,
+     "branch": "scour1843-ui.components.Bar-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 7.012329000000004,
+     "minutes": 16.96455,
+     "guided": true
+    },
+    {
+     "n": 2,
+     "on": "a752830829d0fb468fbf16cedf4da74a4551f90e",
+     "defects": [
+      {
+       "id": "D97",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/barItems.tsx",
+        "packages/ui/src/components/Bar/useBarReorder.ts"
+       ]
+      },
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/Bar.tsx",
+        "packages/ui/src/components/Bar/useBarReorder.ts",
+        "packages/ui/src/components/Bar/useBarReorderKeys.ts",
+        "packages/ui/src/components/Bar/barItems.tsx",
+        "packages/ui/src/components/Bar/barOrder.ts"
+       ]
+      },
+      {
+       "id": "D70",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/useBarReorderKeys.ts"
+       ]
+      },
+      {
+       "id": "D95",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarLine.tsx",
+        "packages/ui/src/components/Bar/BarAlong.tsx",
+        "packages/ui/src/components/Bar/useBarFold.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarLine.tsx",
+        "packages/ui/src/components/Bar/barLines.ts"
+       ]
+      },
+      {
+       "id": "D88",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/Bar.module.css"
+       ]
+      },
+      {
+       "id": "D89",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/renderBarLeaf.tsx",
+        "packages/ui/src/components/Bar/Bar.module.css"
+       ]
+      },
+      {
+       "id": "D91",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/renderBarLeaf.tsx",
+        "packages/ui/src/components/Bar/BarField.tsx"
+       ]
+      },
+      {
+       "id": "D96",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarLine.tsx",
+        "packages/ui/src/components/Bar/barFrames.module.css"
+       ]
+      },
+      {
+       "id": "D78",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/barParts.tsx",
+        "packages/ui/src/components/Bar/barItems.tsx"
+       ]
+      },
+      {
+       "id": "D66",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/renderBarLeaf.tsx"
+       ]
+      },
+      {
+       "id": "D94",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/useBarReorderKeys.ts",
+        "packages/ui/src/components/Bar/BarAlong.tsx",
+        "packages/ui/src/components/Bar/BarLine.tsx"
+       ]
+      },
+      {
+       "id": "D85",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/useBarReorderKeys.ts"
+       ]
+      },
+      {
+       "id": "D76",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarAlong.module.css"
+       ]
+      },
+      {
+       "id": "D68",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarPopover.tsx",
+        "packages/ui/src/components/FitLabel/FitLabel.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D97",
+       "verdict": "fixed",
+       "line": "[D97] (scour): fixed 59849dc35f (guided)",
+       "sha": "59849dc35f"
+      },
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] (scour): fixed 59849dc35f (guided)",
+       "sha": "59849dc35f"
+      },
+      {
+       "id": "D70",
+       "verdict": "fixed",
+       "line": "[D70] (scour): fixed 59849dc35f (guided)",
+       "sha": "59849dc35f"
+      },
+      {
+       "id": "D95",
+       "verdict": "fixed",
+       "line": "[D95] (scour): fixed cb325fc838 (guided)",
+       "sha": "cb325fc838"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] (scour): fixed d71d45a4e7 (guided)",
+       "sha": "d71d45a4e7"
+      },
+      {
+       "id": "D88",
+       "verdict": "fixed",
+       "line": "[D88] (scour): fixed 4701a1d212 (guided)",
+       "sha": "4701a1d212"
+      },
+      {
+       "id": "D89",
+       "verdict": "fixed",
+       "line": "[D89] (scour): fixed 4701a1d212 (guided)",
+       "sha": "4701a1d212"
+      },
+      {
+       "id": "D91",
+       "verdict": "fixed",
+       "line": "[D91] (scour): fixed 4701a1d212 (guided)",
+       "sha": "4701a1d212"
+      },
+      {
+       "id": "D96",
+       "verdict": "fixed",
+       "line": "[D96] (scour): fixed b43a7a435d (guided)",
+       "sha": "b43a7a435d"
+      },
+      {
+       "id": "D78",
+       "verdict": "fixed",
+       "line": "[D78] (scour): fixed c801b41b98 (guided)",
+       "sha": "c801b41b98"
+      },
+      {
+       "id": "D66",
+       "verdict": "fixed",
+       "line": "[D66] (scour): fixed d25e60ea79 (guided)",
+       "sha": "d25e60ea79"
+      },
+      {
+       "id": "D94",
+       "verdict": "fixed",
+       "line": "[D94] (scour): fixed 82d2d22458 (guided)",
+       "sha": "82d2d22458"
+      },
+      {
+       "id": "D85",
+       "verdict": "fixed",
+       "line": "[D85] (scour): fixed 8ebfeb83d6 (guided)",
+       "sha": "8ebfeb83d6"
+      },
+      {
+       "id": "D76",
+       "verdict": "fixed",
+       "line": "[D76] (scour): fixed 9acb3edc09 (guided)",
+       "sha": "9acb3edc09"
+      },
+      {
+       "id": "D68",
+       "verdict": "fixed",
+       "line": "[D68] (scour): fixed aeed0c5de0 (guided)",
+       "sha": "aeed0c5de0"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour1843-ui.components.Bar-b2",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 19.775483333333334,
+     "guided": true
+    },
+    {
+     "n": 3,
+     "on": "cb325fc8388b0a65f86f2e953cfb22251d06bc08",
+     "defects": [
+      {
+       "id": "D81",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarMenu.tsx"
+       ]
+      },
+      {
+       "id": "D73",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarMenu.tsx"
+       ]
+      },
+      {
+       "id": "D67",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarOverflow.tsx"
+       ]
+      },
+      {
+       "id": "D80",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/Bar/BarOverflow.tsx",
+        "packages/ui/src/components/Bar/BarMenu.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D81",
+       "verdict": "fixed",
+       "line": "[D81] (scour): fixed 6493fde532 (guided)",
+       "sha": "6493fde532"
+      },
+      {
+       "id": "D73",
+       "verdict": "fixed",
+       "line": "[D73] (scour): fixed 060a87f544 (guided)",
+       "sha": "060a87f544"
+      },
+      {
+       "id": "D67",
+       "verdict": "fixed",
+       "line": "[D67] (scour): fixed efe29e6e3f (guided)",
+       "sha": "efe29e6e3f"
+      },
+      {
+       "id": "D80",
+       "verdict": "fixed",
+       "line": "[D80] (scour): fixed 06a3e42d90 (guided)",
+       "sha": "06a3e42d90"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour1843-ui.components.Bar-b3",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 163.502,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "b594c42133d52bb73d5f71466745f28a32971fff",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 3,
+  "at": "2026-12-26T00:46:55.696Z"
+ },
+ "started": "2026-12-26T00:10:10.617Z",
+ "finished": "2026-12-26T01:38:52.000Z",
+ "landing": "main merged e16e682d8d by hand",
+ "landedAt": "2026-12-26T01:38:52.000Z"
+}

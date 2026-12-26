@@ -18,6 +18,7 @@
   "packages/ui/src/components/DataGrid/DataGrid.stories.module.css",
   "packages/ui/src/components/DataGrid/DataGrid.stories.tsx",
   "packages/ui/src/components/DataGrid/DataGrid.tsx",
+  "packages/ui/src/components/DataGrid/DataGridGhost.tsx",
   "packages/ui/src/components/DataGrid/DataGridHead.tsx",
   "packages/ui/src/components/DataGrid/DataGridRow.tsx"
  ],
@@ -250,6 +251,66 @@
    "at": "2026-12-05T18:16:31.319Z",
    "matcher": "gpt-6.2-sol",
    "findings": 16
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.4416126,
+   "minutes": 2.381183333333333,
+   "at": "2026-12-26T00:48:42.916Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 23,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/23-codex.md",
+   "costUsd": 0.4357445,
+   "minutes": 2.338166666666667,
+   "at": "2026-12-26T00:51:06.845Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 24,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/24-codex.md",
+   "costUsd": 0.4375603,
+   "minutes": 2.0184166666666665,
+   "at": "2026-12-26T00:53:11.706Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 25,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/25-codex.md",
+   "costUsd": 0.47307160000000004,
+   "minutes": 2.82595,
+   "at": "2026-12-26T00:56:09.326Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 14
+  },
+  {
+   "n": 26,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/26-codex.md",
+   "costUsd": 0.45756199999999997,
+   "minutes": 2.2150333333333334,
+   "at": "2026-12-26T00:58:27.966Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
   }
  ],
  "defects": [
@@ -381,20 +442,19 @@
    "firstOccasion": 2,
    "sightings": [
     2,
-    3,
-    9,
-    13,
-    15
+    3
    ],
    "sources": {
     "claude": [
      2,
-     3,
-     9,
-     13,
-     15
+     3
     ]
-   }
+   },
+   "late": [
+    9,
+    13,
+    15
+   ]
   },
   {
    "id": "D7",
@@ -455,17 +515,16 @@
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3,
-    17
+    3
    ],
    "sources": {
     "claude": [
      3
-    ],
-    "codex": [
-     17
     ]
-   }
+   },
+   "late": [
+    17
+   ]
   },
   {
    "id": "D10",
@@ -565,19 +624,17 @@
    "confidence": "sure",
    "firstOccasion": 6,
    "sightings": [
-    6,
-    17,
-    21
+    6
    ],
    "sources": {
     "claude": [
      6
-    ],
-    "codex": [
-     17,
-     21
     ]
-   }
+   },
+   "late": [
+    17,
+    21
+   ]
   },
   {
    "id": "D15",
@@ -1192,6 +1249,554 @@
      20
     ]
    }
+  },
+  {
+   "id": "D41",
+   "claim": "The selection footer pluralizes \"quiz\" as \"quizes\"",
+   "where": "packages/ui/src/components/CommandPalette/selectionSummary.ts:20 (pluralWord)",
+   "severity": "low",
+   "scenario": "A quiz editor supplies the singular kind label `quiz` for two selected objects through the documented selection context. The footer prints “2 quizes selected” instead of “2 quizzes selected”.",
+   "fix": [
+    "packages/ui/src/components/CommandPalette/selectionSummary.ts"
+   ],
+   "size": "line",
+   "cause": "the generic z ending omits the doubled consonant",
+   "confidence": "sure",
+   "recurs": "D29",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    26
+   ],
+   "sources": {
+    "codex": [
+     22,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "CycleButton loses its accessible control name when an external label is absent",
+   "where": "packages/ui/src/components/CycleButton/CycleButton.tsx:78 (CycleButtonInner)",
+   "severity": "low",
+   "scenario": "A caller provides `aria-label=\"Theme\"` and `aria-labelledby=\"theme-label\"` with the external label rendered only in the expanded toolbar. In the compact toolbar the generated, hidden state fragment is still a valid ID reference, so the button is named “Auto — click for Light” and the accessible-name fallback to “Theme: Auto — click for Light” never runs.",
+   "fix": [
+    "packages/ui/src/components/CycleButton/CycleButton.tsx"
+   ],
+   "size": "design",
+   "cause": "the generated ID reference shadows the fallback label",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    23,
+    24,
+    25,
+    26
+   ],
+   "sources": {
+    "codex": [
+     22,
+     23,
+     24,
+     25,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Grouped reordering sends a display index to an input-order callback",
+   "where": "packages/ui/src/components/DataGrid/DataGrid.tsx:139 (DataGrid)",
+   "severity": "medium",
+   "scenario": "Extend the reorderable story with grouping and input rows `A1, B1, A2, A3`. The grid displays `A1, A2, A3, B1`. Nudging A2 down sends gap 3, so the story's splice logic reinserts A2 immediately before A3 and nothing moves. The input-order gap after A3 is 4.",
+   "fix": [
+    "packages/ui/src/components/DataGrid/DataGrid.tsx"
+   ],
+   "size": "design",
+   "cause": "grouped drag indices are reported without translation",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    23,
+    24,
+    25,
+    26
+   ],
+   "sources": {
+    "codex": [
+     22,
+     23,
+     24,
+     25,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A drag started before sorting can reorder the source rows",
+   "where": "packages/ui/src/components/DataGrid/DataGrid.tsx:138 (DataGrid)",
+   "severity": "medium",
+   "scenario": "Start dragging a handle, then sort with a second pointer or a focused header before releasing. The newly sorted handles refuse new presses, but the active drag still computes the destination against the sorted rows and calls the source-order reorder callback when released. Sorting should cancel the pending reorder.",
+   "fix": [
+    "packages/ui/src/components/DataGrid/DataGrid.tsx"
+   ],
+   "size": "line",
+   "cause": "sorted refusal is applied to handles only",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    23,
+    24,
+    25,
+    26
+   ],
+   "sources": {
+    "codex": [
+     22,
+     23,
+     24,
+     25,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A drag keeps its ghost and drop target when the grid becomes held",
+   "where": "packages/ui/src/components/DataGrid/DataGrid.tsx:138 (DataGrid)",
+   "severity": "medium",
+   "scenario": "Start a reorder, switch the grid to read-only or disabled while the pointer is down, then move or dwell near an edge. The active drag still moves the ghost, paints a drop line and can auto-scroll. The hold only gates the final callback. If the hold is lifted before release, the original press can commit the reorder.",
+   "fix": [
+    "packages/ui/src/components/DataGrid/DataGrid.tsx"
+   ],
+   "size": "line",
+   "cause": "the grid never passes mid-press hold refusal to the drag hook",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    24,
+    25,
+    26
+   ],
+   "sources": {
+    "codex": [
+     22,
+     24,
+     25,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A drag ghost keeps stale column widths when the grid layout changes",
+   "where": "packages/ui/src/components/DataGrid/DataGridGhost.tsx:18 (DataGridGhost)",
+   "severity": "low",
+   "scenario": "Drag a row and resize the containing inspector, or toggle its detail column using another input. The table can reflow while the tbody stays mounted. The drag ghost continues to lay out its content with the original header measurements, and a newly added leading column has no corresponding blank cell.",
+   "fix": [
+    "packages/ui/src/components/DataGrid/DataGridGhost.tsx"
+   ],
+   "size": "function",
+   "cause": "live header measurements are cached by tbody identity",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    23,
+    25,
+    26
+   ],
+   "sources": {
+    "codex": [
+     22,
+     23,
+     25,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Group headings are marked as headings for columns",
+   "where": "packages/ui/src/components/DataGrid/DataGrid.tsx:172 (DataGrid)",
+   "severity": "low",
+   "scenario": "Read cells in a grouped grid with assistive technology. The heading such as “Chrome” labels a set of rows, but is marked `scope=\"colgroup\"` and all groups share a single tbody, so the table has no semantic row group associating that heading with only the corresponding rows.",
+   "fix": [
+    "packages/ui/src/components/DataGrid/DataGrid.tsx"
+   ],
+   "size": "design",
+   "cause": "row groups are represented by column-group headers in a shared row group",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    23,
+    24,
+    25,
+    26
+   ],
+   "sources": {
+    "codex": [
+     22,
+     23,
+     24,
+     25,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "The disclosure can claim an empty detail is expanded",
+   "where": "packages/ui/src/components/DataGrid/DataGridRow.tsx:69 (DataGridRow)",
+   "severity": "low",
+   "scenario": "A grid uses `rowExpandable` to skip computing details for collapsed rows. A row is marked eligible, but its detail renderer returns `null` once opened, for example because the details have been filtered away. The disclosure says “Hide details” and reports expanded with no detail row and no controlled element.",
+   "fix": [
+    "packages/ui/src/components/DataGrid/DataGridRow.tsx"
+   ],
+   "size": "function",
+   "cause": "disclosure state and detail presence use different predicates",
+   "confidence": "sure",
+   "recurs": "D39",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    26
+   ],
+   "sources": {
+    "codex": [
+     22,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Reordering the groups remounts surviving rows and their cell controls",
+   "where": "packages/ui/src/components/DataGrid/DataGrid.tsx:170 (DataGrid)",
+   "severity": "medium",
+   "scenario": "A grouped grid has editable cells. Edit an uncontrolled field in a surviving row in group B, then refresh the source rows so group B now appears before group A. Each group's rows sit in an implicit fragment keyed by array position. When the groups switch positions, the stable row IDs cannot preserve mounted rows across fragments, and the field loses its edit.",
+   "fix": [
+    "packages/ui/src/components/DataGrid/DataGrid.tsx"
+   ],
+   "size": "function",
+   "cause": "group fragments use positional identity",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    25
+   ],
+   "sources": {
+    "codex": [
+     22,
+     25
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "The drag ghost drops the caller's row styling",
+   "where": "packages/ui/src/components/DataGrid/DataGridGhost.tsx:30 (DataGridGhost)",
+   "severity": "low",
+   "scenario": "Combine the reorderable and verdict-colored examples. With the supplied `rowClassName` tinting each row by verdict, the live row stays tinted during a drag but its ghost draws an untinted copy. The ghost preserves column classes but never receives the row class.",
+   "fix": [
+    "packages/ui/src/components/DataGrid/DataGrid.tsx",
+    "packages/ui/src/components/DataGrid/DataGridGhost.tsx"
+   ],
+   "size": "line",
+   "cause": "the ghost has no row styling input",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Palette settings can display values from a different scope than the one they edit",
+   "where": "packages/ui/src/components/CommandPalette/CommandPalette.tsx:189 (CommandPalette)",
+   "severity": "medium",
+   "scenario": "Mount the palette above two canvas scopes and open a selection-dependent action's settings with the second canvas active. The palette checks availability against the active canvas, but its settings hook reads the palette's ambient dep registry. A field can display the parent scope's value or a default, while editing it applies to the active canvas. The form should read the scope it edits.",
+   "fix": [
+    "packages/ui/src/components/ActionSettings/useActionSettings.ts"
+   ],
+   "size": "function",
+   "cause": "settings reads bypass active action scope",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    24,
+    25,
+    26
+   ],
+   "sources": {
+    "codex": [
+     23,
+     24,
+     25,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "CycleButton interprets option names as Markdown in its tooltip",
+   "where": "packages/ui/src/components/CycleButton/CycleButton.tsx:79 (CycleButtonInner)",
+   "severity": "low",
+   "scenario": "Supply a custom option named `[Draft]` followed by a URL in parentheses, or `*Draft*` including literal asterisks. The accessible name contains the literal option label, but the tooltip parses the same string as Markdown and changes what it shows. The label should appear verbatim in both places.",
+   "size": "line",
+   "cause": "plain label passed to Markdown-rendering tooltip",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Press-to-expand rows do not expose their expanded state when focused",
+   "where": "packages/ui/src/components/DataGrid/DataGridRow.tsx:91 (DataGridRow)",
+   "severity": "medium",
+   "scenario": "Tab to an expandable row in ClickToExpand and press Space. Focus remains on the row, whose expanded state is only in a data attribute. The separate disclosure has aria-expanded, but the focus target that just toggled the detail does not expose its state. The focus target should announce whether its detail is open.",
+   "size": "line",
+   "cause": "row expansion state only exposed to CSS",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Drag ghost duplicates explicit IDs in cell content",
+   "where": "packages/ui/src/components/DataGrid/DataGridGhost.tsx:36 (DataGridGhost)",
+   "severity": "medium",
+   "scenario": "Render a labelled input in a cell with its id set from the row id. Dragging that row mounts a second input with the same id through cellOf. The inert ghost still participates in document ID lookup, so labels and ID-based code can resolve the inert copy if the portal precedes the table. The ghost should preserve the uniqueness of the live cell IDs.",
+   "size": "design",
+   "cause": "visual copy remounts live cell markup in the document",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23,
+    24
+   ],
+   "sources": {
+    "codex": [
+     23,
+     24
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A plain action can share a palette key with another action's variant",
+   "where": "packages/ui/src/components/CommandPalette/usePaletteItems.ts:62 (usePaletteItems)",
+   "severity": "medium",
+   "scenario": "Register an immediate action `export` with variant key `pdf`, then register a separate immediate action with id `export:pdf`. Both ids are accepted by the registry. Both palette rows now use `export:pdf` as their key, share the second row's enabled state and tag, and keyboard highlighting resolves either picked row to the first. Both actions need independent rows and state.",
+   "fix": [
+    "packages/routing/src/interactions/actions/actionItems.ts",
+    "packages/ui/src/components/CommandPalette/CommandPalette.tsx"
+   ],
+   "size": "design",
+   "cause": "plain ids and variant keys share a namespace",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24
+   ],
+   "sources": {
+    "codex": [
+     24
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A command rejected at invocation still dismisses the palette",
+   "where": "packages/ui/src/components/CommandPalette/CommandPalette.tsx:203 (CommandPalette run)",
+   "severity": "medium",
+   "scenario": "Open the palette with Undo available, then let another editor surface or a collaborative change clear the undo history without changing registrations. The captured enabled state still lets Enter select Undo. The palette closes before trigger rechecks the action and returns false, leaving the user with neither an undo nor an explanation. A refused command should leave the palette available.",
+   "size": "function",
+   "cause": "dismissal precedes the result of live admission",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    25,
+    26
+   ],
+   "sources": {
+    "codex": [
+     24,
+     25,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "An enabled outer grid paints hover feedback on disabled nested rows",
+   "where": "packages/ui/src/components/DataGrid/DataGrid.module.css:119 (clickable hover selector)",
+   "severity": "low",
+   "scenario": "Render a disabled DataGrid with onRowClick in an enabled grid's expanded detail. Hover an inner row. The outer grid satisfies the ancestor selector, and the inner row retains the clickable class, so the disabled row still gets the active hover background. The hover rule needs to follow the row's own grid state.",
+   "size": "line",
+   "cause": "hover selector crosses nested grid boundaries",
+   "confidence": "sure",
+   "firstOccasion": 24,
+   "sightings": [
+    24,
+    26
+   ],
+   "sources": {
+    "codex": [
+     24,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A trailing space prevents a kind label from pluralizing in the selection summary",
+   "where": "packages/ui/src/components/CommandPalette/selectionSummary.ts:26 (pluralize)",
+   "severity": "low",
+   "scenario": "A canvas describeKind callback returns a label such as `Text box ` from editable display metadata. Selecting two of that kind displays `2 Text box  selected` because the last-word match fails. The summary should say `2 Text boxes selected`.",
+   "size": "line",
+   "cause": "word matching runs on an untrimmed label",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Returning a removed column restores a sort that had disappeared with it",
+   "where": "packages/ui/src/components/DataGrid/DataGrid.tsx:115 (DataGrid)",
+   "severity": "low",
+   "scenario": "Sort by Name, remove Name using a column visibility control, then show it again. The grid goes back to sorting by Name and disables reordering even though the former sort disappeared when the column was hidden.",
+   "size": "function",
+   "cause": "invalid sort is masked while retained in state",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    26
+   ],
+   "sources": {
+    "codex": [
+     25,
+     26
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "A row ID can collide with its group header's React key",
+   "where": "packages/ui/src/components/DataGrid/DataGrid.tsx:171 (DataGrid)",
+   "severity": "low",
+   "scenario": "Group by a string such as \"work\" and include a row with the unique ID \"group:work\", such as the aggregate record for that group. The header and data row become siblings with the same React key, making their identity ambiguous during reconciliation.",
+   "size": "line",
+   "cause": "group header and row keys share a namespace",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Dragging a row mounts a second live copy of each custom cell in the drag ghost",
+   "where": "packages/ui/src/components/DataGrid/DataGridGhost.tsx:37 (DataGridGhost)",
+   "severity": "medium",
+   "scenario": "A custom cell renders a labelled input with an explicit ID derived from the row ID. Dragging that row mounts another input with the same ID in the portalled ghost. The document then has two ID targets for the live label, even though the ghost is inert. Cell components that register effects also run a second instance.",
+   "size": "design",
+   "cause": "the drag preview mounts live cell content",
+   "confidence": "sure",
+   "firstOccasion": 25,
+   "sightings": [
+    25,
+    26
+   ],
+   "sources": {
+    "codex": [
+     25,
+     26
+    ]
+   },
+   "fix": [
+    "packages/ui/src/components/DataGrid/DataGrid.tsx"
+   ]
+  },
+  {
+   "id": "D62",
+   "claim": "Using a cell's media controls can also activate its row",
+   "where": "packages/ui/src/components/DataGrid/DataGridRow.tsx:17 (fromControl)",
+   "severity": "low",
+   "scenario": "Render an audio or video preview with native controls in a clickable row. A control click retargeted to the media element can bubble as a row click because the selector excludes audio[controls] and video[controls]. Using playback controls should not select or expand the row.",
+   "size": "line",
+   "cause": "interactive-target selector omits native media controls",
+   "confidence": "likely",
+   "firstOccasion": 25,
+   "sightings": [
+    25
+   ],
+   "sources": {
+    "codex": [
+     25
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "Row activation also fires when a cell has already consumed the click",
+   "where": "packages/ui/src/components/DataGrid/DataGridRow.tsx:95 (DataGridRow)",
+   "severity": "low",
+   "scenario": "A clickable grid cell embeds a custom editor surface that handles a click and calls preventDefault, without stopping propagation. Clicking the editor still activates or expands the row if the editor surface does not match the selector. A consumed click should not invoke a second action on the row.",
+   "size": "line",
+   "cause": "defaultPrevented is ignored",
+   "confidence": "sure",
+   "firstOccasion": 26,
+   "sightings": [
+    26
+   ],
+   "sources": {
+    "codex": [
+     26
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -1224,7 +1829,52 @@
    "from": "ecafe00e0e9eb96be2e8d2c5fc775d49df311454",
    "to": "7386206ee250380efaa1432104e59ae4b66364f6",
    "changed": true
+  },
+  {
+   "id": "D22",
+   "run": null,
+   "verdict": "fixed",
+   "after": 21,
+   "from": "e1cd61aa2960742f7a1ae621ab10e26895d602cb",
+   "to": "51bf3574cc7bb0304d5fd99b6a62860c48cecd83",
+   "changed": true
+  },
+  {
+   "id": "D23",
+   "run": null,
+   "verdict": "fixed",
+   "after": 21,
+   "from": "51bf3574cc7bb0304d5fd99b6a62860c48cecd83",
+   "to": "51bf3574cc7bb0304d5fd99b6a62860c48cecd83",
+   "changed": false
+  },
+  {
+   "id": "D24",
+   "run": null,
+   "verdict": "fixed",
+   "after": 21,
+   "from": "51bf3574cc7bb0304d5fd99b6a62860c48cecd83",
+   "to": "51bf3574cc7bb0304d5fd99b6a62860c48cecd83",
+   "changed": false
   }
  ],
- "reviewAt": "7386206ee250380efaa1432104e59ae4b66364f6"
+ "reviewAt": "8870070891a526dab90b245259f4a28311168710",
+ "fixMoves": [
+  {
+   "run": 535,
+   "after": 21,
+   "from": "7386206ee250380efaa1432104e59ae4b66364f6",
+   "to": "e1cd61aa2960742f7a1ae621ab10e26895d602cb",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 21,
+   "from": "51bf3574cc7bb0304d5fd99b6a62860c48cecd83",
+   "to": "8870070891a526dab90b245259f4a28311168710",
+   "kept": 0.932,
+   "gained": 1
+  }
+ ]
 }

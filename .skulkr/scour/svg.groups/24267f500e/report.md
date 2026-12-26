@@ -1,11 +1,11 @@
 # svg.groups: saturation
 
-Repeated blind reviews of the area `svg.groups` (45 files, 1297 lines) at the frozen commit
+Repeated blind reviews of the area `svg.groups` (38 files, 1297 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `claude`, `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Stopped: D14 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.16. `skulkr scour report svg.groups` rewrites this file from the ledger.
+Not stopped yet. The next defect should cost about $0.18. `skulkr scour report svg.groups` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -24,11 +24,16 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   7 | claude |        3 |   1 |        8 |   4 |   2 |       11.4 |    3.4 |    21.4% | $0.72 |    $0.91 |     2.1 |
 |   8 | claude |        4 |   2 |       11 |   7 |   2 |       21.7 |   10.7 |    32.4% | $1.17 |    $0.76 |     3.6 |
 |   9 | codex  |        0 |   0 |       11 |   7 |   2 |       21.9 |   10.9 |    32.7% | $0.14 |    $0.78 |     0.0 |
-|  10 | codex  |        7 |   7 |       18 |  14 |   2 |       62.1 |   44.1 |    50.3% | $0.41 |    $0.50 |     1.2 |
-|  11 | codex  |        8 |   2 |       20 |  10 |   8 |       25.7 |    5.7 |    24.6% | $0.49 |    $0.47 |     2.0 |
-|  12 | codex  |        8 |   4 |       24 |  13 |   6 |       36.9 |   12.9 |    27.9% | $0.50 |    $0.41 |     1.8 |
-|  13 | codex  |       10 |   3 |       27 |  14 |   6 |       42.1 |   15.1 |    24.7% | $0.48 |    $0.39 |     1.8 |
-|  14 | codex  |        9 |   4 |       31 |  17 |   5 |       57.8 |   26.8 |    26.2% | $0.56 |    $0.35 |     2.1 |
+|  10 | codex  |        7 |   7 |       17 |  13 |   2 |       55.0 |   38.0 |    48.3% | $0.41 |    $0.53 |     1.2 |
+|  11 | codex  |        8 |   2 |       19 |  10 |   7 |       25.5 |    6.5 |    26.6% | $0.49 |    $0.50 |     2.0 |
+|  12 | codex  |        8 |   4 |       23 |  13 |   5 |       38.5 |   15.5 |    29.6% | $0.50 |    $0.43 |     1.8 |
+|  13 | codex  |       10 |   3 |       26 |  14 |   6 |       41.1 |   15.1 |    26.1% | $0.48 |    $0.40 |     1.8 |
+|  14 | codex  |        9 |   4 |       30 |  17 |   5 |       56.8 |   26.8 |    27.6% | $0.56 |    $0.37 |     2.1 |
+|  15 | codex  |       11 |  11 |       41 |  28 |   5 |      114.2 |   73.2 |    39.0% | $0.81 |    $0.29 |     4.0 |
+|  16 | codex  |       16 |   8 |       49 |  29 |  12 |       81.9 |   32.9 |    32.3% | $0.91 |    $0.26 |     4.7 |
+|  17 | codex  |       16 |   8 |       57 |  32 |  14 |       91.4 |   34.4 |    30.0% | $0.90 |    $0.24 |     4.3 |
+|  18 | codex  |       13 |   6 |       63 |  35 |  13 |      107.5 |   44.5 |    29.2% | $0.62 |    $0.23 |     2.7 |
+|  19 | codex  |       12 |   0 |       63 |  31 |  13 |       98.0 |   35.0 |    23.3% | $0.61 |    $0.24 |     2.5 |
 
 ## Estimates
 
@@ -37,9 +42,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         6 |       20 |       33.9 |   13.9 |    21.3% |       – |
-| all sources    | Chao2     |        15 |       32 |       14.0 |  219.0 |    87.3% |       – |
-| claude × codex | Chapman   |         – |       31 |      251.0 |  220.0 |        – |       0 |
+| all sources    | Chao2     |        20 |       64 |       19.0 |  571.0 |    89.9% |       – |
+| claude × codex | Chapman   |         – |       63 |      635.0 |  572.0 |        – |       0 |
 
 ## Defects
 
@@ -66,7 +70,7 @@ Each source's column counts the occasions that found the defect.
 | D17 | A live path effect can reference a draft that was skipped during import                                                                                            | packages/svg/src/draftSpecs.ts:57 (svgDraftSpecs)                                                |    10 |      0 |     5 | medium   |
 | D18 | Framed text recovery ignores the inner group's opacity                                                                                                             | packages/svg/src/draftWalk.ts:124 (visitFramedText)                                              |    10 |      0 |     3 | low      |
 | D19 | Marker reference offsets treat absolute length units as raw numbers                                                                                                | packages/svg/src/markerAttrs.ts:18 (markerRef)                                                   |    10 |      0 |     1 | low      |
-| D20 | Percent-escaped fragment URLs can resolve to an element whose ID is the literal percent-spelled string                                                             | packages/svg/src/fragment.ts:16 (atFragment)                                                     |    10 |      0 |     3 | low      |
+| D20 | Percent-escaped fragment URLs can resolve to an element whose ID is the literal percent-spelled string                                                             | packages/svg/src/fragment.ts:16 (atFragment)                                                     |    10 |      0 |     4 | low      |
 | D21 | Framed text recovery drops the text element's own opacity                                                                                                          | packages/svg/src/draftWalk.ts:126 (visitFramedText)                                              |    11 |      0 |     3 | medium   |
 | D22 | Zero-height media viewports compare as both below and above a finite aspect ratio                                                                                  | packages/svg/src/media.ts:171 (close)                                                            |    11 |      0 |     2 | low      |
 | D23 | Framed text recovery drops opacity animation bindings                                                                                                              | packages/svg/src/draftWalk.ts:131 (visitFramedText)                                              |    12 |      0 |     3 | medium   |
@@ -80,3 +84,36 @@ Each source's column counts the occasions that found the defect.
 | D31 | Percent geometry and media queries use different default viewport sizes                                                                                            | packages/svg/src/lengths.ts:43 (viewportFrom)                                                    |    14 |      0 |     1 | medium   |
 | D32 | An edited framed text group can discard unrelated artwork on import                                                                                                | packages/svg/src/framedText.ts:33 (framedTextParts)                                              |    14 |      0 |     1 | medium   |
 | D33 | Rotated framed text can import with its box dimensions swapped                                                                                                     | packages/svg/src/draftWalk.ts:127 (visitFramedText)                                              |    14 |      0 |     1 | medium   |
+| D34 | Custom leaf paint is discarded when its source node inherits paint                                                                                                 | packages/svg/src/fromKit.ts:185 (svgNodesFromKit)                                                |    15 |      0 |     2 | medium   |
+| D35 | An unrecognized MIME charset suppresses a usable XML encoding declaration                                                                                          | packages/svg/src/fileText.ts:23 (encodingOf)                                                     |    15 |      0 |     1 | low      |
+| D36 | Clipping a gradient ramp can discard the color after its last hard stop                                                                                            | packages/svg/src/gradientStops.ts:109 (sampledStops)                                             |    15 |      0 |     5 | medium   |
+| D37 | A framed text marker accepts edited clips and replaces them with the text box                                                                                      | packages/svg/src/framedText.ts:85 (framedTextDraft)                                              |    15 |      0 |     3 | medium   |
+| D38 | A hidden painted-group box is restored as visible paint                                                                                                            | packages/svg/src/groupBox.ts:33 (groupBoxParts)                                                  |    15 |      0 |     4 | medium   |
+| D39 | A sibling drawn for an outlined stroke inherits the path's fill opacity                                                                                            | packages/svg/src/groupPaintXml.ts:82 (fitLeafXml)                                                |    15 |      0 |     3 | medium   |
+| D40 | Text export clamps both padding axes to the shorter side                                                                                                           | packages/svg/src/kitLeaf.ts:206 (svgTextFromKit)                                                 |    15 |      0 |     2 | medium   |
+| D41 | Keeping a path frame for its stroke stretches a world-space radial fill                                                                                            | packages/svg/src/kitLeaf.ts:164 (leafOnOutline)                                                  |    15 |      0 |     3 | medium   |
+| D42 | Generated marker definitions pass a fake stroke to marker geometry callbacks                                                                                       | packages/svg/src/markerDefs.ts:102 (markerDefXml)                                                |    15 |      0 |     2 | medium   |
+| D43 | Merging metadata can emit elements deliberately left out of the order list                                                                                         | packages/svg/src/mergeMeta.ts:79 (mergeMeta)                                                     |    15 |      0 |     4 | low      |
+| D44 | Media queries with CSS comments are rejected by the public evaluator                                                                                               | packages/svg/src/media.ts:261 (evaluateMediaQuery)                                               |    15 |      0 |     4 | low      |
+| D45 | A gradient stop with an invalid color loses its independent opacity                                                                                                | packages/svg/src/gradientStops.ts:38 (readStops)                                                 |    16 |      0 |     1 | low      |
+| D46 | A visible shadow can be lost when its edited text frame is collapsed on import                                                                                     | packages/svg/src/framedText.ts:34 (framedTextParts)                                              |    16 |      0 |     1 | medium   |
+| D47 | An RTL leading dx is discarded when no font can measure the run                                                                                                    | packages/svg/src/glyphShifts.ts:169 (placeRun)                                                   |    16 |      0 |     1 | medium   |
+| D48 | An explicitly endian-tagged UTF-16 SVG without a BOM is decoded as UTF-8                                                                                           | packages/svg/src/fileText.ts:19 (encodingOf)                                                     |    16 |      0 |     3 | low      |
+| D49 | Laid-out SVG text drops the visible hyphen at a discretionary break                                                                                                | packages/svg/src/laidLines.ts:49 (rangeXml)                                                      |    16 |      0 |     2 | medium   |
+| D50 | Linear RGB gradients are exported so that SVG viewers show an sRGB midpoint                                                                                        | packages/svg/src/gradients.ts:23 (rampAttrs)                                                     |    16 |      0 |     2 | medium   |
+| D51 | Deduplicating supplied painters by ID can remove a painter that would claim another node                                                                           | packages/svg/src/givenPainters.ts:19 (withGivenPainters)                                         |    16 |      0 |     1 | low      |
+| D52 | Export calls a pose composition method without its receiver, losing `this`                                                                                         | packages/svg/src/fromKit.ts:111 (svgNodesFromKit)                                                |    16 |      0 |     1 | medium   |
+| D53 | A gradient's href can resolve to a non-gradient element such as a rectangle and take coordinates from it                                                           | packages/svg/src/gradientChain.ts:14 (hrefTarget)                                                |    17 |      0 |     3 | low      |
+| D54 | An edited group-box path is collapsed into the group even when it has its own opacity                                                                              | packages/svg/src/groupBox.ts:32 (groupBoxParts)                                                  |    17 |      0 |     1 | medium   |
+| D55 | An edited stroke on a framed text's background path can be silently discarded on import                                                                            | packages/svg/src/framedText.ts:45 (framedTextParts)                                              |    17 |      0 |     2 | medium   |
+| D56 | A rotated painted group loses its box rotation in a plain SVG round trip                                                                                           | packages/svg/src/groupBox.ts:34 (groupBoxParts)                                                  |    17 |      0 |     1 | medium   |
+| D57 | Exporting symmetry copies repeats the original nodes' XML IDs, producing duplicate IDs                                                                             | packages/svg/src/fromKit.ts:201 (svgNodesFromKit)                                                |    17 |      0 |     3 | medium   |
+| D58 | Exported even-odd marker drawings lose their fill rule, so their holes are filled                                                                                  | packages/svg/src/markerDefs.ts:129 (markerDefXml)                                                |    17 |      0 |     2 | medium   |
+| D59 | Horizontal glyph shifts are applied to the wrong visual side inside left-to-right mixed-direction text                                                             | packages/svg/src/glyphShifts.ts:168 (placeRun)                                                   |    17 |      0 |     2 | medium   |
+| D60 | Inline auto width or height on the SVG root fails to override its presentation dimensions                                                                          | packages/svg/src/lengths.ts:105 (outerSide)                                                      |    17 |      0 |     3 | medium   |
+| D61 | Framed text recognition silently drops metadata attached to its parts                                                                                              | packages/svg/src/framedText.ts:50 (isPlainPart)                                                  |    18 |      0 |     1 | medium   |
+| D62 | A painted group's background path loses its edited geometry when collapsed into the group on import                                                                | packages/svg/src/groupBox.ts:29 (groupBoxParts)                                                  |    18 |      0 |     1 | medium   |
+| D63 | Text padding without paint or clipping loses the editable outer box on export                                                                                      | packages/svg/src/kitLeaf.ts:119 (svgLeafFromKit)                                                 |    18 |      0 |     1 | medium   |
+| D64 | Marker clipping discards strokes that intersect the viewport because it tests an undersized ink box                                                                | packages/svg/src/markerViewport.ts:72 (partsWithin)                                              |    18 |      0 |     1 | low      |
+| D65 | SVG export loses justification at Ethiopic word separators                                                                                                         | packages/svg/src/laidLines.ts:40 (wordStarts)                                                    |    18 |      0 |     1 | low      |
+| D66 | Root media queries and percentage lengths use different viewport widths                                                                                            | packages/svg/src/lengths.ts:44 (viewportFrom)                                                    |    18 |      0 |     1 | medium   |

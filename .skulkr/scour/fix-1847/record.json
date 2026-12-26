@@ -1,0 +1,321 @@
+{
+ "run": 1847,
+ "areas": [
+  {
+   "area": "routing.keymaps",
+   "ledgerCommit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+   "size": 19,
+   "batches": [
+    {
+     "n": 1,
+     "on": "83bd5d46953ae489b727ace9aea4310964fdd32e",
+     "defects": [
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/keymaps/captureGesture.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/keymaps/capturePointer.ts",
+        "packages/routing/src/keymaps/captureGesture.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/keymaps/capturePresses.ts",
+        "packages/routing/src/keymaps/captureGesture.test.ts",
+        "packages/routing/src/keymaps/capturePointer.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/keymaps/capturePresses.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/keymaps/capturePointer.ts",
+        "packages/routing/src/keymaps/captureGesture.ts",
+        "docs/guide/content/reference/05-input/11-keymaps.md",
+        "packages/routing/src/keymaps/capturePresses.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": true,
+       "files": [
+        "packages/routing/src/keymaps/capturePointer.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/keymaps/capturePresses.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/keymaps/capturePresses.ts",
+        "packages/routing/src/interactions/dispatcher/channels/nativeMenus.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/keymaps/createKeymapContribution.ts",
+        "docs/guide/content/reference/05-input/11-keymaps.md",
+        "packages/routing/src/interactions/dispatcher/keymapRoute.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/keymaps/keymapStack.ts",
+        "packages/routing/src/keymaps/useOpenKeymap.ts",
+        "packages/routing/src/keymaps/createKeymapContribution.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/keymaps/guardRepeats.ts",
+        "packages/routing/src/keymaps/captureGesture.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/keymaps/guardRepeats.ts",
+        "packages/routing/src/keymaps/captureGesture.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/keymaps/keymapStack.test.ts",
+        "packages/routing/src/keymaps/keymapStack.pbt.test.ts",
+        "packages/routing/src/keymaps/keymapStack.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/keymaps/keymapStack.ts",
+        "packages/routing/src/keymaps/keymapStack.test.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] (scour): fixed 8c089e3d52 (guided)",
+       "sha": "8c089e3d52"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] (scour): fixed ec9ceeaf5c (guided)",
+       "sha": "ec9ceeaf5c"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] (scour): fixed 368109c9d2 (guided)",
+       "sha": "368109c9d2"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] (scour): fixed 368109c9d2 (guided)",
+       "sha": "368109c9d2"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] (scour): fixed 6a769eb0ba (guided)",
+       "sha": "6a769eb0ba"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] (scour): fixed fda155e4fd (guided)",
+       "sha": "fda155e4fd"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] (scour): fixed ac81a83def (guided)",
+       "sha": "ac81a83def"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] (scour): fixed ac81a83def (guided)",
+       "sha": "ac81a83def"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] (scour): fixed db2be03f34 (guided)",
+       "sha": "db2be03f34"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] (scour): fixed bccbbf5f16 (guided)",
+       "sha": "bccbbf5f16"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] (scour): fixed 6447011283 (guided)",
+       "sha": "6447011283"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] (scour): fixed 6447011283 (guided)",
+       "sha": "6447011283"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] (scour): fixed 205ba75c80 (guided)",
+       "sha": "205ba75c80"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] (scour): fixed 20d17534c3 (guided)",
+       "sha": "20d17534c3"
+      }
+     ],
+     "commits": 11,
+     "branch": "scour1847-routing.keymaps-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 5.788172600000001,
+     "minutes": 14.008333333333333,
+     "guided": true
+    },
+    {
+     "n": 2,
+     "on": "db2be03f34d6d8a17277211f1e15c6d1fd286e9c",
+     "defects": [
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/keymaps/describeKeymap.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": true,
+       "files": [
+        "packages/routing/src/interactions/actions/actionShortcuts.ts",
+        "packages/routing/src/keymaps/describeKeymap.test.ts",
+        "packages/routing/src/keymaps/describeKeymap.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/routing/src/keymaps/describeKeymap.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": true,
+       "files": [
+        "packages/routing/src/keymaps/reservedEscape.ts",
+        "packages/routing/src/keymaps/describeKeymap.test.ts",
+        "packages/routing/src/keymaps/describeKeymap.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": true,
+       "files": [
+        "packages/routing/src/keymaps/reservedEscape.ts",
+        "packages/routing/src/keymaps/describeKeymap.test.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] (scour): fixed a0e31aa924 (guided)",
+       "sha": "a0e31aa924"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] (scour): fixed a2d7aa370c (guided)",
+       "sha": "a2d7aa370c"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] (scour): fixed 833fd768d3 (guided)",
+       "sha": "833fd768d3"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] (scour): fixed b328cdd0c8 (guided)",
+       "sha": "b328cdd0c8"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] (scour): fixed b328cdd0c8 (guided)",
+       "sha": "b328cdd0c8"
+      }
+     ],
+     "commits": 6,
+     "branch": "scour1847-routing.keymaps-b2",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 178.58391666666665,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "83bd5d46953ae489b727ace9aea4310964fdd32e",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 2,
+  "at": "2026-12-26T00:31:49.211Z"
+ },
+ "started": "2026-12-26T00:17:48.366Z",
+ "finished": "2026-12-26T00:59:17.000Z",
+ "landing": "main merged 0c6c7fcf93 by hand",
+ "landedAt": "2026-12-26T00:59:17.000Z"
+}

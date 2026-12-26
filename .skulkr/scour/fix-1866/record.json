@@ -1,0 +1,307 @@
+{
+ "run": 1866,
+ "areas": [
+  {
+   "area": "font.outline.parser",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 19,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b1818fbedcea84a086914ade9cf2a8703f2369aa",
+     "defects": [
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/opentypeParser.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/parsedFont.test.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/cffCheck.ts",
+        "packages/font/src/outline/variableInstance.test.ts",
+        "packages/font/src/outline/opentypeParser.ts",
+        "packages/font/package.json"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/variableInstance.test.ts",
+        "packages/font/src/outline/opentypeParser.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/variableInstance.test.ts",
+        "packages/font/src/outline/opentypeParser.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/variableInstance.test.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/opentypeParser.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/opentypeParser.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/localFonts.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/localFonts.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/localFonts.test.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/localFonts.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/localFonts.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/localFonts.test.ts",
+        "packages/font/src/outline/localFonts.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/localFonts.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] (scour): fixed 16fef53461 (guided)",
+       "sha": "16fef53461"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] (scour): fixed bcaa308154 (guided)",
+       "sha": "bcaa308154"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] (scour): fixed bcaa308154 (guided)",
+       "sha": "bcaa308154"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] (scour): fixed bcaa308154 (guided)",
+       "sha": "bcaa308154"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] (scour): fixed bcaa308154 (guided)",
+       "sha": "bcaa308154"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] (scour): fixed bcaa308154 (guided)",
+       "sha": "bcaa308154"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] (scour): fixed bcaa308154 (guided)",
+       "sha": "bcaa308154"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] (scour): fixed fbef9fdeac (guided)",
+       "sha": "fbef9fdeac"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] (scour): fixed 28362ace12 (guided)",
+       "sha": "28362ace12"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] (scour): fixed 28362ace12 (guided)",
+       "sha": "28362ace12"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] (scour): fixed bf0e132cd5 (guided)",
+       "sha": "bf0e132cd5"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] (scour): fixed 28362ace12 (guided)",
+       "sha": "28362ace12"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] (scour): fixed e17e4e3fcf (guided)",
+       "sha": "e17e4e3fcf"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] (scour): fixed 9512c93b76 (guided)",
+       "sha": "9512c93b76"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] (scour): fixed 9512c93b76 (guided)",
+       "sha": "9512c93b76"
+      }
+     ],
+     "commits": 7,
+     "branch": "scour1866-font.outline.parser-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": 5.941124200000001,
+     "minutes": 19.164633333333335,
+     "guided": true
+    },
+    {
+     "n": 2,
+     "on": "bcaa30815476db14faf0cf5e03b54032487ae3da",
+     "defects": [
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/nameTable.ts",
+        "packages/font/src/outline/namedFace.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/namedFace.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/nameTable.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/font/src/outline/nameTable.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] (scour): fixed 259a9a8018 (guided)",
+       "sha": "259a9a8018"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] (scour): fixed 259a9a8018 (guided)",
+       "sha": "259a9a8018"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] (scour): fixed 259a9a8018 (guided)",
+       "sha": "259a9a8018"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed 259a9a8018 (guided)",
+       "sha": "259a9a8018"
+      }
+     ],
+     "commits": 6,
+     "branch": "scour1866-font.outline.parser-b2",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 91.5105,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "b1818fbedcea84a086914ade9cf2a8703f2369aa",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 2,
+  "at": "2026-12-26T01:58:56.989Z"
+ },
+ "started": "2026-12-26T01:39:46.968Z",
+ "finished": "2026-12-26T02:31:58.000Z",
+ "landing": "main merged 35c693590d by hand",
+ "landedAt": "2026-12-26T02:31:58.000Z"
+}

@@ -1,11 +1,11 @@
 # font.outline.parser: saturation
 
-Repeated blind reviews of the area `font.outline.parser` (4 files, 472 lines) at the frozen commit
+Repeated blind reviews of the area `font.outline.parser` (5 files, 472 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `claude`, `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.21. `skulkr scour report font.outline.parser` rewrites this file from the ledger.
+Not stopped yet. The next defect should cost about $0.23. `skulkr scour report font.outline.parser` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -32,6 +32,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  15 | codex  |        5 |   1 |       24 |  10 |   7 |       30.7 |    6.7 |    18.9% | $0.32 |    $0.28 |     1.2 |
 |  16 | codex  |        3 |   1 |       25 |  10 |   8 |       30.9 |    5.9 |    17.7% | $0.31 |    $0.28 |     1.3 |
 |  17 | codex  |        5 |   2 |       27 |  11 |   8 |       34.1 |    7.1 |    18.0% | $0.31 |    $0.27 |     1.2 |
+|  18 | codex  |        9 |   9 |       36 |  20 |   8 |       59.6 |   23.6 |    29.4% | $0.48 |    $0.22 |     2.6 |
+|  19 | codex  |       10 |   4 |       40 |  18 |  14 |       51.0 |   11.0 |    22.1% | $0.53 |    $0.21 |     3.1 |
+|  20 | codex  |       10 |   2 |       42 |  18 |  10 |       57.4 |   15.4 |    20.0% | $0.51 |    $0.21 |     2.5 |
+|  21 | codex  |        6 |   3 |       45 |  21 |  10 |       66.0 |   21.0 |    22.0% | $0.38 |    $0.21 |     1.8 |
+|  22 | codex  |        6 |   1 |       46 |  22 |   9 |       71.7 |   25.7 |    21.8% | $0.46 |    $0.21 |     2.5 |
 
 ## Estimates
 
@@ -40,9 +45,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         6 |       11 |       14.5 |    3.5 |    17.5% |       – |
-| all sources    | Chao2     |        23 |       28 |       17.0 |   71.0 |    71.7% |       – |
-| claude × codex | Chapman   |         – |       27 |       99.0 |   72.0 |        – |       1 |
+| all sources    | Chao2     |        28 |       47 |       22.0 |  147.0 |    75.8% |       – |
+| claude × codex | Chapman   |         – |       46 |      194.0 |  148.0 |        – |       1 |
 
 ## Defects
 
@@ -78,3 +82,22 @@ Each source's column counts the occasions that found the defect.
 | D26 | Local family filtering misses some CSS caseless matches, so a family whose name differs only by such a case folding is not matched                                     | packages/font/src/outline/localFonts.ts:161 (spellingsOf)                                                              |    16 |      0 |     1 | low      |
 | D27 | Missing-face errors omit accepted macOS instance aliases from the names they list                                                                                      | packages/font/src/outline/namedFace.ts:123 (noFaceNamed)                                                               |    17 |      0 |     1 | low      |
 | D28 | A CFF2 default face loses embedding when it is selected by its instance alias                                                                                          | packages/font/src/outline/opentypeParser.ts:125 (createOutlineFace)                                                    |    17 |      0 |     1 | low      |
+| D29 | An Extra Light face abbreviated XLight is registered at Light weight                                                                                                   | packages/font/src/outline/localFonts.ts:95 (weightOf)                                                                  |    18 |      0 |     2 | medium   |
+| D30 | A fresh machine-font request shares an outline registration that already failed                                                                                        | packages/font/src/outline/localFonts.ts:262 (registerLocalFontOutlines)                                                |    18 |      0 |     5 | medium   |
+| D31 | English language tags in format 1 name tables do not help resolve a named instance                                                                                     | packages/font/src/outline/namedFace.ts:51 (nameRank)                                                                   |    18 |      0 |     5 | low      |
+| D32 | Name records with strings pointing into the record headers are accepted                                                                                                | packages/font/src/outline/nameTable.ts:25 (nameRecords)                                                                |    18 |      0 |     5 | low      |
+| D33 | Named CFF2 outlines use a 1000-unit em even when the font declares another scale                                                                                       | packages/font/src/outline/opentypeParser.ts:207 (instancePath)                                                         |    18 |      0 |     3 | medium   |
+| D34 | CFF2 outlines omit avar 2 cross-axis corrections that their advances use                                                                                               | packages/font/src/outline/opentypeParser.ts:207 (instancePath)                                                         |    18 |      0 |     4 | low      |
+| D35 | A CFF2 axis at its default can activate maximum-axis deltas in another named instance                                                                                  | packages/font/src/outline/opentypeParser.ts:207 (instancePath)                                                         |    18 |      0 |     1 | low      |
+| D36 | A pre-parsed CFF2 font can draw its currently selected instance as the stored default                                                                                  | packages/font/src/outline/opentypeParser.ts:155 (createOutlineFace)                                                    |    18 |      0 |     3 | medium   |
+| D37 | A CFF2 face without an outline variation store loads but cannot draw glyphs                                                                                            | packages/font/src/outline/opentypeParser.ts:155 (createOutlineFace)                                                    |    18 |      0 |     3 | medium   |
+| D38 | The kept count includes a variant removed before registration finishes                                                                                                 | packages/font/src/outline/localFonts.ts:258 (registerLocalFontOutlines)                                                |    19 |      0 |     1 | low      |
+| D39 | Drawing a CFF glyph can change its reported advance                                                                                                                    | packages/font/src/outline/opentypeParser.ts:169 (advanceWidthOf)                                                       |    19 |      0 |     1 | low      |
+| D40 | A fresh local-font query can keep drawing an older installed face                                                                                                      | packages/font/src/outline/localFonts.ts:262 (registerLocalFontOutlines)                                                |    19 |      0 |     1 | low      |
+| D41 | Named instance outlines ignore required glyph substitutions at their axis coordinates                                                                                  | packages/font/src/outline/opentypeParser.ts:125 (createOutlineFace)                                                    |    19 |      0 |     1 | medium   |
+| D42 | Enumeration order can make an oblique face win the italic slot over the family's true italic face                                                                      | packages/font/src/outline/localFonts.ts:193 (chooseFaces)                                                              |    20 |      0 |     1 | medium   |
+| D43 | CFF2 contours can keep using a prior variation region after a vsindex operator switches variation data                                                                 | packages/font/src/outline/opentypeParser.ts:207 (instancePath)                                                         |    20 |      0 |     1 | low      |
+| D44 | Localized bold and italic style names are not recognized, so those faces are registered in the family's regular upright slot                                           | packages/font/src/outline/localFonts.ts:89 (parseFontStyle)                                                            |    21 |      0 |     1 | low      |
+| D45 | Named instance lookup can exhaust its budget decoding the same shared name strings repeatedly                                                                          | packages/font/src/outline/namedFace.ts:69 (namesIn)                                                                    |    21 |      0 |     1 | low      |
+| D46 | Macintosh instance names in non-Roman encodings are decoded as Latin-1, giving wrong names                                                                             | packages/font/src/outline/namedFace.ts:72 (namesIn)                                                                    |    21 |      0 |     1 | low      |
+| D47 | Heavy and Black style words map to the same weight, so Avenir's Heavy and Black faces compete for one outline slot and one is lost                                     | packages/font/src/outline/localFonts.ts:62 (WEIGHT_WORDS)                                                              |    22 |      0 |     1 | medium   |

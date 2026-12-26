@@ -5,7 +5,7 @@ Repeated blind reviews of the area `apps.devtools-extension` (28 files, 1303 lin
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Stopped: D3 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.18. `skulkr scour report apps.devtools-extension` rewrites this file from the ledger.
+Not stopped yet. The next defect should cost about $0.18. `skulkr scour report apps.devtools-extension` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -31,7 +31,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       19 |       27.1 |    8.1 |    17.5% |       – |
 | all sources | Chao2     |         8 |       21 |        8.0 |   10.9 |    19.5% |       – |
 
 ## Defects

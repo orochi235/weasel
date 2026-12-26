@@ -4,6 +4,7 @@
  "files": [
   "packages/forge/src/shell/cssVars/CssVarsPanel.tsx",
   "packages/forge/src/shell/cssVars/SectionJump.tsx",
+  "packages/forge/src/shell/cssVars/changedOverrides.ts",
   "packages/forge/src/shell/cssVars/cssVars.css",
   "packages/forge/src/shell/cssVars/cssVarsChrome.ts",
   "packages/forge/src/shell/cssVars/overrides.ts",
@@ -11,6 +12,8 @@
   "packages/forge/src/shell/cssVars/saveScales.ts",
   "packages/forge/src/shell/cssVars/saveTokens.ts",
   "packages/forge/src/shell/cssVars/themeScales.ts",
+  "packages/forge/src/shell/cssVars/trialTheme.ts",
+  "packages/forge/src/shell/cssVars/useListedTokens.ts",
   "packages/forge/src/shell/cssVars/useStoryTokens.ts",
   "packages/forge/src/shell/cssVars/useThemeSave.ts",
   "packages/forge/src/shell/cssVars/useThemeTokens.ts",
@@ -183,6 +186,66 @@
    "at": "2026-12-22T20:41:28.365Z",
    "matcher": "claude-opus-5-6",
    "findings": 7
+  },
+  {
+   "n": 16,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/16-claude.md",
+   "costUsd": 3.7694406000000003,
+   "minutes": 5.3810166666666674,
+   "at": "2026-12-25T23:36:37.381Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 17,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/17-claude.md",
+   "costUsd": 2.7878046,
+   "minutes": 4.470383333333333,
+   "at": "2026-12-25T23:41:08.742Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 18,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/18-claude.md",
+   "costUsd": 2.8560725999999996,
+   "minutes": 5.302566666666667,
+   "at": "2026-12-25T23:46:31.256Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 19,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/19-claude.md",
+   "costUsd": 3.5030082000000005,
+   "minutes": 5.122866666666667,
+   "at": "2026-12-25T23:51:49.666Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 20,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/20-claude.md",
+   "costUsd": 2.7627432,
+   "minutes": 4.631683333333333,
+   "at": "2026-12-25T23:56:43.146Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -980,6 +1043,371 @@
      15
     ]
    }
+  },
+  {
+   "id": "D36",
+   "claim": "A save writes an override the frame refused, so the theme gets a value the trial never showed and that can break tokens.css",
+   "where": "packages/forge/src/shell/cssVars/useThemeSave.ts:69 (editsIn)",
+   "severity": "medium",
+   "scenario": "Paste `#ff0000;` (with the semicolon, as copied from a stylesheet) into `--wzl-gray-50`. The frame's `createOverrides` drops it because `isSafeOverride` rejects any `;`, `{` or `}`, so the story keeps showing the theme's gray. The panel marks the token overridden and offers \"Save to theme\", and the save writes `\"value\": \"#ff0000;\"` into `weasel.json`. `cssValue` emits that text raw and `themes.ts` carries it as the token's value, so everything that parses the color fails. A half-typed `rgb(1, 2, 3` is saved too (each keystroke is a commit), and its open parenthesis swallows the declarations after it in the generated `tokens.css`. A typed `{accent}` shows nothing in the trial and is saved as an alias. The save should leave out, or refuse with a reason, any value the trial does not take; `editsIn` filters only empty values.",
+   "fix": [
+    "packages/forge/src/shell/cssVars/useThemeSave.ts",
+    "packages/forge/src/shell/cssVars/overrides.ts",
+    "packages/forge/src/frame/safeOverride.ts",
+    "packages/forge/src/shell/cssVars/saveTokens.ts"
+   ],
+   "size": "function",
+   "cause": "the frame and the save answer \"is this override in force\" differently",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "claude": [
+     16,
+     17,
+     18,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A saved font stack, curve, weight or number is written as raw text instead of the shape the definition stores",
+   "where": "packages/forge/src/shell/cssVars/saveTokens.ts:154 (writeEdit; also literal at line 72)",
+   "severity": "medium",
+   "scenario": "Edit `--wzl-ease-out-back` to `cubic-bezier(0.3, 1.5, 0.6, 1)`, or `--wzl-font-ui` to `Inter, sans-serif`, and save. The pin's array `[0.34, 1.56, 0.64, 1]` or font list becomes one string with `type: \"cubicBezier\"` or `\"fontFamily\"` still beside it. Likewise `--wzl-leading` 1.4 becomes `\"1.5\"` and `--wzl-font-weight-bold` 400 becomes `\"500\"`. `parseTokenValue` exists to put edited text \"back in the shape a definition stores\", and the theme editor uses it (plus a number conversion) on the same file. After a panel save, the definition, `THEME_SOURCES`, and a `toDtcg` export (which writes `$value` as is) hold strings where the type calls for an array or a number.",
+   "size": "function",
+   "cause": "edited text is stored without parsing it for the token's type",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "claude": [
+     16,
+     17,
+     18,
+     19,
+     20
+    ]
+   },
+   "fix": [
+    "packages/forge/src/shell/cssVars/saveTokens.ts",
+    "packages/forge/src/shell/cssVars/useThemeSave.ts"
+   ]
+  },
+  {
+   "id": "D38",
+   "claim": "Under a theme other than weasel, a token the frame has not reported shows weasel's value as if it were the trial's",
+   "where": "packages/forge/src/shell/cssVars/useThemeTokens.ts:18 (useThemeTokens)",
+   "severity": "medium",
+   "scenario": "Set the Theme global to win9x and open CSS Vars. Every listed token that the frame does not report, because no stylesheet or inline style references it with `var()` or because the first report has not arrived, is resolved from `weaselTheme`. The panel then shows weasel's radius, color or font size for a win9x trial, and until the report arrives `scalesFor` fits the scale's base and rule to weasel's steps. The hook's doc promises \"what the theme gives it under the trial's globals\". The panel knows `themeName` but passes only `globals`, and `ShellConfig.trialTheme` returns a name with no way to reach the theme's values.",
+   "fix": [
+    "packages/forge/src/shell/cssVars/useThemeTokens.ts",
+    "packages/forge/src/shell/cssVars/CssVarsPanel.tsx",
+    "packages/forge/src/config.ts",
+    "packages/forge/src/shell/cssVars/trialTheme.ts"
+   ],
+   "size": "design",
+   "cause": "fallback values hard-wired to the weasel theme",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "claude": [
+     16,
+     18,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "After a save, a token the frame does not report goes back to its old value in the panel",
+   "where": "packages/forge/src/shell/cssVars/useThemeTokens.ts:19 (useThemeTokens)",
+   "severity": "medium",
+   "scenario": "Edit a theme token that no stylesheet in the frame references and press Save to theme. The save clears the override, and the row falls back to `resolveTheme(weaselTheme, …)`, the module as this page loaded it, so it shows the value from before the edit beside \"Saved to themes/weasel.json.\" `useTrialTheme` handles the same situation by reading the definition the page last wrote (`noteGenerated`), so the scale's base shows the saved value while the token rows do not. They should agree until the page reloads.",
+   "fix": [
+    "packages/forge/src/shell/cssVars/useThemeTokens.ts",
+    "packages/forge/src/shell/cssVars/trialTheme.ts",
+    "packages/forge/src/shell/cssVars/CssVarsPanel.tsx"
+   ],
+   "size": "function",
+   "cause": "token fallback ignores the definition the page saved",
+   "confidence": "likely",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    20
+   ],
+   "sources": {
+    "claude": [
+     16,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Edits a save cannot place are left out silently, and the notice still says they were saved",
+   "where": "packages/forge/src/shell/cssVars/useThemeSave.ts:168 (useThemeSave, unsavable; editsIn at line 71)",
+   "severity": "low",
+   "scenario": "The Theme tab lists the manifest's hook tokens, such as `--wzl-bevel-raised`, which the definition does not hold, so `canSave` is false for them. Edit only that token on weasel: no Save button appears and nothing says why, because `unsavable` is true only when the theme has no definition at all. Edit it together with `--wzl-gray-50` and save: the notice reads \"Saved to themes/weasel.json.\" while the bevel edit was dropped from the save and stays an override. `SaveRow` is documented as showing the button \"or why it cannot be\"; it should say which edits have no place in the theme.",
+   "fix": [
+    "packages/forge/src/shell/cssVars/useThemeSave.ts",
+    "packages/forge/src/shell/cssVars/CssVarsPanel.tsx"
+   ],
+   "size": "function",
+   "cause": "a refused edit's reason is discarded",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "claude": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A save that fails after another trial is focused reports its failure nowhere",
+   "where": "packages/forge/src/shell/cssVars/useThemeSave.ts:134 (useThemeSave)",
+   "severity": "low",
+   "scenario": "Press Save to theme in trial A, then focus trial B before the dev server answers. `TrialVarsPanel` is keyed by trial, so A's panel unmounts, and its `notice` state goes with it. If the answer is a conflict, a refusal, or \"Saved … but the tokens were not regenerated\", `setNotice` runs on an unmounted component. Coming back to A shows the edits still pending with no message, though in the last case the file on disk has already changed. The panel deliberately lets a save finish on the trial it was made from (`settle` works after the unmount), so its outcome should be kept with that trial too.",
+   "fix": [
+    "packages/forge/src/shell/cssVars/useThemeSave.ts",
+    "packages/forge/src/shell/cssVars/CssVarsPanel.tsx"
+   ],
+   "size": "function",
+   "cause": "save outcome held in state that unmounts with the panel",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "claude": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A save that lands from another trial leaves the focused trial's panel on the old definition",
+   "where": "packages/forge/src/shell/cssVars/trialTheme.ts:54 (useTrialTheme)",
+   "severity": "low",
+   "scenario": "Edit the font base in trial A, press Save, and focus trial B while the save is in flight. When it lands, `noteGenerated` writes the module-level `generated` map and nothing tells B's mounted panel. `useTrialTheme` reads that map during render with no subscription, so B keeps showing the old font base, and its `theme.definition` stays the old one, until something unrelated renders the panel again.",
+   "fix": [
+    "packages/forge/src/shell/cssVars/trialTheme.ts"
+   ],
+   "size": "function",
+   "cause": "module state read in render without a subscription",
+   "confidence": "likely",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "claude": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A list written out in the definition counts as derived, so an edit pins over it or splits it by axis instead of replacing it",
+   "where": "packages/forge/src/shell/cssVars/saveTokens.ts:17 (derived)",
+   "severity": "low",
+   "scenario": "`TokenValue` allows a list, and `derived` returns true for any value that is neither a string nor a number. For `components: { 'panel-title-font': { value: ['Oswald', 'sans-serif'], type: 'fontFamily' } }`, an edit leaves the component as it was and adds a bare string pin over it, where the same component holding a string is replaced in place. For a list pin over a token whose rule underneath varies by mode, the edit turns the pin into `{ by: 'mode', dark: <new>, light: <old list> }`, so light mode keeps the old value; a string pin there is replaced for both modes. `applyTokenEdits` documents that a value the definition writes out is replaced. Only a list holding a `{reference}` is derived.",
+   "size": "line",
+   "cause": "list values missing from the written-out test",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    18
+   ],
+   "sources": {
+    "claude": [
+     16,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Switching a scale's rule away and back, then saving, changes the steps of densities the trial never showed",
+   "where": "packages/forge/src/shell/cssVars/saveScales.ts:180 (applyScaleEdits)",
+   "severity": "low",
+   "scenario": "At comfortable density, set the font scale's rule to `ratio`, then back to `each`, and save. The way back refits the factors to the rounded px on screen (`refitScale`), so 0.85 becomes about 0.8667 (13px / 15). The definition's kind is `factors` again, so the refusal for a base that differs by axis is skipped, and the refitted factors overwrite the plain list every density shares. Roomy's `sm` step then goes from round(18 × 0.85) = 15px to round(18 × 0.8667) = 16px, unshown and unmentioned. The function's comment says every other axis value keeps its own, and the refusal a few lines above exists to stop one density's rule edit from changing the others. Any factor, ratio, or step edit to a scale whose base branches by axis takes the same path.",
+   "fix": [
+    "packages/forge/src/shell/cssVars/saveScales.ts"
+   ],
+   "size": "function",
+   "cause": "the check for a base that branches by axis runs only when the rule's kind changes",
+   "confidence": "likely",
+   "recurs": "D32",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "claude": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A `mode` global the theme does not offer is taken as the OS scheme, so a save writes into a mode the trial is not known to show",
+   "where": "packages/forge/src/shell/cssVars/useTrialSelection.ts:16 (useTrialSelection)",
+   "severity": "low",
+   "scenario": "a workshop whose `mode` global offers `sepia` or `oled` beside light and dark, with the trial on `sepia`. `selectionFor` leaves the axis out, as its comment says it must, because which value it resolved to is not known. The hook then resolves `'auto'` for anything that is not a preference and puts `{ mode: osMode }` back in. The panel shows the OS mode's values, and editing `--wzl-surface` and saving writes the `dark` or `light` branch, according to the OS, instead of being held back as \"which mode this trial shows is not known\". Only a real preference (`auto`) should follow the OS.",
+   "size": "line",
+   "cause": "osMode is merged in without checking that the global is a color-mode preference",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "claude": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A scale edit the definition cannot take is offered for saving, and blocks every token edit saved with it",
+   "where": "packages/forge/src/shell/cssVars/useThemeSave.ts:66 (editsIn)",
+   "severity": "medium",
+   "scenario": "click `ratio` on the font scale, and also change `--wzl-danger`. Token edits with no place in the definition are screened out by `canSave`, but scale edits from `unsavedScales` are not screened, so `pending` is true though the font scale's rule change is always refused (its base differs by density). Save fails with \"Cannot save: scales.font-size has a base for each density…\", `applyEdits` returns before the token edits, and `--wzl-danger` cannot be saved until the scale edit is undone. With only the scale edit, the button is offered and can never succeed. `ThemeSave.pending` is documented as whether any edit has a place in the definition, and the hook's comment says an edit without one stays the trial's own while the rest are saved.",
+   "fix": [
+    "packages/forge/src/shell/cssVars/useThemeSave.ts",
+    "packages/forge/src/shell/cssVars/saveScales.ts",
+    "packages/forge/src/shell/cssVars/themeScales.ts"
+   ],
+   "size": "function",
+   "cause": "canSave has no counterpart for scale edits, and applyScaleEdits is all or nothing",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18,
+    19,
+    20
+   ],
+   "sources": {
+    "claude": [
+     18,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A save's notice outlives what it was about",
+   "where": "packages/forge/src/shell/cssVars/useThemeSave.ts:131 (useThemeSave)",
+   "severity": "low",
+   "scenario": "a save fails with \"Cannot save: scales.font-size has a base for each density…\"; the user undoes that scale edit. Nothing clears `notice` except the next save, and with nothing left to save there is no Save button, so the error stays in the panel for as long as the trial is focused, about an edit that no longer exists. Likewise \"Saved to themes/weasel.json.\" stays beside an active Save button after a further unsaved edit, and beside \"This theme has no file to save to.\" once the trial moves to another theme.",
+   "size": "function",
+   "cause": "notice is not tied to the state or theme it was reported for",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "claude": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A commit made during a slider drag makes the drag's preview permanent, so canceling the drag no longer puts it back",
+   "where": "packages/forge/src/shell/cssVars/varsHistory.ts:155 (commit), with `take` in usePreviews",
+   "severity": "medium",
+   "scenario": "Drag step A of a scale, which previews A at 20px, and while it is held commit an edit to B (a second finger on B's Reset). `written` builds B's state from `current()`, which includes A's preview, and `commit` takes the state from before the previews and lets go of it. Then press Escape. The slider previews its start, so `preview` records `before = current()`, which is A at 20px, and then calls `cancelPreview`, which emits that state. A stays at 20px although its drag was canceled. If the drag is released instead, undoing it goes back to the mid-drag value, not to where the drag began. `settle` handles the same overlap by rebasing the open preview; `commit` does not.",
+   "fix": [
+    "packages/forge/src/shell/cssVars/varsHistory.ts",
+    "packages/forge/src/shell/cssVars/useVarsEdits.ts"
+   ],
+   "size": "function",
+   "cause": "a commit absorbs and drops another gesture's open preview",
+   "confidence": "sure",
+   "recurs": "D23",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "claude": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Committing the value already in force adds an undo step that does nothing and drops the redo steps",
+   "where": "packages/forge/src/shell/cssVars/varsHistory.ts:145 (commit)",
+   "severity": "low",
+   "scenario": "Override `--wzl-radius-md` to 6px, make another edit and undo it, then retype `6` in the radius field and blur. The number field commits retyped text even when the amount is unchanged. `write` builds a state equal to the current one, and `commit` pushes a swap between two equal states. The redo step is lost, and the next Undo changes nothing visible. `settle` compares the two states with `deepEqual` before it records a step; `commit` does not.",
+   "size": "line",
+   "cause": "no equality check before recording a step",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "claude": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Resetting one step of an edited scale makes a save pin every other step instead of saving the scale",
+   "where": "packages/forge/src/shell/cssVars/useThemeSave.ts:66 (editsIn), with unsavedScales at packages/forge/src/shell/cssVars/themeScales.ts:165",
+   "severity": "medium",
+   "scenario": "change the font scale's base, which overrides all six steps, then reset `--wzl-font-size-xs` and save. `unsavedScales` leaves the scale out because one step has no override. `generated` is then empty, so the other five steps fall through to `tokens` and are written as five `pins.font-size-*`, though nobody edited them by hand. The seed and scale are unchanged, and those steps no longer follow the scale at that density, so later base edits in the definition do nothing to them. `unsavedScales` says such a scale \"is not saved\" and `ThemeEdits.tokens` is documented as tokens \"edited by hand\". The ruling in docs/unruled.md (scour fix 1273, D21) rejected writing generated values as pins because it detaches the step for good. Emptying one step's value does the same.",
+   "fix": [
+    "packages/forge/src/shell/cssVars/useThemeSave.ts",
+    "packages/forge/src/shell/cssVars/themeScales.ts"
+   ],
+   "size": "function",
+   "cause": "steps of an unsaved scale treated as hand edits",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "claude": [
+     20
+    ]
+   }
   }
  ],
  "lines": 1350,
@@ -991,9 +1419,45 @@
    "after": 9,
    "from": "e368628b3040756c18b348d5f430643e730b71cb",
    "to": "4df71516b1dc0a35b03c6d8a8f3e93b53cb25687"
+  },
+  {
+   "id": "D21",
+   "run": null,
+   "verdict": "fixed",
+   "after": 15,
+   "from": "1fe32b9661ca4f17df1c6a74c21972c0a6d8b2c4",
+   "to": "811097cb772428819d065cdb367824db3bc30d7e",
+   "changed": true
+  },
+  {
+   "id": "D24",
+   "run": null,
+   "verdict": "fixed",
+   "after": 15,
+   "from": "811097cb772428819d065cdb367824db3bc30d7e",
+   "to": "811097cb772428819d065cdb367824db3bc30d7e",
+   "changed": false
+  },
+  {
+   "id": "D36",
+   "run": null,
+   "verdict": "fixed",
+   "after": 20,
+   "from": "8bd3dd740f3897bf7772f9620d9c12eb1eb52cb9",
+   "to": "b304d05907f360836880c10dcb00bef01a53d6b1",
+   "changed": true
+  },
+  {
+   "id": "D37",
+   "run": null,
+   "verdict": "fixed",
+   "after": 20,
+   "from": "b304d05907f360836880c10dcb00bef01a53d6b1",
+   "to": "b304d05907f360836880c10dcb00bef01a53d6b1",
+   "changed": false
   }
  ],
- "reviewAt": "1fe32b9661ca4f17df1c6a74c21972c0a6d8b2c4",
+ "reviewAt": "b304d05907f360836880c10dcb00bef01a53d6b1",
  "fixMoves": [
   {
    "run": 644,
@@ -1009,6 +1473,13 @@
    "from": "799578004598d49b24ccc11bdebefee74bc6b74d",
    "to": "1fe32b9661ca4f17df1c6a74c21972c0a6d8b2c4",
    "kept": 1
+  },
+  {
+   "after": 15,
+   "from": "811097cb772428819d065cdb367824db3bc30d7e",
+   "to": "8bd3dd740f3897bf7772f9620d9c12eb1eb52cb9",
+   "kept": 0.996,
+   "gained": 3
   }
  ]
 }

@@ -5,11 +5,14 @@
   "packages/routing/src/keymaps/captureGesture.ts",
   "packages/routing/src/keymaps/captureKey.ts",
   "packages/routing/src/keymaps/capturePointer.ts",
+  "packages/routing/src/keymaps/capturePresses.ts",
   "packages/routing/src/keymaps/captureSpec.ts",
   "packages/routing/src/keymaps/createKeymapContribution.ts",
   "packages/routing/src/keymaps/describeKeymap.ts",
+  "packages/routing/src/keymaps/guardRepeats.ts",
   "packages/routing/src/keymaps/index.ts",
   "packages/routing/src/keymaps/keymapStack.ts",
+  "packages/routing/src/keymaps/reservedEscape.ts",
   "packages/routing/src/keymaps/useInnermostKeymap.ts",
   "packages/routing/src/keymaps/useOpenKeymap.ts"
  ],
@@ -155,6 +158,66 @@
    "costUsd": 0.331318,
    "minutes": 1.4714,
    "at": "2026-12-22T21:11:45.341Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 14,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/14-claude.md",
+   "costUsd": 2.7008720000000004,
+   "minutes": 3.7912999999999997,
+   "at": "2026-12-25T23:47:03.938Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 15,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/15-claude.md",
+   "costUsd": 2.1667284,
+   "minutes": 3.7188833333333333,
+   "at": "2026-12-25T23:50:49.224Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 16,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/16-claude.md",
+   "costUsd": 2.0138506,
+   "minutes": 3.737216666666667,
+   "at": "2026-12-25T23:54:46.034Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 17,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/17-claude.md",
+   "costUsd": 1.9778738000000002,
+   "minutes": 3.345533333333333,
+   "at": "2026-12-25T23:58:24.558Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 18,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/18-claude.md",
+   "costUsd": 2.2647968,
+   "minutes": 3.42155,
+   "at": "2026-12-26T00:02:02.430Z",
    "matcher": "claude-opus-5-6",
    "findings": 9
   }
@@ -1045,6 +1108,499 @@
      13
     ]
    }
+  },
+  {
+   "id": "D40",
+   "claim": "A cascading key that opens another keymap leaves the cascaded keymap open beneath it",
+   "where": "packages/routing/src/keymaps/keymapStack.ts:176 (settle)",
+   "severity": "medium",
+   "scenario": "Keymap A is open, tapped, with `unbound: 'cascade'`. The user presses B's leader (say Alt+L), which A does not bind. `routeThroughKeymap` calls `cascaded()`, which queues `settle`, then the `none` pass runs B's leader and pushes B in the same input. When `settle` runs it finds a level opened by this input and returns early, so A is never closed. The stack is `[A, B]`; Escape on B brings A back as the live keymap, and its hint, overlay and bindings return. `KeymapUnbound` says `'cascade'` \"closes the keymap and dispatches it as if none were\", so the stack should be `[B]`. The exemption is right only for a level opened by A's own binding (`inputSeen`). A pointer stroke that went past A and opened B takes the same path through `inputSeen`.",
+   "fix": [
+    "packages/routing/src/keymaps/keymapStack.test.ts",
+    "packages/routing/src/keymaps/keymapStack.pbt.test.ts",
+    "packages/routing/src/keymaps/keymapStack.ts"
+   ],
+   "size": "function",
+   "cause": "exemption for levels the input opened also spares the tapped levels beneath a cascade",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16
+   ],
+   "sources": {
+    "claude": [
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "On a Mac, a Ctrl-drag or Ctrl-click settles as a context menu at the press",
+   "where": "packages/routing/src/keymaps/capturePointer.ts:126 (capturePointer, `menu`)",
+   "severity": "medium",
+   "scenario": "`captureGesture(el)` with its default kinds, on macOS. The user holds Ctrl and drags with the primary button. macOS raises the native `contextmenu` at the press; `nativeMenus.take` claims menus only for secondary presses, so it reaches `on.menu`, which settles at once as `{ kind: 'contextMenu', mods: { ctrl: true } }` before the pointer has moved. A Ctrl-drag can never be captured while `contextMenu` is among the kinds. The dispatcher does keep that press and opens a drag on it once it travels, and capture itself already holds back the same press-time menu for a secondary button so that a secondary drag can be captured. The menu of a primary press still held should wait for its release or its travel in the same way.",
+   "fix": [
+    "packages/routing/src/keymaps/capturePresses.ts",
+    "packages/routing/src/keymaps/captureGesture.test.ts",
+    "packages/routing/src/keymaps/capturePointer.ts"
+   ],
+   "size": "function",
+   "cause": "press-time menu deferred for secondary presses only",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16
+   ],
+   "sources": {
+    "claude": [
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "withoutPlainEscape ignores a spec's `code`, so an Escape chip is listed or a working key is dropped",
+   "where": "packages/routing/src/keymaps/reservedEscape.ts:15 (withoutPlainEscape)",
+   "severity": "medium",
+   "scenario": "Binding overrides may be specs with a `code`. (1) Override `{ kind: 'key', key: 'q', code: 'Escape' }`: `takesPlainEscape` is true by `code`, but only `key` is filtered, so the result still carries `code: 'Escape'`. `keymapShortcuts` and `keymapActionShortcuts` then draw a `Loupe ▸ Esc` chip, through `keySpecShortcuts` reading `code`, for a key that only closes the keymap. (2) Override `{ kind: 'key', key: 'Escape', code: 'KeyQ' }`: filtering leaves no `key`, so it returns `null` and the binding vanishes from the hint and the menus, though pressing the Q key matches by `code` and runs it.",
+   "fix": [
+    "packages/routing/src/keymaps/reservedEscape.ts",
+    "packages/routing/src/keymaps/describeKeymap.test.ts",
+    "packages/routing/src/keymaps/describeKeymap.ts"
+   ],
+   "size": "function",
+   "cause": "`code` not filtered beside `key`",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "claude": [
+     14,
+     15,
+     16,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "An override of Escape with an optional modifier is hidden though its modified form runs",
+   "where": "packages/routing/src/keymaps/reservedEscape.ts:15 (withoutPlainEscape)",
+   "severity": "low",
+   "scenario": "A keymap binding is overridden with `{ kind: 'key', key: 'Escape', mods: { shift: 'optional' } }` (the route `keyDown(Escape?shift)`). Only the plain keystroke is reserved: `routeThroughKeymap` offers Shift+Escape to the keymap, and the binding runs. `withoutPlainEscape` removes the Escape key altogether and returns `null`, so `runnableBindings`, documented as \"the bindings that can run\", drops it and the hint, the menus and the forge key list show nothing. It should keep Escape with the modifier required.",
+   "fix": [
+    "packages/routing/src/keymaps/reservedEscape.ts",
+    "packages/routing/src/keymaps/describeKeymap.test.ts"
+   ],
+   "size": "function",
+   "cause": "strips the key instead of its unmodified form",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "claude": [
+     14,
+     15,
+     16,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "The keymap hint omits keys a binding names only by `code`, which the menu chips show",
+   "where": "packages/routing/src/keymaps/describeKeymap.ts:128 (perKeycap)",
+   "severity": "medium",
+   "scenario": "`perKeycap` expands `spec.key` alone, and `describeKeymap` takes only the first chip of each expansion. A keymap binding `{ kind: 'key', key: 'F13', code: ['F13', 'ShiftLeft'] }` gets one hint row, F13, while `keymapShortcuts` on the same definition gives two chips, F13 and Shift, since `keySpecShortcuts` adds the keycaps only `code` names. With `key: []` and `code: 'KeyX'`, which the types accept and the matcher fires on, the hint has no row at all while the menu shows X. Two lists of one keymap's keys disagree.",
+   "fix": [
+    "packages/routing/src/interactions/actions/actionShortcuts.ts",
+    "packages/routing/src/keymaps/describeKeymap.test.ts",
+    "packages/routing/src/keymaps/describeKeymap.ts"
+   ],
+   "size": "function",
+   "cause": "keycap expansion reads `key` and not `code`",
+   "confidence": "sure",
+   "recurs": "D24",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "claude": [
+     14,
+     15,
+     16,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "keymapShortcuts repeats a chip that keymapActionShortcuts gives once",
+   "where": "packages/routing/src/keymaps/describeKeymap.ts:215 (keymapShortcuts)",
+   "severity": "low",
+   "scenario": "A keymap binds one key to one action twice, for example `X` with `phase: 'initial'` and again with `phase: 'engaged'` and other params. `keymapShortcuts(def).get(id)` holds two identical `Loupe ▸ X` chips, so a menu row reads `Loupe ▸ X  Loupe ▸ X`. `keymapActionShortcuts`, documented as giving the keys \"as `keymapShortcuts` draws them\", goes through `bindingShortcuts`, which drops duplicates, and returns one.",
+   "size": "function",
+   "cause": "no dedupe on one of two paths",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "claude": [
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Capture takes the Enter that ends a Safari IME composition as the binding",
+   "where": "packages/routing/src/keymaps/captureGesture.ts:91 (captureGesture, keydown)",
+   "severity": "low",
+   "scenario": "`captureKey(window)` waits while a text field has focus and the user is composing Japanese in Safari. The Enter that confirms the composition arrives with `isComposing: false` and `keyCode: 229`. The guard tests only `isComposing` and `key === 'Process'`, so capture resolves to `{ kind: 'key', key: 'Enter' }`. The doc says a key an IME is composing is waited past, and the kit's own `imeKey` (`packages/ui-input/src/textCommit.ts:35`) tests `keyCode === 229` for exactly this event.",
+   "size": "line",
+   "cause": "`keyCode` 229 not read as composition",
+   "confidence": "likely",
+   "recurs": "D2",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "claude": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Capture of an element in another window never captures its pointer",
+   "where": "packages/routing/src/keymaps/capturePointer.ts:142 (capturePointer, pointerdown)",
+   "severity": "low",
+   "scenario": "`captureGesture(el)` where `el` lives in an iframe or a popout document. `target instanceof Element` tests this window's `Element`, so it is false for that element and `setPointerCapture` is skipped. The rest of the capture is built for such a target (`viewOf` listens at the element's own window). A drag released outside that window then delivers no `pointerup`, so the capture stays unsettled and the drag is dropped at the next move or press. The repo's `isElement` in `packages/gestures/src/ui/domNode.ts` is duck-typed for this reason.",
+   "size": "line",
+   "cause": "cross-realm `instanceof`",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "claude": [
+     14,
+     15,
+     16,
+     17,
+     18
+    ]
+   },
+   "fix": [
+    "packages/routing/src/keymaps/capturePointer.ts"
+   ]
+  },
+  {
+   "id": "D48",
+   "claim": "Capturing the ContextMenu key still lets its menu open on the page",
+   "where": "packages/routing/src/keymaps/guardRepeats.ts:24 (guardRepeats)",
+   "severity": "low",
+   "scenario": "`captureKey(el)` on Windows, and the user presses the ContextMenu key. The keydown is taken and the capture resolves to `{ key: 'ContextMenu' }`, but the browser raises that key's `contextmenu` event at its keyup. By then only the repeat guard is listening, and it handles `keydown`, `keyup` and `blur`, so the event reaches the page and the native menu, or a canvas's own context menu, opens over the binding editor. `captureGesture` documents that nothing else acts on what it takes.",
+   "fix": [
+    "packages/routing/src/keymaps/guardRepeats.ts",
+    "packages/routing/src/keymaps/captureGesture.ts"
+   ],
+   "size": "function",
+   "cause": "a key's trailing `contextmenu` not guarded as a press's is",
+   "confidence": "likely",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "claude": [
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "The hint of an open keymap keeps the bindings it had when it opened",
+   "where": "packages/routing/src/keymaps/createKeymapContribution.ts:68 (leader `run`)",
+   "severity": "low",
+   "scenario": "A keymap is held open, or opened with `{ hold: true }`, and the host rerenders with a new `KeymapDef` whose bindings changed. The dispatcher routes the entry's current bindings, but the stack level holds the array the leader pushed, and `useOpenKeymap` describes that. The hint goes on listing keys that no longer run and omits the new ones until the keymap is reopened. Overrides keyed by position (`loupe#0`) are applied to the old array as well, so a row can show another binding's override.",
+   "fix": [
+    "packages/routing/src/keymaps/keymapStack.ts",
+    "packages/routing/src/keymaps/useOpenKeymap.ts",
+    "packages/routing/src/keymaps/createKeymapContribution.ts"
+   ],
+   "size": "design",
+   "cause": "bindings snapshotted on push rather than read from the installed entry",
+   "confidence": "likely",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16,
+    18
+   ],
+   "sources": {
+    "claude": [
+     14,
+     16,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Escape closing a keymap does not count as input for the held keymaps beneath it, so they are not marked used",
+   "where": "packages/routing/src/keymaps/keymapStack.ts:195 (closeInnermost)",
+   "severity": "low",
+   "scenario": "hold leader A (level `a`, held, unused). Press a Ctrl or Cmd chord that is another keymap's leader: it goes past the open keymap by the `'none'` pass, which marks nothing used, and opens level `b` on top (a programmatic `trigger('keymap.b')` does the same). Press Escape: `closeInnermost` removes `b` and leaves `a` with `usedWhileHeld: false`. Release A: `release('key:…')` takes the unused branch and leaves `a` open as a tapped level, so the next plain key goes to a keymap the user has let go of. `swallowed`, `spent`, `inputSeen` and `cascaded` all count a keystroke against held levels; Escape alone does not, against `OpenKeymap.usedWhileHeld` (\"whether input arrived while the leader was held\").",
+   "fix": [
+    "packages/routing/src/keymaps/keymapStack.ts",
+    "packages/routing/src/keymaps/keymapStack.test.ts"
+   ],
+   "size": "function",
+   "cause": "closeInnermost skips markUsed for the levels left",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "claude": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "A `pointerDown` leader opens a keymap that its own press then closes or triggers",
+   "where": "packages/routing/src/keymaps/createKeymapContribution.ts:22 (KeymapDef.leader)",
+   "severity": "low",
+   "scenario": "`leader` is typed `GestureSpec`, so `leader: { kind: 'pointerDown' }` is accepted. The leader is an immediate action, which does not own the press, so the press opens the keymap in one raw input and its release dispatches a `click` in a later one. `routeThroughKeymap` treats that click as the next stroke: `inputSeen` closes the tapped level, so the keymap never stays open past the press; if the keymap binds `click`, the leader's own release runs that binding. A `hover` leader likewise reopens the keymap on every move. The field is described as \"the keystroke, or keystrokes, that open it\"; the type should refuse the kinds that cannot open one.",
+   "fix": [
+    "packages/routing/src/keymaps/createKeymapContribution.ts",
+    "docs/guide/content/reference/05-input/11-keymaps.md",
+    "packages/routing/src/interactions/dispatcher/keymapRoute.ts"
+   ],
+   "size": "design",
+   "cause": "leader type wider than the gestures that can open a keymap",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    18
+   ],
+   "sources": {
+    "claude": [
+     15,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A captured tap's click reaches the page when the browser names no pointer and rounds the click's position",
+   "where": "packages/routing/src/keymaps/capturePresses.ts:71 (releasedPresses.owns)",
+   "severity": "medium",
+   "scenario": "capture `click` on a touch screen in a browser whose `click` is a plain `MouseEvent` (Safari before clicks became pointer events). A tap's click arrives in a task after `pointerup`, so `m.now` is false and ownership rests on `m.x === e.clientX && m.y === e.clientY`. Touch `pointerup` coordinates are fractional and the click's are whole pixels, or moved onto the element tapped, so exact equality fails, `owns` answers false, and the click goes through to the page: tapping the binding editor's own button starts the capture again, or presses whatever is under it. `nativeMenus` answers the same question for a browser that names no pointer within `TAP_THRESHOLD_PX`; this should allow a tolerance too.",
+   "size": "line",
+   "cause": "exact comparison of fractional and rounded client coordinates",
+   "confidence": "likely",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    17,
+    18
+   ],
+   "sources": {
+    "claude": [
+     15,
+     17,
+     18
+    ]
+   },
+   "fix": [
+    "packages/routing/src/keymaps/capturePresses.ts"
+   ]
+  },
+  {
+   "id": "D53",
+   "claim": "The keyup of a captured key still reaches the page and acts on it",
+   "where": "packages/routing/src/keymaps/guardRepeats.ts:33 (onUp)",
+   "severity": "low",
+   "scenario": "`captureGesture` says what it takes is stopped \"so nothing else acts on it\", and it keeps taking the rest of a captured press, but for a key it takes only the keydown and its autorepeat. `onUp` ends the guard and lets the keyup through. (1) With the default kinds on Windows, the keyboard's menu key is captured as `{ kind: 'key', key: 'ContextMenu' }` at its keydown; the browser raises `contextmenu` at the keyup, after the capture has removed its listeners, so the native menu opens over the editor. (2) A page handler or a focused control that acts on keyup (Space on a control activated at keyup) runs on the very key just recorded, which can restart the capture.",
+   "fix": [
+    "packages/routing/src/keymaps/guardRepeats.ts",
+    "packages/routing/src/keymaps/captureGesture.ts"
+   ],
+   "size": "function",
+   "cause": "the guard covers autorepeat but not the key's release",
+   "confidence": "likely",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    18
+   ],
+   "sources": {
+    "claude": [
+     15,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "describeGesture names one modifier key twice when a spec asks for it as `mod` and by its own name",
+   "where": "packages/routing/src/keymaps/describeKeymap.ts:69 (modWords)",
+   "severity": "low",
+   "scenario": "`describeGesture({ kind: 'click', mods: { mod: true, ctrl: true } }, { platform: 'windows' })` gives `Ctrl-Ctrl-click`, and `{ mod: true, meta: true }` on macOS gives `Cmd-Cmd-click`. The matcher folds `mod` into the platform key's own field (`modRequirements`), so each spec asks for one key and should read `Ctrl-click` / `Cmd-click`. A key spec that falls to `keyWords` has the same problem: `{ key: '1', mods: { mod: true, ctrl: true } }` reads `Ctrl-Ctrl-1` off a Mac.",
+   "size": "function",
+   "cause": "`mod` not resolved to its physical key before listing modifiers",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17
+   ],
+   "sources": {
+    "claude": [
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A waiting capture blocks the page's own context menu when a right-click elsewhere soon follows one on the target",
+   "where": "packages/routing/src/keymaps/capturePresses.ts:121 (capturedPresses, window `pointerdown` listener)",
+   "severity": "low",
+   "scenario": "`captureGesture(el, { kinds: ['drag'] })` on macOS or Linux. The user right-clicks `el`: the menu comes while the press is held, so `nativeMenus` records the press as released at pointerup, still owed a menu. Within 500 ms they right-click another part of the page. The window `pointerdown` listener forgets the released mark, but nothing tells `menus` (its `pressed` runs only for presses the capture takes). The new press's `contextmenu` names the same mouse pointer id, so `menus.take(e)` returns true and the event is prevented and stopped: neither the page's menu nor the browser's opens. It belongs to a press the capture never took and should go to the page.",
+   "fix": [
+    "packages/routing/src/keymaps/capturePresses.ts",
+    "packages/routing/src/interactions/dispatcher/channels/nativeMenus.ts"
+   ],
+   "size": "function",
+   "cause": "a later press does not clear the released secondary press in `nativeMenus`",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "claude": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "A touch drag on an ordinary element is not captured, because the browser pans instead",
+   "where": "packages/routing/src/keymaps/capturePointer.ts:130 (capturePointer, `pointerdown` listener)",
+   "severity": "low",
+   "scenario": "`captureGesture(button, { kinds: ['click', 'drag'] })` on a phone or tablet, on a scrollable page; the user drags a finger on the button. `preventDefault` on `pointerdown` does not stop touch panning, only `touch-action` does, so the browser starts a scroll and sends `pointercancel`. `lost` cancels the press and the capture goes on waiting while the page scrolls. The drag asked for never resolves. Neither the function nor its docs set `touch-action` or tell the caller to.",
+   "fix": [
+    "packages/routing/src/keymaps/capturePointer.ts",
+    "packages/routing/src/keymaps/captureGesture.ts",
+    "docs/guide/content/reference/05-input/11-keymaps.md",
+    "packages/routing/src/keymaps/capturePresses.ts"
+   ],
+   "size": "function",
+   "cause": "touch panning is not turned off on the target",
+   "confidence": "likely",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17
+   ],
+   "sources": {
+    "claude": [
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "captureGesture has no long-press threshold, so it reads a touch hold differently from the dispatcher it promises to match",
+   "where": "packages/routing/src/keymaps/capturePointer.ts:122 (capturePointer), with packages/routing/src/keymaps/captureGesture.ts:11 (CaptureGestureOptions)",
+   "severity": "medium",
+   "scenario": "The host sets the `gestures.longPressMs` kit setting to 1000 and passes every threshold `captureGesture` accepts (`dragPx`, `doubleClickMs`, `doubleClickPx`). The user presses with a finger or pen for 700 ms and releases, with kinds `click` and `contextMenu`. The recognizer here is built without `longPressMs`, so it fires at the default `LONG_PRESS_MS` and the capture resolves `contextMenu`. The dispatcher (`channels/pointer.ts` passes `longPressMs` from the setting) reads the same press as a click. With a setting shorter than the default the error is reversed: a hold the canvas treats as a context menu is captured as a click. There is no option to correct it.",
+   "fix": [
+    "packages/routing/src/keymaps/capturePointer.ts",
+    "packages/routing/src/keymaps/captureGesture.ts"
+   ],
+   "size": "function",
+   "cause": "one of the recognizer's thresholds not threaded through the capture's options",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "claude": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A held press's native context menu reaches the page in a browser whose `contextmenu` event names no pointer",
+   "where": "packages/routing/src/keymaps/capturePresses.ts:151 (capturedPresses, the TRAILING listener)",
+   "severity": "medium",
+   "scenario": "a browser that sends `contextmenu` as a plain MouseEvent (the case `menuPointerOf` returns `undefined` for, Safari among them). `captureGesture(el, { kinds: ['click', 'drag'] })`, then a Ctrl-press on a Mac or a touch hold. The menu arrives while the press is held: `menus.take(e)` answers only for secondary presses, `on.menu` ignores it since `contextMenu` is not asked for, `named` is `undefined` so the `live.has(named)` arm is skipped, and `released.owns` finds no released press. The event is not taken, the native menu opens over the captured press, and the click or drag is usually lost. The same happens after Escape settles mid-press. With a browser that names the pointer, `live.has(named)` takes it. It should be taken in both; `nativeMenus.heldFor(e)` already finds the held press by position and is not asked.",
+   "fix": [
+    "packages/routing/src/keymaps/capturePresses.ts"
+   ],
+   "size": "line",
+   "cause": "held-press ownership is asked only by pointer id, never by position",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "claude": [
+     18
+    ]
+   }
   }
  ],
  "lines": 791,
@@ -1074,9 +1630,45 @@
    "from": "17680a465421069f957a5bd749a6cff835ca4507",
    "to": "17680a465421069f957a5bd749a6cff835ca4507",
    "changed": false
+  },
+  {
+   "id": "D42",
+   "run": null,
+   "verdict": "fixed",
+   "after": 18,
+   "from": "281258b13801be7a4074ba775dc7757cb0bf8d90",
+   "to": "b304d05907f360836880c10dcb00bef01a53d6b1",
+   "changed": true
+  },
+  {
+   "id": "D43",
+   "run": null,
+   "verdict": "fixed",
+   "after": 18,
+   "from": "b304d05907f360836880c10dcb00bef01a53d6b1",
+   "to": "b304d05907f360836880c10dcb00bef01a53d6b1",
+   "changed": false
+  },
+  {
+   "id": "D44",
+   "run": null,
+   "verdict": "fixed",
+   "after": 18,
+   "from": "b304d05907f360836880c10dcb00bef01a53d6b1",
+   "to": "b304d05907f360836880c10dcb00bef01a53d6b1",
+   "changed": false
+  },
+  {
+   "id": "D47",
+   "run": null,
+   "verdict": "fixed",
+   "after": 18,
+   "from": "b304d05907f360836880c10dcb00bef01a53d6b1",
+   "to": "b304d05907f360836880c10dcb00bef01a53d6b1",
+   "changed": false
   }
  ],
- "reviewAt": "17680a465421069f957a5bd749a6cff835ca4507",
+ "reviewAt": "b304d05907f360836880c10dcb00bef01a53d6b1",
  "fixMoves": [
   {
    "run": 135,
@@ -1092,6 +1684,13 @@
    "from": "d84d80fcfa589fb171ac235343e319211b7f07c1",
    "to": "ecd8e389daf3ef0dac8f015b5d7bcca8b3add006",
    "kept": 0.997
+  },
+  {
+   "after": 13,
+   "from": "17680a465421069f957a5bd749a6cff835ca4507",
+   "to": "281258b13801be7a4074ba775dc7757cb0bf8d90",
+   "kept": 0.989,
+   "gained": 3
   }
  ]
 }

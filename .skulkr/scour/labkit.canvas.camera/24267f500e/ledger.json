@@ -1062,7 +1062,7 @@
  },
  "lines": 994,
  "firstArea": "labkit.canvas_2",
- "reviewAt": "64bda595097a04c4dddc56cae2b7b5c6902b0f1e",
+ "reviewAt": "d6efe23d2bf9b8993bb4ca8988baff541bc71990",
  "fixMoves": [
   {
    "run": 352,
@@ -1079,6 +1079,26 @@
    "to": "64bda595097a04c4dddc56cae2b7b5c6902b0f1e",
    "kept": 0.943,
    "gained": 5
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D23",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "64bda595097a04c4dddc56cae2b7b5c6902b0f1e",
+   "to": "d6efe23d2bf9b8993bb4ca8988baff541bc71990",
+   "changed": true
+  },
+  {
+   "id": "D26",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "d6efe23d2bf9b8993bb4ca8988baff541bc71990",
+   "to": "d6efe23d2bf9b8993bb4ca8988baff541bc71990",
+   "changed": false
   }
  ]
 }

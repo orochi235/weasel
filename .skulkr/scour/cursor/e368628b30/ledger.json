@@ -316,6 +316,66 @@
    "at": "2026-12-24T15:18:30.674Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 29,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/29-codex.md",
+   "costUsd": 0.3907839,
+   "minutes": 1.9536166666666668,
+   "at": "2026-12-26T00:01:02.560Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 30,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/30-codex.md",
+   "costUsd": 0.36974640000000003,
+   "minutes": 1.8143166666666666,
+   "at": "2026-12-26T00:02:57.811Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 31,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/31-codex.md",
+   "costUsd": 0.38003849999999995,
+   "minutes": 1.7827333333333333,
+   "at": "2026-12-26T00:04:59.039Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 32,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/32-codex.md",
+   "costUsd": 0.3842179,
+   "minutes": 1.9705166666666667,
+   "at": "2026-12-26T00:07:07.278Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 33,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/33-codex.md",
+   "costUsd": 0.3847404,
+   "minutes": 2.3615166666666667,
+   "at": "2026-12-26T00:09:32.454Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
   }
  ],
  "defects": [
@@ -1555,10 +1615,271 @@
      28
     ]
    }
+  },
+  {
+   "id": "D54",
+   "claim": "A replacement element inherits the old element's CSS acceptance verdict",
+   "where": "packages/cursor/src/cursorSink.ts:170 (takes)",
+   "severity": "medium",
+   "scenario": "A host first supplies its own style adapter that rejects a custom cursor value, then replaces it with a DOM element that accepts the same value. The sink continues showing the fallback because it reuses the first adapter's negative verdict. In the opposite direction, a cached positive verdict can suppress a painted base even though the replacement refuses the CSS override.",
+   "fix": [
+    "packages/cursor/src/cursorSink.ts"
+   ],
+   "size": "function",
+   "cause": "verdict cache keyed by CSS string alone",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29,
+    30,
+    31,
+    32,
+    33
+   ],
+   "sources": {
+    "codex": [
+     29,
+     30,
+     31,
+     32,
+     33
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A CSS override can erase a newer painted-state override",
+   "where": "packages/cursor/src/cursorSink.ts:69 (clearOverride)",
+   "severity": "medium",
+   "scenario": "With no sink base, set a painted base on the state, then let the sink show a CSS override. Another owner calls `state.setOverride('none')` to keep the painted base hidden. When the sink clears its override, it restores its earlier null and the ring reappears. The sink's contract preserves an override written by other code in the meantime, including one using the same sentinel.",
+   "fix": [
+    "packages/cursor/src/paintedCursorState.ts"
+   ],
+   "size": "design",
+   "cause": "ownership inferred from equality of the shared sentinel",
+   "confidence": "sure",
+   "recurs": "D10",
+   "firstOccasion": 29,
+   "sightings": [
+    29,
+    31
+   ],
+   "sources": {
+    "codex": [
+     29,
+     31
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "CSS clamp() with a single open (none) bound is rejected as a fallback hotspot",
+   "where": "packages/cursor/src/cssMath.ts:73 (mathFunction)",
+   "severity": "low",
+   "scenario": "Bake a fallback such as `url(cursor.png) clamp(0, 5, none) 4, crosshair`. CSS lets `none` omit the upper bound, leaving a numeric hotspot of 5. The parser treats the bound as an unknown operand and rejects the fallback. The same failure applies to a clamp with an open bound in an image-set resolution.",
+   "fix": [
+    "packages/cursor/src/cssMath.ts"
+   ],
+   "size": "function",
+   "cause": "clamp parsed as three mandatory numeric expressions",
+   "confidence": "sure",
+   "recurs": "D28",
+   "firstOccasion": 29,
+   "sightings": [
+    29,
+    32,
+    33
+   ],
+   "sources": {
+    "codex": [
+     29,
+     32,
+     33
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Fallback hotspots using custom properties are refused before CSS can resolve them",
+   "where": "packages/cursor/src/cssMath.ts:147 (readCssValue)",
+   "severity": "low",
+   "scenario": "A themed surface sets `--hot-x: 6` and supplies `url(cursor.png) calc(var(--hot-x) + 2) 4, crosshair` as a fallback. CSS substitutes the custom property and gets a numeric hotspot of 8. Baking throws because the parser requires every math operand to have a statically recognized type.",
+   "fix": [
+    "packages/cursor/src/fallback.ts",
+    "packages/cursor/src/cssMath.ts"
+   ],
+   "size": "design",
+   "cause": "no deferred validation for CSS substitution functions",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29
+   ],
+   "sources": {
+    "codex": [
+     29
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "The painted draw operations retain arcs that the baked cursor removes, so the two tiers draw differently",
+   "where": "packages/cursor/src/paint.ts:69 (cursorPaintOps)",
+   "severity": "low",
+   "scenario": "A host uses the exported paint operations to draw a custom stroked glyph with Canvas Path2D, and an arc's endpoint equals its start, for example after the host snaps two points to the same grid point. For `M 12 12 A 3 3 0 0 1 12 12`, Chromium's round cap draws a dot. Baking the same glyph strips the arc and shows no dot, matching the geometry the fit guards measure.",
+   "fix": [
+    "packages/cursor/src/bake.ts"
+   ],
+   "size": "function",
+   "cause": "coincident-arc normalization runs only in SVG serialization",
+   "confidence": "likely",
+   "firstOccasion": 29,
+   "sightings": [
+    29
+   ],
+   "sources": {
+    "codex": [
+     29
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Clearing an override can leave its native cursor visible when the rest value is refused",
+   "where": "packages/cursor/src/cursorSink.ts:195 (write)",
+   "severity": "medium",
+   "scenario": "A caller supplies `url(cursor.svg)` as the rest value, omitting the browser-required keyword. The sink then shows a valid `grabbing` override. Clearing that override reassigns the invalid rest value, which the browser ignores, leaving `grabbing` in effect until another valid cursor is written. Clearing should remove the old override even if the rest value cannot be applied.",
+   "fix": [
+    "packages/cursor/src/cursorSink.ts"
+   ],
+   "size": "function",
+   "cause": "rest bypasses the CSS acceptance check",
+   "confidence": "sure",
+   "firstOccasion": 29,
+   "sightings": [
+    29,
+    30,
+    31,
+    32
+   ],
+   "sources": {
+    "codex": [
+     29,
+     30,
+     31,
+     32
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "A style change callback that runs during a sink write can cause the older write to replace a newer override",
+   "where": "packages/cursor/src/cursorSink.ts:168 (takes)",
+   "severity": "low",
+   "scenario": "A custom element observes its style attribute and clears the sink override when a grab cursor is applied. Its first grab write runs the acceptance probe, which sets grab and invokes the callback synchronously. The nested clear finishes, then the original write restores the probe's old style and installs grab from its captured override. The CSS cursor stays on grab even though the override was cleared.",
+   "size": "design",
+   "cause": "style probing happens outside the reentrancy guard",
+   "confidence": "likely",
+   "firstOccasion": 30,
+   "sightings": [
+    30
+   ],
+   "sources": {
+    "codex": [
+     30
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "A fractional property-test run count silently enables the deep run",
+   "where": "packages/cursor/src/pbt.fixture.ts:11 (runs)",
+   "severity": "low",
+   "scenario": "Set WEASEL_PBT_RUNS=10000.5 and call runs(1000). The helper floors the value to 10000 and runs that many cases. Its documented whole-number requirement says this value should leave the baseline at 1000.",
+   "size": "line",
+   "cause": "rounding before validating the run count",
+   "confidence": "sure",
+   "firstOccasion": 30,
+   "sightings": [
+    30,
+    31
+   ],
+   "sources": {
+    "codex": [
+     30,
+     31
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "CSS math rejects a numeric fallback hotspot calculated by dividing percentages",
+   "where": "packages/cursor/src/cssMath.ts:17 (unitType)",
+   "severity": "low",
+   "scenario": "Pass a fallback such as 'url(cursor.png) calc(50% / 10%) 5, crosshair'. In CSS typed arithmetic the percentage dimensions cancel, leaving the number 5 for the first hotspot, just as dividing two lengths does. The tokenizer delivers percent dimensions but the math reader has no percentage type and bakeFallback throws.",
+   "size": "function",
+   "cause": "percentage missing from CSS math dimensions",
+   "confidence": "likely",
+   "recurs": "D43",
+   "firstOccasion": 31,
+   "sightings": [
+    31
+   ],
+   "sources": {
+    "codex": [
+     31
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "A zero-width detail, which paints nothing, still counts in the fit checks and can force padding or reject a rotation",
+   "where": "packages/cursor/src/types.ts:188 (cursorOverflow), packages/cursor/src/types.ts:218 (rotationFitsInBox)",
+   "severity": "low",
+   "scenario": "An author reuses a mark outline as a detail path and sets its width to 0 to hide it in one variant. With a centered visible glyph and the hidden detail running to the box corner, a quarter-turn bake throws even though all visible paint fits. If that hidden path runs one unit beyond the box, an upright bake at 128px also throws because it pads for a detail that has neither visible stroke nor fill.",
+   "fix": [
+    "packages/cursor/src/types.ts"
+   ],
+   "size": "function",
+   "cause": "invisible details still contribute geometry to paint bounds",
+   "confidence": "sure",
+   "firstOccasion": 32,
+   "sightings": [
+    32
+   ],
+   "sources": {
+    "codex": [
+     32
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "A form feed in an authored path is accepted and written into the baked SVG, making it unreadable",
+   "where": "packages/cursor/src/path.ts:23 (readCursorPath), packages/cursor/src/bake.ts:108 (renderOp)",
+   "severity": "low",
+   "scenario": "Bake a custom glyph whose multiline path uses a form feed between two commands, for example M 6 6 followed by a form feed then L 12 12. The path reader accepts the separator, and the baker puts it verbatim in the SVG attribute. XML 1.0 disallows the character, so the browser falls back to the keyword for the entire image. The baker promises to reject data SVG cannot read.",
+   "fix": [
+    "packages/cursor/src/path.ts"
+   ],
+   "size": "line",
+   "cause": "tokenizer accepts whitespace forbidden in XML",
+   "confidence": "sure",
+   "firstOccasion": 32,
+   "sightings": [
+    32,
+    33
+   ],
+   "sources": {
+    "codex": [
+     32,
+     33
+    ]
+   }
   }
  ],
  "lines": 1346,
- "reviewAt": "43dc53e9b40fda7d604281a398d4e19ee145362f",
+ "reviewAt": "b304d05907f360836880c10dcb00bef01a53d6b1",
  "fixMoves": [
   {
    "run": 762,
@@ -1594,6 +1915,12 @@
    "to": "43dc53e9b40fda7d604281a398d4e19ee145362f",
    "kept": 1,
    "gained": 3
+  },
+  {
+   "after": 28,
+   "from": "33a4f29a832d145b89f0f55f561ba4765a46dc28",
+   "to": "4631ddece25d7d74ce7d1117425d738517cca4bb",
+   "kept": 1
   }
  ],
  "spotFixes": [
@@ -1613,6 +1940,33 @@
    "after": 22,
    "from": "f6b6c852517f0cc32fe7a493069f603a57f58aa8",
    "to": "811097cb772428819d065cdb367824db3bc30d7e",
+   "changed": true
+  },
+  {
+   "id": "D43",
+   "run": null,
+   "verdict": "fixed",
+   "after": 28,
+   "from": "43dc53e9b40fda7d604281a398d4e19ee145362f",
+   "to": "33a4f29a832d145b89f0f55f561ba4765a46dc28",
+   "changed": true
+  },
+  {
+   "id": "D43",
+   "run": null,
+   "verdict": "fixed",
+   "after": 28,
+   "from": "33a4f29a832d145b89f0f55f561ba4765a46dc28",
+   "to": "33a4f29a832d145b89f0f55f561ba4765a46dc28",
+   "changed": false
+  },
+  {
+   "id": "D54",
+   "run": null,
+   "verdict": "fixed",
+   "after": 33,
+   "from": "4631ddece25d7d74ce7d1117425d738517cca4bb",
+   "to": "b304d05907f360836880c10dcb00bef01a53d6b1",
    "changed": true
   }
  ]

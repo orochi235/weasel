@@ -1,11 +1,11 @@
 # ui.components.part2_2: saturation
 
-Repeated blind reviews of the area `ui.components.part2_2` (18 files, 1250 lines) at the frozen commit
+Repeated blind reviews of the area `ui.components.part2_2` (19 files, 1250 lines) at the frozen commit
 `837946c3c0`, with no fixes between them, from `claude`, `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $2.54, or 40 occasions have run.
-Stopped: D22 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.22. `skulkr scour report ui.components.part2_2` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
+Stopped: D42 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.17. `skulkr scour report ui.components.part2_2` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -23,19 +23,24 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   6 | claude |        4 |   1 |       14 |   8 |   4 |       20.7 |    6.7 |    29.0% | $0.74 |    $0.34 |     1.7 |
 |   7 | claude |        2 |   0 |       14 |   8 |   4 |       20.9 |    6.9 |    27.4% | $0.70 |    $0.39 |     1.9 |
 |   8 | claude |        0 |   0 |       14 |   8 |   4 |       21.0 |    7.0 |    28.0% | $0.75 |    $0.45 |     1.6 |
-|   9 | claude |        1 |   0 |       14 |   8 |   3 |       23.5 |    9.5 |    28.1% | $0.69 |    $0.50 |     1.5 |
-|  10 | claude |        1 |   1 |       15 |   9 |   3 |       27.1 |   12.1 |    31.0% | $0.74 |    $0.51 |     1.7 |
-|  11 | claude |        1 |   1 |       16 |  10 |   3 |       31.2 |   15.2 |    33.7% | $0.98 |    $0.54 |     2.4 |
-|  12 | claude |        2 |   1 |       17 |  10 |   4 |       28.5 |   11.5 |    31.1% | $1.10 |    $0.57 |     2.8 |
-|  13 | claude |        1 |   0 |       17 |  10 |   4 |       28.5 |   11.5 |    30.2% | $0.74 |    $0.62 |     1.9 |
-|  14 | claude |        0 |   0 |       17 |  10 |   4 |       28.6 |   11.6 |    30.4% | $0.90 |    $0.67 |     2.6 |
-|  15 | claude |        1 |   0 |       17 |  10 |   4 |       28.7 |   11.7 |    29.6% | $1.28 |    $0.75 |     3.2 |
-|  16 | codex  |        1 |   1 |       18 |  11 |   4 |       32.2 |   14.2 |    31.8% | $0.01 |    $0.71 |     0.2 |
-|  17 | codex  |       14 |  12 |       30 |  21 |   6 |       64.6 |   34.6 |    43.1% | $0.30 |    $0.43 |     2.4 |
-|  18 | codex  |       12 |   4 |       34 |  17 |  14 |       43.7 |    9.7 |    26.3% | $0.28 |    $0.39 |     2.0 |
-|  19 | codex  |       13 |   4 |       38 |  19 |   9 |       57.0 |   19.0 |    25.1% | $0.38 |    $0.36 |     2.2 |
-|  20 | codex  |       13 |   2 |       40 |  17 |  10 |       53.7 |   13.7 |    18.8% | $0.28 |    $0.35 |     2.0 |
-|  21 | codex  |       16 |   0 |       40 |  14 |   9 |       50.4 |   10.4 |    13.0% | $0.37 |    $0.36 |     3.0 |
+|   9 | claude |        1 |   0 |       14 |   8 |   4 |       21.1 |    7.1 |    28.4% | $0.69 |    $0.50 |     1.5 |
+|  10 | claude |        1 |   1 |       15 |   9 |   4 |       24.1 |    9.1 |    31.5% | $0.74 |    $0.51 |     1.7 |
+|  11 | claude |        1 |   1 |       16 |  10 |   4 |       27.4 |   11.4 |    34.3% | $0.98 |    $0.54 |     2.4 |
+|  12 | claude |        2 |   1 |       17 |  10 |   5 |       26.2 |    9.2 |    31.6% | $1.10 |    $0.57 |     2.8 |
+|  13 | claude |        1 |   0 |       17 |  10 |   5 |       26.2 |    9.2 |    31.8% | $0.74 |    $0.62 |     1.9 |
+|  14 | claude |        0 |   0 |       17 |  10 |   5 |       26.3 |    9.3 |    32.0% | $0.90 |    $0.67 |     2.6 |
+|  15 | claude |        1 |   0 |       17 |  10 |   5 |       26.3 |    9.3 |    32.2% | $1.28 |    $0.75 |     3.2 |
+|  16 | codex  |        1 |   1 |       18 |  11 |   5 |       29.3 |   11.3 |    34.6% | $0.01 |    $0.71 |     0.2 |
+|  17 | codex  |       14 |  12 |       30 |  23 |   5 |       79.8 |   49.8 |    53.3% | $0.30 |    $0.43 |     2.4 |
+|  18 | codex  |       12 |   4 |       34 |  19 |  13 |       47.1 |   13.1 |    32.6% | $0.28 |    $0.39 |     2.0 |
+|  19 | codex  |       13 |   4 |       38 |  21 |   8 |       64.1 |   26.1 |    30.1% | $0.38 |    $0.36 |     2.2 |
+|  20 | codex  |       13 |   2 |       40 |  19 |   9 |       59.1 |   19.1 |    22.6% | $0.28 |    $0.35 |     2.0 |
+|  21 | codex  |       16 |   0 |       40 |  16 |   9 |       53.5 |   13.5 |    15.9% | $0.37 |    $0.36 |     3.0 |
+|  22 | codex  |       10 |  10 |       50 |  26 |   9 |       85.8 |   35.8 |    24.0% | $0.44 |    $0.30 |     2.4 |
+|  23 | codex  |        9 |   4 |       54 |  25 |  14 |       75.4 |   21.4 |    20.9% | $0.44 |    $0.28 |     2.3 |
+|  24 | codex  |       10 |   3 |       57 |  25 |  13 |       80.0 |   23.0 |    19.3% | $0.44 |    $0.27 |     2.0 |
+|  25 | codex  |       14 |   5 |       62 |  28 |  12 |       93.4 |   31.4 |    19.6% | $0.47 |    $0.26 |     2.8 |
+|  26 | codex  |       13 |   1 |       63 |  24 |  16 |       80.3 |   17.3 |    15.0% | $0.46 |    $0.26 |     2.2 |
 
 ## Estimates
 
@@ -44,8 +49,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources    | Chao2     |        21 |       40 |       21.0 |   80.5 |    66.8% |       – |
-| claude × codex | Chapman   |         – |       40 |      120.5 |   80.5 |        – |       3 |
+| codex          | Chao2     |         5 |       23 |       26.7 |    3.7 |     9.8% |       – |
+| all sources    | Chao2     |        26 |       63 |       26.0 |  368.0 |    85.4% |       – |
+| claude × codex | Chapman   |         – |       63 |      431.0 |  368.0 |        – |       1 |
 
 ## Defects
 
@@ -58,15 +64,15 @@ Each source's column counts the occasions that found the defect.
 | D3  | A disabled grid's activatable rows still light up on hover                                                                                  | packages/ui/src/components/DataGrid/DataGrid.module.css:96 (.clickable:hover > td)                                                         |     1 |      1 |     0 | low      |
 | D4  | Grid cells are hard-aligned `left`, so in a right-to-left layout text sits on the wrong side while numeric columns follow `end`             | packages/ui/src/components/DataGrid/DataGrid.module.css:16 (.table th, .table td)                                                          |     1 |      5 |     0 | low      |
 | D5  | The palette's combobox points `aria-controls` at a listbox that is not rendered                                                             | packages/ui/src/components/CommandPalette/CommandPalette.tsx:235 (CommandPalette)                                                          |     1 |      1 |     0 | low      |
-| D6  | Keyboard navigation that scrolls the palette list hands the highlight to whatever row lands under a resting pointer                         | packages/ui/src/components/CommandPalette/CommandPalette.tsx:122 (PaletteRow onMouseEnter), :76 (PaletteList scroll effect)                |     2 |      5 |     0 | medium   |
+| D6  | Keyboard navigation that scrolls the palette list hands the highlight to whatever row lands under a resting pointer                         | packages/ui/src/components/CommandPalette/CommandPalette.tsx:122 (PaletteRow onMouseEnter), :76 (PaletteList scroll effect)                |     2 |      2 |     0 | medium   |
 | D7  | A renderDetail returning false or '' still renders an empty expanded detail row                                                             | packages/ui/src/components/DataGrid/DataGridRow.tsx:63 and :121 (DataGridRow)                                                              |     2 |      2 |     0 | low      |
 | D8  | A sorted column changed to sortable: false keeps its sort and arrow with no way to clear them                                               | packages/ui/src/components/DataGrid/DataGrid.tsx:107 (DataGrid sort state), packages/ui/src/components/DataGrid/DataGridHead.tsx:24        |     2 |      1 |     0 | low      |
-| D9  | DataGridRow's own control-click selector disagrees with gestures' CONTROL_SELECTOR, so some clicks are classified differently               | packages/ui/src/components/DataGrid/DataGridRow.tsx:11 (WIDGET_ROLES / INTERACTIVE / fromControl)                                          |     3 |      1 |     1 | low      |
+| D9  | DataGridRow's own control-click selector disagrees with gestures' CONTROL_SELECTOR, so some clicks are classified differently               | packages/ui/src/components/DataGrid/DataGridRow.tsx:11 (WIDGET_ROLES / INTERACTIVE / fromControl)                                          |     3 |      1 |     0 | low      |
 | D10 | The palette's settings dialog titles a variant entry differently from the row that opened it                                                | packages/ui/src/components/CommandPalette/CommandPalette.tsx:205 (CommandPalette, PrefsDialog title)                                       |     3 |      2 |     0 | low      |
 | D11 | DataGrid computes a drag ghost on every pointer move but never draws it                                                                     | packages/ui/src/components/DataGrid/DataGrid.tsx:107 (DataGrid)                                                                            |     4 |      2 |     0 | low      |
 | D12 | An empty-string kind produces a selection summary like "3 s selected"                                                                       | packages/ui/src/components/CommandPalette/selectionSummary.ts:23 (describeSelection)                                                       |     4 |      1 |     0 | low      |
 | D13 | When a new query leaves the highlight index unchanged, the palette list does not scroll back to the highlighted row                         | packages/ui/src/components/CommandPalette/CommandPalette.tsx:78 (PaletteList effect)                                                       |     5 |      1 |     0 | low      |
-| D14 | A highlight picked before a registry re-read keeps its index and lands on a different entry                                                 | packages/ui/src/components/CommandPalette/CommandPalette.tsx:165 (CommandPalette, `picked` clamp)                                          |     6 |      1 |     2 | low      |
+| D14 | A highlight picked before a registry re-read keeps its index and lands on a different entry                                                 | packages/ui/src/components/CommandPalette/CommandPalette.tsx:165 (CommandPalette, `picked` clamp)                                          |     6 |      1 |     0 | low      |
 | D15 | A disabled grid with no reason still shows a pointer cursor and hover highlight on its sort headers                                         | packages/ui/src/components/DataGrid/DataGrid.module.css:40 (.sortButton, .sortButton:hover, .sortButton[data-disabled])                    |    10 |      2 |     0 | low      |
 | D16 | An uncontrolled DataGrid keeps expanded ids of departed rows, so a returning id reopens expanded and the set grows unbounded with row churn | packages/ui/src/components/DataGrid/DataGrid.tsx:176 (useExpanded)                                                                         |    11 |      1 |     1 | medium   |
 | D17 | In a sorted DataGrid, the drag handles report a move the consumer cannot apply, so the dragged row snaps back                               | packages/ui/src/components/DataGrid/DataGrid.tsx:117 (DataGrid, useReorderDragList items from shownRows)                                   |    12 |      1 |     0 | medium   |
@@ -93,3 +99,26 @@ Each source's column counts the occasions that found the defect.
 | D38 | The settings dialog can open before the host has closed the command palette.                                                                | packages/ui/src/components/CommandPalette/CommandPalette.tsx:227 (CommandPalette)                                                          |    19 |      0 |     3 | medium   |
 | D39 | A disclosure announces an expanded detail row when no detail row is rendered.                                                               | packages/ui/src/components/DataGrid/DataGridRow.tsx:100 (DataGridRow)                                                                      |    20 |      0 |     1 | low      |
 | D40 | The leading handle and detail header cells scroll away while the rest of the header stays sticky.                                           | packages/ui/src/components/DataGrid/DataGrid.module.css:64 (.handleCol and .detailCol)                                                     |    20 |      0 |     1 | low      |
+| D41 | The selection footer pluralizes "quiz" as "quizes"                                                                                          | packages/ui/src/components/CommandPalette/selectionSummary.ts:20 (pluralWord)                                                              |    22 |      0 |     2 | low      |
+| D42 | CycleButton loses its accessible control name when an external label is absent                                                              | packages/ui/src/components/CycleButton/CycleButton.tsx:78 (CycleButtonInner)                                                               |    22 |      0 |     5 | low      |
+| D43 | Grouped reordering sends a display index to an input-order callback                                                                         | packages/ui/src/components/DataGrid/DataGrid.tsx:139 (DataGrid)                                                                            |    22 |      0 |     5 | medium   |
+| D44 | A drag started before sorting can reorder the source rows                                                                                   | packages/ui/src/components/DataGrid/DataGrid.tsx:138 (DataGrid)                                                                            |    22 |      0 |     5 | medium   |
+| D45 | A drag keeps its ghost and drop target when the grid becomes held                                                                           | packages/ui/src/components/DataGrid/DataGrid.tsx:138 (DataGrid)                                                                            |    22 |      0 |     4 | medium   |
+| D46 | A drag ghost keeps stale column widths when the grid layout changes                                                                         | packages/ui/src/components/DataGrid/DataGridGhost.tsx:18 (DataGridGhost)                                                                   |    22 |      0 |     4 | low      |
+| D47 | Group headings are marked as headings for columns                                                                                           | packages/ui/src/components/DataGrid/DataGrid.tsx:172 (DataGrid)                                                                            |    22 |      0 |     5 | low      |
+| D48 | The disclosure can claim an empty detail is expanded                                                                                        | packages/ui/src/components/DataGrid/DataGridRow.tsx:69 (DataGridRow)                                                                       |    22 |      0 |     2 | low      |
+| D49 | Reordering the groups remounts surviving rows and their cell controls                                                                       | packages/ui/src/components/DataGrid/DataGrid.tsx:170 (DataGrid)                                                                            |    22 |      0 |     2 | medium   |
+| D50 | The drag ghost drops the caller's row styling                                                                                               | packages/ui/src/components/DataGrid/DataGridGhost.tsx:30 (DataGridGhost)                                                                   |    22 |      0 |     1 | low      |
+| D51 | Palette settings can display values from a different scope than the one they edit                                                           | packages/ui/src/components/CommandPalette/CommandPalette.tsx:189 (CommandPalette)                                                          |    23 |      0 |     4 | medium   |
+| D52 | CycleButton interprets option names as Markdown in its tooltip                                                                              | packages/ui/src/components/CycleButton/CycleButton.tsx:79 (CycleButtonInner)                                                               |    23 |      0 |     1 | low      |
+| D53 | Press-to-expand rows do not expose their expanded state when focused                                                                        | packages/ui/src/components/DataGrid/DataGridRow.tsx:91 (DataGridRow)                                                                       |    23 |      0 |     1 | medium   |
+| D54 | Drag ghost duplicates explicit IDs in cell content                                                                                          | packages/ui/src/components/DataGrid/DataGridGhost.tsx:36 (DataGridGhost)                                                                   |    23 |      0 |     2 | medium   |
+| D55 | A plain action can share a palette key with another action's variant                                                                        | packages/ui/src/components/CommandPalette/usePaletteItems.ts:62 (usePaletteItems)                                                          |    24 |      0 |     1 | medium   |
+| D56 | A command rejected at invocation still dismisses the palette                                                                                | packages/ui/src/components/CommandPalette/CommandPalette.tsx:203 (CommandPalette run)                                                      |    24 |      0 |     3 | medium   |
+| D57 | An enabled outer grid paints hover feedback on disabled nested rows                                                                         | packages/ui/src/components/DataGrid/DataGrid.module.css:119 (clickable hover selector)                                                     |    24 |      0 |     2 | low      |
+| D58 | A trailing space prevents a kind label from pluralizing in the selection summary                                                            | packages/ui/src/components/CommandPalette/selectionSummary.ts:26 (pluralize)                                                               |    25 |      0 |     1 | low      |
+| D59 | Returning a removed column restores a sort that had disappeared with it                                                                     | packages/ui/src/components/DataGrid/DataGrid.tsx:115 (DataGrid)                                                                            |    25 |      0 |     2 | low      |
+| D60 | A row ID can collide with its group header's React key                                                                                      | packages/ui/src/components/DataGrid/DataGrid.tsx:171 (DataGrid)                                                                            |    25 |      0 |     1 | low      |
+| D61 | Dragging a row mounts a second live copy of each custom cell in the drag ghost                                                              | packages/ui/src/components/DataGrid/DataGridGhost.tsx:37 (DataGridGhost)                                                                   |    25 |      0 |     2 | medium   |
+| D62 | Using a cell's media controls can also activate its row                                                                                     | packages/ui/src/components/DataGrid/DataGridRow.tsx:17 (fromControl)                                                                       |    25 |      0 |     1 | low      |
+| D63 | Row activation also fires when a cell has already consumed the click                                                                        | packages/ui/src/components/DataGrid/DataGridRow.tsx:95 (DataGridRow)                                                                       |    26 |      0 |     1 | low      |
