@@ -3,8 +3,15 @@ import { assertSnapSourceIds, type Op } from '@weasel-js/core';
 import { createGuidesLayer, guideSnapSource } from '@weasel-js/guides';
 import { describe, expect, it } from 'vitest';
 import { TrialGuidesContext, useTrialGuides } from '../rulers/trialGuides';
+import { requireValue } from '../testing/require';
 import { TRIAL_GUIDES_OP } from '../trial/trialEditOp';
 import { useSceneRulers } from './useSceneRulers';
+
+/** The id the trial's guides take as a layer and a snap source in `rulers`. */
+function trialGuidesId(rulers: { layers: unknown }): string {
+  const id = Object.keys(rulers.layers ?? {}).find((k) => k.startsWith('lk-guides:'));
+  return requireValue(id);
+}
 
 function mount(
   option: boolean | undefined,
@@ -42,7 +49,10 @@ describe('useSceneRulers', () => {
   it('installs the rulers, draws the guides over the scene, and offers them to the trial', () => {
     const { scene, guides } = mount(true);
     expect(scene().ambient?.map((e) => e.id)).toEqual(['lk-rulers']);
-    expect(Object.keys(scene().layers ?? {})).toEqual(['grid', 'lk-guides']);
+    const keys = Object.keys(scene().layers ?? {});
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).toBe('grid');
+    expect(keys[1]).toMatch(/^lk-guides:/);
     expect(guides().offered).toBe(true);
     expect(scene().chrome).toBeNull();
   });
@@ -55,22 +65,65 @@ describe('useSceneRulers', () => {
     expect(scene().snap).toBeUndefined();
     act(() => guides().toggle('guides'));
     rerender();
-    expect(scene().snap?.sources?.map((s) => s.id)).toEqual(['lk-guides']);
+    expect(scene().snap?.sources?.map((s) => s.id)).toEqual([trialGuidesId(scene())]);
+  });
+
+  it('stops snapping to the guides mid-session once either switch turns off', () => {
+    const { scene, guides, rerender } = mount(true);
+    act(() => {
+      guides().store.addGuide({ id: 'g', axis: 'x', offset: 50 });
+      guides().toggle('guides');
+      guides().toggle('snap');
+    });
+    rerender();
+    const [source] = scene().snap?.sources ?? [];
+    // What the session holds through the drag: the source it began with, asked again on each sample.
+    const sample = () =>
+      [
+        ...requireValue(source).collect({
+          probes: [{ id: 'p', at: { x: 49, y: 0 } }],
+          reachBounds: () => ({ min: { x: 0, y: -10 }, max: { x: 100, y: 10 } }),
+          exclude: [],
+        } as never),
+      ].length;
+    expect(sample()).toBe(1);
+    act(() => guides().toggle('snap'));
+    expect(sample()).toBe(0);
+    act(() => {
+      guides().toggle('snap');
+      guides().toggle('guides');
+    });
+    expect(sample()).toBe(0);
+  });
+
+  it('draws the guides after the scene in a listed layer order', () => {
+    const { scene } = mount(true, {
+      layers: { grid: null },
+      layerOrder: ['grid', 'scene:main', 'scene:top', 'selection'],
+    });
+    expect(scene().layerOrder).toEqual([
+      'grid',
+      'scene:main',
+      'scene:top',
+      trialGuidesId(scene()),
+      'selection',
+    ]);
+    const unordered = mount(true);
+    expect(unordered.scene().layerOrder).toBeUndefined();
   });
 
   it("keeps a caller's own guides layer, source, and preset, whatever they are named", () => {
     const own = createGuidesLayer({ id: 'lk-guides', getGuides: () => [] });
     const ownEntry = { layer: own };
+    const named = (id: string) => guideSnapSource({ getGuides: () => [], id });
     const { scene, guides, rerender } = mount(true, {
       layers: { 'lk-guides': ownEntry },
-      snap: { sources: [guideSnapSource({ getGuides: () => [] })] },
-      features: [
-        { id: 'mine', snapSources: [guideSnapSource({ getGuides: () => [], id: 'lk-guides-2' })] },
-      ],
+      snap: { sources: [named('lk-guides')] },
     });
     const layers = () => scene().layers as Record<string, { layer: { id: string } }>;
     expect(layers()['lk-guides']).toBe(ownEntry);
-    expect(layers()['lk-guides-3'].layer.id).toBe('lk-guides-3');
+    const id = trialGuidesId(scene());
+    expect(layers()[id].layer.id).toBe(id);
     act(() => {
       guides().toggle('guides');
       guides().toggle('snap');
@@ -78,8 +131,10 @@ describe('useSceneRulers', () => {
     rerender();
     expect(layers()['lk-guides']).toBe(ownEntry);
     const sources = scene().snap?.sources ?? [];
-    expect(sources.map((s) => s.id)).toEqual(['guides', 'lk-guides-3']);
-    expect(() => assertSnapSourceIds(sources)).not.toThrow();
+    expect(sources.map((s) => s.id)).toEqual(['lk-guides', id]);
+    // What a preset, one it includes, or `useSnapSource` adds beside them, under the names a caller would pick.
+    const elsewhere = ['lk-guides-2', 'guides'].map(named);
+    expect(() => assertSnapSourceIds([...sources, ...elsewhere])).not.toThrow();
   });
 
   it("commits guide edits as the trial's named guides step, which a saved history leaves out", () => {

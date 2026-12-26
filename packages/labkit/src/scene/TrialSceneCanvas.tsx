@@ -80,6 +80,7 @@ function TrialSceneCanvasInner<TData, TLayer extends string, TPose>(
     ambient: guided.ambient,
     layers: guided.layers,
     snap: guided.snap,
+    layerOrder: guided.layerOrder,
   } as typeof rest;
   const both = useCallback(
     (v: SceneCanvasApi | null) => {
