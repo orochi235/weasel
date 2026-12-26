@@ -104,19 +104,27 @@ describe('DataGridRow under pressExpands', () => {
     expect(onExpandedChange).toHaveBeenCalledTimes(4);
   });
 
+  // By its disclosure's `aria-label`, which accname reads for a description too; dom-accessibility-api reads it only for a
+  // name, so these follow the reference rather than asking jsdom for the description.
+  const describers = (tr: HTMLElement) => (tr.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean)
+    .map((id) => document.getElementById(id)!);
+  const disclosureOf = (tr: HTMLElement) => describers(tr).find((el) => el.hasAttribute('aria-expanded'));
+
   it('describes a row a press toggles by its disclosure, so the focused row says which way Space goes', () => {
     grid();
-    expect(rowOf('Alpha')).toHaveAccessibleDescription('Show details');
+    expect(disclosureOf(rowOf('Alpha'))).toBe(rowOf('Alpha').querySelector('button'));
+    expect(disclosureOf(rowOf('Alpha'))).toHaveAttribute('aria-label', 'Show details');
     fireEvent.keyDown(rowOf('Alpha'), { key: ' ' });
-    expect(rowOf('Alpha')).toHaveAccessibleDescription('Hide details');
+    expect(disclosureOf(rowOf('Alpha'))).toHaveAttribute('aria-label', 'Hide details');
     expect(rowOf('Beta')).not.toHaveAttribute('aria-describedby');
   });
 
   it('describes a row a press toggles by its hold reason and its disclosure both', () => {
     grid({ readOnly: true, readOnlyReason: 'Locked by review' });
-    expect(rowOf('Alpha')).toHaveAccessibleDescription(/Locked by review/);
-    expect(rowOf('Alpha')).toHaveAccessibleDescription(/Show details/);
-    expect(rowOf('Alpha').getAttribute('aria-describedby')!.split(' ')).toHaveLength(2);
+    const by = describers(rowOf('Alpha'));
+    expect(by).toHaveLength(2);
+    expect(by.some((el) => el.textContent?.includes('Locked by review'))).toBe(true);
+    expect(disclosureOf(rowOf('Alpha'))).toHaveAttribute('aria-label', 'Show details');
   });
 
   it('gives a row with nothing to expand no focus, and leaves its keys to the page', () => {
