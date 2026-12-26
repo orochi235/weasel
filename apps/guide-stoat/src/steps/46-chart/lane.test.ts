@@ -108,10 +108,12 @@ function laneWithGroup() {
   const saved = scene.toJSON();
   const [a, b] = inLane(scene);
   const held = asNodeId('held');
-  saved.nodes = [
-    ...saved.nodes.map((node) => (node.id === a || node.id === b ? { ...node, parent: held } : node)),
-    { id: held, parent: ID.lane, kind: 'group', layer: 'boxes', pose: { x: 0, y: 20, width: 560, height: 80 }, data: { role: 'group' } },
-  ] as typeof saved.nodes;
+  const group = { id: held, parent: ID.lane, kind: 'group', layer: 'boxes', pose: { x: 0, y: 0, width: 560, height: 120 }, data: { role: 'group' } };
+  // A parent is listed before its children, so the group goes in just ahead of the first box.
+  saved.nodes = saved.nodes.flatMap((node) => [
+    ...(node.id === a ? [group] : []),
+    node.id === a || node.id === b ? { ...node, parent: held } : node,
+  ]) as typeof saved.nodes;
   scene.loadState(saved);
   return { scene, held, boxes: [a!, b!] };
 }
