@@ -143,7 +143,8 @@ describe('serializeSmilAnimatedSvg', () => {
     const out = serializeSmilAnimatedSvg([path('a')], clipOf({
       'a.opacity': [{ t: 0, value: 0 }, { t: 1000, value: 1, easing: { linear: [[0.2, 0.25], [0.8, 0.75]] } }],
     }));
-    expect(animateOf(out, 'opacity')).toMatchObject({ values: '0;0.2;0.2;0.8;0.8;1', keyTimes: '0;0;0.25;0.75;1;1' });
+    // Before its first stop and past its last, linear() carries on along the nearest two, as blits plays it.
+    expect(animateOf(out, 'opacity')).toMatchObject({ values: '0;-0.1;0.2;0.8;1.1;1', keyTimes: '0;0;0.25;0.75;1;1' });
   });
 
   it('writes a one-key track, or a clip of no duration, as a set', () => {

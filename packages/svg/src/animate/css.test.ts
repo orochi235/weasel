@@ -359,7 +359,8 @@ describe('serializeCssAnimatedSvg', () => {
   it('starts a cut curve whose linear() stops lie outside its span where the curve is at the start', () => {
     const keys: ClipKey[] = [{ t: 0, value: 0 }, { t: 1000, value: 1, easing: { linear: [[0, -0.2], [1, 1.2]] } }];
     const back = trackIn(parseSvg(serializeCssAnimatedSvg([path('a')], clipOf({ 'a.opacity': keys }, { duration: 500 }))).clip, 'a.opacity');
-    for (const t of [0, 1, 250, 500]) expect(at(back, t), String(t)).toBeCloseTo(at({ kind: 'sampled', keys }, t) as number, 3);
+    // At 0 itself the clip holds two keys, 0 and the 1/7 the curve starts at; the later shows, as written.
+    for (const t of [1, 250, 500]) expect(at(back, t), String(t)).toBeCloseTo(at({ kind: 'sampled', keys }, t) as number, 3);
   });
 
   it('writes a trim edge to 7 decimals of the path, finer than other values', () => {
