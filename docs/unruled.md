@@ -9943,3 +9943,10 @@ Calls the lanes made without a ruling:
   deep 0.032 → 0.050 and 0.035 → 0.053 ms (+50%, the ancestor climb itself); 100 readers of a container 0.021 → 0.039
   ms, now reaching 40 nodes rather than 20; a 1000-child group drag 0.145 → 0.159 ms. The added ~0.02 ms a frame is
   kept: skipping it needs a cache of which sources have descendants, kept true across every structural edit.
+
+## Audit scour fix 1976 (2026-12-26): Stoat's lanes and pastes
+
+- 2026-12-26 (the ruling's direction, scour fix 1976): a lane's layout centers each box on its slot but never puts its
+  top above the lane's top plus its title row (20 units). A box taller than the room under the title (100 in the
+  default lane) is still taken, and runs past the lane's bottom edge rather than being refused or shrunk
+  (`apps.guide-stoat.src.steps.46-chart_2` D29).

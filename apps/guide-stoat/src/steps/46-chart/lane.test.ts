@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { asNodeId, type ActionDeps, type NodeId } from '@weasel-js/core';
+import { asNodeId, type ActionDeps, type NodeId, type RectPose } from '@weasel-js/core';
 import { duplicateSelection } from '@weasel-js/editing';
 import { ID, createFirstScene } from './document';
 import { addBox } from './edits';
@@ -59,4 +59,26 @@ it.each(['fifth', 'added-0'])('opens a file with five boxes in the lane, and let
   const x = (id: NodeId) => (scene.get(id)!.pose as { x: number }).x;
   scene.remove(four[0]!);
   expect([four[1]!, four[2]!, four[3]!, fifth].map(x)).toEqual([10, 150, 290, 430]);
+});
+
+/** Writes a new height to box `id`, which the lane's layout pass places again. */
+function resize(scene: StoatScene, id: NodeId, height: number) {
+  const pose = scene.get(id)!.pose as RectPose;
+  scene.batch('Resize', () => scene.setPose(id, { ...pose, height }));
+}
+
+const poseOf = (scene: StoatScene, id: NodeId) => scene.get(id)!.pose as RectPose;
+
+it.each([[80, 20], [60, 30], [120, 20], [140, 20]])('keeps a box %i high below the title, at y %i', (height, y) => {
+  const scene = laneWith(3);
+  const boxes = inLane(scene);
+  const xs = boxes.map((id) => poseOf(scene, id).x);
+  resize(scene, boxes[1]!, height);
+  expect(poseOf(scene, boxes[1]!)).toMatchObject({ y, height });
+  // The slots share one y, so the shift down does not change which slot a box reads as in.
+  expect(inLane(scene)).toEqual(boxes);
+  expect(boxes.map((id) => poseOf(scene, id).x)).toEqual(xs);
+  addBox(scene);
+  expect(inLane(scene).slice(0, 3).map((id) => poseOf(scene, id).y)).toEqual([20, y, 20]);
+  expect(inLane(scene).slice(0, 3).map((id) => poseOf(scene, id).x)).toEqual([10, 150, 290]);
 });

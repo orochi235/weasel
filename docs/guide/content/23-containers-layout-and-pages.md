@@ -63,6 +63,10 @@ a child past it, a duplicate as much as a drop. A lane is a row of at most four:
 --8<-- "stoat/src/steps/23-containers/lane.ts:lane-layout-key"
 ```
 
+`slotToPose` decides the pose a child takes in its slot. The default centers it there; the lane's keeps a tall box
+from rising over the title its painter draws along the top, by having the arrangement carry the lane's top edge on
+each slot. A slot can carry anything its `slotToPose` reads.
+
 The lane is a mark that names the layout in its spec, drawn by a painter of Stoat's own. A press goes to the
 outermost group above the node under the pointer (Chapter 22), so boxes in a group would be dragged as the
 group. Under a mark each box is pressed on its own.

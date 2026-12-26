@@ -1,17 +1,33 @@
-import { asNodeId, useDepSource, type CanDropIntoDep, type PresetComponentProps, type RectPose } from '@weasel-js/core';
-import { rowSlots, slots } from '@weasel-js/guides';
+import {
+  asNodeId, useDepSource, type CanDropIntoDep, type PresetComponentProps, type RectPose,
+} from '@weasel-js/core';
+import { rowSlots, slots, type Slot } from '@weasel-js/guides';
+import { LANE_TITLE_HEIGHT } from './drawBox';
+
+const roleOf = (node: { data: unknown } | undefined) => (node?.data as { role?: string } | undefined)?.role;
 
 /** The key the lane's layout is registered under: what a saved file holds in place of the function. */
 export const LANE_LAYOUT_KEY = 'stoat:lane';
 /** How many boxes a lane holds. */
 export const LANE_SLOTS = 4;
-/** A lane's layout: its boxes in one row of slots, spaced evenly across the lane, up to `LANE_SLOTS`. Past that it
- *  refuses, so the scene takes back whatever edit put one more box in, a duplicate as much as a drop. */
-export const LANE_LAYOUT = slots<RectPose>({ arrangement: rowSlots(), capacity: LANE_SLOTS });
+/** A slot in the lane's row, carrying the lane's top edge, which its title hangs from. */
+type LaneSlot = Slot & { top: number };
+const row = rowSlots();
+/** A lane's layout: its boxes in one row of slots under its title, spaced evenly across the lane, up to `LANE_SLOTS`. */
+export const LANE_LAYOUT = slots<RectPose>({
+  arrangement: (bounds, count): LaneSlot[] => row(bounds, count).map((slot) => ({ ...slot, top: bounds.y })),
+  // Past `LANE_SLOTS` the lane refuses, so the scene takes back whatever edit put one more box in, a duplicate as much
+  // as a drop.
+  capacity: LANE_SLOTS,
+  // Centered on its slot, but never over the title. A box taller than the room under it runs past the lane's bottom.
+  slotToPose: (slot, pose) => ({
+    ...pose,
+    x: slot.x - pose.width / 2,
+    y: Math.max(slot.y - pose.height / 2, (slot as LaneSlot).top + LANE_TITLE_HEIGHT),
+  }),
+});
 /** What a full lane tells a drag held over it, and the button that adds to it. */
 export const LANE_FULL = 'The lane is full';
-
-const roleOf = (node: { data: unknown } | undefined) => (node?.data as { role?: string } | undefined)?.role;
 
 /** Which parents take a drop, as a component of Stoat's preset: the canvas renders it, and a move asks the dep it
  *  publishes before it puts anything in a container. Without the dep, a group takes any drop and a mark takes none,
