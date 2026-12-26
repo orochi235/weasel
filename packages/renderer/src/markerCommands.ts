@@ -15,11 +15,13 @@ import {
 } from '@weasel-js/stroke';
 import type { GroupDrawCommand, PathDrawCommand } from './DrawCommand';
 import { commandPaint } from './patterns/commandPaint';
+import { isPaintKindPending } from './paintToLocalUnits';
 import type { ResolvedCommandStroke } from './strokeLengths';
 
 /** A marker's own paint is resolved against its head's box, as a node's is
  *  against the node's. `null` for a paint that failed to resolve, a tile that
- *  cannot rasterize yet, apart from `undefined` for one that paints nothing. */
+ *  cannot rasterize yet, apart from `undefined` for one that paints nothing.
+ *  A paint of a kind that has not landed comes back unconverted; see {@link ownPaintPending}. */
 function resolvePaint(
   p: MarkerPaint | undefined, stroke: CommandStroke, fallback: MarkerPaint, head: PolygonPath,
 ): CommandPaint | undefined | null {
@@ -50,7 +52,8 @@ export function shapeDraws(entry: MarkerEntry, shape: PolygonPath, size: number,
 }
 
 /** {@link shapeDraws}, and whether every paint resolved: `false` when a paint was left out only because it could
- *  not resolve yet, so a cache of the draws knows to ask again. */
+ *  not resolve yet, or drawn unconverted because its kind has not landed, so a cache of the draws knows to ask
+ *  again. */
 export function shapeDrawsFor(
   entry: MarkerEntry, shape: PolygonPath, size: number, stroke: CommandStroke,
 ): { draws: ShapeDraw[]; resolved: boolean } {
@@ -59,9 +62,13 @@ export function shapeDrawsFor(
   const outlinePaint = ring ? resolvePaint(ring.paint, stroke, 'line', shape) : undefined;
   return {
     draws: drawsFor(entry, shape, size, fillPaint ?? undefined, outlinePaint ?? undefined),
-    resolved: fillPaint !== null && outlinePaint !== null,
+    resolved: fillPaint !== null && outlinePaint !== null && !ownPaintPending(entry.fill) && !ownPaintPending(ring?.paint),
   };
 }
+
+/** Whether `p` is a head's own paint of a kind that has not landed yet. */
+const ownPaintPending = (p: MarkerPaint | undefined): boolean =>
+  p !== undefined && p !== 'line' && p !== 'none' && isPaintKindPending(p);
 
 function drawsFor(
   entry: MarkerEntry, shape: PolygonPath, size: number, fill: CommandPaint | undefined, outline: CommandPaint | undefined,

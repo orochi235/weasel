@@ -146,7 +146,8 @@ export function cachedMarkerHeads(
     if (draws === undefined) {
       const made = shapeDrawsFor(at.entry, shapeOf(entry, at, stroke, strokeWidth, flattenTolerance), at.size, stroke);
       draws = made.draws;
-      // A paint that could not resolve yet, a tile before its canvas exists, is asked for again next draw.
+      // A paint that could not resolve yet, a tile before its canvas exists or a kind before its loader lands, is
+      // asked for again next draw.
       if (made.resolved) entry.draws.set(at.role, draws);
     }
     if (draws.length > 0) out.push({ draws, transform });

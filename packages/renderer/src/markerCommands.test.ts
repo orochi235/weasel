@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { cachedMarkerHeads } from './cache/markerCommandCache';
+import { registerPaintDrawKindLoader, warmPaintKinds, type PaintDrawKind } from './paintKinds';
+import type { Paint } from '@weasel-js/paint';
 import { markerDrawCommands, placedMarkerCommands } from './markerCommands';
 import { resolveStrokeLengths, type ResolvedCommandStroke } from './strokeLengths';
 import { markerHeads, markerPlacementMap, markerPlacements, markerReach, markerShape, strokeMetricOf, type StrokeSpaces } from '@weasel-js/stroke';
@@ -319,4 +321,36 @@ describe('a rounded head sized on screen', () => {
     }
     return best;
   }
+});
+
+describe('a head painted in a kind that loads on first use', () => {
+  it('is converted on the first draw after the kind lands, and cached from then on', async () => {
+    const id = 'marker-test-lazy-wash';
+    const kind = {
+      id,
+      toLocalUnits: (fill: Paint, box: { x: number; y: number }) => ({ ...fill, origin: { x: box.x, y: box.y }, units: 'local' }),
+      toBoundsUnits: (fill: Paint) => ({ ...fill, units: 'bounds' }),
+    } as unknown as PaintDrawKind;
+    const offLoader = registerPaintDrawKindLoader(id, () => Promise.resolve(kind));
+    const offMarker = registerMarker({
+      id: 'app:lazy-washed', inset: 2,
+      fill: { kind: id, units: 'bounds' } as unknown as Paint,
+      path: () => pathFromD('M0 0L-4 2L-4 -2Z') as PolygonPath,
+    });
+    try {
+      const stroke: CommandStroke = { ...BASE, markerEnd: 'app:lazy-washed' };
+      const fillOf = () => {
+        const [head] = cachedMarkerHeads(LINE, stroke, stroke, 2, undefined);
+        return head.draws[0]!.cmd.fill!.paint as unknown as { units: string };
+      };
+      expect(fillOf().units).toBe('bounds');
+      await warmPaintKinds([id]);
+      const converted = fillOf();
+      expect(converted).toMatchObject({ units: 'local', origin: { x: -4, y: -2 } });
+      expect(fillOf()).toBe(converted);
+    } finally {
+      offMarker();
+      offLoader();
+    }
+  });
 });

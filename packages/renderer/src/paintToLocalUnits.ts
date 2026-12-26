@@ -129,6 +129,12 @@ export function isBuiltInBoundsPaint(paint: Paint): boolean {
   return isBoundsPattern(paint) || isBoundsGradient(paint);
 }
 
+/** Whether `paint` is of a kind neither built in nor registered yet, such as one whose lazy loader has not landed:
+ *  {@link paintToLocalUnits} returns it unconverted, so a cache of the result asks again once the kind lands. */
+export function isPaintKindPending(paint: Paint): boolean {
+  return !isBuiltinKind(paint) && getPaintDrawKind(paint.kind) === undefined;
+}
+
 /** The kinds whose frame conversion is written above. Anything else is a
  *  registered kind and converts through its own entry. */
 function isBuiltinKind(fill: Paint): boolean {
