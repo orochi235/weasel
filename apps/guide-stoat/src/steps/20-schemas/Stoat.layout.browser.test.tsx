@@ -82,3 +82,12 @@ it.each([700, 420])('keeps the dispatch log and the panels in reach in a short f
     expect(heights).toEqual([heights[0], heights[0], heights[0]]);
   }
 });
+
+it('scrolls a full dispatch log inside itself rather than growing the editor past its frame', async () => {
+  const { view, app, canvas } = await inFrame(1024, 600);
+  const log = view.getByRole('list', { name: 'Dispatches' });
+  for (let i = 0; i < 5; i++) fireEvent.wheel(canvas, { deltaY: 10 });
+  await expect.poll(() => log.children.length).toBe(5);
+  expect(log.scrollHeight).toBeGreaterThan(log.clientHeight);
+  expect(app.scrollHeight).toBe(app.clientHeight);
+});
