@@ -507,6 +507,7 @@ it.each([[600, 'End', 160], [1200, 'Home', 560]] as const)(
     };
     // A box drawn with the box tool, R, is the last operation, so its panel shows.
     tap('r');
+    await expect.poll(() => view.getByRole('button', { name: 'Box' }).getAttribute('aria-current')).toBe('true');
     const rect = canvas.getBoundingClientRect();
     const at = (x: number, y: number) => ({
       bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0,
