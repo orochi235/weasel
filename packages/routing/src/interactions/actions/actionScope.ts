@@ -12,6 +12,10 @@ export interface ActionScope {
   eligibleNow(a: Action, viewId?: string | null): boolean;
   /** Which scope that is now, to compare by identity: another object once another scope turns active. */
   target(): object;
+  /** Hear that what {@link ActionScope.depsOf} answers may have changed: the active scope's dep registry said so, or
+   *  another scope turned active, which then hands the reads to its registry. Returns the unsubscribe. A scope whose
+   *  deps never change may leave it out. */
+  subscribe?(listener: () => void): () => void;
 }
 
 /** The scope `registry` runs an action from, so chrome listing its actions asks each one as `trigger` would: `null`
