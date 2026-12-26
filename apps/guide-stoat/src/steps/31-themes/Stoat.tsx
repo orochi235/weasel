@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, WeaselProvider, adjacentPage, createPagesLayer,
-  createToolOptionValues, defaultCommitAdapter, defineAction, fitViewToBounds, isPageStructure, key,
+  createToolOptionValues, defaultCommitAdapter, defineAction, isPageStructure, key,
   pageNodeOf, pagesBounds, useAction, useDepSource, useYoke, usePlacedPages, useScene,
   type PasteOmission, type RectPose, type SceneCanvasApi, type SceneCanvasIngestion, type SceneCanvasSelectTool,
 } from '@weasel-js/core';
@@ -46,6 +46,7 @@ import { stoatTheme } from './theme';
 import { EditBar, FileBar, HistoryBar, ViewBar, toolbar } from './toolbars';
 import { STOAT_TOOLS } from './tools';
 import { CANVAS } from '../03-view/page';
+import { useOverviewFit } from '../23-containers/overview';
 import './Stoat.css';
 
 /** How far past the pages the view may pan, in world units. */
@@ -193,11 +194,9 @@ function StoatEditor() {
     const node = pageNodeOf(scene, page.id);
     return node === null || !scene.isHidden(node);
   });
-  // The overview shows every page, and fits them again when the pages change.
+  // The overview shows every page, and fits them again when the pages change, as far out as that takes.
   const [overview, setOverview] = useState<SceneCanvasApi | null>(null);
-  useEffect(() => {
-    overview?.setView((view) => fitViewToBounds(run, OVERVIEW, view) ?? view);
-  }, [overview, run]);
+  const overviewViewport = useOverviewFit(overview, run, OVERVIEW);
   // Where each toolbar sits is this person's, so it is a preference: the dock reports a move, and keeps nothing.
   const [layout, setLayout] = usePref(prefs, 'shell.toolbars');
   // The dock redraws a bar only when handed a new bar object, so the bars are built again on every render, as the
@@ -277,6 +276,7 @@ function StoatEditor() {
               <div className="stoat-overview" aria-label="Overview" role="group">
                 <SceneCanvas
                   ref={setOverview}
+                  viewport={overviewViewport}
                   className="stoat-workspace"
                   width={OVERVIEW.width}
                   height={OVERVIEW.height}

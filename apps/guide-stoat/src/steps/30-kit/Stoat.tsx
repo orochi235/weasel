@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   BETWEEN_GESTURES, SceneCanvas, WeaselProvider, createPagesLayer, createToolOptionValues,
-  defaultCommitAdapter, defineAction, fitViewToBounds, isPageStructure, key,
+  defaultCommitAdapter, defineAction, isPageStructure, key,
   pagesBounds, useAction, useDepSource, useYoke, usePlacedPages, useScene,
   type PasteOmission, type RectPose, type SceneCanvasApi, type SceneCanvasIngestion, type SceneCanvasSelectTool,
 } from '@weasel-js/core';
@@ -42,6 +42,7 @@ import { useSideFit } from './sideFit';
 import { StencilPalette } from './StencilPalette';
 import { EditBar, FileBar, HistoryBar, ViewBar, toolbar } from './toolbars';
 import { STOAT_TOOLS } from '../21-surfaces/tools';
+import { useOverviewFit } from '../23-containers/overview';
 import './Stoat.css';
 
 /** How far past the pages the view may pan, in world units. */
@@ -166,11 +167,9 @@ function StoatEditor() {
   // The rest of Stoat's commands: saving and opening, zooming, fitting and turning pages, adding one, recoloring,
   // and moving the group, each an action. Open reports what it did to the status line.
   useCommands({ scene, canvas, pages, group: ID.group, report: setFileStatus });
-  // The overview shows every page, and fits them again when the pages change.
+  // The overview shows every page, and fits them again when the pages change, as far out as that takes.
   const [overview, setOverview] = useState<SceneCanvasApi | null>(null);
-  useEffect(() => {
-    overview?.setView((view) => fitViewToBounds(run, OVERVIEW, view) ?? view);
-  }, [overview, run]);
+  const overviewViewport = useOverviewFit(overview, run, OVERVIEW);
   // --8<-- [start:toolbars]
   // Where each toolbar sits is this person's, so it is a preference: the dock reports a move, and keeps nothing.
   const [layout, setLayout] = usePref(prefs, 'shell.toolbars');
@@ -251,6 +250,7 @@ function StoatEditor() {
               <div className="stoat-overview" aria-label="Overview" role="group">
                 <SceneCanvas
                   ref={setOverview}
+                  viewport={overviewViewport}
                   className="stoat-workspace"
                   width={OVERVIEW.width}
                   height={OVERVIEW.height}

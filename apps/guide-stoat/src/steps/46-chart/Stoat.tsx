@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
-  BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, createToolOptionValues, defineAction, fitViewToBounds, isPageStructure,
+  BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, createToolOptionValues, defineAction, isPageStructure,
   key, pagesBounds, useAction, useDepSource, useYoke,
   type PasteOmission, type RectPose, type SceneCanvasApi, type SceneCanvasIngestion,
   type SceneCanvasSelectTool, type View,
@@ -48,6 +48,7 @@ import { stoatTheme } from '../31-themes/theme';
 import { EditBar, FileBar, HistoryBar, ViewBar, toolbar } from './toolbars';
 import { STOAT_TOOLS } from '../32-editor/tools';
 import { CANVAS } from '../03-view/page';
+import { useOverviewFit } from '../23-containers/overview';
 import './Stoat.css';
 
 /** The overview's size in CSS pixels: a second canvas on the same scene, showing every page. */
@@ -230,11 +231,9 @@ function StoatEditor() {
   const [canvas, setCanvas] = useState<SceneCanvasApi | null>(null);
   // Both canvases join one yoke, so they have one active tool between them.
   const yoke = useYoke();
-  // The overview shows every page, and fits them again when the pages change.
+  // The overview shows every page, and fits them again when the pages change, as far out as that takes.
   const [overview, setOverview] = useState<SceneCanvasApi | null>(null);
-  useEffect(() => {
-    overview?.setView((shown) => fitViewToBounds(run, OVERVIEW, shown) ?? shown);
-  }, [overview, run]);
+  const overviewViewport = useOverviewFit(overview, run, OVERVIEW);
   // The rest of Stoat's commands: New, Open, Save, and Export, zooming and fitting, recoloring, and moving the group,
   // each an action. New and Open report what they did to the status line, and a document put in the scene's place
   // counts, so the view goes to its first page.
@@ -320,6 +319,7 @@ function StoatEditor() {
               <div className="stoat-overview" aria-label="Overview" role="group">
                 <SceneCanvas
                   ref={setOverview}
+                  viewport={overviewViewport}
                   className="stoat-workspace"
                   width={OVERVIEW.width}
                   height={OVERVIEW.height}

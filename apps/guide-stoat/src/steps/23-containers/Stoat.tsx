@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import {
   BETWEEN_GESTURES, SceneCanvas, WeaselProvider, createPagesLayer, createToolOptionValues,
-  defaultCommitAdapter, defineAction, fitViewToBounds, isPageStructure, key, pagesBounds, useAction, useDepSource,
+  defaultCommitAdapter, defineAction, isPageStructure, key, pagesBounds, useAction, useDepSource,
   useYoke, usePlacedPages, useScene,
   type RectPose, type SceneCanvasApi, type SceneCanvasSelectTool,
 } from '@weasel-js/core';
@@ -46,6 +46,7 @@ import { StylePanel } from './StylePanel';
 import { STOAT_TOOLS } from '../21-surfaces/tools';
 import { TreePanel } from './TreePanel';
 import { SEAM, useSideFit } from './sideFit';
+import { useOverviewFit } from './overview';
 import './Stoat.css';
 
 /** The overview's size in CSS pixels: a second canvas on the same scene, showing every page. */
@@ -162,11 +163,9 @@ function StoatEditor() {
   useCommands({ scene, canvas, pages, group: ID.group, report: setFileStatus });
   // The canvas opens on the first page, whole, once its stage has given it a size.
   useOpeningFit(canvas, pages);
-  // The overview shows every page, and fits them again when the pages change.
+  // The overview shows every page, and fits them again when the pages change, as far out as that takes.
   const [overview, setOverview] = useState<SceneCanvasApi | null>(null);
-  useEffect(() => {
-    overview?.setView((view) => fitViewToBounds(run, OVERVIEW, view) ?? view);
-  }, [overview, run]);
+  const overviewViewport = useOverviewFit(overview, run, OVERVIEW);
   // The sidebar's width, which the seam beside it sets: a preference, so a reload keeps it. The frame may leave it
   // less, which only what is shown follows, and it is never narrower than the overview it holds.
   const side = useSideWidth(prefs);
@@ -277,6 +276,7 @@ function StoatEditor() {
             <div aria-label="Overview" role="group">
               <SceneCanvas
                 ref={setOverview}
+                viewport={overviewViewport}
                 className="stoat-workspace"
                 width={OVERVIEW.width}
                 height={OVERVIEW.height}
