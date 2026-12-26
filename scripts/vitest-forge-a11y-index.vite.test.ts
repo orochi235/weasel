@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { createServer } from 'vite';
 import { afterEach, describe, expect, it } from 'vitest';
-import { A11Y_INDEX, a11yIndex } from './a11y.index';
+import { A11Y_INDEX, a11yIndex } from './vitest-forge-a11y-index';
 
 let root: string | null = null;
 

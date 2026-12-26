@@ -9,7 +9,7 @@ import { weaselAliases } from './scripts/vite-aliases.ts';
 import { traitSchemasPlugin } from './apps/draw/vite-plugin-trait-schemas.ts';
 import { sourceIndexPlugin } from './apps/draw/vite-plugin-source-index.ts';
 import { frameConfig as forgeFrameConfig, stories as forgeStories } from './apps/forge/viteShared.ts';
-import { a11yIndex } from './apps/forge/a11y.index.ts';
+import { a11yIndex } from './scripts/vitest-forge-a11y-index.ts';
 import { forgeTest } from './packages/forge/src/vite/forgeTest.ts';
 import { ownEntries as forgeOwnEntries } from './packages/forge/src/vite/ownEntries.ts';
 import { weaselDefines } from './scripts/vite-build-info.ts';
@@ -79,7 +79,6 @@ const PBT_SEED_SETUP = './scripts/vitest-pbt-seed.setup.ts';
 const PBT_EXCLUDED = process.env.WEASEL_PBT === '1' ? [] : ['**/*.pbt.test.{ts,tsx}'];
 
 const VITE_SERVER_TESTS = [
-  'apps/forge/a11y.index.vite.test.ts',
   'apps/forge/e2e.vite.test.ts',
   'packages/forge/src/csf/shims/alias.test.ts',
   'packages/forge/src/vite/capture/endpoint.test.ts',
@@ -94,6 +93,7 @@ const VITE_SERVER_TESTS = [
   'scripts/vite-wake.vite.test.ts',
   'scripts/vite-watch.vite.test.ts',
   'scripts/vitest-css-cache-key.vite.test.ts',
+  'scripts/vitest-forge-a11y-index.vite.test.ts',
   'scripts/vitest-resolve-cache-key.vite.test.ts',
   'scripts/vitest-browser-deps.vite.test.ts',
   'scripts/vitest-browser-overlay.vite.test.ts',

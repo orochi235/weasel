@@ -1,15 +1,15 @@
 import { globSync, readFileSync, statSync } from 'node:fs';
 import { basename } from 'node:path';
 import type { Plugin } from 'vite';
-import { indexStoryResolved } from '../../packages/forge/src/vite/indexStory.ts';
-import { posixRelative, posixResolve } from '../../packages/forge/src/vite/posixPath.ts';
-import { stories } from './viteShared.ts';
+import { indexStoryResolved } from '../packages/forge/src/vite/indexStory.ts';
+import { posixRelative, posixResolve } from '../packages/forge/src/vite/posixPath.ts';
+import { stories } from '../apps/forge/viteShared.ts';
 
 /** The module the accessibility sweep reads each story file's identity from. */
 export const A11Y_INDEX = 'virtual:forge-a11y-index';
 const RESOLVED = `\0${A11Y_INDEX}`;
 
-/** The workshop's story globs the sweep renders: ui's and labkit's, as `a11y.files.ts` globs them. */
+/** The workshop's story globs forge's accessibility sweep renders: ui's and labkit's, as `apps/forge/a11y.files.ts` globs them. */
 export const A11Y_STORIES = stories.filter((glob) => /^packages\/(ui|labkit)\//.test(glob));
 
 /** A story file's identity as the workshop's index decides it: its title, autoTitle's where the meta names none,

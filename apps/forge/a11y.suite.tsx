@@ -26,8 +26,8 @@ const FOCUS_RING = 'focus-ring';
 /** Waits out every finite animation in `root`, its own fade-in included: axe judges text by the opacity it has now. */
 const settled = (root: HTMLElement) => finishing(root.getAnimations({ subtree: true }));
 
-/** Loads a story file under the identity the workshop's index gives it (`a11y.index.ts`): its title, autoTitle's where
- *  the meta names none, and its meta's `id`. */
+/** Loads a story file under the identity the workshop's index gives it (`scripts/vitest-forge-a11y-index.ts`): its
+ *  title, autoTitle's where the meta names none, and its meta's `id`. */
 const loadFile = async (path: string) => {
   const entry = index[storyKey(path)];
   if (!entry) throw new Error(`${storyKey(path)}: the story index holds no story of this file`);

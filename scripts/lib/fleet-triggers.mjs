@@ -17,7 +17,7 @@ export const LOADED = [
   'packages/labkit/src/test-setup.ts',
   'scripts/*.setup.ts',
   'scripts/vite-{aliases,build-info,demo-sources,demo-timestamps,get-started,package-docs,prebundle,prebundle-reach,prebundle-stars,watch}.ts',
-  'scripts/vitest-{browser-commands,browser-deps,browser-overlay,browser-prebundle,css-cache-key,load-reruns,own-frame,related-as-source,resolve-cache-key,timeout-retries}.ts',
+  'scripts/vitest-{browser-commands,browser-deps,browser-overlay,browser-prebundle,css-cache-key,forge-a11y-index,load-reruns,own-frame,related-as-source,resolve-cache-key,timeout-retries}.ts',
   'scripts/vitest-{browser-spread,fleet-fail,first-sequencer,overlap}.mjs',
   'scripts/{chromium-gpu-args,headless-source}.ts',
   'scripts/lib/{browser-shape,fleet-first,fleet-tree,fleet-triggers,help,imports,load-reruns,merge-progress,module-cache,node-load,own-install,packageEntries,prune-cache,workspaces}.mjs',
@@ -27,7 +27,7 @@ export const LOADED = [
   'typedoc/{packageOptions,sourceLinks}.mjs',
   'apps/draw/vite-plugin-{callback-source,source-index,trait-schemas}.ts',
   'apps/draw/vite-plugin-{source-index,trait-schemas}/*.ts',
-  'apps/forge/{a11y.index,viteShared}.ts',
+  'apps/forge/viteShared.ts',
   'packages/forge/src/vite/{ast,autoTitle,bindings,componentGraph,componentOf,componentReach,foreignStories,forgeTest,indexFile,indexStory,moduleInfo,nativeExports,ownEntries,ownKeys,storyGlob,storybookShims,trace,watchRecovery,watchSettle,wrappers}.ts',
   'packages/icons-plugin/src/{annotate,bundlers,catalog,collect,dev,gens,index,literal,loaders,parse,rewrite,scope,tables,virtual,walk}.ts',
 ];
