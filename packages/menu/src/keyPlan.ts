@@ -14,7 +14,8 @@ export interface KeyPlan {
 }
 
 /** What one key does to an open menu: navigation, then an access letter, then typeahead. A character typed
- *  mid-search, space included, extends the search while the search still finds a row. `null` when the key is none of the menu's. `stack` is the same array when nothing moved. */
+ *  mid-search, space included, extends the search while the search still finds a row; one that finds none ends the
+ *  search and goes on as with none, starting a search of its own. `null` when the key is none of the menu's. `stack` is the same array when nothing moved. */
 export function planKey(
   root: readonly MenuEntry[],
   stack: MenuStack,
@@ -28,6 +29,8 @@ export function planKey(
   if (isOneChar(key) && typeaheadSearching(typed, now)) {
     const extended = typeahead(rows, stack, typed, key, now);
     if (extended.found) return extended.plan;
+    // A search the key does not extend is over: the key goes on as with no search, a typeahead of its own included.
+    typed = EMPTY_TYPEAHEAD;
   }
   const r = keyStep(root, stack, key, dir);
   if (r.handled) {
