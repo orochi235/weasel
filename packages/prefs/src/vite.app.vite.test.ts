@@ -88,4 +88,13 @@ describe('weaselPrefsCss in an app', () => {
     });
     expect(await built(appWith(`import 'register';\nimport 'untyped';`, 'globalThis.registeredGap + globalThis.registeredPad'))).toContain('--gap:36');
   });
+
+  it('names the module whose error stopped the sheet, not one the schema caught', async () => {
+    write({ 'optional.js': `throw new Error('no theme');` });
+    const caught = (from: string) => appWith(`await import('${from}').catch(() => {});\nthrow new Error('no gap');`, '1');
+    await expect(built(caught('./optional.js'))).rejects.toThrow(/prefs\d+\.ts threw "no gap"/);
+    await expect(built(caught('./missing.js'))).rejects.toThrow(/prefs\d+\.ts threw "no gap"/);
+    await expect(built(appWith(`import './optional.js';`, '1'))).rejects.toThrow(/optional\.js threw "no theme"/);
+    await expect(built(appWith(`import './missing.js';`, '1'))).rejects.toThrow(/missing\.js/);
+  });
 });

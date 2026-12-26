@@ -27,20 +27,25 @@ const trackFiles = (read: Set<string>, commonJs: Set<string>): Plugin => ({
   },
 });
 
-/** Evaluates each CommonJS file through `graph`, and remembers the module whose own code threw first; those importing it
- *  reject after it, with the same error. */
+/** Evaluates each CommonJS file through `graph`, and remembers by error the module whose own code threw it: those
+ *  importing it reject after it, with the same error. */
 class BlamingEvaluator extends ESModulesEvaluator {
-  threw: string | undefined;
+  /** The module each error came from. */
+  readonly threw = new Map<unknown, string>();
 
   constructor(private readonly commonJs: ReadonlySet<string>, private readonly graph: CommonJsGraph) {
     super();
+  }
+
+  private blame(error: unknown, module: string): void {
+    if (!this.threw.has(error)) this.threw.set(error, module);
   }
 
   override async runInlinedModule(context: ModuleRunnerContext, code: string, module?: Readonly<EvaluatedModuleNode>): Promise<unknown> {
     try {
       return await super.runInlinedModule(context, code);
     } catch (error) {
-      this.threw ??= module?.file ?? context.__vite_ssr_import_meta__.url;
+      this.blame(error, module?.file ?? context.__vite_ssr_import_meta__.url);
       throw error;
     }
   }
@@ -50,7 +55,7 @@ class BlamingEvaluator extends ESModulesEvaluator {
     try {
       return this.commonJs.has(file) ? this.graph.evaluate(file) : await super.runExternalModule(url);
     } catch (error) {
-      this.threw ??= file;
+      this.blame(error, file);
       throw error;
     }
   }
@@ -83,6 +88,9 @@ async function clientLikeEnvironment(config: ResolvedConfig, tracker: Plugin, ev
   return createRunnableDevEnvironment('inline', resolved, { runnerOptions: { evaluator, hmr: { logger: false } }, hot: false });
 }
 
+/** The mark of an error Vite threw loading a module, kept by the copy of it the runner throws. */
+const UNLOADABLE = 'weaselPrefsUnloadable';
+
 /** What the module at `file` exports, loaded as `config`'s client loads it. Adds each file it reads to `read` as it
  *  goes. */
 export async function importSchemaModule(config: ResolvedConfig, file: string, read: Set<string>): Promise<Record<string, unknown>> {
@@ -90,7 +98,6 @@ export async function importSchemaModule(config: ResolvedConfig, file: string, r
   const evaluator = new BlamingEvaluator(commonJs, new CommonJsGraph(read));
   const environment = await clientLikeEnvironment(config, trackFiles(read, commonJs), evaluator);
   const fetchModule = environment.fetchModule.bind(environment);
-  let unloadable = false;
   environment.fetchModule = async (...args) => {
     try {
       const fetched = await fetchModule(...args);
@@ -98,18 +105,18 @@ export async function importSchemaModule(config: ResolvedConfig, file: string, r
         ? { externalize: pathToFileURL(fetched.file).href, type: 'commonjs' }
         : fetched;
     } catch (error) {
-      unloadable = true;
-      throw error;
+      throw Object.assign(error as Error, { [UNLOADABLE]: true });
     }
   };
   await environment.init();
   try {
     return await environment.runner.import(file);
   } catch (error) {
+    const threw = evaluator.threw.get(error);
     // Vite's own error says where a module it could not load is at fault.
-    if (unloadable || !evaluator.threw) throw error;
+    if (threw === undefined || (error instanceof Error && Object.hasOwn(error, UNLOADABLE))) throw error;
     const reason = error instanceof Error ? error.message : String(error);
-    throw new Error(`[weasel-prefs] ${file} could not be evaluated in Node to write its stylesheet: ${evaluator.threw} threw "${reason}"`, { cause: error });
+    throw new Error(`[weasel-prefs] ${file} could not be evaluated in Node to write its stylesheet: ${threw} threw "${reason}"`, { cause: error });
   } finally {
     await environment.close();
   }
