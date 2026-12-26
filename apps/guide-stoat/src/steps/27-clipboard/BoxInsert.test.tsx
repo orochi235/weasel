@@ -1,10 +1,11 @@
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
-import { SceneCanvas, asNodeId, createScene, worldPoseOf, type RectPose } from '@weasel-js/core';
+import { SceneCanvas, asNodeId, createScene, useDepRegistry, worldPoseOf, type InsertDep, type RectPose } from '@weasel-js/core';
 import { createEnteredGroup } from '@weasel-js/core/engine';
 import * as presets from '@weasel-js/editing/presets';
 import type { StoatData, StoatLayer } from './model';
 import { stoatPreset } from './preset';
+import { STENCILS, insertStencil, stencilBoundsAt } from './stencils';
 
 beforeAll(() => {
   const proto = HTMLCanvasElement.prototype as unknown as Record<string, unknown>;
@@ -22,8 +23,16 @@ function setup(rotation = 0) {
   const scene = createScene<StoatData, StoatLayer, RectPose>({ systemLayers: [{ id: 'backdrop', locked: true }, { id: 'boxes' }] });
   scene.add({ id: GROUP, kind: 'group', layer: 'boxes', pose: { x: 100, y: 20, width: 150, height: 150, rotation }, data: { role: 'group' } });
   const entered = createEnteredGroup(scene);
+  let insert: InsertDep | undefined;
+  const Grab = () => {
+    const deps = useDepRegistry();
+    insert = { commit: (...args) => deps.get('insert')!.commit(...args) };
+    return null;
+  };
   const { container } = render(
-    <SceneCanvas scene={scene} features={FEATURES} width={300} height={200} enteredGroup={entered} defaultActiveTool="box" />,
+    <SceneCanvas scene={scene} features={FEATURES} width={300} height={200} enteredGroup={entered} defaultActiveTool="box">
+      <Grab />
+    </SceneCanvas>,
   );
   const canvas = container.querySelector('canvas')!;
   const fire = (type: string, x: number, y: number) => act(() => {
@@ -40,7 +49,7 @@ function setup(rotation = 0) {
     fire('pointerup', 180, 90);
   };
   const boxes = () => scene.renderOrderNodes().filter((n) => n.data?.role === 'box');
-  return { scene, entered, draw, boxes };
+  return { scene, entered, draw, boxes, insert: () => insert! };
 }
 
 const worldCenter = (scene: ReturnType<typeof setup>['scene'], id: ReturnType<typeof asNodeId>) => {
@@ -88,4 +97,12 @@ it('draws nothing inside an entered group whose layer is locked', () => {
   draw();
   expect(boxes()).toEqual([]);
   expect(scene.historyEntries().map((entry) => entry.label)).not.toContain('Draw box');
+});
+
+it('puts a stencil carried in while a group is entered into that group, even let go outside its bounds', () => {
+  const { scene, entered, boxes, insert } = setup();
+  act(() => entered.enter(GROUP));
+  act(() => { insertStencil(insert(), undefined, STENCILS[0], stencilBoundsAt({ x: 40, y: 180 })); });
+  const [box] = boxes();
+  expect(box.parent).toBe(GROUP);
 });

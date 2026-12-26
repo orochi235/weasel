@@ -149,7 +149,8 @@ out. An image keeps its own size unless that is over 90% of the view, and is nev
 
 The `insert` dep then picks a parent with Chapter 23's `insertSite`. The kit's dep, which makes a picture, asks
 for the group the canvas has entered, else the page under the rectangle's top-left corner, else the top of the
-tree. Stoat's dep, which makes a stencil's box, asks only for the page under the box's middle.
+tree. Stoat's dep, which makes a stencil's box, asks for the group the canvas has entered, if that takes one, else
+the page under the box's middle, else the top of the tree on the boxes layer.
 
 Copied nodes are placed by the paste, not by `arrivalBounds`. A drop of copied nodes puts the copy's top-left
 corner at the drop. A paste event has no point, so it lands by the offset and steps on with each Cmd+V.
@@ -159,8 +160,9 @@ then goes into the entered group, or with none entered onto the page under its m
 ([Pages](reference/03-the-scene/10-pages.md#followers-and-the-pasteboard)).
 
 **The lane.** A stencil let go over the lane lands on the page, on top of the lane, as a box drawn there has since
-Chapter 23, and a drag from there drops it into a slot. `insertSite` takes a container to insert `into`, and Stoat
-passes none: the lane's `canDropInto` counts the nodes being dragged, so it would not refuse an insert when full.
+Chapter 23, and a drag from there drops it into a slot. Stoat passes `insertSite` the container the canvas has
+entered as `into`, with the `canDropInto` dep to ask, and the point only picks a page, never a container on it. A
+lane that has not been entered is not asked, so a stencil let go over it lands on the page under its middle.
 
 ## Carry
 
