@@ -5,7 +5,7 @@
  * it as the message arrives.
  */
 import {
-  WeaselRenderer, subscribeGlyphReady, subscribeImageReady,
+  DEFAULT_FLATTEN_TOLERANCE_PX, WeaselRenderer, subscribeGlyphReady, subscribeImageReady,
   type FlattenTolerance, type ImageMinification, type ShaderProgramHandle,
 } from '@weasel-js/renderer';
 import type { AnyNode } from '../../core/scene/anyScene';
@@ -65,6 +65,16 @@ export interface RenderPort {
   /** Begins delivery: a `MessagePort` listened to with `addEventListener` delivers nothing until it
    *  is called. The host calls it once its listener is attached. */
   start?(): void;
+}
+
+/** What the worker's sampler is opened with: what {@link openRenderer} gives the renderer that paints, the renderer's
+ *  own defaults spelled out where the module set none, since a raster session's differ. */
+function samplerOptions({ shaders, imageMinification, flattenTolerance }: SceneRenderServeOptions) {
+  return {
+    ...(shaders ? { shaders } : {}),
+    imageMinification: imageMinification ?? 'auto',
+    flattenTolerance: flattenTolerance ?? { px: DEFAULT_FLATTEN_TOLERANCE_PX },
+  };
 }
 
 function openRenderer(
@@ -202,7 +212,7 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
   /** The number of the last animator call taken in: one the page sends again, its frame's answer lost, is skipped. */
   let taken = 0;
   const skips = createLodPublisher();
-  const sampler = createSceneSampler(options.shaders);
+  const sampler = createSceneSampler(samplerOptions(options));
 
   /** Take in what `msg` carries and paint it. `landed` is false when an input failed to land, so the page
    *  counts the frame lost and sends everything next. */

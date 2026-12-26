@@ -10,6 +10,7 @@ import { NONE_PROPOSED } from '../../core/scene/poseHold';
 import type { NodeId, PoseOverrides } from '../../core/scene/types';
 import type { View } from '../../core/viewport/view';
 import { createLayerSampler, planCommandSample } from '../layerSample';
+import type { RasterSessionOptions } from '../renderSceneToPixelsTypes';
 import { paintedSceneLayers, sceneLayerKey } from '../sceneLayerPaint';
 import type { SceneViewLayers } from '../sceneViewRender';
 
@@ -78,9 +79,10 @@ export interface SceneSampler {
   dispose(): void;
 }
 
-/** A sampler drawing through a renderer of its own, opened on the first sample, with `shaders` registered. */
-export function createSceneSampler(shaders?: readonly ShaderProgramHandle[]): SceneSampler {
-  const sampler = createLayerSampler(shaders ? { shaders } : {});
+/** A sampler drawing through a renderer of its own, opened on the first sample, set up as `options` say: the worker
+ *  passes what its own renderer was opened with, so a sample reads the scene as the worker paints it. */
+export function createSceneSampler(options: Pick<RasterSessionOptions, 'shaders' | 'imageMinification' | 'flattenTolerance'> = {}): SceneSampler {
+  const sampler = createLayerSampler(options);
   let view: { of: AnyScene; reading: ReturnType<typeof samplingView> } | null = null;
   return {
     sample(scene, f, point, ghosted) {

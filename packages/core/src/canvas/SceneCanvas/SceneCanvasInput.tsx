@@ -159,7 +159,7 @@ export function SceneCanvasInput(p: SceneCanvasInputProps) {
   });
   useSceneColorAt({
     sampleLayers: props.sampleLayers, sceneSlot: overlay.layers.scene, scene, layerVisibility: props.layerVisibility, layerOrder: props.layerOrder,
-    viewRef: viewState.viewRef, apiRef: canvas.apiRef, dpr: props.dpr, shaders: props.shaders,
+    viewRef: viewState.viewRef, apiRef: canvas.apiRef, dpr: props.dpr, shaders: props.shaders, flattenTolerance: props.flattenTolerance,
   });
 
   // Rides the gesture dispatcher as an OBSERVER rather than an Action binding because the

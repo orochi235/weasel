@@ -11,7 +11,7 @@ import { useLatest } from '@weasel-js/react';
 import type { RenderLayer } from 'core/layers/render';
 import type { View } from 'core/viewport/view';
 import type { ColorAtDep } from 'interactions/actions/depSchema';
-import type { ShaderProgramHandle } from '@weasel-js/renderer';
+import { DEFAULT_FLATTEN_TOLERANCE_PX, type FlattenTolerance, type ImageMinification, type ShaderProgramHandle } from '@weasel-js/renderer';
 import { createLayerSampler } from '../layerSample';
 
 /** What the dep reads at each sample: the layers and how the canvas draws them now. */
@@ -20,6 +20,10 @@ export interface ColorAtSource {
   layers: () => readonly RenderLayer<unknown>[];
   /** The canvas's custom programs, so a node drawn with one samples as painted. */
   shaders?: readonly ShaderProgramHandle[];
+  /** The canvas's image filtering and curve flatness, so a sample reads the pixels it painted. Absent, the canvas
+   *  renderer's defaults, `'auto'` and `{ px: DEFAULT_FLATTEN_TOLERANCE_PX }`, which a raster session's are not. */
+  imageMinification?: ImageMinification;
+  flattenTolerance?: FlattenTolerance;
   view: () => View;
   /** The canvas's CSS size and its device pixels to the CSS pixel; null before it mounts. */
   dims: () => { width: number; height: number; dpr: number } | null;
@@ -30,8 +34,15 @@ export interface ColorAtSource {
 }
 
 export function useColorAtDepSource(source: ColorAtSource): void {
-  const { shaders } = source;
-  const sampler = useMemo(() => createLayerSampler(shaders ? { shaders } : {}), [shaders]);
+  const { shaders, imageMinification = 'auto', flattenTolerance } = source;
+  // By value: a `{ px }` written inline is a new object each render.
+  const world = typeof flattenTolerance === 'number' ? flattenTolerance : undefined;
+  const px = world === undefined ? flattenTolerance?.px ?? DEFAULT_FLATTEN_TOLERANCE_PX : undefined;
+  const sampler = useMemo(() => createLayerSampler({
+    imageMinification,
+    ...(shaders ? { shaders } : {}),
+    flattenTolerance: world ?? { px: px! },
+  }), [shaders, imageMinification, px, world]);
   useEffect(() => () => sampler.dispose(), [sampler]);
   const latest = useLatest(source);
   useDepSource('colorAt', (): ColorAtDep => (point) => {

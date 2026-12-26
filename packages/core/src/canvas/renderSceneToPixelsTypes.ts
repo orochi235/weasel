@@ -1,6 +1,6 @@
 /** The types `renderSceneToPixels` and its siblings take and answer. */
 import type { GlMat3, Rect } from '@weasel-js/geom';
-import type { DrawCommand, ShaderProgramHandle } from '@weasel-js/renderer';
+import type { DrawCommand, FlattenTolerance, ImageMinification, ShaderProgramHandle } from '@weasel-js/renderer';
 import type { PaintOverrides } from './paintOverrides';
 import type { View } from '../core/viewport/view';
 import type { Node, Scene } from 'core/scene/types';
@@ -132,4 +132,10 @@ export interface RasterSessionOptions {
   /** Custom programs the session's renderer draws with, registered when it is made: a handle from `registerProgram`. A
    *  command naming a program not registered here draws as it would on a canvas that never registered it. */
   shaders?: readonly ShaderProgramHandle[];
+  /** How a minified image is filtered (`WeaselRendererOptions.imageMinification`). Default `'mipmap'`, so a bitmap
+   *  shrunk for a thumbnail does not moiré; a sample of a canvas passes the canvas's, to read what it painted. */
+  imageMinification?: ImageMinification;
+  /** Curve flatness for a render that names no `flattenTolerancePx` of its own (`WeaselRendererOptions.flattenTolerance`).
+   *  Default `{ px: 0.25 }`; a sample of a canvas passes the canvas's. */
+  flattenTolerance?: FlattenTolerance;
 }
