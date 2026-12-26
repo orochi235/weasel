@@ -28,7 +28,8 @@ function mediaSource(
   over: (() => void) | void, owned: boolean,
 ): SourceLike {
   let ended = false;
-  // Set once `play()` resolves: an end before that was never heard.
+  // Set once the element is seen playing, by its `playing` event or `play()` resolving, whichever comes first (the
+  // event does): an end before that was never heard.
   let began = false;
   let failed = false;
   let cancelWait: (() => void) | null = null;
@@ -38,6 +39,8 @@ function mediaSource(
   // A reset (a new `src`, or `load()`) pauses the element and fires `emptied` with no `pause`. Guarded the same way:
   // one queued from a source change before this voice started, or from a swap already playing again, is ignored.
   const onEmptied = (): void => { if (el.paused) finish(); };
+  // Guarded the same way: one left queued from a playback since paused is not this voice's start.
+  const onPlaying = (): void => { if (!el.paused) began = true; };
   // Likewise an end left queued by that playback: a restream from its start may still be seeking away from the end.
   const onEnded = (): void => { if (el.ended && !el.seeking) finish(); };
   // An error before playback began means the stream could not start; after, it ends a stream that was heard.
@@ -55,6 +58,7 @@ function mediaSource(
     el.removeEventListener('error', onError);
     el.removeEventListener('pause', onPause);
     el.removeEventListener('emptied', onEmptied);
+    el.removeEventListener('playing', onPlaying, { capture: true });
     // With its listeners off: dropping the source and reloading aborts the download, and its `emptied` reaches no one.
     if (owned) {
       el.removeAttribute('src');
@@ -90,14 +94,26 @@ function mediaSource(
   el.addEventListener('error', onError);
   el.addEventListener('pause', onPause);
   el.addEventListener('emptied', onEmptied);
+  // Capturing, so it runs ahead of the caller's own `playing` listeners on the element, which may stop this voice.
+  el.addEventListener('playing', onPlaying, { capture: true });
   el.play().then(() => { if (!ended) began = true; }, (err: unknown) => {
     if (ended) return;
+    // Playing again, by a swap the caller made after this call: that playback's own events decide.
+    if (!el.paused && !el.error) return;
+    // A reset or a pause before it started: stopped, not refused.
+    if (isAbort(err)) {
+      finish();
+      return;
+    }
     console.warn(`@weasel-js/audio: a stream would not start — ${String(err)}`);
     failed = true;
     finish();
   });
   return shim;
 }
+
+const isAbort = (err: unknown): boolean =>
+  typeof err === 'object' && err !== null && (err as { name?: unknown }).name === 'AbortError';
 
 // Chromium's setter throws outside 1/16–16, a range every browser takes.
 const MAX_ELEMENT_RATE = 16;

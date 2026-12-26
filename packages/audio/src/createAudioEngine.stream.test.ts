@@ -384,6 +384,67 @@ describe('engine.stream', () => {
     warn.mockRestore();
   });
 
+  it("reports onDone for a stream stopped from its element's playing event, before play() resolves", async () => {
+    const { engine, tick } = await harness();
+    const el = createFakeMediaElement();
+    el._holdPlay = true;
+    const onDone = vi.fn();
+    const onDrop = vi.fn();
+    let voice: { stop(): void } | null = null;
+    // The caller's listener, added before the stream's own.
+    el.addEventListener('playing', () => voice?.stop());
+    voice = engine.stream(el as never, { onDone, onDrop });
+    tick();
+    el._fire('playing');
+    await flush();
+    expect(onDrop).not.toHaveBeenCalled();
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(el._listenerCount()).toBe(1);
+  });
+
+  it('plays on through a source swap made while its first play() was pending', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { engine, tick } = await harness();
+    const el = createFakeMediaElement('/a.ogg');
+    el._holdPlay = true;
+    const onDone = vi.fn();
+    const onDrop = vi.fn();
+    const voice = engine.stream(el as never, { onDone, onDrop });
+    tick();
+    // The swap: a reset that aborts the pending play(), and a play() of the new source in the same task.
+    el.src = '/b.ogg';
+    el._settle('emptied');
+    void el.play();
+    el._deliver('emptied');
+    await flush();
+    expect(voice.isPlaying()).toBe(true);
+    expect(el.paused).toBe(false);
+    el._fire('playing');
+    await flush();
+    voice.stop();
+    await flush();
+    expect(onDrop).not.toHaveBeenCalled();
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it("reports stopped, not failed, when a reset aborts its pending play() and nothing plays after", async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { engine, tick } = await harness();
+    const el = createFakeMediaElement('/a.ogg');
+    el._holdPlay = true;
+    const onDrop = vi.fn();
+    const voice = engine.stream(el as never, { onDrop });
+    tick();
+    el._settle('emptied');   // the AbortError reaches the stream before the queued emptied event
+    await flush();
+    expect(voice.isPlaying()).toBe(false);
+    expect(onDrop.mock.calls).toEqual([['stopped']]);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
   it('ends when its element is reset, ignoring an emptied left queued or followed by a swap that plays on', async () => {
     const { engine, tick } = await harness();
     const el = createFakeMediaElement('/a.ogg');
