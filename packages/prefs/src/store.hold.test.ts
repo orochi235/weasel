@@ -1,6 +1,8 @@
 import { createMemoryAdapter, createRecordCache } from '@weasel-js/storage';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { PrefGroup } from '@weasel-js/prefs-schema';
+import { openPrefsSync } from './open';
+import { recordValue } from './stamp';
 import { createPrefsStore, type PrefChange } from './store';
 
 const SCHEMA = {
@@ -9,6 +11,8 @@ const SCHEMA = {
     grid: { kind: 'boolean', name: 'Grid', description: '', default: true },
     density: { kind: 'number', name: 'Density', description: '', default: 72, min: 4, max: 288 },
     name: { kind: 'string', name: 'Name', description: '', default: 'untitled' },
+    mode: { kind: 'enum', name: 'Mode', description: '', default: 'dark', options: [{ value: 'dark', label: 'D' }, { value: 'light', label: 'L' }] },
+    gap: { kind: 'number', name: 'Gap', description: '', default: 4, scopes: [{ selector: 'mode' }] },
   },
 } satisfies PrefGroup;
 
@@ -49,5 +53,43 @@ describe('PrefsStore.hold', () => {
     await store.close();
     store.hold({ grid: false })();
     expect(store.get('grid')).toBe(true);
+  });
+
+  it('flushes the writes queued before it, whatever it writes itself', async () => {
+    const backing = new Map<string, unknown>();
+    const store = createPrefsStore(SCHEMA, createRecordCache({ storage: createMemoryAdapter(backing), prefix: 'p.', debounceMs: 60_000, maxWaitMs: 60_000 }));
+    store.set('density', 100);
+    const release = store.hold({ density: 20 });
+    store.set('name', 'held');
+    expect(await store.flush()).toBe(true);
+    expect([...backing.keys()]).toEqual(['p.density']);
+    expect(recordValue(backing.get('p.density'))).toBe(100);
+    release();
+    expect(store.get('density')).toBe(100);
+  });
+
+  it('reads storage that could not be read before it, and shows what it found once released', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const memory = createMemoryAdapter(new Map<string, unknown>([['p.density', 90]]));
+    let fail = true;
+    const store = openPrefsSync(SCHEMA, {
+      prefix: 'p.',
+      storage: {
+        ...memory,
+        listSync: (prefix) => {
+          if (fail) throw new Error('locked');
+          return memory.listSync(prefix);
+        },
+      },
+    });
+    const release = store.hold({ density: 20 });
+    const read = store.whenRead();
+    fail = false;
+    expect(await store.read()).toBe(true);
+    await read;
+    expect(store.get('density')).toBe(20);
+    release();
+    expect(store.get('density')).toBe(90);
+    vi.restoreAllMocks();
   });
 });

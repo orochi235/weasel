@@ -92,7 +92,8 @@ export interface PrefsStore<S extends PrefGroup> {
    *  was written by a newer schema. Changes still apply for this session, and
    *  ones made before a late read lands are persisted when it does, one to a
    *  single option of a scoped pref beside the other options found. False for
-   *  good once the store is closed. */
+   *  good once the store is closed. False during a `hold`, since nothing written
+   *  then persists, however storage stands. */
   readonly writable: boolean;
   /** True once `close` was called. A write after that changes what this store
    *  reads and reaches neither storage nor its subscribers, and the first one
@@ -106,7 +107,8 @@ export interface PrefsStore<S extends PrefGroup> {
    *  with its values, and when a later read lands for one that could not.
    *  Never resolves for a store closed before that. */
   whenRead(): Promise<void>;
-  /** Resolves true when every queued write reached storage. */
+  /** Resolves true when every queued write reached storage. During a `hold` it sends those queued before it; what the
+   *  hold writes is never queued, and does not make it false. */
   flush(): Promise<boolean>;
   /** Resolves as `flush` does, with the writes it sends before closing. */
   close(): Promise<boolean>;
@@ -233,6 +235,8 @@ export function createPrefsStore<S extends PrefGroup>(
   };
   const writes = prefWrites({ source, version, migrations, selection: (at) => at ? resolveSelection(source, current().held, at) : current().selection, warnIfClosed });
   let closing: Promise<boolean> | undefined;
+  /** The records reading storage goes by: a hold's copy never reads it. */
+  const ownRecords = (): OwnedRecordCache => (closed ? cache : persistent);
   return {
     schema,
     set: writes.set,
@@ -274,10 +278,10 @@ export function createPrefsStore<S extends PrefGroup>(
     get closed() {
       return closed;
     },
-    read: () => cache.read(),
-    whenRead: () => cache.whenRead(),
+    read: () => ownRecords().read(),
+    whenRead: () => ownRecords().whenRead(),
     flush: async () => {
-      if (!closing) return cache.flush();
+      if (!closing) return persistent.flush();
       return (await closing) && (await cache.flush());
     },
     hold: (values) => {
