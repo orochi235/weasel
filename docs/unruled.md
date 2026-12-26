@@ -9700,6 +9700,16 @@ Calls the lanes made without a ruling:
   (autoplay policy, say) is not a failure; it carries on a playback already heard, so its end is `onDone`. What can
   still end both is an error of the element itself. Documenting that a refused restream loses the earlier stream was
   the alternative; running both voices until the promise settled was ruled out, since they share one playhead.
+- 2026-12-26 (the ruling's direction, audio.part2_1 D75): a resumed engine's stale floor is the clock's reading when
+  the context was seen to stop running, not its reading when the `running` event arrives. The clock is frozen while
+  suspended, so this is where the backlog ends; a play made after the resume but before that event (straight after
+  `await engine.unlock()`, say) is booked at or past it and plays. The floor is still in place before `onRun` starts the
+  scheduler (audio.engine D33 D37). Reading the floor at the event's delivery was the alternative.
+- 2026-12-26 (the ruling's direction, audio.part2_1 D81): the scheduler bounds its end-of-task flushes by task, not
+  by call stack: at most two flush rounds run between passes of its timer, counted from the last pass a timer ran,
+  so a callback that rebooks after an `await` cannot hold the thread in microtasks. A third separate booking inside
+  one interval waits for a zero-delay pass instead of the end of its task; `schedule`'s doc says so. Inferring a new
+  task from `now()` having moved was ruled out, since a context's clock may move across microtasks.
 
 ## Audit scour fix 1905 (2026-12-25): audio.part2_1 and audio.part1
 
