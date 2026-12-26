@@ -12,6 +12,7 @@ import { entryTouchedIds, touchedIdsOf, type Entry, type HistoryLogger } from '.
 import type { Forks } from './forks';
 import type { VersionClock } from './versionClock';
 import type { HistoryStep, RecordEntryOptions } from './historyTypes';
+import { textOf } from './textOf';
 
 export interface RecorderEnv {
   undoStack: Entry[];
@@ -51,10 +52,22 @@ export function createRecorder(env: RecorderEnv) {
   /** Coalesce eligibility: inside the window, which a clock set back since (a machine waking to a corrected
    *  time) is not, and the same keys. Matched by multiset rather than position so a multi-id selection can
    *  re-emit ops in any order between batches without breaking the merge. */
-  function canCoalesce(top: Entry, incoming: Op[]): boolean {
-    const windowMs = typeof coalesceWindowMs === 'function' ? coalesceWindowMs() : coalesceWindowMs, gap = now() - top.timestamp;
+  function canCoalesce(top: Entry, incoming: Op[], at: number): boolean {
+    const windowMs = windowAt(), gap = at - top.timestamp;
     if (!(windowMs > 0) || top.coalesceKey !== undefined || !clock.anchored() || !(gap >= 0 && gap <= windowMs)) return false;
     return sameCoalesceKeys(top.forwardOps, incoming);
+  }
+
+  /** The coalesce window now. A window function that throws merges nothing: by the time it is read the ops have
+   *  written, and the edit must still be recorded, as its own entry. */
+  function windowAt(): number {
+    if (typeof coalesceWindowMs !== 'function') return coalesceWindowMs;
+    try {
+      return coalesceWindowMs();
+    } catch (err) {
+      logger.warn(`coalesceWindowMs threw, so this edit starts an entry of its own: ${textOf(err)}`);
+      return 0;
+    }
   }
 
   /** Push `entry`, retiring the redo stack and evicting past the limit, and open the coalesce window when
@@ -72,6 +85,8 @@ export function createRecorder(env: RecorderEnv) {
   function pushOrCoalesce(applied: Op[], label: string, owned = false): void {
     if (applied.length === 0) return;
     const selectionBefore = readSelection();
+    // Read before anything writes, so a clock that throws leaves the document as it was.
+    const at = now();
     const moved = applyBatch(applied);
     const { ops, changed } = recordedOps(applied, moved, owned);
     if (moved.length === 0) {
@@ -88,8 +103,8 @@ export function createRecorder(env: RecorderEnv) {
     }
     if (ops.length === 0) return;
     const top = undoStack[undoStack.length - 1];
-    if (top && canCoalesce(top, ops)) {
-      coalesceEntry(top, ops, now());
+    if (top && canCoalesce(top, ops, at)) {
+      coalesceEntry(top, ops, at);
       const writes = env.writes();
       if (writes) logCoalesce(writes, top, ops, changed);
       // No dropRedo() here: the anchor only survives until the stack is
@@ -100,7 +115,7 @@ export function createRecorder(env: RecorderEnv) {
       return;
     }
     logger.log(`push '${label}' (${ops.length} ops)`);
-    const entry = plainEntry(nextEntryId++, ops, label, now(), selectionBefore);
+    const entry = plainEntry(nextEntryId++, ops, label, at, selectionBefore);
     const writes = env.writes();
     if (writes) logBatch(writes, changed, entry);
     push(entry, true);
@@ -119,16 +134,17 @@ export function createRecorder(env: RecorderEnv) {
    *  `canCoalesce` allows, else pushed with the coalesce window open. */
   function recordAsPushed(ops: Op[], label: string, options: RecordEntryOptions): void {
     if (ops.length === 0) return;
+    const at = now();
     const top = undoStack[undoStack.length - 1];
-    if (top && canCoalesce(top, ops)) {
-      coalesceEntry(top, ops, now());
+    if (top && canCoalesce(top, ops, at)) {
+      coalesceEntry(top, ops, at);
       const writes = env.writes();
       if (writes) logCoalesce(writes, top, ops, ops);
       logger.log(`coalesce recorded '${label}' into entry id=${top.id} (${ops.length} ops)`);
       clock.bump(clock.observed() ? coalesceStep(top, ops) : undefined, true);
       return;
     }
-    const entry = plainEntry(nextEntryId++, ops, label, now(), options.selectionBefore && [...options.selectionBefore]);
+    const entry = plainEntry(nextEntryId++, ops, label, at, options.selectionBefore && [...options.selectionBefore]);
     const writes = env.writes();
     if (writes) logBatch(writes, ops, entry);
     push(entry, true);
@@ -138,15 +154,16 @@ export function createRecorder(env: RecorderEnv) {
    *  carries the same `coalesceKey` and the window is still open. */
   function record({ forwardOps, baseOps, runs }: Halves, label: string, options: RecordEntryOptions = {}): void {
     if (forwardOps.length === 0) return;
+    const at = now();
     const key = options.coalesceKey;
     const top = undoStack[undoStack.length - 1];
     if (key !== undefined && top?.coalesceKey === key && clock.anchored() && forwardOps === baseOps) {
-      foldEntry(top, forwardOps, now());
+      foldEntry(top, forwardOps, at);
       clock.bump(clock.observed() ? coalesceStep(top, forwardOps) : undefined, true);
       return;
     }
     push({
-      id: nextEntryId++, forwardOps, baseOps, ...(runs ? { runs } : {}), label, timestamp: now(), pushes: 1,
+      id: nextEntryId++, forwardOps, baseOps, ...(runs ? { runs } : {}), label, timestamp: at, pushes: 1,
       touchedIds: entryTouchedIds(forwardOps, baseOps),
       ...(options.selectionBefore ? { selectionBefore: [...options.selectionBefore] } : {}),
       ...(key !== undefined ? { coalesceKey: key } : {}),
