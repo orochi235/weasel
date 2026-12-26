@@ -21,6 +21,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   view by themselves, `unpackSvgFiles` fits the rest and lets them run past it (`svg.unpack~b1` D27, D40).
 - 2026-12-26 (the ruling's direction, scour fix 2060): `parseSvg` gives a `<g>` that turns its stroke off a `stroke` of paint `none`, and an absent `fill` or
   `stroke` on an `SvgGroupNode` means only that it states nothing (`svg.unpack~b2` D29, D39).
+- 2026-12-26 (the fixer's call, scour fix 2060): a `<g>` that would be a mark or a boolean opens as a plain group where its own element is hidden
+  and something after it shows, since hiding a mark hides what it holds. Keeping the mark and moving its children out
+  from under it was the alternative (`svg.unpack~b2` D41).
 
 ## Audit scour fix 1991 (2026-12-26): Stoat steps 20 and 23
 

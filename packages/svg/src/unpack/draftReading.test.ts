@@ -1,4 +1,4 @@
-/** What a clipped `<g>` is drafted as. */
+/** What a clipped or partly hidden `<g>` is drafted as. */
 import { describe, expect, it } from 'vitest';
 import { parseSvg } from '../read/parse';
 import { svgNodesToKitDrafts, type SvgNodesToKitDraftsOptions } from './unpack';
@@ -34,5 +34,21 @@ describe('a <g> with a clip of its own', () => {
     const out = drafts(`<g clip-path="url(#c)">${RECT}</g>`, { mark: (g) => { asked.push(g.clip !== undefined); return g.clip !== undefined; } });
     expect(asked).toEqual([true]);
     expect(out.map((d) => d.kind)).toEqual(['group', 'mark']);
+  });
+});
+
+describe('a mark whose own element is hidden', () => {
+  it('is a group where something after it shows, so hiding the element hides nothing else', () => {
+    const [group, own, kids, kid] = drafts(`<g wzs:role="mark"><rect width="10" height="10" display="none"/><g>${RECT}</g></g>`);
+    expect(group!.kind).toBe('group');
+    expect(own).toMatchObject({ kind: 'mark', hidden: true, parentId: group!.id });
+    for (const d of [group, kids, kid]) expect(d).not.toHaveProperty('hidden');
+    expect(kids!.parentId).toBe(group!.id);
+  });
+
+  it('stays a mark, hidden, where nothing after it shows', () => {
+    const out = drafts(`<g wzs:role="mark"><rect width="10" height="10" display="none"/><g display="none">${RECT}</g></g>`);
+    expect(out[0]).toMatchObject({ kind: 'mark', hidden: true });
+    expect(out[1]!.parentId).toBe(out[0]!.id);
   });
 });

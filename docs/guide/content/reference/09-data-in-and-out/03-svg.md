@@ -170,7 +170,7 @@ document's own markers in its data, and none is registered.
 |---|---|---|
 | `leaf(id, draft, source)` | the kit data | Return a leaf's data in your own shape, from the default data and the source node; `null` leaves it out. |
 | `keepEmpty(source)` | none kept | Keep a group that draws nothing, drafted with its clip's box or a zero box at the origin. |
-| `mark(source)` | a `<g>` marked `wzs:role="mark"` | Whether a `<g>` is a mark with children: its first element is the mark, the rest its children. |
+| `mark(source)` | a `<g>` marked `wzs:role="mark"` | Whether a `<g>` is a mark with children: its first element is the mark, the rest its children. One whose first element alone is hidden is a group. |
 
 `fillDataFromSvg(paint, box)` and `strokeDataFromSvg(stroke, box)` are the paint lowering alone: `none` becomes
 `null`, and a `userSpaceOnUse` gradient is rebased onto the leaf's box.

@@ -97,7 +97,8 @@ export interface SvgNodesToKitDraftsOptions<TData> {
    *  mark instead, since the mark's own clip would cut them too. A clip on the
    *  claimed `<g>` itself clips the mark as a group around it. A `<g>` whose
    *  first element is a group, or whose second is there and is not, is a
-   *  group; one holding a single element is a childless mark. Default:
+   *  group, and so is one whose first element is hidden while a later one
+   *  shows; one holding a single element is a childless mark. Default:
    *  a `<g>` marked `wzs:role="mark"`. */
   mark?(source: SvgGroupNode): boolean;
 }

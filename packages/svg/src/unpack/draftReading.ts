@@ -30,7 +30,7 @@ export function readingOf(n: SvgGroupNode, claims: ((source: SvgGroupNode) => bo
   const page = scenePageOf(n);
   if (page !== undefined) return { as: 'page', page };
   const mark = markPartsOf(n, claims);
-  if (mark) return { as: 'mark', ...mark };
+  if (mark && !hidesOnlyItsOwn(n, mark)) return { as: 'mark', ...mark };
   return holdsEffect(n) ? { as: 'effect' } : { as: 'group', boxed: groupBoxParts(n) };
 }
 
@@ -43,6 +43,12 @@ function markPartsOf(n: SvgGroupNode, claims: ((source: SvgGroupNode) => boolean
   const claimed = kids?.boolean !== undefined || (claims ? claims(n) : hasSceneRole(n, 'mark'));
   return claimed ? { own, kids, more } : null;
 }
+
+/** Whether the mark's own element is hidden while something after it shows, which no mark says: hiding one hides what it holds. */
+const hidesOnlyItsOwn = (n: SvgGroupNode, { own, kids, more }: MarkParts): boolean =>
+  own.hidden === true && !n.hidden && [...(kids ? [kids] : []), ...more].some(shows);
+
+const shows = (n: SvgNode): boolean => !n.hidden && (n.kind !== 'group' || (n.boolean === undefined && n.children.some(shows)));
 
 /** Whether a clip on the `<g>` itself needs a group of its own around the draft: a mark's `clip` leaves its own element
  *  uncut, and a live effect's node has none. */
