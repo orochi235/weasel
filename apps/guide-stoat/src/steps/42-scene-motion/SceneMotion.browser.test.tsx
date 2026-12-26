@@ -7,7 +7,8 @@ import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
 import { lerpPoint } from '@weasel-js/geom';
 import { isApplePlatform } from '@weasel-js/gestures';
 import { ID, createFirstScene } from '../40-export/document';
-import { SceneMotion, openingView } from './SceneMotion';
+import { OPENING, SceneMotion } from './SceneMotion';
+import { openingView } from './opening';
 import { expectPanesFit } from '../37-views/testing/narrowFrame';
 
 type At = { x: number; y: number };
@@ -33,7 +34,7 @@ const FIRST_PAGE = placedPagesOf(createFirstScene())[0]!;
 /** The view the example opened at on `canvas`: the first page fitted to its measured size. */
 const openedOn = (canvas: HTMLCanvasElement): View => {
   const { width, height } = canvas.getBoundingClientRect();
-  return openingView(FIRST_PAGE, { width, height });
+  return openingView(FIRST_PAGE, { width, height }, OPENING);
 };
 
 /** The example, with readers for what it shows. Every control is found afresh on each use, in the toolbar or the
@@ -154,7 +155,7 @@ it('opens on the whole first page in a 320-pixel frame', async () => {
   const canvas = app.container.querySelector('canvas')!;
   await expect.poll(() => canvas.getBoundingClientRect().width).toBeGreaterThan(0);
   const { width, height } = canvas.getBoundingClientRect();
-  const view = openingView(FIRST_PAGE, { width, height });
+  const view = openingView(FIRST_PAGE, { width, height }, OPENING);
   expect(view.scale.x).toBeLessThan(0.9);
   const corners = [
     viewWorldToScreen(view, { x: FIRST_PAGE.x, y: FIRST_PAGE.y }),
