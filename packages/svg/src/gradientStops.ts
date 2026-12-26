@@ -104,6 +104,10 @@ function sampledStops(stops: readonly GradStop[], blend: Omit<WrittenRamp, 'stop
   for (let i = 1; i < stops.length; i++) {
     const span = [stops[i - 1]!, stops[i]!];
     const [from, to] = [Math.max(0, span[0]!.offset), Math.min(1, span[1]!.offset)];
+    // A hard stop inside 0..1 changes color there, both of which the ramp shows: the far one may start no span.
+    if (to === from && span[0]!.offset === span[1]!.offset) {
+      for (const stop of span) add(from, sampleColorRamp({ ...blend, stops: [stop] }, from));
+    }
     if (to <= from) continue;
     const steps = bends(span[1]!, blend) ? undefined : 1;
     for (const { t, before, after } of plainSamples({ ...blend, stops: span }, hexBlend(blend.interpolate), [from, to], steps)) {
