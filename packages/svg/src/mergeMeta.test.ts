@@ -51,4 +51,20 @@ describe('mergeMeta', () => {
       '<q:first n="q1"></q:first><p:only n="p0"></p:only><p:extra n="p3"></p:extra>',
     );
   });
+
+  it('keeps an empty order either side states, which writes none of the bucket\'s elements', () => {
+    const hidden: NamespaceMeta = { a: { elements: { item: [el('1')] }, content: [] } };
+    expect(metaElementsXml(hidden, namespaces)).toBe('');
+    expect(metaElementsXml(mergeMeta(hidden, { a: { attrs: { k: 'v' } } }), namespaces)).toBe('');
+    expect(metaElementsXml(mergeMeta({ a: { attrs: { k: 'v' } } }, hidden), namespaces)).toBe('');
+  });
+
+  it('keeps a later bucket\'s empty list under an order across prefixes, so it writes no element the list leaves out', () => {
+    const across: NamespaceMeta = {
+      a: { elements: { item: [el('1')] }, content: [{ child: 'item', index: 0 }, { child: 'b:item', index: 0 }] },
+      b: { elements: { item: [el('2')], extra: [el('9')] }, content: [] },
+    };
+    expect(metaElementsXml(across, namespaces)).toBe('<a:item n="1"></a:item><b:item n="2"></b:item>');
+    expect(metaElementsXml(mergeMeta(across, { a: { attrs: { k: 'v' } } }), namespaces)).toBe('<a:item n="1"></a:item><b:item n="2"></b:item>');
+  });
 });
