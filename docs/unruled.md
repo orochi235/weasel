@@ -9828,4 +9828,9 @@ Calls the lanes made without a ruling:
 - 2026-12-26 (the ruling's direction, scour fix 1963): `changesSince` and `childrenVersion` take the conservative
   reach for derivations: a change reaches the direct dependents of every ancestor of the changed node, whether or not
   the derivation reads through `DerivedDep.children`, since the scene cannot tell which do. Over-reporting is accepted;
-  a missed node is not (`core.core.scene.serialization` D38). Numbers: `tests/perf/scene/changes-reach.bench.ts`.
+  a missed node is not (`core.core.scene.serialization` D38). Measured (`tests/perf/scene/changes-reach.bench.ts`,
+  `tests/perf/ab.mjs`, 5 runs a side on teitou, medians of an edit plus `changesSince` and `childrenVersion`): no
+  derivations 0.017 → 0.018 ms and a 20-mark scene 0.017 → 0.017 ms (noise); 1000 connectors over marks 6 or 12 groups
+  deep 0.032 → 0.050 and 0.035 → 0.053 ms (+50%, the ancestor climb itself); 100 readers of a container 0.021 → 0.039
+  ms, now reaching 40 nodes rather than 20; a 1000-child group drag 0.145 → 0.159 ms. The added ~0.02 ms a frame is
+  kept: skipping it needs a cache of which sources have descendants, kept true across every structural edit.
