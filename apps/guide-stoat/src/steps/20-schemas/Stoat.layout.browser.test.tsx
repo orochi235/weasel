@@ -91,3 +91,12 @@ it('scrolls a full dispatch log inside itself rather than growing the editor pas
   expect(log.scrollHeight).toBeGreaterThan(log.clientHeight);
   expect(app.scrollHeight).toBe(app.clientHeight);
 });
+
+it('narrows the overview to its panel in a 240px frame, with nothing overflowing sideways', async () => {
+  const { view, panels } = await inFrame(240);
+  const overview = view.getByRole('group', { name: 'Overview' });
+  const canvas = overview.querySelector('canvas')!;
+  await expect.poll(() => canvas.getBoundingClientRect().width).toBeLessThan(240);
+  expect(canvas.getBoundingClientRect().width).toBeLessThanOrEqual(overview.clientWidth);
+  expect(panels.scrollWidth).toBe(panels.clientWidth);
+});

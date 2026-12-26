@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import {
-  BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, WeaselProvider, asNodeId, createPagesLayer, createToolOptionValues,
-  defaultCommitAdapter, defineAction, fitViewToPage, key, useAction, useDepSource, useScene, useYoke, type AddNodeSpec, type NodeId,
+  BETWEEN_GESTURES, SceneCanvas, WeaselProvider, asNodeId, createPagesLayer, createToolOptionValues,
+  defaultCommitAdapter, defineAction, key, useAction, useDepSource, useScene, useYoke, type AddNodeSpec, type NodeId,
   type Paint, type RectPose, type SceneCanvasApi, type SceneCanvasSelectTool,
 } from '@weasel-js/core';
 import { clampMinSize, useSelection } from '@weasel-js/editing';
@@ -41,14 +41,13 @@ import { PREFS_ID, Preferences } from './Preferences';
 import { stoatPreset } from './preset';
 import { useRulers } from './rulers';
 import { SelectionList, listedOf } from '../18-picking/SelectionList';
+import { OVERVIEW, useOverviewFit } from '../20-schemas/overview';
 import { useSideFit } from './sideFit';
 import { STOAT_TOOLS } from './tools';
 import { TreePanel } from '../06-ops/TreePanel';
 import { PAGE } from '../03-view/page';
 import './Stoat.css';
 
-/** The overview's size in CSS pixels: a second canvas on the same scene, showing the whole page. */
-const OVERVIEW = { width: 240, height: 130 };
 /** How far the view may pan: the page with 200 world units around it. */
 const PAN_LIMIT = { x: -200, y: -200, width: 1000, height: 700 };
 /** The last box's fill: a gradient across the box, left to right, in `'bounds'` units so it moves with it. */
@@ -59,7 +58,6 @@ const DONE_FILL: Paint = {
   stops: [{ offset: 0, color: '#fdd0a2' }, { offset: 1, color: '#fd8d3c' }],
   units: 'bounds',
 };
-const OVERVIEW_FIT = fitViewToPage(PAGE, OVERVIEW, HOME_VIEW) ?? HOME_VIEW;
 
 const pageLayer = createPagesLayer([PAGE], { fill: '#ffffff' });
 /** The document value holding the grid's spacing in world units. It saves with the file and undoes with the rest. */
@@ -196,6 +194,7 @@ function StoatEditor() {
   // less, which only what is shown follows.
   const side = useSideWidth(prefs);
   const fit = useSideFit(side.value, OVERVIEW.width);
+  const overview = useOverviewFit(PAGE);
   return (
     <div className="stoat">
       {/* The preferences dialog, opened by a command that the File menu and the toolbar name. */}
@@ -289,17 +288,18 @@ function StoatEditor() {
         <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${fit.width}px` } as CSSProperties}>
           <SidebarPanel title="Overview">
             {/* A second canvas: an input scope of its own, with the scene, selection, history, and active tool shared. */}
-            <div aria-label="Overview" role="group">
+            <div aria-label="Overview" role="group" ref={overview.box}>
               <SceneCanvas
+                ref={overview.ref}
                 className="stoat-workspace"
-                width={OVERVIEW.width}
-                height={OVERVIEW.height}
+                width={overview.size.width}
+                height={overview.size.height}
                 scene={scene}
                 selection={selection}
                 features={features}
                 snap={snap.on ? SNAP_ON : SNAP_OFF}
                 selectTool={DRAG_OPTIONS}
-                defaultView={OVERVIEW_FIT}
+                defaultView={overview.fit}
                 layers={{ page: { layer: pageLayer, before: 'grid' } }}
                 yoke={yoke}
                 toolOptionValues={toolOptions}
