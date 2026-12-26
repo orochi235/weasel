@@ -118,8 +118,9 @@ describe('Slider Playground story, endless', () => {
     render(<PlaygroundHost endless="max" />);
     fireEvent.keyDown(screen.getAllByRole('slider')[2]!, { key: 'End' });
     fireEvent.click(screen.getByRole('button', { name: /Add/ }));
+    // 0 to 0.5 and 0.5 to 1 tie, and the first wins.
     const [a, b, c, d] = values();
-    expect([a, b, c]).toEqual([0, 0.5, 0.75]);
+    expect([a, b, c]).toEqual([0, 0.25, 0.5]);
     expect(d).toBeGreaterThan(1);
   });
 });
