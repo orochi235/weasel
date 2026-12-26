@@ -172,6 +172,35 @@ describe('the dispatcher with a keymap open', () => {
     expect(stack.open()).toEqual([]);
   });
 
+  for (const heldBy of [undefined, 'leader']) {
+    const beneath = heldBy ? ['loupe'] : [];
+    const how = heldBy ? 'held' : 'tapped';
+
+    it(`closes a ${how} cascading keymap beneath the one a key it passes on opens`, () => {
+      stack.push('loupe', 'Loupe', heldBy ? { heldBy } : {});
+      outside.run.mockImplementation(() => { stack.push('other', 'Other'); });
+      const d = createDispatcher();
+      keystroke(d, ctxFor({ leaderUnbound: 'cascade' }), '3');
+      expect(stack.open().map((k) => k.id)).toEqual([...beneath, 'other']);
+    });
+
+    it(`closes a ${how} keymap beneath the one a click it passes on opens`, () => {
+      stack.push('loupe', 'Loupe', heldBy ? { heldBy } : {});
+      outsideClick.run.mockImplementation(() => { stack.push('other', 'Other'); });
+      const d = createDispatcher();
+      stack.batch(() => d.handleInput(click, ctxFor()));
+      expect(stack.open().map((k) => k.id)).toEqual([...beneath, 'other']);
+    });
+  }
+
+  it('keeps the keymap whose own binding opens a nested one', () => {
+    stack.push('loupe', 'Loupe');
+    inside.run.mockImplementation(() => { stack.push('other', 'Other'); });
+    const d = createDispatcher();
+    keystroke(d, ctxFor(), '2');
+    expect(stack.open().map((k) => k.id)).toEqual(['loupe', 'other']);
+  });
+
   it('stays open through a click while its leader is held', () => {
     stack.push('loupe', 'Loupe', { heldBy: 'leader' });
     const d = createDispatcher();

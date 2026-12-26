@@ -28,11 +28,16 @@ class Model {
   private popTapped(): void {
     while (this.levels.length > 0 && this.levels.at(-1)!.heldBy === undefined) this.levels.pop();
   }
-  private settle = (): void => {
-    const opened = (l: MLevel) => this.depth > 0 && l.openedIn === this.serial;
-    for (const l of this.levels) if (l.heldBy !== undefined && !opened(l)) l.used = true;
-    if (this.levels.some(opened)) return;
-    this.popTapped();
+  private opened = (l: MLevel): boolean => this.depth > 0 && l.openedIn === this.serial;
+  private settle = (passed: boolean): void => {
+    for (const l of this.levels) if (l.heldBy !== undefined && !this.opened(l)) l.used = true;
+    const first = this.levels.findIndex(this.opened);
+    if (first === -1) { this.popTapped(); return; }
+    if (!passed) return;
+    // The tapped levels beneath the ones this input opened, down to the innermost held one.
+    let n = first;
+    while (n > 0 && this.levels[n - 1]!.heldBy === undefined) n--;
+    this.levels.splice(n, first - n);
   };
 
   push(id: string, heldBy?: string): void {
@@ -62,13 +67,13 @@ class Model {
     const target = this.levels.filter((l) => !claimed.includes(l.opening)).at(-1);
     if (target) this.later(() => { this.levels = this.levels.filter((l) => l.opening !== target.opening); }, target.opening);
   }
-  inputSeen(): void {
+  inputSeen(passed = false): void {
     if (this.depth > 0) this.verdict ??= 'taken';
-    this.later(this.settle);
+    this.later(() => { this.settle(passed); });
   }
   cascaded(): void {
     if (this.depth > 0) this.verdict = 'cascaded';
-    this.later(this.settle);
+    this.later(() => { this.settle(true); });
   }
   swallowed(): void {
     for (const l of this.levels) if (l.heldBy !== undefined) l.used = true;
@@ -133,6 +138,7 @@ const opOver = (ids: readonly string[]): fc.Arbitrary<Op> => fc.oneof(
   ...(['closeInnermost', 'inputSeen', 'cascaded', 'swallowed', 'closeAll'] as const).map((name) => fc.constant<Op>({
     name: `${name}()`, model: (m) => m[name](), real: (s) => s[name](),
   })),
+  fc.constant<Op>({ name: 'inputSeen(true)', model: (m) => m.inputSeen(true), real: (s) => s.inputSeen(true) }),
 );
 
 /** A step: one op bare, or a raw input holding several, maybe with an input nested inside it. */

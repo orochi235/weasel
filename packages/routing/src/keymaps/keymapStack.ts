@@ -48,15 +48,16 @@ export interface KeymapStack {
   /** Close the innermost level: Escape. Inside `batch` that is the innermost now which no earlier close of the
    *  input took; levels opened after the call stay. */
   closeInnermost(): void;
-  /** One of the keymaps took this input, or a pointer gesture went past them.
-   *  Marks held levels used and closes once-levels down to the innermost held one. */
-  inputSeen(): void;
+  /** One of the keymaps took this input, or, with `passed`, a pointer stroke went on past them.
+   *  Marks held levels used and closes once-levels down to the innermost held one. A level this input opened stays;
+   *  so do the tapped levels beneath it when a keymap's own binding opened it, but not when the input went past them. */
+  inputSeen(passed?: boolean): void;
   /** A key no keymap binds was swallowed: held levels count it as input, and nothing closes. */
   swallowed(): void;
   /** A gesture in flight took this keystroke ahead of the keymaps, as Escape canceling it: the keystroke is spent,
    *  held levels count it as input, and nothing closes. */
   spent(): void;
-  /** This input went on past the keymaps: as `inputSeen`, remembered as a cascade. */
+  /** This input went on past the keymaps: as `inputSeen(true)`, remembered as a cascade. */
   cascaded(): void;
   /** What the keymaps made of the input in progress. */
   verdict(): KeymapVerdict;
@@ -144,13 +145,22 @@ export function createKeymapStack(): KeymapStack {
     return levels !== before;
   };
 
-  const settle = (): void => {
+  /** Levels opened by this very input: the leader that opened one is part of the input, not the input it was opened
+   *  for. It is still input for the held levels beneath. */
+  const openedNow = (l: Level): boolean => l.openedIn === serial && input.running();
+
+  /** `passed`: the input went on past the keymaps rather than through the innermost's own binding. */
+  const settle = (passed: boolean): void => {
     const before = levels;
-    // Levels opened by this very input are exempt: the leader that opened one
-    // is part of the input, not the input it was opened for. It is still input for the held levels beneath.
-    const opened = (l: Level) => l.openedIn === serial && input.running();
-    if (levels.some(opened)) {
-      if (markUsed((l) => !opened(l))) notify();
+    const first = levels.findIndex(openedNow);
+    if (first !== -1) {
+      const used = markUsed((l) => !openedNow(l));
+      // Went past the keymaps beneath into another's leader: that was their next input too. A nested leader stacks.
+      if (passed) {
+        const beneath = withoutTapped(levels.slice(0, first));
+        if (beneath.length < first) levels = [...beneath, ...levels.slice(first)];
+      }
+      if (used || levels !== before) notify();
       return;
     }
     const used = markUsed();
@@ -207,13 +217,13 @@ export function createKeymapStack(): KeymapStack {
         },
       });
     },
-    inputSeen: () => {
+    inputSeen: (passed = false) => {
       if (input.running()) verdict ??= 'taken';
-      input.later({ run: settle });
+      input.later({ run: () => { settle(passed); } });
     },
     cascaded: () => {
       if (input.running()) verdict = 'cascaded';
-      input.later({ run: settle });
+      input.later({ run: () => { settle(true); } });
     },
     swallowed: () => {
       if (markUsed()) notify();
