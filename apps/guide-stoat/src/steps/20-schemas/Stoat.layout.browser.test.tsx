@@ -153,6 +153,7 @@ it('fits the overview again when the sidebar\'s chrome changes with the body\'s 
   // A wider border stands in for a scrollbar gutter appearing: the body is as wide as before.
   panels.style.borderInlineStartWidth = '24px';
   panels.style.borderInlineStartStyle = 'solid';
-  await expect.poll(() => panels.scrollWidth).toBe(panels.clientWidth);
-  expect(panels.clientWidth).toBeGreaterThanOrEqual(240);
+  // The overview's box narrows with the panels, so nothing overflows meanwhile: the panels' own width is the check.
+  await expect.poll(() => panels.clientWidth).toBeGreaterThanOrEqual(240);
+  expect(panels.scrollWidth).toBe(panels.clientWidth);
 });
