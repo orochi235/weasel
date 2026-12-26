@@ -97,6 +97,14 @@ describe('writeLottie', () => {
     expect((anim.layers[0].ks.o.k as { t: number }[]).map((k) => k.t)).toEqual([0, 15]);
   });
 
+  it('moves a copy of a node by the node\'s tracks', () => {
+    const warnings: string[] = [];
+    const copy = path('a-copy1', 'M0 10 L50 10', { copyOf: 'a' } as Partial<SvgNode>);
+    const anim = writeLottie([path('a'), copy], clipOf({ 'a.opacity': [{ t: 0, value: 0 }, { t: 1000, value: 1 }] }), { onWarn: (m) => warnings.push(m) });
+    expect(warnings).toEqual([]);
+    expect(anim.layers.map((l) => [l.nm, l.ks.o.a])).toEqual([['a-copy1', 1], ['a', 1]]);
+  });
+
   it('warns once for an id no node has, and skips its tracks', () => {
     const warnings: string[] = [];
     const anim = writeLottie([path('a')], clipOf({
