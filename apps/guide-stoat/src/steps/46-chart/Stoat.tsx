@@ -90,7 +90,8 @@ const spacingHints = (snaps: boolean) => createSpacingHintsPreset({
     return role === 'box' || role === 'lane' || (node.kind === 'group' && !isPageStructure(node));
   },
 });
-/** The preset with "To other boxes" ticked, and unticked: unticked, it offers no snap, and holding Alt still measures. */
+/** The preset with "To other boxes" ticked, and unticked: unticked, it offers no snap, and holding Alt still
+ *  measures. */
 const ALIGNMENT = spacingHints(true);
 const MEASURE_ONLY = spacingHints(false);
 /** The snap settings with snapping on and off. Off, no source answers, as though Ctrl were held. */
@@ -191,10 +192,10 @@ function StoatEditor() {
   // Registered at the root. The frame runs its key ahead of every canvas, except where a keymap open on the canvas
   // holding the keys binds it: B inside the Arrange keymap is Align Bottom.
   useAction(addBoxAction);
-  // What each canvas does beyond drawing: every kit behavior, Stoat's own, the spacing hints, snapping to the other boxes where the preferences ask for it,
-  // and the grid, drawn across the pages and snapped to, a darker line every `accentEvery`. The main canvas adds its
-  // rulers while the preferences show them. Stoat's preset includes the kit's text preset, so each canvas paints the
-  // labels and has an editor of its own for them.
+  // What each canvas does beyond drawing: every kit behavior, Stoat's own, the spacing hints, snapping to the other
+  // boxes where the preferences ask for it, and the grid, drawn across the pages and snapped to, a darker line every
+  // `accentEvery`. The main canvas adds its rulers while the preferences show them. Stoat's preset includes the kit's
+  // text preset, so each canvas paints the labels and has an editor of its own for them.
   const features = useMemo(
     () => [
       presets.draw, stoatPreset, snap.toBoxes ? ALIGNMENT : MEASURE_ONLY,

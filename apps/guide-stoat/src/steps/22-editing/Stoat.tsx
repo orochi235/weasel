@@ -72,7 +72,8 @@ const spacingHints = (snaps: boolean) => createSpacingHintsPreset({
   spacing: snaps,
   filter: (node) => node.kind === 'group' || (node.data as { role?: string } | undefined)?.role === 'box',
 });
-/** The preset with "To other boxes" ticked, and unticked: unticked, it offers no snap, and holding Alt still measures. */
+/** The preset with "To other boxes" ticked, and unticked: unticked, it offers no snap, and holding Alt still
+ *  measures. */
 const ALIGNMENT = spacingHints(true);
 const MEASURE_ONLY = spacingHints(false);
 /** The snap settings with snapping on and off. Off, no source answers, as though Ctrl were held. */
@@ -139,9 +140,9 @@ function StoatEditor() {
   const [accentEvery] = usePref(prefs, 'grid.accentEvery');
   const [snap] = usePrefGroup(prefs, 'snap');
   const [showRulers] = usePref(prefs, 'rulers.visible');
-  // What each canvas does beyond drawing: every kit behavior, Stoat's own, the spacing hints, snapping to the other boxes where the preferences ask for it,
-  // and the grid, drawn and snapped to, a darker line every `accentEvery`. The main canvas adds its rulers while the
-  // preferences show them.
+  // What each canvas does beyond drawing: every kit behavior, Stoat's own, the spacing hints, snapping to the other
+  // boxes where the preferences ask for it, and the grid, drawn and snapped to, a darker line every `accentEvery`. The
+  // main canvas adds its rulers while the preferences show them.
   const features = useMemo(
     () => [
       presets.draw, stoatPreset, snap.toBoxes ? ALIGNMENT : MEASURE_ONLY,
@@ -279,8 +280,9 @@ function StoatEditor() {
           <ActiveToolOptionsBar values={toolOptions} />
           <DispatchLog />
         </div>
-        {/* The seam between the canvas and the panels: a drag or the arrow keys set the sidebar's width. Stacked, there is
-            no seam, and unmounting it cancels a drag in progress, so the forced width is never stored. */}
+        {/* The seam between the canvas and the panels: a drag or the arrow keys set the sidebar's width.
+            Stacked, there is no seam, and unmounting it cancels a drag in progress, so the forced width is never
+            stored. */}
         {!fit.stacked && (
           <ResizeHandle
             className="stoat-seam" invert {...side} value={fit.width} min={fit.min} max={fit.max} aria-label="Resize panels"
