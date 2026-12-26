@@ -49,17 +49,16 @@ function cornerReach(b: Rect, dx: number): number {
 /**
  * How far `entry` built at `size` reaches from the line, outline included. A start or end head with an inset
  * (`seats`) is seated `inset` past the line's cut, which is on the line, and may lie well off the path's own end
- * on a bent line, so it is measured from the cut: its box moved along its axis by the inset, or, at a fixed
- * angle that turns the box off that axis, the inset and the radius together. It may also sit on the line's
+ * on a bent line, so it is measured from the cut: its box moved along its axis by the inset, whichever way that
+ * axis points. It may also sit on the line's
  * end, where its insets eat the line, so it reaches at least as far as from its anchor.
  */
 function headReach(entry: MarkerEntry, size: number, resolved: Stroke, source: Stroke, seats: boolean): number {
   const b = headBox(entry, size, resolved, source);
   const radius = cornerReach(b, 0);
   const inset = seats ? (entry.inset ?? 0) * size : 0;
-  const seated = !(inset > 0) ? radius
-    : typeof entry.orient === 'number' ? inset + radius
-      : cornerReach(b, inset);
+  // A fixed angle turns the head about its back, on the cut, as the line's own direction does: the same reach.
+  const seated = inset > 0 ? cornerReach(b, inset) : radius;
   return Math.max(radius, seated) + (entry.outline ? (entry.outline.width / 2) * size : 0);
 }
 

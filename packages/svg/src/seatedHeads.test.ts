@@ -144,7 +144,7 @@ describe('svg export seats an inset head on the cut shaft', () => {
     expect(shaft.stroke?.paint).toMatchObject({ kind: 'gradient', paint: { units: 'local', from: { x: 0, y: 0 }, to: { x: 100, y: 100 } } });
   });
 
-  it('seats a fixed-angle head along the shaft, not along its own turned axis, and reads its tip back', () => {
+  it('seats a fixed-angle head with its back on the cut, turned about it, and reads its tip back', () => {
     const dispose = registerMarker({
       id: 'fixed-probe',
       path: ({ size }) => pathFromD(`M0 0L${-2 * size} ${-size}L${-2 * size} ${size}Z`) as PolygonPath,
@@ -158,11 +158,11 @@ describe('svg export seats an inset head on the cut shaft', () => {
     dispose();
     const [el] = elements(svg);
     const id = /url\(#([^)]+)\)/.exec(attr(el, 'marker-end')!)![1]!;
-    expect(id).toBe('fixed-probe--a0');
+    expect(id).toBe('fixed-probe');
     const def = marker(svg, id)!;
-    // Turned a quarter, the marker's own -y runs back along the shaft, so the head's back sits 2 along it.
-    expect(Number(attr(def, 'refX'))).toBeCloseTo(0, 6);
-    expect(Number(attr(def, 'refY'))).toBeCloseTo(2, 6);
+    // The head's back, 2 behind its tip on its own axis, is the reference point SVG puts on the cut end.
+    expect(Number(attr(def, 'refX'))).toBeCloseTo(-2, 6);
+    expect(Number(attr(def, 'refY'))).toBeCloseTo(0, 6);
     const entry = markerOf((parseSvg(svg).nodes[0] as SvgPathNode).stroke?.markerEnd);
     const b = boundsOfPath(entry!.path({ size: 1, stroke: { paint: INK } }));
     expect(b.x + b.width).toBeCloseTo(0, 6);

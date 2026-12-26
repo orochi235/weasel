@@ -17,6 +17,9 @@ export interface MarkerSite {
    *  start or end, along the bisector at an interior vertex. */
   angle: number;
   role: 'start' | 'mid' | 'end';
+  /** Where the line stops short of a seated start or end head: the head's back sits here, `inset` behind its
+   *  anchor. Absent for a head on the line's own end, and for a mid site. */
+  cut?: { x: number; y: number };
 }
 
 /** How far the line stops short of the start and end heads, in the polyline's units. */
@@ -115,7 +118,7 @@ export function markerSitesOnCut(
       // Reversed, so a start head points away from the line body the way an
       // end head does. SVG spells this `auto-start-reverse`; here it is the
       // only behavior.
-      out.push({ x: seat.x, y: seat.y, angle: Math.atan2(seat.dy, seat.dx), role: 'start' });
+      out.push({ x: seat.x, y: seat.y, angle: Math.atan2(seat.dy, seat.dx), role: 'start', cut: seat.cut });
     } else {
       const j = nextDistinct(pl, 0, n);
       const d = j >= 0 ? dir(pl, 0, j)! : X_AXIS;
@@ -128,7 +131,7 @@ export function markerSitesOnCut(
   if (want.end && !fromClosed) {
     const seat = seated(seatOn, insets.end ?? 0, 'end');
     if (seat) {
-      out.push({ x: seat.x, y: seat.y, angle: Math.atan2(seat.dy, seat.dx), role: 'end' });
+      out.push({ x: seat.x, y: seat.y, angle: Math.atan2(seat.dy, seat.dx), role: 'end', cut: seat.cut });
     } else {
       const last = n - 1;
       const p = prevDistinct(pl, last);
@@ -144,19 +147,23 @@ export function markerSitesOnCut(
  *  direction it points: `inset` on from `cut`'s end, the line with both ends
  *  stopped short, along its last direction there. `null` with no inset, or when
  *  the insets eat the whole line. */
-function seated(cut: Polyline | null, inset: number, end: 'start' | 'end'): { x: number; y: number; dx: number; dy: number } | null {
+function seated(
+  cut: Polyline | null, inset: number, end: 'start' | 'end',
+): { x: number; y: number; dx: number; dy: number; cut: { x: number; y: number } } | null {
   if (!(inset > 0) || cut === null) return null;
   const m = cut.points.length / 2;
   if (end === 'end') {
     const p = prevDistinct(cut, m - 1);
     const d = p >= 0 ? dir(cut, p, m - 1) : null;
     if (!d) return null;
-    return { x: cut.points[(m - 1) * 2] + d.x * inset, y: cut.points[(m - 1) * 2 + 1] + d.y * inset, dx: d.x, dy: d.y };
+    const at = { x: cut.points[(m - 1) * 2], y: cut.points[(m - 1) * 2 + 1] };
+    return { x: at.x + d.x * inset, y: at.y + d.y * inset, dx: d.x, dy: d.y, cut: at };
   }
   const j = nextDistinct(cut, 0, m);
   const d = j >= 0 ? dir(cut, 0, j) : null;
   if (!d) return null;
-  return { x: cut.points[0] - d.x * inset, y: cut.points[1] - d.y * inset, dx: -d.x, dy: -d.y };
+  const at = { x: cut.points[0], y: cut.points[1] };
+  return { x: at.x - d.x * inset, y: at.y - d.y * inset, dx: -d.x, dy: -d.y, cut: at };
 }
 
 /** Each authored interior vertex's mid site on `pl`, as {@link markerSites} places them. */
