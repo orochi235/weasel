@@ -20,6 +20,15 @@ function crosses({ frame }: Route, box: Rect): boolean {
     return rotatedRectContainsPoint({ ...inner, rotation: box.rotation ?? 0 }, p.x, p.y);
   }));
 }
+/** Whether a route, drawn with its corners rounded, passes through the inside of a box, by points a quarter unit apart.
+ *  The box is taken in by 0.05, past the 1e-3 of a radius a round corner's curves may stray from the true arc. */
+function pathCrosses({ path }: Route, box: Rect): boolean {
+  const inner = { ...box, x: box.x + 0.05, y: box.y + 0.05, width: box.width - 0.1, height: box.height - 0.1 };
+  const measure = measurePath(path);
+  if (!measure) return false;
+  return Array.from({ length: Math.ceil(measure.length * 4) + 1 }, (_, k) => measure.at(k / 4).point)
+    .some((p) => rotatedRectContainsPoint({ ...inner, rotation: box.rotation ?? 0 }, p.x, p.y));
+}
 /** Whether segments `ab` and `cd` touch or cross. */
 function meet(a: Point, b: Point, c: Point, d: Point): boolean {
   const turn = (p: Point, q: Point, r: Point) => Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x));
@@ -122,6 +131,31 @@ describe.each([['step 33', route33, layers33], ['step 34', route34, layers34]])(
     expect(r.stub).toBe(6);
     expect(r.points[0]).toEqual({ x: 26, y: 10 });
     expect([crosses(r, from), crosses(r, to), doublesBack(r), runsIntoItself(r)]).toEqual([false, false, false, false]);
+  });
+
+  it('rounds no corner into a box its legs keep clear of', () => {
+    const places = [
+      boxAt(300, 60), boxAt(300, 230), boxAt(160, 60), boxAt(-220, 60), boxAt(-220, 40),
+      boxAt(40, 230), boxAt(40, 134), boxAt(90, 130), boxAt(40, -120), boxAt(60, -20),
+      boxAt(145, 126), boxAt(151, 130), boxAt(155, 100), boxAt(152, 20), boxAt(-115, 70), boxAt(40, 126), boxAt(60, -6),
+    ];
+    for (const to of places) {
+      for (const side of [undefined, ...SIDES]) {
+        for (const stub of [undefined, 1, 4]) {
+          const r = route(FROM, to, { ...DEFAULTS, side, stub, radius: 40 });
+          const name = `${side ?? 'auto'} side, ${stub ?? 'auto'} stub, to ${to.x}, ${to.y}`;
+          expect([FROM, to].filter((box) => !crosses(r, box) && pathCrosses(r, box)), name).toEqual([]);
+        }
+      }
+    }
+  });
+
+  it('cuts the radius to keep out of the first box where a lane runs close under it', () => {
+    const to = boxAt(145, 126);
+    const r = route(FROM, to, { ...DEFAULTS, side: 'right', stub: 1, radius: 40 });
+    expect(r.points.slice(1, 3)).toEqual([{ x: 151, y: 125 }, { x: 121, y: 125 }]);
+    expect([crosses(r, FROM), crosses(r, to), pathCrosses(r, FROM), pathCrosses(r, to)])
+      .toEqual([false, false, false, false]);
   });
 
   it('runs its three legs between boxes that overlap', () => {

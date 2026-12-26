@@ -19,6 +19,12 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   shared edge make the one leg along that edge, which counts as coming in by that side. Repairing the detours, which
   all inherit the stub's first leg, was the alternative (apps.guide-stoat.src.steps.34-lab-pages D19, D22).
 
+- 2026-12-26 (the ruling's direction, scour fix 1981): an elbow's corner radius is a maximum that is also cut, corner
+  by corner, so a rounded turn keeps out of each box its two legs keep clear of: past a + b + √(2ab) for a box corner
+  `a` and `b` in from the turn along its legs, turned boxes included. The turns stay put, so marks on the route keep
+  their places as the radius changes. Widening the stand-off or moving the turns was the alternative
+  (apps.guide-stoat.src.steps.34-lab-pages D18).
+
 ## Audit scour fix 1950 (2026-12-26): animator's end delivery
 
 - 2026-12-26 (the ruling's direction, scour fix 1950): a tween's, a spring's, a coast's or a handed-off run's `onDone`

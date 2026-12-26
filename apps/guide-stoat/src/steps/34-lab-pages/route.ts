@@ -20,7 +20,8 @@ export interface RouteSettings {
    *  `STAND_OFF` where there is no gap, rounded down; but where a stub that long would run into the second box from
    *  outside it, half the way to where it meets the box, so boxes that touch there get none. */
   stub?: number;
-  /** The radius of an elbow's corners. 0 leaves them sharp; a radius longer than a leg is cut to fit it. */
+  /** The radius of an elbow's corners, at most. 0 leaves them sharp; a radius longer than a leg is cut to fit it, and
+   *  one that would swing a turn into a box its two legs keep clear of is cut to keep out of it. */
   radius: number;
   /** How far a curve's control points reach out of each side, as a share of the distance between the ends. */
   tension: number;
@@ -53,6 +54,10 @@ const along = (p: Point, n: Point, d: number): Point => ({ x: p.x + n.x * d, y: 
 const minus = (a: Point, b: Point): Point => ({ x: a.x - b.x, y: a.y - b.y });
 const dot = (a: Point, b: Point) => a.x * b.x + a.y * b.y;
 const cross = (a: Point, b: Point) => a.x * b.y - a.y * b.x;
+const unit = (a: Point): Point => {
+  const length = Math.hypot(a.x, a.y);
+  return { x: a.x / length, y: a.y / length };
+};
 
 /** A box as it is drawn: its middle, how far `u` and `v` reach from there to two adjoining sides, and its extents. */
 function drawn(box: Rect) {
@@ -102,6 +107,14 @@ function inside({ middle, u, v }: Drawn, a: Point, b: Point, edge: number): [num
 /** A hair inside a box's edge, so a leg that only touches the edge is not inside. */
 const EDGE = 1 - 1e-6;
 
+/** A box's corners as drawn, a hair inside, so a corner on a line the route runs along is not past it. */
+function cornersOf({ middle, u, v }: Drawn): Point[] {
+  return [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([i, j]) => ({
+    x: middle.x + (u.x * i + v.x * j) * EDGE,
+    y: middle.y + (u.y * i + v.y * j) * EDGE,
+  }));
+}
+
 /** Whether the leg from `a` to `b` runs through the inside of a box. Touching its edge does not count. */
 function cuts(box: Drawn, a: Point, b: Point): boolean {
   const span = inside(box, a, b, EDGE);
@@ -134,14 +147,36 @@ function facingOn(box: Rect, other: Rect, levelAxis: boolean): Side {
   return b.y >= a.y ? 'bottom' : 'top';
 }
 
-/** An open line through `points`, every point but the ends rounded to `radius`. */
-function cornered(points: readonly Point[], radius: number): PolygonPath {
+/** An open line through `points`, each point but the ends rounded to its own radius in `radii`. */
+function cornered(points: readonly Point[], radii: readonly number[]): PolygonPath {
   const b = new PathBuilder().moveTo(points[0].x, points[0].y);
   for (const p of points.slice(1)) b.lineTo(p.x, p.y);
   let path = b.build();
-  if (radius <= 0) return path;
-  for (let i = 1; i < points.length - 1; i++) path = withCorner(path, i, { shape: 'round', radius });
+  radii.forEach((radius, k) => {
+    if (radius > 0) path = withCorner(path, k + 1, { shape: 'round', radius });
+  });
   return path;
+}
+
+/** The radius each turn of an elbow can take, up to `radius`, without swinging into a box that both its legs keep clear
+ *  of. A box corner `a` and `b` in from the turn along its two legs is reached by a radius past a + b + √(2ab); a line
+ *  that has to cross a box has nothing to keep out of it. */
+function radiiOf(line: readonly Point[], radius: number, boxes: readonly Drawn[]): number[] {
+  return line.slice(1, -1).map((turn, k) => {
+    const [before, after] = [line[k], line[k + 2]];
+    const back = unit(minus(before, turn));
+    const ahead = unit(minus(after, turn));
+    let most = radius;
+    for (const box of boxes) {
+      if (cuts(box, before, turn) || cuts(box, turn, after)) continue;
+      for (const corner of cornersOf(box)) {
+        const a = dot(minus(corner, turn), back);
+        const b = dot(minus(corner, turn), ahead);
+        if (a > 0 && b > 0) most = Math.min(most, a + b + Math.sqrt(2 * a * b));
+      }
+    }
+    return most;
+  });
 }
 
 /** `points` without a point that repeats the one before it. */
@@ -244,5 +279,6 @@ export function route(from: Rect, to: Rect, settings: RouteSettings): Route {
     return { path, side, stub, frame: [[start, c1], [end, c2]], points: [c1, c2] };
   }
   const line = elbow(first, second, side, arrive, along(start, out, stub));
-  return { path: cornered(line, settings.radius), side, stub, frame: [line], points: line.slice(1, -1) };
+  const path = cornered(line, radiiOf(line, settings.radius, [first, second]));
+  return { path, side, stub, frame: [line], points: line.slice(1, -1) };
 }
