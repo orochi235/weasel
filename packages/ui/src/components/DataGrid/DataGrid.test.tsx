@@ -64,7 +64,7 @@ describe('DataGrid numeric columns', () => {
 
   it('lights an activatable row on hover only while the grid is not disabled', () => {
     const css = readFileSync(resolve(__dirname, 'DataGrid.module.css'), 'utf8');
-    expect(css).toMatch(/\.grid:not\(\[data-held='disabled'\]\) \.clickable:hover > td \{/);
+    expect(css).toMatch(/\.grid:not\(\[data-held='disabled'\]\) > :where\(\.table\) > :where\(tbody\) > \.clickable:hover > td \{/);
     expect(css).not.toMatch(/^\.clickable:hover/m);
   });
 
