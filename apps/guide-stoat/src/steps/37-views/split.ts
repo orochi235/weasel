@@ -1,4 +1,4 @@
-import { useRef, type RefObject } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 import { clamp } from '@weasel-js/geom';
 import { useElementSize } from '@weasel-js/routing/react';
 
@@ -23,21 +23,57 @@ export function paneBounds(rowWidth: number, range: PaneRange): { min: number; m
 }
 // --8<-- [end:pane-bounds]
 
+/** The width a seam settled on, held by whoever must keep it: by default the hook itself, or an owner that outlives
+ *  the row, as a tab does. */
+export interface HeldWidth {
+  settled: number;
+  settle(width: number): void;
+}
+
 /** A row of two panes with a seam between them, one of them sized by it. */
 export interface Split {
   /** For the element holding both panes and the seam. */
   row: RefObject<HTMLDivElement | null>;
   /** The sized pane's width. */
   width: number;
-  /** The seam's size and bounds, for its `ResizeHandle`. */
-  seam: { value: number; min: number; max: number };
+  /** The seam's size, bounds, and edit callbacks, for its `ResizeHandle`. */
+  seam: {
+    value: number;
+    min: number;
+    max: number;
+    onInput(width: number): void;
+    onChange(width: number): void;
+    onCancel(): void;
+  };
 }
 
-/** Fits the sized pane into the measured row, as close to the `dragged` width as the row allows. The dragged width
- *  itself is never rewritten, so a wider frame gives it back. */
-export function useSplit(range: PaneRange, dragged: number): Split {
+/**
+ * Fits the sized pane into the measured row, as close to the width last settled on as the row allows. A drag shows
+ * its live width without settling it; letting go settles it, and a drag given up (Escape, or a release in place)
+ * goes back to the width settled before. The settled width itself is never rewritten by a narrow row, so a wider
+ * frame gives it back: a drag starts from the width drawn, which a narrow row clamps, and a cancel hands that start
+ * back, which only clears the live width.
+ */
+export function useSplit(range: PaneRange, held?: HeldWidth): Split {
   const row = useRef<HTMLDivElement>(null);
+  const [own, setOwn] = useState(range.value);
+  const [live, setLive] = useState<number | null>(null);
+  const settled = held ? held.settled : own;
+  const settle = held ? held.settle : setOwn;
   const bounds = paneBounds(useElementSize(row).width, range);
-  const width = clamp(dragged, bounds.min, bounds.max);
-  return { row, width, seam: { value: width, ...bounds } };
+  const width = clamp(live ?? settled, bounds.min, bounds.max);
+  return {
+    row,
+    width,
+    seam: {
+      value: width,
+      ...bounds,
+      onInput: setLive,
+      onChange: (next) => {
+        setLive(null);
+        settle(next);
+      },
+      onCancel: () => setLive(null),
+    },
+  };
 }

@@ -54,8 +54,7 @@ function FeatureApp() {
   const session = useEditingSession(scene, { readOnly: !editing });
   useSyncExternalStore(session.subscribe, session.getVersion, session.getVersion);
   const selection = useSelection({ scene: session, mode: 'multiple' });
-  const [dragged, setDragged] = useState(HISTORY.value);
-  const { row, width, seam } = useSplit(HISTORY, dragged);
+  const { row, width, seam } = useSplit(HISTORY);
   useToolFor(editing);
   // --8<-- [start:tool-palette]
   return (
@@ -80,7 +79,7 @@ function FeatureApp() {
             claimKeys
           />
         </div>
-        <ResizeHandle {...seam} invert onInput={setDragged} onChange={setDragged} aria-label="Resize history" />
+        <ResizeHandle {...seam} invert aria-label="Resize history" />
         <SidebarPanel className="feature-history" title="History">
           <Disabled when={!editing} reason="Editing is off">
             <HistoryPanel scene={session} />

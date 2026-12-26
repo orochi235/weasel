@@ -87,8 +87,7 @@ function SceneMotionApp() {
   const [canvas, setCanvas] = useState<SceneCanvasApi | null>(null);
   // The camera opens on the first page, fitted to the canvas as it is first measured.
   const opening = useOpeningView<SceneCanvasApi>(pages[0], OPENING, setCanvas);
-  const [dragged, setDragged] = useState(LIST.value);
-  const { row, width, seam } = useSplit(LIST, dragged);
+  const { row, width, seam } = useSplit(LIST);
   // --8<-- [start:pick]
   // A pick in the list selects the box and takes the camera to it. A click on the canvas only selects.
   const pick = (id: NodeId) => {
@@ -126,7 +125,7 @@ function SceneMotionApp() {
             claimKeys
           />
         </div>
-        <ResizeHandle {...seam} invert onInput={setDragged} onChange={setDragged} aria-label="Resize list" />
+        <ResizeHandle {...seam} invert aria-label="Resize list" />
         <SidebarPanel className="scene-motion-list" title="Boxes">
           <BoxList scene={scene} selection={selection} onPick={pick} />
         </SidebarPanel>
