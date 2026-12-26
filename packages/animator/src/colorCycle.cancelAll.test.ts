@@ -3,6 +3,7 @@ import { act, renderHook } from '@testing-library/react';
 import { useAnimator } from './useAnimator';
 import { cycleVertexColors } from './colorCycle';
 import { tweenVertexColors } from './colorHelpers';
+import { createHostedAnimator } from './createHostedAnimator';
 
 function setup() {
   const { result } = renderHook(() => useAnimator({ now: () => 0, requestFrame: () => 1, cancelFrame: () => {} }));
@@ -110,5 +111,32 @@ describe('cycleVertexColors over colors a canceled tween left', () => {
     expect(animator.colorOverrides.get('n', 'fill')).toBeTypeOf('function');
     cycle.cancel();
     expect(animator.colorOverrides.get('n', 'fill')).toEqual(held);
+  });
+});
+
+describe('cycleVertexColors and a start that fails or is canceled from its notice', () => {
+  it('ends when a registry subscriber cancels everything as the override appears', () => {
+    const animator = setup();
+    const stop = animator.colorOverrides.subscribe(() => {
+      if (animator.colorOverrides.get('n', 'fill') !== undefined) animator.cancelAll();
+    });
+    act(() => { cycleVertexColors(animator, { id: 'n', channel: 'fill', msPerCycle: 1000 }); });
+    stop();
+    expect(animator.colorOverrides.get('n', 'fill')).toBeUndefined();
+    expect(animator.isActive()).toBe(false);
+  });
+
+  it('leaves nothing installed when the host\'s frame request throws', () => {
+    let fail = true;
+    const { animator } = createHostedAnimator({ now: () => 0, requestFrame: () => { if (fail) throw new Error('no frames'); } });
+    expect(() => cycleVertexColors(animator, { id: 'n', channel: 'fill', msPerCycle: 1000 })).toThrow('no frames');
+    expect(animator.isActive()).toBe(false);
+    expect(animator.colorOverrides.get('n', 'fill')).toBeUndefined();
+    fail = false;
+    const notices = vi.fn();
+    animator.colorOverrides.subscribe(notices);
+    animator.colorOverrides.set('n', 'fill', [1, 0, 0, 1]);
+    expect(animator.colorOverrides.get('n', 'fill')).toEqual([1, 0, 0, 1]);
+    expect(notices).toHaveBeenCalledTimes(1);
   });
 });

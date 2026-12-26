@@ -254,13 +254,22 @@ export function createTable(host: TableHost): Table {
       codec.ahead(anim.id, late);
     }
     roster.add(anim);
-    starts?.push(anim.id);
-    if (host.direction() < 0) rerate(anim);
-    if (anim.target) host.showNow(anim.target);
-    if (hub.watched) hub.emit({ type: 'start', animation: infoOf(anim) });
-    // A frame in progress asks for the next one itself, after `onTick`: asked for from a tick,
-    // it would run ahead of a paint `onTick` requests, and the tick after would paint nothing.
-    if (animations.size > 0 && !host.framing()) host.requestFrame();
+    let started = false;
+    try {
+      starts?.push(anim.id);
+      if (host.direction() < 0) rerate(anim);
+      if (anim.target) host.showNow(anim.target);
+      if (hub.watched) hub.emit({ type: 'start', animation: infoOf(anim) });
+      started = true;
+      // A frame in progress asks for the next one itself, after `onTick`: asked for from a tick,
+      // it would run ahead of a paint `onTick` requests, and the tick after would paint nothing.
+      if (animations.size > 0 && !host.framing()) host.requestFrame();
+    } catch (error) {
+      // No handle reaches the caller, so nothing else could take it off the table. A start
+      // already heard of is heard canceled.
+      attempt(() => retire(anim.id, undefined, started ? undefined : true));
+      throw error;
+    }
     return handleOf(anim.id, () => animations.get(anim.id), retire, pace);
   };
 
