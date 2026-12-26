@@ -1,11 +1,11 @@
 import { useCallback, useLayoutEffect, useState } from 'react';
-import { watchResize } from '@weasel-js/react';
+import { cssPx, watchResize } from '@weasel-js/react';
 import { capPx, layoutWidth } from '../Along/layoutWidth';
 
 /**
  * Whether a field down a side bar is too wide for it, and so turns to read
- * along the bar: its upright width past the bar's `max-inline-size`.
- * `barClass` finds the bar; outside one, or with no cap, nothing turns. The
+ * along the bar: its upright width past the room inside the bar's `max-inline-size`, less the padding and border a
+ * `border-box` bar draws inside it. `barClass` finds the bar; outside one, or with no cap, nothing turns. The
  * field's turned styles must all key on its `data-turned` attribute.
  */
 export function useTurnToFit(on: boolean, barClass: string): { ref: (el: HTMLElement | null) => void; turned: boolean } {
@@ -19,7 +19,7 @@ export function useTurnToFit(on: boolean, barClass: string): { ref: (el: HTMLEle
     if (!bar) return undefined;
     const measure = () => {
       const { scrollLeft, scrollTop } = bar;
-      const cap = capPx(bar);
+      const cap = roomInside(bar);
       // Every turned rule keys on the attribute, so dropping it for one synchronous read gives the upright width,
       // which is what decides; a turned field can be shorter than the cap and still too wide upright.
       const had = el.hasAttribute('data-turned');
@@ -39,4 +39,12 @@ export function useTurnToFit(on: boolean, barClass: string): { ref: (el: HTMLEle
   }, [on, el, barClass]);
 
   return { ref, turned: on && wide };
+}
+
+/** The px a field may be across inside `bar`: its cap, less what its frame takes there. */
+function roomInside(bar: HTMLElement): number {
+  const style = getComputedStyle(bar);
+  const cap = capPx(bar);
+  if (style.boxSizing !== 'border-box') return cap;
+  return cap - cssPx(style.paddingLeft) - cssPx(style.paddingRight) - cssPx(style.borderLeftWidth) - cssPx(style.borderRightWidth);
 }

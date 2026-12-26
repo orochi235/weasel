@@ -7,6 +7,9 @@
   align-items: center;
   gap: var(--bar-gap, var(--wzl-space-3));
   min-inline-size: 0;
+  /* What of its width down a side the bar's own frame takes, where `box-sizing: border-box` puts its padding and border
+     inside the cap: each frame sets its own, and a bar nested in a framed one takes none from it. */
+  --bar-side-edges: 0px;
   /* Fields stand at the small height; an unsized bar's buttons keep 28px, ruled 2026-11-17. Every label on the line
      shares the small font size. */
   --wzl-field-h: var(--wzl-control-h-sm);
@@ -25,8 +28,10 @@
 .bar[data-orientation='vertical'] {
   flex-direction: column;
   align-items: stretch;
-  /* A side bar is a toolbar's width: a control and its margins. A field wider than this turns to read down it. */
+  /* A side bar is a toolbar's width: a control and its margins. A field wider than the room inside it turns to read
+     down it (useTurnToFit). */
   --bar-side-max: calc(var(--wzl-control-h-sm) + 2 * var(--wzl-space-4));
+  --bar-side-inside: calc(var(--bar-side-max) - var(--bar-side-edges));
   max-inline-size: var(--bar-side-max);
 }
 
@@ -43,6 +48,8 @@
 
 .framed[data-orientation='vertical'] {
   padding: var(--wzl-space-3) 0;
+  /* Its two borders: a framed bar scrolls or opens a menu, either of which makes it `border-box`. */
+  --bar-side-edges: 2px;
 }
 
 /* A run of actions read as one control: a compact strip, its cells almost touching. */
@@ -71,6 +78,10 @@
   inline-size: var(--bar-natural, auto);
   max-inline-size: 100%;
   overflow: visible;
+}
+
+.segmented[data-overflow='menu'][data-orientation='vertical'] {
+  --bar-side-edges: calc(2 * var(--wzl-space-1) + 2px);
 }
 
 .bar[data-overflow='menu'][data-orientation='vertical'] {
@@ -412,11 +423,11 @@
   inline-size: 8ch;
 }
 
-/* A number box takes the bar's width, not a count of characters: 5ch fit the kit's face by half a pixel and
+/* A number box takes the room inside the bar, not a count of characters: 5ch fit the kit's face by half a pixel and
    overflowed a wider one, which turned the box on its side. */
 .field[data-orientation='vertical'].number :has(> input[type='text']) {
   box-sizing: border-box;
-  inline-size: var(--bar-side-max);
+  inline-size: var(--bar-side-inside);
 }
 
 .field[data-orientation='vertical'].number input[type='text'] {
