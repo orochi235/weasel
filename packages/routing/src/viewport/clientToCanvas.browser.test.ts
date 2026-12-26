@@ -89,3 +89,25 @@ for (const scaled of [false, true]) {
     expect(y).toBeCloseTo(42, 6);
   });
 }
+
+for (const border of [0, 4]) {
+  it(`maps a point on an outermost svg under an ancestor scale(2)${border ? ', bordered' : ''}`, () => {
+    const frame = document.createElement('div');
+    frame.style.cssText = 'position: absolute; left: 20px; top: 30px; transform-origin: 0 0; transform: scale(2)';
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('width', '200');
+    svg.setAttribute('height', '100');
+    svg.style.cssText = `display: block; border: ${border}px solid #00f`;
+    frame.append(svg);
+    document.body.append(frame);
+    const r = svg.getBoundingClientRect();
+    const box = contentBoxOf(svg);
+    expect(box.scale.x).toBeCloseTo(2, 6);
+    expect(box.scale.y).toBeCloseTo(2, 6);
+    expect(box.width).toBeCloseTo(200, 6);
+    expect(box.height).toBeCloseTo(100, 6);
+    const [x, y] = clientToCanvas(svg, r.left + 2 * border + 100, r.top + 2 * border + 40)!;
+    expect(x).toBeCloseTo(50, 6);
+    expect(y).toBeCloseTo(20, 6);
+  });
+}
