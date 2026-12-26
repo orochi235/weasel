@@ -57,6 +57,21 @@ describe('Alt+arrow reordering', () => {
     expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['b', 'a', 'c']);
   });
 
+  it('brings a control that kept focus through a move back into view', () => {
+    const scrolled: Element[] = [];
+    const real = HTMLElement.prototype.scrollIntoView;
+    HTMLElement.prototype.scrollIntoView = function scroll(this: HTMLElement) { scrolled.push(this); };
+    try {
+      render(host(<Held schema={flat} onReorder={() => {}} />));
+      button('b').focus();
+      alt(button('b'), 'ArrowLeft');
+      expect(button('b')).toHaveFocus();
+      expect(scrolled).toContain(button('b'));
+    } finally {
+      HTMLElement.prototype.scrollIntoView = real;
+    }
+  });
+
   it('announces the new position', () => {
     render(host(<Held schema={flat} onReorder={() => {}} />));
     button('a').focus();
