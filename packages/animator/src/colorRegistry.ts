@@ -28,8 +28,8 @@ interface ColorSlot {
   readonly length: number;
   /** False until an animation commits, and again once what it painted is dropped. */
   painted: boolean;
-  /** Whether a hold or a coast is showing a value on it now, as one that commits nothing does. */
-  held: boolean;
+  /** Whether an animation moved it when {@link ColorOverrideRegistry.version} last looked. */
+  moving: boolean;
 }
 
 /** Every slot of one length: a table whose rows are that many numbers, and who holds each row. */
@@ -77,6 +77,16 @@ export class ColorOverrideRegistry {
       if (!entry.fill && !entry.stroke) this.map.delete(id);
     }
     if (released || removed) this.changed();
+  }
+
+  /** Drops only what `set` stored for `id`'s `channel`, leaving the colors its {@link target}
+   *  holds; what they are then paints. */
+  unset(id: string, channel: VertexColorChannel): void {
+    const entry = this.map.get(id);
+    if (entry === undefined || !Object.hasOwn(entry, channel)) return;
+    delete entry[channel];
+    if (!entry.fill && !entry.stroke) this.map.delete(id);
+    this.changed();
   }
 
   /** Drops every override from `set`, and every resting target's colors; one notification follows. */
@@ -136,7 +146,7 @@ export class ColorOverrideRegistry {
     let node = this.slots.get(id);
     const at = this.tableOf(length);
     const row = at.table.add(new Float64Array(length));
-    const slot: ColorSlot = { table: at.table, row, length, painted: false, held: false };
+    const slot: ColorSlot = { table: at.table, row, length, painted: false, moving: false };
     at.rows[row] = slot;
     if (!node) {
       node = {};
@@ -144,6 +154,11 @@ export class ColorOverrideRegistry {
     }
     node[channel] = slot;
     return at.table.target(row);
+  }
+
+  /** How many numbers `id`'s {@link target} on `channel` holds, or undefined where none is held. */
+  lengthOf(id: string, channel: VertexColorChannel): number | undefined {
+    return this.slots.get(id)?.[channel]?.length;
   }
 
   private tableOf(length: number): ColorTable {
@@ -160,7 +175,6 @@ export class ColorOverrideRegistry {
         else this.changed();
       },
       show: () => {
-        for (const slot of rows) if (slot) slot.held = table.target(slot.row).active;
         this._version++;
       },
     });
@@ -194,10 +208,14 @@ export class ColorOverrideRegistry {
   }
 
   /**
-   * The colors to paint on `id`'s `channel`, given the colors the painter would
-   * otherwise paint and the frame's timestamp. A function override needs that
-   * `base` and must return an array of its length; failing either, `base`
-   * stands. A {@link target} in motion then adds what it has left to travel.
+   * The colors to paint on `id`'s `channel`, given the colors the painter would otherwise paint
+   * and the frame's timestamp. A layer that cannot apply leaves the one under it showing:
+   *
+   * - A function override needs `base` and must return an array of its length; given no `base` it
+   *   is passed over, and one returning another length gives `base`.
+   * - With no override to apply, a {@link target} that paints gives its colors, unless `base` is
+   *   given at another length, as from colors left over an anchor count since changed; then `base`.
+   * - Over an override, a target in motion adds what it has left to travel.
    */
   resolve(
     id: string,
@@ -206,25 +224,21 @@ export class ColorOverrideRegistry {
     tMs: number,
   ): readonly number[] | undefined {
     const override = this.map.get(id)?.[channel];
-    if (override === undefined) {
-      const slot = this.slots.get(id)?.[channel];
-      return paints(slot) ? shownOf(slot) : base;
-    }
-    const under = typeof override === 'function' ? this.apply(override, base, tMs) : override;
+    const under = override === undefined || (typeof override === 'function' && base === undefined)
+      ? undefined
+      : typeof override === 'function' ? this.apply(override, base!, tMs) : override;
     // Looked up after the override ran: it may have released the slot or asked for another.
     const slot = this.slots.get(id)?.[channel];
-    if (!paints(slot) || under?.length !== slot.length || !slot.table.target(slot.row).active) return under;
+    if (under === undefined) {
+      return paints(slot) && (base === undefined || base.length === slot.length) ? shownOf(slot) : base;
+    }
+    if (!paints(slot) || under.length !== slot.length || !slot.table.target(slot.row).active) return under;
     const { shown, committed } = slot.table;
     const at = slot.row * slot.length;
     return under.map((x, i) => x + shown[at + i]! - committed[at + i]!);
   }
 
-  private apply(
-    override: ColorOverrideFn,
-    base: readonly number[] | undefined,
-    tMs: number,
-  ): readonly number[] | undefined {
-    if (base === undefined) return undefined;
+  private apply(override: ColorOverrideFn, base: readonly number[], tMs: number): readonly number[] {
     const result = override(base, tMs);
     return result.length === base.length ? result : base;
   }
@@ -235,7 +249,18 @@ export class ColorOverrideRegistry {
     return this.listeners.subscribe(listener);
   }
 
+  /** A number that changes whenever what paints may have: a `set`, `clear` or release, a frame,
+   *  or an animation starting or ending on a target between frames. */
   version(): number {
+    for (const at of this.tables.values()) {
+      for (const slot of at.rows) {
+        if (!slot) continue;
+        const moving = slot.table.target(slot.row).active;
+        if (moving === slot.moving) continue;
+        slot.moving = moving;
+        this._version++;
+      }
+    }
     return this._version;
   }
 
@@ -250,9 +275,10 @@ export function createColorOverrideRegistry(): ColorOverrideRegistry {
   return new ColorOverrideRegistry();
 }
 
-/** Whether `slot` paints: an animation committed it, or a hold or coast shows a value on it. */
+/** Whether `slot` paints: an animation committed it, or one moves it now, as a hold or a coast
+ *  that commits nothing does from the moment it opens. */
 function paints(slot: ColorSlot | undefined): slot is ColorSlot {
-  return slot !== undefined && (slot.painted || (slot.held && slot.table.target(slot.row).active));
+  return slot !== undefined && (slot.painted || slot.table.target(slot.row).active);
 }
 
 /** The colors `slot`'s row shows now. */

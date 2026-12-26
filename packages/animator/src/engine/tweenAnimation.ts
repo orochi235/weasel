@@ -54,6 +54,7 @@ export function startTween<T>(ctx: AnimationContext, o: TweenOptions<T>): Animat
       // Canceled from its own `onDone`, it ended all the same, and `onCancel` runs in its place only.
       if (!lastValueEmitted) o.onCancel?.();
     },
+    onFinish() { if (lastValueEmitted) o.onDone?.(); },
     startAt: atEnd ? Math.max(o.ms, 0) : 0,
     progress: (virtualNow) => (o.ms <= 0 ? 1 : Math.min(1, Math.max(0, virtualNow / o.ms))),
     // `nowMs` is the call's own virtual time, so it still decides when the tween ends; the codec
@@ -77,12 +78,7 @@ export function startTween<T>(ctx: AnimationContext, o: TweenOptions<T>): Animat
       if (ends && !lastValueEmitted) {
         lastValueEmitted = true;
         codec.stop(id);
-        // That last onTick may have canceled us — deregistering the id.
-        // A canceled tween never completes, whenever the cancel landed.
-        if (ctx.has(id)) {
-          ctx.reportEnd(id);
-          o.onDone?.();
-        }
+        // That last onTick may have canceled it, which took it off the table: it never completes.
         return true;
       }
       return false;

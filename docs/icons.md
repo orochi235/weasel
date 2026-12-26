@@ -99,8 +99,13 @@ Every renderer draws the pair the same way, from `markLayers` in `@weasel-js/ico
 in the lower-right slot (`ICON_SLOTS.mark`), stroked at the subject's weight, and the subject is cut
 away under the convex hull of the mark's ink, grown by a band of clearance. A hull rather than the
 mark's outline: an outline has notches (between a dollar's bar and its S, inside a check), and a
-subject stroke ending in one is left as a scrap between two of the mark's parts. A mark holding
-anything the hull cannot read (a transform, a nested `<svg>`, text) is cut along its outline instead. `<Icon>` cuts with an SVG mask (`inset` in
+subject stroke ending in one is left as a scrap between two of the mark's parts. The hull reads
+the mark as the renderer draws it: paint inherited through groups and overridden by `style`, each
+stroke's width, caps, joins and dashes, transforms, and nested `<svg>` viewports, which clip the ink
+before the band is added. A mark holding anything it cannot read (text, `<use>`, a filter, a
+transform it cannot resolve such as a percentage) is cut along its outline instead: every part that
+paints, in the cut's own paint, its stroke widened by the band on the frame, and each nested viewport
+grown by the band. `<Icon>` cuts with an SVG mask (`inset` in
 `packages/ui/src/components/Icon/layers.ts`), and hud's canvas menus with a `destination-out` group
 (`iconCommands`). So:
 

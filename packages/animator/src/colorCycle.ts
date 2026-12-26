@@ -83,28 +83,37 @@ export function cycleVertexColors(
   // loop running until cancel().
   let canceled = false;
   let releaseKeepAlive: (() => void) | undefined;
+  let unsubscribe: (() => void) | undefined;
   const end = (): void => {
     if (canceled) return;
     canceled = true;
-    unsubscribe();
-    // An override set over the cycle since is someone else's to clear.
-    if (animator.colorOverrides.get(id, channel) === override) animator.colorOverrides.clear(id, channel);
+    unsubscribe?.();
+    // Only the override goes: colors a canceled animation left on the target show again. One set
+    // over the cycle since is someone else's to clear.
+    if (animator.colorOverrides.get(id, channel) === override) animator.colorOverrides.unset(id, channel);
   };
   const cancel = (): void => {
     end();
     releaseKeepAlive?.();
   };
-  // Watching before the override goes in, so a subscriber that replaces or clears it from the
-  // notification `set` sends ends the cycle too.
-  const unsubscribe = animator.colorOverrides.subscribe(() => {
-    if (animator.colorOverrides.get(id, channel) !== override) cancel();
-  });
-  animator.colorOverrides.set(id, channel, override);
-  if (canceled) return { cancel };
-  // `cancelAll` ends the entry from outside, and the cycle with it: left painted, it would freeze.
-  // A `start` listener can end it before `keepAlive` returns, so everything `end` needs is set up first.
+  // Registered first, so `cancelAll` from anywhere after, the override's own notification
+  // included, finds the cycle. A `start` listener can end it before `keepAlive` returns.
   releaseKeepAlive = animator.keepAlive(end);
-  if (canceled) releaseKeepAlive();
+  if (canceled) {
+    releaseKeepAlive();
+    return { cancel };
+  }
+  try {
+    // Watching before the override goes in, so a subscriber that replaces or clears it from the
+    // notification `set` sends ends the cycle too.
+    unsubscribe = animator.colorOverrides.subscribe(() => {
+      if (animator.colorOverrides.get(id, channel) !== override) cancel();
+    });
+    animator.colorOverrides.set(id, channel, override);
+  } catch (error) {
+    cancel();
+    throw error;
+  }
 
   return { cancel };
 }

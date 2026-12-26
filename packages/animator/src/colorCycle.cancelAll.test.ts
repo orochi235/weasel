@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { useAnimator } from './useAnimator';
 import { cycleVertexColors } from './colorCycle';
+import { tweenVertexColors } from './colorHelpers';
+import { createHostedAnimator } from './createHostedAnimator';
 
 function setup() {
   const { result } = renderHook(() => useAnimator({ now: () => 0, requestFrame: () => 1, cancelFrame: () => {} }));
@@ -87,5 +89,54 @@ describe('cycleVertexColors and what it captures', () => {
     cycleVertexColors(animator, { ...opts, id: 'b' });
     const after = (animator.colorOverrides.get('a', 'fill') as (b: readonly number[], t: number) => number[])(base, 300);
     expect(after).toEqual(before);
+  });
+});
+
+describe('cycleVertexColors over colors a canceled tween left', () => {
+  it('shows the tween\'s held colors again once the cycle is canceled', () => {
+    let now = 0;
+    const frames: ((t: number) => void)[] = [];
+    const { result } = renderHook(() => useAnimator({
+      now: () => now, requestFrame: (cb) => frames.push(cb), cancelFrame: () => {},
+    }));
+    const animator = result.current;
+    const step = (dt: number) => { now += dt; for (const cb of frames.splice(0)) cb(now); };
+    let tween!: ReturnType<typeof tweenVertexColors>;
+    act(() => { tween = tweenVertexColors(animator, { id: 'n', channel: 'fill', from: [0, 0, 0, 1], to: [1, 1, 1, 1], ms: 100, easing: (t) => t }); });
+    act(() => { step(0); step(50); });
+    act(() => { tween.cancel(); });
+    const held = animator.colorOverrides.get('n', 'fill');
+    expect(held).toEqual([0.5, 0.5, 0.5, 1]);
+    const cycle = cycleVertexColors(animator, { id: 'n', channel: 'fill', msPerCycle: 1000 });
+    expect(animator.colorOverrides.get('n', 'fill')).toBeTypeOf('function');
+    cycle.cancel();
+    expect(animator.colorOverrides.get('n', 'fill')).toEqual(held);
+  });
+});
+
+describe('cycleVertexColors and a start that fails or is canceled from its notice', () => {
+  it('ends when a registry subscriber cancels everything as the override appears', () => {
+    const animator = setup();
+    const stop = animator.colorOverrides.subscribe(() => {
+      if (animator.colorOverrides.get('n', 'fill') !== undefined) animator.cancelAll();
+    });
+    act(() => { cycleVertexColors(animator, { id: 'n', channel: 'fill', msPerCycle: 1000 }); });
+    stop();
+    expect(animator.colorOverrides.get('n', 'fill')).toBeUndefined();
+    expect(animator.isActive()).toBe(false);
+  });
+
+  it('leaves nothing installed when the host\'s frame request throws', () => {
+    let fail = true;
+    const { animator } = createHostedAnimator({ now: () => 0, requestFrame: () => { if (fail) throw new Error('no frames'); } });
+    expect(() => cycleVertexColors(animator, { id: 'n', channel: 'fill', msPerCycle: 1000 })).toThrow('no frames');
+    expect(animator.isActive()).toBe(false);
+    expect(animator.colorOverrides.get('n', 'fill')).toBeUndefined();
+    fail = false;
+    const notices = vi.fn();
+    animator.colorOverrides.subscribe(notices);
+    animator.colorOverrides.set('n', 'fill', [1, 0, 0, 1]);
+    expect(animator.colorOverrides.get('n', 'fill')).toEqual([1, 0, 0, 1]);
+    expect(notices).toHaveBeenCalledTimes(1);
   });
 });

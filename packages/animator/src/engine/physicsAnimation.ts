@@ -80,13 +80,12 @@ export function startPhysics<T>(
   });
   const landed = (): boolean => codec.landed(id);
 
-  /** Ends it. As for a tween: canceled from its own onTick, it never completes. */
+  /** Its tick ended it: the frame runs its `onDone` once every animation has ticked. */
+  let done = false;
+  /** Ends it. As for a tween: canceled from its own onTick, it is off the table and never completes. */
   const end = (): true => {
     codec.stop(id);
-    if (ctx.has(id)) {
-      ctx.reportEnd(id);
-      o.onDone?.();
-    }
+    done = true;
     return true;
   };
   const baseHandle = ctx.register({
@@ -95,6 +94,7 @@ export function startPhysics<T>(
     cancelKey: o.cancelKey,
     label: o.label,
     onCancel: () => codec.stop(id),
+    onFinish() { if (done) o.onDone?.(); },
     tick(nowMs, rate) {
       if (ctx.tripwire()) { codec.stop(id); return true; }
       // Played backward, it ends where it started, as a tween does.

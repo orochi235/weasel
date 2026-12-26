@@ -23,3 +23,22 @@ describe('a registration whose interrupt throws', () => {
     expect(table.animations.has(2)).toBe(false);
   });
 });
+
+describe('a registration whose frame request throws', () => {
+  it('takes the entry off the table and throws to the caller', () => {
+    const table = createTable({
+      codec: { abandon() {}, rate() {}, clockOf: () => undefined, seat() {}, ahead() {}, release() {} },
+      hub: new AnimatorEventHub(),
+      elapsed: () => 0,
+      direction: () => 1,
+      ahead: () => 0,
+      seedClock() {},
+      showNow() {},
+      resting: () => false,
+      framing: () => false,
+      requestFrame() { throw new Error('no frames'); },
+    });
+    expect(() => table.register({ id: 1, kind: 'keepAlive', tick: () => false })).toThrow('no frames');
+    expect(table.animations.size).toBe(0);
+  });
+});

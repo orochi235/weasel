@@ -20,8 +20,8 @@ interface EdgeSlot {
   value: number;
   /** False until an animation commits. */
   painted: boolean;
-  /** Whether a hold is showing a value on it now, as a timeline's sampled track does without committing. */
-  held: boolean;
+  /** Whether an animation moved it when {@link TrimOverrideRegistry.version} last looked. */
+  moving: boolean;
   released: boolean;
   /** Committed bare, with nothing moving it: subscribers hear of it once the commit has shown it. */
   bare: boolean;
@@ -98,7 +98,7 @@ export class TrimOverrideRegistry {
     let node = this.slots.get(id);
     const held = node?.[edge];
     if (held) return held.target;
-    const state: Omit<EdgeSlot, 'target'> = { value: edge === 'start' ? 0 : 1, painted: false, held: false, released: false, bare: false };
+    const state: Omit<EdgeSlot, 'target'> = { value: edge === 'start' ? 0 : 1, painted: false, moving: false, released: false, bare: false };
     const live = (): void => {
       if (state.released) throw new Error(`trim overrides: ${id}'s ${edge} target was released`);
     };
@@ -114,7 +114,6 @@ export class TrimOverrideRegistry {
         if (!target.active) state.bare = true;
       },
       show: () => {
-        state.held = target.active;
         this._version++;
         if (!state.bare) return;
         state.bare = false;
@@ -167,7 +166,17 @@ export class TrimOverrideRegistry {
     return this.listeners.subscribe(listener);
   }
 
+  /** A number that changes whenever what paints may have: a `set`, `clear` or release, a frame,
+   *  or an animation starting or ending on a target between frames. */
   version(): number {
+    for (const node of this.slots.values()) {
+      for (const edge of EDGES) {
+        const slot = node[edge];
+        if (!slot || slot.target.active === slot.moving) continue;
+        slot.moving = slot.target.active;
+        this._version++;
+      }
+    }
     return this._version;
   }
 
@@ -182,8 +191,9 @@ export function createTrimOverrideRegistry(): TrimOverrideRegistry {
   return new TrimOverrideRegistry();
 }
 
-/** Whether `slot` paints: an animation committed it, or a hold shows a value on it. */
-const paints = (slot: EdgeSlot | undefined): boolean => slot !== undefined && (slot.painted || (slot.held && slot.target.active));
+/** Whether `slot` paints: an animation committed it, or one moves it now, as a hold that commits
+ *  nothing does from the moment it opens. */
+const paints = (slot: EdgeSlot | undefined): boolean => slot !== undefined && (slot.painted || slot.target.active);
 
 /** One edge's painted value: `set`'s plus a moving target's travel, else a painted or held target's. */
 function edgeOf(set: number | undefined, slot: EdgeSlot | undefined): number | undefined {

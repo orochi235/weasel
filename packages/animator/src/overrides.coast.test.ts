@@ -94,3 +94,28 @@ describe('color override targets', () => {
     expect(shown[0]).toBeCloseTo(0.5 + moved[0]!, 9);
   });
 });
+
+describe('a hold on an override target, before any frame', () => {
+  it('paints a color target at once, and changes the version', () => {
+    const { animator } = setup();
+    const registry = animator.colorOverrides;
+    const target = registry.target('a', 'fill', 4);
+    const before = registry.version();
+    animator.hold({ target, value: [1, 0, 0, 1] });
+    expect(registry.version()).not.toBe(before);
+    expect(registry.has('a')).toBe(true);
+    expect(registry.get('a', 'fill')).toEqual([1, 0, 0, 1]);
+    expect(registry.resolve('a', 'fill', BASE, 0)).toEqual([1, 0, 0, 1]);
+  });
+
+  it('paints a trim target at once, and changes the version', () => {
+    const { animator } = setup();
+    const registry = animator.trimOverrides;
+    const target = registry.target('a', 'start');
+    const before = registry.version();
+    animator.hold({ target, value: 0.3 });
+    expect(registry.version()).not.toBe(before);
+    expect(registry.has('a')).toBe(true);
+    expect(registry.resolve('a')?.start).toBeCloseTo(0.3, 9);
+  });
+});

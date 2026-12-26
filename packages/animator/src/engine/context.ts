@@ -21,6 +21,9 @@ export interface ActiveAnimation extends Timed {
   /** Its `end` is reported, though the entry stays on the table until the
    *  frame's ticks are done. */
   ended?: boolean;
+  /** Its tick answered finished this frame, and the frame has yet to report its `end`. A cancel
+   *  meanwhile finishes it instead. */
+  finishing?: boolean;
   /** Handed to the browser's compositor, which shows it with no tick of its own. */
   compositor?: boolean;
   /** It changes nothing from one frame to the next, so the frame loop need not run for it. */
@@ -45,6 +48,9 @@ export interface ActiveAnimation extends Timed {
   /** Returns true when finished. Called once per frame with the current
    *  virtual-ms timestamp and the effective scale it advanced at this frame. */
   tick(virtualNow: number, scale: number): boolean;
+  /** Runs once its `end` is reported, after every animation has ticked that frame, ahead of its
+   *  leaving the table: its `onDone`, where its tick ended it on its own. */
+  onFinish?(): void;
   /** Where it has nothing to do each frame: the time on its own clock, in virtual ms, that
    *  `tick` is first called at. It is called every frame from then until it finishes.
    *  `Infinity` for one that never needs a tick. */
@@ -62,7 +68,7 @@ export interface ActiveAnimation extends Timed {
 }
 
 export type AnimationSeed =
-  Omit<ActiveAnimation, 'paused' | 'timeScale' | 'base' | 'anchor' | 'voiced' | 'floor' | 'seq' | 'rewinding' | keyof Timed>
+  Omit<ActiveAnimation, 'finishing' | 'paused' | 'timeScale' | 'base' | 'anchor' | 'voiced' | 'floor' | 'seq' | 'rewinding' | keyof Timed>
   & {
     /** Registers under an existing `cancelKey` without canceling whoever
      *  holds it. For an animation re-registering itself — a revived
@@ -93,9 +99,8 @@ export interface AnimationContext {
   /** Leaves `id` unticked until its clock has run `ms` more, for one whose `tick` has nothing
    *  to do before then. From then it is ticked every frame, as past its `due`. */
   sleep(id: number, ms: number): void;
-  /** Reports `id` as finished, ahead of its `onDone`. */
-  reportEnd(id: number): void;
-  /** Takes `id` off the table as finished, for one that ends outside its own tick. */
+  /** Takes `id` off the table as finished, for one that ends outside its own tick: reports its
+   *  `end`, then runs its `onFinish`. */
   finish(id: number): void;
   /** Says a voice on `target` reads something that changed outside the frame's own reading. It
    *  is read again once the frame's ticks are done; with `now`, or between frames, at once. */

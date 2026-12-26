@@ -244,3 +244,35 @@ describe('a color animation over an override', () => {
     expect(told).toBe(1);
   });
 });
+
+describe('ColorOverrideRegistry.resolve, a layer that cannot apply', () => {
+  it('paints a moving target when a function override has no base to run on', () => {
+    const { animator, registry, step, painted } = setup();
+    act(() => { tweenVertexColors(animator, { id: 'a', channel: 'fill', from: BLACK, to: RED, ms: 100, easing: linear }); });
+    step(0);
+    step(50);
+    registry.set('a', 'fill', (b) => b.map(() => 0));
+    expectClose(painted(), [0.5, 0, 0, 1]);
+  });
+
+  it('paints the base over colors held from another anchor count', () => {
+    const { animator, step, painted } = setup();
+    let tween!: ReturnType<typeof tweenVertexColors>;
+    act(() => { tween = tweenVertexColors(animator, { id: 'a', channel: 'fill', from: [...BLACK, ...BLACK], to: [...RED, ...RED], ms: 100, easing: linear }); });
+    step(0);
+    step(50);
+    act(() => { tween.cancel(); });
+    const base = [...BASE, ...BASE, ...BASE];
+    expect(painted(base)).toBe(base);
+    expectClose(painted(), [0.5, 0, 0, 1, 0.5, 0, 0, 1]);
+  });
+
+  it('adds a moving target\'s travel over a function override given a base', () => {
+    const { animator, registry, step, painted } = setup();
+    act(() => { tweenVertexColors(animator, { id: 'a', channel: 'fill', from: RED, to: BLACK, ms: 100, easing: linear }); });
+    step(0);
+    step(50);
+    registry.set('a', 'fill', () => [0, 0, 0, 1]);
+    expectClose(painted(BASE), [0.5, 0, 0, 1]);
+  });
+});

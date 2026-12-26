@@ -27,13 +27,17 @@ const readOf = (m: Readonly<Model>, s: Slot): number[] => s.value.map((v, i) =>
 function resolve(m: Model, id: string, ch: VertexColorChannel, base: readonly number[] | undefined, t: number): readonly number[] | undefined {
   const o = m.sets.get(key(id, ch));
   const s = m.slots.get(key(id, ch));
-  if (o === undefined) return s?.painted ? readOf(m, s) : base;
-  let under: readonly number[] | undefined;
+  // With no override that applies, a painted slot of the base's length (or with no base) paints.
+  const own = (): readonly number[] | undefined =>
+    (s?.painted && (base === undefined || base.length === s.length) ? readOf(m, s) : base);
+  if (o === undefined) return own();
+  let under: readonly number[];
   if (typeof o === 'function') {
-    under = base === undefined ? undefined : o(base, t);
-    if (base !== undefined && under!.length !== base.length) under = base;
+    if (base === undefined) return own();
+    under = o(base, t);
+    if (under.length !== base.length) under = base;
   } else under = o;
-  if (!s?.painted || under?.length !== s.length || live(m, s).length === 0) return under;
+  if (!s?.painted || under.length !== s.length || live(m, s).length === 0) return under;
   const shown = readOf(m, s);
   return under.map((x, i) => x + shown[i]! - s.value[i]!);
 }

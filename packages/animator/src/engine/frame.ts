@@ -27,7 +27,7 @@ export interface FrameHost {
   clock: AnimatorClock;
   table: Pick<
     Table,
-    'animations' | 'retire' | 'reportEnd' | 'finish' | 'drop' | 'infoOf' | 'ticks' | 'clockOf' | 'awake' | 'waiting'
+    'animations' | 'retire' | 'finish' | 'drop' | 'infoOf' | 'ticks' | 'clockOf' | 'awake' | 'waiting'
   >;
   codec: Pick<Codec, 'frame'>;
   targets: Pick<TargetBook, 'settle' | 'show'>;
@@ -83,7 +83,10 @@ export function createFrame(host: FrameHost): Frame {
       const scale = clock.paused ? 0 : clock.timeScale * clock.drive * (anim.paused ? 0 : anim.timeScale);
       tickDepth += 1;
       try {
-        if (anim.tick(table.clockOf(anim), scale)) finished.push(anim);
+        if (anim.tick(table.clockOf(anim), scale)) {
+          anim.finishing = true;
+          finished.push(anim);
+        }
       } catch (error) {
         threw.push([anim, error]);
       } finally {
@@ -131,9 +134,11 @@ export function createFrame(host: FrameHost): Frame {
         host.codec.frame(dt);
         host.targets.settle();
         retireFaults();
+        // Every `end`, and the `onDone` after it, once every animation has ticked. Each is guarded
+        // by `finish`, so one that throws stops none of the others.
         for (const anim of tickEach()) {
-          // Gone already if its own tick canceled it; replaced if something
-          // revived it under the same id since.
+          // Gone already if its own tick canceled it, or a cancel since finished it; replaced if
+          // something revived it under the same id since.
           if (animations.get(anim.id) === anim) table.finish(anim.id);
         }
         for (const cb of host.afterTicks.splice(0)) {

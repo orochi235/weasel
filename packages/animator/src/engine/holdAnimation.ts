@@ -6,7 +6,7 @@ import { checkHold, openHold } from './holds';
 const isFn = (x: unknown): x is () => unknown => typeof x === 'function';
 
 /** A hold as a row on the animator's table: it stays until canceled or released. */
-export function startHold<T>(ctx: AnimationContext, o: HoldOptions<T>): HoldHandle {
+export function startHold<T, N extends string>(ctx: AnimationContext, o: HoldOptions<T, N>): HoldHandle {
   const target = stateOf(o.target);
   const id = ctx.nextId();
   const { value, weight = 1 } = o;

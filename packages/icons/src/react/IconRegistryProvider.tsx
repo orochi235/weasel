@@ -29,23 +29,13 @@ function useOwnedRegistry(
   });
   // Which tables the registry holds, announced by the effect that registers them: adding an empty list notifies no one.
   const held = useSyncExternalStore(holding.subscribe, holding.get, holding.get);
-  useEffect(() => {
-    const seed = takeSeed();
-    let release: (() => void) | undefined;
-    if (seed?.icons === icons) release = seed?.release;
-    else seed?.release();
-    release ??= icons ? registry.add(icons) : undefined;
-    holding.set(icons);
-    return () => {
-      holding.set(undefined);
-      release?.();
-    };
-  }, [registry, takeSeed, holding, icons]);
   const provided = useRef(variants);
   // Teardown waits a microtask: StrictMode's rehearsal and a new `variants` set up again at once and cancel it,
   // so a load in flight survives them; a real unmount drops every variant, and a load in flight with it.
   const teardown = useRef<{ cancelled: boolean } | null>(null);
   const dropped = useRef(false);
+  // Before the tables' effect, so in an update changing both, a dropped variant frees its namespace before a new
+  // base table claims it.
   useEffect(() => {
     if (teardown.current) teardown.current.cancelled = true;
     teardown.current = null;
@@ -65,6 +55,18 @@ function useOwnedRegistry(
       });
     };
   }, [registry, variants]);
+  useEffect(() => {
+    const seed = takeSeed();
+    let release: (() => void) | undefined;
+    if (seed?.icons === icons) release = seed?.release;
+    else seed?.release();
+    release ??= icons ? registry.add(icons) : undefined;
+    holding.set(icons);
+    return () => {
+      holding.set(undefined);
+      release?.();
+    };
+  }, [registry, takeSeed, holding, icons]);
   return { registry, held };
 }
 

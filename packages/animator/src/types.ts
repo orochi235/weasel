@@ -4,6 +4,7 @@ import type { TimelineHandle, TimelineOptions } from './timeline/types';
 import type { AnimatorListener, LiveAnimation } from './animatorEvents';
 import type { SpringPresetName } from '@weasel-js/geom';
 import type { KeyEasing } from './timeline/keyEasing';
+import type { AxisName } from './axisNames';
 import type { Target } from './target';
 import type { StaggerBuilder, StaggerDelay, StaggerFactory, StaggerOptions } from './staggerTypes';
 import type {
@@ -187,7 +188,7 @@ export interface Animator {
   physics<T>(opts: PhysicsOptions<T> | TargetPhysicsOptions<T>): PhysicsHandle<T>;
   /** Shows a value on a {@link Target} in place of its committed one until canceled or released.
    *  It covers an animation's move to a destination; a coast, push, or `from` offset adds on top. */
-  hold<T>(opts: HoldOptions<T>): HoldHandle;
+  hold<T, N extends string = AxisName<T>>(opts: HoldOptions<T, N>): HoldHandle;
   /** Holds rows of a target table at values and weights the caller writes into flat arrays: a
    *  hold on each row, as `hold` would put there, with no function asked for any of them. */
   holdRows(opts: HoldRowsOptions): RowsHoldHandle;

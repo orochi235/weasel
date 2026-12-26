@@ -30,8 +30,9 @@ export interface Supervisor {
   /** Counts `handle` among what this composite waits on, until `doneWith` or its own end. */
   waitOn(handle: AnimationHandle): void;
   doneWith(handle: AnimationHandle): void;
-  /** A loop's pass in flight, `null` between passes: what {@link loopsBack} follows. */
-  passes(handle: AnimationHandle | null): void;
+  /** A live view of a loop's passes started and not yet left, the one in flight and any it
+   *  skipped: what {@link loopsBack} follows. */
+  passes(handles: Iterable<AnimationHandle>): void;
   /** Whether `handle` is this loop, or a live loop whose passes in flight lead back to it: a loop
    *  waiting on that would never advance, and passing a pause round the ring never ends. */
   loopsBack(handle: AnimationHandle): boolean;
@@ -119,20 +120,22 @@ function createWaits() {
   };
 }
 
-/** Each live loop's pass in flight. A loop whose pass is itself, or loops whose passes lead back
- *  to each other, can never advance, and a pause passed round them recurses with no guard. */
+/** Each live loop's passes started and not yet left. A loop whose pass is itself, or loops whose
+ *  passes lead back to each other, can never advance, and a pause passed round them recurses with
+ *  no guard. */
 function createPasses() {
-  const passes = new Map<number, number | null>();
+  const passes = new Map<number, Iterable<AnimationHandle>>();
   return {
-    open(id: number): void { passes.set(id, null); },
+    open(id: number): void { passes.set(id, []); },
     close(id: number): void { passes.delete(id); },
-    set(id: number, pass: number | null): void { if (passes.has(id)) passes.set(id, pass); },
-    /** Whether `from` is `to`, or a live loop whose passes in flight reach it. */
+    set(id: number, handles: Iterable<AnimationHandle>): void { if (passes.has(id)) passes.set(id, handles); },
+    /** Whether `from` is `to`, or a live loop whose passes reach it. */
     reaches(from: number, to: number): boolean {
-      const seen = new Set<number>();
-      for (let at: number | null | undefined = from; at != null && !seen.has(at); at = passes.get(at)) {
+      // Walking a set reaches what is added to it on the way.
+      const seen = new Set([from]);
+      for (const at of seen) {
         if (at === to) return true;
-        seen.add(at);
+        for (const pass of passes.get(at) ?? []) seen.add(pass.id);
       }
       return false;
     },
@@ -193,7 +196,7 @@ export function supervisors(host: SupervisorHost): SupervisorFactory {
       closesRing: (handle) => waits.reaches(handle.id, id),
       waitOn: (handle) => waits.add(id, handle.id),
       doneWith: (handle) => waits.drop(id, handle.id),
-      passes: (handle) => loops.set(id, handle?.id ?? null),
+      passes: (handles) => loops.set(id, handles),
       loopsBack: (handle) => loops.reaches(handle.id, id),
       starting: host.starting,
       cancelStartsOnError: host.cancelStartsOnError,
