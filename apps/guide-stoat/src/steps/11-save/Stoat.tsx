@@ -58,8 +58,10 @@ const FEATURES = [outline, del, duplicate, group, nudge];
 
 /** How narrow and how wide the sidebar may be dragged, in CSS pixels. */
 const SIDE = { min: 200, max: 480 };
-/** The canvas's width where there is room for it, and the seam's, in CSS pixels. */
+/** The canvas's width where there is room for it, the least it narrows to before the sidebar has given all it can,
+ *  and the seam's width, in CSS pixels. */
 const STAGE_WIDTH = 560;
+const MIN_STAGE_WIDTH = 160;
 const SEAM_WIDTH = 5;
 
 /** The backdrop's color. */
@@ -152,8 +154,9 @@ function StoatEditor() {
   const { width: side, edits: sideEdits } = useSeamWidth(260);
   const body = useRef<HTMLDivElement>(null);
   const { width: bodyWidth } = useElementSize(body);
-  // The sidebar gives way before the canvas does, and in a frame too narrow for both it keeps to the frame.
-  const sideMin = Math.min(SIDE.min, Math.max(0, bodyWidth - SEAM_WIDTH));
+  // The sidebar gives way before the canvas does, and in a frame too narrow for both it narrows below its minimum
+  // rather than take the least canvas.
+  const sideMin = Math.min(SIDE.min, Math.max(0, bodyWidth - MIN_STAGE_WIDTH - SEAM_WIDTH));
   const sideMax = Math.min(SIDE.max, Math.max(sideMin, bodyWidth - STAGE_WIDTH - SEAM_WIDTH));
   const sideWidth = Math.min(Math.max(sideMin, side), sideMax);
   return (
