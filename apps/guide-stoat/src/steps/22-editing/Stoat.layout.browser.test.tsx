@@ -95,7 +95,7 @@ it.each(['dragged there', 'stored by an earlier visit'])('fits the overview in t
 
 it('opens a narrow frame on the whole page with a wide sidebar stored, before Fit page is pressed', async () => {
   localStorage.setItem(WIDTH_RECORD, JSON.stringify({ $at: 0, value: 480 }));
-  const { view, canvas } = await inFrame(420);
+  const { view, canvas } = await inFrame(380);
   expect(view.container.querySelector('.stoat-body')!.hasAttribute('data-stacked')).toBe(true);
   // Just inside two of the page's corners the canvas shows the page, at the size the stacked layout gives it.
   const { width: w, height: h } = canvas.getBoundingClientRect();
