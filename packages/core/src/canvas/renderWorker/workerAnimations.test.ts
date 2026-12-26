@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createScene } from '../../core/scene/scene';
 import type { Scene } from '../../core/scene/types';
-import { createWorkerAnimations } from './workerAnimations';
+import { createWorkerAnimations, type WorkerAnimationContext } from './workerAnimations';
 
 const scene = createScene({ systemLayers: [{ id: 'main' }] }) as unknown as Scene<unknown, string, unknown>;
 
@@ -135,5 +135,24 @@ describe('the worker animator', () => {
     anims.run([{ at: { time: 5000 }, resumed: true }, { at: { time: 5000 }, op: { op: 'resumeAll' } }], scene);
     anims.advance();
     expect(seen.at(-1)).toBeCloseTo(300);
+  });
+
+  it('lets go of every page id a program handed one run to', () => {
+    let current: ReturnType<WorkerAnimationContext['animator']['tween']> | null = null;
+    const anims = createWorkerAnimations({
+      // Plays while a run goes join it.
+      once: ({ animator }) => (current && animator.isActive() ? current : current = animator.tween({ from: 0, to: 1, ms: 100, onTick: () => {} })),
+    }, () => {});
+    let t = 0;
+    for (let round = 0; round < 20; round++) {
+      anims.at({ time: t });
+      anims.run([{ op: 'play', id: 2 * round + 1, key: 'once' }, { op: 'play', id: 2 * round + 2, key: 'once' }], scene);
+      anims.advance();
+      expect(anims.live()).toBe(2);
+      t += 150;
+      anims.at({ time: t });
+      anims.advance();
+      expect(anims.live()).toBe(0);
+    }
   });
 });

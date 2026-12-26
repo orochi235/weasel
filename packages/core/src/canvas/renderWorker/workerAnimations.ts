@@ -62,17 +62,19 @@ export function createWorkerAnimations(
   const hosted = createHostedAnimator({ now: () => now, requestFrame: () => { if (!following) requestFrame(); } });
   const { animator } = hosted;
   const handles = new Map<number, AnimationHandle>();
-  /** The page's id for each run, by the animator's id on its handle. */
-  const pageIds = new Map<number, number>();
+  /** The page's ids for each run, by the animator's id on its handle: a program may hand back one run to several plays. */
+  const pageIds = new Map<number, Set<number>>();
+  /** Run `animationId` stopped: no page id on it steers anything now. */
+  const forget = (animationId: number) => {
+    for (const id of pageIds.get(animationId) ?? []) handles.delete(id);
+    pageIds.delete(animationId);
+  };
   /** Runs that stopped while their program was still starting them. */
   let stoppedDuringPlay: Set<number> | null = null;
   animator.watch((e) => {
     if (e.type !== 'end' && e.type !== 'cancel' && e.type !== 'interrupt' && e.type !== 'error') return;
     stoppedDuringPlay?.add(e.animation.id);
-    const id = pageIds.get(e.animation.id);
-    if (id === undefined) return;
-    pageIds.delete(e.animation.id);
-    handles.delete(id);
+    forget(e.animation.id);
   });
   const one = (id: number, fn: (h: AnimationHandle) => void) => {
     const h = handles.get(id);
@@ -89,10 +91,12 @@ export function createWorkerAnimations(
         try { handle = program({ animator, scene, params: op.params }); } finally { stoppedDuringPlay = null; }
         if (!handle || stopped.has(handle.id)) return;
         handles.set(op.id, handle);
-        pageIds.set(handle.id, op.id);
+        let ids = pageIds.get(handle.id);
+        if (!ids) pageIds.set(handle.id, ids = new Set());
+        ids.add(op.id);
         return;
       }
-      case 'cancel': one(op.id, (h) => { h.cancel(); pageIds.delete(h.id); }); handles.delete(op.id); return;
+      case 'cancel': one(op.id, (h) => { h.cancel(); forget(h.id); }); handles.delete(op.id); return;
       case 'pause': one(op.id, (h) => h.pause()); return;
       case 'resume': one(op.id, (h) => h.resume()); return;
       case 'scale': one(op.id, (h) => h.setTimeScale(op.scale)); return;
