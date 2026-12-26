@@ -2,6 +2,14 @@ import { BufferUsage, MapMode } from '../gpu/webgpu/flags';
 
 type Mapping = Pick<GPUBuffer, 'mapState' | 'mapAsync' | 'getMappedRange' | 'unmap'>;
 
+/** One fake buffer's mapping, and the end of its bytes. */
+export interface FakeBufferStore {
+  /** The buffer's mapping methods, for the buffer to take on. */
+  readonly mapping: Mapping;
+  /** End the buffer: unmap it and let its bytes go, as nothing can read them again. */
+  release(): void;
+}
+
 type MapState =
   | { readonly kind: 'unmapped' }
   | { readonly kind: 'pending'; abort(): void }
@@ -35,9 +43,9 @@ export function fakeMappings(refusal: () => string | null) {
   /** The buffers not unmapped, each with what ends its state. */
   const active = new Map<object, { abortPending(): void; unmap(): void }>();
 
-  const open = (desc: GPUBufferDescriptor, isDestroyed: () => boolean): Mapping => {
+  const open = (desc: GPUBufferDescriptor, isDestroyed: () => boolean): FakeBufferStore => {
     const { size, usage } = desc;
-    const contents = new Uint8Array(size);
+    let contents = new Uint8Array(size);
     const key = {};
     let state: MapState = UNMAPPED;
 
@@ -98,7 +106,11 @@ export function fakeMappings(refusal: () => string | null) {
       if (size % 4 !== 0) throw new RangeError('a buffer mapped at creation needs a size that is a multiple of 4');
       enter({ kind: 'mapped', writes: true, start: 0, end: size, ranges: [] });
     }
-    return { get mapState() { return state.kind; }, mapAsync, getMappedRange, unmap };
+    const release = (): void => {
+      unmap();
+      contents = new Uint8Array(0);
+    };
+    return { mapping: { get mapState() { return state.kind; }, mapAsync, getMappedRange, unmap }, release };
   };
 
   return {

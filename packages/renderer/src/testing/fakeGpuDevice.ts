@@ -70,13 +70,13 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
 
   const buffer = (desc: GPUBufferDescriptor) => {
     const record: FakeGpuObject = { label: desc.label ?? 'buffer', desc: recordedDescriptor({ ...desc }), destroyed: false };
-    const mapping = mappings.open(desc, () => record.destroyed);
+    const store = mappings.open(desc, () => record.destroyed);
     buffers.push(record);
-    return Object.assign(mapping, {
+    return Object.assign(store.mapping, {
       label: desc.label ?? '', size: desc.size, usage: desc.usage,
       destroy: () => {
         record.destroyed = true;
-        mapping.unmap();
+        store.release();
       },
     }) as unknown as GPUBuffer;
   };
