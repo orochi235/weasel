@@ -1,6 +1,6 @@
 import { createEmitter } from '@weasel-js/registry';
 import type { Op } from './op';
-import { closeScope, openScope } from './writeLog';
+import { changedIn, closeScope, openScope } from './writeLog';
 import type { Halves } from './runs';
 import { _createHistoryInternal, _journalAccessInternal, type CreateHistoryOptions, type History, type HistoryEntry, type HistoryStep, type RecordEntryOptions } from './history';
 
@@ -271,12 +271,15 @@ export function createJournalInternal(
       // A session made only of one keyed run carries its key, so it continues that run on the parent.
       const access = _journalAccessInternal(inner);
       const { coalesceKey, ...halves } = access.appliedOps();
+      // An op kept for replay that reported a no-op applied nothing, so observers of the parent are not handed it.
+      const changed = changedIn(writes);
+      const applied = halves.forwardOps.filter((op) => changed.has(op));
       // Closed first: the parent's listeners hear the push and may edit the parent in turn.
       close();
       closeScope(writes);
       // Its own entries are the parent's now; a handle kept to read the closed journal must not pin them.
       access.release();
-      _journalAccessInternal(parent).record(halves, label, { selectionBefore, coalesceKey });
+      _journalAccessInternal(parent).record(halves, label, { selectionBefore, coalesceKey }, applied);
       bump();
     },
     cancel(): void {

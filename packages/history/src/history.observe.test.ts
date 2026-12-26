@@ -162,3 +162,50 @@ it('delivers a reentrant undo after the push to every observer', () => {
   history.applyOps([setOp(0, 1)], 'set');
   expect(kinds).toEqual(['push', 'undo']);
 });
+
+describe('History.observe and ops that report a no-op', () => {
+  interface Pair { x: number; y: number }
+  /** Writes `key` to `to` only when it holds `from`, reporting a no-op otherwise. */
+  const guarded = (key: keyof Pair, from: number, to: number): Op => ({
+    name: `set:${key}`, args: { key, from, to }, coalesceKey: key,
+    apply(a: Pair) { if (a[key] !== from) return 'noop'; a[key] = to; },
+    invert: () => guarded(key, to, from),
+  } as Op);
+
+  function open(coalesceWindowMs = 0) {
+    let t = 0;
+    const pair: Pair = { x: 5, y: 0 };
+    const history = createHistory(pair, { coalesceWindowMs, now: () => t });
+    const steps: HistoryStep[] = [];
+    history.observe((s) => steps.push(s));
+    return { pair, history, steps, tick: () => { t += 1; } };
+  }
+
+  it('leaves them out of a push\'s applied, though the entry keeps them for replay', () => {
+    const { history, steps } = open();
+    const y = guarded('y', 0, 1), x = guarded('x', 0, 1);
+    history.applyOps([y, x], 'two');
+    expect(steps[0]!.entries[0]!.ops).toEqual([y, x]);
+    expect(steps[0]!.entries[0]!.applied).toEqual([y]);
+  });
+
+  it('leaves them out of a coalesce\'s applied', () => {
+    const { history, steps, tick } = open(100);
+    history.applyOps([guarded('y', 0, 1), guarded('x', 5, 6)], 'two');
+    tick();
+    const y = guarded('y', 1, 2), x = guarded('x', 0, 1);
+    history.applyOps([y, x], 'two');
+    expect(steps[1]!.kind).toBe('coalesce');
+    expect(steps[1]!.entries[0]!.applied).toEqual([y]);
+  });
+
+  it('leaves them out of what a journal\'s commit reports on its parent', () => {
+    const { history, steps } = open();
+    const journal = history.beginJournal({ label: 'session' });
+    const y = guarded('y', 0, 1), x = guarded('x', 0, 1);
+    journal.applyOps([y, x], 'two');
+    journal.commit();
+    expect(steps[0]!.entries[0]!.ops).toEqual([y, x]);
+    expect(steps[0]!.entries[0]!.applied).toEqual([y]);
+  });
+});

@@ -32,8 +32,9 @@ function coalesceStep(top: Entry, applied: readonly Op[]): HistoryStep {
   return { kind: 'coalesce', entries: [{ id: top.id, label: top.label, ops: top.forwardOps, baseOps: top.baseOps, applied }] };
 }
 
-function pushStep(entry: Entry, retired: readonly Entry[]): HistoryStep {
-  const step = stepOf('push', [entry], [entry.forwardOps]);
+/** `applied` is what changed something: an op that reported a no-op stays in the entry, for replay, but did not apply. */
+function pushStep(entry: Entry, retired: readonly Entry[], applied: readonly Op[]): HistoryStep {
+  const step = stepOf('push', [entry], [applied]);
   return retired.length > 0 ? { ...step, retired: stepOf('push', retired).entries } : step;
 }
 
@@ -72,13 +73,13 @@ export function createRecorder(env: RecorderEnv) {
 
   /** Push `entry`, retiring the redo stack and evicting past the limit, and open the coalesce window when
    *  `anchor` asks. */
-  function push(entry: Entry, anchor: boolean): void {
+  function push(entry: Entry, anchor: boolean, applied: readonly Op[] = entry.forwardOps): void {
     const at = forks.forkPoint();
     undoStack.push(entry);
     const retired = forks.retireRedo(at);
     forks.evictPast(historyLimit);
     const notify = forks.takeEvictions();
-    clock.bump(clock.observed() ? pushStep(entry, retired) : undefined, anchor);
+    clock.bump(clock.observed() ? pushStep(entry, retired, applied) : undefined, anchor);
     notify();
   }
 
@@ -111,14 +112,14 @@ export function createRecorder(env: RecorderEnv) {
       // stepped, and every step clears it, so a live anchor implies an empty
       // redo stack.
       logger.log(`coalesce '${label}' into entry id=${top.id} (${ops.length} ops)`);
-      clock.bump(clock.observed() ? coalesceStep(top, ops) : undefined, true);
+      clock.bump(clock.observed() ? coalesceStep(top, changed) : undefined, true);
       return;
     }
     logger.log(`push '${label}' (${ops.length} ops)`);
     const entry = plainEntry(nextEntryId++, ops, label, at, selectionBefore);
     const writes = env.writes();
     if (writes) logBatch(writes, changed, entry);
-    push(entry, true);
+    push(entry, true, changed);
   }
 
   /** `record` for ops that wrote to the adapter just now, outside the history. */
@@ -152,14 +153,16 @@ export function createRecorder(env: RecorderEnv) {
 
   /** Record ops that already ran and any log already holds, folding them into the top entry when it
    *  carries the same `coalesceKey` and the window is still open. */
-  function record({ forwardOps, baseOps, runs }: Halves, label: string, options: RecordEntryOptions = {}): void {
+  function record(
+    { forwardOps, baseOps, runs }: Halves, label: string, options: RecordEntryOptions = {}, applied: readonly Op[] = forwardOps,
+  ): void {
     if (forwardOps.length === 0) return;
     const at = now();
     const key = options.coalesceKey;
     const top = undoStack[undoStack.length - 1];
     if (key !== undefined && top?.coalesceKey === key && clock.anchored() && forwardOps === baseOps) {
       foldEntry(top, forwardOps, at);
-      clock.bump(clock.observed() ? coalesceStep(top, forwardOps) : undefined, true);
+      clock.bump(clock.observed() ? coalesceStep(top, applied) : undefined, true);
       return;
     }
     push({
@@ -167,7 +170,7 @@ export function createRecorder(env: RecorderEnv) {
       touchedIds: entryTouchedIds(forwardOps, baseOps),
       ...(options.selectionBefore ? { selectionBefore: [...options.selectionBefore] } : {}),
       ...(key !== undefined ? { coalesceKey: key } : {}),
-    }, key !== undefined);
+    }, key !== undefined, applied);
   }
 
   return {

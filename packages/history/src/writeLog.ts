@@ -46,6 +46,17 @@ export function wroteIn(scope: WriteScope): boolean {
   return scope.log.some((w) => isInside(w.scope, scope));
 }
 
+/** Every op written forward in `scope` or inside it and still logged: what changed something, of the ops its entries
+ *  hold. */
+export function changedIn(scope: WriteScope): Set<Op> {
+  const changed = new Set<Op>();
+  for (const w of scope.log) {
+    if (w.back || !isInside(w.scope, scope)) continue;
+    for (const run of w.runs) for (const op of run.forwardOps) changed.add(op);
+  }
+  return changed;
+}
+
 /** Log `ops`, which have just run and all changed something; `entry` when a push or a coalesce made it. */
 export function logBatch(scope: WriteScope, ops: readonly Op[], entry?: Entry): void {
   if (ops.length > 0) scope.log.push({ scope, runs: [plainRun(ops)], back: false, ...(entry ? { entry } : {}) });

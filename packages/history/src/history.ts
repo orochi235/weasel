@@ -38,7 +38,8 @@ interface JournalAccess {
   appliedOps(): ReturnType<typeof appliedHalves>;
   /** `appliedOps`, followed by what the commit of each journal still open here would record. */
   pendingOps(): ReturnType<typeof appliedHalves>;
-  record(halves: Halves, label: string, options?: RecordEntryOptions): void;
+  /** `applied` is what changed something, when not every forward op did. */
+  record(halves: Halves, label: string, options?: RecordEntryOptions, applied?: readonly Op[]): void;
   /** Take back every write logged here or in a journal opened inside, all or none, then select `ids` if any write was
    *  taken back. The stacks stay as they are. */
   takeBack(ids: readonly string[] | undefined): void;
