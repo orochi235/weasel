@@ -3,7 +3,7 @@ import {
   type FeaturePreset, type InvocationCtx, type NodeId, type RectPose, type Scene, type SurfaceContribution,
 } from '@weasel-js/core';
 import { BOX_CENTERS } from './centers';
-import { LINK_PAINTER } from './drawBox';
+import { LINK_PAINTER } from '../18-picking/drawBox';
 import type { StoatData } from '../18-picking/model';
 import { CONNECT_CURSOR, CONNECT_HANDLE, createConnectLayer, type ConnectScratch } from './handle';
 
