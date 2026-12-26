@@ -39,7 +39,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it('ends as if every event had come at once', () => {
+it('ends as if every event had come at once', async () => {
   const t = tally();
   const replaceState = window.history.replaceState.bind(window.history);
   let refusing = false;
@@ -50,7 +50,7 @@ it('ends as if every event had come at once', () => {
   const url = createUrlHashRecords(() => {});
   let count = 0;
 
-  fc.assert(fc.property(fc.array(step, { minLength: 1, maxLength: 14 }), (steps) => {
+  await fc.assert(fc.property(fc.array(step, { minLength: 1, maxLength: 14 }), (steps) => {
     const queued: HashChangeEvent[] = [];
     refusing = false;
     replaceState(null, '', '#');
@@ -78,11 +78,11 @@ it('ends as if every event had come at once', () => {
       vi.advanceTimersByTime(300);
     };
     const run = (s: Step): void => {
+      // Going where the page already is changes nothing and sends no event.
+      if ('to' in s && s.to && fragmentOf(s.to) === window.location.hash) return;
       if (s.kind === 'go') {
         const oldURL = window.location.href;
-        const before = window.location.hash;
         window.history.pushState(null, '', arrive(s.to));
-        if (window.location.hash === before) return;
         queued.push(new HashChangeEvent('hashchange', { oldURL, newURL: window.location.href }));
       } else if (s.kind === 'silent') {
         wait();
