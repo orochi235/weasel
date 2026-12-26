@@ -85,13 +85,13 @@ export interface LodWalkRecord {
   readonly replay?: boolean;
 }
 
-/** The record each reading stands in for. */
-const readsFor = new WeakMap<LodState, LodState>();
+/** The record a reading stands in for, kept on the reading. */
+const READS = Symbol('weasel: the record a reading of it stands in for');
 
 /** The record that is the view's identity: `state` itself, or the record a reading of it stands in for. A painter's
  *  `viewKey` is this, so a walk drawing a frame again keys what it caches as the walk that drew it. */
 export function viewKeyOf(state: LodState): LodState {
-  return readsFor.get(state) ?? state;
+  return (state as { [READS]?: LodState })[READS] ?? state;
 }
 
 /** `state` for a walk that draws the view's last frame again: it takes the rungs and the fades `state` holds, as far along
@@ -106,7 +106,7 @@ export function readingLodState(state: LodState): LodState {
       return { prev: held.prev, ...(held.fadeOf ? { fadeOf: held.fadeOf } : {}), replay: true, record() {}, end() {} };
     },
   };
-  readsFor.set(reading, viewKeyOf(state));
+  Object.defineProperty(reading, READS, { value: viewKeyOf(state) });
   return reading;
 }
 
