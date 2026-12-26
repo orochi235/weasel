@@ -6,7 +6,7 @@
  * the identity, so a draw that never sets them (an effect pass, a paint kind's) paints as the source says.
  */
 import { glslNames } from './glslSource';
-import { kitUniform } from './kitUniforms';
+import { kitColorUniform } from './kitUniforms';
 import type { ShaderProgram } from './ShaderProgram';
 import { freeName, wrappableFrag } from './idOutput';
 
@@ -51,15 +51,15 @@ const DELTA_SCRATCH = new Float32Array(16);
 
 /** Give `program` the group alpha and row-major 4×5 color matrix its output is mapped by, where it was wrapped. */
 export function setKitColor(program: ShaderProgram, alpha: number, cm: Float32Array): void {
-  const fade = kitUniform(program, FADE);
-  const delta = kitUniform(program, DELTA);
-  const bias = kitUniform(program, BIAS);
-  if (program.has(fade)) program.set1f(fade, 1 - alpha);
-  if (program.has(delta)) {
+  const fade = kitColorUniform(program, FADE);
+  const delta = kitColorUniform(program, DELTA);
+  const bias = kitColorUniform(program, BIAS);
+  if (fade !== null && program.has(fade)) program.set1f(fade, 1 - alpha);
+  if (delta !== null && program.has(delta)) {
     for (let row = 0; row < 4; row++) {
       for (let col = 0; col < 4; col++) DELTA_SCRATCH[col * 4 + row] = cm[row * 5 + col] - (row === col ? 1 : 0);
     }
     program.set(delta, 'mat4', DELTA_SCRATCH);
   }
-  if (program.has(bias)) program.set4f(bias, cm[4], cm[9], cm[14], cm[19]);
+  if (bias !== null && program.has(bias)) program.set4f(bias, cm[4], cm[9], cm[14], cm[19]);
 }
