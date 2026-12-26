@@ -236,10 +236,12 @@ A leaf with `scopes` keeps its value separately per option of a selector, stored
   option its selector lists first.
 - **A stored scope by a selector the schema no longer declares** still reads, until its first write rebuilds it; one
   split by a selector the schema lacks, or by one twice, reads as nothing stored.
-- **`checkPrefScopes(schema)`** is every problem with a schema's `scopes` and `admits`, as `PrefScopeProblem`
-  (`code`, `at`, `path?`, `problem`). Codes: `valueless`, `no-leaf`, `not-enum`, `encoded`, `clearable`, `auto` (an
-  enum that can be auto with no option as its `auto.value`), `split`, `twice`, `default` (a `defaultScope` split by a
-  selector `scopes` does not name), `per` (a closed list naming no option), and `admits` (the root admits a pref).
+- **`checkPrefScopes(schema)`** is every problem with a schema's `scopes`, its `admits`, and the split values it
+  writes (a `defaultScope`, an `auto.value`, a value a closed list proposes), as `PrefScopeProblem` (`code`, `at`,
+  `path?`, `problem`). Codes: `valueless`, `no-leaf`, `not-enum`, `encoded`, `clearable`, `auto` (an enum that can be
+  auto with no option as its `auto.value`), `split`, `twice` (a selector listed twice, or met twice on the way to one
+  value), `default` (a split value split by a selector `scopes` does not name), `per` (a closed list naming no option),
+  and `admits` (the root admits a pref).
 
 `createWeightAxes(options)` lays weights out as numbers, the `axes` `@weasel-js/animator`'s `createTarget` takes
 ([§8.3](../08-motion/03-targets-and-holds.md)). `options` maps each selector to its options; a `PrefWeightAxes` has

@@ -15,11 +15,15 @@ const NONE: Validators = {};
 export const proposes = (overrides: PrefOverrides | undefined): overrides is Readonly<Record<string, unknown>> =>
   overrides !== undefined && !Array.isArray(overrides) && Object.keys(overrides).length > 0;
 
+/** The selectors of `declared`, outermost first, down to and including `selector`: what a value proposed for it is
+ *  already split by. */
+export const selectorsThrough = (declared: readonly string[], selector: string): readonly string[] =>
+  declared.slice(0, declared.indexOf(selector) + 1);
+
 /** Whether a value `leaf` proposes for `selector` is split by neither it nor a selector outside it. One that is would
  *  be read by the proposal it came from again, without end. */
 const splitsInward = (leaf: PrefLeaf, selector: string, value: unknown): boolean => {
-  const declared = declaredSelectorsOf(leaf) ?? [];
-  const outer = declared.slice(0, declared.indexOf(selector) + 1);
+  const outer = selectorsThrough(declaredSelectorsOf(leaf) ?? [], selector);
   return ![...prefStoredSelectors(value)].some((by) => outer.includes(by));
 };
 

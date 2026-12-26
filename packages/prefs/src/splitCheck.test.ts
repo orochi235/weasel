@@ -33,6 +33,40 @@ describe('checkPrefScopes', () => {
   });
 });
 
+describe('a split value the schema writes', () => {
+  const by = ($by: string, $in: object, rest?: object) => ({ $by, $in, ...rest });
+  const problems = (extra: object) => checkPrefScopes({
+    name: 'Test',
+    children: {
+      mode: leaf({ kind: 'enum', default: 'dark', options: [option('dark'), option('light')] }),
+      density: leaf({ kind: 'enum', default: 'snug', options: [option('snug'), option('roomy')] }),
+      gap: leaf({ kind: 'number', default: 1, scopes: [{ selector: 'mode' }, { selector: 'density' }], ...extra }),
+    },
+  } as unknown as PrefGroup).map(({ code, at, path }) => [at, path, code]);
+  const again = by('mode', { dark: 1, light: by('density', { snug: by('mode', { dark: 2 }) }) });
+
+  it('is reported where a branch meets one selector twice, wherever the schema writes it', () => {
+    expect(problems({ defaultScope: again })).toEqual([['gap', 'mode', 'twice']]);
+    expect(problems({ defaultScope: by('mode', {}, { $else: by('mode', { dark: 2 }) }) })).toEqual([['gap', 'mode', 'twice']]);
+    expect(problems({ auto: { value: again } })).toEqual([['gap', 'mode', 'twice']]);
+    const proposing = (value: unknown) => ({ scopes: [{ selector: 'mode' }, { selector: 'density', overrides: { snug: value } }] });
+    expect(problems(proposing(by('density', { snug: 2 })))).toEqual([['gap', 'density', 'twice']]);
+    expect(problems(proposing(by('mode', { dark: 2 })))).toEqual([['gap', 'mode', 'twice']]);
+  });
+
+  it('is reported where it is split by a selector the scopes do not name', () => {
+    const theme = by('theme', { a: 2 });
+    expect(problems({ auto: { value: theme } })).toEqual([['gap', 'theme', 'default']]);
+    expect(problems({ scopes: [{ selector: 'mode', overrides: { light: theme } }] })).toEqual([['gap', 'theme', 'default']]);
+  });
+
+  it('may meet one selector on two sibling branches, and be proposed split by an inner one', () => {
+    const inner = by('density', { snug: 2 });
+    expect(problems({ defaultScope: by('mode', { dark: inner, light: inner }) })).toEqual([]);
+    expect(problems({ scopes: [{ selector: 'mode', overrides: { light: inner } }, { selector: 'density' }] })).toEqual([]);
+  });
+});
+
 describe('a selector that can be auto', () => {
   const schemaWith = (auto: object) => ({
     name: 'Test',
