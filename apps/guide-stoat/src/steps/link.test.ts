@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DerivedDep, Path, RectPose } from '@weasel-js/core';
+import { roundRectPath, type DerivedDep, type Path, type RectPose } from '@weasel-js/core';
 
 /** The two functions every step's `link.ts` derives a link with, from the two boxes it joins. */
 interface StepLink {
@@ -14,14 +14,29 @@ const boxAt = (x: number, y = 0, rotation = 0, width = 120, height = 80) => (
   { pose: { x: x - width / 2, y: y - height / 2, width, height, rotation } } as unknown as DerivedDep<RectPose>
 );
 
-/** Steps whose link, with no gap to draw in, takes a zero-size pose midway between its boxes' centers, so its
- *  selection frame stays where its boxes are. The rest answer `null` there, which leaves the link at the pose it
- *  stores. */
-const HELD_IN_PLACE = new Set(['36-large']);
+/** How far `at` is from the outline the box painter draws for a box of this size centered at (cx, cy), turned by
+ *  `rotation`: a rounded rect of radius 10, each corner eight straight chords. */
+function offOutline(at: { x: number; y: number }, cx: number, cy: number, width: number, height: number, rotation = 0) {
+  const { coords } = roundRectPath(-width / 2, -height / 2, width, height, 10);
+  const cos = Math.cos(-rotation);
+  const sin = Math.sin(-rotation);
+  const x = (at.x - cx) * cos - (at.y - cy) * sin;
+  const y = (at.x - cx) * sin + (at.y - cy) * cos;
+  const n = coords.length / 2;
+  let least = Infinity;
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    const [ax, ay, bx, by] = [coords[2 * i]!, coords[2 * i + 1]!, coords[2 * j]!, coords[2 * j + 1]!];
+    const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)));
+    least = Math.min(least, Math.hypot(x - (ax + t * (bx - ax)), y - (ay + t * (by - ay))));
+  }
+  return least;
+}
 
-describe.each(LINKS)('%s', (step, { linkPath, linkPose }) => {
-  /** What the step's link answers for its pose between boxes `apart` from each other on one level, with no gap. */
-  const noGap = (apart: number) => (HELD_IN_PLACE.has(step) ? { x: apart / 2, y: 0, width: 0, height: 0 } : null);
+describe.each(LINKS)('%s', (_step, { linkPath, linkPose }) => {
+  /** The link's pose between boxes `apart` from each other on one level, with no gap: a zero-size pose midway between
+   *  their centers, so its selection frame stays where its boxes are. */
+  const noGap = (apart: number) => ({ x: apart / 2, y: 0, width: 0, height: 0 });
 
   it.each([
     ['overlapping, each center outside the other', 90],
@@ -43,10 +58,11 @@ describe.each(LINKS)('%s', (step, { linkPath, linkPose }) => {
     expect(linkPose(null, [boxAt(0), boxAt(95, 0, Math.PI / 2)])).toEqual(noGap(95));
   });
 
-  it('ends a corner-to-corner link on the rounded corners, not on the square ones outside them', () => {
+  it('ends a corner-to-corner link on the rounded corners as drawn, not on the square ones outside them', () => {
     const { x, y, width, height } = linkPose(null, [boxAt(0), boxAt(240, 160)])!;
-    // On the circle of radius 10 around (50, 30), which rounds the corner at (60, 40).
-    expect(Math.hypot(x - 50, y - 30)).toBeCloseTo(10);
+    // On the painted chords of the corner rounded about (50, 30), at (60, 40).
+    expect(offOutline({ x, y }, 0, 0, 120, 80)).toBeCloseTo(0, 4);
+    expect(Math.hypot(x - 50, y - 30)).toBeLessThanOrEqual(10 + 1e-4);
     expect(x).toBeGreaterThan(50);
     expect(y).toBeGreaterThan(30);
     // The far end is the same distance in from the other box's corner.
@@ -57,12 +73,13 @@ describe.each(LINKS)('%s', (step, { linkPath, linkPose }) => {
   it('meets the rounded corner of a turned box in that box\'s own frame', () => {
     // The first box turned a quarter: its corner toward the other is at (40, 60), rounded about (30, 50).
     const { x, y } = linkPose(null, [boxAt(0, 0, Math.PI / 2), boxAt(160, 240)])!;
-    expect(Math.hypot(x - 30, y - 50)).toBeCloseTo(10);
+    expect(offOutline({ x, y }, 0, 0, 120, 80, Math.PI / 2)).toBeCloseTo(0, 4);
+    expect(Math.hypot(x - 30, y - 50)).toBeLessThanOrEqual(10 + 1e-4);
   });
 
   it('rounds a box smaller than twice the radius by half its smaller side', () => {
     // 12 by 12 is a circle of radius 6.
     const { x, y } = linkPose(null, [boxAt(0, 0, 0, 12, 12), boxAt(200, 200)])!;
-    expect(Math.hypot(x, y)).toBeCloseTo(6);
+    expect(offOutline({ x, y }, 0, 0, 12, 12)).toBeCloseTo(0, 4);
   });
 });

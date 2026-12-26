@@ -7,7 +7,7 @@ import { BOX_CENTERS } from '../19-snapping/centers';
 import { LINK_CURSOR } from '../31-themes/cursors';
 import type { StoatData } from '../27-clipboard/model';
 import { CONNECT_CURSOR, CONNECT_HANDLE, createConnectLayer, type ConnectScratch } from '../32-editor/handle';
-import { LINK_STROKE, linkDraws, linkPath, linkPose } from './link';
+import { LINK_STROKE, linkDraws, linkPath, linkPose } from '../27-clipboard/link';
 
 declare module '@weasel-js/routing' {
   interface DepSchema {

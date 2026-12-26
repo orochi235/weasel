@@ -2,7 +2,12 @@ import {
   aabbCenter, linePath, poseFrameInverseOf, poseFrameOf, type DerivedDep, type Path, type RectPose, type Stroke,
 } from '@weasel-js/core';
 import { transformPoint } from '@weasel-js/geom';
-import { CORNER } from './drawBox';
+import { boxOutline } from './drawBox';
+
+/** A box's outline about its center: the one the box painter draws and a press picks. */
+const outlineAbout = (halfWidth: number, halfHeight: number) => (
+  boxOutline({ x: -halfWidth, y: -halfHeight, width: 2 * halfWidth, height: 2 * halfHeight })
+);
 
 /** The key a link's two functions are registered under: what a saved file holds in place of them. */
 export const LINK_KEY = 'stoat:link';
@@ -14,21 +19,31 @@ type At = { x: number; y: number };
  *  `undefined` for a box the scene no longer holds. */
 type End = DerivedDep<RectPose> | undefined;
 
-/** The share of the way along (dx, dy), from the center of a box, at which that line crosses the box's rounded
- *  outline. At 1 or more, the line ends inside. */
+/** The share of the way along (dx, dy), from the center of a box, at which that line leaves the box's outline as the
+ *  painter draws it, the rounded corners as their straight chords. At 1 or more, the line ends inside. */
 function shareToOutline(halfWidth: number, halfHeight: number, dx: number, dy: number): number {
   // An axis the line does not travel along never stops it, even on a box with no extent on that axis.
   const limit = (half: number, d: number) => (d === 0 ? Infinity : half / Math.abs(d));
-  const share = Math.min(limit(halfWidth, dx), limit(halfHeight, dy));
-  // The painter's radius, held as it holds it to half the smaller side, and the center of the corner's circle.
-  const radius = Math.min(CORNER, halfWidth, halfHeight);
-  const x = halfWidth - radius;
-  const y = halfHeight - radius;
-  if (!(Math.abs(dx) * share > x && Math.abs(dy) * share > y)) return share;
-  // Past both, the line leaves through the corner's arc: the farther of its two crossings of the circle.
-  const along = Math.abs(dx) * x + Math.abs(dy) * y;
-  const length2 = dx * dx + dy * dy;
-  return (along + Math.sqrt(along * along - length2 * (x * x + y * y - radius * radius))) / length2;
+  const square = Math.min(limit(halfWidth, dx), limit(halfHeight, dy));
+  // A box with no extent on an axis is a line, whose ends are where its square ones are.
+  if (halfWidth === 0 || halfHeight === 0) return square;
+  // The outline is convex about its center, so the line leaves through one edge: the nearest one it crosses.
+  const { coords } = outlineAbout(halfWidth, halfHeight);
+  const n = coords.length / 2;
+  let share = Infinity;
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    const px = coords[2 * i]!;
+    const py = coords[2 * i + 1]!;
+    const ex = coords[2 * j]! - px;
+    const ey = coords[2 * j + 1]! - py;
+    const across = dx * ey - dy * ex;
+    if (across === 0) continue;
+    const t = (px * ey - py * ex) / across;
+    const u = (px * dy - py * dx) / across;
+    if (t > 0 && u >= -1e-9 && u <= 1 + 1e-9 && t < share) share = t;
+  }
+  return Number.isFinite(share) ? share : square;
 }
 
 /** Where the straight line from a box's center toward `toward` crosses the box's outline, and the share of the way
@@ -60,6 +75,12 @@ function endsOf([from, to]: readonly End[]): [At, At] | null {
   const b = edgeToward(to.pose, aabbCenter(from.pose));
   // Each share is of the same line, from its own end, so together they reach 1 where the outlines meet.
   return a.share + b.share < 1 ? [a.at, b.at] : null;
+}
+
+/** Whether a link between boxes at these two poses, in one frame, has a line to draw: the test a connection's drop
+ *  makes before it adds one, by the same reckoning the link draws by. */
+export function linkDraws(from: RectPose, to: RectPose): boolean {
+  return endsOf([{ pose: from }, { pose: to }]) !== null;
 }
 
 /** A link's `derivePath`: the line the kit's painter draws and a press picks. `null` draws nothing. */

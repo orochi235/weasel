@@ -56,7 +56,7 @@ function drawsStroke({ paint, width = 1 }: Stroke): boolean {
 }
 
 /** A box's outline: the rounded rect it is painted as and picked by, so a press in a corner's empty curve misses. */
-const boxOutline = ({ x, y, width, height }: RectPose) => roundRectPath(x, y, width, height, CORNER);
+export const boxOutline = ({ x, y, width, height }: RectPose) => roundRectPath(x, y, width, height, CORNER);
 
 // --8<-- [start:bounds]
 /** Every pixel a box's drawing can put down: the pose box and the stroke's reach past it. A canvas that culls skips the
