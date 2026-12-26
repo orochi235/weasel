@@ -88,7 +88,7 @@ class Spin implements fc.Command<Model, Real> {
     const taken = next !== null && !Number.isNaN(clampToBounds(next, bounds)) && !m.closed && !e.disabled && !!e.set;
     expect(r.num.spin(e, this.key)).toBe(taken);
     // On a blank row the predicate says whether a spin changes what the row holds.
-    if (arrow && blank && !m.closed && e.set) {
+    if (arrow && blank && !m.closed) {
       expect(r.num.numberValue(e) !== undefined).toBe(can);
       t.count('blank step');
     }

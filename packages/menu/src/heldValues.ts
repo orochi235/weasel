@@ -23,7 +23,7 @@ export interface HeldCarryInput {
 }
 
 /** A row holding nothing for `entry`, live in redraw `at`. */
-function makeRow<E, T>(rowOf: WeakMap<E, Row<E, T>>, entry: E, at: number): Row<E, T> {
+function makeRow<E extends object, T>(rowOf: WeakMap<E, Row<E, T>>, entry: E, at: number): Row<E, T> {
   const row: Row<E, T> = { entry, gen: at, has: false, value: undefined, untold: false };
   rowOf.set(entry, row);
   return row;
