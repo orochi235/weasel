@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BETWEEN_GESTURES, SceneCanvas, WeaselProvider, createPagesLayer, createToolOptionValues,
   defaultCommitAdapter, defineAction, isPageStructure, key,
@@ -10,6 +10,7 @@ import { clampMinSize, useSelection } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
 import { createGridPreset, createSpacingHintsPreset } from '@weasel-js/guides';
 import { usePref, usePrefGroup } from '@weasel-js/prefs/react';
+import { useElementSize } from '@weasel-js/routing/react';
 import { KeymapHint } from '@weasel-js/ui/components/KeymapHint';
 import { ContextMenuHost } from '@weasel-js/ui/components/Menu';
 import { ToastRegion } from '@weasel-js/ui/components/Toast';
@@ -169,7 +170,15 @@ function StoatEditor() {
   useCommands({ scene, canvas, pages: shownPages, group: ID.group, report: setFileStatus, didLoad: clearGuides });
   // The overview shows every page, and fits them again when the pages change, however far out that takes it.
   const [overview, setOverview] = useState<SceneCanvasApi | null>(null);
-  const overviewViewport = useOverviewFit(overview, run, OVERVIEW);
+  // It is as wide as its box in the sidebar allows, up to its own width: in a frame narrow enough to stack the panels,
+  // the sidebar can be narrower than the overview, and the canvas and its fit follow it.
+  const overviewBox = useRef<HTMLDivElement>(null);
+  const boxWidth = useElementSize(overviewBox).width;
+  const overviewSize = useMemo(
+    () => ({ width: boxWidth > 0 ? Math.min(OVERVIEW.width, boxWidth) : OVERVIEW.width, height: OVERVIEW.height }),
+    [boxWidth],
+  );
+  const overviewViewport = useOverviewFit(overview, run, overviewSize);
   // --8<-- [start:toolbars]
   // Where each toolbar sits is this person's, so it is a preference: the dock reports a move, and keeps nothing.
   const [layout, setLayout] = usePref(prefs, 'shell.toolbars');
@@ -246,12 +255,12 @@ function StoatEditor() {
               // A second canvas: an input scope of its own, with the scene, selection, history, and active tool
               // shared. Its text editor mounts its overlay in the canvas's containing block, so this box is
               // positioned.
-              <div className="stoat-overview" aria-label="Overview" role="group">
+              <div ref={overviewBox} className="stoat-overview" aria-label="Overview" role="group">
                 <SceneCanvas
                   ref={setOverview}
                   className="stoat-workspace"
-                  width={OVERVIEW.width}
-                  height={OVERVIEW.height}
+                  width={overviewSize.width}
+                  height={overviewSize.height}
                   viewport={overviewViewport}
                   scene={scene}
                   selection={selection}

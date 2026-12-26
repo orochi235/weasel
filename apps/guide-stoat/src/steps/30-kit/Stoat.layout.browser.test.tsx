@@ -66,3 +66,13 @@ it('holds the width it shows to the frame, and leaves the preference as it was',
   view.container.querySelector<HTMLElement>('div')!.style.width = '1280px';
   await expect.poll(() => seam.getAttribute('aria-valuenow')).toBe('480');
 });
+
+it('narrows the overview to a stacked sidebar narrower than it, with nothing to scroll sideways', async () => {
+  const { view, body, panels } = await inFrame(240);
+  const overview = view.getByRole('group', { name: 'Overview' }).querySelector('canvas')!;
+  await expect.poll(() => overview.getBoundingClientRect().width).toBeLessThan(240);
+  const inner = panels.getBoundingClientRect().left + panels.clientLeft + panels.clientWidth;
+  expect(overview.getBoundingClientRect().right).toBeLessThanOrEqual(inner + 0.5);
+  expect(body.scrollWidth).toBe(body.clientWidth);
+  expect(panels.scrollWidth).toBe(panels.clientWidth);
+});
