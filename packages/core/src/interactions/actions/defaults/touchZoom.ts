@@ -1,7 +1,7 @@
 import type { Action } from '@weasel-js/routing';
 import type { InvocationCtx, OngoingHandle } from '@weasel-js/routing';
 import type { ViewApi } from '../depSchema';
-import { axisZoomFactor, holdViewToAxis, zoomAt, type ZoomAxis } from 'core/viewport/zoomAt';
+import { axisZoomFactor, holdViewToAxis, widenZoomClamp, zoomAt, type ZoomAxis } from 'core/viewport/zoomAt';
 import { viewToTransform } from 'core/viewport/view';
 import { screenToWorld } from 'core/viewport/viewTransform';
 import { DEFAULT_MIN_ZOOM, DEFAULT_MAX_ZOOM } from 'core/viewport/zoomBounds';
@@ -18,9 +18,11 @@ interface PinchScratch {
  * Tuning for {@link createTouchZoomAction}.
  */
 export interface TouchZoomOptions {
-  /** Lower clamp on the resulting view scale, forwarded to `zoomAt`. Default 0.1. */
+  /** Lower clamp on the resulting view scale, forwarded to `zoomAt`. Default 0.1. A view a fit left below it is not
+   *  brought up by a zoom out: the zoom holds its scale, and a zoom in rises from there. */
   min?: number;
-  /** Upper clamp on the resulting view scale, forwarded to `zoomAt`. Default 8. */
+  /** Upper clamp on the resulting view scale, forwarded to `zoomAt`. Default 8. Likewise, a view above it is not
+   *  brought down by a zoom in. */
   max?: number;
   /** Hold the zoom to one axis. Default `'both'`. The two fingers still pan
    *  on both. */
@@ -80,8 +82,10 @@ export function createTouchZoomAction(
             // far they travelled — together those pin the world point under the
             // centroid as it moves. Anchoring on the new centroid instead drops
             // the translation half, so a two-finger drag zooms without panning.
-            // The held axis keeps its scale even outside the clamp; the fingers still pan it.
-            const zoomed = holdViewToAxis(zoomAt(current, prev, axisZoomFactor(factor, axis), clamp), current, axis);
+            // The held axis keeps its scale even outside the clamp; the fingers still pan it. A scale a fit left past
+            // a limit is a limit of its own, so a pinch never zooms against its direction.
+            const limits = widenZoomClamp(clamp, current);
+            const zoomed = holdViewToAxis(zoomAt(current, prev, axisZoomFactor(factor, axis), limits), current, axis);
             const next = {
               scale: zoomed.scale,
               x: zoomed.x - (centroid.x - prev.x) / zoomed.scale.x,
