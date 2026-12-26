@@ -55,3 +55,15 @@ it.each([
   fireEvent.click(cell('Note'));
   expect(ingest).toHaveBeenCalledTimes(1);
 });
+
+it('adds one box for a held Enter or Space, not one for each repeat', () => {
+  const { cell, ingest } = palette();
+  const note = cell('Note');
+  note.focus();
+  for (const key of ['Enter', ' ']) {
+    fireEvent.keyDown(note, { key });
+    fireEvent.keyDown(note, { key, repeat: true });
+    fireEvent.keyDown(note, { key, repeat: true });
+  }
+  expect(ingest).toHaveBeenCalledTimes(2);
+});

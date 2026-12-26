@@ -73,7 +73,8 @@ export function StencilPalette({ canvas }: { canvas: SceneCanvasApi | null }) {
       // Focusing the row moves the tab stop to it, through `onFocus`.
       if (act.at !== null) cells.current[act.at]?.focus();
     } else if (act?.kind === 'activate') {
-      add(STENCILS[i]);
+      // A held key repeats its keydown; only the first press adds a box.
+      if (!e.repeat) add(STENCILS[i]);
     } else if (act?.kind === 'type') {
       const step = typeaheadStep(STENCILS, i, typed.current, e.key, now, { label: (stencil) => stencil.label });
       typed.current = step.buffer;

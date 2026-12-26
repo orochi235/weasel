@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import {
   DRAG_THRESHOLD_PX, isPrimaryPress, pastDragThreshold, startCarry, type Carry, type SceneCanvasApi,
 } from '@weasel-js/core';
@@ -25,6 +25,12 @@ interface Ghost {
 }
 
 const NO_GHOSTS: ReadonlyMap<number, Ghost> = new Map();
+
+/** A held Enter adds one box: a native button clicks again on each repeated Enter keydown, so a repeat is refused its
+ *  click. Space clicks on its keyup, which does not repeat. */
+function holdEnterOnce(e: KeyboardEvent<HTMLButtonElement>) {
+  if (e.key === 'Enter' && e.repeat) e.preventDefault();
+}
 
 /** Stoat's stencils, as the kit's buttons in a bar outside the canvas. A press on one starts a carry: the press stays
  *  captured to the button, and each canvas the pointer comes over hears the carry as a gesture. A click hands the
@@ -94,6 +100,7 @@ export function StencilPalette({ canvas }: { canvas: SceneCanvasApi | null }) {
           key={stencil.id}
           leadingIcon={<StencilFace stencil={stencil} />}
           onPointerDown={(e) => press(stencil, e)}
+          onKeyDown={holdEnterOnce}
           onClick={() => canvas?.ingest([{ kind: 'string', mime: STENCIL_TYPE, text: stencil.id }])}
         >
           {stencil.label}
