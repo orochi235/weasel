@@ -8,13 +8,25 @@ const NODE_ROW = 'node:';
 const layerRowId = (id: string) => `${LAYER_ROW}${id}`;
 const nodeRowId = (id: NodeId) => `${NODE_ROW}${id}`;
 
+/** A node's ancestors when its parent is on another layer, so its row is a root of its own layer's and none of them
+ *  is a row around it. A hidden ancestor hides it all the same, so a solo of its row must keep them shown. */
+function crossedAncestorsOf<TData, TLayer extends string>(scene: Scene<TData, TLayer>, id: NodeId): NodeId[] {
+  const node = scene.get(id)!;
+  if (node.parent === null || scene.get(node.parent)?.layer === node.layer) return [];
+  const out: NodeId[] = [];
+  for (let up: NodeId | null = node.parent; up !== null; up = scene.get(up)?.parent ?? null) out.push(up);
+  return out;
+}
+
 /** A node's row, and under it its children on the same layer, in child order. Its toggles show the node's own
  *  flags. */
 function nodeRow<TData, TLayer extends string>(scene: Scene<TData, TLayer>, id: NodeId): LayerListItem {
   const node = scene.get(id)!;
   const children = scene.childrenOf(id).filter((child) => scene.get(child)?.layer === node.layer);
+  const above = crossedAncestorsOf(scene, id);
   return {
     id: nodeRowId(id), label: id, visible: !node.hidden, locked: node.locked === true,
+    ...(above.length > 0 ? { dependsOn: above.map(nodeRowId) } : {}),
     ...(children.length > 0 ? { children: children.map((child) => nodeRow(scene, child)) } : {}),
   };
 }
