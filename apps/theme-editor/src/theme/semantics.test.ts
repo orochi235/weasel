@@ -4,6 +4,7 @@ import { lookupOf, weasel } from './fixtures';
 import { ruleSummary, setPin, setSemantic } from './model';
 import { rampStepsWhere, semanticRows } from './semantics';
 import type { ThemeDefinition } from '@weasel-js/theme';
+import type { SemanticRule } from '@weasel-js/theme/engine';
 
 const rowsOf = (def: ThemeDefinition) => {
   const d = deriveDraft(def, lookupOf(def), {});
@@ -95,7 +96,7 @@ describe('semanticRows worst', () => {
 });
 
 describe('semanticRows under a pin', () => {
-  const rule = { ramp: 'gray', type: 'color', contrast: { min: 4.5, against: ['surface'] } };
+  const rule: SemanticRule = { ramp: 'gray', type: 'color', contrast: { min: 4.5, against: ['surface'] } };
   const ratiosOf = (def: ThemeDefinition) => rowsOf(def).find((r) => r.name === 'fg-muted')!.cells.map((c) => c.checks.map((k) => k.ratio));
 
   it('measures nothing for a contrast rule that failed beneath a pin', () => {
