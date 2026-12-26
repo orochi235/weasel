@@ -138,10 +138,10 @@ describe('offsetPathAction', () => {
       kind: 'mark', layer: 'main', pose: at, data: { path: rectPath(0, 0, 20, 20) as unknown as PolygonPath },
       dependsOn: [source], derivePose: () => at,
     });
-    let held: string[] = [derived];
-    const adapter = defaultCommitAdapter(scene as never, { getSelection: () => held, setSelection: (next) => { held = [...next]; } });
+    let held: readonly NodeId[] = [derived];
+    const adapter = defaultCommitAdapter(scene as never, { getSelection: () => held, setSelection: (next) => { held = [...next] as NodeId[]; } });
     const applyOps = vi.fn((ops: Op[], label: string) => scene.applyBatch(ops, label, adapter));
-    const deps = { scene, operands: { get: () => held, set: (next: string[]) => { held = next; } }, applyOps } as unknown as InvocationCtx['deps'];
+    const deps = { scene, operands: { get: () => held, set: (next: readonly NodeId[]) => { held = next; } }, applyOps } as unknown as InvocationCtx['deps'];
     const handle = ongoing.start(ctx(deps, { distance: 5 }), {});
     handle.onEnd!(ctx(deps), 'commit');
     const copy = scene.get(asNodeId(held[0]!))!;
