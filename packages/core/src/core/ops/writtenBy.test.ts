@@ -10,12 +10,14 @@ import { createDeleteOp } from './delete';
 import { createInsertOp } from './create';
 import { createReparentOp } from './reparent';
 import { createSetPoseOp } from './setPose';
+import { createSetLockedOp } from './nodeFlags';
+import { createSetChildOrderOp } from './reorder';
 import { createSetLayerOp } from './setLayer';
 import { createSetSelectionOp } from './select';
 import { commitAdapter } from 'core/scene/testing/commitAdapter';
 import { OUTPUT_GRID_KEY, quantizeSize } from 'core/scene/outputGrid';
 import type { Op } from './types';
-import { writtenBy } from './writtenBy';
+import { writesLocked, writtenBy } from './writtenBy';
 
 type Pose = { x: number; y: number; width: number; height: number };
 
@@ -301,5 +303,67 @@ describe('writtenBy holds a batch to the scene\'s rules', () => {
           .toEqual({ seed, id, pose: node.pose, data: node.data, parent: node.parent });
       }
     }
+  });
+});
+
+describe('writesLocked', () => {
+  const pose: Pose = { x: 0, y: 0, width: 10, height: 10 };
+  /** `box` on `main` holding `kid`, beside the roots `a`, `b`, and `c`. */
+  function boxed() {
+    const sc = createScene<unknown, 'main' | 'top', Pose>({ systemLayers: [{ id: 'main' }, { id: 'top' }] });
+    sc.add({ id: asNodeId('box'), kind: 'group', layer: 'main', pose, data: {} });
+    sc.add({ id: asNodeId('kid'), kind: 'mark', layer: 'main', parent: asNodeId('box'), pose, data: {} });
+    for (const id of ['a', 'b', 'c']) sc.add({ id: asNodeId(id), kind: 'mark', layer: 'main', pose, data: {} });
+    return sc;
+  }
+  const node = (id: string, layer: 'main' | 'top' = 'main', parent: string | null = null) =>
+    ({ id, kind: 'mark', layer, pose, data: {}, parent });
+  const to = { ...pose, x: 5 };
+  const unlock = (id: string) => createSetLockedOp({ id, from: true, to: false });
+
+  it.each<[string, string, Op[]]>([
+    ['a pose write', 'a', [createSetPoseOp({ id: 'a', from: pose, to })]],
+    ['a pose write of the pose it has', 'a', [createSetPoseOp({ id: 'a', from: pose, to: pose })]],
+    ['a pose write inside a locked group', 'box', [createSetPoseOp({ id: 'kid', from: pose, to })]],
+    ['a removal', 'a', [createDeleteOp({ node: node('a') })]],
+    ['a removal of what holds it', 'kid', [createDeleteOp({ node: { ...node('box'), kind: 'group' } })]],
+    ['a move', 'a', [createReparentOp({ id: 'a', fromParentId: null, toParentId: 'box' })]],
+    ['a move into it', 'box', [createReparentOp({ id: 'a', fromParentId: null, toParentId: 'box' })]],
+    ['an insert under it', 'box', [createInsertOp({ node: node('n', 'main', 'box') })]],
+    ['a relayer of what holds it', 'kid', [createSetLayerOp({ id: 'box', from: 'main', to: 'top' })]],
+  ])('is true for %s, and false once it is unlocked, by the scene or by the batch', (_what, id, ops) => {
+    const sc = boxed();
+    expect(writesLocked(sc as never, ops)).toBe(false);
+    sc.setLocked(asNodeId(id), true);
+    expect(writesLocked(sc as never, ops)).toBe(true);
+    expect(writesLocked(sc as never, [unlock(id), ...ops])).toBe(false);
+  });
+
+  it('is true for a node put on a locked layer', () => {
+    const sc = boxed();
+    sc.setLayerLocked('top', true);
+    expect(writesLocked(sc as never, [createInsertOp({ node: node('n', 'top') })])).toBe(true);
+    expect(writesLocked(sc as never, [createSetLayerOp({ id: 'a', from: 'main', to: 'top' })])).toBe(true);
+    expect(writesLocked(sc as never, [createSetPoseOp({ id: 'a', from: pose, to })])).toBe(false);
+  });
+
+  it('is true for an order that swaps two locked siblings, and false for one that goes around them', () => {
+    const sc = boxed();
+    sc.setLocked(asNodeId('a'), true);
+    sc.setLocked(asNodeId('b'), true);
+    const order = (ids: string[]): Op[] => [createSetChildOrderOp({ orders: [{ parentId: null, ids }] })];
+    expect(writesLocked(sc as never, order(['c', 'a', 'b', 'box']))).toBe(false);
+    expect(writesLocked(sc as never, order(['box', 'b', 'a', 'c']))).toBe(true);
+  });
+
+  it('is false for a selection, and for what comes after an op it cannot read', () => {
+    const sc = boxed();
+    sc.setLocked(asNodeId('a'), true);
+    const write = createSetPoseOp({ id: 'a', from: pose, to });
+    const unnamed: Op = { apply() {}, invert: () => unnamed };
+    expect(writesLocked(sc as never, [createSetSelectionOp({ from: [], to: ['a'] })])).toBe(false);
+    expect(writesLocked(sc as never, [unnamed, write])).toBe(false);
+    expect(writesLocked(sc as never, [write, unnamed])).toBe(true);
+    expect(writesLocked(sc as never, [{ ...unnamed, sessionOnly: true }, write])).toBe(true);
   });
 });

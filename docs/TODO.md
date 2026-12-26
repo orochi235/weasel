@@ -44,18 +44,6 @@ Owner tags, after the priority (2026-10-26):
   kinds and families registered by the package that owns them, each pseudokind defined in §5.19 by what it
   denotes), the selection naming is settled, and a check fails on a shipped tag whose noun nobody registers.
 
-- **(P2) [agent] [scour] A node locked partway through a move, rotate or resize drag is still written at release, or
-  the release throws.** (2026-12-22; scour area editing.actions.resize, D46.) Move and rotate commit through core's
-  `commitRunOps` (`packages/core/src/interactions/actions/runLifecycle.ts`), which has no lock check, while the
-  commands check in `commitTransform` (`packages/editing/src/actions/lockedWrites.ts`). A scene commit reaches
-  `scene.setPose`, which throws on a locked node (`core/scene/fieldEdits.ts`), so the error escapes the release
-  handler; a host's `createResizeAction({ commit })` or an `applyOps` that writes elsewhere still receives the poses.
-  Fix the shared commit: `commitRunOps` answers false when the batch, once followers have finished it, would write a
-  locked node (the `writtenBy` check `writesLocked` is built on), and `createResizeAction`'s host commit is not called
-  when a previewed node is locked. Insert uses the same path, so check it too. Closes when move, rotate and resize
-  each have a test that locks a written node, a held child and a follower's node mid-drag, and the release changes
-  nothing, does not throw, and reports `onRunEnd(false)`.
-
 - **(P3) [maintainer] External-content ingestion — the drag ghost seen in a real OS drag.** While a drag
   hovers, the dispatcher calls the drop action's `preview`, and `ingest` draws a placeholder box per claimable
   file (or one for text) through `previewPaths` (`packages/core/src/domains/ingestion/ghost.ts`). No test can

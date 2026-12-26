@@ -7,6 +7,7 @@
  * the `resizePolicy` dep, where the rest of its options already live.
  */
 import type { Op } from 'core/ops/types';
+import { writesLocked } from 'core/ops/writtenBy';
 import { SceneArrivalRefused } from 'core/scene/arrivals';
 import type { Scene } from 'core/scene/types';
 import type { BehaviorEnd } from 'interactions/gestures/types';
@@ -87,8 +88,10 @@ export function readRunLifecycle(
 /** Commit a gesture's ops, finished by `target.finish` when it has one:
  *  untracked when transient, else through the
  *  consumer `applyOps` hook when one is wired, else into the scene's history.
- *  Returns whether the commit landed: false when a container refused what
- *  the ops brought it, which the scene reverts. A consumer's `applyOps` may
+ *  Returns whether the commit landed: false, with nothing applied, when the
+ *  finished batch would write what a lock holds ({@link writesLocked}), as a
+ *  node locked partway through the gesture; false too when a container refused
+ *  what the ops brought it, which the scene reverts. A consumer's `applyOps` may
  *  keep the document elsewhere, so it is taken at its word: refused when it
  *  answers `false`, landed when it answers anything else. */
 export function commitRunOps(
@@ -102,7 +105,7 @@ export function commitRunOps(
   given: Op[],
 ): boolean {
   const ops = finishBatch(target.finish, given, lifecycle.labelFor(given));
-  if (!ops) return false;
+  if (!ops || writesLocked(target.scene, ops)) return false;
   if (lifecycle.transient) {
     try {
       target.scene.untracked(() => {

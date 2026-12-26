@@ -26,7 +26,7 @@ export type {
   SetChildOrderArgs,
 } from './reorder';
 export { createSetPathOp } from './setPath';
-export { writtenBy, type WrittenNode } from './writtenBy';
+export { writesLocked, writtenBy, type WrittenNode } from './writtenBy';
 export type { SetPathFields, SetPathArgs } from './setPath';
 export { locateChild, type ChildPosition, type ParentedReader } from './slot';
 export type { SiblingSlot } from './slot';

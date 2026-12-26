@@ -15,7 +15,7 @@ quantizing, and the edits a lock refuses.
 |---|---|
 | The `Scene` methods on this page | `@weasel-js/core` and `@weasel-js/core/engine` (the `Scene` type) |
 | The op factories, under short names (`insert`, `setPose`, `swap`, and the rest) | `@weasel-js/core/ops`, conventionally `import * as ops` |
-| `Op`, `applyOpsTo`, `dispatchApplyBatch`, `writtenBy`, and each factory's argument type (`SetPoseArgs`, `SetDataArgs`, and the rest) | `@weasel-js/core` |
+| `Op`, `applyOpsTo`, `dispatchApplyBatch`, `writtenBy`, `writesLocked`, and each factory's argument type (`SetPoseArgs`, `SetDataArgs`, and the rest) | `@weasel-js/core` |
 | `commitOps`, `RegisteredOp`, `SceneBatchOptions`, `SceneEditPass`, `SceneEditPassOptions`, `SceneEditSummary`, `SceneEditPasses`, `SceneArrivalHandler`, `SceneArrivalRefused`, `SceneMembershipError`, `QuantizeRule`, `SceneQuantize`, `OUTPUT_GRID_KEY`, `outputGridOf`, `quantizedShape`, `quantizeSize` | `@weasel-js/core` and `@weasel-js/core/engine` |
 | `sceneMutators`, `SceneMutators` | `@weasel-js/core` and `@weasel-js/core/engine` |
 | `quantizedPreview`, `quantizedNodePose` | `@weasel-js/core/engine` |
@@ -145,7 +145,9 @@ rest:
 
 `writtenBy(scene, ops)` answers the pose, data, and parent each node would have after `ops`, by id, without changing
 the scene, or `null` when the ops cannot be read that way. A node only reparented, relayered, inserted, or
-removed is not in it.
+removed is not in it. `writesLocked(scene, ops)` answers whether applying them would run into a lock: a write, move,
+relayer, reorder, or removal of a locked node, or anything put in a locked container or on a locked layer. It reads
+the ops the same way, up to the first it cannot, and is true of any edit in a read-only session.
 
 ### Applying ops
 

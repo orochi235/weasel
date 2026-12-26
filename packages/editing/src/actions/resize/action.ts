@@ -4,6 +4,7 @@ import { createTransformPreview, runBehaviorCancel, runBehaviorEnd, inPlane, sel
 import type { Bounds, PoseHold } from '@weasel-js/core';
 import { cancelQuietly } from '../../cancelQuietly';
 import { abandonStart, acceptFrame, closeSnappedRun, releaseMoved } from '../endRun';
+import { anyLocked } from '../lockedWrites';
 import { commitResize } from './commit';
 import { nextFrame } from './frame';
 import { beginResize, type ResizeFrame, type ResizeSession } from './session';
@@ -16,7 +17,8 @@ export interface ResizeActionOptions {
    *  release, so a host keeping the geometry as data can store it. The scene
    *  is left as it was, and no undo entry is made. The constraints' `onEnd`
    *  runs first, with `end.answered` true and its answer ignored; when one
-   *  throws, `commit` is not called. */
+   *  throws, or a node the resize poses has been locked since the press,
+   *  `commit` is not called. */
   commit?: (poses: ReadonlyMap<NodeId, unknown>, deps: ActionDeps) => void;
 }
 
@@ -74,7 +76,7 @@ export function createResizeAction(opts: ResizeActionOptions = {}): Action & { r
               told = true;
               if (reason === 'commit' && commit !== undefined) {
                 runBehaviorEnd(session.constraints, session.gestureCtx);
-                if (frame.previews.size > 0) {
+                if (frame.previews.size > 0 && !anyLocked(session.scene, [...frame.previews.keys()])) {
                   commit(new Map(frame.previews), ctx.deps);
                   committed = true;
                   // The host stored the geometry, so the scene has no box a repeat could scale again.

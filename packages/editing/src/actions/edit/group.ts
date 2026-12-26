@@ -1,12 +1,12 @@
 import type { Bounds, SceneNode as Node, NodeId, Op } from '@weasel-js/core';
 import { groupingSite, pageIdOf, translatePoseViaDescriptor, unionBounds, poseDescriptorOf, nodeDescriptors, visualBoundsViaDescriptor, scenePoseFrame, commitOps } from '@weasel-js/core/engine';
-import { rootsAmong, followerOpsFor, finiteThroughout, requiresContent, operandContent, inPaintOrder, slotAbove } from '@weasel-js/core';
+import { rootsAmong, followerOpsFor, finiteThroughout, requiresContent, operandContent, inPaintOrder, slotAbove, writesLocked } from '@weasel-js/core';
 import { ActionDisabledReason, type Action, type ActionDeps, BETWEEN_GESTURES } from '@weasel-js/routing';
 import { icon } from '../../icons.gen';
 import type { AnyScene } from '@weasel-js/core/engine';
 import { STRUCTURE_GROUP } from '../../actionGroups';
 import * as coreOps from '@weasel-js/core/ops';
-import { anyLocked, writesLocked } from '../lockedWrites';
+import { anyLocked } from '../lockedWrites';
 import { containerPaint, keepInheritedPaintOps } from './keepInheritedPaint';
 import { authoredPaintAbove } from './paintInheritance';
 

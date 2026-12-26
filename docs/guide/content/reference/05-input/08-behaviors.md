@@ -65,7 +65,7 @@ when `answered` is true; one that acts on the scene from `onEnd` (starts an anim
 then.
 
 **`onSettled`'s `committed`** is `false` when the gesture was canceled, aborted by a behavior, released with
-nothing to commit, or refused by a container its ops dropped something into, and `true` when the action or a
+nothing to commit, or refused by a lock its ops met or a container they dropped something into, and `true` when the action or a
 behavior made the commit, a behavior claiming it with no ops included. For move, resize, and rotate it is the value
 `onRunEnd` receives.
 
@@ -209,7 +209,8 @@ these to drop the copies into a container. The clone's commit is labeled `'Clone
   `ctx.currentBox` the box the last frame landed, after the constraints. `draggedIds` is the selection.
 - `ctx.frames` and `ctx.adapter` read the nodes' stored poses, not boxes.
 - `createResizeAction({ commit })` runs `commit` in place of the scene commit, after every constraint's `onEnd`,
-  which is told `answered: true` and whose answer is ignored.
+  which is told `answered: true` and whose answer is ignored. It is not run when a node the resize poses was locked
+  during the drag.
 
 ### Rotate
 
@@ -381,7 +382,7 @@ An action that takes behaviors runs them with core's helpers, as the editing act
 | `runBehaviorCancel(behaviors, ctx)` | Every `onCancel`. |
 | `runBehaviorSettled(behaviors, ctx, committed)` | Every `onSettled`. |
 | `readRunLifecycle(source, defaultLabel, behaviors?)` | A `RunLifecycle` (`label`, `labelFor(ops)`, `transient`, `start(ids)`, `end(committed)`), `start` and `end` each firing at most once, `end` only after `start`. |
-| `commitRunOps(target, lifecycle, ops)` | Commits untracked when transient, else through `applyOps` when wired, else as one history batch. Returns whether it landed. |
+| `commitRunOps(target, lifecycle, ops)` | Commits untracked when transient, else through `applyOps` when wired, else as one history batch. Returns whether it landed: nothing is applied when the finished batch would write what a lock holds (`writesLocked`). |
 | `closeRun(run, committed)` | The close a transform action runs from its `finally`: drop the hold, clear the previews, settle the behaviors, fire `onRunEnd`. |
 | `runLifecycleParams(options)` | The params entries for `RunLifecycleOptions`, unset keys left out. |
 

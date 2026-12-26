@@ -49,7 +49,7 @@ export interface SceneMutators<TData, TLayer extends string, TPose> {
 /** The children of `current` that keep their places when it becomes `target`: every locked one, and the most
  *  unlocked ones already in `target`'s relative order around them. `null` when two locked ones would have to
  *  trade places. */
-function stayingChildren(current: readonly string[], target: readonly string[], locked: (id: string) => boolean): Set<string> | null {
+export function stayingChildren(current: readonly string[], target: readonly string[], locked: (id: string) => boolean): Set<string> | null {
   const at = new Map(target.map((id, i) => [id, i]));
   const rank = current.map((id) => at.get(id)!);
   // The heaviest run of `current` whose target places rise, a locked child outweighing every unlocked one together.
