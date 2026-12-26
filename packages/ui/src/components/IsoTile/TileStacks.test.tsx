@@ -147,6 +147,12 @@ describe('TileStacks', () => {
     expect(screen.getByRole('button', { name: 'b' })).toBeInTheDocument();
   });
 
+  it.each(['', '   '])('names a pickable tile by its key when its title is %j, and gives it no hover text', (title) => {
+    const { container } = render(<TileStacks aria-label="stacks" onPick={vi.fn()} columns={[[{ key: 'b', title }]]} />);
+    expect(screen.getByRole('button', { name: 'b' })).toBeInTheDocument();
+    expect(container.querySelector('svg > g title')).toBeNull();
+  });
+
   it('passes a clicked tile\'s key to onPick', () => {
     const onPick = vi.fn();
     const { container } = draw({ onPick });

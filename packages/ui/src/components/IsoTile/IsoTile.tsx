@@ -1,6 +1,7 @@
 import { type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode, useEffect, useRef } from 'react';
 import { isInControlWithin } from '@weasel-js/gestures';
 import { sideFaceOf, topFaceOf } from './isoGeometry';
+import { usableText } from './usableText';
 import s from './IsoTile.module.css';
 
 /** One tile in a tile chart: plain data a consumer maps its own states onto. */
@@ -9,7 +10,8 @@ export interface TileItem {
   key: string;
   /** Class names giving the tile its color by setting `--tile`. Default: a neutral gray. */
   tone?: string;
-  /** The tile's hover text, and its name as a button. Without one, a pickable tile is named by its `key`. */
+  /** The tile's hover text, and its name as a button. Without one, or with one that is blank, a pickable tile is named
+   *  by its `key`. */
   title?: string;
 }
 
@@ -47,7 +49,7 @@ export type IsoTileProps = {
   onClick?: () => void;
   /** Hover text. */
   title?: string;
-  /** The button's accessible name, on a tile that has `onClick`. Default: its `title`. */
+  /** The button's accessible name, on a tile that has `onClick`. Default, and in place of a blank one: its `title`. */
   name: string;
 } | {
   onClick?: () => void;
@@ -63,9 +65,10 @@ export type IsoTileProps = {
  * `--tile-edge` (default 0.5) set the top face's brightness and the faces' edge width.
  */
 export function IsoTile({
-  x, y, width, height, depth, tone, title, name = title, traced = false, onPointerEnter, onPointerLeave, onFocus, onBlur, onClick, children,
+  x, y, width, height, depth, tone, title, name, traced = false, onPointerEnter, onPointerLeave, onFocus, onBlur, onClick, children,
 }: IsoTileProps): ReactElement {
   const box = { x, y, width, height, depth };
+  const hover = usableText(title);
   const { root, enter, leave, gain, lose } = useHeld(onClick !== undefined, { onPointerEnter, onPointerLeave, onFocus, onBlur });
   const className = [s.tile, tone, onClick ? s.pickable : ''].filter(Boolean).join(' ');
   const click = onClick && ((e: MouseEvent) => {
@@ -77,11 +80,11 @@ export function IsoTile({
     e.preventDefault();
     if (!e.repeat) onClick();
   });
-  const button = onClick ? { role: 'button', tabIndex: 0, 'aria-label': name, onKeyDown: press, onFocus: gain, onBlur: lose } : {};
+  const button = onClick ? { role: 'button', tabIndex: 0, 'aria-label': usableText(name) ?? hover, onKeyDown: press, onFocus: gain, onBlur: lose } : {};
   return (
     <g ref={root} className={className} data-traced={traced ? '' : undefined} onPointerEnter={enter} onPointerLeave={leave}
       onClick={click} {...button}>
-      {title !== undefined && <title>{title}</title>}
+      {hover !== undefined && <title>{hover}</title>}
       <rect className={s.face} x={x} y={y} width={width} height={height} />
       <polygon className={`${s.face} ${s.top}`} points={topFaceOf(box)} />
       <polygon className={`${s.face} ${s.side}`} points={sideFaceOf(box)} />

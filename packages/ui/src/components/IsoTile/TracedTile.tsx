@@ -2,6 +2,7 @@ import { type ReactElement, type ReactNode, useLayoutEffect, useRef } from 'reac
 import { IsoTile, type TileItem } from './IsoTile';
 import type { IsoBox } from './isoGeometry';
 import type { TileTrace, TileTraceSource } from './tileTrace';
+import { usableText } from './usableText';
 
 /** A chart's tile for `item`, claiming its key on `trace` while hovered or focused. */
 export function TracedTile({ item, trace, traced, onPick, children, ...box }: IsoBox & {
@@ -33,7 +34,7 @@ export function TracedTile({ item, trace, traced, onPick, children, ...box }: Is
     held.current[source] = undefined;
   };
   return (
-    <IsoTile {...box} tone={tone} title={title} name={title ?? key} traced={key === traced}
+    <IsoTile {...box} tone={tone} title={title} name={usableText(title) ?? key} traced={key === traced}
       onPointerEnter={claim('hover')} onPointerLeave={release('hover')}
       onFocus={claim('focus')} onBlur={release('focus')}
       onClick={onPick ? () => onPick(key) : undefined}>

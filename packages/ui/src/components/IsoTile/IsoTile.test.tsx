@@ -87,6 +87,12 @@ describe('IsoTile', () => {
     expect(draw({ name: 'd1', onClick: click }).getAttribute('aria-label')).toBe('d1');
   });
 
+  it('draws no hover text for a blank title, and is named by its title in place of a blank name', () => {
+    const click = (): void => {};
+    expect(draw({ title: ' ', name: 'd1', onClick: click }).querySelector('title')).toBeNull();
+    expect(draw({ title: 'd1', name: '  ', onClick: click }).getAttribute('aria-label')).toBe('d1');
+  });
+
   it('picks once for a held key, not on its auto-repeat', () => {
     const click = vi.fn();
     const g = draw({ title: 'd1', onClick: click });
