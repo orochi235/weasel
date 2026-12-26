@@ -152,8 +152,10 @@ an action that passes at run time, so it still names that action.
 A `DispatchRecord` holds the input, every binding that `matched`, the ones a filter `dropped`, the survivors
 `ranked` best first with each one's `placedBy` and `walk`, and what `fired`. The canvas keeps the records of real
 dispatches in its **dispatch trace**, a ring of the last 200, and publishes it as the `dispatchTrace` dep. Stoat's
-log reads it through the dep registry, which answers from the canvas, and watches it so it records in any build,
-not only in development:
+log reaches it through the dep registry, which answers from the canvas, and watches it so it records in any build,
+not only in development. The ring holds every input, matched or not, so the log reads each push as it lands, drops
+the records that matched nothing, and keeps five of the rest itself; reading the ring whole would let 200 stray keys
+push the last match out:
 
 ```tsx
 --8<-- "stoat/src/steps/13-bindings/DispatchLog.tsx:dispatch-log"
