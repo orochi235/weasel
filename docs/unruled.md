@@ -21,6 +21,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-25 (the ruling's direction): in worker mode a canvas's `className` and `style` go on the box around the
   stack, not on the input canvas, since the box takes the canvas's place in the layout; `CanvasProps` and the
   README say so.
+- 2026-12-25 (the ruling's direction): a render worker resolves a raster `src` with no scheme against the page's
+  `document.baseURI`, sent with `init`, trying each page's base oldest first; the cache key stays the `src` as written,
+  and a loader the worker module set itself gets the raw `src`.
 
 ## Audit scour fix 1832 (2026-12-25): draw-style XML
 

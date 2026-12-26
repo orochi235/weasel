@@ -96,7 +96,8 @@ export interface FrameInputs {
 }
 
 export type ToWorker =
-  | { type: 'init'; canvas: OffscreenCanvas; width: number; height: number; dpr: number }
+  /** `baseURI`: the page document's, which a relative raster `src` is resolved against, as the page's renderer does. */
+  | { type: 'init'; canvas: OffscreenCanvas; width: number; height: number; dpr: number; baseURI?: string }
   /** `id` comes back on the frame's `drawn`. */
   | ({ type: 'frame'; id: number; scene?: SceneDelta; overrides?: WireOverride[]; proposed?: WireProposed[] } & FrameInputs)
   | { type: 'snapshot'; id: number }

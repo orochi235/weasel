@@ -261,7 +261,8 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
     const dpr = resolveDpr(initial.dpr);
     const offscreen = canvas.transferControlToOffscreen();
     HANDED_OVER.add(canvas);
-    post({ type: 'init', canvas: offscreen, width: initial.width, height: initial.height, dpr }, [offscreen]);
+    const baseURI = typeof document === 'undefined' ? undefined : document.baseURI;
+    post({ type: 'init', canvas: offscreen, width: initial.width, height: initial.height, dpr, ...(baseURI ? { baseURI } : {}) }, [offscreen]);
     watch();
   } catch (e) {
     stopped = true;

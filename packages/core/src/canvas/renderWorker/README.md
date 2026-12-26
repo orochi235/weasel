@@ -133,7 +133,10 @@ into a later one while no frame goes nets out to the later one, at its own time.
 **Images.** The worker's image cache decodes rasters itself, with `fetch` and
 `createImageBitmap`. An SVG needs an `<img>` to rasterize from, so the worker's loader
 (`setImageLoader`) asks the page, which answers from its own image cache with a clone of the
-raster. An SVG raster is then held in both caches.
+raster. An SVG raster is then held in both caches. A raster `src` with no scheme names what it names on the page:
+the page sends its `document.baseURI` with `init`, and the worker resolves the `src` against it before fetching
+(with several pages, each one's base in turn, oldest first), where `fetch` alone would resolve it against the worker
+script. The cache keeps the `src` as written. A loader the worker module set itself is handed the `src` as written.
 
 **Bitmaps the page made.** A `bitmapSrc` name carries a token of the realm that minted it, so the
 page's names and the worker's never collide. A name the worker's cache does not hold and did not

@@ -246,6 +246,7 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
   const receive = (msg: ToWorker): void => {
     switch (msg.type) {
       case 'init':
+        images.setBase(msg.baseURI);
         painting = openPainting(msg, options, post, dirty, contextLost);
         return;
       case 'frame': {

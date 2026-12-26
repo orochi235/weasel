@@ -222,6 +222,33 @@ describe('loadFromPage', () => {
     page.dispose();
   });
 
+  it("fetches a relative raster against each page's base in turn, keyed by the src as written", async () => {
+    const fetched: string[] = [];
+    vi.stubGlobal('Image', undefined);
+    vi.stubGlobal('createImageBitmap', vi.fn());
+    vi.stubGlobal('fetch', vi.fn(async (url: unknown) => { fetched.push(String(url)); throw new Error('not here'); }));
+    const editor = loadFromPage(() => {}, 'https://site.test/editor/');
+    const other = loadFromPage(() => {});
+    other.setBase('https://site.test/other/index.html');
+    getImageBitmap('./art.png');
+    getImageBitmap('https://cdn.test/abs.png');
+    await vi.waitFor(() => expect(imageStatus('./art.png')).toBe('error'));
+    await vi.waitFor(() => expect(imageStatus('https://cdn.test/abs.png')).toBe('error'));
+    expect(fetched.filter((url) => url.endsWith('art.png'))).toEqual(['https://site.test/editor/art.png', 'https://site.test/other/art.png']);
+    expect(fetched).toContain('https://cdn.test/abs.png');
+    editor.dispose();
+    other.dispose();
+  });
+
+  it('hands a loader the worker set itself the src as written', async () => {
+    const own = vi.fn(async () => ({ width: 1, height: 1, close() {} }) as ImageBitmap);
+    setImageLoader(own);
+    const page = loadFromPage(() => {}, 'https://site.test/editor/');
+    getImageBitmap('./mine.png');
+    await vi.waitFor(() => expect(own).toHaveBeenCalledWith('./mine.png', undefined));
+    page.dispose();
+  });
+
   it('keeps a loader the worker set after its pages', () => {
     const page = loadFromPage(() => {});
     const own = vi.fn<ImageLoader>();
