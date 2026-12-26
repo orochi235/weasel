@@ -1,20 +1,19 @@
 import type { CommandFill } from '@weasel-js/paint';
 import { fillHasInk, strokeHasInk } from '@weasel-js/paint';
 import { type DrawCommand, laidOutText, type PathDrawCommand, type TextDrawCommand } from '@weasel-js/renderer';
-import { cachedPaintRuns, type PlacedGlyph } from '@weasel-js/text';
-import { type DrawState, type PageCtx, writeCommands, writeParts } from './drawCommands';
-import { rasterText } from './groupOps';
-import { asOne, drop } from './replay';
+import { cachedPaintRuns, inkCellsOf, inksCell, type LaidOutLineBox, type PlacedGlyph } from '@weasel-js/text';
+import { type DrawState, type PageCtx, writeParts } from './drawCommands';
+import { rasterCommand } from './groupOps';
+import { asOne, drop, leftOfParts } from './replay';
 import { isSilentBlank, isSpace, outlineCommand, skipGlyph, skipNoOutline } from './textOutlines';
 import { text as pdfText, writeDict } from './objects';
 import type { EmbeddedFont } from './fonts/embedFont';
 import { type SegmentGlyph, type TextSegment, writeSegment } from './textSegment';
-import { addSlot, outsideSlots, type SlotSpan } from './textSlots';
 
 /** Whether `g` can join `seg`: one text object holds one line, run, face, size and baseline. A
  *  turned glyph turns about its own pen, so it is a text object of its own. */
-function joins(seg: TextSegment | undefined, g: PlacedGlyph, line: number): seg is TextSegment {
-  if (!seg || seg.line !== line || g.rotate) return false;
+function joins(seg: TextSegment, g: PlacedGlyph, line: number): boolean {
+  if (seg.line !== line || g.rotate) return false;
   const a = seg.glyphs[0].g;
   const [ra, rg] = [a.resolved, g.resolved];
   return (
@@ -83,19 +82,30 @@ function widest(font: EmbeddedFont, glyphs: readonly { gid: number }[]): number 
   return best;
 }
 
-/** Glyphs of one line, side by side, that only the renderer can draw: a span of the command to raster, in its frame. */
-interface RasterSpan extends SlotSpan {
-  raster: true;
-  lang: string | undefined;
+/** What draws some of a command's glyphs. `cells` are theirs, as `InkCells` counts them. */
+type TextItem = { cells: number[] } & (
+  | { seg: TextSegment }
+  | { command: DrawCommand; lang: string | undefined }
+  /** Glyphs only the renderer can draw, for the raster hook. */
+  | { raster: true; lang: string | undefined }
+);
+
+/** Says, once a document, that text in `g`'s face is drawn as an image; `threw` is what its outline lookup threw. */
+function sayRastered(ctx: PageCtx, g: PlacedGlyph, threw?: string): void {
+  const { family, weight, style } = g.resolved.resolved;
+  const why = threw === undefined ? 'no outlines' : `no outlines (its font source threw "${threw}")`;
+  const detail = `${family} ${weight} ${style} has no font file to embed and ${why}; its text is drawn as an image`;
+  if (!ctx.skipped.some((k) => k.detail === detail)) ctx.skipped.push({ kind: 'font', detail });
 }
 
-type TextItem = TextSegment | { command: DrawCommand; lang: string | undefined } | RasterSpan;
-
-/** Says, once a document, that text in `g`'s face is drawn as an image. */
-function sayRastered(ctx: PageCtx, g: PlacedGlyph): void {
-  const { family, weight, style } = g.resolved.resolved;
-  const detail = `${family} ${weight} ${style} has no font file to embed and no outlines; its text is drawn as an image`;
-  if (!ctx.skipped.some((k) => k.detail === detail)) ctx.skipped.push({ kind: 'font', detail });
+/** The cells of `line` before the last of an emoji's, which draws them all as one color glyph. */
+function colorLeads({ cells, glyphs }: LaidOutLineBox): ReadonlySet<number> {
+  const out = new Set<number>();
+  for (const g of glyphs) {
+    if (!g.glyph?.color) continue;
+    for (let i = g.cell - 1; i >= 0 && !cells[i]!.clusterEnd; i--) out.add(i);
+  }
+  return out;
 }
 
 /** `cmd` with no rule under, through or over its runs: `writeText` writes those as paths beside the raster. */
@@ -108,55 +118,52 @@ function withoutRules(cmd: TextDrawCommand): TextDrawCommand {
  * Writes a text command as PDF text in its embedded faces, laid out exactly as `drawText`
  * lays it out. A glyph whose face cannot embed is drawn as its outline. One with neither, which
  * only the renderer draws (a canvas-tier face, an atlas), is drawn through `opts.rasterize` and
- * placed as an image: the whole command when nothing of it is written otherwise, else cut to the
- * slots of those glyphs on their line. A color glyph goes to the hook too, since a PDF face draws
- * it in one color. Without the hook, and for what nothing can draw, a glyph is reported and left
- * out, and the glyphs after it keep their laid-out positions; a later raster that draws onto the
- * page replays the command without them, as the stream holds it.
+ * placed as an image: the hook is handed the whole command, laid out as ever, with only those
+ * glyphs inked. A color glyph goes to the hook too, since a PDF face draws it in one color.
+ * Without the hook, and for what nothing can draw, a glyph is reported and left out, and the
+ * glyphs after it keep their laid-out positions; a later raster that draws onto the page replays
+ * the command without them, as the stream holds it.
  */
 export async function writeText(ctx: PageCtx, cmd: TextDrawCommand, state: DrawState): Promise<void> {
   const { laid, dx, dy } = laidOutText(cmd, 'keep');
 
   const items: TextItem[] = [];
-  let seg: TextSegment | undefined;
-  // Whether any of the command is written otherwise than through the raster.
-  let written = false;
-  // Slots of glyphs the renderer draws and the stream leaves out.
-  const lost: SlotSpan[] = [];
-  const around: SlotSpan = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+  /** The last item, while it is a text object glyphs can still join. */
+  let open: { seg: TextSegment; cells: number[] } | undefined;
+  let lost = false;
+  let before = 0;
   for (const [line, box] of laid.lines.entries()) {
+    const first = before;
+    before += box.cells.length;
+    const leads = ctx.opts.rasterize ? colorLeads(box) : undefined;
     for (const g of box.glyphs) {
+      const cell = first + g.cell;
       const run = cmd.runs[g.run];
       // A glyph at size 0 has no ink, and a text object at that size divides by it.
-      if (!fillHasInk(run.fill) && !strokeHasInk(run.stroke) || g.fontSize === 0) continue;
+      if (!inksCell(cmd.inkCells, cell) || !fillHasInk(run.fill) && !strokeHasInk(run.stroke) || g.fontSize === 0) continue;
       const space = isSpace(g.cp);
-      if (isSilentBlank(g.cp)) continue;
-      const slot = { x0: g.x + dx, y0: box.y0 + dy, x1: g.x + g.advance + dx, y1: box.y1 + dy };
-      around.x0 = Math.min(around.x0, slot.x0);
-      around.y0 = Math.min(around.y0, slot.y0);
-      around.x1 = Math.max(around.x1, slot.x1);
-      around.y1 = Math.max(around.y1, slot.y1);
-      const leaveOut = () => addSlot(lost, slot, (_last): _last is SlotSpan => true, () => ({ ...slot }));
-      const raster = () => {
-        sayRastered(ctx, g);
-        const lang = run.lang?.toLowerCase();
-        const joinsRaster = (last: TextItem): last is RasterSpan => 'raster' in last && last.lang?.toLowerCase() === lang;
-        addSlot(items, slot, joinsRaster, (): RasterSpan => ({ raster: true, lang: run.lang, ...slot }));
-        seg = undefined;
+      if (isSilentBlank(g.cp) || leads?.has(g.cell)) continue;
+      const leaveOut = () => {
+        skipGlyph(ctx, g, 'has no glyph to draw');
+        lost = true;
+      };
+      const raster = (threw?: string) => {
+        sayRastered(ctx, g, threw);
+        const last = items.at(-1);
+        if (last && 'raster' in last && last.lang?.toLowerCase() === run.lang?.toLowerCase()) last.cells.push(cell);
+        else items.push({ raster: true, lang: run.lang, cells: [cell] });
+        open = undefined;
       };
       // A slot the layout left empty has no width, so drawing into it would land on its neighbor. One that
       // draws no ink, as a color emoji's leading code points do, is left out though its face has the glyph.
       const empty = !g.shaped && (!box.cells[g.cell]!.drawsInk || (g.resolved.source !== 'outline' && g.glyph === null));
       if (!space && empty) {
-        skipGlyph(ctx, g, 'has no glyph to draw');
+        leaveOut();
         continue;
       }
       if (!space && g.glyph?.color) {
         if (ctx.opts.rasterize) raster();
-        else {
-          skipGlyph(ctx, g, 'has no glyph to draw');
-          leaveOut();
-        }
+        else leaveOut();
         continue;
       }
       // A code point inside a cluster another one draws: the opening one carries its text.
@@ -165,67 +172,61 @@ export async function writeText(ctx: PageCtx, cmd: TextDrawCommand, state: DrawS
       const font = await ctx.fonts.face(family, weight, fontStyle);
       const drawn = font && segmentGlyph(font, g);
       if (font && drawn) {
-        if (!joins(seg, g, line)) {
-          seg = { font, line, glyphs: [] };
-          items.push(seg);
+        if (!open || !joins(open.seg, g, line)) {
+          open = { seg: { font, line, glyphs: [] }, cells: [] };
+          items.push(open);
         }
-        seg.glyphs.push(drawn);
-        written = true;
+        open.seg.glyphs.push(drawn);
+        open.cells.push(cell);
         continue;
       }
       if (space) continue;
       const outline = outlineCommand(ctx, g, cmd, dx, dy, state);
       // The glyphs after it paint over it, so they cannot join the text drawn before it.
       if ('kind' in outline) {
-        items.push({ command: outline, lang: run.lang });
-        seg = undefined;
-        written = true;
-      } else if (ctx.opts.rasterize) {
-        if (outline.threw !== undefined) skipNoOutline(ctx, g, outline, 'has no glyph to draw');
-        raster();
-      } else {
+        items.push({ command: outline, lang: run.lang, cells: [cell] });
+        open = undefined;
+      } else if (ctx.opts.rasterize) raster(outline.threw);
+      else {
         skipNoOutline(ctx, g, outline, 'has no glyph to draw');
-        leaveOut();
+        lost = true;
       }
     }
   }
 
-  const drawn = await writeTextItems(ctx, items, cmd, dx, dy, written, state, lost);
+  const left = await writeTextItems(ctx, items, cmd, dx, dy, state);
 
-  const { decorations } = cachedPaintRuns(laid, cmd.runs, {});
+  const { decorations } = cachedPaintRuns(laid, cmd.runs, { inkCells: cmd.inkCells });
   const rules: PathDrawCommand[] = decorations.map((d) => ({
     kind: 'path',
     path: { kind: 'rect', x: d.x0 + dx, y: d.y0 + dy, width: d.x1 - d.x0, height: d.y1 - d.y0 },
     fill: d.fill as CommandFill,
   }));
   const rulesLeft = await writeParts(ctx, rules, state);
-  if (!drawn || rulesLeft || lost.length > 0) {
-    const glyphs = lost.length > 0 ? { kind: 'group' as const, clip: outsideSlots(around, lost), children: [withoutRules(cmd)] } : withoutRules(cmd);
-    drop(ctx, asOne([...(drawn ? [glyphs] : []), ...(rulesLeft ?? rules)]));
-  }
+  if (!lost && !left && !rulesLeft) return;
+  const cells = left ? left.cells : items.flatMap((item) => item.cells);
+  const glyphs = cells.length > 0 ? [{ ...withoutRules(cmd), inkCells: inkCellsOf(cells) }] : [];
+  drop(ctx, asOne([...glyphs, ...(left?.parts ?? []), ...(rulesLeft ?? rules)]));
 }
 
-/** Writes the glyphs. Answers whether the stream holds them, as far as a raster of the whole command goes, and adds
- *  to `lost` each span a raster of part of it failed to draw. */
+/**
+ * Writes the glyphs. Answers what the stream holds of them, or `null` for all: the `cells` it holds whole, and the
+ * `parts` it holds of others.
+ */
 async function writeTextItems(
   ctx: PageCtx,
   items: readonly TextItem[],
   cmd: TextDrawCommand,
   dx: number,
   dy: number,
-  written: boolean,
   state: DrawState,
-  lost: SlotSpan[],
-): Promise<boolean> {
-  const languageOf = (item: (typeof items)[number]) =>
-    'glyphs' in item ? cmd.runs[item.glyphs[0].g.run].lang : item.lang;
-  const languages = new Set(items.map((item) => languageOf(item)?.toLowerCase()));
-  const whole = !written && languages.size === 1;
-  const rastered = withoutRules(cmd);
+): Promise<{ cells: number[]; parts: DrawCommand[] } | null> {
+  const cells: number[] = [];
+  const parts: DrawCommand[] = [];
+  let whole = true;
   let open: string | undefined;
-  let drawn = true;
   for (const item of items) {
-    const lang = languageOf(item);
+    const lang = 'seg' in item ? cmd.runs[item.seg.glyphs[0].g.run].lang : item.lang;
     const key = lang?.toLowerCase();
     const mark = key !== ctx.opts.lang?.toLowerCase() ? lang : undefined;
     const before = ctx.out.mark();
@@ -234,21 +235,25 @@ async function writeTextItems(
       if (mark) ctx.out.op('BDC', '/Span', writeDict({ Lang: pdfText(mark) }));
     }
     const ink = ctx.out.mark();
-    if ('glyphs' in item) await writeSegment(ctx, item, cmd, dx, dy, state);
-    else if ('command' in item) await writeCommands(ctx, [item.command], state);
-    else if (whole) {
-      drawn = await rasterText(ctx, rastered, undefined, state);
+    let held: boolean;
+    if ('seg' in item) {
+      await writeSegment(ctx, item.seg, cmd, dx, dy, state);
+      held = leftOfParts(ctx, []) === null;
+    } else if ('command' in item) {
+      const left = await writeParts(ctx, [item.command], state);
+      held = left === null;
+      if (left) parts.push(...left);
     } else {
-      const clip = { kind: 'rect' as const, x: item.x0, y: item.y0, width: item.x1 - item.x0, height: item.y1 - item.y0 };
-      if (!await rasterText(ctx, rastered, clip, state)) lost.push({ x0: item.x0, y0: item.y0, x1: item.x1, y1: item.y1 });
+      held = await rasterCommand(ctx, { ...withoutRules(cmd), inkCells: inkCellsOf(item.cells) }, state, 'text');
     }
+    if (held) cells.push(...item.cells);
+    else whole = false;
     if (ctx.out.mark() === ink) ctx.out.rollback(before);
     else {
       open = mark;
       if (!ctx.langs.has(key)) ctx.langs.set(key, lang);
     }
-    if (whole) break;
   }
   if (open) ctx.out.op('EMC');
-  return drawn;
+  return whole ? null : { cells, parts };
 }

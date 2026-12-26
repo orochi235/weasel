@@ -98,6 +98,8 @@ export function textCommandFromRunsInto(
   cmd.height = height;
   cmd.verticalAlign = verticalAlign;
   cmd.width = width;
+  // Cells of the text it held.
+  if (cmd.inkCells) cmd.inkCells = undefined;
   noteTextRefill(cmd);
   return resolveRunPaints(cmd);
 }

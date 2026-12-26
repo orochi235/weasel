@@ -71,8 +71,8 @@ export interface DecorationRule {
 
 /** Builds one line's decoration rules from its glyphs, fed in visual order. */
 export interface LineDecorations {
-  /** Take the next glyph. Its fields are read now and not kept. */
-  add(g: PlacedGlyph): void;
+  /** Take the next glyph. Its fields are read now and not kept. One that is not `inked` gets no rule. */
+  add(g: PlacedGlyph, inked?: boolean): void;
   /** The line's rules. */
   end(): DecorationRule[];
 }
@@ -121,14 +121,14 @@ export function lineDecorations(
   };
 
   return {
-    add(g) {
+    add(g, inked = true) {
       if (!isSpace(g.cp)) {
         inkX0 = Math.min(inkX0, g.x, g.x + g.step);
         inkX1 = Math.max(inkX1, g.x, g.x + g.step);
       }
       const style = runs[g.run];
       // Flags first: `paintOf` builds a string, and most text has no rule.
-      const paint = style.underline || style.strikethrough || style.overline ? paintOf(g.run) : null;
+      const paint = inked && (style.underline || style.strikethrough || style.overline) ? paintOf(g.run) : null;
       if (paint === null) {
         if (open !== null) close();
         return;

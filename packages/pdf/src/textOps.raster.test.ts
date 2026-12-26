@@ -1,11 +1,17 @@
 /** Text in a face with no font file and no outlines, drawn through the raster hook. */
-import { loadFontOutlines, registerCanvasFont, registerFontOutlines, unregisterCanvasFont } from '@weasel-js/font';
 import {
-  __setGlyphRasterizerForTests, _resetFontOutlinesForTests, _resetFontRegistryForTests,
+  loadFontOutlines, registerCanvasFont, registerFontOutlines, setFontFallbackPolicy, unregisterCanvasFont,
+} from '@weasel-js/font';
+import {
+  __setGlyphRasterizerForTests, _resetDynamicFontsForTests, _resetFallbackForTests, _resetFontOutlinesForTests,
+  _resetFontRegistryForTests,
 } from '@weasel-js/font/test-seams';
-import { type DrawCommand, type GroupDrawCommand, type TextDrawCommand, textCommandFromRuns } from '@weasel-js/renderer';
-import type { ResolvedRun } from '@weasel-js/text';
+import {
+  type DrawCommand, type GroupDrawCommand, laidOutText, type TextDrawCommand, textCommandFromRuns,
+} from '@weasel-js/renderer';
+import { cachedPaintRuns, registerBidi, type ResolvedRun } from '@weasel-js/text';
 import { _resetLayoutCacheForTests } from '@weasel-js/text/test-seams';
+import { bidi } from '@weasel-js/bidi';
 import type { Rect } from '@weasel-js/geom';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -36,6 +42,8 @@ beforeEach(async () => {
 afterEach(() => {
   unregisterCanvasFont(CANVAS);
   __setGlyphRasterizerForTests(null);
+  _resetDynamicFontsForTests();
+  _resetFallbackForTests();
   _resetFontRegistryForTests();
   _resetFontOutlinesForTests();
   _resetLayoutCacheForTests();
@@ -80,6 +88,133 @@ function rastered(): { text: TextDrawCommand; clip: GroupDrawCommand['clip'] }[]
   return out;
 }
 
+const INK_BOX = { width: 10, height: 12, left: 0, top: 12, advance: 12 };
+
+/** The canvas tier drawing every glyph in `box`, in pixels at 48 to the em, and each of `colored` in color. */
+function drawGlyphsIn(box: typeof INK_BOX, colored: readonly string[] = []): void {
+  __setGlyphRasterizerForTests({
+    faceMetrics: () => ({ ascent: 16, descent: 4 }),
+    rasterize: () => ({ ...box, alpha: new Uint8ClampedArray(box.width * box.height).fill(255) }),
+    rasterizeColor: (_f, _w, _s, text) => (colored.includes(text)
+      ? { ...box, rgba: new Uint8ClampedArray(box.width * box.height * 4).fill(200) } : null),
+  });
+}
+
+/** Each glyph `cmd` lays out, with whether the renderer puts ink down for it. */
+function glyphsOf(cmd: TextDrawCommand): { ch: string; x: number; y: number; inked: boolean }[] {
+  const { laid } = laidOutText(cmd, 'keep');
+  const { groups } = cachedPaintRuns(laid, cmd.runs, { inkCells: cmd.inkCells });
+  const pens = new Set(groups.flatMap((g) => [
+    ...g.quads.map((q) => `${q.penX} ${q.baselineY}`), ...g.glyphs.map((o) => `${o.x} ${o.baselineY}`),
+  ]));
+  return laid.lines.flatMap((line) => line.glyphs.map((g) => (
+    { ch: String.fromCodePoint(g.cp), x: g.x, y: g.baselineY, inked: pens.has(`${g.x} ${g.baselineY}`) }
+  )));
+}
+
+/** The characters `cmd` puts ink down for. */
+const inkOf = (cmd: TextDrawCommand): string => glyphsOf(cmd).filter((g) => g.inked).map((g) => g.ch).join('');
+
+describe('the command the raster hook is handed', () => {
+  it('inks only the glyphs the image is for, each where the whole command lays it out', async () => {
+    const cmd = textCmd([run('Ab', 'sans-serif'), run('Cd', CANVAS, { letterSpacing: -4 }), run('Ef', 'sans-serif')]);
+    await render(cmd);
+    const [only] = rastered();
+    expect(inkOf(cmd)).toBe('AbCdEf');
+    expect(inkOf(only!.text)).toBe('Cd');
+    expect(only!.clip).toBeUndefined();
+    const at = (c: TextDrawCommand) => glyphsOf(c).map(({ ch, x, y }) => ({ ch, x, y }));
+    expect(at(only!.text)).toEqual(at(cmd));
+    // The runs a shaper would be given are the command's own.
+    expect(only!.text.runs).toBe(cmd.runs);
+  });
+
+  it('keeps an italic glyph\'s overhang, on either side of its slot', async () => {
+    drawGlyphsIn({ width: 60, height: 40, left: -24, top: 30, advance: 12 });
+    const cmd = textCmd([run('AAAAAA', 'sans-serif'), run('f', CANVAS, { fontStyle: 'italic' }), run('AAAAAA', 'sans-serif')]);
+    await render(cmd);
+    const [only] = rastered();
+    expect(only!.clip).toBeUndefined();
+    const f = glyphsOf(cmd).find((g) => g.ch === 'f')!;
+    const [, rect] = raster.mock.calls[0]!;
+    const units = 20 / 48;
+    expect(rect.x).toBeLessThanOrEqual(cmd.x + f.x - 24 * units);
+    expect(rect.x + rect.width).toBeGreaterThanOrEqual(cmd.x + f.x + 36 * units);
+    // The image is the glyph's and not the line's.
+    expect(rect.width).toBeLessThan(60);
+  });
+
+  it('inks the glyphs of its own image on each line of wrapped, turned, and nested runs', async () => {
+    const cmd = {
+      ...textCmd([run('ab ', 'sans-serif'), run('CD EF', CANVAS, { rotate: 30 }), run(' gh ', 'sans-serif'), run('IJ', CANVAS)]),
+      maxWidth: 60,
+    };
+    raster.mockClear();
+    const transform = Float64Array.from([0.8, 0.6, 0, -0.6, 0.8, 0, 40, 5, 1]);
+    await writePdf(
+      [{ width: 300, height: 200, commands: [{ kind: 'group', transform, children: [cmd] }] }],
+      { fonts: registryFontSource, compress: false, rasterize: raster },
+    );
+    expect(laidOutText(cmd, 'keep').laid.lines.length).toBeGreaterThan(1);
+    const images = rastered();
+    expect(images.map((r) => inkOf(r.text).trim())).toEqual(['CDEF', 'IJ']);
+    expect(images.every((r) => r.clip === undefined)).toBe(true);
+  });
+
+  it('inks the visual run a right-to-left line gives it', async () => {
+    const unregister = registerBidi(bidi);
+    try {
+      const cmd = textCmd([run('\u05d0\u05d1', CANVAS), run(' ab ', 'sans-serif'), run('\u05d2', CANVAS)]);
+      await render(cmd);
+      const images = rastered().map((r) => inkOf(r.text));
+      expect(images).toEqual(['\u05d2', '\u05d1\u05d0']);
+    } finally {
+      unregister();
+    }
+  });
+
+  it('leaves out an emoji the writer reported as omitted, though the renderer drawing the image has one for it', async () => {
+    setFontFallbackPolicy('none');
+    const { skipped } = await render(textCmd([run('\u{1F600}', 'sans-serif'), run('Cd', CANVAS)]));
+    expect(skipped.filter((k) => k.kind === 'glyph').map((k) => k.detail.slice(0, 7))).toEqual(['U+1F600']);
+    setFontFallbackPolicy('substitute');
+    expect(inkOf(rastered()[0]!.text)).toBe('Cd');
+  });
+
+  it('draws an emoji of several code points without reporting any of them as omitted', async () => {
+    drawGlyphsIn(INK_BOX, ['1\uFE0F\u20E3']);
+    const { skipped } = await render(textCmd([run('C1\uFE0F\u20E3', CANVAS)]));
+    // The keycap's three code points are cells 1 to 3, and its last draws it.
+    expect(rastered().map((r) => r.text.inkCells)).toEqual([[[0, 1], [3, 4]]]);
+    expect(skipped.map((k) => k.kind)).toEqual(['font']);
+  });
+
+  it('says a glyph whose outline lookup threw is drawn as an image, not left out', async () => {
+    const { skipped } = await writePdf(
+      [{ width: 300, height: 200, commands: [textCmd([run('Hi', CANVAS)])] }],
+      { fonts: { ...registryFontSource, outline: () => { throw new Error('outline failed'); } }, compress: false, rasterize: raster },
+    );
+    expect(skipped).toEqual([{ kind: 'font', detail: expect.stringMatching(/outline failed.*drawn as an image/) }]);
+  });
+
+  it('is left as ink by a later composite only where its image was drawn', async () => {
+    const cmd = textCmd([run('Ab', 'sans-serif'), run('Cd', CANVAS), run('Ef', 'sans-serif'), run('Gh', CANVAS)]);
+    const cut: DrawCommand = {
+      kind: 'group', composite: 'destination-out',
+      children: [{ kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 9, height: 9 }, fill: { paint: { color: '#000' } } }],
+    };
+    raster.mockClear();
+    raster.mockImplementationOnce(async () => { throw new Error('lost'); });
+    await writePdf(
+      [{ width: 300, height: 200, commands: [cmd, cut] }],
+      { fonts: registryFontSource, compress: false, rasterize: raster },
+    );
+    const backdrop = rastered().at(-1)!;
+    expect(inkOf(backdrop.text)).toBe('AbEfGh');
+    expect(backdrop.clip).toBeUndefined();
+  });
+});
+
 describe('text in a face with no font file and no outlines', () => {
   it('marks fallback images with their own language and leaves the catalog language unset for mixed text', async () => {
     const { s } = await render(textCmd([run('Ab', 'sans-serif', { lang: 'fr' }), run('Cd', CANVAS, { lang: 'ja' })]));
@@ -110,11 +245,10 @@ describe('text in a face with no font file and no outlines', () => {
     expect(skipped).toEqual([{ kind: 'font', detail: `${CANVAS} 400 normal has no font file to embed and no outlines; its text is drawn as an image` }]);
   });
 
-  it('is cut from the raster at its own glyphs when the rest of the command is written as text', async () => {
+  it('is an image of its own glyphs when the rest of the command is written as text', async () => {
     const { s, skipped } = await render(textCmd([run('Ab', 'sans-serif'), run('Cd', CANVAS)]));
     expect(raster).toHaveBeenCalledTimes(1);
-    const [only] = rastered();
-    expect(only!.clip).toMatchObject({ kind: 'rect' });
+    expect(inkOf(rastered()[0]!.text)).toBe('Cd');
     expect(s).toContain(' TJ');
     expect(skipped.map((k) => k.kind)).toEqual(['font']);
   });

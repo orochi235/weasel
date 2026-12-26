@@ -190,6 +190,8 @@ export function textObject(cmd: TextDrawCommand, state: DrawState): TextObject |
   // A box states one width, which P-touch both aligns in and wraps at.
   if (Number.isFinite(cmd.maxWidth) && cmd.maxWidth !== boxWidth) return undefined;
   if (cmd.runs.length === 0) return undefined;
+  // P-touch draws all of a box's text.
+  if (cmd.inkCells) return undefined;
   const [first] = cmd.runs;
   // A text box has one color; a run with no fill paints nothing, so a box of only those is no object at all.
   if (cmd.runs.every((run) => fillColor(run.fill, state.alpha) === null && lossesOf(RUN, run).length === 0)) return [];

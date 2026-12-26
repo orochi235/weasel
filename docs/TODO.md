@@ -1173,12 +1173,6 @@ Defects a triage pass found too big for one fix run, each with the scour defects
   `layoutchange`, the US table as fallback) that `matchKeyEvent` uses to read a key's unshifted character by its
   `code`, and drop text-dom's UNSHIFT table. Closes when a test with an AZERTY layout map matches Ctrl+Shift+Digit6 to
   subscript.
-- **(P2) [agent] The PDF raster fallback for canvas-only glyphs hands `rasterize` the whole text command and isolates
-  its glyphs by clipping to their advance slots (`writeText`, `packages/pdf/src/textOps.ts`), so overhang past a slot
-  is cut off, neighboring embedded ink inside a slot is painted twice, and the whole-command path paints an emoji the
-  writer reported as omitted.** Hand the hook a command in which only the glyphs assigned to the raster carry ink (the
-  rest kept for layout with no paint, without changing shaping) and draw it unclipped. Closes when tests show an
-  italic canvas glyph's overhang kept, no neighboring ink repeated, and a skipped emoji absent from the raster.
 - **(P2) [agent] `writeSegment` (`packages/pdf/src/textSegment.ts`) picks outline painting from fill, stroke, bold and
   dash checks without asking whether the face supplies outlines, so with an embeddable face whose outline callback
   returns null a gradient fill drops a stroke the embedded font can draw, translucent synthetic bold turns the text

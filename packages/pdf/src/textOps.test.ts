@@ -237,7 +237,7 @@ describe('writeText', () => {
       _resetFallbackForTests();
     });
 
-    it('is drawn through the raster hook, cut to its slot, and reported as rastered rather than skipped', async () => {
+    it('is drawn through the raster hook, with no other glyph inked, and reported as rastered rather than skipped', async () => {
       const unhooked = await render(keycap());
       const colorSkips = unhooked.skipped.filter((k) => k.kind === 'glyph');
       expect(colorSkips.length).toBeGreaterThan(0);
@@ -246,7 +246,7 @@ describe('writeText', () => {
       const s = latin1(bytes);
       expect(rasterize).toHaveBeenCalledTimes(1);
       const [[cmds]] = rasterize.mock.calls as unknown as [[DrawCommand[]]];
-      expect(cmds).toMatchObject([{ kind: 'group', children: [{ kind: 'group', clip: { kind: 'rect' }, children: [{ kind: 'text' }] }] }]);
+      expect(cmds).toMatchObject([{ kind: 'group', children: [{ kind: 'text', inkCells: [[3, 4]] }] }]);
       expect(s).toContain('/Subtype /Image');
       expect(tjOf(s.slice(s.indexOf('stream\n') + 7)).flat()).toContain(await gidHex(0x41));
       expect(skipped.filter((k) => k.kind === 'glyph').length).toBeLessThan(colorSkips.length);
@@ -268,9 +268,9 @@ describe('writeText', () => {
       expect(skipped.some((k) => k.detail.includes('raster failed'))).toBe(true);
       expect(calls).toHaveLength(2);
       const backdrop = calls[1]!;
-      // The backdrop holds the text only under a clip cut around the glyph the page lost.
+      // The backdrop's text inks only the letter the page holds, the glyph it lost laid out unpainted.
       expect(backdrop).toHaveLength(3);
-      expect(backdrop[1]).toMatchObject({ kind: 'group', clip: { kind: 'polygon' }, children: [{ kind: 'text' }] });
+      expect(backdrop[1]).toMatchObject({ kind: 'text', inkCells: [[0, 1]] });
       expect(backdrop).not.toContain(text);
     });
   });

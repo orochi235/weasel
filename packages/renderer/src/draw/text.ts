@@ -54,7 +54,7 @@ import type { ScreenBox } from '../paintedBounds';
 export const OUTLINE_MIN_SCREEN_PX = 48;
 
 /** Refilled per command: `cachedPaintRuns` reads it and keeps nothing of it. */
-const paintOpts: PaintRunsOptions = { outlineMinSize: undefined };
+const paintOpts: PaintRunsOptions = { outlineMinSize: undefined, inkCells: undefined };
 
 export function drawText(ctx: DrawContext, cmd: TextDrawCommand): void {
   // Screen threshold → world threshold: a 12px label at 8× zoom is 96 screen
@@ -66,6 +66,7 @@ export function drawText(ctx: DrawContext, cmd: TextDrawCommand): void {
 
   const { laid, dx, dy } = laidOutText(cmd);
   paintOpts.outlineMinSize = outlineMinSize;
+  paintOpts.inkCells = cmd.inkCells;
   const { groups, decorations } = cachedPaintRuns(laid, cmd.runs, paintOpts, 'read');
   // Decorations are checked too: text whose glyphs are all ink-free — every
   // one still awaiting a dynamic-atlas bake, say — produces no groups at all

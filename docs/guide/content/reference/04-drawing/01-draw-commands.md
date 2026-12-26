@@ -192,6 +192,7 @@ caching strategy is §4.12.
 | `width` | `number` | `maxWidth` | The box width `align` resolves within, from `x`. With neither, `x` is the line's left edge, midpoint, or right edge. |
 | `height` | `number` | none | Box height for vertical alignment. |
 | `verticalAlign` | `TextVerticalAlign` | `'top'` | `'top'`, `'center'`, or `'bottom'`: shifts the laid-out block within `[y, y + height]`. Needs `height`. |
+| `inkCells` | `InkCells` | every cell | The cells that put ink down, for drawing some of a text's glyphs where the whole text has them. See [Paint](../07-text/02-layout-and-paint.md#paint). |
 
 ### Building a text command
 

@@ -71,6 +71,7 @@ export type {
   PlacedGlyph,
 } from './layout/layoutRuns';
 export { paintRuns } from './layout/paintRuns';
+export { inkCellsOf, inkedUnits, inksCell, type InkCells } from './layout/inkCells';
 export { outlineReach, ruleReaches, type InkReach } from './layout/inkReach';
 export { QUAD_STRIDE } from './layout/glyphQuads';
 export type { LaidOutQuad } from './layout/glyphQuads';
