@@ -84,13 +84,15 @@ function sameRuns(a: readonly Run[], b: readonly Run[]): boolean {
   return a.length === b.length && a.every((run, i) => same(run.forwardOps, b[i]!.forwardOps) && same(run.baseOps, b[i]!.baseOps));
 }
 
-/** Log a step of `entry`, `runs` being what it moved. A step that undoes the last write exactly, the same entry's ops
- *  the other way, removes that write instead, so a session of undo and redo does not grow its log for nothing. */
+/** Log a step of `entry`, `runs` being what it moved. An undo of the last write, when that write was the same entry's
+ *  ops forward, removes that write instead, so a session of undo and redo does not grow its log for nothing. A redo
+ *  never removes an undo: one left in the log had a write after the entry's own, which may have changed what the undo
+ *  found, so the redo need not put back what the undo replaced. */
 export function logStep(scope: WriteScope, runs: readonly Run[], back: boolean, entry?: Entry): void {
   if (!runs.some((run) => run.forwardOps.length + run.baseOps.length > 0)) return;
   const { log } = scope;
   const last = log[log.length - 1];
-  if (entry && last?.scope === scope && last.back !== back && (last.entry ?? last.of) === entry && sameRuns(last.runs, runs)) {
+  if (entry && back && last?.scope === scope && !last.back && (last.entry ?? last.of) === entry && sameRuns(last.runs, runs)) {
     log.pop();
     return;
   }

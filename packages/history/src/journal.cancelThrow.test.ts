@@ -129,4 +129,28 @@ describe('a failed cancel puts back only what it changed', () => {
     outer.cancel();
     expect(cells).toEqual({ x: 0, y: 0 });
   });
+
+  it('keeps an undo and the redo after it in the log when a write came between the entry and the undo', () => {
+    stuck = true;
+    const cells: Cells = { x: 2, y: 0 };
+    const h = createHistory(cells);
+    const outer = h.beginJournal({ label: 'outer' });
+    outer.applyOps([stuckOp], 'stuck');
+    const child = outer.beginJournal({ label: 'child' });
+    child.applyOps([set('x', 2, 1)], 'x1');
+    child.suspend();
+    outer.applyOps([set('x', 1, 0)], 'x0');
+    outer.resumeJournal(child);
+    child.cancel();
+    expect(cells.x).toBe(2);
+    // The undo finds 2, not the 0 its entry wrote, so the redo does not put back what it replaced.
+    outer.undo();
+    outer.redo();
+    expect(cells.x).toBe(0);
+    expect(() => outer.cancel()).toThrow(/cannot undo/);
+    expect(cells.x).toBe(0);
+    stuck = false;
+    outer.cancel();
+    expect(cells.x).toBe(2);
+  });
 });
