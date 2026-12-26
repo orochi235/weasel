@@ -34,20 +34,29 @@ export function BoxInsert({ scene }: PresetComponentProps) {
       const { label: text, style } = extras as { label?: unknown; style?: InsertStyle };
       const id = scene.mintId();
       const { x, y, width, height } = bounds;
-      // Where a new node lands: the group the canvas has entered, read at the commit, unless it refuses the box, and
-      // otherwise the page under the point the drag began at. `local` makes a world pose one in that parent's frame.
-      // Off every page and in no group, it lands at the top of the tree, and the pose stays as it is.
+      // A drag that spans no area makes nothing to draw, as the kit's dep declines one. A box placed with no gesture
+      // (no ends) is its caller's to size.
+      if (ends && (width === 0 || height === 0)) return null;
+      // Where a new node lands: the container a replay pinned (`ends.parent`), which refuses the box when it is gone
+      // or no longer admits it; else the group the canvas has entered, read at the commit, unless it refuses the box;
+      // else the page under the point the drag began at. `local` makes a world pose one in that parent's frame. Off
+      // every page and in no group, it lands at the top of the tree, and the pose stays as it is.
       const site = insertSite(scene, {
         at: ends?.site ?? ends?.start ?? { x, y },
         into: deps.get('insertInto')?.get(), canDropInto: deps.get('canDropInto'),
+        ...(ends?.parent !== undefined ? { parent: ends.parent } : {}),
       });
+      if (site.refused) return null;
       // --8<-- [start:new-box-data]
       // Painted in the colors the insert carries, as a stencil's does, and otherwise in the preferences' colors, read
-      // as the box is made. Drawn or dropped, it is a participant, with the package's four ports.
+      // as the box is made. A color the insert sets to `null` is None, and paints nothing. Drawn or dropped, it is a
+      // participant, with the package's four ports.
+      const fill = style?.fill === undefined ? { color: prefs.get('newBox.fill') } : style.fill;
+      const stroke = style?.stroke === undefined ? { color: prefs.get('newBox.stroke') } : style.stroke;
       const box: BoxData = {
         role: 'box',
-        fill: { paint: style?.fill ?? { color: prefs.get('newBox.fill') } },
-        stroke: { paint: style?.stroke ?? { color: prefs.get('newBox.stroke') }, width: style?.strokeWidth ?? 2 },
+        fill: fill === null ? {} : { paint: fill },
+        stroke: { ...(stroke === null ? {} : { paint: stroke }), width: style?.strokeWidth ?? 2 },
         diagram: {},
       };
       // --8<-- [end:new-box-data]
