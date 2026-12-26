@@ -98,11 +98,41 @@ export function markerHeads(
   spaces: StrokeSpaces = {},
   metric = spaces.ribbon?.metric,
 ): MarkerHead[] {
+  return headsOn(path, stroke, strokeWidth, flattenTolerance, spaces, metric, authoredSources(path));
+}
+
+/**
+ * {@link markerHeads} on a path already cut from an authored one, whose anchors `sources` numbers by the authored
+ * anchors, so a mid head still goes on each authored vertex once. Null or absent `sources` reads `path` as authored.
+ */
+export function markerHeadsNumbered(
+  path: Path,
+  stroke: Stroke,
+  strokeWidth: number,
+  flattenTolerance: number | undefined,
+  spaces: StrokeSpaces,
+  sources?: Uint32Array | null,
+): MarkerHead[] {
+  return headsOn(path, stroke, strokeWidth, flattenTolerance, spaces, spaces.ribbon?.metric, sources ?? authoredSources(path));
+}
+
+/** The authored anchor each anchor of `path` with its corners cut comes from; null where the cuts add none. */
+const authoredSources = (path: Path): Uint32Array | null =>
+  path.kind === 'polygon' ? resolveCornersWithSources(path).anchorSources : null;
+
+function headsOn(
+  path: Path,
+  stroke: Stroke,
+  strokeWidth: number,
+  flattenTolerance: number | undefined,
+  spaces: StrokeSpaces,
+  metric: StrokeMetric | undefined,
+  sources: Uint32Array | null,
+): MarkerHead[] {
   const origin = path.kind === 'polygon' ? path.origin : undefined;
   const resolved = withResolvedWidth(stroke, strokeWidth);
-  return markerPlacements(
-    path, stroke, strokeWidth, flattenTolerance, spaces, markerPolylines(path, stroke, strokeWidth, flattenTolerance, metric),
-  ).map((at) => {
+  const polylines = markerPolylines(path, stroke, strokeWidth, flattenTolerance, metric);
+  return placementsOn(path, stroke, strokeWidth, spaces, polylines, sources).map((at) => {
     const head = placed(markerShape(at.entry, at.size, resolved, flattenTolerance), at, origin);
     const { entry, size, space } = at;
     return space ? { entry, size, path: head, space } : { entry, size, path: head };
@@ -128,6 +158,18 @@ export function markerPlacements(
   spaces: StrokeSpaces = {},
   polylines: readonly Polyline[] = markerPolylines(path, stroke, strokeWidth, flattenTolerance, spaces.ribbon?.metric),
 ): MarkerPlacement[] {
+  return placementsOn(path, stroke, strokeWidth, spaces, polylines, authoredSources(path));
+}
+
+/** {@link markerPlacements} on `polylines`, whose anchors `sources` maps to the authored ones a mid head goes on. */
+function placementsOn(
+  path: Path,
+  stroke: Stroke,
+  strokeWidth: number,
+  spaces: StrokeSpaces,
+  polylines: readonly Polyline[],
+  sources: Uint32Array | null,
+): MarkerPlacement[] {
   const refs = { start: stroke.markerStart, mid: stroke.markerMid, end: stroke.markerEnd };
   if (refs.start === undefined && refs.mid === undefined && refs.end === undefined) return [];
 
@@ -145,7 +187,6 @@ export function markerPlacements(
   const cuts = insets.start > 0 || insets.end > 0;
   const ribbon = spaces.ribbon?.metric ?? null;
   // The polylines number the path with its corners cut; a mid head goes on each authored vertex once.
-  const sources = path.kind === 'polygon' ? resolveCornersWithSources(path).anchorSources : null;
   const out: MarkerPlacement[] = [];
   for (const { polyline: pl, fromClosed } of headRuns(path, stroke, polylines)) {
     // Both ends are cut together, each inset in its head's own space, as the ribbon cuts them (`strokeToPath`).

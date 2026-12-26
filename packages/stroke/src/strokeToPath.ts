@@ -8,18 +8,19 @@
  */
 import type { MarkerPaint, Stroke } from '@weasel-js/paint';
 import {
-  DEFAULT_FLATTEN_TOLERANCE, PATH_L, PATH_M, PATH_Z, fillsOpenSubpaths, invert, transformPath, type Affine, type Path,
-  type PolygonPath,
+  DEFAULT_FLATTEN_TOLERANCE, PATH_L, PATH_M, PATH_Z, fillsOpenSubpaths, hasCorners, invert, lengthTable, pathLengthTable,
+  transformPath, type Affine, type Path, type PolygonPath,
 } from '@weasel-js/geom';
 import { pathIntersect, pathSubtract, pathUnion, ringsToPath } from '@weasel-js/geom/booleans';
 import { extractPolylines } from '@weasel-js/geom/tessellate';
 import { strokeInsets } from './markerInset';
 import { strokeAtScale } from './strokeAtScale';
 import { alignedRibbonStroke } from './alignedRibbonStroke';
-import { ribbonAligns, strokeOutlineRings, widthHasInk } from './tessellate/stroke';
+import { cornerResolved, ribbonAligns, strokeOutlineRings, widthHasInk } from './tessellate/stroke';
 import type { StrokeMetric, StrokeSpaces } from './tessellate/metric';
 import { headInset } from './tessellate/insets';
-import { markerHeads } from './markerHeads';
+import { markerHeadsNumbered } from './markerHeads';
+import { resolveTrim } from './trim/resolveTrim';
 
 /** Options for {@link strokeToPath}. */
 export interface StrokeToPathOptions {
@@ -74,13 +75,59 @@ export function strokeToPath(path: Path, stroke: Stroke, opts: StrokeToPathOptio
   if (!back) return EMPTY;
   // The outline is built in the frame, where a path unit is as short as the frame's longest stretch allows.
   const flattenTolerance = (opts.flattenTolerance ?? DEFAULT_FLATTEN_TOLERANCE) / longestStretch(frame);
-  return transformPath(outlineOf(transformPath(path, back), stroke, { ...drawn, flattenTolerance }), frame) as PolygonPath;
+  const into = intoFrame(path, stroke, back);
+  const outline = outlineOf(into.path, into.stroke, { ...drawn, flattenTolerance }, into.sources);
+  return transformPath(outline, frame) as PolygonPath;
 }
 
 /** How far `m` stretches a unit length in the direction it stretches most: its largest singular value. */
 function longestStretch(m: Affine): number {
   const [a, b, c, d] = m;
   return Math.hypot((a + d) / 2, (b - c) / 2) + Math.hypot((a - d) / 2, (b + c) / 2);
+}
+
+/** Below this share of the larger column, a term of a map is rounding: as `transformPath` reads it. */
+const MAP_EPSILON = 1e-9;
+
+/** Whether `m` scales every direction alike, so it keeps a circular corner circular. */
+function conformal(m: Affine): boolean {
+  const [a, b, c, d] = m;
+  const p = a * a + b * b, q = c * c + d * d;
+  const tolerance = MAP_EPSILON * Math.max(p, q);
+  return Math.abs(a * c + b * d) <= tolerance && Math.abs(p - q) <= tolerance;
+}
+
+/**
+ * `path` carried into the frame by `back`, with everything `stroke` reads per authored anchor still on the anchor
+ * it was given for: the drawn stroke resolves corners and numbers anchors in the frame the path is authored in.
+ * A rect under an axis-aligned map stays a rect, its extent signed, so a mirror keeps its first corner first. A
+ * polygon's live corners under a map that stretches one way more than another are cut first, since the map makes
+ * ellipses of them, and the widths and trim follow the cut; `sources` numbers the cut path's anchors by the
+ * authored ones, for the heads that go on each authored vertex.
+ */
+function intoFrame(path: Path, stroke: Stroke, back: Affine): { path: Path; stroke: Stroke; sources: Uint32Array | null } {
+  const [a, b, c, d, e, f] = back;
+  if (path.kind === 'rect') {
+    const w = a * path.width, h = d * path.height;
+    const level = Math.abs(c * path.height) <= MAP_EPSILON * Math.abs(w) && Math.abs(b * path.width) <= MAP_EPSILON * Math.abs(h);
+    if (!level) return { path: transformPath(path, back), stroke, sources: null };
+    const x = a * path.x + c * path.y + e, y = b * path.x + d * path.y + f;
+    return { path: { kind: 'rect', x, y, width: w, height: h }, stroke, sources: null };
+  }
+  if (!hasCorners(path) || conformal(back)) return { path: transformPath(path, back), stroke, sources: null };
+  const cut = cornerResolved(path, stroke.vertexWidths);
+  const mapped = transformPath(cut.path, back);
+  const { vertexWidths: _widths, trim: _trim, ...rest } = stroke;
+  const widths = cut.vertexWidths ? { vertexWidths: cut.vertexWidths } : {};
+  return { path: mapped, stroke: { ...rest, ...widths, ...trimByLength(stroke, mapped, cut.sources) }, sources: cut.sources };
+}
+
+/** `stroke`'s trim on `cut`, whose anchors `sources` numbers by the authored ones, as the lengths it draws between:
+ *  a trim placed by anchor reads the authored numbering, which `cut` no longer has. */
+function trimByLength(stroke: Stroke, cut: Path, sources: Uint32Array | null): Pick<Stroke, 'trim'> {
+  if (stroke.trim === undefined) return {};
+  const span = resolveTrim(lengthTable(pathLengthTable(cut).runs, 2, sources), stroke.trim);
+  return { trim: span ? { start: { length: span.from }, end: { length: span.to } } : { start: 1, end: 0 } };
 }
 
 /**
@@ -111,11 +158,11 @@ function asFilled(path: Path, tolerance: number | undefined): PolygonPath {
   };
 }
 
-function outlineOf(path: Path, stroke: Stroke, opts: StrokeToPathOptions): PolygonPath {
+function outlineOf(path: Path, stroke: Stroke, opts: StrokeToPathOptions, sources?: Uint32Array | null): PolygonPath {
   // The ribbon, the heads and the booleans all work in the path's own offsets.
   if (path.kind === 'polygon' && path.origin) {
     const { origin, ...offsets } = path;
-    const out = outlineOf(offsets, stroke, opts);
+    const out = outlineOf(offsets, stroke, opts, sources);
     if (out.coords.length === 0) return out;
     // The outline may come back measured from an origin of its own, among the offsets.
     const own = out.origin;
@@ -147,7 +194,7 @@ function outlineOf(path: Path, stroke: Stroke, opts: StrokeToPathOptions): Polyg
 
   const heads: PolygonPath[] = [];
   const holds = (paint: MarkerPaint) => (opts.markers === 'line' ? paint === 'line' : paint !== 'none');
-  for (const { entry, path: head, size, space } of markerHeads(path, sized, width, tolerance, spaces, metric)) {
+  for (const { entry, path: head, size, space } of markerHeadsNumbered(path, sized, width, tolerance, spaces, sources)) {
     if (holds(entry.fill ?? 'line')) heads.push(asFilled(head, tolerance));
     if (entry.outline && holds(entry.outline.paint ?? 'line')) {
       // A head's outline is as wide as the head is sized, so it is built in the head's space.
