@@ -67,7 +67,7 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
     this.ndcGroup = device.createBindGroup({
       layout: this.ndcLayout, entries: [{ binding: 0, resource: { buffer: this.ringBuffer, size: 16 } }],
     });
-    this.defaultAttribute = device.createBuffer({ size: 16, usage: BufferUsage.VERTEX | BufferUsage.COPY_DST });
+    this.defaultAttribute = device.createBuffer({ size: DEFAULT_ATTRIBUTE.byteLength, usage: BufferUsage.VERTEX | BufferUsage.COPY_DST });
     device.queue.writeBuffer(this.defaultAttribute, 0, DEFAULT_ATTRIBUTE);
     this.dummyTexture = res.createTexture(this.frame, 'rgba8', { min: 'nearest', mag: 'nearest', wrapS: 'clamp', wrapT: 'clamp' },
       { width: 1, height: 1, data: new Uint8Array(4) });

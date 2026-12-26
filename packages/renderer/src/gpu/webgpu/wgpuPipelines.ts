@@ -6,6 +6,7 @@ import type { GpuDrawState, GpuStencilState } from '../types';
 import { ColorWrite } from './flags';
 import type { WgpuGeometry } from './wgpuResources';
 import type { WgpuProgram } from './wgpuProgram';
+import type { WgslScalar } from './wgslReflect';
 import { DEPTH_STENCIL, type PassAttachments } from './wgpuTargets';
 
 const FACTORS: Readonly<Record<BlendFactor, GPUBlendFactor>> = {
@@ -18,8 +19,15 @@ const STENCIL_OPS: Readonly<Record<GpuStencilState['pass'], GPUStencilOperation>
 };
 
 /** Where a program reads an attribute no buffer of the geometry holds, the
- *  constant (0, 0, 0, 1), as GL reads a disabled attribute. */
-export const DEFAULT_ATTRIBUTE = new Float32Array([0, 0, 0, 1]);
+ *  constant (0, 0, 0, 1) in the type the program declares it, as GL reads a disabled attribute: as floats, whose 1 is
+ *  these bits, then as integers, signed and unsigned alike. */
+export const DEFAULT_ATTRIBUTE = new Uint32Array([0, 0, 0, 0x3F800000, 0, 0, 0, 1]);
+
+/** How a missing attribute of each scalar reads `DEFAULT_ATTRIBUTE`: WebGPU refuses a pipeline whose vertex format
+ *  and shader input differ in base type. */
+const DEFAULT_FORMATS: Readonly<Record<WgslScalar, { format: GPUVertexFormat; offset: number }>> = {
+  f32: { format: 'float32x4', offset: 0 }, i32: { format: 'sint32x4', offset: 16 }, u32: { format: 'uint32x4', offset: 16 },
+};
 
 function blendOf(blend: BlendFactors | null): GPUBlendState | undefined {
   if (!blend) return undefined;
@@ -74,9 +82,9 @@ function slotFor(pipeline: GPURenderPipeline, geometry: PipelineGeometry, target
   };
 }
 
-/** The locations `program` reads that `geometry` does not feed. */
-function missingInputs(program: WgpuProgram, geometry: PipelineGeometry): number[] {
-  return program.entries.inputs.filter((l) => !geometry.locations.has(l));
+/** The locations `program` reads that `geometry` does not feed, each with the scalar it is read as. */
+function missingInputs(program: WgpuProgram, geometry: PipelineGeometry): [location: number, scalar: WgslScalar][] {
+  return [...program.entries.inputs].filter(([location]) => !geometry.locations.has(location));
 }
 
 /** The vertex buffers a draw binds after the geometry's own: one holding
@@ -110,7 +118,7 @@ export function ensurePipeline(
   if (missing.length > 0) {
     buffers.push({
       arrayStride: 0, stepMode: 'instance',
-      attributes: missing.map((shaderLocation) => ({ shaderLocation, offset: 0, format: 'float32x4' as const })),
+      attributes: missing.map(([shaderLocation, scalar]) => ({ shaderLocation, ...DEFAULT_FORMATS[scalar] })),
     });
   }
   const writes = drawWrites(program, state);
