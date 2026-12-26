@@ -17,8 +17,9 @@ const offset = (from: InsertPoint, to: InsertPoint): InsertPoint => ({ x: to.x -
  * the line kind's Shift step as its input subspace, about the snapped
  * start), then each behavior's `onMove`, each seeing the points the one
  * before it returned. A point a snap target holds is not moved by a
- * behavior. The end the behaviors are handed goes with the start they are
- * handed; one none of them claims is snapped again about the start they left.
+ * behavior. When a behavior moves the start, an end no behavior has claimed
+ * and no target holds is snapped again about the new start before the next
+ * behavior is asked, so each is handed a shape that can appear.
  */
 function shapeEndpoints(
   session: Pick<InsertSession, 'opts' | 'snap' | 'behaviors' | 'gestureCtx' | 'place' | 'scene' | 'dep' | 'descriptor' | 'plane'>,
@@ -57,16 +58,17 @@ function shapeEndpoints(
       const { bounds } = landedBounds(session, shape);
       const r = b.onMove?.(gctx, { start, current, bounds, pose: bounds });
       if (!r) continue;
-      if (r.start && !startHeld) start = r.start;
+      if (r.start && !startHeld && !samePoint(r.start, start)) {
+        start = r.start;
+        // The end the snap placed turns about the start as it now stands; one a target holds stays put.
+        if (!shapedEnd && !end.held) current = turned = samePoint(start, origin) ? end.point : endAbout(start).point;
+      }
       if (r.current && !end.held) {
         current = r.current;
         shapedEnd = true;
-        gctx.current = current;
       }
+      gctx.current = current;
     }
-    // The end the snap placed turns about the start as drawn, the behaviors' included.
-    if (!shapedEnd && !samePoint(start, origin)) current = turned = endAbout(start).point;
-    gctx.current = current;
   }
   return {
     shaped: { start, current },

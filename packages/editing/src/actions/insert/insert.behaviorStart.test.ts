@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { InvocationCtx } from '@weasel-js/routing';
-import type { InsertBehavior, InsertDep, InsertExtras, InsertLive, InsertPoint } from '@weasel-js/core/engine';
+import type { InsertBehavior, InsertDep, InsertExtras, InsertLive, InsertPoint, SnapDep } from '@weasel-js/core/engine';
 import { insertPreviewExtent, type InsertPreviewLike } from '@weasel-js/core/engine';
 import type { NodeId } from '@weasel-js/core';
 import type { InsertLiveGesture } from './live';
@@ -149,5 +149,50 @@ describe('insert: a behavior whose onStart throws', () => {
     const invoker = insertAction.invoker;
     expect(() => invoker.start(s.ctx(0, 0), { params: { kind: 'rect' }, behaviors: [first, second] })).toThrow('boom');
     expect(calls).toEqual(['start', 'cancel', 'settled false']);
+  });
+});
+
+describe('insert: an end snapped again about a start a behavior moved', () => {
+  it('is handed to the next behavior turned about the new start', () => {
+    const s = scope();
+    const lifts: InsertBehavior<unknown> = { onMove: (_g, p) => ({ start: { x: p.start.x, y: 10 } }) };
+    const seen: Array<{ start: InsertPoint; current: InsertPoint }> = [];
+    const watch: InsertBehavior<unknown> = { onMove: (_g, p) => { seen.push({ start: p.start, current: p.current }); return undefined; } };
+    if (insertAction.invoker?.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
+    const h = insertAction.invoker.start(s.ctx(0, 0), { params: { kind: 'line' }, behaviors: [lifts, watch] });
+    h.onMove?.(s.ctx(100, 3, true));
+    h.onEnd?.(s.ctx(100, 3, true), 'commit');
+    const handed = seen.at(-1)!;
+    expect(handed.start).toEqual({ x: 0, y: 10 });
+    // The end the watcher saw is the one committed: horizontal through the moved start.
+    expect(handed.current.y).toBeCloseTo(10, 9);
+    const { b } = s.committed[0]!.extras as unknown as { b: InsertPoint };
+    expect(b.x).toBeCloseTo(handed.current.x, 9);
+    expect(b.y).toBeCloseTo(handed.current.y, 9);
+  });
+
+  it('leaves an end a target holds where the target put it', () => {
+    const committed: Array<{ extras: InsertExtras }> = [];
+    const insert: InsertDep = { commit: (_b, extras) => { committed.push({ extras }); return 'n' as NodeId; } };
+    // A target at x = 100, met on the horizontal through the point the end turns about.
+    const snap: SnapDep = {
+      begin: (req) => ({
+        at: (p) => (p.x > 95 && req.origin ? { point: { x: 100, y: req.origin.y }, held: true, marks: [] } : { point: p, held: false, marks: [] }),
+        angle: (theta) => ({ theta, marks: [] }),
+        end: () => {},
+      }),
+    };
+    const ctx = (x: number, y: number): InvocationCtx => ({
+      world: { x, y }, screen: { x, y }, modifiers: { alt: false, ctrl: false, meta: false, shift: true },
+      deps: { insert, insertLive: { gesture: null }, snap },
+    });
+    const lifts: InsertBehavior<unknown> = { onMove: (_g, p) => ({ start: { x: p.start.x, y: 10 } }) };
+    if (insertAction.invoker?.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
+    const h = insertAction.invoker.start(ctx(0, 0), { params: { kind: 'line' }, behaviors: [lifts] });
+    h.onMove?.(ctx(98, 1));
+    h.onEnd?.(ctx(98, 1), 'commit');
+    const { a, b } = committed[0]!.extras as unknown as { a: InsertPoint; b: InsertPoint };
+    expect(a).toEqual({ x: 0, y: 10 });
+    expect(b).toEqual({ x: 100, y: 0 });
   });
 });
