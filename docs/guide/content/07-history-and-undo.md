@@ -66,7 +66,10 @@ did. Three members read and move along the entries:
 
 So the list is the entries with one row added in front for the state before them all, and row `i` jumps to
 index `i`. The kit's `HistoryList` draws that: it takes the rows, the index of the current one, and a function to
-call when a row is picked. It marks the current row and dims the rows past it, which are the redo stack:
+call when a row is picked. It marks the current row and dims the rows past it, which are the redo stack. The panel
+reads its rows from the scene, so it subscribes to the scene itself, through React's `useSyncExternalStore` with
+`scene.subscribe` and `scene.getVersion`: it renders again after every change, whether or not the component that
+mounts it does.
 
 ```tsx
 --8<-- "stoat/src/steps/07-history/HistoryPanel.tsx"
@@ -175,8 +178,7 @@ next recorded edit starts from wherever untracked writes left the scene, and und
 
 ## Observing history
 
-`useScene` re-renders Stoat after every change, so the list always shows the current entries. A subscriber hears
-that the scene changed, though, not what happened to the history: an undo and a new edit arrive as the same
+The panel's subscription keeps the list current. A subscriber hears that the scene changed, though, not what happened to the history: an undo and a new edit arrive as the same
 notice. `history.observe(listener)` says what. Its listener is called with a `HistoryStep` after each change to
 the stacks:
 
@@ -189,8 +191,9 @@ the stacks:
 
 Each step also names the entries it involved, with their labels and the ops it applied for each. `HistoryPanel`
 keeps the latest step's kind and labels under the list: let go of a drag of the slider and it reads
-`push: Color`; undo and it reads `undo: Color`. `observe` returns the function that
-stops listening, which the effect hands back to React as its cleanup. The ops a step applied are what a sync layer
+`push: Color`; undo and it reads `undo: Color`. It keeps that report beside the scene that made it, so a panel
+handed another scene reads `none` until the new one reports. `observe` returns the function that stops listening,
+which the effect hands back to React as its cleanup. The ops a step applied are what a sync layer
 forwards to another copy of the scene;
 [History on a scene](reference/03-the-scene/13-history-on-a-scene.md#replaying-another-scenes-edits) covers that.
 
