@@ -74,6 +74,13 @@ export function noiseSamples(color: NoiseColor, length: number): Float32Array {
   return out;
 }
 
+/** The sample of a `length`-sample noise loop a voice starts on, for a `seed` from the engine's `random`. A
+ *  whole sample, since between two, white noise is their average and quieter for it; 0 for a seed that is not
+ *  finite. The node and worklet paths both start here, so one seed gives both renderers the same hit. */
+export function noiseStartSample(seed: number, length: number): number {
+  return Number.isFinite(seed) ? Math.min(length - 1, Math.max(0, Math.floor(seed * length))) : 0;
+}
+
 /** One looping noise buffer per color per context, made on first use. */
 export function noiseBuffer(ctx: BaseAudioContext, color: NoiseColor): AudioBuffer {
   const byColor = noiseIn(ctx);

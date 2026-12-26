@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createAudioEngine } from './createAudioEngine';
 import { createPatternPlayer } from './patternPlayer';
-import { noiseSamples } from './synthVoice';
+import { noiseSamples, noiseStartSample } from './synthVoice';
 import {
   createFakeAudioContext,
   type FakeAudioContext, type FakeBiquad, type FakeGain, type FakeNode, type FakePanner,
@@ -41,6 +41,44 @@ describe('engine.playNoise', () => {
     const env = source.connectedTo[0] as FakeGain;
     expect(env.kind).toBe('gain');
     expect((env.connectedTo[0] as FakePanner).kind).toBe('panner');
+  });
+
+  it('starts on a whole sample, the one the worklet kernel starts on for the same seed', async () => {
+    const { ctx, engine, tick } = await harness(createFakeAudioContext(), () => 0.123456);
+    engine.playNoise({ noise: 'white' });
+    tick();
+    const [source] = ctx._sources;
+    expect(source.offsets[0] * ctx.sampleRate).toBeCloseTo(11851, 6);
+    expect(noiseStartSample(0.123456, 96000)).toBe(11851);
+  });
+
+  it('drops the voice as disposed when the random callback disposes the engine, and starts no source', async () => {
+    const ctx = createFakeAudioContext();
+    let engine: Awaited<ReturnType<typeof harness>>['engine'] | null = null;
+    const h = await harness(ctx, () => { engine?.dispose(); return 0.5; });
+    engine = h.engine;
+    const onDrop = vi.fn();
+    const onDone = vi.fn();
+    h.engine.playNoise({ noise: 'white', onDrop, onDone });
+    h.tick();
+    await Promise.resolve();
+    expect(onDrop.mock.calls).toEqual([['disposed']]);
+    expect(onDone).not.toHaveBeenCalled();
+    expect(ctx._sources).toHaveLength(0);
+  });
+
+  it('makes a cold buffer before it reads the clock, so the time spent is not taken from the attack', async () => {
+    const ctx = createFakeAudioContext();
+    const make = ctx.createBuffer.bind(ctx);
+    ctx.createBuffer = (channels, length, rate) => {
+      ctx.currentTime += 0.05;
+      return make(channels, length, rate);
+    };
+    const { engine, tick } = await harness(ctx);
+    engine.playNoise({ noise: 'pink', duration: 20 });
+    tick();
+    const [source] = ctx._sources;
+    expect(source.started[0]).toBeCloseTo(0.05, 9);
   });
 
   it('makes one buffer per color per context, shared across voices and engines', async () => {
