@@ -395,12 +395,15 @@ describe('remapConstraints through an edit that copies an anchor', () => {
       close(set);
     })!;
     expect(remapConstraints(constraints, before, edit.path, edit.origins).constraints).toEqual([]);
-    // The same split and join on the subpath reversed first goes the same way.
+    // The same split and join on the subpath reversed first goes the same way. Read from the result alone the
+    // closing edge runs as the cubic did, so the reversal is marked where the origins are made, as a command
+    // that reverses does (path-tools' turnedOrigins): the cubic's four points are the first four.
     const turned = editAnchorSetTracked(before, (set) => {
       reverseSubpaths(set, [0]);
       insertAnchorOnSegment(set, { sub: 0, segIdx: 0, t: 0.5 });
       close(set);
     })!;
-    expect(remapConstraints(constraints, before, turned.path, turned.origins).constraints).toEqual([]);
+    const marked = turned.origins.map((o) => (o && o.a < 4 ? { ...o, reversed: true as const } : o));
+    expect(remapConstraints(constraints, before, turned.path, marked).constraints).toEqual([]);
   });
 });
