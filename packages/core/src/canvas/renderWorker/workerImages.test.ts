@@ -214,6 +214,14 @@ describe('loadFromPage', () => {
     expect(imageLoader()).toBe(own);
   });
 
+  it('closes the bitmap of an answer nothing waits for', () => {
+    const page = loadFromPage(() => {});
+    const bitmap = { width: 1, height: 1, close: vi.fn() } as unknown as ImageBitmap;
+    page.answer({ type: 'image', id: 99, src: 'nobody.svg', bitmap });
+    expect(bitmap.close).toHaveBeenCalledTimes(1);
+    page.dispose();
+  });
+
   it('keeps a loader the worker set after its pages', () => {
     const page = loadFromPage(() => {});
     const own = vi.fn<ImageLoader>();

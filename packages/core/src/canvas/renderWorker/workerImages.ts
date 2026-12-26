@@ -68,7 +68,8 @@ export function loadFromPage(ask: (request: Extract<FromWorker, { type: 'image' 
   return {
     answer(answer) {
       const waiter = waiting.get(answer.id);
-      if (!waiter) return;
+      // An answer nothing waits for (it came after the page closed) still holds a bitmap: close it.
+      if (!waiter) return answer.bitmap?.close();
       waiting.delete(answer.id);
       if (answer.bitmap) waiter.resolve(answer.bitmap);
       else waiter.reject(new Error(answer.error ?? `weasel render worker: the page could not load ${answer.src}`));

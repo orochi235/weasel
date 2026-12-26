@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { WeaselRenderer, type ShaderProgramHandle } from '@weasel-js/renderer';
+import { imageLoader, WeaselRenderer, type ShaderProgramHandle } from '@weasel-js/renderer';
 import { createGLRecorder } from '@weasel-js/renderer/testing/glRecorder';
 import { createScene } from '../../core/scene/scene';
 import { asNodeId, type RectPose, type Scene } from '../../core/scene/types';
@@ -426,5 +426,40 @@ describe('hostSceneRender', () => {
     expect(out.filter((m) => m.type === 'drawn').at(-1)).not.toHaveProperty('painted');
     frame();
     expect(out.filter((m) => m.type === 'drawn').at(-1)).toMatchObject({ painted: true });
+  });
+
+  it('closes the bitmap of an image answer that comes after the stop, holding nothing of the host', () => {
+    for (const removable of [true, false]) {
+      const listeners: ((e: MessageEvent) => void)[] = [];
+      const port: RenderPort = {
+        postMessage: () => {},
+        addEventListener: (type, fn) => { if (type === 'message') listeners.push(fn); },
+        ...(removable ? { removeEventListener: (_type, fn) => { listeners.splice(listeners.indexOf(fn), 1); } } : {}),
+      };
+      hostSceneRender(port)();
+      const bitmap = { close: vi.fn() } as unknown as ImageBitmap;
+      for (const fn of [...listeners]) fn({ data: { type: 'image', id: 1, src: 'late.svg', bitmap } } as MessageEvent);
+      expect(bitmap.close).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it('stops when the page closes its port, and a load it owed moves on to the next page', async () => {
+    const open = () => {
+      const channel = new MessageChannel();
+      const asked: unknown[] = [];
+      channel.port2.onmessage = (e) => { if ((e.data as FromWorker).type === 'image') asked.push(e.data); };
+      const stop = hostSceneRender(channel.port1 as unknown as RenderPort);
+      return { channel, asked, stop };
+    };
+    const first = open();
+    const second = open();
+    const load = imageLoader()('owed.svg', undefined).catch(() => null);
+    await vi.waitFor(() => expect(first.asked).toHaveLength(1));
+    first.channel.port2.close();
+    await vi.waitFor(() => expect(second.asked).toHaveLength(1));
+    second.stop();
+    expect(await load).toBeNull();
+    second.channel.port1.close();
+    second.channel.port2.close();
   });
 });

@@ -55,9 +55,13 @@ export interface SceneRenderServeOptions {
  *  `MessagePort`. What crosses it is the page's and the host's private business. */
 export interface RenderPort {
   postMessage(message: unknown, transfer?: Transferable[]): void;
-  addEventListener(type: 'message', listener: (event: MessageEvent) => void): void;
-  /** Without it, a stopped host still hears the port, and ignores what it hears. */
-  removeEventListener?(type: 'message', listener: (event: MessageEvent) => void): void;
+  /** `close` is a `MessagePort`'s, fired when the page closes its end: the host stops as its returned function would
+   *  stop it. A listener is called only for an event whose `type` is the one it was added for, so a port that hands
+   *  every listener every message still works. */
+  addEventListener(type: 'message' | 'close', listener: (event: MessageEvent) => void): void;
+  /** Without it, a stopped host's listeners stay on the port, holding nothing of the host: they close the bitmap of
+   *  an image answer that comes late and ignore the rest. */
+  removeEventListener?(type: 'message' | 'close', listener: (event: MessageEvent) => void): void;
   /** Begins delivery: a `MessagePort` listened to with `addEventListener` delivers nothing until it
    *  is called. The host calls it once its listener is attached. */
   start?(): void;
@@ -141,9 +145,33 @@ function takeInputs(
   return { errors, sceneRefused };
 }
 
+/** A stopped host's answer to a message: the bitmap of an image answer that came after the stop has no owner, so it
+ *  is closed. Module-level, so it holds nothing of any host. */
+const closeLateImage = (event: MessageEvent): void => {
+  const msg = event.data as ToWorker | undefined;
+  if (msg?.type === 'image') msg.bitmap?.close();
+};
+
+/** What the port's listeners reach a host through: emptied when it stops, so a listener left on the port holds none
+ *  of it. */
+interface HostCell { host: { receive: (event: MessageEvent) => void; stop: () => void } | null }
+
+function portListeners(cell: HostCell) {
+  return {
+    message: (event: MessageEvent): void => {
+      if (cell.host) cell.host.receive(event);
+      else closeLateImage(event);
+    },
+    close: (event: MessageEvent): void => {
+      if (event.type === 'close') cell.host?.stop();
+    },
+  };
+}
+
 /** Paint the scene over `port`. {@link serveSceneRender} is this over the worker's own scope.
  *  Several hosts can share a worker, one per port; the function returned stops this one, and
- *  lets go of its renderer. */
+ *  lets go of its renderer. A `MessagePort` whose page closes its end stops the host too, where
+ *  the browser fires `close`; elsewhere the function returned is the way to stop it. */
 export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptions = {}): () => void {
   const drawOne = (options.drawOne ?? defaultDrawOne) as SceneViewDrawOne<unknown, string, unknown>;
   const paintBounds = (options.paintBounds ?? paintBoundsFor(drawOne)) as PaintBoundsFn<AnyNode, unknown> | undefined;
@@ -248,7 +276,7 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
     }
   };
 
-  const listener = (event: MessageEvent): void => {
+  const listen = (event: MessageEvent): void => {
     if (disposed) return;
     const msg = event.data as ToWorker;
     try {
@@ -259,12 +287,17 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
       report(e);
     }
   };
-  port.addEventListener('message', listener);
-  port.start?.();
-  return () => {
+  const cell: HostCell = { host: null };
+  const listeners = portListeners(cell);
+  const stop = (): void => {
     if (disposed) return;
     disposed = true;
-    port.removeEventListener?.('message', listener);
+    cell.host = null;
+    if (port.removeEventListener) {
+      port.removeEventListener('close', listeners.close);
+      port.removeEventListener('message', listeners.message);
+      port.addEventListener('message', closeLateImage);
+    }
     held.length = 0;
     // A program's cancel can run consumer code that throws; the rest of the teardown still runs.
     try { animations.dispose(); } catch (e) { console.error('weasel render worker: stopping its animations threw', e); }
@@ -276,6 +309,12 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
     painting?.renderer.dispose();
     painting = null;
   };
+  cell.host = { receive: listen, stop };
+  // `close` first: a port that keeps one listener whatever the type keeps the one for messages.
+  port.addEventListener('close', listeners.close);
+  port.addEventListener('message', listeners.message);
+  port.start?.();
+  return stop;
 }
 
 /** The calls of `held` to run now, taken out of it. A `play` goes after the scene changes its
