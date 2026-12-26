@@ -9323,3 +9323,6 @@ Calls the lanes made without a ruling:
   and `schedule()` drops a booking. On resume the stale floor moves before the scheduler starts, and its first pass is
   prompt (`Scheduler.start({ promptly: true })`, a zero-delay timer). State checks inside `schedule` were the
   alternative.
+- 2026-12-25 (the ruling's direction, audio.engine D51): `StreamOptions` declares `when?: undefined` and
+  `detune?: undefined`, so a wider options object stops compiling; `restream` throws a `TypeError` on a defined `when`
+  before anything launches, and hands `launch` its options without `detune`.

@@ -175,6 +175,11 @@ export interface NoiseOptions extends NoisePatch, Omit<PlayOptions, 'loop'> {
  *   voice — give music a bus of its own.
  */
 export interface StreamOptions extends Omit<PlayOptions, 'when' | 'detune'> {
+  /** Never set: see above. Declared so a wider options object carrying a `when` does not compile, and one that
+   *  reaches `stream` anyway throws a `TypeError`. */
+  when?: undefined;
+  /** Never set: see above. A `detune` that reaches `stream` anyway is ignored. */
+  detune?: undefined;
   /** Where to start, in ms into the media. Default: wherever the element is. Throws on one that
    *  is negative or not finite. */
   offset?: number;
