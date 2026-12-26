@@ -43,5 +43,7 @@ it.each([
   expect(page.getBoundingClientRect().width).toBeLessThanOrEqual(rowWidth / 2 + 1);
   expect(page.scrollWidth).toBeGreaterThan(page.clientWidth);
   expect(getComputedStyle(page).textOverflow).toBe('ellipsis');
-  expect(name.getBoundingClientRect().width).toBeGreaterThan(rowWidth / 4);
+  // A short name shows whole; a long one keeps a share of the row rather than giving it all to the page.
+  if (label === undefined) expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth);
+  else expect(name.getBoundingClientRect().width).toBeGreaterThan(rowWidth / 4);
 });
