@@ -56,15 +56,15 @@ interface Member {
 interface Binding {
   readonly binding: number;
   readonly kind: 'uniform' | 'texture' | 'sampler';
-  /** A program's trial to take over from another: see `WgpuProgram.trial`. */
+  /** A texture's variable, or the texture a sampler samples. */
+  readonly texture?: string;
+  readonly block?: BlockSlot;
+}
+
+/** A program's trial to take over from another: see `WgpuProgram.trial`. */
 export interface WgpuTrial {
   tried(): boolean;
   waits(): Promise<void>[];
-}
-
-/** A texture's variable, or the texture a sampler samples. */
-  readonly texture?: string;
-  readonly block?: BlockSlot;
 }
 
 let nextProgramId = 1;
