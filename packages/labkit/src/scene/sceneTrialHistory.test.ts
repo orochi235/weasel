@@ -358,4 +358,3 @@ describe('a journal open on the scene', () => {
     stop();
   });
 });
-

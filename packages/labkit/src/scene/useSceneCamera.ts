@@ -42,7 +42,8 @@ export function useSceneCamera(
     return {
       get,
       set: (next) => {
-        if (!options.current.fixed) api.current?.setView(zoomedTo(get(), next, limits()));
+        const now = limits();
+        if (!now.fixed) api.current?.setView(zoomedTo(get(), next, now));
       },
       hostSize: () => {
         const box = hostBox(host.current);
@@ -72,6 +73,8 @@ interface ZoomLimits {
   min: number;
   max: number;
   axis: 'both' | 'x' | 'y' | 'none';
+  /** The canvas ignores every write. */
+  fixed: boolean;
 }
 
 /** What the lab's zoom passes to a scene canvas. */
@@ -86,6 +89,7 @@ function limitsOf({ zoom, fixed }: CameraOptions): ZoomLimits {
     min: o.min ?? DEFAULT_MIN_ZOOM,
     max: o.max ?? DEFAULT_MAX_ZOOM,
     axis: zoom === false || fixed ? 'none' : (o.axis ?? 'both'),
+    fixed,
   };
 }
 

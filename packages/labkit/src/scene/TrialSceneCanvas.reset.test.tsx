@@ -77,7 +77,10 @@ let live: ReturnType<typeof create>;
 let canvas: SceneCanvasApi | null = null;
 let reopen: (opening: PathEditOpening | undefined) => void = () => {};
 
-type Camera = Pick<ComponentProps<typeof TrialSceneCanvas>, 'defaultView' | 'view' | 'onViewChange'>;
+type Camera = Pick<
+  ComponentProps<typeof TrialSceneCanvas>,
+  'defaultView' | 'view' | 'onViewChange'
+>;
 
 async function mount(host: PathEditHost, first: PathEditOpening | undefined, camera: Camera = {}) {
   function Body({ ctx }: { ctx: RenderContext<State, Record<string, never>> }) {
@@ -174,15 +177,18 @@ describe('<TrialSceneCanvas> on Reset', () => {
   it.each([
     ['no default view', undefined],
     ['a default view', { x: 10, y: 20, scale: { x: 0.5, y: 0.5 } }],
-  ] as const)('returns a camera it owns to the view it opened on, with the scene never edited (%s)', async (_, defaultView) => {
-    await mount(recordingHost().host, undefined, defaultView ? { defaultView } : {});
-    const api = () => canvas as SceneCanvasApi;
-    const opened = api().getView();
-    act(() => api().setView(MOVED));
-    expect(api().getView()).toEqual(MOVED);
-    await userEvent.click(screen.getByRole('button', { name: 'Reset trial' }));
-    expect(api().getView()).toEqual(opened);
-  });
+  ] as const)(
+    'returns a camera it owns to the view it opened on, with the scene never edited (%s)',
+    async (_, defaultView) => {
+      await mount(recordingHost().host, undefined, defaultView ? { defaultView } : {});
+      const api = () => canvas as SceneCanvasApi;
+      const opened = api().getView();
+      act(() => api().setView(MOVED));
+      expect(api().getView()).toEqual(MOVED);
+      await userEvent.click(screen.getByRole('button', { name: 'Reset trial' }));
+      expect(api().getView()).toEqual(opened);
+    },
+  );
 
   it('returns the camera on a Reset after an edit', async () => {
     await mount(recordingHost().host, undefined);

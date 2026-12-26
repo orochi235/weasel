@@ -1,8 +1,8 @@
 import { asNodeId, createScene, type Fill } from '@weasel-js/core';
 import * as presets from '@weasel-js/editing/presets';
 import type { Meta, StoryObj } from '@weasel-js/forge';
-import { solid } from '@weasel-js/paint';
 import { defineInstrument, Lab } from '@weasel-js/labkit';
+import { solid } from '@weasel-js/paint';
 import type { RenderContext } from '../instrument/types';
 import { TrialSceneCanvas } from './TrialSceneCanvas';
 import { type SceneTrialState, useTrialScene } from './useTrialScene';

@@ -42,7 +42,11 @@ function chromeOver(cameraKind: 'canvas' | null, camera?: CameraView) {
     <CameraRegistryContext.Provider value={cameras}>{children}</CameraRegistryContext.Provider>
   );
   const { result } = renderHook(() => useTrialChromeContext(props), { wrapper });
-  return { ctx: result.current, current: () => result.current, view: () => store.getState().trials[0]?.view };
+  return {
+    ctx: result.current,
+    current: () => result.current,
+    view: () => store.getState().trials[0]?.view,
+  };
 }
 
 describe("a trial chrome's zoom over an unplaced view", () => {
@@ -81,4 +85,3 @@ describe("a trial chrome's zoom on a camera that keeps its own view", () => {
     expect(current().zoom).toBe(2);
   });
 });
-

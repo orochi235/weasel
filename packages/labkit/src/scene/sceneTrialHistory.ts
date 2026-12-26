@@ -15,7 +15,10 @@ const journalStampsOf = createPart((_journal: Journal) => new Map<number, number
 
 /** Calls `each` with every journal open on `scene` as it opens, and the stop `each` returns as it closes. Returns the
  *  stop, which stops every journal still followed. */
-export function followJournals(scene: AnyScene, each: (journal: Journal) => () => void): () => void {
+export function followJournals(
+  scene: AnyScene,
+  each: (journal: Journal) => () => void,
+): () => void {
   const journals = new Map<Journal, () => void>();
   // The scene notifies as a journal opens and closes.
   const follow = (): void => {

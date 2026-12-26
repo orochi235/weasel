@@ -139,7 +139,12 @@ describe('useTrialUndo', () => {
       redo: () => true,
     };
     const add = (n: number) =>
-      scene.add({ kind: 'mark', layer: 'main', data: { n }, pose: { x: n, y: 0, width: 1, height: 1 } });
+      scene.add({
+        kind: 'mark',
+        layer: 'main',
+        data: { n },
+        pose: { x: n, y: 0, width: 1, height: 1 },
+      });
     act(() => void add(1));
     renderHook(() =>
       useTrialUndo({
@@ -200,7 +205,10 @@ describe('useTrialUndo', () => {
 
   it.each([
     ['inside the journal', (s: ReturnType<typeof sceneWithUndoneMark>) => s.add(3)],
-    ['by the journal committing its edit', (s: ReturnType<typeof sceneWithUndoneMark>) => s.journal.commit()],
+    [
+      'by the journal committing its edit',
+      (s: ReturnType<typeof sceneWithUndoneMark>) => s.journal.commit(),
+    ],
     [
       'over the suspended journal',
       (s: ReturnType<typeof sceneWithUndoneMark>) => {

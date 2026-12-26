@@ -188,7 +188,6 @@ export function useTrialChromeContext({
     trialId,
     record,
     cameraKind,
-    drawn,
     lab,
     title,
     isLastTrial,

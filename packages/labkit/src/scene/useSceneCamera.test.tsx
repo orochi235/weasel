@@ -123,7 +123,8 @@ describe("the lab's zoom on a scene canvas", () => {
       <CameraPublishContext.Provider value={publish}>{children}</CameraPublishContext.Provider>
     );
     const { rerender } = renderHook(
-      ({ axis }: { axis: 'x' | 'y' }) => useSceneCamera({ current: api }, { current: null }, { axis }),
+      ({ axis }: { axis: 'x' | 'y' }) =>
+        useSceneCamera({ current: api }, { current: null }, { axis }),
       { wrapper, initialProps: { axis: 'x' } },
     );
     const camera = published as unknown as CameraView;

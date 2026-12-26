@@ -75,7 +75,7 @@ describe('useTrialSceneReset', () => {
     expect(requireValue(saved as State['scene']).nodes).toHaveLength(1);
   });
 
-  it("selects what the factory selects on a Reset to a stored opening scene", async () => {
+  it('selects what the factory selects on a Reset to a stored opening scene', async () => {
     const opening = create();
     const a = opening.add({ kind: 'mark', layer: 'main', data: {}, pose: BOX });
     const b = opening.add({ kind: 'mark', layer: 'main', data: {}, pose: BOX });

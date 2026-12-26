@@ -26,7 +26,7 @@ function overAnOpenJournal(how: 'active' | 'suspended') {
 
 const settled = () => new Promise<void>((resolve) => queueMicrotask(resolve));
 
-describe("a saved undo arriving alone while a journal is open", () => {
+describe('a saved undo arriving alone while a journal is open', () => {
   it.each(['active', 'suspended'] as const)(
     'waits for a %s journal, then restores once it is canceled',
     async (how) => {
