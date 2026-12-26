@@ -131,7 +131,8 @@ function liftInline(tree: Element | ShadowRoot): Restore {
 /** Stands a shadow root's tree up for a hit test, as loupe.css does the document's, through a sheet it adopts meanwhile. */
 function standUp(root: ShadowRoot): Restore {
   const sheet = probeSheets(root.ownerDocument);
-  const adopted = root.adoptedStyleSheets;
+  // A copy: the property answers the live list, which the assignment below changes.
+  const adopted = root.adoptedStyleSheets ? [...root.adoptedStyleSheets] : null;
   if (sheet && adopted) root.adoptedStyleSheets = [...adopted, sheet];
   const inline = liftInline(root);
   return () => {
