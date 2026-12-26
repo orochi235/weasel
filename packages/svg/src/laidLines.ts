@@ -5,7 +5,7 @@
  * draws the lines where weasel does. A line the layout justified also gives
  * every word its own `x`, since `text-anchor` has no justify.
  */
-import type { LaidOutCell, LaidOutLineBox, TextPoseLayout } from '@weasel-js/text';
+import { separatesWords, type LaidOutCell, type LaidOutLineBox, type TextPoseLayout } from '@weasel-js/text';
 import { maxOf, minOf } from '@weasel-js/geom';
 import { LINES_ATTR, stepsOf, type LinePiece } from './tspanLines';
 import { breaksAttrs, breaksIn } from './hardBreaks';
@@ -36,11 +36,17 @@ function anchorX(cells: readonly LaidOutCell[], { anchor, rtl }: ChunkAnchor): n
   return (anchor === 'start') === !rtl ? left : right;
 }
 
-/** Where each word starts in `[start, end)` of `text`: after a run of spaces. */
+/** Where each word starts in `[start, end)` of `text`: after a run of the word separators justification widens
+ *  (`separatesWords`), so each is a chunk of its own wherever the layout spaced it. */
 function wordStarts(text: string, start: number, end: number): number[] {
   const out = [start];
-  for (let i = start + 1; i < end; i++) {
-    if (!/\s/.test(text[i]) && /\s/.test(text[i - 1])) out.push(i);
+  let after = false;
+  for (let i = start; i < end;) {
+    const cp = text.codePointAt(i)!;
+    const separates = separatesWords(cp);
+    if (after && !separates) out.push(i);
+    after = separates;
+    i += cp > 0xffff ? 2 : 1;
   }
   return out;
 }

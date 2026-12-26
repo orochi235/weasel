@@ -116,6 +116,25 @@ describe('serializeSvg with a text layout', () => {
     expect(back.style?.align).toBe('justify');
   });
 
+  it('places each word after an Ethiopic word space at its own x, as the layout widens it', async () => {
+    // The fixture measures a space with no glyph of its own; the word space is given one as wide.
+    const font = { ...FIXTURE_FONT, chars: [...FIXTURE_FONT.chars, { ...FIXTURE_FONT.chars[0]!, id: 0x1361, width: 0, xadvance: 8 }] };
+    _resetFontRegistryForTests();
+    global.fetch = vi.fn().mockImplementation((url: string) => url.endsWith('.json')
+      ? Promise.resolve({ ok: true, json: () => Promise.resolve(font) })
+      : Promise.resolve({ ok: true, blob: () => Promise.resolve(new Blob([new Uint8Array(3)], { type: 'image/png' })) })) as typeof fetch;
+    await registerFont('inter', {}, '/f/inter.json', '/f/inter.png');
+    // 'AB፡AB፡' is 104 wide, so the third word wraps in a 110-wide box: a word space that does not hang needs the room.
+    const n = node('AB\u1361AB\u1361AB\u1361AB', { width: 110, style: { wrap: true, align: 'justify' } });
+    const layout = layoutTextPose(n);
+    const first = layout.laid.lines[0];
+    const second = first.cells.find((c, i) => i > 0 && c.cp !== 0x1361 && first.cells[i - 1].cp === 0x1361)!;
+    expect(second).toBeDefined();
+    const secondX = layout.x + second.x;
+    expect(secondX).toBeGreaterThan(n.x + 52);
+    expect(body(laidSvg(n))).toContain(`<tspan x="${t(secondX)}">AB\u1361</tspan>`);
+  });
+
   it('writes a justified line the layout did not spread as one chunk', () => {
     // Closed by a hard break, then the paragraph's last line: both ragged.
     const n = node('AB AB AB AB\nAB AB', { style: { wrap: true, align: 'justify' } });
