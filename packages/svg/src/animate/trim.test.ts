@@ -210,4 +210,13 @@ describe('trimEdgesOf', () => {
     expect(trimEdgesOf(node({ start: 0.25 }))).toEqual([0.25, 1]);
     expect(trimEdgesOf(node({ start: { length: 10 }, end: { anchor: 1 } }))).toEqual([0.25, 0.75]);
   });
+
+  it("measures an absolute trim on a framed path where its stroke is drawn, in the frame's own coordinates", () => {
+    // Under a frame of uneven scale 2 by 1, lengths scale by its uniform part, √2; the path is 20 long in the frame.
+    const framed = {
+      kind: 'path', path: pathFromD('M0 0 L40 0'), frame: [2, 0, 0, 1, 0, 0], fill: { kind: 'none' },
+      stroke: { paint: { kind: 'solid', color: '#000' }, width: 1, trim: { start: { length: 20 } } },
+    } as SvgPathNode;
+    expect(trimEdgesOf(framed)[0]).toBeCloseTo(20 / Math.SQRT2 / 20, 9);
+  });
 });

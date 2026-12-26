@@ -37,9 +37,11 @@ export function drawnSubpathsOf(node: SvgPathNode): number {
 
 /** Where `node`'s own stroke trim puts its edges, as fractions of its path's length; `[0, 1]` untrimmed. */
 export function trimEdgesOf(node: SvgPathNode): TrimEdges {
-  const trim = node.stroke?.trim;
+  // A trim's lengths are measured where its path is stroked: in a frame's own coordinates, where it has one.
+  const { path, stroke } = framedContentOf(node) ?? node;
+  const trim = stroke?.trim;
   if (trim === undefined) return UNTRIMMED;
-  const table = strokedLengthsOf(node);
+  const table = pathLengthTable(path);
   if (!(table.total > 0)) return UNTRIMMED;
   const whole = { length: table.total };
   const start = resolveTrim(table, { start: trim.start, end: whole, pace: trim.pace })?.from ?? table.total;
