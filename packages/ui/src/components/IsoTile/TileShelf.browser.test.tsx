@@ -6,6 +6,9 @@ import { TileShelf } from '@weasel-js/ui/components/IsoTile';
 
 afterEach(cleanup);
 
+/** The top of a label's em box: its baseline less its font size, in the SVG's units. */
+const emTop = (el: SVGTextElement): number => el.y.baseVal[0]!.value - parseFloat(getComputedStyle(el).fontSize);
+
 const shelf = (labels: string[]) => (
   <TileShelf aria-label="shelf" groups={labels.map((label, i) => ({ key: `${i}`, label, items: [{ key: `t${i}` }] }))} />
 );
@@ -45,9 +48,10 @@ test('labels make room again when their font grows', async () => {
   container.style.setProperty('--wzl-font-size-2xs', '30px');
   await waitFor(() => expect(drawn(container).width).toBeGreaterThan(before * 2));
   expectApart(container);
-  // The label row grows too: every label's glyph cells start below the board the tiles stand on.
+  // The label row grows too: every label's em box, which holds its capitals, starts below the board the tiles stand
+  // on. Not its glyph cell, whose ascent the web font pads past the capitals.
   const board = Number(container.querySelector('line')!.getAttribute('y1'));
   await waitFor(() => {
-    for (const el of container.querySelectorAll('text')) expect(el.getExtentOfChar(0).y).toBeGreaterThanOrEqual(board);
+    for (const el of container.querySelectorAll('text')) expect(emTop(el)).toBeGreaterThanOrEqual(board);
   });
 });

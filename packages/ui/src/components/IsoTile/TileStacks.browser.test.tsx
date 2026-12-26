@@ -5,6 +5,9 @@ import { TileStacks } from '@weasel-js/ui/components/IsoTile';
 
 afterEach(cleanup);
 
+/** The top of a label's em box: its baseline less its font size, in the SVG's units. */
+const emTop = (el: SVGTextElement): number => el.y.baseVal[0]!.value - parseFloat(getComputedStyle(el).fontSize);
+
 test.each([
   ['ltr', 'three left'],
   ['rtl', 'three left'],
@@ -26,6 +29,6 @@ test('column numbers stay under the axis when their font grows', async () => {
   const svg = container.querySelector('svg')!;
   const axis = Number(svg.querySelector('line')!.getAttribute('y1'));
   await waitFor(() => {
-    for (const el of svg.querySelectorAll('text')) expect(el.getExtentOfChar(0).y).toBeGreaterThanOrEqual(axis);
+    for (const el of svg.querySelectorAll('text')) expect(emTop(el)).toBeGreaterThanOrEqual(axis);
   });
 });
