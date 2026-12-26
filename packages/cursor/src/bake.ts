@@ -94,9 +94,20 @@ export function paintAngleFor(glyph: CursorGlyph, angle: number): number {
   return rotationStep(glyph, angle) === 0 && !turnable(glyph) ? 0 : angle;
 }
 
-/** A value as a double-quoted XML attribute's text. */
-const attr = (v: string | number): string =>
-  String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+/** Characters XML 1.0 forbids, the form feed aside. With `u`, a surrogate matches only when it is unpaired. */
+const NOT_XML = /[\0-\x08\x0b\x0e-\x1f\ud800-\udfff\ufffe\uffff]/u;
+
+/** A value as a double-quoted XML attribute's text. A form feed, whitespace in path data and in a CSS color alike, is
+ *  written as a space; any other character XML forbids throws a `RangeError`, as the image could not be read. */
+const attr = (v: string | number): string => {
+  const text = String(v).replace(/\f/g, ' ');
+  const bad = NOT_XML.exec(text);
+  if (bad) {
+    const code = bad[0].codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0');
+    throw new RangeError(`a cursor glyph holds U+${code}, which an SVG image cannot: ${JSON.stringify(text)}`);
+  }
+  return text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+};
 
 /** One paint op as an SVG element. */
 function renderOp(op: CursorPaintOp): string {

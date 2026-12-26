@@ -2631,6 +2631,11 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   (b686c535b). It does not report them; nothing in symmetry has a place to.
 - 2026-11-11 (my call, cursor second pass): `placeCursorPath` throws a `RangeError` for a scale or move that makes a
   coordinate `NaN` or infinite (e3481a9d2), as `bakeCursor` refuses an infinite size, rather than dropping the point.
+- 2026-12-25 (the fixer's call, cursor scour fix 1845): `bakeCursor` writes a form feed in a path or an accent's
+  `fill` as a space, which means the same in path data and in a CSS color and which XML allows, and throws a
+  `RangeError` for any other character XML 1.0 forbids (the other C0 controls but tab, newline and carriage return,
+  an unpaired surrogate, U+FFFE and U+FFFF), where the image came out unreadable and the keyword showed. The path
+  reader still takes a form feed, so the painted tier draws such a path. Rejected: refusing the form feed in the reader.
 - 2026-11-24 (my call, cursor audit 85): `bakeCursor` and `cursorFor` bake a blank fallback as `default`, as a
   missing one, and throw a `RangeError` for one holding `;`, `{` or `}`, which no cursor value holds and which makes the
   browser drop the whole declaration. Since cursor audit 88 (2026-11-25) every fallback is checked: one that is not

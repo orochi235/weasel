@@ -71,6 +71,33 @@ describe('bakeCursor', () => {
     expect(svg.match(/"/g)!.length % 2).toBe(0);
   });
 
+  it('writes a form feed in a path or a fill as a space, which XML allows', () => {
+    const glyph: CursorGlyph = {
+      ...PENCIL,
+      paths: [
+        { role: 'stroke', d: 'M 6 6\fL 12 12 A 3\f3 0 0 1 15 15', width: 1 },
+        { role: 'accent', d: 'M 5 5 L 9 5 L 9 9 Z', fill: 'rgb(1\f2 3)' },
+      ],
+    };
+    const svg = decodeURIComponent(bakeCursor(glyph));
+    expect(svg).not.toContain('\f');
+    expect(svg).toContain('d="M 6 6 L 12 12 A 3 3 0 0 1 15 15"');
+    expect(svg).toContain('fill="rgb(1 2 3)"');
+  });
+
+  it.each(['\x01', '\x0b', '\x1f', '\ud800', '\udc00x', '\ufffe', '\uffff'])(
+    'refuses a fill holding %j, which XML forbids',
+    (bad) => {
+      const glyph: CursorGlyph = { ...PENCIL, paths: [{ role: 'accent', d: 'M 5 5 L 9 5 L 9 9 Z', fill: `red${bad}` }] };
+      expect(() => bakeCursor(glyph)).toThrow(RangeError);
+    },
+  );
+
+  it('takes a fill holding a paired surrogate, tabs and newlines', () => {
+    const glyph: CursorGlyph = { ...PENCIL, paths: [{ role: 'accent', d: 'M 5 5 L 9 5 L 9 9 Z', fill: 'red\t\n\r\u{1F600}' }] };
+    expect(() => bakeCursor(glyph)).not.toThrow();
+  });
+
   it('falls back to default for a blank fallback, and refuses one that is not a cursor value', () => {
     expect(bakeCursor(PENCIL, { fallback: '' })).toMatch(/, default$/);
     expect(bakeCursor(PENCIL, { fallback: '  ' })).toMatch(/, default$/);
