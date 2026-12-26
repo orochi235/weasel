@@ -19,6 +19,14 @@ export interface SoundCache {
   clear(): void;
 }
 
+/** Cancel a response's body unread. A custom `fetchFn` may hand back a response with no body, or one whose cancel
+ *  rejects; neither matters to a load already abandoned. */
+function dropBody(res: Response): void {
+  try {
+    res.body?.cancel().catch(() => undefined);
+  } catch { /* not a stream that can cancel */ }
+}
+
 // Shared by every cache, so a handle names one buffer on the page and another engine's cache never answers it.
 let counter = 0;
 
@@ -73,9 +81,14 @@ export function createSoundCache(
       const task = (async () => {
         const buffer = await unlessCleared((async () => {
           const res = await fetchFn(url, { signal });
+          // A `fetchFn` that ignored the abort: read no body for a cache that has let go of it, and let it go.
+          if (signal.aborted) {
+            dropBody(res);
+            throw cleared(url);
+          }
           if (!res.ok) throw new Error(`@weasel-js/audio: failed to load ${url} (${res.status})`);
           const bytes = await res.arrayBuffer();
-          // A `fetchFn` that ignored the abort: decode nothing for a cache that has let go of it.
+          // Cleared while the body was read: decode nothing.
           if (signal.aborted) throw cleared(url);
           return ctx.decodeAudioData(bytes);
         })(), signal, url);

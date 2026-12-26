@@ -220,4 +220,45 @@ describe('createSoundCache.register', () => {
     for (let i = 0; i < 10; i++) await Promise.resolve();
     expect(decode).not.toHaveBeenCalled();
   });
+
+  it('reads no body from a fetch that ignored the abort, and cancels it', async () => {
+    const ctx = createFakeAudioContext();
+    let release!: () => void;
+    const gate = new Promise<void>((r) => { release = r; });
+    const cancel = vi.fn(async () => {});
+    const arrayBuffer = vi.fn(async () => new ArrayBuffer(8));
+    const fetchFn = vi.fn(async () => {
+      await gate;
+      return { ok: true, body: { cancel }, arrayBuffer };
+    }) as never;
+    const cache = createSoundCache(ctx as never, fetchFn);
+    const pending = cache.load('/a.wav');
+    cache.clear();
+    await expect(pending).rejects.toThrow(/cleared/);
+    release();
+    for (let i = 0; i < 10; i++) await Promise.resolve();
+    expect(arrayBuffer).not.toHaveBeenCalled();
+    expect(cancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('tolerates a response with no body, or one whose cancel rejects, once cleared', async () => {
+    const unhandled = vi.fn();
+    process.on('unhandledRejection', unhandled);
+    for (const body of [undefined, { cancel: async () => { throw new Error('locked'); } }]) {
+      const ctx = createFakeAudioContext();
+      let release!: () => void;
+      const gate = new Promise<void>((r) => { release = r; });
+      const cache = createSoundCache(ctx as never, (async () => {
+        await gate;
+        return { ok: true, body, arrayBuffer: async () => new ArrayBuffer(8) };
+      }) as never);
+      const pending = cache.load('/a.wav');
+      cache.clear();
+      await expect(pending).rejects.toThrow(/cleared/);
+      release();
+    }
+    await new Promise((r) => setTimeout(r, 0));
+    process.off('unhandledRejection', unhandled);
+    expect(unhandled).not.toHaveBeenCalled();
+  });
 });
