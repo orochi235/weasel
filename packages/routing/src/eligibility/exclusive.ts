@@ -1,6 +1,6 @@
-import type { ActiveMode, CapabilityTag } from '@weasel-js/modes';
+import type { ActiveMode } from '@weasel-js/modes';
 import { getOwn } from '@weasel-js/registry';
-import { ALWAYS, NEVER, checkCapability, checkMode, isAllRule, isAnyRule, isNotRule, isWhenRule, type Rule, type Selector } from './rule';
+import { ALWAYS, NEVER, capabilityTerms, checkCapability, checkMode, modeTerms, isAllRule, isAnyRule, isNotRule, isWhenRule, type Rule, type Selector } from './rule';
 
 /**
  * Whether two rules can never hold at once — no `RuleCtx` passes both.
@@ -115,22 +115,15 @@ function selectorsExclusive(a: Selector, b: Selector): boolean {
   return false;
 }
 
-type ModeSet = { in: ReadonlySet<string> } | { notIn: ReadonlySet<string> };
-
-function modeSet(m: NonNullable<Selector['mode']>): ModeSet {
-  if (typeof m === 'string') return { in: new Set([m]) };
-  if ('not' in m) return { notIn: new Set([m.not]) };
-  return { in: new Set(m.in) };
-}
-
+/** Whether no mode passes both: what both lists admit, less what either excludes, is empty. With no list on either
+ *  side the modes are open-ended, so two exclusions always leave one both allow. */
 function modesExclusive(a: NonNullable<Selector['mode']>, b: NonNullable<Selector['mode']>): boolean {
-  const x = modeSet(a);
-  const y = modeSet(b);
-  if ('in' in x && 'in' in y) return ![...x.in].some((m) => y.in.has(m));
-  if ('in' in x && 'notIn' in y) return [...x.in].every((m) => y.notIn.has(m));
-  if ('notIn' in x && 'in' in y) return [...y.in].every((m) => x.notIn.has(m));
-  // Two exclusions always leave some mode both allow.
-  return false;
+  const x = modeTerms(a);
+  const y = modeTerms(b);
+  const lists = [x.oneOf, y.oneOf].filter((l) => l !== undefined);
+  if (lists.length === 0) return false;
+  const excluded = new Set([...x.noneOf, ...y.noneOf]);
+  return !lists[0]!.some((m) => !excluded.has(m) && lists.every((l) => l.includes(m)));
 }
 
 /** The selection-length interval a `selection` selector admits. */
@@ -153,26 +146,17 @@ function selectionsExclusive(
   return Math.max(alo, blo) > Math.min(ahi, bhi);
 }
 
-/** Tags a capability selector requires, and the one it forbids. */
-function capabilityTerms(c: NonNullable<Selector['capability']>): {
-  requires: readonly CapabilityTag[];
-  forbids?: CapabilityTag;
-} {
-  if (typeof c === 'string') return { requires: [c] };
-  if (Array.isArray(c)) return { requires: c };
-  if ('not' in c) return { requires: [], forbids: c.not };
-  // `{ in }` requires any one of its tags, so no single tag is required.
-  return { requires: [] };
-}
-
+/** Whether no set of allowed tags passes both: a tag one requires the other forbids, or a list one needs any of is
+ *  forbidden whole. Conservative past that, as the rest of the prover is. */
 function capabilitiesExclusive(
   a: NonNullable<Selector['capability']>,
   b: NonNullable<Selector['capability']>,
 ): boolean {
   const x = capabilityTerms(a);
   const y = capabilityTerms(b);
-  return (x.forbids !== undefined && y.requires.includes(x.forbids))
-    || (y.forbids !== undefined && x.requires.includes(y.forbids));
+  const forbidden = new Set([...x.none, ...y.none]);
+  if ([...x.all, ...y.all].some((tag) => forbidden.has(tag))) return true;
+  return [x.anyOf, y.anyOf].some((list) => list !== undefined && list.every((tag) => forbidden.has(tag)));
 }
 
 /** Structural equality over rule trees; a `when` closure matches only itself. */

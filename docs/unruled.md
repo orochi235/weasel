@@ -9686,3 +9686,9 @@ Calls the lanes made without a ruling:
   Readonly<WorldPoint>; readonly viewId`). `get()` and `usePointerPosition()` hand out the store's own snapshot,
   the `useSyncExternalStore` value, so it keeps its identity and is not copied on read; an edit goes through `set`
   with a new value. Copying on every read, which would break the snapshot's identity, was the alternative.
+- 2026-12-26 (the ruling's direction, routing D66 D76 D75): each object form of `Selector['mode']` and
+  `Selector['capability']` takes one key (`{ not; in?: never } | { in; not?: never }`), as Rule nodes do since
+  2f000998cf. The evaluator (`checkMode`, `checkCapability`) and the exclusivity prover read one normalized form,
+  `modeTerms` / `capabilityTerms`, so they cannot disagree; an untyped object carrying both keys ANDs them, as a
+  selector's keys AND, and one carrying neither matches nothing. Keys are tested by value, so an explicit `undefined`
+  is no key. Picking one key's precedence for untyped input, as each reader used to on its own, was the alternative.
