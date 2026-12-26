@@ -53,11 +53,14 @@ export function BoxInsert({ scene }: PresetComponentProps) {
       const id = scene.mintId();
       // Where a new node lands: the group this canvas has entered, if it takes one, else the page under the point the
       // drag began at. It also answers the way a world pose becomes a pose in that parent's frame. Off every page, the
-      // box lands at the top of the tree, and the pose stays as it is.
+      // box lands at the top of the tree, and the pose stays as it is. A replay from the last-operation panel names
+      // the parent its first commit landed in: it lands there or nowhere, never wherever the canvas is now.
       const site = insertSite(scene, {
         at: ends?.site ?? ends?.start ?? { x, y },
         into: deps.get('insertInto')?.get(), canDropInto: deps.get('canDropInto'),
+        ...(ends?.parent !== undefined ? { parent: ends.parent } : {}),
       });
+      if (site.refused) return null;
       // Painted in the colors the insert carries, as a stencil's does, and otherwise in the preferences' colors, read
       // as the box is made.
       const box: BoxData = {

@@ -99,3 +99,20 @@ it.each([
   expect(scene.nodes.size).toBe(count);
   expect(scene.history.entries().undo).toHaveLength(before);
 });
+
+const DRAWN = { x: 351, y: 51, width: 38, height: 38 };
+const DRAWN_ENDS = { start: { x: 351, y: 51 }, end: { x: 389, y: 89 } };
+
+it('lands a replayed box in the parent its first commit chose, whatever group the canvas has entered since', () => {
+  const scene = createFirstScene();
+  const id = insertOf(scene, null).commit(DRAWN, { kind: 'box' }, { ...DRAWN_ENDS, parent: ID.group })!;
+  expect(scene.get(id)!.parent).toBe(ID.group);
+  expect(worldPoseOf(scene, id)).toMatchObject(DRAWN);
+});
+
+it('declines a replay whose parent is gone, rather than land it elsewhere', () => {
+  const scene = createFirstScene();
+  const count = scene.nodes.size;
+  expect(insertOf(scene, null).commit(DRAWN, { kind: 'box' }, { ...DRAWN_ENDS, parent: 'gone' })).toBeNull();
+  expect(scene.nodes.size).toBe(count);
+});
