@@ -109,7 +109,7 @@ test('a slider nested in a region takes none of the outer one\'s label room, thu
   const drawn = (label: string) => {
     const track = container.querySelector(`[role="slider"][aria-label="${label}"]`)!.closest('[data-slider-track]')!;
     const tick = getComputedStyle(track.querySelector('[data-slider-tick]')!);
-    return { room: getComputedStyle(track.parentElement!).paddingBottom, cursor: getComputedStyle(track).cursor, tick: [tick.top, tick.bottom] };
+    return { room: getComputedStyle(track).marginBottom, cursor: getComputedStyle(track).cursor, tick: [tick.top, tick.bottom] };
   };
   expect(drawn('alone').room).toBe('0px');
   expect(drawn('nested')).toEqual(drawn('alone'));

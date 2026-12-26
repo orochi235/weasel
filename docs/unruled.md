@@ -9556,3 +9556,14 @@ Calls the lanes made without a ruling:
   its two thumbs' own `bounds`, as a free dragged thumb is, and passes other thumbs; only under `constraint: 'ordered'`
   does it keep off its outer neighbors. Widening the free limits to where the thumbs already sit was the alternative,
   and would still stop a free region where a free thumb passes (ui.components.Slider.geometry D54).
+
+## Audit scour fix 1931 (2026-12-26): Slider readouts and styling
+
+- 2026-12-26 (the ruling's direction, scour fix 1931): a straight `Slider`'s track and inline readout share the row
+  by one rule. The track is never narrower than `--wzl-prop-track-min` (64px), capped at the slider's own width; a
+  value never breaks inside itself; when the track's minimum and the readout do not both fit, the whole readout moves
+  to a line under the track, from its start edge; and only a readout wider than the slider breaks, between values,
+  each separator staying after the value before it. The room below the track for a dot thumb's overhang and the stop
+  labels is the track's bottom margin and the readout's, so a readout beside the track stays centered on it and one
+  wrapped under it clears them; a wrapped readout keeps that room under itself too. An ellipsis, or letting the
+  readout overflow, were the alternatives (ui.components.Slider.readouts D51, D56).

@@ -3,17 +3,17 @@ import '@weasel-js/theme/fonts.css';
 import { useLayoutEffect, useState, type ReactNode } from 'react';
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
-import { Slider, type Thumb } from '@weasel-js/ui/components/Slider';
+import { Slider, type SliderStop, type Thumb } from '@weasel-js/ui/components/Slider';
 
 afterEach(cleanup);
 
 const frame = () => new Promise((r) => requestAnimationFrame(r));
 
 /** A slider `width` px wide with an inline readout per thumb, each drawn by `readout`. */
-async function inline(values: number[], readout: (t: Thumb, i: number) => ReactNode, { width = 300, dir }: { width?: number; dir?: 'rtl' } = {}) {
+async function inline(values: number[], readout: (t: Thumb, i: number) => ReactNode, { width = 300, dir, stops }: { width?: number; dir?: 'rtl'; stops?: SliderStop[] } = {}) {
   const { container } = render(
     <div dir={dir} style={{ width }}>
-      <Slider min={0} max={100} thumbs={values.map((value) => ({ value }))} readoutPlacement="inline-after" renderReadout={readout} onInput={() => {}} />
+      <Slider min={0} max={100} stops={stops} thumbs={values.map((value) => ({ value }))} readoutPlacement="inline-after" renderReadout={readout} onInput={() => {}} />
     </div>,
   );
   await document.fonts.ready;
@@ -78,4 +78,58 @@ test('an empty value that fills without a slider render brings the readout back,
   const [t, l] = [track.getBoundingClientRect(), line.getBoundingClientRect()];
   expect(t.width).toBeLessThan(row.getBoundingClientRect().width - l.width);
   expect(l.left).toBeGreaterThan(t.right);
+});
+
+/** A value `width` px wide that cannot break. */
+const block = (width: number) => <span style={{ display: 'inline-block', width, height: 10 }} />;
+const rect = (el: Element) => el.getBoundingClientRect();
+const middleY = (r: DOMRect) => r.top + r.height / 2;
+const LABELED: SliderStop[] = [{ value: 0, label: 'Low' }, { value: 100, label: 'High' }];
+
+test.each([
+  ['', {}],
+  ['with labeled stops', { stops: LABELED }],
+])('a readout that fits stays on one line, centered beside the track %s', async (_, opts) => {
+  const { line, track } = await inline([50], (t) => `${t.value}%`, { width: 300, ...opts });
+  const [l, t] = [rect(line), rect(track)];
+  expect(l.left).toBeGreaterThan(t.right);
+  expect(middleY(l)).toBeCloseTo(middleY(t), 0);
+});
+
+test.each([[undefined], ['rtl' as const]])('a long value beside a narrow track moves whole under it, from its start edge (dir %s)', async (dir) => {
+  const { line, track, row } = await inline([50], () => block(120), { width: 160, dir });
+  const [l, t, r] = [rect(line), rect(track), rect(row)];
+  expect(t.width).toBeCloseTo(r.width, 0);
+  expect(l.top).toBeGreaterThanOrEqual(t.bottom);
+  expect(l.height).toBeLessThan(20);
+  if (dir === 'rtl') expect(l.right).toBeCloseTo(r.right, 0);
+  else expect(l.left).toBeCloseTo(r.left, 0);
+});
+
+test('two values that fit under the track but not beside it move under it together, on one line', async () => {
+  const { line, track } = await inline([25, 75], () => block(50), { width: 160 });
+  const items = [...line.querySelectorAll('[data-readout-item]')].map(rect);
+  expect(rect(line).top).toBeGreaterThanOrEqual(rect(track).bottom);
+  expect(items[0]!.top).toBeCloseTo(items[1]!.top, 0);
+});
+
+test('a readout wider than the slider breaks between values, each separator beside the value before it', async () => {
+  const { line } = await inline([25, 75], () => block(70), { width: 100 });
+  const items = [...line.querySelectorAll('[data-readout-item]')];
+  expect(rect(items[1]!).top).toBeGreaterThan(rect(items[0]!).bottom - 1);
+  const sep = items[0]!.querySelector('[data-readout-sep]')!;
+  expect(middleY(rect(sep))).toBeCloseTo(middleY(rect(items[0]!.querySelector('[data-readout-value]')!)), 0);
+  expect(rect(sep).left).toBeGreaterThanOrEqual(rect(items[0]!.querySelector('[data-readout-value]')!).right - 0.5);
+});
+
+test('a readout wrapped under a track clears its stop labels', async () => {
+  const { container, line } = await inline([50], () => block(120), { width: 160, stops: LABELED }).then((p) => ({ ...p, container: p.row.parentElement! }));
+  const labelsBottom = Math.max(...[...container.querySelectorAll('[data-slider-stop-label]')].map((el) => rect(el).bottom));
+  expect(rect(line).top).toBeGreaterThanOrEqual(labelsBottom - 0.5);
+});
+
+test('a slider narrower than the track minimum gives the track all of it and the readout a line below', async () => {
+  const { line, track, row } = await inline([50], () => '5', { width: 40 });
+  expect(rect(track).width).toBeCloseTo(rect(row).width, 0);
+  expect(rect(line).top).toBeGreaterThanOrEqual(rect(track).bottom);
 });
