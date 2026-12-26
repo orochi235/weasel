@@ -15,7 +15,7 @@ height: 410
 
 In the Actions tab, find `stoat.paint`: Stoat's Paint, registered at the root. Check Lock Paint, and its row reads
 Paint (locked), with "root, over Paint" beside it, while the Paint button above the canvas shows a lock and stays
-disabled whatever is selected. Clear Lock Paint, select a box, and Paint fills it yellow. Clear Hand tool: the
+disabled whatever is selected; right-click a box, and the menu's Paint row is the locked one too. Clear Lock Paint, select a box, and Paint fills it yellow. Clear Hand tool: the
 hand leaves the palette, its row leaves the Tools tab, and its drag leaves the Bindings tab. Pick Box in the palette,
 and in the Tools tab "active" moves to it; in the Bindings tab its drag loses its "inactive", and Select's gain it.
 
@@ -202,11 +202,13 @@ and Stoat's box tool, connectors, labels, and charts. Stoat's Paint is registere
 reads by name, as Chapter 10 registered it. The two switches reach two different rules: Hand tool rebuilds the
 canvas's fixed table of tools, and Lock Paint stacks a registrant over Paint. The inspector is `RegistryPanel`, a
 `SidebarPanel` holding the kit's tabs, each tab a kit `ItemList` of rows from `useRegistryRows`. It takes no props:
-nothing about the app is passed to it, so every row it shows came from the engine.
+nothing about the app is passed to it, so every row it shows came from the engine. A `ContextMenuHost` draws the
+context menus Stoat's preset declares, as Chapter 28's did; a row naming an action this example does not register,
+such as Add Box, is left out of the menu.
 
 | File | Holds |
 |---|---|
-| `Registry.tsx` | The theme and the kit's providers, the canvas, Paint, the switches, the lock's component, and the seam. |
+| `Registry.tsx` | The theme and the kit's providers, the canvas, Paint, the switches, the lock's component, the seam, and the menu host. |
 | `lock.ts` | The second registrant of Paint. |
 | `reflect.ts` | `useRegistryRows`: the reads, and the rows built from them. |
 | `RegistryPanel.tsx` | The tabs, and a list for each. |

@@ -3,9 +3,12 @@ import { act, cleanup, fireEvent, render, within } from '@testing-library/react'
 import { useEffect } from 'react';
 import { afterEach, beforeAll, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import { WeaselProvider, defineAction, useActionsRegistry, type ActionsRegistry } from '@weasel-js/core';
+import {
+  HOME_VIEW, WeaselProvider, defineAction, useActionsRegistry, viewWorldToScreen, worldPoseOf, type ActionsRegistry,
+} from '@weasel-js/core';
 import { useScopedTools } from '@weasel-js/routing/react';
 import { ICONS } from '../36-large/icons';
+import { ID, createFirstScene } from '../47-diagram/document';
 import { Registry, RegistryApp } from './Registry';
 import { expectPanesFit } from '../37-views/testing/narrowFrame';
 
@@ -164,4 +167,35 @@ it('keeps every tab inside the inspector in a 320-pixel frame', async () => {
     expect(box.left).toBeGreaterThanOrEqual(left - 0.5);
     expect(box.right).toBeLessThanOrEqual(right + 0.5);
   }
+});
+
+it('draws the menu for a box on a right-click, its Paint row following Lock Paint', async () => {
+  const app = mount();
+  const canvas = document.querySelector<HTMLCanvasElement>('.registry-workspace canvas, canvas.registry-workspace')!;
+  const start = worldPoseOf(createFirstScene(), ID.start)!;
+  const rightClickStart = () => {
+    const rect = canvas.getBoundingClientRect();
+    const at = viewWorldToScreen(HOME_VIEW, { x: start.x + start.width / 2, y: start.y + start.height / 2 });
+    canvas.dispatchEvent(new MouseEvent('contextmenu', {
+      bubbles: true, cancelable: true, button: 2, clientX: rect.left + at.x, clientY: rect.top + at.y,
+    }));
+  };
+  const menu = () => within(document.body).queryByRole('menu');
+  const paint = () => within(menu()!).getByRole('menuitem', { name: /^Paint/ });
+  await expect.poll(() => canvas.getBoundingClientRect().width).toBeGreaterThan(0);
+
+  rightClickStart();
+  await expect.poll(menu).not.toBeNull();
+  expect(paint().textContent).not.toContain('locked');
+  expect(paint().getAttribute('aria-disabled')).toBeNull();
+  // No row names an action this example leaves unregistered.
+  expect(within(menu()!).queryByRole('menuitem', { name: /Add Box/ })).toBeNull();
+  fireEvent.keyDown(menu()!, { key: 'Escape' });
+  await expect.poll(menu).toBeNull();
+
+  app.toggle('Lock Paint');
+  rightClickStart();
+  await expect.poll(menu).not.toBeNull();
+  await expect.poll(() => paint().textContent).toContain('Paint (locked)');
+  expect(paint().getAttribute('aria-disabled')).toBe('true');
 });
