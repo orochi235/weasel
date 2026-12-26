@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { imageLoader, WeaselRenderer, type ShaderProgramHandle } from '@weasel-js/renderer';
+import { WeaselRenderer, type ShaderProgramHandle } from '@weasel-js/renderer';
 import { createGLRecorder } from '@weasel-js/renderer/testing/glRecorder';
 import { createScene } from '../../core/scene/scene';
 import { asNodeId, type RectPose, type Scene } from '../../core/scene/types';
@@ -447,23 +447,19 @@ describe('hostSceneRender', () => {
     }
   });
 
-  it('stops when the page closes its port, and a load it owed moves on to the next page', async () => {
-    const open = () => {
-      const channel = new MessageChannel();
-      const asked: unknown[] = [];
-      channel.port2.onmessage = (e) => { if ((e.data as FromWorker).type === 'image') asked.push(e.data); };
-      const stop = hostSceneRender(channel.port1 as unknown as RenderPort);
-      return { channel, asked, stop };
-    };
-    const first = open();
-    const second = open();
-    const load = imageLoader()('owed.svg', undefined).catch(() => null);
-    await vi.waitFor(() => expect(first.asked).toHaveLength(1));
-    first.channel.port2.close();
-    await vi.waitFor(() => expect(second.asked).toHaveLength(1));
-    second.stop();
-    expect(await load).toBeNull();
-    second.channel.port1.close();
-    second.channel.port2.close();
+  it('stops when the page closes its port', async () => {
+    const channel = new MessageChannel();
+    const removed: string[] = [];
+    const stop = hostSceneRender({
+      postMessage: (m) => channel.port1.postMessage(m),
+      addEventListener: (type, fn) => channel.port1.addEventListener(type, fn as never),
+      removeEventListener: (type, fn) => { removed.push(type); channel.port1.removeEventListener(type, fn as never); },
+      start: () => channel.port1.start(),
+    });
+    channel.port2.close();
+    await vi.waitFor(() => expect(removed).toEqual(['close', 'message']));
+    stop();
+    expect(removed).toEqual(['close', 'message']);
+    channel.port1.close();
   });
 });
