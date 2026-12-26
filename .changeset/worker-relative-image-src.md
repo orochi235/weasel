@@ -1,5 +1,5 @@
 ---
-'@weasel-js/core': patch
+'@weasel-js/core': major
 ---
 
 A worker canvas loads a relative raster `src` such as `./art.png` from where the page would, not from beside the worker script.

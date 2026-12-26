@@ -1,5 +1,5 @@
 ---
-'@weasel-js/core': minor
+'@weasel-js/core': major
 ---
 
 `TileHost` gains `abandonFrame()`, and a tiled canvas whose frame build throws retries with a whole bake budget and keeps every layer's tiles.

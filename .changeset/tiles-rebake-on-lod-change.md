@@ -1,5 +1,5 @@
 ---
-'@weasel-js/core': patch
+'@weasel-js/core': major
 ---
 
 Tiled scene layers bake again when the scene slot's `lod.collapseBelowPx` changes, on a page canvas and in a render worker, where tiles kept showing the old collapse size.

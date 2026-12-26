@@ -1,5 +1,5 @@
 ---
-'@weasel-js/core': minor
+'@weasel-js/core': major
 ---
 
 `hostSceneRender` stops when the page closes its `MessagePort`, so a load that page owed moves on to the next page's.
