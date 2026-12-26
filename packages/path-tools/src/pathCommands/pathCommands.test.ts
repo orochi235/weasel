@@ -240,7 +240,7 @@ describe('Join of two paths, one with a subpath drawn on after a Z', () => {
       pose,
       data: {
         vertexColors: per([...rgba].reverse()), fill: { paint: { color: '#ffffff' } },
-        stroke: { width: 2, paint: { color: '#ffffff' }, vertexWidths: per([[1], [2], [3], [{ left: 4, right: 5 }]]), vertexColors: per(rgba) },
+        stroke: { width: 2, paint: { color: '#ffffff' }, vertexWidths: per<number | { left: number; right: number }>([[1], [2], [3], [{ left: 4, right: 5 }]]), vertexColors: per(rgba) },
       },
     };
   };
@@ -399,7 +399,7 @@ describe('per-anchor stroke data through Join', () => {
     const b = { pose: line(10, 0, 30, 0), data: { stroke: { width: 2, paint: { ...gray } } } };
     const { deps, batches } = setup({ a, b }, ['a', 'b']);
     run(deps);
-    const stroke = joinedData(batches).stroke as { paint: typeof gray; vertexColors: number[] };
+    const stroke = joinedData(batches).stroke as unknown as { paint: typeof gray; vertexColors: number[] };
     expect(stroke.paint).toEqual(gray);
     expect(shown(stroke.vertexColors, stroke.paint)).toEqual(shown([1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1], gray));
   });
@@ -411,7 +411,7 @@ describe('per-anchor stroke data through Join', () => {
     const b = { pose: line(12, 0, 30, 0), data: { stroke: { width: 2, paint: blue, vertexColors: [1, 1, 1, 0.5, 1, 1, 1, 1] } } };
     const { deps, batches } = setup({ a, b }, ['a', 'b']);
     run(deps);
-    const stroke = joinedData(batches).stroke as { paint: { color: string }; vertexColors: number[] };
+    const stroke = joinedData(batches).stroke as unknown as { paint: { color: string }; vertexColors: number[] };
     expect(shown(stroke.vertexColors, stroke.paint)).toEqual([
       ...shown([1, 1, 1, 1, 0.5, 0.5, 0.5, 1], red), ...shown([1, 1, 1, 0.5, 1, 1, 1, 1], blue),
     ]);

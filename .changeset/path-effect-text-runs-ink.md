@@ -3,7 +3,7 @@
 '@weasel-js/text': minor
 ---
 
-A path effect refuses a text whose runs set only blank space, whatever its plain `text` holds, and accepts one whose runs set ink over an empty `text`
+A path effect reads whether a text sets ink from its runs when it has any, as layout does, not from its plain `text`
 
 `laidOutSource(pose)` answers what a text node lays out: its runs when it has any, else its `text`.
 
