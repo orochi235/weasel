@@ -100,10 +100,14 @@ export function decodeName(table: DataView, r: NameRecord): string {
   return out;
 }
 
+/** The part of `TextDecoder` read here, typed by its methods: this module is DOM-free. */
+type Decoder = { decode(bytes: Uint8Array): string };
+
 /** A decoder for `label`, or `null` where the runtime has none. */
-function textDecoder(label: string): TextDecoder | null {
+function textDecoder(label: string): Decoder | null {
+  const Ctor = (globalThis as { TextDecoder?: new (label: string) => Decoder }).TextDecoder;
   try {
-    return new TextDecoder(label);
+    return Ctor ? new Ctor(label) : null;
   } catch {
     return null;
   }
