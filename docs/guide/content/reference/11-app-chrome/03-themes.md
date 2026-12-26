@@ -177,8 +177,10 @@ no-op.
   every author sheet. Choose the axis value instead.
 - **Two different themes sharing a name** both hold: the second's elements carry `data-wzl-variant`, matched inside
   `:where()` so specificity does not change.
-- **A value that would end its declaration** (an unbalanced bracket, a `;` outside quotes) is left out with a
-  warning.
+- **A value that would end its declaration or rule** is left out with a warning: a `;` outside every bracket, a
+  bracket closing nothing, a string broken by a line break, a bad `url(`, or anything left open at its end (a
+  string, a comment, a `url(`, a bracket, a trailing backslash). Anything else CSS reads as one value is kept: a
+  closed comment, an unquoted `url(data:…;base64,…)`, a `;` inside a balanced block, and CRLF line breaks.
 - **In development it warns**, once each, of a selection axis the theme lacks and of a value its axis lacks, which
   takes the default.
 

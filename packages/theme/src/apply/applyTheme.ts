@@ -2,6 +2,7 @@ import { axisScheme, fullAxisChoice, valuesOf, wzlValue, type AxisDefs, type Axi
 import { blendOwnTokens, heaviestAxisChoice, type AxisWeights } from '../values/blendTheme';
 import { resolveOwnTokens, themeAxes } from '../model/resolveTheme';
 import type { Theme } from '../model/theme';
+import { declarableValue } from './declarationValue';
 import { stylesScrollbars } from './scrollbars';
 import { holdRule, styleRootOf, type StyleRoot } from './themeSheet';
 import { warnThemeOnce } from './warnOnce';
@@ -9,38 +10,10 @@ import { getOwn } from '@weasel-js/registry';
 
 export { __resetThemeSheet } from './themeSheet';
 
-/**
- * Whether `value` can stand as a declaration's value: no `;`, `{`, `}` or comment opener outside a
- * quoted string, no line break inside one (CSS ends the string there), no quote or bracket left
- * open (an open `(` or `[` runs on through every later rule), no `)` or `]` closing nothing (a
- * custom property holding one is invalid, so the declaration drops), and no backslash escaping
- * the declaration's own `;`.
- */
-function declarable(value: string): boolean {
-  let quote: string | null = null;
-  const open: string[] = [];
-  for (let i = 0; i < value.length; i++) {
-    const c = value[i];
-    if (c === '\\') {
-      if (++i === value.length) return false;
-    } else if (quote !== null) {
-      if (c === quote) quote = null;
-      else if (c === '\n' || c === '\r' || c === '\f') return false;
-    } else if (c === '"' || c === "'") quote = c;
-    else if (c === ';' || c === '{' || c === '}' || (c === '/' && value[i + 1] === '*')) return false;
-    else if (c === '(') open.push(')');
-    else if (c === '[') open.push(']');
-    else if (c === ')' || c === ']') {
-      if (open.pop() !== c) return false;
-    }
-  }
-  return quote === null && open.length === 0;
-}
-
 /** The declarations of `tokens`, less any whose value would end its declaration or rule. */
 function declarations(theme: Theme, tokens: Readonly<Record<string, string>>): string[] {
   return Object.entries(tokens).flatMap(([name, value]) => {
-    if (declarable(value)) return [`${name}: ${value};`];
+    if (declarableValue(value)) return [`${name}: ${value};`];
     warnThemeOnce(`value\0${theme.name}\0${name}\0${value}`, `applyTheme: theme "${theme.name}" leaves out ${name}, whose value "${value}" would end its rule.`);
     return [];
   });
