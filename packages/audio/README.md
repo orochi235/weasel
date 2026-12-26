@@ -101,7 +101,10 @@ const bell = engine.register(buffer);
 or a noise with a `length` in steps, or a buffer `sound` — and each step is
 booked through `engine.schedule` only when the lookahead window reaches it, so `setTempo` and
 `setEvents` take effect from the next step. A step that fires more than a step
-late skips ahead in phase instead of playing what it missed in a burst.
+late skips ahead in phase instead of playing what it missed in a burst; one less
+late plays its latest overdue events at once and the rest of the step on time,
+skipping what came due before them, so a flam stays a flam. A player on a closed
+context is not playing.
 
 ```ts
 const player = createPatternPlayer(engine, {
@@ -120,7 +123,7 @@ step 2, which is how a pattern swings or a hit drags. The player's `detune` is
 cents added to every event, as a number or a function of the event's step, for
 a loop that drifts in pitch. `patternVoicePeaks(events, opts)` returns the most
 voices the pattern holds at once on each bus, to check against `voiceLimit`
-before it plays.
+before it plays; a bus the pattern does not use is absent (`peaks.sfx ?? 0`).
 
 ## Generative scoring
 

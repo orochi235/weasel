@@ -9470,3 +9470,22 @@ Calls the lanes made without a ruling:
   own start (`BusState.rampFrom`, `rampStart`, set by `setGain` from the level the previous ramp had reached, heard or
   not), not from the fader, which a mute or another bus's solo holds at 0. Voices and buses share one helper,
   `rampedValue` (`packages/audio/src/ramp.ts`). A second gain node as the audibility gate was the alternative.
+
+## Audit scour fix 1905 (2026-12-25): audio.part2_1 and audio.part1
+
+- 2026-12-25 (the ruling's direction, audio.part1 D78): the pattern event kinds exclude one another's fields, following
+  `StreamOptions`' `when?: undefined`: `PatternHit` declares `length`, `pitch`, `noise`, `wave`, `envelope`, `glide` and
+  `filter` as `?: undefined`, `PatternNote` declares `sound`, `noise`, `rate` and `loop`, and `PatternNoise` declares
+  `sound`, `pitch`, `wave`, `glide` and `loop`. An explicit `undefined` still type-checks, so the player and
+  `patternVoicePeaks` tell the kinds apart by `e.sound !== undefined` and `e.noise !== undefined`, not `in`. Giving a
+  hit a gate (stopping its buffer at `length` steps) was the alternative.
+- 2026-12-25 (the ruling's direction, audio.part1 D79): `patternVoicePeaks` returns `Partial<Record<string, number>>`,
+  so a lookup for a bus the pattern does not use is typed `number | undefined`, as the null-prototype table already
+  reads. Filling in zeros was the alternative; the function is not given the engine's bus names.
+- 2026-12-25 (the ruling's direction, audio.part1 D83): a pattern step fired late, but less than a step late, keeps its
+  events' phase by the rule the player keeps for steps: of the event times already past, only the latest plays, at once
+  (every event due then, so a chord stays whole); those due before it are skipped, and those still ahead are booked at
+  their own times. Playing every overdue event at once (the burst) and shifting the whole step later were ruled out.
+- 2026-12-25 (the ruling's direction, audio.part1 D85): a pattern step a stall skipped to is booked again through the
+  scheduler rather than captured in the late step's firing, so its `beforeStep`, events and `onStep` happen no further
+  ahead than the lookahead. The player keeps no copy of the lookahead.

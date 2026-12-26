@@ -29,11 +29,15 @@ export interface PatternVoicePeaksOptions {
  * the start of the next. Throws a `RangeError` on an event that sounds for a time
  * that is not finite: a note or noise whose `length` or release is not, a hit `hitMs` gives one, or a looping hit
  * `hitMs` does not answer for, since it rings until it is stopped.
+ *
+ * A bus the pattern does not use is absent from the result, so a lookup for it
+ * reads `undefined` (`peaks.sfx ?? 0` for a count): the function is not given
+ * the engine's bus names to fill in.
  */
 export function patternVoicePeaks(
   events: readonly PatternEvent[],
   opts: PatternVoicePeaksOptions,
-): Record<string, number> {
+): Partial<Record<string, number>> {
   checkTempo(opts.tempo);
   const stepsPerBeat = opts.stepsPerBeat ?? 4;
   checkSteps('steps per beat', stepsPerBeat);
@@ -49,7 +53,7 @@ export function patternVoicePeaks(
 
   // The player books an event only on a step inside the pass.
   const spans = events.filter((e) => e.step >= 0 && Math.floor(e.step) < length).map((e) => {
-    const sounds = 'sound' in e
+    const sounds = e.sound !== undefined
       ? (opts.hitMs?.(e) ?? (e.loop === true ? Infinity : stepMs))
       : (e.length ?? 1) * stepMs + resolveEnvelope(e.envelope).release;
     if (!(sounds >= 0 && sounds < Infinity)) {

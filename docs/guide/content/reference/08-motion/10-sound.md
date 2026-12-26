@@ -340,7 +340,8 @@ playing the missed ones at once.
 A `PatternEvent` is a `PatternNote` (`playNote`'s options less `when` and `duration`), a `PatternNoise`
 (`playNoise`'s, likewise), or a `PatternHit` (`play`'s less `when`, plus `sound`). Each has a `step`, which may be
 fractional: `2.25` sounds a quarter step after step 2, for swing or a drag. A note or noise takes `length`, its gate
-in steps, default 1.
+in steps, default 1. The three kinds exclude one another's fields, so a hit given a `length` (which it would ignore,
+playing to its end) does not type-check; another kind's field given as `undefined` is allowed.
 
 | `PatternPlayerOptions` field | Default | Meaning |
 |---|---|---|
@@ -355,18 +356,23 @@ in steps, default 1.
 
 | `PatternPlayer` member | Meaning |
 |---|---|
-| `start(when?)` | From step 0 at `when`, default now. A no-op while playing or on a disposed engine; throws on a `when` that is not finite. |
+| `start(when?)` | From step 0 at `when`, default now. A no-op while playing, or on a disposed engine or a closed context; throws on a `when` that is not finite. |
 | `stop()` | Books nothing further and releases every voice it started. |
-| `isPlaying()`, `tempo()` | State. A player on a disposed engine is not playing. |
+| `isPlaying()`, `tempo()` | State. A player on a disposed engine or a closed context is not playing; on a suspended one it still is. |
 | `setTempo(bpm)` | From the next step not yet booked. Called from `onStep`, the reported step keeps its length. |
 | `setDetune(detune)`, `setEvents(events, length?)` | From the next step not yet booked. A value that is not finite throws and keeps the old one. |
+
+A step that fires late keeps phase. Up to a step late, it still plays: of its event times already past, only the
+latest sounds, at once (a chord whole), the earlier ones are skipped, and those still ahead sound at their own times,
+so a flam or swing does not collapse into one hit. More than a step late, the player resumes on the next step still
+ahead and books it as any other, no further ahead than the lookahead, so an edit made before then reaches it.
 
 One event that throws does not silence the rest of its step or the steps after it: every event is tried, the next
 step is booked, and then the first error is rethrown from the pass.
 
 `patternLength(events, stepsPerBeat = 4)` is through the last event, rounded up to a whole beat.
-`patternVoicePeaks(events, opts: PatternVoicePeaksOptions): Record<string, number>` is the most voices the pattern
-holds at once on each bus, to set against `voiceLimit` before it plays; a note holds its voice through its gate and
+`patternVoicePeaks(events, opts: PatternVoicePeaksOptions): Partial<Record<string, number>>` is the most voices the
+pattern holds at once on each bus, absent for a bus the pattern does not use, to set against `voiceLimit` before it plays; a note holds its voice through its gate and
 release, and with `loop` the tail of a pass counts against the next. Its options are the player's `tempo`,
 `stepsPerBeat`, `length`, and `loop`, plus `bus` (default `'sfx'`; pass the engine's first bus where it has other
 names), `lookahead` (default 100), and `hitMs`, how long a buffer hit sounds (default one step).
