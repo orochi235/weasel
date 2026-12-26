@@ -38,8 +38,9 @@ export interface FitScopeValue {
 
 const FitContext = createContext<FitScopeValue | null>(null);
 
-/** Hands a {@link useFitScope} result to the {@link FitLabel}s beneath it. */
-export function FitScope({ value, children }: { value: FitScopeValue; children?: ReactNode }) {
+/** Hands a {@link useFitScope} result to the {@link FitLabel}s beneath it; null hands them none, so labels under a
+ *  scope that belong to something else, such as a popover a bar opens, fit on their own. */
+export function FitScope({ value, children }: { value: FitScopeValue | null; children?: ReactNode }) {
   return <FitContext.Provider value={value}>{children}</FitContext.Provider>;
 }
 

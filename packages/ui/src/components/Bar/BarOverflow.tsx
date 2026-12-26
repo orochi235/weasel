@@ -4,13 +4,12 @@ import { Popover, PopoverDialog } from '../Popover';
 import { Icon } from '../Icon/Icon';
 import { useOverlayPortal } from '../../overlays/portalHost';
 import { BarMarkContext } from './barOrder';
-import { FormScope } from '../ActionButton/controlForm';
 import a from '../ActionButton/ActionButton.module.css';
 import type { BarSide } from './barSide';
 import { useDisabled } from '../Disabled';
 import { drawBarItem, inBarMenu, type LineItem } from './barItems';
 import { BAR_LANE } from './barMarks';
-import { RunScope } from '../Run';
+import { OpenedFromBar } from './barOpened';
 import s from './Bar.module.css';
 import { icon } from '../../icons.gen';
 import { useOverlayMark } from '../../overlays/overlayOwner';
@@ -29,7 +28,7 @@ export function BarOverflow({ label, open, onOpenChange, children, side }: { lab
       {ready && provide(
         <Popover className={s.popover} {...(side ? { placement: side } : {})} {...overlayMark}>
           <PopoverDialog className={s.menu} aria-label={label}>
-            <RunScope fresh><BarMarkContext.Provider value={false}><FormScope form="menu">{children}</FormScope></BarMarkContext.Provider></RunScope>
+            <OpenedFromBar form="menu">{children}</OpenedFromBar>
           </PopoverDialog>
         </Popover>
       )}
