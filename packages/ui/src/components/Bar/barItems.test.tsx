@@ -14,8 +14,21 @@ const lineItems = (children: React.ReactNode, mark: boolean) => readLineItems(ch
 const keys = (children: React.ReactNode, mark = false) => lineItems(children, mark).map((item) => item.key);
 
 describe('lineItems', () => {
+  it('refuses children beside a rule, which draws in their place', () => {
+    // @ts-expect-error: a rule holds nothing.
+    const both = <BarItem id="x" rule><b /></BarItem>;
+    const rule = <BarItem id="y" rule />;
+    const cell = <BarItem id="z" rule={false}><b /></BarItem>;
+    expect([both, rule, cell]).toHaveLength(3);
+  });
+
   it('keys a keyless child by its slot, so a conditional child before it does not move its key', () => {
     expect(keys([false, <b />, <u />])).toEqual(keys([<i />, <b />, <u />]).slice(1));
+  });
+
+  it('gives an empty string no cell, as React draws nothing for it, and leaves the keys after it as they were', () => {
+    expect(keys(['', <b />, <u />])).toEqual(keys([<i />, <b />, <u />]).slice(1));
+    expect(keys(['', <b />])).toHaveLength(1);
   });
 
   it('keys a keyless child inside a fragment or array by its scope, apart from its siblings elsewhere', () => {

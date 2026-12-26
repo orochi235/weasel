@@ -1,6 +1,7 @@
 /* A bar laid along a track shape, as `useRunRow` lays any row. */
 .root {
   composes: root from '../Along/runRow.module.css';
+  composes: lineSizes from './Bar.module.css';
   column-gap: var(--bar-gap, var(--wzl-space-3));
 }
 

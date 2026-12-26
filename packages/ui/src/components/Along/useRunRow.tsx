@@ -16,6 +16,11 @@ export type RunOverflow = 'scroll' | 'center';
 /** How far, in px, a row may run past its track and still be drawn whole, centered on it, rather than scroll. */
 export const RUN_SLACK = 8;
 
+/** The length items `gap` apart may take along `run` and still each have their own stretch of it: an open run's, with
+ *  {@link RUN_SLACK} for its ends to overhang; a closed run's less the gap at its seam, where its end meets its start. */
+export const runRoom = (run: { length: number; closed: boolean }, gap: number): number =>
+  run.closed ? run.length - gap : run.length + RUN_SLACK;
+
 /** What {@link useRunRow} reads. */
 export interface RunRowArgs {
   root: RefObject<HTMLElement | null>;

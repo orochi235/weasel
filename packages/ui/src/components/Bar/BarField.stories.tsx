@@ -22,7 +22,7 @@ function Strip({ args, only, vertical = false }: { args: Story['args']; only: (i
   return (
     <RunScope orientation={vertical ? 'vertical' : 'horizontal'}>
       <div
-        className={vertical ? `${bar.bar} ${s.column}` : s.strip}
+        className={vertical ? `${bar.bar} ${bar.lineSizes} ${s.column}` : s.strip}
         data-orientation={vertical ? 'vertical' : undefined}
       >
         {fields.map(({ id, field }) => (

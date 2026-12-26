@@ -1,3 +1,14 @@
+/* What everything on a bar's line stands at, straight or along a curve. Fields stand at the small height; an unsized
+   bar's buttons keep 28px, ruled 2026-11-17. Every label on the line shares the small font size. A class of its own
+   beside `.bar` rather than composed into it: code finds a bar by `.bar` as a selector, which a composed class name,
+   two names in one string, breaks. */
+.lineSizes {
+  --wzl-field-h: var(--wzl-control-h-sm);
+  --wzl-field-font-size: var(--wzl-font-size-sm);
+  --wzl-select-h: var(--wzl-field-h);
+  --tb-h: var(--wzl-field-h);
+}
+
 /* A bar's line. It has no frame: the strip it sits on is the host's. */
 .bar {
   /* Holds the reorder live region, which is absolute, inside the bar. */
@@ -7,12 +18,9 @@
   align-items: center;
   gap: var(--bar-gap, var(--wzl-space-3));
   min-inline-size: 0;
-  /* Fields stand at the small height; an unsized bar's buttons keep 28px, ruled 2026-11-17. Every label on the line
-     shares the small font size. */
-  --wzl-field-h: var(--wzl-control-h-sm);
-  --wzl-field-font-size: var(--wzl-font-size-sm);
-  --wzl-select-h: var(--wzl-field-h);
-  --tb-h: var(--wzl-field-h);
+  /* What of its width down a side the bar's own frame takes, where `box-sizing: border-box` puts its padding and border
+     inside the cap: each frame sets its own, and a bar nested in a framed one takes none from it. */
+  --bar-side-edges: 0px;
 }
 
 /* Fitting its labels, a bar keeps the width of their full forms within its room as they shorten, which is how its
@@ -25,8 +33,10 @@
 .bar[data-orientation='vertical'] {
   flex-direction: column;
   align-items: stretch;
-  /* A side bar is a toolbar's width: a control and its margins. A field wider than this turns to read down it. */
+  /* A side bar is a toolbar's width: a control and its margins. A field wider than the room inside it turns to read
+     down it (useTurnToFit). */
   --bar-side-max: calc(var(--wzl-control-h-sm) + 2 * var(--wzl-space-4));
+  --bar-side-inside: calc(var(--bar-side-max) - var(--bar-side-edges));
   max-inline-size: var(--bar-side-max);
 }
 
@@ -43,6 +53,8 @@
 
 .framed[data-orientation='vertical'] {
   padding: var(--wzl-space-3) 0;
+  /* Its two borders: a framed bar scrolls or opens a menu, either of which makes it `border-box`. */
+  --bar-side-edges: 2px;
 }
 
 /* A run of actions read as one control: a compact strip, its cells almost touching. */
@@ -71,6 +83,11 @@
   inline-size: var(--bar-natural, auto);
   max-inline-size: 100%;
   overflow: visible;
+}
+
+/* Its padding and borders: a segmented bar scrolls or opens a menu, either of which makes it `border-box`. */
+.segmented[data-orientation='vertical'] {
+  --bar-side-edges: calc(2 * var(--wzl-space-1) + 2px);
 }
 
 .bar[data-overflow='menu'][data-orientation='vertical'] {
@@ -197,6 +214,12 @@
   padding-inline: var(--wzl-space-2);
 }
 
+/* Down a side it keeps its own width, as a field does, so it can tell it is too wide for the bar and turn. */
+.lead[data-orientation='vertical'] {
+  inline-size: max-content;
+  align-self: center;
+}
+
 /* A lead that moves its bar in a dock. */
 .lead[role='button'] {
   gap: var(--wzl-space-1);
@@ -218,8 +241,9 @@
   white-space: nowrap;
 }
 
-/* A disabled control dims itself; the name beside it is the bar's to dim. */
-.field:has(:disabled, [data-disabled]) > :is(.label, .after) {
+/* A disabled control dims itself; the name beside it is the bar's to dim. The field's own state, not any part of it:
+   a stepper at its limit is disabled in a live field. */
+.field[data-disabled] > :is(.label, .after) {
   opacity: 0.5;
   filter: var(--wzl-disabled-filter);
 }
@@ -349,7 +373,8 @@
 /* Where the dragged unit would land: a bar on that side of the unit it lands beside, drawn outside its box so nothing
    moves. Along a curve each item is turned to the run, so its own inline sides are the run's, unless it took the half
    turn that stands it upright (`--at-upright`), or the run reads right to left (`--bar-run`), either of which swaps
-   them. What sits inside an item is laid out in the bar's own inline direction. */
+   them. What sits inside an item is laid out in the bar's own inline direction, and so is a straight bar's line: both
+   properties inherit into a bar nested in an item, so its cells must not read them. */
 .cell[data-bar-drop='before'] {
   box-shadow: calc(-2px * cos(var(--at-upright, 0deg)) * var(--bar-run, 1)) 0 0 var(--wzl-accent);
 }
@@ -359,12 +384,14 @@
 }
 
 .unit[data-bar-drop='before'],
+.bar > .cell[data-bar-drop='before'],
 .bar:dir(rtl) > .cell[data-bar-drop='after'],
 .unit:dir(rtl)[data-bar-drop='after'] {
   box-shadow: -2px 0 0 var(--wzl-accent);
 }
 
 .unit[data-bar-drop='after'],
+.bar > .cell[data-bar-drop='after'],
 .bar:dir(rtl) > .cell[data-bar-drop='before'],
 .unit:dir(rtl)[data-bar-drop='before'] {
   box-shadow: 2px 0 0 var(--wzl-accent);
@@ -378,6 +405,18 @@
 .bar[data-orientation='vertical'] > .cell[data-bar-drop='after'],
 .actions[data-orientation='vertical'] > .unit[data-bar-drop='after'] {
   box-shadow: 0 2px 0 var(--wzl-accent);
+}
+
+/* A reorderable bar's frame: a point at its corner whose screen matrix maps the pointer into the bar's own px. */
+.frame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 /* The live region a reorder announces in: out of sight, still read. */
@@ -408,11 +447,11 @@
   inline-size: 8ch;
 }
 
-/* A number box takes the bar's width, not a count of characters: 5ch fit the kit's face by half a pixel and
+/* A number box takes the room inside the bar, not a count of characters: 5ch fit the kit's face by half a pixel and
    overflowed a wider one, which turned the box on its side. */
 .field[data-orientation='vertical'].number :has(> input[type='text']) {
   box-sizing: border-box;
-  inline-size: var(--bar-side-max);
+  inline-size: var(--bar-side-inside);
 }
 
 .field[data-orientation='vertical'].number input[type='text'] {

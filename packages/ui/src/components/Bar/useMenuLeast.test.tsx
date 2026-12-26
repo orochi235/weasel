@@ -3,6 +3,7 @@ import { render } from '@testing-library/react';
 import { useRef } from 'react';
 import { useMenuLeast } from './useMenuLeast';
 import { DockBarContext } from '../ToolbarDock/dockContext';
+import { stubLayout } from './layoutStub.fixtures';
 
 const realRO = globalThis.ResizeObserver;
 let observed: Set<Element>;
@@ -24,6 +25,7 @@ beforeEach(() => {
 
 afterEach(() => {
   globalThis.ResizeObserver = realRO;
+  vi.restoreAllMocks();
 });
 
 function Menu({ withLead, vertical = false }: { withLead: boolean; vertical?: boolean }) {
@@ -49,45 +51,34 @@ describe('useMenuLeast', () => {
 });
 
 describe('useMenuLeast in a right-to-left row', () => {
-  it.each([1, 0.5])('spans the lead drawn to the right of the button at scale %s', (scale) => {
-    const width = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(60);
-    const rect = Element.prototype.getBoundingClientRect;
-    Element.prototype.getBoundingClientRect = function (this: Element) {
-      const [left, right] = (this.tagName === 'BUTTON' ? [100, 160] : [164, 180]).map((x) => x * scale) as [number, number];
-      return { left, right, top: 0, bottom: 20, width: right - left, height: 20, x: left, y: 0, toJSON: () => {} } as DOMRect;
-    };
+  it.each([
+    ['untransformed', undefined],
+    ['under an ancestor scaled by half and turned', (left: number, width: number) => ({ left: 300 - left / 2, top: 10, width: 10, height: width / 2 })],
+  ])('spans the lead drawn to the right of the button, %s', (_, shown) => {
+    // The button is 60 long at 100, and the lead 16 at 164, 4 past it.
+    stubLayout((el) => {
+      const [left, width] = el.tagName === 'BUTTON' ? [100, 60] : [164, 16];
+      return { left, width, height: 20, ...(shown ? { shown: shown(left, width) } : {}) };
+    });
     const reported: (number | undefined)[] = [];
-    try {
-      render(
-        <DockBarContext.Provider value={{ barId: 'b', label: 'B', movable: true, onLeast: (n) => { reported.push(n); } }}>
-          <Menu withLead />
-        </DockBarContext.Provider>,
-      );
-    } finally {
-      Element.prototype.getBoundingClientRect = rect;
-      width.mockRestore();
-    }
+    render(
+      <DockBarContext.Provider value={{ barId: 'b', label: 'B', movable: true, onLeast: (n) => { reported.push(n); } }}>
+        <Menu withLead />
+      </DockBarContext.Provider>,
+    );
     expect(reported.at(-1)).toBe(80);
   });
 });
 
 describe('useMenuLeast down a column', () => {
   it('spans the lead above the button and the button, by height', () => {
-    const rect = Element.prototype.getBoundingClientRect;
-    Element.prototype.getBoundingClientRect = function (this: Element) {
-      const [top, bottom] = this.tagName === 'BUTTON' ? [30, 58] : [0, 24];
-      return { left: 0, right: 40, top, bottom, width: 40, height: bottom - top, x: 0, y: top, toJSON: () => {} } as DOMRect;
-    };
+    stubLayout((el) => (el.tagName === 'BUTTON' ? { top: 30, width: 40, height: 28 } : { top: 0, width: 40, height: 24 }));
     const reported: (number | undefined)[] = [];
-    try {
-      render(
-        <DockBarContext.Provider value={{ barId: 'b', label: 'B', movable: true, onLeast: (n) => { reported.push(n); } }}>
-          <Menu withLead vertical />
-        </DockBarContext.Provider>,
-      );
-    } finally {
-      Element.prototype.getBoundingClientRect = rect;
-    }
+    render(
+      <DockBarContext.Provider value={{ barId: 'b', label: 'B', movable: true, onLeast: (n) => { reported.push(n); } }}>
+        <Menu withLead vertical />
+      </DockBarContext.Provider>,
+    );
     expect(reported.at(-1)).toBe(58);
   });
 });

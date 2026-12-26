@@ -107,3 +107,60 @@ test('a fitted bar steps only as far as its room needs', async () => {
   });
   expect(errors).toEqual([]);
 });
+
+function MenuRoom({ width }: { width: number }) {
+  return (
+    <div style={{ width, display: 'flex' }}>
+      <Bar label="Layout" fit overflow="menu">
+        {FORMS.map((forms) => (
+          // As tall as the More button, as a bar's own controls are, so folding changes no height.
+          <button key={forms[0]} type="button" aria-label={forms[0]} style={{ blockSize: 'var(--wzl-field-h)' }}>
+            <FitLabel forms={forms} />
+          </button>
+        ))}
+      </Bar>
+    </div>
+  );
+}
+
+const onLine = () => FORMS.flatMap((f) => screen.queryByRole('button', { name: f[0] })?.textContent ?? []);
+const more = () => screen.queryByRole('button', { name: 'More' });
+
+test('a fitted bar with a menu shortens its labels before it folds a cell, and grows back the other way', async () => {
+  // Each step watched on its own, so a ResizeObserver loop names the step it came in.
+  let rerender: ReturnType<typeof render>['rerender'] = () => {};
+  let natural = '';
+  const bar = () => screen.getByRole('toolbar', { name: 'Layout' });
+  const errors = {
+    mount: await watch(async () => {
+      ({ rerender } = render(<MenuRoom width={900} />));
+      await frames();
+      expect(onLine()).toEqual(FORMS.map((f) => f[0]));
+      natural = bar().style.getPropertyValue('--bar-natural');
+    }),
+    // Short of the full forms, every cell stays and the labels take their middle forms.
+    middle: await watch(async () => {
+      rerender(<MenuRoom width={Math.floor(Number.parseFloat(natural)) - 10} />);
+      await frames();
+      expect(onLine()).toEqual(FORMS.map((f) => f[1]));
+      expect(more()).toBeNull();
+      // It still asks for the length that holds the full forms, so room returning reaches it.
+      expect(bar().style.getPropertyValue('--bar-natural')).toBe(natural);
+    }),
+    // Short of even the last forms, the labels are at their last and the rest folds.
+    fold: await watch(async () => {
+      rerender(<MenuRoom width={70} />);
+      await frames();
+      expect(more()).not.toBeNull();
+      expect(onLine().length).toBeLessThan(FORMS.length);
+      expect(onLine().every((text, i) => text === FORMS[i]![2])).toBe(true);
+    }),
+    grow: await watch(async () => {
+      rerender(<MenuRoom width={900} />);
+      await frames();
+      expect(more()).toBeNull();
+      expect(onLine()).toEqual(FORMS.map((f) => f[0]));
+    }),
+  };
+  expect(errors).toEqual({ mount: [], middle: [], fold: [], grow: [] });
+});

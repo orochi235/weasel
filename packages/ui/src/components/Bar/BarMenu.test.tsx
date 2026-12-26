@@ -238,3 +238,30 @@ describe('an open BarMenu nothing in it has written', () => {
     expect(row().getAttribute('aria-disabled')).toBeNull();
   });
 });
+
+describe('an open BarMenu whose host changes under it', () => {
+  const VIEW: PrefGroup = {
+    name: 'View', description: '', as: 'menu',
+    children: { grid: { kind: 'boolean', name: 'Grid', description: '', default: false, showIf: { path: 'shown' } } },
+  };
+
+  it('writes through the onChange it is given now, not the one its rows were drawn with', async () => {
+    const saves: string[] = [];
+    const values = (path: string) => path === 'shown' || undefined;
+    const bar = (doc: string) => <BarMenu label="View" schema={VIEW} values={values} onChange={(path) => { saves.push(`${doc}:${path}`); }} defaultOpen />;
+    const { rerender } = await renderSettled(bar('a'));
+    act(() => { rerender(bar('b')); });
+    act(() => { fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Grid' })); });
+    expect(saves).toEqual(['b:grid']);
+  });
+
+  it('opens by defaultOpen again when a value takes its last row away and then gives it back', async () => {
+    const bar = (shown: boolean) => <BarMenu label="View" schema={VIEW} values={(path) => (path === 'shown' ? shown : undefined)} onChange={() => {}} defaultOpen />;
+    const { rerender } = await renderSettled(bar(true));
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    act(() => { rerender(bar(false)); });
+    expect(screen.queryByRole('menu')).toBeNull();
+    rerender(bar(true));
+    expect(await screen.findByRole('menuitemcheckbox', { name: 'Grid' })).toBeInTheDocument();
+  });
+});

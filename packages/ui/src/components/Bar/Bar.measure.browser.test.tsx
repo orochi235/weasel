@@ -3,7 +3,7 @@ import { cleanup, screen } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { arcShape } from '@weasel-js/geom';
 import { Along } from '@weasel-js/ui/components/Along';
-import { Bar, BarField } from '@weasel-js/ui/components/Bar';
+import { Bar, BarField, BarPopover } from '@weasel-js/ui/components/Bar';
 import { FitLabel } from '@weasel-js/ui/components/FitLabel';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 
@@ -65,4 +65,48 @@ it.each(['100%', 'calc(100% - 8px)'])('turns a field by a cap of %s as the host 
   screen.getByTestId('host').style.width = '300px';
   await expect.poll(turned).toBe(false);
   expect(bar.getAttribute('style')).toBe(style);
+});
+
+it('keeps every cell a straight menu bar holds under an ancestor turned a quarter', async () => {
+  const button = { width: 40, height: 20, padding: 0, border: 0 };
+  renderWithIcons(
+    <div style={{ width: 300, rotate: '90deg', ['--bar-gap' as string]: '4px' }}>
+      <Bar label="Tools" overflow="menu">{['a', 'b', 'c', 'd'].map((key) => <button key={key} type="button" style={button}>{key}</button>)}</Bar>
+    </div>,
+  );
+  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['a', 'b', 'c', 'd']);
+  // Four cells of 40 and three gaps of 4.
+  expect(screen.getByRole('toolbar').style.getPropertyValue('--bar-natural')).toBe('172px');
+});
+
+it('asks for more length when an ancestor widens the gap between its cells', async () => {
+  const button = { width: 40, height: 20, padding: 0, border: 0 };
+  renderWithIcons(
+    <div data-testid="host" style={{ width: 300 }}>
+      <Bar label="Tools" overflow="menu">{['a', 'b', 'c'].map((key) => <button key={key} type="button" style={button}>{key}</button>)}</Bar>
+      <style>{'[data-testid="host"] { --bar-gap: 4px; } [data-testid="host"][data-loose] { --bar-gap: 16px; }'}</style>
+    </div>,
+  );
+  const bar = screen.getByRole('toolbar');
+  await expect.poll(() => bar.style.getPropertyValue('--bar-natural')).toBe('128px');
+  screen.getByTestId('host').setAttribute('data-loose', '');
+  await expect.poll(() => bar.style.getPropertyValue('--bar-natural')).toBe('152px');
+});
+
+it("stands a curved bar's popover button at the height of the fields beside it, as a straight bar does", async () => {
+  const shape = arcShape({ center: { x: 200, y: 200 }, radius: 160, start: 300, end: 60 });
+  const { container } = renderWithIcons(
+    <div style={{ position: 'relative', width: 400, height: 400 }}>
+      <Along shape={shape}>
+        <Bar label="Tools">
+          <BarField kind="number" name="Size" value={1} onChange={() => {}} />
+          <BarPopover label="Spacing">x</BarPopover>
+        </Bar>
+      </Along>
+    </div>,
+  );
+  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  const box = container.querySelector('input')!.parentElement!;
+  expect(screen.getByRole('button', { name: 'Spacing' }).offsetHeight).toBe(box.offsetHeight);
 });
