@@ -274,6 +274,22 @@ describe('unringed on what draws a ring', () => {
   });
 });
 
+describe('unringed and a tooltip the focus brings', () => {
+  it('leaves the tooltip out of its pictures, which mounts and moves on a clock of its own', async () => {
+    const stop = button('stop', true);
+    host.append(stop);
+    stop.addEventListener('focus', () => { document.body.appendChild(document.createElement('div')).textContent = 'a tooltip'; });
+    stop.addEventListener('blur', () => { [...document.body.children].find((el) => el.textContent === 'a tooltip')?.remove(); });
+    let frame = 0;
+    const browser = keyboard(() => [document.querySelector<HTMLElement>('button')!, stop]);
+    browser.page.screenshot = async () => {
+      const tip = [...document.body.children].find((el) => el.textContent === 'a tooltip') as HTMLElement | undefined;
+      return `${painted()} ${tip && tip.style.visibility !== 'hidden' ? `tip at ${++frame}` : ''}`;
+    };
+    expect(await unringed(host, browser)).toEqual([]);
+  });
+});
+
 describe('unringed where focus starts and how Tab moves it', () => {
   const start = () => document.querySelector<HTMLElement>('button')!;
 

@@ -135,14 +135,32 @@ const animationsOf = (root: HTMLElement) => [...root.getAnimations({ subtree: tr
 /** Focuses `to`, leaving the page where Tab scrolled it, and waits for what the focus started to finish fading. */
 async function moveTo(to: HTMLElement, el: HTMLElement, root: HTMLElement): Promise<boolean> {
   to.focus({ preventScroll: true });
+  // A task first, for React to commit what the focus changed: a tooltip mounts there, and its fade starts after.
+  await new Promise((resolve) => setTimeout(resolve, 0));
   await finishing(animationsOf(root));
   return holds(to, el);
 }
 
-/** `box` pictured with `focused` focused; null where focus would not go there or, as a trap redirecting late does, left. */
-async function pictureWith(focused: HTMLElement, el: HTMLElement, root: HTMLElement, box: Box, browser: Browser): Promise<string | null> {
+/**
+ * `box` pictured with `focused` focused, and every overlay that was not on the page among `unfocused` hidden: a tooltip
+ * the focus brings is not a ring, and it mounts and slides in on a clock of its own. Null where focus would not go there
+ * or, as a trap redirecting late does, left.
+ */
+async function pictureWith(
+  focused: HTMLElement, el: HTMLElement, root: HTMLElement, box: Box, unfocused: ReadonlySet<Element>, browser: Browser,
+): Promise<string | null> {
   if (!(await moveTo(focused, el, root))) return null;
-  const shot = await shotOf(box, browser);
+  const hidden = overlays(unfocused).map((overlay) => {
+    const was = [overlay.style.getPropertyValue('visibility'), overlay.style.getPropertyPriority('visibility')] as const;
+    overlay.style.setProperty('visibility', 'hidden', 'important');
+    return () => overlay.style.setProperty('visibility', ...was);
+  });
+  let shot: string;
+  try {
+    shot = await shotOf(box, browser);
+  } finally {
+    for (const show of hidden) show();
+  }
   return holds(focused, el) ? shot : null;
 }
 
@@ -159,18 +177,28 @@ function partsOf(el: HTMLElement, root: HTMLElement): Part[] {
 
 const looksOf = (parts: readonly Part[]) => parts.map((part) => (part.el.isConnected ? lookOf(part) : null));
 
-/** Each of `present` that was not among `before`, mounted on focus, and holds no text: a ring drawn as an element of
- * its own, as a badge's focus path is. Text appearing on focus, a tooltip or an overlay, is not a ring. */
-function decorations(present: Iterable<Element>, before: ReadonlySet<Element>): Element[] {
+/** Each of `present` that was not among `before`, with the outermost of the new elements it lies in. */
+function mountedIn(present: Iterable<Element>, before: ReadonlySet<Element>): { el: Element; top: Element }[] {
   const mounted = [...present].filter((el) => !before.has(el));
   const fresh = new Set(mounted);
-  const topOf = (el: Element) => {
-    let at = el;
-    while (at.parentElement && fresh.has(at.parentElement)) at = at.parentElement;
-    return at;
-  };
-  return mounted.filter((el) => topOf(el).textContent?.trim() === '');
+  return mounted.map((el) => {
+    let top = el;
+    while (top.parentElement && fresh.has(top.parentElement)) top = top.parentElement;
+    return { el, top };
+  });
 }
+
+/** Each of `present` that was not among `before`, mounted on focus, and holds no text: a ring drawn as an element of
+ * its own, as a badge's focus path is. Text appearing on focus, a tooltip or an overlay, is not a ring. */
+const decorations = (present: Iterable<Element>, before: ReadonlySet<Element>): Element[] =>
+  mountedIn(present, before).filter(({ top }) => top.textContent?.trim() === '').map(({ el }) => el);
+
+/** The outermost of each run of elements on the page now that were not among `before` and that hold text: a tooltip,
+ * a popover or a live message the focus brought. */
+const overlays = (before: ReadonlySet<Element>): HTMLElement[] =>
+  mountedIn(document.body.querySelectorAll('*'), before)
+    .filter(({ el, top }) => el === top && el instanceof HTMLElement && el.textContent?.trim() !== '')
+    .map(({ el }) => el as HTMLElement);
 
 /** Holds every running animation in the page still; the returned function lets them run again. */
 function holdStill(): () => void {
@@ -186,15 +214,17 @@ function holdStill(): () => void {
  * means the area moves by itself: it is pictured again with the page's animations held still, and still differing, the
  * stop could not be compared there.
  */
-async function picturesDiffer(el: HTMLElement, away: HTMLElement, root: HTMLElement, crop: () => Box, browser: Browser): Promise<Ring> {
+async function picturesDiffer(
+  el: HTMLElement, away: HTMLElement, root: HTMLElement, crop: () => Box, unfocused: ReadonlySet<Element>, browser: Browser,
+): Promise<Ring> {
   for (const hold of [false, true]) {
     const release = hold ? holdStill() : () => {};
     try {
       if (!(await moveTo(el, el, root))) return 'uncompared';
       const box = crop();
-      const focused = await pictureWith(el, el, root, box, browser);
-      const bare = focused === null ? null : await pictureWith(away, el, root, box, browser);
-      const again = bare === null ? null : await pictureWith(el, el, root, box, browser);
+      const focused = await pictureWith(el, el, root, box, unfocused, browser);
+      const bare = focused === null ? null : await pictureWith(away, el, root, box, unfocused, browser);
+      const again = bare === null ? null : await pictureWith(el, el, root, box, unfocused, browser);
       if (again === null) return 'uncompared';
       if (again === focused) return focused === bare ? 'bare' : 'ringed';
     } finally {
@@ -211,7 +241,8 @@ const cropOf = (parts: readonly Pick<Part, 'el' | 'pseudo'>[]): Box => {
 };
 
 /**
- * Pictures where `owners`, the parts drawn differently focused, and the decorations mounted since `unfocused` paint,
+ * Pictures where `owners`, the parts drawn differently focused, and the decorations mounted in `root` since
+ * `unfocused`, the page's elements with focus away, paint,
  * nearest the stop first: the stop and the decorations, then out one owning ancestor at a time. A ring shown at any of
  * them is the stop's. Nearer first, so an ancestor that lights up as focus enters it, a trial or a panel, does not put
  * the story's own motion into the stop's picture unless nothing nearer draws a ring.
@@ -230,7 +261,7 @@ async function ringOf(
   for (const depth of depths) {
     const within = owners.filter((o) => o.depth <= depth);
     if (within.length === 0 && !decorated) continue;
-    const ring = await picturesDiffer(el, away, root, () => cropOf([...within, ...mounted()]), browser);
+    const ring = await picturesDiffer(el, away, root, () => cropOf([...within, ...mounted()]), unfocused, browser);
     if (ring === 'ringed') return ring;
     if (ring === 'uncompared') moving = true;
   }
@@ -250,7 +281,8 @@ async function compareWith(el: HTMLElement, away: HTMLElement, root: HTMLElement
   const litElements = new Set(root.querySelectorAll('*'));
   let ring: Ring = 'uncompared';
   if (await moveTo(away, el, root)) {
-    const unfocused = new Set(root.querySelectorAll('*'));
+    // The whole page's: an overlay the focus brings may mount outside the stop's root.
+    const unfocused = new Set(document.body.querySelectorAll('*'));
     const unlit = looksOf(parts);
     const owners = parts.filter((_, i) => lit[i] !== null && unlit[i] !== null && lit[i] !== unlit[i]);
     const decorated = decorations(litElements, unfocused).length > 0;
