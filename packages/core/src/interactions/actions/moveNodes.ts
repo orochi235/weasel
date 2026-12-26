@@ -1,5 +1,4 @@
 import type { ActionDeps } from '@weasel-js/routing';
-import type { Affine } from '@weasel-js/geom';
 import {
   leadUnder, translatePoseViaDescriptor, type PoseDescriptor, type TranslateLead,
 } from 'core/geometry/poseDescriptor';
@@ -8,7 +7,7 @@ import { sameValue } from 'core/scene/sameValue';
 import { finiteThroughout } from './finiteFrame';
 import type { Op } from 'core/ops/types';
 import type { NodeId } from 'core/scene/types';
-import { createGeometryDataOp, type GeometryProjection } from './geometryProjection';
+import { createGeometryDataOp, translationTaken, type GeometryProjection } from './geometryProjection';
 import { nodeDescriptors, poseDescriptorOf } from './poseDescriptorDep';
 import { scenePoseFrame, type PoseFrame } from './poseFrame';
 import { composesFrames } from 'core/scene/composeFrame';
@@ -81,7 +80,7 @@ export function translateNodeOps(
     // A step rounding absorbs, as one far out near the double range is, moves nothing.
     if (sameValue(from, to)) continue;
     ops.push(createSetPoseOp<unknown>({ id: id as string, from, to, label }));
-    const m: Affine = [1, 0, 0, 1, l.dx, l.dy];
+    const m = translationTaken(descriptorOf(id), from, to, l.dx, l.dy, l.lead);
     const dataOp = createGeometryDataOp(geometryProjection, { id: id as string, data: node.data, pose: from }, m, to, label);
     if (dataOp) ops.push(dataOp);
   }

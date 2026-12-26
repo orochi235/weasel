@@ -1,6 +1,6 @@
 import { ActionDisabledReason, type Action, type ActionDeps, type ActionUnavailable } from '@weasel-js/routing';
 import { commitOps, leadUnder, nodeDescriptors, poseDescriptorOf, translatePoseViaDescriptor, scenePoseFrame, type TranslateLead } from '@weasel-js/core/engine';
-import { copyOps, leadingTarget, translateLead, translateTargets, requiresContent, storedDelta, recordTransform, DUPLICATE_OFFSET, planeScaleBetween, type NodeId } from '@weasel-js/core';
+import { copyOps, leadingTarget, translateLead, translateTargets, requiresContent, storedDelta, recordTransform, DUPLICATE_OFFSET, planeScaleBetween, translationTaken, type NodeId } from '@weasel-js/core';
 import { icon } from '../../icons.gen';
 import { BETWEEN_GESTURES } from '@weasel-js/routing';
 import { pref } from '@weasel-js/prefs-schema';
@@ -72,7 +72,7 @@ export function copySelection(
       const under = lead && step.dx === dx && step.dy === dy ? leadUnder(frame.pc, frame.parentWorld(id), lead) : undefined;
       const pose = translatePoseViaDescriptor(node.pose, l.dx, l.dy, descriptorOf(id), under);
       const data = deps.geometryProjection?.transform(
-        { id, data: node.data, pose: node.pose }, [1, 0, 0, 1, l.dx, l.dy], { from: node.pose, to: pose },
+        { id, data: node.data, pose: node.pose }, translationTaken(descriptorOf(id), node.pose, pose, l.dx, l.dy, under), { from: node.pose, to: pose },
       );
       return { pose, data: data ?? undefined };
     },

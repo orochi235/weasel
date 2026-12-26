@@ -86,6 +86,7 @@ export { targetsOf, selectionFromHits } from '../interactions/actions/hitSelecti
 export { translateNodeOps } from '../interactions/actions/moveNodes';
 export { carryPose, invertPlane, planeOf } from '../interactions/actions/planeInput';
 export { planeScaleBetween } from '../interactions/actions/planeScale';
+export { translationTaken } from '../interactions/actions/geometryProjection';
 export { pointerStateOf } from '../interactions/actions/pointerState';
 export { boundsOffset } from '../interactions/actions/poseDescriptorDep';
 export { moveSources, subtreeIds, translateTargets, independentItems } from '../interactions/actions/selectionSubtree';
