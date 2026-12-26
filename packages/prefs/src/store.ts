@@ -1,6 +1,6 @@
 import { createChangeBatch, createKeyedEmitter, deepEqual, getOwn } from '@weasel-js/registry';
 import type { OwnedRecordCache, RecordChange } from '@weasel-js/storage';
-import { changesBetween, holdsOver } from './hold';
+import { changesBetween, heldWrites, holdsOver } from './hold';
 import type { PrefBlend } from './blend';
 import { checkPrefConditions } from './conditionCheck';
 import { isAutoRecord, isEmptyRecord, recordValue } from './stamp';
@@ -116,6 +116,7 @@ export interface PrefsStore<S extends PrefGroup> {
    * Keep every leaf in memory until the returned release runs, with `values`, by leaf path, set over what each holds
    * now: reads see the held values, and nothing written meanwhile reaches storage. The release puts every leaf back as
    * storage holds it, telling subscribers of each that reads differently. A path that names no leaf is left out.
+   * The values are set together, a scoped one for the options the held selectors name, whatever order they come in.
    * Holding again replaces the hold, whose release then does nothing; a closed store holds nothing.
    */
   hold(values: Readonly<Record<string, unknown>>): () => void;
@@ -288,7 +289,7 @@ export function createPrefsStore<S extends PrefGroup>(
       if (closed) return () => {};
       return holds.hold((take) => telling.batch(() => {
         take();
-        for (const [path, value] of Object.entries(values)) if (leaves.has(path)) writes.set(path as never, value as never);
+        for (const [path, value, at] of heldWrites(source, values)) writes.set(path, value, { at });
       }), () => closed);
     },
     close: () => {

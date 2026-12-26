@@ -55,6 +55,16 @@ describe('PrefsStore.hold', () => {
     expect(store.get('grid')).toBe(true);
   });
 
+  it.each([
+    ['last', { gap: 10, mode: 'light' }],
+    ['first', { mode: 'light', gap: 10 }],
+  ])('sets a scoped value for the option the held selector names, listed %s', (_, values) => {
+    const { store } = make();
+    store.set('gap', { $by: 'mode', $in: { dark: 1, light: 2 } });
+    store.hold(values);
+    expect([store.get('mode'), store.get('gap'), store.get('gap', { at: { mode: 'dark' } })]).toEqual(['light', 10, 1]);
+  });
+
   it('flushes the writes queued before it, whatever it writes itself', async () => {
     const backing = new Map<string, unknown>();
     const store = createPrefsStore(SCHEMA, createRecordCache({ storage: createMemoryAdapter(backing), prefix: 'p.', debounceMs: 60_000, maxWaitMs: 60_000 }));
