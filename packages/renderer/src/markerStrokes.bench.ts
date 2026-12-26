@@ -74,7 +74,9 @@ for (const n of [100, 5000]) {
       for (let i = 0; i < 10; i++) run();
       const ms = Array.from({ length: samples }, run);
       if (out) appendFileSync(out, `${JSON.stringify({ label, machine, n, stroke: name, kind, ms })}\n`);
-      const mid = [...ms].sort((a, b) => a - b)[ms.length >> 1]!;
+      const sorted = [...ms].sort((a, b) => a - b);
+      const half = sorted.length >> 1;
+      const mid = sorted.length % 2 ? sorted[half]! : (sorted[half - 1]! + sorted[half]!) / 2;
       process.stdout.write(`${label.padEnd(8)} ${String(n).padStart(5)} ${name.padEnd(22)} ${kind.padEnd(5)} ${mid.toFixed(4)} ms\n`);
     }
     r.dispose();
