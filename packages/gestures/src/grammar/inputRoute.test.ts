@@ -45,4 +45,11 @@ describe('inputRouteOf', () => {
     expect(inputRouteOf({ kind: 'carry', stage: 'leave', type: 'x', value: 0, x: 0, y: 0, clientX: 0, clientY: 0, ...NONE }, false)).toBeNull();
     expect(inputRouteOf({ kind: 'hover', x: 0, y: 0, off: true, crossed: true, from: {}, ...NONE }, false)).toBeNull();
   });
+
+  it('hands each call a route of its own, so editing one leaves the next as it was', () => {
+    const e: InputEvent = { kind: 'click', ...NONE };
+    const first = inputRouteOf(e, false)!;
+    (first.phases[0] as { phase: string }).phase = 'initial';
+    expect(inputRouteOf(e, false)!.phases).toEqual([{ channel: '*', phase: '*' }]);
+  });
 });

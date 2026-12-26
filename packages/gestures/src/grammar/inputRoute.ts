@@ -6,8 +6,11 @@ import type { ModRequirement, ParsedModifiers, ParsedRoute, PhaseAtom } from './
 import { encodeMimeList } from './routeEscape';
 import { UNKNOWN_MIME } from '../ui/ingestTypes';
 
-/** Any tool, in any phase: an event does not say which tool a binding for it would belong to. */
-const ANY_PHASE: readonly PhaseAtom[] = [{ channel: '*', phase: '*' }];
+/** Any tool, in any phase: an event does not say which tool a binding for it would belong to. A fresh atom each call,
+ *  since a caller may edit the route it is handed. */
+function anyPhase(): PhaseAtom[] {
+  return [{ channel: '*', phase: '*' }];
+}
 
 /** The modifiers an event holds, each required. The platform's command key, Cmd or Ctrl, is written `mod`; the
  *  other of the two, such as Ctrl on a Mac, keeps its own name. */
@@ -82,7 +85,7 @@ export function inputRouteOf(e: InputEvent, apple: boolean = isApplePlatform()):
   const found = gestureOf(e);
   if (!found) return null;
   return {
-    phases: ANY_PHASE,
+    phases: anyPhase(),
     gesture: found.gesture,
     arg: found.arg,
     target: getGestureDescriptor(found.gesture).hasTarget ? '*' : undefined,
