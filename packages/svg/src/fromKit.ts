@@ -108,7 +108,11 @@ export function svgNodesFromKit<TId extends string>(
   const { include, leaf, group, mark, stamp } = options;
   const warn = warnOncePerCall(options.onWarn);
   const shapes = options.shapes ?? nodeShapesOf(tree);
-  const compose = tree.composition?.compose as ((parent: SvgKitPose, child: SvgKitPose) => SvgKitPose) | undefined;
+  const composition = tree.composition;
+  // Called on its owner: a composition may read its own settings through `this`.
+  const compose = composition
+    ? (parent: SvgKitPose, child: SvgKitPose): SvgKitPose => composition.compose(parent as never, child as never) as SvgKitPose
+    : undefined;
   // `frame`: the world pose of the frame `id` is stored in, null at the top. `carried`: whether a `<g>`
   // written above holds `up`, which is false at the top of a walk that starts below the tree's top, and
   // under a container written as its children alone.
