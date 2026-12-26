@@ -10,6 +10,7 @@ export { useLatest } from './useLatest';
 export { useClaim, type UseClaimOptions } from './useClaim';
 export { useLatestOnly } from './useLatestOnly';
 export { useCommittedElement } from './useCommittedElement';
+export { useElementTracking } from './useElementTracking';
 export { createLatest, type Latest } from '@weasel-js/registry';
 export { copyText } from './copyText';
 export { pageLocalStorage } from './pageStorage';

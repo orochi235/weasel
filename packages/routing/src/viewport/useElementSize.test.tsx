@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
 import { createRoot } from 'react-dom/client';
-import { useRef, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useElementSize, type ElementSize } from './useElementSize';
 
 const box = { left: 0, top: 0, width: 120, height: 80, right: 120, bottom: 80, x: 0, y: 0, toJSON: () => ({}) };
@@ -72,5 +72,40 @@ describe('useElementSize', () => {
     render(<Sized beforePaint seen={(s) => sizes.push(s)} />);
     expect(sizes[0]).toEqual({ width: 0, height: 0, measured: false });
     expect(sizes.at(-1)).toEqual({ width: 0, height: 0, measured: true });
+  });
+});
+
+describe('useElementSize, the element changed by a descendant alone', () => {
+  /** Each div measures as wide as its `data-w`, so a swapped element reads apart from the one it replaced. */
+  beforeEach(() => {
+    vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockImplementation(function (this: HTMLElement) {
+      const w = Number(this.dataset.w ?? 0);
+      return { ...box, width: w, right: w } as DOMRect;
+    });
+  });
+
+  type Shape = 'narrow' | 'wide' | 'none';
+  let setShape: (s: Shape) => void = () => {};
+  function Child({ target, first }: { target: RefObject<HTMLDivElement | null>; first: Shape }): ReactNode {
+    const [shape, set] = useState<Shape>(first);
+    setShape = set;
+    if (shape === 'none') return null;
+    return <div key={shape} ref={target} data-w={shape === 'narrow' ? 200 : 400} />;
+  }
+  function Owner({ first, seen }: { first: Shape; seen: (s: ElementSize) => void }): ReactNode {
+    const ref = useRef<HTMLDivElement>(null);
+    seen(useElementSize(ref, { beforePaint: true }));
+    return <Child target={ref} first={first} />;
+  }
+
+  it.each([
+    ['swaps the element', 'narrow', 'wide', { width: 400, height: 80, measured: true }],
+    ['mounts it late', 'none', 'wide', { width: 400, height: 80, measured: true }],
+    ['removes it', 'narrow', 'none', { width: 0, height: 0, measured: false }],
+  ] as const)('follows a child that %s without the owner rendering', async (_, first, next, want) => {
+    const sizes: ElementSize[] = [];
+    render(<Owner first={first} seen={(s) => sizes.push(s)} />);
+    await act(async () => { setShape(next); });
+    expect(sizes.at(-1)).toEqual(want);
   });
 });
