@@ -1,19 +1,14 @@
-import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { Bar } from './Bar';
+import { stubLayout } from './layoutStub.fixtures';
 
 // jsdom lays nothing out: each item is 30 px long and the bar 0 px, so every item folds into More.
-const realRect = Element.prototype.getBoundingClientRect;
-beforeAll(() => {
-  Element.prototype.getBoundingClientRect = function box(this: Element) {
-    const width = this.matches('[data-bar-item]') ? 30 : 0;
-    return { x: 0, y: 0, left: 0, top: 0, right: width, bottom: 20, width, height: 20, toJSON: () => {} } as DOMRect;
-  };
+beforeEach(() => stubLayout((el) => ({ width: el.matches('[data-bar-item]') ? 30 : 0, height: 20 })));
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
 });
-afterAll(() => {
-  Element.prototype.getBoundingClientRect = realRect;
-});
-afterEach(cleanup);
 
 const cells = (keys: string[]) => keys.map((key) => <button key={key} type="button">{key}</button>);
 

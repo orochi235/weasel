@@ -1,20 +1,20 @@
-import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { Bar } from './Bar';
+import { stubLayout } from './layoutStub.fixtures';
 
 // jsdom lays nothing out: each item is 30 px long, the lead 20 px, and the bar 0 px, so its line holds nothing.
-const realRect = Element.prototype.getBoundingClientRect;
-beforeAll(() => {
-  Element.prototype.getBoundingClientRect = function box(this: Element) {
+beforeEach(() => {
+  stubLayout((el) => ({
     // A spacer has grown into 500 px of slack.
-    const width = this.matches('[data-bar-lead]') ? 20 : this.matches('[data-bar-item][aria-hidden]') ? 500 : this.matches('[data-bar-item]') ? 30 : 0;
-    return { x: 0, y: 0, left: 0, top: 0, right: width, bottom: 20, width, height: 20, toJSON: () => {} } as DOMRect;
-  };
+    width: el.matches('[data-bar-lead]') ? 20 : el.matches('[data-bar-item][aria-hidden]') ? 500 : el.matches('[data-bar-item]') ? 30 : 0,
+    height: 20,
+  }));
 });
-afterAll(() => {
-  Element.prototype.getBoundingClientRect = realRect;
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
 });
-afterEach(cleanup);
 
 const cells = ['a', 'b', 'c'].map((key) => <button key={key} type="button">{key}</button>);
 

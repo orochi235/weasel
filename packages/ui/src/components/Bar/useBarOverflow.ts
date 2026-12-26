@@ -1,7 +1,9 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { cssPx, useCommittedElement, useLatest, watchResize } from '@weasel-js/react';
 import { compositeKey } from '@weasel-js/registry';
-import { contentLength, gapPx } from '../Along/layoutWidth';
+import { hasLayoutBox } from '../Slider/useBoxes';
+import { contentLength, gapPx, layoutLength } from '../Along/layoutWidth';
+import { watchStyled } from '../../watchStyled';
 import type { LineItem } from './barItems';
 import { BAR_ITEM, BAR_LANE, BAR_LEAD, BAR_MORE, BAR_SPACER } from './barMarks';
 import { useBarFold, type BarFold, type BarLengths } from './useBarFold';
@@ -32,8 +34,10 @@ export interface BarOverflowFit extends BarFold {
 
 /**
  * Folds the items a straight bar's line has no room for, by {@link useBarFold}. Measured before the first paint, and
- * again when the bar or an item changes size, those drawn in its lane included. An item in the open menu keeps the size
- * it last had, until the menu closes, the item leaves, or the bar turns.
+ * again when the bar or an item changes size, those drawn in its lane included, and when an attribute on the bar or an
+ * ancestor changes, as a theme or density switch that moves the gap does. Lengths are layout lengths, which no transform
+ * on the bar or an ancestor touches. An item in the open menu keeps the size it last had, until the menu closes, the
+ * item leaves, or the bar turns.
  *
  * `lead` says whether the bar draws a lead, so that one appearing or leaving measures the line again.
  */
@@ -56,7 +60,12 @@ export function useBarOverflow(on: boolean, items: readonly LineItem[], vertical
       setLast((prev) => merged(prev?.vertical === vertical ? prev : null, read, keys.current));
     };
     measure();
-    return watchResize([el, ...el.children, ...el.querySelectorAll(`:scope > [${BAR_LANE}] > *`)], measure);
+    const unresized = watchResize([el, ...el.children, ...el.querySelectorAll(`:scope > [${BAR_LANE}] > *`)], measure);
+    const unstyled = watchStyled(el, measure);
+    return () => {
+      unresized();
+      unstyled();
+    };
   }, [on, el, drawn, fold.settled, vertical, keys, lead]);
 
   if (!on || measured === null) return { ...fold, bar, natural: undefined, least: undefined };
@@ -77,15 +86,7 @@ export function useBarOverflow(on: boolean, items: readonly LineItem[], vertical
 type Read = Omit<Measured, 'more'> & { more: number | undefined };
 
 function readLine(el: HTMLElement, vertical: boolean): Read {
-  const own = el.getBoundingClientRect();
-  const layout = vertical ? el.offsetHeight : el.offsetWidth;
-  const shown = vertical ? own.height : own.width;
-  // Screen lengths over the bar's untransformed one, so a scaled ancestor leaves items in the frame its room is in.
-  const scale = layout > 0 && shown > 0 ? shown / layout : 1;
-  const along = (node: Element): number => {
-    const box = node.getBoundingClientRect();
-    return (vertical ? box.height : box.width) / scale;
-  };
+  const along = (node: Element): number => (hasLayoutBox(node) ? layoutLength(node, vertical ? 'height' : 'width') : 0);
   const sizes = new Map<string, number>();
   for (const item of el.querySelectorAll(`:scope > [${BAR_ITEM}], :scope > [${BAR_LANE}] > [${BAR_ITEM}]`)) {
     sizes.set(item.getAttribute(BAR_ITEM)!, item.hasAttribute(BAR_SPACER) ? 0 : along(item));
