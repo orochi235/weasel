@@ -45,28 +45,50 @@ interface Seen {
   ba: Map<object, object>;
 }
 
-const VIEWS = [
-  'Int8Array', 'Uint8Array', 'Uint8ClampedArray', 'Int16Array', 'Uint16Array', 'Int32Array', 'Uint32Array',
-  'Float16Array', 'Float32Array', 'Float64Array', 'BigInt64Array', 'BigUint64Array', 'DataView',
-];
-const PLATFORM = [
-  'DOMException', 'FileList', 'ImageData', 'DOMPoint', 'DOMPointReadOnly', 'DOMRect', 'DOMRectReadOnly', 'DOMQuad',
-  'DOMMatrix', 'DOMMatrixReadOnly',
-];
-/** The tags whose kind the walk knows without asking a clone. */
-const KNOWN = new Set(
-  ['Object', 'Array', 'Date', 'Number', 'String', 'Boolean', 'BigInt', 'RegExp', 'Map', 'Set', 'ArrayBuffer', 'Error',
-    'File', 'Blob', ...VIEWS, ...PLATFORM].map((name) => `[object ${name}]`),
-);
+/** Per kind with a string tag of its own, a prototype member that throws on any object not of the kind, in any realm. */
+const BRANDS = new Map([
+  ['Map', 'size'], ['Set', 'size'], ['BigInt', 'valueOf'], ['ArrayBuffer', 'byteLength'], ['DataView', 'buffer'],
+  ['Blob', 'size'], ['File', 'name'], ['DOMException', 'code'], ['FileList', 'length'], ['ImageData', 'width'],
+  ['DOMPoint', 'x'], ['DOMPointReadOnly', 'x'], ['DOMRect', 'x'], ['DOMRectReadOnly', 'x'], ['DOMQuad', 'p1'],
+  ['DOMMatrix', 'm11'], ['DOMMatrixReadOnly', 'm11'],
+]);
+/** The kinds whose members take an object of a narrower kind too. */
+const NARROWER = new Map([
+  ['Blob', 'File'], ['DOMPointReadOnly', 'DOMPoint'], ['DOMRectReadOnly', 'DOMRect'],
+  ['DOMMatrixReadOnly', 'DOMMatrix'],
+]);
 
 const tagOf = (value: object): string => Object.prototype.toString.call(value);
 
+/** A typed array's own name, read from what it is; undefined for anything else. */
+const viewName = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(Uint8Array.prototype), Symbol.toStringTag)!.get!;
+
+/** Whether the platform itself takes `value` for a `name`. False where it cannot say. */
+function isBranded(value: object, name: string): boolean {
+  if (viewName.call(value) === name) return true;
+  const member = BRANDS.get(name);
+  const kind = member && getOwn(globalThis as unknown as Record<string, { prototype: object } | undefined>, name);
+  const found = kind && Object.getOwnPropertyDescriptor(kind.prototype, member);
+  const read: unknown = found && (found.get ?? found.value);
+  if (typeof read !== 'function') return false;
+  try {
+    read.call(value);
+  } catch {
+    return false;
+  }
+  const narrower = NARROWER.get(name);
+  return narrower === undefined || !isBranded(value, narrower);
+}
+
 /**
- * The tag the platform's own clone of `value` reads back with, asked where a held value's tag is not one the walk
- * knows or differs from the other side's: a string tag is any class's to set and a clone ignores it, so a class with a
- * tag reads back as a plain object and one extending `Error` as an error. Undefined where a clone refuses the value.
+ * The tag of the kind a clone writes `value` as; undefined where a clone refuses it. A string tag is any class's to
+ * set and a clone ignores it, so one is taken at its word only where no class can have set it or the platform agrees,
+ * and otherwise a clone is asked: a class with a tag reads back as a plain object, one extending `Error` as an error.
  */
-function cloneTag(value: object): string | undefined {
+function kindOf(value: object): string | undefined {
+  if (Array.isArray(value)) return '[object Array]';
+  const tag = tagOf(value);
+  if (Symbol.toStringTag in value ? isBranded(value, tag.slice(8, -1)) : tag !== '[object Arguments]') return tag;
   try {
     return tagOf(structuredClone(value));
   } catch {
@@ -81,15 +103,9 @@ function walk(a: unknown, b: unknown, seen: Seen, blobs: [Blob, Blob][]): boolea
   if (matched !== undefined || seen.ba.has(b)) return matched === b;
   seen.ab.set(a, b);
   seen.ba.set(b, a);
-  // By tag, not prototype: a clone may come back from another realm.
-  let tag = tagOf(a);
-  const other = tagOf(b);
-  if (a !== b && (tag !== other || !KNOWN.has(tag))) {
-    // `b` is what a clone read back, so a tag the walk knows is the kind it was written as.
-    const kind = cloneTag(a);
-    if (kind === undefined || kind !== (KNOWN.has(other) ? other : cloneTag(b))) return false;
-    tag = kind;
-  }
+  // By kind, not prototype: a clone may come back from another realm.
+  const tag = kindOf(a);
+  if (tag === undefined || (a !== b && tag !== kindOf(b))) return a === b;
   // A clone refuses a detached buffer and any view over one: such a value equals only itself.
   if (detachedIn(a, tag) || detachedIn(b, tag)) return a === b;
   const eq = (x: unknown, y: unknown): boolean => walk(x, y, seen, blobs);

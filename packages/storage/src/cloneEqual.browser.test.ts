@@ -23,3 +23,11 @@ it.each<[string, object, object]>([
   expect(await cloneEqual({ held }, structuredClone({ held }))).toBe(true);
   expect(await cloneEqual(held, structuredClone(other))).toBe(false);
 });
+
+it('compares an ImageData by its pixels, wherever they sit in their buffer', async () => {
+  const pixels = (last: number): Uint8ClampedArray<ArrayBuffer> => new Uint8ClampedArray([1, 2, 3, last]);
+  const inside = new Uint8ClampedArray(new Uint8ClampedArray([9, 9, 9, 9, 1, 2, 3, 4]).buffer, 4, 4);
+  expect(await cloneEqual(new ImageData(inside, 1), new ImageData(pixels(4), 1))).toBe(true);
+  expect(await cloneEqual(new ImageData(inside, 1), new ImageData(pixels(5), 1))).toBe(false);
+  expect(await cloneEqual(new ImageData(inside, 1), new ImageData(inside, 1, { colorSpace: 'display-p3' }))).toBe(false);
+});

@@ -46,30 +46,6 @@ describe('cloneEqual', () => {
     expect(await cloneEqual(held, new DOMException('failed', 'AbortError'))).toBe(false);
   });
 
-  // jsdom has none of these, so each is a stand-in carrying the platform's tag; cloneEqual.browser.test.ts has the real ones.
-  const tagged = (tag: string, state: object): object =>
-    Object.defineProperty({ ...state }, Symbol.toStringTag, { value: tag });
-
-  it('compares the files of a FileList, reading their bytes', async () => {
-    const list = (...bytes: string[]): object =>
-      tagged('FileList', {
-        ...bytes.map((b) => new File([b], 'a.txt', { lastModified: 5 })),
-        length: bytes.length,
-      });
-    expect(await cloneEqual(list('ab', 'c'), list('ab', 'c'))).toBe(true);
-    expect(await cloneEqual(list('ab', 'c'), list('ab', 'd'))).toBe(false);
-    expect(await cloneEqual(list('ab', 'c'), list('ab'))).toBe(false);
-  });
-
-  it('compares an ImageData by its pixels, wherever they sit in their buffer', async () => {
-    const image = (data: Uint8ClampedArray, colorSpace = 'srgb'): object =>
-      tagged('ImageData', { width: 1, height: 1, colorSpace, data });
-    const inside = new Uint8ClampedArray(new Uint8ClampedArray([9, 9, 9, 9, 1, 2, 3, 4]).buffer, 4, 4);
-    expect(await cloneEqual(image(inside), image(new Uint8ClampedArray([1, 2, 3, 4])))).toBe(true);
-    expect(await cloneEqual(image(inside), image(new Uint8ClampedArray([1, 2, 3, 5])))).toBe(false);
-    expect(await cloneEqual(image(inside), image(inside, 'display-p3'))).toBe(false);
-  });
-
   it('equals the plain object a clone of a class instance reads back as', async () => {
     class Point {
       constructor(
@@ -164,6 +140,21 @@ describe('cloneEqual takes each value as a clone writes it', () => {
     expect(await cloneEqual(new Doc(), { n: 2 })).toBe(false);
     expect(await cloneEqual(new Stamp(5), new Date(6))).toBe(false);
     expect(await cloneEqual(new Doc(), new Doc())).toBe(true);
+  });
+
+  it('equals the clone of an instance of a class tagged as a built-in kind it is not', async () => {
+    const as = (tag: string, held: object): object => Object.defineProperty(held, Symbol.toStringTag, { value: tag });
+    for (const tag of ['Map', 'Date', 'ArrayBuffer', 'Uint8Array', 'Blob', 'DOMException', 'Error', 'Array']) {
+      const held = as(tag, { n: 1 });
+      expect([tag, await cloneEqual(held, structuredClone(held))]).toEqual([tag, true]);
+      expect([tag, await cloneEqual(held, as(tag, { n: 1 }))]).toEqual([tag, true]);
+      expect([tag, await cloneEqual(held, { n: 2 })]).toEqual([tag, false]);
+      expect([tag, await cloneEqual({ one: held, two: held }, { one: held, two: { n: 1 } })]).toEqual([tag, false]);
+    }
+    const map = as('Object', new Map([['n', 1]]));
+    expect(await cloneEqual(map, structuredClone(map))).toBe(true);
+    expect(await cloneEqual(map, new Map([['n', 2]]))).toBe(false);
+    expect(await cloneEqual(map, {})).toBe(false);
   });
 
   it('still tells a value whose state cannot be read from a plain object', async () => {
