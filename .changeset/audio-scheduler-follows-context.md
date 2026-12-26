@@ -6,4 +6,4 @@ An engine's scheduled callbacks wait while its context is suspended or not yet u
 
 A pattern or score player started before unlock now holds its first step until the context runs. Each voice waiting when the context closes gets one `onDrop('stopped')`.
 
-<!-- entry: breaking fix -->
+<!-- entry: fix -->
