@@ -355,6 +355,13 @@ Left open when the CSS, SMIL and Lottie writers landed (2026-11-26).
   a pref resolves through at least three levels in the store, and a form with skulkr's Gates tab's behavior is built
   from `PrefsForm` with no inheritance code of its own.
 
+- **(P1) [maintainer] prefs: one store over several sources, with locks** (2026-12-25). Spec, awaiting Mike's approval:
+  `docs/superpowers/specs/2026-12-25-prefs-layers-design.md`. A store holds one set of records over the schema's defaults, so a
+  deployer's defaults, a project's file, a launch flag, or a server's settings are layered by hand in skulkr, kouhai, and
+  transom, and nothing can lock a setting. Built after the entry above, whose plan it extends. Closes when a test each
+  reproduces skulkr's `repoStorage.ts`, `laneStorage.ts`, and gates, and kouhai's `syncLedgerPrefs`, with no layering code of
+  its own, and a story edits two layers with a locked row.
+
 - **(P1.5) [agent] ui's `Bar` lays its cells out misaligned, a vertical one worst** (2026-12-24). Mike: "go to
   weaselforge and look at any of the bar examples and they're just really badly misaligned". Seen in forge the same day:
   - `ui/Bar/BarField` Vertical: the bar is 40px wide, and every field starts at its left padding (7px) instead of
