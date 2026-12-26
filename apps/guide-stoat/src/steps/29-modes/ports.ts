@@ -49,17 +49,23 @@ export function portsOf<TLayer extends string>(scene: PortsScene<TLayer>): Port[
   });
 }
 
-/** The port nearest `at` and within reach of it, leaving out the ports of `except`. */
-export function portNear<TLayer extends string>(scene: PortsScene<TLayer>, at: At, except?: NodeId): Port | null {
+/** The port nearest `at` and within reach of it, leaving out the ports of `except`'s node and any port lying on
+ *  `except` itself, which would join it by a line of no length. */
+export function portNear<TLayer extends string>(scene: PortsScene<TLayer>, at: At, except?: Port): Port | null {
   let found: Port | null = null;
   let reach = REACH;
   for (const port of portsOf(scene)) {
     const distance = Math.hypot(port.at.x - at.x, port.at.y - at.y);
-    if (port.node === except || distance > reach) continue;
+    if (except && (port.node === except.node || coincide(port.at, except.at))) continue;
+    if (distance > reach) continue;
     found = port;
     reach = distance;
   }
   return found;
+}
+
+function coincide(a: At, b: At): boolean {
+  return Math.hypot(a.x - b.x, a.y - b.y) < 1e-6;
 }
 
 /** A dot on every port, as draw commands in world coordinates: what connect mode's decoration painter returns. */

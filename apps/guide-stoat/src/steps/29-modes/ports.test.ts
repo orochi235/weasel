@@ -1,6 +1,6 @@
-import { asNodeId, createScene, type RectPose } from '@weasel-js/core';
+import { asNodeId, createScene, ellipsePath, pathNode, type RectPose } from '@weasel-js/core';
 import { expect, it } from 'vitest';
-import { INITIAL, isConnector, type PathData } from './document';
+import { INITIAL, isConnector, type PathData, type PathProps } from './document';
 import { portNear, portsOf, shapesOf } from './ports';
 
 const makeScene = (initial = INITIAL) => (
@@ -36,4 +36,19 @@ it('offers no ports on a hidden shape, or on a shape in a hidden group, and keep
   scene.setHidden(group, false);
   scene.setLocked(end, true);
   expect(shapesOf(scene).map((node) => node.id)).toContain('end');
+});
+
+it('declines a port of another shape that lies on the source port', () => {
+  // The ellipse's left port sits on the rectangle's right port, (160, 100).
+  const scene = makeScene([
+    INITIAL[0]!,
+    pathNode<PathProps, 'default'>('end', ellipsePath({ x: 160, y: 55, width: 140, height: 90 }), {
+      fill: { paint: { color: '#a1d99b' } },
+    }),
+  ]);
+  const from = portNear(scene, { x: 160, y: 100 })!;
+  expect(from.at).toEqual({ x: 160, y: 100 });
+  expect(portNear(scene, { x: 160, y: 100 }, from)).toBeNull();
+  // A port of the other shape away from the source is still taken.
+  expect(portNear(scene, { x: 230, y: 55 }, from)?.node).toBe('end');
 });
