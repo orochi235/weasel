@@ -73,7 +73,7 @@ describe('parseColor, property', () => {
   it('reads every form it documents as the color it names', async () => {
     await fc.assert(fc.property(form, ({ text, want, tol }) => {
       expect(maxDiff(parseColor(text), want), text).toBeLessThanOrEqual(tol);
-    }), { numRuns: RUNS.numRuns * 3 });
+    }), { ...RUNS, numRuns: RUNS.numRuns * 3 });
   }, timeoutFor(300, 0.3));
 
   it('ignores case and surrounding whitespace', async () => {
@@ -120,7 +120,7 @@ describe('parseColor, property', () => {
       t.count('read');
       expect(got).toHaveLength(4);
       for (const v of got) expect(v >= 0 && v <= 1, `${text} → ${got}`).toBe(true);
-    }), { numRuns: RUNS.numRuns * 10 });
+    }), { ...RUNS, numRuns: RUNS.numRuns * 10 });
     t.atLeast('refused', 1);
     t.atLeast('read', 1);
   }, timeoutFor(300, 1));

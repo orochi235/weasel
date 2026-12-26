@@ -6,7 +6,7 @@ import { readCssNumber } from './cssNumber';
 import { runs, timeoutFor } from '../pbt.fixture';
 import { resolveCurrentColor } from './currentColor';
 
-const RUNS = runs(40).numRuns;
+const RUNS = runs(40);
 const TIMEOUT = timeoutFor(40, 300);
 
 /** `resolveCurrentColor`'s answer, or `null` where it throws its own error for a form it does not flatten. */
@@ -23,7 +23,7 @@ describe('theme number readers on very long text, property', () => {
   it('readCssNumber answers in bounded time', async () => {
     await fc.assert(fc.property(longText(), (text) => {
       quick(() => readCssNumber(text));
-    }), { numRuns: RUNS });
+    }), RUNS);
   }, TIMEOUT);
 
   it('resolveCurrentColor answers in bounded time', async () => {
@@ -31,7 +31,7 @@ describe('theme number readers on very long text, property', () => {
       fc.constantFrom(`rgb(from currentcolor r g b / ${run})`, `color-mix(in srgb, currentcolor ${run}, transparent)`));
     await fc.assert(fc.property(wrapped, (text) => {
       quick(() => resolved(text));
-    }), { numRuns: RUNS });
+    }), RUNS);
   }, TIMEOUT);
 });
 

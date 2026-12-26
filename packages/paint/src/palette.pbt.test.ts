@@ -140,7 +140,7 @@ describe('resolvePaletteColor, property', () => {
       const want = model(entries, s, new Set());
       t.count(want === null ? 'null' : 'color');
       expect(resolvePaletteColor(toPalette(entries), toSource(s), external)).toBe(want);
-    }), { numRuns: RUNS.numRuns * 3 });
+    }), { ...RUNS, numRuns: RUNS.numRuns * 3 });
     t.atLeast('null', 1);
     t.atLeast('color', 1);
   }, timeoutFor(300, 0.3));

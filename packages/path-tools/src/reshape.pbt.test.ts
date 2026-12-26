@@ -21,8 +21,8 @@ import { ANCHOR_SELECTION_GROUP } from './anchorSelect/anchorSelect';
 import { editHarness as harness, type EditHarness } from './shared/testing/editHarness';
 import { checkPath, penPath as path, snap, runs } from './pbt.fixture';
 
-const RUNS = runs(60).numRuns;
-const TIMEOUT = Math.max(10_000, RUNS * 60);
+const RUNS = runs(60);
+const TIMEOUT = Math.max(10_000, RUNS.numRuns * 60);
 
 /** Actions that may join or remove anchors, and so open or close a subpath. */
 const RESTRUCTURES = new Set(['deleteAnchors', 'bridgeAnchors']);
@@ -134,7 +134,7 @@ describe('reshape actions on a real scene, stateful property', () => {
       } finally {
         h.unmount();
       }
-    }), { numRuns: RUNS });
+    }), RUNS);
     for (const k of ['undo', 'reversePath:ran', 'resamplePath:ran', 'setFillets:ran']) {
       expect(tally.get(k) ?? 0, `${k} ${JSON.stringify([...tally])}`).toBeGreaterThan(0);
     }

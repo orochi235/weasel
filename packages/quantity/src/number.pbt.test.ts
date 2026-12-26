@@ -46,7 +46,7 @@ describe('parseNumber, property', () => {
         read++;
         expect(Number.isFinite(n), `${JSON.stringify(text)} in ${loc}`).toBe(true);
       }
-    }), { numRuns: RUNS.numRuns * 5 });
+    }), { ...RUNS, numRuns: RUNS.numRuns * 5 });
     expect(read).toBeGreaterThan(0);
   }, TIMEOUT * 5);
 

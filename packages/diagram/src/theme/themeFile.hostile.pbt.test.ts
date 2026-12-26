@@ -11,8 +11,8 @@ import { DIAGRAM_THEMES } from './themes';
 import { readEffectDoc } from '../effect/docShape';
 import { runs } from '../pbt.fixture';
 
-const RUNS = runs(300).numRuns;
-const TIMEOUT = Math.max(5_000, RUNS * 10);
+const RUNS = runs(300);
+const TIMEOUT = Math.max(5_000, RUNS.numRuns * 10);
 const ENGINE_ERRORS = [TypeError, RangeError, ReferenceError];
 
 describe('diagram JSON readers as fuzz targets', () => {
@@ -23,7 +23,7 @@ describe('diagram JSON readers as fuzz targets', () => {
       const got = parseDiagramTheme(t);
       expect('theme' in got || ('errors' in got && got.errors.length > 0)).toBe(true);
       expect(prototypePolluted()).toBe(false);
-    }), { numRuns: RUNS });
+    }), RUNS);
   }, TIMEOUT);
 
   it('parseDiagramTheme answers a theme or errors for any marker', async () => {
@@ -34,7 +34,7 @@ describe('diagram JSON readers as fuzz targets', () => {
       const got = parseDiagramTheme(JSON.stringify({ ...DIAGRAM_THEMES.paper!, edge: { stroke: '#000000', markerEnd } }) ?? '');
       expect('theme' in got || got.errors.every((e) => e.startsWith('edge.markerEnd: '))).toBe(true);
       expect(prototypePolluted()).toBe(false);
-    }), { numRuns: RUNS });
+    }), RUNS);
   }, TIMEOUT);
 
   it('readEffectDoc reads or refuses junk with an error saying what is wrong', async () => {
@@ -45,6 +45,6 @@ describe('diagram JSON readers as fuzz targets', () => {
         if (!(err instanceof Error) || ENGINE_ERRORS.some((E) => err instanceof E)) throw err;
       }
       expect(prototypePolluted()).toBe(false);
-    }), { numRuns: RUNS });
+    }), RUNS);
   }, TIMEOUT);
 });

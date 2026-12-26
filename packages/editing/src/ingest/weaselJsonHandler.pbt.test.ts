@@ -13,8 +13,8 @@ import { buildWeaselClipboardText, parseWeaselClipboardText } from '../clipboard
 import { kitWeaselJsonHandler } from './weaselJsonHandler';
 
 const DEEP = Number(globalThis.process?.env?.WEASEL_PBT_RUNS);
-const RUNS = Number.isSafeInteger(DEEP) && DEEP > 200 ? DEEP : 200;
-const TIMEOUT = Math.max(5_000, RUNS * 20);
+const RUNS = Number.isSafeInteger(DEEP) && DEEP > 200 ? { numRuns: DEEP, seed: (Math.random() * 2 ** 32) | 0 } : { numRuns: 200 };
+const TIMEOUT = Math.max(5_000, RUNS.numRuns * 20);
 
 type Pose = { x: number; y: number; width: number; height: number };
 
@@ -68,7 +68,7 @@ describe('the weasel clipboard paste as a fuzz target', () => {
   it('declines or pastes junk items, never throwing', async () => {
     await fc.assert(fc.property(fc.array(junk, { maxLength: 4 }), (items) => {
       pastes(JSON.stringify({ weaselClipboard: 1, nodes: items }));
-    }), { numRuns: RUNS });
+    }), RUNS);
   }, TIMEOUT);
 
   it('declines or pastes a real copy with one field dropped, duplicated or retyped', async () => {
@@ -76,15 +76,15 @@ describe('the weasel clipboard paste as a fuzz target', () => {
     await fc.assert(fc.property(mutated(fc.constant(VALID)), ({ value }) => {
       const got = pastes(JSON.stringify(value) ?? '');
       seen.set(got, (seen.get(got) ?? 0) + 1);
-    }), { numRuns: RUNS * 3 });
-    expect(seen.get('pasted') ?? 0).toBeGreaterThan(RUNS / 4);
+    }), { ...RUNS, numRuns: RUNS.numRuns * 3 });
+    expect(seen.get('pasted') ?? 0).toBeGreaterThan(RUNS.numRuns / 4);
   }, TIMEOUT * 3);
 
   it('reads any text as items or null', async () => {
     await fc.assert(fc.property(fc.oneof(fc.string(), fc.json(), fc.json().map((j) => `{"weaselClipboard":1,"nodes":[${j}]}`)), (text) => {
       const got = parseWeaselClipboardText(text);
       expect(got === null || Array.isArray(got)).toBe(true);
-    }), { numRuns: RUNS });
+    }), RUNS);
   }, TIMEOUT);
 });
 

@@ -12,7 +12,7 @@ import type { Op } from './op';
 import type { RebuildOp } from './restore';
 
 const DEEP = Number(globalThis.process?.env?.WEASEL_PBT_RUNS);
-const RUNS = { numRuns: Number.isSafeInteger(DEEP) && DEEP > 200 ? DEEP : 200 };
+const RUNS = Number.isSafeInteger(DEEP) && DEEP > 200 ? { numRuns: DEEP, seed: (Math.random() * 2 ** 32) | 0 } : { numRuns: 200 };
 
 interface Doc { v: number }
 
