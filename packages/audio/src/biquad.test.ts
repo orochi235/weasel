@@ -97,4 +97,11 @@ describe('biquadCoefficients', () => {
       expect(Object.values(c).every(Number.isFinite)).toBe(true);
     }
   });
+
+  it('answers NaN outside 0 to Nyquist, as a node\'s frequency response does, rather than a mirrored response', () => {
+    const c = biquadCoefficients('lowpass', 1000, 32000, 1);
+    expect(biquadResponseDb(c, 16000, 32000)).not.toBeNaN();
+    expect(biquadResponseDb(c, 20000, 32000)).toBeNaN();
+    expect(biquadResponseDb(c, -1, 32000)).toBeNaN();
+  });
 });

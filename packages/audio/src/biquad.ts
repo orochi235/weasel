@@ -142,8 +142,11 @@ export function biquadCoefficients(
   return into;
 }
 
-/** How much a filter with coefficients `c` passes at `hz`, in dB. */
+/** How much a filter with coefficients `c` passes at `hz`, in dB. `NaN` for a frequency outside 0 to Nyquist
+ *  (`sampleRate / 2`), as `BiquadFilterNode.getFrequencyResponse` marks one: past Nyquist the transfer function only
+ *  repeats a mirrored lower frequency's response, which no signal at that rate has. */
 export function biquadResponseDb(c: BiquadCoefficients, hz: number, sampleRate: number): number {
+  if (!(hz >= 0 && hz <= sampleRate / 2)) return Number.NaN;
   const w = (2 * Math.PI * hz) / sampleRate;
   const c1 = Math.cos(w);
   const s1 = Math.sin(w);
