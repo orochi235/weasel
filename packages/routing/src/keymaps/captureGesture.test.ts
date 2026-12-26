@@ -287,6 +287,22 @@ describe('captureGesture', () => {
     expect(await got).toEqual(key('b'));
   });
 
+  it("waits past an IME's keys that Safari sends with keyCode 229 and isComposing already false", async () => {
+    const got = captureGesture(window, { kinds: ['key'], apple: true });
+    const press = (init: KeyboardEventInit & { keyCode?: number }): boolean => {
+      const e = new KeyboardEvent('keydown', { cancelable: true, ...init });
+      if (init.keyCode !== undefined) Object.defineProperty(e, 'keyCode', { value: init.keyCode });
+      window.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    expect(press({ key: 'Enter', code: 'Enter', keyCode: 229 })).toBe(false);
+    expect(press({ key: 'Escape', code: 'Escape', keyCode: 229 })).toBe(false);
+    expect(await isSettled(got)).toBe(false);
+    // A dead key under Alt may report 229 too, and is still a chord by its letter.
+    press({ key: 'Dead', code: 'KeyE', altKey: true, keyCode: 229 });
+    expect(await got).toEqual(key('Alt+E'));
+  });
+
   it('captures a chord by the key the dispatcher matches it on', async () => {
     const dead = captureGesture(window, { kinds: ['key'], apple: true });
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Dead', code: 'KeyE', altKey: true, cancelable: true }));

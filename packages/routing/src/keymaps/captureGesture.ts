@@ -1,4 +1,5 @@
 import { chordKey, isApplePlatform, type ChordSource, type EventModifiers } from '@weasel-js/gestures';
+import { imeKey } from '@weasel-js/ui-input';
 import { typedWithAltGraph } from '../interactions/keyHelpers';
 import { capturePointer, type CaptureThresholds, type PointerCapture } from './capturePointer';
 import { guardRepeats } from './guardRepeats';
@@ -88,7 +89,9 @@ export function captureGesture(target: EventTarget, opts: CaptureGestureOptions 
     opts.signal?.addEventListener('abort', onAbort);
     listen('keydown', (e) => {
       const k = e as KeyboardEvent;
-      if (k.isComposing || k.key === 'Process') return;
+      // An IME's key, Safari's composition-ending Enter (`keyCode` 229) included. A dead key is left to `NO_KEY`
+      // below, since a chord such as Alt+E on a Mac reports `Dead` and is captured by its letter.
+      if (k.isComposing || (k.key !== 'Dead' && imeKey(k))) return;
       // An autorepeat continues a press made before the capture began; taken, so it repeats nothing on the page.
       if (k.repeat) { if (keyKind) take(k); return; }
       const chord = chordOf(k);
