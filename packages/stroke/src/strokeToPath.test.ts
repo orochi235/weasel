@@ -232,7 +232,10 @@ describe('strokeToPath', () => {
   });
 
   it('keeps an outline\'s own origin under the path\'s, adding the two', () => {
-    const far: Path = { ...(line(0, 0, 20000, 0) as PolygonPath), origin: { x: 100000, y: 0 } };
+    const far: PolygonPath = {
+      kind: 'polygon', commands: Uint8Array.of(PATH_M, PATH_L), coords: Float32Array.of(0, 0, 20000, 0),
+      fillRule: 'nonzero', origin: { x: 100000, y: 0 },
+    };
     const b = boundsOfPath(strokeToPath(far, { paint: PAINT, width: 10 }));
     expect(b.x).toBeCloseTo(100000, 0);
     expect(b.x + b.width).toBeCloseTo(120000, 0);
