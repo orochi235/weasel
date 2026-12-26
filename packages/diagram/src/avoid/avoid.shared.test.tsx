@@ -111,8 +111,8 @@ describe('useAvoidRouting on two canvases showing one scene', () => {
     const coarse = mount(scene, { scale: 0.001 });
     const step = (follower: TransformFollower) => {
       follower.begin?.();
-      const at = (y: number) => (follower.preview(new Map([['b', { ...DOWN, y }]]), new Map())[0]?.data as { diagram: DiagramEdge }).diagram.route;
-      return [at(200), at(250)] as const;
+      const at = (x: number) => (follower.preview(new Map([['b', { ...DOWN, x }]]), new Map())[0]?.data as { diagram: DiagramEdge }).diagram.route;
+      return [at(400), at(450)] as const;
     };
     const [fineFrom, fineTo] = step(fine.follower());
     expect(fineTo).not.toEqual(fineFrom);
