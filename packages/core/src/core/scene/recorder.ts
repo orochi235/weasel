@@ -126,6 +126,9 @@ interface Collecting {
   /** The ops it holds that wrote outside the scene, which a refusal unwinds. */
   outer: Op[];
   entry: RecordEntryOptions;
+  /** The journal edits went to when it opened, or null for the engine: where its entry lands, whatever the accessor
+   *  answers by the time it closes. */
+  journal: Journal | null;
 }
 
 /** `Recorder.join` into `into`, all or none: answers how many of `ops`
@@ -254,7 +257,7 @@ function runBatch<T>(
   // the selection has already moved to wherever the batch put it.
   if (outermost) {
     const entry: RecordEntryOptions = { selectionBefore: env.selection(), ...options, ...(asPushed ? { coalesceByOpKeys: true } : {}) };
-    slot.collecting = { label, ops: [], outer: [], entry };
+    slot.collecting = { label, ops: [], outer: [], entry, journal: env.journal() };
   }
   const ownsArrivals = outermost && arrivals.open(true);
   const settled = ownsArrivals ? [] as ArrangedPose[] : null;
@@ -294,7 +297,9 @@ function runBatch<T>(
     // The ops were applied as they were issued, so the entry is pushed
     // without re-applying.
     if (finished.ops.length > 0) {
-      (env.journal() ?? engine).recordEntry(finished.ops, finished.label, finished.entry);
+      // A journal closed beneath the batch takes nothing more; its edits then land where edits go now.
+      const at = finished.journal?.isActive() ? finished.journal : env.journal();
+      (at ?? engine).recordEntry(finished.ops, finished.label, finished.entry);
     }
     // Once the edit has landed and its mode has closed, and before the scene's subscribers hear of it: a reflow
     // listener reads the entry, and an edit it makes is one of its own. One report per settle, oldest first.

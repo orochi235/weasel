@@ -281,3 +281,19 @@ describe('Scene — a journal opened inside one the accessor installs', () => {
     }
   });
 });
+
+describe('Scene — a batch over an accessor journal', () => {
+  it('lands on the journal edits went to when it opened, though the accessor is cleared before it closes', () => {
+    const { scene, x } = makeScene();
+    const other = createHistory(undefined).beginJournal({ label: 'mode' });
+    scene.setActiveJournalAccessor(() => (other.isActive() ? other : null));
+    scene.batch('Edit', () => {
+      scene.setPose(A, { ...POSE, x: 5 });
+      scene.setActiveJournalAccessor(null);
+    });
+    expect(other.entries().undo).toHaveLength(1);
+    expect(scene.history.undoDepth()).toBe(0);
+    other.cancel();
+    expect(x()).toBe(0);
+  });
+});
