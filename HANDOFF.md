@@ -4,21 +4,15 @@ For the session picking this up: what is in flight and what has no other home. O
 `docs/TODO.md`. Calls made without a ruling are `docs/unruled.md`. Decisions and traps from finished arcs are
 `docs/retained.md`.
 
-## Fifty more delves are running (2026-12-25, msb account, from 18:28 EST), start here
+## Fifty delves and the svg split are done (2026-12-26, msb account)
 
-Mike, word for word, 2026-12-25 ~18:25: "push, and then let's delve another 50 areas". `main` is pushed through 6f7ec61cb1, on their go of ~21:25; it covers nothing later.
-The fifty rank highest by priority weight (6 minus the tier) times estimated unseen defects per thousand lines, the order the twelve below used, leaving those twelve out. What is left of the cut: `skulkr scour delve ls --tenant weasel`.
-- One drain, pid 22920, 3 at a time. The first four areas ran on Claude opus medium on msb, and every one started since 23:58 UTC runs on Codex; this session did not switch it. Never start a second one or reset the cut.
-- Delves pause at 60% of msb's week (29% at the start; it resets 2026-12-26 21:00 EST). The guided session's watcher does that, `ctl/delve-cap60.sh` in that session's scratchpad (find it with `ps ax | grep cap60`): if that session ends, its successor relaunches it.
-- **The number to move:** areas ended of fifty, from `grep started ~/.local/state/weasel-skulkr/scour/delve-drain.log` since 23:28 UTC and each `delve-<area>.log`'s "stopped" line. Report what they found when all have ended.
-- Their defects go to the guided session's pools.
-- `node ~/.local/state/weasel-skulkr/round50/watch50.mjs ~/.local/state/weasel-skulkr/round50`, in the background, exits with a digest at each tenth area ended, on trouble, or when the drain goes; run it again after each exit. Mike gets a report at each ten and a full table at the end.
-
-**Next, once `svg.animate` lands: split `packages/svg/src`** (kouhai t-1499). Mike, word for word, ~18:25: "also should we split smil into several areas?", and ~21:25: "yes split svg once the fixes land".
-Move its flat files (about 185) into topic folders (`smil/`, `css/`, `read/`, `serialize/`, and so on), then recut the svg areas so `smil` has its own. `svg.groups` landed in batch 27 (b304d05907). `svg.animate` is guided run 1885; the guided session says when it is on `main`,
-and starts no other svg work until it hears that the split has landed. Before moving anything, check that no open branch touches `packages/svg/src`. It is a move only: no behavior change, and the package's exports stay as they are.
-The move is a script, `node ~/.local/state/weasel-skulkr/svgsplit.mjs <worktree>`: 374 files into 17 folders directly under `src`, each with at least 10 source files, since skulkr folds a smaller or nested folder into its parent's area. It stops on a file it has no folder for.
-Rehearsed on `svg.animate`'s tip in `.worktrees/svg-split` (branch `svg-split-rehearsal`, 6cfe7cd8a1, never to be merged); its fleet jobs are `svg-split-typecheck` and `svg-split-tests`. Once `svg.animate` lands, run it in a fresh worktree on `main`, then batch run, then `skulkr scour carry` and the svg entries in `.skulkr/scour/names.json`.
+Mike, word for word, 2026-12-25 ~18:25: "push, and then let's delve another 50 areas" and "also should we split smil into several areas?"; ~21:25: "yes split svg once the fixes land".
+- **Delves:** all fifty ended, 238 passes, 980 new defects, $159.40, about 1,916 estimated still unseen. 46 stopped at the repeat gate, so delving them again pays only once those repeats are fixed. The table is `node ~/.local/state/weasel-skulkr/round50/watch50.mjs`'s state, `round50.json` beside it. Their defects are the guided session's.
+- **The drain (pid 22920) goes on past the fifty**, into the guide chapters and what else is above the cut (`skulkr scour delve ls --tenant weasel`). Mike has been told and has not ruled on it. Never start a second one. It pauses at 60% of msb's week through `delve-cap60.sh`, which the guided session hands on.
+- **svg split:** `packages/svg/src` is in 17 topic folders beside `animate/`, on `main` at 4defac12d4 (batch run green at 914cfa4ef9), not pushed. A new file goes in the folder of its topic. Folders sit directly under `src` with ten or more source files, because skulkr folds a smaller or a nested one into its parent's area.
+  The old svg ledgers are carried into the new areas (`skulkr scour areas | grep svg`); copies taken during the carry are in `~/.local/state/weasel-skulkr/svg-folders/ledgers-before`. `svg.smil`, 15 files and about 1,900 lines, is still the largest: cutting it further means splitting files, not moving them.
+- **Trap for the next recut:** a name in `.skulkr/scour/names.json` whose area a recut removes, and whose new id is a real area, makes every `skulkr scour` command refuse ("still keep ledgers under ids they no longer have"). `skulkr scour name <old computed id> --clear` settles it. Clear such names right after landing a recut.
+- **Trap:** a typecheck sent by hand with `onto do` may read the node's own weasel. Run `CI=1 npx vitest list --filesOnly --project=weasel-ui packages/text` first in the same job; it rewrites the link (`docs/fleet.md`).
 
 **onto no longer lets a job stick to one machine** (installed 2026-12-25 22:41, onto 96c9946e, local `main`, not pushed). `--node` is a first choice: a job goes elsewhere when that machine has no room, turns it down, or fails to start it. `--only` insists on one machine; `--kind bench` and `--in` with `--node` still do too.
 A command started before 22:41 still has the old binary, and waits for the node it named.
@@ -34,7 +28,7 @@ Mike, word for word, carried from earlier batons: "we should be running multiple
 - ~22:00 "are you watching and do you have a handle on the current failures? we should be working on them now, even before the batch is done": fix fleet failures as they stream, with agents, not at the run's end.
 - ~23:10 "push main": pushed through b304d05907. That go covers nothing later.
 
-**The number to move:** fixable defects on the queue: `skulkr scour fix ls --tenant weasel`, then `skulkr scour fix <area> --dry --tenant weasel` per area (asks-only areas show 0; each dry takes ~40 s). Skip prefs-editor, ui.components.transport, and every `svg.*` area until the delve session says its svg folder split has landed (Mike approved the split "once the fixes land"; svg.animate is the last one it waits on: tell that session when 1885 lands).
+**The number to move:** fixable defects on the queue: `skulkr scour fix ls --tenant weasel`, then `skulkr scour fix <area> --dry --tenant weasel` per area (asks-only areas show 0; each dry takes ~40 s). Skip prefs-editor, ui.components.transport, and nothing else: the `svg.*` areas are open again since the split landed.
 
 **Twenty-seventh batch landed** at b304d05907 (1841, 1847, 1845, 1843, 1862, 1857, 1858, 1866, 1872, 1875), pushed; ledgers in 57d3adf486, not pushed. Three merge conflicts were resolved by hand (green ledger tail): quantity's U+2212 now lives in `quantity/src/sign.ts` only; CheckboxGroup/ToggleChips keep 1841's sweep draft and 1862's `useSweepGuard(root)`; svg `markId(ref, seated, stroke)` keeps 1841's shaftless seated heads and 1858's per-stroke defs. Its full run's three browser failures were all load on studio (chart audio timeouts; workerRender lost-frame resend, fixed in the test with `workerTimeout: Infinity`).
 
