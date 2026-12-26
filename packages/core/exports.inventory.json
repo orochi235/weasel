@@ -1823,6 +1823,7 @@
     "describePresets": "function",
     "describeRule": "function",
     "describeShortcuts": "function",
+    "devicePointOnCanvas": "function",
     "dispatchApplyBatch": "function",
     "dlog": "function",
     "documentDepOf": "function",
