@@ -1,5 +1,5 @@
 ---
-'@weasel-js/audio': patch
+'@weasel-js/audio': major
 ---
 
 A sound load abandoned by `clear()` cancels its response body unread when a custom `fetchFn` ignored the abort, instead of reading the whole file into memory first.

@@ -1,5 +1,5 @@
 ---
-'@weasel-js/audio': patch
+'@weasel-js/audio': major
 ---
 
 A scheduler stopped from inside a callback keeps the unfired rest of its batch ahead of later bookings, however large the batch

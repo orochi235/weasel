@@ -1,5 +1,5 @@
 ---
-'@weasel-js/audio': patch
+'@weasel-js/audio': major
 ---
 
 A stream stopped from its element's `playing` event reports `onDone`, and one whose element was swapped to a new source while its first `play()` was pending plays on instead of stopping

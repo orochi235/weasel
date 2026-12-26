@@ -1,5 +1,5 @@
 ---
-'@weasel-js/audio': patch
+'@weasel-js/audio': major
 ---
 
 Scheduler callbacks that rebook after an `await` can no longer hold the thread in an endless run of microtasks

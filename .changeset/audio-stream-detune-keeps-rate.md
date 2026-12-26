@@ -1,5 +1,5 @@
 ---
-'@weasel-js/audio': patch
+'@weasel-js/audio': major
 ---
 
 `setDetune` on a stream no longer writes the voice's rate back over a `playbackRate` set on the element itself; it does nothing, as documented.
