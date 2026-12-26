@@ -60,7 +60,9 @@ function overridden(scene: AnyScene): boolean {
 }
 
 export function createFrameWriter(): FrameWriter {
-  const sent: Partial<Record<'view' | 'layers' | 'cull' | 'lod' | 'reducedMotion' | 'tiles' | 'tileBudget' | 'extra' | 'size' | 'ghosts', unknown>> = {};
+  const sent: Partial<Record<'view' | 'layers' | 'cull' | 'lod' | 'reducedMotion' | 'tiles' | 'tileBudget' | 'extra' | 'size', unknown>> = {};
+  /** The ghosts the worker holds, by value: none until told, and not known once a frame may have been lost. */
+  let ghostsHeld: string | undefined = 'null';
   const diff = createSceneDiff();
   let sceneVersion = -1;
   let overridesDirty = true;
@@ -75,6 +77,7 @@ export function createFrameWriter(): FrameWriter {
     return true;
   };
   const lost = () => {
+    ghostsHeld = undefined;
     forgetScene();
     for (const key of Object.keys(sent) as (keyof typeof sent)[]) delete sent[key];
   };
@@ -148,7 +151,11 @@ export function createFrameWriter(): FrameWriter {
     if (changed('tileBudget', JSON.stringify(tileBudget ?? null))) msg.tileBudget = tileBudget ?? null;
     if (changed('extra', extraCommands)) msg.extraCommands = extraCommands ? [...extraCommands] : null;
     const ghosts = inputs.ghosts && inputs.ghosts.length > 0 ? inputs.ghosts.map(([id, a]): [string, number] => [id, a]) : null;
-    if (changed('ghosts', JSON.stringify(ghosts))) msg.ghosts = ghosts;
+    const ghostsKey = JSON.stringify(ghosts);
+    if (ghostsKey !== ghostsHeld) {
+      ghostsHeld = ghostsKey;
+      msg.ghosts = ghosts;
+    }
     return msg;
   }
 }

@@ -92,7 +92,7 @@ function mount({ alphaFor, clock, tiles, a = solid('#ff0000'), b = solid('#00ff0
 }
 
 const VIEW = { x: 0, y: 0, scale: { x: 1, y: 1 } };
-const FRAME_KEYS = new Set(['type', 'id', 'scene', 'overrides', 'view', 'size', 'layers', 'cull', 'lod', 'tiles', 'tileBudget', 'extraCommands', 'scroll', 'alpha', 'at', 'animations']);
+const FRAME_KEYS = new Set(['type', 'id', 'scene', 'overrides', 'view', 'size', 'layers', 'cull', 'lod', 'tiles', 'tileBudget', 'extraCommands', 'scroll', 'alpha', 'ghosts', 'at', 'animations']);
 
 describe('a tiled layer of a scene view painted by a worker', () => {
   it('shows what it would live, and an edit, from tiles the worker bakes itself', async () => {
