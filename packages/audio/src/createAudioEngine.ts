@@ -117,8 +117,9 @@ function bufferStarter(
         source.playbackRate.value = voice.rate;
         source.detune.value = voice.detune;
         if (loop) return;
-        // Retuned before it starts, it plays out at the new rate; retuned partway, it ends at neither rate's time.
-        voice.ends = ctx.currentTime * 1000 < startsAt
+        // Retuned before it starts (or as it starts), it plays out at the new rate; retuned partway, it ends at
+        // neither rate's time.
+        voice.ends = ctx.currentTime * 1000 <= startsAt
           ? startsAt + length / (voice.rate * 2 ** (voice.detune / 1200))
           : Infinity;
       };
