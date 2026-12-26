@@ -1,25 +1,11 @@
 import type { Op } from './types';
 import { createInsertOp } from './create';
-import { captureSlot, parentOf, slotFromIndex, type CapturedSiblingSlot, type OrderedReader, type SiblingSlot } from './slot';
+import { captureCascade, removeKeeping, treeParent, type CascadeAdapter, type PlacedNode } from './cascade';
+import { captureSlot, parentOf, serialSlot, slotFromIndex, type CapturedSiblingSlot, type SiblingSlot } from './slot';
 
-interface DeleteAdapter<TNode> extends OrderedReader {
-  getParent?(id: string): string | null;
-  removeNode(id: string): void;
-  /** With `getChildren`, the subtree reads that snapshot the cascade before
-   *  it runs. */
-  getNode(id: string): TNode | undefined;
-  /** Every id `removeNode` would take with this one. A store whose removal
-   *  cascades past the subtree — the kit's scene takes a deleted node's
-   *  dependents too — must answer here, or those nodes are absent from the
-   *  snapshot and undo does not bring them back. */
-  getRemovalClosure?(ids: readonly string[]): readonly string[];
-}
+export type { PlacedNode } from './cascade';
 
-/** A captured node plus its slot in its own parent's child list. */
-export interface PlacedNode<TNode> {
-  node: TNode;
-  index: number;
-}
+type DeleteAdapter<TNode> = CascadeAdapter<TNode>;
 
 /** Arguments to {@link createDeleteOp}: the node to remove, plus what undo needs to put it back. */
 export interface DeleteArgs<TNode extends { id: string }> {
@@ -37,93 +23,38 @@ export interface DeleteArgs<TNode extends { id: string }> {
    *  mirrored into the serialized args so a rebuilt op can invert without
    *  having run. */
   cascaded?: PlacedNode<TNode>[];
+  /** Ids `removeNode` takes with `node` that the delete leaves, put back at their slots once it has run: an insert's
+   *  inverse names the nodes that were there before the insert, such as a dependent that named the inserted node
+   *  ahead of it. */
+  keep?: readonly string[];
 }
 
-/** `id`'s ordinal among `parentId`'s children, or `-1` when it is not one. */
-function indexIn(a: OrderedReader, parentId: string | null, id: string): number {
-  return a.getChildren(parentId).indexOf(id);
+/** Adapters whose `getNode` has answered for a node a delete captured. Such an adapter answers for what it holds, so
+ *  its `null` for a node means the node is gone. */
+const answering = new WeakSet<object>();
+
+function answeredForCaptured(a: object): void {
+  answering.add(a);
 }
 
-function treeParent<TNode>(a: DeleteAdapter<TNode>, node: TNode & { id: string }): string | null {
-  if (a.getParent) return a.getParent(node.id);
-  const claimed = parentOf(node);
-  if (claimed !== null) return claimed;
-  const roots = a.getChildren(null);
-  if (roots.includes(node.id)) return null;
-  const pending = roots.slice();
-  while (pending.length > 0) {
-    const parent = pending.pop()!;
-    const children = a.getChildren(parent);
-    if (children.includes(node.id)) return parent;
-    pending.push(...children);
-  }
-  return null;
-}
-
-/**
- * Snapshot everything removing `rootId` takes with it, `rootId` included.
- *
- * A cascade unlinks several disjoint subtrees, so the captured set is walked
- * as a forest: a node whose parent is not also going is a detach root, and
- * each one is emitted — ascending sibling index first, so every slot still
- * means what it meant — followed by its captured descendants preorder. The
- * closure's own order will not do: it can reach a dependent before the parent
- * it sits under, and re-inserting a child under a parent that is not back yet
- * puts it in the wrong place.
- */
-function captureCascade<TNode extends { id: string }>(
-  a: DeleteAdapter<TNode>,
-  rootId: string,
-): PlacedNode<TNode>[] {
-  const closure = a.getRemovalClosure?.([rootId]);
-  const taken = new Map<string, TNode>();
-  if (closure) {
-    for (const id of closure) {
-      const node = a.getNode(id);
-      if (node) taken.set(id, node);
-    }
-  } else {
-    // No closure read: the cascade is the subtree, discovered here.
-    const walk = (id: string): void => {
-      const node = a.getNode(id);
-      if (!node) return;
-      taken.set(id, node);
-      for (const kid of a.getChildren(id)) walk(kid);
-    };
-    walk(rootId);
-  }
-
-  // Parent edges come from the tree reads, which every adapter has; a node's
-  // own `parent` field is not required of it.
-  const takenKids = new Set<string>();
-  for (const id of taken.keys()) for (const kid of a.getChildren(id)) if (taken.has(kid)) takenKids.add(kid);
-  const detachRoots = [...taken.values()]
-    .filter((n) => !takenKids.has(n.id))
-    .map((n) => ({ node: n, index: indexIn(a, treeParent(a, n), n.id) }))
-    .sort((l, r) => l.index - r.index);
-
-  const out: PlacedNode<TNode>[] = [];
-  const emitSubtree = (entry: PlacedNode<TNode>): void => {
-    out.push(entry);
-    const kids = a.getChildren(entry.node.id);
-    for (let i = 0; i < kids.length; i++) {
-      const child = taken.get(kids[i]!);
-      if (child) emitSubtree({ node: child, index: i });
-    }
-  };
-  for (const entry of detachRoots) emitSubtree(entry);
-  return out;
+/** Whether `a`'s `getNode` answering null means it holds no such node: it reads its cascade, or has answered for a
+ *  node a delete captured. */
+function answersForWhatItHolds(a: DeleteAdapter<unknown>): boolean {
+  return a.getRemovalClosure !== undefined || answering.has(a);
 }
 
 /** Op: remove `node` and everything the adapter cascades with it; inverts to a
- *  re-insert of the whole set at its captured slots. On an adapter that reads
- *  its cascade (`getRemovalClosure`) and no longer holds the node, as when an
- *  earlier op's cascade took it, it removes nothing and undoes to nothing. */
+ *  re-insert of the whole set at its captured slots. On an adapter that answers
+ *  for what it holds — one that reads its cascade (`getRemovalClosure`), or
+ *  whose `getNode` has answered for a node a delete captured — and no longer
+ *  holds the node, as when an earlier op's cascade took it, it removes nothing
+ *  and undoes to nothing. */
 export function createDeleteOp<TNode extends { id: string }>(args: DeleteArgs<TNode>): Op {
   const { label } = args;
   let node = args.node;
-  let slot: SiblingSlot = args.slot ?? slotFromIndex(args.index);
-  const argsForSerial: DeleteArgs<TNode> = { node, label, slot, cascaded: args.cascaded };
+  let slot: SiblingSlot = args.slot ? serialSlot(args.slot) : slotFromIndex(args.index);
+  const keep = new Set(args.keep);
+  const argsForSerial: DeleteArgs<TNode> = { node, label, slot, cascaded: args.cascaded, ...(args.keep ? { keep: args.keep } : {}) };
   let captured: PlacedNode<TNode>[] = args.cascaded ?? [];
   let gone = false;
   const self: Op = {
@@ -133,11 +64,13 @@ export function createDeleteOp<TNode extends { id: string }>(args: DeleteArgs<TN
     elideNoop: true,
     apply(adapter) {
       const a = adapter as DeleteAdapter<TNode>;
-      // Only a store that answers for its cascade answers for what it holds:
-      // a bare adapter's `getNode` may know nothing of a node it can remove.
-      gone = a.getRemovalClosure !== undefined && a.getNode(node.id) == null;
+      // A bare adapter's `getNode` may know nothing of a node it can remove,
+      // so its silence counts only once it has answered for one.
+      gone = answersForWhatItHolds(a) && a.getNode(node.id) == null;
       if (gone) return 'noop';
-      captured = captureCascade(a, node.id);
+      captured = captureCascade(a, [node.id]);
+      if (captured.some((e) => e.node.id === node.id)) answeredForCaptured(a);
+      if (keep.size > 0) captured = captured.filter((e) => !keep.has(e.node.id));
       argsForSerial.cascaded = captured;
       // Undo puts back what was removed, not the copy the op was built from.
       const live = captured.find((e) => e.node.id === node.id)?.node;
@@ -152,13 +85,14 @@ export function createDeleteOp<TNode extends { id: string }>(args: DeleteArgs<TN
           parentId === parentOf(node) ? observed : { ...observed, parentId };
         slot = argsForSerial.slot = capturedSlot;
       }
-      a.removeNode(node.id);
+      if (keep.size === 0) a.removeNode(node.id);
+      else removeKeeping(a, [node.id], (id) => keep.has(id));
       return undefined;
     },
     invert() {
       if (gone) return { label, apply: () => 'noop', invert: () => self };
-      // The root's own placement keeps the anchor-bearing slot; the rest have
-      // only an ordinal, which is all `getChildren` can observe of them.
+      // The root's own placement keeps the anchor-bearing slot; every other
+      // detach root carries an anchor of its own in `captured`.
       return createInsertOp<TNode>({
         node, label, slot,
         ...(captured.length > 0 ? { cascaded: captured } : {}),

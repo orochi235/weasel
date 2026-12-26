@@ -151,13 +151,38 @@ describe('useSceneToolSlot', () => {
     expect(slot.setActiveTool).not.toHaveBeenCalled();
   });
 
+  it('keeps a tool its first onToolsCreated picks, and moves the slot to it', () => {
+    const slot = { activeToolId: 'select', setActiveTool: vi.fn() };
+    const { report, setActive, live } = canvas(['select', 'rect', 'ellipse']);
+    let first = true;
+    const { result } = renderHook(() =>
+      useSceneToolSlot(
+        slot,
+        (tools) => {
+          if (first) tools.setActive('ellipse');
+          first = false;
+        },
+        'rect',
+      ),
+    );
+    setActive('rect');
+    setActive.mockClear();
+    result.current(report('rect'));
+    expect(live()).toBe('ellipse');
+    expect(slot.setActiveTool).toHaveBeenCalledWith('ellipse');
+    result.current(report('ellipse'));
+    expect(live()).toBe('ellipse');
+    expect(setActive).toHaveBeenCalledTimes(1);
+  });
+
   it('withdraws the keys it reported as it unmounts', () => {
     const setToolShortcuts = vi.fn();
     const slot = { activeToolId: 'select', setActiveTool: vi.fn(), setToolShortcuts };
     const { result, unmount } = renderHook(() => useSceneToolSlot(slot));
     result.current(canvas().pick('select'));
-    expect(setToolShortcuts).toHaveBeenLastCalledWith({ select: [], pen: [] });
+    expect(setToolShortcuts).toHaveBeenLastCalledWith({ select: [], pen: [] }, expect.anything());
+    const owner = setToolShortcuts.mock.calls.at(-1)?.[1];
     unmount();
-    expect(setToolShortcuts).toHaveBeenLastCalledWith(undefined);
+    expect(setToolShortcuts).toHaveBeenLastCalledWith(undefined, owner);
   });
 });

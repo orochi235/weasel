@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { createHistory, type CreateHistoryOptions, type Op } from '@weasel-js/history';
-import { beginHistorySession } from './historySession';
 
 /** A history over named numbers, with `set` coalescing by name inside 10 ms and `wait` stepping past that. */
 function open(options: CreateHistoryOptions = {}) {
@@ -29,7 +28,7 @@ describe('discarding a session recorded straight to the history', () => {
       t.set('y', 1);
       t.set('z', 1);
       t.history.goto(1);
-      const session = beginHistorySession(t.history);
+      const session = t.history.beginSession();
       t.history.redo();
       t.set('x', 5);
       session.discard();
@@ -49,7 +48,7 @@ describe('discarding a session recorded straight to the history', () => {
     t.set('y', 1);
     t.history.undo();
     const before = t.history.entries();
-    const session = beginHistorySession(t.history);
+    const session = t.history.beginSession();
     t.history.undo();
     t.history.goto(2);
     session.discard();
@@ -59,7 +58,7 @@ describe('discarding a session recorded straight to the history', () => {
   it('keeps no edit of the session as a branch, partway along one from before it included', () => {
     const t = open({ branching: true });
     t.set('x', 1);
-    const session = beginHistorySession(t.history);
+    const session = t.history.beginSession();
     t.set('y', 1);
     t.history.undo();
     t.set('z', 1);
@@ -76,7 +75,7 @@ describe('discarding a session recorded straight to the history', () => {
     const t = open({ historyLimit: 2 });
     t.set('x', 1);
     t.set('y', 1);
-    const session = beginHistorySession(t.history);
+    const session = t.history.beginSession();
     t.history.undo();
     t.set('z', 1);
     t.set('x', 2);
@@ -88,7 +87,7 @@ describe('discarding a session recorded straight to the history', () => {
   it('takes back an edit coalesced into an entry from before it that was since evicted', () => {
     const t = open({ historyLimit: 1 });
     t.set('x', 1);
-    const session = beginHistorySession(t.history);
+    const session = t.history.beginSession();
     t.set('x', 2);
     t.set('y', 1);
     session.discard();
@@ -99,7 +98,7 @@ describe('discarding a session recorded straight to the history', () => {
     const t = open({ historyLimit: 1 });
     t.set('x', 1);
     t.history.undo();
-    const session = beginHistorySession(t.history);
+    const session = t.history.beginSession();
     t.history.redo();
     t.set('y', 1);
     session.discard();
@@ -108,7 +107,7 @@ describe('discarding a session recorded straight to the history', () => {
 
   it('takes back the whole of an evicted entry its edits coalesced into, and one undo makes them again', () => {
     const t = open({ historyLimit: 1 });
-    const session = beginHistorySession(t.history);
+    const session = t.history.beginSession();
     t.set('x', 1);
     t.set('x', 2);
     t.set('y', 1);
@@ -121,7 +120,7 @@ describe('discarding a session recorded straight to the history', () => {
 
   it('takes back its edits after the history is cleared', () => {
     const t = open();
-    const session = beginHistorySession(t.history);
+    const session = t.history.beginSession();
     t.set('x', 1);
     t.history.clear();
     session.discard();
@@ -132,7 +131,7 @@ describe('discarding a session recorded straight to the history', () => {
     for (const branching of [false, true]) {
       const t = open({ branching });
       t.set('x', 1);
-      const session = beginHistorySession(t.history);
+      const session = t.history.beginSession();
       t.set('x', 2);
       session.discard();
       expect(t.doc.x).toBe(1);

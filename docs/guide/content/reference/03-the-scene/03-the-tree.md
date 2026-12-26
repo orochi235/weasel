@@ -123,8 +123,9 @@ short name. The root exports their argument types and not the factories.
 - **`ReorderDirection`** is `'forward'`, `'backward'`, `'front'`, or `'back'`. Forward is one step toward the
   front, which is later in the child list. A run of adjacent ids moves as a block, and the ids keep their own
   order. The label defaults to `'Bring forward'`, `'Send backward'`, `'Bring to front'`, or `'Send to back'`.
-- **`canBringForward(list, ids)` and `canSendBackward(list, ids)`** say whether that step would change `list`,
-  so a button can be disabled when it would not.
+- **`canBringForward(list, ids, layerOf)` and `canSendBackward(list, ids, layerOf)`** say whether that step would
+  change `list`, so a button can be disabled when it would not. The op steps among the siblings on each id's own
+  layer, so a toolbar passes `layerOf`, `(id) => scene.get(id)?.layer`; without it they answer for the flat list.
 - **`ops.moveToIndex` counts `index` among the siblings that stay,** held to either end. The moved ids keep
   their relative order, and `Infinity` means the front.
 - **A `SiblingSlot`** is `{ index: number; before?: string | null }`: a place among siblings as the id of the

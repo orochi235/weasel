@@ -293,7 +293,9 @@ function groupXml(
   const attrs: string[] = [];
   const paint = groupPaintAttrs(node, registry, warn, painted);
   for (const a of paint) attrs.push(a);
-  const below = paint.length === 0 ? painted : new Set([...painted, ...attrNames(paint)]);
+  // What an animation sets on this `<g>` cascades as what it states does.
+  const animated = node.id === undefined ? undefined : marks.decorate?.paintedOf?.(node.id);
+  const below = paint.length === 0 && !animated?.length ? painted : new Set([...painted, ...attrNames(paint), ...(animated ?? [])]);
   if (node.transform) {
     const m = formatMatrix(node.transform);
     if (m) attrs.push(`transform="${m}"`);

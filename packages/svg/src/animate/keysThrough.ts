@@ -1,7 +1,7 @@
 /** A track's keys taken through a map its easings cannot follow. */
 import { resolveKeyEasing, type ClipKey } from '@weasel-js/animator';
 import { lerp } from '@weasel-js/geom';
-import { lottieTangentsOf } from './easing';
+import { easingRange, lottieTangentsOf } from './easing';
 
 /** The samples a span takes where its easing cannot carry the mapped value exactly. */
 export const SAMPLES = 24;
@@ -34,10 +34,16 @@ export function piecesInto(from: ClipKey, to: ClipKey, valueAt: (v: number) => C
 
 /** Where in 0..1 `value` passes any of `breaks`, `value` being sampled at the ends of each of `count` even steps. */
 export function passesOf(value: (u: number) => number, breaks: readonly number[], count: number): number[] {
+  return passesAt(value, breaks, Array.from({ length: count + 1 }, (_, n) => n / count));
+}
+
+/** Where in 0..1 `value` passes any of `breaks`, `value` being sampled at each of `probes`, in order, and bisected
+ *  between two that a break lies between. */
+export function passesAt(value: (u: number) => number, breaks: readonly number[], probes: readonly number[]): number[] {
   const out: number[] = [];
-  for (let n = 0; n < count; n++) {
+  for (let n = 0; n + 1 < probes.length; n++) {
     for (const at of breaks) {
-      let [a, b] = [n / count, (n + 1) / count];
+      let [a, b] = [probes[n], probes[n + 1]];
       const above = value(a) > at;
       if (value(a) === at || value(b) === at || above === value(b) > at) continue;
       for (let k = 0; k < HALVINGS; k++) {
@@ -58,8 +64,9 @@ function spanThrough(from: ClipKey, to: ClipKey, map: (v: number) => number, bre
   if (to.t <= from.t) return [whole];
   const ease = resolveKeyEasing(to.easing);
   const value = (u: number): number => lerp(a, b, ease(u));
-  const reached = [a, b, ...Array.from({ length: SAMPLES }, (_, k) => value(k / SAMPLES))];
-  const [lo, hi] = [Math.min(...reached), Math.max(...reached)];
+  // What the easing reaches, from its shape: a peak between samples crosses a break as surely as one on a sample.
+  const reached = easingRange(to.easing).map((v) => lerp(a, b, v));
+  const [lo, hi] = [Math.min(a, b, ...reached), Math.max(a, b, ...reached)];
   const inside = breaks.filter((v) => v > lo + EPS && v < hi - EPS);
   if (inside.length === 0) return [whole];
   const pieces = piecesInto(from, to, (v) => lerp(a, b, v));

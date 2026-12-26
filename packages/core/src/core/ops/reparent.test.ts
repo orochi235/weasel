@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createReparentOp } from './reparent';
+import { createInsertOp } from './create';
+import { defaultOpRegistry } from './registry';
 
 describe('createReparentOp', () => {
   function makeAdapter() {
@@ -197,5 +199,66 @@ describe('createReparentOp — slot anchoring', () => {
     op.apply(a as never);
     op.invert().apply(a as never);
     expect(a.order.ROOT).toEqual(['a', 'b']);
+  });
+});
+
+describe('createReparentOp writes only what moves', () => {
+  /** A tree whose writes are logged: setParent appends, as the scene's does. */
+  function tree(initial: Record<string, string[]>) {
+    const order = new Map<string | null, string[]>(Object.entries(initial).map(([k, v]) => [k === 'ROOT' ? null : k, v.slice()]));
+    const writes: string[] = [];
+    const parentOf = (id: string) => [...order].find(([, ids]) => ids.includes(id))?.[0] ?? null;
+    return {
+      writes,
+      getParent: parentOf,
+      getChildren: (p: string | null) => (order.get(p) ?? []).slice(),
+      setParent(id: string, p: string | null) {
+        writes.push(`setParent ${id}`);
+        const from = parentOf(id);
+        order.set(from, (order.get(from) ?? []).filter((c) => c !== id));
+        order.set(p, [...(order.get(p) ?? []), id]);
+      },
+      setChildOrder(p: string | null, ids: string[]) {
+        writes.push(`setChildOrder ${ids.join(',')}`);
+        order.set(p, ids.slice());
+      },
+    };
+  }
+
+  it('writes nothing, and reports a no-op, for a node kept at the slot it holds', () => {
+    const adapter = tree({ g: ['a', 'b', 'c'] });
+    const op = createReparentOp({ id: 'a', fromParentId: 'g', toParentId: 'g', toIndex: 0 });
+    expect(op.apply(adapter as never)).toBe(false);
+    expect(adapter.writes).toEqual([]);
+  });
+
+  it('writes one reorder for a move within its parent', () => {
+    const adapter = tree({ g: ['a', 'b', 'c'] });
+    const op = createReparentOp({ id: 'a', fromParentId: 'g', toParentId: 'g', toIndex: 1 });
+    expect(op.apply(adapter as never)).toBeUndefined();
+    expect(adapter.writes).toEqual(['setChildOrder b,a,c']);
+    op.invert().apply(adapter as never);
+    expect(adapter.getChildren('g')).toEqual(['a', 'b', 'c']);
+  });
+
+  it('still places a node last after a move to the end goes through JSON', () => {
+    const adapter = tree({ ROOT: ['n'], g: ['a', 'b'] });
+    const op = createReparentOp({ id: 'n', fromParentId: null, toParentId: 'g', toIndex: Infinity });
+    const rebuilt = defaultOpRegistry.rebuild(op.name!, JSON.parse(JSON.stringify(op.args)))!;
+    rebuilt.apply(adapter as never);
+    expect(adapter.getChildren('g')).toEqual(['a', 'b', 'n']);
+  });
+
+  it('still inserts a node last after an insert at the end goes through JSON', () => {
+    const order = ['a', 'b'];
+    const adapter = {
+      getNode: (id: string) => (order.includes(id) ? { id } : undefined),
+      getChildren: (p: string | null) => (p === null ? order.slice() : []),
+      insertNode: (node: { id: string }, index?: number) => { order.splice(index === undefined ? order.length : Math.min(index, order.length), 0, node.id); },
+      removeNode: (id: string) => { order.splice(order.indexOf(id), 1); },
+    };
+    const op = createInsertOp({ node: { id: 'n' }, index: Infinity });
+    defaultOpRegistry.rebuild(op.name!, JSON.parse(JSON.stringify(op.args)))!.apply(adapter);
+    expect(order).toEqual(['a', 'b', 'n']);
   });
 });

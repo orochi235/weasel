@@ -1,15 +1,20 @@
 import type { Point } from '../paths/cubicMath';
 import { clamp } from '../scalar';
-import type {
-  TrackAtOptions,
-  TrackNearest,
-  TrackNearestOptions,
-  TrackLiftSide,
-  TrackShape,
-  TrackStation,
+import {
+  copyStation,
+  frozenBreaks,
+  type TrackAtOptions,
+  type TrackNearest,
+  type TrackNearestOptions,
+  type TrackLift,
+  type TrackLiftSide,
+  type TrackShape,
+  type TrackStation,
 } from './shape';
 import { RAD_TO_DEG } from '../angle';
 import { nearestInStretch } from './slice';
+import { bendOf, withBend } from './bend';
+import { mapContinuation } from './continuation';
 
 /** A station as a run places an item: `normal` is the item's up after any flip, `tangent` its reading direction,
  *  `angle` the CSS rotation in degrees that tips an upright item to the place (0 = upright, clockwise positive, in
@@ -81,7 +86,7 @@ export function trackRun(shape: TrackShape, from = 0, to = 1, options: TrackRunO
   const reversed = against !== span < 0;
   const lo = Math.min(from, to);
   const hi = Math.max(from, to);
-  const toShape = (g: number): number => reversed ? to - g * span : from + g * span;
+  const affine = (g: number): number => reversed ? to - g * span : from + g * span;
 
   const toG = (f: number): number => span === 0 ? 0 : reversed ? (to - f) / span : (f - from) / span;
   const place = (s: TrackStation): TrackPlace => {
@@ -98,18 +103,32 @@ export function trackRun(shape: TrackShape, from = 0, to = 1, options: TrackRunO
   };
 
   const swap = (side: TrackLiftSide): TrackLiftSide => against ? (side === 'before' ? 'after' : 'before') : side;
-  const lifts = shape.lifts?.filter(({ f }) => lo < f && f < hi).map((lift) => ({
-    f: toG(lift.f),
-    before: place(against ? lift.after : lift.before),
-    after: place(against ? lift.before : lift.after),
-  })).sort((a, b) => a.f - b.f);
+  const closed = shape.closed && Math.abs(span) === 1;
+  // Read in reading order, each break's arriving station is the shape's leaving one when the run reads against it.
+  const inReading = (list: readonly TrackLift[] | undefined, keepSeam: boolean) => list && frozenBreaks(list
+    .filter(({ f }) => (lo < f && f < hi) || (keepSeam && f === 1))
+    .map((entry) => ({
+      f: entry.f === 1 && keepSeam ? 1 : toG(entry.f),
+      before: place(against ? entry.after : entry.before),
+      after: place(against ? entry.before : entry.after),
+    })).sort((a, b) => a.f - b.f));
+  const lifts = inReading(shape.lifts, false);
+  // A whole closed run keeps the shape's seam corner, where its reading meets itself, at its own seam.
+  const corners = inReading(shape.corners, closed);
+  // Each run lift's reading fraction to the shape's own, so toShape names the lift exactly rather than a rounding off it.
+  const liftFractions = new Map(shape.lifts?.filter(({ f }) => lo < f && f < hi).map(({ f }) => [toG(f), f]));
+  // The ends are the supplied fractions exactly: next to a pen lift, a rounding off one is the other stroke.
+  const toShape = (g: number): number =>
+    g === 0 ? (reversed ? to : from) : g === 1 ? (reversed ? from : to) : liftFractions.get(g) ?? affine(g);
 
   const at = (g: number, options?: TrackAtOptions): TrackPlace => {
     const fraction = options?.open ? g : clamp(g, 0, 1);
     const lift = lifts?.find(({ f }) => f === fraction);
-    if (lift) return options?.side === 'after' ? lift.after : lift.before;
-    const f = fraction === 0 ? (against ? hi : lo) : fraction === 1 ? (against ? lo : hi) : toShape(fraction);
-    const side = f === lo && span !== 0 ? 'after' : f === hi ? 'before' : swap(options?.side ?? 'before');
+    if (lift) return copyStation(options?.side === 'after' ? lift.after : lift.before);
+    const f = toShape(fraction);
+    // An open read naming its side is honored at the ends too, so it reads back what an open `nearest` answered there.
+    const named = options?.open === true && options.side !== undefined;
+    const side = named ? swap(options.side!) : f === lo && span !== 0 ? 'after' : f === hi ? 'before' : swap(options?.side ?? 'before');
     return place(shape.at(f, { ...options, side }));
   };
 
@@ -121,11 +140,16 @@ export function trackRun(shape: TrackShape, from = 0, to = 1, options: TrackRunO
     return foot.side ? { ...result, side: swap(foot.side) } : result;
   };
 
-  return {
+  const bend = bendOf(shape);
+  // Read against the flipped normal, a bend toward the shape's normal is away from the run's.
+  const continuation = mapContinuation(shape, { fraction: toG, scale: 1 / Math.abs(span), station: place, swap: against });
+  return withBend<TrackRun>({
     kind: shape.kind,
     length: shape.length * Math.abs(span),
-    closed: shape.closed && Math.abs(span) === 1,
+    closed,
+    continuation,
     ...(lifts?.length ? { lifts } : {}),
+    ...(corners?.length ? { corners } : {}),
     shape,
     from,
     to,
@@ -136,5 +160,5 @@ export function trackRun(shape: TrackShape, from = 0, to = 1, options: TrackRunO
     at,
     toShape,
     nearest,
-  };
+  }, bend && ((g) => sgn * bend(toShape(g))));
 }

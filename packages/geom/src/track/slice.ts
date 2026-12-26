@@ -2,7 +2,9 @@ import { DEG_TO_RAD } from '../angle';
 import { clamp, lerp } from '../scalar';
 import { arcShape, type ArcTrackShape } from './arc';
 import { ellipseShape, type EllipseTrackShape } from './ellipse';
-import { lineShape, type TrackLiftSide, type TrackNearest, type TrackShape } from './shape';
+import { bendOf, withBend } from './bend';
+import { mapContinuation } from './continuation';
+import { copyStation, frozenBreaks, type TrackLift, type TrackLiftSide, type TrackNearest, type TrackShape } from './shape';
 
 /** The direction of `p` seen from `c`, in degrees clockwise from 12 o'clock on a y-down plane. */
 const seen = (c: { x: number; y: number }, p: { x: number; y: number }): number => Math.atan2(p.x - c.x, c.y - p.y) / DEG_TO_RAD;
@@ -15,27 +17,33 @@ export function trackSlice(shape: TrackShape, from: number, to: number): TrackSh
   const lo = clamp(Math.min(from, to), 0, 1);
   const hi = clamp(Math.max(from, to), 0, 1);
   if (lo === 0 && hi === 1) return shape;
-  if (shape.kind === 'line' && hi > lo) {
-    const start = shape.at(lo).point;
-    const end = shape.at(hi).point;
-    if (start.x !== end.x || start.y !== end.y) return lineShape(start, end);
-  }
   const span = hi - lo;
   const curved = hi > lo ? curvedSlice(shape, lo, hi) : null;
   // A stretch too short for its end directions to part rebuilds as the whole curve; it is read through instead.
   if (curved && Math.abs(curved.length - shape.length * span) < shape.length / 2) return curved;
-  const lifts = shape.lifts?.filter(({ f }) => lo < f && f < hi)
-    .map((lift) => ({ ...lift, f: (lift.f - lo) / span }));
-  return {
+  const inside = <T extends TrackLift>(list: readonly T[] | undefined) => list && frozenBreaks(list
+    .filter(({ f }) => lo < f && f < hi)
+    .map((entry) => ({ f: (entry.f - lo) / span, before: copyStation(entry.before), after: copyStation(entry.after) })));
+  const lifts = inside(shape.lifts);
+  const corners = inside(shape.corners);
+  const bend = bendOf(shape);
+  // It goes on past its ends as the shape it reads does, through the rest of that shape first.
+  const continuation = mapContinuation(shape, { fraction: (f) => (f - lo) / span, scale: 1 / span, station: (s) => s, swap: false });
+  return withBend<TrackShape>({
     kind: shape.kind,
     length: shape.length * span,
     closed: false,
+    continuation,
     ...(lifts?.length ? { lifts } : {}),
+    ...(corners?.length ? { corners } : {}),
     at(f, options) {
       const g = options?.open ? f : clamp(f, 0, 1);
       const lift = lifts?.find((entry) => entry.f === g);
-      if (lift) return options?.side === 'after' ? lift.after : lift.before;
-      return shape.at(lerp(lo, hi, g), { ...options, side: g === 0 && span > 0 ? 'after' : g === 1 ? 'before' : options?.side });
+      if (lift) return copyStation(options?.side === 'after' ? lift.after : lift.before);
+      // An open read naming its side is honored at the ends too, so it reads back what an open `nearest` answered there.
+      const named = options?.open === true && options.side !== undefined;
+      const side = named ? options.side : g === 0 && span > 0 ? 'after' : g === 1 ? 'before' : options?.side;
+      return shape.at(lerp(lo, hi, g), { ...options, side });
     },
     nearest(p, options) {
       const bounded = nearestInStretch(shape, lo, hi, p);
@@ -43,7 +51,7 @@ export function trackSlice(shape: TrackShape, from: number, to: number): TrackSh
       const foot = options?.open ? shape.nearest(p, { open: true, about: lo + (options.about ?? 0.5) * span }) : bounded;
       return { ...foot, f: (foot.f - lo) / span, distance: bounded.distance };
     },
-  };
+  }, bend && ((g) => bend(lerp(lo, hi, g))));
 }
 
 /** The direction from an ellipse's center, radii `rx` by `ry`, to the point whose normal is `n`, as `seen` reads it. Read
@@ -85,35 +93,61 @@ export function nearestInStretch(shape: TrackShape, lo: number, hi: number, p: {
 export function nearestWithin(shape: TrackShape, lo: number, hi: number, p: { x: number; y: number }): TrackNearest {
   if (lo === hi) return { f: lo, distance: distanceAt(shape, lo, p) };
   const stops = [lo, ...(shape.lifts ?? []).filter(({ f }) => lo < f && f < hi).map(({ f }) => f), hi];
+  const corners = (shape.corners ?? []).map(({ f }) => f).filter((f) => lo < f && f < hi);
   let best = { f: lo, distance: Infinity } as TrackNearest;
   for (let i = 1; i < stops.length; i++) {
-    const foot = nearestContinuous(shape, stops[i - 1]!, stops[i]!, p);
+    const a = stops[i - 1]!;
+    const b = stops[i]!;
+    const foot = nearestContinuous(shape, a, b, corners.filter((f) => a < f && f < b), p);
     if (foot.distance < best.distance) best = foot;
   }
   return best;
 }
 
-function nearestContinuous(shape: TrackShape, lo: number, hi: number, p: { x: number; y: number }): TrackNearest {
-  const step = (hi - lo) / SLICE_SAMPLES;
+const GOLDEN = (Math.sqrt(5) - 1) / 2;
+
+/**
+ * The nearest foot on the continuous span `lo..hi`: an even grid with each of `corners` a sample of its own, so the
+ * search never steps over one, then a golden-section search on either side of the best sample. A corner costs one
+ * sample, however many there are.
+ */
+function nearestContinuous(shape: TrackShape, lo: number, hi: number, corners: readonly number[], p: { x: number; y: number }): TrackNearest {
   const distance = (f: number) => distanceAt(shape, f, p, f === lo ? 'after' : 'before');
-  let best = lo;
+  const grid = Array.from({ length: SLICE_SAMPLES + 1 }, (_, i) => lerp(lo, hi, i / SLICE_SAMPLES));
+  const samples = corners.length ? [...new Set([...grid, ...corners])].sort((a, b) => a - b) : grid;
+  let at = 0;
   let bestD = distance(lo);
-  for (let i = 1; i <= SLICE_SAMPLES; i++) {
-    const f = i === SLICE_SAMPLES ? hi : lo + i * step;
-    const d = distance(f);
-    if (d < bestD) [best, bestD] = [f, d];
+  for (let i = 1; i < samples.length; i++) {
+    const d = distance(samples[i]!);
+    if (d < bestD) [at, bestD] = [i, d];
   }
-  let a = Math.max(lo, best - step);
-  let b = Math.min(hi, best + step);
-  const g = (Math.sqrt(5) - 1) / 2;
-  for (let i = 0; i < 40; i++) {
-    const c = b - g * (b - a);
-    const e = lerp(a, b, g);
-    if (distance(c) < distance(e)) b = e; else a = c;
+  const best = samples[at]!;
+  let foot = { f: best, d: bestD };
+  for (const [a0, b0] of [[samples[at - 1], best], [best, samples[at + 1]]] as const) {
+    if (a0 === undefined || b0 === undefined) continue;
+    // Golden-section search, one new distance a step: each step keeps one of the two inner points.
+    let a = a0;
+    let b = b0;
+    let c = lerp(b, a, GOLDEN);
+    let e = lerp(a, b, GOLDEN);
+    let dc = distance(c);
+    let de = distance(e);
+    for (let i = 0; i < 40; i++) {
+      if (dc < de) {
+        [b, e, de] = [e, c, dc];
+        c = lerp(b, a, GOLDEN);
+        dc = distance(c);
+      } else {
+        [a, c, dc] = [c, e, de];
+        e = lerp(a, b, GOLDEN);
+        de = distance(e);
+      }
+    }
+    const mid = (a + b) / 2;
+    const d = distance(mid);
+    if (d < foot.d) foot = { f: mid, d };
   }
-  const mid = (a + b) / 2;
-  const d = distance(mid);
-  if (d < bestD) return { f: mid, distance: d };
+  if (foot.f !== best) return { f: foot.f, distance: foot.d };
   const side = shape.lifts?.some(({ f }) => f === best) ? (best === lo ? 'after' : 'before') : undefined;
   return side ? { f: best, distance: bestD, side } : { f: best, distance: bestD };
 }

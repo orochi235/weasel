@@ -23,9 +23,10 @@ const clipOf = (lo: number, hi: number, start: number, end: number, hair = 0): R
   lo >= start - hair && hi <= end + hair ? 'none' : hi <= start + hair || lo >= end - hair ? 'past' : 'part';
 
 /**
- * Where each item's center falls along a run `room` px long, gaps measured along it. Without `at`, a sequence that fits
- * sits as `align` says, and one that does not is laid from the start less `offset`. With `at`, the sequence's align
- * point sits at `at - offset` whether or not it fits.
+ * Where each item's center falls along a run `room` px long, gaps measured along it. The sequence's base position is
+ * `at` when given, else `align` within the room when its total fits it (to within {@link endHair}), else the start; it is
+ * then laid back `offset` px in every case. Each item is clipped by where it lies, so one a negative gap pushes past an
+ * end is clipped though the total fits.
  */
 export function runPlaces(
   lengths: readonly number[],
@@ -36,15 +37,17 @@ export function runPlaces(
   at?: number,
 ): RunSpot[] {
   const total = runLength(lengths, gap);
-  const fits = at === undefined && total <= room;
-  const lead = align === 'start' ? 0 : align === 'end' ? total : total / 2;
-  let lo = at !== undefined ? at - offset - lead : !fits ? -offset : align === 'start' ? 0 : align === 'end' ? room - total : (room - total) / 2;
   const hair = endHair(room);
+  const lead = align === 'start' ? 0 : align === 'end' ? total : total / 2;
+  const base = at !== undefined ? at - lead
+    : total > room + hair || align === 'start' ? 0
+    : align === 'end' ? room - total : (room - total) / 2;
+  let lo = base - offset;
   return lengths.map((length) => {
     const start = lo;
     const hi = start + length;
     lo = hi + gap;
-    return { center: start + length / 2, clipped: fits ? 'none' : clipOf(start, hi, 0, room, hair) };
+    return { center: start + length / 2, clipped: clipOf(start, hi, 0, room, hair) };
   });
 }
 
@@ -61,8 +64,9 @@ export type RunPast = 'extend' | 'follow';
  *  `shift` along the place's up. */
 export function runPlaceAt(run: TrackRun, distance: number, shift = 0, past: RunPast = 'extend'): TrackPlace {
   const { length } = run;
-  if (past === 'follow' && length > 0) {
-    const place = run.at(distance / length, { open: true });
+  if (past === 'follow') {
+    // A run of length 0 is one station, and its open `at` stays there, so following it does too.
+    const place = run.at(length > 0 ? distance / length : 0, { open: true });
     const { point, normal } = place;
     return { ...place, point: { x: point.x + shift * normal.x, y: point.y + shift * normal.y } };
   }

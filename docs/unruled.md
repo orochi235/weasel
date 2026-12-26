@@ -34,6 +34,42 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   live `<tr>`s, taken again when the columns change, not a second rendering of their cells: a cell's component mounts
   once, the copy carries no `id`, `name`, or `form`, and its fields show their values as they stood when the copy was
   taken (D46, D50, D54, D61).
+## Audit scour fix 1885 (2026-12-25): animated SVG export
+
+- 2026-12-25 (the ruling's direction, scour fix 1885): SMIL and Lottie export write steps out as points only up to
+  `KEY_BUDGET` (10,000 keys, two a step); past it the span is written as a linear tween, off by at most about one step,
+  with a warning. CSS keeps writing `steps(n)`, and a cut keeps steps as runs of whole steps rather than a key each
+  (svg.animate D52).
+- 2026-12-25 (the ruling's direction, scour fix 1885): a clip whose duration is null is written as one pass to its last
+  key, holding its last value, whatever its `loop` says (svg.animate D79).
+- 2026-12-25 (the ruling's direction, scour fix 1885): where a node's trim is drawn as a dash, its own
+  stroke-dasharray and stroke-dashoffset tracks are skipped with a warning, as its static dash is; where the trim is
+  refused or starts after the pass, they stay (svg.animate D60).
+- 2026-12-25 (the ruling's direction, scour fix 1885): a paint property animated on a group does not reach a child
+  that does not take its group's paint (`inherits`): that child states its own value, or SVG's initial one, as it
+  does for what the group sets statically, rather than the frame widening to the cascade (svg.animate D59).
+- 2026-12-25 (the ruling's direction, scour fix 1885): a sampled track that adds (`composite: 'add'`) is written with
+  CSS's `animation-composition: add` or SMIL's additive="sum", for the kinds that sum (`STACKS`); for any other
+  property, and in Lottie, it is skipped with a warning. One that never moves is written as an animation holding its
+  value. Under reduced motion, a node with one is shown its end by running its animations to the end of one pass
+  (`animation-delay`), since an amount added is no value by itself (svg.animate D55).
+## Audit scour fix 1887 (2026-12-25): labkit's scene trials
+
+- 2026-12-25 (the ruling's direction, scour fix 1887): a trial's reported tool keys are held per owner, the newest
+  owner's showing: `setToolShortcuts` takes an optional `owner`, and each `TrialSceneCanvas` reports as its own, so
+  closing one of two canvases leaves the other's keys on the rail (`labkit.scene` D39).
+- 2026-12-25 (the ruling's direction, scour fix 1887): `Journal.dropRedo` runs on a suspended journal, since it applies
+  nothing, and throws only once the journal is closed; a trial's new mark drops every open journal's redo, suspended
+  and nested ones included, so resuming one brings back no redo over the later change (`labkit.scene` D27).
+- 2026-12-25 (the ruling's direction, scour fix 1887): a scene trial saved mid-journal keeps the journal's edits in its
+  saved scene, beside the undo that holds them as one step, so the two always describe the live document: every step
+  inside an open journal writes `state.scene`, and a cancel writes its edits back out. Saving only committed edits was
+  the alternative, which a scene cannot produce with a suspended journal beneath later edits (`labkit.scene` D26, D42).
+- 2026-12-25 (the ruling's direction, scour fix 1887): a scene trial's saved undo arriving alone (another tab's
+  settings-only edit) while a journal is open waits for every journal to close, and runs then only if nothing was
+  recorded on the scene's history meanwhile; a commit, or an edit over a suspended journal, drops it and keeps the local
+  history. Reloading the stored scene to match the undo was the alternative, which would discard the finished edit
+  (`labkit.scene` D37).
 ## Audit scour fix 1880 (2026-12-25): input
 
 - 2026-12-25 (the ruling's direction, scour fix 1880): a key poll attached to an element finds that the element was
@@ -46,6 +82,12 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-25 (scour fix 1880): `scrollRange` reads an extent past the container's bounds by no more than rounding (one
   part in 10^12 of the container's position and size) as no overhang, since a strategy now measures away from the
   origin and a container whose content fits would otherwise take the wheel (`core.input~b2` D40).
+## Audit scour fix 1886 (2026-12-25): reorder predicates
+
+- 2026-12-25 (the ruling's direction, scour fix 1886): `canBringForward` and `canSendBackward` take an optional
+  `layerOf` and then answer for the layer-aware reorder op, from the same per-layer partition (`perLayer`); without it
+  they keep answering for the flat `bringForward` and `sendBackward`, rather than changing what the two-argument form
+  means (`core.core.ops` D34).
 
 ## Audit scour fix 1836 (2026-12-25): the schema editor's drags and selection
 
@@ -8000,6 +8042,23 @@ Calls the lanes made without a ruling:
   alternative (`modes~b1` D11).
 - 2026-12-23 (the fixer's call): `History.dropBranch(id)` cuts a kept branch at entry `id` wherever along it that
   entry is, where it had done nothing unless the branch started there (`modes~b1` D25).
+## Audit scour fix 1874 (2026-12-25): soft-mode discard moves into the history
+
+- 2026-12-25 (the ruling's direction, `modes~b1` F34): an unjournaled soft mode's discard is
+  `History.beginSession()`, a required member of `History`, rather than modes rebuilding a rollback from `observe()`
+  steps. The session logs each op that changed something before any listener hears of it, and `discard()` takes them
+  back all or none, then notifies once with a new `'discard'` step whose `applied` holds what it applied. A required
+  member was chosen over an optional one because the mode machine has no correct fallback without it.
+- 2026-12-25 (the fixer's call, F34): a discard asked for while one runs, or after one, does nothing; `discard()`
+  throws while a journal is active or one opened in the session is still open, and the session stays open. A journal
+  opened before the session and committed during it is not taken back, since its writes were not made in the session.
+- 2026-12-25 (the fixer's call, F34): what the 2026-12-09 and 2026-12-23 entries record stands: edits the history no
+  longer reaches are taken back by one `Discard` entry, which then leaves the redo stack empty, and entries the host
+  dropped (`dropRedo`, `dropBranch`) stay dropped. An entry a push or the branch cap evicted comes back under a new id
+  only when `onEvict` reported it; with no `onEvict`, nothing heard it leave, and it comes back under its own.
+- 2026-12-25 (the fixer's call, F34): the entries a session pushed and a discard removes are reported to `onEvict`,
+  since they have left the history for good.
+
 ## Audit scour fix 1198 (2026-12-23): `UnitField`
 
 - 2026-12-23 (the fixer's call): a `UnitField` step is available when it lands on another value than it starts from, and

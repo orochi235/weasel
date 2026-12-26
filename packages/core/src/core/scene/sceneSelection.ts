@@ -52,7 +52,7 @@ export function createSceneSelection(
   /** How a change reaches subscribers: at once by default, or held until an edit settles. */
   announce: (emit: () => void) => void = (emit) => emit(),
 ): SceneSelection {
-  const legal = (next: readonly NodeId[]) => outermost(reachable(once(next)), parentOf);
+  const legal = (next: readonly NodeId[]) => legalSelection(next, reachable, parentOf);
   let ids: readonly NodeId[] = [];
   let changes = 0;
   const changed = createEmitter();
@@ -80,8 +80,18 @@ export function createSceneSelection(
   };
 }
 
+/** `ids` as a selection may hold them: each once, those `reachable` keeps, and none with an ancestor among them by
+ *  `parentOf`. The scene's selection keeps this; `writtenBy` asks it of the tree a batch has staged. */
+export function legalSelection<K extends string>(
+  ids: readonly K[],
+  reachable: (ids: readonly K[]) => readonly K[],
+  parentOf: (id: K) => K | null | undefined,
+): readonly K[] {
+  return outermost(reachable(once(ids)), parentOf);
+}
+
 /** `ids` with each id once, at its first place; `ids` itself when none repeats. */
-function once(ids: readonly NodeId[]): readonly NodeId[] {
+function once<K>(ids: readonly K[]): readonly K[] {
   if (ids.length < 2) return ids;
   const seen = new Set(ids);
   return seen.size === ids.length ? ids : [...seen];

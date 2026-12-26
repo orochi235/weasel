@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { easingDataOf } from '@weasel-js/geom';
 import { resolveKeyEasing } from '@weasel-js/animator';
-import { cssTimingOf, exactPointsOf, lottieTangentsOf, numText, rounded, smilTimingOf, type Point } from './easing';
+import { cssTimingOf, easingRange, exactPointsOf, lottieTangentsOf, numText, rounded, smilTimingOf, type Point } from './easing';
 
 /** `points` read as a SMIL linear animation reads its keys, the later of two keys at one time winning. */
 const valueAt = (points: readonly Point[], t: number): number => {
@@ -178,5 +178,36 @@ describe('numText', () => {
   it('rounds as numText writes', () => {
     expect([1.23456, -0.00004].map(rounded)).toEqual([1.2346, 0]);
     expect(Object.is(rounded(-0.00004), 0)).toBe(true);
+  });
+});
+
+describe('steps past the key budget', () => {
+  it('reads their range without writing them out, and writes them out as a straight line', () => {
+    expect(easingRange({ steps: 1e9 })).toEqual([0, 1]);
+    expect(smilTimingOf({ steps: 1e9 }).expand).toEqual([{ t: 0, v: 0 }, { t: 1, v: 1 }]);
+    expect(lottieTangentsOf({ steps: 1e9 })).toEqual({ expand: [{ t: 0, v: 0 }, { t: 1, v: 1 }] });
+    expect(smilTimingOf({ steps: 4 }).expand).toHaveLength(9);
+  });
+});
+
+describe('linear() stops outside the span', () => {
+  const expand = (linear: (number | number[])[]) => smilTimingOf({ linear } as never).expand!.map((p) => ({ t: rounded(p.t), v: rounded(p.v) }));
+
+  it('writes out only what lies within 0 to 1, with a point where the curve crosses either end', () => {
+    expect(expand([[0, -0.2], [1, 1.2]])).toEqual([{ t: 0, v: 0.1429 }, { t: 1, v: 0.8571 }]);
+    expect(expand([[0, -0.25], [1, 1]])).toEqual([{ t: 0, v: 0.2 }, { t: 1, v: 1 }]);
+    expect(expand([0, [0.5, 0.5], [1, 1.5]])).toEqual([{ t: 0, v: 0 }, { t: 0.5, v: 0.5 }, { t: 1, v: 0.75 }]);
+  });
+
+  it('carries the curve on along its nearest two stops where all of them lie on one side', () => {
+    expect(expand([[0, -0.5], [0.5, -0.25]])).toEqual([{ t: 0, v: 1 }, { t: 1, v: 3 }]);
+    expect(expand([[0, 1.5], [1, 2]])).toEqual([{ t: 0, v: -3 }, { t: 1, v: -1 }]);
+  });
+
+  it('matches the curve blits plays at every point it writes', () => {
+    for (const linear of [[[0, -0.2], [1, 1.2]], [[0, -0.25], [1, 1]], [0, [0.5, 0.5], [1, 1.5]], [[0, 1.5], [1, 2]]] as (number | number[])[][]) {
+      const ease = resolveKeyEasing({ linear } as never);
+      for (const p of smilTimingOf({ linear } as never).expand!) expect(p.v).toBeCloseTo(ease(p.t), 9);
+    }
   });
 });

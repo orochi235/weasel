@@ -4,13 +4,14 @@
  */
 import type { Clip } from '@weasel-js/animator';
 import { lerp } from '@weasel-js/geom';
+import { dimension } from '../propertyLengths';
 import type { SerializeOptions } from '../serializeOptions';
 import type { SvgNode } from '../types';
 import { cssTimingOf, exactPointsOf, numText, rounded } from './easing';
 import { lerpFor } from './lerpFor';
 import { frameAt, serializeAnimated, type ClipPlan, type Frame } from './plan';
 
-interface Rule { statics: string[]; animations: string[]; ends: string[] }
+interface Rule { statics: string[]; animations: string[]; compositions: string[]; ends: string[]; adds: boolean }
 
 /** What `serializeCssAnimatedSvg` adds to `serializeSvg`'s options. */
 export interface CssAnimatedOptions extends SerializeOptions {
@@ -27,7 +28,7 @@ const LENGTHS = new Set(['stroke-width', 'font-size', 'letter-spacing', 'word-sp
 
 /** `text` as `prop` takes it in CSS: a length in px, path data inside `path()` on one line, `none` bare. */
 function cssValue(prop: string, text: string): string {
-  if (LENGTHS.has(prop) && /^-?[\d.]+(?:e-?\d+)?$/.test(text)) return `${text}px`;
+  if (LENGTHS.has(prop) && dimension(text.trim())?.unit === '') return `${text.trim()}px`;
   // A CSS string cannot hold the line breaks path data may.
   if (prop === 'd') return /^\s*none\s*$/i.test(text) ? 'none' : `path("${text.replace(/\s+/g, ' ')}")`;
   return text;
@@ -58,7 +59,8 @@ function exactFramesOf(prop: string, frames: readonly Frame[]): Frame[] {
 
 /** The keyframes of one track, each eased by the key after it. */
 function framesOf(prop: string, given: readonly Frame[], duration: number): string {
-  const frames = exactFramesOf(prop, given);
+  // Of several keys at the start, the last is what shows there, and what backwards fill and a seek to 0 show.
+  const frames = exactFramesOf(prop, given).filter((f, i, all) => !(f.t <= 0 && (all[i + 1]?.t ?? Infinity) <= 0));
   const offsets = offsetsOf(frames.map((f) => (f.t / duration) * 100));
   return frames.map((f, i) => {
     const next = frames[i + 1];
@@ -91,9 +93,9 @@ function styleOf({ duration, passes, tracks }: ClipPlan, reducedMotion: 'animate
   const rules = new Map<string, Rule>();
   const frames: string[] = [];
   const names = new Set<string>();
-  for (const { id: own, prop, still, frames: keys } of tracks) {
+  for (const { id: own, prop, still, frames: keys, composite } of tracks) {
     const id = scope + own;
-    const rule = rules.get(id) ?? rules.set(id, { statics: [], animations: [], ends: [] }).get(id)!;
+    const rule = rules.get(id) ?? rules.set(id, { statics: [], animations: [], compositions: [], ends: [], adds: false }).get(id)!;
     if (still !== undefined) {
       rule.statics.push(`${prop}: ${cssValue(prop, still.text)}`);
       continue;
@@ -103,15 +105,21 @@ function styleOf({ duration, passes, tracks }: ClipPlan, reducedMotion: 'animate
     names.add(name);
     frames.push(`@keyframes ${name} { ${framesOf(prop, keys, duration)} }`);
     rule.animations.push(`${name} ${numText(duration)}ms linear ${iterations} both`);
+    rule.compositions.push(composite ?? 'replace');
+    rule.adds ||= composite === 'add';
     rule.ends.push(`${prop}: ${cssValue(prop, keys[keys.length - 1].text)}`);
   }
-  const selectors = [...rules].map(([id, { statics, animations }]) => {
+  const selectors = [...rules].map(([id, { statics, animations, compositions, adds }]) => {
     const declarations = animations.length > 0 ? [...statics, `animation: ${animations.join(', ')}`] : statics;
+    if (adds) declarations.push(`animation-composition: ${compositions.join(', ')}`);
     return `#${cssIdent(id)} { ${declarations.join('; ')} }`;
   });
-  // Later than the rules it overrides, at the same specificity, so it wins by source order alone.
+  // Later than the rules it overrides, at the same specificity, so it wins by source order alone. A value that adds
+  // is no value by itself, so a node with one is shown its end by its animations run to the end of one pass instead.
   const ends = [...rules].filter(([, rule]) => rule.ends.length > 0)
-    .map(([id, rule]) => `#${cssIdent(id)} { animation: none; ${rule.ends.join('; ')} }`);
+    .map(([id, rule]) => (rule.adds
+      ? `#${cssIdent(id)} { animation-delay: -${numText(duration)}ms; animation-iteration-count: 1 }`
+      : `#${cssIdent(id)} { animation: none; ${rule.ends.join('; ')} }`));
   const reduced = reducedMotion === 'end' && ends.length > 0 ? [`@media (prefers-reduced-motion: reduce) { ${ends.join(' ')} }`] : [];
   return [...frames, ...selectors, ...reduced].join('\n');
 }

@@ -1,5 +1,7 @@
 import { writeWithRollback } from './writeWithRollback';
 import type { Op } from './types';
+import { priorFor } from './alreadyHolds';
+import { sameValue } from '../scene/sameValue';
 
 interface ArrangeAdapter {
   getNode?(id: string): { pose: unknown } | undefined;
@@ -47,19 +49,24 @@ export function createArrangeOp(
       return self.placed === undefined ? undefined : `arrange:${JSON.stringify(self.placed.map((p) => p.id).sort())}`;
     },
     apply(adapter) {
-      const placed = self.placed ?? compute?.() ?? [];
+      const planned = self.placed ?? compute?.() ?? [];
       const a = adapter as ArrangeAdapter;
       const setPose = a.setLayoutPose ?? a.setPose;
-      writeWithRollback((onRollback) => {
-        for (const p of placed) {
-          const node = a.getNode?.(p.id);
-          const prior = node ? node.pose : p.from;
-          setPose.call(a, p.id, p.to);
-          onRollback(() => setPose.call(a, p.id, prior));
-        }
-      });
+      // Each placement's `from` becomes the pose this write replaced, as
+      // `priorFor` answers for the other value ops, so undo restores what the
+      // node held rather than a baseline another edit has since overtaken.
+      let changed = false;
+      const placed = writeWithRollback((onRollback) => planned.map((p) => {
+        const live = a.getNode?.(p.id);
+        const { held, prior } = priorFor(adapter, p.id, p.from, p.to, (node) => node.pose, sameValue);
+        if (!held) changed = true;
+        setPose.call(a, p.id, p.to);
+        const restore = live ? live.pose : prior;
+        onRollback(() => setPose.call(a, p.id, restore));
+        return prior === p.from ? p : { ...p, from: prior };
+      }));
       self.placed = placed;
-      return placed.length > 0 ? undefined : 'noop';
+      return changed ? undefined : 'noop';
     },
     invert() {
       const placed = self.placed ?? [];

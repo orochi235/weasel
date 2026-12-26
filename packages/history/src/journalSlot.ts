@@ -42,6 +42,8 @@ export function createJournalSlot(adapter: unknown, inherited: InheritedOptions,
     pending(): PendingCommit[] {
       return [...unclosed].map(_pendingCommitInternal).filter((p): p is PendingCommit => p !== null);
     },
+    /** Every journal opened here and not yet closed. */
+    unclosed: (): ReadonlySet<Journal> => unclosed,
     /** The innermost journal open, since one holding another refuses every edit. */
     active: () => (active?.isActive() ? _openInsideInternal(active) ?? active : null),
     resume(history: History, journal: Journal): void {

@@ -4,6 +4,7 @@ import type { DependentsIndex } from './dependents';
 import type { RemoveSnapshot } from './kitOps';
 import type { NodeLineage, Noted } from './nodeLineage';
 import { hasChildren } from './treeShape';
+import { parentMisfit } from './treeRules';
 import type { LayerRecord, Node, NodeId } from './types';
 
 /** Why an op does not fit the scene. `membership` marks one naming a node that is not there, or putting in one that is. */
@@ -45,15 +46,14 @@ export function createTreeChecks<TData, TLayer extends string, TPose>(
     ({ why: `node "${id}" cannot be on layer "${layer}": a child may not render below its parent's layer` });
   /** A node on `layer` can sit under `parent` when the parent is there, is not `id` or below it, and paints no higher
    *  than `layer`. */
+  const ruleReads = { node: (id: string) => nodes.get(id as NodeId), layerIndex: (layer: TLayer) => layerIndex.get(layer) };
   const misplaced = (id: NodeId, layer: TLayer, parent: NodeId | null): Misfit | null => {
-    if (parent === null) return null;
-    const p = nodes.get(parent);
-    if (p === undefined) return unknownNode(parent);
-    if ((layerIndex.get(layer) ?? -1) < (layerIndex.get(p.layer) ?? -1)) return sunk(id, layer);
-    for (let at: NodeId | null = parent; at !== null; at = nodes.get(at)?.parent ?? null) {
-      if (at === id) return { why: `cannot parent node "${id}" to itself or its own descendant` };
+    switch (parentMisfit(ruleReads, id, layer, parent)) {
+      case null: return null;
+      case 'missing': return unknownNode(parent!);
+      case 'sinks': return sunk(id, layer);
+      default: return { why: `cannot parent node "${id}" to itself or its own descendant` };
     }
-    return null;
   };
   /** Putting `id` on `layer` must leave no child of it on a lower one. */
   const sinksChild = (id: NodeId, layer: TLayer): Misfit | null => {

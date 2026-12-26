@@ -19,6 +19,40 @@ export interface TrackLift {
   readonly after: TrackStation;
 }
 
+/** A corner: a point where the track's heading jumps, which takes up none of its length. `before` arrives at it and
+ *  `after` leaves it; their points are the same, their tangents are not. */
+export interface TrackCorner {
+  readonly f: number;
+  readonly before: TrackStation;
+  readonly after: TrackStation;
+}
+
+/**
+ * How a track goes on past its ends, as its open `at` carries it, in its own fractions: `'straight'` along each end,
+ * `'hold'` at each end (a shape that cannot extend clamps), `'periodic'` round itself every `period`, or through a wider
+ * `'stretch'` from `from` (at most 0) to `to` (at least 1) and then on past each of those straight or held. The breaks it meets
+ * on the way are listed with it: a periodic one's in (0, period], its seam at `period`; a stretch's in (from, to).
+ */
+export type TrackContinuation =
+  | { readonly kind: 'straight' }
+  | { readonly kind: 'hold' }
+  | {
+    readonly kind: 'periodic';
+    readonly period: number;
+    readonly lifts?: readonly TrackLift[];
+    readonly corners?: readonly TrackCorner[];
+  }
+  | {
+    readonly kind: 'stretch';
+    readonly from: number;
+    readonly to: number;
+    readonly lifts?: readonly TrackLift[];
+    readonly corners?: readonly TrackCorner[];
+    /** How it goes on past `from`, and past `to`. */
+    readonly beyondStart: 'straight' | 'hold';
+    readonly beyondEnd: 'straight' | 'hold';
+  };
+
 /** The nearest spot on a track to a point: its fraction along and the distance to it. */
 export interface TrackNearest {
   f: number;
@@ -40,7 +74,9 @@ export interface TrackNearestOptions {
 
 /** How `at` treats a fraction past 0 or 1. */
 export interface TrackAtOptions {
-  /** Which station to read at a pen lift. Default 'before'. */
+  /** Which station to read at a pen lift. Default 'before'. At the ends of a run or a slice a bounded read, or an open
+   *  one naming no side, takes the interior station; an open read naming one takes that side, so it reads back the
+   *  station an open `nearest` answered there. */
   side?: TrackLiftSide;
   /** Carry on past the ends rather than clamp: a line and an open path straight along their end, an arc and an ellipse
    *  round themselves, a closed path round its contour. Default false. */
@@ -58,6 +94,12 @@ export interface TrackShape {
   readonly closed: boolean;
   /** Pen lifts in ascending fraction order. */
   readonly lifts?: readonly TrackLift[];
+  /** Corners in ascending fraction order: each authored vertex where the heading jumps, a closed track's seam among
+   *  them at f = 1 when its heading jumps there. A sampler takes each as a station of its own, so it never cuts one. */
+  readonly corners?: readonly TrackCorner[];
+  /** How its open `at` goes on past its ends. Absent, a closed track is periodic every 1 with its own lifts and
+   *  corners, and any other goes on straight. */
+  readonly continuation?: TrackContinuation;
   /** The station at fraction `f`, clamped to 0..1 unless `options.open`. */
   at(f: number, options?: TrackAtOptions): TrackStation;
   /** The spot on the track nearest `p`. */
@@ -93,3 +135,26 @@ export function lineShape(start: Point, end: Point): TrackShape {
     },
   };
 }
+
+/** A fresh copy of a station, whatever else it carries, so a caller may edit what it is handed. */
+export function copyStation<T extends TrackStation>(s: T): T {
+  return { ...s, point: { ...s.point }, tangent: { ...s.tangent }, normal: { ...s.normal } };
+}
+
+const freezeStation = (s: TrackStation): TrackStation => {
+  Object.freeze(s.point);
+  Object.freeze(s.tangent);
+  Object.freeze(s.normal);
+  return Object.freeze(s);
+};
+
+/** `list`, its entries and their stations frozen through: lifts and corners a built track exposes. */
+export function frozenBreaks<T extends { f: number; before: TrackStation; after: TrackStation }>(list: T[]): readonly T[] {
+  for (const entry of list) {
+    freezeStation(entry.before);
+    freezeStation(entry.after);
+    Object.freeze(entry);
+  }
+  return Object.freeze(list);
+}
+

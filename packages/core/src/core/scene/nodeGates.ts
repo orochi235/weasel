@@ -130,6 +130,15 @@ export function nodeGates(scene: GateSource, layerDraws?: (layer: string) => boo
   };
 }
 
+/** `ids` less any naming no node, the locked and hidden ones, and pages and the page run: what a selection may hold.
+ *  The same array when it keeps every id. */
+export function reachableIds<K extends string>(scene: GateSource, ids: readonly K[]): readonly K[] {
+  if (ids.length === 0) return ids;
+  const gates = nodeGates(scene);
+  const out = (id: K) => scene.get(id as string as NodeId) === undefined || gates.locked(id) || gates.hidden(id) || gates.structure(id);
+  return ids.some(out) ? ids.filter((id) => !out(id)) : ids;
+}
+
 /** {@link NodeGates.parts} alone, for a read that asks nothing else: made as {@link nodeGates} is, at less cost. */
 export function partsGate(scene: GateSource, draws: (layer: string) => boolean): NodeGates['parts'] {
   const swallowedAbove = above(scene, (node) => hidesSubtree(node) || node.consumesChildren === true);

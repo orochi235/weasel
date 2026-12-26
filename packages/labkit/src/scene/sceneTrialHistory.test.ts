@@ -325,4 +325,36 @@ describe('a journal open on the scene', () => {
     expect(source.canUndo()).toBe(true);
     stop();
   });
+
+  it("drops a suspended journal's redo, so resuming it brings none back", () => {
+    const { scene, source, add, stop } = setup();
+    const journal = scene.history.beginJournal({ label: 'session' });
+    add(1);
+    add(2);
+    scene.undo();
+    journal.suspend();
+    source.dropRedo?.();
+    scene.history.resumeJournal(journal);
+    expect(source.canRedo()).toBe(false);
+    expect(source.canUndo()).toBe(true);
+    stop();
+  });
+
+  it('drops the redo of a journal opened inside another, suspended or active', () => {
+    const { scene, source, add, stop } = setup();
+    const outer = scene.history.beginJournal({ label: 'outer' });
+    add(1);
+    add(2);
+    scene.undo();
+    const inner = outer.beginJournal({ label: 'inner' });
+    add(3);
+    add(4);
+    scene.undo();
+    inner.suspend();
+    source.dropRedo?.();
+    expect(outer.canRedo()).toBe(false);
+    outer.resumeJournal(inner);
+    expect(inner.canRedo()).toBe(false);
+    stop();
+  });
 });

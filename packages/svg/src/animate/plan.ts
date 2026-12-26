@@ -4,16 +4,17 @@
  * caller's decoration.
  */
 import type { Clip, ClipKey, ClipSampledTrack, ClipTrack } from '@weasel-js/animator';
+import { pathFromD } from '@weasel-js/geom';
 import { serializeSvg } from '../serialize';
 import type { SerializeOptions } from '../serializeOptions';
-import { smilKind } from '../smilValues';
+import { smilKind, STACKS } from '../smilValues';
 import { framedContentOf } from '../framedPath';
 import { trimCuts, withTrimsDrawn } from '../trimmedStroke';
 import { withTextMode } from '../textModes';
 import type { SvgNode, SvgPathNode, SvgStroke } from '../types';
 import { transformSplit } from '../transformTarget';
 import { keysWithin } from './cutKeys';
-import { fineText, numText } from './easing';
+import { fineText, numText, stepsPastBudget, stepsPastBudgetWarning } from './easing';
 import { framedOverPlan } from './framing';
 import { groupReachesIn, type GroupReach } from './reach';
 import { lerpFor } from './lerpFor';
@@ -36,6 +37,9 @@ export interface PlannedTrack {
   still?: Frame;
   /** Its keys, held out to 0 and the duration where they stop short of them; empty where `still`. */
   frames: Frame[];
+  /** `'add'` where its values add onto what is beneath it, as SMIL's additive="sum" and CSS's
+   *  `animation-composition: add` do; such a track is never `still`, since a static value does not add. */
+  composite?: 'add';
 }
 
 /** A clip worked out once into the tracks every writer writes, with its timing. */
@@ -85,6 +89,10 @@ const FINE = new Set(['stroke-dasharray', 'stroke-dashoffset']);
 /** A key's value as `prop` takes it, or null where it has no text form. */
 export function valueText(prop: string, value: ClipKey['value']): string | null {
   const text = FINE.has(prop) ? fineText : numText;
+  // The inverse of `smilValue`, which reads display as 1 or 0 and a dash of none as the empty list.
+  const kind = smilKind(prop);
+  if (kind === 'display' && typeof value === 'number') return value === 0 ? 'none' : 'inline';
+  if (kind === 'dashes' && Array.isArray(value) && value.length === 0) return 'none';
   if (typeof value === 'number') return text(value);
   if (typeof value === 'string') return value;
   if (!Array.isArray(value) || !value.every((v) => typeof v === 'number')) return null;
@@ -137,18 +145,37 @@ function targetOf(target: string): [id: string, prop: string] | null {
   return dot < 0 ? null : [target.slice(0, dot), target.slice(dot + 1)];
 }
 
+/** How long a written pass of a clip is and how often it plays. */
+export interface ClipTiming { duration: number; passes: number }
+
+/**
+ * The timing of `clip` as given: its duration, else its last key. A clip whose duration is null plays for good on
+ * one pass, which no second pass follows whatever `loop` says, holding its last value: it is written to its last key,
+ * once.
+ */
+export function clipTimingOf(clip: Clip): ClipTiming {
+  let last = 0;
+  for (const track of clip.tracks) if (track.kind === 'sampled') for (const k of track.keys) last = Math.max(last, k.t);
+  if (clip.duration === null) return { duration: last, passes: 1 };
+  const passes = clip.loop === true ? Infinity : typeof clip.loop === 'number' ? clip.loop : 1;
+  return { duration: clip.duration ?? last, passes };
+}
+
+const pastEndWarning = (target: string, duration: number): string => `${target} has no key before the clip ends at ${numText(duration)} ms; it is skipped`;
+
 /**
  * The tracks of `clip` a writer in `format` can put on the nodes in `kinds` (see `nodeKindsIn`),
  * warning through `warn` for each it cannot. `reaches` says what can move each node written as a group
- * of elements (see `groupReachesIn`).
+ * of elements (see `groupReachesIn`). `timing` is the clip's as given (see `clipTimingOf`), which tracks removed
+ * before planning do not shorten.
  */
 export function planClip(
   clip: Clip, kinds: ReadonlyMap<string, SvgNode['kind']>, format: ClipFormat, warn: Warn, reaches: ReadonlyMap<string, GroupReach> = new Map(),
+  timing: ClipTiming = clipTimingOf(clip),
 ): ClipPlan {
   const sampled = clip.tracks.filter((t): t is ClipSampledTrack => t.kind === 'sampled');
   if (sampled.length < clip.tracks.length) warn(`the clip has event or nested timeline tracks, which ${format} cannot carry; they are skipped`);
-  const duration = clip.duration ?? Math.max(0, ...sampled.flatMap((t) => t.keys.map((k) => k.t)));
-  const passes = clip.loop === true ? Infinity : typeof clip.loop === 'number' ? clip.loop : 1;
+  const { duration, passes } = timing;
   const tracks: PlannedTrack[] = [];
   for (const track of sampled) {
     const target = track.target;
@@ -177,18 +204,32 @@ export function planClip(
       warn(`${target} moves ${prop}, which ${format} cannot animate on ${reach.as}; it is skipped`);
       continue;
     }
-    const keys = keysWithin(track.keys, duration, (a, b, k) => lerpFor(prop, a, b, k));
-    if (keys.length === 0) {
-      warn(`${target} has no key before the clip ends at ${numText(duration)} ms; it is skipped`);
+    const adds = track.composite === 'add';
+    if (adds && (format === 'Lottie' || !STACKS.has(smilKind(prop)))) {
+      warn(`${target} adds onto the ${prop} beneath it, which ${format} cannot add for it; it is skipped`);
       continue;
     }
+    if (adds && !(duration > 0)) {
+      warn(`${target} adds onto the ${prop} beneath it in a clip of no duration, which no animation can carry; it is skipped`);
+      continue;
+    }
+    const keys = keysWithin(track.keys, duration, (a, b, k) => lerpFor(prop, a, b, k));
+    if (keys.length === 0) {
+      warn(pastEndWarning(target, duration));
+      continue;
+    }
+    // CSS writes steps as steps(n); the others write them out as points, up to a budget.
+    const many = format === 'CSS' ? null : keys.map((k) => stepsPastBudget(k.easing)).find((n) => n !== null);
+    if (many) warn(stepsPastBudgetWarning(target, many, format));
     const texts = keys.map((k) => valueText(prop, k.value));
     if (texts.some((v) => v === null)) {
       warn(`${target} holds a value ${format} cannot write; it is skipped`);
       continue;
     }
     const frames = keys.map((k, i): Frame => ({ t: k.t, value: k.value, text: texts[i]!, easing: k.easing }));
-    if (keys.length === 1 || !(duration > 0)) tracks.push({ id, prop, still: frameAtStart(frames), frames: [] });
+    // An adding track that never moves is written as an animation holding its value, as only an animation adds.
+    if (adds) tracks.push({ id, prop, frames: heldOut(keys.length === 1 ? [frameAtStart(frames)] : frames, duration), composite: 'add' });
+    else if (keys.length === 1 || !(duration > 0)) tracks.push({ id, prop, still: frameAtStart(frames), frames: [] });
     else tracks.push({ id, prop, frames: heldOut(frames, duration) });
   }
   return { duration, passes, tracks };
@@ -219,10 +260,14 @@ export function pathsIn(nodes: readonly SvgNode[], out = new Map<string, SvgPath
   return out;
 }
 
+const DASH_PROPS: ReadonlySet<string> = new Set(['stroke-dasharray', 'stroke-dashoffset']);
+
 const bareStroke = ({ trim: _trim, dash: _dash, dashOffset: _offset, ...rest }: SvgStroke): SvgStroke => rest;
 
 /** Why a trim on `id`, whose edges' tracks are `tracks`, cannot be drawn as a dash; null where it can. */
-function trimRefusal(id: string, node: SvgPathNode | undefined, kind: SvgNode['kind'], tracks: readonly ClipTrack[]): string | null {
+function trimRefusal(
+  id: string, node: SvgPathNode | undefined, kind: SvgNode['kind'], tracks: readonly ClipTrack[], d: readonly ClipKey[] | undefined,
+): string | null {
   if (tracks.some((t) => t.kind === 'sampled' && !holdsFractions(t.keys))) return `#${id}'s trim holds a value that is not a number; its trim tracks are skipped`;
   if (!node) return `#${id}'s trim is drawn as a dash along one <path>, but the node is ${ELEMENTS[kind]}; its trim tracks are skipped`;
   if (!node.stroke) return strokelessTrimWarning(`#${id}`);
@@ -231,7 +276,9 @@ function trimRefusal(id: string, node: SvgPathNode | undefined, kind: SvgNode['k
   }
   const { markerStart, markerMid, markerEnd } = node.stroke;
   if (markerStart ?? markerMid ?? markerEnd) return `#${id}'s trim is drawn as a dash, which SVG leaves the stroke's markers out of; its trim tracks are skipped`;
-  if (drawnSubpathsOf(node) > 1) return `#${id}'s trim is drawn as a dash along one <path>, which SVG starts again on each of its subpaths; its trim tracks are skipped`;
+  // A dash starts again on each subpath of the path as it is at every time, a morph's included.
+  const shapes = [node, ...(d ?? []).filter((k) => typeof k.value === 'string').map((k) => ({ ...node, path: pathFromD(k.value as string) }))];
+  if (shapes.some((shape) => drawnSubpathsOf(shape) > 1)) return `#${id}'s trim is drawn as a dash along one <path>, which SVG starts again on each of its subpaths; its trim tracks are skipped`;
   return null;
 }
 
@@ -241,16 +288,36 @@ function trimRefusal(id: string, node: SvgPathNode | undefined, kind: SvgNode['k
  * rests. A trim on a node that is not one stroked `<path>` is skipped with a warning; one on an id
  * no node has is left for `planClip` to warn about.
  */
-function withTrimsAsDashes(nodes: readonly SvgNode[], clip: Clip, warn: Warn): { nodes: SvgNode[]; clip: Clip; trimmed: ReadonlySet<string> } {
+function withTrimsAsDashes(
+  nodes: readonly SvgNode[], given: Clip, duration: number, format: ClipFormat, warn: Warn,
+): { nodes: SvgNode[]; clip: Clip; trimmed: ReadonlySet<string> } {
+  // An edge that starts after the pass never plays in it: it rests at the node's own trim, as an edge with no track.
+  const clip = { ...given, tracks: given.tracks.filter((t) => {
+    if (trimmedIdOf(t) === undefined) return true;
+    const { target, keys } = t as ClipSampledTrack;
+    if (keys[0].t > duration) {
+      warn(pastEndWarning(target!, duration));
+      return false;
+    }
+    // The dash is keyed through steps it cannot carry as they are.
+    const many = keys.map((k) => stepsPastBudget(k.easing)).find((n) => n !== null);
+    if (many) warn(stepsPastBudgetWarning(target!, many, format));
+    return true;
+  }) };
   const paths = pathsIn(nodes);
   const kinds = nodeKindsIn(nodes);
   const refused = new Set<string>();
   const kept = new Set<string>();
+  const dOf = (id: string): ClipKey[] | undefined => {
+    const track = clip.tracks.find((t) => t.kind === 'sampled' && t.target !== undefined && !TRIM_EDGE.test(t.target)
+      && targetOf(t.target)?.[0] === id && targetOf(t.target)?.[1] === 'd');
+    return (track as ClipSampledTrack | undefined)?.keys;
+  };
   for (const id of new Set(clip.tracks.map(trimmedIdOf))) {
     const kind = id === undefined ? undefined : kinds.get(id);
     if (id === undefined || kind === undefined) continue;
     const node = paths.get(id);
-    const refusal = trimRefusal(id, node, kind, clip.tracks.filter((t) => trimmedIdOf(t) === id));
+    const refusal = trimRefusal(id, node, kind, clip.tracks.filter((t) => trimmedIdOf(t) === id), dOf(id));
     if (refusal) {
       warn(refusal);
       refused.add(id);
@@ -259,12 +326,19 @@ function withTrimsAsDashes(nodes: readonly SvgNode[], clip: Clip, warn: Warn): {
     kept.add(id);
     if (node!.stroke!.dash?.length) warn(strokeLossWarning(`#${id}`, ['dashes']));
   }
-  const tracks = clip.tracks.filter((t) => !refused.has(trimmedIdOf(t) ?? ''));
+  // One dash cannot draw both: a node's own dash tracks give way to its trim, as its own dash does.
+  const tracks = clip.tracks.filter((t) => {
+    if (refused.has(trimmedIdOf(t) ?? '')) return false;
+    const split = t.kind === 'sampled' && t.target !== undefined ? targetOf(t.target) : null;
+    if (!split || !kept.has(split[0]) || !DASH_PROPS.has(split[1])) return true;
+    warn(`#${split[0]}'s ${split[1]} track gives way to its trim, which is drawn as a dash; it is skipped`);
+    return false;
+  });
   const restOf = (id: string) => {
     const node = paths.get(id);
     return node && trimEdgesOf(node);
   };
-  const { clip: lowered, trimmed } = dashTracksOf(trimsByLength({ ...clip, tracks }, (id) => paths.get(id)), restOf);
+  const { clip: lowered, trimmed } = dashTracksOf(trimsByLength({ ...clip, tracks }, (id) => paths.get(id), dOf), restOf);
   return { nodes: withPathsEdited(nodes, kept, (n) => ({ ...n, stroke: bareStroke(n.stroke!) })), clip: lowered, trimmed };
 }
 
@@ -301,7 +375,10 @@ export function serializeAnimated(
 ): string {
   const warn = createWarnOnce(opts.onWarn);
   const copies = copiesIn(given);
-  const { nodes, clip: dashed, trimmed } = withTrimsAsDashes(given, withCopyTracks(clip, copies), warn);
+  const copied = withCopyTracks(clip, copies);
+  // Timed before any track is lowered or refused, so none of that moves where the pass ends.
+  const timing = clipTimingOf(copied);
+  const { nodes, clip: dashed, trimmed } = withTrimsAsDashes(given, copied, timing.duration, format, warn);
   const lowered = withoutUnwritableMorphs(nodes, dashed, warn);
   // Text is planned as what it is written as; `serializeSvg` says what that loses.
   const asWritten = withTextMode(nodes, opts.text ?? 'live', () => {}).nodes;
@@ -316,8 +393,11 @@ export function serializeAnimated(
     attrsOf: (id: string) => decorated.attrsOf?.(id) ?? sourceOf(copies, id, (s) => decorated.attrsOf?.(s)),
     childrenOf: (id: string) => decorated.childrenOf?.(id) ?? sourceOf(copies, id, (s) => decorated.childrenOf?.(s)),
   };
-  const plan = planClip(lowered, kinds, format, warn, groupReachesIn(asWritten, texts));
+  const plan = planClip(lowered, kinds, format, warn, groupReachesIn(asWritten, texts), timing);
   const written = write(plan, warn);
+  // What the plan animates on a group cascades into its children unless they state their own.
+  const groupPaints = new Map<string, string[]>();
+  for (const { id, prop } of plan.tracks) if (kinds.get(id) === 'group') groupPaints.set(id, [...(groupPaints.get(id) ?? []), prop]);
   const style = [own?.style, written.style].filter(Boolean).join('\n');
   const childrenOf = (id: string): string | undefined => {
     const children = [own?.childrenOf?.(id), written.childrenOf?.(id)].filter(Boolean).join('');
@@ -325,12 +405,16 @@ export function serializeAnimated(
   };
   return serializeSvg(nodes, {
     ...opts,
-    viewBox: opts.viewBox ?? framedOverPlan(asWritten, plan, opts.textLayout),
+    viewBox: opts.viewBox ?? framedOverPlan(asWritten, plan, opts.textLayout, warn),
     decorate: {
       ...own,
       ...(style ? { style } : {}),
       attrsOf: (id) => (trimmed.has(id) ? { ...own?.attrsOf?.(id), pathLength: '1' } : own?.attrsOf?.(id)),
       childrenOf,
+      paintedOf: (id) => {
+        const props = [...(own?.paintedOf?.(id) ?? []), ...(groupPaints.get(id) ?? [])];
+        return props.length > 0 ? props : undefined;
+      },
     },
   });
 }

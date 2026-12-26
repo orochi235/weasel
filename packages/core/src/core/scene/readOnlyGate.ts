@@ -37,7 +37,7 @@ const SCENE_INSTALLS = {
 /** History methods that change the stacks or the document. */
 export const HISTORY_WRITES = [
   'apply', 'applyOps', 'clear', 'goto', 'prune', 'dropRedo', 'dropBranch', 'switchBranch', 'restore', 'recordEntry',
-  'beginJournal', 'resumeJournal',
+  'beginJournal', 'resumeJournal', 'beginSession',
 ] as const satisfies readonly (keyof SceneHistory)[];
 
 const HISTORY_ANSWERS = {

@@ -38,7 +38,7 @@ function anchorX(cells: readonly LaidOutCell[], { anchor, rtl }: ChunkAnchor): n
 
 /** Where each word starts in `[start, end)` of `text`: after a run of the word separators justification widens
  *  (`separatesWords`), so each is a chunk of its own wherever the layout spaced it. */
-function wordStarts(text: string, start: number, end: number): number[] {
+export function wordStarts(text: string, start: number, end: number): number[] {
   const out = [start];
   let after = false;
   for (let i = start; i < end;) {

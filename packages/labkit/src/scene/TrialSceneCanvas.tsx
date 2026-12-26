@@ -3,6 +3,7 @@ import {
   SceneCanvas,
   type SceneCanvasApi,
   type SceneCanvasProps,
+  type View,
 } from '@weasel-js/core';
 import { relayRef, useLatest } from '@weasel-js/react';
 import {
@@ -14,6 +15,7 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useState,
 } from 'react';
 import type { RulersOption } from '../rulers/types';
 import { useTrialHistory } from '../trial/trialHistory';
@@ -67,11 +69,27 @@ function TrialSceneCanvasInner<TData, TLayer extends string, TPose>(
   const title = useTrialTitle();
   const api = useRef<SceneCanvasApi | null>(null);
   const host = useRef<HTMLDivElement | null>(null);
-  useSceneCamera(api, host, rest.viewport?.zoom);
-  // A Reset reopens the path the canvas opened on. With none, a host may own what is open, so it is left alone.
-  const opening = useLatest(rest.defaultPathEdit);
+  // A controlled view with no one to hear a change ignores every write, the lab's zoom's included.
+  const camera = rest as { view?: unknown; onViewChange?: unknown };
+  useSceneCamera(
+    api,
+    host,
+    rest.viewport?.zoom,
+    camera.view !== undefined && camera.onViewChange === undefined,
+  );
+  // How the canvas opened, which a Reset returns it to: the path it opened (read once, as the canvas reads it) and
+  // the view it opened on, taken as its handle attaches, before any input. With no path, a host may own what is open,
+  // so it is left alone; with a controlled view the host decides the camera.
+  const [openingPath] = useState(() => rest.defaultPathEdit);
+  const openingView = useRef<View | null>(null);
+  const ownsCamera = useLatest(camera.view === undefined);
   useTrialSceneReset(scene, () => {
-    if (opening.current) api.current?.setPathEdit(opening.current);
+    const canvas = api.current;
+    if (!canvas) return;
+    if (openingPath) canvas.setPathEdit(openingPath);
+    if (!ownsCamera.current || !openingView.current) return;
+    canvas.stopViewAnimation();
+    canvas.setView(openingView.current);
   });
   const guided = useSceneRulers(rulers, rest);
   // The rulers add one layer, entry and source to what was given, so the props keep the branch they were in.
@@ -80,10 +98,12 @@ function TrialSceneCanvasInner<TData, TLayer extends string, TPose>(
     ambient: guided.ambient,
     layers: guided.layers,
     snap: guided.snap,
+    layerOrder: guided.layerOrder,
   } as typeof rest;
   const both = useCallback(
     (v: SceneCanvasApi | null) => {
       api.current = v;
+      if (v && !openingView.current) openingView.current = v.getView();
       return relayRef(ref, v, () => {
         api.current = null;
       });

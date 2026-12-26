@@ -4,6 +4,8 @@ import { pathFromD } from '../paths/pathFromD';
 import { arcShape } from './arc';
 import { pathShape } from './path';
 import { trackRun } from './run';
+import { trackShapeD } from './pathData';
+import { trackSlice } from './slice';
 import { lineShape } from './shape';
 
 const close = (p: Point, q: Point) => {
@@ -224,4 +226,52 @@ test('finds a closer endpoint extension through a run', () => {
   const shape = pathShape(pathFromD('M0 0 H10 V10 H-10'))!;
   const run = trackRun(shape, 0, 1, { side: 'path' });
   expect(run.nearest({ x: -5, y: 4.9 }, { open: true })).toEqual({ f: -0.125, distance: 5.1 });
+});
+
+test.each(['ltr', 'rtl'] as const)('toShape names the ends and the lifts exactly, so a slice through it keeps to its strokes (%s)', (direction) => {
+  const shape = pathShape(pathFromD('M0 0 H10 M100 0 H190'))!;
+  expect(shape.lifts![0]!.f).toBe(0.1);
+  const run = trackRun(shape, 0.1, 1, { direction });
+  const ends = [run.toShape(0), run.toShape(1)].sort((a, b) => a - b);
+  expect(ends).toEqual([0.1, 1]);
+  const lift = run.reversed ? 1 : 0;
+  expect(run.toShape(lift)).toBe(0.1);
+  close(run.at(lift).point, { x: 100, y: 0 });
+  // As Jog's scrubShapeFor slices a run's shape, from its start to its end.
+  const part = trackSlice(shape, run.toShape(0), run.toShape(1));
+  expect(part.lifts).toBeUndefined();
+  expect(part.at(0).point).toEqual({ x: 100, y: 0 });
+  expect(trackShapeD(part)).not.toMatch(/(^|[^\d.])10 0/);
+  // A lift inside the run maps back to the shape's own lift fraction.
+  const whole = trackRun(shape, 0, 1, { direction });
+  expect(whole.toShape(whole.lifts![0]!.f)).toBe(0.1);
+});
+
+test.each(['ltr', 'rtl'] as const)('an open nearest at either end of a run reads back through an open at naming its side (%s)', (direction) => {
+  const shape = pathShape(pathFromD('M0 0 H10 M100 0 H110'))!;
+  // Each run ends at the lift, and the probe is the station across it, outside the run.
+  for (const [from, to, probe] of [[0.5, 1, { x: 10, y: 0 }], [0, 0.5, { x: 100, y: 0 }]] as const) {
+    const run = trackRun(shape, from, to, { side: 'path', direction });
+    const n = run.nearest(probe, { open: true });
+    expect(n.side).toBeDefined();
+    expect(run.at(n.f, { ...n, open: true }).point).toEqual(probe);
+    // A bounded read, or an open one naming no side, still takes the run's own station.
+    const inside = from === 0.5 ? { x: 100, y: 0 } : { x: 10, y: 0 };
+    expect(run.at(n.f).point).toEqual(inside);
+    expect(run.at(n.f, { open: true }).point).toEqual(inside);
+  }
+});
+
+test.each(['ltr', 'rtl'] as const)("a run carries its shape's corners in reading order, a whole closed run its seam too (%s)", (direction) => {
+  const square = pathShape(pathFromD('M0 0 H100 V100 H0 Z'))!;
+  const whole = trackRun(square, 0, 1, { direction, side: 'path' });
+  expect(whole.corners!.map((c) => c.f)).toEqual([0.25, 0.5, 0.75, 1]);
+  for (const c of whole.corners!) {
+    close(c.before.point, whole.at(c.f).point);
+    // Arriving, its heading is the one the run reads along just before the corner.
+    close(c.before.tangent, whole.at(c.f - 0.01).tangent);
+    close(c.after.tangent, whole.at(c.f === 1 ? 0.01 : c.f + 0.01).tangent);
+  }
+  const part = trackRun(square, 0.1, 0.6, { direction, side: 'path' });
+  expect(part.corners!.map((c) => c.f)).toEqual((direction === 'ltr' ? [0.3, 0.8] : [0.2, 0.7]).map((f) => expect.closeTo(f, 9)));
 });

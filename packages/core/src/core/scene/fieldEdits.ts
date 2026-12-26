@@ -14,6 +14,7 @@ import type { LockGuard } from './lockGuard';
 import type { NodeFnField } from './nodeFnFields';
 import type { createNodeStore } from './nodeStore';
 import type { Recorder } from './recorder';
+import { relayerMisfit } from './treeRules';
 import type { NodeId, Scene } from './types';
 import { refuseTiltedPage } from './uprightPages';
 
@@ -44,6 +45,7 @@ export function createFieldEdits<TData, TLayer extends string, TPose>(
   const { requireLayerIndex, assertSubtreeLayer } = env.layers;
   const { record, edit, batch } = env.recorder;
   const { noteChange, layoutDeclared, handlerInstalled } = env.arrivals;
+  const ruleReads = { node: (id: string) => requireNode(id as NodeId), layerIndex: requireLayerIndex };
 
   return {
     update(id, patch) {
@@ -81,9 +83,8 @@ export function createFieldEdits<TData, TLayer extends string, TPose>(
       const node = requireNode(id);
       refuse(id, 'relayer');
       if (node.layer !== layer) refuseLayer(layer, 'move nodes onto');
-      if (node.parent !== null) {
-        const parentNode = requireNode(node.parent);
-        assertSubtreeLayer(id, layer, node.parent, parentNode.layer, 'relayer');
+      if (relayerMisfit(ruleReads, id, layer) === 'sinks') {
+        assertSubtreeLayer(id, layer, node.parent!, requireNode(node.parent!).layer, 'relayer');
       }
       if (node.layer === layer) return;
       const subtree: NodeId[] = [id];

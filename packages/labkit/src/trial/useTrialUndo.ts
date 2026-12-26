@@ -74,7 +74,8 @@ function isNewByStamp(was: Tops, now: Tops): boolean {
  * could. A change is told from an undo or a redo by what each side's stacks
  * showed before it, never by its stamp against the other side's, since an
  * instrument history stamps whole milliseconds; a step no later than a restored
- * history held is a reload, not a change. A history that cannot stamp its
+ * history held is a reload, not a change. A history whose steps move between
+ * stacks is compared stack by stack. A history that cannot stamp its
  * steps is never seen changing, and one that cannot drop its redo keeps it.
  * `steps` should keep its identity across renders; a new one is checked as it
  * arrives, since the trial's snapshots only exist once its first change has
@@ -92,10 +93,13 @@ function useCrossRedo(marks: Marks | null, steps: Steps | undefined): void {
           : { undo: h.undoStamp(), redo: h.redoStamp() };
       const mark = tops(marks);
       const step = tops(steps);
+      // Tops are compared only with how the same stack last stood: a history that moves to another stack and back
+      // has made no step for it, and two stacks' names are numbered apart.
+      const stack = steps.stack() ?? steps;
       const newMark = isNewChange(seen.current.get(marks) ?? NO_TOPS, mark, restored);
-      const newStep = isNewChange(seen.current.get(steps) ?? NO_TOPS, step, restored);
+      const newStep = isNewChange(seen.current.get(stack) ?? NO_TOPS, step, restored);
       seen.current.set(marks, mark);
-      seen.current.set(steps, step);
+      seen.current.set(stack, step);
       if (newMark) steps.dropRedo();
       if (newStep) marks.dropRedo();
     };

@@ -21,6 +21,39 @@ const trackIn = (clip: Clip | undefined, target: string) => clip?.tracks.find((t
 const at = (track: ClipSampledTrack, t: number) => sampleTrack({ kind: 'sampled', keys: track.keys } as SampledTrack<unknown>, t);
 
 describe('serializeSmilAnimatedSvg', () => {
+  it('writes a track that adds onto the one beneath it as additive="sum", after it', () => {
+    const clip: Clip = { version: 1, tracks: [
+      { kind: 'sampled', target: 'a.opacity', keys: [{ t: 0, value: 0.2 }, { t: 1000, value: 0.4 }] },
+      { kind: 'sampled', target: 'a.opacity', composite: 'add', keys: [{ t: 0, value: 0 }, { t: 1000, value: 0.2 }] },
+    ] };
+    const out = serializeSmilAnimatedSvg([path('a')], clip);
+    const animates = [...out.matchAll(/<animate [^>]*\/>/g)].map((m) => m[0]);
+    expect(animates).toHaveLength(2);
+    expect(animates[0]).not.toContain('additive');
+    expect(animates[1]).toContain('additive="sum"');
+  });
+
+  it('writes the points of a linear() easing whose stops lie outside its span at key times within it', () => {
+    const out = serializeSmilAnimatedSvg([path('a')], clipOf({ 'a.opacity': [{ t: 0, value: 0 }, { t: 1000, value: 1, easing: { linear: [[0, -0.25], [1, 1]] } }] }));
+    const { keyTimes, values } = animateOf(out, 'opacity')!;
+    expect(keyTimes.split(';').map(Number).every((k) => k >= 0 && k <= 1)).toBe(true);
+    expect(values.split(';').slice(0, 2)).toEqual(['0', '0.2']);
+  });
+
+  it('writes steps past its key budget as a linear tween, warning, and cuts a billion steps without a key each', () => {
+    const warnings: string[] = [];
+    const steps = { steps: 1e9 };
+    const out = serializeSmilAnimatedSvg([path('a')], clipOf({
+      'a.stroke-width': [{ t: 0, value: 1 }, { t: 1e12, value: 1e9 + 1, easing: steps }],
+    }, { duration: 1500 }), { onWarn: (m) => warnings.push(m) });
+    expect(out.length).toBeLessThan(5000);
+    expect(animateOf(out, 'stroke-width')?.values.split(';').at(-1)).toBe('2');
+    expect(warnings).toEqual([]);
+    const whole = serializeSmilAnimatedSvg([path('a')], clipOf({ 'a.stroke-width': [{ t: 0, value: 1 }, { t: 1e12, value: 1e9 + 1, easing: steps }] }), { onWarn: (m) => warnings.push(m) });
+    expect(whole.length).toBeLessThan(5000);
+    expect(warnings).toEqual(['a.stroke-width steps 1000000000 times, more than the 10000 keys SMIL writes steps out as; it is written as a linear tween']);
+  });
+
   it('skips, warning, a transform track past an element\'s first of its type as it skips the first', () => {
     const warnings: string[] = [];
     const keys = [{ t: 0, value: [0, 0] }, { t: 1000, value: [5, 0] }];
@@ -122,7 +155,8 @@ describe('serializeSmilAnimatedSvg', () => {
     const out = serializeSmilAnimatedSvg([path('a')], clipOf({
       'a.opacity': [{ t: 0, value: 0 }, { t: 1000, value: 1, easing: { linear: [[0.2, 0.25], [0.8, 0.75]] } }],
     }));
-    expect(animateOf(out, 'opacity')).toMatchObject({ values: '0;0.2;0.2;0.8;0.8;1', keyTimes: '0;0;0.25;0.75;1;1' });
+    // Before its first stop and past its last, linear() carries on along the nearest two, as blits plays it.
+    expect(animateOf(out, 'opacity')).toMatchObject({ values: '0;-0.1;0.2;0.8;1.1;1', keyTimes: '0;0;0.25;0.75;1;1' });
   });
 
   it('writes a one-key track, or a clip of no duration, as a set', () => {
