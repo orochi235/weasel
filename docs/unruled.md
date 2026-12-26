@@ -6790,6 +6790,16 @@ Calls the lanes made without a ruling:
 - 2026-12-25 (the ruling's direction, scour fix 1794): a held number carried to a redrawn row is clamped to that row's
   bounds, an endless infinity it still allows kept, without calling the row's `set`, since a redraw is not a user's
   write; the clamped value is not yet the host's, so a later `setNumber` of it still reaches `set` (menu D14).
+- 2026-12-26 (the ruling's direction, scour fix 1933): one entry object shown in several submenus. A captured entry
+  still shown anywhere is itself, and every occurrence redrawn as another row gives that row the held value in a row
+  of its own. When every occurrence was redrawn, a captured entry means the row they were all redrawn as, or with
+  different rows the one in the submenus the stack had open, since only those were drawn; when that is not exactly one,
+  its row is gone and it writes through its own setter. `onCarry` and the pointer pair rows by the same rule. A captured
+  entry whose row was removed acts on itself thereafter, and is itself again when shown again (menu D40, D36, D42).
+- 2026-12-26 (the ruling's direction, scour fix 1933): a rejected write restores what its row held, refit to the row's
+  bounds as they are after any redraw the setter made, unless a nested later write or a redraw bringing a newer value
+  has replaced it; a text row redrawn with a shorter `maxLength` holds its text cut to it, untold, as a clamped number
+  is (menu D33, D31).
 
 ## Audit scour fix 735 (2026-12-10): replay
 

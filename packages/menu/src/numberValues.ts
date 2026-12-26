@@ -1,6 +1,6 @@
 import { canSpin, clampToBounds, spinKey, type SpinBounds } from '@weasel-js/quantity';
 import type { MenuNumberEntry } from './entries';
-import { createHeld } from './heldValues';
+import { createHeld, type HeldCarryInput } from './heldValues';
 
 /** The number rows of one open menu: what each holds now, and how it is written and stepped. */
 export interface MenuNumberValues {
@@ -33,7 +33,7 @@ export function menuNumberCanStep(e: MenuNumberEntry, value: number | undefined,
  *  written once `closed` says so. */
 export function createNumberValues(
   changed: () => void, closed: () => boolean,
-): MenuNumberValues & { carry(moved: ReadonlyMap<object, object>): void } {
+): MenuNumberValues & { carry(moved: HeldCarryInput): void } {
   // A held number stays within its row's bounds when a redraw narrows them, without writing it: a redraw is not a
   // user's write.
   const fit = (e: MenuNumberEntry, v: number | undefined) => {
@@ -41,7 +41,7 @@ export function createNumberValues(
     const next = clampToBounds(v, bounds(e));
     return Number.isNaN(next) ? v : next;
   };
-  const { heldValue: numberValue, write, clear, carry, live } = createHeld<MenuNumberEntry, number>(changed, closed, fit);
+  const { heldValue: numberValue, write, clear, carry, live } = createHeld<MenuNumberEntry, number>('number', changed, closed, fit);
   /** Written within the bounds of the row `e` is now. */
   const writeNumber = (e: MenuNumberEntry, value: number): boolean => {
     const at = live(e);

@@ -177,6 +177,29 @@ describe('setEntries', () => {
     expect(c.numberValue(asNumber)).toBeUndefined();
   });
 
+  it('carries a held color and its live setter from a color row to the picker drawn in its place, and back', () => {
+    const calls: string[] = [];
+    const color = (tag: string): MenuColorEntry => ({ kind: 'color', key: 'fill', label: 'Fill', value: '#000000', set: (v) => calls.push(`${tag} ${v}`) });
+    const picker = (edits: MenuColorEntry): MenuEntry => ({ kind: 'submenu', key: 'fill', label: 'Fill', edits, entries: [item('red')] });
+    const opened = color('opened');
+    const heard: Map<MenuEntry, MenuEntry>[] = [];
+    const c = createMenuController({ entries: [opened], onClose: () => {}, onCarry: (carried) => heard.push(new Map(carried)) });
+    c.setColor(opened, '#ff0000');
+    const edited = color('edited');
+    const drawn = picker(edited);
+    c.setEntries([drawn]);
+    expect(c.colorValue(edited)).toBe('#ff0000');
+    expect(c.colorValue(opened)).toBe('#ff0000');
+    expect(heard[0]!.get(opened)).toBe(drawn);
+    c.setColor(opened, '#00ff00');
+    expect(calls).toEqual(['opened #ff0000', 'edited #00ff00']);
+    const plain = color('plain');
+    c.setEntries([plain]);
+    expect(c.colorValue(plain)).toBe('#00ff00');
+    c.setColor(opened, '#0000ff');
+    expect(calls.at(-1)).toBe('plain #0000ff');
+  });
+
   it('carries the color held for a row between the row and a picker that edits it', () => {
     const color = (value: string): MenuColorEntry => ({ kind: 'color', key: 'fill', label: 'Fill', value, set: () => {} });
     const picker = (edits: MenuColorEntry): MenuEntry => ({ kind: 'submenu', key: 'fill', label: 'Fill', edits, entries: [item('red')] });

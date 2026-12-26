@@ -29,8 +29,10 @@ export interface MenuControllerOptions {
    *  taking the key: open its field or picker. */
   onEdit?(level: number, index: number): void;
   /** The entries are being redrawn, heard before any subscriber: `carried` maps each old row still in the menu to the
-   *  row it is now, as {@link MenuController.setEntries} pairs them, submenus' rows included. What a host keeps about
-   *  a row moves through it; a row it does not name is gone. */
+   *  row drawn in its place, as {@link MenuController.setEntries} pairs them, submenus' rows included. What a host keeps
+   *  about a row moves through it; a row it does not name is gone. An entry object shown in several places maps to
+   *  itself while it is still shown anywhere; redrawn as different rows, to the one in the submenus that were open,
+   *  and to none when that is not exactly one. */
   onCarry?(carried: ReadonlyMap<MenuEntry, MenuEntry>): void;
   /** Clock and timer, injected so tests and headless hosts control time. */
   scheduler?: Scheduler;
@@ -225,9 +227,9 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
     },
     setEntries(entries) {
       if (closed) return;
-      const moved = carriedRows(root, entries);
-      carryNumbers(moved);
-      carryHeld(moved);
+      const { rows: moved, values } = carriedRows(root, entries, stack);
+      carryNumbers(values);
+      carryHeld(values);
       const next = carryStack(root, entries, stack);
       const was = { root, stack };
       root = entries;
