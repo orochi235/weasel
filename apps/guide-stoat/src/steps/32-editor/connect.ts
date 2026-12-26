@@ -49,7 +49,7 @@ function addLink(scene: LinkedScene, from: NodeId, to: NodeId): void {
 export const connectAction = defineAction({
   id: 'stoat.connect',
   label: 'Connect',
-  requires: ['scene', 'nodeAtPoint', 'snap'],
+  requires: ['scene', 'nodeAtPoint', 'snap', 'view'],
   // Ctrl suspends snapping and Shift holds the line to steps of 15 degrees; a binding can remap them.
   modifierRoles: SNAP_ROLES,
   // Where a drag would start this action, the kit's crosshair with its "add" mark. Over the handle itself, the
