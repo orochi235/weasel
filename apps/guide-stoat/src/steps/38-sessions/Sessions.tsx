@@ -70,7 +70,11 @@ function SessionsEditor() {
   const [split, setSplit] = useState(SPLIT.value);
   // --8<-- [end:sessions-editor]
   // --8<-- [start:use-autosave]
-  // Kept when the example unmounts or the page is hidden or left, never after each change.
+  // Kept when the example unmounts or the page is hidden or left, never after each change. A save is scheduled each
+  // time this component renders, and the selections live on the sessions, so it hears each of them.
+  useSyncExternalStore(docs.sessions.left.subscribe, () => docs.sessions.left.getSelection());
+  useSyncExternalStore(docs.sessions.right.subscribe, () => docs.sessions.right.getSelection());
+  useSyncExternalStore(docs.sessions.second.subscribe, () => docs.sessions.second.getSelection());
   useAutosave(() => ({ primary: [PANES_KEY, panesOf(docs.sessions, views)] }), { debounceMs: Infinity });
   // --8<-- [end:use-autosave]
 
