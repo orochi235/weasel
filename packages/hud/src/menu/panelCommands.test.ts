@@ -134,8 +134,10 @@ describe('panelCommands', () => {
     const cmds = panelCommands(ctx, b, [e], null);
     const shadow = cmds[0]!;
     const panel = cmds[1]!;
-    // The token's rgba(0, 0, 0, 0.6): opaque black layers, with its alpha on the stack they make.
-    expect(shadow).toMatchObject({ kind: 'group', isolate: true, alpha: 0.6 });
+    // The token's rgba(0, 0, 0, 0.6): opaque layers, given its black and its alpha once, by the stack's color matrix.
+    const inShadowColor = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.6, 0];
+    expect(shadow).toMatchObject({ kind: 'group', isolate: true, colorMatrix: inShadowColor });
+    expect(shadow).not.toHaveProperty('alpha');
     const colors = [...JSON.stringify(shadow).matchAll(/"color":"([^"]*)"/g)].map((c) => c[1]);
     expect(new Set(colors)).toEqual(new Set(['#000000']));
     expect(panel.kind === 'path' && panel.path.kind).toBe('polygon');
