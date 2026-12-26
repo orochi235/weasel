@@ -9,7 +9,7 @@ import {
 } from '@weasel-js/core';
 import { solidFill } from '@weasel-js/paint';
 import { type StyledRun, type TextStyle, type TextVerticalAlign, type TextFit } from '@weasel-js/text';
-import { textFrameOf, type TextEdge, type TextShadow } from '@weasel-js/text-tools';
+import { textBoxOf, textFrameOf, type TextEdge, type TextShadow } from '@weasel-js/text-tools';
 import { mapFillPaint } from './fillPaint';
 import { svgPaintFromKit, svgStrokeFromKit, type SvgKitPose } from './kitPaint';
 import { strokeTrimOnPath } from './trimmedStroke';
@@ -200,14 +200,11 @@ export function groupBoxLeaf(data: SvgKitLeafData | null, pose: SvgKitPose): Svg
   return svgLeafFromKit({ path, fill, stroke }, pose) as SvgPathNode;
 }
 
-/** A text leaf's text, in its box inset by `padding` about the same center,
- *  which a rotation turns about. */
+/** A text leaf's text, in the box the canvas lays it out in (`textBoxOf`): its box inset by `padding` on each
+ *  axis, never past its center, about the same center, which a rotation turns about. */
 function svgTextFromKit(data: SvgKitLeafData & { text: string }, pose: SvgKitPose): SvgTextNode {
-  const pad = Math.max(0, Math.min(data.padding ?? 0, pose.width / 2, pose.height / 2));
-  const node: SvgTextNode = {
-    kind: 'text', x: pose.x + pad, y: pose.y + pad, width: pose.width - 2 * pad, height: pose.height - 2 * pad,
-    text: data.text,
-  };
+  const box = textBoxOf(data, pose);
+  const node: SvgTextNode = { kind: 'text', x: box.x, y: box.y, width: box.width, height: box.height, text: data.text };
   if (data.style) node.style = data.style;
   if (data.verticalAlign) node.verticalAlign = data.verticalAlign;
   if (data.fit === 'shrink') node.fit = 'shrink';

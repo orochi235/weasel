@@ -206,3 +206,19 @@ describe('svgNodesToKitDrafts on a framed text whose parts no longer draw as wri
     expect(hidden.find((d) => (d.data as SvgKitLeafData).text === 'hello')!.data).not.toHaveProperty('background');
   });
 });
+
+describe('a text frame whose padding passes half its shorter side', () => {
+  const WIDE = { x: 10, y: 20, width: 120, height: 40 };
+  const DATA: SvgKitLeafData = { text: 'hi', background: { paint: solid('#ffffff') }, padding: 25 };
+
+  it('insets each axis alone, as the canvas lays the text out', () => {
+    const text = (svgLeafFromKit(DATA, WIDE) as SvgGroupNode).children.at(-1)!;
+    expect(text).toMatchObject({ kind: 'text', x: 35, y: 40, width: 70, height: 0 });
+  });
+
+  it('reads the padding back whole', () => {
+    const drafts = svgNodesToKitDrafts(parseSvg(serializeSvg([svgLeafFromKit(DATA, WIDE)!])), String);
+    expect(drafts).toHaveLength(1);
+    expect(drafts[0]).toMatchObject({ pose: WIDE, data: { padding: 25 } });
+  });
+});

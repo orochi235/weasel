@@ -160,7 +160,8 @@ function shadeOf(background: Fill, color: string): number | null {
 
 /**
  * One text leaf's draft from a framed group's parts, faded by `by`: the box's pose, its paint, if any, as
- * `background`, the text's inset as `padding`, and `overflow: 'clip'` where the group clips.
+ * `background`, the text's inset as `padding`, and `overflow: 'clip'` where the group clips. The inset is the larger
+ * of the two, since a padding past half the box's shorter side is clamped on that axis alone (`textBoxOf`).
  */
 export function framedTextDraft(parts: FramedTextParts, by: number): { pose: SvgDraftPose; data: SvgKitLeafData } {
   const text = leafDraft(parts.text, NO_INHERIT, by);
@@ -169,7 +170,7 @@ export function framedTextDraft(parts: FramedTextParts, by: number): { pose: Svg
   const fill = fillDataFromSvg(content.fill, box);
   const paint = fill && fadeFill(fill, by);
   const pose: SvgDraftPose = { ...text.pose, ...box };
-  const padding = Math.max(0, Math.min(text.pose.x - box.x, text.pose.y - box.y));
+  const padding = Math.max(0, text.pose.x - box.x, text.pose.y - box.y);
   return {
     pose,
     data: {
