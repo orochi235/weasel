@@ -91,7 +91,8 @@ export function createAnalyserTap(
       const per = buf.length / n;
       for (let b = 0; b < n; b += 1) {
         const lo = Math.floor(b * per);
-        const hi = Math.max(lo + 1, Math.floor((b + 1) * per));
+        // The last band ends at the last bin, which `n × per` can round short of.
+        const hi = b === n - 1 ? buf.length : Math.max(lo + 1, Math.floor((b + 1) * per));
         let sum = 0;
         for (let i = lo; i < hi; i += 1) sum += buf[i];
         target[b] = sum / (hi - lo) / 255;
