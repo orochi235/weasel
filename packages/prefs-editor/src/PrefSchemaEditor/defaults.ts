@@ -1,4 +1,4 @@
-import { isPrefLeaf, isPrefSection, type PrefLeaf } from '@weasel-js/prefs';
+import { isPrefLeaf, isPrefSection, prefHoldsValue, type PrefLeaf } from '@weasel-js/prefs';
 import { setAtPath } from '@weasel-js/ui';
 import { childrenOf, joinPath, replaceNode, type SchemaNode, type SchemaRoot } from '@weasel-js/prefs/edit';
 
@@ -16,6 +16,7 @@ function leavesHolding(node: SchemaNode, valuePath: readonly string[], at: strin
   return Object.entries(childrenOf(node) ?? {}).flatMap(([key, child]): Holder[] => {
     const path = joinPath(at, key);
     if (isPrefSection(child)) return leavesHolding(child, valuePath, path);
+    if (isPrefLeaf(child) && !prefHoldsValue(child)) return [];
     const steps = key.split('.');
     if (steps.length > valuePath.length || steps.some((step, i) => step !== valuePath[i])) return [];
     const rest = valuePath.slice(steps.length);
