@@ -56,6 +56,8 @@ describe('@container against the root <svg>', () => {
     expect(fillOf('@container page (min-width: 1px) { rect { fill: red } }', root)).toEqual(RED);
     expect(fillOf('@container sidebar (min-width: 1px) { rect { fill: red } }', root)).toEqual(BLACK);
     expect(fillOf('@container sidebar (min-width: 1px) { rect { fill: red } }')).toEqual(BLACK);
+    expect(fillOf('@container p\\61ge (min-width: 1px) { rect { fill: red } }', root)).toEqual(RED);
+    expect(fillOf('@container page (min-width: 1px) { rect { fill: red } }', 'container: p\\61ge / size')).toEqual(RED);
   });
 
   it('never applies to the root itself, which has no container above it', () => {

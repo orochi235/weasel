@@ -8,6 +8,7 @@
 import { getOwn } from '@weasel-js/registry';
 import { ConditionSyntaxError, evaluateCondition } from './condition';
 import { nameOf, splitTopLevel } from './cssScan';
+import { cssTokens, tokenAt } from './cssTokens';
 import { evaluateFeature } from './featureTest';
 import type { SvgMediaEnvironment } from './media';
 import { INLINE_FEATURES, SIZE_FEATURES, type Feature } from './mediaFeatures';
@@ -67,12 +68,10 @@ export function queryContainerOf(
 ): QueryContainer | null {
   const type = (declared('container-type') ?? '').trim().toLowerCase();
   if (type !== 'size' && type !== 'inline-size') return null;
-  const names = (declared('container-name') ?? '').trim().split(/\s+/)
-    .filter((n) => n !== '' && n.toLowerCase() !== 'none');
+  const names = [...cssTokens(declared('container-name') ?? '')]
+    .filter((t) => t.kind === 'ident' && t.value.toLowerCase() !== 'none').map((t) => t.value);
   return { names, type, width: media.width, height: media.height, fontSize };
 }
-
-const NAME = /^(-?[a-zA-Z_\u0080-￿][\w\u0080-￿-]*)(?![\w(-])\s*/;
 
 /**
  * Whether an `@container` prelude, a comma-separated list of
@@ -90,10 +89,10 @@ export function containerQueryHolds(prelude: string, container: QueryContainer |
 
 function oneQueryHolds(query: string, container: QueryContainer): boolean {
   let condition = query.trim();
-  const named = NAME.exec(condition);
-  if (named && named[1].toLowerCase() !== 'not') {
-    if (!container.names.includes(named[1])) return false;
-    condition = condition.slice(named[0].length);
+  const first = tokenAt(condition, 0);
+  if (first?.kind === 'ident' && first.value.toLowerCase() !== 'not') {
+    if (!container.names.includes(first.value)) return false;
+    condition = condition.slice(first.end).trim();
     if (condition === '') return true;
   }
   const features = container.type === 'size' ? SIZE_FEATURES : INLINE_FEATURES;
