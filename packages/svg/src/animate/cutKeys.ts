@@ -1,7 +1,7 @@
 /** A track's keys cut to the pass that plays. */
 import { resolveKeyEasing, type ClipKey } from '@weasel-js/animator';
 import { cubicAxisExtremaTs, cubicEvalAt, lerp } from '@weasel-js/geom';
-import { bezierPart, cutEasing, easingPastCut } from '../smilLayout';
+import { bezierPart, cutEasing, easingPastCut } from '../smil/smilLayout';
 import { lottieTangentsOf, stepsOf, stepValue, type Steps } from './easing';
 import { piecesInto } from './keysThrough';
 

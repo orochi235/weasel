@@ -1,0 +1,215 @@
+/**
+ * The CSS animation import against Chromium's own playback: each fixture's animations are paused at
+ * several times through the Web Animations API, and what the browser computes there (the element's
+ * CTM, its opacity) is compared with the imported track sampled at the same time.
+ */
+import { afterEach, describe, expect, it } from 'vitest';
+import { bindClip, createHostedAnimator, createTarget, sampleTrack, type ClipSampledTrack } from '@weasel-js/animator';
+import { parseSvg } from '../index';
+import { cssTransformMatrix } from './cssTransformTrack';
+
+const SVG = (css: string, body: string) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50" viewBox="0 0 100 50"><style>${css}</style>${body}</svg>`;
+
+const host = document.createElement('div');
+document.body.append(host);
+afterEach(() => { host.innerHTML = ''; });
+
+/** The browser's value of `read` at each of `times`, every animation in the fixture paused there. */
+function browserAt<T>(svg: string, times: number[], read: (el: SVGGraphicsElement) => T): T[] {
+  host.innerHTML = svg;
+  const el = host.querySelector<SVGGraphicsElement>('#r')!;
+  void getComputedStyle(el).opacity;
+  const animations = document.getAnimations().filter((a) => host.contains((a.effect as KeyframeEffect | null)?.target ?? null));
+  expect(animations.length).toBeGreaterThan(0);
+  return times.map((t) => {
+    for (const a of animations) {
+      a.pause();
+      a.currentTime = t;
+    }
+    return read(el);
+  });
+}
+
+/** The imported track on `property` of `#r`, sampled at `t`. */
+function importedAt(svg: string, property: string): { at: (t: number) => unknown; warnings: string[]; target: string } {
+  const parsed = parseSvg(svg);
+  const track = parsed.clip?.tracks.find((t) => (t as ClipSampledTrack).target?.startsWith(`r.${property}`)) as ClipSampledTrack | undefined;
+  expect(track, `no track for ${property}`).toBeDefined();
+  return { at: (t) => sampleTrack({ kind: 'sampled', keys: track!.keys } as never, t), warnings: parsed.warnings, target: track!.target! };
+}
+
+const near = (got: readonly number[], want: readonly number[], what: string) => {
+  got.forEach((x, i) => expect(Math.abs(x - want[i]), `${what}[${i}]: imported ${x}, browser ${want[i]}`).toBeLessThan(0.01 * Math.max(1, Math.abs(want[i]))));
+};
+
+/** Compare `#r`'s transform through `times`, the browser's CTM against the imported matrix. */
+function compareTransform(css: string, body: string, times: number[]): void {
+  const svg = SVG(css, body);
+  const browser = browserAt(svg, times, (el) => {
+    const m = el.getCTM()!;
+    return [m.a, m.b, m.c, m.d, m.e, m.f];
+  });
+  const imported = importedAt(svg, 'transform');
+  expect(imported.warnings).toEqual([]);
+  const type = imported.target.split('.transform.')[1];
+  times.forEach((t, i) => near(cssTransformMatrix(type, imported.at(t) as number[]), browser[i], `t=${t}`));
+}
+
+function compareOpacity(css: string, body: string, times: number[]): void {
+  const svg = SVG(css, body);
+  const browser = browserAt(svg, times, (el) => Number(getComputedStyle(el).opacity));
+  const imported = importedAt(svg, 'opacity');
+  expect(imported.warnings).toEqual([]);
+  times.forEach((t, i) => near([Math.min(1, Math.max(0, imported.at(t) as number))], [browser[i]], `t=${t}`));
+}
+
+/** Compare `#r`'s opacity through `times` with the whole clip played on an animator, so animations stacked on it fold
+ *  and nested timelines loop; any other element's tracks move a target of their own. */
+function compareStackedOpacity(css: string, body: string, times: number[]): void {
+  const svg = SVG(css, body);
+  const browser = browserAt(svg, times, (el) => Number(getComputedStyle(el).opacity));
+  const parsed = parseSvg(svg);
+  expect(parsed.warnings).toEqual([]);
+  let committed = Number(new DOMParser().parseFromString(svg, 'image/svg+xml').getElementById('r')!.getAttribute('opacity') ?? 1);
+  const target = createTarget<number>({ get: () => committed, set: (v) => { committed = v; } });
+  const elsewhere = createTarget<number>({ get: () => 1, set: () => {} });
+  let clock = 0;
+  const hosted = createHostedAnimator({ now: () => clock, requestFrame: () => {} });
+  const binder = { target: (name: string) => (name === 'r.opacity' ? target : elsewhere) };
+  const timeline = hosted.animator.timeline({ ...bindClip(parsed.clip!, binder), autoplay: false });
+  try {
+    times.forEach((t, i) => {
+      timeline.seek(t);
+      hosted.tick(clock += 16);
+      near([Math.min(1, Math.max(0, target.read()))], [browser[i]], `t=${t}`);
+    });
+  } finally {
+    hosted.dispose();
+  }
+}
+
+const RECT = '<rect id="r" x="10" y="10" width="20" height="10" stroke="#000" stroke-width="4"/>';
+const TIMES = [0, 90, 250, 400, 500, 610, 750, 930, 999, 1000, 1200];
+
+describe('CSS animation import against Chromium', () => {
+  it('moves a transform of several matching functions, eased', () => {
+    compareTransform('@keyframes k { 0% { transform: translate(0, 0) rotate(0deg) scale(1) } '
+      + '40% { transform: translate(20px, 5px) rotate(120deg) scale(1.5, 0.5) } 100% { transform: translate(5px, 30px) rotate(-200deg) scale(2) } } '
+      + '#r { animation: k 1s ease-in-out both }', RECT, TIMES);
+  });
+
+  it('goes through a decomposed matrix between keyframes whose functions differ', () => {
+    compareTransform('@keyframes k { 0% { transform: rotate(0deg) translate(10px, 0) } 30% { transform: rotate(170deg) } '
+      + '70% { transform: scale(-1, 1) translate(5px, 2px) } 100% { transform: skewX(20deg) scale(2, 0.5) rotate(30deg) } } '
+      + '#r { animation: k 1s linear both }', RECT, TIMES);
+  });
+
+  it('runs a mixed list backward on alternate passes', () => {
+    compareTransform('@keyframes k { 0% { transform: rotate(0deg) } 50% { transform: rotate(90deg) } 100% { transform: scale(2) translate(4px, 0) } } '
+      + '#r { animation: k 500ms cubic-bezier(0.3, 0.1, 0.7, 1.4) 2 alternate both }', RECT, TIMES);
+  });
+
+  it('turns and scales about a percentage origin in the fill-box', () => {
+    compareTransform('@keyframes k { to { transform: rotate(90deg) scale(1.5) } } '
+      + '#r { animation: k 1s linear both; transform-box: fill-box; transform-origin: 50% 25% }', RECT, TIMES);
+  });
+
+  it('places a keyword origin in the stroke-box', () => {
+    compareTransform('@keyframes k { to { transform: skewX(30deg) rotate(45deg) } } '
+      + '#r { animation: k 1s linear both; transform-box: stroke-box; transform-origin: right bottom }', RECT, TIMES);
+  });
+
+  it('places an origin in the viewport\'s box by default', () => {
+    compareTransform('@keyframes k { to { transform: rotate(-60deg) translateX(10%) } } '
+      + '#r { animation: k 1s linear both; transform-origin: 25% 10px }', RECT, TIMES);
+  });
+
+  it('starts and ends at the element\'s own transform where the keyframes give none, without a fill', () => {
+    compareTransform('@keyframes k { 50% { transform: translate(10px, 0) rotate(90deg) } } #r { animation: k 1s linear 100ms }',
+      '<rect id="r" x="10" y="10" width="20" height="10" transform="translate(4 3)"/>', TIMES);
+  });
+
+  it('adds a transform onto the element\'s own', () => {
+    compareTransform('@keyframes k { from { transform: rotate(0) } to { transform: rotate(90deg) scale(2) } } '
+      + '#r { animation: k 1s linear both; animation-composition: add }', '<rect id="r" x="10" y="10" width="20" height="10" style="transform: translate(5px, 2px) rotate(10deg)"/>', TIMES);
+  });
+
+  it('accumulates a transform onto the element\'s own', () => {
+    compareTransform('@keyframes k { from { transform: rotate(0) scale(1) } to { transform: rotate(90deg) scale(2) } } '
+      + '#r { animation: k 1s linear both; animation-composition: accumulate }', '<rect id="r" x="10" y="10" width="20" height="10" style="transform: rotate(30deg) scale(1.5)"/>', TIMES);
+  });
+
+  it('adds an opacity onto the element\'s own', () => {
+    compareOpacity('@keyframes f { from { opacity: 0 } to { opacity: 0.5 } } #r { animation: f 1s linear both; animation-composition: add }',
+      '<rect id="r" width="10" height="10" opacity="0.25"/>', TIMES);
+  });
+
+  it('adds an animation onto another of the same property where its composition says to', () => {
+    compareStackedOpacity('@keyframes a { from { opacity: 0.2 } to { opacity: 0.6 } } @keyframes b { from { opacity: 0 } to { opacity: 0.3 } } '
+      + '#r { animation: a 1s linear both, b 500ms linear 200ms forwards; animation-composition: replace, add }',
+    '<rect id="r" width="10" height="10" opacity="0.5"/>', [0, 100, 300, 500, 700, 900, 1200]);
+    compareStackedOpacity('@keyframes a { from { opacity: 0.1 } to { opacity: 0.5 } } @keyframes b { 50% { opacity: 0.4 } } '
+      + '#r { animation: a 2s linear both, b 1s linear; animation-composition: replace, accumulate }',
+    '<rect id="r" width="10" height="10"/>', [0, 250, 500, 750, 1500, 2500]);
+  });
+
+  it('shows an animation through the delay of one replacing it, and again after its end', () => {
+    const two = '@keyframes a { from { opacity: 0.1 } to { opacity: 0.9 } } @keyframes b { from { opacity: 0.8 } to { opacity: 0.2 } } ';
+    const body = '<rect id="r" width="10" height="10" opacity="0.5"/>';
+    const times = [0, 250, 600, 999, 1000, 1300, 1500, 1999, 2000, 2600];
+    for (const list of [
+      'a 1s linear, b 1s linear 1s forwards', 'a 2s linear forwards, b 500ms ease-in 500ms', 'a 1s linear 500ms, b 1s linear',
+      'a 400ms linear infinite, b 1s linear 1s', 'a 100ms linear 20, b 500ms linear 750ms both', 'a 1s linear, b 0s 500ms forwards',
+    ]) compareStackedOpacity(`${two}#r { animation: ${list} }`, body, times);
+  });
+
+  it('fills with an animation of no duration', () => {
+    const fade = '@keyframes f { from { opacity: 0.1 } to { opacity: 0.9 } } ';
+    const body = '<rect id="r" width="10" height="10" opacity="0.5"/>';
+    // Not an endless alternating run: Chromium takes `fmod(Infinity, 2)` as an even pass, where Web Animations ends one
+    // forward in either direction (cssStack.test.ts holds that).
+    for (const list of ['f 0s forwards', 'f 0s 500ms both', 'f 0s 500ms backwards', 'f 0s 500ms infinite forwards', 'f 0s linear 500ms 1.25 alternate forwards']) {
+      compareStackedOpacity(`${fade}#r { animation: ${list} }`, body, [0, 250, 499, 501, 900]);
+    }
+  });
+
+  it('loops an animation running forever on a period another does not share, from its delay', () => {
+    const fade = '@keyframes f { from { opacity: 0.1 } to { opacity: 0.9 } } ';
+    const body = '<rect id="r" width="10" height="10" opacity="0.5"/><rect id="s" width="10" height="10"/>';
+    const times = [0, 200, 400, 1250, 2600, 9350];
+    compareStackedOpacity(`${fade}#r { animation: f 1s linear 300ms infinite } #s { animation: f 700ms linear infinite }`, body, times);
+    compareStackedOpacity(`${fade}#r { animation: f 1s ease-in 300ms infinite alternate backwards } #s { animation: f 700ms linear infinite }`, body, times);
+  });
+
+  it('repeats an animation many times over, alternating and cut partway through its last pass', () => {
+    compareStackedOpacity('@keyframes f { from { opacity: 0.1 } to { opacity: 0.9 } } #r { animation: f 100ms ease-in 150ms 25.5 alternate both }',
+      '<rect id="r" width="10" height="10" opacity="0.5"/>', [0, 100, 180, 1290, 2500, 2680, 2700, 2750, 3000]);
+    compareStackedOpacity('@keyframes f { from { opacity: 0.1 } to { opacity: 0.9 } } #r { animation: f 100ms linear -250ms 30 }',
+      '<rect id="r" width="10" height="10" opacity="0.5"/>', [0, 20, 1500, 2700, 2749, 2800]);
+  });
+
+  it('turns a dash over halfway between none and a pattern, and interpolates between two patterns', () => {
+    const numbers = (dash: string): number[] => (dash.match(/[\d.]+/g) ?? []).map(Number);
+    const drawn = (dash: number[]): number[] => (dash.some((d) => d !== 0) ? dash : []);
+    const compare = (css: string, times: number[]): void => {
+      const svg = SVG(css, '<path id="r" d="M0 10H90" stroke="black"/>');
+      const browser = browserAt(svg, times, (el) => drawn(numbers(getComputedStyle(el).strokeDasharray)));
+      const imported = importedAt(svg, 'stroke-dasharray');
+      times.forEach((t, i) => {
+        const got = drawn(imported.at(t) as number[]);
+        expect(got.length, `t=${t}`).toBe(browser[i].length);
+        near(got, browser[i], `t=${t}`);
+      });
+    };
+    compare('@keyframes d { from { stroke-dasharray: none } to { stroke-dasharray: 8 4 } } #r { animation: d 1s linear both }', [250, 750]);
+    compare('@keyframes d { from { stroke-dasharray: 8 4 } } #r { animation: d 1s ease-in both }', [250, 600, 750]);
+    compare('@keyframes d { from { stroke-dasharray: none } 50% { stroke-dasharray: 8 4 } to { stroke-dasharray: 16 8 } } #r { animation: d 1s linear both }', [125, 375, 750]);
+  });
+
+  it('lets the later of the shorthand and a longhand win', () => {
+    const fade = '@keyframes f { from { opacity: 0 } to { opacity: 1 } } ';
+    compareOpacity(`${fade}#r { animation-duration: 4s; animation: f 1s linear both }`, '<rect id="r" width="10" height="10"/>', TIMES);
+    compareOpacity(`${fade}#r { animation: f 1s linear both; animation-duration: 4s }`, '<rect id="r" width="10" height="10"/>', [0, 500, 1000, 2500, 4000]);
+  });
+});

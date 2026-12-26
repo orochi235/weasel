@@ -412,7 +412,7 @@ rendering is [§4.10](10-rendering-off-screen.md).
 `textLadder.ts`, and `featurePresets.ts`, `packages/measure/src/measurePainter.ts` and
 `measureContribution.ts`, `packages/diagram/src/shape.ts`, `marks.ts`, `layoutFrame.ts`, and `DiagramView.tsx`,
 `packages/path-tools/src/constraints/constraintLinks.ts`, `packages/labkit/src/annotations/` and
-`loupe/lens/`, `packages/export/src/regionPng.ts`, and `packages/svg/src/fromKit.ts` and `regionSvgNodes.ts`
+`loupe/lens/`, `packages/export/src/regionPng.ts`, and `packages/svg/src/export/fromKit.ts` and `regionSvgNodes.ts`
 (2026-12-12).
 
 Not yet covered here, and still to be read from the source: how `kit:derived` picks a path in parts

@@ -6,7 +6,7 @@ import { registerFontOutlines } from '@weasel-js/core';
 import { _resetFallbackForTests, _resetFontOutlinesForTests, _resetFontRegistryForTests } from '@weasel-js/font/test-seams';
 import { _resetLayoutCacheForTests } from '@weasel-js/text/test-seams';
 import type { SvgNode, SvgTextMode, SvgTextNode } from '../types';
-import { warmSvg } from '../warm';
+import { warmSvg } from '../write/warm';
 import { serializeCssAnimatedSvg } from './css';
 import { serializeSmilAnimatedSvg } from './smil';
 

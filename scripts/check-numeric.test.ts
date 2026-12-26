@@ -61,7 +61,7 @@ describe('scriptOffenders', () => {
   });
 
   it('passes the word in the table of a file that parses CSS, and still catches type set there', () => {
-    const parser = 'packages/svg/src/propertyText.ts';
+    const parser = 'packages/svg/src/properties/propertyText.ts';
     const table = "const WORDS = ['proportional-nums', 'tabular-nums'];";
     expect(scriptOffenders(parser, table)).toEqual([]);
     expect(scriptOffenders('packages/svg/src/other.ts', table)).toHaveLength(1);

@@ -280,7 +280,7 @@ readback), `renderSceneToPixelsTypes.ts` (`RasterImage`), `rasterReadback.ts`, `
 `renderWorker/WorkerSceneView.tsx` (`WorkerCanvasHandle`), `import-shims/math.ts`, and `barrel/input.ts`;
 `packages/headless/src/index.ts`, `host.ts`, `protocol.ts`, `page.ts`, `package.json`, and `README.md`;
 `packages/diagram-formats/src/pageSvg.ts`; `packages/labkit/src/annotations/capture.ts`;
-`packages/svg/src/bitmapHref.ts`; `packages/dither/src/ditherPixels.ts` (its signature); `packages/editing/src/clipboard/osClipboard.ts`; and, for the caller,
+`packages/svg/src/paint/bitmapHref.ts`; `packages/dither/src/ditherPixels.ts` (its signature); `packages/editing/src/clipboard/osClipboard.ts`; and, for the caller,
 `apps/draw/src/exportPage.ts` (2026-12-13).
 
 Not yet covered here, and still to be read from the source: labkit's `downloadCapture` and `copyCapture`

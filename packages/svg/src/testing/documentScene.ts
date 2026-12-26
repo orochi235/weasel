@@ -3,11 +3,11 @@ import {
   addOnPages, createPageRun, createScene, withPathEffectsRegistry,
   type AddNodeSpec, type NodeId, type Page, type RectPose, type Scene,
 } from '@weasel-js/core';
-import { addSvgDrafts } from '../draftSpecs';
-import { exportDocumentSvg, type ExportDocumentSvgOptions } from '../documentSvg';
-import { parseSvg } from '../parse';
-import { svgNodesToKitDrafts } from '../unpack';
-import { svgDocumentPages } from '../sceneMetaPages';
+import { addSvgDrafts } from '../unpack/draftSpecs';
+import { exportDocumentSvg, type ExportDocumentSvgOptions } from '../export/documentSvg';
+import { parseSvg } from '../read/parse';
+import { svgNodesToKitDrafts } from '../unpack/unpack';
+import { svgDocumentPages } from '../meta/sceneMetaPages';
 
 export type DocLayer = 'main' | 'notes';
 export type DocScene = Scene<Record<string, unknown>, DocLayer, RectPose>;

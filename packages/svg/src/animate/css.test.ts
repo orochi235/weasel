@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { sampleTrack, type Clip, type ClipKey, type ClipSampledTrack, type SampledTrack } from '@weasel-js/animator';
 import { pathFromD } from '@weasel-js/core';
-import { parseSvg } from '../parse';
-import { serializeSvg } from '../serialize';
+import { parseSvg } from '../read/parse';
+import { serializeSvg } from '../write/serialize';
 import type { SvgNode } from '../types';
 import { serializeCssAnimatedSvg } from './css';
 import { dashTracksOf } from './trim';

@@ -6,8 +6,8 @@
 import { resolveKeyEasing, sampleTrack, type Clip, type ClipKey, type ClipSampledTrack, type ClipTrack, type SampledTrack } from '@weasel-js/animator';
 import { lerp, pathFromD, pathLengthTable } from '@weasel-js/geom';
 import { resolveTrim } from '@weasel-js/stroke';
-import { framedContentOf } from '../framedPath';
-import { pathFormOf } from '../pathForm';
+import { framedContentOf } from '../geometry/framedPath';
+import { pathFormOf } from '../write/pathForm';
 import type { SvgPathNode } from '../types';
 import { dashKeysOf, type EdgeKeys, type TrimEdges } from './dashLowering';
 import { keysThrough, SAMPLES } from './keysThrough';

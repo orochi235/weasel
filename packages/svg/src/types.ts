@@ -5,19 +5,19 @@
  */
 
 import { identity, type Affine, type Rect } from '@weasel-js/geom';
-import type { SvgMediaEnvironment } from './media';
+import type { SvgMediaEnvironment } from './stylesheets/media';
 import type {
   Path, Paint, MarkerEntry, MarkerRef, PoseLinear, ScreenLength, Stroke, StrokeAlign, Fill, StrokeNib, VertexWidth, BooleanShapeOp,
 } from '@weasel-js/core';
 import type { StyledRun, TextStyle, TextVerticalAlign, TextFit } from '@weasel-js/text';
 import type { Clip } from '@weasel-js/animator';
-import type { AnimatedShape, AnimatedTransform, SvgAnimatedFrom } from './animationTypes';
-import type { NamespaceMeta } from './namespaceMeta';
-import type { SvgPathNode } from './pathNode';
+import type { AnimatedShape, AnimatedTransform, SvgAnimatedFrom } from './binder/animationTypes';
+import type { NamespaceMeta } from './meta/namespaceMeta';
+import type { SvgPathNode } from './geometry/pathNode';
 
-export type { AnimatedShape, AnimatedTransform, SvgAnimatedFrom, SvgAnimatedPaint, SvgLatentStroke } from './animationTypes';
+export type { AnimatedShape, AnimatedTransform, SvgAnimatedFrom, SvgAnimatedPaint, SvgLatentStroke } from './binder/animationTypes';
 
-export type { NamespaceMeta, NamespacedContent, NamespacedElement, NamespacedRef } from './namespaceMeta';
+export type { NamespaceMeta, NamespacedContent, NamespacedElement, NamespacedRef } from './meta/namespaceMeta';
 
 /**
  * 2x3 affine matrix in SVG's `matrix(a b c d e f)` order, mapping
@@ -378,4 +378,4 @@ export interface ParseResult {
   animatedTransforms?: Readonly<Record<string, AnimatedTransform>>;
 }
 
-export type { SerializeOptions, SvgTextMode } from './serializeOptions';
+export type { SerializeOptions, SvgTextMode } from './write/serializeOptions';

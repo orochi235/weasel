@@ -71,7 +71,7 @@ tests the package has 257 `warnings.add`/`warnings.list` calls in 42 files and 7
 draw.io has nothing. `READ` is a second copy of what the code reads, joined to it by nothing: the
 `DROPPED_ATTRS` list beside it in `dot/read.ts` warns again for three keys `READ` already omits.
 
-**SVG** has the best of these. `PROPERTIES` (`svg/src/properties.ts`) is one table of properties, and
+**SVG** has the best of these. `PROPERTIES` (`svg/src/properties/properties.ts`) is one table of properties, and
 `readProperty` and `ownValue` take only a `PropertyName`, so no code can read an undeclared one. What
 it lacks is the other axis: which *elements* honor `opacity` or `clip-path`. That is decided in each
 branch of `parseElement`, and most of the SVG read losses are there.

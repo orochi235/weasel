@@ -1,9 +1,9 @@
 import { resolveScreenLength } from '@weasel-js/paint';
 import { lerp, maxOf } from '@weasel-js/geom';
 import { resolveTextStyle } from '@weasel-js/text';
-import { HARD_BREAKS } from '../hardBreaks';
-import { grown, type Box, type InkLine, type TextInk } from '../textBounds';
-import { heldOf } from '../textAnchor';
+import { HARD_BREAKS } from '../text/hardBreaks';
+import { grown, type Box, type InkLine, type TextInk } from '../text/textBounds';
+import { heldOf } from '../text/textAnchor';
 import type { SvgTextNode } from '../types';
 
 /** `node`'s box as one line, for text no face measures, held where it is anchored. */

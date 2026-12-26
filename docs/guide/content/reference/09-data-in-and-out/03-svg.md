@@ -480,7 +480,7 @@ and sets the background from `svgDocumentBackground(parsed)`. `apps/draw/src/sav
 ## Read from
 
 `packages/svg/src/index.ts`, `internal.ts`, `animate/index.ts`, `package.json`, `tsup.config.ts`, and `README.md`;
-`types.ts`, `namespaceMeta.ts`, `parse.ts`, `nestingLimit.ts`, `lowerLeaf.ts`, `hiddenElement.ts`, `conditional.ts`,
+in `src/` and its topic folders, `types.ts`, `namespaceMeta.ts`, `parse.ts`, `nestingLimit.ts`, `lowerLeaf.ts`, `hiddenElement.ts`, `conditional.ts`,
 `use.ts`, `cascade.ts`, `stylesheet.ts`, `properties.ts`, `media.ts`, `supports.ts`, `specificity.ts`, `cssScan.ts`,
 `readImage.ts`, `readMarkers.ts`, `unpack.ts`, `draftWalk.ts`, `draftPose.ts`, `draftPaint.ts`, `draftSpecs.ts`,
 `fromKit.ts`, `kitLeaf.ts`, `kitPaint.ts`, `kitInherits.ts`, `painterLeaf.ts`, `commandLeaves.ts`, `givenPainters.ts`, `warm.ts`,

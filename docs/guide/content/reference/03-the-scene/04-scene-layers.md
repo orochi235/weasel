@@ -197,7 +197,7 @@ selection, and select all on that view skip a scene layer the view does not pain
 `packages/core/src/core/viewport/parallax.ts`; `packages/core/src/canvas/sceneLayerPaint.ts`,
 `scenePickSource.ts`, `renderSceneToPixelsTypes.ts`, and `SceneCanvas/useSceneColorAt.ts`;
 `packages/core/src/domains/paths/pathSnap/sceneIndex.ts`; `packages/editing/src/actions/edit/selectAll.ts`
-and `packages/svg/src/sceneSvgWalk.ts` for the annotation readers; and `packages/core/src/barrel/scene.ts`
+and `packages/svg/src/export/sceneSvgWalk.ts` for the annotation readers; and `packages/core/src/barrel/scene.ts`
 and `import-shims/engine.ts` for the exports (2026-12-12). Signatures and doc comments were read, and the
 function bodies of the layer edits and gates.
 

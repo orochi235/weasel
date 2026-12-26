@@ -64,10 +64,10 @@ Reading the current code against the painter turned up nine more. None is in the
 3. (Fixed in stage 3.) **A ghost ignores level of detail.** A group drawn as one box turns into all its members while dragged.
 4. (Fixed in stage 4.) **The selection crop carries a group's own border through its copies.** `boxesOf` in
    `packages/export/src/selectionRegion.ts` does what d-77a15d2020 fixed in `sceneContentBounds`.
-5. (Fixed in stage 4.) **SVG drops a visible child of a container on a hidden layer.** `include` in `packages/svg/src/sceneSvgWalk.ts`
+5. (Fixed in stage 4.) **SVG drops a visible child of a container on a hidden layer.** `include` in `packages/svg/src/export/sceneSvgWalk.ts`
    answers `false` for the container, which leaves out everything under it. The painter draws the child, and the
    selection crop makes room for it.
-6. (Fixed in stage 4.) **A region SVG loses copies drawn by a nested group.** `include` in `packages/svg/src/regionSvgNodes.ts` tests a
+6. (Fixed in stage 4.) **A region SVG loses copies drawn by a nested group.** `include` in `packages/svg/src/export/regionSvgNodes.ts` tests a
    node's own box and the copies above it, not the copies drawn further down.
 7. (Fixed in stage 5.) **A click on a copy can select the node behind it.** The painter draws a container's copies after all its authored
    children. `pickWalk` answers in tree order, so where child A's copy covers child B, it ranks B on top.
@@ -120,7 +120,7 @@ Because the gate cannot say this, each reader rebuilds it. `sceneContentBounds` 
 | Drawn box of one node | `canvas/drawnBounds.ts` `drawnBoundsOf` | Down through painted members, copies left out |
 | Selection crop | `packages/export/src/selectionRegion.ts` | Its own version of content bounds |
 | Minimap fit | `packages/minimap/src/minimapMath.ts` `sceneLeafBounds` | Its own box per node, then `sceneContentBounds` |
-| SVG | `packages/svg/src/sceneSvgWalk.ts`, `fromKit.ts` `svgNodesFromKit` | Top-down, nested as the tree is |
+| SVG | `packages/svg/src/export/sceneSvgWalk.ts`, `fromKit.ts` `svgNodesFromKit` | Top-down, nested as the tree is |
 | Ghosts | `usePreviewGhostLayer.ts`, `useDepartureGhostLayer.ts` | Copies of the painter's |
 | 3D picks | `packages/kernel3d/src/pickIndex.ts` `WorldIndex` | A reach tree in three dimensions, then `passesPickGates` |
 
@@ -754,7 +754,7 @@ Mike answered yes to every question here on 2026-12-15, so each recommendation b
    | `selectionRegion`, for every export format | Crops to what the clips leave, above the selection and in it; `null` where they leave nothing |
    | `regionSvgNodes` | A node whose copies reach the region only where a clip cuts them is not written. What is written for a node whose own box meets the region is unchanged |
    | Minimap `'scene'` and `'live'` fits | Leave out what a clip cuts away. A group that paints nothing already added no box |
-   | Whole-document SVG (`svgBoundsOf`) | None. It agrees with the crop of the same content, which `packages/svg/src/drawnScene.pbt.test.ts` now holds where every group paints its box |
+   | Whole-document SVG (`svgBoundsOf`) | None. It agrees with the crop of the same content, which `packages/svg/src/export/drawnScene.pbt.test.ts` now holds where every group paints its box |
    | Selection boxes (`drawnAabbOf`) | None |
 
 2. **Should a marquee or lasso treat a group drawn as one box as one item?** A click does. Region selects ignore level

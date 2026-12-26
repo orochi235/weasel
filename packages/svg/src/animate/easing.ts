@@ -1,6 +1,6 @@
 import { isBlitsEasing, resolveKeyEasing, type KeyEasing } from '@weasel-js/animator';
 import { cubicAxisExtremaTs, cubicEvalAt, easingBezier, easingDataOf, lerp, maxOf, minOf } from '@weasel-js/geom';
-import { KEY_BUDGET } from '../smilLayout';
+import { KEY_BUDGET } from '../smil/smilLayout';
 
 type Jump = 'start' | 'end' | 'none' | 'both';
 type Bezier = [number, number, number, number];
