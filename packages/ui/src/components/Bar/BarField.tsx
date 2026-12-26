@@ -4,11 +4,9 @@ import { type DistributiveOmit, PropertyControl, type PropertyControlProps } fro
 import { PropertyReadout } from '../Properties/PropertyReadout';
 import { enumControlAt } from '../Prefs/surfaceControls';
 import { BarPopover } from './BarPopover';
-import { useRun } from '../Run';
 import { shows } from '../Field/fieldSemantics';
 import s from './Bar.module.css';
-import t from './barTurn.module.css';
-import { useTurnToFit } from './useTurnToFit';
+import { useBarCell } from './barCell';
 
 /** What {@link BarField} adds to the field it draws. */
 export interface BarFieldCellProps {
@@ -35,17 +33,10 @@ export type BarFieldProps<T extends string = string> = DistributiveOmit<Property
  */
 export function BarField<T extends string = string>(typed: BarFieldProps<T>) {
   const { icon, ...p } = typed as unknown as PropertyControlProps & BarFieldCellProps;
-  const o = useRun().orientation;
-  const turn = useTurnToFit(o === 'vertical', s.bar);
+  const cell = useBarCell();
   const switchId = useId();
-  const field = (className: string) => ({
-    className: turn.turned ? `${className} ${t.turned}` : className,
-    'data-orientation': o,
-    'data-turned': turn.turned ? '' : undefined,
-    // The field itself is disabled, which a part of its control (a stepper at its limit) being so does not say.
-    'data-disabled': p.disabled ? '' : undefined,
-    ref: turn.ref,
-  });
+  // The field itself is disabled, which a part of its control (a stepper at its limit) being so does not say.
+  const field = (className: string) => cell(className, p.disabled);
   if (p.readOnly) {
     // A value alone does not say what it is a value of, so a readout is always named.
     return (

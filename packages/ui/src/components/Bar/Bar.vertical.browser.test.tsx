@@ -164,3 +164,16 @@ it('keeps a wrapping vertical bar\'s second column inside its frame, and still t
   expect(bar.scrollWidth).toBeLessThanOrEqual(bar.clientWidth);
   expect(container.querySelector('[data-turned]')).not.toBeNull();
 });
+
+it("turns a vertical bar's name lead and a label leaf to read along it, inside its width", async () => {
+  const words: PrefGroup = { name: 'Document', as: 'bar', children: { head: { kind: 'label', name: 'Alignment', description: '', default: undefined } as PrefLeaf } };
+  const { container } = renderWithIcons(<PrefsBar schema={words} values={{}} orientation="vertical" label="Document" lead="label" framed />);
+  await settle();
+  const bar = screen.getByRole('toolbar', { name: 'Document' });
+  const right = bar.getBoundingClientRect().right;
+  const lead = container.querySelector<HTMLElement>('[data-bar-lead]')!;
+  expect(lead).toHaveAttribute('data-turned');
+  expect(screen.getByText('Alignment').closest('[data-turned]')).not.toBeNull();
+  expect(lead.getBoundingClientRect().right).toBeLessThanOrEqual(right);
+  expect(bar.scrollWidth).toBeLessThanOrEqual(bar.clientWidth);
+});

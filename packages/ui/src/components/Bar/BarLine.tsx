@@ -7,6 +7,7 @@ import { useBarReorderKeys } from './useBarReorderKeys';
 import { BAR_MORE } from './barMarks';
 import { useBarOverflow } from './useBarOverflow';
 import { useBarLead } from './barLeadHandle';
+import { useBarCell } from './barCell';
 import { DockBarContext, useReportDockLeast } from '../ToolbarDock/dockContext';
 import { RunScope } from '../Run';
 import { FitScope, useFitScope } from '../FitLabel/FitLabel';
@@ -37,6 +38,7 @@ export function BarLine(props: BarLineProps) {
   const { overflow = 'scroll', overflowLabel = 'More' } = props;
   const vertical = orientation === 'vertical';
   const leading = useBarLead(barLead(props));
+  const leadCell = useBarCell(orientation);
 
   const menu = overflow === 'menu';
   const fold = useBarOverflow(menu, items, vertical, leading != null);
@@ -53,7 +55,7 @@ export function BarLine(props: BarLineProps) {
   const content: ReactNode = (
     <RunScope orientation={orientation}>
       {props.onReorder && <span aria-live="polite" aria-atomic="true" data-bar-announce="" className={s.status}>{keys.announcement}</span>}
-      {leading && <span className={s.lead} {...leading.attrs}>{leading.content}</span>}
+      {leading && <span {...leading.attrs} {...leadCell(s.lead)}>{leading.content}</span>}
       {line.map((item) => drawBarItem(item, vertical))}
       {rest.length > 0 && (
         <span className={s.cell} {...{ [BAR_MORE]: '' }}>

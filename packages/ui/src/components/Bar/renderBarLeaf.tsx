@@ -8,6 +8,7 @@ import type { ActionSource } from '../Prefs/useLeafAction';
 import { ActionsLeaf } from '../Prefs/ActionsLeaf';
 import { BarField, BarLabel, barLabels } from './BarField';
 import { BarPopover } from './BarPopover';
+import { BarCell } from './barCell';
 import s from './Bar.module.css';
 
 /** A leaf to draw in a bar, as either dispatcher hands it over. */
@@ -45,7 +46,7 @@ export function renderBarLeaf({ leaf, path, name, field, disabled, active, sourc
   }
   if (leaf.kind === 'action') return <ActionLeaf leaf={leaf as PrefAction} path={path} disabled={disabled} active={active} source={source} />;
   if (leaf.kind === 'actions') return <ActionsLeaf leaf={leaf as PrefActions} path={path} disabled={disabled} />;
-  if (leaf.kind === 'label') return <span className={s.words}>{leaf.name}</span>;
+  if (leaf.kind === 'label') return <BarCell><span className={s.words}>{leaf.name}</span></BarCell>;
   const body = row();
   if (!shows(body) || !prefIsCompound(leaf)) return body;
   return (
@@ -63,9 +64,9 @@ export function withBarLabel(leaf: PrefLeaf, control: ReactNode): ReactNode {
   if (!shows(control)) return null;
   if (!barLabels(leaf.kind)) return control;
   return (
-    <>
+    <BarCell>
       <BarLabel name={leaf.name} short={leaf.short} icon={resolveIcon(leaf.icon)} />
       {control}
-    </>
+    </BarCell>
   );
 }

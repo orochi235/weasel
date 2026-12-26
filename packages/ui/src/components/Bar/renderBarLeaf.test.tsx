@@ -74,6 +74,13 @@ describe('renderBarLeaf', () => {
     expect(screen.queryByText('the row form')).toBeNull();
   });
 
+  it("sets a renderer's control and its words in a field cell, as a built-in field is set", () => {
+    const { container } = render(<>{withBarLabel(size, <input aria-label="Size" />)}</>);
+    const cell = screen.getByLabelText('Size').parentElement!;
+    expect(cell).toHaveAttribute('data-orientation', 'horizontal');
+    expect(cell).toContainElement(container.querySelector('[data-bar-label]') as HTMLElement);
+  });
+
   it('draws nothing where a leaf made of others draws nothing', () => {
     expect(renderBarLeaf({ leaf: margins, path: 'p', name: 'Margins', field: null, row: () => null })).toBeNull();
     expect(withBarLabel(size, undefined)).toBeNull();

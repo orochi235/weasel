@@ -213,6 +213,12 @@
   padding-inline: var(--wzl-space-2);
 }
 
+/* Down a side it keeps its own width, as a field does, so it can tell it is too wide for the bar and turn. */
+.lead[data-orientation='vertical'] {
+  inline-size: max-content;
+  align-self: center;
+}
+
 /* A lead that moves its bar in a dock. */
 .lead[role='button'] {
   gap: var(--wzl-space-1);
