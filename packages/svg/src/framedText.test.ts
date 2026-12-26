@@ -147,3 +147,62 @@ describe('svgNodesToKitDrafts on a framed text group something has edited', () =
     expect(fillOpacity(drafts[0]!)).toBeCloseTo(0.5);
   });
 });
+
+describe('svgNodesToKitDrafts on a framed text whose parts no longer draw as written', () => {
+  const PLAIN: SvgKitLeafData = { text: 'hello', fill: { paint: solid('#202020') }, background: { paint: solid('#fff1a6') } };
+  const draftsOf = (data: SvgKitLeafData, edit: (g: SvgGroupNode) => void, keepHidden = false) => {
+    const g = svgLeafFromKit(data, BOX) as SvgGroupNode;
+    edit(g);
+    let id = 0;
+    return svgNodesToKitDrafts(parseSvg(serializeSvg([g], { namespaces: NS }), { keepHidden, namespaces: NS }), () => `e${id++}`);
+  };
+  const framedOf = (g: SvgGroupNode) => (g.children.length === 2 && g.children[0]!.kind === 'group' ? g.children[1] as SvgGroupNode : g);
+  const boxOf = (g: SvgGroupNode) => framedOf(g).children[0] as SvgPathNode;
+
+  it('carries the shadow and edge an unedited frame draws when its metadata states none', () => {
+    const drafts = draftsOf(NOTE, () => {});
+    expect(drafts).toHaveLength(1);
+    const data = drafts[0]!.data as SvgKitLeafData;
+    expect(data.shadow).toMatchObject({ x: expect.closeTo(0, 4), y: expect.closeTo(2, 4), blur: expect.closeTo(6, 4), alpha: expect.closeTo(0.2, 4) });
+    expect(data.edge).toMatchObject({ width: expect.closeTo(1, 6), shade: expect.closeTo(0.2, 2) });
+  });
+
+  it('keeps a shadow whose layer was given an opacity of its own as drawn', () => {
+    const drafts = draftsOf({ ...PLAIN, shadow: { x: 0, y: 2, blur: 0, alpha: 0.5 } }, (g) => { (g.children[0] as SvgGroupNode).children[0]!.opacity = 0.3; });
+    expect(drafts.length).toBeGreaterThan(1);
+  });
+
+  it('keeps a shadow whose layer was recolored as drawn', () => {
+    const drafts = draftsOf({ ...PLAIN, shadow: { x: 0, y: 2, blur: 0, alpha: 0.5 } }, (g) => {
+      ((g.children[0] as SvgGroupNode).children[0] as SvgGroupNode).children[0] = {
+        ...((g.children[0] as SvgGroupNode).children[0] as SvgGroupNode).children[0] as SvgPathNode, fill: { kind: 'solid', color: '#ff0000' },
+      };
+    });
+    expect(drafts.some((d) => JSON.stringify(d.data).includes('#ff0000'))).toBe(true);
+  });
+
+  it('keeps a stroke added to the box', () => {
+    const drafts = draftsOf(PLAIN, (g) => { boxOf(g).stroke = { paint: { kind: 'solid', color: '#ff0000' }, width: 2 }; });
+    expect(drafts.length).toBeGreaterThan(1);
+    expect(drafts.some((d) => JSON.stringify(d.data).includes('#ff0000'))).toBe(true);
+  });
+
+  it('keeps metadata added to the box', () => {
+    const drafts = draftsOf(PLAIN, (g) => { boxOf(g).meta = { wd: { attrs: { role: 'paper' } } }; });
+    expect(drafts.length).toBeGreaterThan(1);
+  });
+
+  it('keeps a clip narrowed past the box', () => {
+    const drafts = draftsOf({ ...PLAIN, overflow: 'clip' }, (g) => { g.clip = { kind: 'rect', x: 10, y: 20, width: 40, height: 40 }; });
+    expect(drafts.length).toBeGreaterThan(1);
+    expect(drafts[0]).toMatchObject({ kind: 'group', clip: 'outline', pose: { width: 40, height: 40 } });
+  });
+
+  it('keeps a box path reshaped or hidden', () => {
+    const reshaped = draftsOf(PLAIN, (g) => { boxOf(g).path = { kind: 'rect', x: 10, y: 20, width: 80, height: 120 }; });
+    expect(reshaped.length).toBeGreaterThan(1);
+    const hidden = draftsOf(PLAIN, (g) => { boxOf(g).hidden = true; }, true);
+    expect(hidden.length).toBeGreaterThan(1);
+    expect(hidden.find((d) => (d.data as SvgKitLeafData).text === 'hello')!.data).not.toHaveProperty('background');
+  });
+});

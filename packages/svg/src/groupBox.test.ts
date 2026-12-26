@@ -82,3 +82,40 @@ describe('a group that paints its box', () => {
     expect(g!.children).toHaveLength(1);
   });
 });
+
+describe('a marked group box whose box no longer draws as written', () => {
+  /** The painted group written, its box changed by `edit`, then through a file. */
+  function editedDrafts(edit: (box: SvgPathNode) => void, keepHidden = false) {
+    const [g] = svgNodesFromKit(treeOf({ data: { background: BG, border: BORDER } })) as SvgGroupNode[];
+    edit(g!.children[0] as SvgPathNode);
+    let n = 0;
+    return svgNodesToKitDrafts(parseSvg(serializeSvg([g!]), { keepHidden }), () => `n${n++}`);
+  }
+  const boxDraft = (drafts: ReturnType<typeof editedDrafts>) => drafts.find((d) => JSON.stringify(d.data).includes('#fbf7ee'))!;
+
+  it('keeps a box with an opacity of its own as a child at that opacity', () => {
+    const drafts = editedDrafts((box) => { box.opacity = 0.5; });
+    expect(drafts[0]!.data).not.toHaveProperty('background');
+    expect(boxDraft(drafts).kind).toBe('mark');
+  });
+
+  it('keeps a hidden box hidden, painting no background', () => {
+    const drafts = editedDrafts((box) => { box.hidden = true; }, true);
+    expect(drafts[0]!.data).not.toHaveProperty('background');
+    expect(boxDraft(drafts)).toMatchObject({ kind: 'mark', hidden: true });
+  });
+
+  it('keeps a box reshaped to something its writer would not draw', () => {
+    const drafts = editedDrafts((box) => {
+      box.path = { kind: 'polygon', commands: new Uint8Array([0, 1, 1, 4]), coords: new Float32Array([10, 20, 210, 20, 110, 120]), fillRule: 'nonzero' };
+    });
+    expect(drafts[0]!.data).not.toHaveProperty('background');
+    expect(boxDraft(drafts).kind).toBe('mark');
+  });
+
+  it('reads back a turned group\'s box at its turn', () => {
+    const { drafts } = throughFile({ pose: { ...BOX, rotation: Math.PI / 6 }, data: { background: BG, border: BORDER } });
+    expect(drafts).toHaveLength(2);
+    expect(drafts[0]).toMatchObject({ kind: 'group', pose: { x: expect.closeTo(10, 4), y: expect.closeTo(20, 4), width: expect.closeTo(200, 4), rotation: expect.closeTo(Math.PI / 6, 6) } });
+  });
+});

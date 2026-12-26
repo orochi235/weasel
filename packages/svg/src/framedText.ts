@@ -1,13 +1,22 @@
 /**
- * Reading back a text node with a background or a clip, which `svgLeafFromKit`
- * writes as a group: its box, its edge, then its text, the whole clipped where
- * the node clips, under a group of its shadow where it casts one.
+ * Reading back a text node with a background or a clip, which `svgLeafFromKit` writes as a group: its box, its
+ * edge, then its text, the whole clipped where the node clips, under a group of its shadow where it casts one.
  */
-import type { Paint } from '@weasel-js/core';
+import { boundsOfPath, transformPath, type Fill } from '@weasel-js/core';
+import { parseColor } from '@weasel-js/paint';
+import { poseFrameInverseOf, poseFrameOf, uniformScaleOf } from '@weasel-js/geom';
+import { edgeColor, type TextEdge, type TextShadow } from '@weasel-js/text-tools';
 import type { SvgKitLeafData } from './fromKit';
-import type { SvgDraftBounds, SvgDraftPose } from './draftPose';
+import type { SvgDraftPose } from './draftPose';
 import type { SvgGroupNode, SvgNode, SvgPathNode, SvgTextNode } from './types';
-import { isBareContent } from './groupBox';
+import { svgLeafFromKit } from './kitLeaf';
+import { boxOfPath, leafDraft, NO_INHERIT } from './draftLeaf';
+import { boxContentIn } from './framedPath';
+import { fillDataFromSvg } from './draftPaint';
+import { fadeFill } from './fadePaint';
+import { sceneMetaOf } from './sceneMeta';
+import { frameOf } from './sceneMetaNode';
+import { writtenAlike } from './writtenAlike';
 import { tagOf } from './svgTag';
 
 /** The attribute marking the `<g>` a text node with a background or a clip is written as. */
@@ -18,62 +27,147 @@ export function textFrameAttrOf(el: Element): { textFrame?: true } {
   return tagOf(el) === 'g' && el.getAttribute(TEXT_FRAME_ATTR) === 'true' ? { textFrame: true } : {};
 }
 
-/** A framed text group's parts. */
+/** A framed text group's parts, by where they sit. */
 export interface FramedTextParts {
   /** The group holding the box, the edge and the text: the group itself, or the one after its shadow. */
   framed: SvgGroupNode;
+  /** The group of the shadow's layers, ahead of `framed`. */
+  shadow: SvgGroupNode | null;
   box: SvgPathNode;
   edge: SvgPathNode | null;
   text: SvgTextNode;
 }
 
-/** `g`'s parts where it has exactly the shape `svgLeafFromKit` gives a text node with a background, else `null`:
- *  a `<g>` marked `textFrame` that something has since edited reads as the group it now is, so what was added to it
- *  is kept and what was set on its parts is applied. Only the marked group itself may carry its own opacity, id,
- *  metadata, or hiding, which the text it reads back as takes. */
+/** A framed text group as the one text it reads back as: its parts, and the edge and shadow its drawing gives
+ *  where its scene metadata states none. */
+export interface FramedTextReading {
+  parts: FramedTextParts;
+  edge?: TextEdge;
+  shadow?: TextShadow;
+}
+
+/** `g`'s parts where they sit where `svgLeafFromKit` puts a text frame's, else `null`. Where they sit says nothing
+ *  of what they draw: {@link framedTextReading} decides whether `g` reads back as one text. */
 export function framedTextParts(g: SvgGroupNode): FramedTextParts | null {
   const [first, second] = g.children;
   const shadowed = g.children.length === 2 && first?.kind === 'group' && second?.kind === 'group' && !g.clip;
-  if (shadowed && !(isShadow(first) && isBareContent(second))) return null;
   const framed = shadowed ? second : g;
   const kids = framed.children;
   const box = kids[0];
   const text = kids.at(-1);
-  const edge = kids.length === 3 ? kids[1] : null;
+  const edge = kids.length === 3 ? kids[1]! : null;
   if (kids.length < 2 || kids.length > 3 || box?.kind !== 'path' || text?.kind !== 'text') return null;
-  if (edge !== null && !(edge?.kind === 'path' && isEdge(edge))) return null;
-  if (![box, edge, text].every((part) => part === null || isPlainPart(part))) return null;
-  return { framed, box, edge: edge ?? null, text };
+  if (edge !== null && edge.kind !== 'path') return null;
+  return { framed, shadow: shadowed ? first : null, box, edge, text };
 }
 
-/** What a frame's part may not carry of its own: each is drawn as the one node the group reads back as. */
+/**
+ * `g` as the one text it was written from, where writing that text back with `svgLeafFromKit` draws every part
+ * `g` holds as `g` draws it; else `null`, and `g` reads as the group it now is, so whatever an editor added to or
+ * changed in it is kept. The marked group itself may carry its own opacity, id, metadata, hiding, and animation,
+ * which the text takes. The edge and shadow are the ones `g`'s scene metadata states, or else the ones its drawing
+ * gives.
+ */
+export function framedTextReading(g: SvgGroupNode): FramedTextReading | null {
+  const parts = framedTextParts(g);
+  if (!parts || !isPlainPart(parts.text) || parts.text.meta !== undefined) return null;
+  const { pose, data } = framedTextDraft(parts, 1);
+  const stated = frameOf(sceneMetaOf(g));
+  const shadow = stated.shadow ?? (parts.shadow ? shadowOf(parts.shadow, pose) : undefined);
+  const edges: (TextEdge | undefined)[] = stated.edge ? [stated.edge] : parts.edge ? edgesOf(parts.edge, data.background, pose) : [undefined];
+  const { opacity: _o, id: _i, meta: _m, hidden: _h, animatedFrom: _a, textFrame: _t, ...read } = g;
+  for (const edge of edges) {
+    const written = svgLeafFromKit({ ...data, ...(edge ? { edge } : {}), ...(shadow ? { shadow } : {}) }, pose);
+    const asRead = written?.kind === 'group' ? withText(written, parts.text) : null;
+    if (asRead && writtenAlike(asRead, read)) {
+      return { parts, ...(edge && !stated.edge ? { edge } : {}), ...(shadow && !stated.shadow ? { shadow } : {}) };
+    }
+  }
+  return null;
+}
+
+/** A part's own opacity, hiding, id, or animation, none of which the one text it reads back as has room for. */
 const isPlainPart = (n: SvgNode): boolean =>
   n.opacity === undefined && !n.hidden && n.id === undefined && n.animatedFrom === undefined;
 
-/** A frame's edge: a stroke, filling nothing. */
-const isEdge = (n: SvgPathNode): boolean => n.stroke !== undefined && (n.fill === undefined || n.fill.kind === 'none');
+/** The written frame `w` with `text` in place of its own, where the two set out the same box; else `null`. The text
+ *  is compared by where it lays out alone, since its draft is read from it. */
+function withText(w: SvgGroupNode, text: SvgTextNode): SvgGroupNode | null {
+  const { textFrame: _t, ...written } = w;
+  const at = framedTextParts(written);
+  if (!at) return null;
+  const box = (t: SvgTextNode): SvgNode => ({
+    kind: 'text', text: '', x: t.x, y: t.y, width: t.width, height: t.height, rotation: t.rotation, transform: t.transform,
+  });
+  if (!writtenAlike(box(at.text), box(text))) return null;
+  const framed: SvgGroupNode = { ...at.framed, children: at.framed.children.map((c) => (c === at.text ? text : c)) };
+  return at.framed === written ? framed : { ...written, children: written.children.map((c) => (c === at.framed ? framed : c)) };
+}
 
-/** A frame's shadow: a bare group of layers, each a group at an opacity holding one filled path and nothing else. */
-const isShadow = (g: SvgGroupNode): boolean => isBareContent(g) && !g.clip && g.children.length > 0
-  && g.children.every((layer) => layer.kind === 'group' && isBareContent(layer, ['opacity']) && !layer.clip
-    && layer.children.length === 1 && isShadowPath(layer.children[0]!));
+/** The shadow whose layers `svgLeafFromKit` draws as `group` holds them round the box at `pose`, read off its
+ *  outermost layer and its alphas; `undefined` where `group` is not a stack of filled layers. */
+function shadowOf(group: SvgGroupNode, pose: SvgDraftPose): TextShadow | undefined {
+  const layers = group.children;
+  const paths = layers.map((l) => (l.kind === 'group' && l.children.length === 1 && l.children[0]!.kind === 'path' ? l.children[0] as SvgPathNode : null));
+  const first = paths[0];
+  if (!first || paths.some((p) => p === null) || first.fill.kind !== 'solid') return undefined;
+  const back = poseFrameInverseOf(pose);
+  const outer = boundsOfPath(back ? transformPath(first.path, back) : first.path);
+  const n = paths.length;
+  const blur = n === 1 ? 0 : outer.width - pose.width;
+  // Layer i is drawn at 1 / (n - alpha·i), so the last one gives the alpha to the places its opacity is written.
+  const alpha = n === 1 ? first.fill.opacity ?? 1 : (n - 1 / (layers[n - 1]!.opacity ?? 1)) / (n - 1);
+  return { x: outer.x - pose.x + blur / 2, y: outer.y - pose.y + blur / 2, blur, alpha };
+}
 
-const isShadowPath = (n: SvgNode): boolean => n.kind === 'path' && isPlainPart(n)
-  && (n.stroke === undefined || n.stroke.paint.kind === 'none') && n.fill.kind !== 'none';
+/** The edges `svgLeafFromKit` could have drawn as `edge` over `background` at `pose`: its width as written, and taken
+ *  back through the pose's scale where that scaled it. */
+function edgesOf(edge: SvgPathNode, background: Fill | null | undefined, pose: SvgDraftPose): TextEdge[] {
+  const stroke = edge.stroke;
+  if (!background || !stroke || stroke.paint.kind !== 'solid' || typeof stroke.width !== 'number') return [];
+  const shade = shadeOf(background, stroke.paint.color);
+  if (shade === null) return [];
+  const frame = poseFrameOf(pose);
+  const s = frame ? uniformScaleOf(frame) : 1;
+  return [stroke.width, ...(s > 0 && Math.abs(s - 1) > 1e-9 ? [stroke.width / s] : [])].map((width) => ({ width, shade }));
+}
+
+/** The shade that mixes `background` to `color` as `edgeColor` does, or `null` where none does. */
+function shadeOf(background: Fill, color: string): number | null {
+  const lightness = (c: string): number | null => {
+    try {
+      const [r, g, b] = parseColor(c);
+      return r + g + b;
+    } catch {
+      return null;
+    }
+  };
+  const at = (s: number): string | null => edgeColor(background, s);
+  const ends = [at(0), at(1)].map((c) => (c === null ? null : lightness(c)));
+  const target = lightness(color);
+  if (ends[0] == null || ends[1] == null || target === null) return null;
+  const falling = ends[1] < ends[0];
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 40; i++) {
+    const mid = (lo + hi) / 2;
+    if ((lightness(at(mid)!)! > target) === falling) lo = mid;
+    else hi = mid;
+  }
+  const want = color.toLowerCase();
+  return [Math.round(lo * 1000) / 1000, lo, hi].find((s) => at(s)?.toLowerCase() === want) ?? null;
+}
 
 /**
- * One text leaf's draft from a framed group's parts, the draft its text alone
- * lowers to, its box, and the box's paint: the box's pose, the paint, if any, as
- * `background`, the text's inset as `padding`, and `overflow: 'clip'` where
- * the group clips. The edge and the shadow are drawn shapes SVG has no word
- * for, so they are left to a reader of the document's own metadata.
+ * One text leaf's draft from a framed group's parts, faded by `by`: the box's pose, its paint, if any, as
+ * `background`, the text's inset as `padding`, and `overflow: 'clip'` where the group clips.
  */
-export function framedTextDraft(
-  parts: FramedTextParts,
-  text: { pose: SvgDraftPose; data: SvgKitLeafData },
-  box: SvgDraftBounds,
-  paint: Paint | null | undefined,
-): { pose: SvgDraftPose; data: SvgKitLeafData } {
+export function framedTextDraft(parts: FramedTextParts, by: number): { pose: SvgDraftPose; data: SvgKitLeafData } {
+  const text = leafDraft(parts.text, NO_INHERIT, by);
+  const content = boxContentIn(parts.box, text.pose);
+  const box = boxOfPath(content.path);
+  const fill = fillDataFromSvg(content.fill, box);
+  const paint = fill && fadeFill(fill, by);
   const pose: SvgDraftPose = { ...text.pose, ...box };
   const padding = Math.max(0, Math.min(text.pose.x - box.x, text.pose.y - box.y));
   return {
