@@ -54,7 +54,7 @@ export {
 export { applyOutlineStroke, type OutlineStrokeResult } from './outlines/outlineStroke';
 export { useCreateOutlinesAdapter } from './outlines/useCreateOutlinesAdapter';
 export { createSceneOutlinesAdapter, useCreateOutlinesAdapterDepSource } from './outlines/sceneOutlinesAdapter';
-export { createOutlinesAction, runCreateOutlines } from './outlines/createOutlinesAction';
+export { createOutlinesAction, runCreateOutlines, type OutlinesDiscarded } from './outlines/createOutlinesAction';
 export { outlineStrokeAction } from './outlines/outlineStrokeAction';
 
 // ─── The pen, the pencil, and the knife ────────────────────────────────────
