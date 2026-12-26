@@ -52,12 +52,28 @@ export function resolvedData(data: SvgKitLeafData, up: SvgKitInherited): SvgKitL
   };
 }
 
-/** `out` marked as taking from its group what `data` inherits, where SVG's
- *  cascade carries it as it is, so the serializer leaves it to the group. */
-export function markInherits(out: SvgNode | null, data: SvgKitLeafData, up: SvgKitInherited): SvgNode | null {
+/** `out` marked as taking from its group what `data` inherits, where SVG's cascade carries it as it is and `out`
+ *  is written in that paint, so the serializer leaves it to the group. A leaf written in a paint of its own, as an
+ *  app's `leaf` may write one, keeps it. */
+export function markInherits(out: SvgNode | null, data: SvgKitLeafData, up: SvgKitInherited, pose: SvgKitPose): SvgNode | null {
   if (out === null || (out.kind !== 'path' && out.kind !== 'text')) return out;
-  const fill = data.fill === INHERIT && carries(up.fill);
-  const stroke = data.stroke === INHERIT && carriesStroke(up.stroke);
+  const writtenFill = out.kind === 'path' ? out.fill : svgPaintFromKit(out.fill?.paint ?? null, pose);
+  const writtenStroke = out.kind === 'path' ? out.stroke : svgStrokeFromKit(out.stroke, pose);
+  const fill = data.fill === INHERIT && carries(up.fill) && sameValue(writtenFill, svgPaintFromKit(up.fill!.paint!, pose));
+  const stroke = data.stroke === INHERIT && carriesStroke(up.stroke) && sameValue(writtenStroke, svgStrokeFromKit(up.stroke, pose));
   if (fill || stroke) out.inherits = { ...(fill ? { fill: true } : {}), ...(stroke ? { stroke: true } : {}) };
   return out;
+}
+
+/** Deep equality of plain values, a key whose value is `undefined` being absent. */
+function sameValue(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (typeof a === 'string' && typeof b === 'string') return a.toLowerCase() === b.toLowerCase();
+  if (a === null || b === null || typeof a !== 'object' || typeof b !== 'object') return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const ra = a as Record<string, unknown>;
+  const rb = b as Record<string, unknown>;
+  const keys = new Set([...Object.keys(ra), ...Object.keys(rb)]);
+  for (const k of keys) if (!sameValue(ra[k], rb[k])) return false;
+  return true;
 }
