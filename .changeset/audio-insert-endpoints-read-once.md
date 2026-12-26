@@ -1,5 +1,5 @@
 ---
-'@weasel-js/audio': patch
+'@weasel-js/audio': major
 ---
 
 An insert slot frees, unwires and releases the same input and output nodes it took when the effect was added, even if the effect object is changed afterward.

@@ -1,5 +1,5 @@
 ---
-'@weasel-js/audio': patch
+'@weasel-js/audio': major
 ---
 
 The scheduler's `onLate` reports an event that the callbacks booked before it in the same pass made late.

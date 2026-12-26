@@ -1,5 +1,5 @@
 ---
-'@weasel-js/audio': patch
+'@weasel-js/audio': major
 ---
 
 Clearing the sound cache, or disposing its engine, rejects every pending load and decode at once and aborts their fetches.
