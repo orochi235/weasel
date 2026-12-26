@@ -22,8 +22,8 @@ describe('createModeRegistry', () => {
   });
 
   it('leaves a list it refuses unfrozen, so it can be corrected and tried again', () => {
-    const second = { id: 'normal', kind: 'soft' as const, allows: ['anchors.edit'], scoping: false };
-    const modes = [{ ...NORMAL, allows: { except: ['text.edit'] } }, second];
+    const second = { id: 'normal', kind: 'soft' as const, allows: ['anchors.edit'] as CapabilityPattern[], scoping: false };
+    const modes = [{ ...NORMAL, allows: { except: ['text.edit'] as CapabilityPattern[] } }, second];
     expect(() => createModeRegistry({ modes, initial: 'normal' })).toThrow(/duplicate mode id/);
     expect(Object.isFrozen(modes[0])).toBe(false);
     second.id = 'edit';

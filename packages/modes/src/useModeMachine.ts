@@ -88,14 +88,15 @@ export function useModeMachine(host: ModeMachineHost, opts: UseModeMachineOption
   // Stopped in a layout effect's cleanup, which an unmount runs after the insertion effects' and StrictMode runs
   // again, re-attaching on its second mount.
   useLayoutEffect(() => {
-    const rec = recordings.current.get(machine);
+    const held = recordings.current;
+    const rec = held.get(machine);
     if (rec?.stopped) {
       rec.stopped = false;
       machine.attach();
       rec.attached = true;
     }
     return () => {
-      const was = recordings.current.get(machine);
+      const was = held.get(machine);
       if (!was?.attached) return;
       was.attached = false;
       was.stopped = true;
