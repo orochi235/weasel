@@ -212,6 +212,27 @@ describe('fitLeafXml', () => {
   });
 });
 
+describe('a leaf inheriting its group’s translucent fill, with a stroke written as its outline', () => {
+  it('writes the outline opaque, at its own fill-opacity rather than the group’s', () => {
+    const half = { kind: 'solid' as const, color: '#ff0000', opacity: 0.5 };
+    const path: SvgPathNode = {
+      kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 40, height: 20 }, fill: half, inherits: { fill: true },
+      stroke: { paint: { kind: 'solid', color: '#000000' }, width: 2, vertexWidths: [1, 3, 1, 3] },
+    };
+    const out = serializeSvg([{ kind: 'group', fill: half, children: [path] }]);
+    const body = out.slice(out.indexOf('</defs>') + 1);
+    const outline = [...body.matchAll(/<path [^>]*>/g)].map((m) => m[0]).find((p) => p.includes('stroke-outline'))!;
+    expect(outline).toBeDefined();
+    expect(outline).toMatch(/fill="#000000"/);
+    expect(outline).toMatch(/fill-opacity="1"/);
+  });
+
+  it('resets on a later element only the paints it states, or does not inherit', () => {
+    const out = fitLeafXml('<path d="M0 0"/><path d="M1 1" fill="#000"/><path d="M2 2"/>', { fill: true }, new Set(['fill', 'fill-opacity']));
+    expect(out).toBe('<path d="M0 0"/><path d="M1 1" fill="#000" fill-opacity="1"/><path d="M2 2"/>');
+  });
+});
+
 describe('exporting a path drawn otherwise than its group’s stroke', () => {
   const stroke = { paint: { kind: 'solid' as const, color: '#000000' }, width: 1, markerEnd: { key: 'arrow' } };
   const red = { kind: 'solid' as const, color: '#ff0000' };
