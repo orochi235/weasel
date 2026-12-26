@@ -2,7 +2,7 @@
 '@weasel-js/gestures': major
 ---
 
-A route's phase slot refuses a channel no tool can register, such as `[[rect:initial]`, which used to read as an idle-only route that always matched
+A route's phase slot refuses a channel no tool can register, such as `[[rect:initial]`, once read as an idle-only route that always matched
 
 `channelIdProblem(id)` and `reservedIdProblem(id)` are new: each answers why an id cannot be a channel, or a registered
 tool or action id, or `undefined` when it can. `parseRoute` and `defineTool` both ask `channelIdProblem`, so a
