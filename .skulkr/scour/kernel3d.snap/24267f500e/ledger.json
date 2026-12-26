@@ -4,6 +4,7 @@
  "files": [
   "packages/kernel3d/src/pose3.ts",
   "packages/kernel3d/src/project.ts",
+  "packages/kernel3d/src/rootNear.ts",
   "packages/kernel3d/src/screen.ts",
   "packages/kernel3d/src/screenPose.ts",
   "packages/kernel3d/src/snap/boxIndex.ts",
@@ -158,6 +159,54 @@
    "at": "2026-12-22T21:47:26.041Z",
    "matcher": "claude-opus-5-6",
    "findings": 6
+  },
+  {
+   "n": 14,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/14-claude.md",
+   "costUsd": 2.545986,
+   "minutes": 3.3951333333333333,
+   "at": "2026-12-25T23:33:47.078Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 15,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/15-claude.md",
+   "costUsd": 1.5276084,
+   "minutes": 2.3791333333333333,
+   "at": "2026-12-25T23:36:14.154Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 16,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/16-claude.md",
+   "costUsd": 1.5168248,
+   "minutes": 2.4847833333333336,
+   "at": "2026-12-25T23:38:51.292Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 17,
+   "source": "claude",
+   "model": "claude-opus-5-6",
+   "kind": "review",
+   "file": "reviews/17-claude.md",
+   "costUsd": 1.6359746000000002,
+   "minutes": 2.8605166666666664,
+   "at": "2026-12-25T23:41:49.740Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -771,6 +820,227 @@
      13
     ]
    }
+  },
+  {
+   "id": "D27",
+   "claim": "A solid whose screen middle sits just below the horizon of its level plane is dragged many times faster than the pointer",
+   "where": "packages/kernel3d/src/screenPose.ts:78 (levelAnchor)",
+   "severity": "medium",
+   "scenario": "Camera `{ distance: 10, pitch: 0, target: { x: 0, y: 1, z: 0 } }` (eye at height 1), a solid standing on the ground with `position.y = 0` and a 1x1.9x1 box from y 0 to 1.9. Its screen box runs from +0.9/9.5 to -1/9.5 about the horizon, so the box's middle is 0.0053 below it and the ray through it meets the plane y = 0 at depth about 190, though the node stands at depth 10. `levelAnchor` accepts that because it only asks whether the middle casts at all. The drag is then measured at depth 190: a drag that should move the node 1 unit moves it about 19. At height 1.99 the middle casts at depth about 1900, past the default far plane of 1000, and `dragOnLevel` takes that as its `reach` (\"a node already past the far plane\"), so the node may fly past the far plane too. At height 2.01 the middle misses the plane and the function falls back to `position`, which drags correctly, so the speed jumps between neighboring heights. Expected: anchor at `position` (or at the node's own depth) whenever the middle's cast lands well away from the node, certainly past the far plane. `translate` and the snap session both use this anchor.",
+   "fix": [
+    "packages/kernel3d/src/screenPose.ts",
+    "packages/kernel3d/src/snap/session3d.ts",
+    "packages/kernel3d/src/snap/session3d.test.ts",
+    "packages/kernel3d/src/screenPose.test.ts"
+   ],
+   "size": "function",
+   "cause": "anchor accepted for casting anywhere on the plane, however far behind the node",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "claude": [
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A box with an infinite side projects to nothing, or to only its finite end",
+   "where": "packages/kernel3d/src/screen.ts:167 (projectAabbToScreen)",
+   "severity": "medium",
+   "scenario": "`NodeBounds` says \"A side may be infinite, as a floor's are\". For a floor `{ min: (-Inf, -0.1, -Inf), max: (Inf, 0, Inf) }` in plain view, every corner multiplies infinities of opposite sign (or 0 * Infinity) in `transformPoint4`, so every clip corner is NaN, `depthSpan` returns null for each edge and the function answers `null`, documented as \"none of the box lies between the near and far planes\". So `getBounds` says OFF_SCREEN, a marquee over the visible floor never selects it, `translate` leaves it where it is, and a snap session on it has no anchor. A column infinite only in +y under a level camera keeps the four finite bottom edges and drops the rest, so it is outlined as its base alone and a marquee over its shaft misses. Expected: the part of the infinite box that the camera draws, as `transformAabb` and `boxSnapSource` handle infinite sides.",
+   "fix": [
+    "packages/kernel3d/src/screen.ts",
+    "packages/kernel3d/src/screenPose.ts",
+    "packages/kernel3d/src/screen.test.ts"
+   ],
+   "size": "design",
+   "cause": "infinite corners pushed through a matrix multiply",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "claude": [
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A moved group's snap box counts hidden descendants, which the target side leaves out",
+   "where": "packages/kernel3d/src/snap/probes3d.ts:35 (subjectOf)",
+   "severity": "medium",
+   "scenario": "A group holds a visible cube at x = 0 and a hidden one at x = 20 (its own `hidden` flag, or a hidden layer). Moving the group unions `boxAt` over `withDescendants` with no draw gate, so `box.max`, the center and the corner probes sit on the box out to x = 20.5. The group snaps by invisible edges and never by the visible cube's right side, and `axisHandles`, which reads the same box, draws the arrows at x = 10 in empty space. `snapBoxes` in boxIndex.ts gates the same question with `nodeGates(...).parts & DRAWS_SELF`, so a hidden node is no target but still shapes the subject. Children a container consumes (`consumesChildren`) are counted the same way. Expected: union only what draws itself, falling back to the anchor's box when nothing does.",
+   "fix": [
+    "packages/kernel3d/src/snap/probes3d.ts",
+    "packages/kernel3d/src/snap/session3d.test.ts"
+   ],
+   "size": "function",
+   "cause": "subject union has no visibility gate",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "claude": [
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "withAabb answers a NaN pose for a local box with an infinite side, even for a plain move",
+   "where": "packages/kernel3d/src/pose3.ts:121 (withAabb)",
+   "severity": "medium",
+   "scenario": "A floor's local box `{ min: (-Inf, -0.5, -Inf), max: (Inf, 0.5, Inf) }`, which `aabbOfPose` supports. `withAabb(pose, aabbOfPose(pose, floor), floor)`, or the same box moved up by 1, should return the pose, moved. In `sameExtent`, `was` and `to` are both Infinity, so `Math.abs(to - was)` is NaN and the comparison is false; `ratio` is then Infinity / Infinity = NaN, `scaledAlong` spreads it (through `0 * NaN`) to every axis of the scale, and `mid` of an axis infinite both ways is NaN, so the position is NaN too. Were the extents judged the same, the move branch would still give NaN from `box.min.x - now.min.x`. Expected: axes infinite in both boxes keep scale and position, the finite ones follow the box.",
+   "fix": [
+    "packages/kernel3d/src/pose3.ts",
+    "packages/kernel3d/src/pose3.test.ts"
+   ],
+   "size": "function",
+   "cause": "Infinity minus Infinity in extents, ratio and midpoint",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "claude": [
+     14,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "One unbounded member takes away a whole selection's side-to-side snap probes and its axis handles",
+   "where": "packages/kernel3d/src/snap/probes3d.ts:35 (subjectOf, boxProbes)",
+   "severity": "low",
+   "scenario": "Select a cube and a floor whose bounds are infinite in x and z, and drag by the cube. The union is infinite in x and z, so all 8 corners, `box.min` and `box.max` are at infinite places and the centers are NaN. `createSnapReach3d` gives such probes no reach and `resolveSnap` drops them as non-finite, so nothing the cube passes snaps, though the cube alone would. `axisHandles` projects the NaN center and returns no handles at all. The sources go out of their way to offer an unbounded box's finite features as targets; the subject side has no such rule. Expected: union the finite boxes (or finite axes) where there are any.",
+   "fix": [
+    "packages/kernel3d/src/snap/probes3d.ts",
+    "packages/kernel3d/src/snap/session3d.ts",
+    "packages/kernel3d/src/axisMove/handles.ts"
+   ],
+   "size": "function",
+   "cause": "infinite sides unioned into the subject box",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16,
+    17
+   ],
+   "sources": {
+    "claude": [
+     14,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "heldInReach pulls a constrained move off its constraint line when it cuts it at the far plane",
+   "where": "packages/kernel3d/src/screenPose.ts:110 (heldInReach)",
+   "severity": "low",
+   "scenario": "A level move begun with `constrain: { step }` and an `origin` away from the anchor, with constrain held, runs on the line `about + t * dir`, `about` nonzero (`inputFlat3d`). Where the resolved free delta passes the far plane, `heldInReach` scales `delta` toward zero. Zero is the anchor, which is not on that line, so the shortened delta leaves the line and the landing stands at an angle from the origin that is no multiple of the step. Expected: cut back along the input line to where it meets the depth limit. A plain or `'axis'` move passes through zero and is unaffected.",
+   "fix": [
+    "packages/kernel3d/src/screenPose.ts",
+    "packages/kernel3d/src/snap/session3d.ts"
+   ],
+   "size": "function",
+   "cause": "delta shortened toward the anchor rather than along the input flat",
+   "confidence": "likely",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    17
+   ],
+   "sources": {
+    "claude": [
+     14,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A Shift-locked move along one ground axis writes rounding dust into the other",
+   "where": "packages/kernel3d/src/snap/landing.ts:92 (landingOf)",
+   "severity": "low",
+   "scenario": "Shift-drag a node at x = 0 along z by 5 with +y up. `stepLine` builds the direction at 90 degrees as `(cos(pi/2), 0, sin(pi/2))` = `(6.1e-17, 0, 1)`, and at 180 degrees with a z part of 1.2e-16. `landingOf` keeps `from`'s value only on an axis where every input direction is exactly 0, so x is not kept and the stored landing is `x: 3e-16` rather than 0. The doc says an axis no input direction moves along keeps its value, and `landing` exists so coordinates are stored exactly. `groundAxes` already treats a component under 1e-12 as rounding.",
+   "fix": [
+    "packages/kernel3d/src/snap/landing.ts",
+    "packages/kernel3d/src/snap/plane.ts",
+    "packages/geom/src/snap/stepLine.ts"
+   ],
+   "size": "line",
+   "cause": "exact zero test on a direction built from cos and sin",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "claude": [
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "planeBasis and groundAxes give different ground directions for an oblique up",
+   "where": "packages/kernel3d/src/snap/plane.ts:14 (planeBasis)",
+   "severity": "low",
+   "scenario": "`world.up = {x: 0.7, y: 0.6, z: 0.39}`. `groundAxes` picks x as up's axis and projects world y onto the ground for `dirs.u`; `planeBasis` projects world x, since `|n.x| < 0.9`. The two directions are about 43 degrees apart, neither parallel nor perpendicular. So `groundGridSource`'s lines and the Shift axis constraint run askew to the ground's own directions, the ones `toAimPoint`/`fromAimPoint` lay a 2D world along. They also differ for `|n.x| >= 0.9` whenever both y and z are nonzero. One function should answer both.",
+   "fix": [
+    "packages/kernel3d/src/snap/plane.ts",
+    "packages/kernel3d/src/ground.ts"
+   ],
+   "size": "function",
+   "cause": "two copies of the ground basis with different axis choices",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "claude": [
+     17
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -794,7 +1064,7 @@
  },
  "lines": 826,
  "firstArea": "kernel3d_4",
- "reviewAt": "ab13c7e1ac1b46d15a354b002c07a8b8e5f3f7d3",
+ "reviewAt": "8bd3dd740f3897bf7772f9620d9c12eb1eb52cb9",
  "fixMoves": [
   {
    "run": 730,
@@ -813,6 +1083,24 @@
    "from": "211d5b97612720fbb70d972dbeea559c767bcd7f",
    "to": "d26a62b98533060e9ef41ed8d670bb222c0c9a36",
    "changed": false
+  },
+  {
+   "id": "D15",
+   "run": null,
+   "verdict": "fixed",
+   "after": 13,
+   "from": "ab13c7e1ac1b46d15a354b002c07a8b8e5f3f7d3",
+   "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "changed": true
+  },
+  {
+   "id": "D16",
+   "run": null,
+   "verdict": "fixed",
+   "after": 13,
+   "from": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "to": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "changed": false
   }
  ],
  "drifts": [
@@ -822,6 +1110,13 @@
    "to": "ab13c7e1ac1b46d15a354b002c07a8b8e5f3f7d3",
    "kept": 0.818,
    "gained": 2
+  },
+  {
+   "after": 13,
+   "from": "b6d32e7e9d2a61e1f7894a37b26de15e4328fd9d",
+   "to": "8bd3dd740f3897bf7772f9620d9c12eb1eb52cb9",
+   "kept": 1,
+   "gained": 1
   }
  ]
 }

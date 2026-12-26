@@ -1,0 +1,156 @@
+{
+ "run": 1837,
+ "areas": [
+  {
+   "area": "kernel3d.snap",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "c8614899c47148a61a1bfe58e28c70d2546e2a31",
+     "defects": [
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/screen.ts",
+        "packages/kernel3d/src/screenPose.ts",
+        "packages/kernel3d/src/screen.test.ts"
+       ]
+      },
+      {
+       "id": "D27",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/screenPose.ts",
+        "packages/kernel3d/src/snap/session3d.ts",
+        "packages/kernel3d/src/snap/session3d.test.ts",
+        "packages/kernel3d/src/screenPose.test.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/screenPose.ts",
+        "packages/kernel3d/src/snap/session3d.ts"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/snap/probes3d.ts",
+        "packages/kernel3d/src/snap/session3d.test.ts"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/snap/probes3d.ts",
+        "packages/kernel3d/src/snap/session3d.ts",
+        "packages/kernel3d/src/axisMove/handles.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/snap/landing.ts",
+        "packages/kernel3d/src/snap/plane.ts",
+        "packages/geom/src/snap/stepLine.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/snap/plane.ts",
+        "packages/kernel3d/src/ground.ts"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "packages/kernel3d/src/pose3.ts",
+        "packages/kernel3d/src/pose3.test.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "- [D28] a box with an infinite side projects to nothing, or to only its finite end (scour): `fixed 7ac5df2ca7`. The pane-edge rule is in the doc comment, the 3D reference, and `docs/unruled.md`.",
+       "sha": "7ac5df2ca7"
+      },
+      {
+       "id": "D27",
+       "verdict": "fixed",
+       "line": "- [D27] a solid whose middle sits just below the horizon drags many times too fast (scour): `fixed 57b917d234`. `translate` and the snap session share one anchor at the node's own depth. The choice is in `docs/unruled.md`, and the guide sentence is updated.",
+       "sha": "57b917d234"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "- [D32] `heldInReach` pulls a constrained move off its line at the far plane (scour): `fixed 6793e06368`. On a line wholly past the far plane, the constraint keeps the move and snap targets are still refused there.",
+       "sha": "6793e06368"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "- [D29] a moved group's snap box counts hidden descendants (scour): `fixed 80dcde8ba2`. `drawsItself` in `world.ts` now decides this for both the subject and the target side.",
+       "sha": "80dcde8ba2"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "- [D31] one unbounded member takes away a selection's snap probes and axis handles (scour): `fixed 80dcde8ba2`, in the same commit as D29 because both edit one loop. The per-axis rule is in `docs/unruled.md`.",
+       "sha": "80dcde8ba2"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "- [D33] a Shift-locked move writes rounding dust into the other axis (scour): `fixed 102be9a6b1`, in geom's `stepLine`, so the 2D session gets it too.",
+       "sha": "102be9a6b1"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "- [D34] `planeBasis` and `groundAxes` disagree for an oblique up (scour): `fixed 44a7c5b00a`. `planeBasis` is gone; the changeset says an angle step that does not divide 90 degrees now counts from `dirs.u`.",
+       "sha": "44a7c5b00a"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "- [D30] `withAabb` answers a NaN pose for a box with an infinite side (scour): `fixed 1bbb10dce6`",
+       "sha": "1bbb10dce6"
+      }
+     ],
+     "commits": 8,
+     "branch": "scour1837-kernel3d.snap-b1",
+     "verify": {
+      "ok": true,
+      "files": 36,
+      "testFiles": {
+       "failed": 0,
+       "passed": 3382,
+       "total": 3382
+      },
+      "gui": true,
+      "repairs": 0
+     },
+     "repairs": 0,
+     "costUsd": 2.7927023999999996,
+     "minutes": 41.83895
+    }
+   ]
+  }
+ ],
+ "commit": "c8614899c47148a61a1bfe58e28c70d2546e2a31",
+ "on": "main",
+ "started": "2026-12-25T23:50:12.790Z"
+}
