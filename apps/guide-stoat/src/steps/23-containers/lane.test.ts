@@ -12,15 +12,16 @@ it('takes back a group made of two boxes in the lane, whole, with nothing record
   const poses = held.map((id) => scene.get(id)!.pose);
   const [first, second] = held;
   const entries = scene.historyEntries().length;
-  // What the kit's Group does, in one entry: a group in the members' parent, and the members moved into it.
-  scene.batch('Group', () => {
+  // What the kit's Group does, in one entry: a group in the members' parent, and the members moved into it. The
+  // lane's refusal reaches the writer.
+  expect(() => scene.batch('Group', () => {
     const group = scene.add({
       kind: 'group', layer: 'boxes', parent: ID.lane, pose: { x: 0, y: 0, width: 100, height: 80 },
       data: { role: 'group' } as never,
     });
     scene.move(first!, group);
     scene.move(second!, group);
-  });
+  })).toThrow(/refused/);
   expect(scene.childrenOf(ID.lane)).toEqual(held);
   expect(held.map((id) => scene.get(id)!.pose)).toEqual(poses);
   expect(scene.historyEntries()).toHaveLength(entries);
