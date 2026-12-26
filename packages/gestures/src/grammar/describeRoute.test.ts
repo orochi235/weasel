@@ -88,10 +88,14 @@ describe('describeRoute — modifiers', () => {
     expect(action('[initial] doubleClick +mod +alt')).toBe('the user holds Mod and Alt and double-clicks anywhere');
     expect(action('[initial] pointerDown +shift +alt')).toBe('the user holds Shift and Alt and presses anywhere');
     expect(action('[initial] contextMenu +ctrl +meta')).toBe(
-      'the user holds Ctrl and Meta and right-clicks anywhere, presses the ContextMenu key, or long-presses where nothing else takes it',
+      'the user holds Ctrl and Meta and opens a context menu anywhere by right-clicking, pressing the ContextMenu key, or long-pressing where nothing else takes it',
     );
     expect(action('[initial] contextMenu => empty')).toBe(
-      'the user right-clicks on empty canvas, presses the ContextMenu key, or long-presses where nothing else takes it',
+      'the user opens a context menu on empty canvas by right-clicking, pressing the ContextMenu key, or long-pressing where nothing else takes it',
+    );
+    // The modifiers and the target bind every source, the key and the long-press too.
+    expect(action('[*:*] contextMenu => selected-body +shift')).toBe(
+      'the user holds Shift and opens a context menu on a selected node by right-clicking, pressing the ContextMenu key, or long-pressing where nothing else takes it',
     );
     expect(action('[initial] longPress')).toBe('the user long-presses anywhere');
     expect(action('[initial] longPress +shift +alt')).toBe('the user holds Shift and Alt and long-presses anywhere');

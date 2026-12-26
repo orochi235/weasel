@@ -242,9 +242,12 @@ function actionClause(parsed: ParsedRoute, arg: string | undefined, required: re
       return userDoes(required, `touches with ${arg ?? 'multiple'} fingers`);
     case 'multiTouchTap':
       return userDoes(required, `taps with ${arg ?? 'multiple'} fingers`);
-    // A right-click leads, so modifier compounds read; the gesture's other sources follow.
-    case 'contextMenu':
-      return `${userDoes(required, `right-clicks${target}`)}, presses the ContextMenu key, or long-presses where nothing else takes it`;
+    // Every source of the gesture must meet the modifiers and the target, so both attach to the one verb its sources
+    // are the means of.
+    case 'contextMenu': {
+      const lead = required.length > 0 ? `the user holds ${joinAnd(required)} and` : 'the user';
+      return `${lead} opens a context menu${target} by right-clicking, pressing the ContextMenu key, or long-pressing where nothing else takes it`;
+    }
     case 'longPress':
       return userDoes(required, `long-presses${target}`);
     case 'click':
