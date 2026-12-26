@@ -1,0 +1,1672 @@
+{
+ "area": "theme_4",
+ "commit": "6865f7e18642146550a01723deef2cbcf72ad9b1",
+ "files": [
+  "packages/theme/src/highlight.module.css",
+  "packages/theme/src/hooks.ts",
+  "packages/theme/src/hooks/canvas.ts",
+  "packages/theme/src/hooks/controls.ts",
+  "packages/theme/src/hooks/frame.ts",
+  "packages/theme/src/hooks/hookReads.fixture.ts",
+  "packages/theme/src/hooks/panels.ts",
+  "packages/theme/src/index.ts",
+  "packages/theme/src/inherited.module.css",
+  "packages/theme/src/numeric.module.css",
+  "packages/theme/src/pbt.fixture.ts",
+  "packages/theme/src/prefs.ts",
+  "packages/theme/src/prefs/leaf.ts",
+  "packages/theme/src/prefs/pins.ts",
+  "packages/theme/src/prefs/schema.ts",
+  "packages/theme/src/prefs/tokens.ts",
+  "packages/theme/src/react.tsx",
+  "packages/theme/src/sizer.module.css",
+  "packages/theme/src/testing/computedColor.ts",
+  "packages/theme/src/testing/themeGate.ts",
+  "packages/theme/src/themes/platinum.ts",
+  "packages/theme/src/themes/win9x.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.4916544,
+   "minutes": 3.1791833333333335,
+   "at": "2026-12-26T04:25:18.207Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.40600499999999995,
+   "minutes": 2.51845,
+   "at": "2026-12-26T04:29:52.997Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4715391,
+   "minutes": 2.71565,
+   "at": "2026-12-26T04:33:18.135Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5190899,
+   "minutes": 3.4016666666666664,
+   "at": "2026-12-26T04:37:10.671Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5456487999999999,
+   "minutes": 3.5431166666666667,
+   "at": "2026-12-26T04:41:23.330Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "`--wzl-bevel-pressed` documents a stay-down Button falling back to `--btn-relief-pressed`, but that state draws a different inset",
+   "where": "packages/theme/src/hooks/frame.ts:62 (FRAME_HOOKS, `bevel-pressed`)",
+   "severity": "low",
+   "scenario": "the description says unset, \"a Button draws its own inset (--btn-relief-pressed)\" both when held down and when it stays down. Only the held-down rules (Button.module.css:169, :224) fall back to `--btn-relief-pressed`; a Button that stays down (`.pressed`, Button.module.css:296) falls back to `inset 0 1px 2px rgb(0 0 0 / 18%)`, and a toolbar's button to `none`. A theme author matching the unset look from the description restates the wrong shadow for toggled buttons.",
+   "fix": [
+    "packages/theme/src/hooks/frame.ts"
+   ],
+   "size": "line",
+   "cause": "description names one of two fallbacks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "theme.prefs",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D3",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "`.inherited` leaves the accent-derived tokens on the primary accent, so a focused auto row rings in the primary color",
+   "where": "packages/theme/src/inherited.module.css:4 (.inherited)",
+   "severity": "medium",
+   "scenario": "`PropertyRow.auto.css` composes `.inherited` onto every auto row (`.rowAuto`). Focus a field in that row, or render a curve editor in it. In `generated/tokens.css`, `--wzl-focus-ring: var(--wzl-accent-strong)`, `--wzl-glass-tint: var(--wzl-accent)` and `--wzl-curve-color: var(--wzl-accent-strong)` are all resolved at `:root`, and the file's own comment says each name \"resolves where it is declared\". Remapping `--wzl-accent-*` on the row moves none of them. The row's fills and text are in the secondary accent, but its focus ring (`Field.module.css:96`, `0 0 0 1px var(--wzl-focus-ring)`), its accent-tinted glass and its curve stroke stay in the primary accent. Every accent-derived name should be restated, the way `ui/scripts/stanceCss.ts:129` restates `--wzl-focus-ring` for a tinted surface.",
+   "fix": [
+    "packages/theme/src/inherited.module.css"
+   ],
+   "size": "design",
+   "cause": "derived accent tokens not restated",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "theme.prefs",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D4",
+     "sightings": [
+      4,
+      13
+     ]
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "`params-label-tracking` documents titles falling back to `--wzl-tracking-wider`, but PropertyPanel titles fall back to `--wzl-tracking-wide`",
+   "where": "packages/theme/src/hooks/panels.ts:32 (PANEL_HOOKS, params-label-tracking)",
+   "severity": "low",
+   "scenario": "The description reads \"Unset, rows take --wzl-tracking-wide and titles --wzl-tracking-wider.\" That holds for MotifFrame and Prefs titles (`MotifFrame.module.css:48`, `Prefs.module.css:381`). A PropertyPanel title falls back to `--wzl-tracking-wide` in every stance block of `PropertyPanel.stance.css` (lines 45, 65, 85 and on). A theme author who reads the description and sets the hook to the wider value \"to match the default\" widens PropertyPanel titles. Separate from the open `varies` question in `docs/unruled.md` (2026-11-20): this is the description naming the wrong per-read values.",
+   "fix": [
+    "packages/theme/src/hooks/panels.ts",
+    "packages/ui/src/components/Properties/PropertyPanel.stance.css"
+   ],
+   "size": "line",
+   "cause": "description out of step with CSS fallbacks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "theme.prefs",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D5",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A duration or number token whose first value is a bare 0 gets a unitless leaf, so editing it writes invalid CSS",
+   "where": "packages/theme/src/prefs/leaf.ts:28 (tokenLeafKind)",
+   "severity": "low",
+   "scenario": "only `dimension` takes its unit from the first value that is not a bare zero; every other numeric type takes `read[0]?.unit`. A theme whose `motion-fast` is `0` (a no-motion theme writing it without a unit, as `0` is the natural spelling) gets `{ kind: 'number' }` with no suffix; the user sets 90 and `cssOfPref` writes `90`, which is not a valid `<time>`, so the transition declaration using `--wzl-motion-fast` is dropped. And a duration that is `0` at its first selection and `120ms` at another reads unit `''`, fails the every-check, and degrades to a `string` leaf, where `0ms`/`120ms` would have been a number in ms. The bare-zero rule should apply to every unit-bearing type (at least `duration`), choosing the unit from the first non-bare-zero value and defaulting `duration` to `ms`.",
+   "size": "line",
+   "cause": "bare-zero unit rule applied to dimension only",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "theme.prefs",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D6",
+     "sightings": [
+      5,
+      6,
+      8,
+      10,
+      11
+     ]
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Pinning an override hook at its auto value freezes at the theme root a fallback that kit CSS resolves per element",
+   "where": "packages/theme/src/prefs/schema.ts:46 (tokenLeaf)",
+   "severity": "medium",
+   "scenario": "a hook row's `auto.value` is its listed fallback text (`tokenTable` copies `defaultValue` into every selection). Several of those texts refer to tokens that containers rebind, or that differ by component size: `input-surface: var(--wzl-surface-sunken)` (a tinted or graded surface rebinds `--wzl-surface-sunken` one step below its fill, `packages/ui/scripts/stanceCss.ts:114`), `disclosure-fill: var(--wzl-accent)` (rebound by `.inherited` and tinted surfaces), `button-h: var(--wzl-control-h)` (marked `varies`: xs and sm buttons fall back to `--wzl-control-h-xs`/`-sm`), `tree-row-h`, `prop-row-h`, `tree-indent`, `disclosure-target`. In the theme prefs editor, turning such a leaf's auto off (`store.setAuto(path, false)`, \"pin it at the value it reads now\") stores that text; `themePrefsPins` makes it a pin and `applyTheme` declares `--wzl-button-h: var(--wzl-control-h)` on the theme's root, where the `var()` is substituted once. Every xs and sm Button then takes the md height, and every field inside a tinted panel draws the root's sunken surface instead of the tint-sunk one, although the user changed no value. Pinning at \"the value it reads now\" should leave rendering unchanged.",
+   "fix": [
+    "packages/theme/src/prefs/schema.ts",
+    "packages/theme/src/prefs/tokens.ts",
+    "packages/theme/src/hooks.ts",
+    "varies/element-relative"
+   ],
+   "size": "design",
+   "cause": "hook fallback text used as a root-level pin value",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "theme.prefs",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D10",
+     "sightings": [
+      9
+     ]
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A color token edited through theme prefs is written back clipped to 8-bit sRGB hex",
+   "where": "packages/theme/src/prefs/leaf.ts:10 (hexOf), :23 (tokenLeafKind)",
+   "severity": "medium",
+   "scenario": "a theme (user-defined via `defineTheme`) declares a color as `oklch(0.7 0.3 30)` or another out-of-sRGB-gamut color. `tokenLeafKind` makes it a `color` leaf because `tryParseColor` parses it, but parsing chroma-clips into sRGB (`packages/paint/src/color.ts:264`), so the leaf's default and `auto.value` are the clipped hex. Turning auto off, or editing one axis branch of a scoped leaf so the store pins the others at what they read, writes that hex as a pin, and the token silently loses its wide-gamut color (and in-gamut oklch values lose precision to 8-bit rounding). A color the leaf cannot hold exactly should be edited as a `string`, or compared after round-trip.",
+   "fix": [
+    "packages/theme/src/prefs/leaf.ts",
+    "packages/theme/src/prefs/schema.ts",
+    "packages/theme/src/prefs/pins.ts"
+   ],
+   "size": "design",
+   "cause": "lossy color parse accepted as exact",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "theme.prefs",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D11",
+     "sightings": [
+      9,
+      12,
+      13,
+      14
+     ]
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Titlebar alignment sets flex justification even though the hook advertises text alignment.",
+   "where": "packages/theme/src/hooks/frame.ts:19 (FRAME_HOOKS)",
+   "severity": "low",
+   "scenario": "Use the documented text-alignment meaning to set `--wzl-titlebar-align: justify`. That is valid for text alignment but invalid for the `justify-content` declaration in titlebar.module.css, so the requested alignment is ignored. The hook also moves the controls beside the label with it because it justifies their shared flex container.",
+   "fix": [
+    "packages/theme/src/generated/manifest.ts"
+   ],
+   "size": "line",
+   "cause": "wrong CSS property described",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "theme.prefs",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D12",
+     "sightings": [
+      13
+     ]
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Pinning the advertised dialog position defaults disables the dialog size caps.",
+   "where": "packages/theme/src/hooks/panels.ts:135 (PANEL_HOOKS)",
+   "severity": "medium",
+   "scenario": "Explicitly declare the manifest's default `auto` for `--wzl-dialog-top` or `--wzl-dialog-left` to retain a centered modal. Dialog.module.css accepts it for the inset but substitutes it into the corresponding size-cap calculation, making that declaration invalid. A tall or wide dialog can then overflow where the unset hook would cap it inside the overlay.",
+   "fix": [
+    "packages/ui/src/components/Dialog/Dialog.module.css"
+   ],
+   "size": "design",
+   "cause": "inset keyword and numeric cap share one custom property",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D8",
+    "sightings": [],
+    "from": {
+     "area": "theme.prefs",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D13",
+     "sightings": [
+      13,
+      14
+     ]
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Clearing one branch of a scoped pin can leave the preferences form and preview showing different values.",
+   "where": "packages/theme/src/prefs/pins.ts:94 (themePrefsValues)",
+   "severity": "medium",
+   "scenario": "Store a surface scope with only a dark member and select light. The prefs store reads the missing light member as the schema leaf's scalar default, which for a dark-default theme is the base dark surface. The generated theme pin has no light member, so the preview correctly draws the base light surface. themePrefsValues keeps the wrong form value because the leaf is marked set even at a selection where the scope contributes nothing.",
+   "size": "function",
+   "cause": "whole-leaf set check for a partially pinned scope",
+   "confidence": "sure",
+   "fix": [
+    "packages/theme/src/prefs/prefs.test.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D9",
+    "sightings": [],
+    "from": {
+     "area": "theme.prefs",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D15",
+     "sightings": [
+      13,
+      14
+     ]
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Turning off auto can pin an alias's stale value.",
+   "where": "packages/theme/src/prefs/pins.ts:83 (themePrefsValues)",
+   "severity": "medium",
+   "scenario": "Change accent-base in Theme Prefs, then click the auto toggle to pin the accent row at the color it shows. themePrefsValues displayed the current resolved alias but the toggle calls store.setAuto, which captures the base-theme value held in the store. The accent immediately jumps back to the original color. A corresponding split value needs to capture the displayed branches as well.",
+   "fix": [
+    "apps/theme-editor/src/ThemePrefs.tsx",
+    "apps/theme-editor/src/usePrefsHistory.ts"
+   ],
+   "size": "function",
+   "cause": "display and pinning read different values",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D10",
+    "sightings": [],
+    "from": {
+     "area": "theme.prefs",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D16",
+     "sightings": [
+      13
+     ]
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Different casing of the same CSS unit can cause a numeric preference to render as a text field.",
+   "where": "packages/theme/src/prefs/leaf.ts:26 (tokenLeafKind)",
+   "severity": "low",
+   "scenario": "A dimension uses `8PX` in light mode and `10px` in dark mode. The two CSS lengths use the same case-insensitive unit, but the leaf compares their suffixes case-sensitively and downgrades the control to text. A previously built px leaf also rejects a value with an uppercase suffix in prefOfCss.",
+   "fix": [
+    "packages/theme/src/cssNumber.ts"
+   ],
+   "size": "line",
+   "cause": "CSS unit suffix compared without normalization",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D11",
+    "sightings": [],
+    "from": {
+     "area": "theme.prefs",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D17",
+     "sightings": [
+      13,
+      14
+     ]
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Whole-value reference lookup misses CSS variable references written with uppercase function names.",
+   "where": "packages/theme/src/prefs/schema.ts:104 (WHOLE_VAR)",
+   "severity": "low",
+   "scenario": "Enter `VAR(--wzl-gray-50)` in a string token. CSS recognizes the case-insensitive function name, but the theme editor shows no reference link. A CSS comment between the opening parenthesis and the property causes the same mismatch.",
+   "size": "function",
+   "cause": "regex handles one spelling of the CSS function",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "theme.prefs",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D18",
+     "sightings": [
+      13
+     ]
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The property-test run-count setting accepts infinity.",
+   "where": "packages/theme/src/pbt.fixture.ts:14 (runs)",
+   "severity": "low",
+   "scenario": "Set `WEASEL_PBT_RUNS=Infinity`, for instance after using that setting to mean an unrestricted deep run. Every property gets an infinite run count and timeoutFor returns Infinity instead of a usable timeout. The fixture should reject a non-finite or fractional count and use the supplied default or report invalid configuration.",
+   "size": "line",
+   "cause": "positivity check accepts non-finite and non-integer values",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D13",
+    "sightings": [],
+    "from": {
+     "area": "theme.prefs",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D20",
+     "sightings": [
+      13
+     ]
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "An alias keeps displaying an obsolete value when its target changes CSS format.",
+   "where": "packages/theme/src/prefs/pins.ts:96 (themePrefsValues)",
+   "severity": "medium",
+   "scenario": "Define a CSS-text token with value `8px` and a dimension token aliasing it. The alias gets a px number field. Edit the CSS-text token to `calc(1rem + 2px)`. The preview now uses the calculation, but the still-Auto alias remains at 8px in the form because the new CSS cannot be represented by the original leaf. The form needs to show the new CSS in a representation that can hold it.",
+   "fix": [
+    "packages/theme/src/prefs/leaf.ts",
+    "apps/theme-editor/src/ThemePrefs.tsx"
+   ],
+   "size": "design",
+   "cause": "fixed leaf representation silently drops incompatible resolved values",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D14",
+    "sightings": [],
+    "from": {
+     "area": "theme.prefs",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D22",
+     "sightings": [
+      14
+     ]
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The titlebar's solid-color theme setting prevents entering a gradient.",
+   "where": "packages/theme/src/hooks/frame.ts:6 (FRAME_HOOKS)",
+   "severity": "medium",
+   "scenario": "Start with a theme that sets `titlebar-surface` to `#334455`. Its theme preferences use a color picker because the hook is declared as a color and its current value is parseable. The picker cannot enter a `linear-gradient(...)` or repeating gradient, even though both are supported values for the titlebar background and its hook explicitly advertises them.",
+   "fix": [
+    "packages/theme/src/generated/manifest.ts"
+   ],
+   "size": "line",
+   "cause": "a background hook that accepts images is classified as color-only",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "theme.prefs",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D23",
+     "sightings": [
+      14
+     ]
+    }
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Whole-value CSS variable references containing comments lose their token link.",
+   "where": "packages/theme/src/prefs/schema.ts:104 (themePrefsReferences)",
+   "severity": "low",
+   "scenario": "Enter a CSS-text value such as `var(--wzl-border /* keep in sync with the frame */)`. CSS still reads the whole value as one reference with no fallback. The theme editor instead shows plain text because the matcher only accepts whitespace between the custom property and closing parenthesis.",
+   "fix": [
+    "packages/theme/src/prefs/prefs.test.ts"
+   ],
+   "size": "function",
+   "cause": "whole-variable matcher treats CSS comments as syntax",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D16",
+    "sightings": [],
+    "from": {
+     "area": "theme.prefs",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D25",
+     "sightings": [
+      14
+     ]
+    }
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Button hook examples reference local CSS variables that are unavailable from a theme container.",
+   "where": "packages/theme/src/hooks/controls.ts:32 (CONTROL_HOOKS)",
+   "severity": "medium",
+   "scenario": "In theme prefs, edit the offered `button-radius` expression from `calc(var(--btn-height) * 0.1)` to `calc(var(--btn-height) * 0.2)`. The pin resolves on the theme container, above the Button that defines `--btn-height`. The custom property becomes invalid and the Button keeps its original one-tenth radius.",
+   "fix": [
+    "packages/theme/src/generated/manifest.ts",
+    "packages/theme/src/prefs/tokens.ts"
+   ],
+   "size": "design",
+   "cause": "component-local fallbacks exposed as inheritable pin values",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D17",
+    "sightings": [],
+    "from": {
+     "area": "theme.prefs",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D26",
+     "sightings": [],
+     "from": {
+      "area": "theme.dtcg",
+      "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+      "id": "D31",
+      "sightings": [],
+      "from": {
+       "area": "theme.prefs",
+       "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+       "id": "D14",
+       "sightings": [
+        13
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Pinning the Tree leading-size default breaks hung glyph spacing.",
+   "where": "packages/theme/src/hooks/controls.ts:189 (CONTROL_HOOKS)",
+   "severity": "medium",
+   "scenario": "Pin the theme editor's displayed `auto` default for `tree-leading-size` and open a Tree with hung leading glyphs. Tree uses the hook as a length in its hung-gutter arithmetic and as the width of a fold glyph. The explicit `auto` invalidates the arithmetic and removes the fold width fallback, although an unset hook reserves 16px for the hung gutter and uses `tree-fold-size` for the fold glyph.",
+   "fix": [
+    "packages/ui/src/components/Tree/Tree.module.css"
+   ],
+   "size": "design",
+   "cause": "one explicit keyword is exposed for reads with incompatible fallbacks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D18",
+    "sightings": [],
+    "from": {
+     "area": "theme.prefs",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D27",
+     "sightings": [],
+     "from": {
+      "area": "theme.dtcg",
+      "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+      "id": "D32",
+      "sightings": [],
+      "from": {
+       "area": "theme.prefs",
+       "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+       "id": "D21",
+       "sightings": [
+        14
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The Select border hook documents the wrong default for a boxed trigger.",
+   "where": "packages/theme/src/hooks/controls.ts:126 (CONTROL_HOOKS)",
+   "severity": "low",
+   "scenario": "Give a theme a zero-width `field-border` because its sunken bevel supplies the edge. An unset `select-border` on a boxed Select follows that zero-width field border through `--_frame-border`, although the hook reference and theme preferences report a 1px `--wzl-border` outline. Pinning the displayed default adds just such an outline.",
+   "fix": [
+    "packages/theme/src/generated/manifest.ts"
+   ],
+   "size": "line",
+   "cause": "hook metadata omits the boxed trigger's Field fallback",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D19",
+    "sightings": [],
+    "from": {
+     "area": "theme.prefs",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D28",
+     "sightings": [],
+     "from": {
+      "area": "theme.dtcg",
+      "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+      "id": "D33",
+      "sightings": [],
+      "from": {
+       "area": "theme.prefs",
+       "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+       "id": "D24",
+       "sightings": [
+        14
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "`tree-indent` hook lists a fallback no Tree read carries, so the prefs schema and hook docs show the wrong default",
+   "where": "packages/theme/src/hooks/controls.ts:160 (CONTROL_HOOKS, `tree-indent`)",
+   "severity": "medium",
+   "scenario": "Tree.module.css reads `var(--wzl-tree-indent, var(--tree-gutter))` (`.group`, gutter = `--tree-mark` 13px + `--wzl-space-2`, or 16px + `--wzl-space-3` with leading fold) and `var(--wzl-tree-indent, var(--tree-mark))` under `[data-guides]`. The hook's `value` is `calc(var(--wzl-control-h-xs) + var(--wzl-space-2))`, i.e. 22px + gap at the default density (18px + gap at compact). `TokenHook.value` is documented as \"the fallback every read of it carries … where `varies` is set, the commonest one\", and it is none of them. `tokenTable` (prefs/tokens.ts:95) takes a hook's `defaultValue` as its CSS, so `themePrefsSchema` gives the `tree.tree-indent` leaf that calc as its default/auto value. A user who takes the leaf off auto, or edits next to it, pins ~26px where the tree actually draws ~17px, and every tree in the app jumps. The description is also wrong for the guides case: \"one twisty and one gap\" applies only without guides; with guides the indent is one mark and no gap.",
+   "fix": [
+    "packages/theme/src/hooks/controls.ts",
+    "packages/theme/src/generated/manifest.ts"
+   ],
+   "size": "line",
+   "cause": "hook value drifted from the CSS fallback; `varies` exempts it from check-token-reads' drift check",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D20",
+    "sightings": [],
+    "from": {
+     "area": "theme.prefs",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D29",
+     "sightings": [],
+     "from": {
+      "area": "theme.dtcg",
+      "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+      "id": "D34",
+      "sightings": [],
+      "from": {
+       "area": "theme.prefs",
+       "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+       "id": "D1",
+       "sightings": [
+        1,
+        5,
+        7,
+        11,
+        14
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "`--wzl-button-gloss` is documented as the sheen's opacity but only scales the theme's `--wzl-gloss`, so setting it shows no sheen under the default theme",
+   "where": "packages/theme/src/hooks/controls.ts:74 (CONTROL_HOOKS, `button-gloss`)",
+   "severity": "low",
+   "scenario": "a consumer reads \"Opacity of the specular sheen over a Button's upper half. 0 for a flat face.\" and sets `--wzl-button-gloss: 1` (or 0.6) on a container under the built-in theme. Button.module.css:94 computes `opacity: calc(var(--wzl-button-gloss, 1) * var(--wzl-gloss))`, and tokens.css declares `--wzl-gloss: 0`, so the sheen stays invisible whatever the hook holds. The description should say it is a multiplier on the theme's `--wzl-gloss` (the sheen shows only where the theme's gloss is above 0).",
+   "fix": [
+    "packages/theme/src/hooks/controls.ts"
+   ],
+   "size": "line",
+   "cause": "hook description omits the `--wzl-gloss` factor",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D21",
+    "sightings": [],
+    "from": {
+     "area": "theme.prefs",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D30",
+     "sightings": [],
+     "from": {
+      "area": "theme.dtcg",
+      "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+      "id": "D35",
+      "sightings": [],
+      "from": {
+       "area": "theme.prefs",
+       "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+       "id": "D2",
+       "sightings": [
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "`cut-color` hook description says the cut line is muted during a drag, but it is drawn in the accent and the hook never reaches it",
+   "where": "packages/theme/src/hooks/controls.ts:198 (CONTROL_HOOKS, `cut-color`)",
+   "severity": "low",
+   "scenario": "a consumer reads the hook docs (theme editor, manifest) and sets `--wzl-cut-color: red`, then drags a movable cut. The description says the line and label are the cut color, and that unset, each is the muted one \"under the pointer or in a drag\". In fact `packages/ui/src/components/ItemList/CutBar.module.css:62` gives `.cut[data-dragging] .line { background: var(--wzl-accent) }`, so during a drag the line is the accent whether the hook is set or not. The description should say the line takes the accent in a drag, or the CSS should read the hook there.",
+   "fix": [
+    "packages/theme/src/hooks/controls.ts",
+    "packages/ui/src/components/ItemList/CutBar.module.css)",
+    "packages/theme/src/generated/manifest.ts"
+   ],
+   "size": "line",
+   "cause": "description out of step with the stylesheet",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D22",
+    "sightings": [],
+    "from": {
+     "area": "theme.prefs",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D31",
+     "sightings": [],
+     "from": {
+      "area": "theme.dtcg",
+      "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+      "id": "D36",
+      "sightings": [],
+      "from": {
+       "area": "theme.prefs",
+       "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+       "id": "D7",
+       "sightings": [
+        6,
+        13
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "`tree-indent` hook description names the wrong twisty",
+   "where": "packages/theme/src/hooks/controls.ts:144 (CONTROL_HOOKS, `tree-indent`)",
+   "severity": "low",
+   "scenario": "`TokenHook.value` is documented (`hooks.ts:24-25`) as the fallback a read carries, the commonest one where `varies` is set. Tree's reads are `var(--wzl-tree-indent, var(--tree-gutter))` (`packages/ui/src/components/Tree/Tree.module.css:43`, gutter = 13px DisclosureMark + `--wzl-space-2`, or `--wzl-tree-fold-size` + `--wzl-space-3` when folded by glyphs) and `var(--wzl-tree-indent, var(--tree-mark))` with guides (`:48`). The hook instead lists `calc(var(--wzl-control-h-xs) + var(--wzl-space-2))`, and `--wzl-control-h-xs` is 22px (18px compact), so it matches none of the reads. The prefs bridge (`prefs/tokens.ts` `tokenTable`) shows this listed value as the theme's unset value of `tree-indent`, so the theme prefs form reports an indent 9px wider than every Tree draws, and pinning the value it shows widens every Tree level by ~9px. The description (\"one twisty and one gap\") likewise names the twisty as the size it measures, where the CSS uses the 13px fold mark. This differs from the open `varies` ruling in `docs/unruled.md:1369` (which assumes the listed value is one of the reads): here it is none of them.",
+   "fix": [
+    "packages/theme/src/hooks/controls.ts"
+   ],
+   "size": "line",
+   "cause": "hook value/description out of step with Tree.module.css fallback",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D23",
+    "sightings": [],
+    "from": {
+     "area": "theme.prefs",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D32",
+     "sightings": [],
+     "from": {
+      "area": "theme.dtcg",
+      "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+      "id": "D37",
+      "sightings": [],
+      "from": {
+       "area": "theme.prefs",
+       "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+       "id": "D9",
+       "sightings": [
+        7
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Light mode highlight text has poor contrast against its fill",
+   "where": "packages/theme/src/highlight.module.css:13 (highlight)",
+   "severity": "medium",
+   "scenario": "In light Weasel mode, a highlighted table or list item paints near-white #f5f5f6 text over bright teal #3ee1cb. The colors give roughly 1.5:1 contrast, making the emphasized label difficult to read.",
+   "size": "design",
+   "cause": "inverted foreground pairs with a fill that stays bright",
+   "confidence": "sure",
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   },
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D28",
+    "sightings": [],
+    "from": {
+     "area": "theme.dtcg",
+     "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+     "id": "D44",
+     "sightings": [
+      12,
+      13
+     ]
+    }
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D25",
+   "claim": "Changes to ignored or invalid selections skip the provider's development warnings",
+   "where": "packages/theme/src/react.tsx:106 (ThemeProvider)",
+   "severity": "low",
+   "scenario": "Mount the built-in theme with its default selection, then pass an unknown axis such as contrast or change mode from its default to an unsupported value. The resolved key and memoized context stay unchanged, so applyTheme never sees the new input and emits no warning. Passing the same input at mount warns.",
+   "size": "function",
+   "cause": "effect tracks normalized selection only",
+   "confidence": "sure",
+   "fix": [
+    "packages/theme/src/react.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D32",
+    "sightings": [],
+    "from": {
+     "area": "theme.themes",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D4",
+     "sightings": [
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Alias traversal can cross selections that never share a reference chain",
+   "where": "packages/theme/src/prefs/tokens.ts:132 (tokenTargets)",
+   "severity": "medium",
+   "scenario": "Define dimension a as an alias of dimension b in light mode and a literal px value in dark mode. Define b as a literal px value in light mode and an alias of a text-edited custom property c in dark mode, whose current value is also px. No selection makes a depend on c, yet tokenTargets returns c for a and themePrefsSchema makes a a string editor instead of a numeric px editor.",
+   "size": "function",
+   "cause": "transitive closure of edges from mutually exclusive selections",
+   "confidence": "sure",
+   "fix": [
+    "packages/theme/src/prefs/tokens.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D33",
+    "sightings": [],
+    "from": {
+     "area": "theme.themes",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D7",
+     "sightings": [
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "The type ramp gate accepts duplicate sizes with different CSS spellings",
+   "where": "packages/theme/src/testing/themeGate.ts:90 (gateFailures)",
+   "severity": "low",
+   "scenario": "Pin adjacent ranks to '12px' and '12.0px'. Both render at 12px, but the raw strings are distinct and the gate accepts the duplicate. The gate should flag the same rendered size as it does when both pins are spelled '12px'.",
+   "size": "function",
+   "cause": "string equality for CSS lengths",
+   "confidence": "sure",
+   "fix": [
+    "packages/theme/src/testing/themeGate.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D34",
+    "sightings": [],
+    "from": {
+     "area": "theme.themes",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D8",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Contrast gate rejects opaque RGB and shorthand hex colors as non-solid",
+   "where": "packages/theme/src/testing/themeGate.ts:66 (gateFailures)",
+   "severity": "low",
+   "scenario": "Pin fg to rgb(255 255 255) or #fff on a dark surface. Both are opaque colors that can clear the pairing, but the gate accepts only six-digit hex and reports that fg is not solid without measuring contrast.",
+   "fix": [
+    "packages/theme/src/testing/themeGate.ts"
+   ],
+   "size": "function",
+   "cause": "solid-color detection based on hex spelling",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D39",
+    "sightings": [],
+    "from": {
+     "area": "theme.themes",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D15",
+     "sightings": [
+      3,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A child's first layout effect reads the old theme CSS",
+   "where": "packages/theme/src/react.tsx:103 (ThemeProvider)",
+   "severity": "medium",
+   "scenario": "Mount a child that measures a themed font or reads a custom property in useLayoutEffect under a fresh provider. The child layout effect runs before the provider's parent layout effect installs the rule. It reads the inherited CSS or stylesheet default while useTheme already reports the new theme, and a measurement captured on mount stays wrong.",
+   "fix": [
+    "packages/theme/src/react.tsx",
+    "packages/theme/src/applyTheme.ts",
+    "packages/theme/src/themeSheet.ts"
+   ],
+   "size": "design",
+   "cause": "provider installs stylesheet after descendant layout effects",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D41",
+    "sightings": [],
+    "from": {
+     "area": "theme.themes",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D17",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "The contrast gate can pass emphasis text with an invalid opacity",
+   "where": "packages/theme/src/testing/themeGate.ts:82 (gateFailures)",
+   "severity": "low",
+   "scenario": "A designer enters rgb(from currentColor r g b / .) into an emphasis token. The gate's regex accepts the dot, Number returns NaN and the ratio comparison never registers a failure. The browser cannot use that value as a color and the gate should flag it.",
+   "fix": [
+    "packages/theme/src/testing/themeGate.ts"
+   ],
+   "size": "line",
+   "cause": "alpha regex accepts text without digits",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D42",
+    "sightings": [],
+    "from": {
+     "area": "theme.themes",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D18",
+     "sightings": [
+      4,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "The type ramp gate accepts a ramp with one missing rank",
+   "where": "packages/theme/src/testing/themeGate.ts:89 (gateFailures)",
+   "severity": "low",
+   "scenario": "Gate a standalone theme with five distinct rank sizes and omit font-size-md. The Set contains the five sizes and undefined, so the ramp check succeeds and the missing rank goes unreported.",
+   "size": "line",
+   "cause": "uniqueness check counts one absent token as a size",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D44",
+    "sightings": [],
+    "from": {
+     "area": "theme.themes",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D20",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A null ThemeContext still leaves the outer theme active in CSS",
+   "where": "packages/theme/src/react.tsx:30 (ThemeContext)",
+   "severity": "medium",
+   "scenario": "Put a null context provider under a light ThemeProvider to get the documented unthemed subtree. Context readers fall back to built-in defaults while CSS readers still inherit the outer wrapper's light variables. A DOM component and a canvas component under the boundary can therefore draw using different theme colors.",
+   "size": "line",
+   "cause": "context-only boundary documented as a rendering boundary",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D46",
+    "sightings": [],
+    "from": {
+     "area": "theme.themes",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D22",
+     "sightings": [
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A hook's normalized default can become a pin",
+   "where": "packages/theme/src/prefs/pins.ts:75 (themePrefsPins)",
+   "severity": "medium",
+   "scenario": "Pin the displayed default of the built-in canvas cut fill. The color leaf holds the fallback rgba(226, 59, 59, 0.35) as hex. pinOf compares the serialized hex to the original rgba string and exports the pin, although the hook held at its own fallback is supposed to be omitted.",
+   "size": "function",
+   "cause": "fallback compared before leaf normalization",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/theme/src/prefs/pins.ts",
+    "packages/theme/src/prefs/leaf.ts"
+   ]
+  },
+  {
+   "id": "D34",
+   "claim": "A split hook retains the shared pin at an explicitly unset option",
+   "where": "packages/theme/src/prefs/pins.ts:40 (pinOf)",
+   "severity": "medium",
+   "scenario": "Give the bevel-raised hook a shared shadow and set its light-mode member to its fallback, none. The shared shadow is first installed for light, then the explicit member produces undefined and leaves that shadow in place. Light should emit no pin.",
+   "size": "function",
+   "cause": "omitted overrides do not replace the shared member",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/theme/src/prefs/pins.ts"
+   ]
+  },
+  {
+   "id": "D35",
+   "claim": "A missing closing parenthesis hangs the stylesheet fallback scan",
+   "where": "packages/theme/src/hooks/hookReads.fixture.ts:17 (fallbacksOf)",
+   "severity": "low",
+   "scenario": "A stylesheet under test ends in an unfinished var(--wzl-field-border, 0 declaration. At end of input css[i] is undefined, so depth never decreases and the test worker spins instead of reporting the malformed read.",
+   "size": "function",
+   "cause": "unbounded scan",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/theme/src/hooks/hookReads.fixture.ts"
+   ]
+  },
+  {
+   "id": "D36",
+   "claim": "Descendant layout effects on mount read the wrong same-named theme",
+   "where": "packages/theme/src/react.tsx:128 (ThemeProvider)",
+   "severity": "medium",
+   "scenario": "Keep a provider with a theme named preview and a token value of 11px mounted, then mount a second provider with the same name and selection and a value of 22px. The early hold gets a nonzero variant and releases it immediately. The new wrapper has no variant attribute, so a child reading the token in its first layout effect sees 11px. The provider applies 22px only after that read.",
+   "fix": [
+    "packages/theme/src/apply/applyTheme.ts",
+    "packages/theme/src/apply/themeSheet.ts",
+    "packages/theme/src/react.tsx"
+   ],
+   "size": "design",
+   "cause": "mount markup cannot match a variant rule",
+   "confidence": "sure",
+   "recurs": "D29",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Revealing an Activity lets children measure before their theme is restored",
+   "where": "packages/theme/src/react.tsx:141 (ThemeProvider)",
+   "severity": "medium",
+   "scenario": "Put a themed subtree with a child that measures in a layout effect inside an Activity. Hide it and reveal it without changing the theme. Hiding runs the release, which removes the wrapper’s attributes and drops its rule. Insertion effects do not re-run on reveal, and the child’s layout effect runs before the provider’s, so it measures with the inherited theme.",
+   "size": "function",
+   "cause": "theme lifetime tied to layout effect visibility",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "packages/theme/src/react.tsx"
+   ]
+  },
+  {
+   "id": "D38",
+   "claim": "The theme editor drops a 14px button icon override",
+   "where": "packages/theme/src/prefs/pins.ts:36 (pinOf)",
+   "severity": "medium",
+   "scenario": "Pin button-icon-size to 14px so small and medium buttons use the same glyph size. The exporter treats 14px as the unset value and emits no pin. Small and extra-small buttons consequently retain their 12px fallback. This hook’s listed value describes only one size.",
+   "fix": [
+    "packages/theme/src/prefs/tokens.ts",
+    "packages/theme/src/hooks/controls.ts",
+    "packages/theme/src/prefs/pins.ts",
+    "packages/theme/src/prefs/schema.ts"
+   ],
+   "size": "design",
+   "cause": "representative fallback doubles as the unset marker",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A valid leading-hyphen token produces an unusable preferences schema",
+   "where": "packages/theme/src/prefs/tokens.ts:100 (tokenTable)",
+   "severity": "low",
+   "scenario": "Define a custom token named -brand with a color pin and open a prefs store over that theme. The theme accepts the CSS-safe token name. Grouping takes the text before the first hyphen, producing an empty group key. The prefs leaf traversal rejects the empty key and throws.",
+   "fix": [
+    "packages/theme/src/model/tokenGroup.ts",
+    "packages/theme/src/prefs/schema.ts"
+   ],
+   "size": "function",
+   "cause": "empty token prefix becomes a prefs path segment",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A partial nested provider reports different token values than its DOM uses",
+   "where": "packages/theme/src/react.tsx:47 (themeContextValue)",
+   "severity": "medium",
+   "scenario": "Put a standalone partial theme made with defineTheme({ name: 'inner', extends: null }) inside a light ThemeProvider. Read --wzl-surface through the inner useTheme() and on an inner element. The inner theme never declares that token, so CSS inherits the outer light value. The context fills it from the built-in default dark selection. DOM and canvas consumers under that boundary should get the same value.",
+   "fix": [
+    "packages/theme/src/react.tsx",
+    "packages/theme/src/apply/applyTheme.ts"
+   ],
+   "size": "design",
+   "cause": "context fallback bypasses the inherited token source",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A descendant can measure unthemed CSS on first mount in a shadow root or popout",
+   "where": "packages/theme/src/react.tsx:127 (ThemeProvider)",
+   "severity": "medium",
+   "scenario": "Portal a provider with probe-gap 22px into a shadow root or another window, then read that custom property in a child's first layout effect. The early stylesheet is in the ambient document and cannot match the wrapper in its actual root. The child reads an inherited or empty value before the provider's layout effect installs the rule in the right root.",
+   "size": "design",
+   "cause": "early rule uses the ambient document",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "An unresolved alias in a CSS text field crashes the theme preferences form",
+   "where": "packages/theme/src/prefs/pins.ts:113 (themePrefsValues)",
+   "severity": "medium",
+   "scenario": "In ThemePrefs, enter a whole-token alias with a misspelled name such as {accent-bsae} into an editable text token. The store accepts the string and the app then calls themePrefsValues during render. The bridge tries to resolve the pinned theme immediately, throws for the missing reference and prevents rendering the form that would let the user correct the value.",
+   "fix": [
+    "apps/theme-editor/src/ThemePrefs.tsx"
+   ],
+   "size": "design",
+   "cause": "unchecked text edits are resolved during render",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "The label-alignment hook claims to style surfaces that never read it",
+   "where": "packages/theme/src/hooks/panels.ts:20 (PANEL_HOOKS)",
+   "severity": "low",
+   "scenario": "Set --wzl-params-label-align to end on a Prefs rail to align its row labels as documented. Prefs never reads the property, so its labels stay at their existing alignment while a PropertyPanel row honors it. SelectionPanel and ControlPanel stylesheets likewise have no read of this hook.",
+   "size": "line",
+   "cause": "documented hook coverage exceeds its CSS reads",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "The theme gate rejects a solid color spelled as a CSS token reference",
+   "where": "packages/theme/src/testing/themeGate.ts:67 (gateFailures)",
+   "severity": "low",
+   "scenario": "Define a theme over weaselTheme with an fg pin of var(--wzl-fg-on-accent). In each mode a browser resolves the reference to a solid color that the gate should measure against the surfaces. resolveOwnTokens preserves CSS var() references and the gate hands that text to tryParseColor, so it reports that fg is not a solid color without measuring the actual color.",
+   "size": "function",
+   "cause": "contrast check parses CSS before following custom properties",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Explicitly setting bevel-pressed to none leaves buttons beveled",
+   "where": "packages/theme/src/prefs/pins.ts:75 (themePrefsPins)",
+   "severity": "medium",
+   "scenario": "In the theme prefs editor, turn off Auto for bevel.bevel-pressed and enter none to remove pressed button shadows. The bridge drops this explicit value because the hook's representative default is none. Button then takes its own pressed shadow fallback, and a classic theme with a bevel-pressed pin keeps its inherited pin.",
+   "size": "function",
+   "cause": "representative fallback also serves as the unset sentinel",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A dangling theme reference aborts the gate's failure report",
+   "where": "packages/theme/src/testing/themeGate.ts:62 (gateFailures)",
+   "severity": "low",
+   "scenario": "Extend the existing gate test's failuresOf helper with a dark-only fg pin of `{fg-dakr}`. The typed definition reaches the gate, but derive throws on that reference and the gate never returns the failures it promises to collect across selections. The report should identify the affected selection and continue checking the others.",
+   "size": "function",
+   "cause": "strict derivation and resolution errors escape the per-selection report",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "theme",
+ "carried": {
+  "area": "theme",
+  "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+  "passesOf": {
+   "area": "theme.prefs",
+   "commit": "24267f500e7d76012c05a69c968d752b85e7d809"
+  },
+  "occasions": [
+   {
+    "n": 1,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/01-claude.md",
+    "costUsd": 1.3433374000000005,
+    "minutes": 3.3112666666666666,
+    "at": "2026-12-04T03:03:59.272Z",
+    "findings": 1
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 0.9743434000000001,
+    "minutes": 3.3869166666666666,
+    "at": "2026-12-04T03:07:26.008Z",
+    "findings": 0
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 1.123143,
+    "minutes": 4.602166666666666,
+    "at": "2026-12-04T03:12:04.938Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 1.4846283999999996,
+    "minutes": 2.8317666666666668,
+    "at": "2026-12-04T03:15:21.313Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 1.3323916000000002,
+    "minutes": 2.7257166666666666,
+    "at": "2026-12-04T03:18:06.164Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 6,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/06-claude.md",
+    "costUsd": 1.7333037999999996,
+    "minutes": 4.0377833333333335,
+    "at": "2026-12-04T03:22:10.190Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 3
+   },
+   {
+    "n": 7,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/07-claude.md",
+    "costUsd": 1.2625101999999997,
+    "minutes": 2.8304666666666667,
+    "at": "2026-12-04T03:25:00.532Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 8,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/08-claude.md",
+    "costUsd": 0.9279532,
+    "minutes": 2.2426833333333334,
+    "at": "2026-12-04T03:27:15.660Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 9,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/09-claude.md",
+    "costUsd": 1.4167914000000001,
+    "minutes": 4.217766666666667,
+    "at": "2026-12-04T03:31:29.272Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 10,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/10-claude.md",
+    "costUsd": 1.5627196,
+    "minutes": 3.586066666666667,
+    "at": "2026-12-04T03:35:08.140Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 1
+   },
+   {
+    "n": 11,
+    "source": "claude",
+    "kind": "review",
+    "file": "reviews/11-claude.md",
+    "costUsd": 1.1196073999999998,
+    "minutes": 2.81925,
+    "at": "2026-12-04T03:37:57.662Z",
+    "matcher": "claude-opus-5-5",
+    "findings": 2
+   },
+   {
+    "n": 12,
+    "source": "codex",
+    "kind": "ingest",
+    "file": "reviews/12-codex.md",
+    "costUsd": 0.0087028,
+    "minutes": 0.1235,
+    "at": "2026-12-05T17:51:23.175Z",
+    "matcher": "gpt-6.2-sol",
+    "reviewed": "ed4dd0ac160240077f6f106bcdecda0cf0a67d38",
+    "findings": 1
+   },
+   {
+    "n": 13,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/13-codex.md",
+    "costUsd": 0.36345679999999997,
+    "minutes": 2.895983333333333,
+    "at": "2026-12-05T17:54:19.229Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 13
+   },
+   {
+    "n": 14,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/14-codex.md",
+    "costUsd": 0.45913240000000005,
+    "minutes": 3.1086666666666667,
+    "at": "2026-12-05T17:57:27.564Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 11
+   }
+  ],
+  "after": 14,
+  "lines": 1048
+ },
+ "reviewAt": "15536d5120d2a5cf4d086abc858224a5321aa96e",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "6865f7e18642146550a01723deef2cbcf72ad9b1",
+   "to": "c66218bea23cbe21c739e1293e9abdab9eb67180",
+   "kept": 0.998
+  }
+ ],
+ "lines": 1869,
+ "spotFixes": [
+  {
+   "id": "D34",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "c66218bea23cbe21c739e1293e9abdab9eb67180",
+   "to": "15536d5120d2a5cf4d086abc858224a5321aa96e",
+   "changed": true
+  },
+  {
+   "id": "D36",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "15536d5120d2a5cf4d086abc858224a5321aa96e",
+   "to": "15536d5120d2a5cf4d086abc858224a5321aa96e",
+   "changed": false
+  }
+ ]
+}

@@ -4,8 +4,8 @@ Repeated blind reviews of the area `renderer.api` (3 files, 921 lines) at the fr
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
-Stopped: the next defect would cost about $0.35, over the limit of $0.29 (4× the $0.07 going rate). The next defect should cost about $0.35. `skulkr scour report renderer.api` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
+Stopped: D42 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.29. `skulkr scour report renderer.api` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -30,6 +30,12 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  13 | codex  |        2 |   2 |       35 |  24 |   3 |      123.6 |   88.6 |    37.9% | $0.65 |    $0.15 |     2.9 |
 |  14 | codex  |        2 |   1 |       36 |  24 |   4 |      102.9 |   66.9 |    36.6% | $0.41 |    $0.16 |     1.6 |
 |  15 | codex  |        3 |   1 |       37 |  23 |   6 |       78.1 |   41.1 |    33.1% | $0.49 |    $0.17 |     2.3 |
+|  16 | codex  |        3 |   3 |       40 |  26 |   6 |       92.8 |   52.8 |    36.0% | $0.61 |    $0.17 |     3.3 |
+|  17 | codex  |        5 |   4 |       44 |  29 |   7 |      100.5 |   56.5 |    37.5% | $0.55 |    $0.17 |     3.2 |
+|  18 | codex  |        2 |   1 |       45 |  30 |   6 |      115.8 |   70.8 |    38.1% | $0.41 |    $0.17 |     2.1 |
+|  19 | codex  |        5 |   4 |       49 |  33 |   7 |      122.7 |   73.7 |    39.3% | $0.65 |    $0.17 |     3.0 |
+|  20 | codex  |        4 |   2 |       51 |  35 |   6 |      148.0 |   97.0 |    40.0% | $0.63 |    $0.18 |     2.9 |
+|  21 | codex  |        4 |   1 |       52 |  35 |   7 |      135.3 |   83.3 |    38.1% | $0.65 |    $0.19 |     3.4 |
 
 ## Estimates
 
@@ -38,8 +44,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         4 |        9 |       13.5 |    4.5 |    37.5% |       – |
-| all sources | Chao2     |        16 |       38 |       15.0 |   45.0 |    34.2% |       – |
+| codex       | Chao2     |         6 |       15 |       42.5 |   27.5 |    50.5% |       – |
+| all sources | Chao2     |        22 |       53 |       21.0 |   88.4 |    38.8% |       – |
 
 ## Defects
 
@@ -86,3 +92,18 @@ Each source's column counts the occasions that found the defect.
 | D37 | The pickId contract promises id coverage for whole WGSL shaders that write only color and so never write ids                                                                                                                                   | packages/renderer/src/DrawCommand.ts:146 (GroupDrawCommand.pickId)              |    13 |     2 | medium   |
 | D38 | Pixel flattening tolerances use the nominal DPR after tile edge rounding, not the scale the tile is actually drawn at                                                                                                                          | packages/renderer/src/WeaselRenderer.ts:339 (frameContext)                      |    14 |     1 | low      |
 | D39 | The renderer can size its viewport and id buffer one pixel larger than its canvas                                                                                                                                                              | packages/renderer/src/WeaselRenderer.ts:148 (deviceRect)                        |    15 |     1 | medium   |
+| D40 | ID frames lose picks for destination-alpha composites on opaque canvases                                                                                                                                                                       | packages/renderer/src/WeaselRenderer.ts:316 (idFrame)                           |    16 |     1 | medium   |
+| D41 | Async shader registration can resolve before a WebGPU replacement is rejected                                                                                                                                                                  | packages/renderer/src/WeaselRenderer.ts:153 (registerProgramAsync)              |    16 |     4 | medium   |
+| D42 | The clip nesting limit is documented for the whole tree                                                                                                                                                                                        | packages/renderer/src/DrawCommand.ts:62 (GroupDrawCommand.clip)                 |    16 |     5 | low      |
+| D43 | The shader command's documented list of reserved uniform names omits a uniform the renderer owns                                                                                                                                               | packages/renderer/src/DrawCommand.ts:315 (ShaderDrawCommand.uniforms)           |    17 |     2 | low      |
+| D44 | Pixels from an unwrapped shader can claim an isolated group's pick ID                                                                                                                                                                          | packages/renderer/src/DrawCommand.ts:163 (GroupDrawCommand.pickId)              |    17 |     1 | medium   |
+| D45 | WebGPU renders before programsReady reports completion, so its readiness answer does not match when drawing works                                                                                                                              | packages/renderer/src/WeaselRenderer.ts:381 (programsReady)                     |    17 |     1 | low      |
+| D46 | Disposing the renderer unconfigures a WebGPU canvas context that the caller supplied                                                                                                                                                           | packages/renderer/src/WeaselRenderer.ts:196 (dispose)                           |    17 |     1 | low      |
+| D47 | A tiled WebGPU render can overwrite pixels outside its tile                                                                                                                                                                                    | packages/renderer/src/WeaselRenderer.ts:247 (render)                            |    18 |     1 | medium   |
+| D48 | A vertex-colored path accepts fill paint parameters that the renderer silently discards                                                                                                                                                        | packages/renderer/src/DrawCommand.ts:34 (PathDrawCommand)                       |    19 |     1 | low      |
+| D49 | The render documentation omits a visible use of the view matrix                                                                                                                                                                                | packages/renderer/src/WeaselRenderer.ts:225 (render)                            |    19 |     1 | low      |
+| D50 | A group's color matrix field rejects the renderer's own exported color-matrix type                                                                                                                                                             | packages/renderer/src/DrawCommand.ts:58 (GroupDrawCommand)                      |    19 |     1 | low      |
+| D51 | Frame statistics count shader draws that the backend skipped                                                                                                                                                                                   | packages/renderer/src/WeaselRenderer.ts:264 (render)                            |    19 |     1 | low      |
+| D52 | A pick can use a shader replacement before the canvas draws it                                                                                                                                                                                 | packages/renderer/src/WeaselRenderer.ts:311 (idFrame)                           |    20 |     1 | medium   |
+| D53 | A GLSL shader with a macro-named output can silently disappear from picks                                                                                                                                                                      | packages/renderer/src/DrawCommand.ts:163 (GroupDrawCommand.pickId)              |    20 |     1 | low      |
+| D54 | Lost devices leave baked tiles counted as live                                                                                                                                                                                                 | packages/renderer/src/WeaselRenderer.ts:123 (constructor)                       |    21 |     1 | medium   |

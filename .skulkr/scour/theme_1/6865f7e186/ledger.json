@@ -1,0 +1,1011 @@
+{
+ "area": "theme_1",
+ "commit": "6865f7e18642146550a01723deef2cbcf72ad9b1",
+ "files": [
+  "packages/theme/src/apply/applyTheme.ts",
+  "packages/theme/src/apply/colorMode.ts",
+  "packages/theme/src/apply/scrollbars.ts",
+  "packages/theme/src/apply/themeSheet.ts",
+  "packages/theme/src/apply/useColorMode.ts",
+  "packages/theme/src/apply/warnOnce.ts",
+  "packages/theme/src/capText.module.css",
+  "packages/theme/src/engine.ts",
+  "packages/theme/src/faces.css",
+  "packages/theme/src/fonts.css"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.34905240000000004,
+   "minutes": 2.0621666666666667,
+   "at": "2026-12-26T04:47:58.575Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3603031,
+   "minutes": 2.4185666666666665,
+   "at": "2026-12-26T04:51:25.476Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.338963,
+   "minutes": 2.6456,
+   "at": "2026-12-26T04:54:38.666Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3189302,
+   "minutes": 1.5503,
+   "at": "2026-12-26T04:56:25.333Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.341736,
+   "minutes": 1.8518000000000001,
+   "at": "2026-12-26T04:58:24.478Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "fonts.css gives a separately themed subtree its own font-family but leaves it with the page's font-weight",
+   "where": "packages/theme/src/fonts.css:16 (:where([data-wzl-theme]))",
+   "severity": "medium",
+   "scenario": "the page runs weasel (`--wzl-font-weight-normal: 300`), and a subtree is themed with a theme whose `font-weight-normal` is 400. `:root` resolved `font-weight: var(--wzl-font-weight-normal)` against the page's tokens, so the subtree inherits 300. The fix the comment describes for font-family applies just as much to weight, and only family was redeclared. The rule should also set `font-weight: var(--wzl-font-weight-normal)`.",
+   "size": "line",
+   "cause": "font-family redeclared on the theme root, font-weight not",
+   "confidence": "sure",
+   "fix": [
+    "packages/theme/src/fonts.css"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D24",
+    "sightings": [],
+    "from": {
+     "area": "theme.dtcg",
+     "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+     "id": "D5",
+     "sightings": [
+      2,
+      3,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "applyTheme with weights stamps color-scheme from the unblended selection rather than the blended result",
+   "where": "packages/theme/src/applyTheme.ts:107 (applyTheme)",
+   "severity": "low",
+   "scenario": "when a transition runs mode dark→light with `weights: { mode: { dark: 0.1, light: 0.9 } }` and `selection` still `{ mode: 'dark' }`, the tokens are 90% light but `color-scheme: dark` stays until the selection changes. Native controls and scrollbars keep the dark scheme throughout. The scheme should follow the heaviest-weighted value, as other non-blendable values do in blendTheme.",
+   "size": "function",
+   "cause": "scheme read from `sel` rather than the weighted selections",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D25",
+    "sightings": [],
+    "from": {
+     "area": "theme.dtcg",
+     "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+     "id": "D21",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A malformed axis makes applyTheme throw while every other axis helper tolerates it",
+   "where": "packages/theme/src/applyTheme.ts:59 (warnUnknownAxisChoice)",
+   "severity": "low",
+   "scenario": "`fullAxisChoice`, `mergeAxes` and `enumerateAxisChoices` read values through `valuesOf`, and `axisScheme` uses `def.values ?? {}`. That way an axis loaded malformed (ruled 2026-11-11: reported, and the rest still derives) gives no values. Here, `Object.hasOwn(def.values, value)` runs on the raw def. A theme whose axis `density` has no `values` object (or is a non-object), applied with `{ density: 'compact' }`, throws a TypeError from `applyTheme` instead of warning and applying.",
+   "size": "line",
+   "cause": "raw `def.values` read instead of the guarded `valuesOf`",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D26",
+    "sightings": [],
+    "from": {
+     "area": "theme.dtcg",
+     "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+     "id": "D26",
+     "sightings": [
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Applying a theme before mounting into a shadow root leaves it unstyled",
+   "where": "packages/theme/src/applyTheme.ts:125 (applyTheme)",
+   "severity": "medium",
+   "scenario": "Create a detached element, apply its theme, then append it inside a shadow root. The attributes travel with the element but the rule remains in the owner document's sheet, which cannot match inside the shadow root.",
+   "fix": [
+    "packages/theme/src/themeSheet.ts",
+    "packages/theme/src/applyTheme.ts"
+   ],
+   "size": "design",
+   "cause": "style root captured only at application",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D27",
+    "sightings": [],
+    "from": {
+     "area": "theme.dtcg",
+     "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+     "id": "D42",
+     "sightings": [
+      12,
+      14
+     ]
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Switching useColorMode's storage option while keeping the same storageKey keeps the previous store's color mode; only the setter follows the new store",
+   "where": "packages/theme/src/useColorMode.ts:59",
+   "severity": "low",
+   "scenario": "A mounted host switches storage between two profile stores sharing a key; the UI keeps showing the first profile's light mode though the new store holds dark, and reads and writes are bound to different stores",
+   "fix": [
+    "packages/theme/src/useColorMode.ts"
+   ],
+   "size": "line",
+   "cause": "storage missing from refresh dependencies",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D29",
+    "sightings": [],
+    "from": {
+     "area": "theme.themes",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D1",
+     "sightings": [],
+     "from": {
+      "area": "theme.part2",
+      "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+      "id": "D1",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Changing useColorMode's storage object while keeping the same key keeps displaying the old store's preference, while the setter already writes to the replacement store",
+   "where": "packages/theme/src/useColorMode.ts:59",
+   "severity": "",
+   "scenario": "With a fixed storageKey, switching to another storage object keeps displaying the old choice, while the setter at line 71 writes to the new store",
+   "cause": "remembered key and preference state is not associated with the storage object",
+   "recurs": "D1",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D30",
+    "sightings": [],
+    "from": {
+     "area": "theme.themes",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D2",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Same-name themes with overlapping axis sets can style each other's roots",
+   "where": "packages/theme/src/themeSheet.ts:88 (holdRule)",
+   "severity": "medium",
+   "scenario": "Mount two standalone themes named \"brand\" with the same mode and density values, but declare the axes in opposite order and give the themes different surface colors. At matching selections both receive variant 0 because their selectors are different strings. Both selectors match both roots at the same specificity, so the later rule supplies both colors. Each root should retain its own surface color.",
+   "fix": [
+    "packages/theme/src/applyTheme.ts",
+    "packages/theme/src/themeSheet.ts"
+   ],
+   "size": "design",
+   "cause": "exact selector identity used as a proxy for selector overlap",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D31",
+    "sightings": [],
+    "from": {
+     "area": "theme.themes",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D3",
+     "sightings": [
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Runtime theme sheets leave scrollbar width unapplied in a shadow root",
+   "where": "packages/theme/src/scrollbars.ts:19 (scrollbarRules)",
+   "severity": "medium",
+   "scenario": "Mount a ThemeProvider inside a shadow root and select a theme with scrollbar-width pinned to none. The runtime rule in the shadow root assigns the custom property, but the width-consuming universal rule exists only in the emitted static CSS. A static stylesheet loaded in the document cannot select shadow descendants, so a scroller inside the provider still shows its scrollbar.",
+   "fix": [
+    "packages/theme/src/themeSheet.ts",
+    "packages/theme/src/applyTheme.ts"
+   ],
+   "size": "design",
+   "cause": "width declaration installed only by static emission",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D35",
+    "sightings": [],
+    "from": {
+     "area": "theme.themes",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D9",
+     "sightings": [
+      2,
+      4,
+      5,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Switching stores with equal preferences leaves the old store recorded",
+   "where": "packages/theme/src/useColorMode.ts:64 (useColorModePreference)",
+   "severity": "low",
+   "scenario": "Under a shared storage key, mount with store A containing dark, then switch to store B also containing dark. Another component saves light into A while B is selected. Switching back to A should load light, but because the first switch never updated state.storage, the hook treats A as unchanged and keeps dark.",
+   "size": "function",
+   "cause": "storage identity update gated on preference changes",
+   "confidence": "sure",
+   "recurs": "D1",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D36",
+    "sightings": [],
+    "from": {
+     "area": "theme.themes",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D10",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Resetting the theme stylesheet cache leaves the old rules installed",
+   "where": "packages/theme/src/themeSheet.ts:34 (__resetThemeSheet)",
+   "severity": "low",
+   "scenario": "A test applies a theme and clears the sheet cache in its setup for the next case. The previous adopted sheet or style element remains attached. A fresh application creates a second sheet, and releasing that application can expose stale rules from the previous case. The reset seam promises each case starts clean.",
+   "size": "function",
+   "cause": "cache reset without stylesheet teardown",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D37",
+    "sightings": [],
+    "from": {
+     "area": "theme.themes",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D12",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "An unremembered color-mode change reverts when an inline storage adapter is recreated",
+   "where": "packages/theme/src/useColorMode.ts:61 (useColorModePreference)",
+   "severity": "medium",
+   "scenario": "Pass a fresh storage adapter object each render over browser storage that allows reads but rejects writes, as when its quota is exhausted. Changing a stored light preference to dark updates state and catches the failed write. The next render compares the new adapter identity to the old one in state, reads light, and replaces the unremembered dark preference immediately.",
+   "fix": [
+    "packages/theme/src/useColorMode.ts"
+   ],
+   "size": "design",
+   "cause": "adapter identity triggers rehydration over an in-memory choice",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D38",
+    "sightings": [],
+    "from": {
+     "area": "theme.themes",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D14",
+     "sightings": [
+      3,
+      4,
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A shadow root adopted into another window is mistaken for a document root",
+   "where": "packages/theme/src/themeSheet.ts:41 (styleRootOf)",
+   "severity": "low",
+   "scenario": "Move a host that already owns a shadow tree from an iframe into its parent document and reapply the theme to a shadow descendant, as applyTheme documents for moves. The shadow root keeps its original realm's prototype while ownerDocument becomes the parent document. The instanceof check fails and the new rule lands in the parent document, where it cannot match the shadow descendant.",
+   "fix": [
+    "packages/theme/src/themeSheet.ts"
+   ],
+   "size": "line",
+   "cause": "shadow-root detection assumes creation realm matches current owner document",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D40",
+    "sightings": [],
+    "from": {
+     "area": "theme.themes",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D16",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Theme warning deduplication grows for the lifetime of the page",
+   "where": "packages/theme/src/warnOnce.ts:3 (warnThemeOnce)",
+   "severity": "low",
+   "scenario": "In a development theme editor that reapplies edited tokens, repeatedly preview distinct invalid CSS values. applyTheme uses the full value in its warning key, and warnThemeOnce retains each distinct key after the preview changes or unmounts. The cache should have a bound or a lifecycle.",
+   "fix": [
+    "packages/theme/src/warnOnce.ts",
+    "packages/theme/src/apply/applyTheme.ts"
+   ],
+   "size": "design",
+   "cause": "unbounded global set keyed by edited text",
+   "confidence": "sure",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D43",
+    "sightings": [],
+    "from": {
+     "area": "theme.themes",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D19",
+     "sightings": [
+      4
+     ]
+    }
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D14",
+   "claim": "Runtime scrollbar color beats a consumer class on the themed scroller",
+   "where": "packages/theme/src/scrollbars.ts:12 (SCROLLBAR_COLOR_DECL)",
+   "severity": "medium",
+   "scenario": "Give an overflowing element a consumer class with scrollbar-color and applyTheme to that element. The runtime color declaration sits in the full theme-and-axis selector and beats the class. The emitted scrollbar rule yields to the same class.",
+   "fix": [
+    "packages/theme/src/applyTheme.ts",
+    "packages/theme/src/themeSheet.ts"
+   ],
+   "size": "function",
+   "cause": "runtime declaration shares token selector specificity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D45",
+    "sightings": [],
+    "from": {
+     "area": "theme.themes",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D21",
+     "sightings": [
+      6
+     ]
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Percentage mix tokens are typed `number` in some manifest entries and `dimension` in others",
+   "where": "packages/theme/src/generated/manifest.ts:72, :88 vs :128",
+   "severity": "low",
+   "scenario": "the manifest says it is meant for tooling that presents tokens (forge's CSS-vars panel, token browsers). A browser that picks an editor by type offers a number editor for \"14%\" and a length editor for \"40%\", although both are color-mix percentages. The source JSON (packages/theme/themes/weasel.json) should give them one type.",
+   "fix": [
+    "packages/theme/themes/weasel.json"
+   ],
+   "size": "line",
+   "cause": "inconsistent authored $type",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme.model",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D10",
+    "sightings": [],
+    "from": {
+     "area": "theme.dtcg",
+     "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+     "id": "D15",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "font-numeric's manifest description says Oswald Tabular carries only digits and U+2007, but faces.css also maps + and −",
+   "where": "packages/theme/src/generated/manifest.ts (--wzl-font-numeric) / packages/theme/src/faces.css:20",
+   "severity": "low",
+   "scenario": "`unicode-range: U+002B, U+0030-0039, U+2007, U+2212` also sends `+` and `−` to the tabular face. The token description in the manifest, tokens.css and themes.ts says \"carries only 0-9 and the figure space (U+2007); every other character falls through to the UI face\", which is wrong about the signs. Fix the source theme JSON and regenerate.",
+   "fix": [
+    "packages/theme/themes/weasel.json"
+   ],
+   "size": "line",
+   "cause": "description not updated when the range grew",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme.model",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "theme.dtcg",
+     "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+     "id": "D20",
+     "sightings": [
+      5,
+      6,
+      7,
+      8
+     ]
+    }
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The manifest groups the info tokens apart from the other status colors",
+   "where": "packages/theme/src/generated/manifest.ts:105 (`--wzl-info-base`, `--wzl-info`)",
+   "severity": "low",
+   "scenario": "`danger-base`, `warning-base`, `success-base`, `danger`, `warning` and `success` are grouped `status`, but `info-base` and `info` are grouped `info`. `GRADE_TOKENS` (appearance.ts) treats info as one of the four grades. A token browser grouping by `group` splits the status set.",
+   "fix": [
+    "packages/theme/scripts/build-tokens.ts",
+    "packages/theme/themes/weasel.json"
+   ],
+   "size": "line",
+   "cause": "the prefix-to-group mapping lacks `info`",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme.model",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "theme.dtcg",
+     "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+     "id": "D25",
+     "sightings": [
+      6,
+      7
+     ]
+    }
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The manifest gives the prop-row-h hook's default as 20px, but at the default density it is 24px",
+   "where": "packages/theme/src/generated/manifest.ts:250 (--wzl-prop-row-h entry)",
+   "severity": "low",
+   "scenario": "the description says \"it is the panel's own field height, so it follows density — 20px at the default one\". PropertyList.css:11 sets `--wzl-field-h: var(--wzl-prop-field-h, var(--wzl-control-h-sm))`, and `control-h-sm` is 24px at the default `comfortable` density (20px is `compact`'s). A docs page or token browser built from the manifest shows the wrong figure.",
+   "fix": [
+    "packages/theme/src/hooks/panels.ts"
+   ],
+   "size": "line",
+   "cause": "stale description",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "theme.model",
+    "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+    "id": "D18",
+    "sightings": [],
+    "from": {
+     "area": "theme.dtcg",
+     "commit": "568f19b0a5d77f44573db285ca105b338fe55d3f",
+     "id": "D29",
+     "sightings": [
+      9
+     ]
+    }
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Same-name themes whose axis names differ only by case overwrite each other's rules",
+   "where": "packages/theme/src/apply/themeSheet.ts:143 (holdRule)",
+   "severity": "medium",
+   "scenario": "Apply two themes named \"app\" to separate HTML divs, one declaring only a \"Mode\" axis and the other only \"mode\", both choosing \"dark\" and setting different accent colors. Each definition passes validation on its own. HTML matches both selectors on both elements, and the later rule supplies both accents. Each div should keep its own definition.",
+   "fix": [
+    "packages/theme/src/model/axes.ts",
+    "packages/theme/src/apply/themeSheet.ts"
+   ],
+   "size": "function",
+   "cause": "overlap keys preserve case in HTML attribute names",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Releasing a theme application after a sheet reset reinstalls the old rules",
+   "where": "packages/theme/src/apply/themeSheet.ts:173 (holdRule release)",
+   "severity": "low",
+   "scenario": "Apply two themes to separate elements, call the exported test reset with both elements still mounted, then run one element's cleanup. Cleanup writes the old sheet containing the other theme back into the root. The remaining element is themed again even though no fresh application occurred.",
+   "size": "function",
+   "cause": "release retains a writable sheet across reset",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "packages/theme/src/apply/themeSheet.ts"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "A child that sets only an axis loses the runtime custom theme's selected values",
+   "where": "packages/theme/src/apply/applyTheme.ts:143 (applyTheme)",
+   "severity": "medium",
+   "scenario": "With tokens.css loaded, use the README's runtime acme theme with a light-mode surface pin. Apply acme in dark mode to a section, then give an inner aside only data-wzl-mode=\"light\" as the README shows. The runtime rule matches only the section, so the aside misses acme's light surface and the built-in light-mode block can supply its own. The documented axis override should keep acme and switch its surface to the light pin.",
+   "fix": [
+    "packages/theme/src/apply/themeSheet.ts",
+    "packages/theme/README.md"
+   ],
+   "size": "design",
+   "cause": "runtime rule requires every selected attribute on one element",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Setting only the scrollbar width can reset inherited scrollbar colors",
+   "where": "packages/theme/src/apply/scrollbars.ts:23 (themedScrollbarRules)",
+   "severity": "medium",
+   "scenario": "Give a shadow host scrollbar-color: red blue and apply an extends:null theme that pins only scrollbar-width to a div inside the shadow. The div would inherit red blue, but the generated rule sets scrollbar-color to auto because there is no color token. Pinning width should leave the inherited colors in effect.",
+   "fix": [
+    "packages/theme/src/apply/applyTheme.ts",
+    "packages/theme/src/apply/themeSheet.ts",
+    "packages/theme/src/engine/emit/css.ts"
+   ],
+   "size": "design",
+   "cause": "a single flag enables both scrollbar declarations",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Swapping stores can ignore the new store's saved choice when it equals the old fallback",
+   "where": "packages/theme/src/apply/useColorMode.ts:79 (useColorModePreference)",
+   "severity": "medium",
+   "scenario": "Start with defaultPreference \"auto\" and a store with an empty slot that refuses writes. Choose \"dark\", then swap to a working store explicitly holding \"auto\" under the same key. The hook stays dark because it recorded the missing old value as \"auto\". The new store contains a different saved value from the old one and should restore Auto under the documented store-swap rule.",
+   "size": "function",
+   "cause": "lastRead conflates a missing value with a saved default",
+   "confidence": "sure",
+   "recurs": "D9",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A token value containing a valid CSS comment is dropped entirely by runtime application",
+   "where": "packages/theme/src/apply/applyTheme.ts:30 (declarable)",
+   "severity": "low",
+   "scenario": "Set the font-ui preference to Oswald, /* fallback */ sans-serif using the documented CSS-text preference. The runtime theme drops the font declaration even though the closed comment is valid between CSS tokens and does not end the declaration. The font stack should apply as authored.",
+   "size": "function",
+   "cause": "scanner rejects closed CSS comments",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Moving a themed shadow root to another window can leave old fallback declarations active",
+   "where": "packages/theme/src/apply/themeSheet.ts:89 (write)",
+   "severity": "low",
+   "scenario": "Theme a shadow root whose host belongs to a document from createHTMLDocument, then adopt the host into a normal window and reapply with different pins. The first application inserted a style element because the detached document has no defaultView. The next write adopts a constructible sheet but leaves the old style element inside the shadow. When the previous hold is released, its old declarations remain in that element, so a pin removed from the new definition still applies. Releasing the new theme also leaves the stale stylesheet in the shadow.",
+   "size": "function",
+   "cause": "switching stylesheet delivery leaves the fallback element behind",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Changing the default mode and the storage adapter together discards an explicit color-mode choice",
+   "where": "packages/theme/src/apply/useColorMode.ts:79 (useColorModePreference)",
+   "severity": "medium",
+   "scenario": "A component uses an inline storage adapter with an empty slot, starts with defaultPreference \"light\", and the user chooses \"dark\" while writes are blocked. When the app later changes its default to \"auto\", the inline adapter has a new identity. The hook treats the fallback \"auto\" as a different value read from storage and discards the user's still-live dark choice, even though neither adapter held anything and the key stayed the same.",
+   "size": "function",
+   "cause": "storage snapshots conflate missing values with the caller's default",
+   "confidence": "sure",
+   "recurs": "D11",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Runtime scrollbar width does not reach scrollers inside a nested shadow root",
+   "where": "packages/theme/src/apply/scrollbars.ts:23 (themedScrollbarRules)",
+   "severity": "low",
+   "scenario": "Apply a theme pinning scrollbar-width to \"none\" around a custom element whose shadow tree has an internal scroll pane. The custom property reaches the pane by inheritance, but the document's descendant selector cannot match it and scrollbar-width does not inherit. The same pane in light DOM hides its scrollbar while the shadow pane keeps its platform width.",
+   "fix": [
+    "packages/theme/src/apply/applyTheme.ts"
+   ],
+   "size": "design",
+   "cause": "descendant rules for a non-inherited property cannot cross shadow boundaries",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Reapplying a theme from within an attribute callback strands a stylesheet hold that is never released",
+   "where": "packages/theme/src/apply/applyTheme.ts:158 (applyTheme)",
+   "severity": "low",
+   "scenario": "A custom element observes data-wzl-theme. When it sees the external theme \"editor\", its attributeChangedCallback calls applyTheme on itself with a local theme named \"editor-local\". The inner call installs its hold before the outer call has registered a hold. The outer call then overwrites the inner hold and continues stamping its own axes. The inner release now does nothing, and releasing the outer application leaves the inner rule held indefinitely.",
+   "size": "function",
+   "cause": "hold ownership is published after synchronous DOM reactions",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Runtime application drops valid token values that contain data URLs",
+   "where": "packages/theme/src/apply/applyTheme.ts:31 (declarable)",
+   "severity": "medium",
+   "scenario": "Define a string token for a background image with an unquoted url(data:image/png;base64,...) value and apply the theme. CSS accepts the semicolon inside this URL token, but declarable flags it as a declaration terminator and omits the whole custom property, so the background is missing.",
+   "size": "function",
+   "cause": "declaration delimiters are checked inside CSS URL tokens",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   },
+   "fix": [
+    "packages/theme/src/apply/applyTheme.ts"
+   ]
+  },
+  {
+   "id": "D30",
+   "claim": "Scrollbar declarations omitted from a runtime theme rule can still change scrollbar styling",
+   "where": "packages/theme/src/apply/applyTheme.ts:89 (themeRule)",
+   "severity": "low",
+   "scenario": "In a shadow root, apply a standalone theme with a mistyped `scrollbar-width: 'thin;'` pin. The invalid declaration is dropped, but its name still triggers runtime scrollbar rules. If the shadow root's stylesheet sets `* { scrollbar-width: none; }`, the adopted zero-specificity rule comes later and changes the themed scrollbar to auto when no width token is inherited. Dropping the pin from the theme leaves the author's hidden scrollbars intact.",
+   "fix": [
+    "packages/theme/src/apply/applyTheme.ts"
+   ],
+   "size": "function",
+   "cause": "scrollbar rules are enabled from unresolved declaration eligibility",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A callback from the previous storage key can erase the current unremembered color-mode choice",
+   "where": "packages/theme/src/apply/useColorMode.ts:97 (useColorModePreference)",
+   "severity": "medium",
+   "scenario": "A consumer of the documented dynamic storageKey option starts an async settings action under key A and captures its setter. The UI switches to key B, where storage refuses writes, and the user picks light. The async completion calls A's setter and overwrites the state with key A. The next render reloads B from storage and loses light. Completion of A's action should leave B's in-memory selection intact.",
+   "fix": [
+    "packages/theme/src/apply/useColorMode.ts"
+   ],
+   "size": "function",
+   "cause": "a captured setter unconditionally replaces the current key's state",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Axis-only theme changes do not update inherited document typography",
+   "where": "packages/theme/src/fonts.css:16 (subtree font rule)",
+   "severity": "medium",
+   "scenario": "Compile an acme theme whose dark mode uses Oswald and whose light mode uses Inter for font-ui. With fonts.css imported, use the README's nested markup with a dark acme section and an aside that stamps only data-wzl-mode=\"light\". The aside's font-ui token becomes Inter, but its plain text still inherits the section's computed Oswald font-family. The same mismatch occurs for a mode-dependent font-weight-normal.",
+   "fix": [
+    "packages/theme/src/fonts.css",
+    "packages/theme/src/engine/emit/css.ts"
+   ],
+   "size": "design",
+   "cause": "font properties are only resolved at document and theme roots",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "An escaped Windows line break (backslash + CRLF) inside a quoted CSS token value makes runtime application drop the valid token",
+   "where": "packages/theme/src/apply/applyTheme.ts:24 (declarable)",
+   "severity": "low",
+   "scenario": "Import a theme whose string-valued content token has a CSS quoted string with a backslash followed by CRLF, the line continuation produced when a multiline CSS string is saved with Windows line endings. CSS normalizes CRLF to a single LF and consumes it as part of the escape. The validator skips only the CR, treats the LF as an unescaped newline, and drops the token.",
+   "size": "line",
+   "cause": "CSS validation scans unnormalized line endings",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 2600,
+ "parent": "theme",
+ "carried": {
+  "area": "theme",
+  "commit": "80f4557f72b3273f50c5bfcb26762714a6935674",
+  "occasions": [],
+  "after": 0
+ },
+ "reviewAt": "15536d5120d2a5cf4d086abc858224a5321aa96e",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "6865f7e18642146550a01723deef2cbcf72ad9b1",
+   "to": "a35a27fa0aedb0ef13d17860ba34a8a7ae9cc26c",
+   "kept": 0.997,
+   "lost": 1
+  }
+ ],
+ "lines": 584,
+ "spotFixes": [
+  {
+   "id": "D19",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "a35a27fa0aedb0ef13d17860ba34a8a7ae9cc26c",
+   "to": "15536d5120d2a5cf4d086abc858224a5321aa96e",
+   "changed": true
+  }
+ ]
+}

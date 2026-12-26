@@ -172,6 +172,78 @@
    "at": "2026-12-23T04:25:59.074Z",
    "matcher": "claude-opus-5-6",
    "findings": 3
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.6140006,
+   "minutes": 3.2663166666666665,
+   "at": "2026-12-26T03:15:47.734Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.5533082,
+   "minutes": 3.2171,
+   "at": "2026-12-26T03:19:15.057Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.4134076,
+   "minutes": 2.0909833333333334,
+   "at": "2026-12-26T03:21:41.858Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.6522427999999999,
+   "minutes": 3.045,
+   "at": "2026-12-26T03:24:49.307Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.6337031,
+   "minutes": 2.885266666666667,
+   "at": "2026-12-26T03:27:47.270Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.6514956000000001,
+   "minutes": 3.3756166666666667,
+   "at": "2026-12-26T03:31:27.099Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -1052,6 +1124,369 @@
      15
     ]
    }
+  },
+  {
+   "id": "D40",
+   "claim": "ID frames lose picks for destination-alpha composites on opaque canvases",
+   "where": "packages/renderer/src/WeaselRenderer.ts:316 (idFrame)",
+   "severity": "medium",
+   "scenario": "Supply a stencil-enabled WebGL2 context created with `alpha: false`, as the `GroupDrawCommand.composite` docs allow. Render a filled rectangle in a group with `pickId: 1` and `composite: 'source-in'` over the cleared canvas. The opaque canvas supplies destination alpha 1, so the rectangle appears. The ID frame starts its RGBA color target with alpha 0 and its ID composite uses that alpha, so picking inside the rectangle returns 0 instead of 1.",
+   "fix": [
+    "packages/renderer/src/draw/idRender.ts",
+    "packages/renderer/src/draw/idComposite.ts",
+    "packages/renderer/src/gpu/types.ts",
+    "packages/renderer/src/gpu/webgl/WebGLDevice.ts"
+   ],
+   "size": "design",
+   "cause": "the ID pass substitutes a transparent destination for an opaque canvas",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Async shader registration can resolve before a WebGPU replacement is rejected",
+   "where": "packages/renderer/src/WeaselRenderer.ts:153 (registerProgramAsync)",
+   "severity": "medium",
+   "scenario": "Draw with a registered WebGPU shader, then replace it with a valid WGSL module that returns `vec4u` at fragment location 0, incompatible with the renderer's `rgba8unorm` canvas attachment. Await `registerProgramAsync` to catch the compile failure. It resolves when the shader module's compilation info arrives, while the replacement's pipeline is still untested or awaiting validation. On a subsequent frame the trial rejects the replacement with `ShaderCompileError` and leaves the old shader drawing, after the caller's await has already succeeded.",
+   "fix": [
+    "packages/renderer/src/shaders/CustomPrograms.ts",
+    "packages/renderer/src/gpu/webgpu/wgpuProgram.ts",
+    "packages/renderer/src/gpu/webgpu/wgpuPipelines.ts",
+    "packages/renderer/src/gpu/webgpu/WgpuProgram.ts",
+    "docs/guide/content/reference/04-drawing/02-the-renderer.md"
+   ],
+   "size": "design",
+   "cause": "the registration promise waits for the shader module alone",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     16,
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "The clip nesting limit is documented for the whole tree",
+   "where": "packages/renderer/src/DrawCommand.ts:62 (GroupDrawCommand.clip)",
+   "severity": "low",
+   "scenario": "Nest seven clipped groups, make the seventh isolated, and place an eighth clipped group inside it. The API comment says this throws. The seventh group's clip consumes the last level on the parent target, then the isolated surface starts a fresh clip stack for the eighth group. The frame draws successfully. The documented limit should describe each render target's clip stack.",
+   "size": "line",
+   "cause": "the comment omits the clip stack reset at a surface boundary",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    18,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     18,
+     20,
+     21
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/DrawCommand.ts",
+    "docs/guide/content/reference/04-drawing/01-draw-commands.md"
+   ]
+  },
+  {
+   "id": "D43",
+   "claim": "The shader command's documented list of reserved uniform names omits a uniform the renderer owns",
+   "where": "packages/renderer/src/DrawCommand.ts:315 (ShaderDrawCommand.uniforms)",
+   "severity": "low",
+   "scenario": "A WGSL fragment reads kit.fragOrigin to measure renderer-relative pixel position. A caller following the command's list of reserved uniforms can put u_fragOriginTop in uniforms, which is the renderer's alias for that field. drawShader writes the correct origin via setFragmentOrigin and then overwrites it from the map, shifting the pattern on an offset tile. The command contract should identify this name as renderer-owned too.",
+   "fix": [
+    "packages/renderer/src/DrawCommand.ts",
+    "packages/renderer/src/shaders/registerProgram.ts"
+   ],
+   "size": "line",
+   "cause": "incomplete reserved uniform list",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Pixels from an unwrapped shader can claim an isolated group's pick ID",
+   "where": "packages/renderer/src/DrawCommand.ts:163 (GroupDrawCommand.pickId)",
+   "severity": "medium",
+   "scenario": "Draw a base group with pickId 1, then an isolated group with pickId 2 whose only child is an opaque full WGSL shader module. The module writes color and no ID. When the isolated surface composites, compositeIds fills in pickId 2 wherever the surface has visible color and no child wrote an ID. The command's promise that this shader leaves the ID beneath it predicts pickId 1. Document the isolated-surface fallback or make the fallback preserve the distinction between an unwrapped shader and an effect painting new pixels.",
+   "fix": [
+    "packages/renderer/src/DrawCommand.ts"
+   ],
+   "size": "line",
+   "cause": "shader picking documentation omits the composite fallback",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "WebGPU renders before programsReady reports completion, so its readiness answer does not match when drawing works",
+   "where": "packages/renderer/src/WeaselRenderer.ts:381 (programsReady)",
+   "severity": "low",
+   "scenario": "Register a WGSL program and call render immediately after programsReady returns false. WebGPUDevice.draw can submit a draw with a pipeline still awaiting the GPU's validation result. The public comment says the frame waits, so callers relying on render as a readiness barrier can get a frame with a rejected shader missing. Describe the readiness query and backend behavior separately.",
+   "fix": [
+    "packages/renderer/src/WeaselRenderer.ts"
+   ],
+   "size": "line",
+   "cause": "WebGL compilation wait described as backend-independent",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Disposing the renderer unconfigures a WebGPU canvas context that the caller supplied",
+   "where": "packages/renderer/src/WeaselRenderer.ts:196 (dispose)",
+   "severity": "low",
+   "scenario": "Pass an existing GPUCanvasContext in gpu.context, render, dispose, then use the caller-owned context's getCurrentTexture. WebGPUDevice.dispose calls CanvasTarget.release, which unconfigures the context, so the caller must configure it again. The disposal comment promises to leave the context alone and gives no indication that this WebGPU handoff requires reconfiguration.",
+   "fix": [
+    "packages/renderer/src/WeaselRenderer.ts"
+   ],
+   "size": "line",
+   "cause": "WebGL context lifetime described as backend-independent",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A tiled WebGPU render can overwrite pixels outside its tile",
+   "where": "packages/renderer/src/WeaselRenderer.ts:247 (render)",
+   "severity": "medium",
+   "scenario": "Two renderers draw adjacent tiles on one WebGPU canvas, or a caller draws a background into the canvas before invoking a tiled renderer with `clear: false`. Each renderer opens a private CanvasTarget through openWebGPU, and its pass loads that target's own pixels. On the first pass wgpuFrame.open clears the private attachment even with clear disabled. CanvasTarget.finish then copies the whole private frame to the presentation texture, so the second renderer erases the first tile or the caller's background instead of confining its update to its rect.",
+   "fix": [
+    "packages/renderer/src/WeaselRenderer.ts",
+    "packages/renderer/src/gpu/webgpu/wgpuTargets.ts",
+    "packages/renderer/src/rendererTypes.ts"
+   ],
+   "size": "design",
+   "cause": "private canvas backing stores are presented with a full-surface copy",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A vertex-colored path accepts fill paint parameters that the renderer silently discards",
+   "where": "packages/renderer/src/DrawCommand.ts:34 (PathDrawCommand)",
+   "severity": "low",
+   "scenario": "Give a rectangle four anchor colors and a linear-gradient fill with stops and an angle. The command type accepts the whole gradient, but changing the stops or angle has no effect. Only opacity reaches the draw. The vertex-color variant should express an opacity and optional solid multiplier without accepting gradient or pattern parameters that cannot affect its output.",
+   "fix": [
+    "packages/renderer/src/draw/pathPaint.ts",
+    "packages/renderer/src/draw/vertexColors.ts"
+   ],
+   "size": "design",
+   "cause": "vertex-color fill reuses the full paint union",
+   "confidence": "sure",
+   "recurs": "D19",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "The render documentation omits a visible use of the view matrix",
+   "where": "packages/renderer/src/WeaselRenderer.ts:225 (render)",
+   "severity": "low",
+   "scenario": "Retain a layer with a world-unit gradient, omit `viewMatrix` as suggested for a caller whose commands already carry transforms, then pan by an integer device pixel. The world gradient falls back to screen units and stays fixed relative to the surface. The renderer uses the presence of the view matrix to decide whether its retained pixels can move with the group, in addition to using the matrix to sample the gradient. The documented contract should cover both uses.",
+   "size": "line",
+   "cause": "view-matrix documentation predates retained pan reuse",
+   "confidence": "sure",
+   "recurs": "D11",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A group's color matrix field rejects the renderer's own exported color-matrix type",
+   "where": "packages/renderer/src/DrawCommand.ts:58 (GroupDrawCommand)",
+   "severity": "low",
+   "scenario": "Take `IDENTITY_COLOR_MATRIX.slice()`, edit its red bias, and pass the result as `colorMatrix` on a group. This is the Float32Array the renderer documents and that its color-matrix helpers produce. The render stack accepts it directly at runtime, but the public group command requires a number array, so the caller has to copy or cast it.",
+   "fix": [
+    "docs/guide/content/reference/04-drawing/01-draw-commands.md"
+   ],
+   "size": "line",
+   "cause": "command type omits the typed-array representation",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Frame statistics count shader draws that the backend skipped",
+   "where": "packages/renderer/src/WeaselRenderer.ts:264 (render)",
+   "severity": "low",
+   "scenario": "Render one custom WGSL shader whose module compilation failed, after the failure has been reported. `lastFrameStats().drawCalls` and its span count one draw even though WebGPU returns on the refused program before encoding any draw. The public statistic describes draws issued, so that frame and span should count zero.",
+   "fix": [
+    "packages/renderer/src/draw/drawTriangles.ts",
+    "packages/renderer/src/gpu/types.ts",
+    "packages/renderer/src/gpu/webgpu/WebGPUDevice.ts",
+    "packages/renderer/src/gpu/webgl/WebGLDevice.ts"
+   ],
+   "size": "design",
+   "cause": "the counter increments after a draw request regardless of backend outcome",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A pick can use a shader replacement before the canvas draws it",
+   "where": "packages/renderer/src/WeaselRenderer.ts:311 (idFrame)",
+   "severity": "medium",
+   "scenario": "Draw a pickable custom shader that covers the whole quad, then use module-level `registerProgram(..., { replace: true })` to install a shader that discards its left half. Call the canvas's synchronous pick on the left before repainting. `useIdReaders` supplies the previous frame's command list, but `idFrame` refreshes the program registry and the pick returns 0 over the still-visible old quad. The canvas API promises the id from the last painted frame.",
+   "fix": [
+    "packages/core/src/canvas/useIdReaders.ts",
+    "packages/core/src/canvas/canvasRenderer.ts",
+    "packages/renderer/src/shaders/CustomPrograms.ts"
+   ],
+   "size": "design",
+   "cause": "the last frame records shader handles while the ID pass resolves them against the current registry",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A GLSL shader with a macro-named output can silently disappear from picks",
+   "where": "packages/renderer/src/DrawCommand.ts:163 (GroupDrawCommand.pickId)",
+   "severity": "low",
+   "scenario": "Register GLSL using `#define COLOR_TYPE vec4` and `out COLOR_TYPE outputColor;`, with one ordinary `main()` that writes opaque red. It has a single vec4 output and draws normally, but the ID wrapper requires a literal `vec4` token, so an enclosing pickId never claims the quad. Support this output declaration or document the wrapping restriction on pickable shaders.",
+   "fix": [
+    "packages/renderer/src/shaders/idOutput.ts"
+   ],
+   "size": "function",
+   "cause": "the public contract describes GLSL output types while the wrapper matches unexpanded tokens",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Lost devices leave baked tiles counted as live",
+   "where": "packages/renderer/src/WeaselRenderer.ts:123 (constructor)",
+   "severity": "medium",
+   "scenario": "Bake a tile, record `tiles.generation`, and lose the device while keeping the renderer mounted. `tiles.bake` now returns null, but `tiles.count` and `tiles.bytes` still account for the old handles and `tiles.generation` stays the same. The WebGL loss callback only updates ContextResources and leaves the tile pool until restoration. WebGPU has no restoration callback, so the stale bookkeeping persists until disposal. RendererTiles documents a generation change on loss so tile holders can invalidate their handles.",
+   "fix": [
+    "packages/renderer/src/retain/TileTextures.ts",
+    "packages/renderer/src/gpu/webgpu/deviceLoss.ts"
+   ],
+   "size": "function",
+   "cause": "tile invalidation is tied to restoration",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -1074,7 +1509,7 @@
   "lines": 5384
  },
  "firstArea": "renderer.part1_1",
- "reviewAt": "12c1239eff7889260708958c88e96e1a0c315d55",
+ "reviewAt": "c2ebd82c2015dd7a2c83125e1e97e5ac4de60656",
  "fixMoves": [
   {
    "run": 710,
@@ -1088,6 +1523,13 @@
    "after": 6,
    "from": "1428c328eb0ee00e96adfc3c6c489378cf1d2a4b",
    "to": "fd0abf01196c098522594b013d2e902f6ca5ad0a",
+   "changed": true
+  },
+  {
+   "run": 1124,
+   "after": 15,
+   "from": "12c1239eff7889260708958c88e96e1a0c315d55",
+   "to": "5bd28fcdbd23b661a96ea73ba16a0cdbb05809ae",
    "changed": true
   }
  ],
@@ -1109,6 +1551,12 @@
    "from": "ee7ad59ecdbb951980d52f0a0bdf966332210bad",
    "to": "12c1239eff7889260708958c88e96e1a0c315d55",
    "kept": 0.988
+  },
+  {
+   "after": 15,
+   "from": "5bd28fcdbd23b661a96ea73ba16a0cdbb05809ae",
+   "to": "c2ebd82c2015dd7a2c83125e1e97e5ac4de60656",
+   "kept": 0.986
   }
  ],
  "lines": 921,

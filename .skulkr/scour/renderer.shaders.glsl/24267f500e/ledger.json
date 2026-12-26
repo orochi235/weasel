@@ -10,6 +10,7 @@
   "packages/renderer/src/shaders/hullCoverage.ts",
   "packages/renderer/src/shaders/idOutput.ts",
   "packages/renderer/src/shaders/kitColor.ts",
+  "packages/renderer/src/shaders/kitUniforms.ts",
   "packages/renderer/src/shaders/pathFill.ts",
   "packages/renderer/src/shaders/patternFill.ts",
   "packages/renderer/src/shaders/registerProgram.ts",
@@ -158,6 +159,66 @@
    "at": "2026-12-22T17:02:28.610Z",
    "matcher": "claude-opus-5-6",
    "findings": 7
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.43376990000000004,
+   "minutes": 2.57575,
+   "at": "2026-12-26T03:03:24.726Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.45397129999999997,
+   "minutes": 2.6536666666666666,
+   "at": "2026-12-26T03:06:08.416Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.5738734000000001,
+   "minutes": 3.6687333333333334,
+   "at": "2026-12-26T03:10:06.282Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.4335535,
+   "minutes": 2.225016666666667,
+   "at": "2026-12-26T03:12:30.028Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.4012062,
+   "minutes": 2.2029,
+   "at": "2026-12-26T03:14:51.837Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
   }
  ],
  "defects": [
@@ -685,6 +746,275 @@
      13
     ]
    }
+  },
+  {
+   "id": "D24",
+   "claim": "Function-like macros can hide raw framebuffer coordinates from retained-layer detection",
+   "where": "packages/renderer/src/shaders/glslSource.ts:205 (expandedGlsl)",
+   "severity": "medium",
+   "scenario": "Register a fragment shader with `#define PIXEL gl_FragCoord` and `#define X(p) ((p).x)`, and color it using `X(PIXEL)`. The macro body and the argument tokens contain no literal position name, so the scanner copies `X(PIXEL)` verbatim. The retained-layer check sees no position read and allows the layer into an offscreen surface. The driver expands the call to a raw framebuffer x read, so the color changes when the surface has a different origin. The layer should draw straight through.",
+   "fix": [
+    "packages/renderer/src/paintedBounds.ts"
+   ],
+   "size": "function",
+   "cause": "function-like macro checks skip expansion of arguments and replacement tokens",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A scoped output-name macro makes a valid fragment shader fail to compile after wrapping",
+   "where": "packages/renderer/src/shaders/idOutput.ts:70 (colorOutput)",
+   "severity": "medium",
+   "scenario": "Register a GLSL shader with `#define COLOR fragColor`, followed by `out vec4 COLOR;` and a `main` that assigns to `COLOR`, then clean up with `#undef COLOR` at the end of the source. The driver declares and writes `fragColor`, but the parser records `COLOR`. The kit color and ID wrappers append references to `COLOR.a` after the undef, making the ordinary draw fail to compile. The wrappers should refer to the declared output.",
+   "fix": [
+    "packages/renderer/src/shaders/glslSource.ts",
+    "packages/renderer/src/shaders/kitColor.ts"
+   ],
+   "size": "function",
+   "cause": "output name copied from unexpanded source into a different macro scope",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Macro-generated fragment declarations are not recognized, silently dropping group color and picking",
+   "where": "packages/renderer/src/shaders/idOutput.ts:54 (entryPoints), packages/renderer/src/shaders/idOutput.ts:65 (colorOutput)",
+   "severity": "medium",
+   "scenario": "Register a GLSL fragment with `#define ENTRY main`, `#define OUTPUT out`, `OUTPUT vec4 fragColor;`, and `void ENTRY() { fragColor = vec4(1.0); }`. The driver sees the documented single main and single vec4 output. The wrapper sees neither, so under a group with alpha 0.5 and a pick ID the fragment stays opaque and leaves the underlying ID in place. A literal declaration with the same preprocessed GLSL applies the group fade and claims the ID.",
+   "fix": [
+    "packages/renderer/src/shaders/glslSource.ts",
+    "packages/renderer/src/shaders/idOutput.ts"
+   ],
+   "size": "design",
+   "cause": "declaration detection examines active tokens before macro expansion",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "An irrelevant extension macro can disable both fragment wrappers",
+   "where": "packages/renderer/src/shaders/glslSource.ts:102 (glslInteger)",
+   "severity": "low",
+   "scenario": "A registered shader puts its one output and main under `#if 1 || defined(GL_EXT_clip_cull_distance)`, as when keeping a feature-enabled override beside an extension gate. The condition is true on every device. The evaluator propagates the unknown extension value through the OR and returns null, so the shader still renders but loses its group opacity and does not write its pick ID.",
+   "fix": [
+    "packages/renderer/src/shaders/idOutput.ts"
+   ],
+   "size": "function",
+   "cause": "unknown operands propagate through already determined logical expressions",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Unwrapped custom shaders can have their own user uniforms overwritten by group setup",
+   "where": "packages/renderer/src/shaders/kitColor.ts:55 (setKitColor), packages/renderer/src/shaders/kitUniforms.ts:7 (kitUniform)",
+   "severity": "low",
+   "scenario": "Draw a registered WebGL fragment with two explicit output locations and a user float uniform named `weasel_fade` that controls its red channel. Omit the uniform on the draw, so it should read zero. The fragment is ineligible for wrapping, but group setup falls back to the bare name and writes 0.5 into the user uniform under a 50%-alpha group. A user float named `weasel_colorDelta` in the same shader instead receives an invalid matrix upload.",
+   "fix": [
+    "packages/renderer/src/gpu/webgl/GlProgram.ts",
+    "packages/renderer/src/shaders/kitColor.ts",
+    "packages/renderer/src/shaders/kitUniforms.ts"
+   ],
+   "size": "design",
+   "cause": "lookup equates a missing injected binding with an intentional bare-name binding",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    18
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     18
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Conic gradient sampling is undefined on the vertical line through its center",
+   "where": "packages/renderer/src/shaders/gradFill.ts:58 (GRAD_PAINT_GLSL shadePaint)",
+   "severity": "low",
+   "scenario": "Fill atlas text with a conic gradient centered on a device-pixel column passing through a glyph. Fragments on that column reach the two-argument GLSL `atan` with x equal to zero. GLSL ES leaves those results undefined, including at noncentral pixels where the angle should be exactly +π/2 or −π/2 before the gradient rotation. The whole sampled column can therefore depend on the driver.",
+   "fix": [
+    "packages/renderer/src/shaders/batchFill.ts"
+   ],
+   "size": "function",
+   "cause": "undefined axis input to the GLSL arctangent",
+   "confidence": "likely",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "An unsigned preprocessor condition is evaluated wrongly, so the wrapper can rename the inactive entry point",
+   "where": "packages/renderer/src/shaders/glslSource.ts:91 (glslInteger)",
+   "severity": "medium",
+   "scenario": "A GLSL ES 3 shader selects between two implementations of its `main` with `#if (~0u >> 31) == 1u`. The driver takes the first branch. The scanner drops the unsigned suffix and uses JavaScript's signed complement and right shift, yielding -1 and selecting the second branch. The wrapper adds another `main` alongside the driver's still-active one and calls a renamed function confined to the inactive branch, breaking compilation of the original valid shader.",
+   "size": "function",
+   "cause": "lost unsigned integer semantics in conditional evaluation",
+   "confidence": "likely",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "The documented whole-module WGSL vertex override makes the program fail to draw",
+   "where": "packages/renderer/src/shaders/registerProgram.ts:71 (ProgramSource)",
+   "severity": "low",
+   "scenario": "A consumer following the `ProgramSource` comment places a complete WGSL module in `frag` and leaves an existing `vert` setting on the source, relying on the claim that it is ignored. The type accepts both fields, but `wholeWgslModule` explicitly throws for that combination and no program is installed.",
+   "size": "line",
+   "cause": "public source documentation disagrees with validation",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "The registration docs promise an immediate exception for a backend mismatch that only comes up during lazy drawing",
+   "where": "packages/renderer/src/shaders/registerProgram.ts:176 (registerProgram)",
+   "severity": "low",
+   "scenario": "A consumer registers a GLSL-only shader, then first uses its handle in a draw command on WebGPU. The closing documentation says a missing source for the active backend throws immediately, so the caller can expect to catch the mismatch around drawing. The lazy compile path catches the missing-language error, logs it and skips the command. Only explicit renderer registration throws for that mismatch.",
+   "size": "line",
+   "cause": "eager registration failure contract stated without its scope",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Instanced glyph coverage uses the horizontal device scale for both axes, so coverage is wrong when the vertical scale differs",
+   "where": "packages/renderer/src/shaders/glyphLayer.ts:99 (glyphLayerVertSrc)",
+   "severity": "low",
+   "scenario": "Draw small instanced text through a two-device-pixel-high viewport of height 2.49 CSS px at DPR 1, with an integer CSS width. The projection and fragment derivatives use a vertical scale of 2/2.49, but the vertex area test and margin use 1 for both axes. An upright glyph whose equally weighted horizontal and vertical field rates would both be 0.179 at scale 1 reaches about 0.201 in the fragment. The layer can pick the point shader, or skip growing that glyph when another glyph selects the area shader, even though the fragment needs area coverage. The probe and quad growth should use the viewport's two actual scales.",
+   "fix": [
+    "packages/renderer/src/draw/textLayer.ts",
+    "packages/renderer/src/gpu/webgpu/wgsl/glyphLayer.ts"
+   ],
+   "size": "function",
+   "cause": "one device scale used for independently rounded viewport axes",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Function-like macros in GLSL preprocessor conditionals are not evaluated, which disables shader wrapping",
+   "where": "packages/renderer/src/shaders/glslSource.ts:68 (expand)",
+   "severity": "medium",
+   "scenario": "Register a GLSL fragment with one ordinary color output and `#define ENABLED(x) ((x) != 0)`, then select a color with `#if ENABLED(1)` inside `main`. The driver can compile it, but the scanner substitutes an unknown token for the call and abandons the scan. Both kit color and ID wrappers are skipped, so the shader ignores its group's color/opacity on the direct draw path and supplies no picking ID.",
+   "size": "design",
+   "cause": "The conditional evaluator cannot expand function-like macros.",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -708,7 +1038,7 @@
  },
  "lines": 914,
  "firstArea": "renderer.shaders_2",
- "reviewAt": "a23eac7745b9839f2cef1e397b58c43074594553",
+ "reviewAt": "15536d5120d2a5cf4d086abc858224a5321aa96e",
  "fixMoves": [
   {
    "run": 716,
@@ -725,6 +1055,42 @@
    "to": "a23eac7745b9839f2cef1e397b58c43074594553",
    "kept": 0.969,
    "gained": 1
+  },
+  {
+   "after": 13,
+   "from": "987b2ac753487afef2da4160dde96f2abb05c3b8",
+   "to": "b29dd6e748351ba8dbbe419b7d3bd3ddd952c42b",
+   "kept": 0.959,
+   "gained": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D11",
+   "run": null,
+   "verdict": "fixed",
+   "after": 13,
+   "from": "a23eac7745b9839f2cef1e397b58c43074594553",
+   "to": "987b2ac753487afef2da4160dde96f2abb05c3b8",
+   "changed": true
+  },
+  {
+   "id": "D24",
+   "run": null,
+   "verdict": "fixed",
+   "after": 18,
+   "from": "b29dd6e748351ba8dbbe419b7d3bd3ddd952c42b",
+   "to": "15536d5120d2a5cf4d086abc858224a5321aa96e",
+   "changed": true
+  },
+  {
+   "id": "D25",
+   "run": null,
+   "verdict": "fixed",
+   "after": 18,
+   "from": "15536d5120d2a5cf4d086abc858224a5321aa96e",
+   "to": "15536d5120d2a5cf4d086abc858224a5321aa96e",
+   "changed": false
   }
  ]
 }
