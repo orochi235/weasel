@@ -14,8 +14,8 @@ export interface SoundCache {
   /** Let go of a handle's buffer. A voice already playing it plays on; one that
    *  comes due later drops as `unready`, and a later `load` of its url fetches it again. */
   free(handle: SoundHandle): void;
-  /** `free` every handle. A `load` or `decode` still pending rejects rather
-   *  than store its buffer after the clear. */
+  /** `free` every handle. A `load` or `decode` still pending rejects at once rather than store its buffer after
+   *  the clear, and a pending fetch is aborted through the `signal` it was given. */
   clear(): void;
 }
 
@@ -36,9 +36,26 @@ export function createSoundCache(
   const inflight = new Map<string, Promise<SoundHandle>>();
   // Bumped by `clear`, so a decode that started before it stores nothing.
   let epoch = 0;
+  // Aborted and replaced by `clear`: its signal goes to each fetch, and every pending load or decode races it.
+  let controller = new AbortController();
+
+  const cleared = (what: string): Error => new Error(`@weasel-js/audio: the cache was cleared while ${what} loaded`);
+
+  /** `work`, unless `signal` aborts first, which rejects at once. `decodeAudioData` cannot be canceled, and a
+   *  `fetchFn` may ignore its signal, so whatever `work` settles to after that is dropped, a rejection included. */
+  const unlessCleared = <T>(work: Promise<T>, signal: AbortSignal, what: string): Promise<T> =>
+    new Promise<T>((resolve, reject) => {
+      const onAbort = (): void => reject(cleared(what));
+      if (signal.aborted) onAbort();
+      else signal.addEventListener('abort', onAbort, { once: true });
+      work.then(
+        (value) => { signal.removeEventListener('abort', onAbort); resolve(value); },
+        (err: unknown) => { signal.removeEventListener('abort', onAbort); reject(err); },
+      );
+    });
 
   const store = (buffer: AudioBuffer, since: number, what: string): SoundHandle => {
-    if (since !== epoch) throw new Error(`@weasel-js/audio: the cache was cleared while ${what} loaded`);
+    if (since !== epoch) throw cleared(what);
     const id = `snd_${++counter}`;
     buffers.set(id, buffer);
     return { id };
@@ -52,11 +69,16 @@ export function createSoundCache(
       if (pending) return pending;
 
       const since = epoch;
+      const { signal } = controller;
       const task = (async () => {
-        const res = await fetchFn(url);
-        if (!res.ok) throw new Error(`@weasel-js/audio: failed to load ${url} (${res.status})`);
-        const bytes = await res.arrayBuffer();
-        const buffer = await ctx.decodeAudioData(bytes);
+        const buffer = await unlessCleared((async () => {
+          const res = await fetchFn(url, { signal });
+          if (!res.ok) throw new Error(`@weasel-js/audio: failed to load ${url} (${res.status})`);
+          const bytes = await res.arrayBuffer();
+          // A `fetchFn` that ignored the abort: decode nothing for a cache that has let go of it.
+          if (signal.aborted) throw cleared(url);
+          return ctx.decodeAudioData(bytes);
+        })(), signal, url);
         const handle = store(buffer, since, url);
         byUrl.set(url, handle);
         urlById.set(handle.id, url);
@@ -80,7 +102,7 @@ export function createSoundCache(
     },
     async decode(bytes) {
       const since = epoch;
-      return store(await ctx.decodeAudioData(bytes), since, 'a decode');
+      return store(await unlessCleared(ctx.decodeAudioData(bytes), controller.signal, 'a decode'), since, 'a decode');
     },
     register: (buffer) => store(buffer, epoch, 'a buffer'),
     buffer: (handle) => buffers.get(handle.id) ?? null,
@@ -93,6 +115,8 @@ export function createSoundCache(
     },
     clear() {
       epoch++;
+      controller.abort();
+      controller = new AbortController();
       inflight.clear();
       buffers.clear();
       byUrl.clear();
