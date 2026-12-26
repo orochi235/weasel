@@ -121,6 +121,9 @@ export interface AddSvgDraftsOptions<TLayer extends string> {
  * scene registers, each root placed on its page as `addOnPages` places it, and lock each node the document
  * wrote locked, once everything under it is in. The drafts' ids are the nodes' ids, so mint them with
  * `scene.mintId()`. Call inside the caller's batch. Returns the ids added, in order.
+ *
+ * Drafts made without `pageGroups` carry no page's clip, so they want `pages: true` and a scene with those pages;
+ * for any other scene draft with `pageGroups: true`, which keeps what each page cuts off cut.
  */
 export function addSvgDrafts<TData, TLayer extends string>(
   scene: Scene<TData | SvgKitLeafData, TLayer, SvgDraftPose>,

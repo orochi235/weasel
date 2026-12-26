@@ -26,6 +26,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   from under it was the alternative (`svg.unpack~b2` D41).
 - 2026-12-26 (the ruling's direction, scour fix 2060): a clipping group whose clip is not the box its file states takes its box from the clip and keeps
   the stated turn, and one that also paints its box opens as a box beside a clipped group (`svg.unpack~b2` D35).
+- 2026-12-26 (the ruling's direction, scour fix 2060): a page of a dropped file arrives as a group clipped to the page, through `svgNodesToKitDrafts`' new
+  `pageGroups`; loose content running past the page was the alternative. WeaselDraw's Import SVG does the same
+  (the fixer's call) (`svg.unpack~b2` D28).
 
 ## Audit scour fix 1991 (2026-12-26): Stoat steps 20 and 23
 

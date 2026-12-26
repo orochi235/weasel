@@ -81,7 +81,7 @@ function wrapRoots(drafts: readonly SvgSceneDraft[], pose: RectPose, mintId: () 
  * or paints in nothing that shows does not, unless that is everything. A length in screen pixels
  * is counted at the size it has once placed. A multi-root file is wrapped in one container so it arrives as a
  * single selectable unit. Content the file hides arrives hidden
- * (`SceneNode.hidden`) rather than being left out, and a node it wrote locked
+ * (`SceneNode.hidden`) rather than being left out, a page of a weasel document arrives as a group clipped to it, and a node it wrote locked
  * arrives locked. A file that fails to parse, parses to nothing, or cannot be
  * inserted is skipped with a `console.warn` saying which.
  */
@@ -98,7 +98,7 @@ export async function unpackSvgFiles(files: File[], ctx: IngestCtx): Promise<voi
       }
       for (const w of parsed.warnings) dwarn('ingest', `svg "${file.name}":`, w);
       const pathEffects = registeredPathEffects(ctx.scene.registry);
-      const { drafts: kept, live } = settleDrafts(svgNodesToKitDrafts(parsed, () => ctx.scene.mintId()), pathEffects);
+      const { drafts: kept, live } = settleDrafts(svgNodesToKitDrafts(parsed, () => ctx.scene.mintId(), { pageGroups: true }), pathEffects);
       if (kept.length === 0) {
         console.warn(`weasel ingest: svg "${file.name}" parsed to no drawable nodes`);
         continue;

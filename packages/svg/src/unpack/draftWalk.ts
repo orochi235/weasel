@@ -118,13 +118,15 @@ function visitGroup<TData>(
   return boxPose && !n.clip ? unionAabb([boxPose, acc]) : draft.pose;
 }
 
-/** A page's group: no draft of its own, and each draft put directly under it is on that page. */
+/** A page's group: no draft of its own, unless `pageGroups` asks for one, and each draft put directly in its place is on that page. */
 function visitPage<TData>(w: DraftWalk<TData>, n: SvgGroupNode, page: string, parentId: string | null, k: number, from: Takes): SvgDraftPose | null {
   const at = w.drafts.length;
   const drawn = n.children.filter((c) => !isBackgroundNode(c));
-  const pose = unionAabb(drawn.map((c) => visitNode(w, c, parentId, k, takesThrough(n, from, k))));
+  const pose = w.options.pageGroups
+    ? visitGroup(w, { ...n, children: drawn }, null, parentId, k, takesNow(w, n, from, k))
+    : unionAabb(drawn.map((c) => visitNode(w, c, parentId, k, takesThrough(n, from, k))));
   for (const d of w.drafts.slice(at)) if (d.parentId === parentId) d.page = page;
-  if (n.hidden) hideUnder(w, at, parentId);
+  if (n.hidden && !w.options.pageGroups) hideUnder(w, at, parentId);
   return pose;
 }
 

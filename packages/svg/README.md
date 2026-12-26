@@ -158,7 +158,8 @@ into data of your own shape, from the source node's metadata too. `options.mark`
 says which `<g>`s are marks with children; by default, those marked `wzs:role="mark"`.
 What the scene namespace carries is read into the drafts. `addSvgDrafts(scene, drafts, { layer, pages })`
 adds them: each root on the page it was saved on with `pages`, locks restored, and a path effect live again
-over its sources where the file holds them, else as the paths it shows.
+over its sources where the file holds them, else as the paths it shows. For a scene without the file's pages,
+draft with `pageGroups: true`, which makes each page a group clipped to it.
 
 `svgNodesFromKit(scene)` goes the other way: containers become groups, and
 each leaf is written the way its painter draws it, with the pose baked into

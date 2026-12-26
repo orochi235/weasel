@@ -101,6 +101,10 @@ export interface SvgNodesToKitDraftsOptions<TData> {
    *  shows; one holding a single element is a childless mark. Default:
    *  a `<g>` marked `wzs:role="mark"`. */
   mark?(source: SvgGroupNode): boolean;
+  /** Draft a page's `<g>` as a group clipped to the page, for a scene that does
+   *  not have the document's pages. By default it is no draft, since the
+   *  page node it reopens onto clips what is on it. */
+  pageGroups?: boolean;
 }
 
 /**
@@ -130,8 +134,8 @@ export interface SvgNodesToKitDraftsOptions<TData> {
  * (`label`) land in its data, before `options.leaf` sees it; a group's name lands
  * in its data, and its lock and live path effect on the draft, the effect's
  * sources linked to the drafts of the leaves the file names. A page's group is
- * no draft: each draft directly under it names the page as `page`, and a page's
- * background is left out. A group for an effect is kept with nothing under it.
+ * no draft, unless `options.pageGroups` asks for one: each draft put in its place
+ * names the page as `page`, and a page's background is left out. A group for an effect is kept with nothing under it.
  */
 export function svgNodesToKitDrafts<TData = Record<string, unknown>>(
   input: ParseResult | readonly SvgNode[],

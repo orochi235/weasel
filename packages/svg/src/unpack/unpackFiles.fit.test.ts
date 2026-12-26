@@ -114,6 +114,13 @@ describe('fitting a dropped SVG', () => {
     expect(at('seen')).toMatchObject(CENTERED);
   });
 
+  it('leaves out what the page it was saved on cuts off, which arrives cut off', async () => {
+    const { scene, at } = await drop(`<clipPath id="p"><rect width="100" height="100"/></clipPath><g wzs:role="page" wzs:page-id="p1" clip-path="url(#p)">`
+      + `${SQUARE}<rect x="50" width="5000" height="10"/></g>`);
+    expect(at('seen')).toMatchObject(CENTERED);
+    expect(scene.get(scene.roots[0]!)).toMatchObject({ kind: 'group', clip: 'outline', pose: CENTERED });
+  });
+
   it('counts a copy a clipped mark draws outside its clip', async () => {
     const { at } = await drop('<clipPath id="c"><rect width="100" height="100"/></clipPath>'
       + `<g wzs:role="mark">${SQUARE}<g clip-path="url(#c)"><rect width="10" height="10"/></g><g><rect x="300" width="100" height="100"/></g></g>`);
