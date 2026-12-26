@@ -140,7 +140,9 @@ function hoverClause(parsed: ParsedRoute, target: string): string {
   const on = `moves the pointer${target}${moveHeldClause(parsed.held)}`;
   if (parsed.arg !== '*') return on;
   if (parsed.target === undefined || parsed.target === '*') return `${on}, or ${leftClause(parsed.target)}`;
-  return `moves the pointer onto or off ${targetNoun(parsed.target)}${leaveHeldClause(parsed.held, parsed.target)}`;
+  // A move anywhere on the target takes the move arm, not only one crossing onto it.
+  if (parsed.held === 'optional') return `moves the pointer on or off ${targetNoun(parsed.target)}${moveHeldClause(parsed.held)}`;
+  return `${on}, or off it${leaveHeldClause(parsed.held, parsed.target)}`;
 }
 
 function phaseAtomParts({ channel, phase }: PhaseAtom): RouteDescriptionPart[] {

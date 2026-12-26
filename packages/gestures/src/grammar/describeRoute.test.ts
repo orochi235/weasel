@@ -155,8 +155,14 @@ describe('describeRoute — hover', () => {
     // The wildcard names both motions, unlike the bare hover, whose omitted arg is a move.
     expect(d('hover(*)')).toBe('Fires when the user moves the pointer anywhere with no button held, or off the surface.');
     expect(d('hover(*) +held')).toBe('Fires when the user moves the pointer anywhere with a button held, or off the surface.');
-    expect(d('hover(*) => kind:rect')).toBe('Fires when the user moves the pointer onto or off a rect, with no button held unless it leaves the view.');
-    expect(d('hover(*) => kind:rect ?held')).toBe('Fires when the user moves the pointer onto or off a rect whether or not a button is held.');
+    // A move within the target is the wildcard's move arm, so the text names moving on it, not only onto it.
+    expect(d('hover(*) => kind:rect')).toBe(
+      'Fires when the user moves the pointer on a rect with no button held, or off it, with no button held unless it leaves the view.',
+    );
+    expect(d('hover(*) => kind:rect +held')).toBe(
+      'Fires when the user moves the pointer on a rect with a button held, or off it, with a button held unless it leaves the view.',
+    );
+    expect(d('hover(*) => kind:rect ?held')).toBe('Fires when the user moves the pointer on or off a rect whether or not a button is held.');
     expect(d('hover(*)')).not.toBe(d('hover'));
   });
 });
