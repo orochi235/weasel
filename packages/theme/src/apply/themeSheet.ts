@@ -32,11 +32,20 @@ interface Rule {
   variants: Variant[];
 }
 
+/** How a root is given its css: an adopted constructed sheet, or a `<style>` element. A root holds one at a time. */
+interface Delivery {
+  readonly adopted: boolean;
+  write(css: string): void;
+  /** Takes it out of the root. */
+  remove(): void;
+  /** Whether the root still holds it: one adopted into another document drops its adopted sheets. */
+  inPlace(): boolean;
+}
+
 interface RootSheet {
   /** `selector` → the definitions held under it. */
   rules: Map<string, Rule>;
-  sheet: CSSStyleSheet | null;
-  styleEl: HTMLStyleElement | null;
+  delivery: Delivery | null;
 }
 
 let sheets = new WeakMap<StyleRoot, RootSheet>();
@@ -50,8 +59,7 @@ export function __resetThemeSheet(): void {
     const root = ref.deref();
     const held = root && sheets.get(root);
     if (!root || !held) continue;
-    if (held.sheet) root.adoptedStyleSheets = root.adoptedStyleSheets.filter((s) => s !== held.sheet);
-    held.styleEl?.remove();
+    held.delivery?.remove();
   }
   sheets = new WeakMap();
   rootsHeld = new Set();
@@ -73,6 +81,51 @@ const documentOf = (root: StyleRoot): Document => ('host' in root ? root.ownerDo
 /** The selector suffix that keeps each definition's rule off the others' elements, at no cost in specificity. */
 const only = (id: number): string => (id === 0 ? ':where(:not([data-wzl-variant]))' : `:where([data-wzl-variant='${id}'])`);
 
+/** Whether `root` takes an adopted sheet: its document has a window, and the root has adopted sheets. */
+function adopts(root: StyleRoot): boolean {
+  const Sheet = documentOf(root).defaultView?.CSSStyleSheet;
+  return !!Sheet && 'replaceSync' in Sheet.prototype && Array.isArray(root.adoptedStyleSheets);
+}
+
+/**
+ * A new delivery of `css` into `root`, of the kind it takes now. Not `@weasel-js/react`'s `adoptCss`, which this
+ * models: this entry loads without React.
+ */
+function deliver(root: StyleRoot, css: string): Delivery {
+  const doc = documentOf(root);
+  if (adopts(root)) {
+    // From the root's own window: a sheet made in another document cannot be adopted here.
+    const sheet = new doc.defaultView!.CSSStyleSheet();
+    sheet.replaceSync(css);
+    root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
+    return {
+      adopted: true,
+      write: (next) => sheet.replaceSync(next),
+      remove: () => {
+        if (Array.isArray(root.adoptedStyleSheets)) root.adoptedStyleSheets = root.adoptedStyleSheets.filter((s) => s !== sheet);
+      },
+      inPlace: () => root.adoptedStyleSheets.includes(sheet),
+    };
+  }
+  // As `adoptCss` does: an HTML `<style>` in any document, under the root element where there is no `<head>`.
+  const styleEl = doc.createElementNS('http://www.w3.org/1999/xhtml', 'style') as HTMLStyleElement;
+  styleEl.id = STYLE_ID;
+  styleEl.textContent = css;
+  ('host' in root ? root : (root.head ?? root.documentElement)).appendChild(styleEl);
+  return {
+    adopted: false,
+    write: (next) => {
+      styleEl.textContent = next;
+    },
+    remove: () => styleEl.remove(),
+    inPlace: () => styleEl.getRootNode() === root,
+  };
+}
+
+/** Whether `root` still holds the delivery written to it, of the kind it takes now. */
+const inPlace = (root: StyleRoot, held: RootSheet): boolean =>
+  !!held.delivery && held.delivery.adopted === adopts(root) && held.delivery.inPlace();
+
 function write(root: StyleRoot, held: RootSheet): void {
   const css = [...held.rules]
     .flatMap(([selector, { variants }]) =>
@@ -81,33 +134,15 @@ function write(root: StyleRoot, held: RootSheet): void {
         ...themedScrollbarRules(`${selector}${only(v.id)}`, v.scrollbars),
       ]))
     .join('\n');
-  // Not `@weasel-js/react`'s `adoptCss`: this entry loads without React.
-  const win = documentOf(root).defaultView;
-  const Sheet = win?.CSSStyleSheet;
-  if (Sheet && 'replaceSync' in Sheet.prototype && Array.isArray(root.adoptedStyleSheets)) {
-    // A root adopted into another document drops its adopted sheets, and a sheet made in the old one cannot
-    // be adopted here: build one from the root's own window whenever the held one is no longer in use.
-    if (!held.sheet || !root.adoptedStyleSheets.includes(held.sheet)) {
-      held.sheet = new Sheet();
-      root.adoptedStyleSheets = [...root.adoptedStyleSheets, held.sheet];
-    }
-    held.sheet.replaceSync(css);
+  if (inPlace(root, held)) {
+    held.delivery!.write(css);
     return;
   }
-  if (!held.styleEl || held.styleEl.getRootNode() !== root) {
-    held.styleEl?.remove();
-    // As `adoptCss` does: an HTML `<style>` in any document, under the root element where there is no `<head>`.
-    const styleEl = documentOf(root).createElementNS('http://www.w3.org/1999/xhtml', 'style') as HTMLStyleElement;
-    styleEl.id = STYLE_ID;
-    ('host' in root ? root : (root.head ?? root.documentElement)).appendChild(styleEl);
-    held.styleEl = styleEl;
-  }
-  held.styleEl.textContent = css;
+  // A root moved to another document may take the other kind now, or have dropped what it held: the old delivery
+  // goes before the new one comes, so no rule of it outlives the next write.
+  held.delivery?.remove();
+  held.delivery = deliver(root, css);
 }
-
-/** Whether `root` still holds the sheet written to it: one adopted into another document drops its adopted sheets. */
-const inPlace = (root: StyleRoot, held: RootSheet): boolean =>
-  (held.sheet ? root.adoptedStyleSheets.includes(held.sheet) : held.styleEl?.getRootNode() === root);
 
 /** The `data-wzl-<attr>` pairs a theme's rule matches: its name first, then each axis it picks. */
 export type ThemePairs = readonly (readonly [attr: string, value: string])[];
@@ -132,7 +167,7 @@ export function holdRule(root: StyleRoot, pairs: ThemePairs, body: string, scrol
   const selector = pairs.map(([a, v]) => wzlAttr(a, v)).join('');
   let held = sheets.get(root);
   if (!held) {
-    sheets.set(root, (held = { rules: new Map(), sheet: null, styleEl: null }));
+    sheets.set(root, (held = { rules: new Map(), delivery: null }));
     // Swept of collected roots as it doubles, so a page minting shadow roots keeps it at the live ones.
     if (rootsHeld.size >= sweepAt) {
       for (const ref of rootsHeld) if (!ref.deref()) rootsHeld.delete(ref);
