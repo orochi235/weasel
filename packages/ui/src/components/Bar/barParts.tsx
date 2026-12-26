@@ -52,19 +52,25 @@ export interface BarAttrs {
   style?: undefined;
 }
 
-/** Props for {@link BarItem}. */
-export interface BarItemProps {
+/** What every {@link BarItem} takes, a rule or a cell. */
+interface BarItemBase {
   /** What the bar keys the item by: the overflow menu, a reorder, and `order` all name it so. A dotted path's last
    *  segment is its key within `in`. */
   id: string;
   /** The container a reorder moves the item within: `''` at the bar's top level. Unset, the item does not move. */
   in?: string;
-  /** Draws a rule in the item's place, set across whichever line it lands on. Unlike a divider it keeps its spot. */
-  rule?: boolean;
   /** Attributes for the element the bar wraps the item in. */
   attrs?: BarAttrs;
-  children?: ReactNode;
 }
+
+/** Props for {@link BarItem}: a rule, which holds nothing, or a cell holding its children. */
+export type BarItemProps =
+  | (BarItemBase & {
+    /** Draws a rule in the item's place, set across whichever line it lands on. Unlike a divider it keeps its spot. */
+    rule: true;
+    children?: undefined;
+  })
+  | (BarItemBase & { rule?: false; children?: ReactNode });
 
 /** One thing on a bar's line under a key of its own, for content a walker draws: a bar reads its props, and alone it
  *  draws its children. */

@@ -107,9 +107,13 @@ export interface BarNodeDraw {
  */
 export function barNodeChildren(nodes: readonly BarNode[], draw: BarNodeDraw): ReactNode[] {
   const out: ReactNode[] = [];
-  const item = (path: string, container: string, leaf: boolean, content: ReactNode, rule?: boolean): void => {
+  const item = (path: string, container: string, leaf: boolean, content: ReactNode): void => {
     const attrs = draw.attrs?.(path, leaf);
-    out.push(<BarItem key={path} id={path} in={container} {...(rule ? { rule } : {})} {...(attrs ? { attrs } : {})}>{content}</BarItem>);
+    out.push(<BarItem key={path} id={path} in={container} {...(attrs ? { attrs } : {})}>{content}</BarItem>);
+  };
+  const rule = (path: string, container: string): void => {
+    const attrs = draw.attrs?.(path, true);
+    out.push(<BarItem key={path} id={path} in={container} rule {...(attrs ? { attrs } : {})} />);
   };
   const walk = (list: readonly BarNode[], container: string): void => {
     let pending: BarLeafNode[] = [];
@@ -120,7 +124,7 @@ export function barNodeChildren(nodes: readonly BarNode[], draw: BarNodeDraw): R
     for (const node of list) {
       if (node.kind === 'leaf' && node.leaf.kind === 'separator') {
         flush();
-        item(node.path, container, true, null, true);
+        rule(node.path, container);
       } else if (node.kind === 'leaf') {
         pending.push(node);
       } else {
