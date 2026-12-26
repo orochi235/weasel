@@ -3,6 +3,8 @@
  * paint its containers hand down, drafted parent before child.
  */
 import { unionAabb } from '@weasel-js/core';
+import { deepEqual } from '@weasel-js/registry';
+import type { SvgKitLeafData } from '../export/fromKit';
 import type { SvgGroupNode, SvgNode, SvgPathNode } from '../types';
 import { groupTakes, markTakes, takesOf, takesThrough, type Takes } from './draftTakes';
 import { framedTextDraft, framedTextReading, type FramedTextReading } from '../text/framedText';
@@ -160,7 +162,7 @@ function visitMark<TData>(
   const under = mark?.id ?? parentId;
   if (mark && n.hidden) mark.hidden = true;
   if (mark && kids?.boolean) mark.boolean = kids.boolean;
-  const inner = mark ? markTakes(n, own, takes, k * (own.opacity ?? 1)) : through;
+  const inner = mark ? innerTakes(w, n, own, mark, through, takes, k) : through;
   const at = w.drafts.length;
   const poses = [pose];
   if (kids) poses.push(...visitMarkKids(w, kids, mark, under, k, inner, more.length > 0));
@@ -171,6 +173,20 @@ function visitMark<TData>(
   const box = unionAabb(poses.slice(1));
   if (mark && box) mark.pose = box;
   return box;
+}
+
+/** What the children of `mark`, drafted from `own`, can take from it: what the file gives them to, less a paint
+ *  `options.leaf` changed. */
+function innerTakes<TData>(
+  w: DraftWalk<TData>, n: SvgGroupNode, own: SvgLeafNode, mark: MarkDraft<TData>, through: Takes, takes: TakesNow, k: number,
+): Takes {
+  const ownK = k * (own.opacity ?? 1);
+  const from = markTakes(n, own, takes, ownK);
+  if (!w.options.leaf) return from;
+  const asRead = leafDraft(own, takesOf(own, through, ownK), ownK).data;
+  const held = mark.data as SvgKitLeafData | null | undefined;
+  const kept = (paint: 'fill' | 'stroke'): boolean => from[paint] !== undefined && deepEqual(held?.[paint], asRead[paint]);
+  return { ...(kept('fill') ? { fill: ownK } : {}), ...(kept('stroke') ? { stroke: ownK } : {}) };
 }
 
 /** Draft what a mark's inner `<g>` holds, under the mark. Its clip is the mark's, but where the mark has `copies` or is left
