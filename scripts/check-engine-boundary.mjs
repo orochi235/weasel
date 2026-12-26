@@ -53,6 +53,9 @@ export const TWO_D = ['@weasel-js/renderer', '@weasel-js/text', '@weasel-js/font
 // `type` captured, so a value walk can skip type-only imports. An inline `import('x')` is a type position.
 const IMPORT = /(?:import|export)\s+(type\s+)?(?:[^'"]*?\sfrom\s+)?['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)/g;
 const isFile = (p) => existsSync(p) && statSync(p).isFile();
+/** `source` with its comments blanked, so an import a sibling's doc comment shows is not followed. A `//` after a
+ *  quote or a colon (a URL in a string) is left alone. */
+const withoutComments = (source) => source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
 const TOP_DIRS = new Set(readdirSync(SRC).filter((d) => statSync(join(SRC, d)).isDirectory()));
 
 /** Each workspace entry's specifier, `@weasel-js/geom/booleans`, to the source file it is built from. */
@@ -89,9 +92,13 @@ export function walk(starts, { values, banned = TWO_D }) {
   const unresolved = [];
   while (queue.length) {
     const file = queue.shift();
-    for (const m of readFileSync(file, 'utf8').matchAll(IMPORT)) {
+    const sibling = !file.startsWith(SRC);
+    const text = readFileSync(file, 'utf8');
+    for (const m of (sibling ? withoutComments(text) : text).matchAll(IMPORT)) {
       if (values && (m[1] || m[3])) continue;
       const spec = m[2] ?? m[3];
+      // A sibling's own import of core is core's whole graph, which this check holds by its own walks.
+      if (sibling && packageName(spec) === '@weasel-js/core') continue;
       const local = banned.includes(packageName(spec)) ? null : resolveLocal(file, spec);
       if (local) {
         if (!prev.has(local)) { prev.set(local, file); queue.push(local); }
