@@ -5,6 +5,7 @@ import { composeHandler } from '../../nativeProps';
 import { useControlSize, type ControlSize } from '../ControlSize';
 import { COLOR_MODES } from '../ColorModeControl/colorModes';
 import { Icon } from '../Icon/Icon';
+import { literal } from '../Tooltip/buttonTooltip';
 
 /** One stop in a {@link CycleButton}'s rotation. */
 export interface CycleButtonOption<T extends string = string> {
@@ -57,7 +58,7 @@ function CycleButtonInner<T extends string = string>(
     }
   }, [count, index, allowUnlistedValue, ariaLabel, value]);
   if (count === 0) {
-    return <Button {...rest} ref={ref} variant={variant} size={resolved} iconOnly aria-label={ariaLabel} tooltip={ariaLabel} disabled />;
+    return <Button {...rest} ref={ref} variant={variant} size={resolved} iconOnly aria-label={ariaLabel} tooltip={literal(ariaLabel, 'name')} disabled />;
   }
   const current = index < 0 ? undefined : options[index];
   const next = options[(index + 1) % count];
@@ -76,7 +77,7 @@ function CycleButtonInner<T extends string = string>(
       holdsValue
       aria-label={name}
       aria-labelledby={labelledBy ? `${labelledBy} ${stateId}` : undefined}
-      tooltip={name}
+      tooltip={literal(name, 'name')}
       onClick={composeHandler(onClick, (event) => onChange((event.shiftKey ? previous : next).value))}
     >
       {current?.icon}

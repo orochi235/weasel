@@ -1,6 +1,6 @@
 import { createRef } from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { screen, fireEvent } from '@testing-library/react';
+import { act, screen, fireEvent } from '@testing-library/react';
 import type { ColorModePreference } from '@weasel-js/theme';
 import { renderWithIcons } from '../../testing/withIcons';
 import { ReadOnly } from '../Disabled';
@@ -151,4 +151,21 @@ describe('CycleButton', () => {
     );
     expect(screen.getByRole('button', { name: 'Theme Auto — click for Light' })).toBeTruthy();
   });
+
+  it('shows option labels as written in its tooltip, never as markdown', () => {
+    const options: readonly CycleButtonOption[] = [
+      { value: 'a', icon: <svg />, label: '*Draft*' },
+      { value: 'b', icon: <svg />, label: '[Docs](https://example.com)' },
+    ];
+    renderWithIcons(<CycleButton value="a" onChange={() => {}} options={options} aria-label="Mode" />);
+    keyboardFocus(screen.getByRole('button'));
+    expect(screen.getByRole('tooltip').textContent).toContain('Mode: *Draft* — click for [Docs](https://example.com)');
+    expect(screen.getByRole('tooltip').querySelector('a, em')).toBeNull();
+  });
 });
+
+/** Enter keyboard modality, then focus: RAC opens a tooltip on a focus-visible only. */
+function keyboardFocus(el: HTMLElement) {
+  fireEvent.keyDown(document.body, { key: 'Tab' });
+  act(() => el.focus());
+}
