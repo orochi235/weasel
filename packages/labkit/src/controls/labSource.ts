@@ -61,7 +61,7 @@ export interface LabConfigInput {
 
 /** The schema `input`'s aliases point into: the one it names, else its resolved schema's own, as every condition
  *  helper defaults it. */
-function overOf(input: LabConfigInput): PrefGroup | PrefSection | undefined {
+function overOf(input: Pick<LabConfigInput, 'resolved' | 'over'>): PrefGroup | PrefSection | undefined {
   return input.over ?? input.resolved.over;
 }
 
