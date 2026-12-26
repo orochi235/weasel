@@ -43,7 +43,7 @@ import { stoatPreset } from './preset';
 import { useRulers } from '../23-containers/rulers';
 import { listedOf } from './SelectionList';
 import { DOCKS } from '../32-editor/shell';
-import { FrameReadout, READOUT_DEBUG } from '../46-chart/FrameReadout';
+import { FrameReadout, READOUT_DEBUG } from '../36-large/FrameReadout';
 import { LEAST_ZOOM, SESSION_NODE_LIMIT } from './large';
 import { useSideFit } from './sideFit';
 import { StencilPalette } from './StencilPalette';

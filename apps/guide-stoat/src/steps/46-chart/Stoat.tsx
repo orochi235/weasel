@@ -41,7 +41,7 @@ import { stoatPreset } from './preset';
 import { useRulers } from '../23-containers/rulers';
 import { listedOf } from './SelectionList';
 import { DOCKS } from '../32-editor/shell';
-import { FrameReadout, READOUT_DEBUG } from './FrameReadout';
+import { FrameReadout, READOUT_DEBUG } from '../36-large/FrameReadout';
 import { SESSION_NODE_LIMIT } from './large';
 import { StencilPalette } from './StencilPalette';
 import { stoatTheme } from '../31-themes/theme';
