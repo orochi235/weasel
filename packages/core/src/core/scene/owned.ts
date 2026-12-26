@@ -33,7 +33,8 @@ export function detach<T>(value: T): T {
 
 function detachIn(value: unknown, copies: Map<object, unknown>): unknown {
   if (typeof value !== 'object' || value === null) return value;
-  if (copies.has(value)) return copies.get(value);
+  const known = copies.get(value);
+  if (known !== undefined) return known;
   if (ArrayBuffer.isView(value)) {
     const copy = value instanceof DataView
       ? new DataView(value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength))
@@ -50,9 +51,11 @@ function detachIn(value: unknown, copies: Map<object, unknown>): unknown {
   if (!isPlain(value)) return value;
   const out: Record<string, unknown> = Object.getPrototypeOf(value) === null ? Object.create(null) as Record<string, unknown> : {};
   copies.set(value, out);
-  // A defined property, so an own `__proto__` stays a key rather than setting the prototype.
   for (const k of Object.keys(value)) {
-    Object.defineProperty(out, k, { value: detachIn((value as Record<string, unknown>)[k], copies), enumerable: true, writable: true, configurable: true });
+    const v = detachIn((value as Record<string, unknown>)[k], copies);
+    // Defined, so an own `__proto__` stays a key rather than setting the prototype.
+    if (k === '__proto__') Object.defineProperty(out, k, { value: v, enumerable: true, writable: true, configurable: true });
+    else out[k] = v;
   }
   return out;
 }
