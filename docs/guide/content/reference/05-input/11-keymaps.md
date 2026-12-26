@@ -224,7 +224,9 @@ overrides in force (`ResolvedBindingOverrides`, default none), so a rebound key 
 - **A binding naming several keys** (`key: ['Delete', 'Backspace']`) gets a row for each, less the ones that are
   spellings of one keycap (`['[', '{']`).
 - **Plain Escape in a binding override is left out**, here and in the leader-path chips below, since it closes the
-  keymap rather than running the binding. The override's other keys stay.
+  keymap rather than running the binding. Only that one keystroke is, however the spec names it: the override's
+  other keys stay, whether named by `key` or `code` (`{ key: 'Escape', code: 'KeyQ' }` lists Q), and Escape with a
+  modifier the override marks optional is listed with it required (`Escape?shift` lists Shift+Escape).
 - **A binding with no words is left out**: one that is no chip and whose kind `describeGesture` has no word for.
 - **Gesture words** name a drag's non-primary button (`middle-drag`, `right-drag`), a wheel's or pinch's
   direction (`scroll up`), and a touch's fingers (`two-finger tap`). A `keyHeld` is `Hold` and its key. `DescribeKeymapOptions.platform` defaults to the

@@ -153,6 +153,17 @@ describe('describeKeymap', () => {
     expect(d.rows[1]!.shortcut?.key).toBe('=');
   });
 
+  it('lists what an Escape override still runs: a key its code names, and Escape with an optional modifier held', () => {
+    const d = describeKeymap(level, actions, resolveBindingOverrides([{
+      'loupe#0': { kind: 'key', key: 'Escape', code: 'KeyQ' },
+      'loupe#1': { kind: 'key', key: 'q', code: 'Escape' },
+      'loupe#2': { kind: 'key', key: 'Escape', mods: { shift: 'optional' } },
+    }]));
+    expect(d.rows.map((r) => [r.label, formatShortcut(r.shortcut, { platform: 'windows' })])).toEqual([
+      ['Close', 'Esc'], ['Zoom in', 'Q'], ['Pin', 'Q'], ['Peek', 'Shift+Esc'],
+    ]);
+  });
+
   it('leaves out the plain Escape an override names, which closes the keymap instead', () => {
     const d = describeKeymap(level, actions, resolveBindingOverrides([{
       'loupe#0': { kind: 'key', key: ['Esc', '='] }, 'loupe#1': key('Shift+Escape'), 'loupe#2': held('Escape'),
