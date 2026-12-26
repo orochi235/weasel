@@ -114,3 +114,16 @@ it('keeps its scale while a drag previews a palette color over an off-palette fi
   expect(fillOf(scene)).toEqual(GRADIENT);
   expect(history(scene)).toEqual({ undo: [], redo: ['Lock backdrop'] });
 });
+
+it('shows the stored fill again when a drag comes back onto the stop below the palette', () => {
+  const scene = sceneWith({ paint: GRADIENT });
+  const slider = mount(scene);
+  // Stops -1 to 5 over 200px: the fourth color is two thirds of the way along, the stop below the palette at 0.
+  slider.drag(0, 400 / 3);
+  expect(scene.overrides.has(START)).toBe(true);
+  fireEvent.pointerMove(document, { clientX: 0, clientY: 12, pointerId: 1 });
+  expect(scene.overrides.has(START)).toBe(false);
+  slider.release(0);
+  expect(fillOf(scene)).toEqual(GRADIENT);
+  expect(history(scene).undo).toEqual([]);
+});

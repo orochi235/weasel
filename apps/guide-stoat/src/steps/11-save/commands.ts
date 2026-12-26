@@ -6,7 +6,7 @@ import {
 import { icon } from '../../icons.gen';
 import type { StoatLayer, StoatData } from '../09-actions/model';
 import { canRecolor, recolor } from './edits';
-import { canSave, openFromFile, saveToFile } from './file';
+import { openFromFile, saveToFile } from './file';
 import { PAGE } from '../03-view/page';
 import { MOVE_STEP, canMoveDown } from '../05-tree/reach';
 
@@ -77,7 +77,6 @@ function commandsOf({ scene, canvas, group, report, onLoaded }: CommandsOf): Act
     defineAction({
       id: 'stoat.save', label: 'Save', icon: icon('ui:save'),
       invoker: { timing: 'immediate', run: () => saveToFile(scene) },
-      enabled: () => canSave(scene),
     }),
     defineAction({
       id: 'stoat.open', label: 'Open', icon: icon('ui:open'),

@@ -2,17 +2,15 @@ import { createScene, encodeSceneDocument, type RectPose } from '@weasel-js/core
 import { afterEach, expect, it, vi } from 'vitest';
 import type { StoatData, StoatLayer } from '../09-actions/model';
 import { addBox } from './edits';
-import { canSave, openFromFile, saveToFile } from './file';
+import { openFromFile } from './file';
 
-const disk = vi.hoisted(() => ({ picks: [] as unknown[], saved: 0 }));
+const disk = vi.hoisted(() => ({ picks: [] as unknown[] }));
 vi.mock('@weasel-js/storage', () => ({
   pickFile: () => Promise.resolve(disk.picks.shift() ?? null),
-  downloadBlob: () => { disk.saved += 1; },
 }));
 
 afterEach(() => {
   disk.picks = [];
-  disk.saved = 0;
 });
 
 const sceneOf = (boxes = 0) => {
@@ -59,17 +57,4 @@ it('still loads the first file when a second picker is canceled', async () => {
   only.read();
   expect(await first).toBe('Opened only.json, history restored');
   expect(boxCount(scene)).toBe(2);
-});
-
-it('refuses to save while a journal is open, and saves once it closes', () => {
-  const scene = sceneOf(1);
-  const edit = scene.history.beginJournal({ label: 'Color' });
-  addBox(scene);
-  expect(canSave(scene)).toBe('Finish the color edit first');
-  saveToFile(scene);
-  expect(disk.saved).toBe(0);
-  edit.cancel();
-  expect(canSave(scene)).toBe(true);
-  saveToFile(scene);
-  expect(disk.saved).toBe(1);
 });

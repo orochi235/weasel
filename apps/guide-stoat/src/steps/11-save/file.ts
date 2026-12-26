@@ -13,15 +13,8 @@ const FILE_NAME = 'stoat.json';
 /** An error's message, or the thrown value as text. */
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-/** Whether the scene can be saved now. An open journal's edits are in the scene and not yet in its history, so a file
- *  written then would hold a change no undo entry explains. */
-export function canSave(scene: StoatScene): true | string {
-  return !scene.history.activeJournal?.() || 'Finish the color edit first';
-}
-
 /** Writes the scene and its undo history to one JSON file, and offers it as a download. */
 export function saveToFile(scene: StoatScene): void {
-  if (canSave(scene) !== true) return;
   const text = JSON.stringify(encodeSceneDocument(scene));
   downloadBlob(new Blob([text], { type: 'application/json' }), FILE_NAME);
 }
