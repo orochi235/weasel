@@ -11,6 +11,8 @@ import type { LayerGroup } from '../../core/layers/layerGroup';
 import type { View } from '../../core/viewport/view';
 import type { TileBudgetOptions } from '../../core/layers/tiles';
 import type { CanvasIdReadOptions } from '../canvasExtension';
+import { idFramesReadable } from '../useIdReaders';
+import type { FrameLoop } from '../useFrameLoop';
 import type { CanvasPaintOptions, CanvasRendererLease } from '../canvasRenderer';
 import type { LayerRun } from './layerRuns';
 import type { AnyRenderWorker } from './liveClients';
@@ -61,7 +63,9 @@ export interface StackFrame {
 }
 
 /** What each page canvas drew last, for an id read of it: with no layer from tiles, whose pixels carry no ids. */
-export type PageFrames = Map<number, { renderer: WeaselRenderer; commands: () => DrawCommand[]; view: View }>;
+/** Each page run's last frame, by its index in the stack. `built`: whether `commands` is built yet, and so is the
+ *  painted frame's own whatever has changed since (see {@link idFramesReadable}). */
+export type PageFrames = Map<number, { renderer: WeaselRenderer; commands: () => DrawCommand[]; built: () => boolean; view: View }>;
 
 /** What a stack keeps across its frames. */
 export interface StackMemory {
@@ -117,12 +121,16 @@ export function paintPageRun(
   );
   renderer.render(commands, viewToMat3(frame.view), spans ? { spans } : undefined);
   if (spans) frame.timed!.push({ spans, render: renderer.lastFrameStats() });
+  let built = !tiles;
   memory.frames.set(index, {
-    renderer, view: frame.view,
+    renderer, view: frame.view, built: () => built,
     commands: tiles
-      ? onDemand(() => drawLayers(
-        idReadLayers(layers), idReadHelpers(frame.helpers), frame.visibility, order, frame.view, frame.dims, undefined, undefined, groups,
-      )) : () => commands,
+      ? onDemand(() => {
+        built = true;
+        return drawLayers(
+          idReadLayers(layers), idReadHelpers(frame.helpers), frame.visibility, order, frame.view, frame.dims, undefined, undefined, groups,
+        );
+      }) : () => commands,
   });
   return tiles?.owesFrame() ?? false;
 }
@@ -151,15 +159,18 @@ export function paintWorkerRun(client: AnyRenderWorker, run: LayerRun, frame: St
  * id of the highest canvas that painted one there. Worker canvases answer a round trip later.
  * `null` when any canvas has no ids to give, or gave them over a different area than the top one
  * (a frame painted at another size), since a pixel it would have named cannot be told from one
- * where nothing was hit.
+ * where nothing was hit. A page run's tiled frame is brought up to date first, as a page canvas's is
+ * ({@link idFramesReadable}), before any canvas is read: `null` when it cannot be.
  */
 export async function readStackIds(
-  surfaces: readonly StackSurface[],
+  surfaces: () => readonly StackSurface[],
   frames: PageFrames,
   rect: Rect,
   options: CanvasIdReadOptions | undefined,
+  loop: Pick<FrameLoop, 'paintNow' | 'contentPending'>,
 ): Promise<IdBuffer | null> {
-  const reads = surfaces.map((s, i): IdBuffer | Promise<IdBuffer | null> | null => {
+  if (!idFramesReadable(frames.values(), loop)) return null;
+  const reads = surfaces().map((s, i): IdBuffer | Promise<IdBuffer | null> | null => {
     if (s.by === 'worker') return s.client ? s.client.readIds(rect, options) : null;
     const last = frames.get(i);
     if (!last || last.renderer.isContextLost()) return null;

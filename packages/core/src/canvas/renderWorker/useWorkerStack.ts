@@ -7,6 +7,7 @@ import { useLatest } from '@weasel-js/react';
 import type { IdBuffer, WeaselRenderer } from '@weasel-js/renderer';
 import type { RenderLayer } from '../../core/layers/render';
 import type { View } from '../../core/viewport/view';
+import type { FrameLoop } from '../useFrameLoop';
 import type { CanvasIdReadOptions } from '../canvasExtension';
 import { leaseCanvasRenderer, type CanvasRendererLease } from '../canvasRenderer';
 import { layerRuns, runsKey, type LayerRun } from './layerRuns';
@@ -104,7 +105,9 @@ export function useWorkerStack(
   layers: readonly RenderLayer<unknown>[],
   order: readonly string[] | undefined,
   top: { canvas: { readonly current: HTMLCanvasElement | null }; lease: CanvasRendererLease },
-  frame: { viewRef: { readonly current: View }; dims: () => { width: number; height: number }; requestRedraw: () => void },
+  frame: {
+    viewRef: { readonly current: View }; dims: () => { width: number; height: number }; requestRedraw: () => void;
+  } & Pick<FrameLoop, 'paintNow' | 'contentPending'>,
 ): WorkerStack | null {
   const paints = surface?.paints;
   const runs = useMemo(
@@ -191,7 +194,7 @@ export function useWorkerStack(
       },
       // One time for the whole stack.
       resumed: () => oneStamp(() => { for (const c of clients.current.values()) c.resumed(); }),
-      readIds: (rect, options) => readStackIds(surfaces(), memory.current.frames, rect, options),
+      readIds: (rect, options) => readStackIds(surfaces, memory.current.frames, rect, options, frameRef.current),
       handle: {
         animator: fanOut(() => [...clients.current.values()]),
         snapshot: () => {
@@ -222,7 +225,7 @@ export function useCanvasWorker(
     dims: () => { width: number; height: number };
     requestRedraw: () => void;
     subscribeResume: (fn: () => void) => () => void;
-  },
+  } & Pick<FrameLoop, 'paintNow' | 'contentPending'>,
 ) {
   const { top, subscribeResume, ...frame } = at;
   const stack = useWorkerStack(surface, layers, order, top, frame);

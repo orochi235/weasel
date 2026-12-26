@@ -6,6 +6,7 @@ import { combinedStatus, type RenderWorkerStatus } from './workerHealth';
 
 const RECT = { x: 0, y: 0, width: 1, height: 1 };
 const ids = (...data: number[]): IdBuffer => ({ x: 0, y: 0, width: data.length, height: 1, data: Uint32Array.from(data) });
+const LOOP = { paintNow: () => true, contentPending: () => false };
 const worker = (answer: IdBuffer | null): StackSurface => ({
   by: 'worker', run: { by: 'worker', ids: ['scene'] },
   client: { readIds: () => Promise.resolve(answer) } as unknown as AnyRenderWorker,
@@ -13,19 +14,48 @@ const worker = (answer: IdBuffer | null): StackSurface => ({
 
 describe('readStackIds', () => {
   it('fills a pixel the top canvas left empty from the one under it', async () => {
-    expect((await readStackIds([worker(ids(5, 6)), worker(ids(0, 7))], new Map(), RECT, undefined))!.data)
+    expect((await readStackIds(() => [worker(ids(5, 6)), worker(ids(0, 7))], new Map(), RECT, undefined, LOOP))!.data)
       .toEqual(Uint32Array.from([5, 7]));
   });
 
   it('answers null when a canvas gave no ids, rather than read its pixels as empty', async () => {
-    expect(await readStackIds([worker(null), worker(ids(0, 7))], new Map(), RECT, undefined)).toBeNull();
-    expect(await readStackIds([{ by: 'worker', run: { by: 'worker', ids: ['scene'] }, client: null }], new Map(), RECT, undefined)).toBeNull();
+    expect(await readStackIds(() => [worker(null), worker(ids(0, 7))], new Map(), RECT, undefined, LOOP)).toBeNull();
+    expect(await readStackIds(() => [{ by: 'worker', run: { by: 'worker', ids: ['scene'] }, client: null }], new Map(), RECT, undefined, LOOP)).toBeNull();
   });
 
   it('answers null when a canvas gave ids over another area than the top one', async () => {
-    expect(await readStackIds([worker(ids(5)), worker(ids(0, 7))], new Map(), RECT, undefined)).toBeNull();
+    expect(await readStackIds(() => [worker(ids(5)), worker(ids(0, 7))], new Map(), RECT, undefined, LOOP)).toBeNull();
     const shifted = { ...ids(5, 6), x: 1 };
-    expect(await readStackIds([worker(shifted), worker(ids(0, 7))], new Map(), RECT, undefined)).toBeNull();
+    expect(await readStackIds(() => [worker(shifted), worker(ids(0, 7))], new Map(), RECT, undefined, LOOP)).toBeNull();
+  });
+});
+
+describe('readStackIds of a tiled page run', () => {
+  it('paints first, in place, when an edit is pending since the frame, and reads the frame it painted', async () => {
+    const frameAt = (x: number, built: boolean) => ({
+      renderer: { isContextLost: () => false, renderIds: () => ids(x) } as never, view: { x: 0, y: 0, scale: { x: 1, y: 1 } },
+      commands: () => [], built: () => built,
+    });
+    const page = { by: 'page', run: { by: 'page', ids: ['marks'] }, canvas: null, lease: null } as unknown as StackSurface;
+    const frames = new Map([[1, frameAt(1, false)]]);
+    let pending = true;
+    const loop = { contentPending: () => pending, paintNow: vi.fn(() => { frames.set(1, frameAt(2, false)); pending = false; return true; }) };
+    expect((await readStackIds(() => [worker(ids(0)), page], frames, RECT, undefined, loop))!.data).toEqual(Uint32Array.from([2]));
+    expect(loop.paintNow).toHaveBeenCalledTimes(1);
+    // Nothing pending: the frame is still the one painted, and is read as it is.
+    expect((await readStackIds(() => [worker(ids(0)), page], frames, RECT, undefined, loop))!.data).toEqual(Uint32Array.from([2]));
+    expect(loop.paintNow).toHaveBeenCalledTimes(1);
+  });
+
+  it('answers null, reading no canvas, when it must paint and cannot', async () => {
+    const readIds = vi.fn(() => Promise.resolve(ids(3)));
+    const frames = new Map([[1, {
+      renderer: { isContextLost: () => false, renderIds: () => ids(1) } as never, view: { x: 0, y: 0, scale: { x: 1, y: 1 } },
+      commands: () => [], built: () => false,
+    }]]);
+    const surfaces = () => [{ by: 'worker', run: { by: 'worker', ids: ['scene'] }, client: { readIds } as unknown as AnyRenderWorker } as StackSurface];
+    expect(await readStackIds(surfaces, frames, RECT, undefined, { contentPending: () => true, paintNow: () => false })).toBeNull();
+    expect(readIds).not.toHaveBeenCalled();
   });
 });
 

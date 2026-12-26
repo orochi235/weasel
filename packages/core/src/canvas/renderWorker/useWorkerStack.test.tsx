@@ -42,7 +42,7 @@ function Stack({ start, layers = LAYERS, onStack, className }: {
     inputs: () => ({ scene: scene as never }),
   }).current;
   const stack = useWorkerStack(surface, layers, undefined, { canvas: top, lease }, {
-    viewRef, dims: () => ({ width: 10, height: 10 }), requestRedraw: () => {},
+    viewRef, dims: () => ({ width: 10, height: 10 }), requestRedraw: () => {}, paintNow: () => true, contentPending: () => false,
   });
   onStack?.(stack);
   return stack ? <WorkerCanvasStack stack={stack} className={className} style={{ border: '1px solid' }} top={<canvas ref={top} />} /> : null;
