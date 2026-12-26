@@ -1,5 +1,6 @@
 import { asNodeId, defaultCommitAdapter, isSolidPaint, type NodeId, type Scene } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
+import { paintWithColor } from '@weasel-js/paint';
 import type { StoatData, StoatLayer } from './model';
 import { labelData } from '../26-text/label';
 import { LANE_FULL, LANE_SLOTS } from '../25-followers/lane';
@@ -101,12 +102,10 @@ export function colorIndexOf(scene: StoatScene, id: NodeId): number {
 }
 
 /** The box's stored data with its fill recolored to `color`, or undefined when it is gone, locked, or already has it.
- *  A palette color says nothing of opacity, so the fill keeps the opacity it had, as the kit's color-only edit does. */
+ *  A palette color says nothing of opacity, so the fill keeps the opacity it had (`paintWithColor`). */
 export function boxWithColor(scene: StoatScene, id: NodeId, color: string | undefined): StoatData | undefined {
   const data = scene.get(id)?.data;
   if (color === undefined || data?.role !== 'box' || scene.isLocked(id)) return undefined;
-  const paint = data.fill.paint;
-  if (isSolidPaint(paint) && paint.color === color) return undefined;
-  const opacity = (paint as { opacity?: number } | undefined)?.opacity;
-  return { ...data, fill: { paint: opacity === undefined ? { color } : { color, opacity } } };
+  if (isSolidPaint(data.fill.paint) && data.fill.paint.color === color) return undefined;
+  return { ...data, fill: { ...data.fill, paint: paintWithColor(data.fill.paint, color) } };
 }
