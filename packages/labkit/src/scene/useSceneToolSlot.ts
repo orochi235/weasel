@@ -45,6 +45,7 @@ export function useSceneToolSlot(
 
   const reported = (next: ToolsApi, presetEntries: readonly Contribution[] = []): void => {
     tools.current = next;
+    const live = next.activeNow();
     onToolsCreated?.(next, presetEntries);
     slot.setToolShortcuts?.(
       Object.fromEntries(
@@ -52,7 +53,20 @@ export function useSceneToolSlot(
       ),
     );
     const before = sceneSaw.current;
-    if (before !== undefined && next.active !== next.activeNow()) return;
+    // A later report is stale once the tool moved past it, and the report of the move follows. The first has no
+    // `before` to settle against, so a move its own `onToolsCreated` made is a pick, which the slot follows.
+    const picked = next.activeNow();
+    if (before === undefined && picked !== live) {
+      sceneSaw.current = picked;
+      if (picked === null) return;
+      settled.current = true;
+      if (picked !== slot.activeToolId) {
+        slotSaw.current = picked;
+        slot.setActiveTool(picked);
+      }
+      return;
+    }
+    if (before !== undefined && next.active !== picked) return;
     sceneSaw.current = next.active;
     const id = slotSaw.current;
     const holds = id !== null && Object.hasOwn(next.registry, id);

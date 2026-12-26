@@ -151,6 +151,30 @@ describe('useSceneToolSlot', () => {
     expect(slot.setActiveTool).not.toHaveBeenCalled();
   });
 
+  it('keeps a tool its first onToolsCreated picks, and moves the slot to it', () => {
+    const slot = { activeToolId: 'select', setActiveTool: vi.fn() };
+    const { report, setActive, live } = canvas(['select', 'rect', 'ellipse']);
+    let first = true;
+    const { result } = renderHook(() =>
+      useSceneToolSlot(
+        slot,
+        (tools) => {
+          if (first) tools.setActive('ellipse');
+          first = false;
+        },
+        'rect',
+      ),
+    );
+    setActive('rect');
+    setActive.mockClear();
+    result.current(report('rect'));
+    expect(live()).toBe('ellipse');
+    expect(slot.setActiveTool).toHaveBeenCalledWith('ellipse');
+    result.current(report('ellipse'));
+    expect(live()).toBe('ellipse');
+    expect(setActive).toHaveBeenCalledTimes(1);
+  });
+
   it('withdraws the keys it reported as it unmounts', () => {
     const setToolShortcuts = vi.fn();
     const slot = { activeToolId: 'select', setActiveTool: vi.fn(), setToolShortcuts };
