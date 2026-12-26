@@ -21,11 +21,13 @@ export interface LayoutBox {
 export function layoutBoxOf(el: ShownElement): LayoutBox {
   const r = el.getBoundingClientRect();
   const { scale, ...layout } = shownLayoutOf(el, r);
-  // A transform that flattens an axis leaves its layout size where layout put it.
-  const along = (client: number, by: number, size: number) => (by > 0 ? client / by : size);
+  // A transform that flattens an axis leaves its layout size where layout put it, and a rect that leaves a size out
+  // says nothing about it.
+  const along = (client: number | undefined, by: number, size: number) =>
+    (client !== undefined && by > 0 ? client / by : size);
   return {
     left: r.left, top: r.top, scale,
-    width: along(r.width ?? 0, scale.x, layout.width), height: along(r.height ?? 0, scale.y, layout.height),
+    width: along(r.width, scale.x, layout.width), height: along(r.height, scale.y, layout.height),
   };
 }
 

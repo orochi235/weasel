@@ -80,6 +80,36 @@ describe('clientToCanvas under an ancestor transform', () => {
   });
 });
 
+describe('layoutBoxOf', () => {
+  afterEach(() => { document.body.replaceChildren(); });
+
+  it('keeps the offset sizes an adapter reports when its rect gives only a position', () => {
+    const adapter = { offsetWidth: 300, offsetHeight: 150, getBoundingClientRect: () => ({ left: 4, top: 8 }) };
+    expect(layoutBoxOf(adapter)).toEqual({ left: 4, top: 8, width: 300, height: 150, scale: { x: 1, y: 1 } });
+  });
+
+  it("reads an outermost svg's layout size off its computed style, under an ancestor scale", () => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.style.width = '200px';
+    svg.style.height = '100px';
+    svg.getBoundingClientRect = () => DOMRect.fromRect({ x: 10, y: 20, width: 400, height: 200 });
+    document.body.append(svg);
+    expect(layoutBoxOf(svg)).toEqual({ left: 10, top: 20, width: 200, height: 100, scale: { x: 2, y: 2 } });
+    expect(clientToCanvas(svg, 110, 20)).toEqual([50, 0]);
+  });
+
+  it('reads an inner svg element, and an svg whose style gives no length, as unscaled', () => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    svg.append(rect);
+    document.body.append(svg);
+    rect.getBoundingClientRect = () => DOMRect.fromRect({ width: 40, height: 20 });
+    svg.getBoundingClientRect = () => DOMRect.fromRect({ width: 400, height: 200 });
+    expect(layoutBoxOf(rect).scale).toEqual({ x: 1, y: 1 });
+    expect(layoutBoxOf(svg).scale).toEqual({ x: 1, y: 1 });
+  });
+});
+
 describe('contentBoxOf', () => {
   afterEach(() => { document.body.replaceChildren(); });
 
