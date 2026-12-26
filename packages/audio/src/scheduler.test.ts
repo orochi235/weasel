@@ -238,6 +238,44 @@ describe('createScheduler', () => {
     expect(after).toHaveBeenCalledTimes(1);
   });
 
+  it('reports an async callback that rejects as it reports one that throws, and fires the rest', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const h = harness();
+    const after = vi.fn();
+    const boom = new Error('load failed');
+    h.scheduler.start();
+    h.scheduler.schedule(0, async () => { throw boom; });
+    h.scheduler.schedule(1, after);
+    h.tick();
+    expect(after).toHaveBeenCalled();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(error).toHaveBeenCalledWith('@weasel-js/audio scheduler: callback rejected', boom);
+    error.mockRestore();
+  });
+
+  it('reports an async onLate that rejects', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const boom = new Error('late');
+    const clock = { now: 0, pass: (): void => {} };
+    const scheduler = createScheduler({
+      now: () => clock.now,
+      setTimer: (cb) => { clock.pass = cb; return 1; },
+      clearTimer: () => {},
+      onLate: async () => { throw boom; },
+    });
+    const fired = vi.fn();
+    scheduler.start();
+    scheduler.schedule(500, fired);
+    clock.now = 1000;
+    clock.pass();
+    expect(fired).toHaveBeenCalledWith(500);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(error).toHaveBeenCalledWith('@weasel-js/audio scheduler: onLate rejected', boom);
+    error.mockRestore();
+  });
+
   it('re-arms even when a callback throws', () => {
     const h = harness();
     vi.spyOn(console, 'error').mockImplementation(() => {});

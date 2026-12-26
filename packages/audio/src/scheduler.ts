@@ -50,7 +50,8 @@ export interface Scheduler {
    *  booking past those waits for a zero-delay pass in a new task, so callbacks
    *  that keep booking inside the lookahead cannot hold the thread in microtasks.
    *  So a third separate booking inside one interval waits for that pass rather
-   *  than the end of its own task. `reportLate: false` keeps
+   *  than the end of its own task. A callback that throws, or returns a promise
+   *  that rejects, is reported with `console.error` and the rest still fire. `reportLate: false` keeps
    *  it from `onLate`, for a callback whose work no longer depends on when it
    *  runs. Returns a cancel that drops this event alone until it fires. */
   schedule(when: number, fire: (when: number) => void, key?: string, opts?: { reportLate?: boolean }): () => void;
@@ -83,6 +84,16 @@ const INTERVAL_MS = 25;
 /** End-of-task flushes allowed between two passes of the timer. */
 const FLUSH_ROUNDS = 2;
 
+/** Report a rejection of what a callback returned, as a throw from it is reported: an async callback's failure would
+ *  otherwise be an unhandled rejection. */
+function reportRejection(out: unknown, what: string): void {
+  if (out !== null && (typeof out === 'object' || typeof out === 'function') && typeof (out as PromiseLike<unknown>).then === 'function') {
+    (out as PromiseLike<unknown>).then(undefined, (err: unknown) => {
+      console.error(`@weasel-js/audio scheduler: ${what} rejected`, err);
+    });
+  }
+}
+
 /** Fire `due` in order, each past a callback that throws, taking each out just before it fires: `stop` puts what is
  *  left back in the queue and `clear` drops it, emptying `due` either way. An entry stays at the head of `due` while
  *  `onLate` reports it, so a `cancelKey`, `clear` or `stop` from inside `onLate` reaches it too. The clock is read for
@@ -100,7 +111,7 @@ function fireBatch(due: Entry[], now: () => number, onLate: SchedulerOptions['on
         // Reported once: a `stop` inside `onLate` requeues it, and the pass that fires it later stays quiet.
         entry.waited = false;
         try {
-          onLate?.(at - entry.when, entry.when);
+          reportRejection(onLate?.(at - entry.when, entry.when), 'onLate');
         } catch (err) {
           console.error('@weasel-js/audio scheduler: onLate threw', err);
         }
@@ -110,7 +121,7 @@ function fireBatch(due: Entry[], now: () => number, onLate: SchedulerOptions['on
     }
     due.shift();
     try {
-      entry.fire(entry.when);
+      reportRejection(entry.fire(entry.when), 'callback');
     } catch (err) {
       console.error('@weasel-js/audio scheduler: callback threw', err);
     }
