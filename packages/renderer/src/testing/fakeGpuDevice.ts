@@ -128,7 +128,7 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
     createRenderPipeline: (desc: GPURenderPipelineDescriptor) => {
       if (state.failPipelines) {
         raise(state.failPipelines === true ? 'validation' : state.failPipelines, { message: 'invalid pipeline' } as GPUError);
-      } else if ((desc.vertex.module as { broken?: boolean }).broken) raise('validation', { message: 'invalid pipeline' });
+      } else if (brokenStage(desc)) raise('validation', { message: 'invalid pipeline' });
       return { getBindGroupLayout: () => ({}) };
     },
     ...errors,
@@ -158,6 +158,10 @@ export function fakeGpuDevice(width = 64, height = 64): FakeGpuDevice {
     set failModules(v) { state.failModules = v; },
   };
 }
+
+/** Whether any stage of `desc` takes a module that failed to compile. */
+const brokenStage = (desc: GPURenderPipelineDescriptor): boolean => [desc.vertex, desc.fragment]
+  .some((stage) => (stage?.module as { broken?: boolean } | undefined)?.broken === true);
 
 /** A device's error scopes, and the events for what no scope takes. */
 function fakeErrors() {

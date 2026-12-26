@@ -269,3 +269,15 @@ describe('creation records', () => {
     expect(fake.context.getCurrentTexture().usage).toBe(TextureUsage.COPY_SRC);
   });
 });
+
+it('refuses a pipeline whose fragment module failed to compile, as one whose vertex module did', async () => {
+  const fake = fakeGpuDevice();
+  const vertex = fake.device.createShaderModule({ code: '' });
+  fake.failModules = true;
+  const fragment = fake.device.createShaderModule({ code: '' });
+  fake.device.pushErrorScope('validation');
+  fake.device.createRenderPipeline({
+    layout: 'auto', vertex: { module: vertex }, fragment: { module: fragment, targets: [] },
+  });
+  expect(await fake.device.popErrorScope()).toMatchObject({ message: 'invalid pipeline' });
+});
