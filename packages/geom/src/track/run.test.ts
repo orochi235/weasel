@@ -246,3 +246,18 @@ test.each(['ltr', 'rtl'] as const)('toShape names the ends and the lifts exactly
   const whole = trackRun(shape, 0, 1, { direction });
   expect(whole.toShape(whole.lifts![0]!.f)).toBe(0.1);
 });
+
+test.each(['ltr', 'rtl'] as const)('an open nearest at either end of a run reads back through an open at naming its side (%s)', (direction) => {
+  const shape = pathShape(pathFromD('M0 0 H10 M100 0 H110'))!;
+  // Each run ends at the lift, and the probe is the station across it, outside the run.
+  for (const [from, to, probe] of [[0.5, 1, { x: 10, y: 0 }], [0, 0.5, { x: 100, y: 0 }]] as const) {
+    const run = trackRun(shape, from, to, { side: 'path', direction });
+    const n = run.nearest(probe, { open: true });
+    expect(n.side).toBeDefined();
+    expect(run.at(n.f, { ...n, open: true }).point).toEqual(probe);
+    // A bounded read, or an open one naming no side, still takes the run's own station.
+    const inside = from === 0.5 ? { x: 100, y: 0 } : { x: 10, y: 0 };
+    expect(run.at(n.f).point).toEqual(inside);
+    expect(run.at(n.f, { open: true }).point).toEqual(inside);
+  }
+});

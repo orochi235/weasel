@@ -119,3 +119,17 @@ test('finds a short subpath inside a restricted stretch', () => {
   expect(foot.distance).toBe(1);
   expect(slice.at(foot.f, foot).point).toEqual({ x: 31, y: 1 });
 });
+
+test('an open nearest at either end of a slice reads back through an open at naming its side', () => {
+  const shape = pathShape(pathFromD('M0 0 H10 M100 0 H110'))!;
+  for (const [from, to, probe, inside] of [
+    [0.5, 1, { x: 10, y: 0 }, { x: 100, y: 0 }],
+    [0, 0.5, { x: 100, y: 0 }, { x: 10, y: 0 }],
+  ] as const) {
+    const slice = trackSlice(shape, from, to);
+    const n = slice.nearest(probe, { open: true });
+    expect(slice.at(n.f, { ...n, open: true }).point).toEqual(probe);
+    expect(slice.at(n.f).point).toEqual(inside);
+    expect(slice.at(n.f, { open: true }).point).toEqual(inside);
+  }
+});

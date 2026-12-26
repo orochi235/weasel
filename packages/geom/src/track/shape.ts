@@ -40,7 +40,9 @@ export interface TrackNearestOptions {
 
 /** How `at` treats a fraction past 0 or 1. */
 export interface TrackAtOptions {
-  /** Which station to read at a pen lift. Default 'before'. */
+  /** Which station to read at a pen lift. Default 'before'. At the ends of a run or a slice a bounded read, or an open
+   *  one naming no side, takes the interior station; an open read naming one takes that side, so it reads back the
+   *  station an open `nearest` answered there. */
   side?: TrackLiftSide;
   /** Carry on past the ends rather than clamp: a line and an open path straight along their end, an arc and an ellipse
    *  round themselves, a closed path round its contour. Default false. */

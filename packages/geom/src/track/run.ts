@@ -114,7 +114,9 @@ export function trackRun(shape: TrackShape, from = 0, to = 1, options: TrackRunO
     const lift = lifts?.find(({ f }) => f === fraction);
     if (lift) return options?.side === 'after' ? lift.after : lift.before;
     const f = toShape(fraction);
-    const side = f === lo && span !== 0 ? 'after' : f === hi ? 'before' : swap(options?.side ?? 'before');
+    // An open read naming its side is honored at the ends too, so it reads back what an open `nearest` answered there.
+    const named = options?.open === true && options.side !== undefined;
+    const side = named ? swap(options.side!) : f === lo && span !== 0 ? 'after' : f === hi ? 'before' : swap(options?.side ?? 'before');
     return place(shape.at(f, { ...options, side }));
   };
 

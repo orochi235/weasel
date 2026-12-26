@@ -35,7 +35,10 @@ export function trackSlice(shape: TrackShape, from: number, to: number): TrackSh
       const g = options?.open ? f : clamp(f, 0, 1);
       const lift = lifts?.find((entry) => entry.f === g);
       if (lift) return options?.side === 'after' ? lift.after : lift.before;
-      return shape.at(lerp(lo, hi, g), { ...options, side: g === 0 && span > 0 ? 'after' : g === 1 ? 'before' : options?.side });
+      // An open read naming its side is honored at the ends too, so it reads back what an open `nearest` answered there.
+      const named = options?.open === true && options.side !== undefined;
+      const side = named ? options.side : g === 0 && span > 0 ? 'after' : g === 1 ? 'before' : options?.side;
+      return shape.at(lerp(lo, hi, g), { ...options, side });
     },
     nearest(p, options) {
       const bounded = nearestInStretch(shape, lo, hi, p);
