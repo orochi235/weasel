@@ -99,6 +99,18 @@ fails every retry at once; guard on a per-test fixture that ends with the attemp
 `live` (`packages/labkit/src/testing/liveTest.ts`), which also logs the stack of each step a failed
 test was still waiting on.
 
+**A timed-out body inside an async `act` breaks React for the rest of its file.** Two async `act` calls that end
+out of order leave React's act depth one too high ("You seem to have overlapping act() calls"); from then on no
+`act` is outermost, nothing flushes its queue, and every render stays an empty `<div />`. Interleaved `waitFor`s
+likewise leave `IS_REACT_ACT_ENVIRONMENT` false, which RTL sets only once per file. In `CssVarsPanel.test.tsx` one
+timeout failed the 17 tests after it in every full run on 2026-12-26. `scripts/vitest-act-guard.setup.ts`, first in
+every jsdom project's `setupFiles`, now rules this out: each test runs under a store its body inherits, and once a
+timed-out test's hooks are done its body may not start or resume an `act` or a `waitFor`. The guard waits up to
+15 s for the ones in flight, restores `IS_REACT_ACT_ENVIRONMENT`, and checks React's act depth is back at 0. A body
+that won't stop, or a depth left above 0, fails that test, and every later `act` in the file throws naming it,
+rather than the file failing on empty renders. It patches React's CommonJS `act` before anything imports React,
+so it has to stay first.
+
 **`page.viewport` resolves before the window hears of its new size.** The `resize` event comes with a later frame, up to
 half a second on, so it can land in the first test after a `beforeAll` that sets the viewport. A menu closes on a
 resize, so one that test had just opened was gone, and its rows, no longer in the page, read with a space in their

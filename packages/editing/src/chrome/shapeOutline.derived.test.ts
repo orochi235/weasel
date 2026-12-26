@@ -36,7 +36,7 @@ function tracer(scene: DrawnBoundsScene, poseOf: () => unknown) {
   return (preview: RectPose | null = null): Path | undefined => {
     const cmds: readonly DrawCommand[] = layer.draw({
       getEffectivePose: () => preview ?? poseOf(),
-      getPreviewSources: () => [{ previewPose: () => preview }],
+      getPreviewSources: () => [{ previewIds: () => (preview ? ['d'] : null), previewPose: () => preview }],
     }, VIEW, DIMS);
     const group = cmds.find((c): c is GroupDrawCommand => c.kind === 'group');
     return (group?.children[0] as PathDrawCommand | undefined)?.path as Path | undefined;

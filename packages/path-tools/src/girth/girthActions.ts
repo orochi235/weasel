@@ -217,7 +217,7 @@ function dragAction(env: GirthEnv): OngoingInvoker<GirthDragParams> {
         },
         previewIds: () => (plan()?.next ? [grip.target.id] : null),
         previewPose: (id: string) => preview(id)?.pose ?? null,
-        previewData: (id: string) => preview(id)?.data ?? null,
+        previewData: (id: string) => preview(id)?.data,
       };
     },
   };

@@ -1,6 +1,7 @@
 import { transformPath, type Affine, type Path } from '@weasel-js/geom';
 import { createSetDataOp } from 'core/ops/setData';
 import type { Op } from 'core/ops/types';
+import type { PoseDescriptor, TranslateLead } from 'core/geometry/poseDescriptor';
 
 /** The pose a node is stored with before one pose-transform action, and the
  *  pose the action moved it to. A resize whose data took a mirror commits that
@@ -57,4 +58,21 @@ export function createGeometryDataOp(
   const next = projection.transform(node, m, { from: node.pose, to });
   if (next == null) return undefined;
   return createSetDataOp({ id: node.id, from: node.data, to: next, label, coalesceKey: `setData:${node.id}` });
+}
+
+/** The plane affine a translate of a pose by `(dx, dy)` took it by, landing at `to` from `from`: what a
+ *  {@link GeometryProjection} is handed. The requested step where it is the step taken; where the descriptor's own
+ *  `translate` or a `lead` places the pose, the change in its bounds, which may differ from what was asked. */
+export function translationTaken(
+  descriptor: PoseDescriptor<unknown>,
+  from: unknown,
+  to: unknown,
+  dx: number,
+  dy: number,
+  lead: TranslateLead<unknown> | undefined,
+): Affine {
+  if (!descriptor.translate && lead === undefined) return [1, 0, 0, 1, dx, dy];
+  const a = descriptor.getBounds(from);
+  const b = descriptor.getBounds(to);
+  return [1, 0, 0, 1, b.x - a.x, b.y - a.y];
 }

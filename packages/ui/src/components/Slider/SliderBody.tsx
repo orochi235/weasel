@@ -12,10 +12,11 @@ import { SliderBand } from './SliderBand';
 import { SliderStopLabels, SliderTicks, labeledStopsOf } from './SliderMarks';
 import { SliderThumb } from './SliderThumb';
 import { READOUT, type BoundsView } from './stops';
+import { trackTakesPress } from './sliderDrags';
 import { dragSpanOf } from './thumbDrags';
 import { reachOf } from './thumbDragValues';
 import { thumbKey } from './thumbKey';
-import { thumbBoxOf, type SliderProps, type SliderStop, type Thumb } from './types';
+import { thumbBoxOf, type PlainSliderProps, type SliderProps, type SliderStop, type Thumb } from './types';
 import { nodeText } from '../../nodeText';
 import { useBoxes } from './useBoxes';
 import { trackCtxOf, useSliderGeometry } from './useSliderGeometry';
@@ -32,11 +33,12 @@ function stopTextOf(stopList: readonly SliderStop[], value: number): string | un
   return (label === undefined ? '' : nodeText(label).trim()) || undefined;
 }
 
-/** The custom properties the track and thumb metrics, and the tallest shown stop label's measured height, set on the root. */
+/** The custom properties the track and thumb metrics, and the tallest shown stop label's measured height, set on the root.
+ *  The metrics go to the root's own properties, which a slider nested in this one does not inherit. */
 function rootVarsOf({ trackHeight, thumbSize }: Pick<SliderProps, 'trackHeight' | 'thumbSize'>, stopLabelsH: number | null): CSSProperties | undefined {
   const vars: Record<string, string> = {};
-  if (trackHeight !== undefined) vars['--rp-track-height'] = length(trackHeight);
-  if (thumbSize !== undefined) vars['--rp-thumb-size'] = length(thumbSize);
+  if (trackHeight !== undefined) vars['--_rp-track-height'] = length(trackHeight);
+  if (thumbSize !== undefined) vars['--_rp-thumb-size'] = length(thumbSize);
   if (stopLabelsH !== null) vars['--rp-stop-labels-h'] = `${stopLabelsH}px`;
   return Object.keys(vars).length > 0 ? (vars as CSSProperties) : undefined;
 }
@@ -44,7 +46,7 @@ function rootVarsOf({ trackHeight, thumbSize }: Pick<SliderProps, 'trackHeight' 
 /** The slider proper, in track values: {@link Slider} maps an endless end's
  *  ±Infinity onto the end stop and back, and speaks it through `spokenAt`. */
 export function SliderBody<T extends Thumb = Thumb>(
-  given: SliderProps<T> & {
+  given: PlainSliderProps<T> & {
     spokenAt?: (v: number, thumb: T) => string | undefined;
     /** The finite range, where the track runs past it to an endless end's stop. */
     range?: readonly [number, number];
@@ -93,7 +95,7 @@ export function SliderBody<T extends Thumb = Thumb>(
   const labeled = labeledStopsOf(stopList, props.stopLabels ?? 'all');
   const curved = geometry.curved && shape !== undefined;
   const dots = thumbs.some((t) => thumbBoxOf(t.shape ?? props.thumbShape) === 'dot');
-  const rootClass = [s.root, props.thumbFit === 'overhang' && s.overhang, labeled.length > 0 && s.withStopLabels, dots && s.dotThumbs, strict && s.strict, curved && s.curved, className].filter(Boolean).join(' ');
+  const rootClass = [s.root, props.thumbFit === 'overhang' && s.overhang, labeled.length > 0 && s.withStopLabels, dots && s.dotThumbs, strict && s.strict, !trackTakesPress(props, refuses) && s.inertTrack, curved && s.curved, className].filter(Boolean).join(' ');
   const painted = props.renderTrack?.(trackCtxOf(run, boxes[0], boxes[2], boxes[1], valueToFraction, direction));
 
   // The tallest shown stop label's height, for the space below the track and the curved readouts to clear. Held as state, so
@@ -143,7 +145,7 @@ export function SliderBody<T extends Thumb = Thumb>(
         {props.renderTrack && <div className={s.paintLayer} ref={paintRef}>{painted}</div>}
         {marks}
         {run && placement !== 'none' && (
-          <ReadoutsAlong readouts={readouts} stopLabels={stopLabelsRef} place={geometry.place} />
+          <ReadoutsAlong readouts={readouts} stopLabels={stopLabelsRef} thumbAt={(i) => thumbEls.current[i] ?? null} place={geometry.place} />
         )}
       </div>,
     );

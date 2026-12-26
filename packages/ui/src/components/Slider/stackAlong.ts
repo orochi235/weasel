@@ -12,12 +12,16 @@ function dropAt(heights: readonly number[], row: number, gap: number, fill: numb
   return drop;
 }
 
+/** What a box must stay off: the same for every box, or each box's own by its index. */
+export type FixedBoxes = readonly AlongBox[] | ((box: number) => readonly AlongBox[]);
+
 /** One pass of {@link stackAlong}, with each row at least as tall as `floors` has it: the row each box takes, and how
  *  tall the rows came out. */
-function place(boxes: readonly AlongBox[], gap: number, fixed: readonly AlongBox[], floors: readonly number[]): { rows: number[]; heights: number[] } {
+function place(boxes: readonly AlongBox[], gap: number, fixedOf: (box: number) => readonly AlongBox[], floors: readonly number[]): { rows: number[]; heights: number[] } {
   const rows: number[] = [];
   const heights = [...floors];
   boxes.forEach((box, i) => {
+    const fixed = fixedOf(i);
     const drop = (row: number) => dropAt(heights, row, gap, box.height);
     // A row with nothing in it yet need only keep the box off every other: holding it to `gap` too would skip a row for
     // a box that clears by a hair less, as two across the gap of a nearly closed arc do.
@@ -42,14 +46,15 @@ function place(boxes: readonly AlongBox[], gap: number, fixed: readonly AlongBox
  * that meet across the seam of a ring, or across the gap of a nearly closed arc, step apart however far apart they lie
  * along the run. A row is as tall as its tallest box, so a readout of several lines pushes the rows below it down. A
  * new row is checked too, since converging normals can carry a box dropped one row straight onto another. No box is left over one of `fixed`, which
- * stay where they are; it may touch one.
+ * stay where they are; it may touch one. `fixed` may name each box's own, by its index.
  */
-export function stackAlong(boxes: readonly AlongBox[], gap: number, fixed: readonly AlongBox[] = []): number[] {
+export function stackAlong(boxes: readonly AlongBox[], gap: number, fixed: FixedBoxes = []): number[] {
+  const fixedOf = typeof fixed === 'function' ? fixed : () => fixed;
   // A row a later box made taller moves boxes already checked below it, so they are placed again at the heights it left,
   // until a pass grows none and every drop is the one that was checked.
   let floors: readonly number[] = [];
   for (;;) {
-    const { rows, heights } = place(boxes, gap, fixed, floors);
+    const { rows, heights } = place(boxes, gap, fixedOf, floors);
     if (sameList(heights, floors)) return rows.map((r) => dropAt(heights, r, gap, 0));
     floors = heights;
   }

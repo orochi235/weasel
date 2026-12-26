@@ -385,14 +385,14 @@ describe('CssVarsPanel', () => {
     expect(vars().queryByRole('button', { name: 'Save to theme' })).toBeNull();
   });
 
-  it('reports a save that lands while another trial is focused when its trial is shown again', async () => {
-    for (const [put, said] of [
-      [{ status: 409, body: { status: 'conflict', hash: 'h9' } }, 'changed on disk'],
-      [{ status: 200, body: { status: 'saved', hash: 'h2', issues: [], regenerated: false, problems: ['tsc failed'] } }, 'not regenerated'],
-    ] as const) {
+  for (const [put, said] of [
+    [{ status: 409, body: { status: 'conflict', hash: 'h9' } }, 'changed on disk'],
+    [{ status: 200, body: { status: 'saved', hash: 'h2', issues: [], regenerated: false, problems: ['tsc failed'] } }, 'not regenerated'],
+  ] as const) {
+    it(`reports a save that lands while another trial is focused when its trial is shown again: ${said}`, async () => {
       location.hash = '#/x--a';
       const { release } = stubHeldStore(put);
-      const { unmount } = renderWithIcons(<Workshop index={[a, b]} frameUrl="/frame.html" storage={createMemoryAdapter()} />);
+      renderWithIcons(<Workshop index={[a, b]} frameUrl="/frame.html" storage={createMemoryAdapter()} />);
       await openBoth();
       await focusTrial('A');
       await editToken('--wzl-gray-50', '#111111');
@@ -401,11 +401,8 @@ describe('CssVarsPanel', () => {
       await release();
       await focusTrial('A');
       expect(vars().getByRole('alert')).toHaveTextContent(said);
-      unmount();
-      forgetSaves();
-      forgetWritten();
-    }
-  });
+    });
+  }
 
   it('keeps a save in flight with its trial, so returning to it mid-save offers no second save', async () => {
     location.hash = '#/x--a';

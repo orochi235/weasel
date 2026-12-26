@@ -141,6 +141,24 @@ describe('icon registry provider', () => {
     expect(container.textContent).toBe('unknown none');
   });
 
+  it('drops a variant before installing a new base table for the namespace it owned, in one update', async () => {
+    const badges = (owner: string, name: string): IconTable => ({
+      namespace: 'badges', owner, icons: { [name]: { body: `<path d="${name}"/>`, group: 'Badges', tags: [] } },
+    });
+    const oldPack = async () => ({ default: [badges('@old/pack', 'star')] });
+    function Probe() {
+      const { state } = useIconVariant('extra');
+      return <span>{`${state} ${useIconGlyph('badges:star')?.body ?? 'none'} ${useIconGlyph('badges:moon')?.body ?? 'none'}`}</span>;
+    }
+    const newBase = [core, badges('@new/pack', 'moon')];
+    const { rerender, container } = render(
+      <IconRegistryProvider icons={core} variants={{ extra: oldPack }}><Probe /></IconRegistryProvider>,
+    );
+    await waitFor(() => expect(container.textContent).toBe('loaded <path d="star"/> none'));
+    await act(async () => rerender(<IconRegistryProvider icons={newBase} variants={{}}><Probe /></IconRegistryProvider>));
+    expect(container.textContent).toBe('unknown none <path d="moon"/>');
+  });
+
   it('registers nothing from a variant load still in flight when it unmounts', async () => {
     let resolve: (mod: IconVariantModule) => void = () => {};
     const loader = vi.fn(() => new Promise<IconVariantModule>((r) => { resolve = r; }));

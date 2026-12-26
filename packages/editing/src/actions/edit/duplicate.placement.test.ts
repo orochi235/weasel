@@ -1,7 +1,7 @@
 /** Where copies land and what stops them: the copy leading the rest, the geometry its data holds, and locks. */
 import { describe, expect, it } from 'vitest';
 import { createScene, PATH_GEOMETRY_PROJECTION, RECT_POSE_DESCRIPTOR } from '@weasel-js/core/engine';
-import { asNodeId, moveNodesOps, type NodeId, type RectPose } from '@weasel-js/core';
+import { asNodeId, defaultCommitAdapter, moveNodesOps, type NodeId, type RectPose } from '@weasel-js/core';
 import type { Path } from '@weasel-js/geom';
 import { ActionDisabledReason, type ImmediateInvoker, type InvocationCtx, type OngoingInvoker } from '@weasel-js/routing';
 import { cloneAction } from '../clone/action';
@@ -99,6 +99,34 @@ describe('which copy leads', () => {
     t.run(duplicateAction);
     const copies = t.selected().map((id) => t.node(id).pose.x);
     expect(copies.sort()).toEqual(moved.sort());
+  });
+});
+
+describe('a step a location-dependent descriptor lands elsewhere', () => {
+  // At x = 2 a requested step of 5 moves the pose by 10: the path must take the step the pose took.
+  const scaled = {
+    ...RECT_POSE_DESCRIPTOR,
+    translate: (p: RectPose, dx: number, _dy: number, lead?: { from: RectPose; to: RectPose }) =>
+      ({ ...p, x: p.x + (lead ? lead.to.x - lead.from.x : dx * p.x) }),
+  };
+
+  it('moves a nudged mark\'s path as far as its pose went', () => {
+    const t = rig();
+    const id = t.mark(box(2, 0));
+    t.deps.poseDescriptor = scaled;
+    const ops = moveNodesOps(t.scene as never, [id], { dx: 5, dy: 0 }, t.deps as never);
+    t.scene.applyBatch(ops, 'Nudge', defaultCommitAdapter(t.scene as never));
+    expect(t.node(id).pose.x).toBe(12);
+    t.expectAgrees(id);
+  });
+
+  it('moves a copy\'s path as far as its pose went', () => {
+    const t = rig();
+    t.select(t.mark(box(2, 0)));
+    t.deps.poseDescriptor = scaled;
+    t.run(duplicateAction);
+    const [copy] = t.selected();
+    t.expectAgrees(copy!);
   });
 });
 

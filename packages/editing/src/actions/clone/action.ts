@@ -18,7 +18,7 @@ import { acceptFrame, releaseMoved } from '../endRun';
 import { snappedDelta } from '../move/dragSnap';
 import { copiesLocked } from '../lockedWrites';
 import { createEmitter } from '@weasel-js/registry';
-import { startOnPressedBody } from '../move/selectPressedBody';
+import { onPressedBody } from '../move/selectPressedBody';
 import { landedData } from '../move/commit/geometryData';
 import * as coreOps from '@weasel-js/core/ops';
 
@@ -102,12 +102,12 @@ function carriedBox(scratch: CloneScratch, id: NodeId, box: unknown, landing: un
   return translatePoseViaDescriptor(box, to.x - from.x, to.y - from.y, g);
 }
 
-/** The data the previewed copy of `id` is shown with, or null for its source's. */
+/** The data the previewed copy of `id` is shown with, or undefined for its source's. */
 function previewDataOf(scratch: CloneScratch, id: NodeId): unknown {
   const node = scratch.scene.get(id);
-  if (!node || !scratch.previews.has(id)) return null;
+  if (!node || !scratch.previews.has(id)) return undefined;
   if (!scratch.previewData.has(id)) {
-    scratch.previewData.set(id, landedData(scratch.geometryProjection, scratch.descriptorOf(id), node, scratch.previews.get(id)) ?? null);
+    scratch.previewData.set(id, landedData(scratch.geometryProjection, scratch.descriptorOf(id), node, scratch.previews.get(id)));
   }
   return scratch.previewData.get(id);
 }
@@ -179,7 +179,8 @@ function commitClone(
  * Static descriptor for the `clone` Action. Copies each selected node, with
  * its subtree, to where the drag left it. One undo entry.
  */
-export const cloneAction: Action & { requires: string[] } = inPlane({
+// The pressed body is selected outside the plane seam, as move's is.
+export const cloneAction: Action & { requires: string[] } = onPressedBody(inPlane({
   id: 'clone',
   label: 'Clone',
   // No default binding: a bare `{ kind: 'drag' }` would clone a non-empty
@@ -194,7 +195,7 @@ export const cloneAction: Action & { requires: string[] } = inPlane({
   requires: ['operands', 'scene', 'applyOps', 'poseDescriptor', 'geometryProjection', 'boundsIncludeStroke', 'drawnBoxes', 'kitSettings', 'snap', 'hitAt', 'selection', 'enteredGroup'],
   invoker: {
     timing: 'ongoing',
-    start: (ctx: InvocationCtx, opts?: BindingOptions): OngoingHandle => startOnPressedBody(ctx, () => {
+    start: (ctx: InvocationCtx, opts?: BindingOptions): OngoingHandle => (() => {
         const selection = ctx.deps.operands;
         const scene = ctx.deps.scene;
         const applyOps = ctx.deps.applyOps;
@@ -283,7 +284,7 @@ export const cloneAction: Action & { requires: string[] } = inPlane({
           previewPose: (id: string) => scratch.previews.get(id as NodeId) ?? null,
           previewData: (id: string) => previewDataOf(scratch, id as NodeId),
         };
-    }),
+    })() ?? {},
   },
   enabled: () => true,
-}, selectionLayer);
+}, selectionLayer));

@@ -231,12 +231,58 @@ describe('transformAgain enabled', () => {
   });
 });
 
+describe('a duplicate whose copy was moved and the move undone', () => {
+  /** Duplicate the box, so the copy lands at (12, 12), drag the copy 10 right, and undo the drag. */
+  function undoneMove() {
+    const rig = setup([box(0, 0)]);
+    rig.immediate(duplicateAction);
+    const [copy] = rig.selection.get();
+    drag(rig, moveAction, { x: 15, y: 15 }, { x: 25, y: 15 });
+    expect(rig.pose(copy!)).toMatchObject({ x: 22, y: 12 });
+    rig.scene.undo();
+    expect(rig.pose(copy!)).toMatchObject({ x: 12, y: 12 });
+    return { rig, copy: copy! };
+  }
+
+  it('repeats the duplicate as it stood before the undone move', () => {
+    const { rig } = undoneMove();
+    expect(lastTransform(rig.scene)).toMatchObject({ kind: 'duplicate', dx: 12, dy: 12 });
+  });
+
+  it('folds a later move onto the offset the copy now has, and steps by it', () => {
+    const { rig, copy } = undoneMove();
+    drag(rig, moveAction, { x: 15, y: 15 }, { x: 20, y: 15 });
+    expect(rig.pose(copy)).toMatchObject({ x: 17, y: 12 });
+    expect(lastTransform(rig.scene)).toMatchObject({ kind: 'duplicate', dx: 17, dy: 12 });
+    rig.again();
+    const [next] = rig.selection.get();
+    expect(rig.pose(next!)).toMatchObject({ x: 34, y: 24 });
+  });
+
+  it('answers for wherever undo and redo leave the copy', () => {
+    const { rig, copy } = undoneMove();
+    drag(rig, moveAction, { x: 15, y: 15 }, { x: 20, y: 15 });
+    rig.scene.undo();
+    expect(rig.pose(copy)).toMatchObject({ x: 12, y: 12 });
+    expect(lastTransform(rig.scene)).toMatchObject({ kind: 'duplicate', dx: 12, dy: 12 });
+    rig.scene.redo();
+    expect(lastTransform(rig.scene)).toMatchObject({ kind: 'duplicate', dx: 17, dy: 12 });
+  });
+});
+
 describe('recordTransform', () => {
   it('folds a move of the copies into the duplicate that made them', () => {
     const scene = {};
     recordTransform(scene, { kind: 'duplicate', dx: 12, dy: 12 }, ['c1', 'c2']);
     recordTransform(scene, { kind: 'translate', dx: 8, dy: -2 }, ['c2', 'c1']);
     expect(lastTransform(scene)).toEqual({ kind: 'duplicate', dx: 20, dy: 10 });
+  });
+
+  it('replaces a duplicate of two with a move of one of its copies named twice', () => {
+    const scene = {};
+    recordTransform(scene, { kind: 'duplicate', dx: 12, dy: 12 }, ['a', 'b']);
+    recordTransform(scene, { kind: 'translate', dx: 8, dy: 0 }, ['a', 'a']);
+    expect(lastTransform(scene)).toEqual({ kind: 'translate', dx: 8, dy: 0 });
   });
 
   it('replaces a duplicate with a move of anything else', () => {

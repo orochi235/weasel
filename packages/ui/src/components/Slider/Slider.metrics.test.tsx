@@ -16,15 +16,17 @@ describe('Slider metrics', () => {
   it('sets no track or thumb var by default, and draws a tab thumb', () => {
     const { container, getByRole } = render(<Slider {...base} />);
     const root = rootOf(container);
-    expect(root.style.getPropertyValue('--rp-track-height')).toBe('');
-    expect(root.style.getPropertyValue('--rp-thumb-size')).toBe('');
+    expect(root.style.getPropertyValue('--_rp-track-height')).toBe('');
+    expect(root.style.getPropertyValue('--_rp-thumb-size')).toBe('');
     expect(getByRole('slider').className.split(' ')).not.toContain(s.dot);
   });
 
-  it('writes a number as px and a string as given', () => {
+  it("writes a number as px and a string as given, to the root's own properties rather than the inheriting ones", () => {
     const root = rootOf(render(<Slider {...base} trackHeight={20} thumbSize="var(--wzl-slider-thumb-size)" />).container);
-    expect(root.style.getPropertyValue('--rp-track-height')).toBe('20px');
-    expect(root.style.getPropertyValue('--rp-thumb-size')).toBe('var(--wzl-slider-thumb-size)');
+    expect(root.style.getPropertyValue('--_rp-track-height')).toBe('20px');
+    expect(root.style.getPropertyValue('--_rp-thumb-size')).toBe('var(--wzl-slider-thumb-size)');
+    expect(root.style.getPropertyValue('--rp-track-height')).toBe('');
+    expect(root.style.getPropertyValue('--rp-thumb-size')).toBe('');
   });
 
   it("draws every thumb that names no shape in the slider's, and a thumb's own shape over it", () => {

@@ -9,17 +9,18 @@ export interface TileStacksSizes {
   depth: number;
   /** Room left past the last column for the trailing label; 0 when there is none. */
   trailingWidth: number;
+  /** The height of the row of column numbers under the axis. Default 13, a row of the default 10px font. */
+  axis?: number;
 }
-
-const AXIS = 13;
 
 /** Column numbers to label: the first and every fifth, within the span. */
 export const defaultTicksFor = (span: number): number[] =>
   [1, ...Array.from({ length: Math.floor(span / 5) }, (_, i) => (i + 1) * 5)].filter((t) => t <= span);
 
-/** The column numbers labeled under an axis of `span` columns: those of `given` on the axis, else the default ones. */
+/** The column numbers labeled under an axis of `span` columns: those of `given` on the axis, each once in the order
+ *  first given, else the default ones. */
 export const ticksFor = (span: number, given?: readonly number[]): readonly number[] =>
-  given?.filter((t) => t >= 1 && t <= span) ?? defaultTicksFor(span);
+  given ? [...new Set(given.filter((t) => t >= 1 && t <= span))] : defaultTicksFor(span);
 
 /** Where every tile, empty patch and label of a stack chart goes, and the chart's size. Columns are numbered from 1,
  *  a tile's `level` counts up its stack from 0, and its `key` is its React key. */
@@ -45,6 +46,6 @@ export function stacksLayoutFor(columns: readonly (readonly TileItem[])[], span:
     tickX: (column: number) => colX(column) + tileWidth / 2,
     // At least a column wide with none on the axis: a zero-width view box draws nothing and has no height.
     width: Math.max(rightOf(Math.max(1, span)), sz.trailingWidth ? trailingX + sz.trailingWidth : 0),
-    height: base + AXIS,
+    height: base + (sz.axis ?? 13),
   };
 }

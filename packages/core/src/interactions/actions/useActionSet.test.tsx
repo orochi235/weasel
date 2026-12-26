@@ -1,12 +1,13 @@
-import { describe, expect, it } from 'vitest';
-import { useEffect } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { useEffect, type ReactNode } from 'react';
 import { act, render } from '@testing-library/react';
-import { ActionsProvider, DepRegistryProvider, useActionsRegistry, useDepRegistry, type DepRegistry } from '@weasel-js/routing/react';
+import { ActionsProvider, DepRegistryProvider, InputScope, useActionsRegistry, useDepRegistry, type DepRegistry } from '@weasel-js/routing/react';
 import type { Action, ActionsRegistry, SelectionApi } from '@weasel-js/routing';
 import { createScene } from 'core/scene/scene';
 import type { NodeId, Scene } from 'core/scene/types';
 import type { Op } from 'core/ops/types';
 import { useActionSet, useStandardDeps } from './useActionSet';
+import { createOperandList, type OperandsDep } from './operands';
 
 type S = Scene<object, 'main'>;
 const POSE = { x: 0, y: 0, width: 1, height: 1 };
@@ -102,6 +103,33 @@ describe('useStandardDeps change notices', () => {
   });
 });
 
+describe('useStandardDeps and an operand list that says when it changes', () => {
+  it('tells the registry when the list is set with no render, and stops hearing a replaced list', () => {
+    const first = createOperandList();
+    const second = createOperandList();
+    let registry!: DepRegistry;
+    function Probe({ operands }: { operands: OperandsDep }) {
+      registry = useDepRegistry();
+      useStandardDeps({ operands });
+      return null;
+    }
+    const view = (operands: OperandsDep) => <DepRegistryProvider><Probe operands={operands} /></DepRegistryProvider>;
+    const utils = render(view(first));
+    let heard = 0;
+    registry.subscribe!(() => { heard++; });
+    act(() => { first.set(['n1' as NodeId]); });
+    expect(heard).toBe(1);
+    act(() => { first.set(['n1' as NodeId]); });
+    expect(heard).toBe(1);
+    utils.rerender(view(second));
+    heard = 0;
+    act(() => { first.set(['n2' as NodeId]); });
+    expect(heard).toBe(0);
+    act(() => { second.set(['n3' as NodeId]); });
+    expect(heard).toBe(1);
+  });
+});
+
 describe('useStandardDeps sources', () => {
   it('read the source beneath for a key the caller left out', () => {
     const view = { x: 3 };
@@ -138,6 +166,29 @@ describe('useActionSet', () => {
     }
     render(<DepRegistryProvider><ActionsProvider><Probe /></ActionsProvider></DepRegistryProvider>);
     expect(reg.list().map((a) => a.id).sort()).toEqual(['a', 'b']);
+  });
+
+  it('releases the actions it registered when a later one is rejected', () => {
+    const make = (id: string) => ({ id, label: id, kind: 'instant', run: () => {} }) as unknown as Action;
+    const actions = [make('a'), make('')];
+    let reg!: ActionsRegistry;
+    function Outer({ children }: { children: ReactNode }) {
+      reg = useActionsRegistry()!;
+      return <>{children}</>;
+    }
+    function Probe() {
+      useActionSet(actions);
+      return null;
+    }
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      expect(() => render(
+        <DepRegistryProvider><ActionsProvider><Outer><Probe /></Outer></ActionsProvider></DepRegistryProvider>,
+      )).toThrow(/may not be empty/);
+    } finally {
+      quiet.mockRestore();
+    }
+    expect(reg.list().map((a) => a.id)).toEqual([]);
   });
 
   it('registers a rebuilt action under the same id in place of the one it replaces', () => {
@@ -190,3 +241,51 @@ describe('useActionSet', () => {
     }
   });
 });
+
+describe('useActionSet yielding by scope', () => {
+  const make = (id: string) => ({ id, label: id, kind: 'instant', run: () => {} }) as unknown as Action;
+  const paste = [make('clipboard.pasteEvent')];
+  const ingest = [make('ingest')];
+  function ActionSet({ actions }: { actions: readonly Action[] }) {
+    useActionSet(actions);
+    return null;
+  }
+  function scopes() {
+    const regs: Record<string, ActionsRegistry> = {};
+    function Grab({ name }: { name: string }) {
+      regs[name] = useActionsRegistry()!;
+      return null;
+    }
+    return { regs, Grab };
+  }
+
+  it('keeps a scope\'s paste while an ingest is registered only in a scope below it, whichever is active', () => {
+    const { regs, Grab } = scopes();
+    render(
+      <DepRegistryProvider><ActionsProvider>
+        <Grab name="root" />
+        <ActionSet actions={paste} />
+        <InputScope><Grab name="a" /><ActionSet actions={ingest} /></InputScope>
+        <InputScope><Grab name="b" /></InputScope>
+      </ActionsProvider></DepRegistryProvider>,
+    );
+    for (const active of ['a', 'b', 'a']) {
+      act(() => { regs[active]!.activate(); });
+      expect(regs.root!.reflection!.has('clipboard.pasteEvent')).toBe(true);
+    }
+    expect(regs.b!.list().map((a) => a.id)).toContain('clipboard.pasteEvent');
+  });
+
+  it('leaves a scope\'s paste out while an enclosing scope has ingest registered', () => {
+    const { regs, Grab } = scopes();
+    render(
+      <DepRegistryProvider><ActionsProvider>
+        <ActionSet actions={ingest} />
+        <InputScope><Grab name="a" /><ActionSet actions={paste} /></InputScope>
+      </ActionsProvider></DepRegistryProvider>,
+    );
+    expect(regs.a!.reflection!.has('clipboard.pasteEvent')).toBe(false);
+    expect(regs.a!.list().map((a) => a.id)).toEqual(['ingest']);
+  });
+});
+

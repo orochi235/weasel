@@ -24,12 +24,17 @@ const selectorFields: { [K in keyof Selector]-?: fc.Arbitrary<Selector[K]> } = {
     fc.constantFrom(...MODES),
     fc.constantFrom(...MODES).map((not) => ({ not })),
     fc.subarray([...MODES]).map((m) => ({ in: m })),
+    // Both keys at once, as untyped (JSON or JS) input can carry them.
+    fc.tuple(fc.subarray([...MODES]), fc.constantFrom(...MODES))
+      .map(([m, not]) => ({ in: m, not }) as unknown as NonNullable<Selector['mode']>),
   ),
   capability: fc.oneof(
     fc.constantFrom(...TAGS),
     fc.subarray([...TAGS]),
     fc.subarray([...TAGS]).map((t) => ({ in: t })),
     fc.constantFrom(...TAGS).map((not) => ({ not })),
+    fc.tuple(fc.subarray([...TAGS]), fc.constantFrom(...TAGS))
+      .map(([t, not]) => ({ in: t, not }) as unknown as NonNullable<Selector['capability']>),
   ),
   gesturing: bool,
   actionIs: fc.constantFrom(...KINDS),

@@ -9,6 +9,55 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1950 (2026-12-26): animator's end delivery
+
+- 2026-12-26 (the ruling's direction, scour fix 1950): a tween's, a spring's, a coast's or a handed-off run's `onDone`
+  runs once every animation has ticked that frame, right after its `end`, where it used to run inside its own last
+  tick, ahead of the frame's later ticks. One whose tick finished it and that a later callback that frame cancels
+  ends, `end` and `onDone`, rather than being canceled; `isActive` and `live()` leave it out from its last tick on. A
+  throwing `onDone` gives `end` then `error` from the table's finish, inside the frame or out (`animator.colors` D34).
+
+## Audit scour fix 1950 (2026-12-26): animator's loops and target axis names
+
+- 2026-12-26 (the ruling's direction, scour fix 1950): a loop pass skipped by a `next` called before it ended plays on
+  rather than being canceled, and goes with the loop: cancel, pause, resume and time scale reach it until it ends. A
+  `next` called from inside a factory starts the following pass once that factory returns, so a pass started that way
+  throws to whoever began the run of passes, the caller of `animator.loop` or the `next` called from outside a factory,
+  not to the factory that called `next` (`animator.colors` D32, D45).
+- 2026-12-26 (the ruling's direction, scour fix 1950): `Target`, `TargetAxes`, `TargetOptions`, `HoldOptions` and
+  `SampledTrack` take a second type parameter, the names a target's axes answer to; `createTarget` infers it from
+  `axes.names` and their dotted paths, so custom names replace the ones the value's shape would give
+  (`animator.colors` D47, D44).
+## Audit scour fix 1959 (2026-12-26): CommandPalette and CycleButton
+
+- 2026-12-26 (the ruling's direction, scour fix 1959): `ActionItem.key` keeps its format, under which a plain action
+  registered as `align:left` and `align`'s variant `left` share a key, as 2026-11-29's call keeps for menu names. The
+  command palette stops using it as identity: its enabled and tag maps, its rows, and its picked row key by
+  `paletteRowKey`, which names a plain action apart from a variant (`ui.components.part2_2` D55). The ruling said the
+  entry object for the maps; a string lets an equal entry another read of the registry built find its state.
+- 2026-12-26 (the ruling's direction, scour fix 1959): `CycleButton` references its hidden state text after a caller's
+  `aria-labelledby` only while one of the caller's ids names an element in the button's document or shadow root,
+  followed as elements come, go, or change id. While none does, `aria-labelledby` is left off and the full
+  `aria-label` (`Theme: Auto — click for Light`) names it, the fallback every other button has. It never references
+  itself, which would double the name in the usual case (`ui.components.part2_2` D42).
+
+## Audit scour fix 1959 (2026-12-26): marker heads as commands
+
+- 2026-12-26 (the ruling's direction, scour fix 1959): `markerDrawCommands` and `placedMarkerCommands` take a
+  `ResolvedCommandStroke`, the stroke `resolveStrokeLengths` returns beside its spaces, so a marker `size: { px }` can
+  no longer reach them unresolved and be drawn as that many world units; p-touch's `drawsOnlyHeads` resolves its
+  stroke against the draw state's transform first. Resolving inside the helpers was the alternative, but they have no
+  transform to resolve against. `markerPlacements` in `@weasel-js/stroke` keeps its signature
+  (`renderer.part1_5` D4).
+- 2026-12-26 (the ruling's direction, scour fix 1959): `placedMarkerCommands(…, 'own')` no longer means "the draws in
+  a head's own paint". It gives the heads `headDrawnApart` (now exported from `@weasel-js/stroke`, shared with
+  `headParts`) names, those with a fill or an outline in a paint of their own, each whole, its line-paint draws
+  included, in the renderer's order; every other head is left out. The PDF writer builds its outline from
+  `withoutHeadsApart(stroke)`, so a head with its own fill and a line-paint outline is painted fill then outline,
+  as the renderer and the SVG writer paint it, rather than its fill over the inner half of an outline inside the
+  stroke's. p-touch's `drawsOnlyHeads` passes an unpainted stroke, whose line-paint draws are empty, so its answer
+  is unchanged (`renderer.part1_5` D2).
+
 ## Audit scour fix 1904 (2026-12-25): forge's font globals and accessibility sweep
 
 - 2026-12-25 (the ruling's direction, scour fix 1904): forge's Font globals set the story scope's own font tokens and
@@ -9800,3 +9849,63 @@ Calls the lanes made without a ruling:
   rebuilt over the live guide store by `rebuildGuideOp`, the guides being put back first. A saved document still
   leaves them out, as the 2026-12-16 `sessionOnly` ruling has it, since a reload has no guides. A recording whose
   drawing loads migrated plays without its stack, with a warning (apps.draw.src.recording D24, D34).
+- 2026-12-26 (the ruling's direction, routing D67): `PointerWorldPos` is readonly throughout (`readonly world:
+  Readonly<WorldPoint>; readonly viewId`). `get()` and `usePointerPosition()` hand out the store's own snapshot,
+  the `useSyncExternalStore` value, so it keeps its identity and is not copied on read; an edit goes through `set`
+  with a new value. Copying on every read, which would break the snapshot's identity, was the alternative.
+- 2026-12-26 (the ruling's direction, routing D66 D76 D75): each object form of `Selector['mode']` and
+  `Selector['capability']` takes one key (`{ not; in?: never } | { in; not?: never }`), as Rule nodes do since
+  2f000998cf. The evaluator (`checkMode`, `checkCapability`) and the exclusivity prover read one normalized form,
+  `modeTerms` / `capabilityTerms`, so they cannot disagree; an untyped object carrying both keys ANDs them, as a
+  selector's keys AND, and one carrying neither matches nothing. Keys are tested by value, so an explicit `undefined`
+  is no key. Picking one key's precedence for untyped input, as each reader used to on its own, was the alternative.
+- 2026-12-26 (the ruling's direction, ui.components.IsoTile D31 D27 D36): a tile chart's tile keeps a hold record
+  per holder, focus and each pointer by its `pointerId`, filed before its claim on the trace and taken out and
+  marked ended before its release, so a claim's synchronous notification can end, replace or unmount it safely. A
+  tile stays traced until the last pointer over it leaves. To know the pointers, `IsoTile` holds a set of pointer
+  ids, passes each enter and leave its `pointerId` (`onPointerEnter(pointerId)`, `onPointerLeave(pointerId)`), and on
+  unmount sends a leave for each pointer still in. Keeping one hover slot per tile, which let a second pointer's
+  leave drop the first's claim, was the alternative.
+- 2026-12-26 (the ruling's direction, routing D74): a client scale is signed. `shownLayoutOf`, `clientScaleOf` and
+  `LayoutBox.scale` are negative on an axis a reflection runs backward (`scaleX(-1)`, `scale: -1 1`, a half turn),
+  read from the transforms on the element and every element it is drawn inside (`accumulatedTransformOf` in
+  gestures, which labkit's `elementMapOf` now uses too), the magnitude still the client rect over the layout box. A
+  `LayoutBox`'s `left`/`top` is where the element's own (0, 0) is drawn, the far edge on a reflected axis, as
+  `fixedSeat` adopted in 2e1bdf4263; `width`/`height` stay positive. So `clientToCanvasRect`, `canvasToClient` and
+  `contentBoxOf` map unchanged, and `clientToCanvasRect` refuses only a zero or non-finite scale. A reader that uses
+  the scale as a size takes its absolute value; one that wants the visual corner takes `drawnRectOf(box)`. A turn
+  that lays one axis across the other reads as forward, the bounding-box approximation. The walk reads one computed
+  style per ancestor on each measurement. Keeping a positive scale and mapping mirrored pointers backward was the
+  alternative.
+## Audit scour fix 1931 (2026-12-26): `Slider` drags
+
+- 2026-12-26 (the ruling's direction, scour fix 1931): thumbs a `Slider` moves together, a region's two or every one
+  under shift-all, find their landing by one search (`placeTogether`): the snapped landing at the request (an endless
+  end, a magnetic stop, even one that leaves them where they are), then the request cut to what the track, neighbors
+  and fixed `bounds` allow, on a step grid the stretches just back from it a few at a time, then the edge of legal
+  itself, found by halving and taken exactly on a limit; a thumb on an end of the finite range wins where it is nearer.
+  The cost no longer grows with the number of steps between the start and the request. The landing stays the nearest
+  for the track, neighbors, an ordered gap and fixed bounds. A `bounds` function is opaque, so past a stretch one
+  forbids the search may close on any legal edge of it, never an illegal one; so may shift-all on a non-linear track
+  with a step, where thumbs rounding by themselves can open and close an ordered gap many times. A start that is not
+  legal moves only to a legal landing at the request (ui.components.Slider.geometry D60, D49, D61, D55, D47, D56).
+- 2026-12-26 (the ruling's direction, scour fix 1931): a dragged region on a free `Slider` is held only by the track and
+  its two thumbs' own `bounds`, as a free dragged thumb is, and passes other thumbs; only under `constraint: 'ordered'`
+  does it keep off its outer neighbors. Widening the free limits to where the thumbs already sit was the alternative,
+  and would still stop a free region where a free thumb passes (ui.components.Slider.geometry D54).
+
+## Audit scour fix 1931 (2026-12-26): Slider readouts and styling
+
+- 2026-12-26 (the ruling's direction, scour fix 1931): a straight `Slider`'s track and inline readout share the row
+  by one rule. The track is never narrower than `--wzl-prop-track-min` (64px), capped at the slider's own width; a
+  value never breaks inside itself; when the track's minimum and the readout do not both fit, the whole readout moves
+  to a line under the track, from its start edge; and only a readout wider than the slider breaks, between values,
+  each separator staying after the value before it. The room below the track for a dot thumb's overhang and the stop
+  labels is the track's bottom margin and the readout's, so a readout beside the track stays centered on it and one
+  wrapped under it clears them; a wrapped readout keeps that room under itself too. An ellipsis, or letting the
+  readout overflow, were the alternatives (ui.components.Slider.readouts D51, D56).
+- 2026-12-26 (the ruling's direction, scour fix 1931): what a `Slider` hands out (`onInput`, `onChange`, and the thumb
+  given to `keyStep` and `renderReadout`) is typed `RetaggedThumb<T>`, `T` with its value widened by quantity's
+  `Retagged`: a literal or branded number comes back as `number`, and a tagged value as a tag around a plain number.
+  `onAddThumb` still returns `T`. A plain `Thumb` or `Thumb<Tagged>` list still takes the result through a plain
+  `setState`; a narrower value type no longer does, since an edit never kept it (ui.components.Slider.geometry D59).

@@ -1,4 +1,4 @@
-import { bindingOf, COMPOSITOR_PROPERTIES, type ElementBinding } from '../../elementTarget';
+import { bindingOf, type ElementBinding } from '../../elementTarget';
 import type { TargetState } from '../../target';
 import type { CompositorMode, Interrupt } from '../../targetTypes';
 import type { HandoffHost } from './handoffs';
@@ -12,7 +12,7 @@ export interface Asking {
 }
 
 /** Why `o` on `s` must run on the main thread; null where it can go to the compositor once
- *  what holds its `cancelKey` is interrupted. */
+ *  what holds its `cancelKey` is interrupted, and the CSS its run shows allows (`cssRefusal`). */
 export function refusal(host: HandoffHost, s: TargetState, o: Asking): string | null {
   const binding = bindingOf(s);
   if (!binding) return 'its target was not made by createElementTarget';
@@ -27,9 +27,6 @@ export function refusal(host: HandoffHost, s: TargetState, o: Asking): string | 
     if (!interrupts || a.cancelKey !== o.cancelKey) return 'another animation is moving its target, and they add';
   }
   if ((s.live > 0 || s.handoff) && mine === 0) return 'another animator is moving its target';
-  for (const key in binding.style(s.get())) {
-    if (!COMPOSITOR_PROPERTIES.has(key)) return `its style sets \`${key}\`, which the compositor does not animate`;
-  }
   return null;
 }
 

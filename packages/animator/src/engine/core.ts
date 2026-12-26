@@ -118,7 +118,6 @@ export function createAnimatorCore(host: CoreHost): AnimatorCore {
     ...createClaims(table, codec, unshown.add),
     has: (id) => table.animations.has(id),
     sleep: table.sleep,
-    reportEnd: table.reportEnd,
     finish: table.finish,
     touch: (target, at) => {
       if (frame.framing() && !at) { touched.add(target); return; }

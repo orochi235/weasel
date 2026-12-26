@@ -49,3 +49,11 @@ test('a readout steps down past a fixed box it would overlap, and stays where it
   expect(stackAlong([box(0, 100)], GAP, [box(10, 95)])).toEqual([12 + GAP]);
   expect(stackAlong([box(0, 100)], GAP, [box(10, 88)])).toEqual([0]);
 });
+
+test("each readout stays off its own fixed boxes and may lie over another readout's", () => {
+  const thumbs = [box(0, 95), box(100, 95)];
+  // Each is clear of the thumb it belongs to, and the other's would cover it.
+  const others = (i: number) => thumbs.filter((_, j) => j !== i);
+  expect(stackAlong([box(0, 100), box(100, 100)], GAP, others)).toEqual([0, 0]);
+  expect(stackAlong([box(0, 100), box(100, 100)], GAP, (i) => [thumbs[i]!])).toEqual([12 + GAP, 12 + GAP]);
+});

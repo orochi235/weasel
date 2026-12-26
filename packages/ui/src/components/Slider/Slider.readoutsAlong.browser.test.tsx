@@ -135,3 +135,86 @@ test('a readout clears a wide stop label beside it, again when the label widens,
   expect(cover(near!, label)).toBe(false);
   expect(cover(under!, label)).toBe(false);
 });
+
+test('readouts with no stop labels restack when the line height they hang past shrinks without a render', async () => {
+  const { container } = render(
+    <div style={{ position: 'relative', width: 240, height: 240, margin: 60, '--wzl-font-size-xs': '12px', '--wzl-leading-tight': '3' } as CSSProperties}>
+      <Along arc={{ start: 240, end: 120, direction: 'ccw', inset: 16 }}>
+        <Slider
+          min={0}
+          max={100}
+          thumbFit="overhang"
+          readoutPlacement="below-thumb"
+          thumbs={[{ value: 40 }, { value: 60 }]}
+          renderReadout={() => <span style={{ display: 'block', width: 58, height: 10 }} />}
+          onInput={() => {}}
+        />
+      </Along>
+    </div>,
+  );
+  await document.fonts.ready;
+  await frame();
+  await frame();
+  const [a, b] = [...container.querySelectorAll<HTMLElement>('[data-readout="below"]')];
+  // Far enough out on the wide offset to share the first row.
+  expect([a!.style.getPropertyValue('--drop'), b!.style.getPropertyValue('--drop')]).toEqual(['0px', '0px']);
+  (container.firstElementChild as HTMLElement).style.setProperty('--wzl-leading-tight', '1');
+  await frame();
+  await frame();
+  expect(cover(a!, b!)).toBe(false);
+  expect([a!.style.getPropertyValue('--drop'), b!.style.getPropertyValue('--drop')]).not.toEqual(['0px', '0px']);
+});
+
+/** A 15px ring with its seam at the bottom, so its middle stands at the top and what hangs off it faces inward, with dot
+ *  thumbs at `values`; `move` moves them, as a drag's renders do. */
+async function smallRing(values: number[]) {
+  const ui = (vs: number[]) => (
+    <div style={{ position: 'relative', width: 30, height: 30, margin: 100 }}>
+      <Along arc={{ start: 180, end: 180 }}>
+        <Slider min={0} max={100} thumbFit="overhang" thumbShape="dot" readoutPlacement="below-thumb" thumbs={vs.map((value) => ({ value }))} onInput={() => {}} />
+      </Along>
+    </div>
+  );
+  const view = render(ui(values));
+  await document.fonts.ready;
+  await frame();
+  await frame();
+  const ring = view.container.firstElementChild!.getBoundingClientRect();
+  const parts = () => ({
+    thumbs: [...view.container.querySelectorAll<HTMLElement>('[role="slider"]')],
+    readouts: [...view.container.querySelectorAll<HTMLElement>('[data-readout="below"]')],
+  });
+  return {
+    parts,
+    /** How far the center of `el` lies from the ring's. */
+    fromCenter: (el: HTMLElement) => {
+      const r = el.getBoundingClientRect();
+      return Math.hypot(r.left + r.width / 2 - (ring.left + 15), r.top + r.height / 2 - (ring.top + 15));
+    },
+    move: async (vs: number[]) => {
+      view.rerender(ui(vs));
+      await frame();
+      await frame();
+    },
+  };
+}
+
+test('on a small inward ring a readout clears the thumb across from it and its own', async () => {
+  const { parts } = await smallRing([25, 75]);
+  const { thumbs, readouts } = parts();
+  expect(cover(readouts[0]!, thumbs[1]!)).toBe(false);
+  expect(cover(readouts[1]!, thumbs[0]!)).toBe(false);
+  expect(cover(readouts[0]!, thumbs[0]!)).toBe(false);
+});
+
+test("a thumb moved under another's readout on a small inward ring pushes that readout past it", async () => {
+  const ring = await smallRing([25, 50]);
+  const before = ring.parts();
+  // Inward: the readout's first row sits inside the ring, across from its thumb.
+  expect(ring.fromCenter(before.readouts[0]!)).toBeLessThan(15);
+  expect(before.readouts[0]!.style.getPropertyValue('--drop')).toBe('0px');
+  await ring.move([25, 75]);
+  const { thumbs, readouts } = ring.parts();
+  expect(readouts[0]!.style.getPropertyValue('--drop')).not.toBe('0px');
+  expect(cover(readouts[0]!, thumbs[1]!)).toBe(false);
+});

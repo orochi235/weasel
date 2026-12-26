@@ -18,12 +18,13 @@ import type { WorldPoint } from '../interactions/actions/invoker';
 
 /** The pointer's position in the space `clientToWorld` maps into, and the
  *  view it is over — a view id, or `null` for a surface's own camera. `null`
- *  as a whole when the pointer is over no publishing surface. */
-export type PointerWorldPos = { world: WorldPoint; viewId: string | null } | null;
+ *  as a whole when the pointer is over no publishing surface. Readonly: a read
+ *  is the store's own snapshot, so a change goes through `set` with a new value. */
+export type PointerWorldPos = { readonly world: Readonly<WorldPoint>; readonly viewId: string | null } | null;
 
 /** A pointer store: the latest position, a way to publish one, and change notification. */
 export interface PointerContextValue {
-  /** The latest position. */
+  /** The latest position: the store's own snapshot, the same object until the next change. */
   get(): PointerWorldPos;
   /** Publish a position, held as a copy. Subscribers hear only a changed value. */
   set(next: PointerWorldPos): void;

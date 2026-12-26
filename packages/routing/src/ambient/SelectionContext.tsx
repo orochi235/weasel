@@ -36,8 +36,9 @@ interface Published {
   readonly content: string;
 }
 
+/** Copies the arrays: a caller that reuses its buffer for the next publish must not change this one under it. */
 const publishedOf = (ids: readonly NodeId[], kinds: readonly (string | undefined)[] | undefined): Published =>
-  ({ ids, kinds, content: JSON.stringify([ids, kinds]) });
+  ({ ids: [...ids], kinds: kinds && [...kinds], content: JSON.stringify([ids, kinds]) });
 
 const sameContent = (a: Published, b: Published): boolean => a.content === b.content;
 

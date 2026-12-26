@@ -250,7 +250,7 @@ export const kneadAction = defineAction({
         },
         previewIds: () => (live.shapes.size > 0 ? [...live.shapes.keys()] : null),
         previewPose: (id: string) => shapeOf(id)?.pose ?? null,
-        previewData: (id: string) => shapeOf(id)?.data ?? null,
+        previewData: (id: string) => shapeOf(id)?.data,
       };
     },
   },

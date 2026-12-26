@@ -10,7 +10,7 @@ export interface TrialHit {
   host: HTMLElement;
   /** In the host's own px: the client offset from its corner, undone by any zoom on the pane holding it. */
   local: LoupePoint;
-  /** Client px per host px, on each axis. */
+  /** Client px per host px, on each axis: negative on one a reflection runs backward. */
   scale: { x: number; y: number };
   /** The host's own layout size, in host px: what a copy of it lays out at. */
   width: number;

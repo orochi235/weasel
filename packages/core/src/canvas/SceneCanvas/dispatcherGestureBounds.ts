@@ -14,6 +14,7 @@ import type { GestureSource } from '../gestureBounds';
 import type { OngoingOverlay } from '@weasel-js/routing';
 import { transformPoint, type Affine } from '@weasel-js/geom';
 import { insertPreviewExtent, isInsertPreviewDrawn } from '../insertPreviewExtent';
+import { previewPoseIn } from '../previewLookup';
 
 /**
  * Ids every in-flight handle is previewing.
@@ -150,12 +151,6 @@ export function createDispatcherPreviewSources(
       }
       return out;
     },
-    previewPoseExtra: (id: string) => {
-      for (const handle of getDispatcher()?.inFlight().values() ?? []) {
-        const p = handle.previewPose?.(id);
-        if (p != null) return p;
-      }
-      return null;
-    },
+    previewPoseExtra: (id: string) => previewPoseIn([...getDispatcher()?.inFlight().values() ?? []], id),
   };
 }

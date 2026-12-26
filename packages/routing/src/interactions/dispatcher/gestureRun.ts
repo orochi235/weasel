@@ -78,7 +78,8 @@ export function endPassed(run: GestureRun, event: InputEvent, record: GestureRec
   // A copy: the passing handle's `onEnd` may keep the live trail it is handed.
   const trail = [...(record.facts.points ?? [])];
   endGesture(run, gestureIdFor(event), event, 'cancel');
-  return { passed: new Set([...drag.passed, drag.action]), trail };
+  const { watch } = record.facts;
+  return { passed: new Set([...drag.passed, drag.action]), trail, ...(watch ? { watch } : {}) };
 }
 
 function endMultiTouch(run: GestureRun, event: InputEvent, reason: Reason, except?: string): boolean {

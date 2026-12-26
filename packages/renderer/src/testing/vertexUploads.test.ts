@@ -224,6 +224,22 @@ it('takes no stride from a draw of no vertices', () => {
   expect(tracker.uploads()[0].stride).toBe(2);
 });
 
+it('leaves an upload written over before a draw whose indices are unknown as ambiguous as it was', () => {
+  const { gl, tracker } = streaming();
+  gl.bindVertexArray(gl.createVertexArray());
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 0, 24);
+  gl.enableVertexAttribArray(0);
+  gl.enableVertexAttribArray(1);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(12), gl.STREAM_DRAW);
+  gl.bindVertexArray(gl.createVertexArray());
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.enableVertexAttribArray(0);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(4), gl.STREAM_DRAW);
+  gl.drawElements(gl.TRIANGLES, 3, gl.UNSIGNED_SHORT, 0);
+  expect(() => tracker.uploads()).toThrow('ambiguous vertex stride');
+});
+
 describe('a draw', () => {
   const floats = (...values: number[]) => new Float32Array(values);
 
@@ -316,5 +332,67 @@ describe('a draw', () => {
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indices);
     gl.drawElements(gl.TRIANGLES, 1, gl.UNSIGNED_SHORT, 0);
     expect(recorder.calls.flatMap((call) => recordedDraw(call)?.uploads.map((u) => [...u]) ?? [])).toEqual([[2, 2], [1, 1]]);
+  });
+
+  /** A triangle uploaded under its own vertex array, its buffer deleted while `bound` is bound, then drawn through
+   *  its own vertex array again. */
+  function deletedUnder(bound: 'own' | 'other') {
+    const recorder = createGLRecorder();
+    const { gl } = recorder;
+    const own = gl.createVertexArray();
+    const buffer = gl.createBuffer();
+    gl.bindVertexArray(own);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(0);
+    gl.bufferData(gl.ARRAY_BUFFER, floats(1, 1, 2, 2, 3, 3), gl.STATIC_DRAW);
+    gl.bindVertexArray(bound === 'own' ? own : null);
+    gl.deleteBuffer(buffer);
+    gl.bindVertexArray(own);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    return recorder.calls.flatMap((call) => recordedDraw(call)?.uploads.map((u) => [...u]) ?? []);
+  }
+
+  it('reads an upload whose buffer was deleted while another vertex array held it', () => {
+    expect(deletedUnder('other')).toEqual([[1, 1, 2, 2, 3, 3]]);
+  });
+
+  it('reads nothing of a buffer deleted while its own vertex array was bound', () => {
+    expect(deletedUnder('own')).toEqual([]);
+  });
+
+  /** A triangle uploaded to a vertex buffer drawn through attribute 0, the buffer left bound to COPY_WRITE_BUFFER. */
+  function copyTarget() {
+    const recorder = createGLRecorder();
+    const { gl } = recorder;
+    const buffer = gl.createBuffer();
+    gl.bindVertexArray(gl.createVertexArray());
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(0);
+    gl.bufferData(gl.ARRAY_BUFFER, floats(1, 1, 2, 2, 3, 3), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, null);
+    gl.bindBuffer(gl.COPY_WRITE_BUFFER, buffer);
+    const given = () => recorder.calls.flatMap((call) => {
+      const draw = recordedDraw(call);
+      return draw ? [draw.uploads.map((u) => [...u])] : [];
+    });
+    return { gl, given, tracker: createUploadTracker(recorder) };
+  }
+
+  it('reads a vertex upload written through a copy target', () => {
+    const { gl, given, tracker } = copyTarget();
+    gl.bufferSubData(gl.COPY_WRITE_BUFFER, 0, floats(7, 7, 8, 8, 9, 9));
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    expect(given()).toEqual([[[7, 7, 8, 8, 9, 9]]]);
+    expect(tracker.uploads().map((u) => [...u.data])).toEqual([[1, 1, 2, 2, 3, 3], [7, 7, 8, 8, 9, 9]]);
+  });
+
+  it('reads nothing of an upload copyBufferSubData wrote over', () => {
+    const { gl, given } = copyTarget();
+    gl.bindBuffer(gl.COPY_READ_BUFFER, gl.createBuffer());
+    gl.copyBufferSubData(gl.COPY_READ_BUFFER, gl.COPY_WRITE_BUFFER, 0, 0, 24);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    expect(given()).toEqual([[]]);
   });
 });

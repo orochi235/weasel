@@ -104,11 +104,15 @@ export function sampleTimes(ms: number, rate: number, cap: number): number[] {
 const TOLERANCE = 0.002;
 
 /**
- * The indexes of `rows` (one row of axes a sample, at `times`) to keep: the fewest for which a
+ * The indexes of `rows` (one row of numbers a sample, at `times`) to keep: the fewest for which a
  * straight line in time between neighbors stays within {@link TOLERANCE} of every sample dropped.
- * A browser blends keyframes that way, and every one it is given costs it to parse and hold.
+ * A browser blends keyframes that way, and every one it is given costs it to parse and hold. A
+ * NaN is no number to compare, and `apart(i, k, j)` says sample `k` cannot be told from the blend
+ * of `i` and `j` at all, so it is kept.
  */
-export function keptSamples(times: readonly number[], rows: readonly (readonly number[])[]): number[] {
+export function keptSamples(
+  times: readonly number[], rows: readonly (readonly number[])[], apart?: (i: number, k: number, j: number) => boolean,
+): number[] {
   const n = rows.length;
   if (n <= 2) return rows.map((_, i) => i);
   const axes = rows[0]!.length;
@@ -116,8 +120,8 @@ export function keptSamples(times: readonly number[], rows: readonly (readonly n
   for (let a = 0; a < axes; a++) {
     let lo = Infinity;
     let hi = -Infinity;
-    for (const r of rows) { lo = Math.min(lo, r[a]!); hi = Math.max(hi, r[a]!); }
-    tol.push(Math.max((hi - lo) * TOLERANCE, 1e-9));
+    for (const r of rows) if (!Number.isNaN(r[a])) { lo = Math.min(lo, r[a]!); hi = Math.max(hi, r[a]!); }
+    tol.push(hi > lo ? Math.max((hi - lo) * TOLERANCE, 1e-9) : 1e-9);
   }
   const keep = new Uint8Array(n);
   keep[0] = 1;
@@ -128,6 +132,7 @@ export function keptSamples(times: readonly number[], rows: readonly (readonly n
     let worst = -1;
     let at = -1;
     for (let k = i + 1; k < j; k++) {
+      if (apart?.(i, k, j)) { worst = Infinity; at = k; break; }
       const u = (times[k]! - times[i]!) / (times[j]! - times[i]!);
       for (let a = 0; a < axes; a++) {
         const off = Math.abs(rows[k]![a]! - lerp(rows[i]![a]!, rows[j]![a]!, u)) / tol[a]!;

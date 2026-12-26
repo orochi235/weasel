@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useReducer, useState } from 'react';
 import { actionScopeOf, useActionsRegistry, useOptionalDepRegistry } from '@weasel-js/routing/react';
 import {
   actionItems,
@@ -7,6 +7,7 @@ import {
   type ActionItem,
   type ActionEnabledResult,
   type ActionsRegistry,
+  type DepRegistry,
 } from '@weasel-js/routing';
 import { itemDepsFor, itemEligibleFor, itemEnabledFor } from '../ActionBar/itemEnabled';
 
@@ -14,9 +15,19 @@ export interface PaletteItems {
   registry: ActionsRegistry | null;
   /** The entries whose label or a tag contains `query`, in registration order. */
   filtered: readonly ActionItem[];
+  /** `item`'s `enabled` state as last read. */
   enabledOf(item: ActionItem): ActionEnabledResult;
+  /** Whether `item` can run now, asked live as `trigger` will ask it; a refusal rereads every row's state, so the row
+   *  shows its reason. */
+  admit(item: ActionItem): ActionEnabledResult;
   /** The tag that found `item`, when its label did not. */
   tagOf(item: ActionItem): string | undefined;
+}
+
+/** A key naming `item`'s row apart from every other entry's, kept across a reread of the registry. An
+ *  `ActionItem.key` cannot be one: a plain action registered as `align:left` and `align`'s variant `left` share it. */
+export function paletteRowKey(item: ActionItem): string {
+  return `${item.key === item.action.id ? 'action' : 'variant'}|${item.key}`;
 }
 
 const ENABLED: ActionEnabledResult = { enabled: true };
@@ -58,26 +69,23 @@ export function usePaletteItems(open: boolean, query: string): PaletteItems {
     return registry.subscribe(update);
   }, [open, registry]);
   const allItems = registry ? read.items : NONE;
+  // Bumped by a refused `admit`, so the states read again with nothing in the registry changed.
+  const [stamp, bumpStamp] = useReducer((n: number) => n + 1, 0);
 
-  const enabledByKey = useMemo<ReadonlyMap<string, ActionEnabledResult>>(() => {
+  // Keyed by `paletteRowKey`: two entries can share an `ActionItem.key`. A string, so an equal entry another read of
+  // the registry built finds its state too.
+  const enabledByRow = useMemo<ReadonlyMap<string, ActionEnabledResult>>(() => {
+    void stamp;
     const m = new Map<string, ActionEnabledResult>();
-    // Asked where the registry runs them, its active scope, which can be a scope below the palette's.
-    const scope = actionScopeOf(registry);
-    for (const item of allItems) {
-      if (!itemEligibleFor(item, scope, depReg)) {
-        m.set(item.key, { enabled: false });
-        continue;
-      }
-      m.set(item.key, itemEnabledFor(item, itemDepsFor(item, scope, depReg)));
-    }
+    for (const item of allItems) m.set(paletteRowKey(item), enabledNow(item, registry, depReg));
     return m;
-  }, [allItems, registry, depReg]);
+  }, [allItems, registry, depReg, stamp]);
 
   const { filtered, tags } = useMemo(() => {
     const byTag = new Map<string, string>();
     const kept = allItems.filter((i) => {
       const hit = matchActionItem(i, query);
-      if (hit?.by === 'tag') byTag.set(i.key, hit.tag);
+      if (hit?.by === 'tag') byTag.set(paletteRowKey(i), hit.tag);
       return hit !== null;
     });
     return { filtered: kept, tags: byTag };
@@ -86,7 +94,20 @@ export function usePaletteItems(open: boolean, query: string): PaletteItems {
   return {
     registry,
     filtered,
-    enabledOf: (item) => enabledByKey.get(item.key) ?? ENABLED,
-    tagOf: (item) => tags.get(item.key),
+    enabledOf: (item) => enabledByRow.get(paletteRowKey(item)) ?? ENABLED,
+    admit: (item) => {
+      const now = enabledNow(item, registry, depReg);
+      if (!now.enabled) bumpStamp();
+      return now;
+    },
+    tagOf: (item) => tags.get(paletteRowKey(item)),
   };
+}
+
+/** Whether `item` can run now, asked where the registry runs it: its active scope, which can be a scope below the
+ *  palette's. */
+function enabledNow(item: ActionItem, registry: ActionsRegistry | null, depReg: DepRegistry | null): ActionEnabledResult {
+  const scope = actionScopeOf(registry);
+  if (!itemEligibleFor(item, scope, depReg)) return { enabled: false };
+  return itemEnabledFor(item, itemDepsFor(item, scope, depReg));
 }

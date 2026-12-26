@@ -36,8 +36,8 @@ export interface StandardDeps {
  * A key `deps` leaves out reads the source beneath. `activeTool` falls back to
  * the active-tool context first, and `operands` to the registry's `selection`
  * last, whoever sources it. Whenever the scene or the history changes, or is
- * replaced, or the selection or the ids `operands` answers change, it tells the
- * registry, so chrome showing an action's `enabled` or `active` state reads it
+ * replaced, or the selection or the ids `operands` answers change (heard through
+ * its `subscribe` where it has one, else at a render), it tells the registry, so chrome showing an action's `enabled` or `active` state reads it
  * again. A no-op with
  * no registry in scope.
  */
@@ -68,9 +68,11 @@ export function useStandardDeps(deps: StandardDeps): void {
     return () => { for (const u of unregisters) u(); };
   }, [depReg, depsRef, activeToolCtxRef]);
 
-  const { scene, history } = deps;
+  const { scene, history, operands } = deps;
   useEffect(() => scene?.subscribe(() => depReg?.changed?.()), [scene, depReg]);
   useEffect(() => history?.subscribe(() => depReg?.changed?.()), [history, depReg]);
+  // A provider that says when its ids change is heard between renders; one that does not is keyed below.
+  useEffect(() => operands?.subscribe?.(() => depReg?.changed?.()), [operands, depReg]);
   const selected = deps.selection?.current;
   // Operands key on the ids they answer, not the provider: a host may build one inline each render.
   const operandsKey = deps.operands === undefined ? NO_OPERANDS : compositeKey(deps.operands.get());
@@ -119,8 +121,16 @@ export function useActionSet(actions: readonly Action[], exclude?: Iterable<stri
     const out = new Set(excludedRef.current);
     const live = actionsRef.current.filter((a) => !out.has(a.id));
     const yielding = live.filter((a) => getOwn(YIELDS_TO, a.id) !== undefined);
-    const unregisters = live.filter((a) => !yielding.includes(a)).map((a) => reg.register(a));
-    const stopYielding = yielding.length > 0 ? yieldWhileRegistered(reg, yielding) : () => {};
+    const unregisters: Array<() => void> = [];
+    let stopYielding = () => {};
+    try {
+      for (const a of live) if (!yielding.includes(a)) unregisters.push(reg.register(a));
+      if (yielding.length > 0) stopYielding = yieldWhileRegistered(reg, yielding);
+    } catch (error) {
+      // A rejected action throws before React has a cleanup to call: release what went in ahead of it.
+      for (const u of unregisters) u();
+      throw error;
+    }
     return () => {
       stopYielding();
       for (const u of unregisters) u();
@@ -128,16 +138,33 @@ export function useActionSet(actions: readonly Action[], exclude?: Iterable<stri
   }, [reg, depReg, excludeKey, actionsKey, actionsRef, excludedRef]);
 }
 
-/** Keep each of `yielding` registered exactly while the action it yields to is not, wherever that one was
- *  registered from. Returns the release of every registration it holds. */
+/** Whether an id is registered in `reg`'s own scope or one enclosing it, which also answer there; never in a scope
+ *  below, which answers only while it is active. A hand-built registry without `reflection` and `outer` answers from
+ *  its `list()`. */
+function registeredAbove(reg: ActionsRegistry): (id: string) => boolean {
+  if (reg.reflection === undefined || reg.outer === undefined) {
+    const listed = new Set(reg.list().map((a) => a.id));
+    return (id) => listed.has(id);
+  }
+  return (id) => {
+    for (let at: ActionsRegistry | null | undefined = reg; at; at = at.outer) {
+      if (at.reflection === undefined) return at.list().some((a) => a.id === id);
+      if (at.reflection.has(id)) return true;
+    }
+    return false;
+  };
+}
+
+/** Keep each of `yielding` registered exactly while the action it yields to is not, in this scope or one enclosing
+ *  it, wherever that one was registered from. Returns the release of every registration it holds. */
 function yieldWhileRegistered(reg: ActionsRegistry, yielding: readonly Action[]): () => void {
   const held = new Map<string, () => void>();
   let busy = false;
   let again = false;
   const step = () => {
-    const present = new Set(reg.list().map((a) => a.id));
+    const present = registeredAbove(reg);
     for (const a of yielding) {
-      const yields = present.has(getOwn(YIELDS_TO, a.id)!);
+      const yields = present(getOwn(YIELDS_TO, a.id)!);
       const release = held.get(a.id);
       if (yields && release) {
         held.delete(a.id);

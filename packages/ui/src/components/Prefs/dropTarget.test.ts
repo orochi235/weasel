@@ -96,7 +96,10 @@ describe('prefDropTargetAt', () => {
     const computed = window.getComputedStyle;
     vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
       const style = computed(el, pseudo);
-      return el === b ? Object.defineProperty(Object.create(style) as CSSStyleDeclaration, 'transform', { value: 'slid' }) : style;
+      // A Proxy, not an Object.create of the style: jsdom's other getters (`rotate`) refuse that as their receiver.
+      return el === b
+        ? new Proxy(style, { get: (target, key) => (key === 'transform' ? 'slid' : Reflect.get(target, key)) })
+        : style;
     });
     vi.stubGlobal('DOMMatrixReadOnly', class {
       m41 = 0;

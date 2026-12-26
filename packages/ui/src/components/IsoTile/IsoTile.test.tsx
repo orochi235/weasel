@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { IsoTile, type IsoTileProps } from './IsoTile';
 import { outlineOf, sideFaceOf, topFaceOf } from './isoGeometry';
@@ -87,6 +87,12 @@ describe('IsoTile', () => {
     expect(draw({ name: 'd1', onClick: click }).getAttribute('aria-label')).toBe('d1');
   });
 
+  it('draws no hover text for a blank title, and is named by its title in place of a blank name', () => {
+    const click = (): void => {};
+    expect(draw({ title: ' ', name: 'd1', onClick: click }).querySelector('title')).toBeNull();
+    expect(draw({ title: 'd1', name: '  ', onClick: click }).getAttribute('aria-label')).toBe('d1');
+  });
+
   it('picks once for a held key, not on its auto-repeat', () => {
     const click = vi.fn();
     const g = draw({ title: 'd1', onClick: click });
@@ -105,6 +111,31 @@ describe('IsoTile', () => {
     expect(click).not.toHaveBeenCalled();
     fireEvent.click(g.querySelector('.mark')!);
     expect(click).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves a click on a control inside a shadow root among its children to that control', () => {
+    const click = vi.fn();
+    const g = draw({ title: 'd1', onClick: click, children: <foreignObject><div data-host="" /></foreignObject> });
+    const shadow = g.querySelector('[data-host]')!.attachShadow({ mode: 'open' });
+    shadow.innerHTML = '<button>in</button><span>plain</span>';
+    fireEvent.click(shadow.querySelector('button')!);
+    expect(click).not.toHaveBeenCalled();
+    fireEvent.click(shadow.querySelector('span')!);
+    expect(click).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports focus on itself only, not on a control among its children', () => {
+    const focus = vi.fn();
+    const blur = vi.fn();
+    const g = draw({ title: 'd1', onClick: () => {}, onFocus: focus, onBlur: blur, children: <a href="#there" tabIndex={0}><circle r={1} /></a> });
+    const link = g.querySelector('a')!;
+    act(() => link.focus());
+    expect([focus, blur].map((f) => f.mock.calls.length)).toEqual([0, 0]);
+    act(() => (g as SVGGElement).focus());
+    act(() => link.focus());
+    expect([focus, blur].map((f) => f.mock.calls.length)).toEqual([1, 1]);
+    act(() => link.blur());
+    expect([focus, blur].map((f) => f.mock.calls.length)).toEqual([1, 1]);
   });
 
   it('draws its children after the faces', () => {

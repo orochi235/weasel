@@ -36,7 +36,7 @@ function fixture() {
   const handles = new Set<OngoingHandle>();
   const preview: OngoingHandle = {
     previewIds: () => [edge],
-    previewData: (id) => (id === edge ? reroute : null),
+    previewData: (id) => (id === edge ? reroute : undefined),
   };
   const listeners = new Set<() => void>();
   const stop = publishPreviews(s, {

@@ -1,4 +1,5 @@
-import type { ReactElement } from 'react';
+import { useRef, type ReactElement } from 'react';
+import { labelRowFor, useTextMetrics } from '../../useTextWidths';
 import type { TileItem } from './IsoTile';
 import { topFaceOf } from './isoGeometry';
 import { TileOutlines } from './TileOutlines';
@@ -50,14 +51,24 @@ export function TileStacks({
 }: TileStacksProps): ReactElement {
   const { trace, traced } = useTrace({ trace: shared, traced: tracedGiven, onTrace });
   const span = Math.max(columns.length, spanGiven ?? 0);
-  const layout = stacksLayoutFor(columns, span, { pitch, tileWidth, tileHeight, depth, trailingWidth: trailing ? trailingWidth : 0 });
+  const tickList = ticksFor(span, ticks);
+  const root = useRef<SVGSVGElement>(null);
+  const measured = useTextMetrics(root, [
+    ...tickList.map((t) => ({ id: t, text: String(t) })),
+    ...(trailing ? [{ id: 'trailing', text: trailing }] : []),
+  ]);
+  // The tick row grows with the ticks' font, so a larger theme font stays under the axis.
+  const row = labelRowFor(Math.max(0, ...measured.fontSizes.slice(0, tickList.length)));
+  const layout = stacksLayoutFor(columns, span, {
+    pitch, tileWidth, tileHeight, depth, trailingWidth: trailing ? trailingWidth : 0, axis: row.height,
+  });
   const tracedTiles = traced === null ? [] : layout.tiles.filter((t) => t.item.key === traced);
   const tracing = tracedTiles.length > 0;
   const classes = [s.chart, tracing ? s.tracing : '', className].filter(Boolean).join(' ');
   return (
-    <svg className={classes} viewBox={`0 0 ${layout.width} ${layout.height}`} width={layout.width} role={onPick ? 'group' : 'img'} aria-label={label}>
+    <svg ref={root} className={classes} viewBox={`0 0 ${layout.width} ${layout.height}`} width={layout.width} role={onPick ? 'group' : 'img'} aria-label={label}>
       <line className={s.base} x1={0} x2={layout.axisEnd} y1={layout.base} y2={layout.base} />
-      {ticksFor(span, ticks).map((t) => <text key={t} className={s.tick} x={layout.tickX(t)} y={layout.height - 1}>{t}</text>)}
+      {tickList.map((t) => <text key={t} className={s.tick} x={layout.tickX(t)} y={layout.base + row.baseline}>{t}</text>)}
       {showEmpty && layout.empties.map(({ column, x }) => (
         <polygon key={`empty-${column}`} className={s.empty} points={topFaceOf({ x, y: layout.base, width: tileWidth, height: 0, depth })}>
           {emptyTitle && <title>{emptyTitle(column)}</title>}

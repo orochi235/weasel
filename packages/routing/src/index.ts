@@ -182,7 +182,7 @@ export type { ModifierRole, ModifierRoles, RoleKeys, RoleRebinds } from './inter
 
 export type {
   Point2, WorldPoint, AffordanceHit, DragSample, InvocationCtx, BindingOptions, ActionDeps,
-  OverlayRole, OngoingOverlay, OngoingHandle, ProposedNode, ImmediateInvoker, OngoingInvoker, Invoker,
+  OverlayRole, OngoingOverlay, OngoingHandle, ProposedNode, ImmediateInvoker, OngoingInvoker, Invoker, DragWatch,
 } from './interactions/actions/invoker';
 export {
   TOOL_OFFHAND_ID, buildToolOffhandBindings, heldKeySpec, createToolOffhandAction, offhandKeyFor,
@@ -190,6 +190,7 @@ export {
 export type { ToolOffhandBindingSpec } from './interactions/actions/toolOffhand';
 export { BETWEEN_GESTURES } from './interactions/actions/betweenGestures';
 export { eligibleNow } from './interactions/dispatcher/ranking';
+export { isEmptyOngoingHandle } from './interactions/dispatcher/inFlightGestures';
 export { eligibleViewFor, enabledFor } from './interactions/actions/runGates';
 
 // ─── dispatcher ───────────────────────────────────────────────────────────
@@ -288,7 +289,7 @@ export {
 } from './ingestion/ingestItems';
 export type { CarriedItem, IngestItem, PendingIngestItem } from '@weasel-js/gestures';
 export {
-  canvasToClient, clientScaleOf, clientToCanvas, clientToCanvasRect, contentBoxOf, layoutBoxOf, scrolledPlaceOf, type LayoutBox, type ShownElement,
+  canvasToClient, clientScaleOf, clientToCanvas, clientToCanvasRect, contentBoxOf, drawnRectOf, layoutBoxOf, scrolledPlaceOf, type LayoutBox, type ShownElement,
   type ShownScroller,
 } from './viewport/clientToCanvas';
 export { dlog, dwarn, isDebugEnabled } from './dlog';

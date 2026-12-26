@@ -117,7 +117,7 @@ describe('moveNodes', () => {
 
   it('names every dep it reads', () => {
     expect([...MOVE_NODES_REQUIRES].sort()).toEqual(
-      ['applyOps', 'geometryProjection', 'operands', 'poseDescriptor', 'scene', 'transformFollowers'],
+      ['applyOps', 'geometryProjection', 'operands', 'poseDescriptor', 'scene', 'transformFollowers', 'view'],
     );
   });
 });

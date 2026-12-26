@@ -18,7 +18,8 @@ export interface GesturePreviewSource {
    *  transform publishing to the scene's overrides puts it. */
   previewPose?(id: string): unknown;
   /** Companion to `previewPose` for actions that mutate node data (anchor
-   *  edits on `data.path` nodes). Absent/null falls back to committed data. */
+   *  edits on `data.path` nodes). Absent or `undefined` falls back to committed
+   *  data; `null` is a value, data the gesture leaves null. */
   previewData?(id: string): unknown;
   /** The nodes the gesture would add, which no id in the scene names. */
   previewAdds?(): Iterable<ProposedNode> | null;

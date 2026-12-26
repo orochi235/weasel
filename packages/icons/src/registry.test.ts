@@ -420,6 +420,37 @@ describe('variants', () => {
     expect(r.get('core:redo')).toBeUndefined();
   });
 
+  it('announces a load\'s glyphs, their owner and its loaded state in one notice', async () => {
+    const r = createIconRegistry();
+    r.provideVariants({ all: async () => ({ default: [core({ redo: 'r' })] }) });
+    const seen: [boolean, string | undefined, string][] = [];
+    const off = r.subscribe(() => seen.push([r.get(ref('core:redo')) !== undefined, r.owner('core'), r.variantState('all')]));
+    await r.loadVariant('all');
+    off();
+    expect(seen).toEqual([[false, undefined, 'loading'], [true, '@weasel-js/core', 'loaded']]);
+  });
+
+  it('frees a loaded variant\'s namespace for another owner within the notice its load sends', async () => {
+    const r = createIconRegistry();
+    r.provideVariants({ all: async () => ({ default: [core({ redo: 'r' })] }) });
+    const rival: IconTable = { namespace: 'core', owner: '@acme/core', icons: { undo: glyph('x') } };
+    let added = false;
+    const off = r.subscribe(() => {
+      if (added || !r.get(ref('core:redo'))) return;
+      added = true;
+      r.provideVariants({}, { replace: true });
+      expect(r.variantState('all')).toBe('unknown');
+      expect(r.get(ref('core:redo'))).toBeUndefined();
+      r.add(rival);
+    });
+    await r.loadVariant('all');
+    off();
+    expect(added).toBe(true);
+    expect(r.owner('core')).toBe('@acme/core');
+    expect(r.get(ref('core:undo'))?.body).toBe('x');
+    expect(r.variantState('all')).toBe('unknown');
+  });
+
   it('marks a loader that throws synchronously failed, not stuck loading', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const r = createIconRegistry();

@@ -85,6 +85,8 @@ export type { ClosingRun, RunLifecycle, OwnEndFields } from '../interactions/act
 export { targetsOf, selectionFromHits } from '../interactions/actions/hitSelection';
 export { translateNodeOps } from '../interactions/actions/moveNodes';
 export { carryPose, invertPlane, planeOf } from '../interactions/actions/planeInput';
+export { planeScaleBetween } from '../interactions/actions/planeScale';
+export { translationTaken } from '../interactions/actions/geometryProjection';
 export { pointerStateOf } from '../interactions/actions/pointerState';
 export { boundsOffset } from '../interactions/actions/poseDescriptorDep';
 export { moveSources, subtreeIds, translateTargets, independentItems } from '../interactions/actions/selectionSubtree';

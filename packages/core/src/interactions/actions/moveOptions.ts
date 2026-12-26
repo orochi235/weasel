@@ -20,8 +20,10 @@ export interface MoveOptions<TPose> {
   transient?: boolean;
   /** Fired once the drag passes its threshold, with the ids it moves. */
   onRunStart?(ids: string[]): void;
-  /** Fired once per `onRunStart`: `true` when the move wrote to the
-   *  document, `false` on cancel, a behavior abort, or no net movement. */
+  /** Fired once per `onRunStart`: `true` when the release was committed, the
+   *  move's own write or a behavior's claim on it, which may write nothing
+   *  (a behavior answering `[]`); `false` on cancel, a behavior abort, or no
+   *  net movement. */
   onRunEnd?(committed: boolean): void;
   /** Replace the selection with the ids the drag moves — to carry linked
    *  nodes along, say. Called once at drag start; the result is what

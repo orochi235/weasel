@@ -228,7 +228,7 @@ describe("selection outline with follow: 'shape', traced", () => {
     const layer = layerFor(scene, ['ring'], pose);
     const envelope = {
       getEffectivePose: (id: string) => preview ?? pose(id),
-      getPreviewSources: () => [{ previewPose: () => preview }],
+      getPreviewSources: () => [{ previewIds: () => (preview ? ['ring'] : null), previewPose: () => preview }],
     };
     layer.draw(envelope, VIEW, DIMS);
     preview = { x: 30, y: 20, width: 100, height: 60 };
@@ -248,7 +248,7 @@ describe("selection outline with follow: 'shape', traced", () => {
     scene.add({ id: asNodeId('n'), kind: 'mark', layer: 'main', data, pose } as never);
     const preview = { ...pose, ...size };
     const envelope = (at: RectPose | null) => ({
-      getEffectivePose: () => at ?? pose, getPreviewSources: () => [{ previewPose: () => at }],
+      getEffectivePose: () => at ?? pose, getPreviewSources: () => [{ previewIds: () => (at ? ['n'] : null), previewPose: () => at }],
     });
     const edgeAt = (layer: ReturnType<typeof layerFor>, at: RectPose | null) =>
       boundsOfPath(traced(layer.draw(envelope(at), VIEW, DIMS))[0]!.path as Path);

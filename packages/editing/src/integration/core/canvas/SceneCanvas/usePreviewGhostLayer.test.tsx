@@ -326,7 +326,7 @@ describe('usePreviewGhostLayer — inherited paint', () => {
     const handle: OngoingHandle = {
       previewIds: () => [g, c],
       previewPose: () => null,
-      previewData: (id) => (id === g ? { fill: BLUE } : null),
+      previewData: (id) => (id === g ? { fill: BLUE } : undefined),
     };
     expect(ghostFills(scene, handle).get(c)).toBe(BLUE);
   });
@@ -339,7 +339,7 @@ describe('usePreviewGhostLayer — inherited paint', () => {
     const handle: OngoingHandle = {
       previewIds: () => [a, c],
       previewPose: () => null,
-      previewData: (id) => (id === a ? { fill: BLUE } : null),
+      previewData: (id) => (id === a ? { fill: BLUE } : undefined),
     };
     expect(ghostFills(scene, handle).get(c)).toBe(BLUE);
   });

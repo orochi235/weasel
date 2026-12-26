@@ -1,6 +1,6 @@
 import type { SpringPresetName } from '@weasel-js/geom';
 import type { KeyEasing } from './timeline/keyEasing';
-import type { AxisRef } from './axisNames';
+import type { AxisName, AxisRef } from './axisNames';
 import type { Target } from './target';
 import type { ShownArray, TargetTable } from './targetTable';
 import type { AnimationHandle, Interpolate, InterpolatorFactory } from './types';
@@ -88,10 +88,10 @@ export interface TargetPhysicsOptions<T> extends Omit<TargetSpringOptions<T>, 't
  */
 export type HoldComposite = 'replace' | 'add';
 
-/** What `animator.hold` takes. */
-export interface HoldOptions<T> {
+/** What `animator.hold` takes. `N` is the names the target's axes answer to, read from it. */
+export interface HoldOptions<T, N extends string = AxisName<T>> {
   /** The value to hold. */
-  target: Target<T>;
+  target: Target<T, N>;
   /** What to show in place of the committed value: a value, or a function read each frame.
    *  A value is read as the hold starts and again at `touch()`, and costs a frame nothing. */
   value: T | (() => T);
@@ -106,7 +106,7 @@ export interface HoldOptions<T> {
    * rest are left to the target's other holds and its committed value, and a release commits
    * only these. Default: every axis.
    */
-  axes?: readonly AxisRef<T>[];
+  axes?: readonly NoInfer<AxisRef<T, N>>[];
   /** How it lays over the target's holds before it. Default: mixed with them by weight. With
    *  `'add'`, `value` is the amount added, in the target's axes. */
   composite?: HoldComposite;

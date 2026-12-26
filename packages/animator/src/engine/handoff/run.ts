@@ -3,10 +3,8 @@ import { discards, type TargetState } from '../../target';
 import type { AnimationHandle } from '../../types';
 import type { ActiveAnimation, AnimationSeed } from '../context';
 import type { Handoffs, Placed } from './handoffs';
-import { keptSamples, sampleTimes, type Motion } from './motion';
-
-/** At most this many keyframes a run: a long one is sampled more coarsely. */
-const MOST_KEYFRAMES = 600;
+import { keyframesOf, type Planned } from './keyframes';
+import type { Motion } from './motion';
 
 /** What a run does as it ends, is canceled, or is taken back, which differs by kind. */
 export interface RunEnds {
@@ -28,16 +26,14 @@ export interface Run {
   readonly child: AnimationHandle | null;
   /** It has let go of its target: ended, canceled, or taken back. */
   readonly gone: boolean;
-  /** Starts its motion over as `motion` from where its clock stands. */
-  replace(motion: Motion): void;
+  /** Starts its motion over as `next` from where its clock stands. */
+  replace(next: Planned): void;
+  /** Lets go of the compositor, carrying the rest of its motion on on the main thread. */
+  takeBack(): void;
 }
 
-function animate(binding: ElementBinding, s: TargetState, motion: Motion): ElementAnimation {
-  const ms = Math.max(motion.ms, 1);
-  const times = sampleTimes(ms, binding.sampleRate, MOST_KEYFRAMES);
-  const rows = times.map((t) => motion.at(t));
-  const frames = keptSamples(times, rows).map((k) => ({ ...binding.style(s.axes.from(rows[k]!)), offset: times[k]! / ms }));
-  return binding.element.animate(frames, { duration: ms, fill: 'both', easing: 'linear' });
+function animate(binding: ElementBinding, p: Planned): ElementAnimation {
+  return binding.element.animate(keyframesOf(p), { duration: p.ms, fill: 'both', easing: 'linear' });
 }
 
 /** Puts `next` in `old`'s place among the runs kept on the animator's clock, and cancels `old`. */
@@ -54,21 +50,17 @@ function backwardOf(table: Handoffs['host']['table'], a: ActiveAnimation | undef
 }
 
 /** Starts the main-thread continuation of run `id`, `a` on the table, from `local` ms into
- *  `motion` at the pace `a` held. The run ends with it, whichever way it leaves, unless
- *  `canceling()` says the run's own cancel is what ends it. */
+ *  `motion` at the pace `a` held. The run ends with it, whichever way it leaves: `completed` where
+ *  it finishes, unless `canceling()` says the run's own cancel is what ends it. */
 function carryOn(
   hs: Handoffs, id: number, a: ActiveAnimation | undefined, motion: Motion, local: number, ends: RunEnds,
-  canceling: () => boolean,
+  canceling: () => boolean, completed: () => void,
 ): AnimationHandle {
   const { ctx, table } = hs.host;
   const backward = backwardOf(table, a);
   let child: AnimationHandle;
   try {
-    child = ends.takeBack(motion, local, backward, () => {
-      if (!ctx.has(id)) return;
-      ctx.reportEnd(id);
-      try { ends.onDone?.(); } finally { ctx.finish(id); }
-    });
+    child = ends.takeBack(motion, local, backward, () => { if (ctx.has(id)) completed(); });
   } catch (error) {
     // The run has let go already: with nothing carrying it on, it leaves the table.
     table.retire(id);
@@ -82,23 +74,25 @@ function carryOn(
 }
 
 /**
- * Hands `motion` on `s` to the compositor as the animation `seed` registers, and fills in the
- * seed's tick, cancel, and rate hooks. The caller registers the seed, then calls `start` with
- * the handle.
+ * Hands `first`, a motion on `s` and the CSS it shows, to the compositor as the animation `seed`
+ * registers, and fills in the seed's tick, cancel, and rate hooks. The caller registers the seed,
+ * then calls `start` with the handle.
  */
 export function launch(
-  hs: Handoffs, s: TargetState, binding: ElementBinding, first: Motion, seed: AnimationSeed, ends: RunEnds,
+  hs: Handoffs, s: TargetState, binding: ElementBinding, first: Planned, seed: AnimationSeed, ends: RunEnds,
 ): Run & { start(): void } {
   const { ctx, table } = hs.host;
   const { id } = seed;
-  let motion = first;
-  let placed: Placed = { id, animation: animate(binding, s, motion), offset: 0 };
+  let motion = first.motion;
+  let placed: Placed = { id, animation: animate(binding, first), offset: 0 };
   let child: AnimationHandle | null = null;
   let gone = false;
   /** Its own cancel is under way, which cancels its continuation in turn. */
   let canceling = false;
   /** The browser animation reached its end, or its start played backward. */
   let finished = false;
+  /** It ended on its own, or its continuation did: `onDone` runs as it leaves the table. */
+  let done = false;
   /** Asks for the frame that ends the run once the browser animation has: the run asks for no
    *  frames until then. Its own clock decides whether it has ended, since the browser's counts
    *  time the animator's does not, such as time hidden. */
@@ -143,8 +137,7 @@ export function launch(
   const end = (atStart: boolean): true => {
     const at = atStart ? motion.at(0) : ends.endCommit(motion);
     commitAndLetGo(at, () => at ?? s.axes.to(s.get()));
-    ctx.reportEnd(id);
-    ends.onDone?.();
+    done = true;
     return true;
   };
   const release = (): void => {
@@ -153,7 +146,10 @@ export function launch(
     // Going forward the continuation commits where the run stands, which shows it; going backward
     // the committed value stays the destination, so where the run stands is shown inline.
     letGo(backwardOf(table, a) ? motion.at(at) : null);
-    child = carryOn(hs, id, a, motion, at, ends, () => canceling);
+    child = carryOn(hs, id, a, motion, at, ends, () => canceling, () => {
+      done = true;
+      ctx.finish(id);
+    });
   };
   const handoff = {
     read: () => motion.at(local()),
@@ -182,6 +178,7 @@ export function launch(
     if (finished) { finished = false; hs.place(placed); ctx.sleep(id, motion.ms - at); }
     return false;
   };
+  seed.onFinish = () => { if (done) ends.onDone?.(); };
   seed.onCancel = (commit = true) => {
     canceling = true;
     if (child) { child.cancel({ commit }); return; }
@@ -204,13 +201,14 @@ export function launch(
     local,
     get child() { return child; }, get gone() { return gone; },
     start() { hs.add(placed); hs.place(placed); },
+    takeBack: release,
     replace(next) {
       if (gone) return;
       const a = entry();
       const offset = a ? table.clockOf(a) : 0;
       const old = placed;
-      const animation = animate(binding, s, next);
-      motion = next;
+      const animation = animate(binding, next);
+      motion = next.motion;
       placed = { id, animation, offset };
       finished = false;
       onFinish(placed.animation);

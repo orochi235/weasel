@@ -35,8 +35,9 @@ export function lensFactor(
   sourceScale: { x: number; y: number },
   slotScale: { x: number; y: number },
 ): { x: number; y: number } {
+  // Sizes: a reflected source or slot is enlarged as much.
   const along = (own: number, slot: number) =>
-    own > 0 && slot > 0 ? (factor * own) / slot : factor;
+    own !== 0 && slot !== 0 ? (factor * Math.abs(own)) / Math.abs(slot) : factor;
   return { x: along(sourceScale.x, slotScale.x), y: along(sourceScale.y, slotScale.y) };
 }
 

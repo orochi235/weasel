@@ -9,12 +9,16 @@ import { DEFAULT_DEVICE_PROFILE } from './deviceProfile';
  */
 export interface Selector {
   selection?: { is?: number; atLeast?: number; empty?: boolean };
-  mode?: string | { not: string } | { in: readonly string[] };
+  /** One mode, every mode but one (`not`), or any of a list (`in`). Each object form takes one key: to require a
+   *  list and exclude one of it, AND two selectors in an `all`. */
+  mode?: string | { not: string; in?: never } | { in: readonly string[]; not?: never };
+  /** One tag, every tag of an array, any tag of a list (`in`), or not a tag (`not`). Each object form takes one key,
+   *  as `mode`'s do. */
   capability?:
     | CapabilityTag
     | readonly CapabilityTag[]
-    | { in: readonly CapabilityTag[] }
-    | { not: CapabilityTag };
+    | { in: readonly CapabilityTag[]; not?: never }
+    | { not: CapabilityTag; in?: never };
   gesturing?: boolean;
   actionIs?: string;
   modifierHeld?: keyof ModifierState;
@@ -90,19 +94,63 @@ function checkSelection(s: NonNullable<Selector['selection']>, ctx: RuleCtx): bo
   return true;
 }
 
+/** A `mode` selector as one test: the mode is one of `oneOf` (any mode when absent) and none of `noneOf`. */
+export interface ModeTerms {
+  readonly oneOf?: readonly string[];
+  readonly noneOf: readonly string[];
+}
+
+/** A `capability` selector as one test: every tag of `all`, one of `anyOf` (no such test when absent), none of
+ *  `none`. */
+export interface CapabilityTerms {
+  readonly all: readonly CapabilityTag[];
+  readonly anyOf?: readonly CapabilityTag[];
+  readonly none: readonly CapabilityTag[];
+}
+
+/** What object keys a selector value carries, by value: an explicit `undefined` is no key. */
+function objectKeys(v: object): { in?: readonly unknown[]; not?: unknown } {
+  const { in: oneOf, not } = v as { in?: unknown; not?: unknown };
+  return {
+    ...(oneOf !== undefined ? { in: Array.isArray(oneOf) ? oneOf : [] } : {}),
+    ...(not !== undefined ? { not } : {}),
+  };
+}
+
+/** The one reading of a `mode` selector that the evaluator and the prover both take. An object holding both keys
+ *  (untyped, from JSON or JS) ANDs them, as a selector's keys AND; one holding neither matches no mode. */
+export function modeTerms(m: NonNullable<Selector['mode']>): ModeTerms {
+  if (typeof m === 'string') return { oneOf: [m], noneOf: [] };
+  const k = objectKeys(m);
+  if (k.in === undefined && k.not === undefined) return { oneOf: [], noneOf: [] };
+  return {
+    ...(k.in !== undefined ? { oneOf: k.in as readonly string[] } : {}),
+    noneOf: k.not !== undefined ? [k.not as string] : [],
+  };
+}
+
+/** The one reading of a `capability` selector that the evaluator and the prover both take, as {@link modeTerms}. */
+export function capabilityTerms(c: NonNullable<Selector['capability']>): CapabilityTerms {
+  if (typeof c === 'string') return { all: [c], none: [] };
+  if (Array.isArray(c)) return { all: c as readonly CapabilityTag[], none: [] };
+  const k = objectKeys(c);
+  if (k.in === undefined && k.not === undefined) return { all: [], anyOf: [], none: [] };
+  return {
+    all: [],
+    ...(k.in !== undefined ? { anyOf: k.in as readonly CapabilityTag[] } : {}),
+    none: k.not !== undefined ? [k.not as CapabilityTag] : [],
+  };
+}
+
 export function checkMode(m: NonNullable<Selector['mode']>, ctx: Pick<RuleCtx, 'mode'>): boolean {
-  if (typeof m === 'string') return ctx.mode === m;
-  if ('not' in m) return ctx.mode !== m.not;
-  if ('in' in m) return m.in.includes(ctx.mode);
-  return false;
+  const { oneOf, noneOf } = modeTerms(m);
+  return (oneOf === undefined || oneOf.includes(ctx.mode)) && !noneOf.includes(ctx.mode);
 }
 
 export function checkCapability(c: NonNullable<Selector['capability']>, ctx: Pick<RuleCtx, 'allowedCapabilities'>): boolean {
-  if (typeof c === 'string') return ctx.allowedCapabilities.has(c);
-  if (Array.isArray(c)) return c.every((tag) => ctx.allowedCapabilities.has(tag));
-  if ('in' in c) return c.in.some((tag) => ctx.allowedCapabilities.has(tag));
-  if ('not' in c) return !ctx.allowedCapabilities.has(c.not);
-  return false;
+  const { all, anyOf, none } = capabilityTerms(c);
+  const has = (tag: CapabilityTag) => ctx.allowedCapabilities.has(tag);
+  return all.every(has) && (anyOf === undefined || anyOf.some(has)) && !none.some(has);
 }
 
 function evaluateSelector(s: Selector, ctx: RuleCtx): boolean {

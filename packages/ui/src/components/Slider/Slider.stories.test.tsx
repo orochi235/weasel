@@ -7,7 +7,8 @@ import { stubRect } from './testing/stubRect';
 let updateArgs: (patch: { thumbCount: number }) => void = () => {};
 vi.mock('@weasel-js/forge/preview-api', () => ({ useArgs: () => [{}, (patch: { thumbCount: number }) => updateArgs(patch)] }));
 
-const { default: meta, ActiveRangeHatch, EndlessEnd, Pair, Playground, RegionsOnALogScale, Single } = await import('./Slider.stories');
+const stories = await import('./Slider.stories');
+const { default: meta, ActiveRangeHatch, EndlessEnd, EvenMagneticStops, EvenStrictStops, Pair, Playground, RegionsOnALogScale, Single, StrictStopsLinearSpacing } = stories;
 
 /** The Playground with its thumb count held as forge would hold the arg, and other args as its controls set them. */
 function PlaygroundHost(controls: Record<string, unknown> = {}) {
@@ -35,6 +36,29 @@ describe('Slider stories, their controls edited', () => {
     expect(values()).toEqual([1, 0.75]);
     rerender(drawn(story, { constraint: 'ordered' }));
     expect(values()).toEqual([0.75, 1]);
+  });
+
+  it('puts the thumb on the stop nearest along the track when switched to strict', () => {
+    const { rerender } = render(drawn(EvenMagneticStops));
+    expect(values()).toEqual([1.3]);
+    rerender(drawn(EvenMagneticStops, { snap: 'strict' }));
+    expect(values()).toEqual([1]);
+  });
+
+  it('keeps the thumb inside the even span when Min cuts off the stops below it', () => {
+    const { rerender } = render(drawn(EvenMagneticStops));
+    rerender(drawn(EvenMagneticStops, { min: 1.2 }));
+    expect(values()).toEqual([2]);
+  });
+
+  it.each([
+    ['EvenStrictStops', EvenStrictStops, { min: 1.5 }, 2],
+    ['StrictStopsLinearSpacing', StrictStopsLinearSpacing, { max: 0.75 }, 0.5],
+  ] as const)('moves the thumb of %s to a stop left inside bounds that cut off its own', (_, story, bounds, want) => {
+    const { rerender } = render(drawn(story));
+    expect(values()).toEqual([1]);
+    rerender(drawn(story, bounds));
+    expect(values()).toEqual([want]);
   });
 
   it('leaves a thumb at the endless end at infinity', () => {
@@ -86,6 +110,18 @@ describe('Slider Playground story, its range edited', () => {
     fireEvent.click(screen.getByRole('button', { name: /Add/ }));
     expect(values()).toHaveLength(4);
     expect(values().every((v) => v >= 0 && v <= 0.2)).toBe(true);
+  });
+});
+
+describe('Slider Playground story, endless', () => {
+  it('adds a thumb in a finite gap, not on a thumb at the endless end', () => {
+    render(<PlaygroundHost endless="max" />);
+    fireEvent.keyDown(screen.getAllByRole('slider')[2]!, { key: 'End' });
+    fireEvent.click(screen.getByRole('button', { name: /Add/ }));
+    // 0 to 0.5 and 0.5 to 1 tie, and the first wins.
+    const [a, b, c, d] = values();
+    expect([a, b, c]).toEqual([0, 0.25, 0.5]);
+    expect(d).toBeGreaterThan(1);
   });
 });
 
@@ -145,6 +181,11 @@ describe('Slider RegionsOnALogScale story', () => {
     expect(screen.getAllByText(/^[\d.]+–[\d.]+$/).map((el) => el.textContent)).toEqual(labels);
   });
 
+  it('labels the region running to an endless end as running to infinity', () => {
+    render(drawn(RegionsOnALogScale, { endless: 'max' }));
+    expect(screen.getByText('100–∞')).toBeTruthy();
+  });
+
   it('keeps a domain its log scale can take when Min is set to 0', () => {
     const args = { ...meta.args, ...RegionsOnALogScale.args, min: 0 } as never;
     expect(() => render(<>{RegionsOnALogScale.render!(args, {} as never)}</>)).not.toThrow();
@@ -161,5 +202,25 @@ describe('Slider RegionsOnALogScale story', () => {
     expect(a).toBeGreaterThan(200);
     expect(b).toBeGreaterThan(a!);
     expect(b).toBeLessThan(1000);
+  });
+});
+
+describe('Slider stories, the controls each shows', () => {
+  const hidden = (story: { argTypes?: unknown }, name: string) =>
+    (story.argTypes as Record<string, { table?: { disable?: boolean } }> | undefined)?.[name]?.table?.disable === true;
+
+  it('gives the Thumb count control and its arg to the Playground alone', () => {
+    expect(meta.args).not.toHaveProperty('thumbCount');
+    expect(meta.argTypes).not.toHaveProperty('thumbCount');
+    expect(Playground.args).toHaveProperty('thumbCount', 3);
+    expect(Playground.argTypes).toHaveProperty('thumbCount');
+  });
+
+  it('hides Thumb fit in ThumbFit, which shows both settings', () => {
+    expect(hidden(stories.ThumbFit, 'thumbFit')).toBe(true);
+  });
+
+  it.each(['HueGradientTrack', 'ActiveRangeHatch', 'NotchedThumbs'] as const)('hides Thumb shape in %s, whose thumbs each name a shape', (name) => {
+    expect(hidden(stories[name], 'thumbShape')).toBe(true);
   });
 });

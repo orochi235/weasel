@@ -67,22 +67,23 @@ export function createVariants(
         // A variant dropped before its turn never runs the loader: a discarded import is not fetched.
         .then(() => (current() ? loader() : undefined))
         .then((mod) => {
-          if (!current() || !mod) return;
-          const release = addTables(mod.default);
-          // A listener of the add's notice may have dropped the variant; then nothing will release these later.
-          if (current()) releases.set(name, release);
-          else release();
-        })
-        .then(() => 'loaded' as const, (error: unknown) => {
-          if (isDev() && current()) console.error(`icon variant "${name}" failed to load`, error);
-          return 'failed' as const;
-        })
-        .then((settled) => {
           if (!current()) return;
+          // The whole success in one notice: a listener sees the glyphs, their owner and `loaded` together, and a
+          // drop during it finds the release and frees the namespace at once.
+          batch(() => {
+            if (mod) releases.set(name, addTables(mod.default));
+            pending.delete(name);
+            set(name, 'loaded');
+          });
+        })
+        .catch((error: unknown) => {
+          // Out of flight after a success, so this acts on no variant a listener dropped or reloaded meanwhile.
+          if (!current()) return;
+          if (isDev()) console.error(`icon variant "${name}" failed to load`, error);
           // Out of flight before the notice, so a listener retrying a failure starts a fresh load.
           pending.delete(name);
           // A loader handed over while this one ran was kept for no run; once this one fails, it is the next to try.
-          set(name, settled === 'failed' && loaders.get(name) !== loader ? 'idle' : settled);
+          set(name, loaders.get(name) !== loader ? 'idle' : 'failed');
         });
       // In flight before the notice, so a listener asking for it again joins this load.
       pending.set(name, run);

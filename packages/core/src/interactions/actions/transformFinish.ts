@@ -124,17 +124,21 @@ function previewFollowers(
     if (more.length === 0) continue;
     const next = new Map(seen);
     for (const node of more) {
-      const stored = storedPose(node.id);
-      if ('layer' in node && stored === undefined) {
-        adds.push(node);
-        continue;
-      }
+      // No later follower's answer for a node one removes is shown, an addition included.
       if (removes.has(node.id)) continue;
       if (isRemoval(node)) {
+        // One step, out of every accumulator, so no output or later follower still sees it.
         removes.add(node.id);
         out.delete(node.id);
         data.delete(node.id);
         pins.delete(node.id);
+        next.delete(node.id);
+        for (let i = adds.length - 1; i >= 0; i--) if (adds[i]!.id === node.id) adds.splice(i, 1);
+        continue;
+      }
+      const stored = storedPose(node.id);
+      if ('layer' in node && stored === undefined) {
+        adds.push(node);
         continue;
       }
       const had = out.get(node.id);
@@ -167,8 +171,9 @@ export interface TransformPreview {
   poses(): ReadonlyMap<NodeId, unknown>;
   /** The handle's `previewIds`: the frame's ids, then the followers'. */
   previewIds(): Iterable<string>;
-  /** The handle's `previewData`: what the followers preview for `id`. */
-  previewData(id: string): unknown | null;
+  /** The handle's `previewData`: what the followers preview for `id`, `null` included, or `undefined` where none
+   *  previews its data. */
+  previewData(id: string): unknown;
   /** The handle's `previewAdds`: the nodes the followers would add. */
   previewAdds(): readonly ProposedNode[];
   /** The handle's `previewRemoves`: the nodes the followers would delete. */
@@ -204,9 +209,17 @@ export function createTransformPreview(
     }
     if (now !== seen) {
       seen = now;
-      following = followers.length === 0
-        ? NOTHING_FOLLOWS
-        : previewFollowers(followers, now as ReadonlyMap<string, unknown>, (id) => scene.get(id as NodeId));
+      try {
+        following = followers.length === 0
+          ? NOTHING_FOLLOWS
+          : previewFollowers(followers, now as ReadonlyMap<string, unknown>, (id) => scene.get(id as NodeId));
+      } catch (error) {
+        // A follower that throws on this frame leaves it one nothing follows, not the last frame's answer, and throws
+        // once: the dispatcher logs it, and the paint's later reads of the frame do not run the follower again.
+        following = NOTHING_FOLLOWS;
+        posed = now;
+        throw error;
+      }
       let moved: Map<NodeId, unknown> | null = null;
       for (const [id, pose] of following.pins) {
         const nid = id as NodeId;
@@ -229,7 +242,7 @@ export function createTransformPreview(
       const own = previews();
       return more.size === 0 ? own.keys() : [...own.keys(), ...[...more.keys()].filter((id) => !own.has(id as NodeId))];
     },
-    previewData: (id) => read().others.get(id)?.data ?? null,
+    previewData: (id) => read().others.get(id)?.data,
     previewAdds: () => read().adds,
     previewRemoves: () => read().removes,
   };

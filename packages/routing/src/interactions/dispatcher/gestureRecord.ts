@@ -1,5 +1,5 @@
 /** What one gesture carries of its own, in its slot exactly as long as its handle is. */
-import type { DragSample } from '../actions/invoker';
+import type { DragSample, DragWatch } from '../actions/invoker';
 import type { GestureFacts } from './gestureFacts';
 import type { KeymapRouted } from './keymapRoute';
 import type { InputEvent } from './matcher';
@@ -26,4 +26,6 @@ export interface OpenedDrag {
 export interface PassedOn {
   readonly passed: ReadonlySet<string>;
   readonly trail: readonly DragSample[];
+  /** The passing action's watch on the drag, which the taker's may go on from. */
+  readonly watch?: DragWatch | undefined;
 }

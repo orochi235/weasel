@@ -116,7 +116,9 @@
 
 /* Row activation (`onRowClick`, `pressExpands`). */
 .clickable { cursor: pointer; }
-.grid:not([data-held='disabled']) .clickable:hover > td { background: var(--wzl-surface-hover); }
+/* Child paths, so a row answers to its own grid's state and not an outer one's; `:where()` keeps the specificity the
+   descendant selectors had. */
+.grid:not([data-held='disabled']) > :where(.table) > :where(tbody) > .clickable:hover > td { background: var(--wzl-surface-hover); }
 .clickable:focus-visible {
   outline: 2px solid var(--wzl-focus-ring);
   outline-offset: -2px;
@@ -125,7 +127,7 @@
 .grid[data-held='disabled'] tbody {
   color: var(--wzl-fg-subtle);
 }
-.grid[data-held='disabled'] .clickable,
+.grid[data-held='disabled'] > :where(.table) > :where(tbody) > .clickable,
 .sortButton:disabled,
 .sortButton[data-disabled],
 .handle:disabled,

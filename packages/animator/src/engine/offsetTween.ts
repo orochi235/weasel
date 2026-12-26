@@ -58,6 +58,8 @@ export function startOffsetTween<T>(ctx: AnimationContext, o: TargetTweenOptions
   });
 
   let left = false;
+  /** Its tick ended it, at either end: the frame runs its `onDone` once every animation has ticked. */
+  let done = false;
   /** Takes its voices off the target, committing what it had left to travel when `commit`, or
    *  played back to its start, its offset there in its place. */
   const leave = (commit: boolean, atStart = false): void => {
@@ -75,8 +77,7 @@ export function startOffsetTween<T>(ctx: AnimationContext, o: TargetTweenOptions
     // That last onTick may have canceled it, which commits where it was and never completes.
     if (!ctx.has(id)) return true;
     leave(atStart, atStart);
-    ctx.reportEnd(id);
-    o.onDone?.();
+    done = true;
     return true;
   };
 
@@ -86,6 +87,7 @@ export function startOffsetTween<T>(ctx: AnimationContext, o: TargetTweenOptions
   // same, since played backward it ends at its start, which no `due` marks.
   if (!o.onTick && o.ms < Infinity) seed.due = Math.max(o.ms, 0);
   seed.onCancel = (commit = true) => leave(commit);
+  seed.onFinish = () => { if (done) o.onDone?.(); };
   seed.stopsAt = (at) => (left || codec.own(id) === undefined ? at : stoppedAt(ax, at, behind, voices.own(), voices.moved()));
   seed.tick = (nowMs, scale) => {
     if (ctx.tripwire()) { leave(true); return true; }

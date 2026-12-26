@@ -63,6 +63,20 @@ describe('SelectionContextProvider re-render gating', () => {
     expect(result.current!.selection).toBe(selectionRef);
   });
 
+  it('publishes a change to a reused buffer, and holds what was published until then', () => {
+    const { result } = renderHook(() => useSelectionContext(), { wrapper: wrap });
+    const ids = [asNodeId('a'), asNodeId('b')];
+    const kinds: (string | undefined)[] = ['rect', 'path'];
+    act(() => result.current!.publishSelection(ids, kinds));
+    ids[1] = asNodeId('c');
+    kinds[1] = 'group';
+    expect(result.current!.selection).toEqual(['a', 'b']);
+    expect(result.current!.kinds).toEqual(['rect', 'path']);
+    act(() => result.current!.publishSelection(ids, kinds));
+    expect(result.current!.selection).toEqual(['a', 'c']);
+    expect(result.current!.kinds).toEqual(['rect', 'group']);
+  });
+
   it('publishes a kind change while the ids stay equal', () => {
     const { result } = renderHook(() => useSelectionContext(), { wrapper: wrap });
     act(() => result.current!.publishSelection([asNodeId('a')], ['rect']));

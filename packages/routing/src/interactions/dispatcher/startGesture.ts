@@ -1,11 +1,11 @@
 /** Running the candidate the walk chose for an input: an immediate action at once, an ongoing one into its slot. */
 import type { Action } from '../actions/action';
-import type { ActionDeps, InvocationCtx, OngoingHandle, OngoingInvoker } from '../actions/invoker';
+import type { ActionDeps, DragWatch, InvocationCtx, OngoingHandle, OngoingInvoker } from '../actions/invoker';
 import { resolveParams } from '../actions/invoker';
 import { bindingOptionsOf } from '../actions/binding';
 import { platformRoleKeys, roleKeysOf } from '../actions/modifierRoles';
 import { withPressScope } from '../actions/pressScope';
-import { beginFacts } from './gestureFacts';
+import { beginFacts, tellWatch } from './gestureFacts';
 import { gestureIdFor } from './gestureIds';
 import type { GestureRecord, PassedOn } from './gestureRecord';
 import { ctxFor, endCtxFor, endGesture, runOnEnd, type GestureRun } from './gestureRun';
@@ -64,6 +64,24 @@ function startHandle(
   }, pressCtx.screen);
 }
 
+/** Open `action`'s watch on the drag `record` begins, at its press and before any threshold, and tell it of the trail
+ *  the drag starts with. At a hand-off it is opened with the passing action's watch as `ctx.drag.watch`. A watch that
+ *  throws is logged, and the drag goes on unwatched. */
+function openWatch(action: OngoingAction, record: GestureRecord, pressCtx: InvocationCtx, passed: DragWatch | undefined): void {
+  let watch: DragWatch | undefined;
+  try {
+    const ctx = passed && pressCtx.drag ? { ...pressCtx, drag: { ...pressCtx.drag, watch: passed } } : pressCtx;
+    watch = action.invoker.watch?.(ctx);
+  } catch (err) {
+    console.error(`weasel dispatcher: action "${action.id}" threw on watch`, err);
+    return;
+  }
+  if (!watch) return;
+  record.facts.watch = watch;
+  if (pressCtx.drag) pressCtx.drag.watch = watch;
+  tellWatch(record.facts);
+}
+
 /** Start an ongoing action for `event`. Its record goes into the slot with its handle, so until then nothing it does
  *  touches a gesture a callback opened there. */
 function startGesture(
@@ -78,6 +96,7 @@ function startGesture(
   if (inFlight.handles.has(gestureId)) return 'fired';
   const record = recordFor(run, event, match, action, routed, taken);
   const pressCtx = withPressScope(ctxFor(run, event, deps, record.facts), run.scope());
+  if (event.kind === 'pointerdown' && action.invoker.watch) openWatch(action, record, pressCtx, taken?.watch);
   const { endings } = run;
   let begun: ReturnType<typeof startHandle>;
   try {

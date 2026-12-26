@@ -1,3 +1,4 @@
+import { each } from './engine/table';
 import type { Supervisor, SupervisorFactory, WatchCompletion } from './supervisor';
 import type {
   AnimationHandle,
@@ -15,10 +16,13 @@ interface Pass {
 
 /** Throws for what pass `i`'s factory returned where the loop could never wait on it: another
  *  animator's animation, the loop itself, or a loop whose passes lead back to it. */
-function refuseUnwaitable(supervisor: Supervisor, i: number, handle: AnimationHandle): void {
+function refuseForeign(supervisor: Supervisor, i: number, handle: AnimationHandle): void {
   if (!supervisor.owns(handle)) {
     throw new Error(`animator.loop: pass ${i}'s factory returned another animator's animation; start each pass on the loop's own animator`);
   }
+}
+
+function refuseLoopingBack(supervisor: Supervisor, i: number, handle: AnimationHandle): void {
   if (supervisor.loopsBack(handle)) {
     throw new Error(`animator.loop: pass ${i}'s factory returned the loop itself, or a loop whose passes lead back to it; neither could ever advance`);
   }
@@ -38,18 +42,69 @@ function watchLeaving(
   });
 }
 
+/** A loop's passes started and not yet left: the one in flight, and any skipped by a `next`
+ *  called before it finished, which play on until they end or the loop is canceled. */
+function createLivePasses(supervisor: Supervisor, watchCompletion: WatchCompletion) {
+  const live = new Map<number, AnimationHandle>();
+  supervisor.passes({ [Symbol.iterator]: () => live.values() });
+  return {
+    add(handle: AnimationHandle): void {
+      if (live.has(handle.id)) return;
+      live.set(handle.id, handle);
+      watchCompletion(handle.id, () => { live.delete(handle.id); });
+    },
+    /** Cancels every live pass, though one throws; then throws the first throw. */
+    cancel(o: CancelOptions): void {
+      each([...live.values()], (pass) => pass.cancel(o));
+    },
+    /** Gives every live pass the loop's pause and time scale. */
+    pace(paused: boolean, timeScale: number): void {
+      each([...live.values()], (pass) => {
+        if (paused) pass.pause();
+        else pass.resume();
+        pass.setTimeScale(timeScale);
+      });
+    },
+  };
+}
+
+/** Runs `step` once for each call, while `stopped` answers false. A call made while `step` runs is
+ *  taken up once it has returned, so steps that ask for the next run one after another, not nested. */
+function createRunner(step: () => void, stopped: () => boolean): () => void {
+  let running = false;
+  let wanted = false;
+  return () => {
+    wanted = true;
+    if (running) return;
+    running = true;
+    try {
+      while (wanted && !stopped()) {
+        wanted = false;
+        step();
+      }
+    } finally {
+      running = false;
+      wanted = false;
+    }
+  };
+}
+
 /**
  * Loop primitive. Repeatedly invokes `factory(i, next)` to produce a child
  * animation. The factory is responsible for wiring its returned handle's
  * `onDone` to call `next` — that's how the loop advances. Pause/resume/
- * setTimeScale reach the current child and each later one; cancel stops the
- * in-flight child and prevents future iterations; one that comes while a pass is starting cancels what
+ * setTimeScale reach every pass started and not yet ended, and each later one; cancel stops them
+ * and prevents future iterations; one that comes while a pass is starting cancels what
  * that pass's factory returns, with the same options. Each pass's `next` acts once, and only while that
- * pass is the latest started. Played backward, it starts each pass before
+ * pass is the latest started. A `next` called before its pass ends skips ahead: the skipped pass
+ * plays on, and goes with the loop if it is canceled. Played backward, it starts each pass before
  * the one in flight at that pass's end, and ends at the start of pass 0.
  *
- * A factory that throws cancels the loop and what the pass had started, and the throw goes on: to
- * the caller for pass 0, and to whatever called `next` for a later pass. A pass that leaves without
+ * A `next` called from inside a factory starts the following pass once that factory has returned,
+ * so a long run of passes that skip themselves at once runs in a loop rather than nested calls.
+ * A factory that throws cancels the loop and what the pass had started, and the throw goes on to
+ * whatever began that run of passes: the caller for pass 0, else the `next` called from outside a
+ * factory. A pass that leaves without
  * calling `next`, canceled or retired for a throw, cancels the loop on the next frame. `count` is a
  * whole number or `Infinity`, and anything else throws a `RangeError`.
  *
@@ -70,24 +125,20 @@ export function createLoop(
   let canceled = false;
   /** The options an outside cancel gave, for a pass whose start that cancel came during. */
   let canceledWith: CancelOptions | null = null;
+  /** The pass in flight: the latest started, unless its `next` has acted. */
   let current: AnimationHandle | null = null;
 
   const supervisor = createSupervisor({ kind: 'loop', cancelKey: opts.cancelKey, label: opts.label });
+  const live = createLivePasses(supervisor, watchCompletion);
   supervisor.setOnCancel((o) => {
     // External cancel path (animator.cancel/cancelKey or handle.cancel).
-    // Mark canceled so `next` short-circuits; tear down the current child.
+    // Mark canceled so `next` short-circuits; tear down every pass still playing.
     canceled = true;
     canceledWith = o;
-    current?.cancel(o);
     current = null;
+    live.cancel(o);
   });
-
-  const applyRate = (paused: boolean, timeScale: number): void => {
-    if (!current) return;
-    if (paused) current.pause();
-    else current.resume();
-    current.setTimeScale(timeScale);
-  };
+  const applyRate = live.pace;
   supervisor.setOnRate(applyRate);
 
   // Started at its end inside a loop run back, it starts its last pass at that pass's end.
@@ -99,31 +150,9 @@ export function createLoop(
    *  told apart by its start, not its index, since a loop played backward visits an index again. */
   let latest: Pass | null = null;
 
-  const watchPass = (pass: AnimationHandle): void => {
-    watchLeaving(supervisor, watchCompletion, pass, () => pass === current && !canceled);
-  };
-
-  const advance = (): void => {
-    if (canceled) return;
-    // Played backward, it starts each pass before at its end, and ends at the start of pass 0.
-    const back = first ? fromEnd : supervisor.rate() < 0;
-    // Its first pass starts as late as the loop did, a late outer item's; later ones on time.
-    const late = first ? supervisor.ahead : 0;
-    first = false;
-    const i = back ? index - 1 : index + 1;
-    current = null;
-    supervisor.passes(null);
-    if (i < 0 || i >= max) {
-      // Natural completion: deregister the supervisor so isActive() goes
-      // false. `canceled` makes a late `next` a no-op.
-      canceled = true;
-      supervisor.finish();
-      opts.onDone?.();
-      return;
-    }
-    index = i;
-    const pass: Pass = { advanced: false };
-    latest = pass;
+  /** Starts pass `i`'s factory and takes what it returns: refused where the loop could never wait
+   *  on it, canceled where the loop was canceled meanwhile, otherwise counted among its passes. */
+  const startPass = (i: number, pass: Pass, back: boolean, late: number): void => {
     const next = (): void => {
       if (pass !== latest || pass.advanced) return;
       pass.advanced = true;
@@ -132,20 +161,20 @@ export function createLoop(
     try {
       const started = supervisor.cancelStartsOnError(() => {
         const handle = supervisor.starting(back, () => factory(i, next), late);
-        // A factory that advanced the loop before returning, or ended it, has already tracked what runs.
-        if (pass.advanced) return handle;
+        // Another animator's animation is never the loop's to cancel.
+        refuseForeign(supervisor, i, handle);
         // Canceled while the pass was starting: what it started goes with the loop.
         if (canceled) {
           handle.cancel(canceledWith ?? undefined);
           return handle;
         }
-        refuseUnwaitable(supervisor, i, handle);
+        refuseLoopingBack(supervisor, i, handle);
+        live.add(handle);
         return handle;
       });
       if (!pass.advanced && !canceled) {
         current = started;
-        supervisor.passes(started);
-        watchPass(started);
+        watchLeaving(supervisor, watchCompletion, started, () => started === current && !canceled);
       }
     } catch (err) {
       // A pass that cannot start ends the loop: left registered, it would hold `isActive` and the
@@ -157,6 +186,32 @@ export function createLoop(
       applyRate(supervisor.isPaused(), supervisor.timeScale());
     }
   };
+
+  /** Moves on to the next pass, or ends the loop past its last. */
+  const step = (): void => {
+    // Played backward, it starts each pass before at its end, and ends at the start of pass 0.
+    const back = first ? fromEnd : supervisor.rate() < 0;
+    // Its first pass starts as late as the loop did, a late outer item's; later ones on time.
+    const late = first ? supervisor.ahead : 0;
+    first = false;
+    const i = back ? index - 1 : index + 1;
+    current = null;
+    if (i < 0 || i >= max) {
+      // Natural completion: deregister the supervisor so isActive() goes
+      // false. `canceled` makes a late `next` a no-op.
+      canceled = true;
+      supervisor.finish();
+      opts.onDone?.();
+      return;
+    }
+    index = i;
+    const pass: Pass = { advanced: false };
+    latest = pass;
+    startPass(i, pass, back, late);
+  };
+
+  // A `next` from inside a factory is taken up once that factory has returned.
+  const advance = createRunner(() => step(), () => canceled);
 
   advance();
 

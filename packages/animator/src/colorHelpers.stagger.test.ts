@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { lerp } from '@weasel-js/geom';
 import { act, renderHook } from '@testing-library/react';
 import { useAnimator } from './useAnimator';
 import { staggerVertexColors } from './colorHelpers';
@@ -57,5 +58,45 @@ describe('staggerVertexColors before an anchor starts', () => {
     const shown = animator.colorOverrides.get('n', 'fill') as readonly number[];
     expect(shown[0]).toBeGreaterThan(0);
     expect(shown.slice(4, 8)).toEqual([0, 0, 0, 1]);
+  });
+});
+
+describe('staggerVertexColors with a custom interpolator', () => {
+  it('calls it once for each progress it is given in a frame, overshoots held to 1', () => {
+    const { animator, advance } = setup();
+    const seen: number[] = [];
+    // Past halfway it overshoots, and differently for each anchor.
+    const easing = (t: number): number => (t >= 0.5 ? 1 + t / 10 : t);
+    act(() => {
+      staggerVertexColors(animator, {
+        id: 'n', channel: 'fill', from: from.slice(0, 8), to: to.slice(0, 8), anchorMs: 100, perAnchorDelay: 20, easing,
+        interpolate: (a, b, t) => { seen.push(t); return a.map((x, i) => lerp(x, b[i]!, t)); },
+      });
+    });
+    advance(0);
+    seen.length = 0;
+    // Both anchors are past halfway at 70 ms, eased to 1.07 and 1.05.
+    advance(70);
+    expect(seen).toEqual([1]);
+  });
+
+  it('gives each anchor its own progress when the interpolator reuses one output array', () => {
+    const { animator, advance } = setup();
+    const out: number[] = [];
+    act(() => {
+      staggerVertexColors(animator, {
+        id: 'n', channel: 'fill', from, to, origin: 1, anchorMs: 100, perAnchorDelay: 20, easing: (t) => t,
+        interpolate: (a, b, t) => {
+          for (let i = 0; i < a.length; i++) out[i] = lerp(a[i]!, b[i]!, t);
+          return out;
+        },
+      });
+    });
+    advance(0);
+    advance(50);
+    const shown = animator.colorOverrides.get('n', 'fill') as number[];
+    expect(shown[0]).toBeCloseTo(0.3);
+    expect(shown[4]).toBeCloseTo(0.5);
+    expect(shown[8]).toBeCloseTo(0.3);
   });
 });

@@ -42,7 +42,7 @@ function moveBy(ms: Measurements): Action {
     label: MOVE_LABEL,
     group: 'measure',
     eligible: { capability: 'selection.transform' },
-    requires: ['operands', 'scene', 'applyOps', 'geometryProjection', 'poseDescriptor', 'transformFollowers'],
+    requires: ['operands', 'scene', 'applyOps', 'geometryProjection', 'poseDescriptor', 'transformFollowers', 'view'],
     enabled: transformable(ms, translation, MOVE_LABEL),
     invoker: {
       timing: 'immediate',

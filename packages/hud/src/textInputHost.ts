@@ -62,9 +62,12 @@ export function wireTextInput(element: HTMLElement, hud: Hud, on: TextInputHandl
   const place = () => {
     if (!rect) return;
     const { left, top, scale } = contentBoxOf(element);
+    // Both edges, then the lesser: under a reflection the rect's own left edge is drawn on its right.
+    const x0 = left + rect.x * scale.x, x1 = left + (rect.x + rect.width) * scale.x;
+    const y0 = top + rect.y * scale.y, y1 = top + (rect.y + rect.height) * scale.y;
     Object.assign(input.style, {
-      left: `${left + rect.x * scale.x}px`, top: `${top + rect.y * scale.y}px`,
-      width: `${rect.width * scale.x}px`, height: `${rect.height * scale.y}px`,
+      left: `${Math.min(x0, x1)}px`, top: `${Math.min(y0, y1)}px`,
+      width: `${Math.abs(x1 - x0)}px`, height: `${Math.abs(y1 - y0)}px`,
     });
   };
   // The canvas moving on the page leaves the caret's canvas rect as it was, so its moves are heard apart.

@@ -13,10 +13,11 @@ import { createSetPoseOp } from 'core/ops/setPose';
 import { createSetDataOp } from 'core/ops/setData';
 import { resolveEditablePathOf, storeEditablePath } from 'domains/paths/editablePath';
 import { nodeShapesOf, type NodeShapes } from 'canvas/nodeShapeRegistry';
-import { drawnNodeOf, nodeFrameOf, shownIn } from 'domains/paths/nodeFrame';
+import { documentFramesOf, drawnNodeOf, nodeFrameOf, shownIn } from 'domains/paths/nodeFrame';
 import { withoutShapeGenerator } from 'domains/paths/shapeGenerator';
 import { withoutGeometryBoundData } from 'domains/paths/pathEditExtension';
 import { anchorDataPatch, withAnchorDataFitting, withoutAnchorData } from 'domains/paths/anchorData';
+import { withoutDerivation } from '../defaults/copySubtree';
 
 
 /** A selected node with an editable polygon, and that polygon in world space. */
@@ -43,9 +44,11 @@ export function operandPathNodes(deps: ActionDeps | undefined): PathNode[] {
 }
 
 /** The leaves among `ids` that hold an editable polygon, in the order given,
- *  but for one in a singular frame, where no edit can be stored back.
- *  `shapeOf` stands in a node's pose and data, as an in-flight gesture would
- *  leave them, for its own. */
+ *  but for one in a singular frame, where no edit can be stored back. Each is
+ *  read as the document holds it, its pose (derived where it derives one),
+ *  data and frame, no gesture's override included, since a command writes
+ *  what it reads back. `shapeOf` stands in a node's pose and data, as an
+ *  in-flight gesture would leave them, for its own. */
 export function pathNodesOf(
   scene: Scene<unknown, string, unknown>,
   ids: readonly string[],
@@ -53,14 +56,15 @@ export function pathNodesOf(
 ): PathNode[] {
   const out: PathNode[] = [];
   const shapes = nodeShapesOf(scene);
+  let documentFrames: ReturnType<typeof documentFramesOf> | null = null;
   for (const id of ids) {
     const found = scene.get(id as NodeId);
     if (!found || found.kind !== 'mark') continue;
     const shape = shapeOf?.(id);
     const node = shape ? ({ ...found, pose: shape.pose, data: shape.data } as Node<unknown, string, unknown>) : found;
-    const frame = nodeFrameOf(scene, node);
+    const frame = shape ? nodeFrameOf(scene, node) : (documentFrames ??= documentFramesOf(scene))(node);
     if (frame?.inverts === false) continue;
-    const shown = shownIn(frame, shape ? node : drawnNodeOf(scene, node));
+    const shown = shownIn(frame, shape ? node : drawnNodeOf(scene, node, 'document'));
     const path = resolveEditablePathOf(shown, shapes);
     if (path) out.push({ id: id as NodeId, node, shown, path, local: frame ? frame.local : asStored, shapes });
   }
@@ -112,7 +116,8 @@ export function reshapeTo(node: Node<unknown, string, unknown>, next: { pose: un
 }
 
 /** A copy of `target`'s node under a fresh id and the same parent, holding `worldPath`. With `origins`, where each
- *  point of `worldPath` lies on `target.path`, its per-anchor widths and colors are cut to it; without, it has none. */
+ *  point of `worldPath` lies on `target.path`, its per-anchor widths and colors are cut to it; without, it has none.
+ *  The copy derives nothing: a pose or path `target` derives stays with `target`. */
 export function pathCopy(
   scene: Scene<unknown, string, unknown>,
   target: PathNode,
@@ -126,5 +131,6 @@ export function pathCopy(
     const { skin: _skinIsGeometryBound, ...carried } = anchorDataPatch(target.node.data, target.path, worldPath, origins);
     if (Object.keys(carried).length > 0) data = { ...(data as object), ...carried };
   }
-  return { ...target.node, id: scene.mintId(), pose: next.pose, data } as Node<unknown, string, unknown>;
+  // The copy holds geometry of its own: what the node derived it from would draw the whole of it again.
+  return { ...withoutDerivation(target.node), id: scene.mintId(), pose: next.pose, data } as Node<unknown, string, unknown>;
 }

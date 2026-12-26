@@ -54,7 +54,8 @@ export const paintOps = (scene: PaintScene, writes: ReadonlyMap<NodeId, object>)
 export interface PaintPreview {
   /** The nodes to redraw: those it writes, then those that inherit the paint written. */
   ids(): readonly string[];
-  data(id: string): object | null;
+  /** The data `id` is shown with, or undefined for one this paint only redraws. */
+  data(id: string): object | undefined;
 }
 
 /** The preview of `edit()` over `targets`, worked out again when the scene or the edit has changed since the last
@@ -72,5 +73,5 @@ export function paintPreview(scene: PaintScene, targets: readonly PaintTarget[],
     }
     return (last = { version, edit: now, writes, ids: [...ids] });
   };
-  return { ids: () => read().ids, data: (id) => read().writes.get(id as NodeId) ?? null };
+  return { ids: () => read().ids, data: (id) => read().writes.get(id as NodeId) };
 }

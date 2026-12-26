@@ -80,6 +80,36 @@ describe('clientToCanvas under an ancestor transform', () => {
   });
 });
 
+describe('layoutBoxOf', () => {
+  afterEach(() => { document.body.replaceChildren(); });
+
+  it('keeps the offset sizes an adapter reports when its rect gives only a position', () => {
+    const adapter = { offsetWidth: 300, offsetHeight: 150, getBoundingClientRect: () => ({ left: 4, top: 8 }) };
+    expect(layoutBoxOf(adapter)).toEqual({ left: 4, top: 8, width: 300, height: 150, scale: { x: 1, y: 1 } });
+  });
+
+  it("reads an outermost svg's layout size off its computed style, under an ancestor scale", () => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.style.width = '200px';
+    svg.style.height = '100px';
+    svg.getBoundingClientRect = () => DOMRect.fromRect({ x: 10, y: 20, width: 400, height: 200 });
+    document.body.append(svg);
+    expect(layoutBoxOf(svg)).toEqual({ left: 10, top: 20, width: 200, height: 100, scale: { x: 2, y: 2 } });
+    expect(clientToCanvas(svg, 110, 20)).toEqual([50, 0]);
+  });
+
+  it('reads an inner svg element, and an svg whose style gives no length, as unscaled', () => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    svg.append(rect);
+    document.body.append(svg);
+    rect.getBoundingClientRect = () => DOMRect.fromRect({ width: 40, height: 20 });
+    svg.getBoundingClientRect = () => DOMRect.fromRect({ width: 400, height: 200 });
+    expect(layoutBoxOf(rect).scale).toEqual({ x: 1, y: 1 });
+    expect(layoutBoxOf(svg).scale).toEqual({ x: 1, y: 1 });
+  });
+});
+
 describe('contentBoxOf', () => {
   afterEach(() => { document.body.replaceChildren(); });
 
@@ -102,6 +132,36 @@ describe('contentBoxOf', () => {
     const el = bordered(1);
     expect(clientToCanvas(el, 20, 28)).toEqual([0, 0]);
     expect(canvasToClient(el, 200, 100)).toEqual([220, 128]);
+  });
+
+  /** `shown(1)`, 300 × 150, in the document with `border` and client sizes as a scroller reports them. */
+  function scroller(client: { width: number; height: number; left?: number; top?: number }, border = '0'): HTMLElement {
+    const el = shown(1, { width: 300, height: 150 });
+    el.style.border = `${border} solid`;
+    for (const [k, v] of Object.entries({
+      clientWidth: client.width, clientHeight: client.height, clientLeft: client.left ?? 0, clientTop: client.top ?? 0,
+    })) Object.defineProperty(el, k, { value: v });
+    document.body.append(el);
+    return el;
+  }
+
+  it('takes a scrollbar off the side it is drawn on', () => {
+    expect(contentBoxOf(scroller({ width: 285, height: 150 }))).toMatchObject({ left: 10, width: 285, height: 150 });
+    // Right to left draws the scrollbar on the left, past the border.
+    expect(contentBoxOf(scroller({ width: 285, height: 135, left: 15 }))).toMatchObject({ left: 25, width: 285, height: 135 });
+  });
+
+  it('keeps the fractional size of an element with no scrollbar, which whole-px client sizes round', () => {
+    const el = shown(1, { width: 300.6, height: 150 });
+    el.style.border = '1px solid';
+    // 298.6 rounded: the offset and client sizes differ by the borders' 2 px and a rounding, no scrollbar.
+    for (const [k, v] of Object.entries({ clientWidth: 299, clientHeight: 148, clientLeft: 1, clientTop: 1 })) {
+      Object.defineProperty(el, k, { value: v });
+    }
+    document.body.append(el);
+    const box = contentBoxOf(el);
+    expect(box.width).toBeCloseTo(298.6, 9);
+    expect(box.height).toBe(148);
   });
 
   it('reads an object that is not an element as having no inset', () => {

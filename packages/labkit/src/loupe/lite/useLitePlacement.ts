@@ -34,9 +34,10 @@ export function clientPointIn(host: HTMLElement | null, p: LoupePoint): LoupePoi
   return { x, y };
 }
 
-/** `host`'s client scale over `into`'s, axis by axis; 1 on an axis either flattens. */
+/** `host`'s client scale over `into`'s, axis by axis, as sizes: a reflection on either enlarges as much. 1 on an axis
+ *  either flattens. */
 function ratioOf(host: LoupePoint, into: LoupePoint): LoupePoint {
-  const axis = (h: number, i: number) => (h > 0 && i > 0 ? h / i : 1);
+  const axis = (h: number, i: number) => (h !== 0 && i !== 0 ? Math.abs(h) / Math.abs(i) : 1);
   return { x: axis(host.x, into.x), y: axis(host.y, into.y) };
 }
 
@@ -69,7 +70,7 @@ function placementOf(
       reticle,
       dpr,
       scale: ratioOf(hostScale, box.scale),
-      slotScale: box.scale,
+      slotScale: { x: Math.abs(box.scale.x), y: Math.abs(box.scale.y) },
       theme: null,
     };
   }

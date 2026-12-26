@@ -23,7 +23,7 @@ afterAll(() => {
 });
 
 describe('Slider render contexts', () => {
-  function setup() {
+  function setup(extra: { allowShiftAll?: boolean } = {}) {
     const seen: ThumbRenderCtx[][] = [[], []];
     const tracks: TrackCtx[] = [];
     const thumb = (i: number, value: number) => ({
@@ -38,6 +38,7 @@ describe('Slider render contexts', () => {
         thumbs={[thumb(0, 20), thumb(1, 80)]}
         onInput={() => {}}
         renderTrack={(ctx) => { tracks.push(ctx); return null; }}
+        {...extra}
       />,
     );
     return { seen, tracks, thumbs: screen.getAllByRole('slider') };
@@ -55,6 +56,15 @@ describe('Slider render contexts', () => {
     expect(seen[1]!.at(-1)!.active).toBe(true);
     expect(seen[0]!.at(-1)!.active).toBe(false);
     fireEvent.pointerUp(document, { clientX: 240, pointerId: 1 });
+    expect(seen[1]!.at(-1)!.active).toBe(false);
+  });
+
+  it('tells the grabbed thumb of a shift-drag it is active, and only while it is dragged', () => {
+    const { seen, thumbs } = setup({ allowShiftAll: true });
+    fireEvent.pointerDown(thumbs[1]!, { clientX: 240, pointerId: 1, shiftKey: true });
+    expect(seen[1]!.at(-1)!.active).toBe(true);
+    expect(seen[0]!.at(-1)!.active).toBe(false);
+    fireEvent.pointerUp(document, { clientX: 240, pointerId: 1, shiftKey: true });
     expect(seen[1]!.at(-1)!.active).toBe(false);
   });
 

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { axisIndexes } from './axisNames';
 import { jointAxes, skeletonAxes } from './rig/skeletonAxes';
 import { IDENTITY_JOINT, type SkeletonPose, type Skeleton } from './rig/types';
-import { createTarget } from './target';
+import { createHostedAnimator } from './createHostedAnimator';
+import { createTarget, type TargetAxes } from './target';
 
 const skeleton: Skeleton = {
   joints: ['hip', 'knee'].map((name) => ({ name, parent: null, bind: { ...IDENTITY_JOINT } })),
@@ -73,5 +74,49 @@ describe('target.axisIndexes: names holding a dot', () => {
     const target = createTarget({ get: () => ({ a: 1, 'a.b': 2 }), set: () => {} });
     expect(target.axisIndexes(['a'])).toEqual([0]);
     expect(target.axisIndexes(['a.b'])).toEqual([1]);
+  });
+});
+
+describe('target.axisIndexes: names its type carries', () => {
+  it("answers a plain object's numeric keys by the names Object.keys gives them", () => {
+    const target = createTarget({ get: () => ({ 0: 10, 1: 20 }), set: () => {} });
+    expect(target.axisIndexes(['1', '0'])).toEqual([1, 0]);
+    // @ts-expect-error no axis is called '2'
+    expect(() => target.axisIndexes(['2'])).toThrow(/names "2"/);
+  });
+
+  it('answers the names custom axes give a number, an array and an object', () => {
+    let opacity = 0;
+    const fade = createTarget({
+      get: () => opacity, set: (v) => { opacity = v; },
+      axes: { count: 1, names: ['opacity'], to: (v: number) => [v], from: (a) => a[0]! },
+    });
+    expect(fade.axisIndexes(['opacity'])).toEqual([0]);
+    // @ts-expect-error the axis is called opacity
+    expect(() => fade.axisIndexes(['alpha'])).toThrow();
+    const point = createTarget<number[], 'x' | 'y'>({
+      get: () => [0, 0], set: () => {},
+      axes: { count: 2, names: ['x', 'y'], to: (v) => v.slice(), from: (a) => Array.from(a) },
+    });
+    expect(point.axisIndexes(['y'])).toEqual([1]);
+    const joint = createTarget({
+      get: () => ({ a: 0, b: 0 }), set: () => {},
+      axes: { count: 2, names: ['arm.x', 'arm.y'], to: (v: { a: number; b: number }) => [v.a, v.b], from: (n) => ({ a: n[0]!, b: n[1]! }) },
+    });
+    expect(joint.axisIndexes(['arm'])).toEqual([0, 1]);
+    // @ts-expect-error custom names replace the fields'
+    expect(() => joint.axisIndexes(['a'])).toThrow();
+  });
+
+  it('takes those names in a hold', () => {
+    const { animator } = createHostedAnimator({ now: () => 0, requestFrame: () => {} });
+    const axes: TargetAxes<number[], 'x' | 'y'> = { count: 2, names: ['x', 'y'], to: (v) => v.slice(), from: (a) => Array.from(a) };
+    let value = [0, 0];
+    const target = createTarget({ get: () => value, set: (v) => { value = v; }, axes });
+    const held = animator.hold({ target, value: [5, 5], axes: ['x'] });
+    expect(target.read()).toEqual([5, 0]);
+    held.cancel();
+    // @ts-expect-error the target's axes are x and y
+    expect(() => animator.hold({ target, value: [1, 1], axes: ['z'] })).toThrow();
   });
 });

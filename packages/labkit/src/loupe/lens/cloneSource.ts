@@ -1,4 +1,4 @@
-import { clientScaleOf, type LayoutBox, layoutBoxOf } from '@weasel-js/core';
+import { clientScaleOf, layoutBoxOf } from '@weasel-js/core';
 import { elementsBeneath, LENS_COPY_ATTR } from '../regions/probeUnderLens';
 import type { LensSource, LensSourceHandle, LensSourceRequest } from '../sources/lensSource';
 import {
@@ -72,17 +72,9 @@ interface CopyView {
   height: number;
 }
 
-/** `root`'s layout box. An SVG reports no layout size, so the element holding it says how much it is scaled. */
-function boxOf(root: Element): LayoutBox {
-  if ('offsetWidth' in root || !root.parentElement) return layoutBoxOf(root);
-  const { left, top, width, height } = root.getBoundingClientRect();
-  const scale = clientScaleOf(root.parentElement);
-  return { left, top, width: width / scale.x, height: height / scale.y, scale };
-}
-
 /** A root's copy: its layout box, which a zoomed pane draws scaled. */
 function rootView(root: Element, reticle: LoupePoint): CopyView {
-  const { left, top, width, height, scale } = boxOf(root);
+  const { left, top, width, height, scale } = layoutBoxOf(root);
   const local = { x: (reticle.x - left) / scale.x, y: (reticle.y - top) / scale.y };
   return { local, scale, width, height };
 }

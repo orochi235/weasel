@@ -17,8 +17,10 @@ export interface RotateOptions<TPose> {
   transient?: boolean;
   /** Fired when the rotation starts, with the ids it turns. */
   onRunStart?: (ids: string[]) => void;
-  /** Fired once per `onRunStart`: `true` when the rotation wrote to the
-   *  document, `false` on cancel, a behavior abort, or no net turn. */
+  /** Fired once per `onRunStart`: `true` when the release was committed, the
+   *  rotation's own write or a behavior's claim on it, which may write
+   *  nothing (a behavior answering `[]`); `false` on cancel, a behavior
+   *  abort, or no net turn. */
   onRunEnd?: (committed: boolean) => void;
   /** Multi-selection pivot mode. Default `'union'`.
    *  - `'each'`: each item rotates around its own center.

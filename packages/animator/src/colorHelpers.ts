@@ -1,4 +1,4 @@
-import { linear } from '@weasel-js/geom';
+import { clamp01, linear } from '@weasel-js/geom';
 import { resolveKeyEasing, type KeyEasing } from './timeline/keyEasing';
 import type { ColorSpace } from '@weasel-js/paint';
 import type {
@@ -7,6 +7,8 @@ import type {
   SpringPresetName,
 } from './types';
 import type { VertexColorChannel } from './colorRegistry';
+import type { Target } from './target';
+import { constantsFor } from './engine/offsetPhysics';
 import { resolveInterpolator, type ColorInterpolate } from './colorInterpolate';
 
 /** Options for `tweenVertexColors`. */
@@ -46,6 +48,25 @@ const cancelKeyFor = (id: string, channel: VertexColorChannel): string =>
 /** Under a thousandth of full scale from `to`, and slower than that a second, a color spring is done. */
 const COLOR_REST = 0.001;
 
+/** Asks for `id`'s color target on `channel` and starts `start` on it. A start that throws lets go
+ *  of a target this call made, and leaves one that was there as it was. */
+function startOnTarget(
+  registry: Animator['colorOverrides'],
+  id: string,
+  channel: VertexColorChannel,
+  length: number,
+  start: (target: Target<number[]>) => AnimationHandle,
+): AnimationHandle {
+  const made = registry.lengthOf(id, channel) !== length;
+  const target = registry.target(id, channel, length);
+  try {
+    return start(target);
+  } catch (error) {
+    if (made) registry.release(id, channel);
+    throw error;
+  }
+}
+
 /** What the from-to helpers share: the node's color target, moved by a path through `colorsAt`.
  *  `from` and `to` are the helper's own copies, which `colorsAt` reads too. */
 function tweenColors(
@@ -57,8 +78,8 @@ function tweenColors(
 ): AnimationHandle {
   const { id, channel } = opts;
   const registry = animator.colorOverrides;
-  return animator.tween<number[]>({
-    target: registry.target(id, channel, opts.from.length),
+  return startOnTarget(registry, id, channel, opts.from.length, (target) => animator.tween<number[]>({
+    target,
     from: opts.from,
     to: opts.to,
     ms,
@@ -70,7 +91,7 @@ function tweenColors(
       registry.release(id, channel);
       opts.onDone?.();
     },
-  });
+  }));
 }
 
 /**
@@ -116,16 +137,24 @@ export interface SpringVertexColorsOptions {
  *
  * It interrupts whatever is animating the node and channel, and starts at the
  * velocity of the one it interrupts, so retargeting mid-flight does not stall.
+ * After the path's anchor count changed it starts at rest.
  */
 export function springVertexColors(
   animator: Animator,
   opts: SpringVertexColorsOptions,
 ): AnimationHandle {
   validateLengths(opts.from, opts.to);
+  constantsFor(opts, 'spring', true);
   const { id, channel } = opts;
   const registry = animator.colorOverrides;
-  return animator.spring<number[]>({
-    target: registry.target(id, channel, opts.from.length),
+  const length = opts.from.length;
+  const key = cancelKeyFor(id, channel);
+  // A changed anchor count carries no velocity across, so the spring starts at rest there; what it
+  // interrupts lets go of the old target first, which another length could not be asked for over.
+  const held = registry.lengthOf(id, channel);
+  if (held !== undefined && held !== length) animator.cancelKey(key);
+  return startOnTarget(registry, id, channel, length, (target) => animator.spring<number[]>({
+    target,
     from: opts.from.slice(),
     to: opts.to.slice(),
     preset: opts.preset,
@@ -133,12 +162,12 @@ export function springVertexColors(
     damping: opts.damping,
     mass: opts.mass,
     restThreshold: COLOR_REST,
-    cancelKey: cancelKeyFor(id, channel),
+    cancelKey: key,
     onDone: () => {
       registry.release(id, channel);
       opts.onDone?.();
     },
-  });
+  }));
 }
 
 /** Options for `staggerVertexColors`. `origin` picks which anchor the wave
@@ -212,8 +241,10 @@ export function staggerVertexColors(
       const localT = anchorMs === 0 ? 1 : Math.min(1, (elapsedMs - startMs) / anchorMs);
       const eased = easing(localT);
       if (atProgress) {
-        let blended = atProgress.get(eased);
-        if (!blended) atProgress.set(eased, blended = interp(from, to, eased));
+        // Keyed by the progress the callback is given, which is held to 0..1.
+        const at = clamp01(eased);
+        let blended = atProgress.get(at);
+        if (!blended) atProgress.set(at, blended = interp(from, to, at));
         for (let c = 0; c < 4; c++) out[k + c] = blended[k + c]!;
         continue;
       }

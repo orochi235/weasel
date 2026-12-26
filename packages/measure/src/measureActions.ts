@@ -212,7 +212,7 @@ export function measureDragAction(ms: Measurements): Action {
           previewIds: () => [hit.id],
           previewOpaqueIds: () => [hit.id],
           previewPose: () => next()?.pose ?? null,
-          previewData: () => next()?.data ?? null,
+          previewData: () => next()?.data,
         };
       },
     },

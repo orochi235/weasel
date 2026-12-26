@@ -11,6 +11,7 @@
  */
 
 import type { GesturePreviewSource } from '../../canvas/gestureBounds';
+import { previewLookup } from '../../canvas/previewLookup';
 import type { ProposedNode } from '@weasel-js/routing';
 import type { Node, NodeId, Scene } from '../../core/scene/types';
 import { asNodeId } from '../../core/scene/types';
@@ -43,19 +44,6 @@ export interface PreviewNode<TData, TLayer extends string, TPose> {
   children: PreviewNode<TData, TLayer, TPose>[];
 }
 
-/** First non-null answer across sources, in the order given. */
-function firstNonNull<T>(
-  sources: readonly GesturePreviewSource[],
-  id: string,
-  read: (source: GesturePreviewSource, id: string) => unknown,
-): T | null {
-  for (const source of sources) {
-    const value = read(source, id);
-    if (value != null) return value as T;
-  }
-  return null;
-}
-
 /**
  * The previewing subtrees, as roots. A previewed node whose parent is also
  * previewing is a child of that parent's entry rather than a root of its own,
@@ -68,7 +56,9 @@ function firstNonNull<T>(
  * under its parent's entry, in its place among the children, where the parent
  * is previewing, and otherwise a root, in its place among the roots previewed
  * from the same parent. An id with no node is skipped, and so is one a source
- * would delete (`previewRemoves`), with its subtree.
+ * would delete (`previewRemoves`), with its subtree, a descendant another source
+ * previews or adds included. A source's `previewPose` and `previewData` are
+ * read only for the ids in its own `previewIds`.
  */
 export function resolvePreviews<TData, TLayer extends string, TPose>(
   sources: Iterable<GesturePreviewSource>,
@@ -76,22 +66,35 @@ export function resolvePreviews<TData, TLayer extends string, TPose>(
 ): PreviewNode<TData, TLayer, TPose>[] {
   const list = [...sources];
   // What a gesture's commit deletes it shows gone, however another previews it.
-  const removed = new Set<string>();
-  for (const source of list) for (const id of source.previewRemoves?.() ?? []) removed.add(id);
+  const removedIds = new Set<string>();
+  for (const source of list) for (const id of source.previewRemoves?.() ?? []) removedIds.add(id);
+  const proposed: ProposedNode[] = [];
+  for (const source of list) {
+    const adds = source.previewAdds?.();
+    if (adds) for (const add of adds) proposed.push(add);
+  }
+  const adds = proposedTree(scene, proposed);
+  const nodeOf = (id: string): Node<TData, TLayer, TPose> | undefined => scene.get(asNodeId(id)) ?? adds?.get(id);
+  // Removed with its container: an id is gone when it or anything above it, in the scene or proposed, is.
+  const gone = new Map<string, boolean>();
+  const removed = (id: string): boolean => {
+    if (removedIds.size === 0) return false;
+    const known = gone.get(id);
+    if (known !== undefined) return known;
+    gone.set(id, false); // a cycle among proposals reads as not removed, and proposedTree has already left it out
+    const parent = nodeOf(id)?.parent;
+    const answer = removedIds.has(id) || (parent != null && removed(parent));
+    gone.set(id, answer);
+    return answer;
+  };
   const ids = new Set<string>();
   for (const source of list) {
     const previewing = source.previewIds?.();
     if (!previewing) continue;
-    for (const id of previewing) if (!removed.has(id)) ids.add(id);
+    for (const id of previewing) if (!removed(id)) ids.add(id);
   }
-  const proposed: ProposedNode[] = [];
-  for (const source of list) {
-    const adds = source.previewAdds?.();
-    if (adds) proposed.push(...adds);
-  }
-  const adds = proposedTree(scene, proposed);
   if (ids.size === 0 && adds === null) return [];
-  const nodeOf = (id: string): Node<TData, TLayer, TPose> | undefined => scene.get(asNodeId(id)) ?? adds?.get(id);
+  const previewed = previewLookup(list);
 
   const opaque = new Set<string>();
   for (const source of list) {
@@ -103,7 +106,7 @@ export function resolvePreviews<TData, TLayer extends string, TPose>(
   const composition = scene.composition;
   const framed = composesFrames(composition);
   const shown: PoseAdapter<TPose> = viewPoseAdapter(scene, {
-    getPose: (id) => adds?.get(id)?.pose ?? firstNonNull<TPose>(list, id, (s, i) => s.previewPose?.(i)) ?? effectivePose(scene, nodeOf(id)!),
+    getPose: (id) => adds?.get(id)?.pose ?? (previewed.pose(id) as TPose | null) ?? effectivePose(scene, nodeOf(id)!),
     getParent: (id) => nodeOf(id)?.parent ?? null,
     definesFrame: (id) => {
       const node = nodeOf(id);
@@ -115,9 +118,9 @@ export function resolvePreviews<TData, TLayer extends string, TPose>(
   // children share with it.
   const build = (id: string, carriedOpaque = false, riding = false): PreviewNode<TData, TLayer, TPose> | null => {
     const node = nodeOf(id);
-    if (!node || removed.has(id)) return null;
+    if (!node || removed(id)) return null;
     const added = adds?.get(id) !== undefined;
-    const data = added ? null : firstNonNull<TData>(list, id, (s, i) => s.previewData?.(i));
+    const data = added ? undefined : previewed.data(id) as TData | undefined;
     const isOpaque = carriedOpaque || opaque.has(id);
     const carries = framed && (definesFrame(node) || riding);
 
@@ -132,7 +135,7 @@ export function resolvePreviews<TData, TLayer extends string, TPose>(
       id: asNodeId(id),
       node,
       pose: composeWorldPose(shown, id, composition.compose),
-      data: data ?? node.data,
+      data: data !== undefined ? data : node.data,
       opaque: isOpaque,
       added,
       children,

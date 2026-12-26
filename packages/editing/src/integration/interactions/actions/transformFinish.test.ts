@@ -94,7 +94,7 @@ describe('whole-node transforms finish through the transformFollowers dep', () =
       expect(scene.overrides.read(a)?.pose).toEqual(box(100, 0));
       expect(scene.overrides.read(b)?.pose).toEqual(box(50, 50));
       expect(handle.previewData!(b)).toEqual({ followed: 'preview' });
-      expect(handle.previewData!(a)).toBeNull();
+      expect(handle.previewData!(a)).toBeUndefined();
     });
   });
 

@@ -68,3 +68,71 @@ describe('createElementTarget whose CSS changes properties', () => {
     expect(element.style.transform).toBe('translateX(2px)');
   });
 });
+
+describe('createElementTarget whose style inherits a property', () => {
+  it('writes it, and keeps it on the element through later writes', () => {
+    const element = fakeElement();
+    const writes: string[] = [];
+    let opacity = '';
+    Object.defineProperty(element.style, 'opacity', { get: () => opacity, set: (v: string) => { opacity = v; writes.push(v); } });
+    const t = createElementTarget({ element, value: 0.5, style: (v: number) => Object.create({ opacity: v }) as Record<string, number> });
+    t.commit(0.75);
+    expect(writes).toEqual(['0.5', '0.75']);
+  });
+});
+
+describe('createElementTarget writing through setProperty', () => {
+  it('names every property as CSS does, and removes one with an empty value', () => {
+    const props = new Map<string, string>();
+    const element: StyledElement = {
+      style: { setProperty: (k, v) => { if (v === '') props.delete(k); else props.set(k, v); } },
+      animate: () => { throw new Error('not here'); },
+    };
+    const style = (v: number): Record<string, string | number> => (v > 0
+      ? { opacity: v, backgroundColor: 'red', webkitTransform: 'none', MozUserSelect: 'none', msFlex: 1, cssFloat: 'left', '--lit': 1 }
+      : { opacity: v });
+    const t = createElementTarget({ element, value: 1, style });
+    expect(Object.fromEntries(props)).toEqual({
+      opacity: '1', 'background-color': 'red', '-webkit-transform': 'none', '-moz-user-select': 'none', '-ms-flex': '1', float: 'left', '--lit': '1',
+    });
+    t.commit(0);
+    expect(Object.fromEntries(props)).toEqual({ opacity: '0' });
+  });
+});
+
+describe('createElementTarget holding a value that may be undefined', () => {
+  const axes = {
+    count: 2,
+    to: (v: number | undefined): number[] => (v === undefined ? [0, 0] : [1, v]),
+    from: (a: ArrayLike<number>): number | undefined => (a[0]! >= 0.5 ? a[1]! : undefined),
+  };
+  const style = (v: number | undefined) => ({ opacity: v ?? 1 });
+
+  it('takes `value: undefined`, and shows it', () => {
+    const element = fakeElement();
+    const t = createElementTarget<number | undefined>({ element, value: undefined, axes, style });
+    expect(t.read()).toBeUndefined();
+    expect(element.style.opacity).toBe('1');
+    t.commit(0.25);
+    expect(element.style.opacity).toBe('0.25');
+  });
+
+  it('still refuses options with no `value` and no `get` and `set`', () => {
+    const element = fakeElement();
+    // @ts-expect-error -- `value`, or `get` and `set`, is required.
+    expect(() => createElementTarget<number | undefined>({ element, axes, style })).toThrow(/give `value`/);
+  });
+});
+
+describe('createElementTarget given named axes', () => {
+  it('answers to those names', () => {
+    const element = fakeElement();
+    const t = createElementTarget({
+      element, value: 1, style: (v: number) => ({ opacity: v }),
+      axes: { count: 1, names: ['opacity'], to: (v: number) => [v], from: (a) => a[0]! },
+    });
+    expect(t.axisIndexes(['opacity'])).toEqual([0]);
+    // @ts-expect-error the axis is called opacity
+    expect(() => t.axisIndexes(['alpha'])).toThrow();
+  });
+});

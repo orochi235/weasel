@@ -5,20 +5,21 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import type {
-  Action, BindingOptions, DepRegistry, InvocationCtx, OngoingHandle, OngoingInvoker, OngoingOverlay,
+  Action, BindingOptions, DepRegistry, DragSample, DragWatch, InvocationCtx, OngoingHandle, OngoingInvoker, OngoingOverlay,
 } from '@weasel-js/routing';
 import { createActionDeps } from '@weasel-js/routing';
 import { createScene } from '@weasel-js/core/engine';
-import { asNodeId, type NodeId, type RectPose, type Scene, inPlane, selectionLayer } from '@weasel-js/core';
+import { asNodeId, type NodeId, type RectPose, type Scene, inPlane, selectionLayer, planeMap, toPlane, recordTransform } from '@weasel-js/core';
 import type { SelectionApi } from '@weasel-js/routing';
 import type { View } from '@weasel-js/core';
 import type { InsertDep, SnapDep, ViewApi, SnapBegin } from '@weasel-js/core/engine';
-import { nudgeRightAction } from '@weasel-js/editing';
+import { nudgeRightAction, transformAgainAction, duplicateAction } from '@weasel-js/editing';
 import { moveAction } from '../../../actions/move/action';
 import { insertAction } from '../../../actions/insert/action';
 import { resizeAction } from '../../../actions/resize/action';
 import { rotateAction } from '../../../actions/rotate/action';
 import { cloneAction } from '../../../actions/clone/action';
+import { onPressedBody } from '../../../actions/move/selectPressedBody';
 
 // Camera panned to x=100 at 2x; the sky does not zoom and pans with it, so its
 // world is the camera's doubled and shifted: plane = (2x - 100, 2y).
@@ -418,5 +419,332 @@ describe('inPlane', () => {
     action.enabled!(deps);
     expect(asked[0]).toEqual({ at: { x: 120, y: 120 }, view: { x: 100, y: 0, scale: { x: 1, y: 1 } } });
     expect(asked[1].at).toBeUndefined();
+  });
+
+  it('carries an immediate action into the plane of the affordance it grabbed, over the selection\'s', () => {
+    const ran: unknown[] = [];
+    const action = inPlane({
+      id: 'probe', label: 'Probe',
+      invoker: { timing: 'immediate', run: (_deps: unknown, params?: Record<string, unknown>) => { ran.push(params?.['world']); } },
+      enabled: (_deps, at) => { ran.push(at); return true; },
+    } as Action, selectionLayer);
+    const deps = { ...selecting(['moon']), scene: twoPlaneScene(), view: viewDep() };
+    const affordance = { kind: 'handle:custom', targetIds: ['sun'] };
+    const run = action.invoker;
+    if (run?.timing !== 'immediate') throw new Error('expected immediate');
+    run.run(deps as never, { world: { x: 110, y: 60 }, affordance });
+    action.enabled!(deps as never, { x: 110, y: 60 }, undefined, { affordance });
+    // Into the sun's sky, not the moon's camera layer.
+    expect(ran).toEqual([{ x: 120, y: 120 }, { x: 120, y: 120 }]);
+  });
+});
+
+/**
+ * The dispatcher records a drag's samples on its own, from the press on, whether or not the action has started or has
+ * an `onMove`. Each is measured by the camera then in force, which the wrapper's watch keeps. These drive the
+ * dispatcher's side by hand: open the watch at the press, tell it of each sample, and call the handle.
+ */
+describe('a parallax drag under a moving camera', () => {
+  // A sky that pans at half the camera's rate and does not zoom.
+  const DRIFT = { pan: 0.5, zoom: 0 };
+  const sky = (): S => createScene<unknown, 'sky', RectPose>({
+    systemLayers: [{ id: 'sky', parallax: DRIFT }],
+    initial: [{ id: asNodeId('sun'), kind: 'mark', layer: 'sky', pose: { x: 0, y: 0, width: 10, height: 10 }, data: {} }],
+  }) as unknown as S;
+  const inSky = (camera: View, p: { x: number; y: number }) => toPlane(planeMap(camera, DRIFT), p);
+  const PANNED: View = { ...CAMERA, x: 160 };
+
+  /** A wrapped action recording each context it is handed; `withMove` gives its handle an `onMove`. */
+  function recording(withMove: boolean) {
+    const seen: { at: 'start' | 'move' | 'end'; ctx: InvocationCtx }[] = [];
+    const action = inPlane({
+      id: 'rec', label: 'Rec',
+      invoker: {
+        timing: 'ongoing',
+        start(ctx) {
+          seen.push({ at: 'start', ctx });
+          return {
+            ...(withMove ? { onMove: (c: InvocationCtx) => { seen.push({ at: 'move', ctx: c }); } } : {}),
+            onEnd: (c: InvocationCtx) => { seen.push({ at: 'end', ctx: c }); },
+          };
+        },
+      },
+    } as Action, selectionLayer);
+    return { seen, invoker: action.invoker as OngoingInvoker };
+  }
+
+  /** A drag driven as the dispatcher drives it, the camera read through `camera`. */
+  function driven(scene: S, invoker: OngoingInvoker, camera: { now: View }, press: { x: number; y: number }) {
+    const view: ViewApi = { get: () => camera.now, set: () => {} };
+    const trail: DragSample[] = [{ ...press }];
+    let watch: DragWatch | undefined;
+    const ctxAt = (p: { x: number; y: number }, points?: DragSample[]): InvocationCtx => {
+      const c = ctxOf(scene, press, p, { deps: { view } });
+      return { ...c, drag: { ...c.drag!, ...(points ? { points } : {}), ...(watch ? { watch } : {}) } };
+    };
+    watch = invoker.watch?.(ctxAt(press));
+    watch?.sampled(trail);
+    const pressCtx = ctxAt(press);
+    let handle: OngoingHandle | null = null;
+    return {
+      trail,
+      start: () => { handle = invoker.start(pressCtx); },
+      sample: (p: { x: number; y: number }) => { trail.push({ ...p }); watch?.sampled(trail); },
+      move: (p: { x: number; y: number }) => handle!.onMove?.({ ...ctxAt(p, trail), deps: {} }),
+      end: (p: { x: number; y: number }, reason: 'commit' | 'cancel' = 'commit') =>
+        handle!.onEnd?.({ ...ctxAt(p, [...trail]), deps: {} }, reason),
+    };
+  }
+
+  it('fixes a drag held behind a threshold at the camera of its press, not the one it starts under', () => {
+    const { seen, invoker } = recording(true);
+    const camera = { now: CAMERA };
+    const d = driven(sky(), invoker, camera, { x: 110, y: 60 });
+    d.sample({ x: 112, y: 60 });
+    camera.now = PANNED;
+    d.sample({ x: 140, y: 60 });
+    d.start();
+    expect(seen[0]!.ctx.drag!.start).toEqual(inSky(CAMERA, { x: 110, y: 60 }));
+  });
+
+  it('keeps the press as the first trail sample at its own camera when the camera moves before the first move', () => {
+    const { seen, invoker } = recording(true);
+    const camera = { now: CAMERA };
+    const d = driven(sky(), invoker, camera, { x: 110, y: 60 });
+    d.start();
+    camera.now = PANNED;
+    d.sample({ x: 120, y: 60 });
+    d.move({ x: 120, y: 60 });
+    const points = seen[1]!.ctx.drag!.points!;
+    expect(points[0]).toMatchObject(inSky(CAMERA, { x: 110, y: 60 }));
+    expect(points[1]).toMatchObject(inSky(PANNED, { x: 120, y: 60 }));
+    expect(seen[1]!.ctx.drag!.start).toEqual(points[0] && { x: points[0].x, y: points[0].y });
+  });
+
+  it('carries each sample of a release-only action by the camera it was drawn under', () => {
+    const { seen, invoker } = recording(false);
+    const camera = { now: CAMERA };
+    const d = driven(sky(), invoker, camera, { x: 110, y: 60 });
+    d.start();
+    d.sample({ x: 115, y: 60 });
+    camera.now = PANNED;
+    d.sample({ x: 125, y: 60 });
+    d.end({ x: 125, y: 60 });
+    const points = seen.find((e) => e.at === 'end')!.ctx.drag!.points!;
+    expect(points.map((p) => ({ x: p.x, y: p.y }))).toEqual([
+      inSky(CAMERA, { x: 110, y: 60 }), inSky(CAMERA, { x: 115, y: 60 }), inSky(PANNED, { x: 125, y: 60 }),
+    ]);
+  });
+
+  it('hands a cancel the trail as it was drawn, a copy of its own', () => {
+    const { seen, invoker } = recording(true);
+    const camera = { now: CAMERA };
+    const d = driven(sky(), invoker, camera, { x: 110, y: 60 });
+    d.start();
+    d.sample({ x: 115, y: 60 });
+    d.move({ x: 115, y: 60 });
+    camera.now = PANNED;
+    d.end({ x: 115, y: 60 }, 'cancel');
+    const moved = seen.find((e) => e.at === 'move')!.ctx.drag!.points!;
+    const ended = seen.find((e) => e.at === 'end')!.ctx.drag!.points!;
+    expect(ended).not.toBe(moved);
+    expect(ended.map((p) => ({ x: p.x, y: p.y }))).toEqual([inSky(CAMERA, { x: 110, y: 60 }), inSky(CAMERA, { x: 115, y: 60 })]);
+  });
+
+  it('hands each move the one live trail, growing, rather than a copy', () => {
+    const { seen, invoker } = recording(true);
+    const d = driven(sky(), invoker, { now: CAMERA }, { x: 110, y: 60 });
+    d.start();
+    d.sample({ x: 115, y: 60 });
+    d.move({ x: 115, y: 60 });
+    d.sample({ x: 120, y: 60 });
+    d.move({ x: 120, y: 60 });
+    const [a, b] = seen.filter((e) => e.at === 'move').map((e) => e.ctx.drag!.points!);
+    expect(a).toBe(b);
+    expect(b).toHaveLength(3);
+  });
+
+  it('goes on from the cameras a passing watch kept when it takes a drag over', () => {
+    const passer = recording(true);
+    const camera = { now: CAMERA };
+    const view: ViewApi = { get: () => camera.now, set: () => {} };
+    const scene = sky();
+    const press = { x: 110, y: 60 };
+    const trail: DragSample[] = [{ ...press }];
+    const base = ctxOf(scene, press, press, { deps: { view } });
+    const first = passer.invoker.watch!(base)!;
+    first.sampled(trail);
+    camera.now = PANNED;
+    trail.push({ x: 130, y: 60 });
+    first.sampled(trail);
+    // The taker opens with the passer's watch and the trail so far, under yet another camera.
+    camera.now = { ...CAMERA, x: 300 };
+    const taker = recording(true);
+    const second = taker.invoker.watch!({ ...base, drag: { ...base.drag!, watch: first } })!;
+    second.sampled(trail);
+    const handle = taker.invoker.start({ ...base, drag: { ...base.drag!, watch: second } });
+    handle.onMove!({ ...ctxOf(scene, press, { x: 130, y: 60 }, { deps: { view } }), deps: {}, drag: {
+      ...ctxOf(scene, press, { x: 130, y: 60 }).drag!, points: trail, watch: second,
+    } });
+    const points = taker.seen[1]!.ctx.drag!.points!;
+    expect(points.map((p) => ({ x: p.x, y: p.y }))).toEqual([inSky(CAMERA, press), inSky(PANNED, { x: 130, y: 60 })]);
+  });
+
+  it('hands the wrapped action its own watch, not the wrapper\'s', () => {
+    const own = { sampled: vi.fn() };
+    const handed: unknown[] = [];
+    const action = inPlane({
+      id: 'own', label: 'Own',
+      invoker: {
+        timing: 'ongoing',
+        watch: () => own,
+        start(ctx) { handed.push(ctx.drag?.watch); return { onMove: (c) => { handed.push(c.drag?.watch); } }; },
+      },
+    } as Action, selectionLayer);
+    const invoker = action.invoker as OngoingInvoker;
+    const d = driven(sky(), invoker, { now: CAMERA }, { x: 110, y: 60 });
+    d.start();
+    d.sample({ x: 115, y: 60 });
+    d.move({ x: 115, y: 60 });
+    expect(handed).toEqual([own, own]);
+    expect(own.sampled).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('a layer that gains parallax under a held drag', () => {
+  it('carries the drag into the plane from then on', () => {
+    const { seen, action } = (() => {
+      const seen: InvocationCtx[] = [];
+      const action = inPlane({
+        id: 'rec', label: 'Rec',
+        invoker: { timing: 'ongoing', start(ctx) { seen.push(ctx); return { onMove: (c) => { seen.push(c); } }; } },
+      } as Action, selectionLayer);
+      return { seen, action };
+    })();
+    const scene = createScene<unknown, 'sky', RectPose>({
+      systemLayers: [{ id: 'sky' }],
+      initial: [{ id: asNodeId('sun'), kind: 'mark', layer: 'sky', pose: { x: 100, y: 100, width: 40, height: 40 }, data: {} }],
+    }) as unknown as S;
+    const handle = (action.invoker as OngoingInvoker).start(ctxOf(scene, { x: 110, y: 60 }, { x: 110, y: 60 }));
+    handle.onMove!(ctxOf(scene, { x: 110, y: 60 }, { x: 115, y: 60 }));
+    expect(seen[1]!.drag!.delta).toEqual({ x: 5, y: 0 });
+    scene.setLayerParallax('sky', SKY);
+    handle.onMove!(ctxOf(scene, { x: 110, y: 60 }, { x: 120, y: 60 }));
+    // 10 camera units right of the press is 20 in the 2x sky.
+    expect(seen[2]!.drag!.delta).toEqual({ x: 20, y: 0 });
+  });
+});
+
+/** Selecting the body a drag pressed happens before the plane seam picks a plane, so the hit test reads the press as
+ *  the camera has it and the drag runs in the pressed body's plane. */
+describe('a drag on an unselected body on another plane', () => {
+  function pressing(selected: string[]) {
+    let sel = [...selected];
+    const asked: { x: number; y: number }[] = [];
+    const deps = {
+      operands: { get: () => sel, clear: () => { sel = []; }, set: (ids: string[]) => { sel = [...ids]; } },
+      selection: {
+        get: () => sel,
+        set: (ids: string[]) => { sel = [...ids]; },
+        applyClick: (id: string) => { sel = [id]; },
+      },
+      // The sun paints over camera (100,50) 20x20; only a camera point there hits it.
+      hitAt: (p: { x: number; y: number }) => {
+        asked.push(p);
+        return p.x >= 100 && p.x <= 120 && p.y >= 50 && p.y <= 70 ? { bodyTarget: 'unselected-body', id: 'sun' } : {};
+      },
+    };
+    return { deps, asked, selection: () => sel };
+  }
+
+  it('moves the pressed body, in its own plane', () => {
+    const scene = twoPlaneScene();
+    const { deps, asked, selection } = pressing(['moon']);
+    drag(moveAction, scene, { x: 110, y: 60 }, { x: 120, y: 60 }, { deps });
+    expect(asked[0]).toEqual({ x: 110, y: 60 });
+    expect(selection()).toEqual(['sun']);
+    expect(poseOf(scene, 'sun')).toMatchObject({ x: 120, y: 100 });
+    expect(poseOf(scene, 'moon')).toMatchObject({ x: 60, y: 50 });
+  });
+
+  it('clones the pressed body, in its own plane', () => {
+    const scene = twoPlaneScene();
+    const { deps } = pressing(['moon']);
+    drag(cloneAction, scene, { x: 110, y: 60 }, { x: 120, y: 60 }, { deps });
+    const copies = scene.renderOrderNodes().filter((n) => !['sun', 'moon', 'box'].includes(n.id));
+    expect(copies).toHaveLength(1);
+    expect(copies[0]!.layer).toBe('sky');
+    expect(copies[0]!.pose).toMatchObject({ x: 120, y: 100 });
+  });
+
+  it('puts the selection back when the plane-wrapped start declines', () => {
+    const scene = twoPlaneScene();
+    const { deps, selection } = pressing(['moon']);
+    const declines = onPressedBody(inPlane({
+      id: 'declines', label: 'Declines', requires: ['hitAt', 'selection'],
+      invoker: { timing: 'ongoing', start: () => ({}) },
+    } as Action, selectionLayer));
+    const handle = (declines.invoker as OngoingInvoker).start(ctxOf(scene, { x: 110, y: 60 }, { x: 110, y: 60 }, { deps }));
+    expect(handle).toEqual({});
+    expect(selection()).toEqual(['moon']);
+  });
+});
+
+/** A step given in numbers (a nudge, Transform Again, a duplicate's offset) is measured in the leading node's plane,
+ *  and a node on another plane takes it carried into its own, so their spacing on screen holds as a drag's does. */
+describe('a step of a selection that spans planes', () => {
+  const run = (action: { invoker?: unknown }, deps: Record<string, unknown>) => {
+    const invoker = action.invoker as { timing: string; run(d: unknown, p?: unknown): void };
+    invoker.run(deps);
+  };
+  const depsFor = (scene: S, ids: string[]) => {
+    let sel = [...ids];
+    return {
+      scene, view: viewDep(),
+      operands: { get: () => sel, set: (next: string[]) => { sel = [...next]; }, clear: () => { sel = []; } },
+    };
+  };
+
+  for (const [order, sun, moon] of [[['sun', 'moon'], 101, 60.5], [['moon', 'sun'], 102, 61]] as const) {
+    it(`nudges each node one step of the ${order[0]}'s plane`, () => {
+      const scene = twoPlaneScene();
+      run(nudgeRightAction, depsFor(scene, [...order]));
+      // The sky is the camera's world doubled: one sky unit is half a camera unit.
+      expect(poseOf(scene, 'sun').x).toBeCloseTo(sun, 9);
+      expect(poseOf(scene, 'moon').x).toBeCloseTo(moon, 9);
+    });
+  }
+
+  it('repeats a move on both planes as one step on screen', () => {
+    const scene = twoPlaneScene();
+    recordTransform(scene, { kind: 'translate', dx: 10, dy: 0 }, ['moon']);
+    run(transformAgainAction, { ...depsFor(scene, ['moon', 'sun']), resizePolicy: { constraints: [], expandIds: (x: string[]) => x } });
+    expect(poseOf(scene, 'moon').x).toBe(70);
+    expect(poseOf(scene, 'sun').x).toBe(120);
+  });
+
+  it('offsets a duplicate on both planes as one step on screen', () => {
+    const scene = twoPlaneScene();
+    run(duplicateAction, depsFor(scene, ['moon', 'sun']));
+    const copies = scene.renderOrderNodes().filter((n) => !['sun', 'moon', 'box'].includes(n.id));
+    expect((copies.find((n) => n.layer === 'main')!.pose as RectPose).x).toBe(72);
+    expect((copies.find((n) => n.layer === 'sky')!.pose as RectPose).x).toBe(124);
+  });
+
+  it('carries a child on another plane by the step of its own plane under its moving group', () => {
+    const scene = twoPlaneScene();
+    const kid = scene.add({ kind: 'mark', layer: 'sky', parent: asNodeId('box'), data: {}, pose: { x: 10, y: 10, width: 10, height: 10 } } as never);
+    run(nudgeRightAction, depsFor(scene, ['box']));
+    expect(poseOf(scene, 'box').x).toBe(201);
+    // The group carries it one; it takes the other of its two sky units itself.
+    expect(poseOf(scene, kid as string).x).toBe(11);
+  });
+
+  it('steps as it did with no view to read planes from', () => {
+    const scene = twoPlaneScene();
+    const deps: Record<string, unknown> = depsFor(scene, ['sun', 'moon']);
+    delete deps['view'];
+    run(nudgeRightAction, deps);
+    expect(poseOf(scene, 'moon').x).toBe(61);
   });
 });

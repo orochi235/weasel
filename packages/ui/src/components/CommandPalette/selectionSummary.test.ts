@@ -29,12 +29,30 @@ describe('describeSelection', () => {
     expect(two('Team Person')).toBe('2 Team People selected');
   });
 
+  it('gives every common kind noun its plural, where no ending rule does', () => {
+    const table: readonly (readonly [string, string])[] = [
+      ['quiz', 'quizzes'], ['whiz', 'whizzes'], ['fez', 'fezzes'], ['topaz', 'topazes'], ['waltz', 'waltzes'],
+      ['loaf', 'loaves'], ['scarf', 'scarves'], ['hoof', 'hooves'], ['roof', 'roofs'], ['chief', 'chiefs'],
+      ['bus', 'buses'], ['gas', 'gases'], ['status', 'statuses'], ['lens', 'lenses'], ['genus', 'genera'],
+      ['axis', 'axes'], ['basis', 'bases'], ['analysis', 'analyses'], ['iris', 'irises'], ['metropolis', 'metropolises'],
+      ['chassis', 'chassis'], ['epoch', 'epochs'], ['stomach', 'stomachs'], ['church', 'churches'], ['key', 'keys'],
+    ];
+    const two = (kind: string) => describeSelection({ selection: ['a', 'b'], kinds: [kind, kind] });
+    expect(table.map(([one]) => two(one))).toEqual(table.map(([, many]) => `2 ${many} selected`));
+  });
+
   it('falls back to objects when the kinds differ, one is missing or empty, or none were published', () => {
     expect(describeSelection({ selection: ['a', 'b'], kinds: ['rect', 'text'] })).toBe('2 objects selected');
     expect(describeSelection({ selection: ['a', 'b'], kinds: ['rect', undefined] })).toBe('2 objects selected');
     expect(describeSelection({ selection: ['a', 'b'] })).toBe('2 objects selected');
     expect(describeSelection({ selection: ['a'] })).toBe('1 object selected');
     expect(describeSelection({ selection: ['a', 'b', 'c'], kinds: ['', '', ''] })).toBe('3 objects selected');
+  });
+
+  it('reads a kind label without its surrounding space', () => {
+    expect(describeSelection({ selection: ['a', 'b'], kinds: ['Text box ', 'Text box'] })).toBe('2 Text boxes selected');
+    expect(describeSelection({ selection: ['a'], kinds: [' rect '] })).toBe('1 rect selected');
+    expect(describeSelection({ selection: ['a', 'b'], kinds: ['  ', '  '] })).toBe('2 objects selected');
   });
 
   it('falls back to objects when the kinds do not line up with the selection', () => {

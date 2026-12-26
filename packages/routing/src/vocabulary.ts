@@ -31,7 +31,7 @@ export interface SelectionApi {
   get(): readonly NodeId[];
   /** Replace selection. */
   set(ids: readonly NodeId[]): void;
-  /** Add id (multi-mode appends; single-mode replaces). */
+  /** Add id (`multiple` mode appends; `single` mode replaces). */
   add(id: NodeId): void;
   /** Remove id from selection. */
   remove(id: NodeId): void;
@@ -44,13 +44,16 @@ export interface SelectionApi {
   /**
    * Apply a click to the selection per the configured mode/extend key.
    * - `single`: replaces selection with `[id]`, regardless of modifiers.
-   * - `multi`: with the extend key held, toggles `id` in/out of the selection;
-   *   with the range key held, selects from the last pressed id through `id`;
+   * - `multiple`: with the extend key held, toggles `id` in/out of the selection;
+   *   with the range key held, selects from the range's start through `id`;
    *   otherwise replaces with `[id]`.
    *
-   * `between` is what the surface pressed counts as a range from the last pressed id to `id`
-   * (a canvas: the nodes in the box the two span); without it a range walks the selection's
-   * own order.
+   * A range starts from the id the last click anchored on, or from the selection's last id when
+   * something else set the selection since. `between` is what the surface pressed counts as a range
+   * from that start to `id` (a canvas: the nodes in the box the two span). Without it a range walks the
+   * selection's configured `order`, else the scene's paint order, so it can take in ids not selected
+   * now. With neither order, or with an end that is not in it, the press replaces the selection with
+   * `[id]`.
    */
   applyClick(
     id: NodeId,

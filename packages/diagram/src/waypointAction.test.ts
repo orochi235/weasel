@@ -187,7 +187,7 @@ describe('createRouteEditAction', () => {
     it('proposes nothing once its route changed, and the newer route stands', () => {
       const { preview, commit } = swapMidDrag(participants([{ x: 200, y: 100 }, { x: 250, y: 60 }]));
       expect(preview.ids).toBeNull();
-      expect(preview.data).toBeNull();
+      expect(preview.data).toBeUndefined();
       expect(commit).not.toHaveBeenCalled();
     });
 

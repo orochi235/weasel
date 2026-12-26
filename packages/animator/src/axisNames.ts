@@ -1,16 +1,22 @@
 /**
  * What an axis of a `T` goes by: a field of a plain object, or a path into a nested one, as a
- * pose's `knee` and `knee.rotation` are. `never` for a number or an array, whose axes have
- * indexes only.
+ * pose's `knee` and `knee.rotation` are. A numeric key is named as `Object.keys` spells it, so
+ * `{ 1: number }` has an axis `'1'`. `never` for a number or an array, whose axes have indexes
+ * only unless the target's axes name them: see {@link Target}'s second parameter.
  */
 export type AxisName<T> = T extends number | readonly unknown[]
   ? never
   : T extends object
-    ? { [K in keyof T & string]: NonNullable<T[K]> extends number ? K : K | `${K}.${string}` }[keyof T & string]
+    ? { [K in keyof T & (string | number)]: NonNullable<T[K]> extends number ? `${K}` : `${K}` | `${K}.${string}` }[keyof T & (string | number)]
     : string;
 
-/** One of a target's axes: its index, or its name where the target's axes have names. */
-export type AxisRef<T = unknown> = number | AxisName<T>;
+/** The names that reach axes named `N`: each name, and each start of one at a dot, as `knee`
+ *  reaches `knee.rotation`. A plain `string` stays `string`. */
+export type AxisPaths<N extends string> = N | (N extends `${infer H}.${infer R}` ? H | `${H}.${AxisPaths<R>}` : never);
+
+/** One of a target's axes: its index, or a name its axes answer to. `N` is those names; by
+ *  default, what {@link AxisName} reads from `T`. */
+export type AxisRef<T = unknown, N extends string = AxisName<T>> = number | N;
 
 const LISTED = 8;
 

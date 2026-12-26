@@ -8,7 +8,7 @@
  * test marker painted its own color, so its vertices can be told apart.
  */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import type { PolygonPath } from '@weasel-js/geom';
+import { pathFromD, transformPath, withCorner, type PolygonPath } from '@weasel-js/geom';
 import type { Stroke } from '@weasel-js/paint';
 import { createGLRecorder } from './testing/glRecorder';
 import { WeaselRenderer } from './WeaselRenderer';
@@ -17,6 +17,8 @@ import { mat3 } from '@weasel-js/geom';
 import { FLOATS_PER_VERTEX } from './drawBatch';
 import { _resetStrokeMeshCacheForTests } from './cache/strokeMeshCache';
 import { registerMarker } from '@weasel-js/stroke';
+import { placedMarkerCommands } from './markerCommands';
+import type { ResolvedCommandStroke } from './strokeLengths';
 
 const M = 0, L = 1;
 
@@ -127,6 +129,55 @@ describe('renderer — stroke markers', () => {
     expect(head.height).toBeCloseTo(12, 3);
     expect(head.maxX).toBeCloseTo(200, 3);
     expect(ribbon.minX).toBe(Infinity);
+  });
+
+  describe('a mid head on a rounded elbow', () => {
+    const elbow = withCorner(pathFromD('M0 0 L100 0 L100 100') as PolygonPath, 1, { shape: 'round', radius: 20 });
+    const key = (x: number, y: number) => `${x.toFixed(1)},${y.toFixed(1)}`;
+
+    /** The green vertices the last frame drew, each once. */
+    const headPoints = (): Set<string> => {
+      const out = new Set<string>();
+      for (const call of recorder.calls) {
+        if (call.name !== 'bufferSubData') continue;
+        const data = call.args[2];
+        const count = call.args[4];
+        if (!(data instanceof Float32Array) || typeof count !== 'number') continue;
+        for (let i = 0; i + FLOATS_PER_VERTEX <= count; i += FLOATS_PER_VERTEX) {
+          if (data[i + 3] > 0.5) out.add(key(data[i], data[i + 1]));
+        }
+      }
+      return out;
+    };
+
+    /** Where `placedMarkerCommands` puts the heads' corners. */
+    const placedPoints = (stroke: ResolvedCommandStroke): Set<string> => {
+      const out = new Set<string>();
+      for (const cmd of placedMarkerCommands(elbow, stroke, 0.5, undefined)) {
+        if (cmd.kind !== 'group') throw new Error('Expected the head in a group that places it');
+        const m = cmd.transform!;
+        for (const child of cmd.children) {
+          if (child.kind !== 'path') continue;
+          const placed = transformPath(child.path, [m[0], m[1], m[3], m[4], m[6], m[7]]) as PolygonPath;
+          const ox = placed.origin?.x ?? 0, oy = placed.origin?.y ?? 0;
+          for (let i = 0; i + 1 < placed.coords.length; i += 2) out.add(key(placed.coords[i] + ox, placed.coords[i + 1] + oy));
+        }
+      }
+      return out;
+    };
+
+    it.each([
+      ['a painted stroke', { paint: LINE_PAINT }],
+      ['a stroke that paints no line', {}],
+      ['a trimmed stroke', { paint: LINE_PAINT, trim: { start: 0.05, end: 0.95 } }],
+    ])('draws one head on %s, where placedMarkerCommands puts it', (_, extra) => {
+      const stroke: ResolvedCommandStroke = { width: 0.5, markerMid: { key: HEAD, size: 4 }, ...extra };
+      recorder.reset();
+      r.render([{ kind: 'path', path: elbow, stroke }]);
+      const want = placedPoints(stroke);
+      expect(want.size).toBe(3);
+      expect(headPoints()).toEqual(want);
+    });
   });
 
   it('draws nothing for a head painted the line\'s color on a stroke that paints no line', () => {

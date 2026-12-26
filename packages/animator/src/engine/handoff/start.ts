@@ -14,6 +14,7 @@ import { startOffsetTween } from '../offsetTween';
 import { standsAt } from '../tweenPath';
 import { eligible, free, refuse } from './eligible';
 import type { Handoffs } from './handoffs';
+import { cssRefusal, plan, type Planned } from './keyframes';
 import { physicsMotion, tweenMotion, type Motion } from './motion';
 import { launch } from './run';
 import { continueOnMainThread, type Carried } from './takeBack';
@@ -26,19 +27,21 @@ interface Begun {
 
 /** Interrupts what holds the call's key and makes its seed, where the call can be handed off;
  *  null where it must run on the main thread. `ahead` reads and checks the call's own input
- *  first, so a call refused for it leaves what holds its key running. A number is the id the
- *  interrupt named, where the call must then run on the main thread under it. */
+ *  first, and answers why the run it foresees cannot go to the compositor, so a call refused for
+ *  either leaves what holds its key running. A number is the id the interrupt named, where the
+ *  call must then run on the main thread under it. */
 function begin(
   hs: Handoffs,
   o: TargetTweenOptions<unknown> | TargetPhysicsOptions<unknown>,
   kind: AnimationKind,
-  ahead: (s: TargetState) => void,
+  ahead: (s: TargetState, binding: ElementBinding) => string | null,
 ): Begun | number | null {
   const { ctx } = hs.host;
   const s = stateOf(o.target) as TargetState;
   const binding = eligible(hs.host, s, o);
   if (!binding) return null;
-  ahead(s);
+  const why = ahead(s, binding);
+  if (why) return refuse(o, why);
   const interrupts = o.interrupt !== false;
   const seed = {
     id: ctx.nextId(), kind, cancelKey: o.cancelKey, label: o.label, target: s, keepExisting: !interrupts, targetOnly: o.interrupt === 'target',
@@ -49,6 +52,10 @@ function begin(
     return seed.id;
   }
   return { s, binding, seed };
+}
+
+function sameAxes(a: readonly number[], b: readonly number[]): boolean {
+  return a.length === b.length && a.every((x, i) => Object.is(x, b[i]));
 }
 
 /** Commits `value` on `s` and runs `then`, which samples what shows it; a throw from `then` puts
@@ -73,18 +80,31 @@ export function handOffTween<T>(hs: Handoffs, o: TargetTweenOptions<T>): Animati
   let easing: (u: number) => number = easeOutQuad;
   const blendFrom = (from: T): ((u: number) => T) | null => (o.interpolator ? o.interpolator(from, o.to)
     : o.interpolate ? (u: number) => o.interpolate!(from, o.to, u) : null);
-  let standing: number[] | null = null;
+  const motionFrom = (ax: TargetState<T>['axes'], from: number[], blend: ((u: number) => T) | null): Motion => tweenMotion({
+    ms: o.ms,
+    easing,
+    from,
+    delta: offsetBetween(ax, to, from),
+    path: blend && ((e) => ax.to(blend(e))),
+  });
+  /** Where it would start, read ahead of the interrupt, and the run it foresees from there. */
+  let standing: number[] = [];
   let early: ((u: number) => T) | null = null;
-  const begun = begin(hs, o as TargetTweenOptions<unknown>, 'tween', (s) => {
-    to = axesFor(s.axes, o.to, 'to');
-    if (o.from !== undefined) axesFor(s.axes, o.from, 'from');
+  let foreseen = null as Planned | null;
+  const begun = begin(hs, o as TargetTweenOptions<unknown>, 'tween', (s, binding) => {
+    const ax = s.axes as TargetState<T>['axes'];
+    to = axesFor(ax, o.to, 'to');
+    if (o.from !== undefined) standing = axesFor(ax, o.from, 'from');
     easing = resolveKeyEasing(o.easing ?? easeOutQuad);
     // A factory that throws leaves what the call would interrupt running.
     if (o.from !== undefined) early = blendFrom(o.from);
-    else if ((o.interpolator || o.interpolate) && o.cancelKey != null && o.interrupt !== false) {
-      standing = hs.host.ctx.standing(o.cancelKey, s);
-      if (standing) early = blendFrom(s.axes.from(standing) as T);
+    else {
+      const left = o.cancelKey != null && o.interrupt !== false ? hs.host.ctx.standing(o.cancelKey, s) : null;
+      standing = left ?? ax.to(s.get() as T);
+      if (o.interpolator || o.interpolate) early = blendFrom(left ? ax.from(left) : s.get() as T);
     }
+    foreseen = plan(binding, s, motionFrom(ax, standing, early));
+    return cssRefusal(foreseen);
   });
   if (begun === null) return null;
   const { ctx } = hs.host;
@@ -93,18 +113,21 @@ export function handOffTween<T>(hs: Handoffs, o: TargetTweenOptions<T>): Animati
   const ax = s.axes as TargetState<T>['axes'];
   const fromValue = o.from ?? (s.get() as T);
   const from = axesFor(ax, fromValue, 'from');
-  const blend = o.from !== undefined || (standing && standsAt(standing, from)) ? early : blendFrom(fromValue);
-  const motion = tweenMotion({
-    ms: o.ms,
-    easing,
-    from,
-    delta: offsetBetween(ax, to, from),
-    path: blend && ((e) => ax.to(blend(e))),
-  });
+  const blend = o.from !== undefined || standsAt(standing, from) ? early : blendFrom(fromValue);
+  let planned = foreseen!;
+  // The interrupt left it elsewhere than foreseen: its run is planned and checked again.
+  if (o.from === undefined && !sameAxes(standing, from)) {
+    planned = plan(binding, s, motionFrom(ax, from, blend));
+    const why = cssRefusal(planned);
+    if (why) {
+      refuse(o, why);
+      return startOffsetTween(ctx, o, seed.id);
+    }
+  }
   if (ctx.atEnd()) seed.startAt = o.ms;
   seed.progress = (now) => Math.min(1, Math.max(0, now / o.ms));
   ctx.seedClock();
-  const run = committing(s, o.to, () => launch(hs, s, binding, motion, seed, {
+  const run = committing(s, o.to, () => launch(hs, s, binding, planned, seed, {
     endCommit: () => null,
     takeBack: (m, local, backward, done) =>
       continueOnMainThread(ctx, { target: o.target, cancelKey: o.cancelKey, label: o.label }, m, local, backward, done),
@@ -128,7 +151,10 @@ export function handOffPhysics<T>(hs: Handoffs, o: TargetPhysicsOptions<T>, kind
   const motionOf = (ax: TargetState['axes'], at: readonly number[], v: readonly number[]): Motion => physicsMotion({
     start: dest ? applyOffset(ax, dest, offsetBetween(ax, at, dest)) : at, velocity: v, to: dest, ...constants, threshold: restThreshold,
   });
-  const begun = begin(hs, o as TargetPhysicsOptions<unknown>, kind, (s) => {
+  /** Where it would start, read ahead of the interrupt, and the run it foresees from there. */
+  let at: number[] = [];
+  let foreseen = null as Planned | null;
+  const begun = begin(hs, o as TargetPhysicsOptions<unknown>, kind, (s, binding) => {
     dest = o.to == null ? null : axesFor(s.axes, o.to, 'to');
     constants = constantsFor(o, kind, dest != null);
     given = o.from === undefined ? null : axesFor(s.axes, o.from, 'from');
@@ -136,10 +162,11 @@ export function handOffPhysics<T>(hs: Handoffs, o: TargetPhysicsOptions<T>, kind
     if (o.velocity !== undefined) velocity = axesFor(s.axes, o.velocity, 'velocity');
     else if (o.cancelKey != null && o.interrupt !== false) velocity = velocityFor(ctx.codec, s, o.cancelKey, true);
     // The interrupt commits what the target shows, which is where it would start.
-    const at = given ?? s.axes.to(readTarget(s));
-    if (o.compositor === 'require' && motionOf(s.axes, at, velocity ?? at.map(() => 0)).ms <= 0) {
-      refuse(o, 'it starts at rest');
-    }
+    at = given ?? s.axes.to(readTarget(s));
+    const motion = motionOf(s.axes, at, velocity ?? at.map(() => 0));
+    if (o.compositor === 'require' && motion.ms <= 0) refuse(o, 'it starts at rest');
+    foreseen = plan(binding, s, motion);
+    return cssRefusal(foreseen);
   });
   if (begun === null) return null;
   if (typeof begun === 'number') return startOffsetPhysics(ctx, o, kind, { id: begun, velocity });
@@ -147,9 +174,11 @@ export function handOffPhysics<T>(hs: Handoffs, o: TargetPhysicsOptions<T>, kind
   const ax = s.axes as TargetState<T>['axes'];
   const start = given ?? ax.to(s.get() as T);
   const motionFrom = (at: readonly number[], v: readonly number[]): Motion => motionOf(ax as TargetState['axes'], at, v);
-  const motion = motionFrom(start, velocity ?? start.map(() => 0));
-  if (motion.ms <= 0) {
-    if (o.compositor === 'require') refuse(o, 'it starts at rest');
+  // The interrupt left it elsewhere than foreseen: its run is planned and checked again.
+  const planned = sameAxes(at, start) ? foreseen! : plan(binding, s, motionFrom(start, velocity ?? start.map(() => 0)));
+  const why = planned.motion.ms <= 0 ? 'it starts at rest' : cssRefusal(planned);
+  if (why) {
+    refuse(o, why);
     // Its interrupt has run, naming this id: the main thread takes both, and the velocity read.
     return startOffsetPhysics(ctx, o, kind, { id: seed.id, velocity });
   }
@@ -158,7 +187,7 @@ export function handOffPhysics<T>(hs: Handoffs, o: TargetPhysicsOptions<T>, kind
     target: o.target, cancelKey: o.cancelKey, label: o.label,
     physics: { kind, to: dest, ...constants, restThreshold },
   });
-  const go = () => launch(hs, s, binding, motion, seed, {
+  const go = () => launch(hs, s, binding, planned, seed, {
     // A coast commits where it stops; a spring's destination is committed already.
     endCommit: (m) => (dest ? null : m.at(m.ms)),
     takeBack: (m, local, backward, done) => continueOnMainThread(ctx, carried(), m, local, backward, done),
@@ -170,6 +199,13 @@ export function handOffPhysics<T>(hs: Handoffs, o: TargetPhysicsOptions<T>, kind
   const here = (): [number[], number[]] => [run.motion.at(run.local()), run.motion.velocity(run.local())];
   /** What carries the run on once taken back; null before then. Taken back playing backward, it
    *  carries on as a tween, which has neither method. */
+  /** `m` planned for the run to take up; null where its CSS keeps it off the compositor, after
+   *  `compositor: 'require'` throws. */
+  const replan = (m: Motion): Planned | null => {
+    const next = plan(binding, s, m);
+    const why = cssRefusal(next);
+    return why ? refuse(o, why) : next;
+  };
   const carrierFor = (method: 'setTarget' | 'setVelocity'): PhysicsHandle<T> | null => {
     const child = run.child as PhysicsHandle<T> | null;
     if (child && !child[method] && ctx.has(child.id)) {
@@ -193,8 +229,16 @@ export function handOffPhysics<T>(hs: Handoffs, o: TargetPhysicsOptions<T>, kind
         dest = axesFor(ax, next, 'setTarget');
       }
       try {
+        const planned = replan(motionFrom(at, v));
+        if (!planned) {
+          // The run the redirect makes needs the main thread: what is taken back there takes it.
+          dest = was;
+          run.takeBack();
+          carrierFor('setTarget')?.setTarget?.(next);
+          return;
+        }
         // Without one, the committed value stops where the spring had brought it; the coast carries the rest.
-        committing(s, next ?? ax.from(at), () => run.replace(motionFrom(at, v)));
+        committing(s, next ?? ax.from(at), () => run.replace(planned));
       } catch (error) {
         dest = was;
         throw error;
@@ -204,7 +248,10 @@ export function handOffPhysics<T>(hs: Handoffs, o: TargetPhysicsOptions<T>, kind
       const child = carrierFor('setVelocity');
       if (child) { child.setVelocity?.(v); return; }
       if (run.gone) return;
-      run.replace(motionFrom(here()[0], axesFor(ax, v, 'setVelocity')));
+      const planned = replan(motionFrom(here()[0], axesFor(ax, v, 'setVelocity')));
+      if (planned) { run.replace(planned); return; }
+      run.takeBack();
+      carrierFor('setVelocity')?.setVelocity?.(v);
     },
   };
 }

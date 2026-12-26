@@ -1,3 +1,4 @@
+import { previewDataIn } from '../../canvas/previewLookup';
 import { describe, expect, it } from 'vitest';
 import type { NodeId } from 'core/scene/types';
 import { createTransformPreview, type TransformFollower } from './transformFinish';
@@ -73,8 +74,16 @@ describe('createTransformPreview', () => {
     frame.clear();
     expect([...preview.poses().keys()]).toEqual([]);
     expect([...preview.previewIds()]).toEqual([]);
-    expect(preview.previewData('kid')).toBeNull();
+    expect(preview.previewData('kid')).toBeUndefined();
     expect(preview.previewAdds()).toEqual([]);
+  });
+
+  it('previews data a follower clears to null as null, which a resolver shows rather than the stored data', () => {
+    const follower: TransformFollower = { preview: () => [{ id: 'kid', data: null }], finish: (ops) => [...ops] };
+    const frame = new Map<NodeId, unknown>([['a' as NodeId, { x: 9 }]]);
+    const preview = createTransformPreview({ transformFollowers: [follower] } as never, scene({ a: { x: 0 }, kid: { x: 1 } }), () => frame);
+    expect(preview.previewData('kid')).toBeNull();
+    expect(previewDataIn([preview], 'kid')).toBeNull();
   });
 
   it('reads a follower\'s whole node as a change to it where the scene holds it', () => {
@@ -96,5 +105,68 @@ describe('createTransformPreview', () => {
     expect([...preview.previewIds()]).toEqual(['a']);
     expect(preview.poses().has('link' as NodeId)).toBe(false);
   });
-});
 
+  describe('a removal reaches every output', () => {
+    const badge = { id: 'badge', kind: 'mark', layer: 'main', pose: { x: 4 }, data: null } as const;
+    const follow = (out: readonly unknown[]): TransformFollower =>
+      ({ preview: () => out as never, finish: (ops) => [...ops] });
+    const run = (...followers: TransformFollower[]) => {
+      const frame = new Map<NodeId, unknown>([['a' as NodeId, { x: 9 }], ['kid' as NodeId, { x: 2 }]]);
+      const preview = createTransformPreview({ transformFollowers: followers } as never, scene({ a: { x: 0 }, kid: { x: 1 } }), () => frame);
+      const adds = preview.previewAdds().map((n) => n.id);
+      const removes = [...preview.previewRemoves()];
+      expect(adds.filter((id) => removes.includes(id))).toEqual([]);
+      return { preview, adds, removes };
+    };
+
+    it('drops an addition a later follower removes', () => {
+      const { adds, removes } = run(follow([badge]), follow([{ id: 'badge', remove: true }]));
+      expect(adds).toEqual([]);
+      expect(removes).toEqual(['badge']);
+    });
+
+    it('refuses an addition of an id an earlier follower removed', () => {
+      const { adds } = run(follow([{ id: 'badge', remove: true }]), follow([badge]));
+      expect(adds).toEqual([]);
+    });
+
+    it('keeps an id removed through add, remove, and add again', () => {
+      const { adds, removes } = run(follow([badge]), follow([{ id: 'badge', remove: true }]), follow([badge]));
+      expect(adds).toEqual([]);
+      expect(removes).toEqual(['badge']);
+    });
+
+    it('hides a removed node from the frame later followers read', () => {
+      const frames: string[][] = [];
+      const third: TransformFollower = { preview: (f) => { frames.push([...f.keys()]); return []; }, finish: (ops) => [...ops] };
+      run(follow([{ id: 'kid', pose: { x: 3 } }]), follow([{ id: 'kid', remove: true }]), third);
+      expect(frames).toEqual([['a']]);
+    });
+  });
+
+  it('shows a frame a follower throws on with nothing following, not the last frame\'s answer, and throws once', () => {
+    let fail = false;
+    let calls = 0;
+    const follower: TransformFollower = {
+      preview: () => {
+        calls++;
+        if (fail) throw new Error('follower');
+        return [{ id: 'kid', pose: { x: 3 }, data: { shown: true } }];
+      },
+      finish: (ops) => [...ops],
+    };
+    let frame = new Map<NodeId, unknown>([['a' as NodeId, { x: 9 }]]);
+    const preview = createTransformPreview({ transformFollowers: [follower] } as never, scene({ a: { x: 0 }, kid: { x: 1 } }), () => frame);
+    expect(preview.previewData('kid')).toEqual({ shown: true });
+    fail = true;
+    frame = new Map<NodeId, unknown>([['a' as NodeId, { x: 10 }]]);
+    expect(() => preview.poses()).toThrow('follower');
+    expect([...preview.poses()]).toEqual([['a', { x: 10 }]]);
+    expect(preview.previewData('kid')).toBeUndefined();
+    expect([...preview.previewIds()]).toEqual(['a']);
+    expect(calls).toBe(2);
+    fail = false;
+    frame = new Map<NodeId, unknown>([['a' as NodeId, { x: 11 }]]);
+    expect(preview.previewData('kid')).toEqual({ shown: true });
+  });
+});
