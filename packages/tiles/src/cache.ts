@@ -51,6 +51,9 @@ function grow(v: number, d: number): number {
   return g !== v || d === 0 ? g : v + Math.sign(d) * Math.abs(v) * Number.EPSILON;
 }
 
+/** The first error a walk of releases met, once it met one. */
+interface Failure { error?: unknown }
+
 /** The least a cache's count bound falls to, whatever its working set. */
 export const DEFAULT_MIN_TILE_COUNT = 128;
 
@@ -134,30 +137,58 @@ export class TileCache<K, P> {
 
   /**
    * Evict least recently drawn first until the count is at most twice `workingSet` (and never below
-   * the minimum) and the bytes within the bound. A floor tile and one drawn in `frame` stay.
+   * the minimum) and the bytes within the bound. A floor tile and one drawn in `frame` stay, as does one
+   * a release installs during the trim.
+   *
+   * Each tile is judged when the walk reaches it, so a tile a release pins to the floor is kept and one it
+   * unpins can be evicted, by a further walk if the walk had passed it. A release that throws stops
+   * nothing: the walk goes on, and the first error is rethrown once the bounds are met or nothing more can go.
    */
   trim(frame: number, workingSet: number): void {
     const maxCount = Math.max(2 * workingSet, this.opts.minCount ?? DEFAULT_MIN_TILE_COUNT);
     const maxBytes = this.maxBytes;
-    if (this.held.size <= maxCount && this.total <= maxBytes) return;
-    const order = [...this.held.values()]
-      .filter((t) => t.drawnAt !== frame && !this.floor.has(t.id))
-      .sort((a, b) => a.drawnAt - b.drawnAt);
-    for (const tile of order) {
-      if (this.held.size <= maxCount && this.total <= maxBytes) break;
-      this.drop(tile);
+    const over = () => this.held.size > maxCount || this.total > maxBytes;
+    if (!over()) return;
+    let order = [...this.held.values()].sort((a, b) => a.drawnAt - b.drawnAt);
+    const failed: Failure = {};
+    while (over()) {
+      const kept: HeldTile<K, P>[] = [];
+      let evicted = false;
+      for (const tile of order) {
+        if (!over()) break;
+        if (this.held.get(tile.id) !== tile) continue;
+        if (tile.drawnAt === frame || this.floor.has(tile.id)) {
+          kept.push(tile);
+          continue;
+        }
+        evicted = true;
+        this.dropNoting(tile, failed);
+      }
+      if (!evicted) break;
+      order = kept;
     }
+    if ('error' in failed) throw failed.error;
   }
 
-  /** Free every tile, every one even when a release throws; the first error is rethrown once all are freed. */
+  /** Free every tile, every one even when a release throws, and any a release puts meanwhile; the first error is
+   *  rethrown once nothing is held. A release that puts a new tile every time it runs never lets this finish. */
   clear(): void {
-    this.floor.clear();
-    let failed: { error: unknown } | undefined;
-    for (const tile of [...this.held.values()]) {
-      try { this.drop(tile); }
-      catch (error) { failed ??= { error }; }
+    const failed: Failure = {};
+    while (this.held.size > 0) {
+      this.floor.clear();
+      for (const tile of [...this.held.values()]) this.dropNoting(tile, failed);
     }
-    if (failed) throw failed.error;
+    this.floor.clear();
+    if ('error' in failed) throw failed.error;
+  }
+
+  /** `drop`, keeping the first error a release throws in `failed` rather than stopping the walk. */
+  private dropNoting(tile: HeldTile<K, P>, failed: Failure): void {
+    try {
+      this.drop(tile);
+    } catch (error) {
+      if (!('error' in failed)) failed.error = error;
+    }
   }
 
   /** Free `tile`, unless a release run from a walk over a snapshot already replaced or freed it. */
