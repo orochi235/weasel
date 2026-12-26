@@ -3,15 +3,17 @@
  * once and puts the stacks back as they stood when it opened. See `HistorySession`.
  */
 import type { Op } from './op';
+import { reachableForks } from './branchReachability';
 import { stepOf } from './entryOps';
 import type { Forks } from './forks';
 import { refill } from './forks';
-import { inverses, type Applier } from './replay';
-import { isPlain, plainRun, runsOf, type Run } from './runs';
+import type { Applier } from './replay';
+import { isPlain, runsOf } from './runs';
 import { entryTouchedIds, type Entry, type HistoryLogger } from './serialized';
 import { textOf } from './textOf';
 import { holdingSkips } from './heldSkips';
 import type { VersionClock } from './versionClock';
+import { asSteps } from './writeOrder';
 import { closeScope, openScope, steppedOps, takeBack, wroteIn, type TakenBack, type WriteScope } from './writeLog';
 import type { HistorySelection, HistorySession } from './historyTypes';
 
@@ -74,18 +76,6 @@ export function selectOrPutBack(selection: HistorySelection | undefined, ids: re
 /** Every op a take-back applied, in order. */
 const appliedBy = (taken: TakenBack): Op[] => taken.flatMap(({ runs, back }) => steppedOps(runs, back));
 
-/** `runs` stepped `back` or forward, each as a run of its own whose forward half is what that step applies and whose
- *  undo makes the step the other way, in the order they apply. A coalesced run's two halves are different edits, so
- *  its step back is undone by its forward half, not by its base half inverted again. */
-function asSteps(runs: readonly Run[], back: boolean): Run[] {
-  return (back ? [...runs].reverse() : runs).map((run) => {
-    const ops = back ? inverses(run.baseOps) : [...run.forwardOps];
-    if (isPlain(run)) return plainRun(ops);
-    const undo = back ? run.forwardOps : inverses(run.baseOps);
-    return { forwardOps: ops, baseOps: inverses(undo), pairs: ops.map(() => null) };
-  });
-}
-
 /** A copy of the stacks' kept branches, the arrays its own. */
 function copyForks(forks: ReadonlyMap<number, Entry[][]>): Map<number, Entry[][]> {
   return new Map([...forks].map(([at, kept]) => [at, kept.map((branch) => [...branch])]));
@@ -102,25 +92,6 @@ function putBack(entry: Entry, fields: Entry): Entry {
 function cutAt(branch: readonly Entry[], stop: (e: Entry) => boolean): Entry[] {
   const end = branch.findIndex(stop);
   return end < 0 ? [...branch] : branch.slice(0, end);
-}
-
-/** `forks` keeping only the branches that fork from an entry in `reachable` or from `floorId`, nested ones as their
- *  parents are kept. */
-function reachableForks(forks: Map<number, Entry[][]>, reachable: Set<number>, floorId: number): Map<number, Entry[][]> {
-  const out = new Map<number, Entry[][]>();
-  const waiting = [...forks];
-  for (let grew = true; grew;) {
-    grew = false;
-    for (let i = waiting.length - 1; i >= 0; i--) {
-      const [at, kept] = waiting[i]!;
-      if (at !== floorId && !reachable.has(at)) continue;
-      out.set(at, kept);
-      for (const branch of kept) for (const e of branch) reachable.add(e.id);
-      waiting.splice(i, 1);
-      grew = true;
-    }
-  }
-  return out;
 }
 
 export function openSession(env: SessionEnv): OpenSession {
@@ -247,8 +218,7 @@ export function openSession(env: SessionEnv): OpenSession {
       }
     }
     const { floorId } = forks.state();
-    const reachable = new Set([...undo, ...redo].map((e) => e.id));
-    const branches = reachableForks(kept, reachable, floorId);
+    const branches = reachableForks([floorId, ...undo.map((e) => e.id), ...redo.map((e) => e.id)], kept);
     const stays = new Set([...undo, ...redo, ...[...branches.values()].flat(2)]);
     refill(undoStack, undo);
     refill(redoStack, redo.reverse());

@@ -251,6 +251,38 @@ describe('History.serialize saves in the order the writes were made', () => {
     expect(reloadAndWalk(t.h, t.doc)).toEqual([1001, 1011, 1010, 1000, 0, 1000, 1010, 1011, 1001]);
   });
 
+  it('a branch two deep in kept branches, still selectable once restored', () => {
+    const t = open({ branching: true });
+    t.push(1);
+    t.push(2);
+    t.push(4);
+    t.push(8);
+    t.undo();
+    t.push(16);
+    t.undo();
+    t.undo();
+    t.push(32);
+    t.undo();
+    t.undo();
+    const j = t.h.beginJournal({ label: 'j' });
+    t.edit(j, 64);
+    j.suspend();
+    t.push(128);
+    const back: Doc = { v: t.doc.v };
+    const again = createHistory(back, { rebuildOp, branching: true });
+    again.restore(JSON.parse(JSON.stringify(t.h.serialize())));
+    expect(again.heldEntryIds!().size).toBe(t.h.heldEntryIds!().size + 1);
+    again.goto(1);
+    const select = (label: string) => again.switchBranch(again.branches().find((b) => b.label === label)!.id);
+    select('+2');
+    again.redo();
+    select('+4');
+    again.redo();
+    select('+8');
+    again.redo();
+    expect(back.v).toBe(15);
+  });
+
   it('a branch forking from a kept branch', () => {
     const t = open({ branching: true });
     t.push(1);
