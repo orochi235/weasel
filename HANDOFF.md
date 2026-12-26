@@ -203,29 +203,31 @@ Mike does it, by hand, before the next weasel release: the prefs schema's core i
 depend on it. The name is a placeholder. It is meant to move to a repository of its own later. Delete this section once
 it is on npm.
 
-## Prefs options that follow a parent (2026-12-24, pw account, from ~15:55 EST)
+## Prefs lineage, layers, and locks: being built (2026-12-26, msb account)
 
 Mike, word for word, in order:
 
-- "also add a p1 todo to add skulkr-style grouping and inheritance to prefs if we don't already have it"
-- "actually let's design that p1"
-- "ok. show me an example of an implementation, presuming A" (A: options have parents and storage stays flat)
-- "write the spec", then "approved" (the spec), then "hand off and then do subagents" (his go on the plan)
+- 2026-12-24: "also add a p1 todo to add skulkr-style grouping and inheritance to prefs if we don't already have it"; "actually let's design that p1"; "ok. show me an example of an
+  implementation, presuming A" (A: options have parents and storage stays flat); "write the spec", then "approved"; "hand off and then do subagents" (his go on the plan)
+- 2026-12-25: "can we compare the prefs schema and plists and maybe another similar format or two and see what major features we might be missing?"; then "yes, let's add whatever
+  combination of the two is good. that should let us remove some hand-rolled layer logic in other projects, right?"
+- ~23:40: "ok", to "is the spec approved as written? If so, I'll extend the six-task lineage plan to cover layers, then build both in one worktree, lineage first. You'd see the
+  form in light and dark before anything merges." I took that as a yes to the plan and the build, told Mike so, and offered to pause.
+- 2026-12-26 ~00:00: "pass the baton as needed" (a standing yes; `baton.mjs auto` is on)
 
-**Plan:** `docs/superpowers/plans/2026-12-24-prefs-lineage.md`, six tasks in order. **Spec:**
-`docs/superpowers/specs/2026-12-24-prefs-lineage-design.md`. Run it with superpowers:subagent-driven-development, a fresh agent per
-task and a fresh reviewer after each.
+**Where:** branch `prefs-lineage`, worktree `.worktrees/prefs-lineage`. Nothing of it is on `main` or pushed.
+**Specs, both approved:** `docs/superpowers/specs/2026-12-24-prefs-lineage-design.md` and `2026-12-25-prefs-layers-design.md`; the branch's copies are the current ones.
+**Plan, ten tasks:** the branch's `docs/superpowers/plans/2026-12-24-prefs-lineage.md`; `main`'s copy is the old six-task one.
+**How:** superpowers:subagent-driven-development, one builder at a time, a fresh reviewer after each. The ledger is the state: `.superpowers/sdd/2026-12-24-prefs-lineage/progress.md` in the
+worktree (git-ignored, so never `git clean` there), with `rules.md` beside it, which every agent's brief names first, and a brief and a report per task.
 
-- **Nothing is built:** no branch or worktree yet. It goes on `prefs-lineage` in `.worktrees/prefs-lineage`, its install from
-  `node scripts/link-workspaces.mjs`, never `npm ci`.
-- **Done when** a pref resolves through three levels in the store, and the `StopGates` story has skulkr's Gates tab behavior from
-  `PrefsForm` with no inheritance code of its own.
-- **Stop for Mike after Task 5:** he sees the story, light and dark, before the branch merges. The dashed row and the notes are a
-  proposed look he has only seen as text.
-- **Told to Mike in the plan message, not objected to:** `store.resetReading`, which the spec lacks and the form needs.
-- **`ramps` is open at the same time** (next section) and touches paint and enum `ramp` swatches; this one adds `parent` and `groups` beside
-  them in `packages/prefs-schema/src/schema.ts`, so expect a small conflict there.
-- kouhai: t-1470 #build-prefs-lineage. Settle it when it lands.
+- **Done when** both specs' "Done when" hold: three levels resolve in the store, the four hand-rolled setups (skulkr's `repoStorage.ts`, `laneStorage.ts`, and gates, and kouhai's `syncLedgerPrefs`) are reproduced
+  as tests with no layering code of their own, and two stories need none either.
+- **Stop for Mike after Task 9:** Mike sees both stories, light and dark, before the branch merges. The dashed row, the notes, and the lock are a proposed look only seen as text.
+- **Told to Mike, not objected to:** `store.resetReading`, and the four choices to check in the layers spec: the nearest layer answers in full first; a lock refuses writes from every layer but
+  its own; several writable layers need `writes`; a leaf edited while its store had one layer can hide a layer added behind it until reset.
+- Converting skulkr, kouhai, and transom is a change of its own in each, after a release.
+- kouhai: t-1470 #build-prefs-lineage and t-1514 #build-prefs-layers. Settle both when it lands.
 
 **Also open on this account:** `fix/stroke-tiny-dash` is ready but unmerged. 1689 has landed, so what's left is to reapply the stroke half of
 1917df7704 (the dash merge, taken out in f830f5d50e) on a new branch, then batch both. Not started, and Mike hasn't been asked to
