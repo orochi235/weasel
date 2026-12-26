@@ -76,10 +76,7 @@ function commitBehaviorOps(session: InsertSession, resolved: Record<string, unkn
       batch,
     );
   }
-  if (session.applyOps) {
-    session.applyOps(batch, lifecycle.labelFor(batch));
-    return true;
-  }
+  if (session.applyOps) return session.applyOps(batch, lifecycle.labelFor(batch)) !== false;
   console.warn('[weasel] insert: a behavior answered the release with ops, but the canvas has neither a scene nor applyOps to take them; nothing was inserted.');
   return false;
 }

@@ -65,7 +65,7 @@ export function operandMethods(operands: OperandsDep | undefined): CommitSelecti
  *  action started from; with nothing to commit, the operands are still set.
  *  Returns whether an entry was committed: false with no ops, no place to
  *  commit them, or a scene that refused them. A consumer's `applyOps` is
- *  taken at its word. */
+ *  taken at its word: `false` from it is a refusal. */
 export function commitOps(deps: ActionDeps, ops: Op[], label: string, opts: { select?: readonly string[] } = {}): boolean {
   const { select } = opts;
   // A dispatcher's deps throw on reading a dep the action did not declare: one `select` needs is read
@@ -80,10 +80,7 @@ export function commitOps(deps: ActionDeps, ops: Op[], label: string, opts: { se
   }
   if (ops.length === 0) return false;
   const applyOps = 'applyOps' in deps ? deps.applyOps : undefined;
-  if (applyOps) {
-    applyOps(ops, label);
-    return true;
-  }
+  if (applyOps) return applyOps(ops, label) !== false;
   const scene = ('scene' in deps ? deps.scene : undefined) as Scene<unknown, string, unknown> | undefined;
   if (!scene) return false;
   return scene.applyBatch(ops, label, defaultCommitAdapter(scene, operandMethods(operands)));

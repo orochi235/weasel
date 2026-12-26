@@ -37,7 +37,7 @@ export interface InsertSession {
   /** Where the node lands. The one part of the session a drag changes: moving
    *  the shape mid-draw carries it. */
   readonly place: InsertPlace;
-  readonly applyOps: ((ops: Op[], label: string) => void) | undefined;
+  readonly applyOps: ((ops: Op[], label: string) => void | boolean) | undefined;
   readonly selection: OperandsDep | undefined;
 }
 

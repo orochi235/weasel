@@ -33,7 +33,7 @@ export interface CloneScratch {
   geometryProjection: GeometryProjection | undefined;
   /** Optional consumer commit hook captured at gesture start. When present,
    *  the insert ops route through it instead of `scene.applyBatch`. */
-  applyOps?: (ops: Op[], label: string) => void;
+  applyOps?: (ops: Op[], label: string) => void | boolean;
 }
 
 /** How a drag of `(dx, dy)` moves the first copy, in the edited plane: what every other copy is moved by, as in a move. */

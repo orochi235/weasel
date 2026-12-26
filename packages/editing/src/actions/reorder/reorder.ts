@@ -27,7 +27,7 @@ function reorderSelection(
   scene: Scene<unknown, string, unknown>,
   direction: 'forward' | 'backward',
   distance: ReorderDistance,
-  applyOps: ((ops: Op[], label: string) => void) | undefined,
+  applyOps: ((ops: Op[], label: string) => void | boolean) | undefined,
 ): void {
   const ids = [...withoutPageStructure(scene, selection.get())] as string[];
   if (ids.length === 0) return;

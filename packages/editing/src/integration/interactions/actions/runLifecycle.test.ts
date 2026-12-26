@@ -44,7 +44,7 @@ describe('commitRunOps — whether the commit landed', () => {
   const POSE: Pose = { x: 0, y: 0, width: 10, height: 10 };
 
   /** A loose leaf beside a container whose arrivals `arrive` decides. */
-  function target(arrive: 'takes' | 'refuses', applyOps?: (ops: Op[], label: string) => void) {
+  function target(arrive: 'takes' | 'refuses', applyOps?: (ops: Op[], label: string) => void | boolean) {
     const scene = createScene<unknown, 'main', Pose>({ systemLayers: [{ id: 'main' }] });
     scene.add({ kind: 'group', id: asNodeId('box'), layer: 'main', pose: POSE, data: null });
     scene.add({ kind: 'mark', id: asNodeId('loose'), layer: 'main', pose: POSE, data: null });
@@ -92,6 +92,13 @@ describe('commitRunOps — whether the commit landed', () => {
     const applyOps = vi.fn();
     expect(commitRunOps(target('refuses', applyOps).at, recorded(), into())).toBe(true);
     expect(applyOps).toHaveBeenCalledTimes(1);
+  });
+
+  it('is false where a consumer applyOps answers false, as one delegating to a refusing scene does', () => {
+    const t = target('refuses');
+    const applyOps = (o: Op[], label: string) => t.scene.applyBatch(o, label, t.at.adapter);
+    expect(commitRunOps({ ...t.at, applyOps }, recorded(), into())).toBe(false);
+    expect(t.scene.get(asNodeId('loose'))!.parent).toBeNull();
   });
 });
 
