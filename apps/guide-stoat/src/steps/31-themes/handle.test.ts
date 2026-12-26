@@ -16,7 +16,7 @@ const state: ChromeState = {
   unionBounds: null,
   modifiers: { alt: false, shift: false, meta: false, ctrl: false },
 };
-const DIMS = { width: 400, height: 300 };
+const DIMS = { width: 400, height: 300, dpr: 1 };
 
 /** Whether a press anywhere on the screen, at `scale`, reaches the handle. */
 function hitAnywhere(make: typeof layer31, scale: number): boolean {
