@@ -1,0 +1,1111 @@
+{
+ "area": "apps.theme-editor.src.theme_3",
+ "commit": "8bd3dd740f3897bf7772f9620d9c12eb1eb52cb9",
+ "files": [
+  "apps/theme-editor/src/theme/ramps.ts",
+  "apps/theme-editor/src/theme/scales.ts",
+  "apps/theme-editor/src/theme/semantics.ts",
+  "apps/theme-editor/src/theme/starter.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.4677803,
+   "minutes": 3.0146166666666665,
+   "at": "2026-12-26T04:27:45.185Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.5133593,
+   "minutes": 3.550883333333333,
+   "at": "2026-12-26T04:32:29.567Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4536023,
+   "minutes": 2.9957666666666665,
+   "at": "2026-12-26T04:36:09.403Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.45090460000000004,
+   "minutes": 3.09085,
+   "at": "2026-12-26T04:40:03.909Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.43103349999999996,
+   "minutes": 2.645983333333333,
+   "at": "2026-12-26T04:43:09.860Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A pinned semantic with no generated value shows `undefined` as its \"Rule produced\" text",
+   "where": "apps/theme-editor/src/theme/semantics.ts:107 (semanticRows)",
+   "severity": "low",
+   "scenario": "`produced: text(p.pinned ? p.generated?.value : token.value)`. `text` is `JSON.stringify` for any non-string, and `JSON.stringify(undefined)` returns `undefined`, not a string. So for a pinned token whose provenance has no `generated` (entries.ts:37 treats `pinned && generated === undefined` as a real case), `produced` is `undefined` although `SemanticCell.produced` is typed `string`. SemanticDrawer then draws an empty `<code>` under \"Rule produced\" where it should show \"—\", as the Pin column does for a missing value.",
+   "fix": [
+    "apps/theme-editor/src/theme/semantics.ts",
+    "apps/theme-editor/src/layers/SemanticDrawer.tsx"
+   ],
+   "size": "line",
+   "cause": "JSON.stringify(undefined) is not a string",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.theme-editor.src.theme_2",
+    "commit": "6865f7e18642146550a01723deef2cbcf72ad9b1",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "apps.theme-editor.src.model",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D3",
+     "sightings": [],
+     "from": {
+      "area": "apps.theme-editor.src",
+      "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+      "id": "D6",
+      "sightings": [
+       3,
+       8
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Dragging a lightness slider on a ramp with no `lightness` writes an object instead of the two-number tuple",
+   "where": "apps/theme-editor/src/theme/ramps.ts:84 (writeParam)",
+   "severity": "low",
+   "scenario": "Take a lightness ramp whose `lightness` is absent, or anything other than an array. `LightnessParams` (layers/RampsLayer.tsx:79) still draws \"First L\" / \"Last L\" sliders at 0, because `readParam` answers undefined. Dragging one runs `writeParam(entry, 'lightness.0', v)`. The `top` there is not an array, so the call falls through to `{ ...undefined, '0': v }` and writes `lightness: { \"0\": v }`. derive requires `Array.isArray(l) && l.length === 2` (packages/theme/src/engine/entries.ts:117), so the ramp stays invalid however the slider moves. The array case only works once the tuple already exists.",
+   "fix": [
+    "apps/theme-editor/src/theme/ramps.ts"
+   ],
+   "size": "line",
+   "cause": "object fallback used for an array-shaped parameter",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.theme-editor.src.theme_2",
+    "commit": "6865f7e18642146550a01723deef2cbcf72ad9b1",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "apps.theme-editor.src.model",
+     "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
+     "id": "D9",
+     "sightings": [],
+     "from": {
+      "area": "apps.theme-editor.src",
+      "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
+      "id": "D17",
+      "sightings": [
+       11
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "`themeNameProblem` accepts `list`, a name the theme store can never save",
+   "where": "apps/theme-editor/src/theme/starter.ts:5 (themeNameProblem)",
+   "severity": "medium",
+   "scenario": "New theme → `list`. It matches the regex and is not taken, so the draft is created and edited; every Save then answers `\"list\" is not a theme name`, because `isStorableThemeName` (packages/theme/src/model/store.ts:41) also refuses `list`, the listing route. The name cannot be changed afterwards. The dialog should refuse it, by asking `isStorableThemeName`.",
+   "fix": [
+    "apps/theme-editor/src/theme/starter.ts",
+    "packages/theme/src/engine.ts",
+    "packages/theme/src/index.ts"
+   ],
+   "size": "line",
+   "cause": "the name rule is duplicated and has drifted",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.theme-editor.src.theme_2",
+    "commit": "6865f7e18642146550a01723deef2cbcf72ad9b1",
+    "id": "D5",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "`readsOf` misses literal aliases, ramp steps and group-qualified refs, so the drawer offers targets that close a cycle",
+   "where": "apps/theme-editor/src/theme/semantics.ts:61 (readsOf)",
+   "severity": "medium",
+   "scenario": "semantics `{ a: { value: '#111111', type: 'color' }, b: { value: '{a}', type: 'color' } }`. Editing `a`, `ruleTargets` should leave `b` out, but `readsOf` looks only at `ref`, `from` and `contrast.against` in a semantic rule, never at a literal `value` that is an alias (which derive follows). `b` is listed in `surfaces`, `refs`, and `offsetFrom` when it ends on a step. Picking Contrast or Offset for `a` starts the rule on `b`, and derive throws a semantic cycle, so the whole draft stops deriving. The same happens with `b: { ref: 'color.a' }` (a group-qualified ref, which model.test.ts shows is supported: `'color.a'` is pushed, never `'a'`), and with a step or contrast rule on a ramp step whose pin is `{a}` (`${ramp}-${step}` is never pushed).",
+   "size": "function",
+   "cause": "the read graph omits edges that derive follows",
+   "confidence": "sure",
+   "fix": [
+    "apps/theme-editor/src/theme/semantics.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.theme-editor.src.theme_2",
+    "commit": "6865f7e18642146550a01723deef2cbcf72ad9b1",
+    "id": "D6",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A new Step, Contrast or Reference rule can start on a ramp step pinned to the edited semantic, closing a cycle",
+   "where": "apps/theme-editor/src/theme/semantics.ts:151 (defaultRule), with ruleKindProblem at :118",
+   "severity": "low",
+   "scenario": "pins `{ 'gray-50': '{paper}' }` and semantic `paper: { value: '#ffffff', type: 'color' }`. In the drawer for `paper`, pick Step (or Reference). The new rule is `{ ramp: 'gray', step: '50' }` (or `ref: 'gray-50'`), the ramp's first step, which reads `paper`. derive throws a reference cycle. `ruleTargets` filters semantics that reach the edited one, but the ramps passed to `defaultRule` and `ruleKindOptions` get no such filter.",
+   "fix": [
+    "apps/theme-editor/src/theme/semantics.ts",
+    "apps/theme-editor/src/layers/SemanticDrawer.tsx"
+   ],
+   "size": "function",
+   "cause": "the cycle check covers semantics but not ramp steps",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.theme-editor.src.theme_2",
+    "commit": "6865f7e18642146550a01723deef2cbcf72ad9b1",
+    "id": "D7",
+    "sightings": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Switching an untyped Step, Offset or Contrast rule to Literal drops its color type and leaves an issue the drawer cannot fix",
+   "where": "apps/theme-editor/src/theme/semantics.ts:158 (defaultRule, `literal`)",
+   "severity": "medium",
+   "scenario": "a semantic `{ ramp: 'gray', step: '500' }` (type omitted, as `RampRuleCommon` allows, and as `defaultRule` itself writes when it starts from an untyped or non-color rule). Pick Literal: the result is `{ value: '' }` with no type. Whatever color is then typed, derive reports `untyped` (\"… needs a type\") and the token has type `unknown`. SemanticDrawer has no type field, so it can only be fixed by editing the file. A rule that lands on a ramp step is a color by definition, so the literal should carry `type: 'color'`. A `ref` rule with no type loses its inferred type the same way.",
+   "size": "function",
+   "cause": "the rule's implied type is not carried over",
+   "confidence": "sure",
+   "fix": [
+    "apps/theme-editor/src/theme/semantics.ts",
+    "apps/theme-editor/src/layers/SemanticDrawer.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.theme-editor.src.theme_2",
+    "commit": "6865f7e18642146550a01723deef2cbcf72ad9b1",
+    "id": "D9",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Starting a Reference keeps a non-color type while pointing at a ramp color",
+   "where": "apps/theme-editor/src/theme/semantics.ts:156 (defaultRule, `ref`)",
+   "severity": "low",
+   "scenario": "a semantic `{ value: '8px', type: 'dimension' }` in a theme with ramps; pick Reference. The new rule is `{ type: 'dimension', ref: 'gray-50' }`: a dimension token whose value is a hex color. derive takes the rule's own type and reports nothing. The function drops a non-color type for the three kinds that land on a ramp step (`onRamp`), but this branch also lands on one and spreads `common`. It should start on a target of the same type, or drop the type when it lands on a ramp step.",
+   "size": "line",
+   "cause": "the `ref` default lands on a ramp step but keeps the old type",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.theme-editor.src.theme_2",
+    "commit": "6865f7e18642146550a01723deef2cbcf72ad9b1",
+    "id": "D10",
+    "sightings": [
+     1,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "`surfaces` and the contrast cells read a failed token's inherited color, so the drawer offers and passes what derive refuses",
+   "where": "apps/theme-editor/src/theme/semantics.ts:109 (ruleTargets, surfaces), and :215 (semanticRows, `other`)",
+   "severity": "low",
+   "scenario": "a draft extending weasel holds its own `surface-sunken: { ramp: 'gray', step: '55' }`, a step the ramp lacks. derive produces no token, the baked theme leaves it out, and `resolved['--wzl-surface-sunken']` falls through to weasel's color. `surfaces` tests only `resolved`, so it lists `surface-sunken` as solid; a Contrast rule started on it fails with \"contrast needs solid colors on both sides\". `refs` tests `v.result.tokens` and correctly leaves it out. In `semanticRows`, a check against `surface-sunken` likewise shows a measured ratio, possibly \"pass\", while derive's own check skips it as unmeasurable.",
+   "size": "function",
+   "cause": "the resolved theme's fallback is taken for a derived token",
+   "confidence": "sure",
+   "fix": [
+    "apps/theme-editor/src/theme/semantics.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.theme-editor.src.theme_2",
+    "commit": "6865f7e18642146550a01723deef2cbcf72ad9b1",
+    "id": "D11",
+    "sightings": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "With no `weasel` in the theme list, every new theme is dead on creation, and one named `weasel` extends itself",
+   "where": "apps/theme-editor/src/theme/starter.ts:15 (starterDefinition)",
+   "severity": "low",
+   "scenario": "ThemeEditor's NoThemes screen (empty or misconfigured themes directory) says \"Name one to start it as a draft\". `starterDefinition('harbor')` always extends `weasel`, but the workbench's lookup holds only the listed themes, so derive throws `Theme \"harbor\" extends \"weasel\", which is not defined` and the editor opens on the does-not-derive screen, whose only way out is discarding. Naming the theme `weasel` passes `themeNameProblem` (nothing exists) and gives `{ name: 'weasel', extends: 'weasel' }`, which throws `extends cycle at theme \"weasel\"`.",
+   "fix": [
+    "apps/theme-editor/src/theme/starter.ts",
+    "apps/theme-editor/src/ThemeEditor.tsx"
+   ],
+   "size": "function",
+   "cause": "hard-coded parent that may be missing or be the theme itself",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.theme-editor.src.theme_2",
+    "commit": "6865f7e18642146550a01723deef2cbcf72ad9b1",
+    "id": "D12",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "`scaleTable` lists a step another layer replaced as if the scale made it",
+   "where": "apps/theme-editor/src/theme/scales.ts:32 (scaleTable)",
+   "severity": "low",
+   "scenario": "a child theme extends one with scale `space` and defines a component `space-md: { value: '99px', type: 'dimension' }`. derive leaves the scale's `md` unproduced and `space-md` comes from `components`. The Scales page still lists `space-md` with 99px in the `space` ladder and scales its bars by it, though the scale's parameters do not affect it. `rampView` checks provenance and drops such a step (\"it is not part of this ramp\"), and `layerNames` counts it under Components only, so the rail and the page disagree.",
+   "size": "line",
+   "cause": "no provenance check, unlike rampView",
+   "confidence": "sure",
+   "fix": [
+    "apps/theme-editor/src/theme/scales.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.theme-editor.src.theme_2",
+    "commit": "6865f7e18642146550a01723deef2cbcf72ad9b1",
+    "id": "D13",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "With an axis that has no values, a ramp or scale shows no steps though derive produces them",
+   "where": "apps/theme-editor/src/theme/ramps.ts:61 (stepsWhere), and :147 (anchorSetsHueAndPeakEverywhere)",
+   "severity": "low",
+   "scenario": "`axes: { mode: { default: 'dark', values: {} } }`, a state `deriveDraft` deliberately supports (\"derives once … so its issue reaches the editor\"). derive settles each entry at the default and produces every ramp step, but `alwaysDeclaredSteps` enumerates the axes' combinations, finds none, and returns `[]`. `rampView` has no steps and `gateConstraintsAt` gives `count: 0`, against the doc's \"at a full selection these are the steps `derive` gives there\". `ownTokenNames` and `scaleTable` (through `declaredSteps`) are empty for the same reason, so the rail counts 0 ramps. `anchorSetsHueAndPeakEverywhere` is vacuously true, so a ramp with only a neutral anchor hides its Hue and Chroma peak sliders.",
+   "fix": [
+    "packages/theme/src/engine/steps.ts",
+    "apps/theme-editor/src/theme/ramps.ts",
+    "apps/theme-editor/src/theme/model.ts",
+    "apps/theme-editor/src/theme/scales.ts"
+   ],
+   "size": "function",
+   "cause": "enumerating an empty axis yields no selections",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.theme-editor.src.theme_2",
+    "commit": "6865f7e18642146550a01723deef2cbcf72ad9b1",
+    "id": "D14",
+    "sightings": [
+     1,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A ramp step pinned to a translucent or non-hex color gets a NaN lightness, which the ramp table prints",
+   "where": "apps/theme-editor/src/theme/ramps.ts:43 (lightnessOf)",
+   "severity": "low",
+   "scenario": "pin `gray-500` to `rgba(0, 0, 0, 0.5)` or `oklch(0.6 0 0)`, both valid color pins. `lightnessOf` answers NaN, `StepView.L` and both neighbouring `dL` are NaN while typed as plain `number`, and the ramp table prints \"NaN\" in three cells. `spreadOf` filters them out, so the gap is known to be unmeasurable there. The type should say the lightness can be absent, as `ContrastCheck.ratio` does with null.",
+   "fix": [
+    "apps/theme-editor/src/theme/ramps.ts",
+    "apps/theme-editor/src/layers/RampsLayer.tsx"
+   ],
+   "size": "function",
+   "cause": "NaN used as the unmeasured value in a field typed number",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.theme-editor.src.theme_2",
+    "commit": "6865f7e18642146550a01723deef2cbcf72ad9b1",
+    "id": "D19",
+    "sightings": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Offset is offered, and starts on offset 1, from a semantic on a one-step ramp, where derive rejects it",
+   "where": "apps/theme-editor/src/theme/semantics.ts:138 (defaultRule)",
+   "severity": "low",
+   "scenario": "a ramp with `steps: ['base']` and a semantic on it as the first `offsetFrom` target. `defaultRule('offset')` writes `offset: 1, dir: 'away'`. Derive computes target 1 past the last index 0 and reports `offset 1 runs off ramp`, so the rule the editor chose starts out invalid. `ruleKindProblem` says it can be written; it should start at offset 0 there.",
+   "size": "line",
+   "cause": "fixed default offset not checked against the ramp's length",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.theme-editor.src.theme_2",
+    "commit": "6865f7e18642146550a01723deef2cbcf72ad9b1",
+    "id": "D20",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The Semantics page owns and reverts a pin by name, dropping branches of modes and densities it does not show",
+   "where": "apps/theme-editor/src/theme/semantics.ts:237 (semanticRows)",
+   "severity": "medium",
+   "scenario": "the draft pins `fg` as `{ by: 'density', compact: '#fff' }` and the workbench shows the regular density. `ownPin` is `Object.hasOwn(draft.pins, name)`, so the row offers Revert although no pin applies in any cell. Pressing it calls `removePin` and deletes the compact pin, which is not on screen. The same happens to any hidden branch of a pin varying by several axes. If an inherited pin fills the shown density, the row also reads as the draft's own instead of `inherited`. Ramps, Components and Pins use `ownPinAt` and `clearPinAt`, which 5ec709e198 says apply everywhere.",
+   "fix": [
+    "apps/theme-editor/src/theme/semantics.ts",
+    "apps/theme-editor/src/layers/SemanticsLayer.tsx"
+   ],
+   "size": "function",
+   "cause": "pin ownership asked by name rather than at the shown selections",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.theme-editor.src.theme_2",
+    "commit": "6865f7e18642146550a01723deef2cbcf72ad9b1",
+    "id": "D21",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A new theme's `accent-strong` is darker than its `accent-base`, leaving accent text about 2.5:1 on the dark surface",
+   "where": "apps/theme-editor/src/theme/starter.ts:26 (starterDefinition)",
+   "severity": "medium",
+   "scenario": "create any theme and view it in the default dark mode. The accent walks lightness 0.252 to 0.471, but the anchored base, `#0b6e8a`, sits near L 0.51, so `strong` (0.471) falls below `base`. Weasel's own pins hide this range (dark `accent-strong` is the light `#8c94ee`), but the starter's own ramp stops those pins applying. weasel's `accent-fg` (dark), `accent-hover`, `focus-ring` and `curve-color` all read `accent-strong`, so accent text on `surface` (gray-800, about L 0.21) lands near 2.5:1 and hover goes darker instead of brighter. `strong` should end lighter than the brand seed.",
+   "size": "line",
+   "cause": "lightness range copied from a ramp whose steps weasel pins",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.theme-editor.src.theme_2",
+    "commit": "6865f7e18642146550a01723deef2cbcf72ad9b1",
+    "id": "D22",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The Semantics page throws on a malformed rule that derive reports as an issue",
+   "where": "apps/theme-editor/src/theme/semantics.ts:185 (wantedAt; also readsOf at 58 and ruleSummary at model.ts:318)",
+   "severity": "low",
+   "scenario": "a theme file holds `{ \"ramp\": \"gray\", \"contrast\": { \"min\": 4.5 } }` with `against` forgotten, or a `check` with no `against`. Derive reports `invalid` and carries on, so the workbench opens. Selecting Semantics calls `picked.contrast.against.map` on undefined and throws while rendering, so the page that should show the issue cannot open. A rule that is not an object throws at `'ref' in r` in `ruleSummary`.",
+   "fix": [
+    "apps/theme-editor/src/theme/semantics.ts",
+    "apps/theme-editor/src/theme/model.ts"
+   ],
+   "size": "function",
+   "cause": "editor reads rules without the engine's ruleProblem/checkProblem gate",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.theme-editor.src.theme_2",
+    "commit": "6865f7e18642146550a01723deef2cbcf72ad9b1",
+    "id": "D24",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "An always-on pin fills scale table cells in contexts where the step does not exist",
+   "where": "apps/theme-editor/src/theme/scales.ts:38 (scaleTable)",
+   "severity": "medium",
+   "scenario": "Define a spacing scale with step `lg` only at density `comfortable`, then pin `space-lg` to `24px` at all densities. In `compact` derive produces a standalone pin, but the scale table fills a scale cell with it because it iterates the union of step names and accepts pins even where the scale does not declare that step. A pin can also hide the scale's density dependency from the table because the dependency scan describes final tokens.",
+   "size": "function",
+   "cause": "final token dependencies and ownership used for scale membership",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Ramp entries with colliding step names display another entry's value as their own",
+   "where": "apps/theme-editor/src/theme/ramps.ts:86 (rampView)",
+   "severity": "low",
+   "scenario": "Define a `brand` ramp with step `blue-soft` and a `brand-blue` ramp with step `soft`. Derive keeps the first `brand-blue-soft` and reports the collision. The second ramp still displays that winning swatch and offers pin controls for it because both producers have layer `ramps`. The same pattern on two scales puts the first scale's value into the second scale's table.",
+   "fix": [
+    "apps/theme-editor/src/theme/scales.ts",
+    "packages/theme/src/engine/tokenSink.ts",
+    "packages/theme/src/engine/types.ts"
+   ],
+   "size": "design",
+   "cause": "provenance checks layer without checking the producing entry",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The generated spread includes authored steps that have no generated color",
+   "where": "apps/theme-editor/src/theme/ramps.ts:93 (rampView)",
+   "severity": "medium",
+   "scenario": "A parent defines a three-step ramp. The child replaces the middle step with a step rule that names a missing step, then supplies a pin for that token and overrides an outer step with a second pin. Derive leaves the middle token as a standalone pin and records a generated color under the outer pin. The Generated row marks the middle step as unavailable, while generated spread uses its authored color in both adjacent gaps. Neither gap has two generated values to compare.",
+   "size": "function",
+   "cause": "fallback to final color for a pin-only step",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "fix": [
+    "apps/theme-editor/src/layers/RampsLayer.tsx"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "Changing a rule to Offset can create a reference cycle",
+   "where": "apps/theme-editor/src/theme/semantics.ts:118 (ruleTargets)",
+   "severity": "medium",
+   "scenario": "Give `gray` steps `a` and `b`, define `origin` as a step rule on `a` and `edited` as a literal, and pin `gray-b` to `{edited}`. The drawer offers `origin` and switching `edited` to Offset writes an away offset of 1. The result is `edited → gray-b → edited`, so derivation throws. Checking the origin alone misses the destination.",
+   "size": "design",
+   "cause": "offset target validation ignores the landing step",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/theme-editor/src/layers/SemanticsLayer.tsx"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "Changing a rule to Contrast can select a ramp that measures the rule itself, closing a cycle",
+   "where": "apps/theme-editor/src/theme/semantics.ts:186 (defaultRule)",
+   "severity": "medium",
+   "scenario": "With `gray-a` pinned to `{edited}`, an independent solid `surface`, and another step `gray-b`, switching the literal `edited` to Contrast picks `gray` because `b` survives the cycle filter. The engine measures every step, including `a`. Its read of `edited` during derivation of `edited` throws a semantic cycle.",
+   "fix": [
+    "apps/theme-editor/src/layers/SemanticDrawer.tsx",
+    "apps/theme-editor/src/layers/SemanticsLayer.tsx"
+   ],
+   "size": "design",
+   "cause": "contrast eligibility uses a filter for rules that name one step",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "The Contrast action is disabled for ramps whose step names differ per mode",
+   "where": "apps/theme-editor/src/theme/semantics.ts:137 (ruleKindProblem)",
+   "severity": "medium",
+   "scenario": "A ramp has steps `paper` and `ink` in light mode and `coal` and `snow` in dark mode. With a solid `surface` in both modes, a single contrast rule can use the ramp across both modes because it names the ramp only. The drawer disables Contrast because the intersection of step names is empty.",
+   "fix": [
+    "apps/theme-editor/src/layers/SemanticsLayer.tsx",
+    "apps/theme-editor/src/layers/SemanticDrawer.tsx"
+   ],
+   "size": "design",
+   "cause": "contrast eligibility requires a shared step name",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A dependency in another mode rules out branch targets that are safe in the edited mode",
+   "where": "apps/theme-editor/src/theme/semantics.ts:115 (ruleTargets)",
+   "severity": "medium",
+   "scenario": "Let `background` be black in dark mode and reference `foreground` in light mode. While editing the dark branch of `foreground`, `background` is a safe choice. The picker excludes it because the graph traverses the light branch too. The same unconditional reachability check hides a ramp step whose pin references `foreground` only in light mode.",
+   "size": "design",
+   "cause": "dependency traversal ignores the edited selection",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/theme-editor/src/layers/SemanticsLayer.tsx"
+   ]
+  },
+  {
+   "id": "D24",
+   "claim": "A ramp seed holding a token alias is missed by readsOf, so it bypasses cycle filtering",
+   "where": "apps/theme-editor/src/theme/semantics.ts:74 (readsOf)",
+   "severity": "medium",
+   "scenario": "Define seed `paper` as `{edited}` and pin the first ramp step to `{seeds.paper}`, while `edited` is a literal. Switching `edited` to Step selects that first step because the graph treats the pin as a reference to a token named `paper`. The engine substitutes the seed and throws on the resulting cycle.",
+   "size": "function",
+   "cause": "dependency traversal reads seed expressions as token references",
+   "confidence": "sure",
+   "recurs": "D4",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A fully opaque alpha-1 reference is reported as unmeasurable for contrast",
+   "where": "apps/theme-editor/src/theme/semantics.ts:256 (semanticRows)",
+   "severity": "medium",
+   "scenario": "Set foreground to a reference to a white token with the drawer's Alpha field set to 1, and give it a 4.5 contrast check against black. The engine measures 21:1 because alpha 1 is opaque. The editor checks the resolved `rgba(255, 255, 255, 1)` with a hex-only reader and reports the check unmeasured. The same conversion also hides such a token from contrast targets and makes ramp lightness unavailable for a hex pin with alpha 1.",
+   "fix": [
+    "apps/theme-editor/src/theme/ramps.ts",
+    "packages/theme/src/model/dtcg/color.ts"
+   ],
+   "size": "function",
+   "cause": "CSS alpha serialization loses the hex representation used for measurement",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A new contrast rule can default to a ramp the engine cannot measure",
+   "where": "apps/theme-editor/src/theme/semantics.ts:186 (defaultRule)",
+   "severity": "medium",
+   "scenario": "Pin one step of the first ramp to a translucent color and leave a second ramp fully opaque. With another solid semantic available, changing a literal to Contrast selects the first ramp. Derive rejects the contrast rule because it needs solid colors at every step. The control can instead start on the second ramp, which is usable.",
+   "fix": [
+    "apps/theme-editor/src/layers/SemanticsLayer.tsx",
+    "apps/theme-editor/src/layers/SemanticDrawer.tsx"
+   ],
+   "size": "design",
+   "cause": "contrast ramp selection checks declarations without checking measured colors",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "readsOf misses the alias an offset rule lands on, so the reference picker offers a target that closes a cycle",
+   "where": "apps/theme-editor/src/theme/semantics.ts:71 (readsOf)",
+   "severity": "medium",
+   "scenario": "A ramp has light steps a and b and dark steps c and d. Semantic edge offsets one step away from a in light mode and c in dark mode. Pin b to `{ink}` and leave ink a flat literal. No ramp step is available in both modes, so switching ink to Reference defaults to edge as the only eligible semantic. Derive throws on the light-mode cycle ink → edge → b → ink. The dependency check follows the offset origins and misses its destinations.",
+   "size": "function",
+   "cause": "offset dependency traversal omits the destination",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Flat pins can hide the axis that changes a scale's step list",
+   "where": "apps/theme-editor/src/theme/scales.ts:24 (scaleTable)",
+   "severity": "medium",
+   "scenario": "A space scale declares only `sm` in light mode and only `lg` in dark mode, with a flat pin for each name. The dependency graph gives both final values no axis dependency because the pins supply them everywhere. The table collapses to a single value column even though the scale has different steps in each mode. The table needs the scale's shape dependencies as well as its final value dependencies.",
+   "size": "function",
+   "cause": "column axes are selected solely from final-token dependencies",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A child ramp's replacement swatch is attributed to the inherited ramp",
+   "where": "apps/theme-editor/src/theme/ramps.ts:87 (rampView)",
+   "severity": "medium",
+   "scenario": "The parent has a brand ramp with a warm-soft step. The child defines a brand-warm ramp with a soft step, replacing the same brand-warm-soft token. Both entries remain in the merged definition. The inherited brand ramp displays the child's swatch and includes it in its lightness spacing because provenance still says ramps. It should omit the step that the child ramp replaced.",
+   "size": "design",
+   "cause": "producer layer is tested without checking producer entry",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   },
+   "fix": [
+    "apps/theme-editor/src/theme/scales.ts",
+    "packages/theme/src/engine/derive.ts",
+    "packages/theme/src/engine/types.ts"
+   ]
+  },
+  {
+   "id": "D30",
+   "claim": "A child scale's replacement value is attributed to the inherited scale",
+   "where": "apps/theme-editor/src/theme/scales.ts:38 (scaleTable)",
+   "severity": "medium",
+   "scenario": "A parent type scale has a body-sm step and its child defines a type-body scale with an sm step. The child replaces type-body-sm, but the inherited type scale still displays the child's value in its body-sm row since the token provenance reports scales. The inherited table should omit the replaced cell.",
+   "size": "design",
+   "cause": "producer layer is tested without checking producer entry",
+   "confidence": "sure",
+   "recurs": "D10",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   },
+   "fix": [
+    "apps/theme-editor/src/theme/scales.ts",
+    "packages/theme/src/engine/derive.ts",
+    "packages/theme/src/engine/types.ts"
+   ]
+  },
+  {
+   "id": "D31",
+   "claim": "A semantic's alias that a pin shadows still counts as a read, blocking a valid reference to its pinned value",
+   "where": "apps/theme-editor/src/theme/semantics.ts:65 (readsOf)",
+   "severity": "medium",
+   "scenario": "In a theme with no ramps, ink is a literal, edge is defined as a reference to ink, and edge is pinned to an opaque literal. A new reference from ink to edge would resolve through edge's pin and terminate. The picker disables Reference for ink because its dependency walk still follows the shadowed rule and excludes edge, the only target.",
+   "size": "function",
+   "cause": "the dependency walk treats shadowed rules as active producers",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "The step picker offers a ramp's inherited steps that another layer has replaced",
+   "where": "apps/theme-editor/src/theme/semantics.ts:98 (rampStepsFor)",
+   "severity": "medium",
+   "scenario": "Extend weasel and define a semantic called gray-50. The child takes ownership of that name, so derive skips the inherited step and rejects a Step rule selecting gray/50. The editor still offers 50 because it reads the inherited ramp's declared steps. Switching a semantic to Step can immediately choose that invalid first step.",
+   "fix": [
+    "apps/theme-editor/src/layers/SemanticsLayer.tsx"
+   ],
+   "size": "function",
+   "cause": "step eligibility uses declarations without checking the active producer",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A pin on a semantic can make its failed Contrast rule show a passing ratio",
+   "where": "apps/theme-editor/src/theme/semantics.ts:257 (semanticRows)",
+   "severity": "medium",
+   "scenario": "Put a white pin over a text semantic with a 4.5 Contrast rule against black. Pin one candidate ramp step to a translucent color. Derive rejects the Contrast rule because it requires every candidate to be solid, but still produces the white pin. The row marks the rule's request as 21:1 pass using that pin, even though no step was selected and no ratio was measured for the rule. A separate check on the final pinned value can still pass.",
+   "size": "function",
+   "cause": "rule-selection contrast and final-value checks are measured from the same final token",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Scale entries with colliding step names each list the same step, so one shows the other's value as its own",
+   "where": "apps/theme-editor/src/theme/scales.ts (scaleTable)",
+   "severity": "low",
+   "scenario": "Define ramps named brand and brand-muted with steps muted-base and base respectively. Both names generate brand-muted-base. Derive keeps the first producer and reports the other, but both editors show the winning swatch as their own. The scale table has the same problem with, for example, space/grid-sm and space-grid/sm.",
+   "fix": [
+    "apps/theme-editor/src/theme/scales.ts",
+    "packages/theme/src/engine/tokenSink.ts",
+    "packages/theme/src/engine/types.ts"
+   ],
+   "size": "design",
+   "cause": "provenance identifies the layer without identifying the producing entry",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Switching a branch to Literal can give it a different mode's type",
+   "where": "apps/theme-editor/src/theme/semantics.ts:169 (defaultRule)",
+   "severity": "low",
+   "scenario": "A mode-varying semantic has untyped references to a dimension in the first shown mode and a color semantic in the second. In the second mode’s drawer, switch to Literal. The drawer passes the row’s first available type, so the new literal is typed as dimension and the field parses it as a dimension instead of a color.",
+   "fix": [
+    "apps/theme-editor/src/layers/SemanticDrawer.tsx",
+    "apps/theme-editor/src/layers/SemanticsLayer.tsx"
+   ],
+   "size": "function",
+   "cause": "row-wide type reused as the branch’s inferred type",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A ramp step pinned to a fully opaque alpha color loses its lightness measurement",
+   "where": "apps/theme-editor/src/theme/ramps.ts:90 (rampView)",
+   "severity": "low",
+   "scenario": "Pin a gray ramp step to an opaque hex with alpha 1. The resolved value is rgba with full opacity. The step still has the same OKLCH lightness, but the ramp shows no L for it, drops both adjacent ΔL values, and may change the spread.",
+   "size": "function",
+   "cause": "opaque alpha serialization is rejected by the hex-only measurement",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "An unbranched Offset can be offered from a token that only lands on a ramp at the displayed density",
+   "where": "apps/theme-editor/src/theme/semantics.ts:114 (ruleTargets)",
+   "severity": "medium",
+   "scenario": "A source semantic references gray-500 at comfortable density and is a literal color at compact density. With comfortable selected, start an unbranched Offset from that source. The drawer supplies the displayed modes at comfortable density, so the new rule is accepted even though derive rejects its origin at compact density.",
+   "fix": [
+    "apps/theme-editor/src/layers/SemanticsLayer.tsx"
+   ],
+   "size": "function",
+   "cause": "visible selections substituted for the rule’s full scope",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Contrast rows can measure a parent fallback color that derivation could not measure",
+   "where": "apps/theme-editor/src/theme/semantics.ts:106 (derivedColor)",
+   "severity": "medium",
+   "scenario": "Extend a parent with a black surface and a semantic alias of that surface. Break the child's surface rule by choosing an absent ramp step. A white semantic checked against the alias can show a passing ratio because the alias token exists and runtime resolves its target to the parent's black surface. Derive cannot follow that alias to a produced surface in the child, so the check should be unmeasured.",
+   "size": "function",
+   "cause": "the measurement verifies only the first token in an alias chain before using inherited runtime colors",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1000,
+ "parent": "apps.theme-editor.src.theme",
+ "carried": {
+  "area": "apps.theme-editor.src.theme_2",
+  "commit": "6865f7e18642146550a01723deef2cbcf72ad9b1",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "claude",
+    "model": "claude-opus-5-6",
+    "kind": "review",
+    "file": "reviews/01-claude.md",
+    "costUsd": 2.4188334,
+    "minutes": 3.4891666666666667,
+    "at": "2026-12-25T17:48:03.248Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 13
+   },
+   {
+    "n": 2,
+    "source": "claude",
+    "model": "claude-opus-5-6",
+    "kind": "review",
+    "file": "reviews/02-claude.md",
+    "costUsd": 2.7301729999999997,
+    "minutes": 3.4056333333333333,
+    "at": "2026-12-25T17:51:29.267Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 11
+   },
+   {
+    "n": 3,
+    "source": "claude",
+    "model": "claude-opus-5-6",
+    "kind": "review",
+    "file": "reviews/03-claude.md",
+    "costUsd": 2.0230284,
+    "minutes": 3.32235,
+    "at": "2026-12-25T17:54:53.462Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 15
+   },
+   {
+    "n": 4,
+    "source": "claude",
+    "model": "claude-opus-5-6",
+    "kind": "review",
+    "file": "reviews/04-claude.md",
+    "costUsd": 2.3886221999999995,
+    "minutes": 3.4664833333333336,
+    "at": "2026-12-25T17:58:28.146Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 12
+   },
+   {
+    "n": 5,
+    "source": "claude",
+    "model": "claude-opus-5-6",
+    "kind": "review",
+    "file": "reviews/05-claude.md",
+    "costUsd": 2.2239334000000004,
+    "minutes": 2.9993833333333333,
+    "at": "2026-12-25T18:01:33.153Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 12
+   }
+  ],
+  "after": 5,
+  "lines": 863
+ },
+ "reviewAt": "c66218bea23cbe21c739e1293e9abdab9eb67180",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "8bd3dd740f3897bf7772f9620d9c12eb1eb52cb9",
+   "to": "c66218bea23cbe21c739e1293e9abdab9eb67180",
+   "kept": 1
+  }
+ ],
+ "lines": 563
+}

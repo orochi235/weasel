@@ -1,0 +1,347 @@
+{
+ "run": 1963,
+ "areas": [
+  {
+   "area": "modes",
+   "ledgerCommit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+   "size": 8,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a291b0ec49b9c7622b1c1e394c6c667c2c966761",
+     "defects": [
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/modes/src/machine.ts",
+        "packages/modes/src/registry.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/modes/src/machine.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/modes/src/machine.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/modes/src/registry.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/modes/src/useModeMachine.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/modes/src/useModeMachine.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/modes/src/useModeMachine.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/modes/src/useModeMachine.ts",
+        "packages/modes/src/machine.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] (scour): fixed c4ec35d937 (guided)",
+       "sha": "c4ec35d937"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] (scour): fixed e87c694294 (guided)",
+       "sha": "e87c694294"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] (scour): fixed e87c694294 (guided)",
+       "sha": "e87c694294"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] (scour): fixed 68079bb046 (guided)",
+       "sha": "68079bb046"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] (scour): fixed 11055721b1 (guided)",
+       "sha": "11055721b1"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed 11055721b1 (guided)",
+       "sha": "11055721b1"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] (scour): fixed 11055721b1 (guided)",
+       "sha": "11055721b1"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] (scour): fixed 11055721b1 (guided)",
+       "sha": "11055721b1"
+      }
+     ],
+     "commits": 28,
+     "branch": "scour1963-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 82.88906666666666,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "core.core.scene.serialization",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 6,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a291b0ec49b9c7622b1c1e394c6c667c2c966761",
+     "defects": [
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/childrenVersions.ts",
+        "packages/core/src/core/scene/nodeStore.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/scrollOffsets.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/worldSave.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/scene.ts",
+        "packages/core/src/core/scene/sceneRecording.ts",
+        "packages/core/src/core/scene/editingSession.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/serialization.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/core/scene/kitOps.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] (scour): fixed 85e6533b34 (guided)",
+       "sha": "85e6533b34"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] (scour): fixed fc2865a085 (guided)",
+       "sha": "fc2865a085"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] (scour): fixed ff34b12340 (guided)",
+       "sha": "ff34b12340"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] (scour): fixed 56df50c5cc (guided)",
+       "sha": "56df50c5cc"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] (scour): fixed f94a55f3a3 (guided)",
+       "sha": "f94a55f3a3"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] (scour): fixed b4b70bd352 (guided)",
+       "sha": "b4b70bd352"
+      }
+     ],
+     "commits": 28,
+     "branch": "scour1963-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 82.88938333333333,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "editing.actions.insert",
+   "ledgerCommit": "e368628b3040756c18b348d5f430643e730b71cb",
+   "size": 6,
+   "batches": [
+    {
+     "n": 1,
+     "on": "a291b0ec49b9c7622b1c1e394c6c667c2c966761",
+     "defects": [
+      {
+       "id": "D62",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/insert/shape.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/insert/shape.ts"
+       ]
+      },
+      {
+       "id": "D64",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/insert/shape.ts"
+       ]
+      },
+      {
+       "id": "D65",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/insert/shape.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/insert/commit.ts",
+        "packages/editing/src/actions/insert/placeAction.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/insert/session.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D62",
+       "verdict": "fixed",
+       "line": "[D62] (scour): fixed 26ab50d198 (guided)",
+       "sha": "26ab50d198"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] (scour): fixed 755355f1b4 (guided)",
+       "sha": "755355f1b4"
+      },
+      {
+       "id": "D64",
+       "verdict": "fixed",
+       "line": "[D64] (scour): fixed 755355f1b4 (guided)",
+       "sha": "755355f1b4"
+      },
+      {
+       "id": "D65",
+       "verdict": "fixed",
+       "line": "[D65] (scour): fixed 8c40b20b4d (guided)",
+       "sha": "8c40b20b4d"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] (scour): fixed c10d53c2f0 (guided)",
+       "sha": "c10d53c2f0"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] (scour): fixed da323bd6db (guided)",
+       "sha": "da323bd6db"
+      }
+     ],
+     "commits": 28,
+     "branch": "scour1963-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 82.88965,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "a291b0ec49b9c7622b1c1e394c6c667c2c966761",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-26T08:50:28.381Z",
+ "finished": "2026-12-26T09:41:18.000Z",
+ "landing": "main merged 3cd3b4c019 by hand",
+ "landedAt": "2026-12-26T09:41:18.000Z"
+}

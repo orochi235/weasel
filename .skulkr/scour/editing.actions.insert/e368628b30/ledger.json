@@ -182,6 +182,90 @@
    "at": "2026-12-24T01:42:13.484Z",
    "matcher": "claude-opus-5-6",
    "findings": 6
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.5996399,
+   "minutes": 3.2282666666666664,
+   "at": "2026-12-26T02:06:37.364Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.4614482,
+   "minutes": 2.361283333333333,
+   "at": "2026-12-26T02:09:01.156Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 18,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/18-codex.md",
+   "costUsd": 0.6287849000000001,
+   "minutes": 3.2184999999999997,
+   "at": "2026-12-26T02:12:20.163Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.644808,
+   "minutes": 3.28025,
+   "at": "2026-12-26T02:15:44.865Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.5507138,
+   "minutes": 3.0466,
+   "at": "2026-12-26T02:18:57.301Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.3664679,
+   "minutes": 1.9345666666666665,
+   "at": "2026-12-26T02:21:14.193Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.5147275,
+   "minutes": 2.7944,
+   "at": "2026-12-26T02:24:33.353Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -937,6 +1021,913 @@
      15
     ]
    }
+  },
+  {
+   "id": "D32",
+   "claim": "Space can resize a snapped shape as soon as resizing resumes after a reposition",
+   "where": "packages/editing/src/actions/insert/frame.ts:119 (nextFrame)",
+   "severity": "medium",
+   "scenario": "On a 10-unit grid, press at (0,0), draw to (34,20), carry to (47,30), and release Space. The carried box runs from (10,10) to (40,30). Move one unit right to (48,30). The end jumps to (50,30) although the pointer did not cross a grid boundary. Resizing should resume from the carried end.",
+   "fix": [
+    "packages/editing/src/actions/insert/repositionAction.ts",
+    "packages/editing/src/actions/insert/live.ts",
+    "packages/editing/src/actions/insert/action.ts",
+    "packages/editing/src/actions/insert/frame.ts"
+   ],
+   "size": "design",
+   "cause": "no pointer-to-end offset when leaving carry",
+   "confidence": "sure",
+   "recurs": "D27",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17,
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17,
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Repositioning mid-draw can change the extent a behavior gave the shape",
+   "where": "packages/editing/src/actions/insert/frame.ts:71 (shapeEndpoints)",
+   "severity": "medium",
+   "scenario": "Bind a behavior that constrains the current point to an absolute guide at x=60. Draw an unsnapped rectangle from (10,10) to that guide, then hold Space and move right 10. The start moves to x=20 but the behavior sets the end back to x=60, shrinking the width to 40. Carrying the displayed rectangle should keep its width at 50 and move the end to x=70.",
+   "fix": [
+    "packages/editing/src/actions/insert/session.ts"
+   ],
+   "size": "design",
+   "cause": "carry keeps proposed reach and reruns resize behaviors",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    18,
+    19
+   ],
+   "sources": {
+    "codex": [
+     16,
+     18,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A behavior that adjusts only the start can pull a constrained line off a held end target",
+   "where": "packages/editing/src/actions/insert/frame.ts:66 (shapeEndpoints)",
+   "severity": "medium",
+   "scenario": "With Shift held, draw a horizontal line from an unsnapped start to a point target on its horizontal axis. Bind a behavior that moves the start up 10 units. The first snap holds the end at the target, but the unconditional second snap uses the shifted origin. The old end target can now be outside the constrained subspace and the line misses it. A held end should keep the priority given to it by this action.",
+   "size": "function",
+   "cause": "end reprojection ignores the held result",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    18,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     16,
+     18,
+     20,
+     21
+    ]
+   },
+   "fix": [
+    "packages/editing/src/actions/insert/frame.ts"
+   ]
+  },
+  {
+   "id": "D35",
+   "claim": "Click placement rejects axis-aligned lines",
+   "where": "packages/editing/src/actions/insert/placeAction.ts:62 (placeAction run)",
+   "severity": "low",
+   "scenario": "Bind a click to place with kind 'line' and size { width: 100, height: 0 }. The click returns before opening the insert dep. This is the natural size of a horizontal line and insertShape and isCommittableExtent already support it on the drag path.",
+   "size": "line",
+   "cause": "two-dimensional size check applied to a line",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A canceled draw can restore the old selection over a newer one",
+   "where": "packages/editing/src/actions/insert/session.ts:62 (restoreSelection)",
+   "severity": "medium",
+   "scenario": "Start a draw with A selected. While the drag is live, a host's selection control selects B. Cancel with Escape. The action overwrites B with A even though B was selected after the action cleared A. Restore the selection the action cleared only while that clear still owns the selection state.",
+   "fix": [
+    "packages/editing/src/actions/insert/commit.ts",
+    "packages/editing/src/actions/insert/placeAction.ts"
+   ],
+   "size": "design",
+   "cause": "unconditional rollback of a shared selection",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Changing the destination container mid-draw leaves the start snapped to the old container",
+   "where": "packages/editing/src/actions/insert/session.ts:164 (pressStart)",
+   "severity": "medium",
+   "scenario": "Press near a snap target scoped to group A so it holds the start. Switch the insertion destination to group B during the draw, as in insert.liveParent.test.ts. Even after another move, only the end opens a session under B. The start stays at A's target and frame.ts still refuses a behavior's start override because that old target is marked held. Resolve the start's snap and held state against the new destination.",
+   "fix": [
+    "packages/editing/src/actions/insert/frame.ts",
+    "packages/core/src/domains/snap/spanSnap.ts",
+    "packages/editing/src/actions/insert/session.ts"
+   ],
+   "size": "design",
+   "cause": "destination revalidation only on the end leg",
+   "confidence": "sure",
+   "recurs": "D23",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Insert preview copies use the wrong plane for a parallax ancestor",
+   "where": "packages/editing/src/actions/insert/action.ts:100 (overlay)",
+   "severity": "medium",
+   "scenario": "Insert into a nested group on the normal plane under a container whose parallax plane is zoomed differently and whose copies translate by 100 units. The insert overlay composes the ancestor's translation directly into the insert plane. The scene draws that copy using the ancestor's own plane, so the preview copy and the committed copy appear at different screen offsets. The ghost renderer's underCopiesAbove shows how the existing copy levels carry their originating layers into the transform.",
+   "fix": [
+    "packages/core/src/canvas/copiesAbove.ts"
+   ],
+   "size": "function",
+   "cause": "ancestor copy transforms composed without plane conversion",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Replaying an insert from the last-operation panel can move a polygon into a different container",
+   "where": "packages/editing/src/actions/insert/action.ts:142 (replay)",
+   "severity": "medium",
+   "scenario": "Draw a polygon in group A. Change the live insertInto target to group B without a history edit, then change Sides in the last-operation panel. Replay reuses the screen geometry and site point but calls the insert dep again with no captured destination. The dep reads the live insertInto target and inserts into B. A side-count edit should keep the original destination or fail if it can no longer use it.",
+   "fix": [
+    "packages/editing/src/actions/insert/commit.ts",
+    "packages/editing/src/deps/insert.ts",
+    "packages/core/src/interactions/actions/insertDeps.ts"
+   ],
+   "size": "design",
+   "cause": "replay does not capture the committed insertion destination",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A snap teardown error after onStart skips behavior cleanup",
+   "where": "packages/editing/src/actions/insert/session.ts:182 (pressStart)",
+   "severity": "low",
+   "scenario": "Bind an onStart behavior that publishes a guide and moves the unsnapped start, with onCancel removing the guide. If the snap dep's start session throws during end, snap.anchor closes that session and throws after the behavior has started. The catch only closes snap state, and no action handle exists to cancel or settle the behavior. The guide stays published.",
+   "size": "function",
+   "cause": "startup failure after behavior activation bypasses cleanup",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    18,
+    19,
+    20,
+    22
+   ],
+   "sources": {
+    "codex": [
+     16,
+     18,
+     19,
+     20,
+     22
+    ]
+   },
+   "fix": [
+    "packages/editing/src/actions/insert/session.ts"
+   ]
+  },
+  {
+   "id": "D41",
+   "claim": "A prior selection can hide the label of a behavior's insert",
+   "where": "packages/editing/src/actions/insert/commit.ts:48 (commitInsert)",
+   "severity": "low",
+   "scenario": "An insert behavior supplies an op labeled 'Create badge' without a binding label. With no prior selection that is the batch label. With a prior selection the action prepends a selection op labeled 'Insert', and readRunLifecycle then derives the history label from that bookkeeping op. The same creation should keep its label when it also clears a selection.",
+   "size": "function",
+   "cause": "history label derived after adding selection bookkeeping",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16,
+    19
+   ],
+   "sources": {
+    "codex": [
+     16,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A refused Space-carry frame moves the eventual parent without moving the previewed shape",
+   "where": "packages/editing/src/actions/insert/action.ts:76 (step)",
+   "severity": "medium",
+   "scenario": "During a Space carry across a container boundary, a move behavior returns the nonfinite endpoint exercised in insert.reposition.test.ts. The frame keeps the previous endpoints, but carryStart has already advanced the insertion site and start snap. Release at the same pointer skips resampling and inserts the old geometry under the newly crossed container instead of committing the last accepted frame as a unit.",
+   "fix": [
+    "packages/editing/src/actions/insert/frame.ts",
+    "packages/editing/src/actions/insert/action.ts"
+   ],
+   "size": "design",
+   "cause": "frame rejection leaves placement and snap mutations in place",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    20,
+    22
+   ],
+   "sources": {
+    "codex": [
+     17,
+     20,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Repositioning can resize a shape when Alt changes during the carry",
+   "where": "packages/editing/src/actions/insert/frame.ts:113 (nextFrame)",
+   "severity": "medium",
+   "scenario": "Draw a corner-origin rectangle with a reach of 50 by 30, hold Space, then press Alt and move. The carried frame retains that reach but switches to center origin, making the rectangle 100 by 60 while the reposition action promises translation. A polygon or star also changes its radius and anchor interpretation.",
+   "size": "function",
+   "cause": "the reposition frame freezes reach while continuing to change origin mode",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    21
+   ],
+   "sources": {
+    "codex": [
+     17,
+     21
+    ]
+   },
+   "fix": [
+    "packages/editing/src/actions/insert/action.ts"
+   ]
+  },
+  {
+   "id": "D44",
+   "claim": "A rejected last-operation replay removes the original polygon",
+   "where": "packages/editing/src/actions/insert/action.ts:142 (replay)",
+   "severity": "medium",
+   "scenario": "A custom polygon factory accepts a six-sided insert and returns null for a three-sided polygon that its application cannot represent. Adjust Sides to 3 in the last-operation panel. History undoes the hexagon, commitInsert returns false, and the replay wrapper reports success because the handle returned normally. The panel accepts the adjustment and the original disappears. A refused replay should preserve the original insertion.",
+   "fix": [
+    "packages/routing/src/interactions/actions/lastOperation.ts",
+    "packages/editing/src/actions/insert/action.ts"
+   ],
+   "size": "design",
+   "cause": "replay drops the insert's commit outcome",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    20
+   ],
+   "sources": {
+    "codex": [
+     17,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A destination change after the final move commits an endpoint snapped in the previous destination",
+   "where": "packages/editing/src/actions/insert/action.ts:124 (onEnd)",
+   "severity": "medium",
+   "scenario": "While dragging into container A, snap to an A-only target, then switch the active insertion container to B with the pointer stationary and release. The insertion parent is read live, but the release skips the frame because position and modifiers match. The node lands under B using an endpoint and potentially landing metadata from A. The release should resolve snapping in the destination it commits into.",
+   "fix": [
+    "packages/editing/src/actions/insert/session.ts",
+    "packages/editing/src/actions/insert/frame.ts"
+   ],
+   "size": "function",
+   "cause": "release invalidates its frame only for pointer and modifier changes",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    19
+   ],
+   "sources": {
+    "codex": [
+     17,
+     19
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A pasteboard-off page can move the inserted shape away from its landing preview",
+   "where": "packages/editing/src/actions/insert/lands.ts:24 (insertLanding)",
+   "severity": "medium",
+   "scenario": "In a paged scene with pasteboard disabled, start a center-origin drag just outside the page selected for the press and keep the whole shape outside that page. The built-in insert dep applies keepOnPage before storing the node, shifting it onto the page. With no output grid the preview shows no landing correction. With a grid it applies only the quantization delta because both measured poses already include the page shift.",
+   "size": "function",
+   "cause": "landing measures only the delta between pre-quantization and quantized stored poses",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17,
+    18,
+    20
+   ],
+   "sources": {
+    "codex": [
+     17,
+     18,
+     20
+    ]
+   },
+   "fix": [
+    "packages/editing/src/actions/insert/lands.ts",
+    "packages/editing/src/actions/insert/action.ts"
+   ]
+  },
+  {
+   "id": "D47",
+   "claim": "A long centered radial drag can exceed the box sized to hold it",
+   "where": "packages/editing/src/actions/insert/shape.ts:93 (insertShape)",
+   "severity": "low",
+   "scenario": "Draw a center-origin hexagon horizontally from (0, 0) to (100, 0) with a 20 by 20 minimum. The extras retain radius 100, making the hexagon about 173 units tall, while the drag box passed to a custom factory is only about 23 units tall. The minimum-sizing path sizes its box to the minimum radius even when the actual radius is much larger.",
+   "size": "function",
+   "cause": "the box floor is derived from the minimum radius instead of the effective radius",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A single supplied pencil sample creates an invisible node and an undo entry",
+   "where": "packages/editing/src/actions/insert/shape.ts:132 (isCommittableExtent)",
+   "severity": "low",
+   "scenario": "A pencil binding supplies its own pressure samples, as buildExtras supports, and only one sample has been collected when an otherwise threshold-crossing drag releases. The overlay suppresses the stroke because it needs two points. The commit test accepts one, so the kit factory falls back to a zero-size rectangle at the sample, creating an invisible node and a history entry instead of declining the stroke.",
+   "size": "line",
+   "cause": "commit and preview use different minimum sample counts",
+   "confidence": "sure",
+   "recurs": "D10",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A failed final move can still commit the preceding frame",
+   "where": "packages/editing/src/actions/insert/action.ts:71 (step)",
+   "severity": "medium",
+   "scenario": "An insert behavior throws while handling the last move, after an earlier move produced a valid preview. The dispatcher logs the throw and keeps the drag alive. Releasing at the failed move's coordinates skips release shaping because tried already points there, so the earlier geometry commits. The same exception raised during release shaping aborts and cancels the behaviors.",
+   "size": "function",
+   "cause": "attempted release position recorded before throwing frame calculation",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "Insert can use the wrong coordinate plane when a page chooses its layer",
+   "where": "packages/editing/src/actions/insert/action.ts:150 (insertAction)",
+   "severity": "medium",
+   "scenario": "In a paged canvas with no explicit insertInto target, the top-level insert layer and the page under the press have different parallax transforms. Both actions give inPlane the dep's point-free layer lookup, which chooses the top-level layer. The commit resolves the page from ends.site and uses the page's layer, interpreting the geometry in a different plane from the one the action used.",
+   "fix": [
+    "packages/editing/src/actions/insert/placeAction.ts",
+    "packages/core/src/interactions/actions/planeInput.ts",
+    "packages/core/src/interactions/actions/insertDeps.ts",
+    "packages/editing/src/deps/insert.ts"
+   ],
+   "size": "design",
+   "cause": "coordinate plane chosen before site-dependent layer resolution",
+   "confidence": "likely",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "The 2D extent veto blocks valid 3D footprints from committing",
+   "where": "packages/editing/src/actions/insert/commit.ts:53 (commitInsert)",
+   "severity": "medium",
+   "scenario": "Use the kernel3d insert dep and drag the rectangle tool horizontally across the ground in a perspective view. The screen-space box has zero height, so commitInsert returns before the dep can cast the two ends. Kernel3d sizes the footprint from the ground hits and supplies a minimum depth even when the hits share a ground axis.",
+   "fix": [
+    "packages/core/src/interactions/actions/insertDeps.ts",
+    "packages/kernel3d/src/insert.ts"
+   ],
+   "size": "design",
+   "cause": "screen-space area check precedes host footprint validation",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Insert behaviors measure the unsnapped extent when the stored grid changes the preview",
+   "where": "packages/editing/src/actions/insert/frame.ts:55 (shapeEndpoints)",
+   "severity": "medium",
+   "scenario": "In the stored-size quantization setup from insert.quantizeFrame.test.tsx, add an onMove behavior that puts a guide at the proposed box's right edge. Draw a rectangle 25 units wide on the 4-unit grid. The behavior sees width 25 while the preview and commit use width 24. The behavior's proposed bounds should describe the extent it is positioning its guide against.",
+   "fix": [
+    "packages/editing/src/actions/insert/action.ts",
+    "packages/editing/src/actions/insert/lands.ts"
+   ],
+   "size": "function",
+   "cause": "frame bounds bypass the landing calculation",
+   "confidence": "sure",
+   "firstOccasion": 18,
+   "sightings": [
+    18
+   ],
+   "sources": {
+    "codex": [
+     18
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A behavior that changes only the start hands the next behavior an endpoint still constrained about the old start",
+   "where": "packages/editing/src/actions/insert/frame.ts:66 (shapeEndpoints)",
+   "severity": "medium",
+   "scenario": "Shift-drag a line from (0, 0) roughly horizontally. The first behavior moves only the start to (0, 10). A second behavior reads the proposed slope or bounds to decide what to do. It receives the moved start with an endpoint on y=0. If it defers, the final endpoint is constrained again about (0, 10), so its decision used a shape that never appears. Recompute an unclaimed constrained end before handing the new start to the next behavior.",
+   "size": "function",
+   "cause": "reconstraining is deferred until after the entire behavior chain",
+   "confidence": "sure",
+   "recurs": "D29",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A scene that refuses the insert can still settle the behavior as committed",
+   "where": "packages/editing/src/actions/insert/commit.ts:64 (commitBehaviorOps)",
+   "severity": "medium",
+   "scenario": "A behavior returns an insert op into a container whose arrival policy refuses it. The scene-only path receives false from scene.applyBatch and restores the selection. When applyOps is wired and delegates to that same scene, commitRunOps treats the hook's call as success, so onSettled receives true and closeInsert skips restoring the selection. Preserve the scene refusal through the hook or otherwise distinguish a refused local batch from an externally owned commit.",
+   "fix": [
+    "packages/core/src/interactions/actions/runLifecycle.ts",
+    "packages/core/src/interactions/actions/engineDeps.ts"
+   ],
+   "size": "design",
+   "cause": "the custom applyOps contract discards the batch outcome",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A documented radial center stays fixed while Space carries the drag",
+   "where": "packages/editing/src/actions/insert/extras.ts:44 (buildExtras)",
+   "severity": "medium",
+   "scenario": "Bind a corner-mode polygon with center (100, 100) and radius 20, both documented insert params. While drawing it, hold Space and move 40 units right. The drag box, its site, and anchor dot move, but the polygon stays at (100, 100). The star branch does the same with outerRadius. The explicit center needs the carry translation too.",
+   "fix": [
+    "packages/editing/src/actions/insert/frame.ts",
+    "packages/editing/src/actions/insert/shape.ts",
+    "packages/editing/src/actions/insert/extras.ts"
+   ],
+   "size": "design",
+   "cause": "explicit geometry is rebuilt from the original binding coordinates",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Click placement accepts a zero or negative size when a minimum size masks it",
+   "where": "packages/editing/src/actions/insert/placeAction.ts:55 (placeAction)",
+   "severity": "low",
+   "scenario": "Bind a click with size { width: 0, height: 40 } and minSize { width: 20, height: 20 }. The action validates the floored 20-by-40 size and inserts a node. The placement guide says a size that is not positive and finite places nothing. Validate the requested size before applying the minimum.",
+   "size": "line",
+   "cause": "validation follows normalization",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20
+    ]
+   },
+   "fix": [
+    "packages/editing/src/actions/insert/placeAction.ts"
+   ]
+  },
+  {
+   "id": "D57",
+   "claim": "After a missed pointer-up, the insert draws to where the pointer reentered the surface",
+   "where": "packages/editing/src/actions/insert/action.ts:124 (insertAction.onEnd)",
+   "severity": "medium",
+   "scenario": "Start a rectangle, release outside the surface without a delivered pointer-up, then move the unpressed pointer back in at a distant point. The pointer channel supplies an unseenRelease context whose world point is the reentry position. Insert treats it as a final move and commits the resized box. The pencil path also uses the release trail, which sampleRelease extends to that position. Commit the last observed drag geometry and exclude the synthetic sample.",
+   "fix": [
+    "packages/routing/src/interactions/dispatcher/gestureFacts.ts"
+   ],
+   "size": "function",
+   "cause": "synthetic release coordinates are treated as sampled drag input",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "The quantized landing preview picks a descriptor from an incomplete node",
+   "where": "packages/editing/src/actions/insert/lands.ts:30 (insertLanding)",
+   "severity": "medium",
+   "scenario": "A host configures a pose descriptor whose forNode chooses custom bounds for mark nodes, using the same kind-based dispatch supported by the move action. Draw a mark on a grid whose stored rule changes a dimension that the custom descriptor interprets differently. dep.peek supplies only data and pose, so forNode here sees no kind and uses the fallback. The landing is measured differently from the inserted mark.",
+   "fix": [
+    "packages/core/src/interactions/actions/insertDeps.ts",
+    "packages/editing/src/deps/insert.ts"
+   ],
+   "size": "design",
+   "cause": "the preview cannot pass the node discriminants to descriptor dispatch",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Quantized landing deltas use the document frame during a live parent transform",
+   "where": "packages/editing/src/actions/insert/lands.ts:47 (worldOf)",
+   "severity": "medium",
+   "scenario": "Insert into a composing container while an animation or pose override scales its visible frame to twice its document size. A stored grid rule shifts the child one local unit. insertSite stores the child's pose through scenePoseFrame, which uses the effective parent pose. The preview maps its quantization delta through sceneViewPoseAdapter, which uses documentPose, so it depicts a one-unit shift where the visible child shifts two units.",
+   "size": "function",
+   "cause": "preview and placement compose different parent poses",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    21
+   ],
+   "sources": {
+    "codex": [
+     19,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "A discarded move can erase the last accepted endpoint's exact snap landing",
+   "where": "packages/editing/src/actions/insert/action.ts:74 (step)",
+   "severity": "medium",
+   "scenario": "Use a snap dep carrying exact host landings and the existing dropped-move test's pattern of a behavior returning a non-finite point on one move. Snap first to target A, then move to target B on the refused frame and release at that pointer. Geometry rolls back to A, but SpanSnap has already replaced its end outcome with B and releaseMoved sees the release as already tried. A host such as kernel3d receives A without its exact landing and casts the point back onto the ground instead.",
+   "fix": [
+    "packages/editing/src/actions/insert/action.ts",
+    "packages/editing/src/actions/insert/frame.ts",
+    "packages/editing/src/actions/insert/session.ts"
+   ],
+   "size": "design",
+   "cause": "accepted endpoints and mutable snap outcomes update independently",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Click placement enlarges a line for its minimum but drops that minimum from the node",
+   "where": "packages/editing/src/actions/insert/shape.ts:56 (NO_MINIMUM)",
+   "severity": "low",
+   "scenario": "Place a line with size 20 by 20 and a 40 by 30 minimum. Place uses the minimum to enlarge the diagonal's bounding box, but insertShape drops minSize from extras, so the node does not retain it for resize as place documents.",
+   "fix": [
+    "packages/editing/src/actions/insert/placeAction.ts"
+   ],
+   "size": "function",
+   "cause": "drag-only minimum exemption also used by place",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "A minimum-size check can discard the exact landing of a snap it accepted unchanged",
+   "where": "packages/editing/src/actions/insert/shape.ts:47 (reachMinimum)",
+   "severity": "medium",
+   "scenario": "Draw from x=100.1 to a snap target at x=0.1 with a 20-unit minimum and a y span that also clears the minimum. The check recomputes the endpoint as start plus the difference, giving x approximately 0.09999999999999432 even though no extension was needed. SpanSnap requires exact coordinates to look up the landing, so a 3D host loses the target's exact position and casts onto the ground in its place.",
+   "fix": [
+    "packages/editing/src/actions/insert/shape.ts"
+   ],
+   "size": "function",
+   "cause": "reconstructing coordinates on axes that already met the minimum",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    22
+   ],
+   "sources": {
+    "codex": [
+     20,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "Repositioning drops a snapped endpoint's exact landing even when the carry does not move it",
+   "where": "packages/editing/src/actions/insert/frame.ts:89 (carryStart)",
+   "severity": "medium",
+   "scenario": "Snap a line's end to a connector port whose snap outcome includes landing metadata. Hold Space and release at the same world point with a modifier change, such as releasing Shift. The release samples a carry with zero displacement. The carry clears the end outcome in SpanSnap and the kept-reach path never replaces it. The line still ends on the port, but the insert dep loses the landing it needs to attach it.",
+   "size": "function",
+   "cause": "zero-distance carry clears endpoint snap state",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "A minimum size can move a polygon whose explicit radius already satisfies that minimum",
+   "where": "packages/editing/src/actions/insert/shape.ts:93 (insertShape)",
+   "severity": "low",
+   "scenario": "A corner-origin triangle binding supplies radius 30 with no explicit center. Drag from (0, 0) to (40, 10), with a turn of zero and a 20×20 minimum. The triangle at radius 30 already measures 45×about 52, but the minimum expands the drag box's height to about 27. The default center comes from that expanded box, so enabling a minimum the shape already meets moves the triangle.",
+   "size": "function",
+   "cause": "explicit radius and fallback drag box are both enlarged independently",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "A custom insert loses its style payload when any standard style option is set",
+   "where": "packages/editing/src/actions/insert/shape.ts:99 (insertShape)",
+   "severity": "low",
+   "scenario": "A custom kind passes a style object with its own fields to its insert dep, as supported by the unknown-kind parameter passthrough. Adding a top-level fill option causes insertShape to replace the entire style object with the extracted fill, and the custom dep no longer receives its fields. Both drag and click take this path.",
+   "size": "function",
+   "cause": "normalized style replaces passthrough style",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "Space carry can resize a shape whose end was held by a snap target",
+   "where": "packages/editing/src/actions/insert/frame.ts:37 (shapeEndpoints)",
+   "severity": "medium",
+   "scenario": "Bind an insert behavior that rounds the moving end to a 10-unit grid. Draw to an end that the snap dep holds at a guide at x=43. The behavior's answer is suppressed and the preview ends at x=43. Hold Space and move two units right with the start unsnapped. The carried proposal ends at x=45, but the carry marks it unheld and the same behavior can round it to x=50. The shape grows during a translation that should have preserved its width.",
+   "fix": [
+    "packages/editing/src/actions/insert/session.ts"
+   ],
+   "size": "design",
+   "cause": "carry records the snapped reach without its hold state",
+   "confidence": "sure",
+   "recurs": "D27",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "The quantized landing preview drops the factory's original pose offset",
+   "where": "packages/editing/src/actions/insert/lands.ts:36 (insertLanding)",
+   "severity": "medium",
+   "scenario": "Register a custom insert factory that returns a pose 20 units right of the drag box. If the unquantized node would start at x=33 and the stored quantizer moves it to x=30, the landing preview starts at x=10 because it applies the three-unit correction to the drag box's x=13. The landing preview should mark x=30, where the node will commit.",
+   "size": "function",
+   "cause": "quantization delta is applied to the drag extent instead of using the measured landing",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "An exception in a post-insert hook restores the retired selection after a successful insert",
+   "where": "packages/editing/src/actions/insert/commit.ts:55 (commitInsert)",
+   "severity": "medium",
+   "scenario": "Start with another mark selected and draw a text node. The default insert dep applies the insert and selection batch before running the text factory's inserted hook, which calls the textEdit dep. If a consumer's implementation throws opening the editor, the node and history entry already exist, but the insert treats the throw as an uncommitted draw, reselects the old mark and calls onSettled(false). Click placement has the same selection problem when a factory's inserted hook throws.",
+   "fix": [
+    "packages/editing/src/deps/insert.ts",
+    "packages/editing/src/actions/insert/placeAction.ts"
+   ],
+   "size": "design",
+   "cause": "post-commit hook exceptions share the insert failure path",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "A move exception during Space carry makes the next move apply the same translation twice",
+   "where": "packages/editing/src/actions/insert/action.ts:82 (step)",
+   "severity": "medium",
+   "scenario": "Draw from (10,10) to (60,40), hold Space and move to (90,70). A behavior throws in onMove after carryStart has advanced the site and start by (30,30). The dispatcher logs the exception and keeps the gesture. The next move to (100,80) carries (40,40) from the old frame's pointer, leaving the shape (30,30) ahead of the total pointer movement. Carry state and its pointer need to advance together.",
+   "fix": [
+    "packages/editing/src/actions/insert/frame.ts"
+   ],
+   "size": "function",
+   "cause": "carry mutates the session before the pointer update that a thrown move skips",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "Shift-wheel can change the committed extent after the last behavior frame",
+   "where": "packages/editing/src/actions/insert/action.ts:124 (onEnd)",
+   "severity": "medium",
+   "scenario": "A polygon insert behavior caches its latest proposed bounds in onMove to use when deciding whether to claim or veto the release. Stop the pointer, rotate the polygon with Shift-wheel, then release at the same coordinates with Shift still held. The overlay and normal commit use the new rotation, while the behavior's last proposed bounds are for the old rotation. A behavior enforcing a container boundary can approve a shape that now protrudes.",
+   "fix": [
+    "packages/editing/src/actions/insert/rotateAction.ts",
+    "packages/editing/src/actions/insert/live.ts"
+   ],
+   "size": "design",
+   "cause": "wheel updates overlay geometry without refreshing or invalidating the behavior frame",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
   }
  ],
  "lines": 1018,
@@ -948,15 +1939,31 @@
    "after": 9,
    "from": "e368628b3040756c18b348d5f430643e730b71cb",
    "to": "9b34eeb13511ec2f740279763d44ffc2f0fe4d58"
+  },
+  {
+   "id": "D16",
+   "run": null,
+   "verdict": "fixed",
+   "after": 15,
+   "from": "febf3febbdc1a26c2e747de854ab61e18483048a",
+   "to": "febf3febbdc1a26c2e747de854ab61e18483048a",
+   "changed": false
   }
  ],
- "reviewAt": "d2da1013ba35e9cc0b9a2776046df83616dc910f",
+ "reviewAt": "8c93c0f768d7f94b7d630983dcee50d233af3873",
  "fixMoves": [
   {
    "run": 632,
    "after": 10,
    "from": "9b34eeb13511ec2f740279763d44ffc2f0fe4d58",
    "to": "7679f7352df27d24c16415943ad347501e8825df",
+   "changed": true
+  },
+  {
+   "run": 1354,
+   "after": 15,
+   "from": "d2da1013ba35e9cc0b9a2776046df83616dc910f",
+   "to": "febf3febbdc1a26c2e747de854ab61e18483048a",
    "changed": true
   }
  ],
@@ -966,6 +1973,12 @@
    "from": "7679f7352df27d24c16415943ad347501e8825df",
    "to": "d2da1013ba35e9cc0b9a2776046df83616dc910f",
    "kept": 0.995
+  },
+  {
+   "after": 15,
+   "from": "febf3febbdc1a26c2e747de854ab61e18483048a",
+   "to": "8c93c0f768d7f94b7d630983dcee50d233af3873",
+   "kept": 0.977
   }
  ]
 }

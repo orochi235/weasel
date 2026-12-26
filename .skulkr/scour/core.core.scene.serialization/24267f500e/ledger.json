@@ -261,6 +261,18 @@
    "at": "2026-12-22T15:44:30.790Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
+  },
+  {
+   "n": 23,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/23-codex.md",
+   "costUsd": 0.676158,
+   "minutes": 3.1200166666666664,
+   "at": "2026-12-26T00:21:50.700Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
   }
  ],
  "defects": [
@@ -537,7 +549,9 @@
    "fix": [
     "packages/core/src/core/scene/sessionHost.ts",
     "packages/core/src/core/scene/kitOps.ts",
-    "packages/core/src/core/scene/scene.ts"
+    "packages/core/src/core/scene/scene.ts",
+    "packages/core/src/core/scene/sceneRecording.ts",
+    "packages/core/src/core/scene/notifier.ts"
    ],
    "size": "design",
    "cause": "settle check keyed on id, not node identity",
@@ -548,7 +562,8 @@
     15,
     16,
     17,
-    18
+    18,
+    23
    ],
    "sources": {
     "claude": [
@@ -558,7 +573,8 @@
      15,
      16,
      17,
-     18
+     18,
+     23
     ]
    }
   },
@@ -975,14 +991,16 @@
     19,
     20,
     21,
-    22
+    22,
+    23
    ],
    "sources": {
     "codex": [
      19,
      20,
      21,
-     22
+     22,
+     23
     ]
    }
   },
@@ -1136,6 +1154,161 @@
      21
     ]
    }
+  },
+  {
+   "id": "D36",
+   "claim": "Replaying an old sibling reorder can reparent a node",
+   "where": "packages/core/src/core/scene/staleReplay.ts:69 (misfit)",
+   "severity": "medium",
+   "scenario": "Reorder a child within group A, then use an untracked move to put it in group B. Undoing the reorder passes because A is still a valid parent. The handler detaches the child from B and attaches it to A, even though the recorded edit only changed sibling order. Undo should leave the untracked reparent intact.",
+   "fix": [
+    "packages/core/src/core/scene/kitOps.ts"
+   ],
+   "size": "function",
+   "cause": "replay treats a sibling reorder as a reparent after its parent changes",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Skipping a missing pose derivation while loading shifts an envelope's children",
+   "where": "packages/core/src/core/scene/serialization.ts:156 (specsFromSerialized)",
+   "severity": "high",
+   "scenario": "Save a version 3 group at authored x=100 with `dependsOn: 'children'` and a registered custom union-style `derivePose`. Its child at x=20 is saved at x=20 in the frame above the group. Load with the key absent and `unknownKeys: 'skip'`. The group now defines a frame, so the child draws at x=120 under a translation composition. The load should omit the missing function while preserving the child's placement.",
+   "fix": [
+    "packages/core/src/core/scene/worldSave.ts"
+   ],
+   "size": "design",
+   "cause": "dropping the key changes the meaning of stored child coordinates",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A child edit fails to mark derivations that read the child through its parent as affected",
+   "where": "packages/core/src/core/scene/sceneTouches.ts:173 (reached)",
+   "severity": "medium",
+   "scenario": "An edge depends on a fixed-size group G and attaches to the first child's pose via the documented `DerivedDep.children` lookup. Move that child with `setPose`. The journal names the child, but G has no `dependsOn: 'children'` and its child list did not change. The touched feed omits the edge, so an incremental index can leave it at its old bounds. The edge's container version can also stay unchanged.",
+   "fix": [
+    "packages/core/src/core/scene/childrenVersions.ts",
+    "packages/core/src/core/scene/nodeStore.ts"
+   ],
+   "size": "design",
+   "cause": "dependency propagation walks up only through child-derived containers",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A scroll composition method is called without its receiver, so an adapter method that uses `this` breaks",
+   "where": "packages/core/src/core/scene/scrollOffsets.ts:119 (scrolledFrames)",
+   "severity": "medium",
+   "scenario": "Implement the documented optional `PoseComposition.scroll` as a method that calls a helper on its composition instance to convert the offset. After a container scrolls, folding its child frame calls the method without the instance and throws when reading the helper. The documentation requires detached calls for compose and decompose, while the scroll method has no such restriction.",
+   "size": "function",
+   "cause": "the optional scroll method is extracted and called unbound",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Undoing a layer addition can remove a different layer that reused its ID",
+   "where": "packages/core/src/core/scene/staleReplay.ts:95 (misfit)",
+   "severity": "medium",
+   "scenario": "Add a user layer, then use untracked edits to remove it and create a differently named empty layer under the same ID. Undo the recorded addition. The replacement passes the user-layer and occupancy checks and is deleted. Undo should preserve the replacement layer and skip the stale addition's inverse.",
+   "fix": [
+    "packages/core/src/core/scene/opMemory.ts",
+    "packages/core/src/core/scene/layerOps.ts"
+   ],
+   "size": "design",
+   "cause": "layer replay identifies a layer solely by ID",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "An edit made by a document subscriber can record another session's selection",
+   "where": "packages/core/src/core/scene/sessionHost.ts:98 (actingAs)",
+   "severity": "medium",
+   "scenario": "Select A on the base scene and B in an editing session. Have a base-scene subscriber make a guarded, one-time edit to C through the base scene when the session commits a batch. The subscriber runs before the session wrapper restores the acting session, so its independent edit records B. Undo the subscriber's edit from the base scene and it restores B instead of A.",
+   "fix": [
+    "packages/core/src/core/scene/scene.ts",
+    "packages/core/src/core/scene/sceneRecording.ts",
+    "packages/core/src/core/scene/editingSession.ts"
+   ],
+   "size": "design",
+   "cause": "synchronous subscribers inherit the acting session of the edit they observe",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A parallax anchor the scene accepts can produce a snapshot that the shape check refuses to load",
+   "where": "packages/core/src/core/scene/snapshotShape.ts:82 (isXY)",
+   "severity": "medium",
+   "scenario": "Set a layer's parallax anchor to a browser `DOMPoint` picked from a transformed canvas. Its numeric x and y satisfy the anchor type and the camera reads them normally. The in-memory `toJSON()` snapshot retains the point instance through `detach`, but a direct `loadScene(scene.toJSON())` throws because the anchor is not plain. The declared coordinate fields should round-trip through the in-memory snapshot.",
+   "fix": [
+    "packages/core/src/core/scene/serialization.ts"
+   ],
+   "size": "function",
+   "cause": "the snapshot writer keeps structural point instances the validator rejects",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
   }
  ],
  "target": 1600,
@@ -1185,9 +1358,18 @@
    "from": "da58827dd9dd5f63113afcb7171eab42bd336488",
    "to": "da58827dd9dd5f63113afcb7171eab42bd336488",
    "changed": false
+  },
+  {
+   "id": "D29",
+   "run": null,
+   "verdict": "filed",
+   "after": 23,
+   "from": "83bd5d46953ae489b727ace9aea4310964fdd32e",
+   "to": "83bd5d46953ae489b727ace9aea4310964fdd32e",
+   "changed": false
   }
  ],
- "reviewAt": "b8144537a3a524127faba6dd6e5e9783319201a4",
+ "reviewAt": "83bd5d46953ae489b727ace9aea4310964fdd32e",
  "firstArea": "core.core.scene.part3_2",
  "fixMoves": [
   {
@@ -1195,6 +1377,13 @@
    "after": 18,
    "from": "da58827dd9dd5f63113afcb7171eab42bd336488",
    "to": "8bda861bb81092470f8e0535e12dac55dbeadc89",
+   "changed": true
+  },
+  {
+   "run": 952,
+   "after": 22,
+   "from": "b8144537a3a524127faba6dd6e5e9783319201a4",
+   "to": "023cfebf8fb6c8faeea246b246cd4e2dc0fe1fc1",
    "changed": true
   }
  ],
@@ -1205,6 +1394,12 @@
    "to": "b8144537a3a524127faba6dd6e5e9783319201a4",
    "kept": 0.934,
    "gained": 1
+  },
+  {
+   "after": 22,
+   "from": "023cfebf8fb6c8faeea246b246cd4e2dc0fe1fc1",
+   "to": "83bd5d46953ae489b727ace9aea4310964fdd32e",
+   "kept": 0.952
   }
  ]
 }

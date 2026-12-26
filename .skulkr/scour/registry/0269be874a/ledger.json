@@ -13,6 +13,8 @@
   "packages/registry/src/deepEqual.ts",
   "packages/registry/src/emitter.ts",
   "packages/registry/src/extensionChanges.ts",
+  "packages/registry/src/extensionEntries.ts",
+  "packages/registry/src/extensionLeans.ts",
   "packages/registry/src/extensionRegistry.ts",
   "packages/registry/src/finiteOr.ts",
   "packages/registry/src/freshId.ts",
@@ -37,7 +39,8 @@
   "packages/registry/src/valueStore.ts",
   "packages/registry/src/warnOnce.ts",
   "packages/registry/src/warnings.ts",
-  "packages/registry/src/xmlEscape.ts"
+  "packages/registry/src/xmlEscape.ts",
+  "packages/registry/src/xmlParseError.ts"
  ],
  "occasions": [
   {
@@ -237,6 +240,66 @@
    "at": "2026-12-23T04:10:45.388Z",
    "matcher": "claude-opus-5-6",
    "findings": 6
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.5122225,
+   "minutes": 3.7964333333333333,
+   "at": "2026-12-26T03:45:47.004Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.4858868,
+   "minutes": 3.4924166666666667,
+   "at": "2026-12-26T03:49:43.448Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.4366744,
+   "minutes": 2.8201333333333336,
+   "at": "2026-12-26T03:52:48.765Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.4715142,
+   "minutes": 3.1700500000000003,
+   "at": "2026-12-26T03:56:18.594Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 23,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/23-codex.md",
+   "costUsd": 0.46045710000000006,
+   "minutes": 3.2245333333333335,
+   "at": "2026-12-26T04:00:04.168Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -1732,11 +1795,13 @@
    "confidence": "sure",
    "firstOccasion": 18,
    "sightings": [
-    18
+    18,
+    21
    ],
    "sources": {
     "codex": [
-     18
+     18,
+     21
     ]
    }
   },
@@ -1756,6 +1821,427 @@
    "sources": {
     "codex": [
      18
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "A valid XHTML parsererror element inside imported SVG is reported as an XML parse failure",
+   "where": "packages/registry/src/xmlParseError.ts:9 (xmlParseError)",
+   "severity": "medium",
+   "scenario": "Import a well-formed SVG containing `<foreignObject><div xmlns=\"http://www.w3.org/1999/xhtml\"><parsererror>Example</parsererror></div></foreignObject>`. The XHTML namespace scan returns the document's own element and packages/svg/src/parse.ts treats it as a parse failure. The helper's public contract promises to distinguish document content from parser diagnostics.",
+   "size": "design",
+   "cause": "diagnosis by namespace and local name anywhere in the tree",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    21,
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     21,
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "A preset key can make a vocabulary sweep accept a silently dropped sample",
+   "where": "packages/registry/src/testing/sweepCoverage.ts:132 (sweepVocabulary)",
+   "severity": "low",
+   "scenario": "Use base { stroke: '#000' }, as the Mermaid coverage test does, and give the 'read' key stroke a red sample. A reader that renders black for '#000' and silently falls back to its default for red passes the probe. Red differs from the black baseline, but produces exactly the same output and warnings as leaving stroke unset. The probe for stroke should omit it from the baseline while keeping it available for probes of other keys.",
+   "size": "function",
+   "cause": "baseline retains the field or key under test",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "A takeover can move an id after the microtask without invalidating the entries snapshot",
+   "where": "packages/registry/src/extensionRegistry.ts:96 (createOwn.put)",
+   "severity": "medium",
+   "scenario": "In one turn, register x in the parent, release it, register y and then x in the child, and restore the parent's x. Release the child's x and register it again with the parent's value, creating a lean. Release the parent's x again. The takeover puts x in the child's store, whose reserved x place is after y, while the lean still reports the parent's older x place before y. When the promotion microtask drops the lean, x moves after y without a version bump. A retained entries() snapshot keeps x before y while a rebuild after any later write places x after y. Promoting the lean should preserve its place.",
+   "size": "function",
+   "cause": "takeover reuses a dormant local place instead of the live lean's place",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "CoverageByKind silently drops the fields of a variant with multiple kind literals",
+   "where": "packages/registry/src/coverage.ts:31 (CoverageByKind)",
+   "severity": "low",
+   "scenario": "For `CoverageByKind<{ kind: 'line' | 'curve'; points: number[] } | { kind: 'text'; text: string }>`, both line and curve accept empty rule tables. Neither singleton kind matches the grouped member in Extract, so neither table requires a points rule. A codec can add or drop points without a type error or a loss warning from its table. Require the points rule for both kinds or reject grouped discriminants in the type.",
+   "size": "design",
+   "cause": "singleton extraction excludes variants with union-valued discriminants",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "A disappearing warning can make an unwritten field pass a coverage sweep",
+   "where": "packages/registry/src/testing/sweepCoverage.ts:47 (probe)",
+   "severity": "medium",
+   "scenario": "A codec emits a default-color warning for an unset color, then silently drops an explicitly supplied color and returns the same output with no warnings. Declaring color 'warned' and testing an explicit color passes. The probe counts removal of the baseline warning as a warning for the sample. The 'read' branch also accepts this as evidence that a key was handled.",
+   "size": "function",
+   "cause": "any difference in warning arrays counts as a new warning",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    21
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "An unterminated CSS string keeps a trailing backslash that CSS discards",
+   "where": "packages/registry/src/cssString.ts:14 (cssUnescape)",
+   "severity": "low",
+   "scenario": "Give the SVG CSS tokenizer an EOF-terminated quoted value whose content is the letters foo followed by a single backslash. Its stringToken passes that content to cssUnescape, whose pattern requires a character after the backslash and preserves it. CSS string recovery at EOF discards the backslash, so the token's value should be foo. The escape reader needs string-context EOF handling, either through a mode or at its caller.",
+   "fix": [
+    "packages/svg/src/cssTokens.ts"
+   ],
+   "size": "function",
+   "cause": "string unescaping omits EOF recovery",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    21,
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     19,
+     21,
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "An asynchronous coverage sweep can abandon a rejected write",
+   "where": "packages/registry/src/testing/sweepCoverage.ts:111 (sweepCoverageAsync)",
+   "severity": "low",
+   "scenario": "A Promise-returning writer rejects on the baseline and throws synchronously when building the next trial's input. The first pass exits before Promise.all attaches handlers. The sweep rejects with the second error while the baseline rejection is left unhandled, which can fail the test runner independently. The writer type permits both failure modes.",
+   "size": "function",
+   "cause": "trial collection can throw before existing promises are observed",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19
+   ],
+   "sources": {
+    "codex": [
+     19
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "The writer coverage sweep accepts unwarned loss for individual samples",
+   "where": "packages/registry/src/testing/sweepCoverage.ts:56 (probe)",
+   "severity": "low",
+   "scenario": "Give a warned field two non-default samples. The writer silently approximates the first sample, changing the output and dropping information, and warns for the second. The sweep passes both because the first changed the output and the aggregate warning count is positive. The warned rule requires the codec to warn of each loss.",
+   "size": "design",
+   "cause": "a per-field warning count substitutes for a per-sample expectation",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "Vocabulary sweeps can skip the unknown-key test entirely",
+   "where": "packages/registry/src/testing/sweepCoverage.ts:148 (sweepVocabulary)",
+   "severity": "low",
+   "scenario": "A codec reserves an 'app:' prefix and uses skip: (key) => !key.startsWith('app:') to ignore other programs' metadata. A reader silently drops every undeclared 'app:' key. The sweep reports no fault because all its synthesized keys have other prefixes and are skipped. An undeclared 'app:' key should exercise the promised unknown-key check.",
+   "size": "design",
+   "cause": "a fixed probe namespace with no way to supply a reportable unknown key",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D79",
+   "claim": "The child own reflection changes answers midway through parent notification",
+   "where": "packages/registry/src/extensionRegistry.ts:242 (createExtensionRegistry)",
+   "severity": "medium",
+   "scenario": "Register x in a parent, subscribe to the parent, and then register the same x in its child. Release the parent's registration. The earlier parent listener sees child.get('x') still resolve but child.own.has('x') return false, even though only the child holds x now. A later parent listener sees child.own.has('x') return true. During same-tick handback the early listener can see the reverse discrepancy. The public own reflection should report the same ownership before and after the internal settlement.",
+   "fix": [
+    "packages/registry/src/extensionLeans.ts",
+    "packages/registry/src/extensionEntries.ts"
+   ],
+   "size": "design",
+   "cause": "the own reflection exposes the temporary backing copy before lean settlement",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "An own-key test can narrow a numeric miss to string",
+   "where": "packages/registry/src/getOwn.ts:21 (hasOwnKey)",
+   "severity": "low",
+   "scenario": "A table of display names contains { Infinity: 'Unlimited' }. In a function receiving string | number, the false branch of hasOwnKey(table, key) narrows key to string because NumericKey<'Infinity'> is number. A caller passing 42 reaches that branch, where a typechecked key.toUpperCase() throws. The false branch must still allow finite numbers.",
+   "size": "design",
+   "cause": "the predicate models a single nonfinite numeric spelling as the whole number type",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "A vocabulary can keep treating a changed loss rule as silent",
+   "where": "packages/registry/src/coverage.ts:121 (vocabulary)",
+   "severity": "low",
+   "scenario": "A configurable codec keeps its rules in a mutable Record<string, KeyRule>, initially sets color to 'read', and builds a vocabulary. After disabling color support, it sets color to { lost: 'Color was dropped.' }. readsKey now returns false and the returned vocabulary's rules expose the new loss rule, but bagOf still suppresses the warning because color is in its old silent set.",
+   "size": "design",
+   "cause": "mutable rules are shared while their silent keys are captured once",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    23
+   ],
+   "sources": {
+    "codex": [
+     20,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "Updating a writer loss table leaves later loss checks using the old rules",
+   "where": "packages/registry/src/coverage.ts:55 (lostRulesOf)",
+   "severity": "low",
+   "scenario": "A writer uses a mutable table with color initially 'kept', calls lossesOf, then sets color to { lost: 'Color was dropped.' } when the target format changes. A subsequent lossesOf call with a non-default color and a newly constructed lossReporter both miss the warning. A fresh table with the same rules reports it.",
+   "size": "design",
+   "cause": "the rule index is cached by object identity while mutable tables are accepted",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    23
+   ],
+   "sources": {
+    "codex": [
+     20,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "A reentrant parent update leaves a taken-over extension at the old identity",
+   "where": "packages/registry/src/extensionLeans.ts:92 (settleOne)",
+   "severity": "medium",
+   "scenario": "A parent and child use the comparator `(a, b) => a.version === b.version`. Both register the same object for an id, then the parent releases it and the child takes it over. In the same tick the parent registers a distinct object of the same version. A parent listener installed before the child's hold clears the parent when it sees that object. The write watch updates the lean to the new object, but settling the now absent parent skips the copy because the lean is already taken. The child's get returns the new object while entries returns the old one, and after the microtask get also reverts to the old object. The child should keep the last equivalent identity it inherited.",
+   "fix": [
+    "packages/registry/src/extensionRegistry.ts",
+    "packages/registry/src/extensionEntries.ts"
+   ],
+   "size": "function",
+   "cause": "takeover copy stays stale after a lean changes identity",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "Excused loss samples can change codec output without failing the sweep",
+   "where": "packages/registry/src/testing/sweepCoverage.ts:63 (probe)",
+   "severity": "low",
+   "scenario": "A table declares a field lost except where its value is the default. Run a sweep with that default and a nondefault in changes. A codec that serializes the default, and correctly drops and warns for the nondefault, passes. The excused branch checks warnings only and bypasses the output check for a field declared lost. The emitted default should be caught just as it would be under the same samples list.",
+   "size": "line",
+   "cause": "excused branch skips output validation",
+   "confidence": "sure",
+   "recurs": "D49",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D85",
+   "claim": "Looking up a foreign parent's replacement can leave a displaced extension alive",
+   "where": "packages/registry/src/extensionRegistry.ts:180 (createAnswers.get)",
+   "severity": "medium",
+   "scenario": "Use an ExtensionRegistry supplied by another module, as in the existing foreign-parent test wrapper. It holds x=old, and a child joins that value. A parent listener installed before the child joins sees x=new after a replacement, reads child.get('x') and gets new, then clears the parent. The child's lookup never passes the observed replacement to its lean, so the nested clear's settle sees only absence and takes old over. The child had already resolved new, which should have ended the hold of old.",
+   "fix": [
+    "packages/registry/src/extensionLeans.ts"
+   ],
+   "size": "function",
+   "cause": "value reads bypass lean displacement tracking",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "The coverage type accepts a table that omits one branch of a union",
+   "where": "packages/registry/src/coverage.ts:28 (Coverage)",
+   "severity": "low",
+   "scenario": "For `type Shape = { kind: 'dot'; radius: number } | { kind: 'line'; length: number }`, a `Coverage<Shape>` table containing just `kind` and `radius` typechecks. Passing it to `lossesOf<Shape>` on a line silently skips its length. The mapped type distributes over the union and accepts either table, despite the advertised exhaustive check. A table needs rules for all possible fields, or the API needs to require per-kind rules for this input.",
+   "size": "design",
+   "cause": "homomorphic mapped type distributes over the source union",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "A stray-key sweep can pass on a warning emitted before the key is added",
+   "where": "packages/registry/src/testing/sweepCoverage.ts:154 (sweepVocabulary)",
+   "severity": "low",
+   "scenario": "Sweep a reader whose baseline warnings already contain `sweep_stray_key`, for example in a warning quoting an input label. The first stray candidate is `sweep_stray_key`, so a reader that silently ignores it passes the substring check. The sweep should require a new warning naming the added key.",
+   "size": "function",
+   "cause": "unknown-key probe never compares baseline warnings",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D88",
+   "claim": "Long timers add a full remaining delay after a late wakeup",
+   "where": "packages/registry/src/after.ts:11 (after)",
+   "severity": "low",
+   "scenario": "Schedule the documented long-delay path for `LONGEST_TIMER_MS + 60_000`. If a laptop sleeps across the first timer's deadline and resumes after the full requested delay, the first callback subtracts exactly `LONGEST_TIMER_MS` and schedules another minute. The callback should be due on wakeup, since the entire requested wait has already elapsed.",
+   "size": "function",
+   "cause": "timer chunks subtract nominal delay instead of elapsed time",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D89",
+   "claim": "Releasing and reacquiring a hold through a parent can move its id in the same tick",
+   "where": "packages/registry/src/extensionRegistry.ts:232 (release handler)",
+   "severity": "medium",
+   "scenario": "Register child x, then parent y and parent x with the same value as child x. Release child x and register it again immediately, converting it to a hold through the parent that preserves its original place before y. After the original local place expires at the microtask checkpoint, release and re-register the hold synchronously. The child now lists y before x because dropping the lean discards its earlier place. The same-tick replacement should preserve x's place just as it does for a local registration.",
+   "size": "design",
+   "cause": "order reservations cover local registrations only",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
     ]
    }
   }
@@ -1806,9 +2292,18 @@
    "from": "192dacc0ee1b01e97bb4f9f14777e677d6337f63",
    "to": "192dacc0ee1b01e97bb4f9f14777e677d6337f63",
    "changed": false
+  },
+  {
+   "id": "D41",
+   "run": null,
+   "verdict": "fixed",
+   "after": 18,
+   "from": "903a24eefab3ff9ff4a508d5c0ced670ce3bf920",
+   "to": "60a4885563d16082486fcbd584c2dc3cdc25bccc",
+   "changed": true
   }
  ],
- "reviewAt": "903a24eefab3ff9ff4a508d5c0ced670ce3bf920",
+ "reviewAt": "c7d8f389e64f65b1925ab4cb12c1b5e3072b9dec",
  "fixMoves": [
   {
    "run": 380,
@@ -1845,6 +2340,20 @@
    "from": "192dacc0ee1b01e97bb4f9f14777e677d6337f63",
    "to": "903a24eefab3ff9ff4a508d5c0ced670ce3bf920",
    "kept": 1
+  },
+  {
+   "after": 18,
+   "from": "60a4885563d16082486fcbd584c2dc3cdc25bccc",
+   "to": "4d78a37263ca93f4c8bc85d6e3923eec207ce10f",
+   "kept": 1,
+   "gained": 2
+  },
+  {
+   "after": 18,
+   "from": "4d78a37263ca93f4c8bc85d6e3923eec207ce10f",
+   "to": "c7d8f389e64f65b1925ab4cb12c1b5e3072b9dec",
+   "kept": 0.966,
+   "gained": 1
   }
  ]
 }

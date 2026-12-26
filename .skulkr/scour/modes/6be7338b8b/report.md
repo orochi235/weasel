@@ -4,8 +4,8 @@ Repeated blind reviews of the area `modes` (19 files, 589 lines) at the frozen c
 `6be7338b8b`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
-Stopped: D36 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.24. `skulkr scour report modes` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.35, or 40 occasions have run.
+Stopped: D38 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.24. `skulkr scour report modes` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -46,7 +46,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         5 |       20 |       23.3 |    3.3 |    10.7% |       – |
 | all sources    | Chao2     |        23 |       47 |       23.0 |  172.0 |    78.5% |       – |
 | codex × claude | Chapman   |         – |       47 |      219.0 |  172.0 |        – |       0 |
 

@@ -577,7 +577,11 @@
     "packages/history/src/historyTypes.ts"
    ],
    "size": "design",
-   "confidence": "sure"
+   "confidence": "sure",
+   "movedTo": {
+    "area": "history_2",
+    "id": "D26"
+   }
   },
   {
    "id": "D12",
@@ -666,6 +670,10 @@
      15,
      17
     ]
+   },
+   "movedTo": {
+    "area": "history_2",
+    "id": "D27"
    }
   },
   {
@@ -728,6 +736,10 @@
      17,
      18
     ]
+   },
+   "movedTo": {
+    "area": "history_2",
+    "id": "D28"
    }
   },
   {
@@ -964,6 +976,10 @@
      17,
      18
     ]
+   },
+   "movedTo": {
+    "area": "history_2",
+    "id": "D29"
    }
   },
   {
@@ -1078,6 +1094,10 @@
     "codex": [
      18
     ]
+   },
+   "movedTo": {
+    "area": "history_2",
+    "id": "D30"
    }
   },
   {
@@ -1158,6 +1178,10 @@
      19,
      21
     ]
+   },
+   "movedTo": {
+    "area": "history_2",
+    "id": "D31"
    }
   },
   {
@@ -1185,6 +1209,10 @@
      20,
      22
     ]
+   },
+   "movedTo": {
+    "area": "history_2",
+    "id": "D32"
    }
   },
   {
@@ -1329,6 +1357,10 @@
      20,
      22
     ]
+   },
+   "movedTo": {
+    "area": "history_2",
+    "id": "D33"
    }
   },
   {
@@ -1416,6 +1448,10 @@
      20,
      22
     ]
+   },
+   "movedTo": {
+    "area": "history_2",
+    "id": "D34"
    }
   },
   {
@@ -1439,6 +1475,10 @@
     "codex": [
      21
     ]
+   },
+   "movedTo": {
+    "area": "history_2",
+    "id": "D35"
    }
   },
   {
@@ -1458,6 +1498,10 @@
     "codex": [
      21
     ]
+   },
+   "movedTo": {
+    "area": "history_2",
+    "id": "D36"
    }
   },
   {
@@ -1504,6 +1548,10 @@
     "codex": [
      22
     ]
+   },
+   "movedTo": {
+    "area": "history_2",
+    "id": "D37"
    }
   },
   {
@@ -1527,6 +1575,10 @@
     "codex": [
      23
     ]
+   },
+   "movedTo": {
+    "area": "history_2",
+    "id": "D38"
    }
   },
   {
@@ -1576,7 +1628,7 @@
   }
  ],
  "lines": 589,
- "reviewAt": "295ae737f94935d7bb8722f01646047c3f1ff37c",
+ "reviewAt": "90d733cff4c2bd14996ed8e3f675c79e495e46d8",
  "fixMoves": [
   {
    "run": 764,
@@ -1645,6 +1697,15 @@
    "from": "cce575ad2d7a5b2b1e5ff8a0609fcc6dd6a3b40f",
    "to": "cce575ad2d7a5b2b1e5ff8a0609fcc6dd6a3b40f",
    "changed": false
+  },
+  {
+   "id": "D36",
+   "run": null,
+   "verdict": "fixed",
+   "after": 23,
+   "from": "295ae737f94935d7bb8722f01646047c3f1ff37c",
+   "to": "90d733cff4c2bd14996ed8e3f675c79e495e46d8",
+   "changed": true
   }
  ]
 }
