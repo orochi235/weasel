@@ -22,6 +22,19 @@ export function takesBox(scene: PresetComponentProps['scene'], layer: string): b
   return !on?.locked && on?.visible !== false;
 }
 
+/** A new box's fill and stroke: the insert's style where it names one, `null` painting none, and the colors given
+ *  for what it leaves out. */
+export function boxPaint(
+  style: InsertStyle | undefined, colors: { fill: string; stroke: string },
+): Pick<BoxData, 'fill' | 'stroke'> {
+  const paint = (key: 'fill' | 'stroke') => {
+    const given = style?.[key];
+    if (given === null) return {};
+    return { paint: given ?? { color: colors[key] } };
+  };
+  return { fill: paint('fill'), stroke: { ...paint('stroke'), width: style?.strokeWidth ?? 2 } };
+}
+
 /** Stoat's `insert` dep, as a component of Stoat's preset: the canvas renders it with the scene it draws, after the
  *  kit's `insert` preset's component, so it covers that one's dep. An insert of the kind `box` makes a box and its
  *  label, in the entered group or on the page it was drawn on, as one undo entry; any other kind goes to the dep it
@@ -57,9 +70,7 @@ export function BoxInsert({ scene }: PresetComponentProps) {
       // Painted in the colors the insert carries, as a stencil's does, and otherwise in the preferences' colors, read
       // as the box is made.
       const box: BoxData = {
-        role: 'box',
-        fill: { paint: style?.fill ?? { color: prefs.get('newBox.fill') } },
-        stroke: { paint: style?.stroke ?? { color: prefs.get('newBox.stroke') }, width: style?.strokeWidth ?? 2 },
+        role: 'box', ...boxPaint(style, { fill: prefs.get('newBox.fill'), stroke: prefs.get('newBox.stroke') }),
       };
       const label = labelData(typeof text === 'string' ? text : 'Drawn');
       const applied = scene.applyBatch([
