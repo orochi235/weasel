@@ -1,5 +1,5 @@
 ---
-'@weasel-js/svg': minor
+'@weasel-js/svg': major
 ---
 
 A paint property animated on a group no longer reaches a child with a paint of its own: the child states its own value, as it does for the group's static paint.
