@@ -571,6 +571,74 @@ describe('createScheduler yielding from a flush', () => {
   });
 });
 
+/** Let the microtasks queued so far run, as the end of the task would. */
+const microtasks = async (): Promise<void> => {
+  for (let i = 0; i < 5; i++) await Promise.resolve();
+};
+
+describe('createScheduler flushing across a stop', () => {
+  it('drops the flush a stop left queued, so a start in the same task waits for its first pass', async () => {
+    const h = harness();
+    const fire = vi.fn();
+    h.scheduler.start();
+    h.scheduler.schedule(0, fire);
+    h.scheduler.stop();
+    h.scheduler.start();
+    await microtasks();
+    expect(fire).not.toHaveBeenCalled();
+    h.tick();
+    expect(fire).toHaveBeenCalledWith(0);
+  });
+
+  it('still flushes a booking made after the restart', async () => {
+    const h = harness();
+    const fire = vi.fn();
+    h.scheduler.start();
+    h.scheduler.schedule(0, vi.fn());
+    h.scheduler.stop();
+    h.scheduler.start();
+    h.scheduler.schedule(5, fire);
+    await microtasks();
+    expect(fire).toHaveBeenCalledWith(5);
+  });
+});
+
+describe('createScheduler bounding flushes by task', () => {
+  it('yields to a timer pass when an async callback keeps rebooking after an await', async () => {
+    const h = harness();
+    const fired: number[] = [];
+    h.scheduler.start();
+    const book = (when: number): void => {
+      h.scheduler.schedule(when, async (w) => {
+        fired.push(w);
+        await Promise.resolve();
+        if (fired.length < 50) book(w + 1);
+      });
+    };
+    book(10);
+    for (let i = 0; i < 40; i++) await Promise.resolve();
+    expect(fired).toEqual([10, 11]);
+    expect(h.armIntervals().at(-1)).toBe(0);
+    h.tick();
+    for (let i = 0; i < 40; i++) await Promise.resolve();
+    expect(fired).toEqual([10, 11, 12, 13, 14]);
+  });
+
+  it('makes a third separate booking inside one interval wait for the zero-delay pass', async () => {
+    const h = harness();
+    const fired: number[] = [];
+    h.scheduler.start();
+    for (const when of [1, 2, 3]) {
+      h.scheduler.schedule(when, (w) => fired.push(w));
+      await microtasks();
+    }
+    expect(fired).toEqual([1, 2]);
+    expect(h.armIntervals().at(-1)).toBe(0);
+    h.tick();
+    expect(fired).toEqual([1, 2, 3]);
+  });
+});
+
 describe('createScheduler timing', () => {
   it('refuses a lookahead or interval it could not run with', () => {
     const base = { now: () => 0, setTimer: () => 1, clearTimer: () => {} };

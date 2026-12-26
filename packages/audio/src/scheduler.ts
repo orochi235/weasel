@@ -44,9 +44,13 @@ export interface Scheduler {
    *  true time to `source.start()` rather than "now". It runs on the first
    *  pass whose lookahead window reaches it — or, when the window already
    *  covers it and the scheduler is running, at the end of the current task,
-   *  in time order with everything else then due; booked by a callback that
-   *  end-of-task firing runs, it fires in one more such round, and one booked
-   *  from that round waits for a pass in a new task. `reportLate: false` keeps
+   *  in time order with everything else then due. At most two such end-of-task
+   *  rounds run between passes of the timer, however their bookings were made
+   *  (by ordinary code, by a callback, or by a callback after an `await`); a
+   *  booking past those waits for a zero-delay pass in a new task, so callbacks
+   *  that keep booking inside the lookahead cannot hold the thread in microtasks.
+   *  So a third separate booking inside one interval waits for that pass rather
+   *  than the end of its own task. `reportLate: false` keeps
    *  it from `onLate`, for a callback whose work no longer depends on when it
    *  runs. Returns a cancel that drops this event alone until it fires. */
   schedule(when: number, fire: (when: number) => void, key?: string, opts?: { reportLate?: boolean }): () => void;
@@ -76,6 +80,8 @@ export function checkSchedulerTiming(opts: Pick<SchedulerOptions, 'lookahead' | 
 
 const LOOKAHEAD_MS = 100;
 const INTERVAL_MS = 25;
+/** End-of-task flushes allowed between two passes of the timer. */
+const FLUSH_ROUNDS = 2;
 
 /** Fire `due` in order, each past a callback that throws, taking each out just before it fires: `stop` puts what is
  *  left back in the queue and `clear` drops it, emptying `due` either way. An entry stays at the head of `due` while
@@ -138,10 +144,11 @@ export function createScheduler(opts: SchedulerOptions): Scheduler {
   let armedMs = 0;
 
   let flushQueued = false;
-  /** How deep the queued flush is: 1 when ordinary code or a pass queued it, 2 when a flush's callback did. */
-  let queuedDepth = 1;
-  /** The depth of the flush firing now, 0 when none is. A booking from a nested flush's callback waits for a new task. */
-  let flushing = 0;
+  /** Bumped by `stop`: a flush queued before it does nothing, even after a `start` in the same task. */
+  let flushRun = 0;
+  /** End-of-task flushes run since a pass last ran from its timer. Counted by task rather than by call stack, since a
+   *  callback that books after an `await` has left the flush's stack but not its run of microtasks. */
+  let rounds = 0;
   /** The unfired rest of the batch being fired, where `stop` and `clear` can reach it. */
   let batch: Entry[] = [];
 
@@ -178,6 +185,8 @@ export function createScheduler(opts: SchedulerOptions): Scheduler {
   };
 
   const pass = (): void => {
+    // Only a timer calls this: a task of its own has run, so the end-of-task rounds start over.
+    rounds = 0;
     fireDue();
     // A callback that stopped and started the scheduler, or booked from a flush, has armed the next pass already.
     if (running && !armed) arm(interval);
@@ -185,15 +194,12 @@ export function createScheduler(opts: SchedulerOptions): Scheduler {
 
   // A microtask rather than firing inside `schedule()`: everything booked in
   // one task is fired as one batch, sorted by time, exactly as a pass would.
-  const flush = (): void => {
+  const flush = (run: number): void => {
+    if (run !== flushRun) return;
     flushQueued = false;
     if (!running) return;
-    flushing = queuedDepth;
-    try {
-      fireDue();
-    } finally {
-      flushing = 0;
-    }
+    rounds += 1;
+    fireDue();
   };
 
   return {
@@ -206,6 +212,8 @@ export function createScheduler(opts: SchedulerOptions): Scheduler {
       if (!running) return;
       running = false;
       disarm();
+      flushRun += 1;
+      flushQueued = false;
       // The queue survives a stop, the unfired rest of a batch included. That rest was booked before anything its
       // callbacks added, so it goes first and the stable sort keeps booking order among ties; concatenated, not spread
       // into a call, which a batch of a few hundred thousand entries would overflow.
@@ -217,15 +225,14 @@ export function createScheduler(opts: SchedulerOptions): Scheduler {
       const entry: Entry = { when, fire, key, waited: waited && entryOpts?.reportLate !== false };
       queue.push(entry);
       if (running && !waited) {
-        // A callback a flush fires may book once more at the end of the task, so a pattern step started now sounds
-        // its events on time. Booked from that nested flush, a pass in a new task picks it up: callbacks that keep
-        // booking inside the lookahead cannot hold the thread in an endless run of microtasks.
-        if (flushing >= 2) {
+        // Two rounds, so a callback a flush fires may book once more at the end of the task and a pattern step started
+        // now sounds its events on time. Past them a pass in a new task picks it up.
+        if (rounds >= FLUSH_ROUNDS) {
           if (!(armed && armedMs === 0)) arm(0);
         } else if (!flushQueued) {
           flushQueued = true;
-          queuedDepth = flushing + 1;
-          queueMicrotask(flush);
+          const run = flushRun;
+          queueMicrotask(() => flush(run));
         }
       }
       return () => {
