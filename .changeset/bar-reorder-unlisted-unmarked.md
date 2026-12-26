@@ -2,6 +2,6 @@
 "@weasel-js/ui": patch
 ---
 
-A keyed child of a reorderable `Bar` that its container's `keysOf` leaves out is no longer offered as draggable or as a drop target, since it never moves.
+A `Bar` child its `keysOf` leaves out is no longer offered for a reorder.
 
 <!-- entry: fix -->
