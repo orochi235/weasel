@@ -134,4 +134,30 @@ describe('createTransformPreview', () => {
       expect(frames).toEqual([['a']]);
     });
   });
+
+  it('shows a frame a follower throws on with nothing following, not the last frame\'s answer, and throws once', () => {
+    let fail = false;
+    let calls = 0;
+    const follower: TransformFollower = {
+      preview: () => {
+        calls++;
+        if (fail) throw new Error('follower');
+        return [{ id: 'kid', pose: { x: 3 }, data: { shown: true } }];
+      },
+      finish: (ops) => [...ops],
+    };
+    let frame = new Map<NodeId, unknown>([['a' as NodeId, { x: 9 }]]);
+    const preview = createTransformPreview({ transformFollowers: [follower] } as never, scene({ a: { x: 0 }, kid: { x: 1 } }), () => frame);
+    expect(preview.previewData('kid')).toEqual({ shown: true });
+    fail = true;
+    frame = new Map<NodeId, unknown>([['a' as NodeId, { x: 10 }]]);
+    expect(() => preview.poses()).toThrow('follower');
+    expect([...preview.poses()]).toEqual([['a', { x: 10 }]]);
+    expect(preview.previewData('kid')).toBeNull();
+    expect([...preview.previewIds()]).toEqual(['a']);
+    expect(calls).toBe(2);
+    fail = false;
+    frame = new Map<NodeId, unknown>([['a' as NodeId, { x: 11 }]]);
+    expect(preview.previewData('kid')).toEqual({ shown: true });
+  });
 });

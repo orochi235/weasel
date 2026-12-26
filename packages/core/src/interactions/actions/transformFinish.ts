@@ -208,9 +208,17 @@ export function createTransformPreview(
     }
     if (now !== seen) {
       seen = now;
-      following = followers.length === 0
-        ? NOTHING_FOLLOWS
-        : previewFollowers(followers, now as ReadonlyMap<string, unknown>, (id) => scene.get(id as NodeId));
+      try {
+        following = followers.length === 0
+          ? NOTHING_FOLLOWS
+          : previewFollowers(followers, now as ReadonlyMap<string, unknown>, (id) => scene.get(id as NodeId));
+      } catch (error) {
+        // A follower that throws on this frame leaves it one nothing follows, not the last frame's answer, and throws
+        // once: the dispatcher logs it, and the paint's later reads of the frame do not run the follower again.
+        following = NOTHING_FOLLOWS;
+        posed = now;
+        throw error;
+      }
       let moved: Map<NodeId, unknown> | null = null;
       for (const [id, pose] of following.pins) {
         const nid = id as NodeId;
