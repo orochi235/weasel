@@ -9697,7 +9697,9 @@ Calls the lanes made without a ruling:
 
 - 2026-12-25 (the ruling's direction): Chapter 36's `box` insert keeps a `minSize` its extras carry as the box's
   `data.minSize`, as the kit's own kinds do, so a resize and the W/H fields hold to it. Narrowing the kind's declared
-  type to drop `minSize` was the alternative (apps.guide-stoat.src.steps.36-large D56).
+  type to drop `minSize` was the alternative (apps.guide-stoat.src.steps.36-large D56). Chapters 23, 25, and 26 do the
+  same since scour fix 1992, and paint a box in the colors an insert's style names, None painting nothing
+  (apps.guide-stoat.src.steps.26-text D35).
 - 2026-12-25 (the ruling's direction): a Stoat box drawn as a block below 12 device pixels (Chapters 36, 40, and 47)
   is a rect in its fill when the fill shows, outlined in its stroke too while that outline is at least one device pixel
   wide (2026-12-26, apps.guide-stoat.src.steps.47-diagram_2 D21), a rect outlined in its stroke when only the stroke

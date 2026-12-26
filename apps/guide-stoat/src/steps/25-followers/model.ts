@@ -1,4 +1,4 @@
-import type { Fill, Stroke } from '@weasel-js/core';
+import type { Fill, MinSize, Stroke } from '@weasel-js/core';
 
 /** The scene's layers, bottom first. */
 export type StoatLayer = 'backdrop' | 'boxes';
@@ -8,6 +8,8 @@ export interface BoxData {
   role: 'box';
   fill: Fill;
   stroke: Stroke;
+  /** The minimum size the box was drawn to, which a resize holds it to. */
+  minSize?: MinSize;
 }
 
 /** A box's label: a part of the box, drawn centered in the pose it is given. */
