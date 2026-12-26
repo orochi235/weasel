@@ -9,6 +9,13 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1959 (2026-12-26): CommandPalette and CycleButton
+
+- 2026-12-26 (the ruling's direction, scour fix 1959): `ActionItem.key` keeps its format, under which a plain action
+  registered as `align:left` and `align`'s variant `left` share a key, as 2026-11-29's call keeps for menu names. The
+  command palette stops using it as identity: its enabled and tag maps key by the entry object, and its rows and picked
+  row by `paletteRowKey`, which names a plain action apart from a variant (`ui.components.part2_2` D55).
+
 ## Audit scour fix 1904 (2026-12-25): forge's font globals and accessibility sweep
 
 - 2026-12-25 (the ruling's direction, scour fix 1904): forge's Font globals set the story scope's own font tokens and
