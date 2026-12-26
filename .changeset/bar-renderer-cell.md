@@ -1,5 +1,5 @@
 ---
-"@weasel-js/ui": patch
+"@weasel-js/ui": major
 ---
 
 A custom renderer's bar cell is laid out as a built-in field's is.

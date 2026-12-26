@@ -1,5 +1,5 @@
 ---
-"@weasel-js/ui": patch
+"@weasel-js/ui": major
 ---
 
 A curved `Bar`'s popover and menu buttons stand at the small height and font of the fields beside them, as on a straight bar.

@@ -1,5 +1,5 @@
 ---
-"@weasel-js/ui": patch
+"@weasel-js/ui": major
 ---
 
 A `defaultOpen` `BarMenu` on a folding `Bar` opens once.
