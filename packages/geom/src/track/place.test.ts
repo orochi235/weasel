@@ -27,6 +27,23 @@ describe('runPlaces', () => {
     expect(runPlaces([10], 0, 100, 'end', 0, 100 + 1e-12)[0]!.clipped).toBe('none');
   });
   test('no items is no places', () => expect(runPlaces([], 4, 100, 'center', 0)).toEqual([]));
+  test('offset lays a fitting sequence back too', () => {
+    expect(runPlaces([20], 0, 100, 'center', 10)).toEqual([{ center: 40, clipped: 'none' }]);
+    expect(runPlaces([20], 0, 100, 'start', 10)).toEqual([{ center: 0, clipped: 'part' }]);
+    const line = trackRun(lineShape(C, { x: 100, y: 0 }));
+    close(placeAlongRun(line, [20], { align: 'center', offset: 10 })[0]!.point, { x: 40, y: 0 });
+  });
+  test('a sequence that fits to within rounding is aligned, and moves no further for a nudge across the fit', () => {
+    // 0.1 + 0.2 is 0.30000000000000004: an exact fit, by the hair clipping uses.
+    const exact = runPlaces([0.1, 0.2], 0, 0.3, 'center', 0.05);
+    expect(exact.map((s) => s.clipped)).toEqual(['part', 'none']);
+    expect(exact[0]!.center).toBeCloseTo(0, 12);
+    const under = runPlaces([0.1, 0.2 - 1e-6], 0, 0.3, 'center', 0.05);
+    expect(under[0]!.center).toBeCloseTo(exact[0]!.center, 5);
+  });
+  test('an item a negative gap pushes past an end is clipped though the total fits', () => {
+    expect(runPlaces([10, 90], -50, 50, 'start', 0)).toEqual([{ center: 5, clipped: 'none' }, { center: 5, clipped: 'part' }]);
+  });
   test("'at' anchors the sequence whether or not it fits", () => {
     expect(runPlaces([40, 40], 0, 100, 'center', 0, 30)).toEqual([
       { center: 10, clipped: 'part' }, { center: 50, clipped: 'none' },
@@ -75,6 +92,20 @@ describe("placeAlongRun with past: 'follow'", () => {
     const turn = (90 + 0.25 * 90) * (Math.PI / 180);
     close(places[1]!.point, { x: 100 * Math.sin(turn), y: -100 * Math.cos(turn) });
     close(places[2]!.point, { x: 100, y: 0 });
+  });
+  test("a zero-width run holds its one station under 'follow' and 'hold', moved only by shift", () => {
+    const circle = arcShape({ center: C, radius: 100, start: 0, end: 0 });
+    const run = trackRun(circle, 0.25, 0.25, { side: 'path' });
+    const station = run.at(0);
+    close(station.point, { x: 100, y: 0 });
+    close(runPlaceAt(run, 20, 0, 'follow').point, station.point);
+    close(runPlaceAt(run, -20, 0, 'follow').point, station.point);
+    close(runPlaceAt(run, 20, 5, 'follow').point, { x: 105, y: 0 });
+    // 'extend' still carries on along the tangent.
+    close(runPlaceAt(run, 20, 0, 'extend').point, { x: 100, y: 20 });
+    for (const past of ['follow', 'hold'] as const) {
+      for (const place of placeAlongRun(run, [10, 10], { past, align: 'start' })) close(place.point, station.point);
+    }
   });
 });
 

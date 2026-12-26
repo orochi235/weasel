@@ -20,8 +20,8 @@ export interface PlaceLineAlongOptions {
 export interface LaidLine {
   run: TrackRun;
   places: RunPlace[];
-  /** False for an item on a closed shape a whole lap or more on from the first item's start, which would sit on
-   *  another; true for every item of an open shape, whose items past an end carry on straight beyond it. */
+  /** False for an item on a closed shape whose middle is a whole lap or more on from the first item's start, which
+   *  would sit on another; true for every item of an open shape, whose items past an end carry on straight beyond it. */
   drawn: boolean[];
 }
 
