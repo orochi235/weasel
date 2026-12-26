@@ -75,8 +75,8 @@ function queueOf(calls: readonly AnimationOp[]): AnimationOp[] {
 }
 
 describe('foldAnimationOp', () => {
-  it('folds a queue into one whose programs and cancel callbacks see what the queue as sent shows them', () => {
-    fc.assert(fc.property(fc.array(call, { maxLength: 24 }), (calls) => {
+  it('folds a queue into one whose programs and cancel callbacks see what the queue as sent shows them', async () => {
+    await fc.assert(fc.property(fc.array(call, { maxLength: 24 }), (calls) => {
       const queue = queueOf(calls);
       const folded: AnimationOp[] = [];
       for (const op of queue) foldAnimationOp(folded, op);
