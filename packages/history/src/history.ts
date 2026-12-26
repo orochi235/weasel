@@ -104,7 +104,11 @@ function retentionActions(
     branches: forks.branches,
     dropRedo() {
       if (redoStack.length === 0) return;
-      const dropped = hostDrop(() => forks.retireRedo(forks.forkPoint()));
+      const dropped = hostDrop(() => {
+        const retired = forks.retireRedo(forks.forkPoint());
+        forks.evictPast(Infinity);
+        return retired;
+      });
       clock.bump(stepOf('drop', dropped), false, forks.takeEvictions());
     },
     dropBranch(id) {
