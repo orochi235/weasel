@@ -6,7 +6,7 @@ import { WebGLDevice } from './webgl/WebGLDevice';
 import { WebGPUDevice } from './webgpu/WebGPUDevice';
 import type { GlTexture } from './webgl/glResources';
 import type { WgpuTexture } from './webgpu/wgpuResources';
-import type { GpuDevice, GpuRect } from './types';
+import type { GpuDevice } from './types';
 import { normalizeScissor } from './scissor';
 
 const VERT = '#version 300 es\nin vec2 a_position;\nvoid main() { gl_Position = vec4(a_position, 0.0, 1.0); }\n';

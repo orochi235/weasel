@@ -25,6 +25,17 @@ function horizontalLine(): PolygonPath {
   };
 }
 
+/** An open polyline whose silhouette has an interior, so the stencilling draw of it writes pixels: a straight
+ *  line's has none, and a draw of no indices is no draw at all. */
+function bentLine(): PolygonPath {
+  return {
+    kind: 'polygon',
+    commands: new Uint8Array([M, L, L]),
+    coords: new Float32Array([0, 0, 100, 100, 200, 0]),
+    fillRule: 'nonzero',
+  };
+}
+
 const STOPS = [{ offset: 0, color: '#ff0000' }, { offset: 1, color: '#0000ff' }];
 
 const GRADIENT: Paint = {
@@ -78,9 +89,9 @@ describe('renderer — non-solid stroke paint', () => {
     r = new WeaselRenderer({ gl: recorder.gl, width: 800, height: 600, dpr: 1 });
   });
 
-  const render = (stroke: Stroke): void => {
+  const render = (stroke: Stroke, path: PolygonPath = horizontalLine()): void => {
     recorder.reset();
-    r.render([{ kind: 'path', path: horizontalLine(), stroke } as DrawCommand]);
+    r.render([{ kind: 'path', path, stroke } as DrawCommand]);
   };
 
   it('paints a gradient stroke instead of throwing', () => {
@@ -96,7 +107,7 @@ describe('renderer — non-solid stroke paint', () => {
     // Off, an aligned stroke is cut on the CPU rather than stencilled.
     _setBatchCutsForTests(r, false);
     for (const [align, keepRef] of [['inner', 0x01], ['outer', 0x00]] as const) {
-      render({ width: 10, align, paint: GRADIENT });
+      render({ width: 10, align, paint: GRADIENT }, bentLine());
       const draws = statesAtDraws(recorder);
       // The silhouette into stencil bit 0, then the ribbon clipped against it.
       expect(draws).toHaveLength(2);
