@@ -73,7 +73,8 @@ it('records one Color entry for a committed drag', () => {
   const scene = sceneWith({ paint: { color: BOX_COLORS[0] } });
   const slider = mount(scene);
   slider.drag(0, 40);
-  slider.drag(0, 120);
+  // The thumb follows the preview, so the next press finds it at the second swatch.
+  slider.drag(40, 120);
   slider.release(120);
   expect(fillOf(scene)).toEqual({ color: BOX_COLORS[3] });
   expect(history(scene).undo).toEqual(['Color']);
