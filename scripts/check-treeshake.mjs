@@ -39,6 +39,8 @@ const PROBES = ['asNodeId', 'unionBounds', 'screenToWorld', 'VERSION'];
 // frame.
 const MESH_MODULE = /renderer\/(dist\/mesh\.|src\/meshPaint\/)|paint-kinds\/(src|dist)\/meshKind/;
 const MESH_REGISTRATION = /label:\s*(`Mesh`|"Mesh")/;
+// The kit's built-in node painters, by id: a reader of `defaultNodeShapes` alone must still list them.
+const BUILT_IN_PAINTERS = ['kit:derived', 'kit:path', 'kit:shape', 'kit:image', 'kit:path-pose', 'kit:rect-fallback'];
 
 // A canvas handed one preset object carries that preset's actions, the undo and redo every canvas has, and the
 // actions the built-in tools bind; no other preset's: not the named presets, and none of the heavy action families.
@@ -146,7 +148,7 @@ async function measureOrExplain(bundler, symbol, from) {
 
 const failures = [];
 const width = Math.max(...PROBES.map((p) => p.length), CANVAS_PROBE.length);
-const total = (PROBES.length + 3) * Object.keys(BUNDLERS).length;
+const total = (PROBES.length + 4) * Object.keys(BUNDLERS).length;
 let n = 0;
 const line = (bundler, symbol, bytes, verdict) => console.log(
   `[treeshake] ${String(++n).padStart(2)}/${total}  ${bundler.padEnd(8)}  ${symbol.padEnd(width)}  ${String(bytes).padStart(9)} B  ${verdict}`,
@@ -187,6 +189,18 @@ for (const bundler of Object.keys(BUNDLERS)) {
         `${bundler}: importing seedMeshPatch from @weasel-js/core/mesh no longer carries the\n` +
           'mesh kind\'s registration, so an app using mesh code would draw nothing for a mesh\n' +
           'fill until it loads.',
+      );
+    }
+  }
+
+  {
+    const { bytes, code } = await measureOrExplain(bundler, 'defaultNodeShapes', '@weasel-js/core');
+    const missing = BUILT_IN_PAINTERS.filter((id) => !code.includes(`"${id}"`) && !code.includes(`'${id}'`) && !code.includes(`\`${id}\``));
+    line(bundler, 'defaultNodeShapes', bytes, missing.length ? 'NO BUILT-INS' : 'ok, built-ins');
+    if (missing.length) {
+      failures.push(
+        `${bundler}: importing only defaultNodeShapes from @weasel-js/core drops the built-in\n` +
+          `painters (${missing.join(', ')}), so its entries() would list none of them.`,
       );
     }
   }

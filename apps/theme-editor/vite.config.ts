@@ -14,6 +14,7 @@ import { weaselIcons } from '../../packages/icons-plugin/src/index.ts';
 import ports from '../../scripts/dev-ports.json' with { type: 'json' };
 import { LAN_SERVER } from '../../scripts/vite-lan.ts';
 import { assertOwnInstall } from '../../scripts/lib/own-install.mjs';
+import { VITE_CACHE_ENV } from '../../scripts/lib/e2e-vite-cache.ts';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 assertOwnInstall(repoRoot);
@@ -24,7 +25,7 @@ export default defineConfig({
   // This app has no node_modules of its own, so Vite's default cacheDir would
   // resolve to the repo root's — the same one the kit dev server uses. Two
   // servers then clobber each other's optimized-dep metadata and every page 504s.
-  cacheDir: resolve(repoRoot, 'node_modules/.vite-theme-editor'),
+  cacheDir: process.env[VITE_CACHE_ENV] || resolve(repoRoot, 'node_modules/.vite-theme-editor'),
   resolve: {
     alias: weaselAliases(repoRoot),
   },

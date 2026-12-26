@@ -209,3 +209,7 @@ export type { DrawnParts, PartsNode } from 'core/scene/drawnParts';
 export { nodeGates, hiddenLayerIds, isNodeHidden, isNodeLocked, hidesSubtree, isPageStructure, withoutPageStructure, contentRoots } from 'core/scene/nodeGates';
 export type { NodeGates, GateSource, GatedNode, GatedLayer } from 'core/scene/nodeGates';
 export { keptWorldPoses } from '../core/scene/keptWorldPoses';
+
+// Types the signatures above name from sibling packages, so a consumer names them from core too.
+export type { OutputGrid } from '@weasel-js/geom';
+export type { HistorySession, SerializedRun } from '@weasel-js/history';

@@ -1,19 +1,13 @@
-import {
-  ellipsePath,
-  regularPolygonPath,
-  starPath,
-  transformPath,
-  type Path
-} from '@weasel-js/geom';
+import type { Path } from '@weasel-js/geom';
 import type { Stroke, Fill, Inherit } from '@weasel-js/paint';
 import type { NodeShapeEntry } from 'canvas/NodeShape';
 import { nodeMemo } from 'core/scene/nodeMemo';
 import type { RectPose } from 'core/scene/types';
 import { PAINT_SLOT } from './memo';
-import { SHAPE_DEFAULTS, shapeCountFor } from 'domains/paths/shapeGenerator';
+import { claimsShape, pathForShape, SHAPE_KINDS } from 'core/scene/builtInOutlines';
 import { inkReach, inkStroke, pathCommand, withAnimatedTrim, withAnimatedVertexColors } from './nodePaint';
 import { resolveFill, resolveStroke } from '@weasel-js/paint';
-import { paintsPose, poseBoxBounds } from './poseBox';
+import { poseBoxBounds } from './poseBox';
 import { poseOutlineDrawnBounds } from './strokedBounds';
 
 type ShapeData = {
@@ -31,11 +25,7 @@ type ShapeData = {
  *  registering a custom painter. */
 export const SHAPE_PAINTER: NodeShapeEntry<unknown, RectPose> = {
   id: 'kit:shape',
-  matches: (node) => {
-    if (!paintsPose(node.pose)) return false;
-    const s = (node.data as { shape?: string } | null)?.shape;
-    return s != null && SHAPE_KINDS.has(s);
-  },
+  matches: claimsShape,
   paint: paintShape,
   silhouette: (node, pose) => {
     const d = node.data as { shape: string; sides?: number; points?: number };
@@ -76,38 +66,11 @@ export function paintShape(
   }, ctx?.inherited), ctx), ctx);
 }
 
-export const SHAPE_KINDS = new Set(['rect', 'ellipse', 'polygon', 'star']);
+export { SHAPE_KINDS, pathForShape };
 
 /** The outline the built-in shape painter draws for `data` at `pose`, or `null` when `data.shape` names no kind it
  *  draws. */
 export function shapePathOf(data: unknown, pose: RectPose): Path | null {
   const d = data as { shape?: unknown; sides?: number; points?: number } | null;
   return typeof d?.shape === 'string' && SHAPE_KINDS.has(d.shape) ? pathForShape(d as { shape: string }, pose) : null;
-}
-
-export function pathForShape(
-  d: { shape: string; sides?: number; points?: number },
-  p: RectPose,
-): Path {
-  switch (d.shape) {
-    case 'ellipse':
-      return ellipsePath(p);
-    case 'polygon':
-      return inscribed(p, (c, r) => regularPolygonPath(c, r, shapeCountFor(d.sides, SHAPE_DEFAULTS.sides)));
-    case 'star':
-      return inscribed(p, (c, r) => starPath(c, r, shapeCountFor(d.points, SHAPE_DEFAULTS.points)));
-    case 'rect':
-    default:
-      return { kind: 'rect', x: p.x, y: p.y, width: p.width, height: p.height };
-  }
-}
-
-/** The shape `at` builds on the largest circle inside `p`, mirrored on each axis `p` is. */
-function inscribed(p: RectPose, at: (center: { x: number; y: number }, radius: number) => Path): Path {
-  const cx = p.x + p.width / 2;
-  const cy = p.y + p.height / 2;
-  const path = at({ x: cx, y: cy }, Math.min(Math.abs(p.width), Math.abs(p.height)) / 2);
-  const sx = Math.sign(p.width) || 1;
-  const sy = Math.sign(p.height) || 1;
-  return sx > 0 && sy > 0 ? path : transformPath(path, [sx, 0, 0, sy, cx - sx * cx, cy - sy * cy]);
 }

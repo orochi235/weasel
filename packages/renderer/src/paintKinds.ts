@@ -72,7 +72,9 @@ function releasePrograms(registration: Registrant<PaintDrawKind>): void {
  *  shader programs it declared. Re-registering an existing id is an
  *  override; disposing it uncovers whatever it displaced, programs included.
  *  `fallback` marks an engine default, which a later registration replaces
- *  without the development clash warning. */
+ *  without the development clash warning; one registered after an override
+ *  goes beneath it, and holds its programs only once disposing the override
+ *  uncovers it. */
 export function registerPaintDrawKind(entry: PaintDrawKind, options?: Pick<PushOptions, 'fallback'>): () => void {
   if ((entry.toLocalUnits === undefined) !== (entry.toBoundsUnits === undefined)) {
     const missing = entry.toLocalUnits === undefined ? 'toLocalUnits' : 'toBoundsUnits';
@@ -84,8 +86,11 @@ export function registerPaintDrawKind(entry: PaintDrawKind, options?: Pick<PushO
   }
   const id = entry.id;
   const registration = KINDS.batch(() => {
+    const before = new Set(KINDS.stack(id));
     const drop = KINDS.push(id, entry, options);
-    const record = KINDS.stack(id).at(-1)!;
+    // By identity: a fallback pushed under an override is not the live registrant.
+    const record = KINDS.stack(id).find((r) => !before.has(r))!;
+    if (KINDS.stack(id).at(-1) !== record) return record;
     try {
       holdPrograms(record);
     } catch (err) {

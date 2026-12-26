@@ -178,7 +178,9 @@ export const paintKindRegistry: Reflection<PaintKindEntry> = KINDS.reflection;
 /** Register a paint kind. Returns a disposer that removes it. Re-registering an
  *  existing id is an override; disposing it uncovers whatever it displaced.
  *  `fallback` marks an engine default, which a later registration replaces
- *  without the development clash warning. */
+ *  without the development clash warning, and which goes beneath an override
+ *  registered before it, so importing a module that registers a built-in late
+ *  leaves an app's override live. */
 export function registerPaintKind(entry: PaintKindEntry, options?: Pick<PushOptions, 'fallback'>): () => void {
   if ((entry.stopsOf === undefined) !== (entry.fromStops === undefined)) {
     const missing = entry.stopsOf === undefined ? 'stopsOf' : 'fromStops';

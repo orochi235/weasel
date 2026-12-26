@@ -10,8 +10,9 @@ import type { DerivedDep } from './nodeFnTypes';
 
 const RED = { paint: { kind: 'solid', color: '#ff0000' } } as const;
 
+/** An operand that derives `path`, which is what a dep's `path` holds; a node that derives none is read by its kind. */
 const depOf = (path: Path): DerivedDep<unknown> =>
-  ({ node: { kind: 'mark' }, pose: {}, path } as unknown as DerivedDep<unknown>);
+  ({ node: { kind: 'mark', dependsOn: ['src'], derivePath: 'kit:test' }, pose: {}, path } as unknown as DerivedDep<unknown>);
 
 describe('booleanOfChildren with one operand', () => {
   it('paints in the group’s colors, not the operand’s parts', () => {

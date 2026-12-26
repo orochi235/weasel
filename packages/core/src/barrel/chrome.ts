@@ -148,3 +148,11 @@ export type {
   SelectionHandleStyle,
   SelectionLayerCommon,
 } from '../canvas/selectionChrome';
+
+// Types the signatures above name from sibling packages, so a consumer names them from core too.
+export type { AllowedCapabilities, CapabilityTag, CapabilityVerb, NodeScope } from '@weasel-js/modes';
+export type {
+  Band, Display, FormatUnitOptions, InfinityText, Quantity, Tagged, Tone, Tones,
+} from '@weasel-js/quantity';
+export type { RuleOperators } from '@weasel-js/routing';
+export type { SelectIntent } from '@weasel-js/select';

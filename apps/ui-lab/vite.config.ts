@@ -11,6 +11,7 @@ import { weaselIcons } from '../../packages/icons-plugin/src/index.ts';
 import ports from '../../scripts/dev-ports.json' with { type: 'json' };
 import { LAN_SERVER } from '../../scripts/vite-lan.ts';
 import { assertOwnInstall } from '../../scripts/lib/own-install.mjs';
+import { VITE_CACHE_ENV } from '../../scripts/lib/e2e-vite-cache.ts';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 assertOwnInstall(repoRoot);
@@ -19,7 +20,7 @@ export default defineConfig({
   root: import.meta.dirname,
   base: '/weasel/ui-lab/',
   // A distinct cache: servers sharing node_modules/.vite clobber each other's optimized-dep metadata.
-  cacheDir: resolve(repoRoot, 'node_modules/.vite-ui-lab'),
+  cacheDir: process.env[VITE_CACHE_ENV] || resolve(repoRoot, 'node_modules/.vite-ui-lab'),
   resolve: {
     alias: weaselAliases(repoRoot),
   },

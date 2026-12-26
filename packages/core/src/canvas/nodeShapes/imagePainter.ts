@@ -9,7 +9,8 @@ import {
 } from '@weasel-js/renderer';
 import type { DrawCommand } from '@weasel-js/renderer';
 import { standInImageBitmap } from '@weasel-js/renderer/internal';
-import { paintsPose, poseBoxBounds } from './poseBox';
+import { poseBoxBounds } from './poseBox';
+import { boxPath, claimsImage } from 'core/scene/builtInOutlines';
 
 // ─── Built-in painters ─────────────────────────────────────────────────
 
@@ -52,11 +53,7 @@ function previousBitmap(image: ImageNodeData['image']): ImageBitmap | undefined 
 export const IMAGE_PAINTER: NodeShapeEntry<unknown, RectPose> = {
   id: 'kit:image',
   snapsToBox: true,
-  matches: (node) => {
-    if (!paintsPose(node.pose)) return false;
-    const src = (node.data as { image?: { src?: unknown } } | null)?.image?.src;
-    return typeof src === 'string' && src.length > 0;
-  },
+  matches: claimsImage,
   paint: (node, pose, ctx) => {
     const d = node.data as ImageNodeData;
     const p = pose;
@@ -94,10 +91,7 @@ export const IMAGE_PAINTER: NodeShapeEntry<unknown, RectPose> = {
     }
     return cmds;
   },
-  silhouette: (_node, pose) => {
-    const p = pose;
-    return { kind: 'rect', x: p.x, y: p.y, width: p.width, height: p.height };
-  },
+  silhouette: (_node, pose) => boxPath(pose),
   // The placeholder's 1-unit outline is the only thing that leaves the box.
   bounds: (_node, pose, ctx) => poseBoxBounds(pose, IMAGE_PLACEHOLDER_STROKE, ctx),
 };

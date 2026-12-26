@@ -9,11 +9,16 @@
  * - the entry (`import-shims/engine.ts`), value imports only: the actions and
  *   tools it adds may name a 2D type, but must not load 2D code. `import-shims/ops.ts`
  *   is walked the same way, since an engine host builds its ops from it.
+ *
+ * Both walks follow a `@weasel-js/*` import into that sibling's source, for the
+ * exact subpath imported, so a banned package reached through a sibling is
+ * reported with its chain rather than hidden behind the package boundary.
  */
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cli } from './lib/help.mjs';
+import { workspaceEntries } from './lib/packageEntries.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const SRC = join(ROOT, 'packages/core/src');
@@ -40,18 +45,32 @@ export const SEEDS = [
   // What an insert tool names its shapes by, which a tool in editing reads through the engine entry.
   'core/shapeKinds.ts',
 ];
+// Not 'polygon-clipping': a scene evaluates its boolean groups itself (`kit:booleanOfChildren` is in every
+// registry, and `pathFromParts` unions parts), so the polygon booleans are engine code by the correctness rule.
 export const TWO_D = ['@weasel-js/renderer', '@weasel-js/text', '@weasel-js/font', '@weasel-js/stroke',
-  '@weasel-js/text-dom', '@weasel-js/svg', 'earcut', 'polygon-clipping'];
+  '@weasel-js/text-dom', '@weasel-js/svg', 'earcut'];
 
 // `type` captured, so a value walk can skip type-only imports. An inline `import('x')` is a type position.
 const IMPORT = /(?:import|export)\s+(type\s+)?(?:[^'"]*?\sfrom\s+)?['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)/g;
 const isFile = (p) => existsSync(p) && statSync(p).isFile();
+/** `source` with its comments blanked, so an import a sibling's doc comment shows is not followed. A `//` after a
+ *  quote or a colon (a URL in a string) is left alone. */
+const withoutComments = (source) => source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
 const TOP_DIRS = new Set(readdirSync(SRC).filter((d) => statSync(join(SRC, d)).isDirectory()));
+
+/** Each workspace entry's specifier, `@weasel-js/geom/booleans`, to the source file it is built from. */
+let siblingSources;
+function siblingSource(spec) {
+  siblingSources ??= new Map(workspaceEntries(ROOT).flatMap(({ dir, entries }) =>
+    entries.filter((e) => e.source).map((e) => [e.specifier, join(dir, e.source)])));
+  return siblingSources.get(spec) ?? null;
+}
 
 function resolveLocal(from, spec) {
   let base;
   if (spec.startsWith('.')) base = resolve(dirname(from), spec);
-  else if (TOP_DIRS.has(spec.split('/')[0])) base = join(SRC, spec);
+  else if (from.startsWith(SRC) && TOP_DIRS.has(spec.split('/')[0])) base = join(SRC, spec);
+  else if (spec.startsWith('@weasel-js/')) return siblingSource(spec);
   else return null;
   for (const ext of ['', '.ts', '.tsx', '/index.ts', '/index.tsx']) if (isFile(base + ext)) return base + ext;
   return null;
@@ -59,36 +78,49 @@ function resolveLocal(from, spec) {
 
 const packageName = (spec) => (spec.startsWith('@') ? spec.split('/').slice(0, 2) : spec.split('/').slice(0, 1)).join('/');
 
-/** Walk from `starts`: the files reached, and each 2D package reached with the chain that reaches it first. */
-function walk(starts, { values }) {
-  const prev = new Map(starts.map((s) => [join(SRC, s), null]));
+/** A file as a chain names it: under core's source, the repository, or absolute outside both. */
+const shown = (file) => (file.startsWith(SRC) ? relative(SRC, file) : file.startsWith(ROOT) ? relative(ROOT, file) : file);
+
+/**
+ * Walk from `starts` (paths under core's source, or absolute): the files reached, and each package of `banned`
+ * reached with the chain that reaches it first.
+ */
+export function walk(starts, { values, banned = TWO_D }) {
+  const prev = new Map(starts.map((s) => [resolve(SRC, s), null]));
   const queue = [...prev.keys()];
   const found = new Map();
   const unresolved = [];
   while (queue.length) {
     const file = queue.shift();
-    for (const m of readFileSync(file, 'utf8').matchAll(IMPORT)) {
+    const sibling = !file.startsWith(SRC);
+    const text = readFileSync(file, 'utf8');
+    for (const m of (sibling ? withoutComments(text) : text).matchAll(IMPORT)) {
       if (values && (m[1] || m[3])) continue;
       const spec = m[2] ?? m[3];
-      const local = resolveLocal(file, spec);
+      // A sibling's own import of core is core's whole graph, which this check holds by its own walks.
+      if (sibling && packageName(spec) === '@weasel-js/core') continue;
+      const local = banned.includes(packageName(spec)) ? null : resolveLocal(file, spec);
       if (local) {
         if (!prev.has(local)) { prev.set(local, file); queue.push(local); }
         continue;
       }
       // An import the walk cannot follow would end it there, and hide whatever lies past it.
-      if (spec.startsWith('.')) { unresolved.push(`${relative(SRC, file)} imports ${spec}`); continue; }
       const pkg = packageName(spec);
-      if (!TWO_D.includes(pkg) || found.has(pkg)) continue;
+      if (spec.startsWith('.') || (spec.startsWith('@weasel-js/') && !banned.includes(pkg))) {
+        unresolved.push(`${shown(file)} imports ${spec}`);
+        continue;
+      }
+      if (!banned.includes(pkg) || found.has(pkg)) continue;
       const chain = [];
-      for (let f = file; f; f = prev.get(f)) chain.unshift(relative(SRC, f));
+      for (let f = file; f; f = prev.get(f)) chain.unshift(shown(f));
       found.set(pkg, chain);
     }
   }
   return { files: new Set(prev.keys()), found, unresolved };
 }
 
-/** The engine files: everything the seeds reach, type imports included. */
-export const engineFiles = () => walk(SEEDS, { values: false }).files;
+/** The engine files: everything in core the seeds reach, type imports included. */
+export const engineFiles = () => new Set([...walk(SEEDS, { values: false }).files].filter((f) => f.startsWith(SRC)));
 
 function main() {
   cli(import.meta.url, {

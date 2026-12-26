@@ -8,8 +8,10 @@ const H = (x0, x1, y) => `M${n(px(x0))} ${n(px(y))}H${n(px(x1))}`;
 const V = (x, y0, y1) => `M${n(px(x))} ${n(px(y0))}V${n(px(y1))}`;
 
 export const ACTIONS = {
-  // Two shapes of different heights, centered on the guide that runs through both. Its dashes are whole pixels at 1x.
-  snapShapes: box(1, 2, 6, 12) + box(9, 5, 14, 9)
+  // Two shapes of different heights, centered on the guide that runs through both. Its dashes are whole pixels at
+  // 1x, on the even pixels, so every box edge sits on an even pixel too: an edge on an odd one fills a gap and
+  // joins two dashes into a run where the other edges do not.
+  snapShapes: box(2, 2, 6, 12) + box(10, 5, 14, 9)
     + `<path d="M0 ${n(px(7))}H20" stroke-dasharray="1.25 1.25" stroke-linecap="butt"/>`,
   // Three shapes, their two gaps measured alike beneath them. The outer two sit a pixel in, so a 1.5 stroke on
   // their outer edges inks inside the viewBox rather than past it.

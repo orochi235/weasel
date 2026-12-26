@@ -141,7 +141,8 @@ function SceneScrollerDemoInner({ onRestart }: { onRestart: () => void }) {
   useEffect(() => () => player.dispose(), [player]);
 
   // The animator's loop stops while the page is hidden and tells its ticks nothing of it, so a loop on the same
-  // gate, never asked for a frame, hears the resume and keeps the time away out of the frame readout.
+  // gate, never asked for a frame, hears the resume and rebases the frame clock, so the time away neither steps
+  // the game nor reaches the frame readout.
   const timer = useRef<ReturnType<typeof createFrameTimer> | null>(null);
   useVisibleRaf(() => {}, { onResume: () => timer.current?.resumed() });
 
@@ -258,7 +259,7 @@ function SceneScrollerDemoInner({ onRestart }: { onRestart: () => void }) {
     return { sky, far: band('far', 0.2), mid: band('mid', 0.45), near: band('near', 0.7), debug, hud, callouts, ending };
   }, []);
 
-  /** Insert up to forty enemies mid-run (none over a pit) — the retained-tree counterpart to the load
+  /** Insert up to forty enemies mid-run (none over a pit or partly inside a wall) — the retained-tree counterpart to the load
    *  test's swarm, exercising node insertion rather than a longer array. */
   const swarm = () => {
     const g = game.current;
