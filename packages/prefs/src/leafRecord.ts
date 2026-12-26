@@ -1,3 +1,4 @@
+import { isPlainObject } from '@weasel-js/registry';
 import { isPrefScope, prefValueAbsent, repairPrefValue, type PrefLeaf, type PrefValidator } from '@weasel-js/prefs-schema';
 import { prefIsClearable, prefOverridesLookup, repairScope } from '@weasel-js/prefs-schema/internal';
 import { prefCanAuto } from './autoReset';
@@ -12,12 +13,24 @@ export type LeafRecord = { is: 'unset' | 'auto' | 'empty' } | { is: 'value'; val
 export const canPinEmpty = (leaf: PrefLeaf): boolean =>
   prefIsClearable(leaf) || (leaf as { default?: unknown }).default === undefined;
 
-/** Whether `member`, one option's value in a scope of the leaf's, holds the option empty. */
-export const isEmptyMember = (leaf: PrefLeaf, member: unknown): boolean => canPinEmpty(leaf) && prefValueAbsent(leaf, member);
+/** How an option held empty is stored where `null` is a value of the leaf's, as no paint is. */
+export interface EmptyMember {
+  $empty: true;
+}
 
-/** How an option held empty is stored: `null`, since JSON drops a member that is `undefined`. A leaf whose kind counts
- *  `null` as a value, a paint's, has no form for one. */
-export const emptyMemberOf = (leaf: PrefLeaf): null | undefined => (isEmptyMember(leaf, null) ? null : undefined);
+const EMPTY_MEMBER: EmptyMember = Object.freeze({ $empty: true });
+
+const isEmptyMark = (member: unknown): boolean =>
+  isPlainObject(member) && member.$empty === true && Object.keys(member).length === 1;
+
+/** Whether `member`, one option's value in a scope of the leaf's, holds the option empty. */
+export const isEmptyMember = (leaf: PrefLeaf, member: unknown): boolean =>
+  canPinEmpty(leaf) && (prefValueAbsent(leaf, member) || isEmptyMark(member));
+
+/** How an option held empty is stored, since JSON drops a member that is `undefined`: `null`, or a mark where that is a
+ *  value. `undefined` for a leaf that may not hold one. */
+export const emptyMemberOf = (leaf: PrefLeaf): null | EmptyMember | undefined =>
+  !canPinEmpty(leaf) ? undefined : prefValueAbsent(leaf, null) ? null : EMPTY_MEMBER;
 
 /** What one option's stored value reads as: {@link repairPrefValue}, or nothing for an option held empty. */
 export const repairMember = (leaf: PrefLeaf, member: unknown, validators?: Readonly<Record<string, PrefValidator>>): unknown =>

@@ -102,8 +102,8 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-26 (the ruling's direction, scour fix 1975): an option of a scoped pref that Auto, a default, or an empty pin
   held empty is stored as `null` once a write or a pin copies it into the record, so it stays empty after a reload
   (`prefs.store` D97, D103). Writing one option of a pref pinned empty now leaves its others empty, where they took the
-  default (the fixer's call). A kind that counts `null` as a value, a paint, has no stored form for an empty option, so
-  one its schema gives as `undefined` is still lost on reload. `null` in an option of an unclearable pref whose default
+  default (the fixer's call). A kind that counts `null` as a value, a paint, stores one as `{ $empty: true }` instead
+  (scour fix 2059, `prefs.store` D116). `null` in an option of an unclearable pref whose default
   is `undefined` now reads as empty, whatever its kind or `encoding`.
 - 2026-12-26 (the fixer's call, scour fix 1975): `PrefsStore.set` given a whole `PrefScope` split by a selector the schema
   does not have, or by one twice, warns and ignores the write. Storing it, as before, lost the value held for one that
