@@ -7,6 +7,7 @@ import { useFieldLocale } from '../../useFieldLocale';
 import { useCallback, useId, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useReorderDragList } from '../../useReorderDragList';
+import { rowElements } from '../../reorderRows';
 import type { HoldProps } from '../Disabled';
 import { useControlHold } from '../Disabled/controlHold';
 import { idTokenFor } from '../../idTokenFor';
@@ -231,10 +232,21 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
         ))}
       </table>
       {dragEnabled && drag.state.ghost && table && (
-        <DataGridGhost ghost={drag.state.ghost} from={table} rows={shownRows} columns={columns} />
+        <DataGridGhost
+          ghost={drag.state.ghost}
+          from={table}
+          rows={() => draggedRowsIn(table, shownRows, drag.state.ghost?.ids ?? [])}
+          layout={`${colCount}\n${columns.map((c) => c.id).join('\n')}`}
+        />
       )}
     </div>,
   ));
+}
+
+/** The live `<tr>`s of the rows `ids` names, in the order `shown` draws them. */
+function draggedRowsIn(table: HTMLTableElement, shown: readonly { id: string }[], ids: readonly string[]): HTMLTableRowElement[] {
+  const els = rowElements(table, ROW_ELEMENTS) as HTMLTableRowElement[];
+  return shown.flatMap((row, i) => (ids.includes(row.id) && els[i] ? [els[i]] : []));
 }
 
 /** The group holding the row `id`. */

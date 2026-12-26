@@ -21,7 +21,7 @@ function fromControl(e: MouseEvent | KeyboardEvent): boolean {
 }
 
 /** What `col` draws in `row`'s cell: its `render`, else the row's value as text. */
-export function cellOf<Row>(col: DataGridColumn<Row>, row: Row): ReactNode {
+function cellOf<Row>(col: DataGridColumn<Row>, row: Row): ReactNode {
   return col.render ? col.render(row) : String(valueOf(col)(row) ?? '');
 }
 

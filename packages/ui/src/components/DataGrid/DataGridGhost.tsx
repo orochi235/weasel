@@ -1,25 +1,33 @@
-import { useMemo } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { sameList, useLatest, watchResize } from '@weasel-js/react';
 import type { ReorderGhost } from '../../useReorderDragList';
 import { DragGhost } from '../DragGhost';
-import type { DataGridColumn } from './DataGrid';
-import { cellOf } from './DataGridRow';
+import { ghostCopy } from '../DragGhost/ghostCopy';
 import s from './DataGrid.module.css';
 
-interface DataGridGhostProps<Row> {
+interface DataGridGhostProps {
   ghost: ReorderGhost;
-  /** The grid's table, which the ghost's columns are measured against. */
+  /** The grid's table, whose header row the ghost's columns are measured against. */
   from: HTMLTableElement;
-  rows: readonly Row[];
-  columns: readonly DataGridColumn<Row>[];
+  /** The dragged rows' live `<tr>`s, in the order they are drawn. */
+  rows: () => readonly HTMLTableRowElement[];
+  /** Changes whenever the grid's columns do, which takes the copy again. */
+  layout: string;
 }
 
-/** The dragged rows drawn again under the pointer, their columns as wide as the grid's, leading columns left blank. */
-export function DataGridGhost<Row extends { id: string }>({ ghost, from, rows, columns }: DataGridGhostProps<Row>) {
-  const widths = useMemo(
-    () => Array.from(from.tHead?.rows[0]?.cells ?? [], (c) => c.offsetWidth),
-    [from],
-  );
-  const leading = Math.max(0, widths.length - columns.length);
+/**
+ * The dragged rows drawn again under the pointer: static copies of their live `<tr>`s, so a cell's component does not
+ * mount a second time, its columns as wide as the grid's header cells are now, its drag handle and disclosure cells
+ * left empty.
+ */
+export function DataGridGhost({ ghost, from, rows, layout }: DataGridGhostProps) {
+  const widths = useHeaderWidths(from, layout);
+  const body = useRef<HTMLTableSectionElement>(null);
+  const liveRows = useLatest(rows);
+  const dragged = ghost.ids.join('\n');
+  useLayoutEffect(() => {
+    body.current?.replaceChildren(...liveRows.current().map(ghostRow));
+  }, [liveRows, dragged, layout]);
   return (
     <DragGhost at={ghost} from={from}>
       <table className={`${s.table} ${s.ghostTable}`}>
@@ -27,19 +35,40 @@ export function DataGridGhost<Row extends { id: string }>({ ghost, from, rows, c
           {/* Each width is measured off the live grid, known only at runtime. */}
           {widths.map((w, i) => <col key={i} style={{ width: w }} />)}
         </colgroup>
-        <tbody>
-          {rows.filter((row) => ghost.ids.includes(row.id)).map((row) => (
-            <tr key={row.id}>
-              {Array.from({ length: leading }, (_, i) => <td key={i} />)}
-              {columns.map((col) => (
-                <td key={col.id} className={[col.className, col.numeric && s.numeric].filter(Boolean).join(' ') || undefined}>
-                  {cellOf(col, row)}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
+        <tbody ref={body} />
       </table>
     </DragGhost>
   );
+}
+
+/** The grid's own drag state comes off a copied row, and its handle and disclosure cells are emptied. */
+const DRAG_CLASSES = [s.dragging, s.dropBefore, s.dropAfter];
+const EMPTIED_CELLS = [s.handleCell, s.detailCell];
+
+function ghostRow(tr: HTMLTableRowElement): HTMLTableRowElement {
+  const copy = ghostCopy(tr);
+  copy.classList.remove(...DRAG_CLASSES.filter(Boolean));
+  for (const cell of copy.cells) {
+    if (EMPTIED_CELLS.some((c) => c && cell.classList.contains(c))) cell.replaceChildren();
+  }
+  return copy;
+}
+
+/** `table`'s header cells. */
+function headerCells(table: HTMLTableElement): HTMLTableCellElement[] {
+  return Array.from(table.tHead?.rows[0]?.cells ?? []);
+}
+
+/** The widths of `table`'s header cells, read again whenever one of them resizes or `layout` changes. */
+function useHeaderWidths(table: HTMLTableElement, layout: string): number[] {
+  const [widths, setWidths] = useState(() => headerCells(table).map((c) => c.offsetWidth));
+  useLayoutEffect(() => {
+    const read = () => setWidths((was) => {
+      const now = headerCells(table).map((c) => c.offsetWidth);
+      return sameList(was, now) ? was : now;
+    });
+    read();
+    return watchResize(headerCells(table), read, { box: 'border-box' });
+  }, [table, layout]);
+  return widths;
 }
