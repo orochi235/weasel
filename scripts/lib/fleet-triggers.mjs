@@ -27,7 +27,7 @@ export const LOADED = [
   'typedoc/{packageOptions,sourceLinks}.mjs',
   'apps/draw/vite-plugin-{callback-source,source-index,trait-schemas}.ts',
   'apps/draw/vite-plugin-{source-index,trait-schemas}/*.ts',
-  'apps/forge/viteShared.ts',
+  'apps/forge/{a11y.index,viteShared}.ts',
   'packages/forge/src/vite/{ast,autoTitle,bindings,componentGraph,componentOf,componentReach,foreignStories,forgeTest,indexFile,indexStory,moduleInfo,nativeExports,ownEntries,ownKeys,storyGlob,storybookShims,trace,watchRecovery,watchSettle,wrappers}.ts',
   'packages/icons-plugin/src/{annotate,bundlers,catalog,collect,dev,gens,index,literal,loaders,parse,rewrite,scope,tables,virtual,walk}.ts',
 ];

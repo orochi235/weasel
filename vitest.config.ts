@@ -9,6 +9,7 @@ import { weaselAliases } from './scripts/vite-aliases.ts';
 import { traitSchemasPlugin } from './apps/draw/vite-plugin-trait-schemas.ts';
 import { sourceIndexPlugin } from './apps/draw/vite-plugin-source-index.ts';
 import { frameConfig as forgeFrameConfig, stories as forgeStories } from './apps/forge/viteShared.ts';
+import { a11yIndex } from './apps/forge/a11y.index.ts';
 import { forgeTest } from './packages/forge/src/vite/forgeTest.ts';
 import { ownEntries as forgeOwnEntries } from './packages/forge/src/vite/ownEntries.ts';
 import { weaselDefines } from './scripts/vite-build-info.ts';
@@ -78,6 +79,7 @@ const PBT_SEED_SETUP = './scripts/vitest-pbt-seed.setup.ts';
 const PBT_EXCLUDED = process.env.WEASEL_PBT === '1' ? [] : ['**/*.pbt.test.{ts,tsx}'];
 
 const VITE_SERVER_TESTS = [
+  'apps/forge/a11y.index.vite.test.ts',
   'apps/forge/e2e.vite.test.ts',
   'packages/forge/src/csf/shims/alias.test.ts',
   'packages/forge/src/vite/capture/endpoint.test.ts',
@@ -298,7 +300,8 @@ export default defineConfig({
       // Tests that need a real browser — layout, real IndexedDB, CSS that jsdom
       // resolves none of. Headless Chromium, like forge-stories below.
       {
-        plugins: [keepErrorsHome(), ...withPrebundle.plugins],
+        // a11yIndex serves forge's accessibility sweep each story file's index entry, which the browser cannot work out.
+        plugins: [keepErrorsHome(), ...withPrebundle.plugins, a11yIndex()],
         ...(withPrebundle.cacheDir && { cacheDir: withPrebundle.cacheDir }),
         // A dependency met mid-run makes vite re-optimize and reload the page under the suites, and a
         // node's warm cache skips the scan that would have found it. `optimizeDeps.force` is not the

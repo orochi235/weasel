@@ -2,7 +2,8 @@ import '@weasel-js/forge/shell.css';
 import '@weasel-js/forge/frame.css';
 import { loadStories, runAxe, runStory } from '@weasel-js/forge/test';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { STORY_MODULES as modules, storyKey, titleOf } from './a11y.files';
+import index from 'virtual:forge-a11y-index';
+import { STORY_MODULES as modules, storyKey } from './a11y.files';
 import { excused, JUDGED, KNOWN, stale, type Unswept, UNSWEPT, unsweptProblem } from './a11y.known';
 import { type Browser, finishing, unringed } from './a11y.ring';
 import { shardOf } from './a11y.shards';
@@ -25,16 +26,20 @@ const FOCUS_RING = 'focus-ring';
 /** Waits out every finite animation in `host`, its own fade-in included: axe judges text by the opacity it has now. */
 const settled = (host: HTMLElement) => finishing(host.getAnimations({ subtree: true }));
 
+/** Loads a story file under the identity the workshop's index gives it (`a11y.index.ts`): its title, autoTitle's where
+ *  the meta names none, and its meta's `id`. */
 const loadFile = async (path: string) => {
+  const entry = index[storyKey(path)];
+  if (!entry) throw new Error(`${storyKey(path)}: the story index holds no story of this file`);
   const mod = (await modules[path]!()) as Record<string, unknown>;
-  const title = titleOf(mod, path);
-  return { mod, title, stories: loadStories(mod, title, setup.parameters) };
+  const { title, metaId } = entry;
+  return { mod, title, metaId, stories: loadStories(mod, title, setup.parameters, metaId) };
 };
 
 const checkUnswept = (path: string, entry: Unswept) => {
   it.each(entry.stories)(`%s still faults as UNSWEPT records: ${entry.why}`, async (name) => {
-    const { mod, title, stories } = await loadFile(path);
-    const render = () => runStory(mod, name, path, title, { setup, globals: { mode: 'light' } });
+    const { mod, title, metaId, stories } = await loadFile(path);
+    const render = () => runStory(mod, name, path, title, { setup, metaId, globals: { mode: 'light' } });
     expect(await unsweptProblem(entry, stories.find((s) => s.exportName === name), render)).toBeNull();
   }, 120_000);
 };
@@ -59,13 +64,14 @@ const judgeFile = async (path: string) => {
   let runs = 0;
 
   it.for(MODES)('passes axe in %s mode', { timeout: 120_000 }, async (mode, { skip }) => {
-    const { mod, title, stories } = await loadFile(path);
+    const { mod, title, metaId, stories } = await loadFile(path);
     const swept = stories.filter((s) => s.isolate === null && !unswept?.stories.includes(s.exportName));
     if (swept.length === 0) skip('no story of the file is swept');
     const found: string[] = [];
     for (const story of swept) {
       await runStory(mod, story.exportName, path, title, {
         setup,
+        metaId,
         globals: { mode },
         check: async (host) => {
           await settled(host);
