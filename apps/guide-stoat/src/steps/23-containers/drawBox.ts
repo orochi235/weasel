@@ -13,7 +13,7 @@ export const GROUP_FACTORIES: InsertNodeFactories = {
 };
 
 /** How far a box's corners round, in world units. */
-const CORNER = 10;
+export const CORNER = 10;
 /** The label's paint: a fill, as a node's would be. */
 const LABEL_PAINT = { fill: { paint: { color: '#1f2933' } } };
 

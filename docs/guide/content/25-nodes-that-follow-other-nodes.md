@@ -76,14 +76,16 @@ ink, so the link is still picked on its line alone. The stroke's `markerEnd: 'ar
 
 **A dependency's pose is in the deriving node's frame.** Work sits inside a group, and the link does not. The
 scene hands `linkPath` Work's pose rebased into the frame the link is stored in, turn included, so "Turn group"
-arrives as a `rotation` on that pose, and `edgeToward` turns its target back before it measures.
+arrives as a `rotation` on that pose, and Chapter 23's `edgeToward`, which `linkEnds` calls, turns its target back
+before it measures.
 
 **A link lives where its boxes are.** A node whose `dependsOn` names at least one id is a **follower**, and in a
 paged scene `followerHome(scene, { dependsOn })` answers where it belongs: the page every node it follows is on,
 or the page run when they are on two pages or one is on none. `scene.add` does not place a follower, so `addLink`
 passes that answer as `parent`. From then on the kit's edits keep it there: a drag that takes a box to another
 page moves the box's followers in the same undo entry, frontmost in their new parent. A link therefore cannot
-count on painting under the boxes, as Chapter 18's did from index 0, and its line runs between the boxes' edges.
+count on painting under the boxes, as Chapter 18's did from index 0, and its line runs between the boxes' edges, as
+Chapter 23's does.
 [Pages](reference/03-the-scene/10-pages.md#followers-and-the-pasteboard) has the follower rule.
 
 **Deleting an end deletes the link.** A removal takes every node that derives from what it removes, which is

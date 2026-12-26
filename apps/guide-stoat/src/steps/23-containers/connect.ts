@@ -4,6 +4,7 @@ import {
 } from '@weasel-js/core';
 import { boxCenters } from '../21-surfaces/centers';
 import { LINK_PAINTER } from './drawBox';
+import { linkEnds } from './outline';
 import type { StoatData } from './model';
 import { CONNECT_CURSOR, CONNECT_HANDLE, createConnectLayer, type ConnectScratch } from '../19-snapping/handle';
 
@@ -17,13 +18,18 @@ function centerOf(scene: LinkedScene, id: NodeId): At | null {
   return pose ? { x: pose.x + pose.width / 2, y: pose.y + pose.height / 2 } : null;
 }
 
-/** Adds a link from one center to the other as one undo entry. The centers are world points, and the link goes at the
- *  top of the tree, on no page, so its pose is in world coordinates. Index 0 puts it first there, under every page. */
-function addLink(scene: LinkedScene, from: NodeId, to: NodeId, a: At, b: At): void {
+/** Adds a link between two boxes as one undo entry, running between their outlines along the line between their
+ *  centers, since it paints above them. The boxes' poses are world poses, and the link goes at the top of the tree,
+ *  on no page, so its pose is in world coordinates too. Boxes that touch or overlap along that line leave nothing to
+ *  draw, so they get no link and no entry. */
+function addLink(scene: LinkedScene, from: NodeId, to: NodeId, a: RectPose, b: RectPose): void {
+  const ends = linkEnds(a, b);
+  if (!ends) return;
+  const [p, q] = ends;
   scene.batch('Connect', () => scene.add({
-    kind: 'mark', layer: 'boxes', index: 0,
-    pose: { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(b.x - a.x), height: Math.abs(b.y - a.y) },
-    data: { role: 'link', from, to, rising: (b.x - a.x) * (b.y - a.y) < 0 },
+    kind: 'mark', layer: 'boxes',
+    pose: { x: Math.min(p.x, q.x), y: Math.min(p.y, q.y), width: Math.abs(q.x - p.x), height: Math.abs(q.y - p.y) },
+    data: { role: 'link', from, to, rising: (q.x - p.x) * (q.y - p.y) < 0 },
   }));
 }
 
@@ -95,14 +101,14 @@ export const connectAction = defineAction({
           try {
             if (reason === 'cancel') return;
             follow(end);
-            const a = source();
-            if (!a) return;
+            if (!source()) return;
             // A guide can pull the end off the box under the pointer, which is still the one meant. A snap onto
             // another box's center links that box, as the line showed, and one onto the source links nothing. Under
             // Shift the pointer may be far from the line, so only the line's end counts.
             const hit = topBoxAt(at) ?? (snapMods(end).constrain ? null : topBoxAt(end.drag?.current ?? end.world));
-            const toCenter = hit && hit !== from ? centerOf(scene, hit) : null;
-            if (hit && toCenter) addLink(scene, from, hit, a, toCenter);
+            const fromPose = worldPoseOf(scene, from);
+            const toPose = hit && hit !== from ? worldPoseOf(scene, hit) : null;
+            if (hit && fromPose && toPose) addLink(scene, from, hit, fromPose, toPose);
           } finally {
             // Ending the session clears its marks from the readout.
             snap?.end();

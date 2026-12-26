@@ -6,6 +6,7 @@ import {
 import { boxCenters } from '../21-surfaces/centers';
 import { connectAction } from './connect';
 import { ID, STOAT_SCENE } from './document';
+import { addBox } from './edits';
 import type { StoatData, StoatLayer } from './model';
 
 const sceneOf = () => createScene<StoatData, StoatLayer, RectPose>(STOAT_SCENE);
@@ -16,8 +17,8 @@ type At = { x: number; y: number };
 const snapsTo = (to: At) => () => ({ at: () => ({ point: to, held: true, marks: [] }), end: () => {} }) as unknown as SnapSession;
 
 /** Starts a drag from Start's handle, with `under(p)` the nodes drawn at `p`, topmost first. */
-function press(scene: StoatScene, { under, snap = createBareSnapSession }: {
-  under: (at: At) => readonly NodeId[]; snap?: (req: SnapBegin) => SnapSession;
+function press(scene: StoatScene, { under, snap = createBareSnapSession, from = ID.start }: {
+  under: (at: At) => readonly NodeId[]; snap?: (req: SnapBegin) => SnapSession; from?: NodeId;
 }) {
   const deps = {
     scene,
@@ -26,7 +27,7 @@ function press(scene: StoatScene, { under, snap = createBareSnapSession }: {
   };
   const ctxAt = (p: At, shift = false) => ({
     deps, world: p, modifiers: { shift, alt: false, ctrl: false, meta: false },
-    drag: { start: { x: 180, y: 80 }, current: p, affordance: { payload: { from: ID.start } } },
+    drag: { start: { x: 180, y: 80 }, current: p, affordance: { payload: { from } } },
   }) as unknown as InvocationCtx;
   const { invoker } = connectAction;
   if (invoker?.timing !== 'ongoing') throw new Error('Connect is a drag');
@@ -112,13 +113,35 @@ it('links nothing once the source is replaced by a new box with its id, as an op
   expect(drag.release({ x: 260, y: 60 })).toEqual([]);
 });
 
-it("starts the link at the source's center where the source is at the drop", () => {
+it("runs the link between the boxes' outlines, from where the source is at the drop", () => {
   const scene = sceneOf();
   const drag = press(scene, { under: () => [ID.work] });
   const pose = scene.get(ID.start)!.pose;
-  scene.batch('Move', () => scene.setPose(ID.start, { ...pose, x: pose.x + 100 }));
+  scene.batch('Move', () => scene.setPose(ID.start, { ...pose, x: pose.x + 20 }));
   drag.release({ x: 280, y: 80 });
   const link = scene.renderOrderNodes().find((node) => node.data?.role === 'link')!;
-  // Start's center is now (200, 80) and Work's (280, 80).
-  expect(link.pose).toEqual({ x: 200, y: 80, width: 80, height: 0 });
+  // Start's right edge is now at x 180 and Work's left at 220, both on the line y = 80 between their centers.
+  expect(link.pose).toEqual({ x: 180, y: 80, width: 40, height: 0 });
+});
+
+it('links two boxes in the lane above the lane, where the line showed', () => {
+  const scene = sceneOf();
+  addBox(scene);
+  addBox(scene);
+  const [first, second] = scene.childrenOf(ID.lane).filter((id) => scene.get(id)?.data?.role === 'box');
+  expect(press(scene, { from: first, under: () => [second!, ID.lane] }).release({ x: 0, y: 0 })).toEqual([[first, second]]);
+  const order = scene.renderOrderNodes().map((node) => node.id);
+  const link = scene.renderOrderNodes().find((node) => node.data?.role === 'link')!.id;
+  expect(order.indexOf(link)).toBeGreaterThan(order.indexOf(ID.lane));
+});
+
+it('links nothing, and records nothing, between boxes that overlap', () => {
+  const scene = sceneOf();
+  const over = scene.add({
+    kind: 'mark', layer: 'boxes', parent: ID.page1, pose: { x: 100, y: 40, width: 120, height: 80 },
+    data: { role: 'box', fill: { paint: { color: '#000000' } }, stroke: { paint: { color: '#000000' }, width: 1 } },
+  });
+  const before = scene.historyEntries().length;
+  expect(press(scene, { under: () => [over] }).release({ x: 200, y: 80 })).toEqual([]);
+  expect(scene.historyEntries()).toHaveLength(before);
 });
