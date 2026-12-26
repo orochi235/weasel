@@ -18,6 +18,16 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   that first one unmounts. Another caller's options reach only its own follower (`pixelSize`, `frameBudgetMs`). Two
   drags at once on two canvases share the router's preview state (`apps.guide-stoat.src.steps.47-diagram_2` D23).
 
+## Audit scour fix 1977 (2026-12-26): Chapter 47's page commands and older files
+
+- 2026-12-26 (the ruling's direction, scour fix 1977): Chapter 47's Page as SVG, Page as PNG, Add chart, and Auto
+  layout act on the page in view (`pages.current`, then `pages.shown`) and refuse "No page is in view" while the canvas
+  shows only the pasteboard; Fit page still goes back to the last page seen from there. Pages as PDF and Fit page
+  refuse "The document has no pages" in a document with none (`apps.guide-stoat.src.steps.47-diagram_2` D14, D15, D16).
+- 2026-12-26 (the ruling's direction, scour fix 1977): opening a Chapter 46 file in Chapter 47 makes each box with no
+  diagram trait a participant (`diagram: {}`), except the large document's boxes, told apart by `isLargeBoxId`, which
+  keep none; each link becomes a connector with no ports named (`apps.guide-stoat.src.steps.47-diagram_2` D22, D24).
+
 ## Audit scour fix 1950 (2026-12-26): animator's end delivery
 
 - 2026-12-26 (the ruling's direction, scour fix 1950): a tween's, a spring's, a coast's or a handed-off run's `onDone`

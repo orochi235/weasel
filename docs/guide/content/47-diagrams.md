@@ -251,11 +251,16 @@ cannot hold. Stoat adds none: its Save writes the whole scene (Chapter 11).
 | `preset.ts`, `Stoat.tsx` | The diagram preset replaces the connect preset, and the main canvas routes connectors. |
 | `commands.ts`, `menus.ts` | Auto layout, under Arrange. |
 | `cursors.ts` | The link cursor now shows over a port. |
+| `file.ts`, `upgrade.ts`, `large.ts` | New: Open upgrades a Chapter 46 file's links and boxes; the large document's box ids get a helper. |
 | `theme.ts` | The token the old handle's edge was painted in is gone. |
 | `connect.ts`, `link.ts`, `handle.ts`, `centers.ts` | Deleted: the old connector, its handle, and the box centers its drag snapped to. |
 
-A file an earlier chapter's Stoat saved does not carry over: Open turns one holding a link away, since `stoat:link`,
-the key its functions were saved under, is no longer registered, and opens one without as boxes with no ports. Export (Chapter 40) draws a connector
+A file Chapter 46's Stoat saved opens here as this chapter's document. After the label upgrade from Chapter 26,
+`withDiagramParts` (`upgrade.ts`) turns each link, saved under `stoat:link`, which this registry does not hold, into a
+connector between the same boxes with no ports named, so each end takes the port facing the route, and gives each box
+with no trait an empty one, so it has the four ports. The large document's boxes are drawn with no trait on purpose,
+and `isLargeBoxId` in `large.ts` tells them apart by their ids. The history saved beside such a file then reports
+mismatched, as it does for an upgraded label. Export (Chapter 40) draws a connector
 with the kit's painter for derived paths and its label with the text painter `exporting.ts` already registers, so
 both reach an SVG and a PDF; the PDF draws the label's text as an image and reports its family, as it does a box's.
 
