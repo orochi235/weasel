@@ -158,4 +158,75 @@ describe('CheckboxGroup', () => {
     }
     expect(boxes()[0]).toHaveAccessibleName('A');
   });
+
+  describe('on a form reset', () => {
+    const reset = async (form: HTMLFormElement) => {
+      act(() => form.reset());
+      await act(() => new Promise((r) => setTimeout(r, 0)));
+      await act(() => new Promise((r) => setTimeout(r, 0)));
+    };
+
+    for (const control of ['checkbox', 'switch'] as const) {
+      it(`returns every changed ${control} to the value at mount, in one change`, async () => {
+        const seen: string[][] = [];
+        render(<form><Group initial={['a', 'b']} seen={seen} control={control} /></form>);
+        fireEvent.click(boxes(control)[0]!);
+        fireEvent.click(boxes(control)[1]!);
+        fireEvent.click(boxes(control)[3]!);
+        expect(checked(control)).toEqual([false, false, false, true]);
+        seen.length = 0;
+        const form = boxes(control)[0]!.form!;
+        let now: boolean[] = [];
+        act(() => {
+          form.reset();
+          now = checked(control);
+        });
+        expect(now).toEqual([true, true, false, false]);
+        await reset(form);
+        expect(seen).toEqual([['a', 'b']]);
+        expect(checked(control)).toEqual([true, true, false, false]);
+      });
+
+      it(`keeps the selection through a canceled reset (${control})`, async () => {
+        const seen: string[][] = [];
+        render(<form onReset={(e) => e.preventDefault()}><Group initial={['a']} seen={seen} control={control} /></form>);
+        fireEvent.click(boxes(control)[1]!);
+        seen.length = 0;
+        await reset(boxes(control)[0]!.form!);
+        expect(seen).toEqual([]);
+        expect(checked(control)).toEqual([true, true, false, false]);
+      });
+
+      it(`reports nothing while held, or when the selection is already the value at mount (${control})`, async () => {
+        const seen: string[][] = [];
+        const { rerender } = render(<form><Group initial={['a']} seen={seen} control={control} /></form>);
+        await reset(boxes(control)[0]!.form!);
+        expect(seen).toEqual([]);
+        fireEvent.click(boxes(control)[1]!);
+        seen.length = 0;
+        rerender(<form><Group initial={['a']} seen={seen} control={control} readOnly /></form>);
+        await reset(boxes(control)[0]!.form!);
+        expect(seen).toEqual([]);
+        expect(checked(control)).toEqual([true, true, false, false]);
+      });
+    }
+
+    it('leaves a disabled item as it is', async () => {
+      const seen: string[][] = [];
+      const Owner = () => {
+        const [value, setValue] = useState<string[]>(['a']);
+        return (
+          <form>
+            <button type="button" onClick={() => setValue(['c'])}>set</button>
+            <CheckboxGroup aria-label="Letters" items={ITEMS} value={value} onChange={(next) => { seen.push(next); setValue(next); }} />
+          </form>
+        );
+      };
+      render(<Owner />);
+      fireEvent.click(screen.getByRole('button', { name: 'set' }));
+      await reset(boxes()[0]!.form!);
+      expect(seen).toEqual([['a', 'c']]);
+      expect(checked()).toEqual([true, false, true, false]);
+    });
+  });
 });

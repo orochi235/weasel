@@ -9,6 +9,18 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1862 (2026-12-25): CheckboxGroup and Switch form resets
+
+- 2026-12-25 (the ruling's direction, scour fix 1862): a `CheckboxGroup` owns its form's reset rather than its boxes:
+  once a reset has gone ahead (no listener canceled it), it makes one `onChange` with every item free to change back
+  to its state in the group's `value` at mount, a disabled item keeping its own. It reports nothing when that is
+  already the selection, and refuses the reset while held. Its boxes, `Checkbox` or `Switch`, report none of their
+  own (ui.components.part1_2 D59).
+- 2026-12-25 (the fixer's call, scour fix 1862): `Switch` takes a form reset as `Checkbox` does, once the reset has
+  gone ahead and not before, in place of React Aria's, which reset it from inside the event, ahead of a React
+  `onReset` that could cancel it. Leaving the switch on React Aria's reset was the alternative (ui.components.part1_2
+  D54).
+
 ## Audit scour fix 1832 (2026-12-25): draw-style XML
 
 - 2026-12-25 (the ruling's direction, scour fix 1832): draw-style XML warns, once a document, that a header row's band
