@@ -52,7 +52,10 @@ export function solvePathConstraints(
 /**
  * `path` with its anchors and handles where `to` puts them, given `from`,
  * where they are now: a moved anchor takes exactly the handles its point in
- * `to` has, so one left out is removed. `path` itself when nothing moved.
+ * `to` has, so one left out is removed, except where the segment's other
+ * handle remains. A stored cubic always has two controls, so then the one
+ * left out is stored as a control on its anchor and reads back as a handle
+ * of no length. `path` itself when nothing moved.
  */
 export function withAnchorPoints(
   path: PolygonPath,

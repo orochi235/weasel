@@ -280,6 +280,16 @@ describe('withAnchorPoints', () => {
     expect(pathAnchorPoints(bent)).toEqual(pathAnchorPoints(curved));
   });
 
+  it('stores a handle left out beside a kept one as a control on its anchor, read back with no length', () => {
+    const curved = new PathBuilder().moveTo(0, 0).curveTo(20, -20, 80, 30, 100, 10).build() as PolygonPath;
+    const from = pathAnchorPoints(curved);
+    const out = pathAnchorPoints(withAnchorPoints(curved, from, [from[0], { x: 100, y: 10 }]));
+    expect(out).toEqual([
+      { x: 0, y: 0, outHandle: { x: 20, y: -20 } },
+      { x: 100, y: 10, inHandle: { x: 100, y: 10 } },
+    ]);
+  });
+
   it('keeps a closed subpath\'s last anchor its own when it is put on the first', () => {
     const path = pathFromD('M0 0 C0 10 10 10 10 0 Z M20 0 L30 0');
     const from = pathAnchorPoints(path);
