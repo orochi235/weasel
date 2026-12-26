@@ -20,15 +20,17 @@ const HOME: View = { x: 0, y: 0, scale: { x: 1, y: 1 } };
  * zoom controls drive it. The canvas keeps its view, so the camera reads it
  * live and says when it changes. `zoom` is the canvas's `viewport.zoom`: the
  * lab's zoom keeps to its range and its axis, as the canvas's own zoom does, and
- * with `false` only pans.
+ * with `false` only pans. `fixed` is a canvas whose view is controlled with nothing to hear a change, which ignores
+ * every write: the lab's zoom then holds the zoom it is at and moves nothing.
  */
 export function useSceneCamera(
   api: RefObject<SceneCanvasApi | null>,
   host: RefObject<HTMLElement | null>,
   zoom?: SceneCanvasViewport['zoom'],
+  fixed = false,
 ): void {
-  const options = useLatest(zoom);
-  // The lab's zoom reads along the axis the canvas zooms, so moving it moves the reading.
+  const options = useLatest({ zoom, fixed });
+  // The lab's zoom reads along the axis the canvas zooms, so moving it moves the reading; a fixed canvas zooms none.
   const rangeChanges = useRangeChanges(
     () => rangeNow(api, options),
     () => limitsOf(options.current).axis,
@@ -39,7 +41,9 @@ export function useSceneCamera(
     const zoomOf = (view: View): number => zoomAlong(view, limits());
     return {
       get,
-      set: (next) => api.current?.setView(zoomedTo(get(), next, limits())),
+      set: (next) => {
+        if (!options.current.fixed) api.current?.setView(zoomedTo(get(), next, limits()));
+      },
       hostSize: () => {
         const box = hostBox(host.current);
         return box ? { width: box.width, height: box.height } : null;
@@ -70,12 +74,18 @@ interface ZoomLimits {
   axis: 'both' | 'x' | 'y' | 'none';
 }
 
-function limitsOf(zoom: SceneCanvasViewport['zoom']): ZoomLimits {
+/** What the lab's zoom passes to a scene canvas. */
+interface CameraOptions {
+  zoom: SceneCanvasViewport['zoom'];
+  fixed: boolean;
+}
+
+function limitsOf({ zoom, fixed }: CameraOptions): ZoomLimits {
   const o = typeof zoom === 'object' ? zoom : {};
   return {
     min: o.min ?? DEFAULT_MIN_ZOOM,
     max: o.max ?? DEFAULT_MAX_ZOOM,
-    axis: zoom === false ? 'none' : (o.axis ?? 'both'),
+    axis: zoom === false || fixed ? 'none' : (o.axis ?? 'both'),
   };
 }
 
@@ -93,9 +103,9 @@ function rangeOf(view: View, limits: ZoomLimits): ZoomRange {
 /** The range as the canvas and its `zoom` stand now. */
 function rangeNow(
   api: RefObject<SceneCanvasApi | null>,
-  zoom: { readonly current: SceneCanvasViewport['zoom'] },
+  options: { readonly current: CameraOptions },
 ): ZoomRange {
-  return rangeOf(api.current?.getView() ?? HOME, limitsOf(zoom.current));
+  return rangeOf(api.current?.getView() ?? HOME, limitsOf(options.current));
 }
 
 /** The view a canvas on `prev` takes when the lab proposes `next`: an axis the canvas does not zoom stays as it was

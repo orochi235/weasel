@@ -27,6 +27,7 @@ it("reads the host's size in its own px when an ancestor draws it at twice its s
 function publishedWith(
   zoom: Parameters<typeof useSceneCamera>[2],
   start: View = { x: 0, y: 0, scale: { x: 1, y: 1 } },
+  fixed = false,
 ) {
   let view = start;
   const api = {
@@ -44,7 +45,7 @@ function publishedWith(
   const wrapper = ({ children }: { children: ReactNode }) => (
     <CameraPublishContext.Provider value={publish}>{children}</CameraPublishContext.Provider>
   );
-  renderHook(() => useSceneCamera({ current: api }, { current: null }, zoom), { wrapper });
+  renderHook(() => useSceneCamera({ current: api }, { current: null }, zoom, fixed), { wrapper });
   return { camera: published as unknown as CameraView, view: () => view };
 }
 
@@ -136,5 +137,14 @@ describe("the lab's zoom on a scene canvas", () => {
     expect(camera.zoomOf(null)).toBe(1);
     rerender({ axis: 'y' });
     expect(told).toBe(1);
+  });
+
+  it('holds the zoom a canvas with a fixed view is at, and moves nothing', () => {
+    const start: View = { x: 5, y: 7, scale: { x: 2, y: 2 } };
+    const { camera, view } = publishedWith({ min: 0.5, max: 8 }, start, true);
+    expect(camera.zoomRange()).toEqual({ min: 2, max: 2 });
+    camera.set(atScale(camera.get(), 4, AT));
+    camera.set({ ...start, x: 40 });
+    expect(view()).toBe(start);
   });
 });
