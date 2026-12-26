@@ -172,6 +172,9 @@ interface ValueOps<V, T> {
   step(value: T, v: V, to: boolean): T;
   /** `base` with each of `values` held as `from` holds it, the rest as `base` does. */
   rebase(base: T, from: T, values: ReadonlySet<V>): T;
+  /** What a value a step reached and the draft does not hold draws: `'off'` for a list, where a step set it off,
+   *  mixed or not; for one value, which a sweep only moves past, what it draws once the draft is the value. */
+  unheld(v: V): SelectState;
 }
 
 /**
@@ -247,7 +250,7 @@ function valueEdit<V, T>(
     drafted: (i) => {
       const v = values[i];
       if (spec.onInput || run.ended || v === undefined || !reached.has(v)) return undefined;
-      return ops.holds(run.working as T, v) ? 'on' : 'off';
+      return ops.holds(run.working as T, v) ? 'on' : ops.unheld(v);
     },
   }, run);
 }
@@ -274,6 +277,7 @@ export function createSelectionModel<V>(spec: SelectionSpec<V>, values: readonly
             ...base.filter((v) => !reached.has(v)),
             ...from.filter((v) => reached.has(v)),
           ],
+          unheld: () => 'off',
         },
       ),
     };
@@ -295,6 +299,7 @@ export function createSelectionModel<V>(spec: SelectionSpec<V>, values: readonly
         step: (value, v, to) => (to ? v : same(value, v) && spec.allowDeselect ? null : value),
         // One value: where a step reached any, the run's value stands.
         rebase: (base, from, reached) => (reached.size > 0 ? from : base),
+        unheld: (v) => (mixed.includes(v) ? 'mixed' : 'off'),
       },
     ),
   };

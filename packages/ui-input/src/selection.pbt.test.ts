@@ -169,7 +169,9 @@ class Sweep implements fc.Command<Model, Real> {
       sweep.reach(i);
       expect(r.inputs).toBe(m.inputs);
       expect(r.reports).toBe(m.reports);
-      if (!cfg.preview) for (const at of reached) expect(sweep.drafted(at)).toBe(stateOf(draft, cfg, at));
+      // A list draws what a step set off as off, mixed or not; one value draws an item it moved past as the draft does.
+      const drawn = (at: number): SelectState => (cfg.mode === 'single' ? stateOf(draft, cfg, at) : isOn(draft, cfg, at) ? 'on' : 'off');
+      if (!cfg.preview) for (const at of reached) expect(sweep.drafted(at)).toBe(drawn(at));
     }
     if (this.revert) {
       if (cfg.mode === 'each') for (const i of reached) step(i, start.each[i]!);
