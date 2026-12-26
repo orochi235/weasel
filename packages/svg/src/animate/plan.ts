@@ -4,6 +4,7 @@
  * caller's decoration.
  */
 import type { Clip, ClipKey, ClipSampledTrack, ClipTrack } from '@weasel-js/animator';
+import { pathFromD } from '@weasel-js/geom';
 import { serializeSvg } from '../serialize';
 import type { SerializeOptions } from '../serializeOptions';
 import { smilKind, STACKS } from '../smilValues';
@@ -264,7 +265,9 @@ const DASH_PROPS: ReadonlySet<string> = new Set(['stroke-dasharray', 'stroke-das
 const bareStroke = ({ trim: _trim, dash: _dash, dashOffset: _offset, ...rest }: SvgStroke): SvgStroke => rest;
 
 /** Why a trim on `id`, whose edges' tracks are `tracks`, cannot be drawn as a dash; null where it can. */
-function trimRefusal(id: string, node: SvgPathNode | undefined, kind: SvgNode['kind'], tracks: readonly ClipTrack[]): string | null {
+function trimRefusal(
+  id: string, node: SvgPathNode | undefined, kind: SvgNode['kind'], tracks: readonly ClipTrack[], d: readonly ClipKey[] | undefined,
+): string | null {
   if (tracks.some((t) => t.kind === 'sampled' && !holdsFractions(t.keys))) return `#${id}'s trim holds a value that is not a number; its trim tracks are skipped`;
   if (!node) return `#${id}'s trim is drawn as a dash along one <path>, but the node is ${ELEMENTS[kind]}; its trim tracks are skipped`;
   if (!node.stroke) return strokelessTrimWarning(`#${id}`);
@@ -273,7 +276,9 @@ function trimRefusal(id: string, node: SvgPathNode | undefined, kind: SvgNode['k
   }
   const { markerStart, markerMid, markerEnd } = node.stroke;
   if (markerStart ?? markerMid ?? markerEnd) return `#${id}'s trim is drawn as a dash, which SVG leaves the stroke's markers out of; its trim tracks are skipped`;
-  if (drawnSubpathsOf(node) > 1) return `#${id}'s trim is drawn as a dash along one <path>, which SVG starts again on each of its subpaths; its trim tracks are skipped`;
+  // A dash starts again on each subpath of the path as it is at every time, a morph's included.
+  const shapes = [node, ...(d ?? []).filter((k) => typeof k.value === 'string').map((k) => ({ ...node, path: pathFromD(k.value as string) }))];
+  if (shapes.some((shape) => drawnSubpathsOf(shape) > 1)) return `#${id}'s trim is drawn as a dash along one <path>, which SVG starts again on each of its subpaths; its trim tracks are skipped`;
   return null;
 }
 
@@ -303,11 +308,16 @@ function withTrimsAsDashes(
   const kinds = nodeKindsIn(nodes);
   const refused = new Set<string>();
   const kept = new Set<string>();
+  const dOf = (id: string): ClipKey[] | undefined => {
+    const track = clip.tracks.find((t) => t.kind === 'sampled' && t.target !== undefined && !TRIM_EDGE.test(t.target)
+      && targetOf(t.target)?.[0] === id && targetOf(t.target)?.[1] === 'd');
+    return (track as ClipSampledTrack | undefined)?.keys;
+  };
   for (const id of new Set(clip.tracks.map(trimmedIdOf))) {
     const kind = id === undefined ? undefined : kinds.get(id);
     if (id === undefined || kind === undefined) continue;
     const node = paths.get(id);
-    const refusal = trimRefusal(id, node, kind, clip.tracks.filter((t) => trimmedIdOf(t) === id));
+    const refusal = trimRefusal(id, node, kind, clip.tracks.filter((t) => trimmedIdOf(t) === id), dOf(id));
     if (refusal) {
       warn(refusal);
       refused.add(id);
@@ -328,7 +338,7 @@ function withTrimsAsDashes(
     const node = paths.get(id);
     return node && trimEdgesOf(node);
   };
-  const { clip: lowered, trimmed } = dashTracksOf(trimsByLength({ ...clip, tracks }, (id) => paths.get(id)), restOf);
+  const { clip: lowered, trimmed } = dashTracksOf(trimsByLength({ ...clip, tracks }, (id) => paths.get(id), dOf), restOf);
   return { nodes: withPathsEdited(nodes, kept, (n) => ({ ...n, stroke: bareStroke(n.stroke!) })), clip: lowered, trimmed };
 }
 

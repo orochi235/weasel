@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { resolveKeyEasing, sampleTrack, type Clip, type ClipKey, type ClipSampledTrack, type SampledTrack } from '@weasel-js/animator';
 import { pathFromD } from '@weasel-js/core';
+import { pathLengthTable } from '@weasel-js/geom';
+import { resolveTrim } from '@weasel-js/stroke';
 import type { SvgPathNode, SvgStroke } from '../types';
 import { dashTracksOf, trimEdgesOf, trimsByLength } from './trim';
 
@@ -185,6 +187,28 @@ describe('trimsByLength', () => {
     const keys = [{ t: 0, value: 0 }, { t: 1000, value: 0.25, easing: { linear: [0, [4, 0.01], [0, 0.02], 1] } }] as ClipKey[];
     expect(endAt(keys, 10)).toBeCloseTo(1, 6);
     expect(endAt(keys, 5)).toBeCloseTo((resolveKeyEasing(keys[1].easing)(0.005) * 0.25 - 0.5) * 1.8 + 0.1, 6);
+  });
+
+  it('goes by length within a curved segment, as the anchor pace does', () => {
+    const curve = { ...node, path: pathFromD('M0 0 C1 0 2 0 100 0') } as SvgPathNode;
+    const table = pathLengthTable(curve.path);
+    const keys = [{ t: 0, value: 0 }, { t: 1000, value: 1 }];
+    for (const t of [250, 470, 500, 800]) {
+      const right = resolveTrim(table, { end: t / 1000, pace: 'anchor' })!.to / table.total;
+      expect(endAt(keys, t, curve), String(t)).toBeCloseTo(right, 6);
+    }
+  });
+
+  it('follows the length of the path at each time while its d morphs', () => {
+    const d: ClipKey[] = [{ t: 0, value: 'M0 0L10 0L100 0' }, { t: 1000, value: 'M0 0L90 0L100 0' }];
+    const morphing = trimsByLength(clipOf({ 'a.trim.end': [{ t: 0, value: 0.5 }, { t: 1000, value: 0.5 }] }), () => node, () => d);
+    const end = keysOf(morphing, 'a.trim.end')!;
+    const at = (t: number) => sampleTrack({ kind: 'sampled', keys: end } as SampledTrack<number>, t) as number;
+    expect([0, 500, 1000].map((t) => Number(at(t).toFixed(6)))).toEqual([0.1, 0.5, 0.9]);
+    // An edge resting at an anchor moves with it too, as a track of its own.
+    const resting = { ...node, stroke: { ...node.stroke!, trim: { pace: 'anchor', start: 0.5 } } } as SvgPathNode;
+    const start = keysOf(trimsByLength(clipOf({ 'a.trim.end': [{ t: 0, value: 1 }] }), () => resting, () => d), 'a.trim.start')!;
+    expect(Number((sampleTrack({ kind: 'sampled', keys: start } as SampledTrack<number>, 1000) as number).toFixed(6))).toBe(0.9);
   });
 
   it('keeps a jump, stepped or held, a jump', () => {

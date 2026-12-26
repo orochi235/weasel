@@ -260,6 +260,15 @@ describe('serializeCssAnimatedSvg', () => {
     expect(out).toContain('@media (prefers-reduced-motion: reduce) { #a { animation-delay: -1000ms; animation-iteration-count: 1 } }');
   });
 
+  it('skips with a warning a trim on a path a d track gives several subpaths', () => {
+    const warnings: string[] = [];
+    const out = serializeCssAnimatedSvg([path('a')], clipOf({
+      'a.trim.end': [{ t: 0, value: 0 }, { t: 1000, value: 0.5 }], 'a.d': [{ t: 0, value: 'M0 0L50 0' }, { t: 1000, value: 'M0 0L20 0M30 0L50 0' }],
+    }), { onWarn: (m) => warnings.push(m) });
+    expect(warnings).toEqual(["#a's trim is drawn as a dash along one <path>, which SVG starts again on each of its subpaths; its trim tracks are skipped"]);
+    expect(out).not.toContain('pathLength');
+  });
+
   it('skips with a warning a trim on a node not written as one path', () => {
     const warnings: string[] = [];
     const group = { kind: 'group', id: 'g', children: [path('a')] } as SvgNode;
