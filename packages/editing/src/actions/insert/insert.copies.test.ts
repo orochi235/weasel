@@ -53,4 +53,25 @@ describe('insertAction preview under a container that draws copies', () => {
     expect(preview()?.copies).toEqual([translate(100, 0), translate(0, 30), translate(100, 30)]);
     hold.drop();
   });
+
+  it("carries a copy made in an ancestor's own plane into the insert's", () => {
+    const scene = createScene<unknown, 'far' | 'main', RectPose>({ systemLayers: [{ id: 'far' }, { id: 'main' }] });
+    const outer = scene.add({
+      kind: 'group', layer: 'far', pose: { x: 0, y: 30, width: 0, height: 0 }, data: {},
+      copiesFromPose: (pose) => [translate(0, pose.y)],
+    });
+    const group = scene.add({ kind: 'group', layer: 'main', parent: outer, pose: { x: 0, y: 0, width: 0, height: 0 }, data: {} });
+    // The far plane's world is the insert's scaled by 2, so its 30-unit copy moves the insert's world by 15.
+    const view = { get: () => ({ x: 0, y: 0, scale: { x: 1, y: 1 } }), planeOf: (layer: string) => (layer === 'far' ? { scale: { x: 2, y: 2 }, offset: { x: 0, y: 0 } } : null) };
+    const ctx: InvocationCtx = {
+      world: { x: 5, y: 10 }, screen: { x: 5, y: 10 }, modifiers: { alt: false, ctrl: false, meta: false, shift: false },
+      deps: { insert: { commit: () => 'n' as NodeId }, scene, view, insertInto: { get: () => group } } as never,
+      drag: { start: { x: 5, y: 10 }, current: { x: 5, y: 10 }, delta: { x: 0, y: 0 } },
+    };
+    const invoker = insertAction.invoker;
+    if (invoker?.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
+    const handle = invoker.start(ctx, { params: { kind: 'rect' } });
+    handle.onMove!({ ...ctx, world: { x: 40, y: 30 } });
+    expect((handle.overlay!() as { copies?: unknown[] }).copies).toEqual([translate(0, 15)]);
+  });
 });

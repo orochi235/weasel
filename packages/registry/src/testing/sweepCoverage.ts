@@ -33,6 +33,17 @@ export const membersOf = <U extends string>(members: Readonly<Record<U, true>>):
 
 const show = (value: unknown): string => JSON.stringify(value) ?? String(value);
 
+/** The warnings of `now` that `before` did not give, as many times over as `now` gives each more often. */
+function added(now: readonly string[], before: readonly string[]): string[] {
+  const left = new Map<string, number>();
+  for (const w of before) left.set(w, (left.get(w) ?? 0) + 1);
+  return now.filter((w) => {
+    const n = left.get(w) ?? 0;
+    if (n > 0) left.set(w, n - 1);
+    return n === 0;
+  });
+}
+
 interface Probe {
   name: string;
   rule: { lost?: (value: unknown) => string | undefined } | 'kept' | 'warned' | 'read' | 'inert';
@@ -107,7 +118,13 @@ export async function sweepCoverageAsync<T extends object>(o: {
   base: T; table: Coverage<T>; samples: Samples<T>; write(item: T): Promise<Swept>;
 }): Promise<readonly string[]> {
   const writes: Promise<Swept>[] = [];
-  sweepCoverage({ ...o, write: (item) => (writes.push(o.write(item)), { out: null, warnings: [] }) });
+  try {
+    sweepCoverage({ ...o, write: (item) => (writes.push(o.write(item)), { out: null, warnings: [] }) });
+  } catch (error) {
+    // The writes already begun are settled, so a rejection among them is not left unhandled behind this error.
+    void Promise.allSettled(writes);
+    throw error;
+  }
   const written = await Promise.all(writes);
   let next = 0;
   return sweepCoverage({ ...o, write: () => written[next++]! });
@@ -146,12 +163,13 @@ export function sweepVocabulary<R extends Readonly<Record<string, KeyRule>>>(o: 
     });
   });
   const base = new Map(Object.entries(o.base ?? {}));
+  const baseWarnings = o.read({ ...o.base }).warnings;
   const probeValues = ['x', '1', 'true'];
   for (const key of ['sweep_stray_key', 'unexpected', 'other', ...Array.from({ length: occupied.size + 1 }, (_, i) => `unknown_${i}`)]) {
     if (occupied.has(key)) continue;
     const value = probeValues.find((candidate) => vocabularyWarning(o.vocabulary, key, candidate, base, String) === UNKNOWN_VOCABULARY_KEY);
     if (value === undefined) continue;
-    if (!o.read({ ...o.base, [key]: value }).warnings.some((w) => w.includes(key))) faults.push('A key the vocabulary does not name is dropped without a word.');
+    if (!added(o.read({ ...o.base, [key]: value }).warnings, baseWarnings).some((w) => w.includes(key))) faults.push('A key the vocabulary does not name is dropped without a word.');
     break;
   }
   return faults;

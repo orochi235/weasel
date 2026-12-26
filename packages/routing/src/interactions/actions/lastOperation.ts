@@ -325,8 +325,8 @@ export class LastOperationKeeper implements LastOperationStore {
           const again = withValues(resolved, v);
           // An action registered under the id since answers for its own runs, not for this handle's.
           if (host.registered(id) !== registered || !host.admits(id, again, where)) return false;
-          replay.call(handle, again);
-          return true;
+          // A replay that committed nothing leaves the operation as it was, as a refusing action does.
+          return replay.call(handle, again) !== false;
         };
         this.hold({ op, gesture: !uiDriven, entry, stack, history, restore, takeSelection: host.takeSelection, keep, rerun, host });
       };

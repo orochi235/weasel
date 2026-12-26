@@ -32,8 +32,8 @@ export interface LevelFadeFrame {
 export class LevelFade {
   private shown: number | undefined;
   private shownSince = -Infinity;
-  /** `start` is when it would have begun had it run one way since. */
-  private fade: { to: number; start: number; since: number } | null = null;
+  /** `start` is when it would have begun had it run one way since, at `ms` a fade. */
+  private fade: { to: number; start: number; since: number; ms: number } | null = null;
   private waiting: { level: number; ids: ReadonlySet<string> } | null = null;
 
   /** Forget what is on screen: the next frame shows its level at once. */
@@ -53,25 +53,30 @@ export class LevelFade {
       this.shown = level;
       return { from: level, to: level, mix: 1, fromSince: -Infinity, toSince: -Infinity };
     }
+    // A fade time changed mid-fade carries on from the mix it has reached, rather than jumping.
+    if (this.fade !== null && this.fade.ms !== fadeMs) {
+      const t = this.progress(now);
+      this.fade = { ...this.fade, start: now - t * fadeMs, ms: fadeMs };
+    }
     if (this.fade !== null) {
-      const t = this.progress(now, fadeMs);
-      const back = { to: this.shown, start: now - (1 - t) * fadeMs, since: this.shownSince };
+      const t = this.progress(now);
+      const back = { to: this.shown, start: now - (1 - t) * fadeMs, since: this.shownSince, ms: fadeMs };
       if (t >= 1 || level === this.shown) {
         this.shown = this.fade.to;
         this.shownSince = this.fade.since;
         this.fade = t >= 1 ? null : back;
       }
     }
-    if (this.fade === null && level !== this.shown && this.ready(f)) this.fade = { to: level, start: now, since: now };
+    if (this.fade === null && level !== this.shown && this.ready(f)) this.fade = { to: level, start: now, since: now, ms: fadeMs };
     if (this.fade !== null || level === this.shown) this.waiting = null;
     const { shown, shownSince: fromSince, fade } = this;
     return fade === null
       ? { from: shown, to: shown, mix: 1, fromSince, toSince: fromSince }
-      : { from: shown, to: fade.to, mix: this.progress(now, fadeMs), fromSince, toSince: fade.since };
+      : { from: shown, to: fade.to, mix: this.progress(now), fromSince, toSince: fade.since };
   }
 
-  private progress(now: number, fadeMs: number): number {
-    return Math.min(1, Math.max(0, (now - this.fade!.start) / fadeMs));
+  private progress(now: number): number {
+    return Math.min(1, Math.max(0, (now - this.fade!.start) / this.fade!.ms));
   }
 
   /** Whether each tile on screen when the level was first wanted is held by now, or off screen. Those a pan uncovers

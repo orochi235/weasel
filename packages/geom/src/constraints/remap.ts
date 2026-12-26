@@ -44,8 +44,11 @@ interface Followed {
 
 /**
  * The segment `named` names, after the edit. Where it was a segment before,
- * only the same curve counts, told from the other arc of a two-anchor loop by
- * the way it runs; one naming no segment then takes any that joins its ends now.
+ * only the same curve counts: one running the way `turned` says it runs now.
+ * An edge between the same two anchors running the other way is another
+ * curve — the other arc of a two-anchor loop, or one the edit drew after
+ * splitting this one — so the segment is dropped rather than moved onto it.
+ * One naming no segment then takes any that joins its ends now.
  */
 function followSegment(named: AnchorPair, copies: ReadonlyMap<number, readonly number[]>, edit: AnchorEdit): Followed | null {
   const { turned, nextBefore, nextAfter } = edit;
@@ -59,9 +62,7 @@ function followSegment(named: AnchorPair, copies: ReadonlyMap<number, readonly n
   const opposite = ([p, q]: AnchorPair): AnchorPair => [q, p];
   const [forward, backward] = [nextBefore[a] === b, nextBefore[b] === a];
   if (!forward && !backward) return pick(same) ?? pick(opposite);
-  const along = pick((pair) => ((turned[pair[0]] && turned[pair[1]]) === forward ? opposite(pair) : pair));
-  // With one curve between them there is no other arc to mistake it for, whatever way it is said to run.
-  return along ?? (forward && backward ? null : pick(same) ?? pick(opposite));
+  return pick((pair) => ((turned[pair[0]] && turned[pair[1]]) === forward ? opposite(pair) : pair));
 }
 
 /** `constraints` after `edit`; one naming an anchor it removed, or an `onPath` whose segment it broke, is dropped. */

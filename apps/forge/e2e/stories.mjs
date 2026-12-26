@@ -3,6 +3,9 @@
 /** The story `smoke.mjs` opens unless given a URL: one with a string control, a label, and state kept in IndexedDB. */
 export const smokeStory = 'forge-counter--counter';
 
+/** That story's breadcrumb, which labkit names its trial region by (`Trial <title>`). */
+export const smokeTrial = 'forge > Counter';
+
 /** Each check runs once the story's host has rendered, with `frame` the host's locator, and throws on what it finds wrong. */
 export const csfChecks = [
   {
@@ -22,11 +25,15 @@ export const csfChecks = [
         let story = host.querySelector('.fg-story__scroll')?.firstElementChild;
         while (story && getComputedStyle(story).display === 'contents') story = story.firstElementChild;
         const rect = story?.getBoundingClientRect();
-        return rect ? { top: rect.top, height: rect.height, viewport: innerHeight } : null;
+        return rect ? { top: rect.top, left: rect.left, width: rect.width, height: rect.height, vw: innerWidth, vh: innerHeight } : null;
       });
       if (!box) throw new Error('no story inside the host');
-      if (!(box.height > 0 && box.top >= 0 && box.top < box.viewport)) {
-        throw new Error(`story is off screen: top ${box.top}, height ${box.height}, viewport ${box.viewport}`);
+      // On screen on both axes: its top inside the viewport, and some of its width too.
+      const across = box.width > 0 && box.left < box.vw && box.left + box.width > 0;
+      if (!(box.height > 0 && box.top >= 0 && box.top < box.vh && across)) {
+        throw new Error(
+          `story is off screen: left ${box.left}, top ${box.top}, ${box.width}×${box.height}, viewport ${box.vw}×${box.vh}`,
+        );
       }
     },
   },

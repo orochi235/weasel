@@ -1,6 +1,8 @@
+import { f } from '@weasel-js/labkit/config';
 import { describe, expect, it } from 'vitest';
 import { FOLLOW_APP, type GlobalDeclarations } from '../globals';
 import {
+  argsFor,
   describeComparison,
   describeLens,
   type ForgeComparison,
@@ -162,5 +164,40 @@ describe('comparisons on names every object answers to (found by conditions.pbt)
   it('names a global the lab does not declare by its key, whatever the key', () => {
     const globals = JSON.parse('{"__proto__": "x", "constructor": "y"}') as Record<string, string>;
     expect(describeComparison({ kind: 'custom', globals }, DECLARATIONS)).toBe('__proto__: x, constructor: y');
+  });
+});
+
+describe('a comparison’s args over a story other than the one it was chosen on', () => {
+  const toggled = f.schema({ grid: f.boolean(false), size: f.enum('m', ['s', 'm', 'l']) });
+  const spaced = f.schema({ grid: f.group({ spacing: f.number(8) }), size: f.enum('m', ['s', 'm']) });
+  const bare = f.schema({ label: f.string('Go') });
+  const args = { grid: true, size: 'l' };
+  const custom: ForgeComparison = { kind: 'custom', args };
+
+  it('applies each arg only where the story has a leaf at its path that takes its value', () => {
+    expect(resolveComparison(custom, { mode: 'light' }, ctx(), toggled).args).toBe(args);
+    // The grid here is a group, not a toggle; the size lists no 'l'.
+    expect(resolveComparison(custom, { mode: 'light' }, ctx(), spaced).args).toEqual({});
+    expect(resolveComparison(custom, { mode: 'light' }, ctx(), bare).args).toEqual({});
+    expect(argsFor({ 'grid.spacing': 12, size: 's' }, spaced)).toEqual({ 'grid.spacing': 12, size: 's' });
+    expect(argsFor({ 'grid.spacing': 'wide' }, spaced)).toEqual({});
+  });
+
+  it('leaves the args as they are where the schema is unknown', () => {
+    expect(resolveComparison(custom, { mode: 'light' }, ctx()).args).toBe(args);
+    expect(resolveComparison(custom, { mode: 'light' }, ctx(), null).args).toBe(args);
+  });
+
+  it('answers the same object each time nothing changes, so a request comparing by reference posts nothing new', () => {
+    const one = resolveComparison(custom, { mode: 'light' }, ctx(), spaced).args;
+    expect(resolveComparison(custom, { mode: 'light' }, ctx(), spaced).args).toBe(one);
+  });
+
+  it('names an arg the story under the lens has no place for', () => {
+    const lab: LabConditions = { labValues: { mode: 'light' }, mode: 'light', declarations: DECLARATIONS, modeGlobal: 'mode' };
+    expect(describeLens(custom, lab, { config: {}, schema: spaced }, false)).toBe(
+      'Arg grid = true (not in this story), Arg size = l (not in this story)',
+    );
+    expect(describeLens(custom, lab, { config: {}, schema: toggled }, false)).toBe('Arg grid = true, Arg size = l');
   });
 });

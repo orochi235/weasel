@@ -276,9 +276,10 @@ export interface OngoingHandle<P = Record<string, unknown>> {
    * when the path taken matters, the modifiers held), never the live pointer, and commit one entry as `onEnd`
    * did. `params` is every param the gesture resolved at its end with the panel's values laid over them; read
    * them instead of `opts.params`. It may run any number of times. A gesture that cannot be recomputed
-   * faithfully leaves it out, and its action gets no panel.
+   * faithfully leaves it out, and its action gets no panel. Answer `false` when the replay committed nothing (a
+   * dep declined the new params): the keeper then redoes the entry it undid, so the operation stays as it was.
    */
-  replay?(params: Partial<P>): void;
+  replay?(params: Partial<P>): void | false;
 
   /**
    * Params this gesture's commit took from what it edited rather than from its binding, read once it has ended:

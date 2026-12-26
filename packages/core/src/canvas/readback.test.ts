@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { createCanvasReader, readGl, regionAround, regionOnCanvas } from './readback';
+import { createCanvasReader, devicePointOnCanvas, readGl, regionAround, regionOnCanvas } from './readback';
 
 const core = vi.hoisted(() => ({
   backend: 'webgl2' as 'webgl2' | 'webgpu' | undefined,
@@ -70,6 +70,15 @@ describe('regionOnCanvas', () => {
     expect(of(1, 99)).toMatchObject({ x: 2, width: 148 });
     expect(of(0, 1)).toMatchObject({ x: 0, width: 2 });
     expect(of(100, 20)).toBeNull();
+  });
+
+  it('rounds a point once, from its CSS coordinate, at a fractional density', () => {
+    const canvas = canvasOf([100, 100], [150, 150]);
+    const one = () => 1;
+    // CSS x = 1 + 1 = 2 is device x = 3, not round(1.5) + round(1.5) = 4.
+    expect(regionOnCanvas(canvas, { x: 1, y: 0, width: 50, height: 50 }, { x: 1, y: 0 }, one, one)).toEqual({ x: 3, y: 0, width: 1, height: 1 });
+    expect(devicePointOnCanvas({ x: 1, y: 0 }, { x: 1, y: 0 }, { x: 1.5, y: 1.5 })).toEqual({ x: 3, y: 0 });
+    expect(devicePointOnCanvas(undefined, { x: 2, y: 2 }, { x: 1.5, y: 1.5 })).toEqual({ x: 3, y: 3 });
   });
 });
 

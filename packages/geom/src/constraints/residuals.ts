@@ -129,15 +129,18 @@ function paramSpeed(q: readonly number[], t: number): [number, number] {
 
 /**
  * The angle between anchor `i`'s in handle and its out handle turned round,
- * times the geometric mean of their lengths: zero exactly when they point
- * apart along one line. Zero when either has no length.
+ * times the geometric mean of their lengths, both as `map` reads them: zero
+ * exactly when they point apart along one line. Zero when either has no
+ * length. The handles are offsets, so the map's translation cancels; each axis
+ * is scaled on its own, since a map scaling the axes apart turns them too.
  */
-function tangentRow(x: ArrayLike<number>, count: number, i: number, grad: Grad | undefined): number {
+function tangentRow(x: ArrayLike<number>, count: number, i: number, grad: Grad | undefined, map?: ConstraintProjections[number]): number {
   const h = handleAt(count, i);
-  const px = x[h];
-  const py = x[h + 1];
-  const qx = x[h + 2];
-  const qy = x[h + 3];
+  const [sx, sy] = [scaleAlong(map, 0), scaleAlong(map, 1)];
+  const px = x[h] * sx;
+  const py = x[h + 1] * sy;
+  const qx = x[h + 2] * sx;
+  const qy = x[h + 3] * sy;
   const pp = px * px + py * py;
   const qq = qx * qx + qy * qy;
   const scale = Math.sqrt(Math.sqrt(pp) * Math.sqrt(qq));
@@ -146,10 +149,11 @@ function tangentRow(x: ArrayLike<number>, count: number, i: number, grad: Grad |
   if (grad) {
     // r = θ L: ∂θ/∂p = (py, -px) / |p|², ∂θ/∂q = (-qy, qx) / |q|², ∂L = (L / 2) (p / |p|², q / |q|²).
     const k = theta / 2;
-    grad(0, h, scale * (py / pp + (k * px) / pp));
-    grad(0, h + 1, scale * (-px / pp + (k * py) / pp));
-    grad(0, h + 2, scale * (-qy / qq + (k * qx) / qq));
-    grad(0, h + 3, scale * (qx / qq + (k * qy) / qq));
+    // Each derivative by a view coordinate, chained back to the world one through its axis's scale.
+    grad(0, h, sx * scale * (py / pp + (k * px) / pp));
+    grad(0, h + 1, sy * scale * (-px / pp + (k * py) / pp));
+    grad(0, h + 2, sx * scale * (-qy / qq + (k * qx) / qq));
+    grad(0, h + 3, sy * scale * (qx / qq + (k * qy) / qq));
   }
   return theta * scale;
 }
@@ -248,7 +252,7 @@ export function writeResiduals(
       onPathRows(c, x, space, out, at, grad, param);
       return;
     case 'tangent':
-      out[at] = tangentRow(x, space.count, c.anchor, grad);
+      out[at] = tangentRow(x, space.count, c.anchor, grad, maps?.[0]);
       return;
     case 'horizontal':
     case 'vertical': {

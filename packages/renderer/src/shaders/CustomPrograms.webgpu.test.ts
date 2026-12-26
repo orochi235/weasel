@@ -63,7 +63,7 @@ describe('a custom program replaced on WebGPU', () => {
     expect(console.error).toHaveBeenCalledTimes(1);
   });
 
-  it('rejects registerProgramAsync for a replacement whose pipeline the GPU refuses, its predecessor drawing on', async () => {
+  it('rejects registerProgramAsync for a replacement whose module compiles but whose pipeline is refused, with no frame drawn', async () => {
     const { fake, r, frame, working } = await drawing();
     fake.failPipelines = true;
     const replacement = registerProgram('fx', source('vec4f(0.5)'), { replace: true });
@@ -71,10 +71,10 @@ describe('a custom program replaced on WebGPU', () => {
     expect(await frame()).toBe(working);
   });
 
-  it('resolves registerProgramAsync for a replacement only once it draws in its predecessor\'s place', async () => {
+  it('resolves registerProgramAsync for a replacement once the GPU accepts it, with no frame drawn', async () => {
     const { r, frame, working } = await drawing();
     const replacement = registerProgram('fx', source('vec4f(0.5)'), { replace: true });
-    await r.registerProgramAsync(replacement);
+    await expect(r.registerProgramAsync(replacement)).resolves.toBeUndefined();
     const now = await frame();
     expect(now).toBeDefined();
     expect(now).not.toBe(working);

@@ -16,11 +16,13 @@ export function unresolvedKeys(tables: Readonly<Record<string, object>>, files: 
 }
 
 /**
- * The title the workshop indexes a story module under: its meta's own. A meta naming none is titled by the workshop
- * from its stories glob, which the sweep cannot see, so it throws rather than guess.
+ * The story roots a story put straight into `body` beside its host: each child of `body` not among `before`, the
+ * children it had before the story mounted, that does not hold `host`. React Aria's live announcer is left out: it
+ * is the library's, not the story's.
  */
-export function titleOf(mod: Record<string, unknown>, path: string): string {
-  const title = (mod.default as { title?: unknown } | undefined)?.title;
-  if (typeof title !== 'string' || title === '') throw new Error(`${storyKey(path)}: its meta names no title for the sweep to render it under`);
-  return title;
+export function portaledRoots(before: ReadonlySet<Element>, host: Element, body: HTMLElement = document.body): HTMLElement[] {
+  return [...body.children].filter(
+    (el): el is HTMLElement =>
+      el instanceof HTMLElement && !before.has(el) && !el.contains(host) && el.getAttribute('data-live-announcer') !== 'true',
+  );
 }

@@ -97,7 +97,8 @@ const TRIAL_SCOPES: readonly GPUErrorFilter[] = ['validation', 'out-of-memory', 
 
 /** The pipeline a draw of `program` is drawn with, or `null` where the GPU
  *  refused it: an invalid pipeline set on a pass voids the whole submit. One
- *  the GPU has not yet answered for stays in `program.unsettled` until it does. */
+ *  the GPU has not yet answered for stays in `program.unsettled` until it does, beside a promise of its answer that
+ *  settles once a refusal is recorded on the program. */
 export function ensurePipeline(
   device: GPUDevice, program: WgpuProgram, geometry: PipelineGeometry, target: PipelineTarget, state: PipelineState,
 ): GPURenderPipeline | null {
@@ -147,24 +148,21 @@ export function ensurePipeline(
   return made;
 }
 
-/** The promises of the scopes still open on `candidate`'s and `predecessor`'s pipelines: what a trial between them
- *  waits on before it can answer. */
-export function trialWaits(candidate: WgpuProgram, predecessor: WgpuProgram): Promise<void>[] {
-  return [...predecessor.unsettled.values(), ...candidate.unsettled.values()];
-}
-
-/** Make `candidate`'s pipeline for each state `predecessor` has a working one for, and answer whether the GPU has
- *  settled them all, asked without waiting. */
-export function triedAs(device: GPUDevice, candidate: WgpuProgram, predecessor: WgpuProgram): boolean {
-  let settled = true;
+/** Make `candidate`'s pipeline for each state `predecessor` has a working one for, and give the answers the trial
+ *  still waits on: each of `predecessor`'s pipelines the GPU has not yet answered for (whose state the candidate is
+ *  tried in once it works), and each of `candidate`'s. None, and the trial is answered. */
+export function trialWaits(device: GPUDevice, candidate: WgpuProgram, predecessor: WgpuProgram): Promise<void>[] {
+  const waits: Promise<void>[] = [];
   for (const { pipeline, geometry, target, state } of predecessor.pipelines.values()) {
     if (!pipeline) continue;
-    if (predecessor.unsettled.has(pipeline)) {
-      settled = false;
+    const before = predecessor.unsettled.get(pipeline);
+    if (before) {
+      waits.push(before);
       continue;
     }
     const made = ensurePipeline(device, candidate, geometry, target, state);
-    if (made && candidate.unsettled.has(made)) settled = false;
+    const answer = made && candidate.unsettled.get(made);
+    if (answer) waits.push(answer);
   }
-  return settled;
+  return waits;
 }

@@ -13,11 +13,17 @@ const VIEW = { x: 0, y: 0, scale: { x: 1, y: 1 } };
 const DIMS = { width: 400, height: 300, dpr: 1 };
 
 /** The boxes proposing `node`, under a group at (100, 0), opens; `toPose` as the slot has it. */
-function boxesOf(node: Partial<ProposedNode>, toPose?: (n: { id: string; pose: RectPose }) => RectPose) {
+function boxesOf(
+  node: Partial<ProposedNode>, toPose?: (n: { id: string; pose: RectPose }) => RectPose, { storedHidden = false } = {},
+) {
   const scene = createScene<null, 'main', RectPose>({
     systemLayers: [{ id: 'main' }], composition: RECT_POSE_COMPOSITION,
-    initial: [{ id: id('g'), kind: 'group', layer: 'main', pose: { x: 100, y: 0, width: 50, height: 50 }, data: null }],
+    initial: [{
+      id: id('g'), kind: 'group', layer: 'main', pose: { x: 100, y: 0, width: 50, height: 50 }, data: null,
+      ...(storedHidden ? { hidden: true } : {}),
+    }],
   });
+  if (storedHidden) scene.overrides.set(id('g'), { hidden: false });
   scene.overrides.hold().show([], [{ id: 'new', kind: 'mark', layer: 'main', parent: 'g', pose: { x: 0, y: 0, width: 40, height: 10 }, data: null, ...node }]);
   const slot = { drawOne, tiles: { main: {} }, ...(toPose ? { toPose } : {}) };
   const [{ layer }] = buildSceneLayers(wireSceneSlotToScene(slot as never, scene) as never, sceneToAdapter(scene) as never, undefined, () => null) as never as
@@ -32,5 +38,9 @@ describe('proposedBoxes', () => {
 
   it('covers a node under a container where the slot\'s toPose moves the container', () => {
     expect(boxesOf({}, (n) => (n.id === 'g' ? { ...n.pose, x: 200 } : n.pose))).toEqual([[199, -1, 241, 11]]);
+  });
+
+  it('covers a node under a stored-hidden group an override shows', () => {
+    expect(boxesOf({}, undefined, { storedHidden: true })).toEqual([[99, -1, 141, 11]]);
   });
 });

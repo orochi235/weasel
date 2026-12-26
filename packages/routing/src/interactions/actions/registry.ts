@@ -11,7 +11,8 @@ import type { ActionTuning } from './tuning';
 import type { ActionParamsOf, InvokeParams, KnownActionId } from './actionIds';
 import type { ActionParamSchema } from '../../index';
 import type { BindingOverrides, ResolvedBindingOverrides } from './bindingOverrides';
-import { RESERVED_ID_NAMES, RESERVED_ID_PREFIXES, type PhaseAtom } from '../../tools/routing/routeGrammar';
+import { reservedIdProblem } from '@weasel-js/gestures';
+import type { PhaseAtom } from '../../tools/routing/routeGrammar';
 import type { Dispatcher, UiOngoingControl } from '../dispatcher/dispatcher';
 export type { UiOngoingControl } from '../dispatcher/dispatcher';
 
@@ -146,27 +147,12 @@ export interface ActionsRegistry {
 
 // ─── Registration-time validation ─────────────────────────────────────────
 
-/** Validate that `id` is usable as an action id in the route grammar.
- *  Rejects ids that start with a reserved sigil (would shadow future
- *  grammar extensions) and ids that collide with phase keywords (would
- *  parse as the bare-phase shorthand). Mirrors `defineTool`'s tool-id
- *  validation. */
+/** Validate that `id` is usable as an action id: not empty, no reserved sigil first, not a phase keyword
+ *  (`reservedIdProblem`). That is the reserved part of a tool id's rule; an action id is not a channel, so a phase
+ *  list's delimiters are its own. */
 export function validateActionId(id: string): void {
-  if (id.length === 0) {
-    throw new Error(`weasel: action id may not be empty`);
-  }
-  if (RESERVED_ID_PREFIXES.has(id[0]!)) {
-    throw new Error(
-      `weasel: action id "${id}" starts with reserved sigil "${id[0]}" ` +
-      `(reserved set: ${[...RESERVED_ID_PREFIXES].join(' ')})`,
-    );
-  }
-  if (RESERVED_ID_NAMES.has(id)) {
-    throw new Error(
-      `weasel: action id "${id}" collides with a reserved phase keyword ` +
-      `(reserved: ${[...RESERVED_ID_NAMES].join(', ')})`,
-    );
-  }
+  const problem = reservedIdProblem(id);
+  if (problem !== undefined) throw new Error(`weasel: action id "${id}" ${problem}`);
 }
 
 /** Whether `spec`'s phase names the '&' channel, its owning tool's: an action has none for it to resolve to. A bare

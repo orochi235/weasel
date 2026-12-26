@@ -106,8 +106,9 @@ export type ToWorker =
   | { type: 'snapshot'; id: number }
   /** Answered with a `pong` of the same `id`, to tell a busy worker from a dead one. */
   | { type: 'ping'; id: number }
-  /** The answer to the worker's `image` request of the same `id`. */
-  | { type: 'image'; id: number; src: string; bitmap?: ImageBitmap; error?: string }
+  /** The answer to the worker's `image` request of the same `id`. `natural`: the size the source declares, which
+   *  the raster the page held need not be at. */
+  | { type: 'image'; id: number; src: string; bitmap?: ImageBitmap; natural?: ImageRasterSize; error?: string }
   /** The ids the last frame painted over `rect`, CSS pixels from the canvas's top-left. */
   | { type: 'readIds'; id: number; rect: Rect; minAlpha?: number; exclude?: number[] }
   /** The document's color at `point`, CSS pixels from the canvas's top-left, as of the last frame, the nodes that

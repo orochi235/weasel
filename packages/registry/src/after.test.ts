@@ -28,3 +28,23 @@ describe('after', () => {
     expect(fn).not.toHaveBeenCalled();
   });
 });
+
+describe('after, past one timer', () => {
+  it('runs on the first wakeup that finds the whole delay passed, as after a sleep through the deadline', () => {
+    vi.useFakeTimers();
+    let now = 1_000;
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => now);
+    try {
+      const fn = vi.fn();
+      after(2 ** 31 - 1 + 60_000, fn);
+      // The machine sleeps: the clock passes the whole delay before the first timer runs.
+      now += 2 ** 31 - 1 + 60_000;
+      vi.advanceTimersByTime(2 ** 31 - 1);
+      // Fake timers give a timer set during a tick at least 1 ms.
+      vi.advanceTimersByTime(1);
+      expect(fn).toHaveBeenCalledTimes(1);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+});

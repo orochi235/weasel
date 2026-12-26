@@ -111,3 +111,28 @@ it('sweeps own vocabulary keys and respects filtering when choosing an unknown k
     },
   })).toEqual([]);
 });
+
+it('leaves no write unhandled when a later write throws before it is awaited', async () => {
+  const unhandled: unknown[] = [];
+  const hear = (reason: unknown) => { unhandled.push(reason); };
+  process.on('unhandledRejection', hear);
+  try {
+    let n = 0;
+    const write = (): Promise<Swept> => {
+      if (n++ === 0) return Promise.reject(new Error('baseline'));
+      throw new Error('second');
+    };
+    await expect(sweepCoverageAsync({ base: { name: 'a' }, table: TABLE, samples: SAMPLES, write })).rejects.toThrow('second');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(unhandled).toEqual([]);
+  } finally {
+    process.off('unhandledRejection', hear);
+  }
+});
+
+it('asks a stray key for a warning of its own, not one the base already gives', () => {
+  const keys = vocabulary({ label: { inert: 'shown elsewhere' } });
+  const read = (): Swept => ({ out: null, warnings: ['Label "sweep_stray_key" is long.'] });
+  expect(sweepVocabulary({ vocabulary: keys, samples: { label: { changes: ['x'] } }, base: { label: 'sweep_stray_key' }, read }))
+    .toEqual(['A key the vocabulary does not name is dropped without a word.']);
+});

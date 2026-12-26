@@ -1,12 +1,14 @@
-import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
+import type { PrefGroup, PrefLeaf, PrefSection } from '@weasel-js/prefs';
 import { describe, expect, it } from 'vitest';
 import { settingsConfig, settingsJson } from '../chrome/trialActions';
 import type { TrialChromeContext } from '../chrome/types';
 import { AUTO } from './auto';
-import { applyConfigWrite, resolveAutoConfig, startAutoPathsOf } from './autoConfig';
+import { resolveAutoConfig, startAutoPathsOf } from './autoConfig';
 import { f } from './builder';
+import { applyConfigWrite } from './configWrite';
 import { withOverValues } from './over';
 import { resolveConfigSchema } from './resolve';
+import type { ConfigShape } from './types';
 
 const schema = f.schema({
   width: f.number(432),
@@ -390,5 +392,174 @@ describe('a resolver on a schema drawn over another', () => {
     expect(copied.spacing).toBe(24);
     expect(copied.compact).toBe(true);
     expect(panel.spacing).toBe(copied.spacing);
+  });
+});
+
+describe('a resolver enumerating its config', () => {
+  const pickFirst = (c: Record<string, unknown>): string => Object.keys(c)[0] ?? 'none';
+  const dims = {
+    width: f.number(10).auto((c) => (c.height as number) * 2),
+    height: f.number(10).auto(() => 5),
+  };
+  const first = resolveConfigSchema(f.schema({ pick: f.string('').auto(pickFirst), ...dims }));
+  const last = resolveConfigSchema(f.schema({ ...dims, pick: f.string('').auto(pickFirst) }));
+  const auto = new Set(['pick', 'width', 'height']);
+
+  it.each([
+    ['none of them stored', {}],
+    ['all of them stored', { pick: '', width: 10, height: 10 }],
+    ['all stored, in another order', { height: 10, pick: '', width: 10 }],
+  ])('sees one key order whichever leaf the schema declares first, with %s', (_, config) => {
+    const a = resolveAutoConfig(first, config, auto) as { pick: string };
+    const b = resolveAutoConfig(last, config, auto) as { pick: string };
+    expect(a.pick).toBe(b.pick);
+  });
+});
+
+describe('what a resolver reads of a config drawn over another schema', () => {
+  const leaf = (kind: string, d: unknown): PrefLeaf =>
+    ({ kind, name: kind, description: '', default: d }) as PrefLeaf;
+  const object = (children: Record<string, PrefLeaf>): PrefLeaf =>
+    ({ ...leaf('object', {}), children }) as PrefLeaf;
+  const ring: Record<string, unknown> = { n: 3 };
+  ring.self = ring;
+  const whole = (c: Record<string, unknown>): string => JSON.stringify(c);
+
+  it.each<
+    [
+      string,
+      PrefGroup | PrefSection,
+      ConfigShape,
+      Record<string, unknown>,
+      Record<string, unknown>,
+      (c: Record<string, unknown>) => string,
+      string,
+    ]
+  >([
+    [
+      'a group',
+      { name: '', children: { view: { name: '', children: { dense: leaf('boolean', false) } } } },
+      {},
+      {},
+      { view: { dense: true } },
+      whole,
+      '{}',
+    ],
+    [
+      'a section keyed by a whole path',
+      { name: '', members: { 'view.dense': leaf('boolean', false) } },
+      {},
+      {},
+      { view: { dense: true } },
+      whole,
+      '{}',
+    ],
+    [
+      'a group holding a field of the trial’s object',
+      { name: '', children: { style: { name: '', children: { width: leaf('number', 1) } } } },
+      { style: f.object({ width: f.number(4) }) },
+      { style: { width: 4 } },
+      { style: { width: 9 } },
+      whole,
+      '{"style":{"width":4}}',
+    ],
+    [
+      'an object sharing the trial’s, with fields on each side',
+      {
+        name: '',
+        children: { style: object({ width: leaf('number', 1), color: leaf('color', '#000') }) },
+      },
+      { style: f.object({ width: f.number(4), gap: f.number(2) }) },
+      { style: { width: 4, gap: 2 } },
+      { style: { width: 9, color: '#f00' } },
+      whole,
+      '{"style":{"width":4,"gap":2}}',
+    ],
+    [
+      'a config holding a ring',
+      { name: '', children: { view: { name: '', children: { dense: leaf('boolean', false) } } } },
+      {},
+      { ring },
+      { view: { dense: true } },
+      (c) => `${(c.ring as { n: number }).n}:${Object.keys(c).join(',')}`,
+      '3:ring',
+    ],
+  ])(
+    'in the panel and the instrument alike, over %s',
+    (_, over, nodes, config, values, read, want) => {
+      const drawn = resolveConfigSchema(
+        f.schema({ ...nodes, seen: f.string('').auto(read) }, { over }),
+      );
+      const auto = new Set(['seen']);
+      const instrument = resolveAutoConfig(drawn, config, auto) as { seen: string };
+      const panel = resolveAutoConfig(drawn, withOverValues(config, values, over), auto) as {
+        seen: string;
+      };
+      expect(instrument.seen).toBe(want);
+      expect(panel.seen).toBe(want);
+    },
+  );
+});
+
+describe('applyConfigWrite, with sentinels nested in what it writes', () => {
+  const schema = resolveConfigSchema(
+    f.schema({
+      style: f
+        .object({ offset: f.object({ x: f.number(1), y: f.number(1) }) })
+        .auto(() => ({ offset: { x: 8, y: 9 } })),
+      camera: f.object({ position: f.object({ x: f.number(1), y: f.number(2) }) }).auto(),
+      group: f.group({ size: f.number(4) }),
+      list: f.list([1, 2], f.number(0)),
+    }),
+    [],
+  );
+
+  it('pins an object a field record is written into, an ignored field at what it showed', () => {
+    const config = { style: { offset: { x: 1, y: 1 } } };
+    const next = applyConfigWrite(schema, config, ['style'], 'style.offset', { x: 12, y: AUTO });
+    expect(next.autoPaths).toEqual([]);
+    expect(next.config).toEqual({ style: { offset: { x: 12, y: 9 } } });
+  });
+
+  it('seeds the object from what the trial shows, where it is given', () => {
+    const config = { style: { offset: { x: 1, y: 1 } } };
+    const shown = { style: { offset: { x: 5, y: 6 } } };
+    const next = applyConfigWrite(schema, config, ['style'], 'style.x', 3, shown);
+    expect(next.config).toEqual({ style: { offset: { x: 5, y: 6 }, x: 3 } });
+    const field = applyConfigWrite(schema, config, ['style'], 'style.offset.x', 12, shown);
+    expect(field.config).toEqual({ style: { offset: { x: 12, y: 6 } } });
+  });
+
+  it('leaves an auto object alone where all it is written is ignored sentinels', () => {
+    const config = { camera: { position: { x: 1, y: 2 } } };
+    for (const [path, value] of [
+      ['camera.position', { x: AUTO }],
+      ['camera', { position: { x: AUTO } }],
+      ['camera', { x: AUTO }],
+    ] as const) {
+      const next = applyConfigWrite(schema, config, ['camera'], path, value);
+      expect(next.autoPaths).toEqual(['camera']);
+      expect(next.config).toBe(config);
+    }
+  });
+
+  it('keeps a field it does not hold absent', () => {
+    const next = applyConfigWrite(schema, { group: { size: 4 } }, [], 'group', {
+      size: 8,
+      legacy: AUTO,
+    });
+    expect(next.config).toStrictEqual({ group: { size: 8 } });
+    expect(Object.hasOwn((next.config as { group: object }).group, 'legacy')).toBe(false);
+  });
+
+  it('reads an entry of a list as the entry held at its index, leaving out one with none', () => {
+    const config = { list: [1, 2] };
+    expect(applyConfigWrite(schema, config, [], 'list', [AUTO, 12]).config).toEqual({
+      list: [1, 12],
+    });
+    expect(applyConfigWrite(schema, config, [], 'list', [5, 6, AUTO]).config).toEqual({
+      list: [5, 6],
+    });
+    expect(applyConfigWrite(schema, config, [], 'list', [AUTO]).config).toBe(config);
   });
 });

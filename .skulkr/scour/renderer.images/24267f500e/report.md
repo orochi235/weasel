@@ -1,11 +1,11 @@
 # renderer.images: saturation
 
-Repeated blind reviews of the area `renderer.images` (10 files, 994 lines) at the frozen commit
+Repeated blind reviews of the area `renderer.images` (11 files, 994 lines) at the frozen commit
 `24267f500e`, with no fixes between them, from `codex`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
-Stopped: D20 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.31. `skulkr scour report renderer.images` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
+Stopped: D30 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.28. `skulkr scour report renderer.images` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -26,6 +26,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   9 | codex  |        5 |   1 |       26 |  15 |   2 |       76.0 |   50.0 |    27.4% | $0.33 |    $0.10 |     1.4 |
 |  10 | codex  |        5 |   0 |       26 |  14 |   2 |       70.1 |   44.1 |    23.4% | $0.33 |    $0.11 |     1.3 |
 |  11 | codex  |        4 |   1 |       27 |  15 |   2 |       78.1 |   51.1 |    23.6% | $0.28 |    $0.12 |     1.1 |
+|  12 | codex  |       10 |  10 |       37 |  25 |   2 |      180.2 |  143.2 |    34.2% | $0.51 |    $0.10 |     2.8 |
+|  13 | codex  |        8 |   5 |       42 |  27 |   5 |      109.3 |   67.3 |    32.7% | $0.47 |    $0.10 |     2.6 |
+|  14 | codex  |        5 |   1 |       43 |  26 |   5 |      105.8 |   62.8 |    29.7% | $0.41 |    $0.11 |     1.9 |
+|  15 | codex  |        6 |   1 |       44 |  26 |   4 |      122.9 |   78.9 |    28.0% | $0.41 |    $0.12 |     2.1 |
+|  16 | codex  |        7 |   2 |       46 |  27 |   4 |      131.4 |   85.4 |    27.0% | $0.41 |    $0.12 |     2.0 |
 
 ## Estimates
 
@@ -34,8 +39,8 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         5 |       10 |       14.0 |    4.0 |    18.2% |       – |
-| all sources | Chao2     |        12 |       29 |       11.0 |   66.2 |    26.0% |       – |
+| codex       | Chao2     |         5 |       19 |       47.8 |   28.8 |    30.8% |       – |
+| all sources | Chao2     |        17 |       48 |       16.0 |   98.9 |    28.5% |       – |
 
 ## Defects
 
@@ -72,3 +77,22 @@ Each source's column counts the occasions that found the defect.
 | D27 | A worker can treat a capped SVG raster as larger than it is                                                                                                                        | packages/renderer/src/images/imageCache.ts:237 (maybeReraster)           |     8 |     1 | medium   |
 | D28 | Exported line-painted screen markers can distort rounded corners differently from the renderer                                                                                     | packages/renderer/src/markerCommands.ts:131 (placedDraw)                 |     9 |     2 | low      |
 | D29 | A transient SVG resize failure disables that raster size for the life of the cache entry                                                                                           | packages/renderer/src/images/imageCache.ts:246 (maybeReraster)           |    11 |     1 | medium   |
+| D30 | Replacing an in-flight image leaves existing render waits tied to the discarded request                                                                                            | packages/renderer/src/images/imageCache.ts:302 (imageLoadsSettled)       |    12 |     5 | medium   |
+| D31 | A loader can observe a pending image that the settlement API skips                                                                                                                 | packages/renderer/src/images/imageCache.ts:157 (startLoad)               |    12 |     1 | low      |
+| D32 | A host name ending in .svg triggers vector rerasterization of a raster image                                                                                                       | packages/renderer/src/images/imageLoader.ts:21 (isVectorImageSrc)        |    12 |     1 | low      |
+| D33 | Marker callbacks receive the original width even when a resolved width was supplied                                                                                                | packages/renderer/src/markerCommands.ts:117 (placedMarkerCommands)       |    12 |     5 | medium   |
+| D34 | Explicit-size markers survive a zero-width stroke in standalone marker commands                                                                                                    | packages/renderer/src/markerCommands.ts:106 (placedMarkerCommands)       |    12 |     1 | low      |
+| D35 | A two-texel bake of the built-in seeded mesh can be entirely transparent                                                                                                           | packages/renderer/src/meshPaint/bake.ts:112 (bakeMesh)                   |    12 |     2 | medium   |
+| D36 | An SVG raster can be evicted between its replacement and the next frame                                                                                                            | packages/renderer/src/images/imageCache.ts:110 (enforceBudget)           |    12 |     1 | medium   |
+| D37 | A static thumbnail can keep the formerly full-size SVG raster pinned indefinitely                                                                                                  | packages/renderer/src/images/vectorRaster.ts:108 (floorIdle)             |    12 |     1 | medium   |
+| D38 | Budget eviction can discard an image adopted during a texture change callback                                                                                                      | packages/renderer/src/images/imageCache.ts:112 (enforceBudget)           |    12 |     3 | low      |
+| D39 | Marker benchmark cases leave their renderer resources live across measurements                                                                                                     | packages/renderer/src/markerStrokes.bench.ts:53 (benchmark case loop)    |    12 |     1 | low      |
+| D40 | Delegating to the default loader loses an SVG's declared size                                                                                                                      | packages/renderer/src/images/imageCache.ts:143 (loadInitial)             |    13 |     3 | medium   |
+| D41 | One successful SVG resize re-enables a resize the loader cannot satisfy                                                                                                            | packages/renderer/src/images/vectorRaster.ts:80 (landVectorRaster)       |    13 |     1 | low      |
+| D42 | A worker SVG shrink can get stuck at the old large raster                                                                                                                          | packages/renderer/src/images/vectorRaster.ts:133 (rasterTarget)          |    13 |     1 | medium   |
+| D43 | A collapsed mesh patch still takes up space in the bake                                                                                                                            | packages/renderer/src/meshPaint/bake.ts:69 (meshBounds)                  |    13 |     4 | medium   |
+| D44 | Fractional bake sizes produce malformed pixel buffers                                                                                                                              | packages/renderer/src/meshPaint/bake.ts:107 (bakeMesh)                   |    13 |     1 | low      |
+| D45 | A stalled image load accumulates close callbacks for every subsequently discarded bitmap                                                                                           | packages/renderer/src/images/imageCache.ts:153 (startLoad)               |    14 |     1 | medium   |
+| D46 | A sharper SVG request can replace the current raster with a smaller bitmap                                                                                                         | packages/renderer/src/images/imageCache.ts:192 (maybeReraster)           |    15 |     2 | medium   |
+| D47 | SVG URLs with surrounding whitespace are not recognized as vector sources, so they miss vector rasterization                                                                       | packages/renderer/src/images/imageLoader.ts:21 (isVectorImageSrc)        |    16 |     1 | low      |
+| D48 | A previous SVG serving as a temporary stand-in image can start a new load of its own                                                                                               | packages/renderer/src/images/imageTypes.ts:10 (ImageNodeData)            |    16 |     1 | low      |

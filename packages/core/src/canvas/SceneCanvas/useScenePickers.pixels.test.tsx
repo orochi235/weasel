@@ -123,7 +123,8 @@ describe("useScenePickers, geometry.picking: 'pixels'", () => {
     expect(harness({ paint: copyOverFront })(50, 50)).toEqual(['front', 'back']);
     // `front` shows within the tolerance, so the first read of the square finds both.
     expect(harness({ paint: copyOverFront, tolerance: 4 })(58, 50)).toEqual(['front', 'back']);
-    expect(harness({ paint: copyOverFront, tolerance: 4 })(62, 50)).toEqual(['back', 'front']);
+    // Only `front` paints at the point, but within the tolerance the copy paints over it, and no pixel says otherwise.
+    expect(harness({ paint: copyOverFront, tolerance: 4 })(62, 50)).toEqual(['front', 'back']);
   });
 
   it('ranks nodes no pixel orders by the view\'s layer order', () => {

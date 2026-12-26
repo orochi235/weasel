@@ -639,6 +639,57 @@ describe('insert chain edits that cannot land', () => {
     expect(h.order()).toEqual(['B', 'A']);
   });
 
+  it('reads a fractional move to a slot\'s own place as no move, so the slot keeps sounding', () => {
+    const h = harness();
+    const fx = { A: h.fx('A'), B: h.fx('B'), C: h.fx('C') };
+    const a = h.chain.add(fx.A);
+    const b = h.chain.add(fx.B);
+    h.chain.add(fx.C);
+    h.settle();
+    h.chain.add(h.fx('D'));      // an insertion fade in flight, so both moves wait behind it
+    b.moveTo(0);
+    a.moveTo(1.5);               // truncated to 1, where A already is
+    expect(a.index()).toBe(1);
+    for (let i = 0; i < 20 && h.timers.size > 0; i += 1) {
+      expect(allPaths(h.input, h.fader).some((p) => p.includes(fx.A.input as never))).toBe(true);
+      h.step();
+    }
+    expect(h.order()).toEqual(['B', 'A', 'C', 'D']);
+  });
+
+  it('ignores a bypass through a removed slot\'s handle while it fades out', () => {
+    const h = harness();
+    const a = h.chain.add(h.fx('A'));
+    h.settle();
+    const wet = (a.effect.output as never as FakeNode).connectedTo[0] as FakeGain;
+    a.remove();
+    const ramps = wet.gain.ramps.length;
+    a.bypass(true);
+    expect(a.bypassed()).toBe(false);
+    expect(wet.gain.ramps).toHaveLength(ramps);
+    h.settle();
+    expect(h.order()).toEqual([]);
+  });
+
+  it('frees the nodes it claimed at add, even when the effect object is reassigned before removal', () => {
+    const h = harness();
+    const na = h.ctx.createGain();
+    const nb = h.ctx.createGain();
+    const effect = { input: na as never as AudioNode, output: na as never as AudioNode };
+    const a = h.chain.add(effect);
+    h.chain.add({ input: nb as never, output: nb as never });
+    h.settle();
+    // The consumer rebuilds its graph and points the descriptor at another slot's node.
+    effect.input = nb as never;
+    effect.output = nb as never;
+    a.remove();
+    h.settle();
+    expect(na.connectedTo).toEqual([]);
+    expect(() => h.chain.add({ input: na as never, output: na as never })).not.toThrow();
+    expect(() => h.chain.add({ input: nb as never, output: nb as never })).toThrow(/already in an insert slot/);
+    expect(nb.connectedTo).toHaveLength(1);
+  });
+
   it('refuses a NaN index rather than putting the effect first', () => {
     const h = harness();
     h.chain.add(h.fx('A'));

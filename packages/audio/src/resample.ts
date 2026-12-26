@@ -1,5 +1,11 @@
-/** Zero crossings of the interpolating sinc kept on each side, counted at the lower of the two rates. */
-const HALF_TAPS = 16;
+/** Zero crossings of the interpolating sinc kept on each side, counted at the lower of the two rates. 64 narrows
+ *  the transition enough that the passband holds flat to 95% of the lower Nyquist. */
+const HALF_TAPS = 64;
+
+/** The cutoff, as a fraction of the lower Nyquist: half the Blackman window's transition (about 5.5 / HALF_TAPS of
+ *  Nyquist) below it, so the transition ends at the lower Nyquist rather than straddling it and folding its top
+ *  half back down. */
+const CUTOFF = 1 - 2.75 / HALF_TAPS;
 
 const sinc = (x: number): number => {
   if (x === 0) return 1;
@@ -15,8 +21,9 @@ const blackman = (u: number): number => {
 };
 
 /**
- * `buffer` at `ctx`'s sample rate, or `buffer` itself where it already is. Windowed-sinc interpolation with its
- * cutoff at the lower of the two Nyquist frequencies, so a downsample does not alias. The channel count and the
+ * `buffer` at `ctx`'s sample rate, or `buffer` itself where it already is. Windowed-sinc interpolation whose
+ * transition band ends at the lower of the two Nyquist frequencies, so a downsample does not alias and an upsample
+ * makes no images above the source's Nyquist; content in the top 5% below it is rolled off. The channel count and the
  * duration are kept, and a sum over the samples (what a convolution takes) comes out the same at either rate: each
  * source frame's contribution is divided by the total of its kernel weights that land on output frames, which is
  * about 1 inside the buffer and less where the kernel runs off either end of it.
@@ -28,7 +35,7 @@ export function resampleBuffer(ctx: BaseAudioContext, buffer: AudioBuffer): Audi
   /** Source samples per output sample. */
   const step = from / to;
   /** The cutoff, as a fraction of the source's Nyquist frequency. */
-  const band = Math.min(1, to / from);
+  const band = Math.min(1, to / from) * CUTOFF;
   /** How far the kernel reaches each side, in source samples. */
   const reach = HALF_TAPS / band;
   const last = buffer.length - 1;

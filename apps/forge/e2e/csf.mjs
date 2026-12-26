@@ -6,7 +6,7 @@ import { csfShot, csfChecks as stories } from './stories.mjs';
 const USAGE = `Headless check that forge renders a sample of Storybook's CSF stories.
 usage: node apps/forge/e2e/csf.mjs [origin] [screenshot-dir]`;
 
-const [origin = `http://[::1]:${ports.forge}`, shots = '.'] = readArgs(process.argv.slice(2), USAGE).positionals;
+const [origin = `http://[::1]:${ports.forge}`, shots = '.'] = readArgs(process.argv.slice(2), USAGE, { maxPositionals: 2 }).positionals;
 
 const browser = await chromium.launch({ headless: true });
 let failed = 0;

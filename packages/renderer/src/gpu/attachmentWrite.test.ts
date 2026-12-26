@@ -35,4 +35,29 @@ describe.each(devices)('a %s target\'s attachment written whole', (_, open) => {
     const target = gpu.createTarget({ width: 8, height: 8 });
     expect(() => gpu.writeTexture(target.color!, { width: 8, height: 8, data: null })).not.toThrow();
   });
+
+  it.each([[0, 8], [8, 0]])('of a %i×%i target takes a write at the target\'s size, and refuses one at its padded storage\'s', (width, height) => {
+    const gpu = open();
+    const target = gpu.createTarget({ width, height, ids: true });
+    const bytesBefore = target.bytes;
+    for (const texture of [target.color!, target.ids!]) {
+      expect(() => gpu.writeTexture(texture, { width, height, data: null })).not.toThrow();
+      expect(() => gpu.writeTexture(texture, { width: Math.max(1, width), height: Math.max(1, height), data: null })).toThrow(RangeError);
+      const size = texture as unknown as { width: number; height: number };
+      expect([size.width, size.height]).toEqual([width, height]);
+    }
+    expect(target.bytes).toBe(bytesBefore);
+  });
+});
+
+describe('a WebGL zero-area target\'s attachment written whole', () => {
+  it('uploads nothing, keeping the padded storage its framebuffer needs', () => {
+    const rec = createGLRecorder();
+    const gpu = new WebGLDevice(rec.gl);
+    gpu.beginFrame();
+    const target = gpu.createTarget({ width: 0, height: 8 });
+    rec.reset();
+    gpu.writeTexture(target.color!, { width: 0, height: 8, data: null });
+    expect(rec.calls.filter((c) => c.name === 'texImage2D')).toEqual([]);
+  });
 });

@@ -29,6 +29,9 @@ export interface TrialWritesOptions {
     Partial<Pick<MountedTrialHistory, 'changes'>>;
   /** The trial's marks, whose edits end a gesture as the trial's own do. Absent means none. */
   marks?: Pick<AnnotationsApi, 'undoStamp'> | null;
+  /** Lays the trial's committed reports over a config (`useTrialConfig`'s `marked.asRun`), so a write pinning an auto
+   *  object keeps the fields its control showed. Absent, none are. */
+  asRun?: (config: unknown) => unknown;
 }
 
 /** A trial's writes that its undo history hears. */
@@ -71,6 +74,7 @@ export function useTrialWrites({
   schema,
   mounted,
   marks,
+  asRun,
 }: TrialWritesOptions): TrialWrites {
   const changes = mounted?.changes?.handlers ?? NO_HANDLERS;
   const ownHistory = mounted?.current ?? NO_HISTORY;
@@ -116,8 +120,9 @@ export function useTrialWrites({
     lastWriteRef: lastWrite,
     gestures,
     over,
+    asRun,
   });
-  const showConfig = useShowConfig({ store, trialId, schema, stored, over });
+  const showConfig = useShowConfig({ store, trialId, schema, stored, over, asRun });
   return useMemo(
     () => ({ snapshot, setState, draftState, setConfig, draftConfig, showConfig }),
     [snapshot, setState, draftState, setConfig, draftConfig, showConfig],

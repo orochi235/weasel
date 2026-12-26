@@ -86,4 +86,42 @@ describe('resampleBuffer', () => {
       expect(sum(out.getChannelData(0))).toBeCloseTo(sum(b.getChannelData(0)), 4);
     }
   });
+
+  it('holds content just above the lower Nyquist out of a downsample, and keeps the top of the band', () => {
+    const ctx = createFakeAudioContext();
+    ctx.sampleRate = 16000;
+    // 8.1 kHz is past 16 kHz's Nyquist; folded, it would land at 7.9 kHz.
+    const high = bufferOf(ctx, 48000, 9600, (i) => Math.sin((2 * Math.PI * 8100 * i) / 48000));
+    const folded = resampleBuffer(ctx as never, high as never).getChannelData(0);
+    let peak = 0;
+    for (let n = 300; n < folded.length - 300; n += 1) peak = Math.max(peak, Math.abs(folded[n]));
+    expect(peak).toBeLessThan(0.01);
+    // 7 kHz, under 90% of Nyquist, comes through at its level, scaled by the rate ratio.
+    const kept = resampleBuffer(ctx as never, bufferOf(ctx, 48000, 9600, (i) => Math.sin((2 * Math.PI * 7000 * i) / 48000)) as never)
+      .getChannelData(0);
+    for (let n = 300; n < kept.length - 300; n += 29) {
+      expect(kept[n] / 3).toBeCloseTo(Math.sin((2 * Math.PI * 7000 * n) / 16000), 2);
+    }
+  });
+
+  it('makes no image just above the source Nyquist when it upsamples', () => {
+    const ctx = createFakeAudioContext();
+    // 21.83 kHz at 44.1 kHz would image at 44.1 - 21.83 = 22.27 kHz, under 48 kHz's Nyquist.
+    const b = bufferOf(ctx, 44100, 8820, (i) => Math.sin((2 * Math.PI * 21830 * i) / 44100));
+    const out = resampleBuffer(ctx as never, b as never).getChannelData(0);
+    // The image's amplitude, by a Hann-windowed correlation over the middle of the buffer.
+    const lo = 400;
+    const hi = out.length - 400;
+    let re = 0;
+    let im = 0;
+    let norm = 0;
+    for (let n = lo; n < hi; n += 1) {
+      const w = 0.5 - 0.5 * Math.cos((2 * Math.PI * (n - lo)) / (hi - lo));
+      const p = (2 * Math.PI * 22270 * n) / 48000;
+      re += out[n] * w * Math.cos(p);
+      im += out[n] * w * Math.sin(p);
+      norm += w;
+    }
+    expect((2 * Math.hypot(re, im)) / norm).toBeLessThan(0.01);
+  });
 });

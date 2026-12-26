@@ -1,4 +1,4 @@
-import { uniformWriteLength } from '../uniformTypes';
+import { checkUniformType, uniformWriteLength } from '../uniformTypes';
 /**
  * A WGSL program: its module, the layout of its bind groups reflected from
  * the source, and the values set on it by name, held until set again as GL
@@ -17,7 +17,7 @@ import { NDC_BINDING } from './wgsl/common';
 import type { PipelineSlot } from './wgpuPipelines';
 import type { WgpuTexture } from './wgpuResources';
 import { getOwn } from '@weasel-js/registry';
-import { checkSamplerIndex, samplerSlot } from '../samplerIndex';
+import { checkSamplerIndex, samplerLookedUp, samplerSlot } from '../samplerIndex';
 import { ID_MAP_UNIFORM, ID_UNIFORM } from '../../shaders/idOutput';
 import { ShaderCompileError } from '../../shaders/ShaderProgram';
 
@@ -61,12 +61,6 @@ interface Binding {
   readonly block?: BlockSlot;
 }
 
-/** A program's trial to take over from another: see `WgpuProgram.trial`. */
-export interface WgpuTrial {
-  tried(): boolean;
-  waits(): Promise<void>[];
-}
-
 let nextProgramId = 1;
 
 export class WgpuProgram implements GpuProgram {
@@ -86,10 +80,11 @@ export class WgpuProgram implements GpuProgram {
   /** The GPU refused the module: a draw with it would void every command
    *  submitted beside it. */
   refused = false;
-  /** Set while the program is held in trial (`GpuDevice.holdInTrial`), whose holder reports its failures: `tried`
-   *  makes the pipelines the trial asks for and answers whether the GPU has settled them all; `waits` gives the
-   *  promises of the scopes still open among them and its predecessor's. */
-  trial: WgpuTrial | null = null;
+  /** Set while the program is held in trial (`GpuDevice.holdInTrial`), whose holder reports its failures: `waits`
+   *  makes the pipelines the trial asks for and gives the GPU answers still outstanding, none once all are in. */
+  trial: { readonly waits: () => Promise<void>[] } | null = null;
+  /** Set by `GpuDevice.deleteProgram`: a `settled()` waiting on its trial stops waiting. */
+  deleted = false;
   private reportedPipeline = false;
   private compiled = false;
   private readonly compilation: Promise<void>;
@@ -243,7 +238,7 @@ export class WgpuProgram implements GpuProgram {
    *  trial for the pipelines it needs too. */
   ready(): boolean {
     if (!this.compiled || this.failure || !this.trial) return this.compiled;
-    return this.trial.tried();
+    return this.trial.waits().length === 0;
   }
 
   /** Throw the module's compile failure, or the refusal of a pipeline tried, once the GPU has reported one. WebGPU cannot be waited on here, so before
@@ -252,18 +247,19 @@ export class WgpuProgram implements GpuProgram {
     if (this.failure) throw this.failure;
   }
 
-  /** Resolve once the GPU has answered for the module and, in trial, for every pipeline the trial needs, rejecting
-   *  with the first failure among them: conclusive as `ready()` is. A trial ended while waiting (the program
-   *  installed, superseded, dropped or disposed) stops the wait there. */
+  /** Await compilation, then, for a program in trial, every pipeline answer the trial depends on, its predecessor's
+   *  still unanswered included, so a refusal rejects here rather than after success was reported. Awaited, never
+   *  polled, and with no frame drawn; the wait ends early once the trial ends or the program is deleted. */
   async settled(): Promise<void> {
     await this.compilation;
     for (;;) {
       const trial = this.trial;
-      const done = !trial || trial.tried();
-      this.settle();
-      if (done) return;
-      await Promise.all(trial.waits());
+      if (!trial || this.failure || this.deleted) break;
+      const waits = trial.waits();
+      if (waits.length === 0) break;
+      await Promise.all(waits);
     }
+    this.settle();
   }
 
   /** Whether `name` was looked up, as `GpuProgram` asks of every setter: by itself, or as the array a slot of it
@@ -275,12 +271,25 @@ export class WgpuProgram implements GpuProgram {
     return root !== undefined && this.lookedUp.has(root);
   }
 
+  /** A sampler name answers exactly as `setTexture` would store a texture through it (`samplerElement`). */
   has(name: string): boolean {
-    if (!this.lookedUpName(name)) return false;
-    if (this.resolve(name) !== undefined) return true;
+    const sampler = this.samplerElement(name, 0);
+    if (sampler) return sampler.binding !== undefined;
+    return this.lookedUpName(name) && this.resolve(name) !== undefined;
+  }
+
+  /** The sampler element a write of `name` and `index` reaches, the one place `has` and `setTexture` resolve a sampler
+   *  name: `undefined` where the name is no sampler or was not looked up (`samplerLookedUp`). `binding` is the texture
+   *  binding it stores into, absent for an index past the sampler or a hole in a numbered run (`u_a_0`, `u_a_2`). */
+  private samplerElement(name: string, index: number):
+    { element: number | undefined; slot: number; size: number; binding: string | undefined } | undefined {
+    if (!samplerLookedUp(name, (n) => this.lookedUp.has(n))) return undefined;
     const { base, element } = samplerSlot(name);
     const sampler = this.sampler(base);
-    return sampler !== undefined && (element ?? 0) < sampler.size;
+    if (!sampler) return undefined;
+    const slot = element ?? index;
+    const binding = Number.isInteger(slot) && slot >= 0 && slot < sampler.size ? sampler.binding(slot) : undefined;
+    return { element, slot, size: sampler.size, binding: binding !== undefined && this.textures.has(binding) ? binding : undefined };
   }
 
   array(name: string): GpuUniformArray | undefined {
@@ -331,29 +340,29 @@ export class WgpuProgram implements GpuProgram {
 
   set(name: string, type: GpuUniformType, data: GpuUniformData, offset?: number, count?: number): void {
     const length = uniformWriteLength(type, data.length, offset, count);
-    if (length === 0) return;
-    if (offset === undefined && count === undefined) {
-      this.write(name, data);
-      return;
-    }
+    if (length === 0 || !this.lookedUpName(name)) return;
+    const at = this.resolve(name);
+    if (!at) return;
+    checkUniformType(name, type, at.slot.block.declared(at.member), length);
     const from = offset ?? 0;
-    const to = from + length;
-    this.write(name, Array.prototype.slice.call(data, from, to) as number[]);
+    const values = offset === undefined && count === undefined ? data : Array.prototype.slice.call(data, from, from + length) as number[];
+    if (at.slot.block.set(at.member, values)) at.slot.dirty = true;
+  }
+
+  /** The element type the module declares for uniform `name` (`GpuProgram.uniformType`). */
+  uniformType(name: string): string | undefined {
+    const at = this.resolve(name);
+    return at && at.slot.block.declared(at.member)?.type;
   }
 
   /** As `GlProgram.setTexture`: a bracketed name picks the element, and `index` must then be 0. A name that is no
    *  sampler is ignored, and an element past the sampler's end throws. */
   setTexture(name: string, texture: GpuTexture | null, index = 0): void {
-    if (!this.lookedUpName(name)) return;
-    const { base, element } = samplerSlot(name);
-    const sampler = this.sampler(base);
+    const sampler = this.samplerElement(name, index);
     if (!sampler) return;
-    if (element !== undefined) checkSamplerIndex(name, index, 1);
-    const slot = element ?? index;
-    checkSamplerIndex(name, slot, sampler.size);
-    const binding = sampler.binding(slot);
-    // A hole in a numbered run (u_a_0, u_a_2) has no binding to set.
-    if (this.textures.has(binding)) this.textures.set(binding, texture as WgpuTexture | null);
+    if (sampler.element !== undefined) checkSamplerIndex(name, index, 1);
+    checkSamplerIndex(name, sampler.slot, sampler.size);
+    if (sampler.binding !== undefined) this.textures.set(sampler.binding, texture as WgpuTexture | null);
   }
 
   /** Bytes the next draw uploads: every block changed since it was last

@@ -240,9 +240,11 @@ export function fontRule(globals: StoryContext['globals'], scope = ':root'): str
     `${scope} { font-family: var(--wzl-font-ui); font-weight: ${weight}; font-stretch: ${stretch}; font-style: ${italic ? 'italic' : 'normal'}; }`,
     // labkit's `.lk-root` sets a weight of its own, which would stop the one above from inheriting past it.
     ` ${scope} .lk-root { font-weight: ${weight}; }`,
-    // applyTheme declares the tokens at [data-wzl-theme][data-wzl-mode] (0,3,0), on the root and on any nested
-    // themed box; `:not(#…)` lifts the root's rule above it without `!important`.
-    ` ${scope}:not(#fg-font-globals), ${scope} [data-wzl-theme][data-wzl-mode][data-wzl-mode] { ${tokens} }`,
+    // applyTheme declares the tokens at [data-wzl-theme][data-wzl-mode] (0,3,0), on the root as well; `:not(#…)` lifts
+    // the scope's rule above it without `!important`. A nested themed box is left alone: it keeps the theme its
+    // provider publishes, so its CSS and its context agree. The frame publishes `fontTheme`, which already holds
+    // these faces, to the trial's own providers.
+    ` ${scope}:not(#fg-font-globals) { ${tokens} }`,
     // At zero specificity, so any component rule that sets its own font wins. A story host names itself by
     // attribute, (0,1,0), which would otherwise beat every one-class component rule, such as a select's trigger.
     // Form controls do not inherit a font, and code elements take the browser's monospace rather than the theme's.

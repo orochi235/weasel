@@ -34,8 +34,8 @@ export function constraintAxisOf(node: EditableShape | null | undefined): number
 
 /**
  * Indices of `constraints` in conflict over `path`'s anchors: those that do
- * not hold, and with them every member of a smallest set that cannot all hold
- * together (`conflictingConstraints`). Sorted.
+ * not hold, and with them every member of a minimal set that cannot all hold
+ * together (`conflictingConstraints`): drop any member and the rest can. Sorted.
  */
 export function conflictsIn(path: PolygonPath, constraints: readonly PathConstraint[], axisAngle: number): number[] {
   const failing = unsatisfiedPathConstraints([path], constraints, { axisAngle });
@@ -46,8 +46,8 @@ export function conflictsIn(path: PolygonPath, constraints: readonly PathConstra
 
 /**
  * Indices of `node`'s constraints that do not hold in its committed path, and
- * the others each conflict needs: every member of a smallest set that cannot
- * all hold. The path is the one path edit shows through `extensions`, whose
+ * the others each conflict needs: every member of a minimal set that cannot
+ * all hold, one where dropping any member lets the rest hold. The path is the one path edit shows through `extensions`, whose
  * anchors the constraints number: a spiro's control points where the spiro
  * extension is among them. Edits leave the ones that do not hold out of the solve, and so
  * does a whole-shape transform — resize, rotate, flip — which carries the

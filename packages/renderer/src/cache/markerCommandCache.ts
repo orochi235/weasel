@@ -20,7 +20,7 @@ import { createPart } from '@weasel-js/registry';
 import { strokeTrimKey, type CommandPaint, type MarkerDrawing, type MarkerRef, type CommandStroke } from '@weasel-js/paint';
 import { shapeDrawsFor, type ShapeDraw } from '../markerCommands';
 import {
-  markerPlacementMap, markerPlacements, markerPolylines, ribbonAligns, markerReadsKey, markerShape, type MarkerPlacement,
+  markerPlacementMap, markerPlacements, markerPolylines, ribbonAligns, markerReadsKey, markerShape, withResolvedWidth, type MarkerPlacement,
 } from '@weasel-js/stroke';
 import { markerGeneration, markerOf } from '@weasel-js/stroke';
 import { STROKE_CONFIGS_PER_PATH } from './strokeMeshCache';
@@ -142,7 +142,7 @@ export function cachedMarkerHeads(
   for (const { at, transform } of entry.placements) {
     let draws = entry.draws.get(at.role);
     if (draws === undefined) {
-      const made = shapeDrawsFor(at.entry, shapeOf(entry, at, stroke, flattenTolerance), at.size, stroke);
+      const made = shapeDrawsFor(at.entry, shapeOf(entry, at, stroke, strokeWidth, flattenTolerance), at.size, stroke);
       draws = made.draws;
       // A paint that could not resolve yet, a tile before its canvas exists, is asked for again next draw.
       if (made.resolved) entry.draws.set(at.role, draws);
@@ -165,11 +165,13 @@ function place(
   return out;
 }
 
-function shapeOf(entry: Entry, at: MarkerPlacement, stroke: CommandStroke, tolerance: number | undefined): PolygonPath {
+function shapeOf(
+  entry: Entry, at: MarkerPlacement, stroke: CommandStroke, strokeWidth: number, tolerance: number | undefined,
+): PolygonPath {
   let shape = entry.shapes.get(at.role);
   if (shape === undefined) {
     shapesBuilt++;
-    entry.shapes.set(at.role, (shape = markerShape(at.entry, at.size, stroke, tolerance)));
+    entry.shapes.set(at.role, (shape = markerShape(at.entry, at.size, withResolvedWidth(stroke, strokeWidth), tolerance)));
   }
   return shape;
 }

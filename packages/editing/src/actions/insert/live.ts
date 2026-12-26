@@ -11,4 +11,7 @@ export interface InsertLiveGesture {
   /** While true, pointer motion carries the whole shape (its start point
    *  moves with the pointer) instead of resizing it. */
   repositioning: boolean;
+  /** Shape the last move's frame again, for a change it reads that no pointer event brings (the turn
+   *  `insert.rotate` adds), so the preview and the behaviors see it before the release does. */
+  refresh?(): void;
 }

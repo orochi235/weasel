@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { findNodeShape, findShapeSilhouette } from './NodeShape';
 import { defaultDrawOne } from './defaultDrawOne';
-import { getImageBitmap } from '@weasel-js/renderer';
+import { getImageBitmap, imageReadsDuring } from '@weasel-js/renderer';
 import { __setImageLoaderForTests, _resetImageCacheForTests } from '@weasel-js/renderer/test-seams';
 import type { Node } from 'core/scene/types';
 import type { ImageNodeData, ImageRasterSize } from '@weasel-js/renderer';
@@ -68,6 +68,22 @@ describe('kit:image painter', () => {
     land(next);
     await flush();
     expect(painter.paint(swapped, POSE)[0]).toMatchObject({ kind: 'image', image: next });
+  });
+
+  it('draws an SVG previous picture as it is held, whatever size it is drawn at', async () => {
+    const asked: string[] = [];
+    const old = fakeBitmap();
+    __setImageLoaderForTests((src) => {
+      asked.push(src);
+      return src === 'old.svg' ? Promise.resolve(old) : new Promise<ImageBitmap>(() => {});
+    });
+    getImageBitmap('old.svg');
+    await flush();
+    const node = imageNode('new', { previous: 'old.svg' });
+    const { value, srcs } = imageReadsDuring(() => findNodeShape(node)!.paint(node, POSE, { pixelScale: 50 }));
+    expect(value[0]).toMatchObject({ kind: 'image', image: old });
+    expect(asked).toEqual(['old.svg', 'new']);
+    expect(srcs).toEqual(['new']);
   });
 
   it('shows the placeholder, and loads nothing, for a previous picture that never decoded', () => {

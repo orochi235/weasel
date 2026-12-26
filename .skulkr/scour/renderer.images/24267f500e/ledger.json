@@ -5,6 +5,7 @@
   "packages/renderer/src/images/imageCache.ts",
   "packages/renderer/src/images/imageLoader.ts",
   "packages/renderer/src/images/imageReads.ts",
+  "packages/renderer/src/images/imageTypes.ts",
   "packages/renderer/src/images/vectorRaster.ts",
   "packages/renderer/src/index.ts",
   "packages/renderer/src/markerCommands.ts",
@@ -135,6 +136,66 @@
    "at": "2026-12-22T20:48:00.176Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.5110317,
+   "minutes": 2.7970333333333333,
+   "at": "2026-12-26T02:00:05.608Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.4733887,
+   "minutes": 2.56015,
+   "at": "2026-12-26T02:02:43.731Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.40625290000000003,
+   "minutes": 1.8663833333333333,
+   "at": "2026-12-26T02:04:40.327Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.4115795,
+   "minutes": 2.1124666666666667,
+   "at": "2026-12-26T02:06:53.551Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.4115723,
+   "minutes": 2.01675,
+   "at": "2026-12-26T02:08:58.444Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -812,6 +873,425 @@
      11
     ]
    }
+  },
+  {
+   "id": "D30",
+   "claim": "Replacing an in-flight image leaves existing render waits tied to the discarded request",
+   "where": "packages/renderer/src/images/imageCache.ts:302 (imageLoadsSettled)",
+   "severity": "medium",
+   "scenario": "A render worker requests a foreign bitmap name through its loader and a render waits on that source. The page delivers the bitmap through adoptBitmapSrc while the loader is still waiting on its own delivery. The bitmap is ready and imagePending is false, but the render still waits on the obsolete request. Releasing a source during a wait has the same problem.",
+   "size": "design",
+   "cause": "settlement tracks the loader promise instead of the lifetime of the cache entry",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A loader can observe a pending image that the settlement API skips",
+   "where": "packages/renderer/src/images/imageCache.ts:157 (startLoad)",
+   "severity": "low",
+   "scenario": "A custom loader synchronously starts an auxiliary export that uses the same image while assembling the promise for its load. The export's image read sees the loading entry and imagePending is true, but imageLoadsSettled for that source resolves to zero. The export can finish with a placeholder.",
+   "size": "function",
+   "cause": "the loader starts before the entry receives its settlement promise",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A host name ending in .svg triggers vector rerasterization of a raster image",
+   "where": "packages/renderer/src/images/imageLoader.ts:21 (isVectorImageSrc)",
+   "severity": "low",
+   "scenario": "Load a PNG served at a host-only URL such as https://images.svg?asset=photo.png. The classifier treats the host suffix as a path extension. A window repeatedly rescales the PNG through the SVG path and a worker rejects the image as requiring a window.",
+   "size": "function",
+   "cause": "extension test runs on the whole URL prefix",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Marker callbacks receive the original width even when a resolved width was supplied",
+   "where": "packages/renderer/src/markerCommands.ts:117 (placedMarkerCommands)",
+   "severity": "medium",
+   "scenario": "Register a custom head whose path reads the documented resolved stroke.width to size its stem. Call markerDrawCommands with a stroke whose width is omitted and an effective strokeWidth of 1. The callback sees undefined, although placement sizes the marker with 1. markerHeads supplies 1 to the same callback.",
+   "size": "function",
+   "cause": "placement and shape construction use different representations of the stroke width",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Explicit-size markers survive a zero-width stroke in standalone marker commands",
+   "where": "packages/renderer/src/markerCommands.ts:106 (placedMarkerCommands)",
+   "severity": "low",
+   "scenario": "Set a line's width to zero and retain its explicitly sized arrowhead. Calling the public markerDrawCommands helper with that width still emits a filled arrow because markerPlacements computes the explicit marker size. The normal renderer suppresses the whole stroke, including markers, at zero width.",
+   "size": "line",
+   "cause": "missing zero-width guard at the public command entry point",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A two-texel bake of the built-in seeded mesh can be entirely transparent",
+   "where": "packages/renderer/src/meshPaint/bake.ts:112 (bakeMesh)",
+   "severity": "medium",
+   "scenario": "Bake seedMeshPatch('#f00').patches at size 2 for a low-resolution preview. The seeded surface bows outward from its four corners. Mapping the box to texel centers puts all four sample positions at the corners of the enclosing box, outside the curved surface. The result has no painted pixel despite the patch covering most of the box.",
+   "size": "design",
+   "cause": "center-only sampling at the corners of the enclosing box for a two-texel bake",
+   "confidence": "sure",
+   "recurs": "D16",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     15
+    ]
+   },
+   "fix": [
+    "packages/renderer/src/meshPaint/patchRaster.ts"
+   ]
+  },
+  {
+   "id": "D36",
+   "claim": "An SVG raster can be evicted between its replacement and the next frame",
+   "where": "packages/renderer/src/images/imageCache.ts:110 (enforceBudget)",
+   "severity": "medium",
+   "scenario": "A live canvas draws an SVG and requests a sharper raster. The sharpened raster lands and schedules a redraw. A different bitmap lands before the frame and takes the cache over budget. The SVG entry now points at a new bitmap that has never been drawn and its read timestamp was consumed by the preceding budget pass. Eviction drops it even though the SVG is still drawn in the latest frame. The redraw can show a loading placeholder and start decoding again.",
+   "size": "design",
+   "cause": "latest-frame protection follows bitmap identity across a source-level replacement",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A static thumbnail can keep the formerly full-size SVG raster pinned indefinitely",
+   "where": "packages/renderer/src/images/vectorRaster.ts:108 (floorIdle)",
+   "severity": "medium",
+   "scenario": "An SVG shrinks for a thumbnail. A second canvas opens it at full size, growing it and establishing a floor, then closes. The original thumbnail canvas stays static while another canvas keeps drawing the SVG at thumbnail size. The static canvas's frame count never moves, so the minimum frame count used by floorIdle never reaches the expiry threshold even though no draw still needs the larger raster.",
+   "size": "design",
+   "cause": "floor expiry counts frames of all consumers of the bitmap regardless of requested size",
+   "confidence": "likely",
+   "recurs": "D18",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Budget eviction can discard an image adopted during a texture change callback",
+   "where": "packages/renderer/src/images/imageCache.ts:112 (enforceBudget)",
+   "severity": "low",
+   "scenario": "A landing makes the cache exceed its budget, with old image patterns A and B as eviction candidates. A's texture is unregistered first. A textureRegistry subscriber responds to that event by adopting a new bitmap for B's foreign bitmap name. The nested budget pass protects its own newly landed B, but the outer pass resumes with the old B in its candidate list and calls forget(B), discarding the replacement as well.",
+   "size": "function",
+   "cause": "eviction reuses a snapshot across synchronous registry notifications",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Marker benchmark cases leave their renderer resources live across measurements",
+   "where": "packages/renderer/src/markerStrokes.bench.ts:53 (benchmark case loop)",
+   "severity": "low",
+   "scenario": "Run the documented benchmark over both stroke counts with every marker case enabled. Each case creates a renderer and recorder, but the loop never calls dispose. Renderer image caches are registered through WeakRef and survive the synchronous job that creates and measures every case. Later measurements run with earlier cases' resources still live, adding memory pressure that depends on case order.",
+   "size": "function",
+   "cause": "benchmark renderer lifetime extends beyond its case",
+   "confidence": "likely",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Delegating to the default loader loses an SVG's declared size",
+   "where": "packages/renderer/src/images/imageCache.ts:143 (loadInitial)",
+   "severity": "medium",
+   "scenario": "Install an image loader for special sources and delegate all others to the saved imageLoader(), as its documentation suggests. A 6000×50 SVG produces a capped 4096×34 bitmap under the default texture limit. The wrapper path records 4096×34 as its natural size, so an image pattern without an explicit extent repeats at a different size than it does without the wrapper.",
+   "fix": [
+    "packages/renderer/src/images/imageLoader.ts",
+    "packages/renderer/src/images/vectorRaster.ts"
+   ],
+   "size": "design",
+   "cause": "delegated loader results carry raster dimensions only",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "One successful SVG resize re-enables a resize the loader cannot satisfy",
+   "where": "packages/renderer/src/images/vectorRaster.ts:80 (landVectorRaster)",
+   "severity": "low",
+   "scenario": "A custom SVG loader returns 400×200 initially, honors shrink requests, and answers a request for 800×400 with 400×200. Draw at 100×50 until the cache shrinks, then at 800×400. The short answer is recorded as a miss. Draw at 100×50 again after the floor expires and the successful shrink clears that miss. Subsequent alternations repeat a request already known to be unfulfillable. In particular, a loader that always returns its fixed large raster for growth and honors shrink can repeatedly discard and rebuild useful rasters across zoom cycles.",
+   "size": "function",
+   "cause": "one exact answer clears the history of unrelated sizes",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A worker SVG shrink can get stuck at the old large raster",
+   "where": "packages/renderer/src/images/vectorRaster.ts:133 (rasterTarget)",
+   "severity": "medium",
+   "scenario": "The page and worker both hold a 1600×800 SVG raster, and a worker view zooms out until it requests 200×100. The page starts its shrink but immediately returns a copy of the old raster because it is already large enough. The worker records a miss for 200×100, and the page's eventual smaller raster has no path back to the worker. The worker keeps its large bitmap until another target lands or the caller explicitly retries.",
+   "fix": [
+    "packages/core/src/canvas/renderWorker/workerImages.ts"
+   ],
+   "size": "design",
+   "cause": "the reply protocol treats a pending downsize as satisfied by the old raster",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A collapsed mesh patch still takes up space in the bake",
+   "where": "packages/renderer/src/meshPaint/bake.ts:69 (meshBounds)",
+   "severity": "medium",
+   "scenario": "Move a patch's mesh handles onto a diagonal line while another patch remains intact. The collapsed patch has a positive-width and positive-height bounding box and contributes to the union even though every triangle it produces has zero area. A distant collapsed patch can consume most of the bake's resolution and make the intact patch visibly blur or disappear. With only the collapsed diagonal patch, bakeMesh returns an empty bitmap despite promising null when no patch is drawable.",
+   "fix": [
+    "packages/renderer/src/meshPaint/surface.ts"
+   ],
+   "size": "function",
+   "cause": "patch validation for bounds checks the control points but never checks whether the surface covers area",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Fractional bake sizes produce malformed pixel buffers",
+   "where": "packages/renderer/src/meshPaint/bake.ts:107 (bakeMesh)",
+   "severity": "low",
+   "scenario": "A caller baking to a CSS-measured square passes size 127.5 from a fractional layout measurement. The public bake returns 127.5 as its size and allocates arrays from 127.5 squared, but the rasterizer uses 127.5 as its row stride. Odd rows index the coverage arrays at fractional offsets and go missing. Quantize the size or reject it before allocating so the returned dimensions and buffers agree.",
+   "size": "line",
+   "cause": "unchecked fractional texel count",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A stalled image load accumulates close callbacks for every subsequently discarded bitmap",
+   "where": "packages/renderer/src/images/imageCache.ts:153 (startLoad)",
+   "severity": "medium",
+   "scenario": "One custom loader request remains pending in a worker. The worker keeps adopting individual frame bitmaps under a remote name, replacing the old frame each time. Each replacement adds a close callback to that unrelated load's set. The bitmap references are weak, but the callbacks and weak reference objects accumulate even for collected bitmaps. Releasing the stalled source leaves its load bookkeeping active.",
+   "fix": [
+    "packages/renderer/src/images/bitmapHolds.ts"
+   ],
+   "size": "design",
+   "cause": "global pending loads retain per-bitmap cleanup callbacks",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "A sharper SVG request can replace the current raster with a smaller bitmap",
+   "where": "packages/renderer/src/images/imageCache.ts:192 (maybeReraster)",
+   "severity": "medium",
+   "scenario": "A custom SVG loader initially returns a 512×512 bitmap and falls back to an available 256×256 preview when an export asks for 1024×1024. The cache installs the 256×256 preview and drops the 512×512 raster, so the original canvas also loses detail. Keep the better raster when a growth request returns a smaller one.",
+   "fix": [
+    "packages/renderer/src/images/vectorRaster.ts"
+   ],
+   "size": "function",
+   "cause": "unconditional replacement on size-mismatched success",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "SVG URLs with surrounding whitespace are not recognized as vector sources, so they miss vector rasterization",
+   "where": "packages/renderer/src/images/imageLoader.ts:21 (isVectorImageSrc)",
+   "severity": "low",
+   "scenario": "A caller supplies a copied URL such as `https://assets.example/icon.svg `. The browser's image URL parser strips the trailing space and loads the SVG. The cache's extension check fails on the untrimmed string, so subsequent zooms reuse the initial bitmap instead of re-rasterizing.",
+   "size": "line",
+   "cause": "URL classification uses unnormalized input",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "A previous SVG serving as a temporary stand-in image can start a new load of its own",
+   "where": "packages/renderer/src/images/imageTypes.ts:10 (ImageNodeData)",
+   "severity": "low",
+   "scenario": "While a replacement is loading, an image node with a ready SVG in `previous` is zoomed in. The painter passes the new drawn size to `getImageBitmap` for that SVG and starts a re-raster, despite the documented no-load guarantee. The export warm-up also records that read and can wait on the old SVG's new raster alongside the replacement.",
+   "fix": [
+    "packages/core/src/canvas/nodeShapes/imagePainter.ts"
+   ],
+   "size": "line",
+   "cause": "temporary bitmap lookup uses the resizing read path",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -834,7 +1314,7 @@
   "lines": 5384
  },
  "firstArea": "renderer.part1_5",
- "reviewAt": "85726499d24c5a5d8ba64b95524ad6b85f83689a",
+ "reviewAt": "73893aa7f08fd281afcb68054d68bf3515122954",
  "fixMoves": [
   {
    "run": 715,
@@ -856,6 +1336,13 @@
    "from": "889e99243881a96cf6caac2eb7f6043618ca5380",
    "to": "aa9a60a9e0e85f9a053c16f37b1f6782c99fc8fd",
    "changed": true
+  },
+  {
+   "run": 1116,
+   "after": 11,
+   "from": "85726499d24c5a5d8ba64b95524ad6b85f83689a",
+   "to": "5bd28fcdbd23b661a96ea73ba16a0cdbb05809ae",
+   "changed": true
   }
  ],
  "drifts": [
@@ -871,6 +1358,13 @@
    "from": "aa9a60a9e0e85f9a053c16f37b1f6782c99fc8fd",
    "to": "85726499d24c5a5d8ba64b95524ad6b85f83689a",
    "kept": 1
+  },
+  {
+   "after": 11,
+   "from": "5bd28fcdbd23b661a96ea73ba16a0cdbb05809ae",
+   "to": "73893aa7f08fd281afcb68054d68bf3515122954",
+   "kept": 0.933,
+   "gained": 1
   }
  ],
  "lines": 994,
@@ -900,6 +1394,33 @@
    "after": 6,
    "from": "aa9a60a9e0e85f9a053c16f37b1f6782c99fc8fd",
    "to": "aa9a60a9e0e85f9a053c16f37b1f6782c99fc8fd",
+   "changed": false
+  },
+  {
+   "id": "D20",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "5bd28fcdbd23b661a96ea73ba16a0cdbb05809ae",
+   "to": "5bd28fcdbd23b661a96ea73ba16a0cdbb05809ae",
+   "changed": false
+  },
+  {
+   "id": "D21",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "5bd28fcdbd23b661a96ea73ba16a0cdbb05809ae",
+   "to": "5bd28fcdbd23b661a96ea73ba16a0cdbb05809ae",
+   "changed": false
+  },
+  {
+   "id": "D25",
+   "run": null,
+   "verdict": "fixed",
+   "after": 11,
+   "from": "5bd28fcdbd23b661a96ea73ba16a0cdbb05809ae",
+   "to": "5bd28fcdbd23b661a96ea73ba16a0cdbb05809ae",
    "changed": false
   }
  ]

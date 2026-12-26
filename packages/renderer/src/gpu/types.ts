@@ -120,10 +120,13 @@ export interface GpuTarget {
 export interface GpuPassDesc {
   readonly target: GpuTarget | null;
   readonly viewport: GpuRect;
-  /** Fragments outside are dropped, and a clear clears only inside. */
+  /** Fragments outside are dropped, and a clear clears only inside. Applied in whole pixels: `x`, `y`, `width` and
+   *  `height` are each truncated toward zero, in this bottom-left space, before anything else reads them, as GL
+   *  does on every backend. The device keeps its own copy, so moving the rect afterwards changes nothing. */
   readonly scissor?: GpuRect | null;
-  /** Cleared on entry: the color to transparent black, the stencil to 0.
-   *  Absent, the pass loads what the target holds. */
+  /** Cleared on entry, inside the scissor: the color to transparent black, the stencil to 0. `color` also clears
+   *  the id attachment, on a target that has one, to zero (no id); to keep the ids, load the pass and draw over the
+   *  color with `ids: false`. Absent, the pass loads what the target holds. */
   readonly clear?: { readonly color?: boolean; readonly stencil?: boolean };
 }
 
@@ -200,8 +203,16 @@ export interface GpuProgram {
   set1i(name: string, x: number): void;
   /** `data` as `type`, all of it or `count` of its numbers from `offset`
    *  (numbers, not elements of `type`), written from the uniform's start. The range must fit in
-   *  `data` and contain whole elements, or the write throws `RangeError`. A matrix is column-major. */
+   *  `data` and contain whole elements, or the write throws `RangeError`. `type` must be the uniform's declared
+   *  element type (`uniformType`; `mat3` and `mat3x3` alike, an array or a single-member struct by its element, and a
+   *  `bool` or `bvecN` also taking the int, uint or float type of its width), or the write throws `TypeError` and
+   *  changes nothing, on both backends; where the backend cannot report the declaration, it is not checked. A
+   *  matrix is column-major. */
   set(name: string, type: GpuUniformType, data: GpuUniformData, offset?: number, count?: number): void;
+  /** The element type the program declares for uniform `name`, as GLSL names it: an array's element for the array
+   *  or one of its elements, a single-member struct's member. `undefined` for a name it does not declare, or where
+   *  the backend cannot say (a WebGL stub reporting no uniforms). */
+  uniformType?(name: string): string | undefined;
   /** The only setter for samplers. `index` names an element of a sampler array. */
   setTexture(name: string, texture: GpuTexture | null, index?: number): void;
   /** Whether compilation has completed and its result is known, asked without waiting. */
@@ -210,7 +221,10 @@ export interface GpuProgram {
    *  wait: before `ready()` it returns as if the program compiled, and a failure found later is logged. Await
    *  `settled()` for a conclusive result on either backend. */
   settle(): void;
-  /** Resolve once compilation has completed, rejecting with the `ShaderCompileError` `settle()` would throw. */
+  /** Resolve once compilation has completed, rejecting with the `ShaderCompileError` `settle()` would throw. A
+   *  program held in trial (`GpuDevice.holdInTrial`) also waits for the GPU's answer in every state its predecessor
+   *  draws in, the predecessor's own unanswered ones included, so a refusal there rejects here; that wait needs no
+   *  frame drawn, and ends early if the trial ends or the program is deleted. */
   settled(): Promise<void>;
 }
 
@@ -299,8 +313,9 @@ export interface GpuDevice {
   createProgram(source: GpuProgramSource, options?: GpuProgramOptions): GpuProgram;
   deleteProgram(program: GpuProgram): void;
   /** Hold `candidate` in trial to take over from `predecessor`: until the trial ends with `null`, its `ready()` waits
-   *  for the GPU's answer in every state `predecessor` draws in, and its `settle()` throws a refusal in any, which
-   *  the program does not log. Absent where `settle()` alone already answers whether a program draws. */
+   *  for the GPU's answer in every state `predecessor` draws in, its `settle()` throws a refusal in any, which the
+   *  program does not log, and its `settled()` resolves only once every such answer is in, rejecting with that
+   *  refusal. Absent where `settle()` alone already answers whether a program draws. */
   holdInTrial?(candidate: GpuProgram, predecessor: GpuProgram | null): void;
 
   createBuffer<K extends GpuBuffer['kind']>(kind: K, init: number | ArrayBufferView, usage: GpuBufferUsage): GpuBuffer<K>;
@@ -333,6 +348,7 @@ export interface GpuDevice {
   /** Restore shared canvas framebuffer state after offscreen drawing. */
   restoreCanvasBinding?(desc: Pick<GpuPassDesc, 'viewport' | 'scissor'>): void;
   setViewport(rect: GpuRect): void;
+  /** Replace the pass's scissor, applied as `GpuPassDesc.scissor` is. */
   setScissor(rect: GpuRect | null): void;
   /** Zero the stencil bits `mask` holds, inside the scissor. */
   clearStencilBits(mask: number): void;

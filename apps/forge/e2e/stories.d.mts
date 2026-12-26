@@ -7,5 +7,6 @@ export interface CsfCheck {
 }
 
 export const smokeStory: string;
+export const smokeTrial: string;
 export const csfChecks: CsfCheck[];
 export function csfShot(dir: string, index: number, id: string): string;

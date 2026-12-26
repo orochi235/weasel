@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createGLRecorder } from './glRecorder';
+import { recordedDraw } from './recordedVertices';
 import { createUploadTracker } from './vertexUploads';
 
 describe('createUploadTracker', () => {
@@ -221,4 +222,99 @@ it('takes no stride from a draw of no vertices', () => {
   gl.enableVertexAttribArray(0);
   gl.drawArrays(gl.TRIANGLES, 0, 0);
   expect(tracker.uploads()[0].stride).toBe(2);
+});
+
+describe('a draw', () => {
+  const floats = (...values: number[]) => new Float32Array(values);
+
+  /** Two programs drawing two uploads to separate ranges of one buffer, and what each draw was given. */
+  function twoRanges(drawFirst: (gl: WebGL2RenderingContext) => void, drawSecond: (gl: WebGL2RenderingContext) => void) {
+    const recorder = createGLRecorder();
+    const { gl } = recorder;
+    const [a, b] = [gl.createProgram(), gl.createProgram()];
+    gl.bindVertexArray(gl.createVertexArray());
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(0);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, floats(1, 1, 2, 2, 3, 3));
+    gl.bufferSubData(gl.ARRAY_BUFFER, 24, floats(4, 4, 5, 5, 6, 6));
+    gl.useProgram(b);
+    drawSecond(gl);
+    gl.useProgram(a);
+    drawFirst(gl);
+    return recorder.calls.flatMap((call) => {
+      const draw = recordedDraw(call);
+      return draw ? [{ program: draw.program === a ? 'a' : 'b', uploads: draw.uploads.map((u) => [...u]) }] : [];
+    });
+  }
+
+  it('takes only the uploads in the vertices drawArrays reads', () => {
+    expect(twoRanges((gl) => gl.drawArrays(gl.TRIANGLES, 0, 3), (gl) => gl.drawArrays(gl.TRIANGLES, 3, 3))).toEqual([
+      { program: 'b', uploads: [[4, 4, 5, 5, 6, 6]] },
+      { program: 'a', uploads: [[1, 1, 2, 2, 3, 3]] },
+    ]);
+  });
+
+  it('takes only the uploads in the vertices its indices name', () => {
+    const indexed = (indices: number[]) => (gl: WebGL2RenderingContext) => {
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array([0xFFFF, ...indices]), gl.STATIC_DRAW);
+      gl.drawElements(gl.TRIANGLES, 4, gl.UNSIGNED_SHORT, 0);
+    };
+    expect(twoRanges(indexed([0, 1, 2]), indexed([5, 4, 3]))).toEqual([
+      { program: 'b', uploads: [[4, 4, 5, 5, 6, 6]] },
+      { program: 'a', uploads: [[1, 1, 2, 2, 3, 3]] },
+    ]);
+  });
+
+  /** Two uploads, of one vertex each, to the first two slots of a buffer that attribute 0 reads with `divisor`. */
+  function twoSlots(divisor: number) {
+    const recorder = createGLRecorder();
+    const { gl } = recorder;
+    gl.bindVertexArray(gl.createVertexArray());
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.vertexAttribDivisor(0, divisor);
+    gl.enableVertexAttribArray(0);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, floats(1, 1));
+    gl.bufferSubData(gl.ARRAY_BUFFER, 8, floats(2, 2));
+    const given = () => recorder.calls.flatMap((call) => {
+      const draw = recordedDraw(call);
+      return draw ? [draw.uploads.map((u) => [...u])] : [];
+    });
+    return { gl, given };
+  }
+
+  it('reads an instanced attribute by instance, whatever vertices it draws', () => {
+    const { gl, given } = twoSlots(1);
+    gl.drawArraysInstanced(gl.TRIANGLES, 100, 3, 1);
+    gl.drawElementsInstanced(gl.TRIANGLES, 3, gl.UNSIGNED_SHORT, 0, 2);
+    expect(given()).toEqual([[[1, 1]], [[2, 2]]]);
+  });
+
+  it('reads the whole buffer where its indices are unknown', () => {
+    const { gl, given } = twoSlots(0);
+    gl.drawElements(gl.TRIANGLES, 3, gl.UNSIGNED_SHORT, 0);
+    expect(given()).toEqual([[[1, 1], [2, 2]]]);
+  });
+
+  it('keeps the index bytes across a reset, and forgets them with the buffer', () => {
+    const recorder = createGLRecorder();
+    const { gl } = recorder;
+    gl.bindVertexArray(gl.createVertexArray());
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(0);
+    const indices = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indices);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array([1]), gl.STATIC_DRAW);
+    recorder.reset();
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, floats(1, 1));
+    gl.bufferSubData(gl.ARRAY_BUFFER, 8, floats(2, 2));
+    gl.drawElements(gl.TRIANGLES, 1, gl.UNSIGNED_SHORT, 0);
+    gl.deleteBuffer(indices);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indices);
+    gl.drawElements(gl.TRIANGLES, 1, gl.UNSIGNED_SHORT, 0);
+    expect(recorder.calls.flatMap((call) => recordedDraw(call)?.uploads.map((u) => [...u]) ?? [])).toEqual([[2, 2], [1, 1]]);
+  });
 });

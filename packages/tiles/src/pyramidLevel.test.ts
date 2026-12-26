@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createPlaneScheme, type PlaneTileKey, type PlaneTileView } from './scheme';
+import { createPlaneScheme, planeFloor, type PlaneTileKey, type PlaneTileView } from './scheme';
 import { TilePyramid, type TileBudget } from './pyramid';
 
 const all: TileBudget = { ms: Infinity, tiles: 0, clock: () => 0 };
@@ -45,6 +45,30 @@ describe('TilePyramid level under a byte bound', () => {
     const frame = pyramid.run({ box: [0, 0, 1e6, 1e6], pxPerUnit: 1 }, 0, () => 1, all);
     expect(frame.level).toBeLessThan(0);
     expect(Math.max(...listed)).toBe(frame.level);
+  });
+});
+
+describe('TilePyramid level under a byte bound, its screen tiles the floor', () => {
+  it('counts a screen tile that is a floor tile once, keeping a level that fits only so', () => {
+    const scheme = createPlaneScheme(256);
+    const bounds = [10, 10, 400, 100];
+    const floor = planeFloor(scheme, 256, bounds);
+    expect(floor.map((k) => scheme.idOf(k))).toEqual(['0/0/0', '0/1/0']);
+    const pyramid = new TilePyramid<PlaneTileKey, PlaneTileView, number>({
+      scheme, bytesPerTile: 1, maxBytes: 4, bytesOf: () => 1, release: () => {}, floor: () => floor, fadeMs: 0,
+    });
+    const frame = pyramid.run({ box: bounds, pxPerUnit: 1, ring: 0 }, 0, () => 1, all);
+    expect(frame.level).toBe(0);
+  });
+
+  it('still coarsens where the screen tiles are not the floor', () => {
+    const scheme = createPlaneScheme(256);
+    const floor = planeFloor(scheme, 256, [10, 10, 400, 100]);
+    const pyramid = new TilePyramid<PlaneTileKey, PlaneTileView, number>({
+      scheme, bytesPerTile: 1, maxBytes: 4, bytesOf: () => 1, release: () => {}, floor: () => floor, fadeMs: 0,
+    });
+    const frame = pyramid.run({ box: [1010, 10, 1400, 100], pxPerUnit: 1, ring: 0 }, 0, () => 1, all);
+    expect(frame.level).toBeLessThan(0);
   });
 });
 

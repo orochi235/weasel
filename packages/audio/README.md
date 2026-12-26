@@ -86,9 +86,9 @@ engine.playNoise({
 `AudioContext`: a `Float32Array` of the whole note through its release, to put
 in an `AudioBuffer` and `register`. `createNoteKernel` and `createNoiseKernel`
 are the block-at-a-time form, with `release()` and `retune()`, for rendering
-inside an `AudioWorkletProcessor`. A square or a sawtooth is band-limited and a
-harmonic past Nyquist is left out, so they do not alias; pan, position, and
-routing are not a kernel's.
+inside an `AudioWorkletProcessor`. A square, a sawtooth, or any harmonic wave is
+band-limited: partials fade out over the third of an octave below Nyquist, so
+they do not alias; pan, position, and routing are not a kernel's.
 
 ```ts
 const samples = renderNote({ pitch: 'C5', wave: PARTIAL_PRESETS.bell, duration: 1500 }, ctx.sampleRate);
@@ -101,7 +101,10 @@ const bell = engine.register(buffer);
 or a noise with a `length` in steps, or a buffer `sound` — and each step is
 booked through `engine.schedule` only when the lookahead window reaches it, so `setTempo` and
 `setEvents` take effect from the next step. A step that fires more than a step
-late skips ahead in phase instead of playing what it missed in a burst.
+late skips ahead in phase instead of playing what it missed in a burst; one less
+late plays its latest overdue events at once and the rest of the step on time,
+skipping what came due before them, so a flam stays a flam. A player on a closed
+context is not playing.
 
 ```ts
 const player = createPatternPlayer(engine, {
@@ -120,15 +123,16 @@ step 2, which is how a pattern swings or a hit drags. The player's `detune` is
 cents added to every event, as a number or a function of the event's step, for
 a loop that drifts in pitch. `patternVoicePeaks(events, opts)` returns the most
 voices the pattern holds at once on each bus, to check against `voiceLimit`
-before it plays.
+before it plays; a bus the pattern does not use is absent (`peaks.sfx ?? 0`).
 
 ## Generative scoring
 
 `createScore` writes music from a mood instead of choosing a clip. A mood is
 three numbers — `valence` (-1 dark to 1 bright), `tension` and `urgency` (0 to
 1) — and each one moves its own musical parameters: valence picks the mode, the
-register and how open the chords are; tension picks the harmony and how many
-layers build up; urgency picks the tempo, the pulse, the articulation and how
+register and how open a triadic chord is; tension picks the harmony and how many
+layers build up (quartal and cluster chords are fixed stacks above a root from
+the mode, which can leave it and take no opening); urgency picks the tempo, the pulse, the articulation and how
 often the chord changes.
 
 ```ts
@@ -142,6 +146,10 @@ const score = createScore(engine, {
 score.start();
 score.setMood({ valence: 0, tension: 0.7, urgency: 1 }); // from the next bar line
 ```
+
+A bar is settled once it is booked, up to a lookahead before it sounds, so a
+mood set inside that window lands on the bar after. Set right after `start()`,
+as here, it lands on bar 1, bar 0 playing the mood the score started with.
 
 The corners of that space are the stock devices of documentary and news
 scoring, listed in `SCORE_CUES` with a sentence each on what they do: `dread`,
@@ -228,6 +236,10 @@ pool, `cancelKey`, `onDone`, `onDrop`, position and pan. What does not carry ove
   on another origin, or the graph receives silence. An element of your own takes
   it from you, set before its `src`: `stream` refuses `crossOrigin` with one,
   since setting it on a loaded element restarts its load.
+- **A stream that never started is a drop.** An element that refuses to play or
+  errors before playback begins calls `onDrop('failed')`, not `onDone`; one
+  stopped or paused before then calls `onDrop('stopped')`. A stream from a URL
+  aborts its download once the voice ends.
 
 A stream counts toward its bus's voice limit and can be stolen, so give music a
 bus of its own.

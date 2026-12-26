@@ -41,9 +41,17 @@ afterEach(() => {
   pixels.image = null;
 });
 
-/** A Live aim at `element`, the topmost thing under the point, read inside the document's body. */
-const at = (element: Element) => {
-  document.elementsFromPoint = () => [element];
+/** `el` and every element it is drawn in, as a real hit test answers them under a point over `el`: nearest first. */
+function hits(el: Element): Element[] {
+  const out: Element[] = [];
+  for (let at: Element | null = el; at; at = at.parentElement) out.push(at);
+  return out;
+}
+
+/** A Live aim at `elements`, topmost first, then the ancestors of the last, read inside the document's body. */
+const at = (...elements: Element[]) => {
+  const stack = [...elements.slice(0, -1), ...hits(elements.at(-1) as Element)];
+  document.elementsFromPoint = () => stack;
   return { within: document.body, point: { x: 0, y: 0 } };
 };
 
@@ -140,8 +148,7 @@ describe('contrastAt over a Live source', () => {
   it('reads past an element faded out entirely, which a hit test still finds', () => {
     const aim = el('<div style="background-color: white"><p data-aim style="color: black">Hi</p><div style="opacity: 0"><i>Off</i></div></div>');
     const faded = document.querySelector('i') as Element;
-    const { within, point } = at(aim);
-    document.elementsFromPoint = () => [faded, aim];
+    const { within, point } = at(faded, faded.parentElement as Element, aim);
     expect(contrastAt('live', { within, point })).toMatchObject({ aaa: true });
     expect(colorAt(point, within)?.element).toBe(aim);
   });
@@ -167,6 +174,75 @@ describe('contrastAt over a Live source', () => {
     const aim = el('<div style="background-color: white"><p data-aim style="color: rgb(130, 130, 130); font-size: 24px">Hi</p></div>');
     const got = contrastAt('live', at(aim));
     expect(got).toMatchObject({ large: true, aa: true, aaa: false });
+  });
+});
+
+describe('the paints at the aim, which Token and Contrast both read', () => {
+  const q = (selector: string) => document.querySelector(selector) as Element;
+
+  it('reads a label under a boxless wrapper whose opacity is 0, which fades nothing', () => {
+    const aim = el('<div style="background-color: white"><div style="display: contents; opacity: 0"><p data-aim style="color: black">Hi</p></div></div>');
+    const { within, point } = at(aim);
+    expect(colorAt(point, within)).toMatchObject({ element: aim, property: 'color' });
+    expect(contrastAt('live', { within, point })).toMatchObject({ aaa: true });
+  });
+
+  it('calls a gradient over a fallback color undetermined, rather than naming the fallback', () => {
+    const aim = el('<div data-aim style="background-color: gray; background-image: linear-gradient(blue, green)"></div>');
+    const { within, point } = at(aim);
+    expect(colorAt(point, within)).toEqual({ element: aim, undetermined: true });
+  });
+
+  it('names a translucent overlay, not the backdrop it lies over', () => {
+    el('<div style="background-color: white"><div data-overlay style="background-color: rgba(0, 0, 0, 0.5)"></div></div>');
+    const { within, point } = at(q('[data-overlay]'));
+    expect(colorAt(point, within)).toMatchObject({ element: q('[data-overlay]'), property: 'background-color', value: 'rgba(0, 0, 0, 0.5)' });
+  });
+
+  it('names a translucent panel over an opaque sibling, not the host beneath both', () => {
+    el('<div style="background-color: white"><div data-blue style="background-color: blue"></div><div data-red style="background-color: rgba(255, 0, 0, 0.5)"></div></div>');
+    const { within, point } = at(q('[data-red]'), q('[data-blue]'));
+    expect(colorAt(point, within)).toMatchObject({ element: q('[data-red]'), property: 'background-color' });
+  });
+
+  it('measures text against the opaque sibling behind it, not against its parent', () => {
+    const aim = el('<div style="background-color: white"><div data-back style="background-color: black"></div><p data-aim style="color: white">Hi</p></div>');
+    const got = contrastAt('live', at(aim, q('[data-back]')));
+    expect('ratio' in got && got.ratio).toBeCloseTo(21, 5);
+  });
+
+  it('measures text under a translucent overlay as the overlay darkens both it and its background', () => {
+    const aim = el('<div style="background-color: white"><p data-aim style="color: black">Hi</p><div data-veil style="background-color: rgba(255, 255, 255, 0.5)"></div></div>');
+    const got = contrastAt('live', at(q('[data-veil]'), aim));
+    // Black at 50% white over it reads rgb(127.5, 127.5, 127.5) on white.
+    expect('ratio' in got && got.ratio).toBeCloseTo(3.98, 1);
+  });
+
+  it('reads past transparent text to the visible text beneath it', () => {
+    const aim = el('<div style="background-color: white"><p data-aim style="color: black">Hi</p><p data-clear style="color: transparent">Hi</p></div>');
+    const { within, point } = at(q('[data-clear]'), aim);
+    expect(colorAt(point, within)).toMatchObject({ element: aim, property: 'color' });
+    expect(contrastAt('live', { within, point })).toMatchObject({ aaa: true });
+  });
+
+  it('counts a run’s words, not the spaces between them, as painted text', () => {
+    const aim = el('<div data-bg style="background-color: white"><p data-aim style="color: black; white-space: pre">A          B</p></div>');
+    // Only the whole run is drawn under the aim; neither word is.
+    Range.prototype.getClientRects = function (this: Range) {
+      const whole = this.startOffset === 0 && this.endOffset === (this.startContainer.textContent ?? '').length;
+      return (whole ? [new DOMRect(-1e6, -1e6, 2e6, 2e6)] : []) as unknown as DOMRectList;
+    };
+    const { within, point } = at(aim);
+    expect(colorAt(point, within)).toMatchObject({ element: q('[data-bg]'), property: 'background-color' });
+    expect(contrastAt('live', { within, point })).toEqual({ unavailable: 'No text under the aim' });
+  });
+
+  it('gives no verdict where a translucent group with a backdrop filter lies over the text’s opaque background', () => {
+    const html = (opacity: string) =>
+      `<div style="background-color: white"><div style="opacity: ${opacity}; backdrop-filter: invert(1)"><p data-aim style="color: black; background-color: white">Hi</p></div></div>`;
+    expect(contrastAt('live', at(el(html('0.5'))))).toEqual({ unavailable: UNDETERMINED });
+    // Opaque, the group shows nothing of the backdrop it filters.
+    expect(contrastAt('live', at(el(html('1'))))).toMatchObject({ aaa: true });
   });
 });
 
@@ -259,7 +335,7 @@ describe('ContrastReadout', () => {
     host.dataset.fgHost = 't1';
     host.innerHTML = '<div style="background-color: white"><p style="color: black">Hi</p></div>';
     document.body.append(host);
-    document.elementsFromPoint = () => [host.querySelector('p') as Element];
+    document.elementsFromPoint = () => hits(host.querySelector('p') as Element);
     mount({}, { live: liveSource() });
     expect(await screen.findByText(/21\.00:1/)).toBeTruthy();
     expect(screen.getByText(/AA pass/)).toBeTruthy();
@@ -275,7 +351,7 @@ describe('ContrastReadout', () => {
       '<div data-fg-copy data-fg-host="t1~lens-a"><div style="background-color: black"><p style="color: rgb(119, 119, 119)">Hi</p></div></div>';
     document.body.append(main, interior);
     const copyText = interior.querySelector('p') as Element;
-    document.elementsFromPoint = () => [copyText, main.querySelector('p') as Element];
+    document.elementsFromPoint = () => [...hits(copyText), ...hits(main.querySelector('p') as Element)];
     mount({ compare: { kind: 'opposite-mode' } }, { live: liveSource() }, interior);
     // #777 on black is 4.69:1; the main story's black on white would read 21.00:1.
     expect(await screen.findByText(/4\.69:1/)).toBeTruthy();
@@ -291,7 +367,7 @@ describe('ContrastReadout', () => {
     const asked: [number, number][] = [];
     document.elementsFromPoint = (x, y) => {
       asked.push([x, y]);
-      return [copyText];
+      return hits(copyText);
     };
     mount({ compare: { kind: 'opposite-mode' }, view: 'split', seam: 0.25 }, { live: liveSource() }, interior);
     expect(await screen.findByText(/21\.00:1/)).toBeTruthy();
@@ -304,7 +380,7 @@ describe('ContrastReadout', () => {
     host.dataset.fgHost = 't1';
     host.innerHTML = '<div style="background-color: white"><p style="color: black">Hi</p></div>';
     document.body.append(host);
-    document.elementsFromPoint = () => [host.querySelector('p') as Element];
+    document.elementsFromPoint = () => hits(host.querySelector('p') as Element);
     mount({}, { live: liveSource() });
     expect(await screen.findByText("Cannot read inside an isolated story's frame")).toBeTruthy();
   });
@@ -314,7 +390,7 @@ describe('ContrastReadout', () => {
     host.dataset.fgHost = 't1';
     host.innerHTML = '<div style="background-color: white"></div>';
     document.body.append(host);
-    document.elementsFromPoint = () => [host.firstElementChild as Element];
+    document.elementsFromPoint = () => hits(host.firstElementChild as Element);
     mount({}, { live: liveSource() });
     expect(await screen.findByText('No text under the aim')).toBeTruthy();
   });
@@ -501,7 +577,7 @@ describe('TokenReadout', () => {
     // jsdom resolves no var(), so the color is a literal one, declared where the chain still reads every sheet.
     host.innerHTML = '<p style="color: rgb(1, 2, 3)">Hi</p>';
     document.body.append(host);
-    document.elementsFromPoint = () => [host.querySelector('p') as Element];
+    document.elementsFromPoint = () => hits(host.querySelector('p') as Element);
     const props = {
       lens: IDS,
       settings: LENS_DEFAULTS as LensSettings<ForgeComparison>,

@@ -126,3 +126,47 @@ describe('TileStream updated from its own callbacks', () => {
     expect(stream.count).toBeLessThanOrEqual(3);
   });
 });
+
+describe('TileStream disposed from its own callbacks', () => {
+  it('stops at dispose\'s own notification when onChange disposes it, rather than recursing', () => {
+    let calls = 0;
+    const stream: TileStream<PlaneTileKey, PlaneTileView, string> = new TileStream({
+      scheme, level: 0, load: () => new Promise<string>(() => {}), release: () => {},
+      onChange: () => { calls++; stream.dispose(); },
+    });
+    stream.update(view(0, 0, 50, 50));
+    expect(calls).toBe(2);
+    stream.dispose();
+    expect(calls).toBe(2);
+  });
+
+  it('notifies once when a synchronous load disposes it during an update', () => {
+    let calls = 0;
+    const stream: TileStream<PlaneTileKey, PlaneTileView, string> = new TileStream({
+      scheme, level: 0,
+      load: () => { stream.dispose(); return new Promise<string>(() => {}); },
+      release: () => {},
+      onChange: () => { calls++; },
+    });
+    stream.update(view(0, 0, 50, 50));
+    expect(calls).toBe(1);
+  });
+
+  it('notifies once when a release during trim disposes it', async () => {
+    let calls = 0;
+    let disposeOnRelease = false;
+    const stream: TileStream<PlaneTileKey, PlaneTileView, string> = new TileStream({
+      scheme, level: 0, maxHeld: 1,
+      load: (k) => Promise.resolve(scheme.idOf(k)),
+      release: () => { if (disposeOnRelease) stream.dispose(); },
+      onChange: () => { calls++; },
+    });
+    stream.update({ box: [10, 10, 20, 20], pxPerUnit: 1, ring: 0 }, { box: [510, 10, 520, 20], pxPerUnit: 1 });
+    await new Promise<void>((r) => setTimeout(r, 0));
+    expect(stream.count).toBe(2);
+    disposeOnRelease = true;
+    calls = 0;
+    stream.update({ box: [500, 500, 550, 550], pxPerUnit: 1, ring: 0 });
+    expect(calls).toBe(1);
+  });
+});

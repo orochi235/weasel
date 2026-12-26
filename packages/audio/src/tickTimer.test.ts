@@ -265,3 +265,82 @@ describe('createTickTimer delays past the timer limit', () => {
     }
   });
 });
+
+describe('createTickTimer rounding what is left of a delay', () => {
+  afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); });
+
+  it('rounds the fallback wait up, so a truncating timer cannot wake early', () => {
+    const delays: number[] = [];
+    vi.spyOn(globalThis, 'setTimeout').mockImplementation(((_: () => void, ms: number) => {
+      delays.push(Math.trunc(ms));
+      return 0;
+    }) as never);
+    const now = vi.spyOn(performance, 'now');
+    now.mockReturnValueOnce(1000).mockReturnValueOnce(1000.2);
+    createTickTimer().setTimer(vi.fn(), 25);
+    // 24.8 ms were left; a browser would truncate that to 24 and wake 0.8 ms early.
+    expect(delays).toEqual([25]);
+  });
+
+  it('rounds the worker wait up, so a truncating timer cannot wake early', () => {
+    const env = stubWorkerGlobals();
+    try {
+      createTickTimer();
+      const delays: number[] = [];
+      const self = { onmessage: null as ((e: { data: unknown }) => void) | null, postMessage: vi.fn() };
+      const truncating = (_: () => void, ms: number) => { delays.push(Math.trunc(ms)); return 0; };
+      const clock = { timeOrigin: 0, now: () => 1000.2 };
+      new Function('self', 'setTimeout', 'clearTimeout', 'performance', env.scripts[0])(self, truncating, () => {}, clock);
+      self.onmessage!({ data: { id: 1, ms: 25, at: 1000 } });
+      expect(delays).toEqual([25]);
+    } finally {
+      env.restore();
+    }
+  });
+});
+
+describe('createTickTimer after dispose', () => {
+  let env: ReturnType<typeof stubWorkerGlobals> | undefined;
+  afterEach(() => { env?.restore(); env = undefined; vi.useRealTimers(); });
+
+  it('books nothing on the fallback and never runs the callback', () => {
+    vi.useFakeTimers();
+    const timer = createTickTimer();
+    timer.dispose();
+    const cb = vi.fn();
+    const handle = timer.setTimer(cb, 25);
+    expect(vi.getTimerCount()).toBe(0);
+    vi.advanceTimersByTime(100);
+    expect(cb).not.toHaveBeenCalled();
+    expect(() => timer.clearTimer(handle)).not.toThrow();
+  });
+
+  it('books nothing with a worker, and arms no main-thread timer', () => {
+    env = stubWorkerGlobals();
+    vi.useFakeTimers();
+    const timer = createTickTimer();
+    timer.dispose();
+    const cb = vi.fn();
+    timer.setTimer(cb, 25);
+    expect(env.workers[0].posted).toEqual([]);
+    expect(vi.getTimerCount()).toBe(0);
+    vi.advanceTimersByTime(100);
+    expect(cb).not.toHaveBeenCalled();
+  });
+
+  it('runs nothing a callback books after disposing the timer from inside itself', () => {
+    env = stubWorkerGlobals();
+    vi.useFakeTimers();
+    const timer = createTickTimer();
+    const late = vi.fn();
+    timer.setTimer(() => {
+      timer.dispose();
+      timer.setTimer(late, 10);
+    }, 25);
+    const worker = env.workers[0];
+    worker._reply((worker.posted[0] as { id: number }).id);
+    expect(vi.getTimerCount()).toBe(0);
+    vi.advanceTimersByTime(100);
+    expect(late).not.toHaveBeenCalled();
+  });
+});

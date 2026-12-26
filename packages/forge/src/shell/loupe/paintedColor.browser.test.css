@@ -1,0 +1,102 @@
+/* A white story host, laid out where every test aims inside it. */
+.fg-pc-root {
+  position: fixed;
+  left: 40px;
+  top: 40px;
+  width: 400px;
+  height: 240px;
+  background-color: white;
+}
+
+.fg-pc-root > * {
+  position: absolute;
+  margin: 0;
+}
+
+/* A dark box with rounded corners, which paints nothing outside its curve. */
+.fg-pc-round {
+  left: 20px;
+  top: 20px;
+  width: 160px;
+  height: 160px;
+  border-radius: 60px;
+  background-color: black;
+}
+
+/* Text in the round box, set out over its corner, outside its curve. */
+.fg-pc-corner {
+  position: absolute;
+  left: -20px;
+  top: -20px;
+  margin: 0;
+  font-size: 40px;
+  line-height: 1;
+  color: black;
+}
+
+/* An opaque panel, and a separate caption over it. */
+.fg-pc-back {
+  left: 200px;
+  top: 20px;
+  width: 180px;
+  height: 80px;
+  background-color: black;
+}
+
+.fg-pc-caption {
+  left: 210px;
+  top: 30px;
+  font-size: 30px;
+  line-height: 1;
+  color: white;
+}
+
+/* A translucent red panel over an opaque blue one. */
+.fg-pc-blue {
+  left: 200px;
+  top: 120px;
+  width: 80px;
+  height: 80px;
+  background-color: blue;
+}
+
+.fg-pc-red {
+  left: 240px;
+  top: 120px;
+  width: 80px;
+  height: 80px;
+  background-color: rgb(255 0 0 / 0.5);
+}
+
+/* Two words with a wide run of preserved spaces between them. */
+.fg-pc-gap {
+  left: 20px;
+  top: 200px;
+  font-size: 20px;
+  white-space: pre;
+  color: black;
+}
+
+/* Text whose fill overrides its color. */
+.fg-pc-fill {
+  left: 340px;
+  top: 200px;
+  font-size: 20px;
+  color: red;
+  -webkit-text-fill-color: blue;
+}
+
+/* The ink a shadow tree's text takes, inherited into it through its host. */
+.fg-pc-root {
+  --fg-pc-ink: rgb(0, 128, 0);
+}
+
+.fg-pc-host {
+  left: 20px;
+  top: 20px;
+}
+
+/* A rule of the document's that names a class inside the shadow tree, which it does not reach. */
+.fg-pc-in {
+  color: red;
+}

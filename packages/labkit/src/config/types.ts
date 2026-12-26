@@ -112,6 +112,10 @@ export interface Annotations {
 export interface ConfigActionContext extends Pick<PrefActionContext, 'path'> {
   config: Record<string, unknown>;
   setConfig: (path: string, value: unknown) => void;
+  /** The value at a path as the panel drawing the action shows it: an auto setting's value in effect, a default
+   *  where nothing is held, a value of the schema it is drawn over. A labkit panel always tells it; a caller of a
+   *  run that leaves it out has it read `config`. */
+  read?: (path: string) => unknown;
 }
 
 /** What an `f.action` calls. */
@@ -245,10 +249,20 @@ export interface NodeOptions extends BranchOptions {
   /** Computes this leaf's value while it is auto. Attaching one is what gives
    *  the row a real value to pin back to and keeps the instrument off
    *  `?? compute()`. */
-  autoResolve?: (config: Record<string, unknown>, asker?: ConfigAsker) => unknown;
+  autoResolve?: (config: AutoResolverConfig, asker?: ConfigAsker) => unknown;
   /** The auto row reads out its value beside the word, where one is known. Set by `.quote()`. */
   autoQuote?: boolean;
 }
+
+/**
+ * The config an auto resolver reads (`.auto(fn)`, `NodeOptions.autoResolve`). It is built with no prototype, so a
+ * setting named like an `Object` member (`constructor`, `toString`) reads as absent rather than as the inherited
+ * function; those names are declared `unknown` here, so calling one (`c.hasOwnProperty('x')`) is a compile error.
+ * Ask `Object.hasOwn(c, 'x')` or `'x' in c`. A resolver taking a `Record<string, unknown>` is still accepted.
+ */
+export type AutoResolverConfig = Record<string, unknown> & {
+  readonly [K in keyof typeof Object.prototype]?: unknown;
+};
 
 /** A `.showIf` or `.enableIf` written as code, for what a condition cannot say. One whose answer depends on more
  *  than the config says when it moves through `Instrument.answers`. */
@@ -311,10 +325,32 @@ export type ConfigShape = { readonly [key: string]: ConfigEntry };
 /** The value type a node produces. */
 export type NodeValue<N> = N extends ConfigNode<infer T> ? T : never;
 
+/**
+ * How a leaf reads while auto, as {@link InferConfig} types it: `'pinned'` for one that never is, `'resolved'` for one
+ * a resolver computes (`.auto(fn)`), `'unresolved'` for one that reads `undefined` while auto (`.auto()`, or
+ * `.initial(AUTO)` or `.quote()` with no resolver). Each call that changes it adds a marker; the latest one says.
+ */
+export type AutoReads = 'pinned' | 'resolved' | 'unresolved';
+
+/** The type-only marker a leaf's auto calls leave: its {@link AutoReads}, the last of them where several were left. */
+export interface AutoReadsMark<R extends AutoReads> {
+  readonly autoReads: () => R;
+}
+
+/** How the node `N` reads while auto: its latest marker's, `'pinned'` where it has none. A function type intersected
+ *  with another is inferred from the last, so the latest call wins. */
+export type AutoReadsOf<N> = N extends AutoReadsMark<infer R> ? R : 'pinned';
+
 /** The value type a schema entry produces — a leaf's own, or a branch's
- *  nested record. */
+ *  nested record. A leaf that reads `undefined` while auto produces that too. */
 export type EntryValue<E> =
-  E extends ConfigBranch<infer S> ? InferConfig<S> : E extends ConfigNode<infer T> ? T : never;
+  E extends ConfigBranch<infer S>
+    ? InferConfig<S>
+    : E extends ConfigNode<infer T>
+      ? AutoReadsOf<E> extends 'unresolved'
+        ? T | undefined
+        : T
+      : never;
 
 /** The config type a builder shape produces. A node holding no value (an action, an alias, a label, a separator)
  *  has no key in it, as it has none in the shape's defaults. */
@@ -322,71 +358,13 @@ export type InferConfig<S> = {
   [K in keyof S as S[K] extends { readonly valueless: true } ? never : K]: EntryValue<S[K]>;
 };
 
-/** Whether a config value has children a path can descend into. Arrays,
- *  functions, and the built-ins a write replaces whole (`Date`, `Map`, `Set`,
- *  `RegExp`) are values, not branches. A union answers for each member. */
-export type Branching<V> = V extends readonly unknown[]
-  ? false
-  : V extends (...args: never[]) => unknown
-    ? false
-    : V extends Date | ReadonlyMap<unknown, unknown> | ReadonlySet<unknown> | RegExp
-      ? false
-      : V extends object
-        ? true
-        : false;
-
-/**
- * Every dotted path a config offers, a group's own path included, an
- * optional group's children and a numeric key's too. A config whose shape is
- * not known — `unknown`, or a bare record — gives `string`, which is what
- * keeps a generic instrument writable.
- */
-export type ConfigPath<T> = unknown extends T
-  ? string
-  : T extends object
-    ? {
-        [K in keyof T]-?: K extends string | number
-          ? true extends Branching<T[K]>
-            ? `${K}` | `${K}.${ConfigPath<T[K]>}`
-            : `${K}`
-          : never;
-      }[keyof T]
-    : never;
-
-/** The key of `T` a dotted path's segment `S` names, a numeric key and an index signature included:
- *  a segment names a key when it is one of the strings the key spells (`'0'` is a `${number}`), and
- *  a segment not yet narrowed to one (`string`) names every key it could be. */
-export type ConfigKeyNamed<T, S extends string> = {
-  [K in keyof T]-?: K extends string | number
-    ? S extends `${K}`
-      ? K
-      : `${K}` extends S
-        ? K
-        : never
-    : never;
-}[keyof T];
-
-/** {@link ValueAtPath} in each member of the union `T`, `never` where a member has no such path. */
-export type ValueAtPathIn<T, P extends string> = T extends unknown
-  ? P extends `${infer Head}.${infer Rest}`
-    ? [ConfigKeyNamed<T, Head>] extends [never]
-      ? never
-      : unknown extends T[ConfigKeyNamed<T, Head>]
-        ? unknown
-        : ValueAtPathIn<NonNullable<T[ConfigKeyNamed<T, Head>]>, Rest>
-    : [ConfigKeyNamed<T, P>] extends [never]
-      ? never
-      : T[ConfigKeyNamed<T, P>]
-  : never;
-
-/** The type at a dotted path, through an optional record and into each
- *  variant of a union that has it, or `unknown` where the path is not one the
- *  config's type spells out. */
-export type ValueAtPath<T, P extends string> = unknown extends T
-  ? unknown
-  : [ValueAtPathIn<NonNullable<T>, P>] extends [never]
-    ? unknown
-    : ValueAtPathIn<NonNullable<T>, P>;
+export type {
+  Branching,
+  ConfigKeyNamed,
+  ConfigPath,
+  ValueAtPath,
+  ValueAtPathIn,
+} from './pathTypes';
 
 /** An instrument's config, declared once. */
 export interface ConfigSchema<TC> {

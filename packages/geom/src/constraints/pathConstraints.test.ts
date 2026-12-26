@@ -3,12 +3,14 @@ import { PathBuilder, polygonFromPoints } from '../paths/builder';
 import { deleteAnchorsAt, insertAnchorOnSegment, moveHandleTo, openSubpathAt, translateAnchorBy } from '../paths/anchorEdits';
 import { editAnchorSetTracked } from '../paths/anchorOrigins';
 import { pathToAnchors } from '../paths/anchors';
+import { joinSubpathEnds } from '../paths/joinAnchors';
 import { pathFromD } from '../paths/pathFromD';
 import { reverseSubpaths } from '../paths/pathStructure';
 import type { PolygonPath } from '../path';
 import { unsatisfiedConstraints } from './check';
 import { pathAnchorPoints, anchorsBefore, segmentBetween, solvePathConstraints, withAnchorPoints } from './pathConstraints';
 import { constrainPathEdit } from './pathsEdit';
+import { unsatisfiedPathConstraints } from './pathsCheck';
 import { remapConstraints } from './remap';
 import type { PathConstraint } from './types';
 import type { ConstraintPoint } from './points';
@@ -198,6 +200,24 @@ describe('onPath through an edit', () => {
   });
 });
 
+describe('solvePathConstraints on segments', () => {
+  it('leaves out of the solve an onPath whose two anchors no segment joins, and reports it', () => {
+    // An open right angle, 0 → 1 → 2, and a fourth anchor off the diagonal from 0 to 2 the path never draws.
+    const path = new PathBuilder().moveTo(0, 0).lineTo(100, 0).lineTo(100, 100).moveTo(30, 50).lineTo(30, 90).build() as PolygonPath;
+    const r = solvePathConstraints(path, [{ kind: 'onPath', anchor: 3, segment: [0, 2] }]);
+    expect(r.converged).toBe(false);
+    expect(r.unsatisfied).toEqual([0]);
+    expect(r.path).toBe(path);
+  });
+
+  it('solves an onPath named against the run on the curve drawn', () => {
+    const path = new PathBuilder().moveTo(0, 0).curveTo(10, -60, 70, -20, 100, 0).moveTo(42.5, -20).lineTo(42.5, -50).build() as PolygonPath;
+    const r = solvePathConstraints(path, [{ kind: 'onPath', anchor: 2, segment: [1, 0] }]);
+    expect(r.converged).toBe(true);
+    expect(unsatisfiedPathConstraints([r.path], [{ kind: 'onPath', anchor: 2, segment: [0, 1] }])).toEqual([]);
+  });
+});
+
 describe('segmentBetween', () => {
   it('orders a pair as the path runs it, closing segment included', () => {
     const path = square();
@@ -211,6 +231,14 @@ describe('segmentBetween', () => {
       .curveTo(70, 40, 30, 40, 0, 0).close().build() as PolygonPath;
     expect(segmentBetween(lens, 0, 1)).toEqual([0, 1]);
     expect(segmentBetween(lens, 1, 0)).toEqual([1, 0]);
+  });
+
+  it('joins nothing to an index the path has no anchor at, such as -1 before its first', () => {
+    const open = new PathBuilder().moveTo(0, 0).lineTo(10, 0).lineTo(20, 0).build() as PolygonPath;
+    expect(segmentBetween(open, -1, 2)).toBeNull();
+    expect(segmentBetween(open, 2, -1)).toBeNull();
+    expect(segmentBetween(open, 2, 3)).toBeNull();
+    expect(segmentBetween(open, 1, 2)).toEqual([1, 2]);
   });
 
   it('answers no closing segment for a closed subpath of one anchor', () => {
@@ -278,6 +306,16 @@ describe('withAnchorPoints', () => {
       { x: 100, y: 10, inHandle: { x: 80, y: 30 } },
     ]);
     expect(pathAnchorPoints(bent)).toEqual(pathAnchorPoints(curved));
+  });
+
+  it('stores a handle left out beside a kept one as a control on its anchor, read back with no length', () => {
+    const curved = new PathBuilder().moveTo(0, 0).curveTo(20, -20, 80, 30, 100, 10).build() as PolygonPath;
+    const from = pathAnchorPoints(curved);
+    const out = pathAnchorPoints(withAnchorPoints(curved, from, [from[0], { x: 100, y: 10 }]));
+    expect(out).toEqual([
+      { x: 0, y: 0, outHandle: { x: 20, y: -20 } },
+      { x: 100, y: 10, inHandle: { x: 100, y: 10 } },
+    ]);
   });
 
   it('keeps a closed subpath\'s last anchor its own when it is put on the first', () => {
@@ -364,5 +402,27 @@ describe('remapConstraints through an edit that copies an anchor', () => {
   it('drops an onPath whose arc of a two-anchor loop was split, rather than move it to the other', () => {
     const split = editAnchorSetTracked(lens(), (set) => { insertAnchorOnSegment(set, { sub: 0, segIdx: 1, t: 0.25 }); })!;
     expect(remapConstraints(ON_ARCS, lens(), split.path, split.origins).from).toEqual([0]);
+  });
+
+  it('drops an onPath whose cubic was split, rather than move it to a closing edge the edit drew between its ends', () => {
+    const before = new PathBuilder().moveTo(0, 0).curveTo(30, -40, 70, -40, 100, 0).moveTo(50, 30).lineTo(60, 30).build() as PolygonPath;
+    const constraints: PathConstraint[] = [{ kind: 'onPath', anchor: 2, segment: [0, 1] }];
+    const close = (set: Parameters<Parameters<typeof editAnchorSetTracked>[1]>[0]) =>
+      joinSubpathEnds(set, { sub: 0, end: 'last' }, { sub: 0, end: 'first' });
+    const edit = editAnchorSetTracked(before, (set) => {
+      insertAnchorOnSegment(set, { sub: 0, segIdx: 0, t: 0.5 });
+      close(set);
+    })!;
+    expect(remapConstraints(constraints, before, edit.path, edit.origins).constraints).toEqual([]);
+    // The same split and join on the subpath reversed first goes the same way. Read from the result alone the
+    // closing edge runs as the cubic did, so the reversal is marked where the origins are made, as a command
+    // that reverses does (path-tools' turnedOrigins): the cubic's four points are the first four.
+    const turned = editAnchorSetTracked(before, (set) => {
+      reverseSubpaths(set, [0]);
+      insertAnchorOnSegment(set, { sub: 0, segIdx: 0, t: 0.5 });
+      close(set);
+    })!;
+    const marked = turned.origins.map((o) => (o && o.a < 4 ? { ...o, reversed: true as const } : o));
+    expect(remapConstraints(constraints, before, turned.path, marked).constraints).toEqual([]);
   });
 });

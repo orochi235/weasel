@@ -1,5 +1,6 @@
 import { type ImageDrawCommand, type SpritesDrawCommand, type TileDrawCommand, SPRITE_STRIDE } from '../DrawCommand';
 import type { BatchCut } from '../batchClip';
+import type { DrawnSize } from '../cache/GLImageCache';
 import { deviceScaleOf, type DrawContext } from './drawContext';
 import { enterUncut, leaveUncut, retryUncut } from './clip';
 import { flushBatch } from './flushBatch';
@@ -29,6 +30,17 @@ function isMinified(ctx: DrawContext, cmd: ImageDrawCommand): boolean {
   return Number.isFinite(footprint) && footprint >= MINIFIED;
 }
 
+/** The device pixels all of `cmd`'s image would cover, drawn as its shown part is. */
+function drawnSize(ctx: DrawContext, { image, source, width, height }: ImageDrawCommand): DrawnSize {
+  const m = ctx.state.transform;
+  const { x: sx, y: sy } = deviceScaleOf(ctx);
+  const src = source ?? image;
+  return {
+    width: Math.abs(width) * Math.hypot(m[0] * sx, m[1] * sy) * image.width / src.width,
+    height: Math.abs(height) * Math.hypot(m[3] * sx, m[4] * sy) * image.height / src.height,
+  };
+}
+
 /** Whether a draw samples all of `image`, so mipmaps cannot pull in texels
  *  from outside what it shows. */
 const drawsWhole = (image: ImageBitmap, src: ImageDrawCommand['source']): boolean =>
@@ -37,7 +49,7 @@ const drawsWhole = (image: ImageBitmap, src: ImageDrawCommand['source']): boolea
 
 export function drawImage(ctx: DrawContext, cmd: ImageDrawCommand): void {
   if (closed(cmd.image)) return;
-  uploadBitmap(ctx, cmd.image);
+  uploadBitmap(ctx, cmd.image, drawnSize(ctx, cmd));
   // Without mipmaps a whole draw samples as a sub-rect one does, so it stays in their run.
   const mips = drawsWhole(cmd.image, cmd.source)
     && ctx.imageCache.samplesMipmaps(cmd.image, () => isMinified(ctx, cmd));

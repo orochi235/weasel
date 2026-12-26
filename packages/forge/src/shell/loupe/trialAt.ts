@@ -10,8 +10,8 @@ export interface TrialHit {
   host: HTMLElement;
   /** In the host's own px: the client offset from its corner, undone by any zoom on the pane holding it. */
   local: LoupePoint;
-  /** Client px per host px. */
-  scale: number;
+  /** Client px per host px, on each axis. */
+  scale: { x: number; y: number };
   /** The host's own layout size, in host px: what a copy of it lays out at. */
   width: number;
   height: number;
@@ -37,7 +37,7 @@ export function trialAt(client: LoupePoint, doc: Document = document): TrialHit 
       trialId: host.dataset.fgHost ?? '',
       host,
       local: { x: (client.x - left) / scale.x, y: (client.y - top) / scale.y },
-      scale: scale.x,
+      scale: { x: scale.x, y: scale.y },
       width,
       height,
     };

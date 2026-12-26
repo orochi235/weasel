@@ -1,6 +1,6 @@
 # images
 
-The kit's per-`src` image loader and cache: `imageCache`, with how a `src` decodes (`imageLoader`), names for bitmaps made at runtime (`bitmapNames`) and holds over a drop (`bitmapHolds`).
+The kit's per-`src` image loader and cache: `imageCache`, with how a `src` decodes (`imageLoader`, `openImage`), an SVG's rasters (`vectorRaster`), what goes to fit the budget (`imageBudget`), names for bitmaps made at runtime (`bitmapNames`), and when a dropped bitmap closes (`bitmapHolds`, `deferredCloses`).
 
 ## The problem it solves
 
@@ -57,7 +57,8 @@ size passes the current raster, down only once it is four times too big, one
 raster in flight per `src`, capped by the smallest live renderer's
 `MAX_TEXTURE_SIZE` and 4096×4096 pixels. The old raster is returned until the
 new one lands, then its GL texture is freed in every renderer and it is closed. The SVG is
-decoded into an `<img>` once and each raster is a canvas `drawImage` of it.
+decoded into an `<img>` once and each raster is a canvas `drawImage` of it. A custom loader says what size the
+SVG declares by answering `{ bitmap, natural }`; the size of a bare bitmap is taken for it.
 
 ## Lifetime
 
@@ -70,6 +71,8 @@ scene showing more than the budget therefore stays over it rather than
 reloading on every paint. `releaseImage(src)` drops one entry and its GL
 textures at once. Either way a later read loads it again. A failed load stays `'error'` until `retryImage(src)`.
 An SVG size whose re-raster failed is not asked for again until another raster lands or `retryImage(src)`.
+One answered at another size replaces the raster held only if it is nearer the size asked for, and is not asked for
+again until a raster that large lands or `retryImage(src)`.
 
 The cache owns every bitmap it loads or adopts, and closes one when it drops it:
 to fit the budget, on `releaseImage`, when a sharper SVG raster replaces it, or

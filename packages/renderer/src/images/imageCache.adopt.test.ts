@@ -3,7 +3,10 @@ import { releaseImageSource } from '../cache/GLImageCache';
 import { imageReadsDuring } from './imageReads';
 import {
   __setImageLoaderForTests, _resetImageCacheForTests, adoptBitmapSrc, bitmapSrc, getImageBitmap, imageStatus, isBitmapSrc,
+  setImageCacheBudget,
 } from './imageCache';
+import { resolveImagePattern } from '../patterns/resolveImage';
+import { getTexture, textureRegistry } from '../textures/registerTexture';
 
 vi.mock('../cache/GLImageCache', async (original) => ({
   ...(await original<typeof import('../cache/GLImageCache')>()),
@@ -45,6 +48,24 @@ describe('a bitmap name another realm minted', () => {
     await flush();
     expect(asked).toEqual([foreign]);
     expect(getImageBitmap(foreign)).toBe(b);
+  });
+
+  it('is kept when it is adopted while others are being dropped to fit the budget', () => {
+    const [a, b, idle] = ['a', 'b', 'idle'].map((n) => `weasel-bitmap:elsewhere.${n}`);
+    for (const src of [a, b, idle]) {
+      adoptBitmapSrc(src, bitmap());
+      getTexture(resolveImagePattern({ src }).id);
+    }
+    adoptBitmapSrc('weasel-bitmap:elsewhere.before', bitmap());
+    setImageCacheBudget(1);
+    const next = bitmap();
+    const stop = textureRegistry.subscribe(() => {
+      stop();
+      adoptBitmapSrc(b, next);
+    });
+    adoptBitmapSrc('weasel-bitmap:elsewhere.after', bitmap());
+    expect([a, b, idle].map(imageStatus)).toEqual(['idle', 'ready', 'idle']);
+    expect(getImageBitmap(b)).toBe(next);
   });
 
   it('frees the bitmap a name held when it is adopted again', () => {

@@ -1,6 +1,6 @@
 import { createEmitter } from '@weasel-js/registry';
 import type { LensSourceRequest } from '@weasel-js/labkit/loupe';
-import { vi } from 'vitest';
+import { onTestFinished, vi } from 'vitest';
 import type { CapturePayload } from '../../vite/capture/payload';
 import type { ForgeComparison } from './conditions';
 
@@ -39,7 +39,7 @@ export const payload = (story: string): CapturePayload => ({
   colorScheme: 'light',
 });
 
-/** Two trial hosts side by side, each 100 px wide, found by the x of a client point. */
+/** Two trial hosts side by side, each 100 px wide, found by the x of a client point until the test ends. */
 export function hosts() {
   const a = document.createElement('div');
   a.dataset.fgHost = 'trial-a';
@@ -51,7 +51,13 @@ export function hosts() {
     Object.defineProperty(el, 'offsetWidth', { value: 100 });
     Object.defineProperty(el, 'offsetHeight', { value: 100 });
   }
+  // Put back when the test ends, however it ends: a stub left behind answers the next test with detached hosts.
+  const before = Object.getOwnPropertyDescriptor(document, 'elementsFromPoint');
   document.elementsFromPoint = (x: number) => (x < 100 ? [a] : x < 200 ? [b] : []);
+  onTestFinished(() => {
+    if (before) Object.defineProperty(document, 'elementsFromPoint', before);
+    else delete (document as { elementsFromPoint?: unknown }).elementsFromPoint;
+  });
   return { a, b };
 }
 

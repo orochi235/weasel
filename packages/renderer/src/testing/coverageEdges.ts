@@ -13,6 +13,8 @@ interface Cover {
   minX: number; minY: number; maxX: number; maxY: number;
 }
 
+/** What `points` cover, or `undefined` for a polygon that covers nothing: one with no side of positive length, or
+ *  too thin to hold its slack. The one place that decides it, for the covers and for the edges alike. */
 function coverOf(points: ConvexPolygon): Cover | undefined {
   const n = points.length / 2;
   let area = 0, longest = 0;
@@ -27,8 +29,8 @@ function coverOf(points: ConvexPolygon): Cover | undefined {
     longest = Math.max(longest, length);
     if (length > 0) cover.sides.push([-ey / length, ex / length, (x * ey - y * ex) / length]);
   }
-  // Slack would stretch a polygon thinner than this far past its tips.
-  if (Math.abs(area) < longest * SLACK * 8) return undefined;
+  // Slack would stretch a polygon thinner than this far past its tips; a point, with no length, covers nothing.
+  if (Math.abs(area) <= longest * SLACK * 8) return undefined;
   if (area < 0) cover.sides = cover.sides.map(([nx, ny, d]) => [-nx, -ny, -d]);
   return cover;
 }
@@ -63,13 +65,17 @@ function gapsIn(covers: readonly Cover[], ax: number, ay: number, bx: number, by
 }
 
 /**
- * The edges of what `polygons` cover together, as x0, y0, x1, y1: each polygon's edges, less every stretch with
- * the union on both sides of it.
+ * The edges of what `polygons` cover together, as x0, y0, x1, y1: each covering polygon's edges, less every stretch
+ * with the union on both sides of it. A polygon that covers nothing has no edges of its own.
  */
 export function coverageEdges(polygons: readonly ConvexPolygon[]): number[] {
-  const covers = polygons.flatMap((polygon) => coverOf(polygon) ?? []);
+  const covering = polygons.flatMap((points) => {
+    const cover = coverOf(points);
+    return cover ? [{ points, cover }] : [];
+  });
+  const covers = covering.map(({ cover }) => cover);
   const out: number[] = [];
-  for (const points of polygons) {
+  for (const { points } of covering) {
     for (let i = 0; i < points.length; i += 2) {
       const j = (i + 2) % points.length;
       const ax = points[i], ay = points[i + 1], dx = points[j] - ax, dy = points[j + 1] - ay;

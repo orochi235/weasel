@@ -5,6 +5,7 @@ import type { NodeId } from 'core/scene/types';
 import type { Op } from 'core/ops/types';
 import type { SceneBatchOptions } from 'core/scene/recorder';
 import type { CommitSelection } from './defaultCommitAdapter';
+import type { PlaneMap } from 'core/viewport/parallax';
 
 /** The style an insert is drawn with, as `extras.style` hands it to the `insert` dep. A key left out is the dep's
  *  own choice; `null` paints none of it. */
@@ -99,11 +100,28 @@ export interface InsertEnds {
    *  (`insertParent`): the press, carried along when the shape is moved
    *  mid-draw. A dep that picks a container picks it here; absent, at `start`. */
   site?: { x: number; y: number };
+  /** The container the insert lands in, already chosen (`null` for the top of the tree): a replay from the
+   *  last-operation panel pins the one its first commit landed in. A dep that picks containers uses it in place
+   *  of picking one at `site`, and declines when it is gone or no longer admits the insert. */
+  parent?: string | null;
+  /** How the camera's world maps into the world the gesture was measured in, which `bounds`, the ends and `site`
+   *  are in: the plane of the layer `layer` named at the press. Absent in the camera's own world. A dep that
+   *  lands the node on a layer of another plane (a shape carried onto a page there) carries the shape into it. */
+  plane?: PlaneMap;
   /** The host's own exact reading of an end a snap put where it is
    *  (`SnapOutcome.landing`), for a host that would otherwise recover it from
    *  the point to within rounding. Absent for an end no snap placed, or one a
    *  behavior or the kind's own geometry moved after it snapped. */
   landings?: { start?: unknown; end?: unknown };
+}
+
+/** The node an `insert` dep would make, less its id ({@link InsertDep.peek}). */
+export interface InsertPeek {
+  kind: string;
+  parent: string | null;
+  layer: string;
+  pose: unknown;
+  data: unknown;
 }
 
 /** Adapter dep for `insertAction`. The `extras` carry the active tool's kind
@@ -140,21 +158,24 @@ export interface InsertDep {
   ): { id: NodeId; ops: Op[]; batch?: SceneBatchOptions; inserted?: () => void } | null;
   /**
    * The node `build` would insert, made the same way and inserting nothing: no
-   * id is minted and nothing counted per insert (the palette's step) advances,
-   * so a live preview can ask on every frame. `pose` is the pose the node would
-   * be stored at. `null` when `build` would decline, or when the insert makes
-   * more than one node. A preview runs the scene's quantize rule over it, so it
-   * shows the shape where the release will land it.
+   * id is minted and nothing counted per insert (the palette's step) advances.
+   * It is the whole node less its id: its `kind`, the `parent` it lands under
+   * (`null` for the top of the tree), its `layer`, the `pose` it would be stored
+   * at, and its `data`. `null` when `build` would decline, or when the insert
+   * makes more than one node. A preview runs the scene's quantize rule over it
+   * and measures it where it lands, so it shows the shape where the release
+   * will put it.
    */
   peek?(
     bounds: Rect,
     extras: InsertExtras,
     ends?: InsertEnds,
-  ): { data: unknown; pose: unknown } | null;
-  /** The scene layer `commit` puts the node on. An insert on a layer carrying
-   *  `parallax` is dragged out in that plane's world, so `bounds` arrive
-   *  there too. Omitted: the camera's world. */
-  layer?(): string;
+  ): InsertPeek | null;
+  /** The scene layer `commit` puts a node pressed at `at` on (the camera's
+   *  world; in a paged scene the page under it decides). An insert on a layer
+   *  carrying `parallax` is dragged out in that plane's world, so `bounds`
+   *  arrive there too. Omitted: the camera's world. */
+  layer?(at?: { x: number; y: number }): string;
 }
 
 /**

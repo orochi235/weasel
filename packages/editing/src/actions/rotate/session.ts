@@ -52,7 +52,7 @@ export interface RotateSession {
   readonly behaviors: readonly RotateBehavior<unknown>[];
   /** Reused across the drag; behaviors mutate its `scratch`. */
   readonly gestureCtx: GestureContext<unknown>;
-  readonly applyOps?: (ops: Op[], label: string) => void;
+  readonly applyOps?: (ops: Op[], label: string) => void | boolean;
   /** Finishes the committed batch with the other nodes that change with it. */
   readonly finish?: TransformFinisher;
   readonly selectionMethods: CommitSelectionMethods | undefined;

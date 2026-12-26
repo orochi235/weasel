@@ -1,5 +1,6 @@
-import { checkResolveTarget } from '../resolveTarget';
-import { scissorIsEmpty } from '../scissor';
+import { checkResolveTarget, clipResolve } from '../resolveTarget';
+import { normalizeScissor, scissorIsEmpty } from '../scissor';
+import { viewportIsEmpty } from '../viewport';
 /** The GPU layer over a WebGL2 context. */
 import { PREMULTIPLIED } from '../blend';
 import { createPart } from '@weasel-js/registry';
@@ -19,8 +20,10 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
   readonly cache: GlCache;
   /** The target the open pass draws into; `null` the canvas. */
   private target: GlTarget | null = null;
-  /** The scissor the pass draws under, as last set. */
+  /** The scissor the pass draws under, as last set and as GL applies it (`normalizeScissor`). */
   private scissor: GpuRect | null = null;
+  /** The viewport the pass draws under, as last set; `null` before any pass set one. */
+  private viewport: GpuRect | null = null;
   private drawnInto: readonly (res.GlTexture | null)[] = [];
   /** One transparent texel, sampled where a program has no texture it can sample, as WebGPU's dummy is. */
   private unset: res.GlTexture | null = null;
@@ -182,8 +185,9 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
     this.cache.bindFramebuffer(null);
     this.cache.setDrawBuffers(null, 'single');
     this.cache.setViewport(viewport);
-    this.cache.setScissor(scissor ?? null);
-    this.scissor = scissor ?? null;
+    this.viewport = { ...viewport };
+    this.scissor = normalizeScissor(scissor);
+    this.cache.setScissor(this.scissor);
   }
 
   beginPass(desc: GpuPassDesc): void {
@@ -196,8 +200,9 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
     if (target?.color) cache.unbindTexture(target.color.handle);
     if (target?.ids) cache.unbindTexture(target.ids.handle);
     cache.setViewport(desc.viewport);
-    cache.setScissor(desc.scissor ?? null);
-    this.scissor = desc.scissor ?? null;
+    this.viewport = { ...desc.viewport };
+    this.scissor = normalizeScissor(desc.scissor);
+    cache.setScissor(this.scissor);
     const clear = desc.clear;
     if (!clear || (!clear.color && !clear.stencil)) return;
     let bits = 0;
@@ -230,11 +235,12 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
 
   setViewport(rect: GpuRect): void {
     this.cache.setViewport(rect);
+    this.viewport = { ...rect };
   }
 
   setScissor(rect: GpuRect | null): void {
-    this.cache.setScissor(rect);
-    this.scissor = rect;
+    this.scissor = normalizeScissor(rect);
+    this.cache.setScissor(this.scissor);
   }
 
   clearStencilBits(mask: number): void {
@@ -244,6 +250,10 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
   }
 
   draw(state: GpuDrawState, geometry: GpuGeometry, count: number, firstIndex = 0, instances?: number): boolean {
+    // A draw that can write no pixel changes nothing, its target's mipmaps included, as on WebGPU.
+    if (count === 0 || instances === 0) return false;
+    const size = this.target ?? this.canvasSize();
+    if (this.viewport && viewportIsEmpty(this.viewport, size.width, size.height)) return false;
     const gl = this.gl;
     const cache = this.cache;
     const program = state.program as GlProgram;
@@ -306,7 +316,10 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
 
   resolve(source: GpuTarget, dest: GpuTarget, width: number, height: number, x: number, y: number): void {
     checkResolveTarget(source, dest);
-    resolve(this.gl, this.cache, source as GlTarget, dest as GlTarget, width, height, x, y);
+    const extent = clipResolve(source, dest, width, height, x, y);
+    // A copy of no pixel touches nothing, and so leaves the destination's mipmaps valid.
+    if (!extent) return;
+    resolve(this.gl, this.cache, source as GlTarget, dest as GlTarget, extent);
   }
 
   readIds(target: GpuTarget, rect: GpuRect): Promise<Uint8Array> {

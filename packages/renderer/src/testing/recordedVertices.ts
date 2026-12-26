@@ -1,11 +1,13 @@
 import type { GLCall } from './glRecorder';
-import { pendingUploads, type RecordedUpload } from './pendingUploads';
+import { indexSpan, readRanges, type DrawnWindow } from './drawnRanges';
+import { pendingUploads, type BufferRead, type RecordedUpload } from './pendingUploads';
 import { tagOf } from './recordedArg';
 import {
-  enabledReaders, newLayout, readersOf, strideOf, uploadStride, type RecordedLayout, type RecordedStride,
+  enabledReaders, newLayout, readersOf, strideOf, uploadStride, type RecordedLayout,
 } from './recordedLayout';
 
 const ARRAY_BUFFER = 0x8892;
+const ELEMENT_ARRAY_BUFFER = 0x8893;
 
 const isFloats = (data: unknown): data is Float32Array => tagOf(data) === '[object Float32Array]';
 
@@ -34,6 +36,14 @@ function sourceBytes(source: ArrayBufferLike | ArrayBufferView, from: number, le
   return length * size || source.byteLength - from * size;
 }
 
+/** A copy of the bytes a buffer write takes from `source`, counted as `sourceBytes` counts them. */
+function sourceCopy(source: ArrayBufferLike | ArrayBufferView, from: number, length: number): Uint8Array {
+  if (!ArrayBuffer.isView(source)) return new Uint8Array(source.slice(0));
+  const size = 'BYTES_PER_ELEMENT' in source ? Number(source.BYTES_PER_ELEMENT) : 1;
+  const start = source.byteOffset + from * size;
+  return new Uint8Array(source.buffer.slice(start, start + sourceBytes(source, from, length)));
+}
+
 export const recordedUpload = (call: object): RecordedUpload | undefined => uploads.get(call);
 export const recordedDraw = (call: object): RecordedDraw | undefined => draws.get(call);
 
@@ -44,7 +54,45 @@ export function recordVertexState() {
   let defaultLayout = newLayout();
   const layouts = new Map<object, RecordedLayout>();
   const pending = pendingUploads();
+  /** What each index buffer holds, where every byte of it was recorded. A log reset keeps it: the buffer does. */
+  let indexBytes = new WeakMap<object, Uint8Array>();
   const layout = () => (vao && layouts.get(vao)) || defaultLayout;
+
+  function writeIndices({ name, args }: GLCall) {
+    const target = layout().elements;
+    if (!target) return;
+    if (name === 'bufferData') {
+      const data = args[1];
+      if (typeof data === 'number') indexBytes.set(target, new Uint8Array(data));
+      else indexBytes.set(target, sourceCopy(data as ArrayBufferLike | ArrayBufferView, Number(args[3] ?? 0), Number(args[4] ?? 0)));
+      return;
+    }
+    const held = indexBytes.get(target);
+    if (!held) return;
+    const bytes = sourceCopy(args[2] as ArrayBufferLike | ArrayBufferView, Number(args[3] ?? 0), Number(args[4] ?? 0));
+    const at = Number(args[1]);
+    if (at >= 0 && at + bytes.byteLength <= held.byteLength) held.set(bytes, at);
+  }
+
+  /** The vertices and instances `call` draws, its indices read from the bound index buffer where it holds them. */
+  function windowOf({ name, args }: GLCall): DrawnWindow {
+    const n = (i: number) => Number(args[i]);
+    const indexed = (count: number, type: number, offset: number) => {
+      const elements = layout().elements;
+      const bytes = elements ? indexBytes.get(elements) : undefined;
+      return bytes ? indexSpan(bytes, count, type, offset) : undefined;
+    };
+    /** The vertices a ranged draw promises to stay within, where its indices are unknown. */
+    const ranged = (vertices: DrawnWindow['vertices']): DrawnWindow['vertices'] => (vertices === undefined ? [n(1), n(2)] : vertices);
+    switch (name) {
+      case 'drawArrays': return { vertices: [n(1), n(1) + n(2) - 1], instances: 1 };
+      case 'drawArraysInstanced': return { vertices: [n(1), n(1) + n(2) - 1], instances: n(3) };
+      case 'drawElements': return { vertices: indexed(n(1), n(2), n(3)), instances: 1 };
+      case 'drawRangeElements': return { vertices: ranged(indexed(n(3), n(4), n(5))), instances: 1 };
+      case 'drawElementsInstanced': return { vertices: indexed(n(1), n(2), n(3)), instances: n(4) };
+      default: return { vertices: undefined, instances: 1 };
+    }
+  }
 
   function setPointer(index: number, components: number, type: number, byteStride: number, offset: number) {
     if (!buffer) return;
@@ -80,12 +128,13 @@ export function recordVertexState() {
 
   function draw(call: GLCall) {
     if (DRAW_COUNTS.get(call.name)!.some((i) => Number(call.args[i]) === 0)) return;
-    const strides = new Map<object, RecordedStride>();
+    const window = windowOf(call);
+    const reads = new Map<object, BufferRead>();
     for (const { buffer: handle } of layout().pointers.values()) {
       const stride = strideOf(enabledReaders(layout(), handle));
-      if (stride !== undefined) strides.set(handle, stride);
+      if (stride !== undefined) reads.set(handle, { stride, ranges: readRanges(layout(), handle, window) });
     }
-    draws.set(call, { program, uploads: pending.consume(strides) });
+    draws.set(call, { program, uploads: pending.consume(reads) });
   }
 
   return {
@@ -97,15 +146,19 @@ export function recordVertexState() {
       defaultLayout = newLayout();
       layouts.clear();
       pending.clear();
+      indexBytes = new WeakMap();
     },
     record(call: GLCall) {
       const { name, args } = call;
       switch (name) {
         case 'bindBuffer':
           if (args[0] === ARRAY_BUFFER) buffer = args[1] as object | null;
+          else if (args[0] === ELEMENT_ARRAY_BUFFER) layout().elements = args[1] as object | null;
           break;
         case 'deleteBuffer':
           if (buffer === args[0]) buffer = null;
+          if (layout().elements === args[0]) layout().elements = null;
+          indexBytes.delete(args[0] as object);
           for (const [index, pointer] of layout().pointers) {
             if (pointer.buffer === args[0]) layout().pointers.delete(index);
           }
@@ -128,6 +181,9 @@ export function recordVertexState() {
         case 'disableVertexAttribArray':
           setEnabled(args[0] as number, false);
           break;
+        case 'vertexAttribDivisor':
+          layout().divisors.set(args[0] as number, args[1] as number);
+          break;
         case 'vertexAttribPointer':
           setPointer(args[0] as number, args[1] as number, args[2] as number, args[4] as number, args[5] as number);
           break;
@@ -137,6 +193,7 @@ export function recordVertexState() {
         case 'bufferData':
         case 'bufferSubData':
           if (args[0] === ARRAY_BUFFER) write(call);
+          else if (args[0] === ELEMENT_ARRAY_BUFFER) writeIndices(call);
           break;
         default:
           if (DRAW_COUNTS.has(name)) draw(call);

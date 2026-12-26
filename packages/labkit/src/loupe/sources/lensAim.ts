@@ -25,6 +25,21 @@ export interface LensAim {
   factor: { x: number; y: number };
 }
 
+/**
+ * Slot px to draw each source px at, on each axis, so the page shows a lens at `factor`: `factor` × the source's own
+ * client px per px (`sourceScale`) ÷ the slot's (`slotScale`). An axis a transform flattens, on either side, counts as
+ * unscaled.
+ */
+export function lensFactor(
+  factor: number,
+  sourceScale: { x: number; y: number },
+  slotScale: { x: number; y: number },
+): { x: number; y: number } {
+  const along = (own: number, slot: number) =>
+    own > 0 && slot > 0 ? (factor * own) / slot : factor;
+  return { x: along(sourceScale.x, slotScale.x), y: along(sourceScale.y, slotScale.y) };
+}
+
 /** `request` as a source measuring in `host`'s px draws it. An axis a transform flattens counts as unscaled. */
 export function lensAimIn(
   host: HTMLElement | null,
@@ -35,12 +50,7 @@ export function lensAimIn(
   }: Pick<LensSourceRequest<unknown>, 'reticle' | 'factor' | 'slotScale'>,
 ): LensAim {
   const unit = host ? contentBoxOf(host).scale : { x: 1, y: 1 };
-  const along = (own: number, slot: number) =>
-    own > 0 && slot > 0 ? (factor * own) / slot : factor;
-  return {
-    aim: aimIn(host, reticle),
-    factor: { x: along(unit.x, slotScale.x), y: along(unit.y, slotScale.y) },
-  };
+  return { aim: aimIn(host, reticle), factor: lensFactor(factor, unit, slotScale) };
 }
 
 /** The part of a source a lens of `size` shows at `factor`, in the source's px. */

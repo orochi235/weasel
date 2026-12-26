@@ -7,9 +7,17 @@ export const LONGEST_TIMER_MS = 2 ** 31 - 1;
 export function after(ms: number, fn: () => void): () => void {
   if (ms === Infinity) return () => {};
   let timer: ReturnType<typeof setTimeout>;
-  const wait = (left: number): void => {
-    timer = setTimeout(() => (left > LONGEST_TIMER_MS ? wait(left - LONGEST_TIMER_MS) : fn()), Math.min(left, LONGEST_TIMER_MS));
+  if (ms <= LONGEST_TIMER_MS) {
+    timer = setTimeout(fn, ms);
+    return () => clearTimeout(timer);
+  }
+  // Past one timer, each wakeup measures what is left against the clock, so a machine that slept through a deadline
+  // is not made to wait out the time it slept again.
+  const due = Date.now() + ms;
+  const wait = (): void => {
+    const left = due - Date.now();
+    timer = left > LONGEST_TIMER_MS ? setTimeout(wait, LONGEST_TIMER_MS) : setTimeout(fn, Math.max(0, left));
   };
-  wait(ms);
+  wait();
   return () => clearTimeout(timer);
 }

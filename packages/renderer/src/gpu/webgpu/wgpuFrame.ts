@@ -5,7 +5,8 @@
  * uses submits the encoder first, ending and resuming its pass around it.
  */
 import type { GpuPassDesc, GpuRect } from '../types';
-import { clampScissor, scissorIsEmpty } from '../scissor';
+import { clampScissor, normalizeScissor, scissorIsEmpty } from '../scissor';
+import { viewportIsEmpty } from '../viewport';
 import { BufferUsage } from './flags';
 import type { ResourceHost, Tracked } from './wgpuResources';
 import { CanvasTarget, topDown, type PassAttachments } from './wgpuTargets';
@@ -59,6 +60,7 @@ export interface OpenPass {
   readonly target: PassAttachments;
   encoder: GPURenderPassEncoder;
   viewport: GpuRect;
+  /** The scissor as applied (`normalizeScissor`), never the caller's rect. */
   scissor: GpuRect | null;
   /** The viewport fold for the viewport as asked, and where it was last uploaded. */
   readonly ndc: Float32Array;
@@ -154,13 +156,13 @@ export class Frame implements ResourceHost {
     target.markUsed(this.serial);
     const pass: OpenPass = {
       desc, target, encoder: null as unknown as GPURenderPassEncoder,
-      viewport: { ...desc.viewport }, scissor: desc.scissor ? { ...desc.scissor } : null,
+      viewport: { ...desc.viewport }, scissor: normalizeScissor(desc.scissor),
       ndc: new Float32Array([1, 1, 0, 0]), ndcOffset: 0, ndcLap: -1, skip: false, pipeline: null,
     };
-    const full = covers(desc.scissor, target.width, target.height);
+    const full = covers(pass.scissor, target.width, target.height);
     const clear = desc.clear;
     // A color clear clears the ids beside it; under a scissor covering no pixel it clears nothing.
-    if (clear?.color && !scissorIsEmpty(desc.scissor, target.width, target.height)) target.dropMips?.(true, true);
+    if (clear?.color && !scissorIsEmpty(pass.scissor, target.width, target.height)) target.dropMips?.(true, true);
     this.open(pass, full && clear?.color === true, full && clear?.stencil === true);
     this.pass = pass;
     if (!full && (clear?.color || (clear?.stencil && target.stencil))) {
@@ -223,13 +225,13 @@ export class Frame implements ResourceHost {
   applyViewport(pass: OpenPass): void {
     const { width: W, height: H } = pass.target;
     const v = pass.viewport;
+    pass.skip = viewportIsEmpty(v, W, H);
+    pass.pipeline = null;
+    if (pass.skip) return;
     const x0 = Math.max(0, v.x);
     const y0 = Math.max(0, v.y);
     const x1 = Math.min(W, v.x + v.width);
     const y1 = Math.min(H, v.y + v.height);
-    pass.skip = x1 <= x0 || y1 <= y0;
-    pass.pipeline = null;
-    if (pass.skip) return;
     const cw = x1 - x0;
     const ch = y1 - y0;
     const ndc = [v.width / cw, v.height / ch, (2 * (v.x - x0) + v.width - cw) / cw, (2 * (v.y - y0) + v.height - ch) / ch];

@@ -76,8 +76,8 @@ export class CustomPrograms {
   }
 
   /** Resolve once the program `register` last compiled for `id` (a replacement still in trial, or the one drawing)
-   *  has compiled, rejecting with its `ShaderCompileError`. A replacement in trial on WebGPU also waits for the GPU's
-   *  answer on every pipeline the program it replaces draws with, rejecting if it refuses one. */
+   *  has compiled, and a replacement has been answered for in every state its predecessor draws in, rejecting with
+   *  its `ShaderCompileError` or the GPU's refusal (`GpuProgram.settled`). */
   settled(id: string): Promise<void> {
     const program = this.pending.get(id)?.program ?? this.registry.get(id);
     return program ? program.settled() : Promise.resolve();

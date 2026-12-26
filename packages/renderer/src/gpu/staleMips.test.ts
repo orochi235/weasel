@@ -180,3 +180,73 @@ describe('a WebGPU draw whose shader has no output for the ids', () => {
     expect(ids.mipmapped).toBe(true);
   });
 });
+
+describe('an operation that writes no pixel of a mipmapped target', () => {
+  const VERT = '#version 300 es\nin vec2 a_position;\nvoid main() { gl_Position = vec4(a_position, 0.0, 1.0); }\n';
+  const FRAG = '#version 300 es\nprecision highp float;\nout vec4 o;\nvoid main() { o = vec4(1.0); }\n';
+  const WGSL = [
+    '@vertex fn vs(@location(0) a_position: vec2f) -> @builtin(position) vec4f { return vec4f(a_position, 0.0, 1.0); }',
+    '@fragment fn fs() -> @location(0) vec4f { return vec4f(1.0); }',
+  ].join('\n');
+  const devices = (): [string, GpuDevice][] => {
+    const rec = createGLRecorder();
+    const gl = new WebGLDevice(rec.gl);
+    gl.beginFrame();
+    const fake = fakeGpuDevice();
+    fake.context.configure({ device: fake.device, format: 'rgba8unorm' });
+    return [['WebGL', gl], ['WebGPU', new WebGPUDevice(fake.device, fake.canvas as unknown as HTMLCanvasElement, fake.context, 'rgba8unorm', true)]];
+  };
+  const full = { x: 0, y: 0, width: 8, height: 8 };
+
+  it.each([
+    ['no indices', full, 0, undefined],
+    ['no instances', full, 3, 0],
+    ['a viewport wholly off the target', { x: 8, y: 0, width: 8, height: 8 }, 3, undefined],
+    ['a viewport below the target', { x: 0, y: -8, width: 8, height: 8 }, 3, undefined],
+    ['a viewport of no area', { x: 2, y: 2, width: 0, height: 4 }, 3, undefined],
+  ] as const)('a draw of %s leaves its mipmaps valid on both backends', (_, viewport, count, instances) => {
+    for (const [name, device] of devices()) {
+      const target = device.createTarget({ width: 8, height: 8, ids: true });
+      const color = target.color as GlTexture | WgpuTexture;
+      const ids = target.ids as GlTexture | WgpuTexture;
+      device.generateMipmaps(color);
+      device.generateMipmaps(ids);
+      const program = device.createProgram({ glsl: { vert: VERT, frag: FRAG }, wgsl: WGSL });
+      const geometry = device.createGeometry({
+        vertexBuffers: [{ buffer: device.createBuffer('vertex', new Float32Array(6), 'static'), stride: 8,
+          attributes: [{ location: 0, components: 2, offset: 0 }] }],
+        indexBuffer: device.createBuffer('index', new Uint32Array([0, 1, 2]), 'static'), indexFormat: 'uint32',
+      });
+      device.beginPass({ target, viewport: full });
+      device.setViewport(viewport);
+      device.draw({ program, blend: null, colorWrite: true, stencil: null, ids: true }, geometry, count, 0, instances);
+      device.endPass();
+      expect([name, color.mipmapped, ids.mipmapped]).toEqual([name, true, true]);
+    }
+  });
+
+  it.each([
+    ['right of', 8, 0],
+    ['above', 0, 8],
+    ['left of', -8, 0],
+    ['below', 0, -8],
+  ] as const)('a resolve wholly %s the destination leaves its mipmaps valid on both backends', (_, x, y) => {
+    for (const [name, device] of devices()) {
+      for (const samples of [4, 0]) {
+        const source = device.createTarget({ width: 8, height: 8, samples });
+        const dest = device.createTarget({ width: 8, height: 8 });
+        const color = dest.color as GlTexture | WgpuTexture;
+        device.generateMipmaps(color);
+        device.resolve(source, dest, 8, 8, x, y);
+        expect([name, samples, color.mipmapped]).toEqual([name, samples, true]);
+      }
+    }
+  });
+
+  it('a resolve still refuses a bad destination before finding it copies nothing', () => {
+    for (const [, device] of devices()) {
+      const target = device.createTarget({ width: 8, height: 8 });
+      expect(() => device.resolve(target, target, 8, 8, 8, 0)).toThrow('distinct source and destination targets');
+    }
+  });
+});

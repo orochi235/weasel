@@ -1,6 +1,6 @@
 import { messageOf } from '../../messageOf';
 import { watchDevicePixelRatio } from '@weasel-js/core';
-import { LENS_REST_MS, type LensSourceHandle, type LensSourceRequest, unavailableText } from '@weasel-js/labkit/loupe';
+import { LENS_REST_MS, type LensSourceHandle, type LensSourceRequest, lensFactor, unavailableText } from '@weasel-js/labkit/loupe';
 import type { CapturePayload } from '../../vite/capture/payload';
 import { orderedKey } from '../readyKey';
 import { type CaptureShots, type Shot, sideOf, type Target } from './captureShots';
@@ -29,8 +29,12 @@ export function aim(payloadFor: PayloadFor, request: Request, doc: Document): Ai
   return { hit, payload, key: orderedKey(payload) };
 }
 
-/** Draws `shot` into `canvas`, `factor` times its CSS size about `at`, in host px, with every pixel kept square. */
-function paint(canvas: HTMLCanvasElement, shot: Shot, at: TrialHit['local'], request: Request) {
+/** Slot px a lens over `hit` draws each host px at, on each axis, so the page shows the lens at the request's factor. */
+export const drawnAt = (hit: TrialHit, request: Request): { x: number; y: number } =>
+  lensFactor(request.factor, hit.scale, request.slotScale);
+
+/** Draws `shot` into `canvas` about the hit point, each host px `drawnAt` slot px on each axis. */
+function paint(canvas: HTMLCanvasElement, shot: Shot, hit: TrialHit, request: Request) {
   const sd = canvas.ownerDocument.defaultView?.devicePixelRatio ?? 1;
   const width = Math.max(1, Math.round(request.size.width * sd));
   const height = Math.max(1, Math.round(request.size.height * sd));
@@ -40,11 +44,13 @@ function paint(canvas: HTMLCanvasElement, shot: Shot, at: TrialHit['local'], req
   if (!ctx) return;
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, width, height);
-  // Canvas px per PNG px: the PNG holds `dpr` of them per host px, and the lens shows a host px `factor` CSS px wide.
-  const scale = (request.factor * sd) / shot.payload.dpr;
-  const x = Math.round(width / 2 - at.x * request.factor * sd);
-  const y = Math.round(height / 2 - at.y * request.factor * sd);
-  ctx.drawImage(shot.bitmap, x, y, shot.bitmap.width * scale, shot.bitmap.height * scale);
+  // Canvas px per PNG px: the PNG holds `dpr` of them per host px, and the lens shows a host px `drawn` slot px wide.
+  const drawn = drawnAt(hit, request);
+  const at = hit.local;
+  const x = Math.round(width / 2 - at.x * drawn.x * sd);
+  const y = Math.round(height / 2 - at.y * drawn.y * sd);
+  const { dpr } = shot.payload;
+  ctx.drawImage(shot.bitmap, x, y, (shot.bitmap.width * drawn.x * sd) / dpr, (shot.bitmap.height * drawn.y * sd) / dpr);
   canvas.toggleAttribute('data-shown', true);
 }
 
@@ -69,7 +75,14 @@ export interface PixelsLens extends LensSourceHandle<ForgeComparison> {
  * that, or with no wait where the lens already has that capture on its way. The last image stays up until the new one
  * arrives, and a capture that started before a story edit is dropped.
  */
-export function attachPixelsLens(slot: HTMLElement, first: Request, shared: PixelsShared, onDetach: () => void): PixelsLens {
+export function attachPixelsLens(
+  slot: HTMLElement,
+  first: Request,
+  shared: PixelsShared,
+  onDetach: () => void,
+  /** Told of the side it left, once its new side has measured, so a shot both share is handed over first. */
+  onLeave: (side: string) => void = () => {},
+): PixelsLens {
   const doc = slot.ownerDocument;
   const canvas = doc.createElement('canvas');
   canvas.className = 'fg-lens-pixels';
@@ -83,9 +96,15 @@ export function attachPixelsLens(slot: HTMLElement, first: Request, shared: Pixe
   /** The rest before its next capture, and what it is for. */
   let resting: { timer: ReturnType<typeof setTimeout>; side: string; key: string; revision: number; x: number; y: number } | null = null;
   let started = false;
+  /** The target whose capture last failed, and why, said over the lens until an image or another target replaces it. */
+  let failed: { side: string; key: string } | null = null;
   const say = (text: string | null) => {
     empty.hidden = text === null;
     empty.textContent = text ?? '';
+  };
+  const fail = (token: { side: string; key: string }, text: string) => {
+    failed = { side: token.side, key: token.key };
+    say(text);
   };
   const cancel = () => {
     clearTimeout(resting?.timer);
@@ -98,12 +117,12 @@ export function attachPixelsLens(slot: HTMLElement, first: Request, shared: Pixe
       const got = await shared.shots.take(request, target);
       if (waiting !== token) return;
       waiting = null;
-      if ('reason' in got) say(got.reason);
+      if ('reason' in got) fail(token, got.reason);
       else measure();
     } catch (err) {
       if (waiting !== token) return;
       waiting = null;
-      say(`Capture failed: ${messageOf(err)}`);
+      fail(token, `Capture failed: ${messageOf(err)}`);
     }
   };
   const schedule = (target: Target) => {
@@ -133,17 +152,22 @@ export function attachPixelsLens(slot: HTMLElement, first: Request, shared: Pixe
     watchSize(aimed.hit?.host ?? null);
     if ('reason' in aimed) {
       waiting = null;
+      failed = null;
       cancel();
       blank(canvas);
       say(aimed.reason);
       return;
     }
     const shot = shared.shots.held(request, aimed);
-    say(null);
+    // Why the last capture of this target failed stays said until it has an image.
+    if (shot || failed?.side !== sideOf(request) || failed.key !== aimed.key) {
+      failed = null;
+      say(null);
+    }
     if (shot) {
       waiting = null;
       cancel();
-      paint(canvas, shot, aimed.hit.local, request);
+      paint(canvas, shot, aimed.hit, request);
       return;
     }
     // The last image stays up, and nothing is said over it, until the new one arrives.
@@ -163,8 +187,10 @@ export function attachPixelsLens(slot: HTMLElement, first: Request, shared: Pixe
     },
     side: () => sideOf(request),
     update(next) {
+      const was = sideOf(request);
       request = next;
       measure();
+      if (sideOf(next) !== was) onLeave(was);
     },
     detach() {
       waiting = null;

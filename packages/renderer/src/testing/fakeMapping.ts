@@ -2,6 +2,16 @@ import { BufferUsage, MapMode } from '../gpu/webgpu/flags';
 
 type Mapping = Pick<GPUBuffer, 'mapState' | 'mapAsync' | 'getMappedRange' | 'unmap'>;
 
+/** One fake buffer's mapping, and what the device does to its bytes besides mapping them. */
+export interface FakeBufferStore {
+  /** The buffer's mapping methods, for the buffer to take on. */
+  readonly mapping: Mapping;
+  /** Write `bytes` at `offset` as a queue write does, or say why a real device would refuse it. */
+  write(offset: number, bytes: Uint8Array): string | null;
+  /** End the buffer: unmap it and let its bytes go, as nothing can read them again. */
+  release(): void;
+}
+
 type MapState =
   | { readonly kind: 'unmapped' }
   | { readonly kind: 'pending'; abort(): void }
@@ -35,9 +45,9 @@ export function fakeMappings(refusal: () => string | null) {
   /** The buffers not unmapped, each with what ends its state. */
   const active = new Map<object, { abortPending(): void; unmap(): void }>();
 
-  const open = (desc: GPUBufferDescriptor, isDestroyed: () => boolean): Mapping => {
+  const open = (desc: GPUBufferDescriptor, isDestroyed: () => boolean): FakeBufferStore => {
     const { size, usage } = desc;
-    const contents = new Uint8Array(size);
+    let contents = new Uint8Array(size);
     const key = {};
     let state: MapState = UNMAPPED;
 
@@ -98,7 +108,19 @@ export function fakeMappings(refusal: () => string | null) {
       if (size % 4 !== 0) throw new RangeError('a buffer mapped at creation needs a size that is a multiple of 4');
       enter({ kind: 'mapped', writes: true, start: 0, end: size, ranges: [] });
     }
-    return { get mapState() { return state.kind; }, mapAsync, getMappedRange, unmap };
+    const write = (offset: number, bytes: Uint8Array): string | null => {
+      if (isDestroyed()) return 'buffer destroyed';
+      if ((usage & BufferUsage.COPY_DST) === 0) return 'buffer usage does not allow a queue write';
+      if (state.kind !== 'unmapped') return `buffer is ${state.kind}`;
+      if (offset % 4 !== 0 || offset + bytes.byteLength > size) return 'invalid write range';
+      contents.set(bytes, offset);
+      return null;
+    };
+    const release = (): void => {
+      unmap();
+      contents = new Uint8Array(0);
+    };
+    return { mapping: { get mapState() { return state.kind; }, mapAsync, getMappedRange, unmap }, write, release };
   };
 
   return {

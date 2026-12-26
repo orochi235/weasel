@@ -14,7 +14,12 @@ describe('boundAction', () => {
       },
     } as unknown as PrefLeaf;
     const config = { n: 1 };
-    const bound = boundAction(leaf, config, () => {}, 'tools.save') as unknown as {
+    const bound = boundAction(leaf, {
+      config,
+      setConfig: () => {},
+      read: () => undefined,
+      path: 'tools.save',
+    }) as unknown as {
       run(ctx: { path: string }): void;
     };
     bound.run({ path: 'elsewhere' });

@@ -9,6 +9,36 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1904 (2026-12-25): forge's font globals and accessibility sweep
+
+- 2026-12-25 (the ruling's direction, scour fix 1904): forge's Font globals set the story scope's own font tokens and
+  no longer reach a box a story themes explicitly with a nested `ThemeProvider`, such as Interstellar's `Page`: that
+  box keeps the theme its provider publishes, so its CSS and its `useTheme` agree. The trial's own providers still
+  get the chosen faces, through the `fontTheme` the frame publishes (`apps.forge` D44).
+- 2026-12-25 (the ruling's direction, scour fix 1904): forge's focus-ring sweep counts a stop ringed only where a part
+  that may draw its ring (the stop, what it holds, or an ancestor up to its portal's root, each with `::before` and
+  `::after`) is drawn differently focused, or a text-free decoration mounts on focus, and the pictures of those parts
+  differ too. Keeping 2026-12-24's call that a style change alone is never a ring, a pixel change alone is not one
+  either: selected text, an animation or a tooltip appearing on focus is none. Pictures that differ by themselves are
+  taken again with the page's animations held still, and a stop still moving is reported as not compared
+  (`apps.forge` D30, D35, D40, D42, D49).
+## Audit scour fix 1920 (2026-12-26): labkit's auto config
+
+- 2026-12-26 (the ruling's direction, scour fix 1920): the config an auto resolver reads keeps its null prototype, and
+  its type, `AutoResolverConfig`, says so: `Object.prototype`'s names are declared `unknown`, so `c.hasOwnProperty('x')`
+  is a compile error while `Object.hasOwn`, `in` and reads work; a resolver typed `Record<string, unknown>` is still
+  accepted (`labkit.config.auto` D38).
+- 2026-12-26 (the ruling's direction, scour fix 1920): `applyConfigWrite` reads an ignored `AUTO` as the value not
+  mentioning it. An `AUTO` entry of a written list takes the entry held at its index, and where the held list has no
+  such index the entry is left out, so neither a symbol nor `undefined` lands in the list; a record's key with nothing
+  held stays absent; and a value holding nothing but sentinels pins nothing and writes nothing, as `AUTO` at each leaf
+  would (D25, D28, D29, D35).
+- 2026-12-26 (the ruling's direction, scour fix 1920): a leaf that can be auto with no resolver is typed `T | undefined`
+  in the config `InferConfig` gives, and one with `.auto(fn)` keeps `T`. The type comes from a type-only marker,
+  `autoReads`, that `.auto()`, `.auto(fn)`, `.initial(AUTO)` and `.quote()` leave and the latest call decides, so the
+  order of calls does not matter and `.auto(fn).auto()` brings the `undefined` back; `defaults()` is typed the same
+  though it still holds the default (D36).
+
 ## Audit scour fix 1866 (2026-12-25): the outline parser and machine fonts
 
 - 2026-12-25 (the ruling's direction, scour fix 1866): an outline face applies `GSUB`'s required variation feature,
@@ -88,6 +118,17 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   `layerOf` and then answer for the layer-aware reorder op, from the same per-layer partition (`perLayer`); without it
   they keep answering for the flat `bringForward` and `sendBackward`, rather than changing what the two-argument form
   means (`core.core.ops` D34).
+## Audit scour fix 1879 (2026-12-25): the image cache
+
+- 2026-12-25 (scour fix 1879): an SVG shrunk after its loader answered a size short grows back by asking for the size
+  that answer came to, so 800×400 answered at 400×200 is asked for once and 400×200 after each shrink. The ruling's
+  direction was only to keep the missed size, which would leave the picture at its shrunk raster (`renderer.images~b1`
+  D41).
+- 2026-12-25 (the ruling's direction, scour fix 1879): an `ImageLoader` answers a bitmap or `{ bitmap, natural }`, and
+  `loadImageBitmap` answers the second for an SVG, which breaks code that reads its result as a bitmap. `natural` is
+  kept for a raster source too, where the direction named only SVGs (D40).
+- 2026-12-25 (the ruling's direction, scour fix 1879): releasing a source closes its SVG raster at once, though a
+  sharper one is still being made (D45).
 
 ## Audit scour fix 1836 (2026-12-25): the schema editor's drags and selection
 
@@ -223,7 +264,7 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   would need fewer fades. Keeping the longest run in order, whichever slots it held, was the alternative.
 
 - 2026-12-25 (the ruling's direction, scour fix 1787): a reverb's impulse at another sample rate than the context's is
-  resampled to it (windowed sinc, cutoff at the lower Nyquist, scaled by source rate / context rate so `normalize:
+  resampled to it (windowed sinc whose transition band ends at the lower Nyquist, cutoff 1 − 2.75/64 of it with 64 crossings a side since scour fix 1905 D76, scaled by source rate / context rate so `normalize:
   false` keeps its loudness) rather than refused with the package's own error.
 
 - 2026-12-25 (the ruling's direction, scour fix 1787): the audio scheduler's `cancelKey`, and the cancel `schedule`
@@ -2666,6 +2707,11 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   start time in the past, bar 0 included) is written from the step it resumed on: a note begun earlier and held past
   that step sounds from it with the rest of its length, and one already over stays skipped. The pattern player still
   skips the steps it missed; only the score moves held notes.
+  Extended 2026-12-25 (the ruling's direction, scour fix 1905, audio.part2_1 D46): recovery is keyed to the gap in
+  booked steps, not the bar's first report. Whenever a step's count is more than one past the last booked in the run,
+  the bar is rewritten from the step resumed on, even a bar already reported; there only notes begun on the skipped
+  steps move, since one begun on a step already booked is sounding and moving it would double it. The bar's mood,
+  `current` and `onBar` are left alone.
 - 2026-11-11 (second property pass, my call): `impulseResponse` refuses a `decayDb` below -770, where the rising
   tail ends past float32's range, as well as one that is not finite, and a `channels` that is not a whole number
   above 0.
@@ -7756,6 +7802,23 @@ Calls the lanes made without a ruling:
 - 2026-12-22 (the fixer's call, scour fix 1110): Token and Contrast read past an element whose `opacity`, or whose
   ancestor's, is 0, to what is drawn beneath it, though a hit test finds the faded one first. Contrast takes
   `-webkit-text-fill-color` for the text where it is set, since that is what paints it.
+- 2026-12-25 (the ruling's direction, scour fix 1904): Token and Contrast read one list of what is painted at the
+  point, built from the whole hit stack. Token names the topmost paint that contributes there, as declared and with its
+  own alpha: a translucent overlay is named over what it covers, never passed for its backdrop, while a fully
+  transparent box is passed through. Where that paint is an image, a gradient, a replaced or SVG element, or a clipped
+  background, Token says the color is undetermined rather than naming a fallback color it hides.
+- 2026-12-25 (the fixer's call, scour fix 1904): Contrast composites a translucent paint lying over the chosen text
+  onto both the text and its background, as the eye sees them through it, rather than reading only what lies beneath
+  the text. Where what lies over the text is opaque, it reports no text.
+
+## The loupe's comparisons
+
+- 2026-12-25 (the ruling's direction, scour fix 1904): a comparison's arg applies only where the story under the lens
+  has a value-holding leaf at its path that takes its value: the leaf's kind, and one of its options where it lists
+  them. Elsewhere the story renders as it is, and the lens's label says the arg is not in this story. The comparison
+  stays on the lens, so moving back to a story that takes it applies it again. It is decided once, in
+  `resolveComparison` from the trial's schema, for Live copies and Pixels captures alike; an unknown schema leaves the
+  args as they are. Scoping a comparison to the story it was chosen on was the alternative.
 
 ## Audit scour fix 1144 (2026-12-23): Safari's trackpad pinch
 
@@ -9540,3 +9603,93 @@ Calls the lanes made without a ruling:
   scan) while still compiling a program never built. Core's `useIdReaders` asks on both readers, so a canvas pick
   answers the frame on screen; `renderIds` without it still draws as `render` would now. Dropping the refresh for every
   id frame was the alternative.
+
+## Audit scour fix 1905 (2026-12-25): audio.part2_1 and audio.part1
+
+- 2026-12-25 (the ruling's direction, audio.part1 D78): the pattern event kinds exclude one another's fields, following
+  `StreamOptions`' `when?: undefined`: `PatternHit` declares `length`, `pitch`, `noise`, `wave`, `envelope`, `glide` and
+  `filter` as `?: undefined`, `PatternNote` declares `sound`, `noise`, `rate` and `loop`, and `PatternNoise` declares
+  `sound`, `pitch`, `wave`, `glide` and `loop`. An explicit `undefined` still type-checks, so the player and
+  `patternVoicePeaks` tell the kinds apart by `e.sound !== undefined` and `e.noise !== undefined`, not `in`. Giving a
+  hit a gate (stopping its buffer at `length` steps) was the alternative.
+- 2026-12-25 (the ruling's direction, audio.part1 D79): `patternVoicePeaks` returns `Partial<Record<string, number>>`,
+  so a lookup for a bus the pattern does not use is typed `number | undefined`, as the null-prototype table already
+  reads. Filling in zeros was the alternative; the function is not given the engine's bus names.
+- 2026-12-25 (the ruling's direction, audio.part1 D83): a pattern step fired late, but less than a step late, keeps its
+  events' phase by the rule the player keeps for steps: of the event times already past, only the latest plays, at once
+  (every event due then, so a chord stays whole); those due before it are skipped, and those still ahead are booked at
+  their own times. Playing every overdue event at once (the burst) and shifting the whole step later were ruled out.
+- 2026-12-25 (the ruling's direction, audio.part1 D85): a pattern step a stall skipped to is booked again through the
+  scheduler rather than captured in the late step's firing, so its `beforeStep`, events and `onStep` happen no further
+  ahead than the lookahead. The player keeps no copy of the lookahead.
+- 2026-12-25 (the ruling's direction, audio.part2_1 D58 D61): a mood reaches the first bar not yet booked whose line
+  was still ahead when `setMood` was called. A bar is settled once booked, up to a lookahead before it sounds, so a
+  mood set inside that window lands on the bar after; the docs said 'the next bar line'. `start()` at now puts bar 0's
+  line at now, so a mood set in the same task lands on bar 1 and bar 0 keeps the mood `start` found; after a start at
+  a later time a mood set before bar 0 is booked plays from bar 0 (530e0bb384). A stall that skips bar 0 whole resumes
+  on a bar that takes the mood last set. Re-booking a bar already reported (as `onBar` said it plays) was ruled out.
+- 2026-12-25 (the ruling's direction, audio.part2_1 D48): `ScoreBarOptions.gain` bounds the notes starting on one
+  step. The releases still ringing take the total to about 1.4 times it for bars of one mood and about 2 times across
+  a mood change at a bar line (a held chord's 800 ms release under a plucked bar's full layers). The figures come from
+  a sweep over pairs of moods with layers built up, kept as `scoreBar.headroom.test.ts`. Cutting the old bar's
+  releases at the bar line was the alternative, already turned down on 2026-11-23 (9d8a8db99e).
+- 2026-12-25 (the ruling's direction, audio.part2_1 D47 D55): the mode gives a score's progression its roots and a
+  triad its tones, and `spread` opens only a triad; quartal (0, 7, 12, 17) and cluster (0, 1, 6) chords are fixed
+  stacks above the root that can leave the mode and ignore `spread`. The docs say so, and ScoreDemo shows `spread` as
+  not applying beside such a chord. Forcing `spread` to 1 by harmony (breaking the one-axis-per-setting rule) and
+  opening the fixed stacks (inventing voicings) were the alternatives.
+- 2026-12-25 (the ruling's direction, audio.part2_1 D65): `Score.start` hands the start to its pattern player first and
+  resets its own state only once the player is playing, so a refused start (a time that is not finite throws; a
+  disposed engine or a closed context does nothing) leaves `state()` on the last bar booked.
+- 2026-12-25 (the ruling's direction, audio.part2_1 D50): a stream whose element refuses `play()` or errors before
+  playback began reports `onDrop('failed')`, never `onDone`; one stopped, paused, stolen or reset before `play()`
+  resolved reports `onDrop('stopped')`; an error after playback began stays `onDone`. 'Began' means `play()` resolved,
+  the only signal a media element gives. Keeping `onDone` for every stream end, against `types.ts`'s split between
+  `onDone` (ended after it started) and `onDrop` (never began sounding), was the alternative.
+- 2026-12-26 (the ruling's direction, audio.part1 D75 D82): every harmonic wave in a kernel goes through one band
+  limit, `bandLimitedSum`: each partial's weight falls along a raised cosine to 0 between 0.373 and 0.47 cycles a
+  sample, matching Chromium's `OscillatorNode` (measured in the `browser` project). Square and sawtooth stay on the
+  polyBLEP form below 1/512 cycles a sample (folded partials -57 to -62 dB) and are the sum from 1/256, blended between;
+  matching the triangle's 72 dB would need the sum down to about 1/4096, 2048 partials a sample on the audio thread.
+- 2026-12-26 (the ruling's direction, audio.part2_1 D53): brown noise's pole is `exp(-2π·f / sampleRate)` with `f`
+  chosen so 48 kHz keeps 0.997 (about 23 Hz), so `noiseSamples` takes the sample rate and the knee holds at every
+  rate. Pink's coefficients are unchanged.
+- 2026-12-26 (the ruling's direction, audio.part2_1 D49): each sound-cache epoch has an `AbortController` whose signal
+  `load` passes to `fetchFn`; `clear` aborts it and pending loads and decodes reject at once, even when a custom
+  `fetchFn` ignores the signal. A decode that cannot be canceled has its late result dropped and its late rejection
+  swallowed.
+## Audit scour fix 1901 (2026-12-25): editing.actions.insert
+
+- 2026-12-25 (the ruling's direction, editing.actions.insert D56 D35 D61): `place` judges the size the binding asked
+  for before `minSize` floors it, by one per-kind rule in `shape.ts` (`placeableSize`): finite, and positive on both
+  sides, except that a line may be 0 on one side, never both and never negative. A minimum applies by the drag's rule
+  (`takesMinimum`): a line or pencil is not floored and carries no `minSize`, since a line has no area and flooring a
+  100 by 0 line would make it a diagonal. Flooring the line and keeping the minimum on it was the alternative.
+- 2026-12-25 (the ruling's direction, editing.actions.insert D51 D48): the insert and place actions no longer judge
+  a shape's extent (`isCommittableExtent` is gone). A custom `insert` dep now receives degenerate boxes, a zero-height
+  screen box from a level drag included, and decides for itself. The kit's 2D dep declines what
+  `isInsertPreviewDrawn(insertPreviewExtent(…))` calls undrawn, the preview's own rule (two samples for a pencil),
+  and only when `ends` is given, so the pen's and spiro's straight paths, which arrive with a zero-height box and no
+  ends, still commit. The diagram stencil dep declines the same. `createInsert3dDep` keeps its footprint and
+  `minExtent`. Keeping the action's screen-space check, which refused a 3D host's valid footprints, was the
+  alternative.
+- 2026-12-25 (the ruling's direction, editing.actions.insert D50): `InsertDep.layer` takes the press, in the camera's
+  world, and `inPlane` hands every `EditedLayerOf` the press (a drag's start, a click's `press` or `world`, `enabled`'s
+  `at`). Pages are found from one world: `insertSite`, `insertParent` and `takingPage` take a `planeOf` and test each
+  page where it shows seen from the point's world, its rect carried out of its layer's plane, rather than carrying the
+  point into each plane. The commit carries `InsertEnds.plane`, the camera-to-drawn-plane map, so the kit's dep finds
+  the page from the camera's world and stores a shape that lands on a layer of another plane in that plane
+  (`insertExtentInPlane`; a factory is handed the carried box). Recording the edited layer's id on the ends, which a
+  dep would have to turn into a map with a view it may not have, was the alternative.
+- 2026-12-25 (the ruling's direction, editing.actions.insert D49 D60 D42 D69 D55 D66 D33 D63 D43 D32): an insert's
+  move is a transaction. Its frame holds what a move changes (the site, the start unsnapped and snapped, the snap's
+  landings, how far carries moved the shape, the end's offset from the pointer), and a move that is refused or throws
+  puts the session's site, start and snap back at the last accepted frame (the snap's start is re-placed from the
+  frame's unsnapped start), so the next carry goes the whole distance from there. A Space carry moves the last
+  accepted shape with its start, at its size. A behavior's `start` answer during a carry is read as during a resize,
+  relative to the start the carry put down (the behavior is handed that start and the shape at its size), and with no
+  answer the start is where the carry put it: a behavior that shifted the start before the carry and stops answering
+  loses its shift, as it would in a resize frame. Translating the previous frame's shaped start, so an unanswered
+  shift stayed, was the alternative; it made a behavior that answers relative to what it is handed add its shift
+  again on every carry frame. On resume the end's offset from the pointer is the carried end as the snap left it,
+  before the behaviors, less the pointer, and it applies to every later move of the gesture.

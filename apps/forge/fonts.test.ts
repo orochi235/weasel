@@ -27,8 +27,11 @@ describe('fontRule', () => {
     expect(rule).toContain('--wzl-font-mono: "JetBrains Mono", ui-monospace, monospace;');
   });
 
-  it('declares the font tokens on a selector that outranks the theme’s own [data-wzl-theme][data-wzl-mode] rule', () => {
-    expect(fontRule({})).toMatch(/\[data-wzl-theme\]\[data-wzl-mode\]\[data-wzl-mode\][^{]*\{[^}]*--wzl-font-ui:/);
+  it('declares the font tokens at the scope alone, on a selector that outranks the theme’s own [data-wzl-theme][data-wzl-mode] rule', () => {
+    const rule = fontRule({}, '[data-fg-host="a"]');
+    expect(rule).toMatch(/\[data-fg-host="a"\]:not\(#fg-font-globals\) \{[^}]*--wzl-font-ui:/);
+    // A box a story themes explicitly keeps the theme its provider publishes.
+    expect(rule).not.toMatch(/\[data-wzl-theme\][^{]*\{[^}]*--wzl-font-ui:/);
   });
 
   it('points each token that aliases a slot back at the slot, which the theme resolves to a literal', () => {

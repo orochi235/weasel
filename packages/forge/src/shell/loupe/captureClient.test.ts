@@ -5,21 +5,21 @@ import { payload } from './pixels.fixture';
 const answering = (status: number, body: string) =>
   (async () => new Response(body, { status, headers: { 'Content-Type': 'text/html' } })) as typeof fetch;
 
-it('answers null, and says captures are unavailable, for a 503 whose body is not JSON', async () => {
+it('answers a refusal, and says captures are unavailable, for a 503 whose body is not JSON', async () => {
   const client = createCaptureClient('/', answering(503, '<h1>Service Unavailable</h1>'));
-  await expect(client.take(payload('s'))).resolves.toBeNull();
+  await expect(client.take(payload('s'))).resolves.toEqual({ refused: 'captures are unavailable' });
   expect(client.status()).toBe('captures are unavailable');
 });
 
 it("takes a 503's reason as its status", async () => {
   const client = createCaptureClient('/', answering(503, JSON.stringify({ reason: 'install playwright' })));
-  await expect(client.take(payload('s'))).resolves.toBeNull();
+  await expect(client.take(payload('s'))).resolves.toEqual({ refused: 'install playwright' });
   expect(client.status()).toBe('install playwright');
 });
 
 it('says captures are unavailable where a 503 or a status answer gives a reason that is not text', async () => {
   const refused = createCaptureClient('/', answering(503, JSON.stringify({ reason: { code: 'unavailable' } })));
-  await expect(refused.take(payload('s'))).resolves.toBeNull();
+  await expect(refused.take(payload('s'))).resolves.toEqual({ refused: 'captures are unavailable' });
   expect(refused.status()).toBe('captures are unavailable');
   const polled = createCaptureClient('/', answering(200, JSON.stringify({ available: false, reason: 42 })));
   polled.poll();
@@ -113,6 +113,26 @@ it('keeps a capture that succeeded over the answer to a poll asked before it', a
     client.poll();
     expect(polls).toBe(2);
   });
+  expect(client.status()).toBe(true);
+  vi.unstubAllGlobals();
+});
+
+it('answers each refusal with its own reason, even one older than the last answer', async () => {
+  vi.stubGlobal('createImageBitmap', async () => ({}) as ImageBitmap);
+  let refuseFirst: (res: Response) => void = () => {};
+  let n = 0;
+  const send = ((_url: string, init?: RequestInit) => {
+    if (init?.method !== 'POST') return new Promise<Response>(() => {});
+    n += 1;
+    if (n === 1) return new Promise<Response>((resolve) => (refuseFirst = resolve));
+    return Promise.resolve(new Response(new Blob(['png'])));
+  }) as typeof fetch;
+  const client = createCaptureClient('/', send);
+  const first = client.take(payload('a'));
+  await expect(client.take(payload('b'))).resolves.not.toHaveProperty('refused');
+  refuseFirst(new Response(JSON.stringify({ reason: 'busy' }), { status: 503 }));
+  await expect(first).resolves.toEqual({ refused: 'busy' });
+  // The status stays the later answer's.
   expect(client.status()).toBe(true);
   vi.unstubAllGlobals();
 });

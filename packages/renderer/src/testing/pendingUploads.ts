@@ -1,3 +1,4 @@
+import type { ByteRange } from './drawnRanges';
 import type { RecordedLayout, RecordedStride } from './recordedLayout';
 
 const FLOAT_BYTES = Float32Array.BYTES_PER_ELEMENT;
@@ -12,6 +13,17 @@ interface Piece {
   readonly at: number;
   readonly data: Float32Array;
 }
+
+/** How a draw reads one buffer: at what stride, and which bytes of it, `undefined` for all of them. */
+export interface BufferRead {
+  readonly stride: RecordedStride;
+  readonly ranges: readonly ByteRange[] | undefined;
+}
+
+/** Whether any of `pieces` lies in any of `ranges`. */
+const piecesIn = (pieces: readonly Piece[], ranges: readonly ByteRange[]): boolean => pieces.some(
+  ({ at, data }) => ranges.some(([from, to]) => at < to && from < at + data.byteLength),
+);
 
 interface PendingUpload {
   readonly upload: RecordedUpload;
@@ -70,15 +82,22 @@ export function pendingUploads() {
       }
     },
 
-    /** Take what a draw reading each buffer at its stride consumes, in the order it was uploaded. */
-    consume(strides: ReadonlyMap<object, RecordedStride>): Float32Array[] {
+    /** Take what a draw reading each buffer consumes, in the order it was uploaded: every upload with any piece
+     *  left in the bytes it reads, whole, given the stride it reads at. The rest stay, their strides untouched. */
+    consume(reads: ReadonlyMap<object, BufferRead>): Float32Array[] {
       const read: PendingUpload[] = [];
-      for (const [buffer, stride] of strides) {
+      for (const [buffer, { stride, ranges }] of reads) {
+        const left: PendingUpload[] = [];
         for (const entry of pending.get(buffer) ?? []) {
+          if (ranges && !piecesIn(entry.pieces, ranges)) {
+            left.push(entry);
+            continue;
+          }
           entry.upload.stride = stride;
           read.push(entry);
         }
-        pending.delete(buffer);
+        if (left.length > 0) pending.set(buffer, left);
+        else pending.delete(buffer);
       }
       return read.sort((a, b) => a.order - b.order).flatMap((entry) => entry.pieces.map((piece) => piece.data));
     },

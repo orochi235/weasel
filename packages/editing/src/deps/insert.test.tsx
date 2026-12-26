@@ -103,6 +103,48 @@ describe('useInsertDepSource', () => {
     expect(inserted).toHaveBeenCalledWith('srv-0', reg);
   });
 
+  it('still answers the id when the inserted hook throws after the node went in, and reports the throw', () => {
+    const applyOps = vi.fn();
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const note = vi.fn(() => ({ data: {}, inserted: () => { throw new Error('no editor'); } }));
+    let reg!: DepRegistry;
+    function Wire() {
+      useInsertDepSource(makeScene(), { applyOps }, { note } as never);
+      return null;
+    }
+    render(
+      <DepRegistryProvider>
+        <Wire />
+        <Capture onR={(r) => { reg = r; }} />
+      </DepRegistryProvider>,
+    );
+    try {
+      expect((reg.get as any)('insert').commit({ x: 0, y: 0, width: 10, height: 10 }, { kind: 'note' })).toBe('srv-0');
+      expect(applyOps).toHaveBeenCalledTimes(1);
+      expect(error).toHaveBeenCalledWith(expect.stringContaining('"note"'), expect.any(Error));
+    } finally {
+      error.mockRestore();
+    }
+  });
+
+  it('lets a factory throw before the apply reach the caller', () => {
+    const applyOps = vi.fn();
+    const note = vi.fn(() => { throw new Error('bad factory'); });
+    let reg!: DepRegistry;
+    function Wire() {
+      useInsertDepSource(makeScene(), { applyOps }, { note } as never);
+      return null;
+    }
+    render(
+      <DepRegistryProvider>
+        <Wire />
+        <Capture onR={(r) => { reg = r; }} />
+      </DepRegistryProvider>,
+    );
+    expect(() => (reg.get as any)('insert').commit({ x: 0, y: 0, width: 10, height: 10 }, { kind: 'note' })).toThrow('bad factory');
+    expect(applyOps).not.toHaveBeenCalled();
+  });
+
   it("hands a factory's `batch` and `inserted` hooks back from `build`, bound to the minted id", () => {
     const inserted = vi.fn();
     const note = vi.fn(() => ({ data: {}, batch: (id: string) => ({ join: `note:${id}` }) as never, inserted }));
@@ -209,6 +251,31 @@ describe('useInsertDepSource', () => {
     expect(applyOps.mock.calls[1][0][0].args.node.data.fill).toBeNull();
     expect(keys(2)).toEqual(['path', 'stroke']);
     expect(applyOps.mock.calls[1][0][0].args.node.data.stroke.width).toBe(2);
+  });
+
+  it('declines a gesture that drew nothing (one pencil sample, no area, a line of no length), but takes a pen path with no height', () => {
+    const applyOps = vi.fn();
+    let reg!: DepRegistry;
+    function Wire() {
+      useInsertDepSource(makeScene(), { applyOps });
+      return null;
+    }
+    render(
+      <DepRegistryProvider>
+        <Wire />
+        <Capture onR={(r) => { reg = r; }} />
+      </DepRegistryProvider>,
+    );
+    const dep = (reg.get as any)('insert');
+    const box = { x: 0, y: 0, width: 10, height: 10 };
+    const ends = { start: { x: 0, y: 0 }, end: { x: 10, y: 10 } };
+    expect(dep.commit(box, { kind: 'pencil', samples: [{ x: 5, y: 5 }] }, ends)).toBeNull();
+    expect(dep.commit({ x: 0, y: 0, width: 10, height: 0 }, { kind: 'rect' }, ends)).toBeNull();
+    expect(dep.commit({ x: 0, y: 0, width: 0, height: 0 }, { kind: 'line', a: { x: 0, y: 0 }, b: { x: 0, y: 0 } }, ends)).toBeNull();
+    expect(applyOps).not.toHaveBeenCalled();
+    const flat = pathFromD('M0 0 L10 0');
+    expect(dep.commit({ x: 0, y: 0, width: 10, height: 0 }, { kind: 'path', path: flat, closed: false })).not.toBeNull();
+    expect(applyOps).toHaveBeenCalledTimes(1);
   });
 
   it('commits a short pencil trail open, as its preview draws it', () => {

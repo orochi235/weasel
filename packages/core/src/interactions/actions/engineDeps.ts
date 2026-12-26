@@ -27,7 +27,7 @@ import type { EnteredGroupApi } from 'canvas/deps/enteredGroup';
 import type { TransformFollower, TransformPreviewNode, TransformPreviewRemoval } from './transformFinish';
 import type { ColorAtDep, NodeAtPointDep, AreaSelectDep, LassoSelectDep } from './regionSelectDeps';
 import type { PickingView } from 'core/adapters/types';
-import type { InsertDep, InsertEnds, InsertExtras, PathSymmetryDep, InsertIntoDep, InsertLive } from './insertDeps';
+import type { InsertDep, InsertEnds, InsertPeek, InsertExtras, PathSymmetryDep, InsertIntoDep, InsertLive } from './insertDeps';
 import type { CommitSelection } from './defaultCommitAdapter';
 import type { LayoutDep, CanDropIntoDep } from './layoutDeps';
 import type { CanSwapDep } from './canSwap';
@@ -37,7 +37,7 @@ import type { OperandsDep } from './operands';
 export type { EnteredGroupApi, TransformFollower, TransformPreviewNode, TransformPreviewRemoval };
 export type { SnapDep, SnapGeometry } from './snapDep';
 export type { ColorAtDep, PickingView, NodeAtPointDep, AreaSelectDep, LassoSelectDep };
-export type { InsertDep, InsertEnds, InsertExtras, CommitSelection, PathSymmetryDep, InsertIntoDep, InsertLive };
+export type { InsertDep, InsertEnds, InsertPeek, InsertExtras, CommitSelection, PathSymmetryDep, InsertIntoDep, InsertLive };
 export type { LayoutDep, CanDropIntoDep, CanSwapDep };
 export type { ClipboardDep };
 export type { OperandsDep };
@@ -233,9 +233,12 @@ declare module '@weasel-js/routing' {
      * default actions) submit their committed ops through it instead of
      * `scene.applyBatch`, so apps with their own history integration
      * (checkpoint + push entry) capture the gesture as one undo entry.
-     * When absent, commits fall back to `scene.applyBatch`.
+     * When absent, commits fall back to `scene.applyBatch`. Answer `false`
+     * where the batch was refused (a scene's `applyBatch` that a container
+     * refused, say), so the action settles as not committed; nothing
+     * returned is taken as landed.
      */
-    applyOps?: (ops: Op[], label: string) => void;
+    applyOps?: (ops: Op[], label: string) => void | boolean;
     /**
      * Optional consumer seam for the eager-sync layer: lets pose-transform
      * actions (resize/move/nudge/flip — NOT rotate) ALSO rewrite a node's

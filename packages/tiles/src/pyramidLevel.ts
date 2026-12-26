@@ -30,41 +30,61 @@ export function shownOrNull<K, V>(scheme: TileScheme<K, V>, view: V, level: numb
   }
 }
 
-/** From `level`, where `count` answers `n`, the finest coarser level whose count `fits` takes: each step goes
- *  to the nearest coarser level with fewer, passing over any number with as many down to `COARSEST`, and the
- *  search stops at the last level taken once none has fewer, or one has none or more, or `count` answers null. */
-export function coarsenUntil(level: number, n: number, count: (z: number) => number | null, fits: (n: number) => boolean): number {
-  let z = level;
-  search: while (!fits(n)) {
-    for (let d = 1; z - d >= COARSEST; d++) {
-      const m = count(z - d);
-      if (m === null || m === 0 || m > n) break search;
-      if (m < n) {
-        z -= d;
-        n = m;
-        continue search;
-      }
+/** From `level`, where `count` answers `n`, the first level at or coarser than it whose count `fits` takes there, trying each
+ *  in turn down to `COARSEST`; where none does, the one with the fewest, the finest of those on a tie. The search
+ *  ends early at a level whose count is null or zero. Counts need not fall as levels coarsen: a fractional ring can
+ *  want more tiles at a coarser level than at a finer one. */
+export function coarsenUntil(level: number, n: number, count: (z: number) => number | null, fits: (n: number, z: number) => boolean): number {
+  if (fits(n, level)) return level;
+  let best = level, fewest = n;
+  for (let z = level - 1; z >= COARSEST; z--) {
+    const m = count(z);
+    if (m === null || m === 0) break;
+    if (fits(m, z)) return z;
+    if (m < fewest) {
+      best = z;
+      fewest = m;
     }
-    break;
   }
-  return z;
+  return best;
 }
 
-/** The level at or above `level` whose screen and stand-ins, two payloads a tile, fit `maxBytes` beside
- *  `floorCount` floor tiles, at `bytesPerTile` each; and what the view wants there. Without
- *  `bytesPerTile`, `level`. A scheme with `shownCount` lists only the level chosen. */
+/** The level at or above `level` whose screen and stand-ins, two payloads a tile, fit `maxBytes` beside the `floor`
+ *  tiles, at `bytesPerTile` each, a screen tile that is a floor tile counted once; and what the view wants there.
+ *  Without `bytesPerTile`, `level`. A scheme with `shownCount` lists only the level chosen, and a level a screen tile
+ *  of which could be a floor tile where only that would let it fit. */
 export function levelUnderBytes<K, V>(
-  scheme: TileScheme<K, V>, view: V, level: number, floorCount: number, bytesPerTile: number | undefined, maxBytes: number,
+  scheme: TileScheme<K, V>, view: V, level: number, floor: readonly K[], bytesPerTile: number | undefined, maxBytes: number,
 ): { level: number; wanted: readonly WantedTile<K>[] } {
   if (bytesPerTile === undefined) return { level, wanted: scheme.wanted(view, level) };
   const listed = new Map<number, readonly WantedTile<K>[]>();
+  const list = (z: number): readonly WantedTile<K>[] | null => {
+    const ws = listed.get(z) ?? (z === level ? scheme.wanted(view, z) : wantedOrNull(scheme, view, z));
+    if (ws !== null) listed.set(z, ws);
+    return ws;
+  };
   const count = (z: number): number | null => {
     if (scheme.shownCount) return shownOrNull(scheme, view, z);
-    const ws = z === level ? scheme.wanted(view, z) : wantedOrNull(scheme, view, z);
-    if (ws === null) return null;
-    listed.set(z, ws);
-    return ws.reduce((n, w) => (w.ring ? n : n + 1), 0);
+    const ws = list(z);
+    return ws === null ? null : ws.reduce((n, w) => (w.ring ? n : n + 1), 0);
   };
-  const z = coarsenUntil(level, count(level) ?? 0, count, (n) => (2 * n + floorCount) * bytesPerTile <= maxBytes);
+  const floorIds = new Set(floor.map((k) => scheme.idOf(k)));
+  const floorAt = new Map<number, number>();
+  for (const k of floor) floorAt.set(scheme.levelOf(k), (floorAt.get(scheme.levelOf(k)) ?? 0) + 1);
+  const fitsWith = (n: number, shared: number) => (2 * n + floor.length - shared) * bytesPerTile <= maxBytes;
+  const fits = (n: number, z: number) => {
+    if (fitsWith(n, 0)) return true;
+    if (!fitsWith(n, Math.min(n, floorAt.get(z) ?? 0))) return false;
+    const ws = list(z);
+    return ws !== null && fitsWith(n, sharedWithFloor(scheme, ws, floorIds));
+  };
+  const z = coarsenUntil(level, count(level) ?? 0, count, fits);
   return { level: z, wanted: listed.get(z) ?? scheme.wanted(view, z) };
+}
+
+/** How many of the tiles on screen in `wanted` are floor tiles. */
+export function sharedWithFloor<K>(scheme: TileScheme<K, unknown>, wanted: readonly WantedTile<K>[], floorIds: ReadonlySet<string>): number {
+  let n = 0;
+  for (const w of wanted) if (!w.ring && floorIds.has(scheme.idOf(w.key))) n++;
+  return n;
 }

@@ -144,7 +144,7 @@ export {
   type ImageStatus,
 } from './images/imageCache';
 export { imageReadsDuring } from './images/imageReads';
-export { loadImageBitmap, type ImageLoader } from './images/imageLoader';
+export { loadImageBitmap, type ImageLoader, type LoadedImage } from './images/imageLoader';
 
 /** @internal */
 export { bitmapNameGeneration } from './images/bitmapNames';

@@ -1,4 +1,6 @@
 import { useCallback, useInsertionEffect, useMemo, useRef, useState } from 'react';
+import { honoredAutoPaths } from './autoConfig';
+import type { ConfigLeafSchema } from './leaves';
 import { withConfigValueAt } from './path';
 
 /** The values an instrument reported for its auto paths, by dotted path. */
@@ -6,17 +8,20 @@ export type AutoReports = ReadonlyMap<string, unknown>;
 
 const NONE: AutoReports = new Map();
 
-/** `shown` with each report written over the path it names, for the paths still auto. A report outranks
- *  the path's resolver: it is what the instrument actually used. `null`, like `undefined`, is no report. */
+/** `shown` with each report written over the path it names, for the paths still auto that `schema` lets be auto: a
+ *  report for a pinned path, a stale mark's included, is ignored. A report outranks the path's resolver: it is what
+ *  the instrument actually used. `null`, like `undefined`, is no report. */
 export function withAutoReports<TC>(
   shown: TC,
   reports: AutoReports | undefined,
   auto: ReadonlySet<string>,
+  schema: ConfigLeafSchema | undefined,
 ): TC {
   if (!reports || reports.size === 0) return shown;
+  const honored = honoredAutoPaths(schema, auto);
   let out = shown;
   for (const [path, value] of reports) {
-    if (auto.has(path) && value != null) out = withConfigValueAt(out, path, value);
+    if (honored.has(path) && value != null) out = withConfigValueAt(out, path, value);
   }
   return out;
 }
@@ -27,22 +32,33 @@ interface Report {
   epoch: number;
 }
 
-/** How many times each path has gone auto, as of a committed auto set. */
-interface Epochs {
+/** Which stretch each path of a committed auto set is in: the stamp it took when it last went auto. A path auto from
+ *  the start has none, and reads 0. Only the set's own paths are kept, so a path that leaves it (pinned, or gone from
+ *  the schema) costs nothing after; `next` only climbs, so going auto again never reuses a stamp a report holds. */
+export interface Epochs {
   auto: ReadonlySet<string>;
   of: ReadonlyMap<string, number>;
+  /** The last stamp handed out. */
+  next: number;
 }
 
 const sameMembers = (a: ReadonlySet<string>, b: ReadonlySet<string>): boolean =>
   a.size === b.size && [...a].every((path) => b.has(path));
 
-/** The epochs `auto` makes of the committed ones: each path auto in it and not in `from` gone auto once more. A set
- *  of the same paths is no change. */
-function advanced(from: Epochs, auto: ReadonlySet<string>): Epochs {
+/** The epochs `auto` makes of the committed ones: each path auto in it and not in `from` in a stretch of its own. A
+ *  set of the same paths is no change. */
+export function advanced(from: Epochs, auto: ReadonlySet<string>): Epochs {
   if (from.auto === auto || sameMembers(from.auto, auto)) return from;
-  const of = new Map(from.of);
-  for (const path of auto) if (!from.auto.has(path)) of.set(path, (of.get(path) ?? 0) + 1);
-  return { auto, of };
+  const of = new Map<string, number>();
+  let { next } = from;
+  for (const path of auto) {
+    if (!from.auto.has(path)) of.set(path, ++next);
+    else {
+      const was = from.of.get(path);
+      if (was !== undefined) of.set(path, was);
+    }
+  }
+  return { auto, of, next };
 }
 
 /** `held` without the reports `epochs` ended: their path pinned, or gone auto again since. */
@@ -77,7 +93,7 @@ export function useAutoReports(auto: ReadonlySet<string>): {
 } {
   // Counted from the last committed set, never from whatever rendered last: a render React abandons must not move
   // them. The commit adopts what its render counted, before any effect can report.
-  const committed = useRef<Epochs>({ auto, of: new Map() });
+  const committed = useRef<Epochs>({ auto, of: new Map(), next: 0 });
   const epochs = useMemo(() => advanced(committed.current, auto), [auto]);
   useInsertionEffect(() => {
     committed.current = epochs;
