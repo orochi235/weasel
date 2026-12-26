@@ -145,6 +145,17 @@
   min-height: 0;
 }
 
+/* The status line: one line always, so its words coming and going move nothing; a long one is cut short. */
+.stoat-file-status {
+  display: block;
+  min-height: 1lh;
+  overflow: hidden;
+  color: var(--wzl-fg-muted);
+  font-size: var(--wzl-font-size-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Beside wide panels the tools take a second row rather than run under them, as the stencils do. */
 .stoat-tools {
   flex-wrap: wrap;

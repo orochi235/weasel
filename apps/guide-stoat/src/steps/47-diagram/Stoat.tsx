@@ -267,7 +267,7 @@ function StoatEditor() {
     toolbar('edit', (orientation) => <EditBar orientation={orientation} color={paintColor} onColor={setPaintColor} />),
     toolbar('history', (orientation) => <HistoryBar orientation={orientation} scene={scene} />),
     toolbar('file', (orientation) => (
-      <FileBar orientation={orientation} prefs={prefs} spacing={spacing} onSpacing={setSpacing} status={fileStatus} />
+      <FileBar orientation={orientation} prefs={prefs} spacing={spacing} onSpacing={setSpacing} />
     )),
   ];
   return (
@@ -324,6 +324,10 @@ function StoatEditor() {
             <PageStrip pages={pages} className="stoat-pages" />
             {/* The active tool's options, under the canvas so the canvas stays put as the bar comes and goes. */}
             <ActiveToolOptionsBar values={toolOptions} />
+            {/* What the last Open or paste reported: outside every toolbar, so no bar folds it away, and always mounted, so
+                the live region is there before its words change. One line, cut short with the whole in its title, so a long
+                error moves nothing under it. */}
+            <output className="stoat-file-status" aria-label="File status" title={fileStatus || undefined}>{fileStatus}</output>
             <DispatchLog />
           </div>
           <Panels

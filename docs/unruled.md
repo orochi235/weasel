@@ -10130,3 +10130,9 @@ Calls the lanes made without a ruling:
   stencil carry (27, 28 and the steps importing it, 31, 46). Chapter 32's box insert, which made no such test, now
   refuses a locked or hidden boxes layer as Chapters 35 to 47 do. A connect drag or a drawn box on a locked layer still
   says nothing, as scour fix 1708 left them (`apps.guide-stoat.src.steps.31-themes_3` D15).
+- 2026-12-26 (the ruling's direction, scour fix 1995): Stoat's status line, what an Open, a New, a paste, or an Auto
+  layout reports, is one `<output aria-label="File status">` under the canvas, outside every toolbar, in Chapters 30,
+  31, 32, 35, 36, 40, 46, and 47, rather than the File bar's last cell, which a narrow bar folded into its closed More
+  menu, inert and hidden. It is always mounted, one line tall whether empty or not, and cuts a long report short with
+  the whole of it in its title, so its words coming and going move nothing (`apps.guide-stoat.src.steps.31-themes_3`
+  D16).

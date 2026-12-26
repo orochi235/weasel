@@ -216,7 +216,7 @@ nothing. This step mounts neither. [The loupe](reference/11-app-chrome/08-the-lo
 | File | Change |
 |---|---|
 | `shell.ts` | New. The docks, the toolbars' and tabs' names, and the hidden preferences, which `prefs.ts` mounts. |
-| `toolbars.tsx` | New. Chapter 28's toolbar split into the View, Edit, History, and File bars, each a component taking what it reads, and `toolbar`, which makes one a dock's bar. |
+| `toolbars.tsx` | New. Chapter 28's toolbar split into the View, Edit, History, and File bars, each a component taking what it reads, and `toolbar`, which makes one a dock's bar. The status line stays out of them, under the canvas: a bar folds the cells that do not fit into its More menu, and a folded status would be neither seen nor announced. |
 | `Panels.tsx` | New. The seam, the sidebar, the overview above the tabs, the tabs, and the history under them. |
 | `sideFit.ts` | New. Fits the sidebar into the frame, under the canvas where there is no room beside it. |
 | `StencilPalette.tsx` | Rebuilt on `rowKey`, `typeaheadStep`, and `listMode`. The carry and the click are Chapter 27's. |

@@ -107,12 +107,10 @@ interface FileBarProps {
   /** The grid's spacing, which the document holds. */
   spacing: number;
   onSpacing(next: number): void;
-  /** What the last Open or paste reported. */
-  status: string;
 }
 
-/** Save, Open, and Preferences, the grid's spacing, and the status line. */
-export function FileBar({ orientation, spacing, onSpacing, status }: FileBarProps) {
+/** Save, Open, and Preferences, and the grid's spacing. */
+export function FileBar({ orientation, spacing, onSpacing }: FileBarProps) {
   return (
     <Toolbar id="file" orientation={orientation}>
       {/* The File menu's commands, so these glyphs name them as its rows do. */}
@@ -122,10 +120,6 @@ export function FileBar({ orientation, spacing, onSpacing, status }: FileBarProp
         <ActionButton id={PREFS_ID} />
       </Bar.Group>
       <GridField spacing={spacing} onSpacing={onSpacing} />
-      {/* What the last Open did: last in its row, so its changing words move nothing. */}
-      <Bar.Readout muted>
-        <output aria-label="File status">{status}</output>
-      </Bar.Readout>
     </Toolbar>
   );
 }
