@@ -8,7 +8,7 @@ import type { BoundsView } from './stops';
 import { dragSpanOf, shiftAllRun, thumbRun, type HeldThumb } from './thumbDrags';
 import { draggedValue } from './thumbDragValues';
 import { thumbInPile } from './thumbPile';
-import type { SliderProps, Thumb } from './types';
+import type { PlainSliderProps, Thumb } from './types';
 import type { useScale, useSpan } from './useSpan';
 
 /** The attribute naming a region's index. */
@@ -19,7 +19,7 @@ export const BAND_ATTR = 'data-slider-band';
 /** What a press on a slider reads, as of one render: its props with the thumbs as drawn, the edits it opens, and the span,
  *  scale and geometry that turn a pointer into a value. */
 export interface SliderPress<T extends Thumb> {
-  props: SliderProps<T> & { boundsView?: BoundsView };
+  props: PlainSliderProps<T> & { boundsView?: BoundsView };
   edits: ControlEdits<readonly T[]>;
   /** Held, or with no edit callbacks: no press is taken. */
   refuses: boolean;

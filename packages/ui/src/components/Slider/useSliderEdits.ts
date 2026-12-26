@@ -1,10 +1,10 @@
 import type { ControlEdits, HostCallbacks } from '@weasel-js/ui-input';
 import { useControlEdits } from '../../useControlEdits';
-import type { SliderProps, Thumb } from './types';
+import type { PlainSliderProps, Thumb } from './types';
 import { useSliderHold, type SliderHold } from './useSliderHold';
 
 /** A slider's hold, the edits of its thumb list under it, and its props with the list to draw in place of the caller's. */
-export function useSliderEdits<T extends Thumb, P extends SliderProps<T>>(given: P): {
+export function useSliderEdits<T extends Thumb, P extends PlainSliderProps<T>>(given: P): {
   props: P;
   hold: SliderHold;
   /** Held, or with no edit callback to report to: no drag, key step, or press starts. */

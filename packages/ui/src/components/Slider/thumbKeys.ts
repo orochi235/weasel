@@ -3,7 +3,7 @@ import { rangeKey, sliderKey, type ControlEdits } from '@weasel-js/ui-input';
 import { resolveBounds, type BoundsView } from './stops';
 import { isThumbEvent } from './thumbEvent';
 import { thumbPart } from './thumbParts';
-import type { SliderProps, Thumb } from './types';
+import type { PlainSliderProps, Thumb } from './types';
 
 /** What a key press reads: the thumbs, the span, and the props that steer a keystroke. */
 export interface ThumbKeyArgs<T extends Thumb> {
@@ -15,8 +15,8 @@ export interface ThumbKeyArgs<T extends Thumb> {
   min: number;
   max: number;
   step: number | undefined;
-  constraint: SliderProps<T>['constraint'];
-  keyStep: SliderProps<T>['keyStep'];
+  constraint: PlainSliderProps<T>['constraint'];
+  keyStep: PlainSliderProps<T>['keyStep'];
   /** The finite range, where the track runs past it to an endless end's stop. */
   range: readonly [number, number] | undefined;
   /** Each key is an edit of its own, and one pressed while another edit is open moves nothing. */

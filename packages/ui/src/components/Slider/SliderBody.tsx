@@ -15,7 +15,7 @@ import { READOUT, type BoundsView } from './stops';
 import { dragSpanOf } from './thumbDrags';
 import { reachOf } from './thumbDragValues';
 import { thumbKey } from './thumbKey';
-import { thumbBoxOf, type SliderProps, type SliderStop, type Thumb } from './types';
+import { thumbBoxOf, type PlainSliderProps, type SliderProps, type SliderStop, type Thumb } from './types';
 import { nodeText } from '../../nodeText';
 import { useBoxes } from './useBoxes';
 import { trackCtxOf, useSliderGeometry } from './useSliderGeometry';
@@ -45,7 +45,7 @@ function rootVarsOf({ trackHeight, thumbSize }: Pick<SliderProps, 'trackHeight' 
 /** The slider proper, in track values: {@link Slider} maps an endless end's
  *  ±Infinity onto the end stop and back, and speaks it through `spokenAt`. */
 export function SliderBody<T extends Thumb = Thumb>(
-  given: SliderProps<T> & {
+  given: PlainSliderProps<T> & {
     spokenAt?: (v: number, thumb: T) => string | undefined;
     /** The finite range, where the track runs past it to an endless end's stop. */
     range?: readonly [number, number];

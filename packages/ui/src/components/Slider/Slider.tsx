@@ -5,10 +5,10 @@ import { useFieldLocale } from '../../useFieldLocale';
 import { SliderBody } from './SliderBody';
 import { READOUT } from './stops';
 import { retagThumb, thumbDisplay, untagThumb, type PlainThumb } from './tagged';
-import type { SliderProps, Thumb } from './types';
+import type { PlainSliderProps, RetaggedThumb, SliderProps, Thumb } from './types';
 import { useSpan } from './useSpan';
 
-export type { BoundsCtx, SliderProps, SliderRegionCtx, SliderStop, Thumb, ThumbBox, ThumbRenderCtx, ThumbShape, TrackCtx } from './types';
+export type { BoundsCtx, RetaggedThumb, SliderProps, SliderRegionCtx, SliderStop, Thumb, ThumbBox, ThumbRenderCtx, ThumbShape, TrackCtx } from './types';
 
 /** A value given as ±Infinity, on the end stop that stands for it. */
 const toTrackOf = (lo: number, hi: number) => (v: number): number => (v === Infinity ? hi : v === -Infinity ? lo : v);
@@ -81,9 +81,9 @@ export function Slider<T extends Thumb<Quantity> = Thumb>(props: SliderProps<T>)
       ...(track.max > span.max ? [end(track.max, 1)] : []),
     ];
   }, [span.even, stopList, track.min, track.max, span.min, span.max, display, locale]);
-  const plain = props as unknown as SliderProps<PlainThumb>;
+  const plain = props as unknown as PlainSliderProps<PlainThumb>;
   if (endless === undefined && !tagged && !onAddThumb) return <SliderBody {...plain} thumbs={thumbs} />;
-  const shown = (t: PlainThumb): T => retagThumb<T>(endless === undefined ? t : { ...t, value: fromTrack(t.value) });
+  const shown = (t: PlainThumb): RetaggedThumb<T> => retagThumb<T>(endless === undefined ? t : { ...t, value: fromTrack(t.value) });
   const outward = (next: PlainThumb[]) => next.map(shown);
   const renderTrack = props.renderTrack;
   return (

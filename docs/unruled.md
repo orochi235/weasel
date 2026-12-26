@@ -9567,3 +9567,8 @@ Calls the lanes made without a ruling:
   labels is the track's bottom margin and the readout's, so a readout beside the track stays centered on it and one
   wrapped under it clears them; a wrapped readout keeps that room under itself too. An ellipsis, or letting the
   readout overflow, were the alternatives (ui.components.Slider.readouts D51, D56).
+- 2026-12-26 (the ruling's direction, scour fix 1931): what a `Slider` hands out (`onInput`, `onChange`, and the thumb
+  given to `keyStep` and `renderReadout`) is typed `RetaggedThumb<T>`, `T` with its value widened by quantity's
+  `Retagged`: a literal or branded number comes back as `number`, and a tagged value as a tag around a plain number.
+  `onAddThumb` still returns `T`. A plain `Thumb` or `Thumb<Tagged>` list still takes the result through a plain
+  `setState`; a narrower value type no longer does, since an edit never kept it (ui.components.Slider.geometry D59).

@@ -9,6 +9,7 @@ export type {
   ThumbShape,
   ThumbRenderCtx,
   BoundsCtx,
+  RetaggedThumb,
   TrackCtx,
 } from './types';
 export type { DetentItem, DetentSliderProps, DetentValue, DetentsOptions } from './useDetents';

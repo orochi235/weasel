@@ -1,5 +1,5 @@
 import { amount, displayOf, retag, type Display, type Quantity } from '@weasel-js/quantity';
-import type { Thumb } from './types';
+import type { RetaggedThumb, Thumb } from './types';
 
 const GIVEN = Symbol('given');
 
@@ -11,9 +11,9 @@ export function untagThumb(thumb: Thumb<Quantity>): PlainThumb {
 }
 
 /** `thumb` in the shape it was given: a tagged value keeps its unit and display around the number it now holds. */
-export function retagThumb<T extends Thumb<Quantity>>(thumb: PlainThumb): T {
+export function retagThumb<T extends Thumb<Quantity>>(thumb: PlainThumb): RetaggedThumb<T> {
   const { [GIVEN]: given, ...rest } = thumb;
-  return (given === undefined ? thumb : { ...rest, value: retag(given, thumb.value) }) as unknown as T;
+  return (given === undefined ? thumb : { ...rest, value: retag(given, thumb.value) }) as unknown as RetaggedThumb<T>;
 }
 
 /** The display a thumb's own value carries, which wins over the slider's. */

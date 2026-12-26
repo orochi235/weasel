@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { TrackRun } from '@weasel-js/geom';
 import type { SliderStop as Stop } from '@weasel-js/ui-input';
-import type { Display, Endless, Quantity } from '@weasel-js/quantity';
+import type { Display, Endless, Quantity, Retagged } from '@weasel-js/quantity';
 import type { ContinuousScaleFactory } from '@weasel-js/scale';
 import type { HoldProps } from '../Disabled';
 
@@ -54,6 +54,12 @@ export type Thumb<F extends Quantity = number> = {
    */
   valueText?: string;
 };
+
+/**
+ * A thumb as a {@link Slider} hands it back: `T` with its value widened to a plain number, or a tagged one around a plain
+ * number, since an edit can write any number there (`{ value: 0 | 100 }` comes back as `{ value: number }`).
+ */
+export type RetaggedThumb<T extends Thumb<Quantity>> = Omit<T, 'value'> & { value: Retagged<T['value']> };
 
 /**
  * Passed to a thumb's `bounds` function: the full thumb list and this thumb's
@@ -175,8 +181,8 @@ export type SliderStop = Stop<ReactNode>;
  */
 export type SliderProps<T extends Thumb<Quantity> = Thumb> = HoldProps & {
   thumbs: readonly T[];
-  onInput?: (next: T[]) => void;
-  onChange?: (next: T[]) => void;
+  onInput?: (next: RetaggedThumb<T>[]) => void;
+  onChange?: (next: RetaggedThumb<T>[]) => void;
   min: number;
   max: number;
   step?: number;
@@ -184,7 +190,7 @@ export type SliderProps<T extends Thumb<Quantity> = Thumb> = HoldProps & {
    *  or -10 with shift or for a Page key. The result is still held to the
    *  track, the thumb's bounds, and `constraint`, and under `snap: 'strict'`
    *  lands on the nearest stop within them. */
-  keyStep?: (thumb: T, steps: number, index: number) => number;
+  keyStep?: (thumb: RetaggedThumb<T>, steps: number, index: number) => number;
   stops?: readonly (number | SliderStop)[];
   showStops?: boolean;
   /** How close a drag has to come to a stop, in px, to land on it. Default the
@@ -218,7 +224,7 @@ export type SliderProps<T extends Thumb<Quantity> = Thumb> = HoldProps & {
   thumbSize?: number | string;
   /** The shape of every thumb that names none of its own. Default `tab`. */
   thumbShape?: ThumbShape;
-  renderReadout?: (thumb: T, index: number) => ReactNode;
+  renderReadout?: (thumb: RetaggedThumb<T>, index: number) => ReactNode;
   /** How a thumb's value shows in the default readout and is spoken as its
    *  `aria-valuetext` when the thumb gives no `valueText` of its own. Default:
    *  three decimals shown; a thumb resting on a labeled stop speaks the stop's
@@ -237,4 +243,12 @@ export type SliderProps<T extends Thumb<Quantity> = Thumb> = HoldProps & {
   'aria-labelledby'?: string;
   'aria-describedby'?: string;
   className?: string;
+};
+
+/** A slider's props as its body takes them, its thumbs' values plain numbers, so what it hands back is `T` itself. */
+export type PlainSliderProps<T extends Thumb> = Omit<SliderProps<T>, 'onInput' | 'onChange' | 'keyStep' | 'renderReadout'> & {
+  onInput?: (next: T[]) => void;
+  onChange?: (next: T[]) => void;
+  keyStep?: (thumb: T, steps: number, index: number) => number;
+  renderReadout?: (thumb: T, index: number) => ReactNode;
 };
