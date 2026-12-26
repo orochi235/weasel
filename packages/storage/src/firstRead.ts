@@ -167,7 +167,7 @@ async function readHeard(
   for (let round = 0; round < 3 && during.size > 0 && live(); round++) {
     const keys = [...during];
     during.clear();
-    const values = await Promise.all(keys.map((key) => storage.get(key)));
+    const values = await Promise.all(keys.map((key) => (live() ? storage.get(key) : undefined)));
     for (const [i, key] of keys.entries()) records.set(key, values[i]);
   }
   return [...records];

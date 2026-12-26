@@ -108,6 +108,7 @@ export function createRemote(o: RemoteOptions): Remote {
   };
 
   async function reconcile(name: string): Promise<void> {
+    if (!o.live()) return;
     supersede(name);
     const mine = { overtaken: false };
     reading.set(name, mine);
