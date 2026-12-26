@@ -63,8 +63,6 @@ export interface SemanticCell {
 export interface SemanticRowView {
   readonly name: string;
   readonly summary: string;
-  /** The type derive gave the token, where any shown selection produced one. */
-  readonly type: string | undefined;
   readonly pinned: boolean;
   /** A pin of this definition's own applies at a shown selection, which it can revert there; an inherited pin it cannot. */
   readonly ownPin: boolean;
@@ -135,7 +133,6 @@ export function semanticRows(draft: ThemeDefinition, merged: ThemeDefinition, vi
     return {
       name,
       summary: ruleSummary(rule),
-      type: views.map((v) => getOwn(v.result.tokens, name)?.type).find((t) => t !== undefined),
       pinned: cells.some((c) => c.pin !== undefined),
       ownPin: views.some((v) => ownPinAt(draft, v.result, name, v.selection)),
       cells,

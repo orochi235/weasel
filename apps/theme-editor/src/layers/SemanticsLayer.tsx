@@ -40,11 +40,11 @@ export function SemanticsLayer({ draft, derived, lookup, highlight, onChange }: 
   // being edited, at every selection where it applies; kept per draft, name and branch.
   const search = useMemo(() => {
     const cache = new Map<string, RuleSearch>();
-    return (name: string, implied: string | undefined) => (where: Readonly<Record<string, string>>): RuleSearch => {
+    return (name: string) => (where: Readonly<Record<string, string>>): RuleSearch => {
       const key = `${name}\u0000${JSON.stringify(where)}`;
       let held = cache.get(key);
       if (!held) {
-        held = ruleSearch({ draft, lookup, chain, name, rule: ruleOf(chain, derived, name), where, implied });
+        held = ruleSearch({ draft, lookup, chain, name, rule: ruleOf(chain, derived, name), where });
         cache.set(key, held);
       }
       return held;
@@ -151,7 +151,7 @@ export function SemanticsLayer({ draft, derived, lookup, highlight, onChange }: 
           axes={chain.axes ?? {}}
           ramps={ramps}
           semantics={rows.map((r) => r.name)}
-          search={search(open.name, open.type)}
+          search={search(open.name)}
           issues={issuesOf(open.name)}
           onRule={(rule, key) => onChange(setSemantic(draft, open.name, rule), key)}
           onRevert={() => revert(open.name)}

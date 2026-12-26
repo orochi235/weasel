@@ -55,8 +55,6 @@ export interface RuleSearchInput {
   /** The whole rule the drawer edits, which a candidate is written into. */
   readonly rule: Varying<SemanticRule>;
   readonly where: Where;
-  /** The type derive gave the rule's token. */
-  readonly implied?: string;
 }
 
 const NO_FIT: Readonly<Record<RuleKind, string>> = {
@@ -72,7 +70,7 @@ const NO_FIT: Readonly<Record<RuleKind, string>> = {
  * it written in, as the drawer writes it, derives at every selection where the edited rule applies and the rule lands there
  * ({@link landed}). Each kind stops at its first fit, and every answer is kept.
  */
-export function ruleSearch({ draft, lookup, chain, name, rule, where, implied }: RuleSearchInput): RuleSearch {
+export function ruleSearch({ draft, lookup, chain, name, rule, where }: RuleSearchInput): RuleSearch {
   const picked = isByAxis(rule) ? getOwn(rule as unknown as Record<string, unknown>, getOwn(where, rule.by) ?? '') : rule;
   const current = (picked !== null && typeof picked === 'object' && !isByAxis(picked) ? picked : {}) as SemanticRule;
   const selections = selectionsWhere(chain.axes ?? {}, where);
@@ -101,6 +99,21 @@ export function ruleSearch({ draft, lookup, chain, name, rule, where, implied }:
     return ok;
   };
 
+  // The type the rule's own token has where it applies, when every selection that typed it agrees on one: a branch takes
+  // its own, never another mode's.
+  let implied: { readonly type: string | undefined } | undefined;
+  const impliedType = () => {
+    if (implied === undefined) {
+      const types = new Set<string>();
+      for (const sel of selections) {
+        const result = at(draft, sel);
+        const type = result === undefined ? undefined : ruleOutput(result, name)?.type;
+        if (type !== undefined && type !== 'unknown') types.add(type);
+      }
+      implied = { type: types.size === 1 ? [...types][0] : undefined };
+    }
+    return implied.type;
+  };
   const stepTokens = Object.entries(ramps).flatMap(([ramp, steps]) => steps.map((step) => `${ramp}-${step}`));
   const landsOnRamp = 'step' in current || 'offset' in current || 'contrast' in current || ('ref' in current && stepTokens.includes(refTarget(`{${current.ref}}`) ?? current.ref));
   let carried: { readonly common: Partial<SemanticRule>; readonly onRamp: Partial<SemanticRule> } | undefined;
@@ -108,7 +121,7 @@ export function ruleSearch({ draft, lookup, chain, name, rule, where, implied }:
   // type derive gave its token. A rule landing on a ramp step makes a color, and refuses any other type.
   const carry = () => {
     if (carried === undefined) {
-      const known = current.type ?? (landsOnRamp ? 'color' : implied);
+      const known = current.type ?? (landsOnRamp ? 'color' : impliedType());
       const untyped = {
         ...(current.description !== undefined ? { description: current.description } : {}),
         ...(current.check !== undefined ? { check: current.check } : {}),

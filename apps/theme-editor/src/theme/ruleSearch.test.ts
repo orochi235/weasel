@@ -9,10 +9,10 @@ import { ruleOutput } from './semantics';
 const gray = (steps: unknown = ['a', 'b']) => ({ kind: 'lightness', steps, hue: 0, lightness: [0.95, 0.15] });
 const MODES = { mode: { default: 'light', values: { light: {}, dark: {} } } };
 
-function searchIn(def: ThemeDefinition, name: string, where: Where = {}, implied?: string) {
+function searchIn(def: ThemeDefinition, name: string, where: Where = {}) {
   const lookup = lookupOf(def);
   const chain = mergeChain(def, lookup);
-  return ruleSearch({ draft: def, lookup, chain, name, rule: chain.semantics![name]!, where, implied });
+  return ruleSearch({ draft: def, lookup, chain, name, rule: chain.semantics![name]!, where });
 }
 
 /** Whether `leaf`, written at `where`, derives with no fault of its own at every selection it applies at. */
@@ -77,8 +77,26 @@ describe('ruleSearch', () => {
     const s = searchIn(def, 'gap');
     for (const kind of ['step', 'offset', 'contrast', 'ref'] as const) expect(s.start(kind)).not.toHaveProperty('type');
     expect(s.start('literal')).toEqual({ type: 'dimension', description: 'd', value: '' });
-    expect(searchIn(def, 'other', {}, 'dimension').start('literal')).toEqual({ type: 'dimension', value: '' });
+    expect(searchIn(def, 'other').start('literal')).toEqual({ type: 'dimension', value: '' });
     expect(searchIn(def, 'surface').start('literal')).toEqual({ type: 'color', value: '' });
+  });
+
+  it("D35: a branch switched to Literal takes the type its own selections give, never another mode's", () => {
+    const def = {
+      name: 'mixed',
+      axes: MODES,
+      scales: { space: { steps: ['md'], base: 4, step: 4 } },
+      semantics: {
+        ink: lit('#111111'),
+        shifty: { by: 'mode', light: { value: '4px', type: 'dimension' }, dark: lit('#222222') },
+        x: { by: 'mode', light: { ref: 'space-md' }, dark: { ref: 'ink' } },
+        y: { ref: 'shifty' },
+      },
+    } as unknown as ThemeDefinition;
+    expect(searchIn(def, 'x', { mode: 'light' }).start('literal')).toEqual({ type: 'dimension', value: '' });
+    expect(searchIn(def, 'x', { mode: 'dark' }).start('literal')).toEqual({ type: 'color', value: '' });
+    // Selections that disagree carry no type, so derive reports the literal as untyped rather than storing a wrong one.
+    expect(searchIn(def, 'y').start('literal')).toEqual({ value: '' });
   });
 
   it('D31: refers to a semantic whose own alias a pin shadows', () => {

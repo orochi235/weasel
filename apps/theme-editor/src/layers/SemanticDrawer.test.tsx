@@ -12,7 +12,7 @@ const axes = {
   mode: { values: { dark: {}, light: {} }, default: 'dark' },
   density: { values: { comfortable: {}, compact: {} }, default: 'comfortable' },
 } as unknown as AxisDefs;
-const row: SemanticRowView = { name: 'x', summary: '', type: undefined, pinned: false, ownPin: false, cells: [], worst: null };
+const row: SemanticRowView = { name: 'x', summary: '', pinned: false, ownPin: false, cells: [], worst: null };
 
 type Ramps = Readonly<Record<string, readonly string[]>>;
 /** A search that takes every declared step, starts a step or reference rule on the first, and nothing that needs a target. */
