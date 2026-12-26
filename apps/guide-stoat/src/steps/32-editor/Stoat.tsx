@@ -149,12 +149,14 @@ function StoatEditor() {
   // The main canvas's view is state Stoat holds, since the frame's pages need to know which page it is on.
   const [view, setView] = useState<View>(HOME_VIEW);
   // The pages where the page run's layout put them, which one the view is on, and the edits a page takes.
-  const pages = usePages(scene, view, CANVAS, setView);
+  // A document with no pages gets one of Stoat's own size from 'Add page', not the kit's Letter.
+  const pages = usePages(scene, view, CANVAS, setView, { firstPage: PAGE_SIZE });
   // The view fits the first page when Stoat mounts, and again each time the scene is handed another document.
   const [documents, setDocuments] = useState(0);
-  usePageFit(CANVAS, documents, pages.placed[0] ?? null, setView);
-  // The paper drawn under the pages that are shown, and the box around them all.
   const shownPages = useShownPages(scene, pages.placed);
+  // The first page shown, so a document whose first page is hidden opens on one that is not.
+  usePageFit(CANVAS, documents, shownPages[0] ?? pages.placed[0] ?? null, setView);
+  // The paper drawn under the pages that are shown, and the box around them all.
   const paper = usePaperLayer(shownPages, PAPER);
   // The box is a new object only when its numbers change, so renaming a page does not fit the overview again.
   const { x, y, width, height } = pagesBounds(pages.placed) ?? NO_PAGES;
