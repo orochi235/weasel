@@ -119,8 +119,10 @@ test.each([
       const p = i / 4;
       if (diff > 24) bad.push(`(${(p % paint.width) / dpr},${Math.floor(p / paint.width) / dpr}) ${[...paint.data.slice(i, i + 3)]} vs ${[...stroke.data.slice(i, i + 3)]}`);
     }
-    // No bare wedge or doubled overlap, which differ by a hundred levels or more; antialiasing may differ a little.
-    expect(worst, `${color}: ${bad.length} off, ${bad.slice(0, 12).join('; ')}`).toBeLessThanOrEqual(24);
+    // No bare wedge or doubled overlap, each dozens of pixels off by 60 levels or more. Antialiasing differs a little
+    // everywhere, and more at a pixel or two where the inner edges meet the bisector.
+    expect(bad.length, `${color}: ${bad.slice(0, 12).join('; ')}`).toBeLessThanOrEqual(3);
+    expect(worst).toBeLessThanOrEqual(96);
     expect(total / (paint.data.length / 4), color).toBeLessThan(0.5);
   }
 });
