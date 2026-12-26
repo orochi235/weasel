@@ -252,9 +252,13 @@
   font-size: var(--wzl-font-size-xs);
 }
 
-/* The overview's text editor places its overlay against this box. */
+/* The overview's box: the sidebar's width up to 240 by 130, and the canvas fills it. The overview's text editor places
+   its overlay against it. */
 .stoat-overview {
   position: relative;
+  width: 100%;
+  max-width: 240px;
+  height: 130px;
 }
 
 /* The stencil palette is built by hand, so its looks are written here, on the tokens the kit's own rows use: a strip

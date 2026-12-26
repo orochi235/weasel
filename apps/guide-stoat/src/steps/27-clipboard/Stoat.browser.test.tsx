@@ -496,14 +496,29 @@ it.each([832, 420])('keeps the widest sidebar inside a %ipx frame, and fits the 
 it.each([[600, 'End', 160], [1200, 'Home', 560]] as const)(
   'keeps the Arrange keys and the last operation apart and on the stage in a %ipx frame',
   async (width, key, stageWidth) => {
-    const { view, stage } = await inFrame(width, key);
+    const { view, stage, canvas } = await inFrame(width, key);
     expect(Math.abs(stage.getBoundingClientRect().width - stageWidth)).toBeLessThanOrEqual(1);
-    // A stencil's box is drawn with the box tool's options, so the draw is the last operation and its panel shows.
-    fireEvent.click(within(view.getByRole('toolbar', { name: 'Stencils' })).getByRole('button', { name: 'Note' }));
-    await expect.poll(() => view.container.querySelector('.stoat-last-operation')).not.toBeNull();
-    for (const type of ['keydown', 'keyup']) {
-      window.dispatchEvent(new KeyboardEvent(type, { key: 'a', code: 'KeyA', bubbles: true, cancelable: true }));
+    const tap = (letter: string) => {
+      for (const type of ['keydown', 'keyup']) {
+        window.dispatchEvent(new KeyboardEvent(type, {
+          key: letter, code: `Key${letter.toUpperCase()}`, bubbles: true, cancelable: true,
+        }));
+      }
+    };
+    // A box drawn with the box tool, R, is the last operation, so its panel shows.
+    tap('r');
+    const rect = canvas.getBoundingClientRect();
+    const at = (x: number, y: number) => ({
+      bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0,
+      clientX: rect.left + x, clientY: rect.top + y,
+    });
+    canvas.dispatchEvent(new PointerEvent('pointerdown', { ...at(20, 200), buttons: 1 }));
+    for (let i = 1; i <= 10; i++) {
+      canvas.dispatchEvent(new PointerEvent('pointermove', { ...at(20 + 12 * i, 200 + 8 * i), buttons: 1 }));
     }
+    canvas.dispatchEvent(new PointerEvent('pointerup', { ...at(140, 280), buttons: 0 }));
+    await expect.poll(() => view.container.querySelector('.stoat-last-operation')).not.toBeNull();
+    tap('a');
     const keys = view.container.querySelector<HTMLElement>('.stoat-keymap')!;
     await expect.poll(() => keys.textContent).toContain('Arrange');
     const panel = view.container.querySelector<HTMLElement>('.stoat-last-operation')!;
@@ -520,6 +535,28 @@ it.each([[600, 'End', 160], [1200, 'Home', 560]] as const)(
     expect(overlap).toBe(false);
   },
 );
+
+it('fits the overview to the stacked sidebar of a 240px frame, every page inside it', async () => {
+  await page.viewport(240, 800);
+  const view = render(<div style={{ width: 240, height: 800 }}><Stoat /></div>);
+  const body = view.container.querySelector<HTMLElement>('.stoat-body')!;
+  await expect.poll(() => body.hasAttribute('data-stacked')).toBe(true);
+  const panels = view.getByRole('complementary', { name: 'Panels' });
+  const box = view.getByRole('group', { name: 'Overview' });
+  const overview = box.querySelector('canvas')!;
+  expect(box.clientWidth).toBeLessThan(240);
+  await expect.poll(() => overview.width).toBe(Math.round(box.clientWidth * devicePixelRatio));
+  expect(panels.scrollWidth).toBe(panels.clientWidth);
+  expect(overview.getBoundingClientRect().right).toBeLessThanOrEqual(panels.getBoundingClientRect().right);
+  // Along the middle row the paper starts and ends inside the canvas: no page runs off either edge.
+  const { width: w, height: h } = overview.getBoundingClientRect();
+  const paper = () => {
+    const xs = Array.from({ length: Math.floor(w) }, (_, x) => x)
+      .filter((x) => colorAt(overview, { x, y: h / 2 }) === '#ffffff');
+    return xs.length > 0 && xs[0] > 0 && xs[xs.length - 1] < Math.floor(w) - 1;
+  };
+  await expect.poll(paper).toBe(true);
+});
 
 it('keeps the whole overview in the sidebar at its narrowest', async () => {
   const { panels } = await inFrame(832, 'Home');

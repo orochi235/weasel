@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, createToolOptionValues, defineAction, fitViewToBounds, isPageStructure,
   key, pagesBounds, useAction, useDepSource, useYoke,
   type PasteOmission, type RectPose, type SceneCanvasApi, type SceneCanvasIngestion,
   type SceneCanvasSelectTool, type View,
 } from '@weasel-js/core';
+import { useElementSize } from '@weasel-js/routing/react';
 import { clampMinSize, useSelection } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
 import {
@@ -39,7 +40,7 @@ import { useStoatPrefs, useShellPrefs } from './prefs';
 import { stoatPreset } from './preset';
 import { useRulers } from './rulers';
 import { listedOf } from '../27-clipboard/SelectionList';
-import { DOCKS, OVERVIEW } from '../31-themes/shell';
+import { DOCKS } from '../31-themes/shell';
 import { useSideFit } from './sideFit';
 import { StencilPalette } from './StencilPalette';
 import { stoatTheme } from '../31-themes/theme';
@@ -208,9 +209,13 @@ function StoatEditor() {
   const yoke = useYoke();
   // The overview shows every page, and fits them again when the pages change.
   const [overview, setOverview] = useState<SceneCanvasApi | null>(null);
+  // It fits the size its box is drawn at, again as the box changes; a box not laid out yet, at 0, fits nothing.
+  const overviewBox = useRef<HTMLDivElement>(null);
+  const { width: boxWidth, height: boxHeight } = useElementSize(overviewBox);
   useEffect(() => {
-    overview?.setView((shown) => fitViewToBounds(run, OVERVIEW, shown) ?? shown);
-  }, [overview, run]);
+    if (boxWidth === 0 || boxHeight === 0) return;
+    overview?.setView((shown) => fitViewToBounds(run, { width: boxWidth, height: boxHeight }, shown) ?? shown);
+  }, [overview, run, boxWidth, boxHeight]);
   // The rest of Stoat's commands: New, Open, and Save, zooming and fitting, recoloring, and moving the group, each an
   // action. New and Open report what they did to the status line, and a document put in the scene's place counts,
   // so the view goes to its first page, and drops the last one's guides.
@@ -292,12 +297,10 @@ function StoatEditor() {
               // A second canvas: an input scope of its own, with the scene, selection, history, and active tool
               // shared. Its text editor mounts its overlay in the canvas's containing block, so this box is
               // positioned.
-              <div className="stoat-overview" aria-label="Overview" role="group">
+              <div ref={overviewBox} className="stoat-overview" aria-label="Overview" role="group">
                 <SceneCanvas
                   ref={setOverview}
                   className="stoat-workspace"
-                  width={OVERVIEW.width}
-                  height={OVERVIEW.height}
                   scene={scene}
                   selection={selection}
                   features={features}

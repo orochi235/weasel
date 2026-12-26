@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   BETWEEN_GESTURES, SceneCanvas, WeaselProvider, createPagesLayer, createToolOptionValues,
   defaultCommitAdapter, defineAction, fitViewToBounds, isPageStructure, key, pagesBounds, useAction, useDepSource,
   useYoke, usePlacedPages, useScene,
   type PasteOmission, type RectPose, type SceneCanvasApi, type SceneCanvasIngestion, type SceneCanvasSelectTool,
 } from '@weasel-js/core';
+import { useElementSize } from '@weasel-js/routing/react';
 import { clampMinSize, useSelection } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
 import { createGridPreset, createSpacingHintsPreset } from '@weasel-js/guides';
@@ -51,7 +52,8 @@ import { STOAT_TOOLS } from '../21-surfaces/tools';
 import { TreePanel } from '../23-containers/TreePanel';
 import './Stoat.css';
 
-/** The overview's size in CSS pixels: a second canvas on the same scene, showing every page. */
+/** The overview's largest size in CSS pixels: a second canvas on the same scene, showing every page. The
+ *  sidebar keeps its width, and the overview's box narrows with a stacked sidebar that has less. */
 const OVERVIEW = { width: 240, height: 130 };
 /** How far past the pages the view may pan, in world units. */
 const PAN_MARGIN = 200;
@@ -168,9 +170,13 @@ function StoatEditor() {
   useCommands({ scene, canvas, pages: shownPages, group: ID.group, report: setFileStatus });
   // The overview shows every page, and fits them again when the pages change.
   const [overview, setOverview] = useState<SceneCanvasApi | null>(null);
+  // It fits the size its box is drawn at, again as the box changes; a box not laid out yet, at 0, fits nothing.
+  const overviewBox = useRef<HTMLDivElement>(null);
+  const { width: boxWidth, height: boxHeight } = useElementSize(overviewBox);
   useEffect(() => {
-    overview?.setView((view) => fitViewToBounds(run, OVERVIEW, view) ?? view);
-  }, [overview, run]);
+    if (boxWidth === 0 || boxHeight === 0) return;
+    overview?.setView((view) => fitViewToBounds(run, { width: boxWidth, height: boxHeight }, view) ?? view);
+  }, [overview, run, boxWidth, boxHeight]);
   // The sidebar's width, which the seam beside it sets: a preference, so a reload keeps it. The frame may leave it
   // less, which only what is shown follows: the preference is never rewritten, so a wider frame gives it back.
   const side = useSideWidth(prefs);
@@ -285,12 +291,10 @@ function StoatEditor() {
           <SidebarPanel title="Overview">
             {/* A second canvas: an input scope of its own, with the scene, selection, history, and active tool shared.
                 Its text editor mounts its overlay in the canvas's containing block, so this box is positioned. */}
-            <div className="stoat-overview" aria-label="Overview" role="group">
+            <div ref={overviewBox} className="stoat-overview" aria-label="Overview" role="group">
               <SceneCanvas
                 ref={setOverview}
                 className="stoat-workspace"
-                width={OVERVIEW.width}
-                height={OVERVIEW.height}
                 scene={scene}
                 selection={selection}
                 features={features}

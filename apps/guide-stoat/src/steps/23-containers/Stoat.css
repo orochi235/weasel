@@ -233,3 +233,10 @@
   color: var(--wzl-fg-muted);
   font-size: var(--wzl-font-size-xs);
 }
+
+/* The overview's box: the sidebar's width up to 240 by 130, and the canvas fills it. */
+.stoat-overview {
+  width: 100%;
+  max-width: 240px;
+  height: 130px;
+}

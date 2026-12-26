@@ -220,3 +220,10 @@
   flex-direction: column;
   gap: var(--wzl-space-2);
 }
+
+/* The overview's box: the sidebar's width up to 240 by 130, and the canvas fills it. */
+.stoat-overview {
+  width: 100%;
+  max-width: 240px;
+  height: 130px;
+}
