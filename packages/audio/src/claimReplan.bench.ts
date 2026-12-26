@@ -90,7 +90,8 @@ const moveListener = (h: Harness, _q: unknown, i: number) => h.engine.setListene
 it('claim-replan', { timeout: 600_000 }, async () => {
   let commit = 'unknown';
   try { commit = execSync('git rev-parse --short=10 HEAD', { encoding: 'utf8' }).trim(); } catch { /* no git */ }
-  const cases: [string, () => Promise<{ h: Harness; call: (i: number) => void; check?: () => number | string }>][] = [
+  type Case = [string, () => Promise<{ h: Harness; call: (i: number) => void; check?: () => number | string }>];
+  const cases: Case[] = [
     ['small: play + stop, one voice, room on the bus', async () => {
       const h = await workletHarness({});
       return { h, call: () => { h.engine.playNote(held({})).stop(); } };
@@ -107,10 +108,10 @@ it('claim-replan', { timeout: 600_000 }, async () => {
       await h.run(50);
       return { h, call: (i) => v.setGain(i & 1 ? 0.2 : 0.9) };
     }],
-    ...[8, 64, 512].map((n) => [`book: a note 1 min ahead onto a full bus, ${n} booked`, bookOntoFull(n)] as const),
-    ...[8, 64, 512].map((n) => [`play: immediate into a full bus, ${n} booked`, playIntoFull(n)] as const),
-    ...[0, 8, 64].map((k) => [`setGain: quietest, ${k} steals booked`, rankChange(k, setGain)] as const),
-    ...[0, 8, 64].map((k) => [`setListener: quietest, ${k} steals booked`, rankChange(k, moveListener)] as const),
+    ...[8, 64, 512].map((n): Case => [`book: a note 1 min ahead onto a full bus, ${n} booked`, bookOntoFull(n)]),
+    ...[8, 64, 512].map((n): Case => [`play: immediate into a full bus, ${n} booked`, playIntoFull(n)]),
+    ...[0, 8, 64].map((k): Case => [`setGain: quietest, ${k} steals booked`, rankChange(k, setGain)]),
+    ...[0, 8, 64].map((k): Case => [`setListener: quietest, ${k} steals booked`, rankChange(k, moveListener)]),
   ];
   const rows = [];
   for (const [at, [name, setup]] of cases.entries()) {
