@@ -20,19 +20,26 @@ function previewedBy(source: GesturePreviewSource): ReadonlySet<string> | null {
   return set;
 }
 
-/** The first answer `read` gives for `id` from a source in `owners` that previews it, read in order. */
+/** The first answer `read` gives for `id` from a source in `owners` that previews it, read in order, past each
+ *  that `answers` says is none; `none` where no source answers. */
 function firstOwned(
   owners: readonly (readonly [GesturePreviewSource, ReadonlySet<string> | null])[],
   id: string,
   read: (source: GesturePreviewSource, id: string) => unknown,
+  answers: (value: unknown) => boolean,
+  none: null | undefined,
 ): unknown {
   for (const [source, ids] of owners) {
     if (!ids?.has(id)) continue;
     const value = read(source, id);
-    if (value != null) return value;
+    if (answers(value)) return value;
   }
-  return null;
+  return none;
 }
+
+// A pose is absent as null or undefined; data only as undefined, since null is data a gesture can leave.
+const posed = (value: unknown): boolean => value != null;
+const given = (value: unknown): boolean => value !== undefined;
 
 const poseOf = (s: GesturePreviewSource, id: string): unknown => s.previewPose?.(id);
 const dataOf = (s: GesturePreviewSource, id: string): unknown => s.previewData?.(id);
@@ -41,7 +48,7 @@ const dataOf = (s: GesturePreviewSource, id: string): unknown => s.previewData?.
 export interface PreviewLookup {
   /** The first pose a source previewing `id` gives, or null. */
   pose(id: string): unknown;
-  /** The first data a source previewing `id` gives, or null. */
+  /** The first data a source previewing `id` gives, `null` included, or `undefined`. */
   data(id: string): unknown;
 }
 
@@ -49,8 +56,8 @@ export interface PreviewLookup {
 export function previewLookup(sources: readonly GesturePreviewSource[]): PreviewLookup {
   const owners = sources.map((s) => [s, previewedBy(s)] as const);
   return {
-    pose: (id) => firstOwned(owners, id, poseOf),
-    data: (id) => firstOwned(owners, id, dataOf),
+    pose: (id) => firstOwned(owners, id, poseOf, posed, null),
+    data: (id) => firstOwned(owners, id, dataOf, given, undefined),
   };
 }
 
@@ -59,7 +66,7 @@ export function previewPoseIn(sources: readonly GesturePreviewSource[], id: stri
   return previewLookup(sources).pose(id);
 }
 
-/** The first `previewData(id)` from a source among `sources` previewing `id`, or `null`. */
+/** The first `previewData(id)` from a source among `sources` previewing `id`, `null` included, or `undefined`. */
 export function previewDataIn(sources: readonly GesturePreviewSource[], id: string): unknown {
   return previewLookup(sources).data(id);
 }

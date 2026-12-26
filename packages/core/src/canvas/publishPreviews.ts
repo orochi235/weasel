@@ -142,7 +142,7 @@ function collect<TPose, TData>(
     if (!exists(id)) continue;
     // Asked even where an earlier handle gave the data, so this handle keeps the baseline it began from.
     const value = handle.previewData?.(raw);
-    const data = value == null ? undefined : dataFor(id, value);
+    const data = value === undefined ? undefined : dataFor(id, value);
     const held = frame.get(id);
     if (held?.pose !== undefined && held.data !== undefined) continue;
     const pose = held?.pose !== undefined ? undefined : handle.previewPose?.(raw);

@@ -141,9 +141,9 @@ export function createPlotDragAction(opts: PlotDragOptions = {}): Action {
           },
           previewPose: (id) => previewing()?.get(id)?.pose ?? null,
           previewData: (id) => {
-            if (previewing() === null) return null;
-            if (id === p.rootId) return rootShown;
-            return shown.get(id)?.data ?? dropped.get(id) ?? null;
+            if (previewing() === null) return undefined;
+            if (id === p.rootId) return rootShown ?? undefined;
+            return shown.get(id)?.data ?? dropped.get(id);
           },
           previewAdds: () => (previewing() === null ? null : added),
           onEnd(endCtx: InvocationCtx, reason: 'commit' | 'cancel'): void {

@@ -171,8 +171,9 @@ export interface TransformPreview {
   poses(): ReadonlyMap<NodeId, unknown>;
   /** The handle's `previewIds`: the frame's ids, then the followers'. */
   previewIds(): Iterable<string>;
-  /** The handle's `previewData`: what the followers preview for `id`. */
-  previewData(id: string): unknown | null;
+  /** The handle's `previewData`: what the followers preview for `id`, `null` included, or `undefined` where none
+   *  previews its data. */
+  previewData(id: string): unknown;
   /** The handle's `previewAdds`: the nodes the followers would add. */
   previewAdds(): readonly ProposedNode[];
   /** The handle's `previewRemoves`: the nodes the followers would delete. */
@@ -241,7 +242,7 @@ export function createTransformPreview(
       const own = previews();
       return more.size === 0 ? own.keys() : [...own.keys(), ...[...more.keys()].filter((id) => !own.has(id as NodeId))];
     },
-    previewData: (id) => read().others.get(id)?.data ?? null,
+    previewData: (id) => read().others.get(id)?.data,
     previewAdds: () => read().adds,
     previewRemoves: () => read().removes,
   };

@@ -1,3 +1,4 @@
+import { previewDataIn } from '../../canvas/previewLookup';
 import { describe, expect, it } from 'vitest';
 import type { NodeId } from 'core/scene/types';
 import { createTransformPreview, type TransformFollower } from './transformFinish';
@@ -73,8 +74,16 @@ describe('createTransformPreview', () => {
     frame.clear();
     expect([...preview.poses().keys()]).toEqual([]);
     expect([...preview.previewIds()]).toEqual([]);
-    expect(preview.previewData('kid')).toBeNull();
+    expect(preview.previewData('kid')).toBeUndefined();
     expect(preview.previewAdds()).toEqual([]);
+  });
+
+  it('previews data a follower clears to null as null, which a resolver shows rather than the stored data', () => {
+    const follower: TransformFollower = { preview: () => [{ id: 'kid', data: null }], finish: (ops) => [...ops] };
+    const frame = new Map<NodeId, unknown>([['a' as NodeId, { x: 9 }]]);
+    const preview = createTransformPreview({ transformFollowers: [follower] } as never, scene({ a: { x: 0 }, kid: { x: 1 } }), () => frame);
+    expect(preview.previewData('kid')).toBeNull();
+    expect(previewDataIn([preview], 'kid')).toBeNull();
   });
 
   it('reads a follower\'s whole node as a change to it where the scene holds it', () => {
@@ -153,7 +162,7 @@ describe('createTransformPreview', () => {
     frame = new Map<NodeId, unknown>([['a' as NodeId, { x: 10 }]]);
     expect(() => preview.poses()).toThrow('follower');
     expect([...preview.poses()]).toEqual([['a', { x: 10 }]]);
-    expect(preview.previewData('kid')).toBeNull();
+    expect(preview.previewData('kid')).toBeUndefined();
     expect([...preview.previewIds()]).toEqual(['a']);
     expect(calls).toBe(2);
     fail = false;

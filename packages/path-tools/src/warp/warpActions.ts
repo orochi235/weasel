@@ -223,7 +223,7 @@ export function createWarpDragAction(kind: WarpKind, live?: WarpLive): Action {
           },
           previewIds: () => (current.size > 0 ? [...current.keys()] : null),
           previewPose: (id: string) => current.get(id)?.shape.pose ?? null,
-          previewData: (id: string) => current.get(id)?.shape.data ?? null,
+          previewData: (id: string) => current.get(id)?.shape.data,
         };
       },
     },

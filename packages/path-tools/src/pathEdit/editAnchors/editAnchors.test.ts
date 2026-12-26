@@ -274,7 +274,7 @@ describe('editAnchorsAction — REAL invoker (anchors)', () => {
     expect(previewPose.coords[0]).toBeCloseTo(7);
     expect(previewPose.coords[1]).toBeCloseTo(8);
     // Pose-as-polygon doesn't emit previewData.
-    expect(handle.previewData!('node-a')).toBeNull();
+    expect(handle.previewData!('node-a')).toBeUndefined();
     handle.onEnd!(moved, 'commit');
     expect(handle.previewIds!()).toBeNull();
   });

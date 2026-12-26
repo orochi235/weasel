@@ -341,10 +341,11 @@ export interface OngoingHandle<P = Record<string, unknown>> {
   /**
    * Optional per-id preview *data*, for a gesture that mutates `node.data`
    * (e.g. anchor-edit on nodes that store the polygon on `data.path`) rather
-   * than, or in addition to, the pose. Falls back to the committed
-   * `node.data` when null/absent.
+   * than, or in addition to, the pose. `undefined` (or an absent method)
+   * is no answer, and falls back to the committed `node.data`; `null` is a
+   * value, data the gesture would leave null.
    */
-  previewData?(id: string): unknown | null;
+  previewData?(id: string): unknown;
 
   /**
    * The nodes this gesture would add, as it would add them: the part of a

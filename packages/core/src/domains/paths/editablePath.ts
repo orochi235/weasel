@@ -161,9 +161,10 @@ function previewedShape(
   previews: readonly GesturePreviewSource[],
 ): EditableShape {
   const previewed = previewLookup(previews);
+  const data = previewed.data(id);
   return {
     pose: previewed.pose(id) ?? node.pose,
-    data: previewed.data(id) ?? node.data,
+    data: data !== undefined ? data : node.data,
     kind: node.kind,
   };
 }

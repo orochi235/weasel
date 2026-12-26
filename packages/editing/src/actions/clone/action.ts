@@ -102,12 +102,12 @@ function carriedBox(scratch: CloneScratch, id: NodeId, box: unknown, landing: un
   return translatePoseViaDescriptor(box, to.x - from.x, to.y - from.y, g);
 }
 
-/** The data the previewed copy of `id` is shown with, or null for its source's. */
+/** The data the previewed copy of `id` is shown with, or undefined for its source's. */
 function previewDataOf(scratch: CloneScratch, id: NodeId): unknown {
   const node = scratch.scene.get(id);
-  if (!node || !scratch.previews.has(id)) return null;
+  if (!node || !scratch.previews.has(id)) return undefined;
   if (!scratch.previewData.has(id)) {
-    scratch.previewData.set(id, landedData(scratch.geometryProjection, scratch.descriptorOf(id), node, scratch.previews.get(id)) ?? null);
+    scratch.previewData.set(id, landedData(scratch.geometryProjection, scratch.descriptorOf(id), node, scratch.previews.get(id)));
   }
   return scratch.previewData.get(id);
 }

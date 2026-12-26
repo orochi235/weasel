@@ -185,13 +185,13 @@ export function createPathEditPreview(
     previewRemoves: () => shown()?.others.flatMap((o) => (o.remove ? [o.id] : [])) ?? NO_IDS,
     previewPose: (pid: string): unknown | null =>
       (pid === id ? stored(pid)?.pose : storedOther(pid)?.to.pose) ?? null,
-    previewData: (pid: string): unknown | null => {
+    previewData: (pid: string): unknown => {
       if (pid !== id) {
         const o = storedOther(pid);
-        return o && o.to.data !== o.from.data ? o.to.data : null;
+        return o && o.to.data !== o.from.data ? o.to.data : undefined;
       }
       const next = stored(pid);
-      return next && next.data !== origin.data ? next.data : null;
+      return next && next.data !== origin.data ? next.data : undefined;
     },
   };
 }
@@ -234,9 +234,9 @@ function writtenPreview(
       return now ? [...now].flatMap(([pid, s]) => (s ? [] : [pid])) : NO_IDS;
     },
     previewPose: (pid: string): unknown | null => shapes()?.get(pid)?.pose ?? null,
-    previewData: (pid: string): unknown | null => {
+    previewData: (pid: string): unknown => {
       const next = shapes()?.get(pid);
-      return next && next.data !== pressedShape(pid)?.data ? next.data : null;
+      return next && next.data !== pressedShape(pid)?.data ? next.data : undefined;
     },
   };
 }
