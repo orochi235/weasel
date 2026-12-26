@@ -95,6 +95,15 @@ describe('Bar along a curve', () => {
     expect(within(menu).getAllByRole('button').map((b) => b.textContent)).toEqual(['d', 'e', 'f']);
   });
 
+  test('menu mode on a closed run gives its seam no slack, so the last item folds rather than overlap the first', () => {
+    // Six items take 240: on an open run 236 long they would sit whole, overhanging its ends by 2 each.
+    const ring = arcShape({ center: { x: 100, y: 100 }, radius: 236 / (2 * Math.PI), start: 0, end: 360 });
+    expect([ring.closed, ring.length]).toEqual([true, expect.closeTo(236)]);
+    render(<Along shape={ring}><PrefsBar schema={six} overflow="menu" label="Tools" /></Along>);
+    expect(items().map((el) => el.getAttribute('data-bar-item'))).toEqual(['a', 'b', 'c', 'd']);
+    expect(more()).not.toBeNull();
+  });
+
   test('right to left, menu mode starts the run at its right end and puts More at its left', () => {
     const shape = arcShape({ center: { x: 100, y: 100 }, radius: 100, start: 315, end: 45 });
     render(<div dir="rtl"><Along shape={shape}><PrefsBar schema={six} overflow="menu" label="Tools" /></Along></div>);

@@ -7,7 +7,7 @@ import { RunScope } from '../Run';
 import { useItemLengths, useRunGap } from '../Along/useItemLengths';
 import { layoutWidth } from '../Along/layoutWidth';
 import { hasLayoutBox } from '../Slider/useBoxes';
-import { RUN_SLACK, RunBand, RunEnds, useRunRow } from '../Along/useRunRow';
+import { RunBand, RunEnds, runRoom, useRunRow } from '../Along/useRunRow';
 import { positionAt } from '../Along/useRunScroll';
 import { sideAtRun } from './barSide';
 import { barKey, barLead, drawBarItem, inBarMenu, type LineItem } from './barItems';
@@ -59,7 +59,7 @@ export function BarAlong(props: BarAlongProps): ReactElement {
   const gap = useRunGap(rootRef);
 
   const leadLength = leading != null ? (lengths.get(LEAD_KEY) ?? 0) : 0;
-  const room = { size: run.length + RUN_SLACK - (leadLength ? leadLength + gap : 0), gap };
+  const room = { size: runRoom(run, gap) - (leadLength ? leadLength + gap : 0), gap };
   const fold = useBarFold(items, menu, { sizes: lengths, more: lengths.get(MORE_KEY) ?? 0, room });
   const { line, rest } = fold;
   const more = rest.length > 0;
@@ -96,8 +96,8 @@ export function BarAlong(props: BarAlongProps): ReactElement {
     if (dropped) console.warn(`weasel: a Bar along a curve draws no strip and runs on one line, so its ${dropped} does nothing there.`);
   }, [dropped]);
   // Its items lie along the run, not in its box, so the run is what they overflow.
-  const trackLength = run.length;
-  const overflows = useCallback((el: HTMLElement) => drawnLength(el, gap) > trackLength + RUN_SLACK, [gap, trackLength]);
+  const fits = runRoom(run, gap);
+  const overflows = useCallback((el: HTMLElement) => drawnLength(el, gap) > fits, [gap, fits]);
   const fit = useFitScope(rootRef, { overflows });
 
   const runItems = (
