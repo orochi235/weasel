@@ -239,7 +239,7 @@ when they change, for chrome that shows them.
 This step is Chapter 11's app with a gesture log under the canvas. `watchGestures` feeds the canvas element's
 pointer events to a recognizer of its own and builds wheel, key, and keyboard-menu events itself. `inputRouteOf` writes each event as
 the narrowest route the log can know, with `[*:*]` for the phase and no target. `GestureLog` lists them newest
-first, counts a repeated route on one row, and shows each as a sentence on hover. Its "Match route" field is the
+first, counts a repeated input on one row (the same route, and for a key the same physical key), and shows each as a sentence on hover. Its "Match route" field is the
 kit's `Input`, which calls `onChange` with the text and draws itself as invalid while the route does not parse.
 The field's text becomes a spec, the line under it shows the route's sentence and specificity or the parse error,
 and the rows the spec matches are marked. The log's rows are a list built by hand, since the log is this
