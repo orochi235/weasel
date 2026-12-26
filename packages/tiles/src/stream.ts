@@ -106,9 +106,12 @@ export class TileStream<K, V, P> {
     if (gone()) return;
     this.pump();
     if (gone()) return;
-    this.trim();
-    if (gone()) return;
-    this.opts.onChange?.();
+    // The counts changed whether or not a release threw.
+    try {
+      this.trim();
+    } finally {
+      if (!gone()) this.opts.onChange?.();
+    }
   }
 
   /** What `view` wants at the stream's level, or at the finest coarser one where it wants no more than
@@ -217,17 +220,21 @@ export class TileStream<K, V, P> {
   }
 
   /** Release held tiles past the bound, the longest unwanted first. A release may update the stream, so
-   *  each step reads the bound and the entry afresh, and skips one a nested update already let go of. */
+   *  each step reads the bound and the entry afresh, and skips one a nested update already let go of. A release
+   *  that throws stops nothing: the rest are released, and the first error is rethrown once the bound is met. */
   private trim(): void {
     const bound = () => Math.max(this.opts.maxHeld ?? 256, this.wanted.length);
     if (this.held.size <= bound()) return;
     const order = [...this.held.entries()].sort((a, b) => a[1].wantedAt - b[1].wantedAt);
+    let failed: { error: unknown } | undefined;
     for (const [id, h] of order) {
       if (this.held.size <= bound()) break;
       if (this.held.get(id) !== h) continue;
       if (h.wantedAt === this.update_) break;
       this.held.delete(id);
-      this.opts.release(h.key, h.payload);
+      try { this.opts.release(h.key, h.payload); }
+      catch (error) { failed ??= { error }; }
     }
+    if (failed) throw failed.error;
   }
 }

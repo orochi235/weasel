@@ -263,3 +263,28 @@ describe('TileStream.onChange', () => {
     expect(seen.at(-1)).toEqual({ count: 0, inFlight: 0 });
   });
 });
+
+describe('TileStream trimming past a throwing release', () => {
+  it('releases down to its bound, notifies, and then rethrows the first error', async () => {
+    const released: string[] = [];
+    let changes = 0;
+    const stream = new TileStream<PlaneTileKey, PlaneTileView, string>({
+      scheme, level: 0, maxHeld: 1,
+      load: (k) => Promise.resolve(scheme.idOf(k)),
+      release: (k) => {
+        released.push(scheme.idOf(k));
+        if (released.length === 1) throw new Error('release');
+      },
+      onChange: () => { changes++; },
+    });
+    stream.update({ box: [0, 0, 200, 200], pxPerUnit: 1, ring: 0 });
+    await flush();
+    expect(stream.count).toBe(4);
+    changes = 0;
+    expect(() => stream.update({ box: [10, 10, 20, 20], pxPerUnit: 1, ring: 0 })).toThrow('release');
+    expect(released).toHaveLength(3);
+    expect(stream.count).toBe(1);
+    expect(stream.payloadOf({ z: 0, x: 0, y: 0 })).toBe('0/0/0');
+    expect(changes).toBe(1);
+  });
+});
