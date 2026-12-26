@@ -1,7 +1,8 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
-  HOME_VIEW, WeaselProvider, dynamicActionId, encodeSceneDocument, fitViewToBounds, useActionsRegistry, type View,
+  HOME_VIEW, WeaselProvider, dynamicActionId, encodeSceneDocument, fitViewToBounds, useActionsRegistry, useEnteredGroup,
+  type View,
 } from '@weasel-js/core';
 import type { DocPages } from '@weasel-js/editor';
 import { useCommands, zoomLimitsOf } from './commands';
@@ -100,6 +101,27 @@ it.each([
   expect(stoat.onDocument).toHaveBeenCalledTimes(1);
   expect(stoat.scene.get(ID.work)).toBeDefined();
   expect(stoat.scene.getSelection()).toEqual([]);
+});
+
+it.each([
+  ['New', (stoat: ReturnType<typeof commands>) => stoat.run('stoat.new')],
+  ['Open', (stoat: ReturnType<typeof commands>) => openOne(stoat, 'read')],
+])('starts the document %s puts in place at the top level, though it has a group with the entered id', async (_, replace) => {
+  const stoat = commands();
+  const entered = useEnteredGroup(stoat.scene);
+  entered.enter(ID.group);
+  expect(entered.get()).toBe(ID.group);
+  await replace(stoat);
+  expect(stoat.scene.get(ID.group)?.kind).toBe('group');
+  expect(entered.get()).toBeNull();
+});
+
+it('keeps the entered group when an Open fails', async () => {
+  const stoat = commands();
+  const entered = useEnteredGroup(stoat.scene);
+  entered.enter(ID.group);
+  await openOne(stoat, 'fail');
+  expect(entered.get()).toBe(ID.group);
 });
 
 it('keeps the selection when an Open fails', async () => {

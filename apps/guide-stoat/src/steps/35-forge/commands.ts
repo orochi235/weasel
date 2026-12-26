@@ -1,5 +1,7 @@
 import type { Dispatch, SetStateAction } from 'react';
-import { HOME_VIEW, fitViewToBounds, useCommand, zoomAt, type NodeId, type Scene, type View } from '@weasel-js/core';
+import {
+  HOME_VIEW, fitViewToBounds, useCommand, useEnteredGroup, zoomAt, type NodeId, type Scene, type View,
+} from '@weasel-js/core';
 import { useNewCommand, useOpenCommand, useSaveCommand, type DocPages } from '@weasel-js/editor';
 import { icon } from '../../icons.gen';
 import type { StoatLayer, StoatData } from '../27-clipboard/model';
@@ -53,9 +55,12 @@ interface CommandsOf {
  *  its callback afresh each time it runs, so it acts on the pages as they are then. */
 export function useCommands({ scene, onView, canvasSize, zoom, pages, group, report, onDocument }: CommandsOf): void {
   // A load keeps the selected ids the new document has too, and every Stoat document starts from the same ones. Each
-  // is another node now, so nothing stays selected.
+  // is another node now, so nothing stays selected, and no group stays entered: the canvases share one entered-group
+  // store for the scene, which a load does not replace, and it would find the new document's group by the old id.
+  const entered = useEnteredGroup(scene);
   const replaced = () => {
     scene.setSelection([]);
+    entered.leaveAll();
     onDocument();
   };
   // The frame's file hooks are `useCommand` with the usual key bound: Alt+N, Mod+O, and Mod+S. What each command
