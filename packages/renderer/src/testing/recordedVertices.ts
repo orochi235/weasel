@@ -1,6 +1,6 @@
 import { bufferContents } from './bufferContents';
 import type { GLCall } from './glRecorder';
-import { indexSize, indexSpan, readRanges, type DrawnWindow } from './drawnRanges';
+import { attributeReads, indexedVertices, indexSize, type DrawnWindow } from './drawnReads';
 import { pendingUploads, type BufferRead, type RecordedUpload } from './pendingUploads';
 import {
   enabledReaders, holds, newLayout, readersOf, strideOf, uploadStride, type RecordedLayout,
@@ -55,13 +55,13 @@ export function recordVertexState(inputs: (program: unknown) => ReadonlySet<numb
     const indexed = (count: number, type: number, offset: number) => {
       const elements = layout().elements;
       const bytes = elements && contents.read(elements, offset, count * indexSize(type));
-      return bytes ? indexSpan(bytes, type) : undefined;
+      return bytes ? indexedVertices(bytes, type) : undefined;
     };
     /** The vertices a ranged draw promises to stay within, where its indices are unknown. */
-    const ranged = (vertices: DrawnWindow['vertices']): DrawnWindow['vertices'] => (vertices === undefined ? [n(1), n(2)] : vertices);
+    const ranged = (vertices: DrawnWindow['vertices']) => vertices ?? { first: n(1), count: n(2) - n(1) + 1 };
     switch (name) {
-      case 'drawArrays': return { vertices: [n(1), n(1) + n(2) - 1], instances: 1 };
-      case 'drawArraysInstanced': return { vertices: [n(1), n(1) + n(2) - 1], instances: n(3) };
+      case 'drawArrays': return { vertices: { first: n(1), count: n(2) }, instances: 1 };
+      case 'drawArraysInstanced': return { vertices: { first: n(1), count: n(2) }, instances: n(3) };
       case 'drawElements': return { vertices: indexed(n(1), n(2), n(3)), instances: 1 };
       case 'drawRangeElements': return { vertices: ranged(indexed(n(3), n(4), n(5))), instances: 1 };
       case 'drawElementsInstanced': return { vertices: indexed(n(1), n(2), n(3)), instances: n(4) };
@@ -120,7 +120,7 @@ export function recordVertexState(inputs: (program: unknown) => ReadonlySet<numb
     const reads = new Map<object, BufferRead>();
     for (const { buffer: handle } of drawn.pointers.values()) {
       const stride = strideOf(enabledReaders(drawn, handle));
-      if (stride !== undefined) reads.set(handle, { stride, ranges: readRanges(drawn, handle, window) });
+      if (stride !== undefined) reads.set(handle, { stride, attributes: attributeReads(drawn, handle, window) });
     }
     draws.set(call, { program, uploads: pending.consume(reads) });
   }

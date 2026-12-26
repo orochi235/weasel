@@ -1,4 +1,4 @@
-import type { ByteRange } from './drawnRanges';
+import { readsAny, type AttributeRead } from './drawnReads';
 import type { RecordedLayout, RecordedStride } from './recordedLayout';
 
 const FLOAT_BYTES = Float32Array.BYTES_PER_ELEMENT;
@@ -15,10 +15,10 @@ interface Piece {
   readonly to: number;
 }
 
-/** How a draw reads one buffer: at what stride, and which bytes of it, `undefined` for all of them. */
+/** How a draw reads one buffer: at what stride, and by which attributes, `undefined` where it may read any byte. */
 export interface BufferRead {
   readonly stride: RecordedStride;
-  readonly ranges: readonly ByteRange[] | undefined;
+  readonly attributes: readonly AttributeRead[] | undefined;
 }
 
 /** The stride a layout gives one buffer. */
@@ -50,9 +50,9 @@ interface Held {
 
 const endOf = ({ at, from, to }: Piece): number => at + (to - from) * FLOAT_BYTES;
 
-/** Whether any of `pieces` lies in any of `ranges`. */
-const piecesIn = (pieces: readonly Piece[], ranges: readonly ByteRange[]): boolean => pieces.some(
-  (piece) => ranges.some(([from, to]) => piece.at < to && from < endOf(piece)),
+/** Whether any of `attributes` reads any of `pieces`. */
+const readsPieces = (attributes: readonly AttributeRead[], pieces: readonly Piece[]): boolean => pieces.some(
+  (piece) => attributes.some((read) => readsAny(read, piece.at, endOf(piece))),
 );
 
 /** What is left of `piece` once bytes `from` to `to` are written over. */
@@ -162,9 +162,9 @@ export function pendingUploads() {
      *  it, given the stride it reads at. The rest stay, their strides untouched. */
     consume(reads: ReadonlyMap<object, BufferRead>): Float32Array[] {
       const taken = new Map<PendingUpload, { stride: RecordedStride; pieces: Piece[] }>();
-      for (const [buffer, { stride, ranges }] of reads) {
+      for (const [buffer, { stride, attributes }] of reads) {
         for (const { entry, pieces } of heldBy(buffer)) {
-          if (pieces.length === 0 || (ranges && !piecesIn(pieces, ranges))) continue;
+          if (pieces.length === 0 || (attributes && !readsPieces(attributes, pieces))) continue;
           const found = taken.get(entry);
           taken.set(entry, {
             stride: found && found.stride !== stride ? null : stride, pieces: [...found?.pieces ?? [], ...pieces],

@@ -1,6 +1,8 @@
 import type { GLCall } from './glRecorder';
-import type { ByteRange } from './drawnRanges';
 import { tagOf } from './recordedArg';
+
+/** A span of bytes, from the first to past the last. */
+type ByteRange = readonly [from: number, to: number];
 
 const isFloats = (data: unknown): data is Float32Array => tagOf(data) === '[object Float32Array]';
 

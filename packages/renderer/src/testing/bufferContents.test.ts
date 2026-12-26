@@ -137,6 +137,28 @@ describe('vertex uploads', () => {
     expect(given()).toEqual([[FIRST]]);
   });
 
+  it('stay pending where a draw’s indices skip them', () => {
+    const { gl, buffer, read, drawIndexed, given } = recording();
+    read(buffer(gl.ARRAY_BUFFER, 24)!);
+    for (const i of [0, 1, 2]) gl.bufferSubData(gl.ARRAY_BUFFER, i * 8, floats(i, i));
+    buffer(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array([2, 0, 0xFFFF]));
+    drawIndexed();
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    expect(given()).toEqual([[[0, 0], [2, 2]], [[1, 1]]]);
+  });
+
+  it('stay pending where a draw’s attribute strides over them', () => {
+    const { gl, buffer, given } = recording();
+    buffer(gl.ARRAY_BUFFER, 32);
+    gl.enableVertexAttribArray(0);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 8, floats(1, 1));
+    for (const offset of [0, 8]) {
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 16, offset);
+      gl.drawArrays(gl.LINES, 0, 2);
+    }
+    expect(given()).toEqual([[], [[1, 1]]]);
+  });
+
   it('take nothing from a write WebGL refuses', () => {
     const { gl, buffer, read, listed, given } = recording();
     read(buffer(gl.ARRAY_BUFFER, floats(...FIRST))!);
