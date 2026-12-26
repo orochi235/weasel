@@ -57,7 +57,7 @@ function inside(el: Element, at: { x: number; y: number }): boolean {
 export const connectAction = defineAction({
   id: 'stoat.connect',
   label: 'Connect',
-  requires: ['scene', 'nodeAtPoint', 'snap'],
+  requires: ['scene', 'nodeAtPoint', 'snap', 'inputSurface'],
   // Ctrl suspends snapping and Shift holds the line to steps of 15 degrees; a binding can remap them.
   modifierRoles: SNAP_ROLES,
   // --8<-- [start:cursors]
