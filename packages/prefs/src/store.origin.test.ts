@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { type PrefParentOf, PREF_ELSE } from '@weasel-js/prefs-schema';
+import { type PrefLeaf, type PrefParentOf, PREF_ELSE } from '@weasel-js/prefs-schema';
 import { recordValue } from './stamp';
-import { at, gates, make, nested, numberOf, SHARED, usual } from './store.origin.fixture';
+import { at, gates, LOOK, make, nested, numberOf, SHARED, usual } from './store.origin.fixture';
 
 describe('origin', () => {
   it('names who supplied it', () => {
@@ -156,6 +156,70 @@ describe('cascade', () => {
     // With `where` left out, or at its shared value, the whole of `types` is in reach.
     store.set('max', 5, { at: { 'look.mode': PREF_ELSE }, cascade: true });
     expect(store.scope('max')).toEqual({ $by: 'look.mode', $in: {}, $else: { $by: 'where', $in: {}, $else: 5 } });
+  });
+
+  describe('puts back whole an option below that a selector not named splits', () => {
+    const at12 = { ...at('weasel'), cascade: true };
+    const inner = (list?: string[]) => nested({ scopes: [{ selector: 'where' }, { selector: 'look.mode', ...(list && { overrides: list }) }] });
+    const held = (ui: unknown) => ({ $by: 'where', $in: { weasel: 20, 'weasel/ui': ui }, $else: 3 });
+    const split = { $by: 'look.mode', $in: { types: 1 }, $else: 8 };
+
+    it.each([
+      ['closed', inner(['types']), split],
+      ['open', inner(), split],
+      ['holding no option apart', inner(), { $by: 'look.mode', $in: {}, $else: 8 }],
+      ['holding nothing', inner(), { $by: 'look.mode', $in: {} }],
+    ])('%s', (_, schema, ui) => {
+      const { store } = make(schema, [['max', held(ui)]]);
+      store.set('max', 12, at12);
+      expect(store.scope('max')).toEqual({ $by: 'where', $in: { weasel: 12 }, $else: 3 });
+      const again = make(schema, [['max', held(ui)]]).store;
+      again.reset('max', at12);
+      expect(again.scope('max')).toEqual({ $by: 'where', $in: {}, $else: 3 });
+    });
+
+    it('the other way round', () => {
+      const stored = { $by: 'look.mode', $in: { types: { $by: 'where', $in: { weasel: 1 }, $else: 7 } }, $else: 3 };
+      const { store } = make(nested(), [['max', stored]]);
+      const there = { at: { 'look.mode': PREF_ELSE }, cascade: true };
+      store.set('max', 5, there);
+      expect(store.get('max', { at: { 'look.mode': 'types', where: 'onto' } })).toBe(5);
+      expect(store.get('max', { at: { 'look.mode': 'types', where: 'weasel' } })).toBe(5);
+      const again = make(nested(), [['max', stored]]).store;
+      again.reset('max', there);
+      expect(again.isSet('max')).toBe(false);
+    });
+  });
+
+  it('follows both selectors at names through a split by one no longer declared', () => {
+    const schema = gates({
+      look: LOOK, old: { kind: 'enum', name: 'Old', description: '', default: 'x', options: ['x', 'y'].map((value) => ({ value, label: value })) } as PrefLeaf,
+      max: numberOf({ scopes: [{ selector: 'look.mode' }, { selector: 'where' }] }),
+    });
+    const there = { at: { 'look.mode': PREF_ELSE, where: 'weasel' }, cascade: true };
+    const types = (y: object) => ({ $by: 'look.mode', $in: { types: { $by: 'old', $in: { x: { $by: 'where', $in: { weasel: 1 } }, y } } }, $else: 3 });
+    const { store } = make(schema, [['max', types({ $by: 'where', $in: { 'weasel/ui': 2, onto: 4 } })]]);
+    store.reset('max', there);
+    expect(store.scope('max')).toEqual({ $by: 'look.mode', $in: { types: { $by: 'old', $in: { y: { $by: 'where', $in: { onto: 4 } } } } }, $else: 3 });
+    // With nothing left of its split, `types` follows again.
+    const emptied = make(schema, [['max', types({ $by: 'where', $in: { 'weasel/ui': 2 } })]]).store;
+    emptied.reset('max', there);
+    expect(emptied.scope('max')).toEqual({ $by: 'look.mode', $in: {}, $else: 3 });
+  });
+
+  it('has an option below follow again once its split holds nothing', () => {
+    const { store } = make(nested(), [['max', { $by: 'look.mode', $in: { types: { $by: 'where', $in: { 'weasel/ui': 1 } } }, $else: 3 }]]);
+    store.set('max', 9, { at: { 'look.mode': PREF_ELSE, where: 'weasel' }, cascade: true });
+    expect(store.get('max', { at: { 'look.mode': 'types', where: 'weasel/ui' } })).toBe(9);
+  });
+
+  it('has an option below hold what defaultScope gives it once its split holds nothing', () => {
+    const given = { $by: 'look.mode', $in: { types: 6 } };
+    const { store } = make(nested({ defaultScope: given }), [
+      ['max', { $by: 'look.mode', $in: { types: { $by: 'where', $in: { weasel: 1 } } }, $else: 3 }],
+    ]);
+    store.set('max', 9, { at: { 'look.mode': PREF_ELSE, where: 'weasel' }, cascade: true });
+    expect(store.get('max', { at: { 'look.mode': 'types', where: 'weasel' } })).toBe(6);
   });
 
   it('clears the option written, and those below, where the value is none', () => {

@@ -189,6 +189,13 @@ export function givenAt(given: unknown, met: PrefSelection, selectors: readonly 
   return holds ? (v as number | undefined) : undefined;
 }
 
+/** Whether `held` holds or proposes a value for some option. */
+export const holdsAny = (w: World, held: unknown): boolean =>
+  isScope(held)
+    ? [...(w.selectors.find((s) => s.by === held.$by)?.list?.values() ?? [])].some((value) => value !== undefined)
+      || [...Object.values(held.$in), held[PREF_ELSE]].some((member) => holdsAny(w, member))
+    : held !== undefined;
+
 /** Whether a store can read `held`: no selector splits it twice on the way to a value. */
 export const isReadable = (held: unknown, met: readonly string[] = []): boolean =>
   !isScope(held) || (!met.includes(held.$by) && [...Object.values(held.$in), held[PREF_ELSE]].every((member) => isReadable(member, [...met, held.$by])));

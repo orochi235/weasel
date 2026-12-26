@@ -12,7 +12,7 @@ import { runs, tally, timeoutFor } from '@weasel-js/prefs-schema/testing/pbt.fix
 import type { PrefOrigin } from './scopeQueries';
 import { recordValue } from './stamp';
 import type { PrefsStore } from './store';
-import { allOf, givenAt, isDeclared, isReadable, isScope, type Op, opOf, own, type Read, readAfterReset, reference, storeOf, type World, world } from './store.lineage.fixture';
+import { allOf, givenAt, holdsAny, isDeclared, isReadable, isScope, type Op, opOf, own, type Read, readAfterReset, reference, storeOf, type World, world } from './store.lineage.fixture';
 
 interface Reading extends Read { at: PrefSelection; origin: PrefOrigin }
 const t = tally();
@@ -99,12 +99,26 @@ function run(w: World, ops: readonly Op[]): void {
     const after = readAll(w, store, given, held);
     const is = store.origin('n', { at: op.at });
     // A write at an option a closed list leaves out is made at the one it follows, and reaches what follows that.
-    const top = op.do === 'set' ? is.at : full;
-    const reachesNamed = (at: PrefSelection): boolean => named.every((by) => atOrBelow(by, at[by]!, top[by]!));
+    const listed = (by: string): string => {
+      const { list, parents } = all.find((s) => s.by === by)!;
+      let id: string | undefined = full[by]!;
+      while (list && id !== undefined && id !== PREF_ELSE && !list.has(id)) id = parents.get(id);
+      return id ?? PREF_ELSE;
+    };
+    const top = op.do === 'set' ? own(all.map(({ by }) => [by, listed(by)])) : full;
+    // A write to an option not split yet reads the same for every option of the selectors left.
+    const reachesNamed = (now: Read, at: PrefSelection): boolean =>
+      named.every((by) => atOrBelow(by, at[by]!, top[by]!)) || (op.do === 'set' && sameAt(now.met, is.at));
     // Of a selector `at` leaves out, what reads its current option, or a value no option of it holds apart.
     const reachesRest = (at: PrefSelection, then: Read): boolean => declared.every((by) =>
-      named.includes(by) || atOrBelow(by, at[by]!, top[by]!) || then.met[by] === PREF_ELSE);
-    const inReach = (at: PrefSelection): boolean => all.every(({ by }) => (named.includes(by) ? atOrBelow(by, at[by]!, full[by]!) : at[by] === full[by]));
+      named.includes(by) || atOrBelow(by, at[by]!, (op.do === 'set' ? is.at : full)[by]!) || then.met[by] === PREF_ELSE);
+    const inReach = (at: PrefSelection): boolean => all.every(({ by }) => (named.includes(by) ? atOrBelow(by, at[by]!, top[by]!) : at[by] === full[by]));
+    // Whether what answers also stands for options out of reach of a selector `at` names.
+    const answersBeyond = (read: Read): boolean =>
+      all.some(({ by }) => known(by) && read.met[by] !== undefined && !atOrBelow(by, read.met[by]!, top[by]!));
+    // Whether an option below the one named holds it.
+    const heldBelow = (read: Read): boolean => all.some(({ by }) =>
+      known(by) && read.met[by] !== undefined && read.met[by] !== top[by] && atOrBelow(by, read.met[by]!, top[by]!));
     after.forEach((now, i) => {
       const then = before[i]!;
       if (now.value !== then.value && then.from === 'default' && now.from === 'proposed') {
@@ -115,23 +129,36 @@ function run(w: World, ops: readonly Op[]): void {
         const putBack = (by: string, id: string): boolean => id !== PREF_ELSE && (cascade ? atOrBelow(by, id, top[by]!) : id === full[by]);
         const restored = (op.do === 'reset' || cascade) && named.some((by) => putBack(by, now.met[by]!) && then.met[by] !== now.met[by]);
         // And an option whose own split is left empty follows again, wherever a list proposed a value within that split.
-        const freed = op.do === 'reset' && declared.some((by) => putBack(by, then.met[by]!) && then.met[by] !== now.met[by]);
-        expect(reachesNamed(now.at)).toBe(true);
-        expect(reachesRest(now.at, then) || restored).toBe(true);
+        const freed = op.do === 'reset' && all.some(({ by }) => putBack(by, then.met[by]!) && then.met[by] !== now.met[by]);
+        // A cascade puts an option below back whole, for every option of a selector `at` does not name.
+        const cleared = cascade && heldBelow(then);
+        // Where its split holds nothing more, it follows again rather than read the default.
+        expect(reachesNamed(now, now.at) || (cleared && then.from === 'default')).toBe(true);
+        expect(reachesRest(now.at, then) || restored || cleared).toBe(true);
         if (!cascade) expect(sameAt(now.met, is.at) || restored || freed || (op.do === 'reset' && sameAt(then.met, was.at))).toBe(true);
         t.count('changed another');
       } else if (op.do === 'set' && !inOrder) t.count('rebuilt');
       if (!cascade || !inReach(now.at)) return;
       if (op.do === 'reset') {
-        // A value the current option of a selector not named has to itself stays, though a reset at one option would split it.
-        const stays = !named.some((by) => now.split.has(by)) && all.some(({ by }) => !named.includes(by) && now.at[by] !== PREF_ELSE);
-        expect(stays || now.met.old !== then.met.old || store.isAtReset('n', { at: { ...op.at, ...own(named.map((by) => [by, now.at[by]!])) } })).toBe(true);
+        // Within the current option of an outer selector not named, a reset leaves alone what that option only follows.
+        const path = [...now.split];
+        const outer = path.slice(0, path.findIndex(known));
+        const follows = outer.some((by) => declared.includes(by) && now.met[by] !== full[by]);
+        // An option of a selector no longer declared, left empty, reads what another of its options holds.
+        const moved = now.met.old !== then.met.old;
+        if (now.from === 'value' && heldBelow(now)) expect(answersBeyond(now) || follows || moved).toBe(true);
+        // A value the current option of a selector not named has to itself stays, or would where its list proposes one for it.
+        const stays = !named.some((by) => now.split.has(by)) && all.some(({ by, list }) =>
+          !named.includes(by) && ((now.met[by] ?? PREF_ELSE) !== PREF_ELSE || list?.get(full[by]!) !== undefined));
+        expect(stays || moved || store.isAtReset('n', { at: { ...op.at, ...own(named.map((by) => [by, now.at[by]!])) } })).toBe(true);
       } else if (now.value !== op.value && now.from !== 'proposed') {
-        // What still answers is a value that also stands for options out of reach, or a split an option below holds of
-        // its own, with the default.
-        if (now.from === 'value') {
-          expect(all.every(({ by }) => (named.includes(by) ? atOrBelow(by, now.met[by]!, full[by]!) : !now.split.has(by) || now.met[by] === full[by]))).toBe(false);
-        } else expect(Object.values((held as { $in: object }).$in).some(isScope)).toBe(true);
+        // What still answers is a value that also stands for options out of reach, or the default, where an option below
+        // keeps a split: one the schema gives it, or one that holds something for options out of reach.
+        if (now.from === 'value') expect(answersBeyond(now)).toBe(true);
+        else {
+          const memberAt = (scope: unknown): unknown => (isScope(scope) ? scope.$in[now.met[declared[0]!]!] : undefined);
+          expect(isScope(memberAt(given)) || (all.filter(({ by }) => known(by)).length > 1 && holdsAny(w, memberAt(held)))).toBe(true);
+        }
         t.count('held within a split');
       } else t.count('cascaded');
     });
