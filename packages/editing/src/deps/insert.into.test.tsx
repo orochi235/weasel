@@ -19,21 +19,21 @@ function wire(into: () => string | null) {
     return null;
   }
   render(<DepRegistryProvider><Wire /></DepRegistryProvider>);
-  const dep = (reg.get as (n: string) => { build: (b: unknown, e: unknown) => { ops: Op[] } | null })('insert');
-  const nodeOf = () => {
-    const built = dep.build({ x: 5, y: 5, width: 10, height: 10 }, { kind: 'rect' });
-    return (built!.ops[0].args as { node: { parent?: string | null; layer: string } }).node;
+  const dep = (reg.get as (n: string) => { build: (b: unknown, e: unknown, ends?: unknown) => { ops: Op[] } | null })('insert');
+  const nodeOf = (ends?: unknown) => {
+    const built = dep.build({ x: 5, y: 5, width: 10, height: 10 }, { kind: 'rect' }, ends);
+    return built && (built.ops[0].args as { node: { parent?: string | null; layer: string } }).node;
   };
-  return { group, leaf, nodeOf };
+  return { scene, group, leaf, nodeOf };
 }
 
 describe('useInsertDepSource: the insertInto dep', () => {
   it('puts the new node in the container it names, on that container\'s layer', () => {
     let target: string | null = null;
     const { group, nodeOf } = wire(() => target);
-    expect(nodeOf().parent ?? null).toBeNull();
+    expect(nodeOf()!.parent ?? null).toBeNull();
     target = group;
-    const node = nodeOf();
+    const node = nodeOf()!;
     expect(node.parent).toBe(group);
     expect(node.layer).toBe('front');
   });
@@ -41,8 +41,16 @@ describe('useInsertDepSource: the insertInto dep', () => {
   it('inserts at the top of the tree when the id names no container', () => {
     let target: string | null = 'gone';
     const { leaf, nodeOf } = wire(() => target);
-    expect(nodeOf().parent ?? null).toBeNull();
+    expect(nodeOf()!.parent ?? null).toBeNull();
     target = leaf;
-    expect(nodeOf().parent ?? null).toBeNull();
+    expect(nodeOf()!.parent ?? null).toBeNull();
+  });
+
+  it('lands in the container the ends pin in place of the one insertInto names, and declines a gone one', () => {
+    const { scene, group, nodeOf } = wire(() => null);
+    const ends = { start: { x: 5, y: 5 }, end: { x: 15, y: 15 } };
+    expect(nodeOf({ ...ends, parent: group })!.parent).toBe(group);
+    scene.remove(group as never);
+    expect(nodeOf({ ...ends, parent: group })).toBeNull();
   });
 });

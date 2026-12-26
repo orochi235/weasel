@@ -181,10 +181,11 @@ export function useInsertDepSource(
     const sc = scene;
     const ad = adapter;
 
-    const site = (at?: { x: number; y: number }) =>
+    const site = (at?: { x: number; y: number }, parent?: string | null) =>
       insertSite(sc, {
         at, into: registry.get('insertInto')?.get(), canDropInto: registry.get('canDropInto'),
         descriptor: poseDescriptorOf(registry.get('poseDescriptor')),
+        ...(parent !== undefined ? { parent } : {}),
       });
     /** The node an insert numbered `seq` makes, with nothing minted or counted. A peek is quiet. */
     const nodeFor = (
@@ -195,7 +196,10 @@ export function useInsertDepSource(
       quiet = false,
     ): ({ parent: NodeId | null; layer: string; pose: unknown; data: unknown } & Hooks) | null => {
         const kind = extras.kind;
-        const { parent, layer, local } = site(ends?.site ?? ends?.start ?? { x: bounds.x, y: bounds.y });
+        const landing = site(ends?.site ?? ends?.start ?? { x: bounds.x, y: bounds.y }, ends?.parent);
+        // A container the insert was pinned to that is gone or refuses it takes nothing, rather than sending it elsewhere.
+        if (landing.refused) return null;
+        const { parent, layer, local } = landing;
         const style = (extras as { style?: InsertStyle }).style;
         const painted = (as: string = kind) => paintOf(as, style, seq);
 

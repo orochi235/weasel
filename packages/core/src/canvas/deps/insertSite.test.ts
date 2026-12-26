@@ -15,6 +15,19 @@ describe('insertSite', () => {
     expect(placed.x + 20).toBeGreaterThan(0);
   });
 
+  it('lands in a pinned container in place of picking one, and refuses when it is gone or refuses the insert', () => {
+    const { scene } = pagedScene({ pasteboard: true });
+    const a = scene.add({ kind: 'group', layer: 'ink', parent: PAGE_A, pose: { x: 0, y: 0, width: 0, height: 0 }, data: {} } as never);
+    const b = scene.add({ kind: 'group', layer: 'ink', parent: PAGE_A, pose: { x: 0, y: 0, width: 0, height: 0 }, data: {} } as never);
+    expect(insertSite(scene as never, { into: b, parent: a }).parent).toBe(a);
+    expect(insertSite(scene as never, { into: b, parent: null }).parent).toBeNull();
+    expect(insertSite(scene as never, { into: b, parent: a, canDropInto: (p) => p !== a }).refused).toBe(true);
+    scene.remove(a);
+    const gone = insertSite(scene as never, { into: b, parent: a });
+    expect(gone.refused).toBe(true);
+    expect(insertSite(scene as never, { into: b }).refused).toBeUndefined();
+  });
+
   it('leaves it where it is with the pasteboard on', () => {
     const { scene } = pagedScene({ pasteboard: true });
     const g = scene.add({ kind: 'group', layer: 'ink', parent: PAGE_A, pose: { x: 0, y: 0, width: 0, height: 0 }, data: {} } as never);

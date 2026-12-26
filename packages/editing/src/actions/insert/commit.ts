@@ -1,7 +1,7 @@
 import type { DragSample } from '@weasel-js/routing';
 import { resolveParams } from '@weasel-js/routing';
 import { defaultCommitAdapter, operandMethods } from '@weasel-js/core/engine';
-import { commitRunOps, type Op, readRunLifecycle, reduceBehaviorEnd, runBehaviorSettled } from '@weasel-js/core';
+import { commitRunOps, type NodeId, type Op, readRunLifecycle, reduceBehaviorEnd, runBehaviorSettled } from '@weasel-js/core';
 import { clearedSelection, restoreSelection, type InsertFrame, type InsertSession } from './session';
 import { insertShape, isCommittableExtent } from './shape';
 import * as ops from '@weasel-js/core/ops';
@@ -24,15 +24,23 @@ export function closeInsert(
   }
 }
 
+/** How {@link commitInsert} commits, beyond the frame. */
+export interface InsertCommitOptions {
+  /** Runs as the behaviors hear `onEnd`. */
+  told?: () => void;
+  /** The container to land in, already chosen (`InsertEnds.parent`): a replay pins the one the commit landed in. */
+  parent?: NodeId | null;
+}
+
 /** Commit the insert. Returns whether it committed: a behavior's ops reached
  *  the scene, or the `insert` dep minted a node. `points` is the pointer
- *  trail as the release left it; `told` runs as the behaviors hear `onEnd`. */
+ *  trail as the release left it. */
 export function commitInsert(
   session: InsertSession,
   frame: Pick<InsertFrame, 'shaped' | 'altHeld'>,
   points: ReadonlyArray<DragSample> | null,
   userRotation: number,
-  told?: () => void,
+  { told, parent }: InsertCommitOptions = {},
 ): boolean {
   // Resolve params at commit time so thunked params (polygon
   // `sides` adjusted mid-drag, etc.) see the latest tool state.
@@ -57,7 +65,7 @@ export function commitInsert(
   // Sub-threshold drag — no insert.
   if (!isCommittableExtent(bounds, extras)) return false;
 
-  const id = session.dep.commit(bounds, extras, ends, clearedSelection(session.priorSelection));
+  const id = session.dep.commit(bounds, extras, parent === undefined ? ends : { ...ends, parent }, clearedSelection(session.priorSelection));
   return id !== null;
 }
 

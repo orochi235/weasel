@@ -13,6 +13,7 @@ import { beginInsert } from './session';
 import { insertKind, insertShape } from './shape';
 import { insertLanding } from './lands';
 import type { InsertPoint } from '@weasel-js/core/engine';
+import type { NodeId } from '@weasel-js/core';
 import { INSERT_GROUP } from '../../actionGroups';
 
 /** How far, in CSS pixels, a drag travels before it draws a shape: past the wobble of a click, so a
@@ -60,6 +61,8 @@ export const insertAction: Action = inPlane(defineAction({
       let frame = begun.frame;
       const gesture: InsertLiveGesture = { open: true, userRotation: 0, repositioning: false };
       let trail: readonly DragSample[] | null = null;
+      // The container the commit landed in, which a replay lands in again rather than picking one live.
+      let landed: NodeId | null | undefined;
       const live = ctx.deps.insertLive;
       if (live) live.gesture = gesture;
       const scene = ctx.deps.scene;
@@ -123,7 +126,9 @@ export const insertAction: Action = inPlane(defineAction({
             if (reason === 'commit') {
               if (endCtx.drag && releaseMoved(tried, endCtx, sampled)) step(endCtx);
               trail = endCtx.drag?.points ?? frame.points;
-              committed = commitInsert(session, frame, trail, gesture.userRotation, () => { told = true; });
+              const parent = scene ? session.place.parent() : undefined;
+              committed = commitInsert(session, frame, trail, gesture.userRotation, { told: () => { told = true; } });
+              if (committed) landed = parent;
             } else {
               told = true;
               runBehaviorCancel(session.behaviors, session.gestureCtx);
@@ -140,7 +145,8 @@ export const insertAction: Action = inPlane(defineAction({
         ...(session.behaviors.length === 0 ? {
           replay(params) {
             // A dep that declines the new params committed nothing, so the keeper brings the original back.
-            if (!commitInsert({ ...session, opts: { ...session.opts, params } }, frame, trail, gesture.userRotation)) return false;
+            const again = { ...session, opts: { ...session.opts, params } };
+            if (!commitInsert(again, frame, trail, gesture.userRotation, landed === undefined ? {} : { parent: landed })) return false;
           },
         } : {}),
       };

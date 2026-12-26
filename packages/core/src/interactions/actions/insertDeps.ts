@@ -99,6 +99,10 @@ export interface InsertEnds {
    *  (`insertParent`): the press, carried along when the shape is moved
    *  mid-draw. A dep that picks a container picks it here; absent, at `start`. */
   site?: { x: number; y: number };
+  /** The container the insert lands in, already chosen (`null` for the top of the tree): a replay from the
+   *  last-operation panel pins the one its first commit landed in. A dep that picks containers uses it in place
+   *  of picking one at `site`, and declines when it is gone or no longer admits the insert. */
+  parent?: string | null;
   /** The host's own exact reading of an end a snap put where it is
    *  (`SnapOutcome.landing`), for a host that would otherwise recover it from
    *  the point to within rounding. Absent for an end no snap placed, or one a
