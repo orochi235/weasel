@@ -40,8 +40,8 @@ it('outlines a cut at the path’s stored origin', () => {
 
 /** How far the farthest point of the rebuilt end's outline, the first half of a band's outlines, lies from any
  *  vertex of the mesh `tessellateStroke` builds for the trimmed stroke, insets included. */
-function rebuiltOffMesh(path: Path, trim: StrokeTrim, cap: 'butt' | 'square', insets: { startInset?: number; endInset?: number } = {}): number {
-  const stroke: Stroke = { width: 12, cap, paint: { color: '#fff' } };
+function rebuiltOffMesh(path: Path, trim: StrokeTrim, cap: 'butt' | 'square', insets: { startInset?: number; endInset?: number } = {}, dash?: number[]): number {
+  const stroke: Stroke = { width: 12, cap, paint: { color: '#fff' }, dash };
   const { vertices, origin } = tessellateStroke(path, { ...stroke, trim }, insets);
   const drawn = Array.from({ length: vertices.length / 2 }, (_, i) => [vertices[i * 2] + (origin?.x ?? 0), vertices[i * 2 + 1] + (origin?.y ?? 0)]);
   const bands = trimCutBands(path, trim, clipRibbon(path, stroke, insets), [1, 0, 0, 1, 0, 0]);
@@ -67,4 +67,24 @@ it('outlines a cut starting at a sharp anchor along the segment leaving it', () 
 it('outlines a cut where the ribbon’s insets hold it back', () => {
   expect(rebuiltOffMesh(LINE, { end: 0.5 }, 'square', { endInset: 10 })).toBeLessThan(1e-3);
   expect(rebuiltOffMesh(LINE, { start: 0.5 }, 'butt', { startInset: 7 })).toBeLessThan(1e-3);
+});
+
+it('outlines a dashed curve’s cut inside a dash, and none in a gap', () => {
+  const curve = pathFromD('M20 30 C60 -20 120 120 160 40');
+  const dash = [20, 14];
+  const { metric } = strokeMetricOf(...(STRETCH.slice(0, 4) as [number, number, number, number]));
+  const bands = (trim: StrokeTrim, opts: { metric?: StrokeMetric; startInset?: number; endInset?: number } = {}) =>
+    trimCutBands(curve, trim, clipRibbon(curve, { width: 12, paint: { color: '#fff' }, dash }, opts), [1, 0, 0, 1, 0, 0]).length;
+  expect(rebuiltOffMesh(curve, { end: { length: 44 } }, 'square', {}, dash)).toBeLessThan(1e-3);
+  expect(bands({ end: { length: 27 } })).toBe(0);
+  expect(bands({ start: { length: 27 } })).toBe(0);
+  expect(bands({ start: { length: 44 }, end: { length: 61 } })).toBe(1);
+  expect(bands({ end: { length: 44 } }, { endInset: 14 })).toBe(0);
+  const lengths = [27, 44].map((length) => {
+    const { subpaths: [sub] } = clipRibbon(curve, { width: 12, paint: { color: '#fff' }, dash }, { metric: metric! });
+    const { world, ribbon } = sub.measure!;
+    const k = ribbon.findIndex((l) => l > length);
+    return world[k - 1] + ((length - ribbon[k - 1]) / (ribbon[k] - ribbon[k - 1])) * (world[k] - world[k - 1]);
+  });
+  expect(lengths.map((length) => bands({ end: { length } }, { metric: metric! }))).toEqual([0, 1]);
 });
