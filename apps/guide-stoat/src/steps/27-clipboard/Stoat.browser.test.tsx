@@ -492,6 +492,35 @@ it.each([832, 420])('keeps the widest sidebar inside a %ipx frame, and fits the 
   }
 });
 
+// A 600px frame with the widest sidebar leaves the least stage beside it; a 1200px frame with the narrowest, the most.
+it.each([[600, 'End', 160], [1200, 'Home', 560]] as const)(
+  'keeps the Arrange keys and the last operation apart and on the stage in a %ipx frame',
+  async (width, key, stageWidth) => {
+    const { view, stage } = await inFrame(width, key);
+    expect(Math.abs(stage.getBoundingClientRect().width - stageWidth)).toBeLessThanOrEqual(1);
+    // A stencil's box is drawn with the box tool's options, so the draw is the last operation and its panel shows.
+    fireEvent.click(within(view.getByRole('toolbar', { name: 'Stencils' })).getByRole('button', { name: 'Note' }));
+    await expect.poll(() => view.container.querySelector('.stoat-last-operation')).not.toBeNull();
+    for (const type of ['keydown', 'keyup']) {
+      window.dispatchEvent(new KeyboardEvent(type, { key: 'a', code: 'KeyA', bubbles: true, cancelable: true }));
+    }
+    const keys = view.container.querySelector<HTMLElement>('.stoat-keymap')!;
+    await expect.poll(() => keys.textContent).toContain('Arrange');
+    const panel = view.container.querySelector<HTMLElement>('.stoat-last-operation')!;
+    const on = stage.getBoundingClientRect();
+    const [a, b] = [keys.getBoundingClientRect(), panel.getBoundingClientRect()];
+    for (const rect of [a, b]) {
+      expect(rect.width * rect.height).toBeGreaterThan(0);
+      expect(rect.left).toBeGreaterThanOrEqual(on.left - 0.5);
+      expect(rect.right).toBeLessThanOrEqual(on.right + 0.5);
+      expect(rect.top).toBeGreaterThanOrEqual(on.top - 0.5);
+      expect(rect.bottom).toBeLessThanOrEqual(on.bottom + 0.5);
+    }
+    const overlap = a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    expect(overlap).toBe(false);
+  },
+);
+
 it('keeps the whole overview in the sidebar at its narrowest', async () => {
   const { panels } = await inFrame(832, 'Home');
   expect(panels.clientWidth).toBeGreaterThanOrEqual(240);

@@ -9977,3 +9977,9 @@ Calls the lanes made without a ruling:
   would land on is locked, read every frame, so a lock taken or lifted mid-carry shows. Showing the outline and
   refusing at the release, or showing a refusal mark in its place, were the alternatives
   (apps.guide-stoat.src.steps.27-clipboard_2 D22).
+- 2026-12-26 (the ruling's direction, its break the fixer's call): the open keymap's keys and the last operation's panel
+  share one dock along the stage's bottom edge in Chapters 21 to 47, the keys at the start and the panel at the end.
+  On a stage under 520px the panel goes under the keys and scrolls in the height they leave. The break is a container
+  query on the stage's width, with the keys held to 220px beside the 260px panel, rather than a wrap decided by what
+  each holds, since a wrapped row cannot shrink the panel to the stage's height
+  (apps.guide-stoat.src.steps.27-clipboard_1 D28).

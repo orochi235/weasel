@@ -239,16 +239,19 @@ function StoatEditor() {
               yoke={yoke}
               toolOptionValues={toolOptions}
             >
-              {/* The kit's list of the open keymap's keys, docked in a corner of this canvas. */}
-              <KeymapHint className="stoat-keymap" />
+              {/* The open keymap's keys and the last command run with params, which a change in the panel
+                  reruns in place, share one dock along the canvas's bottom edge, so neither covers the other.
+                  Inside the canvas, the keys belong to its input scope. */}
+              <div className="stoat-stage-dock">
+                <KeymapHint className="stoat-keymap" />
+                <LastOperationPanel className="stoat-last-operation" />
+              </div>
               {/* Each canvas's trace records from mount, so the log has the input that made a canvas active. */}
               <WatchTrace />
             </SceneCanvas>
             {/* The rulers' chrome, over the canvas's top and left edges; the canvas's entry takes the drags. */}
             {showRulers && <Rulers rulers={rulers} />}
             {shownPages.map((page) => <PageCaption key={page.id} canvas={canvas} page={page} />)}
-            {/* The last command run with params, which a change here reruns in place: over a corner of the canvas. */}
-            <LastOperationPanel className="stoat-last-operation" />
           </div>
           {/* The active tool's options, under the canvas so the canvas stays put as the bar comes and goes. */}
           <ActiveToolOptionsBar values={toolOptions} />

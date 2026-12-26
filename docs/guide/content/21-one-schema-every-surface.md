@@ -172,8 +172,9 @@ entry. `LastOperationPanel` draws it, titled with the form's name, at the values
 --8<-- "stoat/src/steps/21-surfaces/Stoat.tsx:last-operation-panel"
 ```
 
-The panel sets no position of its own. Stoat mounts it in the canvas's stage, and its class docks it over the
-canvas's bottom-right corner, so it comes and goes without moving anything.
+The panel sets no position of its own. Stoat mounts it in one dock with the keymap's keys, along the canvas's bottom
+edge: the keys at the start and the panel at the end, and on a narrow stage the panel under the keys. It comes and
+goes without moving anything, and neither covers the other.
 
 `insert` has a form only for shapes with params of their own, such as a polygon's sides. A tool's options count too:
 while a tool is live, its options are added to the form of each action they are params of. So drawing with the box
