@@ -278,6 +278,13 @@ describe('recordTransform', () => {
     expect(lastTransform(scene)).toEqual({ kind: 'duplicate', dx: 20, dy: 10 });
   });
 
+  it('replaces a duplicate of two with a move of one of its copies named twice', () => {
+    const scene = {};
+    recordTransform(scene, { kind: 'duplicate', dx: 12, dy: 12 }, ['a', 'b']);
+    recordTransform(scene, { kind: 'translate', dx: 8, dy: 0 }, ['a', 'a']);
+    expect(lastTransform(scene)).toEqual({ kind: 'translate', dx: 8, dy: 0 });
+  });
+
   it('replaces a duplicate with a move of anything else', () => {
     const scene = {};
     recordTransform(scene, { kind: 'duplicate', dx: 12, dy: 12 }, ['c1']);

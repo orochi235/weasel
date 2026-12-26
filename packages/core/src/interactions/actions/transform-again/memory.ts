@@ -56,10 +56,11 @@ interface Entry {
 
 const LAST = new WeakMap<object, Entry>();
 
+/** Whether `a` and `b` name the same ids, as sets: a repeated id counts once. */
 function sameMembers(a: readonly string[], b: readonly string[]): boolean {
-  if (a.length !== b.length) return false;
-  const set = new Set(a);
-  return b.every((id) => set.has(id));
+  const as = new Set(a);
+  const bs = new Set(b);
+  return as.size === bs.size && [...bs].every((id) => as.has(id));
 }
 
 /** Each of `ids`' world pose in `scene` now; null when `scene` is not a scene or does not hold one of them. */
