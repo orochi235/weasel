@@ -59,7 +59,8 @@ function exactFramesOf(prop: string, frames: readonly Frame[]): Frame[] {
 
 /** The keyframes of one track, each eased by the key after it. */
 function framesOf(prop: string, given: readonly Frame[], duration: number): string {
-  const frames = exactFramesOf(prop, given);
+  // Of several keys at the start, the last is what shows there, and what backwards fill and a seek to 0 show.
+  const frames = exactFramesOf(prop, given).filter((f, i, all) => !(f.t <= 0 && (all[i + 1]?.t ?? Infinity) <= 0));
   const offsets = offsetsOf(frames.map((f) => (f.t / duration) * 100));
   return frames.map((f, i) => {
     const next = frames[i + 1];

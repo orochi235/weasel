@@ -58,6 +58,13 @@ describe('serializeCssAnimatedSvg', () => {
     expect(keyframes(out, 'a-opacity')).toMatch(/ 50% \{ opacity: 0;[^}]*\} 50.0001% \{ opacity: 1;/);
   });
 
+  it('writes a jump at the start as its later key at 0%, the state the clip starts in', () => {
+    const out = serializeCssAnimatedSvg([path('a')], clipOf({
+      'a.opacity': [{ t: 0, value: 0 }, { t: 0, value: 1 }, { t: 1000, value: 0.5 }],
+    }));
+    expect(keyframes(out, 'a-opacity')).toBe(' 0% { opacity: 1; animation-timing-function: linear } 100% { opacity: 0.5 }');
+  });
+
   it('writes a jump at the end with the earlier key just before 100%', () => {
     const out = serializeCssAnimatedSvg([path('a')], clipOf({
       'a.opacity': [{ t: 0, value: 0 }, { t: 1000, value: 0 }, { t: 1000, value: 1 }],
