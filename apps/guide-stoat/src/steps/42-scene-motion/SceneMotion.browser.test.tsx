@@ -154,23 +154,31 @@ it('opens on the whole first page in a 320-pixel frame', async () => {
   const app = render(<div style={{ width: 320, height: 640 }}><SceneMotion /></div>);
   const canvas = app.container.querySelector('canvas')!;
   await expect.poll(() => canvas.getBoundingClientRect().width).toBeGreaterThan(0);
-  const { width, height } = canvas.getBoundingClientRect();
-  const view = openingView(FIRST_PAGE, { width, height }, OPENING);
+  /** The first page's corners where the opening view for the canvas's size puts them, with the canvas's size. */
+  const placed = () => {
+    const { width, height } = canvas.getBoundingClientRect();
+    const view = openingView(FIRST_PAGE, { width, height }, OPENING);
+    const corners = [
+      viewWorldToScreen(view, { x: FIRST_PAGE.x, y: FIRST_PAGE.y }),
+      viewWorldToScreen(view, { x: FIRST_PAGE.x + FIRST_PAGE.width, y: FIRST_PAGE.y + FIRST_PAGE.height }),
+    ];
+    return { width, height, view, corners };
+  };
+  // The page is painted where that view puts it once the frame has settled: white just inside both of its corners,
+  // where nothing else lies.
+  const inside = (at: At, dx: number, dy: number) => colorAt(canvas, { x: at.x + dx, y: at.y + dy });
+  await expect.poll(() => {
+    const { corners: [a, b] } = placed();
+    return [inside(a!, 2, 2), inside(b!, -2, -2)];
+  }, { timeout: 5000 }).toEqual(['#ffffff', '#ffffff']);
+  const { width, height, view, corners } = placed();
   expect(view.scale.x).toBeLessThan(0.9);
-  const corners = [
-    viewWorldToScreen(view, { x: FIRST_PAGE.x, y: FIRST_PAGE.y }),
-    viewWorldToScreen(view, { x: FIRST_PAGE.x + FIRST_PAGE.width, y: FIRST_PAGE.y + FIRST_PAGE.height }),
-  ];
   for (const corner of corners) {
     expect(corner.x).toBeGreaterThanOrEqual(0);
     expect(corner.x).toBeLessThanOrEqual(width);
     expect(corner.y).toBeGreaterThanOrEqual(0);
     expect(corner.y).toBeLessThanOrEqual(height);
   }
-  // The page is painted where that view puts it: white just inside both of its corners, where nothing else lies.
-  const inside = (at: At, dx: number, dy: number) => colorAt(canvas, { x: at.x + dx, y: at.y + dy });
-  await expect.poll(() => inside(corners[0]!, 2, 2)).toBe('#ffffff');
-  expect(inside(corners[1]!, -2, -2)).toBe('#ffffff');
 });
 
 it('keeps the row at the canvas\'s height however many boxes the list holds, and scrolls the list', async () => {

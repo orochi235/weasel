@@ -222,9 +222,9 @@ and the kit's Undo and Redo, which are registered actions as Chapter 9 made ever
 A pick in the list selects the box and glides the camera to it, and Shift with an arrow key selects the rows it
 runs over. A click on the canvas selects without moving the camera: what it clicks is already in view, and a camera
 moving under a press would carry a drag starting from it. The view opens on the first page whole: `useOpeningView`,
-in `opening.ts`, fits it with `fitViewToBounds` to the size the canvas first reports through `onResize`, at 90% where
-there is room and smaller in a narrow frame. It fits only that once, since a later fit would take the camera from the
-reader. The list
+in `opening.ts`, fits it with `fitViewToBounds` to the size the canvas reports through `onResize`, at 90% where
+there is room and smaller in a narrow frame. A frame still settling reports several sizes, so each fits again, until the
+reader moves the camera: from then on a resize leaves the view where they put it. The list
 is no taller than the canvas and scrolls inside itself, so a long one leaves the row and the readout where they are.
 The readout under the canvas shows the picked node's
 corner as the document holds it and as it is drawn, both in the frame its pose is stored in. It reads
@@ -238,7 +238,7 @@ its overrides:
 | File | Holds |
 |---|---|
 | `SceneMotion.tsx` | The theme and the kit's providers, the scene, the animator, the reflow transition and the seat, Add box, the toolbar, the canvas, the seam, and the list. |
-| `opening.ts` | `useOpeningView`: the opening view, the first page fitted once to the measured canvas. |
+| `opening.ts` | `useOpeningView`: the opening view, the first page fitted to the measured canvas until the reader moves it. |
 | `entrance.ts` | The tweens that ease each page's content in. |
 | `camera.ts` | The glide to a picked box. |
 | `BoxList.tsx` | The boxes as the kit's item list. |
