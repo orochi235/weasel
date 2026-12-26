@@ -9344,3 +9344,5 @@ Calls the lanes made without a ruling:
   -100..0 dB, knee 0..40 dB, ratio 1..20, attack and release 0..1000 ms) and one check reading it, `checkCompressorParam`,
   run by `createCompressorEffect` before any node is made and handed to `createCompressorNode` as its `checkParam`.
   Clamping quietly, as the node does, was the alternative.
+- 2026-12-25 (the ruling's direction, audio.engine D41): `level()` sums the raw float samples and returns
+  `Math.min(1, rms)`, keeping D13's 0..1 result without clamping each sample.

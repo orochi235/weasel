@@ -95,6 +95,14 @@ describe('createAnalyserTap', () => {
     expect(createAnalyserTap(ctx as never, ctx.createGain() as never).level()).toBe(1);
   });
 
+  it('reads the true RMS of a window whose peaks pass full scale while its RMS fits', () => {
+    const ctx = createFakeAudioContext();
+    const tap = createAnalyserTap(ctx as never, ctx.createGain() as never);
+    const half = tap.node.fftSize / 2;
+    ctx._analyserFloats = (i) => (i < half ? 1.2 : 0);
+    expect(tap.level()).toBeCloseTo(Math.sqrt(0.72), 6);
+  });
+
   it('reports silence as zero level', () => {
     const ctx = createFakeAudioContext();
     ctx._analyserBytes = 128;   // 128 is the zero point for time-domain bytes

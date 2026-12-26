@@ -69,12 +69,10 @@ export function createAnalyserTap(
       const buf = sampleBuf();
       node.getFloatTimeDomainData(buf);
       let sum = 0;
-      for (let i = 0; i < buf.length; i += 1) {
-        // Clamped as the bytes were, so the level stays in 0..1 for a signal past full scale.
-        const v = Math.max(-1, Math.min(1, buf[i]));
-        sum += v * v;
-      }
-      return Math.sqrt(sum / buf.length);
+      for (let i = 0; i < buf.length; i += 1) sum += buf[i] * buf[i];
+      // The true RMS, held to 1 only as a whole: clamping each sample would hide peaks past full scale even where the
+      // window's RMS fits in 0..1.
+      return Math.min(1, Math.sqrt(sum / buf.length));
     },
     bands(n, out) {
       if (!Number.isInteger(n) || n < 1) {
