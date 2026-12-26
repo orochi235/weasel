@@ -36,7 +36,8 @@ export interface PrefToggleBinding {
 
 /** A choice leaf's props for a pick-one control: spread onto a `SegmentedBar`, a `RadioGroup` or a
  *  `CycleButton`. A `null` value means no selection. Deselecting clears a clearable leaf, a
- *  scoped one for the option its selectors are at alone. */
+ *  scoped one for the option its selectors are at, and with it every option that shares a value with it, as each one a
+ *  closed `overrides` list leaves out does. */
 export interface PrefChoiceBinding<V> {
   value: V;
   onChange(next: NonNullable<V>): void;
