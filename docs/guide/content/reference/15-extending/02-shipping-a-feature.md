@@ -240,7 +240,7 @@ across the kit's own modules, and may never be exported from a public entry.
 | Entry | Public | Holds |
 |---|---|---|
 | The root and named subpaths (`/react`, `/presets`, `/edit`, …) | Yes | The package's API. |
-| `/internal` | No | Types or helpers a sibling package fills across the boundary: `routing/internal` (seams core fills), `prefs-schema/internal` (what prefs builds its store on), `svg/internal` (what lottie writes clips with). Each says "Not public API: it changes without notice." |
+| `/internal` | No | Types or helpers a sibling package fills across the boundary: `routing/internal` (seams core fills), `prefs-schema/internal` (what prefs builds its store on), `svg/internal` (what lottie writes clips with), `renderer/internal` (image cache reads core makes). Each says "Not public API: it changes without notice." |
 | `/test-seams` | No | Test-only reset hooks: `core/test-seams`, `editing/test-seams`. |
 
 The checks that hold the line. All but `check:unnameable` run in `prepublishOnly` before a publish; `check:unnameable` runs in CI, after a build.

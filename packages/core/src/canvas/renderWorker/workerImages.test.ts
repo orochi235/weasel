@@ -3,6 +3,7 @@ import {
   bitmapSrc, getImageBitmap, imageLoader, imageStatus, releaseImage, setImageLoader,
   type ImageLoader, type ImageRasterSize,
 } from '@weasel-js/renderer';
+import { imageNaturalSize } from '@weasel-js/renderer/internal';
 import { __setImageLoaderForTests, _resetImageCacheForTests } from '@weasel-js/renderer/test-seams';
 import { answerImage, loadFromPage } from './workerImages';
 import type { FromWorker } from './protocol';
@@ -30,7 +31,23 @@ describe('answerImage', () => {
     const reply = vi.fn();
     answerImage({ type: 'image', id: 1, src, size: { width: 12000, height: 1200 } }, reply);
     await settle();
-    expect(reply).toHaveBeenCalledWith({ type: 'image', id: 1, src, bitmap: expect.objectContaining({ width: 4096 }) });
+    expect(reply).toHaveBeenCalledWith({ type: 'image', id: 1, src, bitmap: expect.objectContaining({ width: 4096 }), natural: { width: 2000, height: 200 } });
+  });
+
+  it('answers a smaller size than the page holds at that size, while the page keeps its own', async () => {
+    const held = { width: 1600, height: 800, close() {} } as ImageBitmap;
+    __setImageLoaderForTests((_src, size) => (size ? new Promise<ImageBitmap>(() => {}) : Promise.resolve(held)));
+    vi.stubGlobal('createImageBitmap', async (b: ImageBitmap, o?: ImageBitmapOptions) => (
+      { width: o?.resizeWidth ?? b.width, height: o?.resizeHeight ?? b.height, close() {} }));
+    const settle = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
+    const src = 'shrunk.svg';
+    getImageBitmap(src);
+    await settle();
+    const reply = vi.fn();
+    answerImage({ type: 'image', id: 1, src, size: { width: 200, height: 100 } }, reply);
+    await settle();
+    expect(reply.mock.calls[0]![0].bitmap).toMatchObject({ width: 200, height: 100 });
+    expect(getImageBitmap(src)).toBe(held);
   });
 
   it('answers with the raster the page holds when the page fails to raster one larger', async () => {
@@ -46,7 +63,7 @@ describe('answerImage', () => {
     const reply = vi.fn();
     answerImage({ type: 'image', id: 1, src, size: { width: 800, height: 800 } }, reply);
     await settle();
-    expect(reply).toHaveBeenCalledWith({ type: 'image', id: 1, src, bitmap: expect.objectContaining({ width: 200 }) });
+    expect(reply).toHaveBeenCalledWith({ type: 'image', id: 1, src, bitmap: expect.objectContaining({ width: 200 }), natural: { width: 200, height: 200 } });
   });
 
   it('waits for its own source to re-raster, not for any image on the page to land', async () => {
@@ -68,7 +85,30 @@ describe('answerImage', () => {
     expect(reply).not.toHaveBeenCalled();
     finish({ width: 800, height: 800, close() {} } as ImageBitmap);
     await settle();
-    expect(reply).toHaveBeenCalledWith({ type: 'image', id: 1, src, bitmap: expect.objectContaining({ width: 800 }) });
+    expect(reply).toHaveBeenCalledWith({ type: 'image', id: 1, src, bitmap: expect.objectContaining({ width: 800 }), natural: { width: 200, height: 200 } });
+  });
+
+  it('waits past another size the page was rasterizing for the one it was asked for', async () => {
+    const rasters: { size: ImageRasterSize; land: (b: ImageBitmap) => void }[] = [];
+    const sized = (width: number, height: number) => ({ width, height, close() {} }) as ImageBitmap;
+    __setImageLoaderForTests((_src, size) => (size
+      ? new Promise<ImageBitmap>((land) => { rasters.push({ size, land }); })
+      : Promise.resolve(sized(200, 200))));
+    vi.stubGlobal('createImageBitmap', async (b: ImageBitmap) => b);
+    const settle = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
+    const src = 'busy.svg';
+    getImageBitmap(src);
+    await settle();
+    getImageBitmap(src, { width: 400, height: 400 });
+    const reply = vi.fn();
+    answerImage({ type: 'image', id: 1, src, size: { width: 800, height: 800 } }, reply);
+    rasters[0]!.land(sized(400, 400));
+    await settle();
+    expect(reply).not.toHaveBeenCalled();
+    expect(rasters[1]!.size).toEqual({ width: 800, height: 800 });
+    rasters[1]!.land(sized(800, 800));
+    await settle();
+    expect(reply.mock.calls[0]![0].bitmap).toMatchObject({ width: 800 });
   });
 
   it('closes a copy that lands after the page stopped waiting, and sends nothing', async () => {
@@ -119,7 +159,7 @@ describe('answerImage', () => {
     loads[0]!({ width: 1, height: 1, close() {} } as ImageBitmap);
     loads[1]!({ width: 6, height: 6, close() {} } as ImageBitmap);
     await settle();
-    expect(reply).toHaveBeenCalledWith({ type: 'image', id: 1, src, bitmap: expect.objectContaining({ width: 6 }) });
+    expect(reply).toHaveBeenCalledWith({ type: 'image', id: 1, src, bitmap: expect.objectContaining({ width: 6 }), natural: { width: 6, height: 6 } });
   });
 });
 
@@ -160,6 +200,21 @@ describe('loadFromPage', () => {
     await settle();
     // Natural size: what a vector raster's later scales are measured against.
     expect(getImageBitmap(src)?.width).toBe(10);
+    page.dispose();
+  });
+
+  it("measures an SVG against the size it declares, not the enlarged raster the page answered with", async () => {
+    const asked: Extract<FromWorker, { type: 'image' }>[] = [];
+    const page = loadFromPage((request) => asked.push(request));
+    const settle = async () => { for (let i = 0; i < 9; i++) await Promise.resolve(); };
+    const raster = (side: number) => ({ width: side, height: side, close() {} }) as ImageBitmap;
+    const src = 'enlarged.svg';
+    getImageBitmap(src);
+    page.answer({ type: 'image', id: asked[0]!.id, src, bitmap: raster(400), natural: { width: 100, height: 100 } });
+    await settle();
+    expect(imageNaturalSize(src)).toEqual({ width: 100, height: 100 });
+    getImageBitmap(src, { width: 100, height: 100 });
+    expect(asked[1]!.size).toEqual({ width: 100, height: 100 });
     page.dispose();
   });
 

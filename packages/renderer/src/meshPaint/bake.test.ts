@@ -76,6 +76,11 @@ describe('bakeMesh', () => {
     expect(texel(bakeMesh([blue, red], 'rgb', 5)!, 0.25, 0.5)).toEqual([128, 0, 127, 255]);
   });
 
+  it('rounds a fractional size up, so the bitmap and the size it names agree', () => {
+    const half = squarePatch(undefined, ['#ff000080', '#ff000080', '#ff000080', '#ff000080']);
+    expect(bakeMesh([half], 'rgb', 15.5)).toEqual(bakeMesh([half], 'rgb', 16));
+  });
+
   it('bakes a square bitmap at the documented size', () => {
     const baked = bakeMesh([squarePatch()])!;
     expect(baked.size).toBe(MESH_BAKE_SIZE);
@@ -254,5 +259,40 @@ describe('meshBounds over patches it cannot evaluate', () => {
     lost.points = patchPoints(lost.points.map((p) => ({ x: Number.NaN, y: p.y })));
     const listless = { colors: ['#000', '#000', '#000', '#000'] } as unknown as MeshPatch;
     expect(meshBounds([squarePatch(), lost, listless])).toEqual({ x: 0, y: 0, width: 1, height: 1 });
+  });
+});
+
+describe('a patch collapsed to no area', () => {
+  /** `squarePatch` with every point moved by `move`. */
+  const moved = (move: (p: MeshPoint) => MeshPoint): MeshPatch => {
+    const patch = squarePatch();
+    return { ...patch, points: patchPoints(patch.points.map(move)) };
+  };
+  const tensor = (patch: MeshPatch, inner: MeshPoint[]): MeshPatch => ({ ...patch, points: patchPoints([...patch.points, ...inner]) });
+  const [a, b, c, d] = [{ x: 9.1, y: 7.3 }, { x: 9.4, y: 8.9 }, { x: 10.3, y: 8.7 }, { x: 10.7, y: 7.9 }];
+  const curve: MeshPatch = { ...squarePatch(), points: [a, b, c, d, d, d, d, c, b, a, a, a] };
+  const collapsed: [string, MeshPatch][] = [
+    ['a diagonal', moved((p) => ({ x: 9 + 0.7 * p.x + 0.2 * p.y, y: 7 + 0.3 * (0.7 * p.x + 0.2 * p.y) }))],
+    ['a horizontal line', moved((p) => ({ x: 9 + p.x, y: 7 }))],
+    ['a point', moved(() => ({ x: 9, y: 7 }))],
+    ['a curve', curve],
+    ['a curve, as a tensor patch', tensor(curve, [b, c, c, b])],
+  ];
+
+  it.each(collapsed)('is neither bounded nor baked: %s', (_, patch) => {
+    expect(meshBounds([patch])).toBeNull();
+    expect(bakeMesh([patch], 'rgb', 16)).toBeNull();
+    const intact = squarePatch();
+    expect(meshBounds([patch, intact])).toEqual(meshBounds([intact]));
+    expect(bakeMesh([patch, intact], 'rgb', 16)).toEqual(bakeMesh([intact], 'rgb', 16));
+  });
+
+  it.each<[string, (p: MeshPoint) => MeshPoint]>([
+    ['tiny', (p) => ({ x: p.x * 1e-9, y: p.y * 1e-9 })],
+    ['tiny and far from the origin', (p) => ({ x: 1e6 + p.x * 1e-3, y: -1e6 + p.y * 1e-3 })],
+    ['a thin diagonal sliver', (p) => ({ x: p.x, y: p.x + p.y * 1e-6 })],
+    ['mirrored', (p) => ({ x: -p.x, y: p.y })],
+  ])('is not one that is only %s', (_, move) => {
+    expect(meshBounds([moved(move)])).not.toBeNull();
   });
 });

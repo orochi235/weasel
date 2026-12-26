@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   getImageBitmap,
+  imageLoader,
   imageLoadsSettled,
   imageNaturalSize,
   imagePending,
@@ -9,6 +10,7 @@ import {
   isVectorImageSrc,
   releaseImage,
   retryImage,
+  setImageLoader,
   __setImageLoaderForTests,
   setImageCacheBudget,
   _resetImageCacheForTests,
@@ -31,6 +33,32 @@ function deferred<T>() {
     reject = rej;
   });
   return { promise, resolve, reject };
+}
+
+/** Stub a window whose every SVG declares `width` by `height`, and record what it draws. */
+function stubWindow(width: number, height: number) {
+  let decodes = 0;
+  const drawn: number[][] = [];
+  class FakeImage {
+    src = '';
+    crossOrigin: string | null = null;
+    naturalWidth = width;
+    naturalHeight = height;
+    decode() { decodes++; return Promise.resolve(); }
+  }
+  class FakeOffscreenCanvas {
+    constructor(public width: number, public height: number) {}
+    getContext() {
+      return {
+        drawImage: (_img: unknown, x: number, y: number, w: number, h: number) => { drawn.push([x, y, w, h]); },
+      };
+    }
+  }
+  vi.stubGlobal('Image', FakeImage);
+  vi.stubGlobal('OffscreenCanvas', FakeOffscreenCanvas);
+  vi.stubGlobal('createImageBitmap', (c: FakeOffscreenCanvas) =>
+    Promise.resolve({ width: c.width, height: c.height, close() {} }));
+  return { drawn, decodes: () => decodes };
 }
 
 describe('imageCache', () => {
@@ -126,6 +154,16 @@ describe('isVectorImageSrc', () => {
     expect(isVectorImageSrc('https://x.test/a/logo.svg')).toBe(true);
     expect(isVectorImageSrc('logo.SVG?v=2')).toBe(true);
     expect(isVectorImageSrc('logo.svg#frag')).toBe(true);
+    expect(isVectorImageSrc('icons/a.svgz')).toBe(true);
+  });
+
+  it('reads a source as the browser that loads it does: around its spaces, and by its path alone', () => {
+    expect(isVectorImageSrc('https://x.test/icon.svg ')).toBe(true);
+    expect(isVectorImageSrc('\n icons/a.svg#x')).toBe(true);
+    expect(isVectorImageSrc(' data:image/svg+xml,%3Csvg%3E')).toBe(true);
+    expect(isVectorImageSrc(' data:image/png;base64,AAAA')).toBe(false);
+    expect(isVectorImageSrc('https://images.svg?asset=photo.png')).toBe(false);
+    expect(isVectorImageSrc('//images.svg')).toBe(false);
   });
 
   it('rejects raster sources', () => {
@@ -513,32 +551,6 @@ describe('imageCache — default vector loader', () => {
   beforeEach(() => _resetImageCacheForTests());
   afterEach(() => vi.unstubAllGlobals());
 
-  /** Stub a window whose every SVG declares `width` by `height`, and record what it draws. */
-  function stubWindow(width: number, height: number) {
-    let decodes = 0;
-    const drawn: number[][] = [];
-    class FakeImage {
-      src = '';
-      crossOrigin: string | null = null;
-      naturalWidth = width;
-      naturalHeight = height;
-      decode() { decodes++; return Promise.resolve(); }
-    }
-    class FakeOffscreenCanvas {
-      constructor(public width: number, public height: number) {}
-      getContext() {
-        return {
-          drawImage: (_img: unknown, x: number, y: number, w: number, h: number) => { drawn.push([x, y, w, h]); },
-        };
-      }
-    }
-    vi.stubGlobal('Image', FakeImage);
-    vi.stubGlobal('OffscreenCanvas', FakeOffscreenCanvas);
-    vi.stubGlobal('createImageBitmap', (c: FakeOffscreenCanvas) =>
-      Promise.resolve({ width: c.width, height: c.height, close() {} }));
-    return { drawn, decodes: () => decodes };
-  }
-
   it('does not rasterize a capped SVG again at the size it holds', async () => {
     const { drawn } = stubWindow(9000, 1001);
     getImageBitmap('wide.svg');
@@ -563,6 +575,34 @@ describe('imageCache — default vector loader', () => {
     expect(getImageBitmap(SVG)).toMatchObject(shrunk);
     expect(decodes()).toBe(1);
     expect(drawn).toEqual([[0, 0, rasterWidth, rasterHeight], [0, 0, shrunk.width, shrunk.height]]);
+  });
+});
+
+describe('imageCache — a loader that says what size its source declares', () => {
+  beforeEach(() => _resetImageCacheForTests());
+
+  it('keeps the size through a loader that hands the default one what it does not serve', async () => {
+    const { drawn } = stubWindow(6000, 50);
+    try {
+      const fallback = imageLoader();
+      setImageLoader((src, size) => fallback(src, size));
+      getImageBitmap('wide.svg');
+      await flush();
+      expect(getImageBitmap('wide.svg')).toMatchObject({ width: 4096, height: 34 });
+      expect(imageNaturalSize('wide.svg')).toEqual({ width: 6000, height: 50 });
+      getImageBitmap('wide.svg', { width: 6000, height: 50 });
+      await flush();
+      expect(drawn).toHaveLength(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('keeps the size of a raster source answered with a smaller bitmap', async () => {
+    setImageLoader(async () => ({ bitmap: fakeBitmap(), natural: { width: 200, height: 100 } }));
+    getImageBitmap('preview.png');
+    await flush();
+    expect(imageNaturalSize('preview.png')).toEqual({ width: 200, height: 100 });
   });
 });
 

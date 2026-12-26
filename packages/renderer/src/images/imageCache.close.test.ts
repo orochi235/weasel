@@ -87,12 +87,10 @@ describe('the image cache closes the bitmaps it drops', () => {
 
     getImageBitmap(SVG, { width: 1600, height: 1600 });
     releaseImage(SVG);
-    // The raster in flight may yet answer with this same bitmap, so its close waits for that load.
-    expect(sharp.closes).toBe(0);
+    expect(sharp.closes).toBe(1);
     const stale = counted(1600);
     asked[2]!.resolve(stale);
     await flush();
-    expect(sharp.closes).toBe(1);
     expect(stale.closes).toBe(1);
   });
 

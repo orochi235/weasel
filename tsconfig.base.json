@@ -156,6 +156,7 @@
       "@weasel-js/registry": ["./packages/registry/src/index.ts"],
       "@weasel-js/registry/testing/*": ["./packages/registry/src/testing/*"],
       "@weasel-js/renderer": ["./packages/renderer/src/index.ts"],
+      "@weasel-js/renderer/internal": ["./packages/renderer/src/internal.ts"],
       "@weasel-js/renderer/mesh": ["./packages/renderer/src/mesh.ts"],
       "@weasel-js/renderer/patterns-builtin": ["./packages/renderer/src/patterns-builtin.ts"],
       "@weasel-js/renderer/testing/glRecorder": ["./packages/renderer/src/testing/glRecorder.ts"],
