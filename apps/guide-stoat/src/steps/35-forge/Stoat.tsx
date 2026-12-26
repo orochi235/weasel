@@ -306,7 +306,6 @@ function StoatEditor() {
               <div className="stoat-overview" aria-label="Overview" role="group">
                 <SceneCanvas
                   ref={setOverview}
-                  viewport={overviewViewport}
                   className="stoat-workspace"
                   width={OVERVIEW.width}
                   height={OVERVIEW.height}

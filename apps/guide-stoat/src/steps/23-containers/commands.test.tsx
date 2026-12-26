@@ -30,7 +30,7 @@ function commands(
   const report = vi.fn();
   const fitView: FitView = (fit) => canvas?.canvas.setView((view) => fit(view, canvas.size));
   const { result } = renderHook(() => {
-    useCommands({ scene, canvas: canvas?.canvas ?? null, pages, fitView, group: ID.group, report });
+    useCommands({ scene, canvas: canvas?.canvas ?? null, pages, fitView, group: ID.group, report, didLoad: () => {} });
     return useActionsRegistry();
   }, { wrapper: WeaselProvider });
   const run = (id: string) => act(async () => { result.current!.trigger(dynamicActionId(id)); });
