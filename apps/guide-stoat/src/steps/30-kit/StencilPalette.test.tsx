@@ -72,3 +72,14 @@ it.each([
   fireEvent.click(cell('Note'));
   expect(ingest).toHaveBeenCalledTimes(1);
 });
+
+it("lets a held finger's tap through after another finger's carry ends", () => {
+  const { press, move, release, cell, ingest } = palette();
+  press('Note', 1);
+  press('Risk', 2);
+  move(2, 300);
+  release(2, 300);
+  release(1, 10);
+  fireEvent(cell('Note'), new PointerEvent('click', { bubbles: true, cancelable: true, pointerId: 1 }));
+  expect(ingest).toHaveBeenCalledTimes(1);
+});

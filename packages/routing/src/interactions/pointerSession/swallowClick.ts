@@ -3,6 +3,15 @@ export interface SwallowClickOptions {
   /** Keep the click's default action (a link's navigation, a label's toggle), and only stop it reaching
    *  listeners: for the click a press already reported. Default `false`, which cancels it too. */
   keepDefault?: boolean;
+  /** Swallow only the click this pointer raises. A click another pointer raises, such as a second finger's tap, is
+   *  let through and the swallow stays armed; a click that names no pointer is still swallowed. Default: any click. */
+  pointerId?: number;
+}
+
+/** The pointer a click names, or `null` where it names none: a plain `MouseEvent`, or a keyboard's click (`-1`). */
+function clickPointer(e: Event): number | null {
+  const id = (e as Partial<PointerEvent>).pointerId;
+  return typeof id === 'number' && id >= 0 ? id : null;
 }
 
 /**
@@ -10,12 +19,16 @@ export interface SwallowClickOptions {
  * release raises, which would otherwise land on whatever the press began on. Listens in the capture phase, once.
  */
 export function swallowClick(target: EventTarget, opts: SwallowClickOptions = {}): () => void {
-  const swallow = (e: Event): void => {
+  const disarm = (): void => target.removeEventListener('click', swallow, { capture: true });
+  function swallow(e: Event): void {
+    const from = clickPointer(e);
+    if (opts.pointerId !== undefined && from !== null && from !== opts.pointerId) return;
+    disarm();
     e.stopImmediatePropagation();
     if (!opts.keepDefault) e.preventDefault();
-  };
-  target.addEventListener('click', swallow, { capture: true, once: true });
-  return () => target.removeEventListener('click', swallow, { capture: true });
+  }
+  target.addEventListener('click', swallow, { capture: true });
+  return disarm;
 }
 
 /** How long a release's click is waited for when no press or key comes first. A touch tap's click is its own

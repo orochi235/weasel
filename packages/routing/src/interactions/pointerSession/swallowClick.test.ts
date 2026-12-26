@@ -35,6 +35,25 @@ describe('swallowClick', () => {
     expect(heard).not.toHaveBeenCalled();
   });
 
+  it("swallows only the named pointer's click, and stays armed past another pointer's", () => {
+    const { box, heard } = mount();
+    const tap = (pointerId?: number) => box.firstChild!.dispatchEvent(
+      pointerId === undefined
+        ? new MouseEvent('click', { bubbles: true, cancelable: true })
+        : new PointerEvent('click', { bubbles: true, cancelable: true, pointerId }),
+    );
+    swallowClick(box, { pointerId: 2 });
+    expect(tap(1)).toBe(true);
+    expect(heard).toHaveBeenCalledTimes(1);
+    expect(tap(2)).toBe(false);
+    expect(heard).toHaveBeenCalledTimes(1);
+    expect(tap(2)).toBe(true);
+    // A click naming no pointer is still the one swallowed.
+    swallowClick(box, { pointerId: 2 });
+    expect(tap()).toBe(false);
+    expect(heard).toHaveBeenCalledTimes(2);
+  });
+
   it('keeps the default with keepDefault, and lets go when disarmed', () => {
     const { box, heard, click } = mount();
     swallowClick(box, { keepDefault: true });

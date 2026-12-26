@@ -105,8 +105,9 @@ export function StencilPalette({ canvas }: { canvas: SceneCanvasApi | null }) {
       onEnd: ({ event }) => {
         carried ||= pastDragThreshold(origin, event, DRAG_THRESHOLD_PX);
         done();
-        // The release raises a click on the row the press began on, which would add a second box.
-        if (carried) swallowNextClick(window);
+        // The release raises a click on the row the press began on, which would add a second box. Only this pointer's:
+        // another finger's tap on a row is a click of its own.
+        if (carried) swallowNextClick(window, { pointerId: pointer });
       },
       // Escape, a lost pointer, or the window losing focus. Any canvas the carry was over has heard it leave.
       onCancel: (reason) => {
@@ -114,7 +115,8 @@ export function StencilPalette({ canvas }: { canvas: SceneCanvasApi | null }) {
         // Both leave the pointer down, and its release over the row would still click it.
         if (reason === 'escape' || reason === 'blur') {
           openPointerSession(
-            from, e, { onEnd: () => swallowNextClick(window) }, { capture: false, escape: false, blur: false },
+            from, e, { onEnd: () => swallowNextClick(window, { pointerId: pointer }) },
+            { capture: false, escape: false, blur: false },
           );
         }
       },
