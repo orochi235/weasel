@@ -99,6 +99,15 @@ fails every retry at once; guard on a per-test fixture that ends with the attemp
 `live` (`packages/labkit/src/testing/liveTest.ts`), which also logs the stack of each step a failed
 test was still waiting on.
 
+**A guard that refuses the ended body's next step is not enough when that body awaits `act`.** The step
+already in flight, a `waitFor` or an async `act`, still finishes inside the next test, and two async
+`act` calls that end out of order leave React's act depth one too high for the rest of the file
+("You seem to have overlapping act() calls"). From then on no `act` is outermost, so nothing flushes
+its queue and every render stays an empty `<div />`. Interleaved `waitFor`s likewise leave
+`IS_REACT_ACT_ENVIRONMENT` false, which RTL sets only once per file. In `CssVarsPanel.test.tsx` one
+timeout failed the 17 tests after it in every full run on 2026-12-26. Its `afterEach` waits for the
+ended body to settle before anything else runs.
+
 **`page.viewport` resolves before the window hears of its new size.** The `resize` event comes with a later frame, up to
 half a second on, so it can land in the first test after a `beforeAll` that sets the viewport. A menu closes on a
 resize, so one that test had just opened was gone, and its rows, no longer in the page, read with a space in their

@@ -3,11 +3,12 @@ import { f } from '@weasel-js/labkit/config';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { THEME_SOURCES, type ThemeDefinition } from '@weasel-js/theme';
 import { derive } from '@weasel-js/theme/engine';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { afterEach, describe, expect, it as vitestIt, vi } from 'vitest';
 import type { FromFrame, ToFrame } from '../../protocol/messages';
 import { describeSchema } from '../../protocol/schema';
 import type { IndexEntry } from '../../story/types';
-import { connectFrame, flush, installResizeObserver } from '../labHarness';
+import { connectFrame, flush as settle, installResizeObserver } from '../labHarness';
 import { Workshop } from '../Workshop';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { scalesFor } from './themeScales';
@@ -21,6 +22,52 @@ vi.mock('./themeScales', async (original) => {
 
 installResizeObserver();
 
+/**
+ * vitest moves on from a test that times out without stopping its body (docs/traps/testing.md). Left running,
+ * a body here drove the next test's shell, and an `act` of its overlapping one of the next test's left React's
+ * act depth off by one for the rest of the file: every later render sat in an act queue nothing flushed, and the
+ * 12 tests after it failed on an empty page. So each body runs with a life of its own: once its test has ended
+ * the helpers refuse it, and `afterEach` waits for it to stop before it resets anything or lets the next test in.
+ */
+const lives = new AsyncLocalStorage<{ ended: boolean }>();
+let last: { life: { ended: boolean }; body: Promise<void> } | undefined;
+
+function alive() {
+  if (lives.getStore()?.ended) throw new Error('this test has ended');
+}
+
+function it(name: string, body: () => Promise<void>) {
+  vitestIt(name, () => {
+    const life = { ended: false };
+    const run = lives.run(life, body);
+    last = { life, body: run };
+    return run;
+  });
+}
+
+/** How long an ended body may take to reach its next step and stop: past its longest wait, `kept`'s 5 s. */
+const STOPS_WITHIN = 15_000;
+
+/** Ends the last test's body and waits for it to stop, so nothing it does reaches the next test. */
+async function stopLast() {
+  if (!last) return;
+  const { life, body } = last;
+  last = undefined;
+  life.ended = true;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<boolean>((resolve) => {
+    timer = setTimeout(() => resolve(false), STOPS_WITHIN);
+  });
+  const stopped = await Promise.race([body.then(() => true, () => true), late]);
+  clearTimeout(timer);
+  if (!stopped) throw new Error(`the test's body was still running ${STOPS_WITHIN} ms after it ended`);
+}
+
+async function flush() {
+  alive();
+  await settle();
+}
+
 const weasel = THEME_SOURCES.weasel as ThemeDefinition;
 const uiBase = weasel.seeds?.['ui-base'] as Readonly<Record<string, number | string>>;
 /** The font base the panel opens on: the default density's seed. */
@@ -33,15 +80,17 @@ const a: IndexEntry = { id: 'x--a', title: 'X', name: 'A', exportName: 'A', file
 const b: IndexEntry = { id: 'x--b', title: 'X', name: 'B', exportName: 'B', file: '/x.stories.tsx' };
 const ready: FromFrame = { type: 'ready', schema: describeSchema(f.schema({})), layout: 'centered', viewport: null };
 
-afterEach(() => {
+afterEach(async () => {
+  await stopLast();
   forgetWritten();
   forgetSaves();
   history.replaceState(null, '', '/');
   vi.unstubAllGlobals();
-});
+}, STOPS_WITHIN + 5_000);
 
 /** A theme store answering GET with the built weasel definition at `h1`, and PUT with `put`. */
 function stubStore(put: { status: number; body: unknown }) {
+  alive();
   const calls: { url: string; init?: RequestInit }[] = [];
   vi.stubGlobal(
     'fetch',
@@ -56,6 +105,7 @@ function stubStore(put: { status: number; body: unknown }) {
 }
 
 async function editFontBase(value: string) {
+  alive();
   const font = row(vars(), 'font');
   const base = font.getByRole('textbox', { name: 'font base' });
   act(() => {
@@ -67,15 +117,18 @@ async function editFontBase(value: string) {
 }
 
 function trial(name: string) {
+  alive();
   return within(screen.getByRole('region', { name: `Trial X > ${name}` }));
 }
 
 /** The lab's CSS Vars panel, which follows the focused trial. */
 function vars() {
+  alive();
   return within(screen.getByRole('region', { name: 'CSS Vars' }));
 }
 
 async function openTrial(name: string, hello: FromFrame = ready) {
+  alive();
   await waitFor(() => expect(screen.getByRole('region', { name: `Trial X > ${name}` })).toBeInTheDocument());
   const iframe = screen.getByRole('region', { name: `Trial X > ${name}` }).querySelector('iframe.fg-frame-view');
   const link = connectFrame(iframe as HTMLIFrameElement);
@@ -87,17 +140,20 @@ async function openTrial(name: string, hello: FromFrame = ready) {
 
 /** Presses the header toggle the panel is hidden behind, unless the lab remembers it pressed. */
 async function showVars() {
+  alive();
   const toggle = await screen.findByRole('button', { name: 'CSS Vars panel' });
   if (toggle.getAttribute('aria-pressed') !== 'true') fireEvent.click(toggle);
   await waitFor(() => expect(screen.getByRole('region', { name: 'CSS Vars' })).toBeInTheDocument());
 }
 
 function row(scope: ReturnType<typeof vars>, name: string) {
+  alive();
   return within(scope.getByRole('group', { name }));
 }
 
 /** As `stubStore`, with each PUT held until the returned `release` is called. */
 function stubHeldStore(put: { status: number; body: unknown } = { status: 200, body: { status: 'saved', hash: 'h2', issues: [], regenerated: true, problems: [] } }) {
+  alive();
   const calls: { url: string; init?: RequestInit }[] = [];
   const held: (() => void)[] = [];
   vi.stubGlobal(
@@ -122,6 +178,7 @@ function stubHeldStore(put: { status: number; body: unknown } = { status: 200, b
 
 /** Opens trials A and B side by side, B focused. */
 async function openBoth() {
+  alive();
   const first = await openTrial('A');
   // Shift-click in the tree is what opens a second trial; a hash goes into the focused one.
   fireEvent.click(screen.getByRole('radio', { name: 'Tree' }));
@@ -134,11 +191,13 @@ async function openBoth() {
 }
 
 async function focusTrial(name: string) {
+  alive();
   fireEvent.pointerDown(screen.getByRole('region', { name: `Trial X > ${name}` }));
   await waitFor(() => expect(vars().getByText(`X > ${name}`)).toBeInTheDocument());
 }
 
 async function editToken(name: string, value: string) {
+  alive();
   fireEvent.change(vars().getByLabelText('Filter'), { target: { value: name.replace('--wzl-', '') } });
   fireEvent.change(row(vars(), name).getByRole('textbox'), { target: { value } });
   await flush();
@@ -385,14 +444,14 @@ describe('CssVarsPanel', () => {
     expect(vars().queryByRole('button', { name: 'Save to theme' })).toBeNull();
   });
 
-  it('reports a save that lands while another trial is focused when its trial is shown again', async () => {
-    for (const [put, said] of [
-      [{ status: 409, body: { status: 'conflict', hash: 'h9' } }, 'changed on disk'],
-      [{ status: 200, body: { status: 'saved', hash: 'h2', issues: [], regenerated: false, problems: ['tsc failed'] } }, 'not regenerated'],
-    ] as const) {
+  for (const [put, said] of [
+    [{ status: 409, body: { status: 'conflict', hash: 'h9' } }, 'changed on disk'],
+    [{ status: 200, body: { status: 'saved', hash: 'h2', issues: [], regenerated: false, problems: ['tsc failed'] } }, 'not regenerated'],
+  ] as const) {
+    it(`reports a save that lands while another trial is focused when its trial is shown again: ${said}`, async () => {
       location.hash = '#/x--a';
       const { release } = stubHeldStore(put);
-      const { unmount } = renderWithIcons(<Workshop index={[a, b]} frameUrl="/frame.html" storage={createMemoryAdapter()} />);
+      renderWithIcons(<Workshop index={[a, b]} frameUrl="/frame.html" storage={createMemoryAdapter()} />);
       await openBoth();
       await focusTrial('A');
       await editToken('--wzl-gray-50', '#111111');
@@ -401,11 +460,8 @@ describe('CssVarsPanel', () => {
       await release();
       await focusTrial('A');
       expect(vars().getByRole('alert')).toHaveTextContent(said);
-      unmount();
-      forgetSaves();
-      forgetWritten();
-    }
-  });
+    });
+  }
 
   it('keeps a save in flight with its trial, so returning to it mid-save offers no second save', async () => {
     location.hash = '#/x--a';
