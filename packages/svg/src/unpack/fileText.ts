@@ -22,7 +22,8 @@ function encodingOf(type: string, bytes: Uint8Array): string {
       : bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf ? 'utf-8' : undefined;
   const wide = bytes[0] === 0x3c && bytes[1] === 0x00 ? 'utf-16le'
     : bytes[0] === 0x00 && bytes[1] === 0x3c ? 'utf-16be' : undefined;
-  const declared = DECLARED.exec(String.fromCharCode(...bytes.subarray(0, 256)))?.[1];
+  // A declaration's first `>` is its end, however far its white space puts it.
+  const declared = DECLARED.exec(new TextDecoder('latin1').decode(bytes.subarray(0, bytes.indexOf(0x3e) + 1)))?.[1];
   for (const label of [charset, bom, wide, declared && !/^utf-?16/i.test(declared) ? declared : undefined]) {
     const known = label && knownEncoding(label);
     if (known) return known;

@@ -39,4 +39,9 @@ describe('readFileText', () => {
     const text = await readFileText(file([0xef, 0xbb, 0xbf, ...latin1('<svg>Café</svg>')], 'image/svg+xml; charset=iso-8859-1'));
     expect(text).toContain('Café');
   });
+
+  it('reads the encoding of a declaration padded past its first 256 bytes', async () => {
+    const text = await readFileText(file(latin1(`<?xml version="1.0"${' '.repeat(400)}encoding="ISO-8859-1"?><svg>Café</svg>`)));
+    expect(text).toContain('Café');
+  });
 });
