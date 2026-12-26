@@ -1,4 +1,4 @@
-import { getOwn } from '@weasel-js/registry';
+import { createPart, getOwn } from '@weasel-js/registry';
 // Who answers a condition: a judge, made from a way to read values.
 
 import { prefConditionHolds, prefConditionReadsItem, type PrefCondition, type PrefConditionReader } from './condition';
@@ -50,9 +50,9 @@ export interface PrefEntry {
 
 /** What `entry` holds at `path`, the empty path being the entry itself: what the item shows holding its value
  *  ({@link shownValue}, its selectors read by `read`), a field read as {@link fieldValue} reads it. */
-function entryValue({ item, value }: PrefEntry, path: string, read: Read, chainOf: PrefChainOf): unknown {
-  const held = shownValue(item, value, read, chainOf);
-  return path === '' ? held : fieldValue(item, held, path, read, chainOf);
+function entryValue({ item, value }: PrefEntry, path: string, read: Read, chainsOf: ChainsOf): unknown {
+  const held = shownValue(item, value, read, chainsOf);
+  return path === '' ? held : fieldValue(item, held, path, read, chainsOf);
 }
 
 /**
@@ -70,8 +70,8 @@ export function prefJudge(
   schema: PrefGroup | PrefSection, given: (path: string) => unknown, entry?: PrefEntry, over?: PrefGroup | PrefSection,
 ): PrefConditionJudge {
   const read = AS_STORED.get(given) ?? given;
-  const chainOf = enumChains(schema, over);
-  const stored: PrefConditionReader = (path, from) => (from === 'item' ? entry && entryValue(entry, path, read, chainOf) : read(path));
+  const chainsOf = enumChains(schema)(over ?? schema);
+  const stored: PrefConditionReader = (path, from) => (from === 'item' ? entry && entryValue(entry, path, read, chainsOf) : read(path));
   const shown = shownReaderOver(schema, stored, entry?.item, over, BENEATH.get(read));
   return (condition) => prefConditionHolds(condition, shown);
 }
@@ -108,7 +108,7 @@ function readerOf(
 ): Read {
   // A selector split by the leaf it selects for reads as nothing held while that leaf is being read.
   const reading = new Set<string>();
-  const chainOf = enumChains(schema, over);
+  const chainsOf = enumChains(schema)(over ?? schema);
   const read = (path: string): unknown => {
     if (reading.has(path)) return undefined;
     reading.add(path);
@@ -122,9 +122,9 @@ function readerOf(
     const found = leafHolding(from, path);
     if (found === undefined) return prefValueAt(values, path);
     const [key, leaf] = found;
-    const value = shownValue(leaf, prefValueAt(values, key), read, chainOf);
+    const value = shownValue(leaf, prefValueAt(values, key), read, chainsOf);
     if (key === path) return value;
-    return fieldValue(leaf, value, path.slice(key.length + 1), read, chainOf);
+    return fieldValue(leaf, value, path.slice(key.length + 1), read, chainsOf);
   };
   if (over) BENEATH.set(read, (path) => readIn(over, path));
   if (asStored) STORED_FORM.add(read);
@@ -140,13 +140,27 @@ const AS_STORED = new WeakMap<Read, Read>();
 /** The readers {@link AS_STORED} holds. */
 const STORED_FORM = new WeakSet<Read>();
 
-/** The chains of the options of each `enum` selector of `schema`, or of `over` where `schema` declares none. An admitted
- *  selector's parents are its store's to know, and the store has folded what is split by one. */
-const enumChains = (schema: PrefGroup | PrefSection, over: PrefGroup | PrefSection | undefined): PrefChainOf =>
-  prefChainOf((selector) => {
-    const found = leafHolding(prefSchemaHolding(schema, selector, over), selector);
-    return found?.[0] === selector && found[1].kind === 'enum' ? prefEnumParents(found[1] as PrefEnum) : undefined;
-  });
+/** The chains of a selector's options, or `undefined` where none of them has a parent. */
+type ChainsOf = (selector: string) => PrefChainOf | undefined;
+
+/**
+ * The chains of each `enum` selector of a schema, or of the schema it is drawn over where it declares none. An admitted
+ * selector's parents are its store's to know, and the store has folded what is split by one. A surface may make a reader
+ * on every render, so each selector is looked up once for the two schemas, not once for each reader.
+ */
+const enumChains = createPart((schema: PrefGroup | PrefSection) => createPart((over: PrefGroup | PrefSection): ChainsOf => {
+  const known = new Map<string, PrefChainOf | undefined>();
+  return (selector) => {
+    if (!known.has(selector)) known.set(selector, enumChain(prefSchemaHolding(schema, selector, over), selector));
+    return known.get(selector);
+  };
+}));
+
+function enumChain(schema: PrefGroup | PrefSection, selector: string): PrefChainOf | undefined {
+  const found = leafHolding(schema, selector);
+  const parentOf = found?.[0] === selector && found[1].kind === 'enum' ? prefEnumParents(found[1] as PrefEnum) : undefined;
+  return parentOf && prefChainOf(() => parentOf);
+}
 
 /** The leaf of `schema` at `path`, or the one whose value `path` names a part of, with that leaf's own path. */
 function leafHolding(schema: PrefGroup | PrefSection, path: string): [key: string, leaf: PrefLeaf] | undefined {
@@ -170,11 +184,11 @@ function leafHolding(schema: PrefGroup | PrefSection, path: string): [key: strin
  * object leaf's scalar is read as the object it lifts to, and one it cannot lift as holding no fields, as the form
  * draws them blank.
  */
-function fieldValue(leaf: PrefLeaf, value: unknown, rest: string, read: Read, chainOf: PrefChainOf): unknown {
-  if (leaf.kind === 'list' || leaf.kind === 'map') return entryAt(leaf, value, rest, read, chainOf);
+function fieldValue(leaf: PrefLeaf, value: unknown, rest: string, read: Read, chainsOf: ChainsOf): unknown {
+  if (leaf.kind === 'list' || leaf.kind === 'map') return entryAt(leaf, value, rest, read, chainsOf);
   if (leaf.kind === 'union') {
     const variant = prefVariantOf(leaf as PrefUnion, value);
-    return variant === undefined ? prefValueAt(value, rest) : fieldValue(variant[1], value, rest, read, chainOf);
+    return variant === undefined ? prefValueAt(value, rest) : fieldValue(variant[1], value, rest, read, chainsOf);
   }
   if (leaf.kind !== 'object') return prefValueAt(value, rest);
   const held = prefObjectOf(leaf as PrefObject, value);
@@ -183,27 +197,27 @@ function fieldValue(leaf: PrefLeaf, value: unknown, rest: string, read: Read, ch
   if (found === undefined) return prefValueAt(held, rest);
   const [key, field] = found;
   const own = prefObjectField(held, key);
-  const shown = shownValue(field, own, read, chainOf);
-  return key === rest ? shown : fieldValue(field, shown, rest.slice(key.length + 1), read, chainOf);
+  const shown = shownValue(field, own, read, chainsOf);
+  return key === rest ? shown : fieldValue(field, shown, rest.slice(key.length + 1), read, chainsOf);
 }
 
 /** What the entry `rest` begins with holds at the rest of it, as {@link entryValue} reads it; absent where there is no such entry. */
-function entryAt(leaf: PrefLeaf, value: unknown, rest: string, read: Read, chainOf: PrefChainOf): unknown {
+function entryAt(leaf: PrefLeaf, value: unknown, rest: string, read: Read, chainsOf: ChainsOf): unknown {
   const { item } = leaf as Partial<PrefList | PrefMap>;
   if (item === undefined || typeof value !== 'object' || value === null) return prefValueAt(value, rest);
   const split = prefEntrySplits(leaf, rest).find(([key]) => Object.hasOwn(value, key));
   if (split === undefined) return undefined;
   const [key, inner] = split;
-  return entryValue({ item, value: getOwn(value as Record<string, unknown>, key) }, inner ?? '', read, chainOf);
+  return entryValue({ item, value: getOwn(value as Record<string, unknown>, key) }, inner ?? '', read, chainsOf);
 }
 
 /**
  * What `leaf`, holding `held`, reads as: with nothing held, what it holds unset; a split value, the option `read`
  * selects; a list, held to its length limits; a union's value whose tag names no variant, the union's default.
  */
-function shownValue(leaf: PrefLeaf, held: unknown, read: Read, chainOf: PrefChainOf): unknown {
+function shownValue(leaf: PrefLeaf, held: unknown, read: Read, chainsOf: ChainsOf): unknown {
   const fallback = STORED_FORM.has(read) && isEncoded(leaf) ? undefined : leaf.default;
-  const scoped = scopedValue(leaf, prefValueAbsent(leaf, held) ? unsetValue(leaf, fallback) : held, read, chainOf, fallback);
+  const scoped = scopedValue(leaf, prefValueAbsent(leaf, held) ? unsetValue(leaf, fallback) : held, read, chainsOf, fallback);
   const value = leaf.kind === 'list' && Array.isArray(scoped) ? prefListHeld(leaf as PrefList, scoped) : scoped;
   const stale = leaf.kind === 'union' && value !== undefined && prefLeafLacks(leaf) === undefined && prefVariantOf(leaf as PrefUnion, value) === undefined;
   return stale ? leaf.default : value;
@@ -214,16 +228,16 @@ const holdsObjects = (leaf: PrefLeaf): boolean => OBJECT_KINDS.has(leaf.kind) ||
 const OBJECT_KINDS: ReadonlySet<string> = new Set(['object', 'map', 'union']);
 
 /**
- * What a split value reads as at the option each scope's own selector, read by `read`, names, up the chain `chainOf`
+ * What a split value reads as at the option each scope's own selector, read by `read`, names, up the chain `chainsOf`
  * gives that option: as the store reads it, whether or not the leaf still declares that selector. A leaf
  * {@link holdsObjects} reads a scope's shape as split only where it declares `scopes`.
  */
-function scopedValue(leaf: PrefLeaf, value: unknown, read: Read, chainOf: PrefChainOf, fallback: unknown): unknown {
+function scopedValue(leaf: PrefLeaf, value: unknown, read: Read, chainsOf: ChainsOf, fallback: unknown): unknown {
   if (holdsObjects(leaf) && prefScopesOf(leaf).length === 0) return value;
   const overridesOf = prefOverridesLookup(leaf);
   while (isPrefScope(value)) {
     const option = read(value.$by);
-    value = prefScopeMember(value, option === undefined || option === null ? undefined : String(option), overridesOf, chainOf);
+    value = prefScopeMember(value, option === undefined || option === null ? undefined : String(option), overridesOf, chainsOf(value.$by));
     if (value === PREF_NO_MEMBER) return fallback;
   }
   return value;

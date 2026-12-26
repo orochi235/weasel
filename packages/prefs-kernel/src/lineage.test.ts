@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { PrefGroup } from './groups';
+import type { PrefGroup, PrefSection } from './groups';
 import { prefJudge, prefReader } from './judge';
 import { prefChainOf, prefEnumParents, type PrefChainOf, type PrefParentOf } from './lineage';
-import type { PrefEnum } from './schema';
+import type { PrefEnum, PrefLeaf } from './schema';
 import {
   PREF_ELSE, PREF_NO_MEMBER, prefScopeMember, prefScopeOptionValue, prefScopeSupplier, prefScopeValue, weighScope, writeDeclared,
   type PrefOverrides, type PrefOverridesLookup, type PrefScope,
@@ -127,6 +127,28 @@ describe('prefChainOf', () => {
     expect(warnings[0]).toContain('no such option');
   });
 
+  it('a parentOf that throws what has no text gives no parent, and still warns', () => {
+    const { chain, warnings } = warned(() => {
+      throw Object.create(null);
+    });
+    expect(chain('a')).toEqual(['a']);
+    expect(warnings).toHaveLength(1);
+  });
+
+  it('reads what was thrown only for a warning it sends', () => {
+    let texts = 0;
+    const parentOf = () => {
+      throw { toString: () => `text ${++texts}` };
+    };
+    const quiet = prefChainOf(() => parentOf);
+    quiet('where', 'a');
+    expect(texts).toBe(0);
+    const { chain } = warned(parentOf);
+    chain('a');
+    chain('a');
+    expect(texts).toBe(1);
+  });
+
   it('an id that is its own parent has none', () => {
     const { chain, warnings } = warned((option) => option);
     expect(chain('a')).toEqual(['a']);
@@ -178,6 +200,20 @@ describe('prefEnumParents', () => {
     expect(prefEnumParents({ ...theme, groups: [] })!('dim')).toBeUndefined();
   });
 
+  it('is undefined for an enum that lacks its options, as one declared as data can', () => {
+    const { options: _options, ...bare } = theme;
+    expect(prefEnumParents(bare as PrefEnum)).toBeUndefined();
+    expect(prefEnumParents({ ...theme, options: 'dim' } as unknown as PrefEnum)).toBeUndefined();
+  });
+
+  it('leaves out malformed groups and options', () => {
+    const parentsWith = (fields: object) => prefEnumParents({ ...theme, ...fields } as unknown as PrefEnum)!;
+    expect(parentsWith({ groups: { darks: 'Dark' } })('dim')).toBeUndefined();
+    expect(parentsWith({ groups: [null, 'darks', { label: 'Unnamed' }, { value: 'darks', label: 'Dark', parent: 4 }] })('dim')).toBe('darks');
+    expect(parentsWith({ groups: [null, { value: 'darks', label: 'Dark', parent: 4 }] })('darks')).toBeUndefined();
+    expect(parentsWith({ options: [null, ...theme.options] })('dark')).toBe('darks');
+  });
+
   it('takes an option over a group of its name', () => {
     const clash = [{ value: 'darks', label: 'Dark' }, { value: 'light', label: 'Light', parent: 'darks' }];
     expect(prefEnumParents({ ...theme, groups: clash })!('light')).toBeUndefined();
@@ -203,5 +239,45 @@ describe('a condition over a scope split by an enum with groups', () => {
       prefJudge(schema, prefReader(schema, { theme: option }, over), { item: glow, value: stored }, over)({ ...isFive, path: '', from: 'item' }, 'showIf');
     expect(holds('dark')).toBe(true);
     expect(holds('light')).toBe(false);
+  });
+
+  it('reads one whose selector lacks its options', () => {
+    const mode = { kind: 'enum', name: 'Mode', description: '', default: 'a' } as PrefLeaf;
+    const size: PrefLeaf = { kind: 'number', name: 'Size', description: '', default: 1, scopes: [{ selector: 'mode' }] };
+    const read = prefReader({ name: 'T', children: { mode, size } }, {});
+    expect(read('size')).toBe(1);
+  });
+
+  it('looks a selector up once for its schema, however many readers are made over it', () => {
+    let lookups = 0;
+    const leaves = { theme: { ...theme, groups: undefined, options: [{ value: 'light', label: 'Light' }] }, glow };
+    const schema: PrefSection = {
+      name: 'Look',
+      get members() {
+        lookups++;
+        return leaves;
+      },
+    };
+    const lookupsOf = (path: string, over?: PrefSection) => {
+      const read = prefReader(schema, { theme: 'light', glow: stored }, over);
+      lookups = 0;
+      read(path);
+      return lookups;
+    };
+    for (const over of [undefined, { name: 'Over', members: {} }]) {
+      lookupsOf('glow', over);
+      const selector = lookupsOf('theme', over);
+      expect(selector).toBeGreaterThan(0);
+      // The leaf's own lookup and its selector's, which a read made before there were parents.
+      expect(lookupsOf('glow', over)).toBe(2 * selector);
+    }
+  });
+
+  it('reads one schema through each schema it is drawn over', () => {
+    const schema: PrefGroup = { name: 'Rows', children: { glow } };
+    const plain: PrefGroup = { name: 'Look', children: { theme: { ...theme, groups: [] } } };
+    const grouped: PrefGroup = { name: 'Look', children: { theme } };
+    const readOver = (over: PrefGroup) => prefReader(schema, { theme: 'dim', glow: stored }, over)('glow');
+    expect([readOver(plain), readOver(grouped), readOver(plain)]).toEqual([1, 5, 1]);
   });
 });

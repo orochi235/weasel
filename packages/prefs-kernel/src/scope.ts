@@ -28,8 +28,9 @@ export interface PrefScope {
 /**
  * One override list of a pref's scope: the options of its selector that keep
  * a value of their own, by name, or by name with the value each reads before
- * one is written. A selector given one is closed; every option it leaves out
- * shares the scope's {@link PREF_ELSE} value. A selector given none is open:
+ * one is written. A selector given one is closed: an option it leaves out has
+ * no value of its own, and uses its nearest ancestor the list names, or, with
+ * none, the scope's {@link PREF_ELSE} value. A selector given none is open:
  * once split, an option keeps a value of its own once one is written for it.
  */
 export type PrefOverrides = readonly string[] | Readonly<Record<string, unknown>>;
