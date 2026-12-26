@@ -9996,3 +9996,8 @@ Calls the lanes made without a ruling:
   deep 0.032 → 0.050 and 0.035 → 0.053 ms (+50%, the ancestor climb itself); 100 readers of a container 0.021 → 0.039
   ms, now reaching 40 nodes rather than 20; a 1000-child group drag 0.145 → 0.159 ms. The added ~0.02 ms a frame is
   kept: skipping it needs a cache of which sources have descendants, kept true across every structural edit.
+- 2026-12-26 (the ruling's direction, scour fix 1990): Chapters 7 and 8 share one `StartColor`, which previews a drag
+  through `scene.overrides.hold()` and records one Color entry on release, as Chapters 9 and 10 already do; a cancel
+  only drops the preview, so history, redo and selection are never touched by a canceled drag, and the stop below the
+  palette drops the preview. Chapter 7 now teaches `coalesceKey` with a nudge example rather than the slider
+  (`apps.guide-stoat.src.steps.part1_2` D17, D18, D20, D24).

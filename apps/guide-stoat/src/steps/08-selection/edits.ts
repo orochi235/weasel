@@ -1,4 +1,4 @@
-import { asNodeId, defaultCommitAdapter, isSolidPaint, type NodeId, type Scene } from '@weasel-js/core';
+import { asNodeId, defaultCommitAdapter, type NodeId, type Scene } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
 import type { StoatData, StoatLayer } from '../05-tree/model';
 
@@ -92,24 +92,4 @@ export function turnGroup(scene: StoatScene, id: NodeId): void {
   if (!canPose(scene, id)) return;
   const { pose } = scene.get(id)!;
   scene.batch('Turn group', () => scene.setPose(id, { ...pose, rotation: (pose.rotation ?? 0) + TURN }));
-}
-
-/** The fills the color slider steps through, in hue order: blue, purple, red, orange, yellow, and green. */
-export const BOX_COLORS = ['#9ecae1', '#bcbddc', '#fcbba1', '#fdd0a2', '#ffeda0', '#c7e9c0'];
-
-/** Which of `BOX_COLORS` a box is filled with, or -1 for any other fill, such as the gradient Recolor can hand it. */
-export function colorIndexOf(scene: StoatScene, id: NodeId): number {
-  const data = scene.get(id)?.data;
-  const paint = data?.role === 'box' ? data.fill.paint : undefined;
-  return isSolidPaint(paint) ? BOX_COLORS.indexOf(paint.color) : -1;
-}
-
-/** Whether a box can be filled: it is there, and not locked. */
-export const canSetBoxColor = (scene: StoatScene, id: NodeId): boolean => scene.get(id) !== undefined && !scene.isLocked(id);
-
-/** Fills a box with one color. Calls carrying the same key fold into one undo entry until the history is sealed. */
-export function setBoxColor(scene: StoatScene, id: NodeId, color: string): void {
-  const data = scene.get(id)?.data;
-  if (data?.role !== 'box' || !canSetBoxColor(scene, id)) return;
-  scene.batch('Color', () => scene.update(id, { data: { ...data, fill: { paint: { color } } } }), { coalesceKey: `color:${id}` });
 }

@@ -116,8 +116,8 @@ leaf's name, so typing 100 into "X" is one "Edit X" entry that Undo reverses. A 
 
 **One drag is one undo step.** The "Stroke width" slider writes as it moves, so the box repaints under the drag,
 but as **drafts**, kept out of the history. Letting go puts the drafts back and writes the final width in one
-batch, recorded from the width before the drag: the result Chapter 7 got for "Start's color" by sealing the
-history. [Components bound to a scene](reference/11-app-chrome/07-components-bound-to-a-scene.md#selectionpanel)
+batch, recorded from the width before the drag: the result Chapter 7 got for "Start's color" with an
+override. [Components bound to a scene](reference/11-app-chrome/07-components-bound-to-a-scene.md#selectionpanel)
 has the panel's props and the rules for what each path writes.
 
 ## Tool options

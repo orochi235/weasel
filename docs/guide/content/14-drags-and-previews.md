@@ -127,8 +127,8 @@ That ordering is the whole rule when an action writes overrides itself, as the k
    pose before the document catches up.
 5. On `'cancel'`, release the overrides and write nothing.
 
-Chapter 7's color slider coalesced writes into one history entry. Here the slider previews its fill with a
-data override and records one Color entry on release. Escape drops the preview.
+The color slider has followed the same rule since Chapter 7: it previews its fill with a data override, records
+one Color entry on release, and drops the preview on Escape.
 
 ## Cancel
 
