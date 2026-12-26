@@ -177,8 +177,9 @@ export class WeaselRenderer {
    *  own `width` and `height`, which only `resize()` changes, from the buffer's bottom left (the canvas's top left too
    *  where the two are one size), and its clear covers the whole buffer. Takes effect from the next `render()`.
    *
-   *  On WebGPU the renderer still presents the whole canvas each frame, so whatever else was drawn on it, outside
-   *  the rect as well, is replaced: share a canvas between renderers only on WebGL. */
+   *  What this renderer drew outside the rect before stays, on WebGPU as on a preserved WebGL buffer, until a resize.
+   *  On WebGPU it presents its whole buffer each frame, so what anything else drew on the canvas, outside the rect as
+   *  well, is replaced: share a canvas only on WebGL. */
   setTarget(target: RenderTarget | null): void {
     this.target = target;
   }
