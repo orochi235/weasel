@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ChromeState, View } from '@weasel-js/core';
+import { asNodeId, type ChromeState, type View } from '@weasel-js/core';
 import { createConnectLayer } from './handle';
 
 type Box = { x: number; y: number; width: number; height: number };
@@ -19,7 +19,7 @@ function stateOf(selection: string[]): ChromeState {
   const x = Math.min(...boxes.map((b) => b.x)), y = Math.min(...boxes.map((b) => b.y));
   const right = Math.max(...boxes.map((b) => b.x + b.width)), bottom = Math.max(...boxes.map((b) => b.y + b.height));
   const state: ChromeState = {
-    selection,
+    selection: selection.map(asNodeId),
     multiActive: selection.length > 1,
     boundsOf: (id: string) => BOXES[id] ?? null,
     unionBounds: selection.length > 1 ? { x, y, width: right - x, height: bottom - y } : null,
