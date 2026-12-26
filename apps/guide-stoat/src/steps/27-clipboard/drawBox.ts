@@ -1,7 +1,7 @@
 import {
   commandFill, commandStroke, inkReach, resolveFill, resolveStroke, roundRectPath, textCommand,
-  type DrawCommand, type InsertNodeFactories, type NodeShapeEntry, type RectPose,
-  type Stroke,
+  type DrawCommand, type Fill, type InsertNodeFactories, type NodeInk, type NodeInkCtx, type NodeShapeEntry,
+  type RectPose, type Stroke,
 } from '@weasel-js/core';
 import { STOAT_FONT } from '../26-text/fonts';
 import type { GroupData, StoatData } from './model';
@@ -21,21 +21,26 @@ const boxOutline = ({ x, y, width, height }: RectPose) => roundRectPath(x, y, wi
 /** A lane's outline, rounded half as far as a box's, which it is drawn and picked by alike. */
 const laneOutline = ({ x, y, width, height }: RectPose) => roundRectPath(x, y, width, height, CORNER / 2);
 
-/** The painter for Stoat's boxes: a rounded rect in the box's fill and stroke. */
+const boxOutline = ({ x, y, width, height }: RectPose) => roundRectPath(x, y, width, height, CORNER);
+const laneOutline = ({ x, y, width, height }: RectPose) => roundRectPath(x, y, width, height, CORNER / 2);
+
+/** How a body painted in `fill` and `stroke` inks its outline, for picking: its interior only while it has a fill. */
+function bodyInk(fill: Fill, stroke: Stroke, ctx: NodeInkCtx | undefined): NodeInk {
+  const resolved = resolveStroke(stroke);
+  return {
+    filled: resolveFill(fill) !== null,
+    ...inkReach(resolved, ctx?.scale),
+    ...(resolved === null ? {} : { stroke: resolved }),
+  };
+}
+
+/** The painter for Stoat's boxes: a rounded rect in the box's fill and stroke. A press picks that rounded rect as it
+ *  is inked, so it passes through the corners, and through the interior of a box with no fill. */
 export const BOX_PAINTER: NodeShapeEntry<StoatData, RectPose> = {
   id: 'stoat:box',
   matches: (node) => node.data?.role === 'box',
-  // Picked by the outline it is drawn by, so a press in an empty corner reaches what is under it.
   silhouette: (_node, pose) => boxOutline(pose),
-  ink(node, _pose, ctx) {
-    if (node.data?.role !== 'box') return null;
-    const stroke = resolveStroke(node.data.stroke);
-    return {
-      filled: resolveFill(node.data.fill) !== null,
-      ...inkReach(stroke, ctx?.scale),
-      ...(stroke === null ? {} : { stroke }),
-    };
-  },
+  ink: (node, _pose, ctx) => (node.data?.role === 'box' ? bodyInk(node.data.fill, node.data.stroke, ctx) : null),
   paint(node, pose) {
     if (node.data?.role !== 'box') return [];
     const { fill, stroke } = node.data;
@@ -56,20 +61,12 @@ const TITLE_STYLE = { fontFamily: STOAT_FONT, fontSize: 11 };
 const TITLE_PAINT = { fill: { paint: { color: '#1f2933' } } };
 
 /** The painter for a lane: its body, and its title along the top edge, a text command built from one string. The
- *  boxes in it are its children, which paint over it. */
+ *  boxes in it are its children, which paint over it. A press picks the body as a box's is picked. */
 export const LANE_PAINTER: NodeShapeEntry<StoatData, RectPose> = {
   id: 'stoat:lane',
   matches: (node) => node.data?.role === 'lane',
   silhouette: (_node, pose) => laneOutline(pose),
-  ink(node, _pose, ctx) {
-    if (node.data?.role !== 'lane') return null;
-    const stroke = resolveStroke(node.data.stroke);
-    return {
-      filled: resolveFill(node.data.fill) !== null,
-      ...inkReach(stroke, ctx?.scale),
-      ...(stroke === null ? {} : { stroke }),
-    };
-  },
+  ink: (node, _pose, ctx) => (node.data?.role === 'lane' ? bodyInk(node.data.fill, node.data.stroke, ctx) : null),
   paint(node, pose) {
     if (node.data?.role !== 'lane') return [];
     const { x, y, width } = pose;

@@ -51,7 +51,7 @@ function showsPage(canvas: HTMLCanvasElement): boolean {
 }
 
 it('opens on the whole first page at the size the canvas settles at, in a frame that stacks the panels', async () => {
-  const { canvas, seam } = await inFrame(420);
+  const { canvas, seam } = await inFrame(380);
   expect(seam).toBeNull();
   await expect.poll(() => showsPage(canvas)).toBe(true);
 });
@@ -106,12 +106,12 @@ it.each([200, 480])('holds a stored width of %ipx to the overview and the frame,
   const right = () => overview.getBoundingClientRect().right;
   await expect.poll(right).toBeLessThanOrEqual(panels.getBoundingClientRect().right);
   expect(panels.scrollWidth).toBe(panels.clientWidth);
-  if (stored === 480) await expect.poll(() => panels.getBoundingClientRect().width).toBeLessThan(480);
+  if (stored === 480) await expect.poll(() => panels.clientWidth).toBeLessThan(480);
   expect(localStorage.getItem(WIDTH_RECORD)).toBe(record);
 
   await page.viewport(1280, 800);
   view.container.querySelector<HTMLElement>('div')!.style.width = '1280px';
-  if (stored === 480) await expect.poll(() => panels.getBoundingClientRect().width).toBe(480);
+  if (stored === 480) await expect.poll(() => panels.clientWidth).toBe(480);
   expect(localStorage.getItem(WIDTH_RECORD)).toBe(record);
 });
 
@@ -156,10 +156,12 @@ it.each([560, 160])('keeps the open keymap and the last operation clear of each 
   }));
   // R is the box tool's key; a drag on the page draws a box, which makes the draw the last operation.
   key('r');
+  await expect.poll(() => view.getByRole('button', { name: 'Box' }).getAttribute('aria-current')).toBe('true');
   pointer('pointerdown', 200, 120);
   for (let i = 1; i <= 10; i++) pointer('pointermove', 200 + 8 * i, 120 + 5 * i);
   pointer('pointerup', 280, 170);
-  const panel = await view.findByRole('region', { name: 'Draw box' });
+  await expect.poll(() => view.container.querySelector('.stoat-last-operation')).not.toBeNull();
+  const panel = view.container.querySelector<HTMLElement>('.stoat-last-operation')!;
   // A opens the Arrange keymap, whose keys the canvas lists along its bottom edge.
   key('a');
   const keymap = view.container.querySelector<HTMLElement>('.stoat-keymap')!;

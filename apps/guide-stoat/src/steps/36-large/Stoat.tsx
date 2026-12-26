@@ -1,10 +1,11 @@
-import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
+import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, createToolOptionValues, defineAction, isPageStructure,
   key, pagesBounds, useAction, useDepSource, useEnteredGroup, useYoke,
   type PasteOmission, type RectPose, type SceneCanvasApi, type SceneCanvasIngestion,
   type SceneCanvasSelectTool, type View,
 } from '@weasel-js/core';
+import { useElementSize } from '@weasel-js/routing/react';
 import { clampMinSize, useSelection } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
 import {
@@ -49,6 +50,7 @@ import { StencilPalette } from './StencilPalette';
 import { stoatTheme } from '../31-themes/theme';
 import { EditBar, FileBar, HistoryBar, ViewBar, toolbar } from './toolbars';
 import { STOAT_TOOLS } from '../32-editor/tools';
+import { reportEachPaste } from '../27-clipboard/clipboard';
 import './Stoat.css';
 
 /** How far past the pages the view may pan, in world units. */
@@ -165,12 +167,14 @@ function StoatEditor() {
   // less, which only what is shown follows. The canvas takes the rest.
   const { body, stage, canvasSize, measureCanvas, stacked, seam } = useSideFit(prefs);
   // The pages where the page run's layout put them, which one the view is on, and the edits a page takes.
-  const pages = usePages(scene, view, canvasSize, setView, FIT);
+  // A document with no pages gets one of Stoat's own size from 'Add page', not the kit's Letter.
+  const pages = usePages(scene, view, canvasSize, setView, { ...FIT, firstPage: PAGE_SIZE });
   // The view fits the first page once the canvas is measured, and again each time the scene is handed another document.
   const [documents, setDocuments] = useState(0);
-  usePageFit(canvasSize, documents, pages.placed[0] ?? null, setView, FIT);
-  // The paper drawn under the pages that are shown, and the box around them all.
   const shownPages = useShownPages(scene, pages.placed);
+  // The first page shown, so a document whose first page is hidden opens on one that is not.
+  usePageFit(canvasSize, documents, shownPages[0] ?? pages.placed[0] ?? null, setView, FIT);
+  // The paper drawn under the pages that are shown, and the box around them all.
   const paper = usePaperLayer(shownPages, PAPER);
   // --8<-- [start:layers]
   // Both canvases' layers: the paper, and the scene's own slot, which culls through the visibility index and collapses
@@ -199,22 +203,22 @@ function StoatEditor() {
   // Registered at the root. The frame runs its key ahead of every canvas, except where a keymap open on the canvas
   // holding the keys binds it: B inside the Arrange keymap is Align Bottom.
   useAction(addBoxAction);
+  const { rulers, preset: rulersPreset, guides, clearGuides } = useRulers();
   // What each canvas does beyond drawing: every kit behavior, Stoat's own, the spacing hints, snapping to the other
   // boxes where the preferences ask for it, and the grid, drawn across the pages and snapped to, a darker line every
-  // `accentEvery`. The main canvas adds its rulers while the preferences show them. Stoat's preset includes the kit's
-  // text preset, so each canvas paints the labels and has an editor of its own for them.
+  // `accentEvery`. Both take the document's guides, drawn and snapped to. The main canvas adds its rulers while the
+  // preferences show them. Stoat's preset includes the kit's text preset, so each canvas paints the labels and has an
+  // editor of its own for them.
   const features = useMemo(
     () => [
       presets.draw, stoatPreset, snap.toBoxes ? ALIGNMENT : MEASURE_ONLY,
-      createGridPreset({ spacing, accentEvery, bounds: () => run }),
+      createGridPreset({ spacing, accentEvery, bounds: () => run }), guides,
     ],
-    [spacing, accentEvery, snap.toBoxes, run],
+    [spacing, accentEvery, snap.toBoxes, run, guides],
   );
-  const { rulers, preset: rulersPreset, guides, clearGuides } = useRulers();
-  // The guides stay, drawn and snapped to, while the rulers are hidden.
   const mainFeatures = useMemo(
-    () => [...features, guides, ...(showRulers ? [rulersPreset] : [])],
-    [features, guides, rulersPreset, showRulers],
+    () => [...features, ...(showRulers ? [rulersPreset] : [])],
+    [features, rulersPreset, showRulers],
   );
   // Where the tools' options are kept: one store both canvases tune their actions from and the options bar writes.
   const [toolOptions] = useState(createToolOptionValues);
@@ -226,7 +230,7 @@ function StoatEditor() {
   useStoatClipboard(scene, reportPaste);
   // Each canvas's share of what arrives. A paste from the system clipboard reports what it left out here.
   const ingestion = useMemo<SceneCanvasIngestion>(() => ({
-    clipboard: { onPaste: (_ids, omitted) => reportPaste(omitted), onOmitted: reportPaste },
+    clipboard: reportEachPaste(reportPaste),
   }), [reportPaste]);
   // The scene's own selection, which undo restores. A range walks the list's rows a click on one would select, so
   // none outside the entered group.
@@ -243,7 +247,15 @@ function StoatEditor() {
   const yoke = useYoke();
   // The overview shows every page, and fits them again when the pages change.
   const [overview, setOverview] = useState<SceneCanvasApi | null>(null);
-  const overviewViewport = useOverviewFit(overview, run, documents);
+  // Its width is the sidebar's room for it, up to its own: a stacked sidebar in a narrow frame has less. Unmeasured, it
+  // takes its own.
+  const overviewBox = useRef<HTMLDivElement>(null);
+  const overviewRoom = useElementSize(overviewBox).width;
+  const overviewSize = useMemo(() => ({
+    width: overviewRoom > 0 ? Math.min(OVERVIEW.width, Math.floor(overviewRoom)) : OVERVIEW.width,
+    height: OVERVIEW.height,
+  }), [overviewRoom]);
+  const overviewViewport = useOverviewFit(overview, run, documents, overviewSize);
   // The rest of Stoat's commands: New, Open, and Save, zooming and fitting, recoloring, and moving the group, each an
   // action. New and Open report what they did to the status line, and a document put in the scene's place counts,
   // so the view goes to its first page, nothing stays selected, and the last one's guides go.
@@ -302,9 +314,10 @@ function StoatEditor() {
                 yoke={yoke}
                 toolOptionValues={toolOptions}
               >
-                {/* Along the canvas's bottom edge, side by side where there is room and stacked where there is not: the kit's
-                    list of the open keymap's keys, and the last command run with params, which a change here reruns in place. */}
-                <div className="stoat-canvas-foot">
+                {/* The open keymap's keys and the last command run with params, which a change in the panel
+                    reruns in place, share one dock along the canvas's bottom edge, so neither covers the other.
+                    Inside the canvas, the keys belong to its input scope. */}
+                <div className="stoat-stage-dock">
                   <KeymapHint className="stoat-keymap" />
                   <LastOperationPanel className="stoat-last-operation" />
                 </div>
@@ -330,12 +343,12 @@ function StoatEditor() {
               // A second canvas: an input scope of its own, with the scene, selection, history, and active tool
               // shared. Its text editor mounts its overlay in the canvas's containing block, so this box is
               // positioned.
-              <div className="stoat-overview" aria-label="Overview" role="group">
+              <div ref={overviewBox} className="stoat-overview" aria-label="Overview" role="group">
                 <SceneCanvas
                   ref={setOverview}
                   className="stoat-workspace"
-                  width={OVERVIEW.width}
-                  height={OVERVIEW.height}
+                  width={overviewSize.width}
+                  height={overviewSize.height}
                   scene={scene}
                   selection={selection}
                   features={features}

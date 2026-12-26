@@ -60,12 +60,12 @@ it('holds the width it shows to the frame, and leaves the preference as it was',
   const record = JSON.stringify({ $at: 0, value: 480 });
   localStorage.setItem(WIDTH_RECORD, record);
   const { view, panels } = await inFrame(600);
-  await expect.poll(() => panels.getBoundingClientRect().width).toBeLessThan(480);
+  await expect.poll(() => panels.clientWidth).toBeLessThan(480);
   expect(localStorage.getItem(WIDTH_RECORD)).toBe(record);
 
   await page.viewport(1280, 800);
   view.container.querySelector<HTMLElement>('div')!.style.width = '1280px';
-  await expect.poll(() => panels.getBoundingClientRect().width).toBe(480);
+  await expect.poll(() => panels.clientWidth).toBe(480);
 });
 
 it.each([700, 420])('keeps the dispatch log and the panels in reach in a short frame %ipx wide', async (width) => {
@@ -105,7 +105,7 @@ it('narrows the overview to its panel in a 240px frame, with nothing overflowing
 /** The body's width at which the panels stop stacking: the least canvas, the seam, and the narrowest panels. */
 function threshold(body: HTMLElement, panels: HTMLElement): number {
   const chrome = panels.offsetWidth - panels.clientWidth;
-  return 160 + 5 + Math.max(200, 240 + chrome) + (body.getBoundingClientRect().width - body.clientWidth);
+  return 160 + 5 + 240 + chrome + (body.getBoundingClientRect().width - body.clientWidth);
 }
 
 it('leaves the least canvas beside the widest panels, and stacks one pixel below that', async () => {
@@ -142,7 +142,7 @@ it('stores nothing for a seam drag the frame stacks partway through', async () =
   fireEvent.pointerUp(document, { clientX: from - 20, clientY: 300, pointerId: 1 });
   await page.viewport(1024, 800);
   frame.style.width = '1024px';
-  await expect.poll(() => panels.getBoundingClientRect().width).toBe(320);
+  await expect.poll(() => panels.clientWidth).toBe(320);
   expect(localStorage.getItem(WIDTH_RECORD)).toBe(record);
 });
 

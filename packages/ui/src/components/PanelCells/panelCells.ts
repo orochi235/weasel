@@ -4,7 +4,7 @@
  */
 import { withBarLabel } from '../Bar/renderBarLeaf';
 import { drawsBarForm, type ControlForm } from '../ActionButton/controlForm';
-import { AUTO, sourceResetPlan, type PrefAliasTargets, type ResetWrite, type SelectionSource } from '@weasel-js/prefs';
+import { AUTO, sharedReading, sourceResetPlan, type PrefAliasTargets, type ResetWrite, type SelectionSource } from '@weasel-js/prefs';
 import { sourceLeafContext } from '../PrefsSource/leafContext';
 import { deepEqual, getOwn } from '@weasel-js/registry';
 import { leafRendererOf } from '../PrefsSource/rendererOf';
@@ -13,10 +13,10 @@ import type { LiveControl } from '../Prefs/commitPolicy';
 import type { EntryAt } from '../Prefs/entry';
 import type { PrefFieldChoice } from '../Prefs/schema';
 import { renderCells, type LeafCell, type RenderedCell } from './cells';
-import { MIXED, panelLeafKey, panelLeafPlace, sharedValue, type PanelLeaf, type PanelPaintAbove, type PanelRecord, type PanelRow } from './model';
+import { panelLeafKey, panelLeafPlace, type PanelLeaf, type PanelPaintAbove, type PanelRecord, type PanelRow } from './model';
 import { boundWrites, leafAcross } from './nodeBounds';
 import type { PanelInherit, LeafContext, LeafRenderer } from './renderContext';
-import { INHERIT } from '@weasel-js/paint';
+import { INHERIT, paintsEqual, type Paint } from '@weasel-js/paint';
 import { renderBuiltin } from './renderLeaf';
 
 /** What every leaf of one panel reads, whichever row it sits in. */
@@ -56,9 +56,13 @@ function inheritOf(panelLeaf: PanelLeaf, scope: PanelCellScope): PanelInherit | 
   const field = getOwn(INHERITS, panelLeaf.path);
   const { records } = scope;
   if (field === undefined || records.some((r) => r.paintAbove === undefined)) return undefined;
-  const shared = sharedValue(records.map((r) => r.paintAbove!()[field]?.paint ?? null));
+  // Paints that paint the same agree, whatever defaults each leaves out.
+  const shared = sharedReading(
+    records.map((r) => r.paintAbove!()[field]?.paint ?? null),
+    (a, b) => paintsEqual(a as Paint | null, b as Paint | null),
+  );
   return {
-    paint: shared === MIXED ? undefined : (shared as PanelInherit['paint']),
+    paint: shared.mixed ? undefined : (shared.value as PanelInherit['paint']),
     each: records.map((r) => r.valueAt(panelLeaf.path) === INHERIT),
     set: () => scope.commit(panelLeaf, () => INHERIT),
   };

@@ -6,7 +6,8 @@ import { page } from 'vitest/browser';
 import { pixelAt } from '@weasel-js/core/testing/canvasPixels';
 import { isApplePlatform } from '@weasel-js/gestures';
 import { Stoat } from './Stoat';
-import { PAGE_SIZE, SESSION } from './document';
+import { encodeSceneDocument } from '@weasel-js/core';
+import { ID, PAGE_SIZE, SESSION, createFirstScene } from './document';
 
 // The browser's own download and file picker can't be driven from a test: Save hands its file here, and Open gets it back.
 const disk = vi.hoisted(() => ({ file: null as Blob | null }));
@@ -391,4 +392,44 @@ it('saves a file that holds nothing of the session or the frame', async () => {
   };
   await expect.poll(unstamped, SOON).toEqual(file.scene);
   for (const word of ['savedAt', 'stoat.session', 'stoat.prefs']) expect(text).not.toContain(word);
+});
+
+type FileNode = { id: string; parent?: string; page?: unknown; pageRun?: unknown; pose: Box };
+
+/** A Stoat file of the first document, as `change` leaves it, for the next Open to read. */
+function fileOf(change: (scene: ReturnType<typeof createFirstScene>) => void = () => {}) {
+  const scene = createFirstScene();
+  change(scene);
+  return encodeSceneDocument(scene) as unknown as { scene: { nodes: FileNode[] } };
+}
+const offer = (file: unknown) => { disk.file = new Blob([JSON.stringify(file)]); };
+
+it('adds a first page of Stoat\'s own size to a file opened with no pages', async () => {
+  const { button, save, status, pageTabs } = await mounted();
+  // The first document without its pages, its page run, or anything on them: a file from before Chapter 23.
+  const file = fileOf();
+  const gone = new Set(file.scene.nodes.filter((node) => node.page || node.pageRun).map((node) => node.id));
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const node of file.scene.nodes) {
+      if (node.parent && gone.has(node.parent) && !gone.has(node.id)) { gone.add(node.id); grew = true; }
+    }
+  }
+  file.scene.nodes = file.scene.nodes.filter((node) => !gone.has(node.id));
+  offer(file);
+  tap('o', 'KeyO', MOD);
+  await expect.poll(status).toMatch(/^Opened stoat\.json/);
+  await expect.poll(pageTabs).toEqual([]);
+  fireEvent.click(button('Add page'));
+  await expect.poll(pageTabs).toEqual(['Page 1']);
+  const pages = (JSON.parse(await save()) as { scene: { nodes: FileNode[] } }).scene.nodes.filter((node) => node.page);
+  expect(pages.map((node) => ({ width: node.pose.width, height: node.pose.height }))).toEqual([PAGE_SIZE]);
+});
+
+it('opens a file whose first page is hidden on the first page it shows', async () => {
+  const { canvas, status } = await mounted();
+  offer(fileOf((scene) => scene.setHidden(ID.page1, true)));
+  tap('o', 'KeyO', MOD);
+  await expect.poll(status).toMatch(/^Opened stoat\.json/);
+  await expect.poll(() => colorAt(canvas, fitted(inside(START_POSE)))).toBe(LATER);
 });

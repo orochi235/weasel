@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { NodeId, Scene } from '@weasel-js/core';
 import { Slider } from '@weasel-js/ui/components/Slider';
 import type { StoatData, StoatLayer } from '../36-large/model';
@@ -32,19 +32,39 @@ export function boxColorOf(
   return scene.isLocked(id) ? { ...shown, held: 'The box is locked' } : shown;
 }
 
+interface BoxColorSliderProps {
+  scene: StoatScene;
+  id: NodeId;
+}
+
 /**
  * A slider stepping a box through `BOX_COLORS`. A drag previews the fill as a data override, leaving the document and
  * its history alone; release records one Color entry, and a cancel drops the preview.
+ *
+ * The slider belongs to one incarnation of the box. A box replaced under the same id, by an Open that loads another
+ * document or by a delete that an undo takes back, remounts it, and the unmount ends the drag it had open, so the old
+ * drag writes nothing to the new box.
  */
-export function BoxColorSlider({ scene, id }: { scene: StoatScene; id: NodeId }) {
+export function BoxColorSlider({ scene, id }: BoxColorSliderProps) {
+  return <ColorSliderOf key={scene.incarnation(id) ?? 'gone'} scene={scene} id={id} />;
+}
+
+function ColorSliderOf({ scene, id }: BoxColorSliderProps) {
   const preview = useMemo(() => scene.overrides.hold(), [scene]);
   useEffect(() => () => preview.drop(), [preview]);
-  // The swatch a drag is previewing, which the slider announces until the drag ends.
+  // The swatch a drag is previewing, which the slider shows and announces until the drag ends.
   const [previewing, setPreviewing] = useState<number | null>(null);
+  // The box the drag began on, so a release that lands before the remount writes to no other.
+  const target = useRef<number | undefined>(undefined);
   const { value, valueText, held } = boxColorOf(scene, id, previewing);
-  // The track's ends come from the stored fill, so they hold still while a drag runs.
+  // The track follows the stored fill, so it does not change under the drag.
   const settled = colorIndexOf(scene, id);
   const colorAt = (at: number) => (at < 0 ? undefined : BOX_COLORS[at]);
+  const end = () => {
+    preview.drop();
+    setPreviewing(null);
+    target.current = undefined;
+  };
   return (
     <Slider
       className="stoat-color"
@@ -53,6 +73,7 @@ export function BoxColorSlider({ scene, id }: { scene: StoatScene; id: NodeId })
       disabled={held !== undefined}
       disabledReason={held}
       onInput={([thumb]) => {
+        target.current ??= scene.incarnation(id);
         setPreviewing(thumb.value);
         const data = boxWithColor(scene, id, colorAt(thumb.value));
         if (data?.role === 'box') {
@@ -62,15 +83,13 @@ export function BoxColorSlider({ scene, id }: { scene: StoatScene; id: NodeId })
         }
       }}
       onChange={([thumb]) => {
-        const data = boxWithColor(scene, id, colorAt(thumb.value));
+        // A key's step has no drag before it, so it writes to the box as it is.
+        const began = target.current ?? scene.incarnation(id);
+        const data = began === scene.incarnation(id) ? boxWithColor(scene, id, colorAt(thumb.value)) : undefined;
         if (data) scene.batch('Color', () => scene.update(id, { data }));
-        preview.drop();
-        setPreviewing(null);
+        end();
       }}
-      onCancel={() => {
-        preview.drop();
-        setPreviewing(null);
-      }}
+      onCancel={end}
     />
   );
 }

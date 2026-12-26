@@ -1,5 +1,5 @@
 import type { NodeId, Paint, Scene, SelectionApi } from '@weasel-js/core';
-import { deepEqual } from '@weasel-js/registry';
+import { paintsEqual } from '@weasel-js/paint';
 import { useActionEdit } from '@weasel-js/ui/components/ActionEdit';
 import { Field } from '@weasel-js/ui/components/Field';
 import { PaintField } from '@weasel-js/ui/components/PaintField';
@@ -20,7 +20,8 @@ interface PaintRowProps {
  *  `useActionEdit` runs them as one run of the action: a preview on the canvas, then one undo entry. */
 function PaintRow({ label, action, ids, paints }: PaintRowProps) {
   // Boxes that disagree have no paint to show: the field says "Mixed", and an edit gives every box the same paint.
-  const mixed = paints.some((paint) => !deepEqual(paint, paints[0]));
+  // Paints that draw the same agree, though one leaves out its kind or opacity and the other writes them.
+  const mixed = paints.some((paint) => !paintsEqual(paint, paints[0]));
   const edit = useActionEdit(
     action,
     (paint: Paint | null | undefined) => ({ paint: paint ?? null, ids }),
@@ -45,12 +46,19 @@ export function StylePanel({ scene, selection }: { scene: Scene<StoatData, Stoat
     return data?.role === 'box' ? [{ id, data }] : [];
   });
   const ids = boxes.map((box) => box.id);
+  // A row lives as long as its targets: a new set, or a box replaced under the same id, remounts it, which ends an
+  // unfinished edit unkept and forgets the kinds the field remembered for the old boxes.
+  const targets = ids.map((id) => `${id}@${scene.incarnation(id) ?? ''}`).join(' ');
   return (
     <div className="stoat-style" role="group" aria-label="Style">
       {boxes.length === 0 ? <p className="stoat-empty">No box selected</p> : (
         <>
-          <PaintRow label="Fill" action="setFill" ids={ids} paints={boxes.map((box) => box.data.fill.paint ?? null)} />
-          <PaintRow label="Stroke" action="setStroke" ids={ids} paints={boxes.map((box) => box.data.stroke.paint ?? null)} />
+          <PaintRow
+            key={`fill ${targets}`} label="Fill" action="setFill"
+            ids={ids} paints={boxes.map((box) => box.data.fill.paint ?? null)} />
+          <PaintRow
+            key={`stroke ${targets}`} label="Stroke" action="setStroke"
+            ids={ids} paints={boxes.map((box) => box.data.stroke.paint ?? null)} />
         </>
       )}
     </div>

@@ -44,6 +44,24 @@ export function holdViewToAxis(target: View, from: View, axis: ZoomAxis): View {
   return target;
 }
 
+/** `clamp` widened, per axis and by magnitude, to take in the scale `from` already has: a view a fit left past a
+ *  limit stays where it is under a zoom toward that limit, rises from there without a jump under a zoom away from
+ *  it, and keeps its scale under a factor of 1. A zoom gesture passes this to {@link zoomAt}, measured from the view
+ *  it starts from, so it never moves against its direction; `zoomAt` itself brings a view back into the clamp it is
+ *  given. A scale that is no magnitude, 0 or not finite, widens nothing. */
+export function widenZoomClamp(clamp: ZoomClampOptions | undefined, from: View): { min: { x: number; y: number }; max: { x: number; y: number } } {
+  const bound = (b: ZoomBound | undefined, axis: 'x' | 'y', fallback: number) => (typeof b === 'number' ? b : b?.[axis] ?? fallback);
+  const widen = (axis: 'x' | 'y') => {
+    const min = bound(clamp?.min, axis, DEFAULT_MIN_ZOOM);
+    const max = bound(clamp?.max, axis, DEFAULT_MAX_ZOOM);
+    const scale = Math.abs(from.scale[axis]);
+    return scale > 0 && Number.isFinite(scale) ? { min: Math.min(min, scale), max: Math.max(max, scale) } : { min, max };
+  };
+  const x = widen('x');
+  const y = widen('y');
+  return { min: { x: x.min, y: y.min }, max: { x: x.max, y: y.max } };
+}
+
 /**
  * Pure zoom primitive. Returns a new `View` whose `scale` is multiplied
  * by `factor` (per-axis, clamped) and whose translation is adjusted so

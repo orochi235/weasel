@@ -3,7 +3,7 @@ import {
   ANY_MODS, ActionDisabledReason, SNAP_ROLES, defineAction, followerHome, gesturing, not, snapMods, worldPoseOf,
   type DepName, type FeaturePreset, type InvocationCtx, type NodeId, type RectPose, type Scene, type SurfaceContribution,
 } from '@weasel-js/core';
-import { BOX_CENTERS } from '../19-snapping/centers';
+import { boxCenters } from '../21-surfaces/centers';
 import { LINK_CURSOR } from '../31-themes/cursors';
 import type { StoatData } from '../27-clipboard/model';
 import { CONNECT_CURSOR, CONNECT_HANDLE, createConnectLayer, type ConnectScratch } from '../32-editor/handle';
@@ -74,25 +74,31 @@ export const connectAction = defineAction({
       const scene = ctx.deps.scene as LinkedScene | undefined;
       const nodeAtPoint = ctx.deps.nodeAtPoint;
       const from = (ctx.drag?.affordance?.payload as ConnectScratch | undefined)?.from;
-      const start = scene && from ? centerOf(scene, from) : null;
-      if (!scene || !nodeAtPoint || !from || !start) return {};
-      // The topmost box under a point, the source left out: a pick, so it lands on what is drawn there. It passes
-      // through anything else, so a link or a picture over a box does not hide it from the drop.
+      const pressed = scene && from ? scene.incarnation(from) : undefined;
+      const origin = scene && from ? centerOf(scene, from) : null;
+      if (!scene || !nodeAtPoint || !from || pressed === undefined || !origin) return {};
+      // The source's center as it is now, or `null` once an undo, a delete, or an opened file has taken the box
+      // pressed: `incarnation` tells it from another box that has its id.
+      const sourceCenter = () => (scene.incarnation(from) === pressed ? centerOf(scene, from) : null);
+      // The box a release at a point links, or `null`: the topmost box there, the source left out, while the source
+      // is the box pressed and the link would have a line to draw. A pick, so it lands on what is drawn there. It
+      // passes through anything else, so a link or a picture over a box does not hide it from the drop.
       const boxAt = (at: At): NodeId | null => {
+        if (scene.incarnation(from) !== pressed) return null;
         const passed = [from];
         let id = nodeAtPoint(at, passed);
         while (id && scene.get(id)?.data?.role !== 'box') {
           passed.push(id);
           id = nodeAtPoint(at, passed);
         }
-        return id;
+        return id && canLink(scene, from, id) ? id : null;
       };
       // A point gesture drawn from the source box's center, which offers no target. It asks the canvas's sources
-      // and, while the preferences snap to other boxes, the box centers, but not the grid.
+      // and, while the preferences snap to other boxes, the centers of the boxes a release would link, but not the grid.
       const toBoxes = ctx.deps['stoat.snapToBoxes'] !== false;
       const snap = ctx.deps.snap?.begin({
-        gesture: 'point', press: ctx.drag?.start ?? ctx.world, origin: start, exclude: [from],
-        sources: toBoxes ? [BOX_CENTERS] : [], omit: ['grid'],
+        gesture: 'point', press: ctx.drag?.start ?? ctx.world, origin, exclude: [from],
+        sources: toBoxes ? [boxCenters(boxAt)] : [], omit: ['grid'],
       }) ?? null;
       let at = ctx.world;
       // Where the line's end lands for the pointer now, with the snap modifiers held now.
@@ -103,15 +109,18 @@ export const connectAction = defineAction({
       return {
         kind: 'connect',
         onMove: follow,
-        overlay: () => ({ kind: 'polyline', points: [start, at], role: 'connector' }),
+        overlay() {
+          const start = sourceCenter();
+          return start && { kind: 'polyline', points: [start, at], role: 'connector' };
+        },
         onEnd(end, reason) {
           try {
-            if (reason === 'cancel') return;
+            if (reason === 'cancel' || !sourceCenter()) return;
             // A release the page never saw has no point of its own: `end` is where the pointer came back with the
             // button up. The line ends where its last move left it, as the kit's drags land.
             if (end.unseenRelease !== true) follow(end);
             const to = boxAt(at);
-            if (to && canLink(scene, from, to)) addLink(scene, from, to);
+            if (to) addLink(scene, from, to);
           } finally {
             // Ending the session clears its marks from the readout.
             snap?.end();

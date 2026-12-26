@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import {
-  BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, WeaselProvider, adjacentPage, createPagesLayer, createToolOptionValues,
+  BETWEEN_GESTURES, SceneCanvas, WeaselProvider, createPagesLayer, createToolOptionValues,
   defaultCommitAdapter, defineAction, isPageStructure, key, pagesBounds, useAction, useDepSource,
   useYoke, usePlacedPages, useScene,
   type RectPose, type SceneCanvasApi, type SceneCanvasSelectTool,
@@ -33,7 +33,7 @@ import { HistoryPanel } from '../07-history/HistoryPanel';
 import { icon } from '../../icons.gen';
 import { MENU_BAR } from '../23-containers/menus';
 import { PageCaption } from '../23-containers/PageCaption';
-import { viewForPage } from './pages';
+import { useOpeningFit } from './pages';
 import { paintAction } from './paint';
 import { useShownPages } from '../23-containers/paper';
 import { useStoatPrefs, useSideWidth } from '../22-editing/prefs';
@@ -45,8 +45,8 @@ import { StartColor } from './StartColor';
 import { StylePanel } from './StylePanel';
 import { STOAT_TOOLS } from '../21-surfaces/tools';
 import { TreePanel } from '../23-containers/TreePanel';
-import { CANVAS } from '../03-view/page';
-import { useOverviewFit } from '../23-containers/overview';
+import { useSideFit } from '../21-surfaces/sideFit';
+import { useOverviewFit } from '../23-containers/overviewFit';
 import './Stoat.css';
 
 /** The overview's size in CSS pixels: a second canvas on the same scene, showing every page. */
@@ -117,21 +117,21 @@ function StoatEditor() {
   const panLimit = useMemo(() => ({
     x: run.x - PAN_MARGIN, y: run.y - PAN_MARGIN, width: run.width + 2 * PAN_MARGIN, height: run.height + 2 * PAN_MARGIN,
   }), [run]);
+  const { rulers, preset: rulersPreset, guides, clearGuides } = useRulers();
   // What each canvas does beyond drawing: every kit behavior, Stoat's own, the spacing hints, snapping to the other
   // boxes where the preferences ask for it, and the grid, drawn across the pages and snapped to, a darker line every
-  // `accentEvery`. The main canvas adds its rulers while the preferences show them.
+  // `accentEvery`. Both take the document's guides, drawn and snapped to. The main canvas adds its rulers while the
+  // preferences show them.
   const features = useMemo(
     () => [
       presets.draw, stoatPreset, snap.toBoxes ? ALIGNMENT : MEASURE_ONLY,
-      createGridPreset({ spacing, accentEvery, bounds: () => run }),
+      createGridPreset({ spacing, accentEvery, bounds: () => run }), guides,
     ],
-    [spacing, accentEvery, snap.toBoxes, run],
+    [spacing, accentEvery, snap.toBoxes, run, guides],
   );
-  const { rulers, preset: rulersPreset, guides, clearGuides } = useRulers();
-  // The guides stay, drawn and snapped to, while the rulers are hidden.
   const mainFeatures = useMemo(
-    () => [...features, guides, ...(showRulers ? [rulersPreset] : [])],
-    [features, guides, rulersPreset, showRulers],
+    () => [...features, ...(showRulers ? [rulersPreset] : [])],
+    [features, rulersPreset, showRulers],
   );
   // Where the tools' options are kept: one store both canvases tune their actions from and the options bar writes.
   const [toolOptions] = useState(createToolOptionValues);
@@ -156,16 +156,18 @@ function StoatEditor() {
   const [canvas, setCanvas] = useState<SceneCanvasApi | null>(null);
   // Both canvases join one yoke, so they have one active tool between them.
   const yoke = useYoke();
-  // The view the canvas opens in: the first page, whole.
-  const [opening] = useState(() => viewForPage(adjacentPage(pages, null, 1), CANVAS, HOME_VIEW));
   // The rest of Stoat's commands: saving and opening, zooming, fitting and turning pages, adding one, recoloring,
   // and moving the group, each an action. Open reports what it did to the status line.
   useCommands({ scene, canvas, pages: shownPages, group: ID.group, report: setFileStatus, didLoad: clearGuides });
-  // The overview shows every page, and fits them again when the pages change, as far out as that takes.
+  // The overview shows every page, and fits them again when the pages change, however far out that takes it.
   const [overview, setOverview] = useState<SceneCanvasApi | null>(null);
   const overviewViewport = useOverviewFit(overview, run, OVERVIEW);
-  // The sidebar's width, which the seam beside it sets: a preference, so a reload keeps it.
+  // The sidebar's width, which the seam beside it sets: a preference, so a reload keeps it. The frame may leave it
+  // less, which only what is shown follows: the preference is never rewritten, so a wider frame gives it back.
   const side = useSideWidth(prefs);
+  const fit = useSideFit(side.value, OVERVIEW.width);
+  // The canvas fills its stage, so it opens on the first page, whole, once the panels beside it have settled.
+  useOpeningFit(canvas, pages, fit.settled);
   return (
     <div className="stoat">
       {/* The preferences dialog, opened by a command that the File menu and the toolbar name. */}
@@ -216,7 +218,7 @@ function StoatEditor() {
           <output aria-label="File status">{fileStatus}</output>
         </Bar.Readout>
       </Bar>
-      <div className="stoat-body">
+      <div className="stoat-body" ref={fit.body} data-stacked={fit.stacked || undefined}>
         <div className="stoat-main">
           {/* The kit's palette: a button for each tool in the set, from the tools the canvases in scope mount. */}
           <ToolPalette include={STOAT_TOOLS} orientation="horizontal" />
@@ -225,14 +227,11 @@ function StoatEditor() {
             <SceneCanvas
               ref={setCanvas}
               className="stoat-workspace"
-              width={CANVAS.width}
-              height={CANVAS.height}
               scene={scene}
               selection={selection}
               features={mainFeatures}
               snap={snap.on ? SNAP_ON : SNAP_OFF}
               selectTool={DRAG_OPTIONS}
-              defaultView={opening}
               viewBounds={panLimit}
               viewport={VIEWPORT}
               layers={{ page: { layer: paper, before: 'grid' } }}
@@ -241,9 +240,10 @@ function StoatEditor() {
               yoke={yoke}
               toolOptionValues={toolOptions}
             >
-              {/* Along the canvas's bottom edge, side by side where there is room and stacked where there is not: the kit's
-                  list of the open keymap's keys, and the last command run with params, which a change here reruns in place. */}
-              <div className="stoat-canvas-foot">
+              {/* The open keymap's keys and the last command run with params, which a change in the panel
+                  reruns in place, share one dock along the canvas's bottom edge, so neither covers the other.
+                  Inside the canvas, the keys belong to its input scope. */}
+              <div className="stoat-stage-dock">
                 <KeymapHint className="stoat-keymap" />
                 <LastOperationPanel className="stoat-last-operation" />
               </div>
@@ -258,9 +258,15 @@ function StoatEditor() {
           <ActiveToolOptionsBar values={toolOptions} />
           <DispatchLog />
         </div>
-        {/* The seam between the canvas and the panels: a drag or the arrow keys set the sidebar's width. */}
-        <ResizeHandle invert {...side} aria-label="Resize panels" />
-        <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${side.value}px` } as CSSProperties}>
+        {/* The seam between the canvas and the panels: a drag or the arrow keys set the sidebar's width.
+            Stacked, there is no seam, and unmounting it cancels a drag in progress, so the forced width is never
+            stored. */}
+        {!fit.stacked && (
+          <ResizeHandle
+            className="stoat-seam" invert {...side} value={fit.width} min={fit.min} max={fit.max} aria-label="Resize panels"
+          />
+        )}
+        <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${fit.outer}px` } as CSSProperties}>
           <SidebarPanel title="Overview">
             {/* A second canvas: an input scope of its own, with the scene, selection, history, and active tool shared. */}
             <div aria-label="Overview" role="group">

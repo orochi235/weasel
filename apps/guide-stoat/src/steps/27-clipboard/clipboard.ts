@@ -23,6 +23,22 @@ export function omissionNote(omitted: readonly PasteOmission[]): string {
   return `Paste left out ${omitted.length}: ${why.join(', ')}`;
 }
 
+/**
+ * The pair of paste callbacks the kit takes, as one report per paste. The kit tells `onOmitted` of any paste that
+ * left something out, one that made nothing among them, and `onPaste` of every paste that made something, with what
+ * it left out; so a paste that made some and left some out reaches both. Here it is reported by `onOmitted` alone,
+ * and `onPaste` reports only a paste that left nothing out, with an empty list.
+ */
+export function reportEachPaste(report: (omitted: PasteOmission[]) => void): {
+  onPaste: (ids: readonly unknown[], omitted: PasteOmission[]) => void;
+  onOmitted: (omitted: PasteOmission[]) => void;
+} {
+  return {
+    onPaste: (_ids, omitted) => { if (omitted.length === 0) report([]); },
+    onOmitted: (omitted) => report(omitted),
+  };
+}
+
 // --8<-- [start:use-stoat-clipboard]
 /** Publishes Stoat's clipboard as the `clipboard` dep, which the kit's Cut, Copy, and Paste actions read and nothing
  *  in the kit provides. Called above both canvases, so they share the one copy.
@@ -37,12 +53,13 @@ export function useStoatClipboard(
   const pasteInto = useCallback(() => deps.get('insertInto')?.get() ?? null, [deps]);
   // The scene as the kit's edits reach it. A copy is the adapter's `snapshotSelection`, and a paste its `commitPaste`.
   const adapter = useSceneAdapter(scene, { pasteInto });
+  // One report per paste, whether it made something, left something out, or both.
+  const reports = reportEachPaste(onPasted);
   // The copy held in memory, written to the system clipboard too, and pasted as one undo entry.
   const clipboard = useClipboardOps(adapter, {
     getSelection: () => [...scene.getSelection()],
-    onPaste: (_ids, omitted) => onPasted(omitted),
-    // A paste that made nothing reports only here.
-    onPasteOmitted: onPasted,
+    onPaste: reports.onPaste,
+    onPasteOmitted: reports.onOmitted,
   });
   // Only the setter is read: a copy renders Stoat again, so the Paste button asks `enabled` again.
   const [, setCopies] = useState(0);

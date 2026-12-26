@@ -59,12 +59,12 @@ it('holds the width it shows to the frame, and leaves the preference as it was',
   const record = JSON.stringify({ $at: 0, value: 480 });
   localStorage.setItem(WIDTH_RECORD, record);
   const { view, panels } = await inFrame(600);
-  await expect.poll(() => panels.getBoundingClientRect().width).toBeLessThan(480);
+  await expect.poll(() => panels.clientWidth).toBeLessThan(480);
   expect(localStorage.getItem(WIDTH_RECORD)).toBe(record);
 
   await page.viewport(1280, 800);
   view.container.querySelector<HTMLElement>('div')!.style.width = '1280px';
-  await expect.poll(() => panels.getBoundingClientRect().width).toBe(480);
+  await expect.poll(() => panels.clientWidth).toBe(480);
 });
 
 it.each([700, 420])('keeps the dispatch log and the panels in reach in a short frame %ipx wide', async (width) => {

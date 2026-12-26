@@ -47,6 +47,7 @@ import { StencilPalette } from './StencilPalette';
 import { stoatTheme } from './theme';
 import { EditBar, FileBar, HistoryBar, ViewBar, toolbar } from './toolbars';
 import { STOAT_TOOLS } from './tools';
+import { reportEachPaste } from '../27-clipboard/clipboard';
 import './Stoat.css';
 
 /** How far past the pages the view may pan, in world units. */
@@ -164,7 +165,7 @@ function StoatEditor() {
   useStoatClipboard(scene, reportPaste);
   // Each canvas's share of what arrives. A paste from the system clipboard reports what it left out here.
   const ingestion = useMemo<SceneCanvasIngestion>(() => ({
-    clipboard: { onPaste: (_ids, omitted) => reportPaste(omitted), onOmitted: reportPaste },
+    clipboard: reportEachPaste(reportPaste),
   }), [reportPaste]);
   // The scene's own selection, which undo restores. A range walks the list's rows.
   const selection = useSelection({ scene, mode: 'multiple', order: () => listedOf(scene).map((n) => n.id) });
@@ -192,7 +193,7 @@ function StoatEditor() {
   useOpeningFit(canvas, pages, settled);
   // The rest of Stoat's commands: saving and opening, zooming, fitting and turning pages, adding one, recoloring,
   // and moving the group, each an action. Open reports what it did to the status line.
-  useCommands({ scene, canvas, pages: shownPages, group: ID.group, report: setFileStatus, didLoad: clearGuides });
+  useCommands({ scene, canvas, pages: shownPages, group: ID.group, report: setFileStatus, clearGuides });
   // The overview shows every page, and fits them again when the pages change.
   const [overview, setOverview] = useState<SceneCanvasApi | null>(null);
   const overviewViewport = useOverviewFit(overview, run);
@@ -249,9 +250,10 @@ function StoatEditor() {
                 yoke={yoke}
                 toolOptionValues={toolOptions}
               >
-                {/* Along the canvas's bottom edge, side by side where there is room and stacked where there is not: the kit's
-                    list of the open keymap's keys, and the last command run with params, which a change here reruns in place. */}
-                <div className="stoat-canvas-foot">
+                {/* The open keymap's keys and the last command run with params, which a change in the panel
+                    reruns in place, share one dock along the canvas's bottom edge, so neither covers the other.
+                    Inside the canvas, the keys belong to its input scope. */}
+                <div className="stoat-stage-dock">
                   <KeymapHint className="stoat-keymap" />
                   <LastOperationPanel className="stoat-last-operation" />
                 </div>

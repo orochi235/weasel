@@ -57,8 +57,9 @@ its boxes when they are. Cut is a copy and then Chapter 22's delete, as one "Cut
 **What a paste leaves out.** A link copied without both its boxes has no copies to follow, and one that still
 named the originals would follow them instead. The kit leaves such a node out, with the reason
 `'dependency-not-copied'`, as Chapter 25's table said, and reports each `PasteOmission` to `onPasteOmitted`, and to
-`onPaste` when the paste made something, with an empty list when it left out nothing. Stoat writes how many were left
-out to its status line, with each reason once, and a paste that left out nothing clears the line. The other reasons are a derive function this scene has not registered, and a
+`onPaste` when the paste made something, with an empty list when it left out nothing. A paste that made some and
+left some out reaches both, so Stoat's `reportEachPaste` reports it once, from `onPasteOmitted`, and takes from
+`onPaste` only a paste that left nothing out. Stoat writes how many were left out to its status line, with each reason once, and a paste that left out nothing clears the line. The other reasons are a derive function this scene has not registered, and a
 container that was itself left out.
 
 **A copy goes to memory and to the system clipboard.** The hook keeps the copy, and that is what `clipboard.paste`
@@ -149,7 +150,8 @@ out. An image keeps its own size unless that is over 90% of the view, and is nev
 
 The `insert` dep then picks a parent with Chapter 23's `insertSite`. The kit's dep, which makes a picture, asks
 for the group the canvas has entered, else the page under the rectangle's top-left corner, else the top of the
-tree. Stoat's dep, which makes a stencil's box, asks only for the page under the box's middle.
+tree. Stoat's dep, which makes a stencil's box, asks for the group the canvas has entered, if that takes one, else
+the page under the box's middle, else the top of the tree on the boxes layer.
 
 Copied nodes are placed by the paste, not by `arrivalBounds`. A drop of copied nodes puts the copy's top-left
 corner at the drop. A paste event has no point, so it lands by the offset and steps on with each Cmd+V.
@@ -159,8 +161,9 @@ then goes into the entered group, or with none entered onto the page under its m
 ([Pages](reference/03-the-scene/10-pages.md#followers-and-the-pasteboard)).
 
 **The lane.** A stencil let go over the lane lands on the page, on top of the lane, as a box drawn there has since
-Chapter 23, and a drag from there drops it into a slot. `insertSite` takes a container to insert `into`, and Stoat
-passes none: the lane's `canDropInto` counts the nodes being dragged, so it would not refuse an insert when full.
+Chapter 23, and a drag from there drops it into a slot. Stoat passes `insertSite` the container the canvas has
+entered as `into`, with the `canDropInto` dep to ask, and the point only picks a page, never a container on it. A
+lane that has not been entered is not asked, so a stencil let go over it lands on the page under its middle.
 
 ## Carry
 
@@ -173,11 +176,12 @@ from its own `pointerdown`:
 --8<-- "stoat/src/steps/27-clipboard/StencilPalette.tsx:press"
 ```
 
-`startCarry(origin, down, payload, callbacks, options)` captures the press to `origin`, so nothing the pointer
-crosses sees a press of its own. The payload is a `type`, which a `CarrySpec`'s `types` filter, and a `value`,
+`startCarry(origin, down, payload, callbacks, options)` captures the press to `origin` once it is a drag, so
+nothing the pointer crosses sees a press of its own. The payload is a `type`, which a `CarrySpec`'s `types` filter, and a `value`,
 here the stencil's id. Each canvas's dispatcher is a **carry surface**, and the innermost one under the pointer
 that nothing covers hears the carry come over, move, drop, or leave. `slop` is how far the pointer travels before
-any surface hears of it: a release short of that is a click. Exactly one of `onEnd` and `onCancel` fires.
+any surface hears of it: a release short of that is a click, and the capture waits as long, so a release short of
+it outside the button clicks nothing, as a plain button's would. Exactly one of `onEnd` and `onCancel` fires.
 
 **The ghost is the source's.** A carry draws nothing. `onMove` reports every move, and the palette renders the
 kit's `DragGhost` (`@weasel-js/ui/components/DragGhost`) at the pointer: a portal that positions itself from the

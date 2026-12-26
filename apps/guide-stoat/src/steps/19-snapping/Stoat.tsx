@@ -142,18 +142,21 @@ function StoatEditor() {
     scene.setHistoryAdapter(() => adapter);
     return () => scene.setHistoryAdapter(null);
   }, [scene]);
+  // The rulers for the main canvas, and the document's guides, which every canvas showing it draws and snaps to.
+  const { rulers, preset: rulersPreset, guides, clearGuides } = useRulers();
   // --8<-- [start:canvas-features]
   // The grid reads its spacing from the document: a line every `spacing` world units, a darker one every fifth.
   const spacing = scene.doc.get<number>(GRID_KEY) ?? FIRST_GRID;
-  // What each canvas does beyond drawing: every kit behavior, Stoat's own, alignment, and the grid, drawn and snapped
-  // to. The main canvas adds its rulers.
+  // What each canvas does beyond drawing: every kit behavior, Stoat's own, alignment, the grid, drawn and snapped to,
+  // and the guides. The main canvas adds its rulers.
   const features = useMemo(
-    () => [presets.draw, stoatPreset, ALIGNMENT, createGridPreset({ spacing, accentEvery: 5, bounds: () => PAGE })],
-    [spacing],
+    () => [
+      presets.draw, stoatPreset, ALIGNMENT, createGridPreset({ spacing, accentEvery: 5, bounds: () => PAGE }), guides,
+    ],
+    [spacing, guides],
   );
   // --8<-- [end:canvas-features]
   // --8<-- [start:main-features]
-  const { rulers, preset: rulersPreset, clearGuides } = useRulers();
   const mainFeatures = useMemo(() => [...features, rulersPreset], [features, rulersPreset]);
   // --8<-- [end:main-features]
   const [snapping, setSnapping] = useState(true);

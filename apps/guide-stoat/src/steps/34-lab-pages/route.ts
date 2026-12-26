@@ -14,7 +14,8 @@ export interface RouteSettings {
   /** The line's shape: straight from side to side, an elbow of level and upright legs, or a curve. */
   style: RouteStyle;
   /** The side of the first box the route leaves by. Left out, the side facing the second box. The route arrives
-   *  at the second box along the same axis, on the side that faces the first. */
+   *  at the second box along the same axis, on the side that faces the first. An elbow keeps a pinned side, since it
+   *  can go around; a straight line keeps it only where its line from that side stays out of both boxes. */
   side?: Side;
   /** How far an elbow runs out of the first box before it turns. Left out, half the gap between the two sides, or
    *  `STAND_OFF` where there is no gap, rounded down; but where a stub that long would run into the second box from
@@ -48,6 +49,7 @@ const STAND_OFF = 24;
 const NORMAL: Record<Side, Point> = {
   left: { x: -1, y: 0 }, right: { x: 1, y: 0 }, top: { x: 0, y: -1 }, bottom: { x: 0, y: 1 },
 };
+const SIDES: readonly Side[] = ['left', 'right', 'top', 'bottom'];
 const level = (side: Side) => side === 'left' || side === 'right';
 const along = (p: Point, n: Point, d: number): Point => ({ x: p.x + n.x * d, y: p.y + n.y * d });
 
@@ -257,12 +259,27 @@ function autoStub(start: Point, end: Point, out: Point, to: Drawn): number {
   return meets === undefined ? stub : Math.floor((meets * stub) / 2);
 }
 
+/** The side a route leaves by: the pinned one, or the side facing the second box. An elbow keeps it, since it can go
+ *  around. One segment cannot, so it keeps the side only while its line from there stays out of both boxes as drawn,
+ *  and otherwise takes the first side whose line does, the facing side first; where none does, it keeps the side. */
+function sideFor(from: Rect, to: Rect, first: Drawn, second: Drawn, settings: RouteSettings): Side {
+  const chosen = settings.side ?? facing(from, to);
+  const segment = settings.style === 'straight' || (settings.style === 'curved' && settings.tension === 0);
+  if (!segment) return chosen;
+  const clear = (side: Side) => {
+    const a = anchorOf(first, side);
+    const b = anchorOf(second, facingOn(to, from, level(side)));
+    return !cuts(first, a, b) && !cuts(second, a, b);
+  };
+  return [chosen, facing(from, to), ...SIDES].find(clear) ?? chosen;
+}
+
 /** The route of a link from one box to another. A pure function of its arguments: the lab tunes it, and the same
  *  function can route a link in any app. */
 export function route(from: Rect, to: Rect, settings: RouteSettings): Route {
-  const side = settings.side ?? facing(from, to);
-  const arrive = facingOn(to, from, level(side));
   const [first, second] = [drawn(from), drawn(to)];
+  const side = sideFor(from, to, first, second, settings);
+  const arrive = facingOn(to, from, level(side));
   const start = anchorOf(first, side);
   const end = anchorOf(second, arrive);
   const out = NORMAL[side];

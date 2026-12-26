@@ -201,8 +201,11 @@ main canvas's view as state and passes it to the canvas as `view` and `onViewCha
 
 The hook answers a `DocPages`: the pages as `placed`; the page the view shows most of as `current`; `goTo(id)`
 and `step(by)`, which fit the view to a page; and the page edits `add`, `remove`, `move`, `rename`, and `resize`,
-each one undo entry. `usePageFit` fits a page on mount and again whenever its key changes, and Stoat changes the
-key when New or Open hands the scene another document. `usePaperLayer(pages, color)` is the white paper under
+each one undo entry. The canvas's `viewBounds` follows the content: `{ content: { margin, include } }` lets the
+view go a margin of screen pixels past what the scene draws and the pages, and never moves a view that already
+shows more, so a box moved off every page can still be reached and a zoom a toolbar wrote stays put. `usePageFit`
+fits a page on mount and again whenever its key changes, and Stoat changes the key when New or Open hands the scene
+another document. `usePaperLayer(pages, color)` is the white paper under
 the pages, which both canvases still place before the grid. A page node draws nothing, so Stoat hands it only the
 pages whose node is shown. With the view held as state, Stoat's View commands
 write that state instead of calling the canvas: `zoomAt` for the zooms, `HOME_VIEW` for 100%, and `pages.goTo`

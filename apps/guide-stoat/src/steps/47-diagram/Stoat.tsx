@@ -52,6 +52,7 @@ import { StencilPalette } from '../36-large/StencilPalette';
 import { stoatTheme } from './theme';
 import { EditBar, FileBar, HistoryBar, ViewBar, toolbar } from './toolbars';
 import { STOAT_TOOLS } from '../32-editor/tools';
+import { reportEachPaste } from '../27-clipboard/clipboard';
 import './Stoat.css';
 
 /** How far the main canvas's wheel, keys, and pinch zoom: the range the zoom commands keep to. */
@@ -167,13 +168,15 @@ function StoatEditor() {
   // less, which only what is shown follows. The canvas takes the rest.
   const { body, stage, canvasSize, measureCanvas, stacked, seam } = useSideFit(prefs);
   // The pages where the page run's layout put them, which one the view is on, and the edits a page takes.
-  const pages = usePages(scene, view, canvasSize, setView, FIT);
+  // A document with no pages gets one of Stoat's own size from 'Add page', not the kit's Letter.
+  const pages = usePages(scene, view, canvasSize, setView, { ...FIT, firstPage: PAGE_SIZE });
   // The view fits the first page once the canvas is measured, and again each time the scene is handed another
   // document.
   const [documents, setDocuments] = useState(0);
-  usePageFit(canvasSize, documents, pages.placed[0] ?? null, setView, FIT);
-  // The paper drawn under the pages that are shown, and the box around them all.
   const shownPages = useShownPages(scene, pages.placed);
+  // The first page shown, so a document whose first page is hidden opens on one that is not.
+  usePageFit(canvasSize, documents, shownPages[0] ?? pages.placed[0] ?? null, setView, FIT);
+  // The paper drawn under the pages that are shown, and the box around them all.
   const paper = usePaperLayer(shownPages, PAPER);
   // Both canvases' layers: the paper, and the scene's own slot, which culls through the visibility index and collapses
   // small groups as the preferences say. The slot's other settings keep their defaults.
@@ -227,7 +230,7 @@ function StoatEditor() {
   useStoatClipboard(scene, reportPaste);
   // Each canvas's share of what arrives. A paste from the system clipboard reports what it left out here.
   const ingestion = useMemo<SceneCanvasIngestion>(() => ({
-    clipboard: { onPaste: (_ids, omitted) => reportPaste(omitted), onOmitted: reportPaste },
+    clipboard: reportEachPaste(reportPaste),
   }), [reportPaste]);
   // The scene's own selection, which undo restores. A range walks the list's rows a click on one would select, so
   // none outside the entered group.
@@ -312,9 +315,10 @@ function StoatEditor() {
                 yoke={yoke}
                 toolOptionValues={toolOptions}
               >
-                {/* Along the canvas's bottom edge, side by side where there is room and stacked where there is not: the kit's
-                    list of the open keymap's keys, and the last command run with params, which a change here reruns in place. */}
-                <div className="stoat-canvas-foot">
+                {/* The open keymap's keys and the last command run with params, which a change in the panel
+                    reruns in place, share one dock along the canvas's bottom edge, so neither covers the other.
+                    Inside the canvas, the keys belong to its input scope. */}
+                <div className="stoat-stage-dock">
                   <KeymapHint className="stoat-keymap" />
                   <LastOperationPanel className="stoat-last-operation" />
                 </div>

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import {
-  asNodeId, createBareSnapSession, createScene, type InvocationCtx, type NodeId, type RectPose, type SnapBegin, type SnapSession,
+  SNAP_ANGLE_STEP, asNodeId, createBareSnapSession, createScene, type InvocationCtx, type NodeId, type RectPose, type SnapBegin, type SnapSession,
 } from '@weasel-js/core';
 import { connectAction } from './connect';
 import type { StoatData, StoatLayer } from '../18-picking/model';
@@ -19,12 +19,17 @@ interface Drag {
   begin?: (req: SnapBegin) => SnapSession;
 }
 
-/** Two boxes 100 across, and a connect drag from the first, already begun. */
-function dragging({ under, begin }: Drag = {}) {
+/** Boxes 100 across, the source at the origin and the target 300 to its right, each where `ids` names one. */
+function boxes(ids: readonly NodeId[] = [FROM, TO]) {
   const scene = createScene<StoatData, StoatLayer, RectPose>({ systemLayers: [{ id: 'backdrop' }, { id: 'boxes' }] });
   const box = { role: 'box', fill: { paint: { color: '#000' } }, stroke: { paint: { color: '#000' }, width: 1 } } as const;
-  scene.add({ id: FROM, kind: 'mark', layer: 'boxes', pose: { x: 0, y: 0, width: 100, height: 100 }, data: box });
-  scene.add({ id: TO, kind: 'mark', layer: 'boxes', pose: { x: 300, y: 0, width: 100, height: 100 }, data: box });
+  ids.forEach((id, i) => scene.add({ id, kind: 'mark', layer: 'boxes', pose: { x: i * 300, y: 0, width: 100, height: 100 }, data: box }));
+  return scene;
+}
+
+/** Two boxes 100 across, and a connect drag from the first, already begun. */
+function dragging({ under, begin }: Drag = {}) {
+  const scene = boxes();
   const overTo = (at: At) => (at.x >= 300 && at.x <= 400 && at.y >= 0 && at.y <= 100 ? [TO] : []);
   const deps = {
     scene,
@@ -38,7 +43,7 @@ function dragging({ under, begin }: Drag = {}) {
   if (connectAction.invoker?.timing !== 'ongoing') throw new Error('Expected an ongoing connect');
   const handle = connectAction.invoker.start(ctxAt(START));
   const links = () => scene.renderOrderNodes().flatMap((n) => (n.data.role === 'link' ? [n] : []));
-  return { scene, ctxAt, handle, links };
+  return { scene, ctxAt, handle, links, overlay: () => handle.overlay?.() };
 }
 
 /** A snap session that puts every point at `at`, as a guide or a center would. */
@@ -50,18 +55,6 @@ it.each([INSIDE_EDGE, TARGET])('links to the box under links drawn over it, at $
   scene.add({ id: link, kind: 'mark', layer: 'boxes', pose: { x: 50, y: 50, width: 300, height: 0 }, data: { role: 'link', from: FROM, to: TO, rising: false } });
   handle.onEnd!(ctxAt(at), 'commit');
   expect(links()).toHaveLength(2);
-});
-
-it("holds the line's end to a 15 degree ray from the source's center while Shift is held", () => {
-  const { ctxAt, handle } = dragging();
-  handle.onMove!(ctxAt({ x: 150, y: 140 }, true));
-  const shown = handle.overlay!() as unknown as { points: [At, At] };
-  const [from, to] = shown.points;
-  expect(from).toEqual(START);
-  const steps = Math.atan2(to.y - from.y, to.x - from.x) / (Math.PI / 12);
-  expect(steps).toBeCloseTo(3, 6);
-  handle.onMove!(ctxAt({ x: 150, y: 140 }));
-  expect((handle.overlay!() as unknown as typeof shown).points[1]).toEqual({ x: 150, y: 140 });
 });
 
 it('links to the box under the pointer when a guide pulls the end off it', () => {
@@ -79,91 +72,65 @@ it('links to nothing off every box, or where Shift holds the end off the box und
   expect(held.links()).toEqual([]);
 });
 
-/** What `dragging` puts under a point with both boxes in play, topmost first: `from`, then `to` where it is drawn. */
-const overBoth = (scene: { get: (id: NodeId) => { pose: RectPose } | undefined }) => (at: At) => [FROM, TO].filter((id) => {
-  const pose = scene.get(id)?.pose;
-  return pose && at.x >= pose.x && at.x <= pose.x + pose.width && at.y >= pose.y && at.y <= pose.y + pose.height;
+it.each([
+  ['has no box with the source\'s id', [asNodeId('other'), TO]],
+  ['has another box with the source\'s id', [FROM, TO]],
+])('links nothing, and shows no line, once an opened document %s', (_what, ids) => {
+  const { scene, ctxAt, handle, links, overlay } = dragging();
+  expect(overlay()).toMatchObject({ kind: 'polyline' });
+  scene.loadState(boxes(ids).toJSON());
+  expect(overlay()).toBeNull();
+  handle.onEnd!(ctxAt(TARGET), 'commit');
+  expect(links()).toEqual([]);
 });
 
-/** A connect drag whose pick sees the boxes where they are now. */
-function draggingBoth(begin?: (req: SnapBegin) => SnapSession) {
-  let scene: ReturnType<typeof dragging>['scene'] | undefined;
-  const drag = dragging({ under: (at) => overBoth(scene!)(at), ...(begin ? { begin } : {}) });
-  scene = drag.scene;
-  return drag;
-}
-
-it('draws and links nothing once the source has left the scene, even for a new box with its id', () => {
-  const removed = draggingBoth();
-  removed.scene.remove(FROM);
-  expect(removed.handle.overlay!()).toBeFalsy();
-  removed.handle.onEnd!(removed.ctxAt(TARGET), 'commit');
-  expect(removed.links()).toEqual([]);
-
-  const replaced = draggingBoth();
-  const { kind, layer, pose, data } = replaced.scene.get(FROM)!;
-  replaced.scene.remove(FROM);
-  replaced.scene.add({ id: FROM, kind, layer, pose, data } as never);
-  replaced.handle.onEnd!(replaced.ctxAt(TARGET), 'commit');
-  expect(replaced.links()).toEqual([]);
+it('draws and links from where the source is at the release, after it moved mid-drag', () => {
+  const { scene, ctxAt, handle, links, overlay } = dragging();
+  scene.setPose(FROM, { x: 0, y: 200, width: 100, height: 100 });
+  handle.onMove!(ctxAt(TARGET));
+  expect(overlay()).toMatchObject({ points: [{ x: 50, y: 250 }, TARGET] });
+  handle.onEnd!(ctxAt(TARGET), 'commit');
+  expect(links()).toMatchObject([{ pose: { x: 50, y: 50, width: 300, height: 200 }, data: { from: FROM, to: TO, rising: true } }]);
 });
 
-it.each([false, true])('links a source moved mid-drag from where it is now, Shift %s', (shift) => {
-  const asked: At[] = [];
-  const { scene, ctxAt, handle, links } = draggingBoth((req) => {
-    asked.push(req.origin!);
-    return createBareSnapSession(req);
+it.each([
+  ['hidden', (scene: ReturnType<typeof boxes>) => scene.setHidden(FROM, true)],
+  ['locked', (scene: ReturnType<typeof boxes>) => scene.setLocked(FROM, true)],
+  ['on a layer locked', (scene: ReturnType<typeof boxes>) => scene.setLayerLocked('boxes', true)],
+])('links nothing from a source %s mid-drag', (_what, change) => {
+  const { scene, ctxAt, handle, links } = dragging();
+  change(scene);
+  handle.onEnd!(ctxAt(TARGET), 'commit');
+  expect(links()).toEqual([]);
+});
+
+it('links nothing on a release over the source, even where it covers another box', () => {
+  // The source drawn over the target's center: the pick finds it first.
+  const { ctxAt, handle, links } = dragging({ under: (at) => (at.x >= 300 && at.x <= 400 ? [FROM, TO] : []) });
+  handle.onEnd!(ctxAt(TARGET), 'commit');
+  expect(links()).toEqual([]);
+});
+
+it('offers no center under the source, and holds the line to angle steps under Shift', () => {
+  let asked: SnapBegin | undefined;
+  const { scene } = dragging({
+    under: (at) => (at.x >= 300 && at.x <= 400 ? [FROM, TO] : []),
+    begin: (req) => {
+      asked = req;
+      return createBareSnapSession(req);
+    },
   });
-  // Start moves under Target, so Target's center is straight up from Start's.
-  scene.setPose(FROM, { x: 300, y: 200, width: 100, height: 100 });
-  // A move renews the session, so the rays Shift holds to start at the moved center.
-  handle.onMove!(ctxAt({ x: 355, y: 60 }, shift));
-  expect(asked.at(-1)).toEqual({ x: 350, y: 250 });
-  expect((handle.overlay!() as unknown as { points: [At, At] }).points[0]).toEqual({ x: 350, y: 250 });
-  handle.onEnd!(ctxAt({ x: 355, y: 60 }, shift), 'commit');
-  expect(links()).toMatchObject([{ pose: { x: 350, y: 50, width: 0, height: 200 }, data: { from: FROM, to: TO } }]);
+  expect(asked?.constrain).toEqual({ step: SNAP_ANGLE_STEP });
+  const offered = [...asked!.sources![0]!.collect({
+    scene, drawnBox: (id: NodeId) => scene.get(id)?.pose, exclude: [FROM], probes: [{ id: 'p', at: TARGET }],
+    inReach: () => true,
+  } as never)];
+  expect(offered).toEqual([]);
 });
 
-it('links the box under the pointer when a guide pulls the end into a neighbor', () => {
-  const NEAR = asNodeId('near');
-  const { scene, ctxAt, handle, links } = dragging({
-    under: (at) => (at.x > 420 ? [NEAR] : at.x >= 300 && at.x <= 400 ? [TO] : []),
-    begin: snapsTo({ x: 430, y: 60 }),
-  });
-  scene.add({ id: NEAR, kind: 'mark', layer: 'boxes', pose: { x: 420, y: 0, width: 100, height: 100 }, data: scene.get(TO)!.data });
-  handle.onEnd!(ctxAt({ x: 395, y: 60 }), 'commit');
-  expect(links()).toMatchObject([{ data: { to: TO } }]);
-});
-
-it('links the box whose center the end snapped onto, though the pointer is over another', () => {
-  const NEAR = asNodeId('near');
-  const { scene, ctxAt, handle, links } = dragging({
-    under: (at) => (at.x > 420 ? [NEAR] : at.x >= 300 && at.x <= 400 ? [TO] : []),
-    begin: snapsTo({ x: 470, y: 50 }),
-  });
-  scene.add({ id: NEAR, kind: 'mark', layer: 'boxes', pose: { x: 420, y: 0, width: 100, height: 100 }, data: scene.get(TO)!.data });
-  handle.onEnd!(ctxAt({ x: 395, y: 60 }), 'commit');
-  expect(links()).toMatchObject([{ data: { to: NEAR } }]);
-});
-
-it("links under Shift only a box whose center is on the held ray", () => {
-  // The ray from Start's center through (330, 50) is level, and Target's center is on it.
-  const on = dragging({ begin: snapsTo({ x: 330, y: 50 }) });
-  on.handle.onEnd!(on.ctxAt({ x: 330, y: 90 }, true), 'commit');
-  expect(on.links()).toMatchObject([{ data: { to: TO } }]);
-  // Through (330, 60) it climbs, and Target's center is off it: a link would leave the held angle.
-  const off = dragging({ begin: snapsTo({ x: 330, y: 60 }) });
-  off.handle.onEnd!(off.ctxAt({ x: 330, y: 60 }, true), 'commit');
-  expect(off.links()).toEqual([]);
-});
-
-it('links nothing between two boxes with one center, and nothing on the source', () => {
-  const same = dragging({ under: () => [TO] });
-  same.scene.setPose(TO, { x: 0, y: 0, width: 100, height: 100 });
-  same.handle.onEnd!(same.ctxAt(START), 'commit');
-  expect(same.links()).toEqual([]);
-  // Start drawn over Target: a release on Start links nothing rather than reach the box under it.
-  const covering = dragging({ under: () => [FROM, TO] });
-  covering.handle.onEnd!(covering.ctxAt({ x: 320, y: 20 }), 'commit');
-  expect(covering.links()).toEqual([]);
+it('skips a release the page never saw', () => {
+  const { ctxAt, handle, links } = dragging();
+  handle.onMove!(ctxAt({ x: 200, y: 50 }));
+  handle.onEnd!({ ...ctxAt(TARGET), unseenRelease: true } as InvocationCtx, 'commit');
+  expect(links()).toEqual([]);
 });

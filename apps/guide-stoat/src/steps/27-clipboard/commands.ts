@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import {
-  HOME_VIEW, addPage, adjacentPage, defineAction, nextPageId, pagesOf, useActionsRegistry, zoomAt, type Action,
-  type NodeId, type PlacedPage, type Scene, type SceneCanvasApi, type SceneCanvasViewport,
+  HOME_VIEW, addPage, adjacentPage, defineAction, nextPageId, pagesOf, useActionsRegistry, useEnteredGroup, zoomAt,
+  type Action, type EnteredGroupApi, type NodeId, type PlacedPage, type Scene, type SceneCanvasApi,
+  type SceneCanvasViewport,
 } from '@weasel-js/core';
 import { icon } from '../../icons.gen';
 import { canAddPage } from '../23-containers/canAddPage';
@@ -22,20 +23,20 @@ interface CommandsOf {
   scene: Scene<StoatData, StoatLayer>;
   /** The canvas whose view the View commands set, once it has mounted. */
   canvas: SceneCanvasApi | null;
-  /** The pages Fit page and Next page choose from: the shown ones, where the page run's layout put them. */
+  /** The shown pages, where the page run's layout put them, which Fit page and Next page choose from. A hidden page,
+   *  or one under a hidden page run or layer, is left out, so neither command goes to one. */
   pages: readonly PlacedPage[];
   /** The group "Move group" and "Turn group" write to. */
   group: NodeId;
   /** Where Open reports what it did, for the status line. */
   report: (status: string) => void;
-  /** Called once Open has replaced the document, before its history is put back: not for a failed, canceled, or
-   *  overtaken Open. */
-  didLoad: () => void;
+  /** Drops the ruler guides, which live outside the document, so an opened document starts with none. */
+  clearGuides: () => void;
 }
 
 /** Stoat's own commands, each an action: the menu bar's rows and the toolbar's buttons name them by id, and neither
  *  holds a click handler. One with a glyph is drawn by it on the toolbar. */
-function commandsOf({ scene, canvas, pages, group, report, didLoad }: CommandsOf): Action[] {
+function commandsOf({ scene, canvas, pages, group, report, clearGuides }: CommandsOf, entered: EnteredGroupApi): Action[] {
   // The zoom commands zoom about the canvas's center, at the size the canvas has now.
   const zoomBy = (factor: number) => {
     if (!canvas) return;
@@ -65,6 +66,14 @@ function commandsOf({ scene, canvas, pages, group, report, didLoad }: CommandsOf
     const pose = scene.get(group)!.pose;
     scene.batch(label, () => scene.setPose(group, { ...pose, ...change(pose) }));
   };
+  // The entered group, the selection, and the guides live outside the document, and a load keeps the ids it still
+  // finds. Every Stoat document has the same ids, each another node after a load, so a newly opened one starts at its
+  // outer scope with nothing selected, and with no guides, as Chapter 19 has it.
+  const opened = () => {
+    entered.leaveAll();
+    scene.setSelection([]);
+    clearGuides();
+  };
   return [
     defineAction({
       id: 'stoat.save', label: 'Save', icon: icon('ui:save'),
@@ -72,10 +81,7 @@ function commandsOf({ scene, canvas, pages, group, report, didLoad }: CommandsOf
     }),
     defineAction({
       id: 'stoat.open', label: 'Open', icon: icon('ui:open'),
-      invoker: {
-        timing: 'immediate',
-        run: () => void openFromFile(scene, didLoad).then((status) => { if (status !== null) report(status); }),
-      },
+      invoker: { timing: 'immediate', run: () => void openFromFile(scene, opened).then((status) => { if (status !== null) report(status); }) },
     }),
     defineAction({
       id: 'stoat.zoomIn', label: 'Zoom in', icon: icon('ui:zoomIn'),
@@ -133,12 +139,14 @@ function commandsOf({ scene, canvas, pages, group, report, didLoad }: CommandsOf
 
 /** Registers Stoat's commands for the component's lifetime, and again when the canvas they act on mounts or the
  *  pages move. */
-export function useCommands({ scene, canvas, pages, group, report, didLoad }: CommandsOf): void {
+export function useCommands({ scene, canvas, pages, group, report, clearGuides }: CommandsOf): void {
   const registry = useActionsRegistry();
+  // The store both canvases over the scene share.
+  const entered = useEnteredGroup(scene);
   useEffect(() => {
     if (!registry) return;
-    const actions = commandsOf({ scene, canvas, pages, group, report, didLoad });
+    const actions = commandsOf({ scene, canvas, pages, group, report, clearGuides }, entered);
     const disposers = actions.map((action) => registry.register(action));
     return () => disposers.forEach((dispose) => { dispose(); });
-  }, [registry, scene, canvas, pages, group, report, didLoad]);
+  }, [registry, scene, canvas, pages, group, report, clearGuides, entered]);
 }

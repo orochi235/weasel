@@ -396,9 +396,9 @@ describe('ItemList keyboard range selection', () => {
     act(() => { opt('B').focus(); });
     fireEvent.keyDown(opt('B'), { key: 'ArrowDown', shiftKey: true });
     expect(opt('C')).toHaveFocus();
-    expect(onSelectRange).toHaveBeenLastCalledWith(['b', 'c']);
+    expect(onSelectRange).toHaveBeenLastCalledWith(['b', 'c'], 'b');
     fireEvent.keyDown(opt('C'), { key: 'ArrowDown', shiftKey: true });
-    expect(onSelectRange).toHaveBeenLastCalledWith(['b', 'c', 'd']);
+    expect(onSelectRange).toHaveBeenLastCalledWith(['b', 'c', 'd'], 'b');
     expect(onAction).not.toHaveBeenCalled();
   });
 
@@ -407,9 +407,9 @@ describe('ItemList keyboard range selection', () => {
     act(() => { opt('C').focus(); });
     fireEvent.keyDown(opt('C'), { key: 'ArrowDown', shiftKey: true });
     fireEvent.keyDown(opt('D'), { key: 'ArrowUp', shiftKey: true });
-    expect(onSelectRange).toHaveBeenLastCalledWith(['c']);
+    expect(onSelectRange).toHaveBeenLastCalledWith(['c'], 'c');
     fireEvent.keyDown(opt('C'), { key: 'ArrowUp', shiftKey: true });
-    expect(onSelectRange).toHaveBeenLastCalledWith(['b', 'c']);
+    expect(onSelectRange).toHaveBeenLastCalledWith(['b', 'c'], 'c');
   });
 
   it('runs to either end with Shift+Home and Shift+End', () => {
@@ -417,9 +417,9 @@ describe('ItemList keyboard range selection', () => {
     act(() => { opt('C').focus(); });
     fireEvent.keyDown(opt('C'), { key: 'End', shiftKey: true });
     expect(opt('E')).toHaveFocus();
-    expect(onSelectRange).toHaveBeenLastCalledWith(['c', 'd', 'e']);
+    expect(onSelectRange).toHaveBeenLastCalledWith(['c', 'd', 'e'], 'c');
     fireEvent.keyDown(opt('E'), { key: 'Home', shiftKey: true });
-    expect(onSelectRange).toHaveBeenLastCalledWith(['a', 'b', 'c']);
+    expect(onSelectRange).toHaveBeenLastCalledWith(['a', 'b', 'c'], 'c');
   });
 
   it('anchors on the row last activated, so Shift+click then Shift+Arrow extends from it', () => {
@@ -427,7 +427,7 @@ describe('ItemList keyboard range selection', () => {
     fireEvent.click(opt('D'), { shiftKey: true });
     act(() => { opt('D').focus(); });
     fireEvent.keyDown(opt('D'), { key: 'ArrowUp', shiftKey: true });
-    expect(onSelectRange).toHaveBeenLastCalledWith(['c', 'd']);
+    expect(onSelectRange).toHaveBeenLastCalledWith(['c', 'd'], 'd');
   });
 
   it('re-anchors on a plain move, starting the next range where focus is', () => {
@@ -436,7 +436,7 @@ describe('ItemList keyboard range selection', () => {
     fireEvent.keyDown(opt('A'), { key: 'ArrowDown', shiftKey: true });
     fireEvent.keyDown(opt('B'), { key: 'ArrowDown' });
     fireEvent.keyDown(opt('C'), { key: 'ArrowDown', shiftKey: true });
-    expect(onSelectRange).toHaveBeenLastCalledWith(['c', 'd']);
+    expect(onSelectRange).toHaveBeenLastCalledWith(['c', 'd'], 'c');
   });
 
   it('only moves focus on Shift+Arrow without onSelectRange', () => {
@@ -468,7 +468,68 @@ describe('ItemList range anchor', () => {
     fireEvent.keyDown(opt('A'), { key: 'ArrowDown', shiftKey: true });
     act(() => { opt('D').focus(); });
     fireEvent.keyDown(opt('D'), { key: 'ArrowUp', shiftKey: true });
-    expect(onSelectRange).toHaveBeenLastCalledWith(['c', 'd']);
+    expect(onSelectRange).toHaveBeenLastCalledWith(['c', 'd'], 'd');
+  });
+
+  /** A press on a row as a pointer makes it: the press, the focus it gives the row, then the click. */
+  function press(el: HTMLElement, shiftKey = false) {
+    fireEvent.pointerDown(el, { pointerId: 1, button: 0, shiftKey });
+    act(() => { el.focus(); });
+    fireEvent.click(el, { shiftKey });
+  }
+
+  function setup() {
+    const onSelectRange = vi.fn();
+    const onAction = vi.fn();
+    const rows = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id, label: id.toUpperCase() }));
+    render(<ItemList rows={rows} selectionMode="multiple" onAction={onAction} onSelectRange={onSelectRange} />);
+    const opt = (label: string) => screen.getByRole('option', { name: label });
+    return { onSelectRange, onAction, opt };
+  }
+
+  it('keeps the anchor through a Shift+click, so the Shift+Arrow after it ranges from the first row clicked', () => {
+    const { onSelectRange, onAction, opt } = setup();
+    press(opt('A'));
+    press(opt('C'), true);
+    expect(onAction).toHaveBeenLastCalledWith('c', 2, expect.objectContaining({ shiftKey: true }));
+    fireEvent.keyDown(opt('C'), { key: 'ArrowDown', shiftKey: true });
+    expect(onSelectRange).toHaveBeenLastCalledWith(['a', 'b', 'c', 'd'], 'a');
+  });
+
+  it('keeps the anchor through a Shift+click upward', () => {
+    const { onSelectRange, opt } = setup();
+    press(opt('D'));
+    press(opt('B'), true);
+    fireEvent.keyDown(opt('B'), { key: 'ArrowUp', shiftKey: true });
+    expect(onSelectRange).toHaveBeenLastCalledWith(['a', 'b', 'c', 'd'], 'd');
+  });
+
+  it('keeps the anchor through Shift+Enter and Shift+Space on a row', () => {
+    const { onSelectRange, opt } = setup();
+    act(() => { opt('C').focus(); });
+    fireEvent.keyDown(opt('C'), { key: 'ArrowDown', shiftKey: true });
+    fireEvent.keyDown(opt('D'), { key: 'Enter', shiftKey: true });
+    fireEvent.keyDown(opt('D'), { key: 'ArrowDown', shiftKey: true });
+    expect(onSelectRange).toHaveBeenLastCalledWith(['c', 'd', 'e'], 'c');
+    fireEvent.keyDown(opt('E'), { key: ' ', shiftKey: true });
+    fireEvent.keyDown(opt('E'), { key: 'ArrowUp', shiftKey: true });
+    expect(onSelectRange).toHaveBeenLastCalledWith(['c', 'd'], 'c');
+  });
+
+  it('anchors a Shift+click on its own row when there is no anchor yet', () => {
+    const { onSelectRange, opt } = setup();
+    press(opt('C'), true);
+    fireEvent.keyDown(opt('C'), { key: 'ArrowDown', shiftKey: true });
+    expect(onSelectRange).toHaveBeenLastCalledWith(['c', 'd'], 'c');
+  });
+
+  it('re-anchors on a plain click after a Shift+click', () => {
+    const { onSelectRange, opt } = setup();
+    press(opt('A'));
+    press(opt('C'), true);
+    press(opt('D'));
+    fireEvent.keyDown(opt('D'), { key: 'ArrowDown', shiftKey: true });
+    expect(onSelectRange).toHaveBeenLastCalledWith(['d', 'e'], 'd');
   });
 });
 

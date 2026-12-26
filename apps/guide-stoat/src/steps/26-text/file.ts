@@ -26,7 +26,7 @@ const opensOf = createPart((_scene: StoatScene) => createLatest());
 /** Asks for a file, loads it into the scene in place, then puts back the history saved with it. Calls `didLoad`
  *  once the document is replaced, whether or not its history comes back. Answers what happened, for the status line,
  *  or `null` when a file chosen later has taken its place. */
-export async function openFromFile(scene: StoatScene, didLoad: () => void): Promise<string | null> {
+export async function openFromFile(scene: StoatScene, didLoad: () => void = () => {}): Promise<string | null> {
   const file = await pickFile('.json,application/json');
   if (!file) return 'Nothing opened';
   // Taken once a file is chosen, so canceling a second picker leaves the first file loading.

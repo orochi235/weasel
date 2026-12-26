@@ -34,11 +34,13 @@ function showsPage(canvas: HTMLCanvasElement): boolean {
 }
 
 it.each([1024, 832, 768, 420])('keeps the widest sidebar inside a %ipx frame, and shows the whole page beside it', async (width) => {
-  const { view, app, seam, panels, canvas, settled } = await inFrame(width);
+  const { view, app, body, stage, seam, panels, canvas, settled } = await inFrame(width);
   // The view it opens in, at the size the canvas has.
   await expect.poll(() => showsPage(canvas)).toBe(true);
   fireEvent.keyDown(seam, { key: 'End' });
   await settled();
+  // Beside the panels, the canvas keeps the least width it was promised, the seam's border counted.
+  if (!body.hasAttribute('data-stacked')) expect(stage.getBoundingClientRect().width).toBeGreaterThanOrEqual(160);
   expect(panels.getBoundingClientRect().right).toBeLessThanOrEqual(app.getBoundingClientRect().right);
   expect(panels.scrollWidth).toBe(panels.clientWidth);
   fireEvent.click(view.getByRole('button', { name: 'Fit page' }));
@@ -65,4 +67,14 @@ it('holds the width it shows to the frame, and leaves the preference as it was',
   await page.viewport(1280, 800);
   view.container.querySelector<HTMLElement>('div')!.style.width = '1280px';
   await expect.poll(() => seam.getAttribute('aria-valuenow')).toBe('480');
+});
+
+it('narrows the overview to a stacked sidebar narrower than it, with nothing to scroll sideways', async () => {
+  const { view, body, panels } = await inFrame(240);
+  const overview = view.getByRole('group', { name: 'Overview' }).querySelector('canvas')!;
+  await expect.poll(() => overview.getBoundingClientRect().width).toBeLessThan(240);
+  const inner = panels.getBoundingClientRect().left + panels.clientLeft + panels.clientWidth;
+  expect(overview.getBoundingClientRect().right).toBeLessThanOrEqual(inner + 0.5);
+  expect(body.scrollWidth).toBe(body.clientWidth);
+  expect(panels.scrollWidth).toBe(panels.clientWidth);
 });

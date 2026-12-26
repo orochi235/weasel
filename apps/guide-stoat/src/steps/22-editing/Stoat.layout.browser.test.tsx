@@ -59,12 +59,12 @@ it('holds the width it shows to the frame, and leaves the preference as it was',
   const record = JSON.stringify({ $at: 0, value: 480 });
   localStorage.setItem(WIDTH_RECORD, record);
   const { view, panels } = await inFrame(600);
-  await expect.poll(() => panels.getBoundingClientRect().width).toBeLessThan(480);
+  await expect.poll(() => panels.clientWidth).toBeLessThan(480);
   expect(localStorage.getItem(WIDTH_RECORD)).toBe(record);
 
   await page.viewport(1280, 800);
   view.container.querySelector<HTMLElement>('div')!.style.width = '1280px';
-  await expect.poll(() => panels.getBoundingClientRect().width).toBe(480);
+  await expect.poll(() => panels.clientWidth).toBe(480);
 });
 
 it.each([700, 420])('keeps the dispatch log and the panels in reach in a short frame %ipx wide', async (width) => {
@@ -87,7 +87,23 @@ it.each(['dragged there', 'stored by an earlier visit'])('fits the overview in t
   if (how !== 'dragged there') localStorage.setItem(WIDTH_RECORD, JSON.stringify({ $at: 0, value: 200 }));
   const { seam, panels } = await inFrame(1024);
   if (how === 'dragged there') fireEvent.keyDown(seam!, { key: 'Home' });
-  await expect.poll(() => panels.clientWidth).toBeGreaterThanOrEqual(240);
-  expect(Number(seam!.getAttribute('aria-valuemin'))).toBeGreaterThanOrEqual(240);
+  // The least width the seam and the preference allow is the overview's, and the panels get all of it inside the
+  // sidebar's border and scrollbar: no width between does nothing.
+  await expect.poll(() => panels.clientWidth).toBe(240);
+  expect(Number(seam!.getAttribute('aria-valuemin'))).toBe(240);
   expect(panels.scrollWidth).toBe(panels.clientWidth);
+});
+
+it('opens a narrow frame on the whole page with a wide sidebar stored, before Fit page is pressed', async () => {
+  localStorage.setItem(WIDTH_RECORD, JSON.stringify({ $at: 0, value: 480 }));
+  const { view, canvas } = await inFrame(380);
+  expect(view.container.querySelector('.stoat-body')!.hasAttribute('data-stacked')).toBe(true);
+  // Just inside two of the page's corners the canvas shows the page, at the size the stacked layout gives it.
+  const { width: w, height: h } = canvas.getBoundingClientRect();
+  const scale = Math.min((w - 32) / 600, (h - 32) / 300);
+  const onPage = () => [
+    colorAt(canvas, w / 2 + 300 * scale - 4, h / 2 + 150 * scale - 4) !== colorAt(canvas, w - 4, h / 2),
+    colorAt(canvas, w / 2 - 300 * scale + 4, h / 2 - 150 * scale + 4) !== colorAt(canvas, w - 4, h / 2),
+  ];
+  await expect.poll(onPage).toEqual([true, true]);
 });

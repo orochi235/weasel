@@ -182,4 +182,27 @@ describe.each([['step 33', route33, layers33], ['step 34', route34, layers34]])(
       expect([crosses(pinned, from), crosses(pinned, to), doublesBack(pinned)], side).toEqual([false, false, false]);
     }
   });
+
+  it('goes round the second box rather than across its own stub', () => {
+    const to = boxAt(300, 100);
+    const r = route(FROM, to, { ...DEFAULTS, stub: 160, radius: 0 });
+    expect(r.points[0]).toEqual({ x: 310, y: 92 });
+    expect([crosses(r, FROM), crosses(r, to), doublesBack(r), runsIntoItself(r)]).toEqual([false, false, false, false]);
+  });
+
+  it.each([
+    ['straight', 0.5], ['curved', 0],
+  ] as const)('runs a %s segment at tension %d out of a side it can leave by', (style, tension) => {
+    const settings = { ...DEFAULTS, style, tension };
+    // Behind the pinned side, the segment would run back through its own box: it leaves by the side facing instead.
+    expect(route(FROM, boxAt(300, 230), { ...settings, side: 'left' }).side).toBe('right');
+    expect(route(FROM, boxAt(-220, 60), { ...settings, side: 'right' }).side).toBe('left');
+    // A side whose segment runs clear stays pinned, and overlapping boxes, where no side is clear, keep the pin.
+    expect(route(FROM, boxAt(300, 230), { ...settings, side: 'bottom' }).side).toBe('bottom');
+    expect(route(FROM, boxAt(100, 80), { ...settings, side: 'left' }).side).toBe('left');
+  });
+
+  it('keeps a curve\'s pinned side where its tension can bend it out', () => {
+    expect(route(FROM, boxAt(300, 230), { ...DEFAULTS, style: 'curved', side: 'left' }).side).toBe('left');
+  });
 });

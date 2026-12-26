@@ -1,5 +1,8 @@
 import { linePath, type DerivedDep, type Path, type RectPose, type Stroke } from '@weasel-js/core';
 import { linkEnds } from '../23-containers/outline';
+import { CORNER } from './drawBox';
+
+export { linkEnds };
 
 /** The key a link's two functions are registered under: what a saved file holds in place of them. */
 export const LINK_KEY = 'stoat:link';
@@ -11,11 +14,15 @@ type At = { x: number; y: number };
  *  `undefined` for a box the scene no longer holds. */
 type End = DerivedDep<RectPose> | undefined;
 
-/** The two points a link runs between: on each box's outline, along the line between their centers (Chapter 23's
- *  `linkEnds`). `null` while a box is missing, or while the boxes touch or overlap along that line, which leaves no
- *  gap to draw it in. */
+
+/** The ends of a link as the scene hands them over, or `null` while a box is missing or there is no gap. */
 function endsOf([from, to]: readonly End[]): [At, At] | null {
-  return from && to ? linkEnds(from.pose, to.pose) : null;
+  return from && to ? linkEnds(from.pose, to.pose, CORNER) : null;
+}
+
+/** Whether a link between boxes at these two poses, in one frame, has a line to draw. */
+export function linkDraws(from: RectPose, to: RectPose): boolean {
+  return linkEnds(from, to, CORNER) !== null;
 }
 
 /** A link's `derivePath`: the line the kit's painter draws and a press picks. `null` draws nothing. */

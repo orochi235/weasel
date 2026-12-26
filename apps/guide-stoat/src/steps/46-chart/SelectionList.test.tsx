@@ -74,12 +74,12 @@ it('declines a row outside the entered group, by click, by Shift-click, and by k
   expect(selected()).toEqual(['two']);
   click('four', true);
   expect(selected()).toEqual(['four', 'two']);
-  // A range by key runs from the row last clicked, `four`: to the end it passes only `five`, out of reach, and to the
-  // start every row before, of which only `two` is in reach.
+  // A Shift-click keeps the range's anchor where the plain click set it, `two`, so a range by key runs from there: to
+  // the end it passes `locked` and `five`, out of reach, and to the start only rows out of reach.
   shift('End');
-  expect(selected()).toEqual(['four']);
-  shift('Home');
   expect(selected()).toEqual(['four', 'two']);
+  shift('Home');
+  expect(selected()).toEqual(['two']);
   // Leaving the group gives the rows back.
   act(() => useEnteredGroup(scene).leaveAll());
   expect(disabled('one')).toBe(false);

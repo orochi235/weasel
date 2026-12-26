@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { BETWEEN_GESTURES, key, useCommand } from '@weasel-js/core';
 import { useScopedTools } from '@weasel-js/routing/react';
 import { CommandPalette } from '@weasel-js/ui/components/CommandPalette';
@@ -18,8 +18,18 @@ const SHEET_TOOL_SETS = [STOAT_TOOLS];
 export function CommandDialogs() {
   // --8<-- [start:palette-and-sheet]
   const [paletteOpen, setPaletteOpen] = useState(false);
+  // Whether the palette is open, written before the state is, so the palette lists its own opener as disabled on the
+  // render that opens it: options reach the action through the last render's closure, which still sees it closed.
+  const openRef = useRef(false);
+  const setOpen = (open: boolean) => {
+    openRef.current = open;
+    setPaletteOpen(open);
+  };
   // `useCommand` is `defineAction` and `useAction` in one call, for a command that reads no deps.
-  useCommand(PALETTE_ID, 'Commands', () => setPaletteOpen(true), { keys: PALETTE_KEY });
+  useCommand(PALETTE_ID, 'Commands', () => setOpen(true), {
+    keys: PALETTE_KEY,
+    enabled: () => (openRef.current ? 'The command palette is already open' : true),
+  });
   // The kit's own command for its sheet: `shortcuts.show`, on Shift+/.
   const [sheetOpen, setSheetOpen] = useState(false);
   useShortcutSheetCommand(() => setSheetOpen(true));
@@ -27,7 +37,7 @@ export function CommandDialogs() {
   const tools = useScopedTools();
   return (
     <>
-      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
+      <CommandPalette open={paletteOpen} onOpenChange={setOpen} />
       <ShortcutSheet open={sheetOpen} onOpenChange={setSheetOpen} tools={tools} toolSets={SHEET_TOOL_SETS} />
     </>
     // --8<-- [end:palette-and-sheet]

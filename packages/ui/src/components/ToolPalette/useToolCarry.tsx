@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
-import { openPointerSession, startCarry, swallowNextClick, type Carry, type CarryPayload, type Tool } from '@weasel-js/routing';
+import { startCarry, swallowNextClick, swallowRelease, type Carry, type CarryPayload, type Tool } from '@weasel-js/routing';
 import { useKitSetting } from '@weasel-js/react';
 import { DragGhost } from '../DragGhost';
 import { isPrimaryPress, pastDragThreshold } from '@weasel-js/gestures';
@@ -60,14 +60,9 @@ export function useToolCarry(
     return () => { for (const entry of [...all]) entry.cancel(); };
   }, []);
   /** Swallows the click of the release still to come, for a carry backed out of with the pointer down. */
-  const swallowRelease = (tool: string, from: Element, e: PointerEvent<HTMLButtonElement>, view: Window) => {
-    const entry: OpenSession = { tool, cancel: () => session.cancel() };
-    const done = () => { open.current.delete(entry); };
-    const session = openPointerSession(from, e, {
-      onEnd: () => { done(); swallowNextClick(view); },
-      onCancel: done,
-    }, { capture: false, escape: false });
-    if (session.active) open.current.add(entry);
+  const awaitRelease = (tool: string, from: Element, e: PointerEvent<HTMLButtonElement>) => {
+    const entry: OpenSession = { tool, cancel: swallowRelease(from, e, { onDone: () => { open.current.delete(entry); } }) };
+    open.current.add(entry);
   };
   const press = (tool: Tool, e: PointerEvent<HTMLButtonElement>) => {
     const payload = isPrimaryPress(e) ? carryTool?.(tool) ?? null : null;
@@ -95,14 +90,14 @@ export function useToolCarry(
         moved ||= pastDragThreshold(origin, event, dragPx);
         ghostOf(id, () => undefined);
         // The release's click would pick whatever button it lands on (a lone tool, or a stack that opens its menu).
-        if (moved) swallowNextClick(view);
+        if (moved) swallowNextClick(view, { pointerId: id });
       },
       onCancel: (reason) => {
         open.current.delete(entry);
         ghostOf(id, () => undefined);
-        // Escape, or the tool going while the pointer is down, backs out of the press: its release must pick nothing
-        // either.
-        if (reason === 'escape' || withdrawn) swallowRelease(tool.id, from, e, view);
+        // Escape, the window losing focus, or the tool going while the pointer is down backs out of the press: its
+        // release must pick nothing either. An unmount opens no wait; it is canceling them all.
+        if (reason === 'escape' || reason === 'blur' || withdrawn) awaitRelease(tool.id, from, e);
       },
     }, { slop: dragPx });
     if (carry.active) open.current.add(entry);

@@ -1,5 +1,6 @@
 import {
-  ANY_MODS, ActionDisabledReason, SNAP_ANGLE_STEP, SNAP_ROLES, defineAction, gesturing, not, snapMods, worldPoseOf,
+  ANY_MODS, ActionDisabledReason, SNAP_ANGLE_STEP, SNAP_ROLES, defineAction, gesturing, nodeGates, not, snapMods,
+  worldPoseOf,
   type FeaturePreset, type InvocationCtx, type NodeId, type RectPose, type Scene, type SurfaceContribution,
 } from '@weasel-js/core';
 import { boxCenters } from './centers';
@@ -10,8 +11,6 @@ import { CONNECT_CURSOR, CONNECT_HANDLE, createConnectLayer, type ConnectScratch
 /** The `scene` dep erases the scene's types; Stoat's poses are rects, so the action casts it back. */
 type LinkedScene = Scene<StoatData, string, RectPose>;
 type At = { x: number; y: number };
-/** Floating-point error, relative: a center reached through a snap or a pose's sums, not a tolerance. */
-const EPSILON = 1e-9;
 
 /** The center of a node as it is drawn, in world coordinates, inside a group or not. */
 function centerOf(scene: LinkedScene, id: NodeId): At | null {
@@ -19,23 +18,10 @@ function centerOf(scene: LinkedScene, id: NodeId): At | null {
   return pose ? { x: pose.x + pose.width / 2, y: pose.y + pose.height / 2 } : null;
 }
 
-/** Whether two points are one, but for floating-point error. */
-function samePoint(a: At, b: At): boolean {
-  return Math.abs(a.x - b.x) <= EPSILON * (1 + Math.abs(a.x)) && Math.abs(a.y - b.y) <= EPSILON * (1 + Math.abs(a.y));
-}
-
-/** Whether `p` lies on the ray from `a` through `through`, but for floating-point error. */
-function onRay(a: At, through: At, p: At): boolean {
-  const dx = through.x - a.x;
-  const dy = through.y - a.y;
-  const px = p.x - a.x;
-  const py = p.y - a.y;
-  const cross = dx * py - dy * px;
-  return (dx !== 0 || dy !== 0) && dx * px + dy * py > 0 && Math.abs(cross) <= EPSILON * Math.hypot(dx, dy) * Math.hypot(px, py);
-}
-
-/** Adds a link from one center to the other as one undo entry. Index 0 puts it first on its layer, under every box. */
+/** Adds a link from one center to the other as one undo entry. Index 0 puts it first on its layer, under every box. A
+ *  locked layer takes none: the release adds nothing, as a box drawn there does. */
 function addLink(scene: LinkedScene, from: NodeId, to: NodeId, a: At, b: At): void {
+  if (scene.layers.find((layer) => layer.id === 'boxes')?.locked) return;
   scene.batch('Connect', () => scene.add({
     kind: 'mark', layer: 'boxes', index: 0,
     pose: { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(b.x - a.x), height: Math.abs(b.y - a.y) },
@@ -50,7 +36,7 @@ export const connectAction = defineAction({
   id: 'stoat.connect',
   label: 'Connect',
   requires: ['scene', 'nodeAtPoint', 'snap'],
-  // Ctrl suspends snapping and Shift holds the line to 15 degree steps; a binding can remap them.
+  // Ctrl suspends snapping and Shift holds the line to steps of 15 degrees; a binding can remap them.
   modifierRoles: SNAP_ROLES,
   // Shown for the whole drag. Over the handle itself, the handle's own cursor is shown first.
   cursor: CONNECT_CURSOR,
@@ -63,13 +49,18 @@ export const connectAction = defineAction({
       const nodeAtPoint = ctx.deps.nodeAtPoint;
       const from = (ctx.drag?.affordance?.payload as ConnectScratch | undefined)?.from;
       const pressed = scene && from ? scene.incarnation(from) : undefined;
-      const pressedCenter = scene && from ? centerOf(scene, from) : null;
-      if (!scene || !nodeAtPoint || !from || pressed === undefined || !pressedCenter) return {};
-      // The source's center as it is now, or `null` once an undo, a delete, or an opened file has taken the box
-      // pressed: `incarnation` tells it from another box that has its id.
-      const sourceCenter = () => (scene.incarnation(from) === pressed ? centerOf(scene, from) : null);
-      // The topmost box under a point, the source among them: a pick, so it lands on what is drawn there. Anything
-      // else drawn over a box, such as a link brought to the front, is passed through.
+      const origin = scene && from ? centerOf(scene, from) : null;
+      if (!scene || !nodeAtPoint || !from || pressed === undefined || !origin) return {};
+      // The source's center as it is now, since a turn or a move may have carried it since the press, or `null` once
+      // the box pressed is gone: an undo, a delete, or an opened file holding another box with its id (`incarnation`
+      // tells them apart). Hidden or locked partway through, by its own flag, a group's or a layer's, it links nothing.
+      const sourceCenter = (): At | null => {
+        if (scene.incarnation(from) !== pressed) return null;
+        const gates = nodeGates(scene);
+        return gates.hidden(from) || gates.locked(from) ? null : centerOf(scene, from);
+      };
+      // The topmost box under a point, the source among them: a pick, so it lands on what is drawn there. It passes
+      // through anything else drawn over a box, such as a link brought to the front.
       const topBoxAt = (at: At): NodeId | null => {
         const passed: NodeId[] = [];
         let id = nodeAtPoint(at, passed);
@@ -79,56 +70,28 @@ export const connectAction = defineAction({
         }
         return id;
       };
-      // The box a release at a point could link: the topmost one, unless that is the source.
-      const linkableAt = (at: At): NodeId | null => {
+      // The box a release at a point links: the topmost one, unless that is the source, which links nothing rather
+      // than reach a box it covers. The centers offered are asked through the same pick.
+      const boxAt = (at: At): NodeId | null => {
         const id = topBoxAt(at);
         return id === from ? null : id;
       };
       // A point gesture drawn from the source box's center, which offers no target. It asks the canvas's sources
-      // and the centers of the boxes a release would link, but not the grid. Its rays start at `origin`, so a source
-      // that moves gets a new session.
-      const sessionFrom = (origin: At) => ctx.deps.snap?.begin({
+      // and the centers of the boxes a release would link, but not the grid. Shift holds the line to steps of 15
+      // degrees.
+      const snap = ctx.deps.snap?.begin({
         gesture: 'point', press: ctx.drag?.start ?? ctx.world, origin, exclude: [from],
-        constrain: { step: SNAP_ANGLE_STEP }, sources: [boxCenters(linkableAt)], omit: ['grid'],
+        sources: [boxCenters(boxAt)], omit: ['grid'], constrain: { step: SNAP_ANGLE_STEP },
       }) ?? null;
-      let origin = pressedCenter;
-      let snap = sessionFrom(origin);
+      // The line's end, and the pointer it was snapped from, as last seen.
       let at = ctx.world;
-      // Where the line's end lands for the pointer now, with the snap modifiers held now, from the source as it is now.
+      let pointer = ctx.world;
+      // Where the line's end lands for the pointer now, with the snap modifiers held now. A release the page never
+      // saw carries where the pointer came back, not where it was let go, so it moves nothing.
       const follow = (move: InvocationCtx) => {
-        const source = sourceCenter();
-        if (source && !samePoint(source, origin)) {
-          snap?.end();
-          origin = source;
-          snap = sessionFrom(origin);
-        }
-        const p = move.drag?.current ?? move.world;
-        at = snap ? snap.at(p, snapMods(move)).point : p;
-      };
-      // The link a release now would make: the box it joins and both centers, or `null` for none. The line drawn is
-      // the one committed, so whatever it picks, it picks to match the line.
-      const linkFor = (end: InvocationCtx): { to: NodeId; a: At; b: At } | null => {
-        const a = sourceCenter();
-        if (!a) return null;
-        const snapped = topBoxAt(at);
-        const snappedCenter = snapped ? centerOf(scene, snapped) : null;
-        let to: NodeId | null;
-        if (snapMods(end).constrain) {
-          // Under Shift the pointer may be far from the line, so only the line's end picks, and only a box whose
-          // center lies on the held ray: a link runs center to center, and any other would leave the held angle.
-          to = snappedCenter && onRay(a, at, snappedCenter) ? snapped : null;
-        } else if (snapped && snapped !== from && snappedCenter && samePoint(at, snappedCenter)) {
-          // The end snapped onto a box's center: that box, as the line showed.
-          to = snapped;
-        } else {
-          // A guide can pull the end off the box under the pointer, which is still the one meant.
-          to = topBoxAt(end.drag?.current ?? end.world) ?? snapped;
-        }
-        // A release on the source links nothing, rather than reach a box it covers.
-        if (!to || to === from) return null;
-        const b = centerOf(scene, to);
-        // Two centers in one place would make a link with no length, which draws nothing.
-        return b && !samePoint(a, b) ? { to, a, b } : null;
+        if (move.unseenRelease === true) return;
+        pointer = move.drag?.current ?? move.world;
+        at = snap ? snap.at(pointer, snapMods(move)).point : pointer;
       };
       return {
         kind: 'connect',
@@ -141,8 +104,14 @@ export const connectAction = defineAction({
           try {
             if (reason === 'cancel') return;
             follow(end);
-            const link = linkFor(end);
-            if (link) addLink(scene, from, link.to, link.a, link.b);
+            const start = sourceCenter();
+            if (!start) return;
+            // A guide can pull the end off the box under the pointer, which is still the one meant. A snap onto
+            // another box's center links that box, as the line showed, and one onto the source links nothing. Under
+            // Shift the pointer may be far from the line, so only the line's end counts.
+            const hit = topBoxAt(at) ?? (snapMods(end).constrain ? null : topBoxAt(pointer));
+            const toCenter = hit && hit !== from ? centerOf(scene, hit) : null;
+            if (hit && toCenter) addLink(scene, from, hit, start, toCenter);
           } finally {
             // Ending the session clears its marks from the readout.
             snap?.end();

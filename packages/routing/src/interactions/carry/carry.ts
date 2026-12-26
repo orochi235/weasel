@@ -59,7 +59,8 @@ export interface CarryCallbacks {
 /** Options for {@link startCarry}. */
 export interface CarryOptions {
   /** How far the pointer moves from the press, in CSS pixels, before the carry comes over any surface: a press
-   *  that is a click until then. A release short of it drops nothing and ends the carry with `taken` false.
+   *  that is a click until then. A release short of it drops nothing and ends the carry with `taken` false. The
+   *  pointer is captured to the origin only once it passes, so a click let go off the origin is not retargeted to it.
    *  Default 0, a carry from the press. */
   slop?: number;
 }
@@ -108,7 +109,8 @@ function surfaceAt(doc: Document, x: number, y: number): CarrySurface | null {
  * hears the carry come over, move, and leave; a release over one is a drop
  * there. The press is captured to `origin` as any drag is, so nothing the
  * pointer passes over sees it as a press of its own. With a `slop`, surfaces
- * hear nothing until the pointer has moved that far.
+ * hear nothing, and the capture waits, until the pointer has moved that far:
+ * until then the press is a click, and a release off the origin clicks nothing.
  */
 export function startCarry(
   origin: Element,
@@ -145,7 +147,12 @@ export function startCarry(
   let last: CarryPointer = down;
   const slop = opts.slop ?? 0;
   let loose = slop <= 0;
-  const past = (at: CarryPointer): boolean => (loose ||= pastDragThreshold(down, at, slop));
+  const past = (at: CarryPointer): boolean => {
+    if (loose) return true;
+    loose = pastDragThreshold(down, at, slop);
+    if (loose) session.capture();
+    return loose;
+  };
   // A release the document never saw was let go somewhere unknown, so it drops nowhere.
   const session = openPointerSession(origin, down, {
     onMove: (e) => {
@@ -177,7 +184,7 @@ export function startCarry(
         cb.onCancel?.(reason);
       }
     },
-  }, { missedRelease: 'cancel' });
+  }, { missedRelease: 'cancel', capture: loose });
 
   return {
     pointerId,

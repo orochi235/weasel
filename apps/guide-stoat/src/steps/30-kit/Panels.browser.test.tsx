@@ -60,8 +60,13 @@ it('moves the seam the way it is dragged or arrowed, as the direction of the lay
   }));
   for (const dir of ['ltr', 'rtl'] as const) {
     view.rerender(app(dir));
-    const side = view.getByRole('complementary', { name: 'Sidebar' }).getBoundingClientRect();
+    const sidebar = view.getByRole('complementary', { name: 'Sidebar' });
+    const side = sidebar.getBoundingClientRect();
     expect(side.left < left()).toBe(dir === 'rtl');
+    // The sidebar's border is on the edge beside the seam, not its outer one.
+    const border = getComputedStyle(sidebar);
+    const [inner, outer] = dir === 'rtl' ? [border.borderRightWidth, border.borderLeftWidth] : [border.borderLeftWidth, border.borderRightWidth];
+    expect([parseFloat(inner) > 0, parseFloat(outer)]).toEqual([true, 0]);
     // A step of the arrows, there and back, then a drag to the right.
     const from = left();
     await pause(50);
@@ -74,4 +79,18 @@ it('moves the seam the way it is dragged or arrowed, as the direction of the lay
     pointer(document, 'pointerup', from + 16);
     await expect.poll(left).toBeCloseTo(from + 15, 1);
   }
+});
+
+it("cuts a long page's name short in the Boxes list at half the row, with the box's name still in view", async () => {
+  const { view, tab } = await atHome();
+  fireEvent.keyDown(view.getByRole('separator', { name: 'Resize panels' }), { key: 'Home' });
+  tab('Boxes');
+  await view.findByRole('listbox', { name: 'Boxes' });
+  const row = [...view.container.querySelectorAll<HTMLElement>('.stoat-list-row')].find((el) => el.textContent?.startsWith('Start'))!;
+  const [name, pageName] = [...row.children] as HTMLElement[];
+  pageName.textContent = 'A page name far longer than the sidebar is wide, which has to be cut short somewhere';
+  const bounds = row.getBoundingClientRect();
+  expect(pageName.getBoundingClientRect().width).toBeLessThanOrEqual(bounds.width / 2 + 0.5);
+  expect(name.getBoundingClientRect().width).toBeGreaterThan(0);
+  expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth);
 });

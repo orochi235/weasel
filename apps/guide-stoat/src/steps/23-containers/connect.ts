@@ -2,8 +2,8 @@ import {
   ANY_MODS, ActionDisabledReason, SNAP_ANGLE_STEP, SNAP_ROLES, defineAction, gesturing, not, snapMods, worldPoseOf,
   type FeaturePreset, type InvocationCtx, type NodeId, type RectPose, type Scene, type SurfaceContribution,
 } from '@weasel-js/core';
-import { boxCenters } from '../21-surfaces/centers';
-import { LINK_PAINTER } from './drawBox';
+import { boxCenters } from '../19-snapping/centers';
+import { CORNER, LINK_PAINTER } from './drawBox';
 import { linkEnds } from './outline';
 import type { StoatData } from './model';
 import { CONNECT_CURSOR, CONNECT_HANDLE, createConnectLayer, type ConnectScratch } from '../19-snapping/handle';
@@ -23,7 +23,7 @@ function centerOf(scene: LinkedScene, id: NodeId): At | null {
  *  on no page, so its pose is in world coordinates too. Boxes that touch or overlap along that line leave nothing to
  *  draw, so they get no link and no entry. */
 function addLink(scene: LinkedScene, from: NodeId, to: NodeId, a: RectPose, b: RectPose): void {
-  const ends = linkEnds(a, b);
+  const ends = linkEnds(a, b, CORNER);
   if (!ends) return;
   const [p, q] = ends;
   scene.batch('Connect', () => scene.add({

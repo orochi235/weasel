@@ -15,7 +15,7 @@ vi.mock('@weasel-js/storage', async (original) => ({
     : disk.file && { name: 'stoat.json', text: () => disk.file!.text() }),
 }));
 /** The guide store the editor's rulers hold, as the last render left it. */
-const held = vi.hoisted(() => ({ guides: null as ReturnType<typeof Guides.useGuides> | null }));
+const held = vi.hoisted(() => ({ guides: null as ReturnType<typeof Guides.useGuides> | null, guideLayers: 0 }));
 vi.mock('@weasel-js/guides', async (original) => {
   const actual = await original<typeof Guides>();
   return {
@@ -25,6 +25,15 @@ vi.mock('@weasel-js/guides', async (original) => {
       held.guides = store;
       return store;
     },
+    // Counts the canvases the guides layer is mounted on: a stack subscribes to a layer for as long as it shows it.
+    createGuidesLayer: (opts: Parameters<typeof actual.createGuidesLayer>[0]) => actual.createGuidesLayer({
+      ...opts,
+      subscribe: (listener: () => void) => {
+        held.guideLayers++;
+        const off = opts.subscribe?.(listener);
+        return () => { held.guideLayers--; off?.(); };
+      },
+    }),
   };
 });
 
@@ -34,6 +43,7 @@ afterEach(() => {
   disk.file = null;
   disk.text = null;
   held.guides = null;
+  held.guideLayers = 0;
 });
 
 describe.each([['19', Stoat19], ['20', Stoat20], ['21', Stoat21], ['22', Stoat22]])('step %s', (_step, Stoat) => {
@@ -75,5 +85,10 @@ describe.each([['19', Stoat19], ['20', Stoat20], ['21', Stoat21], ['22', Stoat22
     press('Open');
     await waitFor(() => expect(readout('File status')).toMatch(/^Could not open broken\.json/));
     expect(held.guides!.getGuides()).toHaveLength(1);
+  });
+
+  it('draws the guides on the overview as well as the main canvas', async () => {
+    open();
+    await waitFor(() => expect(held.guideLayers).toBe(2));
   });
 });

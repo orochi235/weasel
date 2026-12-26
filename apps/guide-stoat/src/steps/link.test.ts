@@ -60,6 +60,21 @@ describe.each(LINKS)('%s', (step, { linkPath, linkPose }) => {
     expect(Math.hypot(x - 30, y - 50)).toBeCloseTo(10);
   });
 
+  it('ends a link on the outline a box is drawn with, its transform included', () => {
+    // Drawn twice as wide about its center (0, 0): from -120 to 120.
+    const wide = { pose: { x: -60, y: -40, width: 120, height: 80, transform: [2, 0, 0, 1] } } as unknown as DerivedDep<RectPose>;
+    const { x, y } = linkPose(null, [wide, boxAt(400)])!;
+    expect(x).toBeCloseTo(120);
+    expect(y).toBeCloseTo(0);
+    // A box past where the unstretched box ends, but inside where it is drawn, overlaps it: no line.
+    expect(linkPath(null, [wide, boxAt(170)])).toBeNull();
+  });
+
+  it('links a box with no extent on one axis to a box level with it', () => {
+    expect(linkPath(null, [boxAt(0, 0, 0, 100, 0), boxAt(300)])).not.toBeNull();
+    expect(linkPath(null, [boxAt(0, 0, 0, 0, 100), boxAt(0, 300)])).not.toBeNull();
+  });
+
   it('rounds a box smaller than twice the radius by half its smaller side', () => {
     // 12 by 12 is a circle of radius 6.
     const { x, y } = linkPose(null, [boxAt(0, 0, 0, 12, 12), boxAt(200, 200)])!;

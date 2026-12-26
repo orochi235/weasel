@@ -146,11 +146,14 @@ Stoat wraps the rulers in a hook that returns them with a preset:
 --8<-- "stoat/src/steps/19-snapping/Stoat.tsx:main-features"
 ```
 
-The preset carries the rulers' contribution, which follows the view, claims presses on the two strips, and runs
-the drag; the guides layer, which draws every guide across the canvas; and `guideSnapSource`, which offers each
-guide as a line. The guide being placed is itself a `point` gesture, so it snaps to the grid and to other boxes
-like any other. **One rulers object serves one canvas**, so only the main canvas gets the preset, added to the
-features the two canvases share. The strips themselves are chrome over the canvas, drawn by `<Rulers>` from
+The hook hands back two presets. `preset` carries the rulers' contribution, which follows the view, claims presses
+on the two strips, and runs the drag. `guides` carries the guides layer, which draws every guide across the canvas,
+and `guideSnapSource`, which offers each guide as a line. The guide being placed is itself a `point` gesture, so it
+snaps to the grid and to other boxes like any other. **One rulers object serves one canvas**, so only the main canvas
+gets `preset`, added to the features the two canvases share. The guides belong to the document, not to the strips,
+so `guides` is one of those shared features (the `guides` in the grid's list above): the overview draws them and
+snaps to them too, and both canvases repaint when one moves. The guide being dragged is drawn by the rulers, so the
+overview shows it where it lands. The strips themselves are chrome over the canvas, drawn by `<Rulers>` from
 `@weasel-js/ui-canvas`:
 
 ```tsx
@@ -233,11 +236,20 @@ The request says what kind of gesture this is and where it began:
 | `press` | Where the drag began. |
 | `origin` | The fixed end of the line, the source box's center. |
 | `exclude` | The source box, so its own center is not a target. |
-| `sources` | `BOX_CENTERS`, asked for this gesture only, after the canvas's own sources and under the same ranking. |
+| `sources` | `boxCenters(boxAt)`, asked for this gesture only, after the canvas's own sources and under the same ranking. |
 | `omit` | `'grid'`: a connector's end should not jump between grid lines on its way to a box. |
+| `constrain` | `{ step: SNAP_ANGLE_STEP }`: with Shift held, the line keeps to steps of 15° from the source's center. |
 
 So the box centers are not on the canvas at all: the box tool and the rulers never see them. The alignment
 sources still answer, as they answer any `point` gesture, but a center is a point and beats their lines.
+
+The source is handed `boxAt`, the drop's own pick, and offers a center only where that pick answers the center's
+box: one covered by another box, or outside the group the canvas has entered, offers none, so the line never snaps
+somewhere the release would not link. One function, `reach`, says for each move what a release would link and where
+the line ends: the box at the snapped point, or, where a guide pulled the point just off the box under the pointer and
+Shift is not held, that box. While there is one, the line ends at its center, where the link will; otherwise at the
+snapped point. The overlay and the drop both read that answer, so the line shown is the link made. The source box is
+checked again on every frame, and once it is deleted, replaced, hidden, or locked the drag offers nothing.
 
 The action declares `SNAP_ROLES` as its `modifierRoles`. The handle claims a press whatever is held, and a spec
 naming no `mods` matches only an unmodified press, so its bindings take `ANY_MODS`; `snapMods` still reads Shift

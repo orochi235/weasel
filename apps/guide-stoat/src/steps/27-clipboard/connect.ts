@@ -2,10 +2,10 @@ import {
   ANY_MODS, ActionDisabledReason, SNAP_ROLES, defineAction, followerHome, gesturing, not, snapMods, worldPoseOf,
   type FeaturePreset, type InvocationCtx, type NodeId, type RectPose, type Scene, type SurfaceContribution,
 } from '@weasel-js/core';
-import { BOX_CENTERS } from '../19-snapping/centers';
+import { boxCenters } from '../21-surfaces/centers';
 import type { StoatData } from './model';
 import { CONNECT_CURSOR, CONNECT_HANDLE, createConnectLayer, type ConnectScratch } from '../19-snapping/handle';
-import { LINK_STROKE, linkPath, linkPose } from './link';
+import { LINK_STROKE, linkDraws, linkPath, linkPose } from './link';
 
 /** The `scene` dep erases the scene's types; Stoat's poses are rects, so the action casts it back. */
 type LinkedScene = Scene<StoatData, string, RectPose>;
@@ -32,6 +32,12 @@ function addLink(scene: LinkedScene, from: NodeId, to: NodeId): void {
   }));
 }
 
+/** Whether a link between two boxes would show. Boxes that touch or overlap leave it no line to draw or pick. */
+function canLink(scene: LinkedScene, from: NodeId, to: NodeId): boolean {
+  const [a, b] = [worldPoseOf(scene, from), worldPoseOf(scene, to)];
+  return a !== undefined && b !== undefined && linkDraws(a, b);
+}
+
 /** Drags a line from a box's handle and, let go over another box, links the two. While the drag runs, the handle
  *  shows the line as an overlay, its end snapped onto a box's center when one is near; nothing is written until the
  *  end. */
@@ -51,24 +57,30 @@ export const connectAction = defineAction({
       const scene = ctx.deps.scene as LinkedScene | undefined;
       const nodeAtPoint = ctx.deps.nodeAtPoint;
       const from = (ctx.drag?.affordance?.payload as ConnectScratch | undefined)?.from;
-      const start = scene && from ? centerOf(scene, from) : null;
-      if (!scene || !nodeAtPoint || !from || !start) return {};
-      // The topmost box under a point, the source left out: a pick, so it lands on what is drawn there. It passes
-      // through anything else, so a link or a picture over a box does not hide it from the drop.
+      const pressed = scene && from ? scene.incarnation(from) : undefined;
+      const origin = scene && from ? centerOf(scene, from) : null;
+      if (!scene || !nodeAtPoint || !from || pressed === undefined || !origin) return {};
+      // The source's center as it is now, or `null` once an undo, a delete, or an opened file has taken the box
+      // pressed: `incarnation` tells it from another box that has its id.
+      const sourceCenter = () => (scene.incarnation(from) === pressed ? centerOf(scene, from) : null);
+      // The box a release at a point links, or `null`: the topmost box there, the source left out, while the source
+      // is the box pressed and the link would have a line to draw. A pick, so it lands on what is drawn there, in the
+      // entered group's scope. It passes through anything else, so a link or a picture over a box does not hide it.
       const boxAt = (at: At): NodeId | null => {
+        if (scene.incarnation(from) !== pressed) return null;
         const passed = [from];
         let id = nodeAtPoint(at, passed);
         while (id && scene.get(id)?.data?.role !== 'box') {
           passed.push(id);
           id = nodeAtPoint(at, passed);
         }
-        return id;
+        return id && canLink(scene, from, id) ? id : null;
       };
       // A point gesture drawn from the source box's center, which offers no target. It asks the canvas's sources
-      // and the box centers, but not the grid.
+      // and the centers of the boxes a release would link, through the same pick, but not the grid.
       const snap = ctx.deps.snap?.begin({
-        gesture: 'point', press: ctx.drag?.start ?? ctx.world, origin: start, exclude: [from],
-        sources: [BOX_CENTERS], omit: ['grid'],
+        gesture: 'point', press: ctx.drag?.start ?? ctx.world, origin, exclude: [from],
+        sources: [boxCenters(boxAt)], omit: ['grid'],
       }) ?? null;
       let at = ctx.world;
       // Where the line's end lands for the pointer now, with the snap modifiers held now.
@@ -79,10 +91,13 @@ export const connectAction = defineAction({
       return {
         kind: 'connect',
         onMove: follow,
-        overlay: () => ({ kind: 'polyline', points: [start, at], role: 'connector' }),
+        overlay() {
+          const start = sourceCenter();
+          return start && { kind: 'polyline', points: [start, at], role: 'connector' };
+        },
         onEnd(end, reason) {
           try {
-            if (reason === 'cancel') return;
+            if (reason === 'cancel' || !sourceCenter()) return;
             follow(end);
             const to = boxAt(at);
             if (to) addLink(scene, from, to);
