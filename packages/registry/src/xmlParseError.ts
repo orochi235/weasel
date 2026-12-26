@@ -1,13 +1,36 @@
-/** Where a `DOMParser` puts the `<parsererror>` it reports with: Gecko and jsdom in their own namespace, Blink and WebKit
- *  in XHTML's. One in any other namespace, or in none, is the document's own element of that name. */
-const PARSE_ERROR_NAMESPACES = ['http://www.mozilla.org/newlayout/xml/parsererror.xml', 'http://www.w3.org/1999/xhtml'];
+/** An element as {@link xmlParseError} reads it: a DOM `Element` is one. */
+export interface XmlParseNode {
+  readonly namespaceURI: string | null;
+  readonly localName: string;
+  readonly textContent: string | null;
+  readonly firstElementChild: XmlParseNode | null;
+  readonly nextElementSibling: XmlParseNode | null;
+}
 
-/** The `<parsererror>` a `DOMParser` put in `doc` to say it could not read it, or `undefined` for a document it read. A
- *  well-formed document's own `parsererror` element is not taken for one. */
-export function xmlParseError<E>(doc: { getElementsByTagNameNS(ns: string, name: string): ArrayLike<E> }): E | undefined {
-  for (const ns of PARSE_ERROR_NAMESPACES) {
-    const found = doc.getElementsByTagNameNS(ns, 'parsererror')[0];
-    if (found !== undefined) return found;
+/** Gecko's and jsdom's report, which takes the place of the document element. */
+const MOZILLA = 'http://www.mozilla.org/newlayout/xml/parsererror.xml';
+const XHTML = 'http://www.w3.org/1999/xhtml';
+
+const is = (el: XmlParseNode | null, ns: string, name: string): el is XmlParseNode => el !== null && el.namespaceURI === ns && el.localName === name;
+
+/** Blink's and WebKit's report: an XHTML `<parsererror>` opening with the `<h3>` heading they write. */
+const reportOf = (el: XmlParseNode | null): XmlParseNode | undefined =>
+  is(el, XHTML, 'parsererror') && is(el.firstElementChild, XHTML, 'h3') ? el : undefined;
+
+/**
+ * The `<parsererror>` a `DOMParser` put in `doc` to say it could not read it, or `undefined` for a document it read. It is
+ * judged by where a parser puts it, not searched for: Gecko's and jsdom's in their own namespace as the document element,
+ * Blink's and WebKit's in XHTML's, opening with an `<h3>`, as the document element, its first child, or the first child of
+ * the `<body>` an engine wraps a broken document in. A document's own `parsererror` element anywhere else is not one.
+ */
+export function xmlParseError(doc: { readonly documentElement: XmlParseNode | null }): XmlParseNode | undefined {
+  const root = doc.documentElement;
+  if (root === null) return undefined;
+  if (is(root, MOZILLA, 'parsererror')) return root;
+  const report = reportOf(root) ?? reportOf(root.firstElementChild);
+  if (report !== undefined || !is(root, XHTML, 'html')) return report;
+  for (let el = root.firstElementChild; el !== null; el = el.nextElementSibling) {
+    if (is(el, XHTML, 'body')) return reportOf(el.firstElementChild);
   }
   return undefined;
 }

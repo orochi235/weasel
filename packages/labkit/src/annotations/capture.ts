@@ -1,4 +1,5 @@
 import { asNodeId, renderSceneToPixels, warmRender } from '@weasel-js/core';
+import { xmlParseError } from '@weasel-js/registry';
 import { serializeSvg } from '@weasel-js/svg';
 import { createMarkDrawOne, type MarkDrawOptions, resolveMarkStyle } from './drawOne';
 import { fitMarksToContent } from './markContent';
@@ -39,7 +40,7 @@ function userUnits(length: string | null): number | undefined {
 function nestBaseSvg(markup: string, w: number, h: number): string {
   const doc = new DOMParser().parseFromString(markup, 'image/svg+xml');
   const root = doc.documentElement;
-  if (doc.getElementsByTagName('parsererror').length > 0 || root.localName !== 'svg') {
+  if (xmlParseError(doc) !== undefined || root.localName !== 'svg') {
     throw new Error("[labkit] a target's `base()` returned markup that is not an <svg> document");
   }
   // Without a viewBox the base would draw at 1:1 into the content box, cropped; its own size frames it instead.
