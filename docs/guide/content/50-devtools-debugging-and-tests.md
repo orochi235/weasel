@@ -295,7 +295,7 @@ event the drag dispatched, before and after pressing Stop. The next five each be
 replay has to put back: an edit to undo, a box to delete, the select tool, a group entered before Record, and a
 nudge that Transform Again repeats though another was made between Stop and Replay. The next finds that a
 right-click opens no menu. Two more play live input against a replay: a drag, a wheel, and a Delete made while it
-plays change nothing, and Stop replay ends it by click and by key. Two replay pastes: a copy and a paste recorded
+plays change nothing, and Stop replay ends it by click and by key. Two replay pastes: a paste of copied nodes recorded
 through the bar, and a pasted image, played from the recording and again from the file it saves as. Then one finds
 the history held while a recording runs, and the next hands the example another document and finds only that one
 replayed over.

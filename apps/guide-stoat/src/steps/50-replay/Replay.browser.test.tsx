@@ -1,8 +1,9 @@
 import '@weasel-js/theme/tokens.css';
 import { act, cleanup, fireEvent, render, within } from '@testing-library/react';
-import { afterEach, beforeAll, expect, it, vi } from 'vitest';
-import { page } from 'vitest/browser';
-import { WeaselProvider, useMenuHost, viewWorldToScreen, worldPoseOf, type View } from '@weasel-js/core';
+import { afterEach, beforeAll, expect, it } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { WeaselProvider, useMenuHost, useSceneAdapter, viewWorldToScreen, worldPoseOf, type View } from '@weasel-js/core';
+import { buildWeaselClipboardText } from '@weasel-js/editing';
 import { lerpPoint } from '@weasel-js/geom';
 import { isApplePlatform } from '@weasel-js/gestures';
 import { deserializeRecording, serializeRecording, type RecordedEvent, type Recording } from '@weasel-js/replay';
@@ -28,10 +29,7 @@ const FRAME_MS = 16;
 beforeAll(async () => {
   await page.viewport(1200, 900);
 });
-afterEach(() => {
-  cleanup();
-  vi.restoreAllMocks();
-});
+afterEach(cleanup);
 
 /** The example on Stoat's first document, with what its recorder records, ways to place a world point in the window, to
  *  drag on the canvas, and to read and press the bar. Every control is found afresh on each use. */
@@ -127,6 +125,20 @@ function mount() {
     press,
     figure: (label: string) => within(readout()).getByText(label).nextElementSibling!.textContent,
   };
+}
+
+/** The text a copy of `ids` in `scene` writes to the system clipboard, as a canvas with a clipboard writes it; this
+ *  example's canvas has none, so a paste of copied nodes comes from another. */
+function copiedText(scene: ReturnType<typeof createFirstScene>, ids: readonly string[]): string {
+  let text = '';
+  function Copy() {
+    const adapter = useSceneAdapter(scene);
+    text = buildWeaselClipboardText(adapter.snapshotSelection!([...ids]).items);
+    return null;
+  }
+  const copier = render(<Copy />);
+  copier.unmount();
+  return text;
 }
 
 /** A paste on the canvas carrying `fill`'s clipboard, as the browser sends one. */
@@ -364,37 +376,35 @@ it('stops a replay from its Stop replay button, by click and by key', async () =
     // In the pause before the drag: the baseline is back, and the drag has not played.
     await expect.poll(() => startAt()).toEqual(worldPoseOf(opened, ID.start));
     const stop = within(app.getBar()).getByRole('button', { name: 'Stop replay' });
-    if (how === 'click') fireEvent.click(stop);
+    // Real input, as a person gives it: the replay holds every other key and every press on the canvas.
+    if (how === 'click') await userEvent.click(stop);
     else {
       stop.focus();
-      fireEvent.keyDown(stop, { key: 'Enter', code: 'Enter' });
-      fireEvent.keyUp(stop, { key: 'Enter', code: 'Enter' });
+      await userEvent.keyboard('{Enter}');
     }
     await expect.poll(() => app.enabled('Replay'), { timeout: 1000 }).toBe(true);
     expect(startAt()).toEqual(worldPoseOf(opened, ID.start));
   }
 });
 
-it('replays a copy and a paste, the paste with the clipboard it carried', async () => {
+it('replays a paste of copied nodes, with the clipboard it carried', async () => {
   const app = mount();
   await app.painted();
-  let written: ClipboardItem[] = [];
-  vi.spyOn(navigator.clipboard, 'write').mockImplementation(async (items) => { written = [...items]; });
-  act(() => app.scene.setSelection([ID.start]));
+  const text = copiedText(app.scene, [ID.start]);
   const count = () => app.scene.toJSON().nodes.length;
   const opened = count();
   await expect.poll(() => app.enabled('Record')).toBe(true);
   app.press('Record');
   await expect.poll(() => app.enabled('Stop')).toBe(true);
-  app.key('c', 'KeyC', true);
-  await expect.poll(() => written.length).toBeGreaterThan(0);
-  const text = await (await written[0]!.getType('text/plain')).text();
   pasteOn(app.canvas().element!, (data) => data.setData('text/plain', text));
   await expect.poll(count).toBeGreaterThan(opened);
   const pasted = count();
   app.press('Stop');
   await expect.poll(() => app.enabled('Replay')).toBe(true);
+  await expect.poll(() => app.figure('Events')).toBe('1');
 
+  act(() => app.scene.undo());
+  expect(count()).toBe(opened);
   await app.replay();
   await expect.poll(count).toBe(pasted);
 });
