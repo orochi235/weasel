@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { useEffect } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { useEffect, type ReactNode } from 'react';
 import { act, render } from '@testing-library/react';
 import { ActionsProvider, DepRegistryProvider, useActionsRegistry, useDepRegistry, type DepRegistry } from '@weasel-js/routing/react';
 import type { Action, ActionsRegistry, SelectionApi } from '@weasel-js/routing';
@@ -166,6 +166,29 @@ describe('useActionSet', () => {
     }
     render(<DepRegistryProvider><ActionsProvider><Probe /></ActionsProvider></DepRegistryProvider>);
     expect(reg.list().map((a) => a.id).sort()).toEqual(['a', 'b']);
+  });
+
+  it('releases the actions it registered when a later one is rejected', () => {
+    const make = (id: string) => ({ id, label: id, kind: 'instant', run: () => {} }) as unknown as Action;
+    const actions = [make('a'), make('')];
+    let reg!: ActionsRegistry;
+    function Outer({ children }: { children: ReactNode }) {
+      reg = useActionsRegistry()!;
+      return <>{children}</>;
+    }
+    function Probe() {
+      useActionSet(actions);
+      return null;
+    }
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      expect(() => render(
+        <DepRegistryProvider><ActionsProvider><Outer><Probe /></Outer></ActionsProvider></DepRegistryProvider>,
+      )).toThrow(/may not be empty/);
+    } finally {
+      quiet.mockRestore();
+    }
+    expect(reg.list().map((a) => a.id)).toEqual([]);
   });
 
   it('registers a rebuilt action under the same id in place of the one it replaces', () => {
