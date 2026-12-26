@@ -5,7 +5,7 @@ import type { PoseFrame } from './poseFrame';
 import type { DrawnBoxes } from './drawnBoxes';
 import type { ImmediateParams } from '@weasel-js/routing';
 import type { AnyScene } from 'core/scene/anyScene';
-import { allShapeSources, reachedBy } from './selectionSubtree';
+import { reachedBy } from './selectionSubtree';
 
 /**
  * A world-space place a selection transform lines up against — what align
@@ -69,7 +69,27 @@ export function movesKey(scene: AnyScene, ref: SpatialReference | unknown, item:
   if (scene.get(key) === undefined) return false;
   if (item === key) return true;
   const reached = reachedBy(scene, item);
-  return reached.has(key) || allShapeSources(scene, [key]).some((id) => reached.has(id) || id === item);
+  return reached.has(key) || [...drawnFrom(scene, key)].some((id) => id === item || reached.has(id));
+}
+
+/** Every node whose pose `key`'s drawing reads: what its pose or its path derives from, and what those poses derive
+ *  from in turn. A connector drawn between two endpoints reads both, though its own pose derives from neither. */
+function drawnFrom(scene: AnyScene, key: NodeId): Set<string> {
+  const out = new Set<string>();
+  const visit = (id: string, isKey: boolean): void => {
+    const node = scene.get(id as NodeId);
+    if (node === undefined) return;
+    // The key's drawing reads its sources whether they shape its pose or its path; a source's own path is not read.
+    if (node.derivePose === undefined && !(isKey && node.derivePath !== undefined)) return;
+    const deps = node.dependsOn === 'children' ? scene.childrenOf(id as NodeId) : node.dependsOn ?? [];
+    for (const dep of deps) {
+      if (out.has(dep)) continue;
+      out.add(dep);
+      visit(dep, false);
+    }
+  };
+  visit(key, true);
+  return out;
 }
 
 /** The sources an immediate action resolves a reference from. A click's
