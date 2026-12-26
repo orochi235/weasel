@@ -1,5 +1,5 @@
 ---
-'@weasel-js/ui': patch
+'@weasel-js/ui': major
 ---
 
 A curved slider's readouts step apart again when a theme's line height or font size moves them without a render.

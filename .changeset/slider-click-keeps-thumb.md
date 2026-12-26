@@ -1,5 +1,5 @@
 ---
-'@weasel-js/ui': patch
+'@weasel-js/ui': major
 ---
 
 Clicking a `Slider` thumb off the track's centerline no longer removes it; only a drag off the track does

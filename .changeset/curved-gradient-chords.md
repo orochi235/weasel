@@ -1,5 +1,5 @@
 ---
-'@weasel-js/ui': patch
+'@weasel-js/ui': major
 ---
 
 A curved gradient track takes up its ramp at the right color after a pen lift, and spreads it round a full ring.
