@@ -202,7 +202,10 @@ function closeThenDraw(explicit: boolean, lineFirst: boolean): PolygonPath {
 describe('Join of a subpath drawn on after a Z', () => {
   const run = (deps: InvocationCtx['deps']) => (joinPathsAction.invoker as ImmediateInvoker).run(deps);
   const widthsAfter = (explicit: boolean, lineFirst: boolean) => {
-    const own = [5, 5, 5, { left: 1, right: 2 }, { left: 3, right: 4 }];
+    // One width per anchor a command stores: the line drawn on starts at the triangle's first anchor, which an `M`
+    // repeats.
+    const start = { left: 1, right: 2 };
+    const own = [start, 5, 5, ...(explicit ? [start] : []), { left: 3, right: 4 }];
     const line = [{ left: 7, right: 8 }, { left: 9, right: 10 }];
     const pose = closeThenDraw(explicit, lineFirst);
     const { deps, batches } = setup({ a: { pose, data: { stroke: { width: 2, vertexWidths: lineFirst ? [...line, ...own] : [...own, ...line] } } } }, ['a']);

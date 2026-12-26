@@ -91,7 +91,7 @@ export function anchorJoinFrame(
     for (const s of turnedSubpathsFor(a, b)) turned.add(s);
     return joinSubpathEnds(set, a, b, options);
   });
-  return made && { path: made.path, origins: turnedOrigins(path, made.origins, turned) };
+  return made && { path: made.path, origins: turnedOrigins(path, made.path, made.origins, turned) };
 }
 
 /** Commit {@link anchorJoinFrame} in one history entry. False when it commits nothing. */

@@ -13,22 +13,15 @@ export function turnedSubpathsFor(a: SubpathEnd, b: SubpathEnd): number[] {
   return [...(a.end === 'first' ? [a.sub] : []), ...(b.end === 'last' ? [b.sub] : [])];
 }
 
-/** `origins`, an edit of `before`, with each point from a subpath in `turned` marked reversed. Subpaths are numbered
- *  as `pathToAnchors` numbers them, so a drawing command after a `Z` starts one too. That subpath's first anchor stores
- *  no point: its origin, marked `made`, is the pen's point on an earlier subpath, so such an origin is in the subpaths
- *  opened from that point as well. */
-export function turnedOrigins(
-  before: PolygonPath,
-  origins: readonly (PointOrigin | null)[],
-  turned: ReadonlySet<number>,
-): (PointOrigin | null)[] {
-  if (turned.size === 0) return [...origins];
-  const subOf = new Int32Array(before.coords.length >> 1);
-  // The subpaths opened without an `M`, by the point the pen sat on.
+/** For each point of `path`, the subpath it is in, numbered as `pathToAnchors` numbers them (a drawing command after a
+ *  `Z` starts one too); which subpaths are closed; and the subpaths opened without an `M`, by the point the pen sat on. */
+function subpathsOf(path: PolygonPath) {
+  const subOf = new Int32Array(path.coords.length >> 1);
+  const closed: boolean[] = [];
   const openedAt = new Map<number, number[]>();
   let sub = -1;
   let start = -1;
-  forEachSegment(before.commands, before.coords, (cmd, ci, _x, _y, _i, opens) => {
+  forEachSegment(path.commands, path.coords, (cmd, ci, _x, _y, _i, opens) => {
     if (cmd === PATH_M) {
       sub++;
       start = ci >> 1;
@@ -36,11 +29,36 @@ export function turnedOrigins(
       sub++;
       if (start >= 0) openedAt.set(start, [...(openedAt.get(start) ?? []), sub]);
     }
-    if (cmd === PATH_Z) return;
+    if (cmd === PATH_Z) {
+      closed[sub] = true;
+      return;
+    }
     const n = cmd === PATH_C ? 6 : cmd === PATH_Q ? 4 : 2;
     for (let k = 0; k < n; k += 2) subOf[(ci + k) >> 1] = sub;
   }, { x: 0, y: 0 });
-  const isTurned = (o: PointOrigin) => turned.has(subOf[o.a]!)
-    || (o.made === true && (openedAt.get(o.a) ?? []).some((s) => turned.has(s)));
-  return origins.map((o) => (o && isTurned(o) ? { ...o, reversed: true as const } : o));
+  return { subOf, closed, openedAt };
+}
+
+/**
+ * `origins`, an edit of `before` into `after`, with each point from a subpath in `turned` marked reversed. A subpath a
+ * drawing command opens after a `Z` stores no first point: its first anchor's origin is the point the pen sat on, the
+ * start of the closed subpath before it. A join leaves a closed subpath closed, so such an origin on a point of an open
+ * subpath of `after` is that opened subpath's start.
+ */
+export function turnedOrigins(
+  before: PolygonPath,
+  after: PolygonPath,
+  origins: readonly (PointOrigin | null)[],
+  turned: ReadonlySet<number>,
+): (PointOrigin | null)[] {
+  if (turned.size === 0) return [...origins];
+  const was = subpathsOf(before);
+  const now = subpathsOf(after);
+  const isTurned = (o: PointOrigin, at: number) => {
+    const sub = was.subOf[o.a]!;
+    if (turned.has(sub)) return true;
+    const opened = was.closed[sub] === true && now.closed[now.subOf[at]!] !== true ? was.openedAt.get(o.a) : undefined;
+    return opened !== undefined && opened.some((s) => turned.has(s));
+  };
+  return origins.map((o, at) => (o && isTurned(o, at) ? { ...o, reversed: true as const } : o));
 }
