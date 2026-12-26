@@ -45,7 +45,7 @@ import { EditBar, FileBar, HistoryBar, ViewBar, toolbar } from './toolbars';
 import { STOAT_TOOLS } from '../21-surfaces/tools';
 import './Stoat.css';
 
-/** How far past the pages the view may pan, in world units. */
+/** How far past the content the view may pan, in screen pixels, so the same at every zoom. */
 const PAN_MARGIN = 200;
 /** Where the grid is drawn in a document with no pages: one page's rect at the world origin. */
 const NO_PAGES = { x: 0, y: 0, ...PAGE_SIZE };
@@ -105,9 +105,9 @@ function StoatEditor() {
   // The box is a new object only when its numbers change, so renaming a page does not fit the overview again.
   const { x, y, width, height } = pagesBounds(pages) ?? NO_PAGES;
   const run = useMemo(() => ({ x, y, width, height }), [x, y, width, height]);
-  const panLimit = useMemo(() => ({
-    x: run.x - PAN_MARGIN, y: run.y - PAN_MARGIN, width: run.width + 2 * PAN_MARGIN, height: run.height + 2 * PAN_MARGIN,
-  }), [run]);
+  // Where the main view may pan: the scene's drawn content, a gesture in flight, and the page run, so a box put on the
+  // pasteboard can always be reached and an empty page still counts.
+  const panLimit = useMemo(() => ({ content: { margin: PAN_MARGIN, include: [run] } }), [run]);
   const { rulers, preset: rulersPreset, guides, clearGuides } = useRulers();
   // What each canvas does beyond drawing: every kit behavior, Stoat's own, the Alt-hover measure, alignment where the
   // preferences ask for it, the grid, drawn across the pages and snapped to, a darker line every `accentEvery`, and the
