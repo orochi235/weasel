@@ -137,12 +137,17 @@ const NONE: Taken = { css: '', wrote: { css: '', priority: '' } };
 /** Whether a later write has started since this one did. */
 type Stale = () => boolean;
 
+/** The part of a `Document` the probe needs, by shape: the package typechecks without the DOM's types. */
+interface ProbeDocument {
+  createElementNS(namespace: 'http://www.w3.org/1999/xhtml', name: 'div'): StyleTarget;
+}
+
 /** A detached element of each document, which answers what that document's elements take where no observer sees it. */
-const probeOf = createPart((doc: Document): StyleTarget =>
-  doc.createElementNS('http://www.w3.org/1999/xhtml', 'div') as HTMLElement);
+const probeOf = createPart((doc: ProbeDocument): StyleTarget =>
+  doc.createElementNS('http://www.w3.org/1999/xhtml', 'div'));
 
 /** Where to ask what `el` takes: its document's probe, or `el` itself for an adapter that has no document. */
-const askedOf = (el: StyleTarget & { readonly ownerDocument?: Document | null }): StyleTarget =>
+const askedOf = (el: StyleTarget & { readonly ownerDocument?: ProbeDocument | null }): StyleTarget =>
   (el.ownerDocument ? probeOf(el.ownerDocument) : el);
 
 const read = (el: StyleTarget): Declaration => ({
