@@ -8,7 +8,7 @@ describe.each([['19', preset19], ['22', preset22]])("step %s's box painter", (_s
   it("picks Start by its rounded outline, not its pose's corner", () => {
     const scene = createScene<StoatData, StoatLayer, RectPose>({ systemLayers: [{ id: 'backdrop' }, { id: 'boxes' }] });
     const shapes = nodeShapesOf(scene);
-    for (const painter of preset.shapes ?? []) shapes.register(painter);
+    for (const shape of preset.shapes ?? []) shapes.register('painter' in shape ? shape.painter : shape);
     const id = scene.add({
       id: asNodeId('start'), kind: 'mark', layer: 'boxes', pose: { x: 40, y: 40, width: 120, height: 80 },
       data: { role: 'box', fill: { paint: { color: '#9ecae1' } }, stroke: { paint: { color: '#3182bd' }, width: 2 } },

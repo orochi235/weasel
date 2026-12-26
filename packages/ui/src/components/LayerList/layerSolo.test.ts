@@ -75,6 +75,6 @@ describe('soloLayer with dependsOn', () => {
   });
 
   it('ignores dependsOn for the lock column', () => {
-    expect(soloLayer(crossed(), 'box', 'locked')).toEqual({ lower: true, grp: true, other: true, upper: true, peer: true });
+    expect(soloLayer(crossed(), 'box', 'locked')).toEqual({ box: true });
   });
 });

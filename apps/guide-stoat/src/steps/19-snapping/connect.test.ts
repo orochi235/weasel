@@ -23,7 +23,7 @@ describe("step 19's connect drag", () => {
   /** Two boxes 100 across, and a connect drag from the first, already begun. `under` is what is drawn at a point,
    *  topmost first; `snap` the session the drag opens. */
   function dragging({ under, snap = createBareSnapSession }: {
-    under?: (at: At) => NodeId[]; snap?: () => SnapSession;
+    under?: (at: At) => NodeId[]; snap?: typeof createBareSnapSession;
   } = {}) {
     const scene = createScene<StoatData, StoatLayer, RectPose>({ systemLayers: [{ id: 'backdrop' }, { id: 'boxes' }] });
     scene.add({ id: FROM, kind: 'mark', layer: 'boxes', pose: { x: 0, y: 0, width: 100, height: 100 }, data: box });
