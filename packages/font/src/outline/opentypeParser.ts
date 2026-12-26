@@ -27,6 +27,7 @@ import { type FontInstance, isDefaultInstance, openInstance } from './variation/
 import { drawOutline, outlineOf, type PathSink } from './variation/glyphOutline';
 import { withMetricDeltas } from './variation/metricDeltas';
 import { longMetrics } from './variation/advances';
+import { requiredSubstitution } from './variation/requiredSubstitution';
 
 type OpenType = typeof import('opentype.js');
 type OpenTypeFont = import('opentype.js').Font;
@@ -103,6 +104,9 @@ type OpenTypeGlyph = ReturnType<OpenTypeFont['glyphs']['get']>;
  * outlines, advances, GPOS kerning, and font-wide metrics follow its coordinates, and its embedding is the font cut to
  * them. One whose outlines are `CFF2` offers no embedding: the program a document would embed draws the default instance.
  *
+ * A code point's glyph is its `cmap` glyph after `GSUB`'s required variation feature, `rvrn`, at the instance's
+ * coordinates, as a shaper would draw it; no other feature applies.
+ *
  * `charToGlyphIndex` reports 0 — `.notdef` — for a codepoint the font does
  * not cover. That is a real glyph (the tofu box) and it renders, so report
  * the miss instead and let the caller's fallback ladder run.
@@ -123,7 +127,12 @@ function createOutlineFace(
   const ascender = faceMetrics?.ascent ?? font.ascender / upem;
   if (!Number.isFinite(ascender)) throw new Error('the font states no ascent; its hhea and OS/2 tables are missing or damaged');
   const descender = faceMetrics?.descent ?? finiteOr(-font.descender / upem, 0);
-  const glyphIndexOf = (cp: number): number | null => font.charToGlyphIndex(String.fromCodePoint(cp)) || null;
+  // Every reader of a glyph takes it through here, so the outline, the advance, kerning and the embedding agree.
+  const required = requiredSubstitution(sfnt, instance?.normalized);
+  const glyphIndexOf = (cp: number): number | null => {
+    const gid = font.charToGlyphIndex(String.fromCodePoint(cp));
+    return (gid && required ? required(gid) : gid) || null;
+  };
   const stored = longMetrics(sfnt, 'hmtx', 'hhea');
   const advanceOf = (index: number): number | null => (instance ? instance.advanceOf(index)
     : stored ? stored(index)?.advance ?? null : advanceWidthOf(font, index));
@@ -146,8 +155,8 @@ function createOutlineFace(
     },
     ...(embedding ? { embedding } : {}),
     kernOf(left: number, right: number): number {
-      const l = font.charToGlyphIndex(String.fromCodePoint(left));
-      const r = font.charToGlyphIndex(String.fromCodePoint(right));
+      const l = glyphIndexOf(left);
+      const r = glyphIndexOf(right);
       return l && r ? kern(l, r) / upem : 0;
     },
     glyphD(cp: number): string | null {

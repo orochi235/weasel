@@ -9,6 +9,22 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1866 (2026-12-25): the outline parser and machine fonts
+
+- 2026-12-25 (the ruling's direction, scour fix 1866): an outline face applies `GSUB`'s required variation feature,
+  `rvrn`, at its instance's coordinates (all zeros for the stored font) wherever a code point becomes a glyph, so the
+  outline, the advance, kerning and the embedding use one glyph. Only `rvrn`'s single substitutions (type 1, and type 1
+  behind an Extension) apply, in LookupList order, with no lookup flags read; optional and contextual features stay
+  with the shaper (`font.outline.parser` D41).
+- 2026-12-25 (the ruling's direction, scour fix 1866): machine-font outlines put a family's plain Heavy at 800 beside a
+  plain Black at 900 of the same slant when nothing else holds 800 there; otherwise Black keeps 900 over Heavy in any
+  enumeration order, and a lone Heavy stays at 900 (D47).
+- 2026-12-25 (the ruling's direction, scour fix 1866): a weight or slant a machine font's style string does not state
+  comes from its PostScript name's part after the last hyphen, by the same word tables; what the style states wins, and
+  an unrecognized word still counts as a qualifier, so such a face loses the 400 slot to a plain one (D44).
+- 2026-12-25 (scour fix 1866): at an equal qualifier count, a true Italic takes a machine font's italic slot over an
+  Oblique (D42).
+
 ## Audit scour fix 1836 (2026-12-25): the schema editor's drags and selection
 
 - 2026-12-25 (the ruling's direction, scour fix 1836): a drag over `PrefSchemaEditor`'s live preview that opened a page
