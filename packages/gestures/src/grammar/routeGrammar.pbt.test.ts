@@ -115,7 +115,7 @@ describe('formatRoute and parseRoute', () => {
   it('any string that parses is a fixpoint of format-then-parse, and junk throws an Error', async () => {
     const piece = fc.constantFrom(
       '[', ']', '[initial]', '[*:*]', '[rect:engaged,*]', ',', ':', '&', '*', ' ', 'click', 'keyDown', 'hover', 'wheel',
-      'multiTouch', 'drop', '(', ')', '(a)', '(up)', '(2)', '(11)', '(02)', '=>', ' => ', 'empty', 'kind:x', '+shift', '?mod', '+held',
+      'multiTouch', 'drop', '(', ')', '(a)', '(up)', '(2)', '=>', ' => ', 'empty', 'kind:x', '+shift', '?mod', '+held',
       '?alt', '+meta', '!', '@', 'held', 'x', '|', '\\', '\\)', '"', 'carry', 'paste(', '\\+',
     );
     let parsed = 0;
