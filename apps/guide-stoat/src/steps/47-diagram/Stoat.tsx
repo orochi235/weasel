@@ -47,7 +47,7 @@ import { DOCKS } from '../32-editor/shell';
 import { FrameReadout, READOUT_DEBUG } from '../36-large/FrameReadout';
 import { LEAST_ZOOM, SESSION_NODE_LIMIT } from './large';
 import { useSideFit } from '../46-chart/sideFit';
-import { StencilPalette } from './StencilPalette';
+import { StencilPalette } from '../36-large/StencilPalette';
 import { stoatTheme } from './theme';
 import { EditBar, FileBar, HistoryBar, ViewBar, toolbar } from './toolbars';
 import { STOAT_TOOLS } from '../32-editor/tools';

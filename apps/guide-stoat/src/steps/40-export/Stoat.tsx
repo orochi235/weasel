@@ -45,7 +45,7 @@ import { listSelectable } from '../36-large/listReach';
 import { DOCKS, OVERVIEW } from '../31-themes/shell';
 import { FrameReadout, READOUT_DEBUG } from './FrameReadout';
 import { SESSION_NODE_LIMIT } from './large';
-import { StencilPalette } from './StencilPalette';
+import { StencilPalette } from '../36-large/StencilPalette';
 import { stoatTheme } from '../31-themes/theme';
 import { EditBar, FileBar, HistoryBar, ViewBar, toolbar } from './toolbars';
 import { STOAT_TOOLS } from '../32-editor/tools';
