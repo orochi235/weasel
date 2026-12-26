@@ -4,7 +4,8 @@ import { SegmentedBar } from './SegmentedBar';
 
 afterEach(() => { delete (document as { elementFromPoint?: unknown }).elementFromPoint; });
 
-/** A controlled 'multiple' bar of a, b, c whose `a` and the whole bar can be disabled from outside. */
+/** A controlled 'multiple' bar of a, b, c whose `a` and the whole bar can be disabled from outside, each step it
+ *  previews pushed onto `seen`. */
 function Bar({ value, aOff, held, seen }: { value: string[]; aOff?: boolean; held?: boolean; seen: string[][] }) {
   return (
     <SegmentedBar
@@ -14,7 +15,8 @@ function Bar({ value, aOff, held, seen }: { value: string[]; aOff?: boolean; hel
       disabled={held}
       items={[{ value: 'a', label: 'A', disabled: aOff }, { value: 'b', label: 'B' }, { value: 'c', label: 'C' }]}
       value={value}
-      onChange={(next) => { seen.push(next); }}
+      onChange={() => {}}
+      onInput={(next) => { seen.push(next); }}
     />
   );
 }

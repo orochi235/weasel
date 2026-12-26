@@ -339,15 +339,16 @@ which is ids and an anchor; a model is the on, off, or mixed state of a segmente
 | | `followsFocus` | `true` | The arrows choose as they move; false moves focus only, and Space or Enter chooses. |
 | `MultipleSelection` | `mode` | | `'multiple'`. |
 | | `value`, `onChange(next)` | | The values on, as a list. |
+| | `onInput(next)`, `onCancel()` | | A sweep's preview and abandonment, as the kit's edit callbacks have them (`docs/conventions.md`); without `onInput` the control draws the sweep. Either mode. |
 | | `mixedValues` | | Neither on nor off, where the sources aggregated disagree. `value` wins where the two overlap. |
 
 | Export | Returns |
 |---|---|
 | `createSelectionModel(spec, values)` | The spec's model over `values`, one per item in order. |
-| `createEachSelectionModel(items)` | The model over `OwnSelection` items (`{ selected, onChange }`), each owning a boolean. Never mixed. |
+| `createEachSelectionModel(items)` | The model over `OwnSelection` items (`{ selected, mixed, onChange, onInput, onCancel }`), each owning a boolean. |
 | `createLiveSelectionModel(current)` | The model `current()` gives at each call, so an edit begun at a press reports through the latest handler and value. A sweep's model. Its second argument is no longer read. |
 | `selectionKeys(model, count, enabled?)` | What the keyboard does: `{ tabStop, landed(i) }` for a single selection that follows focus, else `{ activate(i, held) }`, which presses, or solos with `held.alt`. |
-| `sweepFrom(model, from)` | `{ reach(i), revert() }`: each item reached is set to the opposite of whether item `from` was on. |
+| `sweepFrom(model, from)` | A `SweepRun` (`reach(i)`, `apply`, `revert()`, `commit()`, `cancel()`, `drafted(i)`): each item reached is set to the opposite of whether item `from` was on. |
 | `soloFrom(model, index, count, enabled?)` | An Alt-press: that item on and the others off, or every one on when that already holds. A single selection presses. |
 | `soloSweepFrom(model, from, count, enabled?)` | An Alt-sweep: the items reached so far on and the others off, from the states at the press. |
 | `refill(model, count, enabled?)` | Turns every enabled item on where none is on or mixed. |
@@ -356,11 +357,16 @@ which is ids and an anchor; a model is the on, off, or mixed state of a segmente
 
 A `SelectionModel` has `mode`, `followsFocus` (always false for `'multiple'`), `stateOf(i)` (a `SelectState`:
 `'on'`, `'off'`, or `'mixed'`), `press(i)`, and `edit(from?)`. An edit is a `SelectionEdit`: `set(i, on)`,
-`apply(changes)`, and `revert()`.
+`apply(changes)`, `revert()`, `commit()`, `cancel()`, and `drafted(i)`.
 
-- **An edit reports each change as it happens from its own copy**, so a run faster than the component re-renders
-  loses none. `apply` reports several changes as one `onChange`.
-- **`edit(from)` continues an earlier model's edit**: its `revert` puts back what `from` started from.
+- **An edit is one edit under the edit callbacks.** Each step goes to the spec's `onInput` as it happens, from the
+  edit's own copy, so a run faster than the component re-renders loses none; `apply` sends several changes as one.
+  Without `onInput` the steps are a draft, which `drafted(i)` reads for the control to draw. `commit` reports the
+  result once through `onChange`, or, where it changed nothing, as a release where it began. `cancel` sends where it
+  began through `onInput`, then `onCancel`; where an item began mixed there is no one value to go back to, and
+  `onCancel` comes alone. A press, a key and a solo report through `onChange` alone.
+- **`edit(from)` continues an earlier model's edit**, over the value the caller holds now: a value no step reached
+  keeps what the caller set meanwhile.
 - **`enabled(i)` false**, where a function takes it, is an item nothing may choose, and that function leaves it
   alone. A mixed item counts as off for a solo.
 - **Values compare as `Array.prototype.includes` does**: `NaN` is itself.

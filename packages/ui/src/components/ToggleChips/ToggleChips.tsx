@@ -1,6 +1,6 @@
 import { type ReactElement, type ReactNode } from 'react';
 import { createSelectionModel, refilling, soloFrom, type MultipleSelection } from '@weasel-js/ui-input';
-import { SegmentSweeper, SWEEP_INDEX_ATTR, useSweepGuard } from '../Segmented/segmentSweep';
+import { SegmentSweeper, SWEEP_INDEX_ATTR, useSweepDraft, useSweepGuard } from '../Segmented/segmentSweep';
 import type { SegmentedSweepProps } from '../Segmented/SegmentedBar';
 import { selectionRoving } from '../../selectionRoving';
 import { useRovingTabIndex } from '../../useRovingTabIndex';
@@ -44,7 +44,10 @@ export function ToggleChips<V extends string | number = string>(props: ToggleChi
   const usable = (i: number): boolean => !held && items[i] !== undefined && !items[i].disabled;
   const values = items.map((it) => it.value);
   const plain = createSelectionModel<V>({ ...props, mode: 'multiple' }, values);
-  const model = props.refill ? refilling(plain, values.length, usable) : plain;
+  const refilled = props.refill ? refilling(plain, values.length, usable) : plain;
+  // A sweep's steps the caller does not preview itself are drawn as a draft over the selection.
+  const draft = useSweepDraft(refilled);
+  const model = draft.model;
   const guard = useSweepGuard();
   // Only a set a sweep can change keeps touches from scrolling what it sits in.
   const sweeps = Boolean(props.sweep) && items.some((_, i) => usable(i));
@@ -81,7 +84,7 @@ export function ToggleChips<V extends string | number = string>(props: ToggleChi
   return (
     <>
       {holdScope(props, set)}
-      {props.sweep && <SegmentSweeper rootRef={roving.rootRef} values={values} sweepable={usable} model={model} sweep={props.sweep} refill={props.refill} swept={guard.swept} />}
+      {props.sweep && <SegmentSweeper rootRef={roving.rootRef} values={values} sweepable={usable} model={model} sweep={props.sweep} refill={props.refill} onDraft={draft.onDraft} swept={guard.swept} />}
     </>
   );
 }

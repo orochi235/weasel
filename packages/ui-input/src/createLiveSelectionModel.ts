@@ -5,7 +5,7 @@ import { continuing, type SelectionEdit, type SelectionModel } from './selection
  * starts at a press and runs across many renders; an edit of the press-time model would report each step through
  * the handler and from the value that render closed over, and a consumer comparing against its own value would
  * rewrite or miss items. Each step continues from what the edit last reported until the component renders a new
- * model, and from what that model holds after. `revert` puts back the value the run started from.
+ * model, which continues the same run: its draft, what it sent and where it began.
  */
 function liveEdit(current: () => SelectionModel, from: SelectionEdit | undefined): SelectionEdit {
   let model = current();
@@ -23,6 +23,9 @@ function liveEdit(current: () => SelectionModel, from: SelectionEdit | undefined
     set: (i, to) => now().set(i, to),
     apply: (changes) => now().apply(changes),
     revert: () => now().revert(),
+    commit: () => now().commit(),
+    cancel: () => now().cancel(),
+    drafted: (i) => now().drafted(i),
   }, first);
 }
 

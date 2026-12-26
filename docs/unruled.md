@@ -8878,7 +8878,8 @@ Calls the lanes made without a ruling:
   was the alternative (ui.components.PanelCells.cells D9).
 - 2026-12-25 (the ruling's direction, scour fix 1752): a selection panel's flag bar is an `each` bar whose segments can
   be mixed. An Alt-click solo turns every other editable flag off in every node, a mixed one included. A sweep runs as
-  one edit through the flags' drafts (`SegmentedBar`'s `sweepEdit`): its release commits each flag it changed, and
+  one edit through the flags' drafts (each flag's `onInput`, under the edit callbacks every sweep reports through since
+  scour fix 1841): its release commits each flag it changed, and
   Escape or a lost pointer drops the drafts, so each node gets back its own value, where the bar's own revert could
   only write the mixed flag off everywhere. This settles the round-thirty open entry on Escape over a mixed segment
   (ui.components.PanelCells.cells D12, D14).

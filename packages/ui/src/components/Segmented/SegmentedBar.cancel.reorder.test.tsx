@@ -6,7 +6,7 @@ afterEach(() => { delete (document as { elementFromPoint?: unknown }).elementFro
 
 type Key = 'a' | 'b' | 'c';
 
-/** An 'each' bar over `on`, which its segments' changes write to, as the app holding it would. */
+/** An 'each' bar over `on`, which its segments' changes and previews write to, as the app holding it would. */
 function EachBar({ order, on, calls }: { order: readonly Key[]; on: Record<Key, boolean>; calls: string[] }) {
   return (
     <SegmentedBar
@@ -17,15 +17,16 @@ function EachBar({ order, on, calls }: { order: readonly Key[]; on: Record<Key, 
         value: v,
         label: v,
         selected: on[v],
-        onChange: (next: boolean) => { calls.push(`${v}:${next}`); on[v] = next; },
+        onChange: (next: boolean) => { on[v] = next; },
+        onInput: (next: boolean) => { calls.push(`${v}:${next}`); on[v] = next; },
       }))}
     />
   );
 }
 
-/** A 'multiple' bar holding `value`, each change it reports pushed onto `seen`. */
+/** A 'multiple' bar holding `value`, each value it previews pushed onto `seen`. */
 function MultipleBar({ order, value, seen }: { order: readonly Key[]; value: Key[]; seen: Key[][] }) {
-  return <SegmentedBar mode="multiple" sweep aria-label="opts" items={order.map((v) => ({ value: v, label: v }))} value={value} onChange={(next) => { seen.push(next); }} />;
+  return <SegmentedBar mode="multiple" sweep aria-label="opts" items={order.map((v) => ({ value: v, label: v }))} value={value} onChange={() => {}} onInput={(next) => { seen.push(next); }} />;
 }
 
 /** A pointer driver over the first-drawn buttons, `x / 10` picking the button, and Escape. */
@@ -81,5 +82,20 @@ describe('canceling a sweep after a reorder', () => {
     utils.rerender(<MultipleBar order={['c', 'b', 'a']} value={['a', 'c']} seen={seen} />);
     escape();
     expect(seen.at(-1)).toEqual(['c']);
+  });
+
+  it('in multiple mode commits a drawn sweep over the value the app holds by then', () => {
+    const seen: Key[][] = [];
+    const Commit = ({ order, value }: { order: readonly Key[]; value: Key[] }) => (
+      <SegmentedBar mode="multiple" sweep aria-label="opts" items={order.map((v) => ({ value: v, label: v }))} value={value} onChange={(next) => { seen.push(next); }} />
+    );
+    const utils = render(<Commit order={['a', 'b', 'c']} value={[]} />);
+    const { fire } = driver(utils.getAllByRole('button'));
+    fire('pointerdown', 5);
+    fire('pointermove', 9);
+    expect(seen).toEqual([]);
+    utils.rerender(<Commit order={['c', 'b', 'a']} value={['c']} />);
+    fire('pointerup', 9);
+    expect(seen).toEqual([['c', 'a']]);
   });
 });
