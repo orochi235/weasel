@@ -37,7 +37,7 @@ export function verdictAt(at: number, span: number, size: number): { flipped: bo
   return { flipped: run.flipped, reversed: run.reversed };
 }
 
-const degrees = (at: number): string => (Number.isInteger(at) ? `${at}°` : `${at.toFixed(1)}°`);
+const degrees = (at: number): string => `${Number.isInteger(at) ? at : at.toFixed(1)}°`.replace('-', '−');
 
 /** One dial: a bar along its outer ring and a slider along its inner one, both centered on bearing `at`. */
 function Dial({ at, config }: { at: number; config: ClockSweepConfig }): ReactElement {

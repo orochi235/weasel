@@ -1,10 +1,13 @@
 import { useSyncExternalStore } from 'react';
 import { documentPose, effectivePose, type NodeId, type RectPose, type Scene } from '@weasel-js/core';
+import { decimal, qty } from '@weasel-js/quantity';
 import { StatRow } from '@weasel-js/ui/components/StatRow';
 import type { StoatLayer, StoatData } from '../36-large/model';
 
+/** `n` to the nearest whole number, a negative with a true minus sign. */
+const whole = (n: number): string => qty(n, decimal({ places: 0, grouping: false })).text;
 /** A pose's corner as the readout writes it, in the frame the node's pose is stored in. */
-const corner = (pose: RectPose | undefined): string => (pose ? `${Math.round(pose.x)}, ${Math.round(pose.y)}` : 'None');
+const corner = (pose: RectPose | undefined): string => (pose ? `${whole(pose.x)}, ${whole(pose.y)}` : 'None');
 
 interface PoseReadoutProps {
   scene: Scene<StoatData, StoatLayer>;

@@ -1,3 +1,4 @@
+import { MINUS_SIGN } from '@weasel-js/quantity';
 import { prefKindOf, prefLeafLacks, type PrefEnum, type PrefLeaf, type PrefTest } from '../index';
 import type { TestRow } from './conditionGroups';
 import type { ConditionLeaf } from './conditionLeaves';
@@ -172,7 +173,10 @@ export function rowAt(at: ConditionLeaf, was?: TestRow): TestRow {
   return withComparison({ test: read, negated: false }, leaf, comparisonsFor(leaf)[0]!);
 }
 
-const shown = (value: unknown): string => (typeof value === 'string' ? `'${value}'` : String(value));
+const shown = (value: unknown): string => {
+  if (typeof value === 'number') return String(value).replaceAll('-', MINUS_SIGN);
+  return typeof value === 'string' ? `'${value}'` : String(value);
+};
 
 /** What `test` compares its value against, in words, with no path: `is at least 1 and is below 10`. */
 export function printOperators(test: PrefTest): string {

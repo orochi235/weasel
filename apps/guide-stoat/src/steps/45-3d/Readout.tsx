@@ -2,13 +2,16 @@ import { useSyncExternalStore } from 'react';
 import type { NodeId } from '@weasel-js/core';
 import { RAD_TO_DEG } from '@weasel-js/geom';
 import type { Camera3d } from '@weasel-js/kernel3d';
+import { decimal, qty } from '@weasel-js/quantity';
 import { StatRow } from '@weasel-js/ui/components/StatRow';
 import type { RoomScene } from './roomScene';
 
+/** `n` to `places` decimals, a negative with a true minus sign. */
+const fixed = (n: number, places: number) => qty(n, decimal({ places, grouping: false })).text;
 /** A position as the readout writes it: x, y, and z in world units, to two places. */
-const position = (p: { x: number; y: number; z: number }) => [p.x, p.y, p.z].map((v) => v.toFixed(2)).join(', ');
+const position = (p: { x: number; y: number; z: number }) => [p.x, p.y, p.z].map((v) => fixed(v, 2)).join(', ');
 /** An angle in whole degrees. */
-const degrees = (radians: number) => `${Math.round(radians * RAD_TO_DEG)}°`;
+const degrees = (radians: number) => `${fixed(radians * RAD_TO_DEG, 0)}°`;
 
 interface ReadoutProps {
   scene: RoomScene;

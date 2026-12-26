@@ -5,10 +5,12 @@ import { Button } from '@weasel-js/ui/components/Button';
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
 import { Slider } from '@weasel-js/ui/components/Slider';
 import s from './ClockDemo.module.css';
+import { decimal, qty } from '@weasel-js/quantity';
+import { fixedText } from './fixedText';
 
 const PASS_MS = 3000;
 
-const RATES = [-1, 0, 0.5, 1, 2].map((value) => ({ value, label: `${value}×` }));
+const RATES = [-1, 0, 0.5, 1, 2].map((value) => ({ value, label: `${qty(value, decimal()).text}×` }));
 
 const setRate = (clock: Clock, rate: number) => {
   clock.rate = rate;
@@ -69,7 +71,7 @@ export function ClockDemo() {
         <dt>in pass</dt>
         <dd className={s.num} data-testid="in-pass">{inPass.toFixed(0)} ms</dd>
         <dt>rate</dt>
-        <dd className={s.num}>{clock.rate.toFixed(2)}</dd>
+        <dd className={s.num}>{fixedText(clock.rate, 2)}</dd>
       </dl>
     </div>
   );

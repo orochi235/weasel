@@ -25,7 +25,7 @@ function mount() {
     folding: () => side.firstElementChild!.hasAttribute('data-folding'),
     holdsBody: () => within(side).queryByText('Slow motion') !== null,
     /** A figure of the readout, in percent as it is drawn. */
-    figure: (label: 'Committed' | 'Shown') => parseFloat(within(readout).getByText(label).nextElementSibling!.textContent!),
+    figure: (label: 'Committed' | 'Shown') => parseFloat(within(readout).getByText(label).nextElementSibling!.textContent!.replace('−', '-')),
     /** Moves the slider's thumb to one end, as the Home and End keys do. */
     slideTo: (key: 'Home' | 'End') => fireEvent.keyDown(within(bar).getByRole('slider', { name: 'Zoom' }), { key }),
     toggle: () => fireEvent.click(title()),

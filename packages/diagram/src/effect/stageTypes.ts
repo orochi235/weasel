@@ -1,4 +1,4 @@
-import { decimalPlaces, withUnit } from '@weasel-js/quantity';
+import { decimalPlaces, MINUS_SIGN, withUnit } from '@weasel-js/quantity';
 import type { EffectInputPort, EffectParam, EffectParamControl, EffectPort, EffectStage } from './types';
 
 /** A palette entry: a stage's ports, params, and, for a decision that splits on a number, its split,
@@ -29,7 +29,7 @@ export function stageFromType(t: EffectStageType, id: string): EffectStage {
 export function formatParam(control: EffectParamControl): string {
   switch (control.kind) {
     case 'number': {
-      const n = control.value.toFixed(control.step === undefined ? 1 : decimalPlaces(control.step)).replace(/^-(?=[0.]*$)/, '');
+      const n = control.value.toFixed(control.step === undefined ? 1 : decimalPlaces(control.step)).replace(/^-(?=[0.]*$)/, '').replace('-', MINUS_SIGN);
       return withUnit(n, control.unit, { space: true });
     }
     case 'enum':

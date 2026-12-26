@@ -7,6 +7,7 @@ import styles from './CanvasViewDemo.module.css';
 import { DemoStage } from './DemoStage';
 import { useSelection } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
+import { fixedText } from './fixedText';
 
 interface NodeData { fill: Fill }
 type LayerId = 'default';
@@ -91,7 +92,7 @@ function PointerReadout() {
   const p = usePointerPosition();
   return (
     <span className={styles.readout}>
-      {p ? `${p.viewId ?? 'canvas'} → (${p.world.x.toFixed(0)}, ${p.world.y.toFixed(0)})` : '—'}
+      {p ? `${p.viewId ?? 'canvas'} → (${fixedText(p.world.x)}, ${fixedText(p.world.y)})` : '—'}
     </span>
   );
 }

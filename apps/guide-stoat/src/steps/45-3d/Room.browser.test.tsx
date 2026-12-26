@@ -80,7 +80,7 @@ async function mount() {
     at,
     figure,
     /** The position the readout shows, as x, y, and z. */
-    position: () => figure('Position').split(',').map(Number),
+    position: () => figure('Position').replaceAll('−', '-').split(',').map(Number),
     click: (p: At) => {
       pointer('pointerdown', p);
       pointer('pointerup', p);

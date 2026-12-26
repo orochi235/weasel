@@ -1,3 +1,4 @@
+import { MINUS_SIGN } from '@weasel-js/quantity';
 import { PREVIEW_DENSITY } from '../draw';
 import type { EffectValueKind, EffectValueKinds } from '../runner/types';
 
@@ -21,5 +22,5 @@ const bitmapKind: EffectValueKind = {
 export const imageValueKinds: EffectValueKinds = {
   image: bitmapKind,
   mask: bitmapKind,
-  number: { show: (value) => (value as number).toFixed(3) },
+  number: { show: (value) => (value as number).toFixed(3).replace('-', MINUS_SIGN) },
 };

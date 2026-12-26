@@ -105,7 +105,7 @@ export function createGuidesLayer(opts: GuidesLayerOptions): RenderLayer<unknown
   const spanned = (opts.extent ?? 'span') === 'span';
   const format = opts.gapLabels === false ? null
     : typeof opts.gapLabels === 'function' ? opts.gapLabels
-    : (n: number) => String(Math.round(n));
+    : (n: number) => String(Math.round(n)).replace('-', '\u2212');
 
   return {
     id: opts.id ?? 'guides',

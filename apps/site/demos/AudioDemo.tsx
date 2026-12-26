@@ -19,6 +19,7 @@ import { InlineRange } from '@weasel-js/ui/components/InlineRange';
 import { DemoStage } from './DemoStage';
 import { useSelection } from '@weasel-js/editing';
 import { move, pick } from '@weasel-js/editing/presets';
+import { fixedText } from './fixedText';
 
 interface Dot { id: string; x: number; y: number; width: number; height: number; fill: Fill }
 
@@ -299,7 +300,7 @@ export function AudioDemo() {
           <div className="ckd-panel-title">spatial</div>
           <dl className="ckd-meters">
             <dt>gain</dt><dd className={num.numeric}>{spatial.gain.toFixed(3)}</dd>
-            <dt>pan</dt><dd className={num.numeric}>{spatial.pan.toFixed(3)}</dd>
+            <dt>pan</dt><dd className={num.numeric}>{fixedText(spatial.pan, 3)}</dd>
             <dt>distance</dt><dd className={num.numeric}>{Math.hypot(center.x - LISTENER.x, center.y - LISTENER.y).toFixed(0)}</dd>
           </dl>
           <div className="ckd-panel-title">buses</div>

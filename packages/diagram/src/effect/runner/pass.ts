@@ -1,3 +1,4 @@
+import { MINUS_SIGN } from '@weasel-js/quantity';
 import { getOwn, setOwn } from '@weasel-js/registry';
 import { previewBoxFor, shownPorts, uniqueStages, type PreviewSize } from '../draw';
 import type { EffectInputPort, EffectPipeline, EffectRun, EffectStage, EffectStageRun } from '../types';
@@ -253,5 +254,6 @@ function messageOf(err: unknown): string {
 }
 
 function plainText(value: unknown): string | undefined {
-  return typeof value === 'number' || typeof value === 'string' || typeof value === 'boolean' ? String(value) : undefined;
+  if (typeof value === 'number') return String(value).replaceAll('-', MINUS_SIGN);
+  return typeof value === 'string' || typeof value === 'boolean' ? String(value) : undefined;
 }

@@ -1990,11 +1990,6 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   on `gray-50` (`#828284` 3.52:1, `#9b9b9d` 2.54:1, `#89898b` 3.20:1), the accent `#6a62d4` 4.47:1 on `gray-50`,
   and the tinted chips (`ToggleChips`, `PrefKindBadge`, `Subpanel` tints) fall short too. No color was changed:
   whether status text takes a darker step of each hue, or the bases change, is a theme call.
-- Open (2026-11-11, audit round 15, leftovers lane): which minus sign a formatted number uses, and one formatter
-  for both. quantity writes a negative with U+2212 (`MINUS_SIGN`, `packages/quantity/src/number.ts`), and plot's
-  `formatTick` (`packages/plot/src/scales/tickFormat.ts`) writes `toFixed`'s hyphen-minus, so a chart's tick reads
-  `-5` beside a readout of `−5`. Left as it is: the fold is either plot formatting ticks through quantity, or both
-  reading one shared sign, and which sign a tick label should carry (U+2212 also changes a copied label) is a call.
 - Ruled 2026-11-10 (my call, overnight sweep): a tiling's `columns` is held to at most 2^24, so an `Infinity`
   count lays its items out in one row with finite, whole tracks; past that, a stretched row's tracks stop being
   whole numbers. Why: an input past the double range is handled at its limit.

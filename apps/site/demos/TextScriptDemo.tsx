@@ -8,6 +8,7 @@ import { Field } from '@weasel-js/ui/components/Field';
 import { InlineRange } from '@weasel-js/ui/components/InlineRange';
 import styles from './TextScriptDemo.module.css';
 import { DemoStage } from './DemoStage';
+import { fixedText } from './fixedText';
 
 const W = 620, H = 380;
 
@@ -104,7 +105,7 @@ export function TextScriptDemo() {
   return (
     <div className={styles.demo}>
       <div className={styles.controls}>
-        <Field orientation="row" label="Baseline shift" output={`${(shift * 100).toFixed(1)}%`}>
+        <Field orientation="row" label="Baseline shift" output={`${fixedText(shift * 100, 1)}%`}>
           <InlineRange
             min={-0.8} max={0.8} step={0.001} value={shift}
             className={styles.slider}
@@ -126,7 +127,7 @@ export function TextScriptDemo() {
       <p className={styles.hint}>
         Both start at the <code>script: &apos;super&apos;</code> preset —{' '}
         {(preset.size * 100).toFixed(1)}% size,{' '}
-        {(preset.shift * 100).toFixed(1)}% rise,{' '}
+        {fixedText(preset.shift * 100, 1)}% rise,{' '}
         {preset === SCRIPT_METRICS.super
           // `scriptMetricsFor` hands back the kit's own preset until the face's metrics load, and for a face stating none.
           ? <>the kit&apos;s default, until the font states its own.</>

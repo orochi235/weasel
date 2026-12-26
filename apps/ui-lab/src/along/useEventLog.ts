@@ -44,7 +44,7 @@ export function describe(el: EventTarget | null): string {
 }
 
 function detailOf(e: Event): string {
-  if (e instanceof WheelEvent) return `dy ${Math.round(e.deltaY)}`;
+  if (e instanceof WheelEvent) return `dy ${Math.round(e.deltaY)}`.replace('-', '−');
   if (e instanceof KeyboardEvent) return `${e.shiftKey ? 'Shift+' : ''}${e.key}`;
   if (e instanceof PointerEvent) return `${e.pointerType} #${e.pointerId}`;
   if (e instanceof FocusEvent) return e.relatedTarget ? `${e.type === 'focusout' ? 'to' : 'from'} ${describe(e.relatedTarget)}` : '';

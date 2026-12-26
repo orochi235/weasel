@@ -8,6 +8,7 @@ import { Button } from '@weasel-js/ui/components/Button';
 import styles from './MinimapDemo.module.css';
 import { DemoStage } from './DemoStage';
 import { useSelection } from '@weasel-js/editing';
+import { fixedText } from './fixedText';
 
 interface NodeData { fill: Fill }
 type LayerId = 'default';
@@ -58,7 +59,7 @@ export function MinimapDemo() {
         <div className={styles.header}>
           <Button onClick={() => setView({ x: 0, y: 0, scale: { x: 1, y: 1 } })}>Reset</Button>
           <span className={styles.viewLabel}>
-            view: ({view.x.toFixed(0)}, {view.y.toFixed(0)}) ×{view.scale.x.toFixed(2)}
+            view: ({fixedText(view.x)}, {fixedText(view.y)}) ×{view.scale.x.toFixed(2)}
           </span>
         </div>
         <div className={styles.row}>

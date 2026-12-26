@@ -44,10 +44,14 @@ function plainDigits(value: number): string {
 /** The smallest step whose places `toFixed` can write. */
 export const FINEST_STEP = 10 ** -100;
 
+/** U+2212, which is as wide as `+`, where a hyphen is narrower. */
+const MINUS_SIGN = '\u2212';
+
 /** `value` fixed to its column's shared decimals, with no negative zero, so a column of labels lines up. A step or a
- *  value finer than `toFixed` writes takes the exponent instead, rather than reading 0. */
+ *  value finer than `toFixed` writes takes the exponent instead, rather than reading 0. A negative is written with
+ *  U+2212, which `Number` does not read. */
 export function formatTick(value: number, ctx: TickFormatCtx): string {
-  if ((ctx.step > 0 && ctx.step < FINEST_STEP) || (value !== 0 && Math.abs(value) < FINEST_STEP)) return String(Number(value.toPrecision(12)));
+  if ((ctx.step > 0 && ctx.step < FINEST_STEP) || (value !== 0 && Math.abs(value) < FINEST_STEP)) return String(Number(value.toPrecision(12))).replaceAll('-', MINUS_SIGN);
   const text = toFixedPlain(value, ctx.decimals);
-  return /^-0(\.0*)?$/.test(text) ? text.slice(1) : text;
+  return /^-0(\.0*)?$/.test(text) ? text.slice(1) : text.replace('-', MINUS_SIGN);
 }

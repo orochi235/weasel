@@ -386,7 +386,7 @@ describe('createRulers', () => {
     const { rulers } = fixture({ majorPx: 72, yAxis: 'up' });
     // Canvas world y 52 is 72 px below the top, where the upward document reads -1 in.
     const majors = rulers.layout()!.left.ticks.filter((t) => t.major).map((t) => [t.at, t.label]);
-    expect(majors.slice(0, 3)).toEqual([[20, '0'], [92, '-1'], [164, '-2']]);
+    expect(majors.slice(0, 3)).toEqual([[20, '0'], [92, '−1'], [164, '−2']]);
   });
 
   it('follows a view and size a host reports without a canvas', () => {

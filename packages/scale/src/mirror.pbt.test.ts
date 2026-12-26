@@ -110,7 +110,7 @@ describe('tick labels', () => {
       const after = text.split('.')[1] ?? '';
       expect(after.length).toBe(places);
       expect(Number(text)).toBe(Math.abs(v) >= 1e21 ? v : Number(v.toFixed(places)));
-      expect(formatTick(v, { decimals: d, step: 0 })).not.toMatch(/^-0(\.0*)?$/);
+      expect(formatTick(v, { decimals: d, step: 0 })).not.toMatch(/^[-−]0(\.0*)?$/);
     }), runs(RUNS));
   });
 
@@ -129,7 +129,7 @@ describe('tick labels', () => {
     await fc.assert(fc.property(fc.integer({ min: -1e6, max: 1e6 }), fc.integer({ min: -12, max: 12 }), fc.constantFrom(1, 2, 5), (i, p, m) => {
       const step = m * 10 ** p;
       const v = Number((i * step).toPrecision(15));
-      expect(near(Number(formatNumber(v, step)), v, 1e-12)).toBe(true);
+      expect(near(Number(formatNumber(v, step).replaceAll('−', '-')), v, 1e-12)).toBe(true);
     }), runs(RUNS));
   });
 });

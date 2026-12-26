@@ -1,6 +1,7 @@
 import type { Quantity } from './quantity';
 import { DEG_TO_RAD } from '@weasel-js/geom';
 import { unitTexts } from './catalog';
+import { MINUS_SIGN } from './minusSign';
 import { decimalPlaces, fixedTo } from './places';
 
 /**
@@ -162,7 +163,7 @@ export function formatUnit(
   }
   // An infinity stands alone, as the `unit` kind writes one: no unit rides along.
   const value = convertUnitValue(baseValue, BASE_SCALE, scale);
-  if (!Number.isFinite(value)) return Number.isNaN(value) ? 'NaN' : value > 0 ? '∞' : '-∞';
+  if (!Number.isFinite(value)) return Number.isNaN(value) ? 'NaN' : value > 0 ? '∞' : `${MINUS_SIGN}∞`;
   const suffix = opts?.suffix ?? true;
   let s = Math.abs(value) >= 1e21 ? String(value) : new Intl.NumberFormat('en-US', {
     useGrouping: false,
@@ -170,6 +171,7 @@ export function formatUnit(
     minimumFractionDigits: opts?.pad ? places : 0,
   }).format(value);
   if (s.startsWith('-') && Number(s) === 0) s = s.slice(1);
+  s = s.replace('-', MINUS_SIGN);
   return suffix ? `${s}${displayUnit}` : s;
 }
 

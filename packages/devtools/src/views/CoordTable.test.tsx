@@ -24,7 +24,7 @@ it("shows the camera a conversion was read under: both scales and the offset", (
   const e: CoordEntry = { ...entry(1000), view: { x: -40, y: 25, scaleX: 2, scaleY: 0.5 }, fallback: false };
   render(<CoordTable entries={sequenced([e], 1)} now={2000} />);
   expect(cellTexts()).toContain('2.000 0.500');
-  expect(cellTexts()).toContain('-40.0 25.0');
+  expect(cellTexts()).toContain('−40.0 25.0');
 });
 
 it("shows where the canvas sat on the page, so a client point can be reconciled with its world point", () => {
@@ -42,7 +42,7 @@ it("shows where the canvas sat on the page, so a client point can be reconciled 
 it('gives each coordinate of a column one width, so far-from-origin rows keep x and y lined up apart', () => {
   const far = (x: number, seq: number) => ({ seq, record: { ...entry(1000), world: { x, y: 0 } } });
   render(<CoordTable entries={[far(5, 0), far(-1234567.8, 1)]} now={2000} />);
-  const pairs = [screen.getByText('5.0'), screen.getByText('-1234567.8')].map((x) => x.parentElement!);
+  const pairs = [screen.getByText('5.0'), screen.getByText('−1234567.8')].map((x) => x.parentElement!);
   expect(pairs.map((p) => p.style.getPropertyValue('--coord-width'))).toEqual(['10ch', '10ch']);
-  expect(pairs.map((p) => [...p.children].map((c) => c.textContent))).toEqual([['5.0', '0.0'], ['-1234567.8', '0.0']]);
+  expect(pairs.map((p) => [...p.children].map((c) => c.textContent))).toEqual([['5.0', '0.0'], ['−1234567.8', '0.0']]);
 });

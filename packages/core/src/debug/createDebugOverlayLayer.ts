@@ -345,7 +345,7 @@ function emitViewport(
 
 function signed(v: number): string {
   const r = Math.abs(v) < 0.05 ? 0 : v;
-  return `${r >= 0 ? '+' : '-'}${Math.abs(r).toFixed(1)}`.padStart(8);
+  return `${r >= 0 ? '+' : '\u2212'}${Math.abs(r).toFixed(1)}`.padStart(8);
 }
 
 function segment(x0: number, y0: number, x1: number, y1: number): PolygonPath {

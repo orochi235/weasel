@@ -37,7 +37,7 @@ const COLUMNS: readonly { id: string; header: string; pair(e: CoordEntry): Pair 
   { id: 'offset', header: 'Offset', pair: (e) => (e.view ? [e.view.x, e.view.y, 1] : '') },
 ];
 
-const fixed = (n: Coord, digits: number): string => serializedNumber(n).toFixed(digits);
+const fixed = (n: Coord, digits: number): string => serializedNumber(n).toFixed(digits).replace('-', '\u2212');
 
 function widthOf(pairs: readonly Pair[]): number {
   let width = MIN_WIDTH;
