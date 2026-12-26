@@ -112,3 +112,15 @@ it('keeps a moved view when the frame narrows, and narrows the rulers with the c
   // At 100% Start keeps its corner at (40, 40) and its 120 by 80, where a refit would shrink it.
   await expect.poll(() => [colorAt(canvas, 53, 53), colorAt(canvas, 150, 110)]).toEqual([START, START]);
 });
+
+it('scrolls the canvas column in a short, wide frame, so its controls stay inside the workspace', async () => {
+  await page.viewport(1200, 400);
+  const view = render(<div style={{ width: 1200, height: 400 }}><Stoat /></div>);
+  const find = (selector: string) => view.container.querySelector<HTMLElement>(selector)!;
+  const [body, main, pages] = ['.stoat-body', '.stoat-main', '.stoat-pages'].map(find);
+  await expect.poll(() => main.scrollHeight).toBeGreaterThan(main.clientHeight);
+  expect(main.getBoundingClientRect().bottom).toBeLessThanOrEqual(body.getBoundingClientRect().bottom + 1);
+  main.scrollTop = main.scrollHeight;
+  expect(pages.getBoundingClientRect().bottom).toBeLessThanOrEqual(main.getBoundingClientRect().bottom + 1);
+  expect(main.scrollWidth).toBe(main.clientWidth);
+});
