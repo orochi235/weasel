@@ -28,10 +28,48 @@ test("a child's layout effect reads the provider's theme, on mount and after a c
   expect(seen).toEqual(['11px', '22px']);
 });
 
-test('the early hold is let go once the provider applies to its wrapper', async () => {
+test('the rule leaves the sheet when the provider unmounts', async () => {
   const { unmount } = render(<ThemeProvider theme={first}><span /></ThemeProvider>);
   await Promise.resolve();
   unmount();
   const rules = document.adoptedStyleSheets.flatMap((s) => [...s.cssRules].map((r) => r.cssText)).join('\n');
   expect(rules).not.toContain('11px');
+});
+
+/** A child reading `--wzl-probe-gap` in its first layout effect, into `seen`. */
+function Measure({ seen }: { seen: string[] }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    seen.push(getComputedStyle(ref.current!).getPropertyValue('--wzl-probe-gap').trim());
+  }, [seen]);
+  return <span ref={ref} />;
+}
+
+test("a child's first layout effect reads its own provider's theme while another of the same name is mounted", () => {
+  const seen: string[] = [];
+  const preview = (gap: string) => defineTheme({ name: 'preview', pins: { 'probe-gap': gap } });
+  render(<ThemeProvider theme={preview('11px')}><span /></ThemeProvider>);
+  render(<ThemeProvider theme={preview('22px')}><Measure seen={seen} /></ThemeProvider>);
+  expect(seen).toEqual(['22px']);
+});
+
+test("a child's first layout effect reads its provider's theme inside a shadow root", () => {
+  const seen: string[] = [];
+  const host = document.body.appendChild(document.createElement('div'));
+  const shadow = host.attachShadow({ mode: 'open' });
+  const mount = shadow.appendChild(document.createElement('div'));
+  const { unmount } = render(<ThemeProvider theme={defineTheme({ name: 'shadowed', pins: { 'probe-gap': '22px' } })}><Measure seen={seen} /></ThemeProvider>, { container: mount });
+  expect(seen).toEqual(['22px']);
+  unmount();
+  host.remove();
+});
+
+test("a child's first layout effect reads its provider's theme in another document", () => {
+  const seen: string[] = [];
+  const frame = document.body.appendChild(document.createElement('iframe'));
+  const mount = frame.contentDocument!.body.appendChild(frame.contentDocument!.createElement('div'));
+  const { unmount } = render(<ThemeProvider theme={defineTheme({ name: 'popped', pins: { 'probe-gap': '22px' } })}><Measure seen={seen} /></ThemeProvider>, { container: mount });
+  expect(seen).toEqual(['22px']);
+  unmount();
+  frame.remove();
 });

@@ -2431,6 +2431,12 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   outer record as an optional last argument for a host publishing without a wrapper. `resolveTheme` keeps filling
   from the built-in theme, for a theme with no provider around it. Filling from the built-in theme always was the
   alternative, which leaves canvas readers disagreeing with the DOM under a partial theme.
+- 2026-12-26 (scour theme_4 F36, the ruling's direction): a `ThemeProvider`'s first markup carries its theme's
+  declarations (the filtered values and `color-scheme` its rule holds) in the wrapper's inline `style`, the caller's
+  `style` spread after them, and its layout effect applies the theme and takes back off each one the caller's style
+  does not set. A child measuring in its first layout effect so reads its own provider's theme in any root, with
+  any variant; the early stylesheet hold in the ambient document is gone. A host-supplied root prop, telling the
+  provider which root to hold its rule in before its wrapper is reachable, was the alternative.
 - 2026-11-22 (my call, audit round 67): a `Bar` along a curve draws no `framed` strip and does not `wrap`; it warns
   when given either rather than drawing a strip along the curve. A `framed="status"` bar there is still a `<footer>`.
 - 2026-11-23 (my call, audit round 79): in the theme editor, editing a token whose own pin varies by an axis the

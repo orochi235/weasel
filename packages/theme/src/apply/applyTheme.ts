@@ -4,19 +4,19 @@ import { resolveOwnTokens, themeAxes } from '../model/resolveTheme';
 import type { Theme } from '../model/theme';
 import { declarableValue } from './declarationValue';
 import { scrollbarTokensOf } from './scrollbars';
-import { holdRule, styleRootOf, type StyleRoot } from './themeSheet';
+import { holdRule, styleRootOf } from './themeSheet';
 import { warnThemeOnce } from './warnOnce';
 import { getOwn } from '@weasel-js/registry';
 
 export { __resetThemeSheet } from './themeSheet';
 
 /** The declarations of `tokens`, less any whose value would end its declaration or rule, and the names it kept. */
-function declarations(theme: Theme, tokens: Readonly<Record<string, string>>): { decls: string[]; kept: string[] } {
-  const decls: string[] = [];
+function declarations(theme: Theme, tokens: Readonly<Record<string, string>>): { decls: (readonly [string, string])[]; kept: string[] } {
+  const decls: (readonly [string, string])[] = [];
   const kept: string[] = [];
   for (const [name, value] of Object.entries(tokens)) {
     if (declarableValue(value)) {
-      decls.push(`${name}: ${value};`);
+      decls.push([name, value]);
       kept.push(name);
     } else {
       warnThemeOnce(`value\0${theme.name}\0${name}\0${value}`, `applyTheme: theme "${theme.name}" leaves out ${name}, whose value "${value}" would end its rule.`);
@@ -60,7 +60,7 @@ export interface ApplyThemeOptions {
   ignoreUnknownAxes?: boolean;
 }
 
-/** The axis pairs, rule body and scrollbar tokens the body declares, that `applyTheme` holds for `theme` at `selection`. */
+/** The axis pairs, rule body (and its declarations) and scrollbar tokens the body declares, that `applyTheme` holds for `theme` at `selection`. */
 function themeRule(theme: Theme, selection: AxisChoice, options: ApplyThemeOptions) {
   const axes = themeAxes(theme);
   const sel = fullAxisChoice(axes, selection);
@@ -70,21 +70,21 @@ function themeRule(theme: Theme, selection: AxisChoice, options: ApplyThemeOptio
   // The theme's own tokens: a built-in one it leaves out is the page's, not declared again here.
   const tokens = options.weights ? blendOwnTokens(theme, options.weights, sel) : resolveOwnTokens(theme, sel);
   const { decls, kept } = declarations(theme, tokens);
-  const body = [...(scheme ? [`color-scheme: ${scheme};`] : []), ...decls].join(' ');
+  const declared: (readonly [string, string])[] = [...(scheme ? [['color-scheme', scheme] as const] : []), ...decls];
+  const body = declared.map(([p, v]) => `${p}: ${v};`).join(' ');
   const scrollbars = scrollbarTokensOf(kept.map((k) => k.slice('--wzl-'.length)));
-  return { picked, body, scrollbars };
+  return { picked, body, declared, scrollbars };
 }
 
 /**
- * Holds the rule `applyTheme` would hold for `theme` at `selection` in `root`, stamping no element and warning of
- * no selection it sets aside, and returns its variant id and the release. For a provider that needs its rule in the sheet before
- * its element can be reached, and that hands over to `applyTheme` once it can.
+ * The declarations of the rule `applyTheme` would hold for `theme` at `selection`, as property and value: its
+ * `color-scheme` and each token value it keeps, warning of no selection it sets aside. For a provider whose
+ * element carries them inline in its first markup, before its rule can be placed in the element's root.
  *
  * @internal
  */
-export function holdThemeRule(root: StyleRoot, theme: Theme, selection: AxisChoice = {}, options: ApplyThemeOptions = {}): { variant: number; release: () => void } {
-  const { picked, body, scrollbars } = themeRule(theme, selection, options);
-  return holdRule(root, [['theme', theme.name], ...picked], body, scrollbars);
+export function themeDeclarations(theme: Theme, selection: AxisChoice = {}, options: ApplyThemeOptions = {}): readonly (readonly [string, string])[] {
+  return themeRule(theme, selection, options).declared;
 }
 
 /**

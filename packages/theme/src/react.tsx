@@ -1,6 +1,6 @@
 import { colorLiteralToHex, type ColorSource, type Palette } from '@weasel-js/paint';
 import React, { createContext, useCallback, useContext, useInsertionEffect, useMemo, useRef, useLayoutEffect } from 'react';
-import { applyTheme, holdThemeRule } from './apply/applyTheme';
+import { applyTheme, themeDeclarations } from './apply/applyTheme';
 import { themeTints, type ColorList } from './values/colorListItems';
 import { colorSourceCss, colorSourceLiteral, tintListCss } from './values/colorSource';
 import { fullAxisChoice, axisChoiceKey, wzlValue, type AxisChoice } from './model/axes';
@@ -58,6 +58,9 @@ export function themeContextValue(
   return { theme, selection: full, resolved, tints: tints ?? themeTints(theme), palette };
 }
 
+/** `prop` as a React `style` key: a custom property as written, any other camel-cased. */
+const styleKey = (prop: string): string => (prop.startsWith('--') ? prop : prop.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase()));
+
 /** Props for `<ThemeProvider>`. */
 export interface ThemeProviderProps {
   readonly theme?: Theme;
@@ -87,10 +90,11 @@ export interface ThemeProviderProps {
  * nesting your own div inside — an anonymous div between a flex parent and
  * its child breaks percentage heights.
  *
- * The theme's rule is in place before any descendant's layout effect, on mount
- * and on a change, so a child measuring there reads the new theme's CSS. A
- * first mount inside a shadow root or a popout window still gets its rule at
- * the provider's own layout effect.
+ * The theme is in place before any descendant's layout effect, on mount and on
+ * a change, in any root (a shadow root or a popout window included), so a child
+ * measuring there reads the new theme's CSS: on mount the wrapper's first
+ * markup carries the theme's declarations inline, and the provider's layout
+ * effect moves them into the rule.
  */
 export function ThemeProvider({
   theme = weaselTheme,
@@ -125,38 +129,37 @@ export function ThemeProvider({
 
   // Applying again replaces what the element held, so only the unmount releases.
   const release = useRef<(() => void) | null>(null);
-  const early = useRef<(() => void) | null>(null);
+  // The wrapper's first markup carries the theme's declarations inline, so a descendant's layout effect reads them
+  // before this provider's, in whatever root the wrapper lands in; the layout effect takes them back off once the
+  // rule holds them.
+  const firstMarkup = useRef(true);
+  const inline = firstMarkup.current ? themeDeclarations(theme, given) : [];
   // Handed the selection as given, not `full`, so applyTheme can warn of what it sets aside.
   const apply = (): void => {
     if (ref.current) release.current = applyTheme(ref.current, theme, given, { ignoreUnknownAxes });
   };
-  // Descendants' layout effects run before this one, so the rule goes in here, before any of them can measure.
+  // Descendants' layout effects run before this one, so a change goes in here, before any of them can measure. On
+  // mount the wrapper is not reachable yet, and its inline declarations stand in.
   useInsertionEffect(() => {
-    if (ref.current) return apply();
-    if (typeof document === 'undefined') return;
-    // On mount the wrapper is not reachable yet: hold the rule in the document until the layout effect applies
-    // it to the wrapper's real root. The wrapper renders without `data-wzl-variant`, so a hold that would need
-    // one styles nothing and is let go at once.
-    const hold = holdThemeRule(document, theme, given, { ignoreUnknownAxes });
-    if (hold.variant !== 0) return hold.release();
-    early.current = hold.release;
-    // Layout effects run in the same commit, before any microtask: this only frees a mount that never got there.
-    queueMicrotask(hold.release);
-    return hold.release;
+    apply();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [theme, value, ignoreUnknownAxes, givenKey]);
-  // Applies as well: StrictMode and Activity rerun layout effects, never insertion effects.
+  // Applies as well: the mount's first chance, and StrictMode and Activity rerun layout effects, never insertion effects.
   useLayoutEffect(() => {
     apply();
-    early.current?.();
-    early.current = null;
+    if (firstMarkup.current && ref.current) {
+      firstMarkup.current = false;
+      for (const [prop] of inline) if (!Object.hasOwn(style ?? {}, styleKey(prop))) ref.current.style.removeProperty(prop);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [theme, value, ignoreUnknownAxes, givenKey]);
   useLayoutEffect(() => () => release.current?.(), []);
 
   const attrs = Object.fromEntries(Object.entries(full).map(([a, v]) => [`data-wzl-${a}`, wzlValue(v)]));
+  const wrapperStyle = inline.length > 0 ? ({ ...Object.fromEntries(inline.map(([p, v]) => [styleKey(p), v])), ...style } as React.CSSProperties) : style;
   return (
     <ThemeContext.Provider value={value}>
-      <div ref={ref} className={className} style={style} data-wzl-theme={wzlValue(theme.name)} {...attrs}>
+      <div ref={ref} className={className} style={wrapperStyle} data-wzl-theme={wzlValue(theme.name)} {...attrs}>
         {children}
       </div>
     </ThemeContext.Provider>

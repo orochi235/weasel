@@ -95,6 +95,18 @@ describe('ThemeProvider', () => {
     expect(sheet()).not.toContain('held');
   });
 
+  it("takes its first markup's inline declarations off once applied, keeping the caller's style", () => {
+    const theme = defineTheme({ name: 'inline', pins: { 'probe-a': '1px', 'probe-b': '2px' } });
+    const { container } = render(
+      <ThemeProvider theme={theme} selection={{ mode: 'light' }} style={{ '--wzl-probe-b': '9px', color: 'red' } as React.CSSProperties}>x</ThemeProvider>,
+    );
+    const el = container.firstElementChild as HTMLElement;
+    expect(el.style.getPropertyValue('--wzl-probe-a')).toBe('');
+    expect(el.style.getPropertyValue('color-scheme')).toBe('');
+    expect(el.style.getPropertyValue('--wzl-probe-b')).toBe('9px');
+    expect(el.style.color).toBe('red');
+  });
+
   it('throws when useTheme is used outside a provider', () => {
     expect(() => render(<Probe />)).toThrow(/ThemeProvider/);
   });
