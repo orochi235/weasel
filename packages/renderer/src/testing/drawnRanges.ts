@@ -27,7 +27,8 @@ export function indexSpan(bytes: Uint8Array, count: number, type: number, offset
   const size = Indices.BYTES_PER_ELEMENT;
   const start = bytes.byteOffset + offset;
   if (offset < 0 || start % size !== 0 || offset + count * size > bytes.byteLength) return undefined;
-  const indices = new Indices(bytes.buffer, start, count);
+  // A typed array over a shared buffer reads as one over a plain one.
+  const indices = new Indices(bytes.buffer as ArrayBuffer, start, count);
   const restart = 2 ** (8 * size) - 1;
   let first = Infinity, last = -Infinity;
   for (const index of indices) {
