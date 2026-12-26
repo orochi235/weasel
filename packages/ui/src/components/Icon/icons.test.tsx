@@ -174,8 +174,9 @@ describe('a marked glyph', () => {
     const paths = [...(cut?.querySelectorAll('path') ?? [])];
     expect(paths).toHaveLength(1);
     expect(paths[0]?.getAttribute('d')).toMatch(/^M[^Z]+Z$/);
-    // The hull already holds the mark's stroke; its own stroke is the band, 1.5 on each side on the frame.
-    expect(Number(paths[0]?.getAttribute('stroke-width')) * 0.5).toBeCloseTo(3);
+    // The hull already holds the mark's stroke; its own stroke is the band, 1.5 on each side on the frame, and a
+    // hair more for the chords its round joins are drawn in.
+    expect(Number(paths[0]?.getAttribute('stroke-width')) * 0.5).toBeCloseTo(3, 1);
   });
 
   it('keeps the shade\'s tint off the mark and the mask', () => {
