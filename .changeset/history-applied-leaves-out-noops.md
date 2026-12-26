@@ -1,5 +1,5 @@
 ---
-'@weasel-js/history': patch
+'@weasel-js/history': major
 ---
 
 A push's, coalesce's, or journal commit's `HistoryStep` `applied` leaves out ops that reported a no-op; the entry's `ops` still hold them for replay.

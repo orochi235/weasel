@@ -1,5 +1,5 @@
 ---
-'@weasel-js/history': patch
+'@weasel-js/history': major
 ---
 
 An undo or redo that throws partway through a coalesced entry puts back only the edits it reached, with their replay memory

@@ -1,5 +1,5 @@
 ---
-'@weasel-js/history': patch
+'@weasel-js/history': major
 ---
 
 A history saved with a suspended journal and newer edits over it reloads in the order the edits were made, so undoing and redoing it passes only through states the document was in.

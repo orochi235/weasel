@@ -1,5 +1,5 @@
 ---
-'@weasel-js/history': patch
+'@weasel-js/history': major
 ---
 
 `History.serialize` with a journal open saves exactly what committing it would record: a keyed session folds into the entry it continues, and branches and entries past `historyLimit` are evicted as a commit evicts them.

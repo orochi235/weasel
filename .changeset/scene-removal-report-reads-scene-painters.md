@@ -1,5 +1,5 @@
 ---
-"@weasel-js/core": patch
+"@weasel-js/core": major
 ---
 
 The pose `onPoseWrite` reports for a removed derived node, such as a path effect over a custom silhouette, is resolved with the scene's own registered painters.

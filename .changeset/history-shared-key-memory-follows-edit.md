@@ -1,5 +1,5 @@
 ---
-'@weasel-js/history': patch
+'@weasel-js/history': major
 ---
 
 Replay memory in a coalesced entry follows each edit when several edits share a coalesce key and a later batch lists them in another order
