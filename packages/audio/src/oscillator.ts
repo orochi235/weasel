@@ -19,19 +19,56 @@ const TRIANGLE_BLEND_FROM = TRIANGLE_SUMMED_FROM / 2;
 
 const plainTriangle = (phase: number): number => (phase < 0.25 ? 4 * phase : phase < 0.75 ? 2 - 4 * phase : 4 * phase - 4);
 
-/** A triangle from its odd harmonics below Nyquist. */
-function summedTriangle(phase: number, dt: number): number {
-  let v = 0;
-  let sign = 1;
-  for (let k = 1; k * dt < 0.5; k += 2) {
-    v += (sign * Math.sin(TAU * k * phase)) / (k * k);
-    sign = -sign;
-  }
-  return (v * 8) / (Math.PI * Math.PI);
+/** Cycles a sample from which a square or a sawtooth is its band-limited harmonic sum, and below half of which it is
+ *  the polyBLEP form, the two blended by `dt` between, as the triangle is. The polyBLEP form's worst folded partial
+ *  is 56 dB under the fundamental at 1/512 and 50 dB at 1/256; holding it to the triangle's 72 dB would take the sum
+ *  down to about 1/4096, 2048 partials a sample on the audio thread. At 1/256 the sum is 128 partials. */
+const STEPPED_SUMMED_FROM = 1 / 256;
+const STEPPED_BLEND_FROM = STEPPED_SUMMED_FROM / 2;
+
+/** Where, in cycles a sample (`k * dt`), a partial starts to fade, reaching 0 at Nyquist. An `OscillatorNode` reads
+ *  its wave from band-limited tables a third of an octave apart and blends the two either side of its pitch, so a
+ *  partial fades out over the third of an octave below Nyquist. */
+const FADE_FROM = 0.5 / 2 ** (1 / 3);
+
+/** A partial's weight at `x = k * dt`: 1 below `FADE_FROM`, falling along a raised cosine to 0 at Nyquist, so a
+ *  glide across the cutoff moves the wave by no step. */
+function partialWeight(x: number): number {
+  if (x <= FADE_FROM) return 1;
+  if (x >= 0.5) return 0;
+  return 0.5 + 0.5 * Math.cos((Math.PI * (x - FADE_FROM)) / (0.5 - FADE_FROM));
 }
 
+/**
+ * The one band limit every harmonic wave goes through: the sum of `level(k) * sin(2πk * phase)` over
+ * k = 1, 1 + step, 1 + 2 step, … up to `count`, each partial weighted to fall smoothly to 0 as it reaches Nyquist
+ * and left out past it. The sines come by recurrence, two trig calls a sample however many partials there are.
+ */
+function bandLimitedSum(phase: number, dt: number, level: (k: number) => number, step: 1 | 2, count: number): number {
+  const theta = TAU * phase;
+  const c = 2 * Math.cos(step * theta);
+  let prev = step === 1 ? 0 : -Math.sin(theta);
+  let cur = Math.sin(theta);
+  let v = 0;
+  for (let k = 1; k <= count && k * dt < 0.5; k += step) {
+    v += level(k) * partialWeight(k * dt) * cur;
+    const next = c * cur - prev;
+    prev = cur;
+    cur = next;
+  }
+  return v;
+}
+
+const triangleLevel = (k: number): number => ((k & 3) === 1 ? 1 : -1) / (k * k);
+const sawLevel = (k: number): number => ((k & 1) === 1 ? 1 : -1) / k;
+const squareLevel = (k: number): number => 1 / k;
+
+/** A triangle from its odd harmonics below Nyquist. */
+const summedTriangle = (phase: number, dt: number): number =>
+  (bandLimitedSum(phase, dt, triangleLevel, 2, Infinity) * 8) / (Math.PI * Math.PI);
+
 /** The correction that rounds a unit step at `t = 0` over the sample either
- *  side of it, which is what keeps a square or a sawtooth from aliasing. */
+ *  side of it, which keeps a square or a sawtooth from aliasing much at low pitches. */
 function polyBlep(t: number, dt: number): number {
   const d = Math.min(dt, 0.5);
   if (t < d) {
@@ -51,14 +88,28 @@ export const sineShape: WaveShape = (phase) => Math.sin(TAU * phase);
  *  scaled so the overshoot beside each step peaks at 1, which leaves the flat at 1 / 1.17898. */
 const STEPPED_LEVEL = 1 / 1.17898;
 
+/** A square or a sawtooth: `blep` below the band, `summed` above it, blended by `dt` across it. */
+const stepped = (blep: WaveShape, summed: WaveShape): WaveShape => (phase, dt) => {
+  if (dt < STEPPED_BLEND_FROM) return blep(phase, dt);
+  if (dt >= STEPPED_SUMMED_FROM) return summed(phase, dt);
+  const t = (dt - STEPPED_BLEND_FROM) / (STEPPED_SUMMED_FROM - STEPPED_BLEND_FROM);
+  return lerp(blep(phase, dt), summed(phase, dt), t);
+};
+
 /** Each starts at zero, rising, as the `OscillatorNode` types do. */
 const BUILT_IN: Record<'sine' | 'square' | 'sawtooth' | 'triangle', WaveShape> = {
   sine: sineShape,
-  square: (phase, dt) => STEPPED_LEVEL * ((phase < 0.5 ? 1 : -1) + polyBlep(phase, dt) - polyBlep((phase + 0.5) % 1, dt)),
-  sawtooth: (phase, dt) => {
-    const t = (phase + 0.5) % 1;
-    return STEPPED_LEVEL * (2 * t - 1 - polyBlep(t, dt));
-  },
+  square: stepped(
+    (phase, dt) => STEPPED_LEVEL * ((phase < 0.5 ? 1 : -1) + polyBlep(phase, dt) - polyBlep((phase + 0.5) % 1, dt)),
+    (phase, dt) => ((STEPPED_LEVEL * 4) / Math.PI) * bandLimitedSum(phase, dt, squareLevel, 2, Infinity),
+  ),
+  sawtooth: stepped(
+    (phase, dt) => {
+      const t = (phase + 0.5) % 1;
+      return STEPPED_LEVEL * (2 * t - 1 - polyBlep(t, dt));
+    },
+    (phase, dt) => ((STEPPED_LEVEL * 2) / Math.PI) * bandLimitedSum(phase, dt, sawLevel, 1, Infinity),
+  ),
   triangle: (phase, dt) => {
     if (dt < TRIANGLE_BLEND_FROM) return plainTriangle(phase);
     if (dt >= TRIANGLE_SUMMED_FROM) return summedTriangle(phase, dt);
@@ -74,19 +125,17 @@ export function toUnitPeak(levels: readonly number[]): readonly number[] {
 }
 
 /** Sine harmonics at `levels`, the fundamental first, scaled so the whole wave
- *  peaks at 1 as a `PeriodicWave` is. A harmonic at or past Nyquist is left out. */
+ *  peaks at 1 as a `PeriodicWave` is. Harmonics fade out as they near Nyquist, as every harmonic wave's do. */
 function harmonicShape(given: readonly number[]): WaveShape {
   // Only the ratios matter; at their own size, levels near either end of the double range overflow 1/peak or the sum.
   const levels = toUnitPeak(given);
-  const sum = (phase: number, count: number): number => {
-    let v = 0;
-    for (let k = 1; k <= count; k += 1) v += levels[k - 1] * Math.sin(TAU * k * phase);
-    return v;
-  };
+  const level = (k: number): number => levels[k - 1];
   let peak = 0;
-  for (let i = 0; i < PEAK_POINTS; i += 1) peak = Math.max(peak, Math.abs(sum(i / PEAK_POINTS, levels.length)));
+  for (let i = 0; i < PEAK_POINTS; i += 1) {
+    peak = Math.max(peak, Math.abs(bandLimitedSum(i / PEAK_POINTS, 0, level, 1, levels.length)));
+  }
   const scale = peak > 0 ? 1 / peak : 0;
-  return (phase, dt) => scale * sum(phase, Math.min(levels.length, Math.ceil(0.5 / dt) - 1));
+  return (phase, dt) => scale * bandLimitedSum(phase, dt, level, 1, levels.length);
 }
 
 /** The shape of a wave an oscillator plays at one pitch. */
