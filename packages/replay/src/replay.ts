@@ -16,6 +16,7 @@ import { canLongPress, DOUBLE_CLICK_MAX_MS, LONG_PRESS_MS } from '@weasel-js/ges
 import { after } from '@weasel-js/registry';
 import { moveEndsPress } from './moveSampler';
 import { keyReleases, physicalKeyOf, type RecordedKey } from './eventRecords';
+import { holdLiveInput } from './liveInput';
 import { decodeModifiers, type Recording, type RecordedEvent } from './recorder';
 
 /** Options for {@link replayRecording}: where events land, how they are paced, and how to stop. */
@@ -155,6 +156,11 @@ class HeldPresses {
       (rec.type === 'pointermove' && moveEndsPress(press?.buttons, rec.buttons))) this.byId.delete(id);
   }
 
+  /** Whether the replay holds `pointerId` down. */
+  holds(pointerId: number): boolean {
+    return this.byId.has(pointerId);
+  }
+
   /** Whether a touch or pen press is held, which a recognizer may be timing toward a long-press. */
   holdsLongPressable(): boolean {
     for (const { press } of this.byId.values()) if (canLongPress(press.pointerType ?? 'mouse')) return true;
@@ -253,19 +259,42 @@ function stampEvent(native: Event, stamp: number): void {
   Object.defineProperty(native, 'timeStamp', { value: stamp, configurable: true });
 }
 
+/** End whatever live gesture and held key the canvas's window is in the middle of, as a window losing focus does: a
+ *  press held as the replay starts would otherwise stay a gesture under the replayed input. */
+function endLiveInput(canvas: Element): void {
+  const win = canvas.ownerDocument.defaultView;
+  if (win) win.dispatchEvent(new FocusEvent('blur'));
+}
+
 /** Dispatch `rec`'s events in order, at recorded pace or as fast as frames allow. Resolves after the last
- *  event, or as soon as `opts.signal` aborts, having cancelled every press and released every key it still held. */
+ *  event, or as soon as `opts.signal` aborts, having cancelled every press and released every key it still held.
+ *  From before `beforeFirstEvent` until then, live input aimed at the canvas is held off it ({@link holdLiveInput}),
+ *  so the replay plays over its own baseline. */
 export async function replayRecording(rec: Recording, opts: ReplayOptions): Promise<void> {
-  const mode = opts.mode ?? 'realtime';
   const { signal } = opts;
   if (signal?.aborted) return;
+  /** The presses of the gestures in flight, so their moves replay held rather than as hovers. */
+  const held = new HeldPresses();
+  const hold = holdLiveInput(opts.canvas, (id) => held.holds(id));
+  try {
+    endLiveInput(opts.canvas);
+    await play(rec, opts, held, hold.replaying);
+  } finally {
+    hold.release();
+  }
+}
+
+/** {@link replayRecording}'s run, with live input held, dispatching each event through `replaying`. */
+async function play(
+  rec: Recording, opts: ReplayOptions, held: HeldPresses, replaying: (dispatch: () => void) => void,
+): Promise<void> {
+  const mode = opts.mode ?? 'realtime';
+  const { signal } = opts;
   if (opts.beforeFirstEvent) {
     await untilAborted(opts.beforeFirstEvent(), signal);
     if (signal?.aborted) return;
   }
   let origin = rec.origin;
-  /** The presses of the gestures in flight, so their moves replay held rather than as hovers. */
-  const held = new HeldPresses();
   const keys = new HeldKeys();
   const fire = (ev: RecordedEvent, eventOrigin: Recording['origin'], stamp?: number): void => {
     const shift = shiftOf(ev.type === 'keydown' || ev.type === 'keyup' ? undefined : eventOrigin, opts.canvas);
@@ -273,7 +302,7 @@ export async function replayRecording(rec: Recording, opts: ReplayOptions): Prom
     if (stamp !== undefined) stampEvent(native, stamp);
     held.track(ev, eventOrigin);
     keys.track(ev);
-    pickTarget(ev, opts.canvas).dispatchEvent(native);
+    replaying(() => pickTarget(ev, opts.canvas).dispatchEvent(native));
   };
   // A flush replay stamps each event at its recorded spacing, ending now, so every stamp is in the past, where a
   // recognizer reads it. A recording longer than the page has been open has its idle gaps shortened, and waits out

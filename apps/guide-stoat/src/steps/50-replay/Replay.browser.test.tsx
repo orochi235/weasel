@@ -118,6 +118,7 @@ function mount() {
     drag,
     /** Resolves once the canvas has painted the document. */
     painted: () => expect.poll(() => read()?.canvas.getPaintedVersion() ?? 0).toBeGreaterThan(0),
+    getBar: bar,
     /** Whether a bar button runs: the kit marks one that refuses `disabled`, or `aria-disabled` with a reason. */
     enabled,
     press,
@@ -297,6 +298,61 @@ it('opens no context menu on a right-click, since a row chosen in one would be l
   // Time for anything the press scheduled.
   await new Promise((resolve) => setTimeout(resolve, 50));
   expect(app.menus()!.current()).toBeNull();
+});
+
+it('holds the canvas while a replay plays: a live drag, wheel and Delete change nothing under it', async () => {
+  const app = mount();
+  await app.painted();
+  const recorded = recordingOf(app);
+  // A pause before the drag, which the live input lands in.
+  const paused = { ...recorded, events: recorded.events.map((e) => ({ ...e, t: e.t + 600 })) };
+  const later = worldPoseOf(app.scene, ID.later)!;
+  const replayed = playBack(paused, app.target(), { mode: 'realtime' });
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  const view = app.canvas().getView();
+  const from = { x: later.x + later.width / 2, y: later.y + later.height / 2 };
+  app.drag(app.client(from), app.client({ x: from.x + 40, y: from.y }));
+  app.canvas().element!.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 120, clientX: app.client(from).x, clientY: app.client(from).y }));
+  act(() => app.scene.setSelection([ID.done]));
+  app.key('Delete', 'Delete');
+  await replayed;
+
+  expect(worldPoseOf(app.scene, ID.later)).toEqual(later);
+  expect(app.scene.get(ID.done)).toBeDefined();
+  expect(app.canvas().getView()).toEqual(view);
+  // The recorded drag still played, over its own baseline.
+  expect(app.scene.historyEntries()).toHaveLength(1);
+});
+
+it('stops a replay from its Stop replay button, by click and by key', async () => {
+  const app = mount();
+  await app.painted();
+  const { from, to } = startDrag(app.scene);
+  await expect.poll(() => app.enabled('Record')).toBe(true);
+  app.press('Record');
+  await expect.poll(() => app.enabled('Stop')).toBe(true);
+  await new Promise((resolve) => setTimeout(resolve, 1500));
+  app.drag(app.client(from), app.client(to));
+  app.press('Stop');
+  await expect.poll(() => app.enabled('Replay')).toBe(true);
+  const opened = createFirstScene();
+  const startAt = () => worldPoseOf(app.scene, ID.start);
+
+  for (const how of ['click', 'key'] as const) {
+    app.press('Replay');
+    await expect.poll(() => app.enabled('Stop replay')).toBe(true);
+    // In the pause before the drag: the baseline is back, and the drag has not played.
+    await expect.poll(() => startAt()).toEqual(worldPoseOf(opened, ID.start));
+    const stop = within(app.getBar()).getByRole('button', { name: 'Stop replay' });
+    if (how === 'click') fireEvent.click(stop);
+    else {
+      stop.focus();
+      fireEvent.keyDown(stop, { key: 'Enter', code: 'Enter' });
+      fireEvent.keyUp(stop, { key: 'Enter', code: 'Enter' });
+    }
+    await expect.poll(() => app.enabled('Replay'), { timeout: 1000 }).toBe(true);
+    expect(startAt()).toEqual(worldPoseOf(opened, ID.start));
+  }
 });
 
 it('holds the history while a recording runs, and lets it go after', async () => {

@@ -178,7 +178,9 @@ a press moves a child rather than taking its group; and Transform Again's memory
 reads whole and `writeTransformMemory` puts back, the ids it left selected included, since a move of a duplicate's
 copies folds into it. A baseline that lacks a part keeps what the host has. However the replay ends, finished or stopped through `signal`,
 it then cancels every press and releases every key it still holds, so the next real press does not land inside a
-replayed drag.
+replayed drag. Until then it holds live input off the canvas, so a press, a wheel, or a Delete made while it plays
+cannot change the document under it; a key on a focused control still works, which is how Stop replay is pressed from
+the keyboard, and the example's history is held for the same reason.
 
 The package also offers this ready-made. `createRecordingSession(host, { recordKey })` ties a recorder and replay
 to one canvas and to an app's `snapshot`, `restore`, `save`, and `pick`, which move recordings as files

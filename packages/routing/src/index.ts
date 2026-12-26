@@ -277,6 +277,7 @@ export { findScopedConflicts, reportRouteConflicts, type ToolScopes } from './to
 // ─── input plumbing ───────────────────────────────────────────────────────
 export { activatesFocusedControl, fieldChord, focusedControlOwnsKey, historyKey, isEditableTarget, matchesKeyBinding, undoKeyStep } from './interactions/keyHelpers';
 export { containsComposed } from './interactions/elementAt';
+export { inModalOver } from './interactions/dispatcher/channels/modal';
 export type { KeyBindingEvent } from './interactions/keyHelpers';
 export type { CaptureThresholds } from './keymaps/capturePointer';
 export type { KeyBinding } from './interactions/keyHelpers';

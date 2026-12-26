@@ -3,9 +3,10 @@
  *  phase so we see them before any app handler can stopPropagation, a drag's Escape among them.
  *  Listeners are only attached between `start()` and `stop()`. It records input events, not scene edits.
  */
-import { eventTaken, fieldChord, focusedControlOwnsKey, isEditableTarget, isNode, menuOwnsKeys } from '@weasel-js/gestures';
+import { eventTaken, isNode } from '@weasel-js/gestures';
 import { createEmitter } from '@weasel-js/registry';
 import { keyRecordOf, keyReleases, menuRecordOf, physicalKeyOf, wheelRecordOf, type RecordedKey, type Target } from './eventRecords';
+import { ownerOf } from './liveInput';
 import { PointerLog } from './pointerLog';
 import { KEY_TYPES, POINTER_TYPES, type PointerType, type InputRecorder, type RecordedEvent, type Recording, type RecordingBaseline, type RecordingProfile } from './recording';
 
@@ -16,14 +17,6 @@ export {
 } from './recording';
 
 const DOCUMENT_TYPES = ['pointermove', 'pointerup', 'pointercancel'] as const;
-
-/** Whom `e` belongs to, by the rules the gesture dispatcher uses to ignore it: what it was typed on (a menu, a control
- *  the key activates, or a text field), the page, or for a chord typed in a text field, a binding if one takes it. */
-function ownerOf(e: KeyboardEvent): 'focus' | 'page' | 'binding' {
-  if (focusedControlOwnsKey(e) || menuOwnsKeys(e.target)) return 'focus';
-  if (!isEditableTarget(e.target)) return 'page';
-  return fieldChord(e) ? 'binding' : 'focus';
-}
 
 /** The document `surface` belongs to: itself, or the one owning it. */
 function documentOf(surface: EventTarget): Document {

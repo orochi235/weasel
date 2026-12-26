@@ -284,6 +284,17 @@ recognized, matched, and routed as [§5.6](../05-input/06-the-dispatcher.md) des
 | Modifiers | `decodeModifiers`. |
 | A wheel's `deltaMode` | Its own, else 0. A key's `code` and `repeat`, theirs, else `''` and `false`. |
 
+**Live input while it plays.** From before `beforeFirstEvent` runs until the last cancel and release below, live
+input is held off the canvas, so the replay plays over its own baseline: listeners in the capture phase on the
+canvas's window stop every pointer, wheel, context menu, drop, and pinch event aimed at the canvas, a move anywhere of
+a pointer the replay holds, a paste the dispatcher's paste channel would take (one typed into a field, or into a modal
+the canvas is not inside, goes through), and every key except one a focused control, a menu, or a field owns, by the
+recorder's own rules ([Which keys are kept](#recording)). So a Stop button works by key, and input elsewhere on the
+page reaches it, a release included, so it works by click. The replay's own events go through: they are told apart by
+being dispatched inside a flag, not by `isTrusted`, so synthetic input from a test is held too. Before holding it
+dispatches a `blur` at the canvas's window, which ends a gesture or a key held live as the replay starts, as a window
+losing focus does. The listeners come off once it finishes, is stopped, or throws.
+
 **Ending mid-gesture.** However the replay ends (the last event, an abort, or a throw), it then dispatches a
 `pointercancel` for each press still held, in the order they went down, and a `keyup` for each key still down, so the
 next real press does not land inside a replayed gesture.
