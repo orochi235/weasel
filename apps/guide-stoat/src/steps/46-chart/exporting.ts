@@ -1,6 +1,6 @@
-import { nodeShapesOf, pageName, type NodeShapeEntry, type PlacedPage, type Scene } from '@weasel-js/core';
+import { nodeShapesOf, type NodeShapeEntry, type PlacedPage, type Scene } from '@weasel-js/core';
 import type { ExportedFile } from '@weasel-js/editor';
-import { exportFormatRegistry, exportPages } from '@weasel-js/export';
+import { exportFormatRegistry, exportRegions, pageRegionsSource, type ExportRegion } from '@weasel-js/export';
 import { registerPdfExport } from '@weasel-js/pdf/export';
 import { registerSvgExport } from '@weasel-js/svg';
 import { TEXT_PAINTER } from '@weasel-js/text-tools';
@@ -39,10 +39,10 @@ export function registerStoatExports(): () => void {
   };
 }
 
-/** The name a file of `pages` downloads under: named for its page when it holds one, for Stoat when it holds more. */
-function fileNameOf(format: StoatFormat, pages: readonly PlacedPage[]): string {
-  const [only] = pages;
-  const stem = pages.length === 1 && only ? `stoat - ${pageName(only, only.index)}` : 'stoat';
+/** The name a file of `regions` downloads under: named for its page when it holds one, for Stoat when it holds more. */
+function fileNameOf(format: StoatFormat, regions: readonly ExportRegion[]): string {
+  const [only] = regions;
+  const stem = regions.length === 1 && only?.name !== undefined ? `stoat - ${only.name}` : 'stoat';
   return `${stem}.${exportFormatRegistry.get(format)?.extension ?? format}`;
 }
 
@@ -58,13 +58,17 @@ export async function exportBoxes(
   // mounted. A painter registered twice stays until both registrations are released.
   const shapes = nodeShapesOf(scene);
   const releases = PAINTERS.map((painter) => shapes.register(painter));
+  // The pages are read from the revision the export draws, which may be a later one than `pages` came from if the
+  // document changes while it loads. The file is named from the same read, so a page renamed meanwhile is named anew.
+  const source = pageRegionsSource(pages);
+  let drawn: readonly ExportRegion[] = [];
   try {
-    const blob = await exportPages(scene, pages, format, {
+    const blob = await exportRegions(scene, (doc) => (drawn = source(doc)), format, {
       ...OWN_OPTIONS[format],
       background: PAPER,
       onDiagnostic: (diagnostic) => warn(diagnostic.message),
     });
-    return { blob, name: fileNameOf(format, pages) };
+    return { blob, name: fileNameOf(format, drawn) };
   } finally {
     for (const release of releases) release();
   }
