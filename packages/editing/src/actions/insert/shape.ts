@@ -136,7 +136,12 @@ export function insertShape(
   // The node keeps the minimum it was drawn to, whatever its kind's extras hold.
   if (min) (extras as { minSize?: MinSize }).minSize = min;
   const style = insertStyleOf(resolved);
-  if (style) (extras as { style?: InsertStyle }).style = style;
+  if (style) {
+    // A consumer kind's own `style`, passed through, keeps its fields; a top-level option wins for the key it names.
+    const passed = (extras as { style?: unknown }).style;
+    const own = typeof passed === 'object' && passed !== null && !Array.isArray(passed) ? passed : undefined;
+    (extras as { style?: InsertStyle }).style = own ? { ...own, ...style } : style;
+  }
   // A from-center line's drag starts at its center, not at the end mirrored from the pointer.
   const from = frame.shaped.start;
   const got = frame.landings;
