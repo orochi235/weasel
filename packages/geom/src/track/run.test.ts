@@ -4,6 +4,8 @@ import { pathFromD } from '../paths/pathFromD';
 import { arcShape } from './arc';
 import { pathShape } from './path';
 import { trackRun } from './run';
+import { trackShapeD } from './pathData';
+import { trackSlice } from './slice';
 import { lineShape } from './shape';
 
 const close = (p: Point, q: Point) => {
@@ -224,4 +226,23 @@ test('finds a closer endpoint extension through a run', () => {
   const shape = pathShape(pathFromD('M0 0 H10 V10 H-10'))!;
   const run = trackRun(shape, 0, 1, { side: 'path' });
   expect(run.nearest({ x: -5, y: 4.9 }, { open: true })).toEqual({ f: -0.125, distance: 5.1 });
+});
+
+test.each(['ltr', 'rtl'] as const)('toShape names the ends and the lifts exactly, so a slice through it keeps to its strokes (%s)', (direction) => {
+  const shape = pathShape(pathFromD('M0 0 H10 M100 0 H190'))!;
+  expect(shape.lifts![0]!.f).toBe(0.1);
+  const run = trackRun(shape, 0.1, 1, { direction });
+  const ends = [run.toShape(0), run.toShape(1)].sort((a, b) => a - b);
+  expect(ends).toEqual([0.1, 1]);
+  const lift = run.reversed ? 1 : 0;
+  expect(run.toShape(lift)).toBe(0.1);
+  close(run.at(lift).point, { x: 100, y: 0 });
+  // As Jog's scrubShapeFor slices a run's shape, from its start to its end.
+  const part = trackSlice(shape, run.toShape(0), run.toShape(1));
+  expect(part.lifts).toBeUndefined();
+  expect(part.at(0).point).toEqual({ x: 100, y: 0 });
+  expect(trackShapeD(part)).not.toMatch(/(^|[^\d.])10 0/);
+  // A lift inside the run maps back to the shape's own lift fraction.
+  const whole = trackRun(shape, 0, 1, { direction });
+  expect(whole.toShape(whole.lifts![0]!.f)).toBe(0.1);
 });

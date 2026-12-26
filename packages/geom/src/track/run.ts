@@ -81,7 +81,7 @@ export function trackRun(shape: TrackShape, from = 0, to = 1, options: TrackRunO
   const reversed = against !== span < 0;
   const lo = Math.min(from, to);
   const hi = Math.max(from, to);
-  const toShape = (g: number): number => reversed ? to - g * span : from + g * span;
+  const affine = (g: number): number => reversed ? to - g * span : from + g * span;
 
   const toG = (f: number): number => span === 0 ? 0 : reversed ? (to - f) / span : (f - from) / span;
   const place = (s: TrackStation): TrackPlace => {
@@ -103,12 +103,17 @@ export function trackRun(shape: TrackShape, from = 0, to = 1, options: TrackRunO
     before: place(against ? lift.after : lift.before),
     after: place(against ? lift.before : lift.after),
   })).sort((a, b) => a.f - b.f);
+  // Each run lift's reading fraction to the shape's own, so toShape names the lift exactly rather than a rounding off it.
+  const liftFractions = new Map(shape.lifts?.filter(({ f }) => lo < f && f < hi).map(({ f }) => [toG(f), f]));
+  // The ends are the supplied fractions exactly: next to a pen lift, a rounding off one is the other stroke.
+  const toShape = (g: number): number =>
+    g === 0 ? (reversed ? to : from) : g === 1 ? (reversed ? from : to) : liftFractions.get(g) ?? affine(g);
 
   const at = (g: number, options?: TrackAtOptions): TrackPlace => {
     const fraction = options?.open ? g : clamp(g, 0, 1);
     const lift = lifts?.find(({ f }) => f === fraction);
     if (lift) return options?.side === 'after' ? lift.after : lift.before;
-    const f = fraction === 0 ? (against ? hi : lo) : fraction === 1 ? (against ? lo : hi) : toShape(fraction);
+    const f = toShape(fraction);
     const side = f === lo && span !== 0 ? 'after' : f === hi ? 'before' : swap(options?.side ?? 'before');
     return place(shape.at(f, { ...options, side }));
   };
