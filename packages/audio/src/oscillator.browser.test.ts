@@ -58,7 +58,8 @@ describe('the partial fade near Nyquist against a real OscillatorNode', () => {
       rows.push(`x=${x} native=${n.toFixed(3)} ours=${o.toFixed(3)}`);
       worst = Math.max(worst, Math.abs(n - o));
     }
-    console.log(`[partial fade] ${rows.join(' | ')}`);
-    expect(worst, rows.join('\n')).toBeLessThan(0.35);
+    // Measured 2026-12-25: native 1.000, 1.000, 0.719, 0.508, 0.307, 0.114, 0.000, a straight fade from about
+    // 0.372 to 0.471; ours is a raised cosine over the same third of an octave, within 0.11 of it.
+    expect(worst, rows.join('\n')).toBeLessThan(0.15);
   });
 });

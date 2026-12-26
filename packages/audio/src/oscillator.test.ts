@@ -54,8 +54,12 @@ function shapeGap(shape: WaveShape, a: number, b: number): number {
 }
 
 describe('every harmonic shape', () => {
-  it('is continuous in dt where each harmonic reaches Nyquist and where its form changes', () => {
-    const edges = [1 / 512, 1 / 256, 1 / 128, 1 / 64, ...[2, 3, 4, 5, 6, 7, 9, 15].map((k) => 0.5 / k)];
+  it('is continuous in dt where each harmonic fades out, reaches Nyquist, and where its form changes', () => {
+    const ks = [2, 3, 4, 5, 6, 7, 9, 15];
+    const edges = [
+      1 / 512, 1 / 256, 1 / 128, 1 / 64,
+      ...ks.map((k) => 0.5 / k), ...ks.map((k) => 0.47 / k), ...ks.map((k) => 0.373 / k),
+    ];
     for (const [name, shape] of SHAPES) {
       for (const edge of edges) {
         expect(shapeGap(shape, edge * (1 - 1e-9), edge * (1 + 1e-9)), `${name} at ${edge}`).toBeLessThan(1e-6);

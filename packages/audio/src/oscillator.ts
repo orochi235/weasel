@@ -26,23 +26,25 @@ const plainTriangle = (phase: number): number => (phase < 0.25 ? 4 * phase : pha
 const STEPPED_SUMMED_FROM = 1 / 256;
 const STEPPED_BLEND_FROM = STEPPED_SUMMED_FROM / 2;
 
-/** Where, in cycles a sample (`k * dt`), a partial starts to fade, reaching 0 at Nyquist. An `OscillatorNode` reads
- *  its wave from band-limited tables a third of an octave apart and blends the two either side of its pitch, so a
- *  partial fades out over the third of an octave below Nyquist. */
-const FADE_FROM = 0.5 / 2 ** (1 / 3);
+/** Where, in cycles a sample (`k * dt`), a partial has faded out. Measured from Chromium's `OscillatorNode`
+ *  (oscillator.browser.test.ts): it reads its wave from band-limited tables a third of an octave apart and blends
+ *  the two either side of its pitch, so a partial fades over a third of an octave, ending a little under Nyquist. */
+const FADE_TO = 0.47;
+/** Where a partial starts to fade: a third of an octave below `FADE_TO`. */
+const FADE_FROM = FADE_TO / 2 ** (1 / 3);
 
-/** A partial's weight at `x = k * dt`: 1 below `FADE_FROM`, falling along a raised cosine to 0 at Nyquist, so a
+/** A partial's weight at `x = k * dt`: 1 below `FADE_FROM`, falling along a raised cosine to 0 at `FADE_TO`, so a
  *  glide across the cutoff moves the wave by no step. */
 function partialWeight(x: number): number {
   if (x <= FADE_FROM) return 1;
-  if (x >= 0.5) return 0;
-  return 0.5 + 0.5 * Math.cos((Math.PI * (x - FADE_FROM)) / (0.5 - FADE_FROM));
+  if (x >= FADE_TO) return 0;
+  return 0.5 + 0.5 * Math.cos((Math.PI * (x - FADE_FROM)) / (FADE_TO - FADE_FROM));
 }
 
 /**
  * The one band limit every harmonic wave goes through: the sum of `level(k) * sin(2πk * phase)` over
- * k = 1, 1 + step, 1 + 2 step, … up to `count`, each partial weighted to fall smoothly to 0 as it reaches Nyquist
- * and left out past it. The sines come by recurrence, two trig calls a sample however many partials there are.
+ * k = 1, 1 + step, 1 + 2 step, … up to `count`, each partial weighted to fall smoothly to 0 as it nears Nyquist
+ * and left out past `FADE_TO`. The sines come by recurrence, two trig calls a sample however many partials there are.
  */
 function bandLimitedSum(phase: number, dt: number, level: (k: number) => number, step: 1 | 2, count: number): number {
   const theta = TAU * phase;
@@ -50,7 +52,7 @@ function bandLimitedSum(phase: number, dt: number, level: (k: number) => number,
   let prev = step === 1 ? 0 : -Math.sin(theta);
   let cur = Math.sin(theta);
   let v = 0;
-  for (let k = 1; k <= count && k * dt < 0.5; k += step) {
+  for (let k = 1; k <= count && k * dt < FADE_TO; k += step) {
     v += level(k) * partialWeight(k * dt) * cur;
     const next = c * cur - prev;
     prev = cur;

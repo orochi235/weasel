@@ -40,14 +40,21 @@ describe('brown noise corner', () => {
     expect(cornerHz(48000)).toBeLessThan(25);
   });
 
-  it('falls the same way below 400 Hz at 44.1, 48 and 96 kHz', () => {
-    /** Power falloff from 15–45 Hz to 120–360 Hz, in dB, over a 1 s loop at `rate`. */
-    const falloff = (rate: number) => {
-      const x = noiseSamples('brown', rate, rate);
-      return 10 * Math.log10(bandPower(x, 15, 45, rate) / bandPower(x, 120, 360, rate));
+  it('puts the loop's own corner at the same Hz at 44.1, 48 and 96 kHz', () => {
+    // A leaky integrator's lag-1 autocorrelation is its pole, so (1 - r1) * rate / 2π reads its corner in Hz off
+    // the samples, with far less scatter than a band power over a two-second loop. A fixed pole doubles it at 96 kHz.
+    const corner = (rate: number) => {
+      const x = noiseSamples('brown', rate * 2, rate);
+      let lag = 0;
+      let zero = 0;
+      for (let i = 0; i < x.length; i += 1) {
+        lag += x[i] * x[(i + 1) % x.length];
+        zero += x[i] * x[i];
+      }
+      return ((1 - lag / zero) * rate) / (2 * Math.PI);
     };
-    const at48 = falloff(48000);
-    for (const rate of [44100, 96000]) expect(Math.abs(falloff(rate) - at48), `${rate}`).toBeLessThan(1.5);
+    const at48 = corner(48000);
+    for (const rate of [44100, 96000]) expect(Math.abs(corner(rate) / at48 - 1), `${rate}`).toBeLessThan(0.2);
   });
 
   it('refuses a sample rate that is not positive', () => {
