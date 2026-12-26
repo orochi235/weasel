@@ -1,6 +1,6 @@
 import { useMemo, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { historyKey } from '@weasel-js/core';
-import { isPrefLeaf, type PrefLeaf } from '@weasel-js/prefs';
+import { isPrefLeaf, repairPrefValue, type PrefLeaf } from '@weasel-js/prefs';
 import {
   benchKinds, benchSchemas, choiceOf, differingValue, type CustomKinds, nodeAt, NO_TYPES, type PrefTypes, SAMPLE_KEY,
   sampleLeafOf, type SchemaRoot,
@@ -56,7 +56,8 @@ const ignore = (): void => {};
 export function KindEditor({ kinds = NO_KINDS, types = NO_TYPES, renderers, startOn = 'number', surfaces, prefs, bar, className }: KindEditorProps) {
   const doc = useBench(() => ({ leaf: sampleLeafOf(startOn, types, kinds), value: undefined, holds: [] }));
   const { leaf, holds } = doc.bench;
-  const value = doc.bench.value === undefined ? leaf.default : doc.bench.value;
+  // The stored value is left as it was, so widening an attribute again brings it back.
+  const value = useMemo(() => doc.bench.value === undefined ? leaf.default : repairPrefValue(leaf, doc.bench.value), [leaf, doc.bench.value]);
   const editorPrefs = useEditorPrefs(prefs);
   const listWidth = useEditorSize('kindListWidth', editorPrefs);
   const attrWidth = useEditorSize('kindAttributesWidth', editorPrefs);

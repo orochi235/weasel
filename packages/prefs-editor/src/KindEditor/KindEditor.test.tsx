@@ -7,7 +7,7 @@ import type { LeafRenderer } from '@weasel-js/ui';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { isApplePlatform } from '@weasel-js/gestures';
 import { KindEditor } from './KindEditor';
-import { SAMPLE_ERROR } from './Surfaces';
+import { SAMPLE_ERROR, type BenchSurfaceContext } from './Surfaces';
 
 const MOD = isApplePlatform() ? { metaKey: true } : { ctrlKey: true };
 
@@ -63,6 +63,30 @@ describe('KindEditor', () => {
     expect(card('Preferences form').getByRole('status', { name: 'Stars' })).toHaveTextContent('★★★');
     settle(within(screen.getByRole('region', { name: 'Attributes' })).getByRole('spinbutton', { name: 'Default' }), '5');
     expect(card('Bar').getByRole('status', { name: 'Stars' })).toHaveTextContent('★★★★★');
+  });
+
+  it('shows a value the edited attributes still allow, and the first one again once they do', () => {
+    renderWithIcons(<KindEditor startOn="number" />);
+    const attribute = (name: string) => within(screen.getByRole('region', { name: 'Attributes' })).getByRole('textbox', { name });
+    const shown = (title: string) => card(title).getByRole('spinbutton', { name: 'Sample number' });
+    settle(shown('Preferences form'), '8');
+    settle(attribute('Max'), '5');
+    for (const title of ['Preferences form', 'Node properties', 'Bar']) expect(shown(title)).toHaveValue('5');
+    settle(attribute('Max'), '10');
+    expect(shown('Bar')).toHaveValue('8');
+  });
+
+  it('shows the default for a value whose option the attributes drop', () => {
+    const draw = ({ value, setValue }: BenchSurfaceContext) => <button onClick={() => setValue('c')}>{`Holds ${String(value)}`}</button>;
+    renderWithIcons(<KindEditor startOn="enum" surfaces={[{ id: 'own', title: 'Own', draw }]} />);
+    const add = screen.getByRole('textbox', { name: 'Add to Options' });
+    fireEvent.change(add, { target: { value: 'c' } });
+    fireEvent.keyDown(add, { key: 'Enter' });
+    fireEvent.click(screen.getByText('Holds a'));
+    expect(screen.getByText('Holds c')).toBeInTheDocument();
+    fireEvent.click(within(screen.getByRole('region', { name: 'Attributes' })).getByRole('button', { name: 'c' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Value stored' }), { target: { value: 'd' } });
+    expect(screen.getByText('Holds a')).toBeInTheDocument();
   });
 
   describe('an edit in the inspector', () => {
