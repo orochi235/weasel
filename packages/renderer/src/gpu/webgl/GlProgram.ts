@@ -15,6 +15,7 @@ import type {
 import { setUniformData } from './uniformUpload';
 import { glUniformTypes } from './glUniformTypes';
 import { fragmentOutputNames, linkedOutputs, WRITES_BOTH, type FragmentOutputs } from './fragmentOutputs';
+import { compileStage, linkFailure } from './glStages';
 import { activeUniforms, LinkedDeclarations, unsupportedSampler } from './linkedUniforms';
 import { checkSamplerIndex, samplerLookedUp, samplerSlot } from '../samplerIndex';
 
@@ -74,8 +75,8 @@ export class GlProgram implements GpuProgram {
     const rewritten = options.ids === false ? null : withIdOutput(vertSrc, fragSrc);
     if (rewritten) ({ vert: vertSrc, frag: fragSrc } = rewritten);
     this.outputNames = fragmentOutputNames(fragSrc);
-    const vs = this.compile(gl.VERTEX_SHADER, vertSrc);
-    const fs = vs && this.compile(gl.FRAGMENT_SHADER, fragSrc);
+    const vs = compileStage(gl, gl.VERTEX_SHADER, vertSrc);
+    const fs = vs && compileStage(gl, gl.FRAGMENT_SHADER, fragSrc);
     const program = fs && gl.createProgram();
     this.injectsIds = rewritten !== null;
     if (!program) {
@@ -129,15 +130,6 @@ export class GlProgram implements GpuProgram {
     gl.deleteProgram(this.handle);
   }
 
-  private compile(type: number, source: string): WebGLShader | null {
-    const gl = this.host.gl;
-    const shader = gl.createShader(type);
-    if (!shader) return null;
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    return shader;
-  }
-
   /** Whether the program has finished compiling and linking, asked without waiting for it. A failed one has
    *  finished too: it answers `true`, as WebGPU's does, and throws its `ShaderCompileError` from its first use. */
   ready(): boolean {
@@ -172,13 +164,11 @@ export class GlProgram implements GpuProgram {
     this.stages = null;
     const lookups = this.pending!;
     this.pending = null;
-    const failed = ([[vs, 'vertex'], [fs, 'fragment']] as const).find(([sh]) => !gl.getShaderParameter(sh, gl.COMPILE_STATUS));
-    if (failed || !gl.getProgramParameter(this.handle!, gl.LINK_STATUS)) {
-      // A lost context answers every status as failed; the program draws nothing, and a restore builds a new one.
-      if (gl.isContextLost()) return;
-      this.failure = failed
-        ? new ShaderCompileError(failed[1], gl.getShaderInfoLog(failed[0]) ?? '')
-        : new ShaderCompileError('link', gl.getProgramInfoLog(this.handle!) ?? '');
+    this.failure = linkFailure(gl, this.handle!, vs, fs);
+    // A lost context answers every status as failed; the program draws nothing, and a restore builds a new one.
+    if (this.failure && gl.isContextLost()) {
+      this.failure = null;
+      return;
     }
     // Flagged for deletion, attached shaders live exactly as long as the program, so `deleteProgram` frees them too.
     gl.deleteShader(vs);

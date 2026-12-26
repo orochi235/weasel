@@ -7,9 +7,9 @@ import { checkUniformType, uniformWriteLength } from '../uniformTypes';
 import type {
   GpuProgram, GpuSampling, GpuTexture, GpuUniformArray, GpuUniformData, GpuUniformType,
 } from '../types';
-import { ShaderStage } from './flags';
-import { reflectWgsl, type WgslBinding, type WgslReflection } from './wgslReflect';
-import { createUniformBlock, uniformElements, type UniformBlock } from './wgslUniforms';
+import { reflectWgsl } from './wgslReflect';
+import { createUniformBlock, uniformElements } from './wgslUniforms';
+import { isNdcBinding, layoutEntry, type Binding, type BlockSlot } from './wgpuBindings';
 import { reflectEntries, type WgslEntries } from './wgslEntries';
 import { declaredTextureName, KIT_WGSL_ALIASES as ALIASES, wgslTextureArrays } from './wgslNames';
 import { HULL_COVERAGE_WGSL } from './wgsl/hullCoverage';
@@ -24,8 +24,6 @@ import { ShaderCompileError } from '../../shaders/ShaderProgram';
 /** The group the viewport fold binds, which the device fills. */
 export const NDC_GROUP = NDC_BINDING.group;
 
-const VISIBILITY = ShaderStage.VERTEX | ShaderStage.FRAGMENT;
-
 /** What a program needs of the device that made it. */
 export interface WgpuProgramHost {
   readonly device: GPUDevice;
@@ -37,28 +35,10 @@ export interface WgpuProgramHost {
   sampler(sampling: GpuSampling): GPUSampler;
 }
 
-interface BlockSlot {
-  readonly group: number;
-  readonly binding: number;
-  readonly block: UniformBlock;
-  dirty: boolean;
-  /** Where the block was last uploaded in the ring, and in which of its laps. */
-  offset: number;
-  lap: number;
-}
-
 interface Member {
   readonly slot: BlockSlot;
   readonly member: string;
   readonly array?: GpuUniformArray;
-}
-
-interface Binding {
-  readonly binding: number;
-  readonly kind: 'uniform' | 'texture' | 'sampler';
-  /** A texture's variable, or the texture a sampler samples. */
-  readonly texture?: string;
-  readonly block?: BlockSlot;
 }
 
 let nextProgramId = 1;
@@ -453,23 +433,7 @@ export class WgpuProgram implements GpuProgram {
   }
 }
 
-function layoutEntry(b: Binding): GPUBindGroupLayoutEntry {
-  if (b.kind === 'uniform') {
-    return { binding: b.binding, visibility: VISIBILITY, buffer: { type: 'uniform', hasDynamicOffset: true, minBindingSize: b.block!.block.size } };
-  }
-  if (b.kind === 'texture') return { binding: b.binding, visibility: VISIBILITY, texture: { sampleType: 'float' } };
-  return { binding: b.binding, visibility: VISIBILITY, sampler: { type: 'filtering' } };
-}
-
 /** The root member of a uniform path (`lights` of `lights[1].pos`), or undefined for a name that is no path. */
 function pathRoot(name: string): string | undefined {
   return /^(\w+)[[.]/.exec(name)?.[1];
-}
-
-/** Whether `b` is the viewport fold as `NDC_WGSL` declares it: its name, its binding, and a lone `vec4f` uniform. */
-function isNdcBinding(b: WgslBinding, reflection: WgslReflection): boolean {
-  if (b.name !== NDC_BINDING.name || b.binding !== NDC_BINDING.binding || b.kind !== 'uniform') return false;
-  const members = reflection.structs.get(b.struct!)?.members;
-  const t = members?.length === 1 ? members[0].type : undefined;
-  return t?.kind === 'vector' && t.scalar === 'f32' && t.n === 4;
 }
