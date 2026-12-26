@@ -49,16 +49,17 @@ function commands(scale = 1) {
   let view: View = { x: 0, y: 0, scale: { x: scale, y: scale } };
   const report = vi.fn();
   const onDocument = vi.fn();
+  const clearGuides = vi.fn();
   const { result } = renderHook(() => {
     useCommands({
-      scene, pages: { shown: null } as unknown as DocPages, group: ID.group, report, onDocument,
+      scene, pages: { shown: null } as unknown as DocPages, group: ID.group, report, onDocument, clearGuides,
       onView: (next) => { view = typeof next === 'function' ? next(view) : next; },
     });
     return useActionsRegistry();
   }, { wrapper: WeaselProvider });
   const run = (id: string) => act(async () => { result.current!.trigger(dynamicActionId(id)); });
   const settle = (finish: () => void) => act(async () => { finish(); });
-  return { scene, report, onDocument, run, settle, scale: () => view.scale.x, boxes: () => scene.childrenOf(ID.lane).length };
+  return { scene, report, onDocument, clearGuides, run, settle, scale: () => view.scale.x, boxes: () => scene.childrenOf(ID.lane).length };
 }
 
 it.each([
@@ -113,4 +114,25 @@ it.each(['a file', 'nothing'] as const)('keeps a new document when a picker open
   expect(boxes()).toBe(0);
   expect(report.mock.calls).toEqual([['New document']]);
   expect(onDocument).toHaveBeenCalledTimes(1);
+});
+
+it.each(['stoat.new', 'stoat.open'])('%s leaves nothing selected and drops the guides', async (id) => {
+  const { scene, run, settle, clearGuides } = commands();
+  const file = queueFile('other.json', 1);
+  if (id === 'stoat.new') disk.picks = [];
+  scene.setSelection([ID.start]);
+  await run(id);
+  if (id === 'stoat.open') await settle(file.read);
+  expect(scene.getSelection()).toEqual([]);
+  expect(clearGuides).toHaveBeenCalledTimes(1);
+});
+
+it('keeps the selection and the guides when an Open fails', async () => {
+  const { scene, run, settle, clearGuides } = commands();
+  const file = queueFile('bad.json', 1);
+  scene.setSelection([ID.start]);
+  await run('stoat.open');
+  await settle(file.fail);
+  expect(scene.getSelection()).toEqual([ID.start]);
+  expect(clearGuides).not.toHaveBeenCalled();
 });
