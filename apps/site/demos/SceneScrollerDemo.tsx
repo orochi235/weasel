@@ -141,7 +141,8 @@ function SceneScrollerDemoInner({ onRestart }: { onRestart: () => void }) {
   useEffect(() => () => player.dispose(), [player]);
 
   // The animator's loop stops while the page is hidden and tells its ticks nothing of it, so a loop on the same
-  // gate, never asked for a frame, hears the resume and keeps the time away out of the frame readout.
+  // gate, never asked for a frame, hears the resume and rebases the frame clock, so the time away neither steps
+  // the game nor reaches the frame readout.
   const timer = useRef<ReturnType<typeof createFrameTimer> | null>(null);
   useVisibleRaf(() => {}, { onResume: () => timer.current?.resumed() });
 
