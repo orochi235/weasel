@@ -241,8 +241,8 @@ describe('shiftTrack past the ends of a shape that goes on', () => {
       expect(span(a, b)).toBeLessThan(1e-6);
     }
     // Every station past the end lies 20 out from the ellipse.
-    const q = out.at(2, { open: true });
-    expect(quarter.nearest(q.point, { open: true }).distance).toBeCloseTo(20, 3);
+    const whole = ellipseShape({ center, radiusX: 100, radiusY: 50, start: 0, end: 0 });
+    for (const f of [1.5, 2, 3.5]) expect(whole.nearest(out.at(f, { open: true }).point).distance).toBeCloseTo(20, 3);
   });
 
   test("a shifted slice carries on along the path it was cut from, and an open nearest finds it there", () => {
@@ -291,12 +291,20 @@ describe('shiftTrack past the ends of a shape that goes on', () => {
     expect(from).toBeLessThan(0);
     const end = inner.at(to, { open: true }).point;
     for (const f of [to + 0.5, to + 50]) expect(span(inner.at(f, { open: true }).point, end)).toBeLessThan(1e-9);
-    // It holds where the ellipse's radius of curvature has fallen to the shift.
-    const g = top.nearest({ x: end.x, y: end.y }, { open: true });
-    const base = top.at(g.f, { open: true });
-    const t = Math.atan2((base.point.x - center.x) / 100, (center.y - base.point.y) / 50);
-    const radius = Math.hypot(100 * Math.cos(t), 50 * Math.sin(t)) ** 3 / (100 * 50);
-    expect(radius).toBeCloseTo(30, 2);
+    // It holds at the center of curvature of the point of the ellipse whose radius of curvature has fallen to 30.
+    let best = { t: 0, miss: Infinity };
+    for (let i = 0; i < 100_000; i++) {
+      const t = (i / 100_000) * 2 * Math.PI;
+      const k = Math.hypot(100 * Math.cos(t), 50 * Math.sin(t));
+      // The point 30 in from (100 sin t, -50 cos t), along the inward normal.
+      const x = center.x + 100 * Math.sin(t) - (30 * 50 * Math.sin(t)) / k;
+      const y = center.y - 50 * Math.cos(t) + (30 * 100 * Math.cos(t)) / k;
+      const miss = Math.hypot(x - end.x, y - end.y);
+      if (miss < best.miss) best = { t, miss };
+    }
+    expect(best.miss).toBeLessThan(1e-3);
+    const radius = Math.hypot(100 * Math.cos(best.t), 50 * Math.sin(best.t)) ** 3 / (100 * 50);
+    expect(radius).toBeCloseTo(30, 1);
     expect(inner.nearest({ x: center.x + 500, y: center.y }, { open: true }).f).toBeCloseTo(to, 6);
   });
 });

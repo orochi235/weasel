@@ -161,7 +161,8 @@ export function shiftTrack(shape: TrackShape, shift: number): TrackShape | null 
     if (!e.period) {
       // Past the reach on this side, the track holds at its end or carries on straight along it.
       const side = d > length ? e.ahead : e.behind;
-      const inside = side && d >= side.dist[0]! && d <= side.dist.at(-1)!;
+      // Its far end reads as the end station itself: a hold there is the station it holds at.
+      const inside = side && (d > length ? d < side.endD : d > side.endD);
       if (!inside) {
         const end = side?.end ?? (d > length ? at(1) : at(0));
         const endD = side?.endD ?? (d > length ? length : 0);
