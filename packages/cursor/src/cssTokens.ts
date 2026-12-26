@@ -34,7 +34,8 @@ function identifier(value: string): string {
     const code = Number.parseInt(hex[0], 16);
     return code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff)
       ? String.fromCodePoint(code) : '\ufffd';
-  }).toLowerCase();
+  // CSS folds ASCII letters alone, where `toLowerCase` also makes a `k` of a Kelvin sign.
+  }).replace(/[A-Z]/g, (letter) => letter.toLowerCase());
 }
 
 // A comment is open when the end of input closes it, a bare slash, star and slash included: its star is the opener's.

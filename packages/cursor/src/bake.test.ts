@@ -334,6 +334,13 @@ it.each([
   expect(() => bakeCursor(PENCIL, { fallback })).toThrow(RangeError);
 });
 
+it('folds the case of ASCII letters alone, so a Kelvin sign is no k', () => {
+  for (const kelvin of ['\u212a', '\\212a ']) {
+    expect(() => bakeCursor(PENCIL, { fallback: `-web${kelvin}it-grab` })).toThrow(RangeError);
+  }
+  expect(bakeCursor(PENCIL, { fallback: '-WEBKIT-GRAB' }).endsWith(', -WEBKIT-GRAB')).toBe(true);
+});
+
 describe('math in a fallback', () => {
   const taken = (fallback: string): boolean => {
     try {
