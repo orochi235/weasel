@@ -13,7 +13,7 @@ import type { LaidOutRuns } from './layoutRuns';
 import { cachedLayoutRuns } from './layoutCache';
 import { resolveTextStyle, type ResolvedTextStyle } from '../textStyle';
 import { resolveRuns, type ResolvedRun } from '../runs/resolveRuns';
-import { toRuns } from '../runs';
+import { toRuns, type StyledRun } from '../runs';
 import { verticalAlignOffset } from '../measure/verticalAlign';
 import type { TextPose } from '../pose';
 import { scaleRuns, scaleStyle, shrinkScale } from './textFit';
@@ -25,6 +25,15 @@ export interface TextPoseLayoutInput {
   opts: LayoutRunsOptions & { justify: boolean };
   /** What `pose.fit` scaled every size in `style` and `runs` by: 1 unless it shrank them. */
   fitScale: number;
+}
+
+/**
+ * What a text node lays out: its runs when it has any, else its plain `text`. Empty runs are not a styling, so they
+ * fall back to the string rather than lay out nothing. Every reader asking what a text sets (layout, whether it sets
+ * ink) answers through this, since `text` and the runs can disagree.
+ */
+export function laidOutSource<R extends readonly StyledRun[]>(pose: { text: string; runs?: R }): string | R {
+  return pose.runs && pose.runs.length > 0 ? pose.runs : pose.text;
 }
 
 /**
@@ -42,10 +51,7 @@ export interface TextPoseLayoutInput {
  */
 export function textPoseLayoutInput(pose: TextPose, scale = 1): TextPoseLayoutInput {
   const style = resolveTextStyle(pose.style, { fill: pose.fill, stroke: pose.stroke }, scale);
-  // Empty runs are not a styling, so they fall back to the plain string
-  // rather than lay out nothing.
-  const source = pose.runs && pose.runs.length > 0 ? pose.runs : pose.text;
-  const runs = resolveRuns(toRuns(source), style, scale);
+  const runs = resolveRuns(toRuns(laidOutSource(pose)), style, scale);
   const opts = {
     maxWidth: style.wrap ? pose.width : Infinity,
     alignWidth: pose.width,
