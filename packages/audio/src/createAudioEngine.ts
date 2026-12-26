@@ -319,7 +319,8 @@ export function createAudioEngine(opts: AudioEngineOptions = {}): AudioEngine {
     decode: async (bytes) => { checkLive(); return sounds.decode(bytes); },
     register: (buffer) => { checkLive(); return sounds.register(buffer); },
     free(sound) {
-      freed.add(sound);
+      // Only a handle this cache holds: another engine's sound is still unknown here, not freed.
+      if (sound != null && sounds.buffer(sound)) freed.add(sound);
       sounds.free(sound);
     },
     play: (sound, playOpts = {}) =>

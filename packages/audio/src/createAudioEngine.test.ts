@@ -384,6 +384,22 @@ describe('createAudioEngine', () => {
     warn.mockRestore();
   });
 
+  it('still warns of another engine\'s sound as unknown after this engine frees it', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const a = engineHarness();
+    const b = engineHarness();
+    await b.engine.unlock();
+    const sound = await a.engine.load('/a.wav');
+    b.engine.free(sound);
+    b.engine.play(sound);
+    b.tick();
+    await Promise.resolve();
+    expect(warn.mock.calls.map((c) => String(c[0]))).toEqual([expect.stringMatching(/never loaded/)]);
+    warn.mockRestore();
+    a.engine.dispose();
+    b.engine.dispose();
+  });
+
   it('stops everything on stopAll', async () => {
     const { engine, tick } = engineHarness();
     await engine.unlock();
