@@ -9958,3 +9958,25 @@ Calls the lanes made without a ruling:
   than counting the boxes inside the group against its four. A file whose lane already holds a group still opens, and
   the group can be ungrouped or moved out. Nothing tells the user why the Group did nothing; that stays with the
   `canDropInto` entry in `docs/TODO.md` (`apps.guide-stoat.src.steps.46-chart_2` D17).
+
+## Audit scour fix 1976 (2026-12-26): Chapter 46's charts, menus, list, box insert, and Open
+
+- 2026-12-26 (the ruling's direction, scour fix 1976): Add chart refuses a hidden page and a hidden boxes layer, with
+  a reason, as it refuses a locked one, rather than adding a chart nobody can see (`apps.guide-stoat.src.steps.46-chart_1`
+  D22, D28).
+- 2026-12-26 (the ruling's direction, scour fix 1976): Add chart run from a context menu adds to the page under the
+  menu's point; from the menu bar, a keystroke, or a menu opened off every page, to the page in view, as before
+  (`apps.guide-stoat.src.steps.46-chart_1` D36, `apps.guide-stoat.src.steps.46-chart_2` D27).
+- 2026-12-26 (the ruling's direction, scour fix 1976): Stoat's box insert, in Chapters 36, 40, 46, and 47, refuses
+  an insert of any kind on a hidden boxes layer as well as a locked one; refuses a box from a drag that drew no area;
+  and, for a replay that pins a container (`ends.parent`) that is gone or refuses the box, makes nothing rather than
+  send it elsewhere, as the kit's own insert dep does (`apps.guide-stoat.src.steps.46-chart_1` D17, D23, D27).
+- 2026-12-26 (the ruling's direction, scour fix 1976): a Boxes list row outside the entered group is disabled and
+  declines a click, a Shift-click, and a range by key, by one test in `36-large/listReach.ts` (the scene's
+  `selectable` and `reachableInGroup`) that Chapters 36, 40, 46, and 47 share. The order a Shift-click range walks
+  reads it too, so a range never crosses those rows (`apps.guide-stoat.src.steps.46-chart_1` D34).
+- 2026-12-26 (scour fix 1976, a choice within the ruling's direction): an Open gives up when a document was asked for
+  while its picker was up. The count it reads advances at New, at Open large document, and when an Open's file is
+  chosen, not when an Open's load completes as the ruling put it, so that of two Opens the one whose file was chosen
+  last still loads even when the earlier one finishes reading while the later picker is up
+  (`apps.guide-stoat.src.steps.46-chart_2` D26).
