@@ -118,6 +118,12 @@ describe('evaluateSupports', () => {
     expect(evaluateSupports('selector(a >>> b)', { selector })).toBe(false);
     expect(evaluateSupports('selector(a > b)')).toBe(false);
   });
+  it('refuses a selector list in selector(), but not one inside a pseudo-class or a string', () => {
+    const selector = (): boolean => true;
+    expect(evaluateSupports('selector(rect, circle)', { selector })).toBe(false);
+    expect(evaluateSupports('selector(:is(rect, circle))', { selector })).toBe(true);
+    expect(evaluateSupports('selector([id="a,b"])', { selector })).toBe(true);
+  });
 });
 
 describe('READ_PROPERTIES is the parser\'s one pathway', () => {

@@ -14,20 +14,20 @@ import { longhandsOf } from '../cascade/shorthands';
 
 /** Options for evaluating a `@supports` condition. */
 export interface SupportsOptions {
-  /** Answers `selector(…)`; without it every selector test is false. */
+  /** Answers `selector(…)`, handed one complex selector, never a list; without it every selector test is false. */
   readonly selector?: (selector: string) => boolean;
 }
 
 /**
  * Whether a `@supports` condition holds. `selector()` defers to
  * `opts.selector`; any other function and any unrecognized parenthesized
- * content is false, so `not` of one is true. A malformed condition is false.
+ * content is false, as is a `selector()` of a list, so `not` of one is true. A malformed condition is false.
  */
 export function evaluateSupports(condition: string, opts: SupportsOptions = {}): boolean {
   try {
     return evaluateCondition(stripComments(condition), {
       paren: isHonoredDeclaration,
-      fn: (name, args) => name === 'selector' && (opts.selector?.(args) ?? false),
+      fn: (name, args) => name === 'selector' && splitTopLevel(args, ',').length === 1 && (opts.selector?.(args) ?? false),
     }) === true;
   } catch (e) {
     if (e instanceof ConditionSyntaxError) return false;
