@@ -162,12 +162,15 @@ function dashRuns(pl: MeasuredPolyline, pattern: readonly number[], phase: numbe
 
   // The segment the dash being collected starts on, and the one the last finished dash lies whole on, or -1.
   let from = 0, lastOn = -1;
+  // Set once the phase is known: a closed line's first run is open at the walk's start and longer than a dot, so the
+  // run still open where the walk comes back round is the same dash.
+  let seamJoins = false;
   const finish = (run: Run, on: number, tangent?: readonly [number, number]): void => {
     const made: MeasuredPolyline & RibbonPolyline = { ...toPolyline(run), ...(tangent && { tangent }) };
     const whole = from === on ? on : -1;
     const last = out[out.length - 1];
     // A closed line's first dash may yet be joined to its last one, across the seam.
-    if (caps && whole >= 0 && whole === lastOn && !(pl.closed && out.length === 1) && last && fills(last, made, caps)) {
+    if (caps && whole >= 0 && whole === lastOn && !(seamJoins && out.length === 1) && last && fills(last, made, caps)) {
       extendTo(last, made);
       return;
     }
@@ -176,44 +179,47 @@ function dashRuns(pl: MeasuredPolyline, pattern: readonly number[], phase: numbe
   };
 
   const tol = noiseFloor(pl, length, phase);
-  let dashIdx = 0;
-  let dashRemaining = dash[0];
-  let onPhase = true;
-  let into = dashPhase(dash, phase);
-  if (into > 0) {
-    while (into >= dash[dashIdx]) {
-      // A zero-length dash the phase lands exactly on is due at the first point, as it would be mid-line.
-      if (into === 0 && dash[dashIdx] === 0 && onPhase) break;
-      into -= dash[dashIdx];
-      dashIdx = (dashIdx + 1) % dash.length;
-      onPhase = !onPhase;
-    }
-    dashRemaining = dash[dashIdx] - into;
-    // A dash or gap the phase leaves within noise of its end is over, as the walk below reads one.
-    if (dashRemaining <= tol && dash[dashIdx] > tol) {
-      dashIdx = (dashIdx + 1) % dash.length;
-      dashRemaining = dash[dashIdx];
-      onPhase = !onPhase;
-    }
-  }
+  let { dashIdx, dashRemaining, onPhase } = patternStart(dash, phase, tol);
+  // A dot due at the start waits for the first segment with a length, and points along it.
   let cur: Run | null = onPhase ? runFrom(pointAt(0), has) : null;
   const startsOnDot = onPhase && dash[dashIdx] <= tol;
-
-  // The direction of the segment being walked: what a zero-length dash's square cap faces.
-  let tangent: readonly [number, number] = [1, 0];
-  const flushAndAdvance = (at: At, on: number, next: number) => {
-    if (cur && cur.pts.length >= 4) finish(cur, on, tangent);
-    dashIdx = (dashIdx + 1) % dash.length;
-    dashRemaining = dash[dashIdx];
-    onPhase = !onPhase;
-    cur = onPhase ? runFrom(at, has) : null;
-    from = next;
-  };
+  seamJoins = pl.closed && onPhase && !startsOnDot;
 
   let prevX = pl.points[0], prevY = pl.points[1];
   const segCount = pl.closed ? ptCount : ptCount - 1;
   // On a closed line, a dash ending on the last segment ends at the seam, where closeOut joins it.
   const seamSeg = pl.closed ? lastSegmentOver(pl, tol) : -1;
+
+  // The direction of the segment being walked: what a zero-length dash's square cap faces.
+  let tangent: readonly [number, number] = [1, 0];
+  /**
+   * End the dash or gap the walk reached `at` on segment `on`, and start the next, which begins on segment `next`.
+   * A zero-length dash due there is drawn at once, facing the segment that got there: ink already down at a point
+   * does not turn for whatever segment follows it. On a closed line the one due back at the seam is the start's,
+   * already drawn when the start was a dot.
+   */
+  const flushAndAdvance = (at: At, on: number, next: number, atSeam = false) => {
+    if (cur && cur.pts.length >= 4) finish(cur, on, tangent);
+    const advance = () => {
+      dashIdx = (dashIdx + 1) % dash.length;
+      dashRemaining = dash[dashIdx];
+      onPhase = !onPhase;
+    };
+    advance();
+    for (let k = 0; onPhase && dashRemaining <= tol && k < dash.length; k++) {
+      if (!(atSeam && startsOnDot)) {
+        const dot = runFrom(at, has);
+        extend(dot, at);
+        from = on;
+        finish(dot, on, tangent);
+      }
+      advance();
+      if (dashRemaining > tol) break;
+      advance();
+    }
+    cur = onPhase ? runFrom(at, has) : null;
+    from = next;
+  };
 
   for (let i = 0; i < segCount; i++) {
     const start = pointAt(i);
@@ -234,16 +240,10 @@ function dashRuns(pl: MeasuredPolyline, pattern: readonly number[], phase: numbe
         dashRemaining -= segLen;
         prevX = end.x; prevY = end.y;
         segLen = 0;
-        if (dashRemaining <= tol && !(onPhase && i === seamSeg)) flushAndAdvance(end, i, i + 1);
+        if (dashRemaining <= tol && !(onPhase && i === seamSeg)) flushAndAdvance(end, i, i + 1, i === seamSeg);
       } else {
         traveled += dashRemaining;
-        const frac = traveled / segFullLen;
-        const [a, b, t] = anchorParamsBetween(start.a, start.b, start.t, end.a, end.b, end.t, frac);
-        const mid: At = {
-          x: lerp(start.x, end.x, frac), y: lerp(start.y, end.y, frac),
-          a, b, t, w: lerp(start.w, end.w, frac), o: lerp(start.o, end.o, frac),
-          l: lerp(start.l, end.l, frac), v: 0,
-        };
+        const mid = pointBetween(start, end, traveled / segFullLen);
         if (onPhase && cur) extend(cur, mid);
         prevX = mid.x; prevY = mid.y;
         segLen = Math.hypot(end.x - prevX, end.y - prevY);
@@ -252,24 +252,47 @@ function dashRuns(pl: MeasuredPolyline, pattern: readonly number[], phase: numbe
     }
   }
 
+  // A lone point walks no segment and puts down no ink.
   const tail: Run | null = cur;
-  // A zero-length dash due exactly at the line's end is one point; it caps as one mid-line
-  // does. On a closed line that point is the start, unless the start's own dot drew it.
-  if (tail && tail.pts.length === 2 && !(pl.closed && startsOnDot) && dash[dashIdx] <= tol) {
-    const twice = <T>(xs: T[] | null): T[] | null => (xs ? [...xs, ...xs] : null);
-    const dot: Run = {
-      pts: twice(tail.pts)!, a: twice(tail.a)!, b: twice(tail.b)!, t: twice(tail.t)!,
-      w: twice(tail.w), o: twice(tail.o), l: twice(tail.l), v: twice(tail.v), origin: tail.origin,
-    };
-    from = segCount - 1;
-    finish(dot, from, tangent);
-    return out;
-  }
   if (tail && tail.pts.length >= 4) {
-    if (pl.closed) closeOut(pl, tail, out, tol);
+    if (pl.closed) closeOut(tail, out, seamJoins);
     else finish(tail, tail.pts.length === 4 ? segCount - 1 : -1);
   }
   return out;
+}
+
+/** The point `frac` of the way from `start` to `end`, its anchor params and channels interpolated there. */
+function pointBetween(start: At, end: At, frac: number): At {
+  const [a, b, t] = anchorParamsBetween(start.a, start.b, start.t, end.a, end.b, end.t, frac);
+  return {
+    x: lerp(start.x, end.x, frac), y: lerp(start.y, end.y, frac),
+    a, b, t, w: lerp(start.w, end.w, frac), o: lerp(start.o, end.o, frac),
+    l: lerp(start.l, end.l, frac), v: 0,
+  };
+}
+
+/** Where `phase` puts the start of a walk in `dash`: the entry it is in, how much of it is left, and whether it is
+ *  a dash. An entry `phase` leaves within `tol` of its end is over, as the walk reads one. */
+function patternStart(
+  dash: readonly number[], phase: number, tol: number,
+): { dashIdx: number; dashRemaining: number; onPhase: boolean } {
+  let dashIdx = 0;
+  let onPhase = true;
+  let into = dashPhase(dash, phase);
+  if (!(into > 0)) return { dashIdx, dashRemaining: dash[0], onPhase };
+  while (into >= dash[dashIdx]) {
+    // A zero-length dash the phase lands exactly on is due at the first point, as it would be mid-line.
+    if (into === 0 && dash[dashIdx] === 0 && onPhase) break;
+    into -= dash[dashIdx];
+    dashIdx = (dashIdx + 1) % dash.length;
+    onPhase = !onPhase;
+  }
+  const dashRemaining = dash[dashIdx] - into;
+  if (dashRemaining <= tol && dash[dashIdx] > tol) {
+    dashIdx = (dashIdx + 1) % dash.length;
+    return { dashIdx, dashRemaining: dash[dashIdx], onPhase: !onPhase };
+  }
+  return { dashIdx, dashRemaining, onPhase };
 }
 
 /** Whether `a` and `b`, dashes on one segment, are one width throughout, and `caps` that wide fill the gap between them. */
@@ -303,18 +326,15 @@ function lastSegmentOver(pl: Polyline, tol: number): number {
 }
 
 /**
- * Push the run still open at the end of the walk. A closed subpath's walk ends
- * at the vertex it started from, so the run still open there and the run that
- * started there are one dash. Pushed separately they are two butt-capped
- * ribbons meeting at the seam — the visible artifact whenever the pattern
- * doesn't divide the perimeter.
+ * Push the run still open at the end of a closed line's walk, which ends at the vertex it started from. Where
+ * `seamJoins`, the first run was open at the start, so it and this one are one dash: pushed separately they would be
+ * two capped ribbons meeting at the seam, the visible artifact whenever the pattern doesn't divide the perimeter.
+ * Otherwise the start fell in a gap or on a dot, and this run is capped there, wherever else the line passes.
  */
-function closeOut(pl: Polyline, tail: Run, out: MeasuredPolyline[], tol: number): void {
-  const tx = tail.pts[tail.pts.length - 2], ty = tail.pts[tail.pts.length - 1];
-  const meets = (x: number, y: number) => Math.hypot(tx - x, ty - y) <= tol;
-  if (pl.closed && out.length > 0 && meets(out[0].points[0], out[0].points[1])) {
+function closeOut(tail: Run, out: MeasuredPolyline[], seamJoins: boolean): void {
+  if (seamJoins && out.length > 0) {
     out[0] = joinAtSeam(toPolyline(tail), out[0]);
-  } else if (pl.closed && out.length === 0 && meets(tail.pts[0], tail.pts[1])) {
+  } else if (seamJoins) {
     // Every gap fell outside the perimeter: the dash is the whole loop, and
     // a loop stroked as an open run seams at its own start vertex too.
     out.push(toPolyline({

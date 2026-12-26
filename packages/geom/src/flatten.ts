@@ -41,24 +41,37 @@ function finite8(
   return finite6(a, b, c, d, e, f) && Number.isFinite(g) && Number.isFinite(h);
 }
 
+/**
+ * A symmetric linear map `[[p, q], [q, r]]`, `x' = p·x + q·y, y' = q·x + r·y`, invertible: the space an offset edge
+ * is measured in, as `ExtractOptions.offsetSpace` names it.
+ */
+export interface SymmetricMap2 {
+  readonly p: number;
+  readonly q: number;
+  readonly r: number;
+}
+
 /** Whether edges `offset` out from a curve stay within `tolerance` of the line
  *  `offset` out from its chord, where the curve itself strays `off` from the
  *  chord. The derivative is a positive blend of the nonzero legs, so none of
  *  its normals leans farther from the chord's than the farthest leg does. A lean
  *  of `t` strays `offset * (1 - cos t)` across the chord and `offset * sin t`
  *  along it. The part along it is covered by the next chord's edge, except at
- *  an `openEnd` of the whole line, where there is no next chord. */
+ *  an `openEnd` of the whole line, where there is no next chord. With `space`,
+ *  `offset` is a distance there and each normal is taken there, so the lean is
+ *  measured between directions mapped into it and the edges' gap mapped back out
+ *  before it is held to the tolerance. */
 function edgesWithin(
   x0: number, y0: number, x1: number, y1: number,
   x2: number, y2: number, x3: number, y3: number,
-  offset: number, off: number, tolerance: number, openEnd: boolean,
+  offset: number, off: number, tolerance: number, openEnd: boolean, space?: SymmetricMap2,
 ): boolean {
   const dx = x3 - x0, dy = y3 - y0;
   const length = Math.hypot(dx, dy);
   if (length === 0) return x0 === x1 && y0 === y1 && x0 === x2 && y0 === y2;
   const ux = dx / length, uy = dy / length;
   const reach = Math.abs(offset);
-  const within = (x: number, y: number): boolean => {
+  const within = space ? edgeWithinIn(space, ux, uy, reach, off, tolerance, openEnd) : (x: number, y: number): boolean => {
     const leg = Math.hypot(x, y);
     if (leg === 0) return true;
     const cos = (x * ux + y * uy) / leg;
@@ -67,6 +80,30 @@ function edgesWithin(
     return (openEnd ? Math.hypot(across, (reach * (x * uy - y * ux)) / leg) : across) <= tolerance;
   };
   return within(x1 - x0, y1 - y0) && within(x2 - x1, y2 - y1) && within(x3 - x2, y3 - y2);
+}
+
+/** {@link edgesWithin}'s test of one leg, for a chord along the unit `(ux, uy)` whose edges are `reach` out in
+ *  `space`. */
+function edgeWithinIn(
+  space: SymmetricMap2, ux: number, uy: number, reach: number, off: number, tolerance: number, openEnd: boolean,
+): (x: number, y: number) => boolean {
+  const { p, q, r } = space;
+  const det = p * r - q * q;
+  const cx0 = p * ux + q * uy, cy0 = q * ux + r * uy;
+  const cl = Math.hypot(cx0, cy0);
+  const cx = cx0 / cl, cy = cy0 / cl;
+  return (x: number, y: number): boolean => {
+    const lx0 = p * x + q * y, ly0 = q * x + r * y;
+    const ll = Math.hypot(lx0, ly0);
+    if (ll === 0) return true;
+    const lx = lx0 / ll, ly = ly0 / ll;
+    if (!(lx * cx + ly * cy > 0)) return false;
+    // The leg's edge less the chord's, both `reach` out along their normals there, mapped back out.
+    const ex = reach * (cy - ly), ey = reach * (lx - cx);
+    const wx = (r * ex - q * ey) / det, wy = (p * ey - q * ex) / det;
+    const across = off + Math.abs(wy * ux - wx * uy);
+    return (openEnd ? Math.hypot(across, wx * ux + wy * uy) : across) <= tolerance;
+  };
 }
 
 /**
@@ -157,7 +194,9 @@ function flattenQuadraticRec(
  * length to yield t ∈ (0, 1]. With `offset`, each piece is also fine enough
  * that edges that far out from it stay within the tolerance. `startOpen` and
  * `endOpen` say whether the curve's ends are open; at one joined to another
- * segment, that segment's edge covers what this one's falls short by.
+ * segment, that segment's edge covers what this one's falls short by. With
+ * `offsetSpace`, `offset` is a distance in that space and each edge's normal is
+ * taken there, as a stroke built in a stretched space draws its edges.
  */
 export function flattenCubicWithArcLen(
   x0: number, y0: number,
@@ -170,13 +209,16 @@ export function flattenCubicWithArcLen(
   offset = 0,
   startOpen = true,
   endOpen = true,
+  offsetSpace?: SymmetricMap2,
 ): number {
   if (!finite8(x0, y0, x1, y1, x2, y2, x3, y3)) {
     out.push(x3, y3);
     arcOut.push(0);
     return 0;
   }
-  return flattenCubicArcRec(x0, y0, x1, y1, x2, y2, x3, y3, usableTolerance(tolerance), offset, out, arcOut, 0, 0, startOpen, endOpen);
+  return flattenCubicArcRec(
+    x0, y0, x1, y1, x2, y2, x3, y3, usableTolerance(tolerance), offset, out, arcOut, 0, 0, startOpen, endOpen, offsetSpace,
+  );
 }
 
 function flattenCubicArcRec(
@@ -192,11 +234,12 @@ function flattenCubicArcRec(
   depth: number,
   atStart: boolean,
   atEnd: boolean,
+  space: SymmetricMap2 | undefined,
 ): number {
   const d1 = pointSegmentDistance(x1, y1, x0, y0, x3, y3);
   const d2 = pointSegmentDistance(x2, y2, x0, y0, x3, y3);
   const flat = Math.max(d1, d2) <= tolerance
-    && (offset === 0 || edgesWithin(x0, y0, x1, y1, x2, y2, x3, y3, offset, Math.max(d1, d2), tolerance, atStart || atEnd));
+    && (offset === 0 || edgesWithin(x0, y0, x1, y1, x2, y2, x3, y3, offset, Math.max(d1, d2), tolerance, atStart || atEnd, space));
   if (flat || depth >= MAX_FLATTEN_DEPTH) {
     const seg = Math.hypot(x3 - x0, y3 - y0);
     accum += seg;
@@ -210,16 +253,16 @@ function flattenCubicArcRec(
   const x012 = (x01 + x12) * 0.5, y012 = (y01 + y12) * 0.5;
   const x123 = (x12 + x23) * 0.5, y123 = (y12 + y23) * 0.5;
   const x0123 = (x012 + x123) * 0.5, y0123 = (y012 + y123) * 0.5;
-  accum = flattenCubicArcRec(x0, y0, x01, y01, x012, y012, x0123, y0123, tolerance, offset, out, arcOut, accum, depth + 1, atStart, false);
-  accum = flattenCubicArcRec(x0123, y0123, x123, y123, x23, y23, x3, y3, tolerance, offset, out, arcOut, accum, depth + 1, false, atEnd);
+  accum = flattenCubicArcRec(x0, y0, x01, y01, x012, y012, x0123, y0123, tolerance, offset, out, arcOut, accum, depth + 1, atStart, false, space);
+  accum = flattenCubicArcRec(x0123, y0123, x123, y123, x23, y23, x3, y3, tolerance, offset, out, arcOut, accum, depth + 1, false, atEnd, space);
   return accum;
 }
 
 /** Flatten a quadratic bezier into line segments within `tolerance`, appending
  *  points to `out` and their cumulative arc lengths to `arcOut`. The arc
  *  lengths are what lets per-anchor color and dash phase be interpolated
- *  evenly along the curve rather than per segment. `offset`, `startOpen` and
- *  `endOpen` are as in `flattenCubicWithArcLen`. */
+ *  evenly along the curve rather than per segment. `offset`, `startOpen`,
+ *  `endOpen` and `offsetSpace` are as in `flattenCubicWithArcLen`. */
 export function flattenQuadraticWithArcLen(
   x0: number, y0: number,
   x1: number, y1: number,
@@ -230,13 +273,16 @@ export function flattenQuadraticWithArcLen(
   offset = 0,
   startOpen = true,
   endOpen = true,
+  offsetSpace?: SymmetricMap2,
 ): number {
   if (!finite6(x0, y0, x1, y1, x2, y2)) {
     out.push(x2, y2);
     arcOut.push(0);
     return 0;
   }
-  return flattenQuadraticArcRec(x0, y0, x1, y1, x2, y2, usableTolerance(tolerance), offset, out, arcOut, 0, 0, startOpen, endOpen);
+  return flattenQuadraticArcRec(
+    x0, y0, x1, y1, x2, y2, usableTolerance(tolerance), offset, out, arcOut, 0, 0, startOpen, endOpen, offsetSpace,
+  );
 }
 
 function flattenQuadraticArcRec(
@@ -251,10 +297,11 @@ function flattenQuadraticArcRec(
   depth: number,
   atStart: boolean,
   atEnd: boolean,
+  space: SymmetricMap2 | undefined,
 ): number {
   const d = pointSegmentDistance(x1, y1, x0, y0, x2, y2);
   const flat = d <= tolerance
-    && (offset === 0 || edgesWithin(x0, y0, x1, y1, x2, y2, x2, y2, offset, d, tolerance, atStart || atEnd));
+    && (offset === 0 || edgesWithin(x0, y0, x1, y1, x2, y2, x2, y2, offset, d, tolerance, atStart || atEnd, space));
   if (flat || depth >= MAX_FLATTEN_DEPTH) {
     const seg = Math.hypot(x2 - x0, y2 - y0);
     accum += seg;
@@ -265,8 +312,8 @@ function flattenQuadraticArcRec(
   const x01 = (x0 + x1) * 0.5, y01 = (y0 + y1) * 0.5;
   const x12 = (x1 + x2) * 0.5, y12 = (y1 + y2) * 0.5;
   const x012 = (x01 + x12) * 0.5, y012 = (y01 + y12) * 0.5;
-  accum = flattenQuadraticArcRec(x0, y0, x01, y01, x012, y012, tolerance, offset, out, arcOut, accum, depth + 1, atStart, false);
-  accum = flattenQuadraticArcRec(x012, y012, x12, y12, x2, y2, tolerance, offset, out, arcOut, accum, depth + 1, false, atEnd);
+  accum = flattenQuadraticArcRec(x0, y0, x01, y01, x012, y012, tolerance, offset, out, arcOut, accum, depth + 1, atStart, false, space);
+  accum = flattenQuadraticArcRec(x012, y012, x12, y12, x2, y2, tolerance, offset, out, arcOut, accum, depth + 1, false, atEnd, space);
   return accum;
 }
 

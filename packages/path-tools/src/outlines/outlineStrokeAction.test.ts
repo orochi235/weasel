@@ -3,7 +3,7 @@ import { rootsTreeForTests as rootsTree, stubDepsForTests as stubDeps } from '@w
 import { createActionDeps, ActionDisabledReason, type ImmediateInvoker } from '@weasel-js/routing';
 import type { DepRegistry } from '@weasel-js/routing/react';
 import { pathFromD } from '@weasel-js/geom';
-import { asNodeId, NodeOutlineError, type NodeOutline, type PathPaint } from '@weasel-js/core';
+import { type AnyScene, asNodeId, NodeOutlineError, type NodeOutline, type PathPaint } from '@weasel-js/core';
 import type { CreateOutlinesAdapter } from './createOutlines';
 import { outlineStrokeAction } from './outlineStrokeAction';
 
@@ -66,6 +66,21 @@ describe('outlineStrokeAction', () => {
     expect(created).toHaveLength(0);
   });
 
+  it('is off for stroked text that sets no glyphs, alone, and on beside a stroked path or a face still loading', () => {
+    const { adapter } = makeAdapter({ line: STROKED });
+    const blank: NodeOutline = { stroked: true, path: () => pathFromD('M0 0 L50 0'), parts: () => [], load: () => Promise.resolve() };
+    const loading: NodeOutline = {
+      stroked: true, path: () => pathFromD('M0 0 L50 0'), load: () => new Promise(() => {}),
+      parts: () => { throw new NodeOutlineError('not yet', { summary: 'not yet', pending: true }); },
+    };
+    adapter.getOutline = (id) => (id === 'blank' ? blank : id === 'loading' ? loading : undefined);
+    const on = (ids: string[]) =>
+      outlineStrokeAction.enabled?.(stubDeps({ operands: selectionOf(ids), createOutlinesAdapter: adapter }));
+    expect(on(['blank'])).toBe(ActionDisabledReason.NotApplicable);
+    expect(on(['blank', 'line'])).toBe(true);
+    expect(on(['blank', 'loading'])).toBe(true);
+  });
+
   it('outlines a { px } width at the view scale', () => {
     const { adapter, created } = makeAdapter({ line: STROKED });
     const view = { get: () => ({ x: 0, y: 0, scale: { x: 4, y: 4 } }) };
@@ -113,6 +128,24 @@ describe('outlineStrokeAction', () => {
       scale = 2;
       await settle();
       expect(created[0]!.height).toBeCloseTo(4);
+    });
+
+    it('converts nothing in a scene swapped in while it waits, though it holds a stroked text of the same id', async () => {
+      const { adapter, created, settle } = loading(['t']);
+      const notices = { warn: vi.fn() };
+      let scene = { name: 'first' } as unknown as AnyScene;
+      adapter.getScene = () => scene;
+      const outline = adapter.getOutline(asNodeId('t'))!;
+      const load = outline.load;
+      outline.load = () => { scene = { name: 'second' } as unknown as AnyScene; return load(); };
+      let held = [asNodeId('t')];
+      const operands = { get: () => held, set: (ids: readonly string[]) => { held = ids.map(asNodeId); } };
+      (outlineStrokeAction.invoker as ImmediateInvoker).run(stubDeps({ operands, createOutlinesAdapter: adapter, notices }), {});
+      await settle();
+      expect(created).toEqual([]);
+      expect(adapter.applyOps).not.toHaveBeenCalled();
+      expect(notices.warn).not.toHaveBeenCalled();
+      expect(held).toEqual(['t']);
     });
 
     it('converts the operands it began with, though the host reuses their array', async () => {

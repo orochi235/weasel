@@ -112,7 +112,8 @@ export function withEffectSettings(effect: PathEffect, params: Params): PathEffe
 export const EFFECT_DEFAULTS: { [K in PathEffect['kind']]: Extract<PathEffect, { kind: K }> } = {
   tween: { kind: 'tween', steps: required('tween', 'steps') },
   bendAlong: { kind: 'bendAlong' },
-  repeatAlong: { kind: 'repeatAlong' },
+  // Stated, since an unset count is as many as fit under a spacing: the form's Count would not be what it paints.
+  repeatAlong: { kind: 'repeatAlong', count: required('repeatAlong', 'count') },
   textAlong: { kind: 'textAlong', hideSources: true },
   roughen: { kind: 'roughen', size: required('roughen', 'size'), hideSources: true },
   zigzag: { kind: 'zigzag', size: required('zigzag', 'size'), hideSources: true },

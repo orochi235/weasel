@@ -51,6 +51,18 @@ describe('createSceneOutlinesAdapter on a stroke', () => {
     for (const part of parts) expect(dataOf(scene, part).label).toBeUndefined();
   });
 
+  it('keeps the fill\'s per-anchor colors on the fill it keeps, and on neither the outline nor the group', () => {
+    const colors = [1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1, 1, 1, 1, 1];
+    const { scene, adapter } = setup({
+      path: rectPath(0, 0, 10, 10), fill: { paint: solid('#fff') }, stroke: solidStroke('#00f', 2), vertexColors: colors,
+    });
+    const [group] = idsOf(applyOutlineStroke(adapter));
+    expect(dataOf(scene, group!).vertexColors).toBeUndefined();
+    const [fill, outline] = [...scene.childrenOf(asNodeId(group!))];
+    expect(dataOf(scene, fill!).vertexColors).toEqual(colors);
+    expect(dataOf(scene, outline!).vertexColors).toBeUndefined();
+  });
+
   it('names the one path an unfilled, stroked node becomes as the node was named, in the stroke\'s paint', () => {
     const { scene, adapter } = setup({ path: rectPath(0, 0, 10, 10), fill: null, stroke: solidStroke('#00f', 2), label: 'Frame' });
     const [made] = idsOf(applyOutlineStroke(adapter));

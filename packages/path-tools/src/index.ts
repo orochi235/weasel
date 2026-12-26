@@ -49,12 +49,12 @@ export { releaseCompoundAction } from './pathCommands/releaseCompound';
 export { DEFAULT_SIMPLIFY_TOLERANCE, OFFSET_PATH_PARAMS, SIMPLIFY_PATH_PARAMS } from './pathCommands/simplifyOffset';
 export { createLivePathEditAction, type LivePathEdit, type LivePathEditSpec, type TrackedPathEdit } from './pathCommands/livePathEdit';
 export {
-  applyCreateOutlines, type CreateOutlinesAdapter, type CreateOutlinesReads, type CreateOutlinesResult, type OutlinePathSpec,
+  applyCreateOutlines, type CreateOutlinesAdapter, type CreateOutlinesReads, type CreateOutlinesResult, type OutlinePaint, type OutlinePathSpec,
 } from './outlines/createOutlines';
 export { applyOutlineStroke, type OutlineStrokeResult } from './outlines/outlineStroke';
 export { useCreateOutlinesAdapter } from './outlines/useCreateOutlinesAdapter';
 export { createSceneOutlinesAdapter, useCreateOutlinesAdapterDepSource } from './outlines/sceneOutlinesAdapter';
-export { createOutlinesAction, runCreateOutlines } from './outlines/createOutlinesAction';
+export { createOutlinesAction, runCreateOutlines, type OutlinesDiscarded } from './outlines/createOutlinesAction';
 export { outlineStrokeAction } from './outlines/outlineStrokeAction';
 
 // ─── The pen, the pencil, and the knife ────────────────────────────────────

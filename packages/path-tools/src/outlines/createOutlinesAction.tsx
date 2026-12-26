@@ -10,13 +10,18 @@ import { handBackOperands } from '../shared/handBackOperands';
 /** What an outline conversion answers when an outline could not be built. */
 type OutlinesFailure = { kind: 'failed'; error: NodeOutlineError };
 
+/** What an outline action answers when the adapter's scene was replaced while it waited for an outline to load: it
+ *  converted nothing, since the ids it was given name nodes of the scene it began in. */
+export type OutlinesDiscarded = { kind: 'noop'; reason: 'scene-replaced' };
+
 /**
  * Run `apply` over the `given` ids, waiting first for any outline whose geometry has not
  * landed (`NodeOutlineError.pending`): a text face is parsed on first use, so
  * the first conversion in a session would otherwise fail. The retry converts
  * them as they were at the call, whatever is selected by then, less any node deleted meanwhile. Warns
  * the user through `notices` (under `tag` on the console without it) when they
- * still cannot be converted, a face that failed to load included.
+ * still cannot be converted, a face that failed to load included. Where the adapter's `getScene` answers another scene
+ * after the wait, the retry is dropped: it converts nothing, warns nothing, and answers {@link OutlinesDiscarded}.
  */
 export async function withOutlines<R extends { kind: string } | OutlinesFailure>(
   adapter: CreateOutlinesAdapter,
@@ -24,15 +29,18 @@ export async function withOutlines<R extends { kind: string } | OutlinesFailure>
   apply: (ids: readonly NodeId[]) => R,
   tag: string,
   notices?: NoticesDep,
-): Promise<R> {
+): Promise<R | OutlinesDiscarded> {
   const ids = [...given];
   const failure = (r: R): NodeOutlineError | null => (r.kind === 'failed' ? (r as OutlinesFailure).error : null);
   let result = apply(ids);
   if (failure(result)?.pending) {
+    const scene = adapter.getScene?.();
     const outlines = ids
       .map((id) => adapter.getOutline(id))
       .filter((o): o is NodeOutline => o !== undefined);
     await Promise.allSettled(outlines.map((o) => o.load()));
+    // The adapter reads whatever scene is mounted now, and writes to it too: the ids belong to the one it began in.
+    if (adapter.getScene?.() !== scene) return { kind: 'noop', reason: 'scene-replaced' };
     result = apply(ids.filter((id) => adapter.getNode(id) != null));
   }
   const error = failure(result);
@@ -43,7 +51,7 @@ export async function withOutlines<R extends { kind: string } | OutlinesFailure>
 /** {@link applyCreateOutlines} through {@link withOutlines}. */
 export function runCreateOutlines(
   adapter: CreateOutlinesAdapter, notices?: NoticesDep, ids: readonly NodeId[] = adapter.getSelection() as readonly NodeId[],
-): Promise<CreateOutlinesResult> {
+): Promise<CreateOutlinesResult | OutlinesDiscarded> {
   return withOutlines(adapter, ids, (at) => applyCreateOutlines(adapter, at), 'createOutlines', notices);
 }
 

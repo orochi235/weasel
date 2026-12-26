@@ -4,10 +4,12 @@
  */
 import { nearestOnCubic, nearestOnSegment } from '../nearest';
 import type { PolygonPath } from '../path';
-import { editAnchorSet, insertAnchorOnSegment, translateAnchorBy, type AnchorSet } from './anchorEdits';
+import { insertAnchorOnSegment, translateAnchorBy, type AnchorSet } from './anchorEdits';
+import { editAnchorSetTracked, type PointOrigin } from './anchorOrigins';
+import { anchorOriginsOf, pointOriginsOf } from './anchorValues';
 import { countPathAnchors, isStraightSegment, segmentEnds, type PenAnchor } from './anchors';
 import { anchorRange, carryCorners } from './cornerCarry';
-import { CORNER_RESTORE_TOLERANCE, cornerTraces, onTrace, restoreCorners } from './cornerRestore';
+import { CORNER_RESTORE_TOLERANCE, cornerTraces, onTrace, restoreCornersTracked } from './cornerRestore';
 import { cornerCuts, cornerFrames, resolveCornersWithSources } from './corners';
 import type { Point } from './cubicMath';
 
@@ -43,16 +45,29 @@ const MAX_ADDED = 512;
  * is not, so a long straight edge bends where the brush meets it. The brush meets the
  * outline as drawn, its corners cut: a corner it pushes, or whose edge it bends right up to
  * the cut, becomes plain curves and loses its live radius, and every other corner keeps its
- * spec. Returns `path` itself when no drawn outline is under the brush.
+ * spec. Returns `path` itself when no drawn outline is under the brush. {@link kneadPathTracked} also answers where
+ * each point came from.
  */
 export function kneadPath(path: PolygonPath, opts: KneadPathOptions): PolygonPath {
+  return kneadPathTracked(path, opts).path;
+}
+
+/**
+ * {@link kneadPath}, answering also where each point of the result came from, as `editAnchorSetTracked` answers for
+ * an edit: a point of `path`, or for an anchor the brush added, a blend along the segment it split, marked `made`. A
+ * point a corner's cut draws comes from the corner's anchor, so `anchorDataPatch` carries per-anchor widths and colors
+ * through it. `origins` names each point of `path` itself when nothing moved.
+ */
+export function kneadPathTracked(path: PolygonPath, opts: KneadPathOptions): { path: PolygonPath; origins: (PointOrigin | null)[] } {
+  const unmoved = () => ({ path, origins: Array.from({ length: path.coords.length >> 1 }, (_, a) => ({ a, b: a, t: 0 })) });
   const { center, delta } = opts;
   const radius = { x: opts.radius, y: opts.radiusY ?? opts.radius };
   const strength = opts.strength ?? 1;
-  if (!(radius.x > 0) || !(radius.y > 0) || strength === 0 || (delta.x === 0 && delta.y === 0)) return path;
+  if (!(radius.x > 0) || !(radius.y > 0) || strength === 0 || (delta.x === 0 && delta.y === 0)) return unmoved();
   const detail = opts.detail ?? Math.min(radius.x, radius.y) / 3;
   const disturbed: Point[] = [];
-  const pushed = editAnchorSet(drawnOutline(path), (set) => {
+  const { path: drawn, sources } = drawnOutline(path);
+  const pushed = editAnchorSetTracked(drawn, (set) => {
     refine(set, center, radius, detail);
     const weights = set.anchors.map((sub) => sub.map((a) => weight(a, center, radius) * strength));
     set.anchors.forEach((sub, s) => disturbed.push(...dropDisturbedSpecs(sub, set.closed[s], weights[s])));
@@ -61,15 +76,26 @@ export function kneadPath(path: PolygonPath, opts: KneadPathOptions): PolygonPat
     });
     return disturbed.length > 0;
   });
-  if (!pushed) return path;
+  if (!pushed) return unmoved();
   const whole = cornerTraces(path).filter((t) => !disturbed.some((p) => onTrace(p, t, CORNER_RESTORE_TOLERANCE)));
-  return restoreCorners(pushed, whole);
+  const restored = restoreCornersTracked(pushed.path, whole);
+  // Per anchor, back through each step: the corners folded back, the push and refine, then the corners cut.
+  const pushedFrom = anchorOriginsOf(drawn, pushed.path, pushed.origins);
+  const ofSource = (k: number) => sources?.[k] ?? k;
+  const anchors = (restored.sources ?? pushedFrom.map((_, k) => k)).map((k): PointOrigin | null => {
+    const o = pushedFrom[k];
+    if (!o) return null;
+    const a = ofSource(o.a), b = ofSource(o.b);
+    return { ...o, a, b, t: a === b ? 0 : o.t };
+  });
+  return { path: restored.path, origins: pointOriginsOf(path, restored.path, anchors) };
 }
 
-/** `path` with its corners cut as it draws them. A spec that cuts nothing, as on a smooth anchor, stays on its anchor. */
-function drawnOutline(path: PolygonPath): PolygonPath {
+/** `path` with its corners cut as it draws them, and for each of its anchors the anchor of `path` it belongs to (null
+ *  where each is its own). A spec that cuts nothing, as on a smooth anchor, stays on its anchor. */
+function drawnOutline(path: PolygonPath): { path: PolygonPath; sources: Uint32Array | null } {
   const { path: drawn, anchorSources } = resolveCornersWithSources(path);
-  if (!path.corners) return drawn;
+  if (!path.corners) return { path: drawn, sources: anchorSources };
   const uncut = [...path.corners];
   for (const { index, alias, trim } of cornerFrames(path)) {
     if (trim <= 0) continue;
@@ -78,7 +104,7 @@ function drawnOutline(path: PolygonPath): PolygonPath {
   }
   const carried = carryCorners({ ...path, corners: uncut }, drawn, anchorSources ?? anchorRange(0, countPathAnchors(drawn)));
   // A neighbor's cut that takes the whole edge can leave a turn at the anchor, where the spec would start cutting.
-  return cornerCuts(carried).length === 0 ? carried : drawn;
+  return { path: cornerCuts(carried).length === 0 ? carried : drawn, sources: anchorSources };
 }
 
 /** Take the corner spec off each anchor of `sub` that moves or has a segment to one that does, answering where

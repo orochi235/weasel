@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { boundsOfPath, rectPath } from '@weasel-js/geom';
 import type { ImmediateInvoker, InvocationCtx, OngoingHandle, OngoingInvoker } from '@weasel-js/routing';
-import { asNodeId, createScene, derivedDepOf, derivedPartsOf, effectivePose, RIGID_POSE_COMPOSITION, type NodeId, PATH_EFFECT_DERIVATIONS, pathEffectOf, pathEffectParts, type RectPose, resolveFill, type Scene, loadScene, withPathEffectsRegistry } from '@weasel-js/core';
+import { asNodeId, createScene, derivedDepOf, derivedPartsOf, effectivePose, RIGID_POSE_COMPOSITION, type NodeId, PATH_EFFECT_DERIVATIONS, pathEffectNode, pathEffectOf, pathEffectParts, type RectPose, resolveFill, type Scene, loadScene, withPathEffectsRegistry } from '@weasel-js/core';
 import { tweenAction, bendAlongAction, editPathEffectAction, expandPathEffectAction, repeatAlongAction, roughenAction } from './actions';
 import { pathEffectSettingsParams, readPathEffectSettings } from './settingsForm';
 import { effectSettings } from './params';
@@ -232,6 +232,30 @@ describe('bend and repeat along a path', () => {
     expect(pathEffectOf(scene.get(ring as NodeId))).toMatchObject({ spacing: Infinity });
     // Nothing to paint reads as no parts at all.
     expect(pathEffectParts(scene.get(ring as NodeId)!, [derivedDepOf(scene, 'a' as NodeId)])).toBeNull();
+  });
+
+  it('makes a repeat with a spacing with the Count its form shows, and keeps it through a spacing edit', () => {
+    const { scene, deps, selected } = setup(['a', 'spine']);
+    // Seven 20-wide copies 10 apart fit on the 200-long spine; the Count shown is 5.
+    run(repeatAlongAction, deps, { spacing: 10 });
+    const fx = selected()[0]!;
+    expect(pathEffectOf(scene.get(fx as NodeId))).toMatchObject({ count: 5, spacing: 10 });
+    expect(partsOf(scene, fx)).toHaveLength(5);
+    run(editPathEffectAction, deps, pathEffectSettingsParams('repeatAlong.spacing', 2)!);
+    expect(partsOf(scene, fx)).toHaveLength(5);
+    expect(readPathEffectSettings(deps).values).toMatchObject({ repeatAlong: { count: 5, spacing: 2 } });
+  });
+
+  it('shows the copies a stored repeat with a spacing and no count draws, writing nothing', () => {
+    const { scene, deps } = setup([]);
+    scene.add({
+      ...pathEffectNode({ kind: 'repeatAlong', spacing: 10 }, ['a' as NodeId, 'spine' as NodeId], 'default', PATH_EFFECT_DERIVATIONS),
+      id: 'fx' as NodeId,
+    } as never);
+    (deps.operands as unknown as { set(ids: string[]): void }).set(['fx']);
+    expect(partsOf(scene, 'fx')).toHaveLength(7);
+    expect(readPathEffectSettings(deps).values).toMatchObject({ repeatAlong: { count: 7 } });
+    expect((pathEffectOf(scene.get('fx' as NodeId)!) as { count?: number }).count).toBeUndefined();
   });
 
   it('drops a spacing that is NaN, negative infinity, or not a number, and holds a negative one at 0', () => {

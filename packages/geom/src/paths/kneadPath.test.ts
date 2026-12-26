@@ -3,7 +3,9 @@ import { pathToAnchors } from './anchors';
 import { polygonFromPoints } from './builder';
 import { cornerSpecAt, withCorner, type CornerSpec } from './cornerSpec';
 import { resolveCorners } from './corners';
-import { kneadPath } from './kneadPath';
+import { kneadPath, kneadPathTracked } from './kneadPath';
+import { remapAnchorValues } from './anchorValues';
+import { countPathAnchors } from './anchors';
 
 const square = () => polygonFromPoints([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }]);
 const anchors = (p: ReturnType<typeof square>) => pathToAnchors(p).anchors[0];
@@ -115,6 +117,39 @@ describe('kneadPath', () => {
       const out = kneadPath(p, { center: { x: 100, y: 60 }, delta: { x: 5, y: 0 }, radius: 10 });
       expect(cornerSpecAt(out, 1)).toEqual(ROUND);
       expect(cornerSpecAt(out, 2)).toEqual(ROUND);
+    });
+  });
+
+  describe('tracked', () => {
+    const ROUND: CornerSpec = { shape: 'round', radius: 10 };
+    const CORNERS: [number, number, number][] = [[0, 0, 1], [100, 0, 2], [100, 100, 3], [0, 100, 4]];
+    /** Each anchor of `p` with the width `remapAnchorValues` carries to it from one per corner of the square. */
+    const widthsOn = (before: ReturnType<typeof square>, step: (p: ReturnType<typeof square>) => ReturnType<typeof kneadPathTracked>) => {
+      const { path, origins } = step(before);
+      const widths = remapAnchorValues([1, 2, 3, 4], 1, before, path, origins);
+      expect(widths).toHaveLength(countPathAnchors(path));
+      return { path, at: anchors(path).map((a, i) => ({ x: a.x, y: a.y, w: widths[i]! })) };
+    };
+
+    for (const [name, make] of [['sharp', square], ['rounded', () => [0, 1, 2, 3].reduce((p, i) => withCorner(p, i, ROUND), square())]] as const) {
+      it(`keeps each anchor's own value and blends the ones it adds, on a ${name} square`, () => {
+        const { path, at } = widthsOn(make(), (p) => kneadPathTracked(p, { center: { x: 50, y: 0 }, delta: { x: 0, y: -5 }, radius: 20 }));
+        expect(countPathAnchors(path)).toBeGreaterThan(4);
+        for (const [x, y, w] of CORNERS) expect(at.find((a) => a.x === x && a.y === y)?.w).toBe(w);
+        const added = at.filter((a) => !CORNERS.some(([x, y]) => a.x === x && a.y === y));
+        expect(added.length).toBeGreaterThan(0);
+        for (const a of added) {
+          expect(a.w).toBeGreaterThan(1);
+          expect(a.w).toBeLessThan(2);
+        }
+      });
+    }
+
+    it('names every point of the path itself where nothing moves', () => {
+      const p = square();
+      const { path, origins } = kneadPathTracked(p, { center: { x: 50, y: 50 }, delta: { x: 0, y: 10 }, radius: 10 });
+      expect(path).toBe(p);
+      expect(origins).toEqual([0, 1, 2, 3].map((a) => ({ a, b: a, t: 0 })));
     });
   });
 });

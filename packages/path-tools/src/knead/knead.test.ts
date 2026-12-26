@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
-import { pathFromD, pathToAnchors, type PolygonPath } from '@weasel-js/geom';
+import { countPathAnchors, lerp, pathFromD, pathToAnchors, type PolygonPath } from '@weasel-js/geom';
 import type { InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
 import { asNodeId, type NodeId, type Op } from '@weasel-js/core';
 import { brushRing } from '@weasel-js/cursor';
 import { DEFAULT_KNEAD_RADIUS_PX, kneadAction } from './knead';
 
 /** One node storing its polygon as the pose, selected, at a view scale of `zoom`. */
-function setup(d: string, zoom: number | { x: number; y: number } = 1) {
-  const node = { id: asNodeId('a'), kind: 'mark', layer: 'main', pose: pathFromD(d), data: {}, parent: null };
+function setup(d: string, zoom: number | { x: number; y: number } = 1, data: object = {}) {
+  const node = { id: asNodeId('a'), kind: 'mark', layer: 'main', pose: pathFromD(d), data, parent: null };
   const scene = {
     overrides: { read: () => undefined },
     get: (id: NodeId) => (id === node.id ? node : undefined),
@@ -37,6 +37,39 @@ describe('kneadAction', () => {
     const pushed = pathToAnchors((batches[0].ops[0].args as { to: PolygonPath }).to).anchors[0];
     expect(pushed.length).toBeGreaterThan(4);
     expect(Math.min(...pushed.map((p) => p.y))).toBeLessThan(-5);
+  });
+
+  it('carries per-anchor widths and colors to the anchors its dabs add, the preview showing what the commit writes', () => {
+    const red = [1, 0, 0, 1], green = [0, 1, 0, 1];
+    const { deps, batches } = setup('M0 0 H100 V100 H0 Z', 1, {
+      vertexColors: [...red, ...green, ...red, ...green],
+      stroke: { paint: { color: '#000' }, width: 2, vertexWidths: [1, 2, 3, 4], vertexColors: [...green, ...red, ...green, ...red] },
+    });
+    const handle = invoker.start(at(deps, 50, 0), { params: { radiusPx: 20, strength: 1 } });
+    for (let y = -2; y >= -10; y -= 2) handle.onMove!(at(deps, 50, y));
+    const preview = handle.previewData!('a') as { vertexColors: number[]; stroke: { vertexWidths: number[]; vertexColors: number[] } };
+    handle.onEnd!(at(deps, 50, -10), 'commit');
+    const path = (batches[0].ops.find((o) => o.name === 'transform')!.args as { to: PolygonPath }).to;
+    const data = (batches[0].ops.find((o) => o.name === 'setData')!.args as { to: typeof preview }).to;
+    expect(data).toEqual(preview);
+    const n = countPathAnchors(path);
+    expect(n).toBeGreaterThan(4);
+    const widths = data.stroke.vertexWidths;
+    expect(widths).toHaveLength(n);
+    expect(data.vertexColors).toHaveLength(4 * n);
+    expect(data.stroke.vertexColors).toHaveLength(4 * n);
+    // The four corners keep theirs; each anchor added along the top edge blends the two at its ends, alike in every array.
+    expect(widths.filter((w) => Number.isInteger(w)).sort()).toEqual([1, 2, 3, 4]);
+    widths.forEach((w, i) => {
+      if (Number.isInteger(w)) return;
+      const t = w - 1;
+      expect(t).toBeGreaterThan(0);
+      expect(t).toBeLessThan(1);
+      const fill = data.vertexColors.slice(4 * i, 4 * i + 4);
+      const line = data.stroke.vertexColors.slice(4 * i, 4 * i + 4);
+      red.forEach((c, k) => { expect(fill[k]).toBeCloseTo(lerp(c, green[k]!, t)); });
+      green.forEach((c, k) => { expect(line[k]).toBeCloseTo(lerp(c, red[k]!, t)); });
+    });
   });
 
   it('pushes on to where the pointer is released', () => {

@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { boundsOfPath, pathContainsPoint, pathSignedArea, PathBuilder, type Path } from '@weasel-js/geom';
+import {
+  PATH_L, PATH_M, PATH_Z, boundsOfPath, pathContainsPoint, pathSignedArea, PathBuilder, resolveCorners, withCorner,
+  type Path, type PolygonPath,
+} from '@weasel-js/geom';
 import { registerMarker } from './strokeMarkers';
 import { strokeToPath } from './strokeToPath';
 
@@ -226,5 +229,115 @@ describe('strokeToPath', () => {
     expect(boundsOfPath(widths)).toMatchObject({ x: 0, y: 0, width: 100, height: 50 });
     const nib = strokeToPath(rect, { paint: PAINT, width: 4, align: 'inner', nib: { angle: 0, ratio: 0.2 } });
     expect(boundsOfPath(nib)).toMatchObject({ x: 0, y: 0, width: 100, height: 50 });
+  });
+
+  it('keeps an outline\'s own origin under the path\'s, adding the two', () => {
+    const far: PolygonPath = {
+      kind: 'polygon', commands: Uint8Array.of(PATH_M, PATH_L), coords: Float32Array.of(0, 0, 20000, 0),
+      fillRule: 'nonzero', origin: { x: 100000, y: 0 },
+    };
+    const b = boundsOfPath(strokeToPath(far, { paint: PAINT, width: 10 }));
+    expect(b.x).toBeCloseTo(100000, 0);
+    expect(b.x + b.width).toBeCloseTo(120000, 0);
+  });
+
+  describe('a bare metric builds the ribbon in it and every head in the path\'s units', () => {
+    const metric = { p: 2, q: 0, r: 0.5 };
+    /** How far `out` runs along y = `y` between x = `from` and `to`. */
+    const spanAt = (out: Path, y: number, from: number, to: number): number => {
+      let lo = Infinity, hi = -Infinity;
+      for (let x = from; x <= to; x += 0.05) {
+        if (pathContainsPoint(out, x, y)) { lo = Math.min(lo, x); hi = Math.max(hi, x); }
+      }
+      return hi - lo;
+    };
+
+    it('keeps a bar head\'s outline as thick as the head is sized', () => {
+      const out = strokeToPath(line(0, 0, 100, 0), { paint: PAINT, width: 10, markerEnd: 'bar' }, { metric });
+      expect(spanAt(out, 12, 80, 120)).toBeCloseTo(10, 0);
+    });
+
+    it('stops the line at a world head\'s rear bar, measured in the head\'s own space', () => {
+      const stroke = { paint: PAINT, width: 10, markerEnd: 'triangle-hollow' };
+      const out = strokeToPath(line(0, 0, 100, 0), stroke, { metric });
+      expect(pathContainsPoint(out, 55, 0)).toBe(true);
+      expect(pathContainsPoint(out, 70, 0)).toBe(false);
+    });
+  });
+
+  describe('booleans read operands flattened as the renderer fills them', () => {
+    const onlyLines = (out: PolygonPath) => [...out.commands].every((c) => c === PATH_M || c === PATH_L || c === PATH_Z);
+
+    it('answers only M/L/Z for a head drawn in curves', () => {
+      const off = registerMarker({
+        id: 'test-curved-head', inset: 2,
+        path: () => new PathBuilder().moveTo(0, 0).quadTo(-1, 2, -2, 0).quadTo(-1, -2, 0, 0).close().build(),
+      });
+      try {
+        const out = strokeToPath(line(0, 0, 100, 0), { paint: PAINT, width: 1, markerEnd: 'test-curved-head' });
+        expect(onlyLines(out)).toBe(true);
+        expect(pathContainsPoint(out, 99, 0.3)).toBe(true);
+      } finally {
+        off();
+      }
+    });
+
+    it('cuts an aligned stroke at the fill\'s chords, and answers only M/L/Z', () => {
+      const arched = new PathBuilder().moveTo(0, 0).quadTo(5, -2, 10, 0).lineTo(10, 10).lineTo(0, 10).close().build();
+      const out = strokeToPath(arched, { paint: PAINT, width: 0.4, align: 'inner' }, { flattenTolerance: 3 });
+      expect(onlyLines(out)).toBe(true);
+      expect(pathContainsPoint(out, 5, -0.2)).toBe(false);
+      expect(pathContainsPoint(out, 5, 0.2)).toBe(true);
+    });
+  });
+
+  describe('a frame keeps what the stroke reads on the anchors it was authored on', () => {
+    const STRETCH = { frame: [4, 0, 0, 1, 0, 0] as const };
+    const elbow = new PathBuilder().moveTo(0, 0).lineTo(10, 0).lineTo(10, 10).build() as PolygonPath;
+    const cornered = withCorner(elbow, 1, { shape: 'round', radius: 4 });
+    const curved = resolveCorners(cornered);
+
+    it('draws a live corner as the curve it stands for, under a frame that stretches one way', () => {
+      const live = strokeToPath(cornered, { paint: PAINT, width: 1 }, STRETCH);
+      const drawn = strokeToPath(curved, { paint: PAINT, width: 1 }, STRETCH);
+      expect(area(live)).toBeCloseTo(area(drawn), 3);
+      const a = boundsOfPath(live), b = boundsOfPath(drawn);
+      for (const k of ['x', 'y', 'width', 'height'] as const) expect(a[k]).toBeCloseTo(b[k], 3);
+    });
+
+    it('moves vertex widths with the cut corner', () => {
+      const live = strokeToPath(cornered, { paint: PAINT, width: 1, vertexWidths: [1, 1, 6] }, STRETCH);
+      const drawn = strokeToPath(curved, { paint: PAINT, width: 1, vertexWidths: [1, 1, 1, 6] }, STRETCH);
+      expect(area(live)).toBeCloseTo(area(drawn), 3);
+    });
+
+    it('puts one mid head on the cut corner, not one on each end of its cut', () => {
+      const out = strokeToPath(cornered, { paint: PAINT, width: 1, markerMid: 'dot' }, STRETCH);
+      expect(pathContainsPoint(out, 6, -0.9)).toBe(false);
+      expect(pathContainsPoint(out, 8.8, 2.2)).toBe(true);
+    });
+
+    it('trims by authored anchor on a cut corner', () => {
+      const trim = { end: { anchor: 1 } };
+      const out = strokeToPath(cornered, { paint: PAINT, width: 1, trim }, STRETCH);
+      // Anchor 1 sits halfway round the corner's arc.
+      expect(pathContainsPoint(out, 7, 0)).toBe(true);
+      expect(pathContainsPoint(out, 10, 6)).toBe(false);
+    });
+
+    const square: Path = { kind: 'rect', x: 0, y: 0, width: 10, height: 10 };
+    for (const [name, frame] of [
+      ['x', [-1, 0, 0, 1, 0, 0]], ['y', [1, 0, 0, -1, 0, 0]], ['both', [-1, 0, 0, -1, 0, 0]],
+    ] as const) {
+      it(`keeps a rect's first corner first when the frame mirrors it in ${name}`, () => {
+        const out = strokeToPath(square, { paint: PAINT, width: 2, vertexWidths: [20, 2, 2, 2] }, { frame });
+        expect(pathContainsPoint(out, 0, -8)).toBe(true);
+        expect(pathContainsPoint(out, 10, -8)).toBe(false);
+        expect(pathContainsPoint(out, 10, 18)).toBe(false);
+        const dashed = strokeToPath(square, { paint: PAINT, width: 2, dash: [5, 100] }, { frame });
+        expect(pathContainsPoint(dashed, 2.5, 0)).toBe(true);
+        expect(pathContainsPoint(dashed, 7.5, 0)).toBe(false);
+      });
+    }
   });
 });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MeasuredPolyline } from './dash';
+import type { RibbonPolyline } from './expandPolyline';
 import { splitForDash } from './dash';
 
 const line = (points: number[], closed = false): MeasuredPolyline => ({ points, closed });
@@ -56,5 +57,52 @@ describe('a dashed line measured from an origin', () => {
     const dashes = [...splitForDash(square, [6, 4], 3), ...splitForDash(line, [0, 5])];
     expect(dashes.length).toBeGreaterThan(4);
     for (const d of dashes) expect(d.origin).toEqual(origin);
+  });
+});
+
+describe('a dash walk records where its runs begin and which way a dot faces', () => {
+  const tangentOf = (r: MeasuredPolyline) => (r as RibbonPolyline).tangent;
+  const isDotAt = (r: MeasuredPolyline, x: number, y: number) =>
+    r.points.length >= 4 && r.points.every((v, k) => Math.abs(v - (k % 2 === 0 ? x : y)) < 1e-9);
+  const interiorAt = (r: MeasuredPolyline, x: number, y: number) => {
+    for (let k = 2; k + 2 < r.points.length; k += 2) if (r.points[k] === x && r.points[k + 1] === y) return true;
+    return false;
+  };
+  // Out along x and back to the start, then round a box to it: the start is visited twice.
+  const REVISITED = line([0, 0, 2, 0, 0, 0, 0, 4, 3, 4, 3, 0], true);
+
+  it('faces a dot due at a vertex along the segment that reached it, not the one after', () => {
+    const runs = splitForDash(line([0, 0, 10, 0, 20, 10]), [0, 10]);
+    const dot = runs.find((r) => isDotAt(r, 10, 0))!;
+    expect(tangentOf(dot)?.[0]).toBeCloseTo(1);
+    expect(tangentOf(dot)?.[1]).toBeCloseTo(0);
+  });
+
+  it('puts no dot on a lone point, which walks no segment', () => {
+    expect(splitForDash(line([10, 10]), [0, 5])).toEqual([]);
+    expect(splitForDash(line([10, 10]), [5, 5])).toEqual([]);
+  });
+
+  it('caps both dashes at a start revisited mid-walk when the walk began in a gap', () => {
+    const runs = splitForDash(REVISITED, [6, 4], 6);
+    expect(runs).toHaveLength(2);
+    for (const r of runs) expect(interiorAt(r, 0, 0)).toBe(false);
+  });
+
+  it('leaves the only dash open when it begins on the second visit to the start and ends at the seam', () => {
+    const runs = splitForDash(REVISITED, [14, 4], 14);
+    expect(runs).toHaveLength(1);
+    expect(runs[0]!.closed).toBe(false);
+    expect(runs[0]!.points.slice(0, 2)).toEqual([0, 0]);
+    expect(runs[0]!.points.slice(-2)).toEqual([0, 0]);
+  });
+
+  it('keeps a start dot its own run, facing its segment, when a later dash reaches the seam', () => {
+    const runs = splitForDash(line([0, 0, 10, 10, 10, -10, 0, -10], true), [0, 10, 50, 10]);
+    const dot = runs.find((r) => isDotAt(r, 0, 0))!;
+    expect(dot).toBeDefined();
+    expect(tangentOf(dot)?.[0]).toBeCloseTo(Math.SQRT1_2);
+    expect(tangentOf(dot)?.[1]).toBeCloseTo(Math.SQRT1_2);
+    expect(runs.some((r) => r !== dot && r.points.slice(-2).every((v) => v === 0))).toBe(true);
   });
 });
