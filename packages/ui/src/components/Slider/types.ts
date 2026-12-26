@@ -57,9 +57,13 @@ export type Thumb<F extends Quantity = number> = {
 
 /**
  * A thumb as a {@link Slider} hands it back: `T` with its value widened to a plain number, or a tagged one around a plain
- * number, since an edit can write any number there (`{ value: 0 | 100 }` comes back as `{ value: number }`).
+ * number, since an edit can write any number there (`{ value: 0 | 100 }` comes back as `{ value: number }`). `T` is never
+ * inferred from here: a slider's thumb type comes from its `thumbs`. A value typed `any`, as TypeScript erases `T` to
+ * when it compares `Slider`'s overloads, reads as a plain number, so `Parameters<typeof Slider>` still has a match.
  */
-export type RetaggedThumb<T extends Thumb<Quantity>> = Omit<T, 'value'> & { value: Retagged<T['value']> };
+export type RetaggedThumb<T extends Thumb<Quantity>> = Omit<NoInfer<T>, 'value'> & {
+  value: 0 extends 1 & NoInfer<T>['value'] ? number : Retagged<NoInfer<T>['value']>;
+};
 
 /**
  * Passed to a thumb's `bounds` function: the full thumb list and this thumb's
