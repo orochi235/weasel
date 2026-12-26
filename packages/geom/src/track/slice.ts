@@ -3,6 +3,7 @@ import { clamp, lerp } from '../scalar';
 import { arcShape, type ArcTrackShape } from './arc';
 import { ellipseShape, type EllipseTrackShape } from './ellipse';
 import { bendOf, withBend } from './bend';
+import { mapContinuation } from './continuation';
 import { lineShape, type TrackLiftSide, type TrackNearest, type TrackShape } from './shape';
 
 /** The direction of `p` seen from `c`, in degrees clockwise from 12 o'clock on a y-down plane. */
@@ -30,10 +31,13 @@ export function trackSlice(shape: TrackShape, from: number, to: number): TrackSh
   const lifts = inside(shape.lifts);
   const corners = inside(shape.corners);
   const bend = bendOf(shape);
+  // It goes on past its ends as the shape it reads does, through the rest of that shape first.
+  const continuation = mapContinuation(shape, { fraction: (f) => (f - lo) / span, scale: 1 / span, station: (s) => s, swap: false });
   return withBend<TrackShape>({
     kind: shape.kind,
     length: shape.length * span,
     closed: false,
+    continuation,
     ...(lifts?.length ? { lifts } : {}),
     ...(corners?.length ? { corners } : {}),
     at(f, options) {

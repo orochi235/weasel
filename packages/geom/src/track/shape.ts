@@ -27,6 +27,32 @@ export interface TrackCorner {
   readonly after: TrackStation;
 }
 
+/**
+ * How a track goes on past its ends, as its open `at` carries it, in its own fractions: `'straight'` along each end,
+ * `'hold'` at each end (a shape that cannot extend clamps), `'periodic'` round itself every `period`, or through a wider
+ * `'stretch'` from `from` (at most 0) to `to` (at least 1) and then on past each of those straight or held. The breaks it meets
+ * on the way are listed with it: a periodic one's in (0, period], its seam at `period`; a stretch's in (from, to).
+ */
+export type TrackContinuation =
+  | { readonly kind: 'straight' }
+  | { readonly kind: 'hold' }
+  | {
+    readonly kind: 'periodic';
+    readonly period: number;
+    readonly lifts?: readonly TrackLift[];
+    readonly corners?: readonly TrackCorner[];
+  }
+  | {
+    readonly kind: 'stretch';
+    readonly from: number;
+    readonly to: number;
+    readonly lifts?: readonly TrackLift[];
+    readonly corners?: readonly TrackCorner[];
+    /** How it goes on past `from`, and past `to`. */
+    readonly beyondStart: 'straight' | 'hold';
+    readonly beyondEnd: 'straight' | 'hold';
+  };
+
 /** The nearest spot on a track to a point: its fraction along and the distance to it. */
 export interface TrackNearest {
   f: number;
@@ -71,6 +97,9 @@ export interface TrackShape {
   /** Corners in ascending fraction order: each authored vertex where the heading jumps, a closed track's seam among
    *  them at f = 1 when its heading jumps there. A sampler takes each as a station of its own, so it never cuts one. */
   readonly corners?: readonly TrackCorner[];
+  /** How its open `at` goes on past its ends. Absent, a closed track is periodic every 1 with its own lifts and
+   *  corners, and any other goes on straight. */
+  readonly continuation?: TrackContinuation;
   /** The station at fraction `f`, clamped to 0..1 unless `options.open`. */
   at(f: number, options?: TrackAtOptions): TrackStation;
   /** The spot on the track nearest `p`. */

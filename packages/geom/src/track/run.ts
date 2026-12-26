@@ -12,6 +12,7 @@ import type {
 import { RAD_TO_DEG } from '../angle';
 import { nearestInStretch } from './slice';
 import { bendOf, withBend } from './bend';
+import { mapContinuation } from './continuation';
 
 /** A station as a run places an item: `normal` is the item's up after any flip, `tangent` its reading direction,
  *  `angle` the CSS rotation in degrees that tips an upright item to the place (0 = upright, clockwise positive, in
@@ -139,10 +140,12 @@ export function trackRun(shape: TrackShape, from = 0, to = 1, options: TrackRunO
 
   const bend = bendOf(shape);
   // Read against the flipped normal, a bend toward the shape's normal is away from the run's.
+  const continuation = mapContinuation(shape, { fraction: toG, scale: 1 / Math.abs(span), station: place, swap: against });
   return withBend<TrackRun>({
     kind: shape.kind,
     length: shape.length * Math.abs(span),
     closed,
+    continuation,
     ...(lifts?.length ? { lifts } : {}),
     ...(corners?.length ? { corners } : {}),
     shape,

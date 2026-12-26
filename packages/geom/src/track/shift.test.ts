@@ -6,6 +6,7 @@ import { pathShape } from './path';
 import { lineShape } from './shape';
 import { bendSide, shiftTrack } from './shift';
 import { trackShapeD } from './pathData';
+import { trackSlice } from './slice';
 
 const center = { x: 100, y: 100 };
 const top = arcShape({ center, radius: 80, start: 270, end: 90 });
@@ -218,5 +219,84 @@ describe('shiftTrack exactly at a center of curvature', () => {
     expect(shiftTrack(q, -50)).toBeNull();
     // Outward it bends away from the shift, and never folds.
     expect(shiftTrack(q, 500)).not.toBeNull();
+  });
+});
+
+describe('shiftTrack past the ends of a shape that goes on', () => {
+  const span = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
+
+  test('past a shifted partial ellipse, open stations stay spaced by its own length, and a lap comes back round', () => {
+    const quarter = ellipseShape({ center, radiusX: 100, radiusY: 50, start: 0, end: 90 });
+    const out = shiftTrack(quarter, 20)!;
+    const c = out.continuation!;
+    expect(c.kind).toBe('periodic');
+    const lap = c.kind === 'periodic' ? c.period : NaN;
+    const step = 0.01;
+    for (const f of [1, 1.5, 2.2, 3, lap - step]) {
+      expect(span(out.at(f, { open: true }).point, out.at(f + step, { open: true }).point)).toBeCloseTo(step * out.length, 1);
+    }
+    for (const f of [0, 0.4, 1]) {
+      const a = out.at(f, { open: true }).point;
+      const b = out.at(f + lap, { open: true }).point;
+      expect(span(a, b)).toBeLessThan(1e-6);
+    }
+    // Every station past the end lies 20 out from the ellipse.
+    const q = out.at(2, { open: true });
+    expect(quarter.nearest(q.point, { open: true }).distance).toBeCloseTo(20, 3);
+  });
+
+  test("a shifted slice carries on along the path it was cut from, and an open nearest finds it there", () => {
+    const slice = trackSlice(pathShape(pathFromD('M0 0 H100 M100 200 V300'))!, 0, 0.25);
+    const moved = shiftTrack(slice, 5)!;
+    const p = moved.at(3, { open: true }).point;
+    expect(p.x).toBeCloseTo(105, 6);
+    expect(p.y).toBeCloseTo(250, 6);
+    const n = moved.nearest({ x: 105, y: 250 }, { open: true });
+    expect(n.f).toBeCloseTo(3, 4);
+    // Its distance is to the bounded track.
+    expect(n.distance).toBeCloseTo(Math.hypot(55, 255), 4);
+  });
+
+  test('open at and nearest round-trip on a shifted slice of a cornered path, which holds where it would fold', () => {
+    // Right, down (turning away from the shift: a lift), right again (turning toward it: a fold).
+    const slice = trackSlice(pathShape(pathFromD('M0 0 H100 V100 H200'))!, 0, 0.2);
+    const moved = shiftTrack(slice, 5)!;
+    expect(moved.length).toBeCloseTo(60, 9);
+    for (const [f, x, y] of [[1.5, 90, -5], [2.5, 105, 50], [3, 105, 80]] as const) {
+      const q = moved.at(f, { open: true }).point;
+      expect(q.x).toBeCloseTo(x, 6);
+      expect(q.y).toBeCloseTo(y, 6);
+      expect(moved.nearest(q, { open: true }).f).toBeCloseTo(f, 4);
+    }
+    const c = moved.continuation!;
+    expect(c).toMatchObject({ kind: 'stretch', beyondEnd: 'hold' });
+    for (const f of [10 / 3, 4, 9]) {
+      const q = moved.at(f, { open: true }).point;
+      expect(q.x).toBeCloseTo(105, 6);
+      expect(q.y).toBeCloseTo(100, 6);
+    }
+    expect(moved.nearest({ x: 105, y: 400 }, { open: true }).f).toBeCloseTo(10 / 3, 4);
+  });
+
+  test('a shifted narrow arc of an ellipse carries on until it would fold, then holds there', () => {
+    // Round the top the radius of curvature is 200; toward either tip it falls to 25, below the shift.
+    const top = ellipseShape({ center, radiusX: 100, radiusY: 50, start: 350, end: 10 });
+    const inner = shiftTrack(top, -30)!;
+    expect(inner).not.toBeNull();
+    const c = inner.continuation!;
+    expect(c).toMatchObject({ kind: 'stretch', beyondStart: 'hold', beyondEnd: 'hold' });
+    const to = c.kind === 'stretch' ? c.to : NaN;
+    const from = c.kind === 'stretch' ? c.from : NaN;
+    expect(to).toBeGreaterThan(1);
+    expect(from).toBeLessThan(0);
+    const end = inner.at(to, { open: true }).point;
+    for (const f of [to + 0.5, to + 50]) expect(span(inner.at(f, { open: true }).point, end)).toBeLessThan(1e-9);
+    // It holds where the ellipse's radius of curvature has fallen to the shift.
+    const g = top.nearest({ x: end.x, y: end.y }, { open: true });
+    const base = top.at(g.f, { open: true });
+    const t = Math.atan2((base.point.x - center.x) / 100, (center.y - base.point.y) / 50);
+    const radius = Math.hypot(100 * Math.cos(t), 50 * Math.sin(t)) ** 3 / (100 * 50);
+    expect(radius).toBeCloseTo(30, 2);
+    expect(inner.nearest({ x: center.x + 500, y: center.y }, { open: true }).f).toBeCloseTo(to, 6);
   });
 });

@@ -1,7 +1,7 @@
 import type { Point } from '../paths/cubicMath';
 import { DEG_TO_RAD, wrapPositive } from '../angle';
 import { clamp } from '../scalar';
-import type { TrackAtOptions, TrackNearest, TrackShape, TrackStation } from './shape';
+import type { TrackAtOptions, TrackContinuation, TrackNearest, TrackShape, TrackStation } from './shape';
 import { withBend } from './bend';
 
 /** An axis-aligned elliptical arc track. `start` and `end` are directions seen from the center, in degrees clockwise
@@ -179,10 +179,14 @@ export function ellipseShape(input: EllipseTrackSpec): EllipseTrackShape {
     return { point: pointAt(e, u), tangent, normal };
   };
 
+  // Open, it carries on round the whole ellipse: a lap is its perimeter over its own length.
+  const continuation: TrackContinuation | undefined = raw === 0 ? undefined
+    : length > 0 ? { kind: 'periodic', period: lengthTo(360) / length } : { kind: 'hold' };
   const shape: TrackShape = {
     kind: 'ellipse',
     length,
     closed: raw === 0,
+    ...(continuation ? { continuation } : {}),
     at,
     nearest(p, options): TrackNearest {
       const u = footBetween(e, p, 0, sweep, PIECES, true);

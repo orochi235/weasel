@@ -1,7 +1,7 @@
 import type { Point } from '../paths/cubicMath';
 import { DEG_TO_RAD, wrapPositive } from '../angle';
 import { clamp } from '../scalar';
-import type { TrackAtOptions, TrackShape, TrackStation } from './shape';
+import type { TrackAtOptions, TrackContinuation, TrackShape, TrackStation } from './shape';
 import { withBend } from './bend';
 
 /** An arc track: degrees clockwise from 12 o'clock on a y-down plane. Equal `start` and `end` is a whole circle. */
@@ -38,10 +38,13 @@ export function arcShape(input: ArcTrackSpec): ArcTrackShape {
     };
   };
 
+  // Open, it carries on round its circle: a lap is 360 degrees of its sweep.
+  const continuation: TrackContinuation | undefined = raw === 0 ? undefined : { kind: 'periodic', period: 360 / sweep };
   const shape: TrackShape = {
     kind: 'arc',
     length,
     closed: raw === 0,
+    ...(continuation ? { continuation } : {}),
     at,
     nearest(p, options) {
       const dx = p.x - center.x;
