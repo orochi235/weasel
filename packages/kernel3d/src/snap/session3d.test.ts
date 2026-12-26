@@ -131,6 +131,20 @@ describe('createSnap3dDep: a 3D move', () => {
       expect(past.pose.position.z).toBeCloseTo(stopped.z, 6);
     });
 
+    it('cuts a move held to an angle about an origin off its anchor along its line, at the far plane', () => {
+      const { world, ids } = worldOf([pose3({ x: 0, y: 0.5, z: 0 })], shallow);
+      const move = moveOf(world, ids[0]!);
+      const about: Vec3 = { x: 3, y: 0.5, z: 0 };
+      const session = createSnap3dDep(world, { sources: [] }).begin({
+        gesture: 'move', ids: [ids[0]!], press: move.press, origin: projectPoint(about, shallow)!, constrain: { step: Math.PI / 4 },
+      });
+      const out = session.at({ x: move.press.x - 120, y: move.press.y - 75 }, { suspend: false, constrain: true });
+      const { to } = landing3dOf(out.landing)!;
+      expect(depthOf(to.z)).toBeCloseTo(FAR, 5);
+      const steps = Math.atan2(to.z - about.z, to.x - about.x) / (Math.PI / 4);
+      expect(Math.abs(steps - Math.round(steps))).toBeLessThan(1e-6);
+    });
+
     it('moves a node already past the far plane as far out as it is', () => {
       // The box reaches back over the far plane, so it still has a screen box.
       const { world, ids } = worldOf([pose3({ x: 0, y: 0.5, z: -19.5 }, { x: 1, y: 1, z: 4 })], shallow);

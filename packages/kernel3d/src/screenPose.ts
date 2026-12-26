@@ -15,6 +15,7 @@ import { projectAabbToScreen, type ScreenRect } from './screen';
 import { castOntoPlane, projectPoint, rayAt, rectOf, viewProjectionOf, type Viewport3d } from './project';
 import { rootNear } from './rootNear';
 import { lerp, type Point } from '@weasel-js/geom';
+import type { Flat } from '@weasel-js/geom/nd';
 
 /**
  * The plane through `p` that faces the camera.
@@ -105,16 +106,41 @@ export function dragOnLevel(vp: Viewport3d, from: Point, d: Point, up: Vec3, hei
   return { from: before.at, to: after.at, reach };
 }
 
-/** `delta` from the point a {@link LevelDrag} began at, itself when it ends within the drag's reach and cut short at
- *  that reach when it does not. */
-export function heldInReach(vp: Viewport3d, drag: Pick<LevelDrag, 'from' | 'reach'>, delta: Vec3): Vec3 {
+type Reached = Pick<LevelDrag, 'from' | 'reach'>;
+
+/** Depths along the camera's `forward`: where `drag` began, what `delta` adds, and the most the drag's reach allows. */
+function depthsOf(vp: Viewport3d, drag: Reached, delta: Vec3) {
   const { near, far } = vp.camera;
   const { eye, forward } = cameraBasis(vp.camera, vp.up);
-  const limit = lerp(near, far, drag.reach);
-  const start = dot(sub(drag.from, eye), forward);
-  const gain = dot(delta, forward);
-  if (!(start + gain > limit * (1 + 1e-9))) return delta;
-  return scaleBy(delta, Math.min(1, Math.max(0, (limit - start) / gain)));
+  return {
+    forward, start: dot(sub(drag.from, eye), forward), gain: dot(delta, forward), limit: lerp(near, far, drag.reach),
+  };
+}
+
+/** Whether `delta` from the point a {@link LevelDrag} began at ends within the drag's reach. */
+export function inReach(vp: Viewport3d, drag: Reached, delta: Vec3): boolean {
+  const { start, gain, limit } = depthsOf(vp, drag, delta);
+  return !(start + gain > limit * (1 + 1e-9));
+}
+
+/** A line keeping its depth to within this, per unit along it, never comes back within reach. */
+const LEVEL_DEPTH = 1e-9;
+
+/**
+ * `delta`, a point of the gesture's `input`, itself when it is {@link inReach}, and otherwise the point of `input`
+ * where the reach ends: back toward where the drag began, or along a line that does not pass through there. A line
+ * past the reach at one depth throughout has no such point, and keeps `delta`.
+ */
+export function heldInReach(vp: Viewport3d, drag: Reached, delta: Vec3, input: Flat): Vec3 {
+  if (inReach(vp, drag, delta)) return delta;
+  const { forward, start, gain, limit } = depthsOf(vp, drag, delta);
+  const [dir, second] = input.dirs;
+  if (!dir || second || input.at.every((c) => c === 0)) {
+    return scaleBy(delta, Math.min(1, Math.max(0, (limit - start) / gain)));
+  }
+  const line = { x: dir[0]!, y: dir[1]!, z: dir[2]! };
+  const rate = dot(line, forward);
+  return Math.abs(rate) <= LEVEL_DEPTH ? delta : add(delta, scaleBy(line, (limit - start - gain) / rate));
 }
 
 /** `pose` dragged `d` on screen from its {@link levelAnchor}, `box` being its screen box, across the plane through it

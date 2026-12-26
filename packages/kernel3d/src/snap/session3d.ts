@@ -7,7 +7,7 @@ import { cameraBasis, unitUpFor } from '../camera';
 import { groundAxes } from '../ground';
 import { castOntoPlane, projectPoint, projectThrough, rectOf, viewProjectionOf, type Viewport3d } from '../project';
 import { inDepth, projectAabbToScreen } from '../screen';
-import { dragOnLevel, heldInReach, levelAnchor, type LevelDrag } from '../screenPose';
+import { dragOnLevel, heldInReach, inReach, levelAnchor, type LevelDrag } from '../screenPose';
 import { foldedIn, lodStateOf, viewportOf, type World3d } from '../world';
 import { drawnAsIn, type LodState } from '@weasel-js/core';
 import { inputFlat3d, tuple, vec3Of } from './plane';
@@ -86,7 +86,6 @@ export function createSession3d<TData, TLayer extends string>(inputs: Session3dI
       const { screen, base, drag, pressed } = found;
       const anchor = drag.from;
       const cast = sub(drag.to, anchor);
-      const inReach = (d: Vec3) => heldInReach(vp, drag, d);
       const delta0 = frame.along ? scale(frame.along, dot(cast, frame.along)) : cast;
       const origin = req.origin ? castOntoPlane(vp, req.origin, plane.normal, plane.offset) : null;
       const input = frame.along
@@ -107,7 +106,7 @@ export function createSession3d<TData, TLayer extends string>(inputs: Session3dI
       });
       // Where the input holds the move with nothing to snap to; the resolver measures reach from there.
       const free = vec3Of(resolve([]).delta);
-      let delta = inReach(free);
+      let delta = heldInReach(vp, drag, free, input);
       let held = false;
       let met: readonly { probe: string; locus: Flat }[] = [];
       let marks: Parameters<typeof out.write>[0] = [];
@@ -115,7 +114,7 @@ export function createSession3d<TData, TLayer extends string>(inputs: Session3dI
         const res = resolveHolding(candidatesOf(inputs, offering(), sources, probes, free, lens, origin, input, drag.reach === Infinity), resolve, vec3Of);
         const snapped = vec3Of(res.delta);
         // A target past what the camera draws takes nothing there.
-        if (inReach(snapped) === snapped) {
+        if (inReach(vp, drag, snapped)) {
           delta = snapped;
           held = res.members.length > 0;
           met = res.members;
