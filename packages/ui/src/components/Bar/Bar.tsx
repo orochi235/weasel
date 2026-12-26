@@ -56,15 +56,18 @@ export interface BarProps extends ControlSizeProps, HoldProps {
   /** Lets the cells run onto a second line rather than overflow, so `overflow="menu"` folds nothing. A bar along a
    *  curve and a status strip keep to one line, and to its menu. */
   wrap?: boolean;
-  /** Every `FitLabel` on the line shortens together, a step at a time, before the strip scrolls. */
+  /** Every `FitLabel` on the line shortens together, a step at a time, before the strip scrolls, or with `overflow` set
+   *  to `'menu'`, before any cell folds: the menu takes cells only once every label is at its last form. */
   fit?: boolean;
   /**
    * What happens to cells the line has no room for. `'scroll'` keeps every cell on the line, which a framed bar
    * scrolls. `'menu'` keeps the cells that fit, in order from the first, and opens the rest from a button at the end
    * of the line, one under another in the forms they have on it. A bar set to `'menu'` asks for its natural length,
    * its lead and every cell, and sits at that length in a row sized to its content; it folds cells into the menu only
-   * once squeezed shorter, and takes them back as room returns. It does not stretch to fill its host. A bar that
-   * `wrap`s has no use for either. Default `'scroll'`.
+   * once squeezed shorter, and takes them back as room returns. It does not stretch to fill its host. With `fit`,
+   * squeezing first shortens the labels and then folds cells, and room returning first unfolds them and then lengthens
+   * the labels; the natural length it asks for stays the one at the labels' full forms. A bar that `wrap`s has no use
+   * for either. Default `'scroll'`.
    */
   overflow?: BarOverflowMode;
   /** What the button that opens the rest is called. Default `'More'`. */

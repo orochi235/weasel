@@ -1,11 +1,11 @@
-import { useRef, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { barLead, drawBarItem, inBarMenu, type LineItem } from './barItems';
 import { BarLane, BarOverflow } from './BarOverflow';
 import { BAR_ROOT, type KeysOf } from './barOrder';
 import { useBarReorder } from './useBarReorder';
 import { useBarReorderKeys } from './useBarReorderKeys';
-import { BAR_MORE } from './barMarks';
-import { useBarOverflow } from './useBarOverflow';
+import { BAR_MORE, foldMoved } from './barMarks';
+import { lineOverflows, useBarOverflow } from './useBarOverflow';
 import { useBarLead } from './barLeadHandle';
 import { useBarCell } from './barCell';
 import { DockBarContext, useReportDockLeast } from '../ToolbarDock/dockContext';
@@ -46,12 +46,26 @@ export function BarLine(props: BarLineProps) {
   const leadCell = useBarCell(orientation);
 
   const menu = overflow === 'menu';
-  const fold = useBarOverflow(menu, items, vertical, leading != null);
-  const { bar: barRef, line, rest, natural, least } = fold;
+  const barRef = useRef<HTMLDivElement | null>(null);
+  // With a menu, labels shorten first and cells fold after: the scope steps on every item against the room, those
+  // folded included, and the fold waits for its last step. Moving cells into the lane changes no label's length.
+  const known = useRef<ReadonlyMap<string, number>>(undefined);
+  const keysKey = items.map((item) => item.key).join('\u0000');
+  const fitsMenu = props.fit === true && menu;
+  const overflows = useCallback(
+    (el: HTMLElement) => lineOverflows(el, vertical, keysKey === '' ? [] : keysKey.split('\u0000'), known.current),
+    [vertical, keysKey],
+  );
+  const moves = useCallback((record: MutationRecord) => foldMoved(record, barRef.current), []);
+  const fit = useFitScope(barRef, fitsMenu ? { overflows, moves } : undefined);
+  const fold = useBarOverflow(menu, items, vertical, leading != null, { bar: barRef, hold: fitsMenu && fit.last === false, step: props.fit ? fit.step : 0 });
+  const { line, rest, natural, least } = fold;
+  useLayoutEffect(() => {
+    known.current = fold.sizes;
+  });
   useReportDockLeast(least);
   const rove = useRovingTabIndex<HTMLDivElement>({ orientation, itemSelector: props.rovingItems });
   const roveRef = rove.rootRef;
-  const fit = useFitScope(barRef);
   // The pointer and every unit's middle are read in the bar's own frame, along its line, so a rotated ancestor maps back.
   const frameRef = useRef<SVGSVGElement>(null);
   useBarReorder({ root: barRef, order: props.order, onReorder: props.onReorder, keysOf: props.keysOf, measure: (el, p) => {

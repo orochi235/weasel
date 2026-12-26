@@ -34,6 +34,10 @@ export interface FitScopeValue {
   readonly register: (depth: number) => () => void;
   /** The scale stage of the nearest scope that runs one, or null. */
   readonly scale?: FitScale | null;
+  /** Whether the scope has no shorter form left to step to: every label is at its last form, or it holds none with
+   *  more than one. A host that does something else with what still does not fit, as a bar folding cells into a menu,
+   *  waits for this. */
+  readonly last?: boolean;
 }
 
 const FitContext = createContext<FitScopeValue | null>(null);
@@ -61,6 +65,9 @@ function useFontLoads(el: HTMLElement | null, onLoad: (el: HTMLElement) => void)
  * element's box as it was, since its CSS holds the box to its room; marking it spent can move it, so that waits for
  * `recheck`'s render, outside the observer's delivery.
  */
+/** Whether two lists of label depths, each sorted, hold the same depths. */
+const sameDepths = (a: readonly number[], b: readonly number[]): boolean => a.length === b.length && a.every((d, i) => d === b[i]);
+
 function useRoomObserver(
   el: HTMLElement | null,
   depth: number,
@@ -118,12 +125,21 @@ function useRoomObserver(
  *
  * `overflows` says whether the element's content overflows it, for content its box does not hold, such as items laid
  * along a curve. Pass a stable function that changes when its fit criteria change. Default: its scroll inline size past its client inline size.
+ *
+ * Any change to what the element holds refits from the full forms. `moves` names a change that only moves content
+ * within it, which changes no label's length: a batch of mutations it answers true for every one of refits nothing,
+ * and given it, a label that remounts with the depth it had refits nothing either.
  */
 export function useFitScope(
   ref: RefObject<HTMLElement | null>,
-  { scale: scaleOptions, overflows: overflowsOption }: { scale?: FitScaleOptions; overflows?: (el: HTMLElement) => boolean } = {},
+  { scale: scaleOptions, overflows: overflowsOption, moves: movesOption }: {
+    scale?: FitScaleOptions;
+    overflows?: (el: HTMLElement) => boolean;
+    moves?: (record: MutationRecord) => boolean;
+  } = {},
 ): FitScopeValue {
   const overflows = useLatest(overflowsOption ?? overflowsInline);
+  const moves = useLatest(movesOption);
   const outer = useContext(FitContext);
   const el = useCommittedElement(ref);
   const scale = useScaleStage(el, scaleOptions) ?? outer?.scale ?? null;
@@ -148,11 +164,11 @@ export function useFitScope(
     (labelDepth: number) => {
       const id = Symbol('fit-label');
       counted.current.set(id, labelDepth);
-      setLabels([...counted.current.values()]);
+      setLabels([...counted.current.values()].sort((a, b) => a - b));
       const releaseOuter = outerRegister?.(labelDepth);
       return () => {
         counted.current.delete(id);
-        setLabels([...counted.current.values()]);
+        setLabels([...counted.current.values()].sort((a, b) => a - b));
         releaseOuter?.();
       };
     },
@@ -179,7 +195,10 @@ export function useFitScope(
     if (previous.step !== step) mutations.current?.takeRecords();
     // An inline predicate can change identity when this effect commits its own step.
     const changedPredicate = previous.own === own && previous.predicate !== overflowsOption;
-    if (previous.labels !== labels || previous.el !== el || changedPredicate) {
+    // Given `moves`, a label remounted elsewhere in the scope, as a bar's cell moving into its lane, which leaves and
+    // rejoins in one commit, is the same label: what changed in it reaches the scope as a mutation.
+    const changedLabels = previous.labels !== labels && !(moves.current !== undefined && sameDepths(previous.labels, labels));
+    if (changedLabels || previous.el !== el || changedPredicate) {
       forgetRoom(el, room);
       if (own !== 0) {
         // eslint-disable-next-line react-hooks/set-state-in-effect -- measures layout
@@ -192,7 +211,7 @@ export function useFitScope(
     prepareRoom(el, room, depth, step === 0);
     if (shouldStep()) setOwn(own + 1);
     else settleSpent(el, room, depth > 0 && own >= depth - 1, overflows.current);
-  }, [el, depth, labels, own, step, check, shouldStep, overflows, overflowsOption]);
+  }, [el, depth, labels, own, step, check, shouldStep, overflows, overflowsOption, moves]);
 
   // Labels set in a fallback font may have stepped further than the face that loads needs, with no change in
   // the room to say so.
@@ -208,7 +227,11 @@ export function useFitScope(
 
   useLayoutEffect(() => {
     if (!el || depth < 1) return;
-    const observer = new MutationObserver(() => flushSync(() => refit(el)));
+    const observer = new MutationObserver((records) => {
+      const moved = moves.current;
+      if (moved && records.every(moved)) return;
+      flushSync(() => refit(el));
+    });
     observer.observe(el, {
       subtree: true,
       childList: true,
@@ -220,11 +243,12 @@ export function useFitScope(
       observer.disconnect();
       mutations.current = null;
     };
-  }, [el, depth, refit]);
+  }, [el, depth, refit, moves]);
 
   useRoomObserver(el, depth, roomRef, shouldStep, recheck, setOwn, overflows);
 
-  return useMemo(() => ({ step, register, scale }), [step, register, scale]);
+  const last = depth < 2 || step >= depth - 1;
+  return useMemo(() => ({ step, register, scale, last }), [step, register, scale, last]);
 }
 
 /** The scale stage of the nearest {@link FitScope} that runs one, or null. */

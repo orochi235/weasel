@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, type CSSProperties, type ReactElement } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactElement } from 'react';
 import { runLength, type TrackShape } from '@weasel-js/geom';
 import { screenDirection } from '../Along/rowRun';
 import { useRowRun } from '../Along/useRowRun';
@@ -14,7 +14,7 @@ import { barKey, barLead, drawBarItem, inBarMenu, type LineItem } from './barIte
 import { barRoot, type BarLineProps } from './BarLine';
 import { useRovingTabIndex } from '../../useRovingTabIndex';
 import { BarLane, BarOverflow } from './BarOverflow';
-import { BAR_ITEM, BAR_LANE, BAR_LEAD, BAR_MORE } from './barMarks';
+import { BAR_ITEM, BAR_LANE, BAR_LEAD, BAR_MORE, foldMoved } from './barMarks';
 import { useBarFold } from './useBarFold';
 import { BAR_ROOT } from './barOrder';
 import { useBarReorder } from './useBarReorder';
@@ -58,9 +58,25 @@ export function BarAlong(props: BarAlongProps): ReactElement {
   const lengths = useItemLengths(rootRef, drawnKeys(items, leading != null, menu), barKeyOf, measuredOf);
   const gap = useRunGap(rootRef);
 
+  // Its items lie along the run, not in its box, so the run is what they overflow. With a menu, labels shorten first and
+  // cells fold after: the scope steps on every item, those folded included, and the fold waits for its last step.
+  const fits = runRoom(run, gap);
+  const fitsMenu = props.fit === true && menu;
+  const keysKey = items.map((item) => item.key).join('\u0000');
+  const known = useRef(lengths);
+  useLayoutEffect(() => {
+    known.current = lengths;
+  });
+  const overflows = useCallback(
+    (el: HTMLElement) => (fitsMenu ? everyLength(el, keysKey === '' ? [] : keysKey.split('\u0000'), gap, known.current) : drawnLength(el, gap)) > fits,
+    [gap, fits, fitsMenu, keysKey],
+  );
+  const moves = useCallback((record: MutationRecord) => foldMoved(record, rootRef.current), []);
+  const fit = useFitScope(rootRef, fitsMenu ? { overflows, moves } : { overflows });
+
   const leadLength = leading != null ? (lengths.get(LEAD_KEY) ?? 0) : 0;
-  const room = { size: runRoom(run, gap) - (leadLength ? leadLength + gap : 0), gap };
-  const fold = useBarFold(items, menu, { sizes: lengths, more: lengths.get(MORE_KEY) ?? 0, room });
+  const room = { size: fits - (leadLength ? leadLength + gap : 0), gap };
+  const fold = useBarFold(items, menu && !(fitsMenu && fit.last === false), { sizes: lengths, more: lengths.get(MORE_KEY) ?? 0, room });
   const { line, rest } = fold;
   const more = rest.length > 0;
 
@@ -95,10 +111,6 @@ export function BarAlong(props: BarAlongProps): ReactElement {
   useEffect(() => {
     if (dropped) console.warn(`weasel: a Bar along a curve draws no strip and runs on one line, so its ${dropped} does nothing there.`);
   }, [dropped]);
-  // Its items lie along the run, not in its box, so the run is what they overflow.
-  const fits = runRoom(run, gap);
-  const overflows = useCallback((el: HTMLElement) => drawnLength(el, gap) > fits, [gap, fits]);
-  const fit = useFitScope(rootRef, { overflows });
 
   const runItems = (
     <>
@@ -159,6 +171,19 @@ function middleWithin(item: HTMLElement, part: HTMLElement): number {
 /** The keys of what the bar holds, so its lengths are watched again when that set changes: its More button among them. */
 function drawnKeys(items: readonly LineItem[], lead: boolean, menu: boolean): string[] {
   return [...(lead ? [LEAD_KEY] : []), ...items.map((item) => item.key), ...(menu ? [MORE_KEY] : [])];
+}
+
+/** The length every item of the curved bar at `root` takes laid end to end `gap` apart, its lead included, those in its
+ *  lane too: read where drawn, else at `known`'s length, as one in the open menu. */
+function everyLength(root: HTMLElement, keys: readonly string[], gap: number, known: ReadonlyMap<string, number>): number {
+  const drawn = new Map<string, number>();
+  for (const child of measuredOf(root)) {
+    const key = barKeyOf(child);
+    if (key !== null && key !== MORE_KEY && hasLayoutBox(child)) drawn.set(key, layoutWidth(child));
+  }
+  const lead = drawn.get(LEAD_KEY);
+  const lengths = [...(lead === undefined ? [] : [lead]), ...keys.map((key) => drawn.get(key) ?? known.get(key) ?? 0)];
+  return lengths.reduce((sum, length) => sum + length, 0) + gap * Math.max(0, lengths.length - 1);
 }
 
 /** The length a curved bar's items take laid end to end `gap` apart, read from what is drawn now. */

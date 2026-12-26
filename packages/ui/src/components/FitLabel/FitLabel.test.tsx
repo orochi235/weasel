@@ -156,6 +156,45 @@ describe('useFitScope', () => {
     expect(container.textContent).toBe('Short');
   });
 
+  it('says when it has no shorter form left', () => {
+    textWide();
+    let last: boolean | undefined;
+    function Reporting({ forms }: { forms: string[] }) {
+      const ref = useRef<HTMLDivElement>(null);
+      const scope = useFitScope(ref);
+      last = scope.last;
+      return <div ref={ref}><FitScope value={scope}><FitLabel forms={forms} /></FitScope></div>;
+    }
+    const { rerender } = render(<Reporting forms={['Short', 'S']} />);
+    expect(last).toBe(false);
+    rerender(<Reporting forms={['A label too long to fit', 'A label still too long', 'S']} />);
+    expect(last).toBe(true);
+  });
+
+  it('given moves, refits nothing for a label that remounts at the depth it had', () => {
+    textWide();
+    const steps: number[] = [];
+    function Moving({ at, moves }: { at: number; moves?: () => boolean }) {
+      const ref = useRef<HTMLDivElement>(null);
+      const scope = useFitScope(ref, { moves });
+      steps.push(scope.step);
+      const label = <FitLabel forms={['A label too long to fit', 'Mid', 'S']} />;
+      return <div ref={ref}><FitScope value={scope}>{at === 0 ? <i>{label}</i> : <b>{label}</b>}</FitScope></div>;
+    }
+    const moves = () => true;
+    const { container, rerender } = render(<Moving at={0} moves={moves} />);
+    expect(container.textContent).toBe('Mid');
+    steps.length = 0;
+    rerender(<Moving at={1} moves={moves} />);
+    expect(container.querySelector('b')!.textContent).toBe('Mid');
+    expect(steps).not.toContain(0);
+    // Without it, the remounted label refits from the full forms.
+    rerender(<Moving at={0} />);
+    steps.length = 0;
+    rerender(<Moving at={1} />);
+    expect(steps).toContain(0);
+  });
+
   it('measures its full forms only once an outer scope shows them too', () => {
     vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(() => 80);
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => 100);
