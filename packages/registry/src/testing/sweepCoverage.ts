@@ -171,12 +171,13 @@ export function sweepVocabulary<R extends Readonly<Record<string, KeyRule>>>(o: 
     });
   });
   const base = new Map(Object.entries(o.base ?? {}));
+  const baseWarnings = o.read({ ...o.base }).warnings;
   const probeValues = ['x', '1', 'true'];
   for (const key of ['sweep_stray_key', 'unexpected', 'other', ...Array.from({ length: occupied.size + 1 }, (_, i) => `unknown_${i}`)]) {
     if (occupied.has(key)) continue;
     const value = probeValues.find((candidate) => vocabularyWarning(o.vocabulary, key, candidate, base, String) === UNKNOWN_VOCABULARY_KEY);
     if (value === undefined) continue;
-    if (!o.read({ ...o.base, [key]: value }).warnings.some((w) => w.includes(key))) faults.push('A key the vocabulary does not name is dropped without a word.');
+    if (!added(o.read({ ...o.base, [key]: value }).warnings, baseWarnings).some((w) => w.includes(key))) faults.push('A key the vocabulary does not name is dropped without a word.');
     break;
   }
   return faults;
