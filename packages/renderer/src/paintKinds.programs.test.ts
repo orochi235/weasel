@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { ExtensionConflictError } from '@weasel-js/registry';
-import { _resetPaintDrawKindsForTests, registerPaintDrawKind, type PaintDrawKind } from './paintKinds';
+import { _resetPaintDrawKindsForTests, getPaintDrawKind, registerPaintDrawKind, type PaintDrawKind } from './paintKinds';
 import {
   _resetProgramRegistryForTests, getProgramSource, registerProgram, type ProgramSource,
 } from './shaders/registerProgram';
@@ -45,6 +45,31 @@ describe('the shader programs a paint draw kind declares', () => {
     registerPaintDrawKind(kind({ p: B }));
     under();
     expect(getProgramSource('p')).toEqual(B);
+  });
+
+  it('of a fallback registered after an override wait beneath it, held only once disposing the override uncovers it', () => {
+    const app = kind({ p: B });
+    const offApp = registerPaintDrawKind(app);
+    const builtIn = kind({ p: A });
+    const offBuiltIn = registerPaintDrawKind(builtIn, { fallback: true });
+    expect(getPaintDrawKind('k')).toBe(app);
+    expect(getProgramSource('p')).toEqual(B);
+    offApp();
+    expect(getPaintDrawKind('k')).toBe(builtIn);
+    expect(getProgramSource('p')).toEqual(A);
+    offBuiltIn();
+    expect(getPaintDrawKind('k')).toBeUndefined();
+    expect(getProgramSource('p')).toBeNull();
+  });
+
+  it('of an override stay when a fallback registered after it is disposed first', () => {
+    const app = kind({ p: B });
+    const offApp = registerPaintDrawKind(app);
+    registerPaintDrawKind(kind({ p: A }), { fallback: true })();
+    expect(getPaintDrawKind('k')).toBe(app);
+    expect(getProgramSource('p')).toEqual(B);
+    offApp();
+    expect(getProgramSource('p')).toBeNull();
   });
 
   it('leave every id as it was when one of them has no source', () => {

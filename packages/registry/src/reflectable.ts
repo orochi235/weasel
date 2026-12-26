@@ -74,8 +74,10 @@ export interface PushOptions extends RegisterOptions {
    *  every one ranked higher, so an override tier can stay live over registrants
    *  that arrive after it. Default 0. `NaN`, which orders against no rank, throws a `RangeError`. */
   rank?: number;
-  /** An engine default, meant to be replaced. Pushing over a registrant of the
-   *  same rank that is not a fallback, holding a different value, is a clash, warned of once in development;
+  /** An engine default, meant to be replaced. A fallback goes beneath every registrant of its rank that is not a
+   *  fallback, and over the fallbacks already there, so one registered late (a module imported after an app's
+   *  override) never covers the override; it raises no clash warning. Pushing a registrant that is not a fallback over
+   *  one of the same rank that is not either, holding a different value, is a clash, warned of once in development;
    *  over a fallback, or at a higher rank, it is a deliberate override. */
   fallback?: boolean;
 }
@@ -86,8 +88,9 @@ export interface PushOptions extends RegisterOptions {
  */
 export interface Reflectable<V, K = string> extends Reflection<V, K> {
   /** Register `value` over whatever `key` holds and return its release.
-   *  Registrants stack, newest live: releasing the live one uncovers the one
-   *  it displaced, and releasing a displaced one removes only it. Double-release safe. */
+   *  Registrants stack, newest live (by rank, and a fallback beneath its rank's others: see {@link PushOptions}):
+   *  releasing the live one uncovers the one it displaced, and releasing a displaced one removes only it.
+   *  Double-release safe. The registrant pushed need not be the live one; find it in {@link stack} by identity. */
   push(key: K, value: V, options?: PushOptions): () => void;
   /** Replace `key`'s live registrant in place, the way `Map.set` does — for
    *  registries where a second registration means "newer version", not
@@ -283,6 +286,8 @@ export function createReflectable<V, K = string>(options?: ReflectableOptions): 
       const stack = stacks.get(key) ?? NONE;
       let at = stack.length;
       while (at > 0 && (stack[at - 1]!.rank ?? 0) > rank) at--;
+      // A rank's fallbacks sit beneath its other registrants, whenever each arrived.
+      if (registrant.fallback) while (at > 0 && (stack[at - 1]!.rank ?? 0) === rank && !stack[at - 1]!.fallback) at--;
       const under = stack[at - 1];
       if (under && !layered && !under.fallback && under.value !== value && (under.rank ?? 0) === rank && isDev()) clashes.warn(key, under, registrant, stack.length - at);
       return put(key, Object.freeze([...stack.slice(0, at), registrant, ...stack.slice(at)]), registrant);
