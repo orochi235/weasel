@@ -45,6 +45,13 @@ describe('stylesheet tokens', () => {
     expect(fill('rect { f\\69 ll: #f00 }')).toBe('#f00');
   });
 
+  it('reads a last at-rule that no semicolon ends', () => {
+    const warnings: string[] = [];
+    parseStylesheet('@import "theme.css"', 0, { onWarn: (m) => warnings.push(m) });
+    expect(warnings).toEqual(['@import "theme.css" is not fetched; its rules do not apply']);
+    expect(fill('@layer a { @layer x, y } @layer a.y { rect { fill: #f00 } } @layer a.x { rect { fill: #00f } }')).toBe('#f00');
+  });
+
   it('ends a prelude only outside url() and brackets', () => {
     const warnings: string[] = [];
     parseStylesheet(

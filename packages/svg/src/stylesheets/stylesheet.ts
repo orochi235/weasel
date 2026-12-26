@@ -155,9 +155,11 @@ function parseRuleList(reading: Reading, from: number, to: number, layer: string
     }
     i = start > i ? start : closerOf(t) ? closeOf(src, i) ?? to : t.end;
   }
+  // CSS ends an at-rule left open at the end of the sheet or of the block around it.
+  readStatement(src.slice(start, to), layer, reading);
 }
 
-/** An at-rule that ends at a `;`. */
+/** An at-rule that ends at a `;`, or at the end of what holds it. */
 function readStatement(text: string, layer: string, { ctx, state }: Reading): void {
   const prelude = preludeOf(text);
   if (!prelude) return;
