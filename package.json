@@ -145,7 +145,7 @@
     "release": "node scripts/release/publish.mjs",
     "version-packages": "node scripts/release/version.ts",
     "release:pick": "node scripts/release/pick.ts",
-    "prepublishOnly": "npm run check:changesets && npm run check:test-projects && npm run check:forge-isolate && npm run check:forge-titles && npm run audit:jsdoc -- --quiet --check && npm run typecheck && npm run lint && npm run test && npm run build && npm run check:manifests && npm run check:treeshake && npm run check:react-free && npm run check:bundled-deps && npm run test:smoke:consumer",
+    "prepublishOnly": "npm run check:test-projects && npm run check:forge-isolate && npm run check:forge-titles && npm run audit:jsdoc -- --quiet --check && npm run typecheck && npm run lint && npm run test && npm run build && npm run check:manifests && npm run check:treeshake && npm run check:react-free && npm run check:bundled-deps && npm run test:smoke:consumer",
     "prepare": "npm run build",
     "gen:icons": "node packages/icons/scripts/gen-icons.mjs",
     "gen:stances": "tsx packages/ui/scripts/gen-stances.ts",

@@ -12,7 +12,8 @@ them all to the same number whether or not they changed.
    below says. The level a changeset names does not decide the release's.
    `check:changesets` refuses one below what its tags imply: `breaking` is
    `major`, and `api` or `new` is `minor`.
-   `npm run check:changesets` holds every pending one to those rules.
+   `npm run check:changesets` holds every pending one to those rules when run by hand; no gate or
+   CI job runs it (2026-12-25), and `version-packages` still refuses a changeset with no marker.
 2. **Pick the highlights.** `npm run release:pick` lists the pending changesets
    by rank. Choose the few a reader of this release should see first; it writes
    `pick` into their markers. See "Picking highlights".
@@ -189,7 +190,7 @@ expires partway through, run it again.
 build, manifest check, consumer smoke test. It runs only when typed: the root
 package is private, so npm never fires it as a lifecycle hook, and the release
 workflow does not call it. The release workflow builds, then runs `check:imports`,
-`check:changesets`, `check:lockstep`, and `check:first-publish` before it publishes. It
+`check:lockstep` and `check:first-publish` before it publishes. It
 does not run the manifest check, which fails on any `exports`/`types` path
 promising a file `npm pack` would not include: CI and `test:fleet:postbuild` run
 it on the commit before it merges.

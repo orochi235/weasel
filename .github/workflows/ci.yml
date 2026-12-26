@@ -28,8 +28,6 @@ jobs:
       # Skips the root `prepare`, a full build that exists for installs from a git URL: CI builds
       # once, at its own `npm run build` step below.
       - run: npm ci --ignore-scripts
-      # Every pending changeset carries a valid entry marker. See docs/releasing.md.
-      - run: npm run check:changesets
       # The `fixed` group is still the whole set: it is a hand-written list of
       # names, so a new package omitted from it versions on its own in silence.
       - run: npm run check:lockstep

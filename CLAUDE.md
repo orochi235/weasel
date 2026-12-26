@@ -154,7 +154,8 @@ Whether a publish really landed, and how to check: `docs/releasing.md` ("Checkin
 
 **Read "Writing a changeset" in `docs/releasing.md` before writing one.** One change per changeset,
 a title saying what a consumer sees, and a closing `<!-- entry: … -->` marker naming its tags;
-`npm run check:changesets` fails without them. An audit or TODO pass that fixes five things writes
+`npm run check:changesets` checks them by hand (no gate or CI runs it, 2026-12-25), and
+`version-packages` refuses a changeset with no marker. An audit or TODO pass that fixes five things writes
 five changesets. Leave `pick` alone: highlights are chosen at release time with `release:pick`.
 
 
