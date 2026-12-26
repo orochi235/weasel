@@ -69,8 +69,8 @@ export interface AudioEngine {
   stream(media: HTMLMediaElement | string, opts?: StreamOptions): VoiceHandle;
   /** Book a callback against the audio clock through the engine's lookahead
    *  scheduler; it receives its own `when` to hand on to `play` or `playNote`.
-   *  `cancelKey(key)` cancels it. One that came due during a suspension fires
-   *  late on resume, with its original `when`, so compare against `now()`. */
+   *  `cancelKey(key)` cancels it. One that came due during a suspension, or before the first unlock, fires
+   *  late on resume, with its original `when`, so compare against `now()`. On a closed context it is dropped. */
   schedule(when: number, fire: (when: number) => void, key?: string): void;
   /** Stop every voice played with this `cancelKey`, and cancel every callback `schedule`d under it. */
   cancelKey(key: string): void;
@@ -233,8 +233,9 @@ function engineClock(ctx: BaseAudioContext, opts: AudioEngineOptions, custom: Ti
     lookahead: opts.lookahead,
     interval: opts.tickInterval, onLate: opts.onLate,
   });
-  // A closed context's clock never moves again, so passes would re-arm until dispose with nothing to reach.
-  if (ctx.state !== 'closed') scheduler.start();
+  // Passes run only while the clock runs (the resume watch starts and stops them): a suspended clock would fire
+  // what is inside the lookahead while nothing can sound, and a closed one never moves again.
+  if (ctx.state === 'running') scheduler.start();
   return { now, tickTimer, timers, scheduler };
 }
 
@@ -280,8 +281,18 @@ export function createAudioEngine(opts: AudioEngineOptions = {}): AudioEngine {
   const watch = createResumeWatch(ctx, {
     now,
     unlock: () => engine.unlock(),
-    onSuspend: () => warn.rearmLocked(),
-    onClose: () => scheduler.stop(),
+    onRun: () => scheduler.start({ promptly: true }),
+    onSuspend: () => {
+      // The queue is kept: what came due meanwhile fires late on resume, with its own `when`.
+      scheduler.stop();
+      warn.rearmLocked();
+    },
+    onClose: () => {
+      // For good: the voices waiting in the queue are dropped before it is emptied, so each hears its onDrop.
+      voices.stopAll('stopped');
+      scheduler.stop();
+      scheduler.clear();
+    },
   });
   const voices = createVoices({
     ctx, scheduler, chains, requireSlots, warn,
@@ -318,7 +329,8 @@ export function createAudioEngine(opts: AudioEngineOptions = {}): AudioEngine {
     stream: (media: HTMLMediaElement | string, streamOpts: StreamUrlOptions = {}) =>
       restream(streams, voices.launch, media, streamOpts),
     schedule(when, fire, key) {
-      if (disposed) return;
+      // A closed clock never reaches `when`: kept, the booking would only hold its closure until dispose.
+      if (disposed || ctx.state === 'closed') return;
       scheduler.schedule(when, fire, key);
     },
     cancelKey(key) {

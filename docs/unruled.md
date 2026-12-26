@@ -9317,3 +9317,9 @@ Calls the lanes made without a ruling:
   turn three option interfaces into intersections. Falling back to `setTimeout`'s half, which cannot cancel another
   clock's handle, was the alternative. `atAudioTime` gives each arm a token, so a callback a `clearTimer` failed to
   stop is ignored.
+- 2026-12-25 (the ruling's direction, audio.engine D33 D37): an engine's scheduler follows its context through the
+  resume watch. Running, it runs; suspended, interrupted, or not yet unlocked, it is stopped with its queue kept; closed,
+  every voice is torn down with `'stopped'` (each waiting one hears its `onDrop`), the scheduler is stopped and cleared,
+  and `schedule()` drops a booking. On resume the stale floor moves before the scheduler starts, and its first pass is
+  prompt (`Scheduler.start({ promptly: true })`, a zero-delay timer). State checks inside `schedule` were the
+  alternative.
