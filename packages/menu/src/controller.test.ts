@@ -470,4 +470,28 @@ describe('a held key\'s auto-repeat', () => {
     c.key('w');
     expect(c.stack()).toEqual([1]);
   });
+
+  it('chooses, opens and edits nothing on a repeated Space the running search does not take', () => {
+    const ran: string[] = [];
+    const onEdit = vi.fn();
+    const onClose = vi.fn();
+    const entries: MenuEntry[] = [
+      { kind: 'item', key: 'open', label: 'Open File', run: () => { ran.push('open'); } },
+      { kind: 'submenu', key: 'recent', label: 'Recent Files', entries: [{ kind: 'item', key: 'r', label: 'R', run: () => {} }] },
+      { kind: 'text', key: 'name', label: 'Name Field', value: '', set: () => {} },
+    ];
+    for (const [word, at] of [['open', 0], ['recent', 1], ['name', 2]] as const) {
+      const { s } = fakeScheduler();
+      const c = createMenuController({ entries, onClose, onEdit, scheduler: s });
+      for (const ch of word) c.key(ch);
+      expect(c.stack()).toEqual([at]);
+      c.key(' ');
+      expect(c.key(' ', 'ltr', true)).toBe(true);
+      expect(c.key(' ', 'ltr', true)).toBe(true);
+      expect(c.stack()).toEqual([at]);
+    }
+    expect(ran).toEqual([]);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(onEdit).not.toHaveBeenCalled();
+  });
 });

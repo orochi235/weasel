@@ -3,7 +3,7 @@ import { createNumberValues } from './numberValues';
 import { createHeldValues } from './heldValues';
 import { entriesAt, isChoosable, isRow, type MenuColorEntry, type MenuEntry, type MenuNumberEntry, type MenuTextEntry } from './entries';
 import { firstRow, type KeyEffect, type MenuStack } from './keys';
-import { EMPTY_TYPEAHEAD, timerScheduler, typeaheadSearching, type Scheduler, type TypeaheadBuffer } from '@weasel-js/ui-input';
+import { EMPTY_TYPEAHEAD, timerScheduler, type Scheduler, type TypeaheadBuffer } from '@weasel-js/ui-input';
 import { planKey } from './keyPlan';
 import { carriedRows, carryStack } from './carryStack';
 import type { MenuDirection, Point, MenuRect } from './placement';
@@ -171,8 +171,7 @@ export function createMenuController(opts: MenuControllerOptions): MenuControlle
     entriesAt: (level) => entriesAt(root, stack, level),
     key(key, dir, repeat = false) {
       if (closed || closing) return false;
-      if (repeat && (key === 'Enter' || (key === ' ' && !typeaheadSearching(typed, sched.now())))) return true;
-      const plan = planKey(root, stack, typed, key, sched.now(), dir);
+      const plan = planKey(root, stack, typed, key, sched.now(), dir, repeat);
       if (!plan) return false;
       // A key that moves nothing leaves a pending submenu open, and the pointer's diagonal, as they were.
       if (plan.stack !== stack || plan.effect.kind !== 'none') cancel();
