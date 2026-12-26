@@ -201,7 +201,8 @@ finger's tap.
 It is an ongoing action, Chapter 14's kind. It starts when the carry comes over the canvas, with the payload as
 `ctx.carry`, and hears each move. It ends with `'commit'` on a release, and with `'cancel'` when the carry leaves
 or is canceled. Its `overlay` is the drop target: an `insertPreview` is the outline a box being drawn shows, here
-centered on the pointer. An immediate action bound to the same spec would run once, on the release, with no
+centered on the pointer. Each frame it asks the `insert` dep's `peek` with what the release would commit, and
+draws nothing where that answers `null`, so a carry over a locked layer shows no target. An immediate action bound to the same spec would run once, on the release, with no
 preview. [Content arriving](reference/05-input/20-content-arriving.md#carry) lists the kit's own carry sources,
 the tool palette among them.
 
