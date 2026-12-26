@@ -6,6 +6,7 @@ import type { AnyScene } from 'core/scene/anyScene';
 import { defaultCommitAdapter } from './defaultCommitAdapter';
 import { moveEachOps, moveNodesOps } from './moveNodes';
 import { scenePoseFrame } from './poseFrame';
+import { RECT_POSE_DESCRIPTOR, type PoseDescriptor } from 'core/geometry/poseDescriptor';
 
 type Moves = Parameters<typeof moveEachOps>[1];
 
@@ -79,6 +80,25 @@ describe('moveEachOps', () => {
     const [c0, gc0] = [worldOf(scene, child), worldOf(scene, grandchild)];
     closeTo(after(scene, [{ ids: [grandchild], dx: 0, dy: 30 }, { ids: [group], dx: 10, dy: 0 }], [child, grandchild]),
       [[c0[0]! + 10, c0[1]!], [gc0[0]!, gc0[1]! + 30]]);
+  });
+
+  it('applies a lead that changes depth when the projected offset is zero', () => {
+    type Pose3 = RectPose & { z: number };
+    // A 3D host's descriptor: the lead's world change lands as it is, depth included.
+    const descriptor = {
+      ...RECT_POSE_DESCRIPTOR,
+      translate: (p: Pose3, dx: number, dy: number, lead?: { from: Pose3; to: Pose3 }) => lead
+        ? { ...p, x: p.x + lead.to.x - lead.from.x, y: p.y + lead.to.y - lead.from.y, z: p.z + lead.to.z - lead.from.z }
+        : { ...p, x: p.x + dx, y: p.y + dy },
+    } as unknown as PoseDescriptor<unknown>;
+    const scene = createScene<object, 'main', Pose3>({ systemLayers: [{ id: 'main' }] });
+    const a = scene.add({ kind: 'mark', layer: 'main', data: {}, pose: { x: 0, y: 0, z: 0, width: 10, height: 10 } });
+    const from = { x: 0, y: 0, z: 0, width: 10, height: 10 };
+    const lead = { from, to: { ...from, z: 7 } };
+    const ops = moveNodesOps(scene as unknown as AnyScene, [a], { dx: 0, dy: 0, lead }, { poseDescriptor: descriptor });
+    expect(ops.map((op) => (op.args as { to: Pose3 }).to.z)).toEqual([7]);
+    // A lead that changes nothing still goes nowhere.
+    expect(moveNodesOps(scene as unknown as AnyScene, [a], { dx: 0, dy: 0, lead: { from, to: { ...from } } }, { poseDescriptor: descriptor })).toEqual([]);
   });
 
   it('writes one op for a group moved alone, carrying what it holds', () => {

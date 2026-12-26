@@ -173,18 +173,19 @@ export function moveEachOps(
 
 /** For each entry of `moves`, its move sources and the nodes it is the first to reach (each root among its sources
  *  and everything under one, a parent ahead of its children), and which entry reached each node. An entry that goes
- *  nowhere reaches none. */
+ *  nowhere reaches none: a zero offset goes somewhere when its lead changes the pose, as a 3D host's move along the
+ *  camera ray does with no offset on screen. */
 function reachedByEntry(
   scene: AnyScene,
-  moves: readonly { ids: readonly string[]; dx: number; dy: number }[],
+  moves: readonly { ids: readonly string[]; dx: number; dy: number; lead?: TranslateLead<unknown> | undefined }[],
 ): { sources: string[][]; nodes: NodeId[][]; entryOf: Map<NodeId, number> } {
   const entryOf = new Map<NodeId, number>();
   const sources: string[][] = [];
   const nodes: NodeId[][] = [];
-  moves.forEach(({ ids, dx, dy }, entry) => {
+  moves.forEach(({ ids, dx, dy, lead }, entry) => {
     const own: NodeId[] = [];
     nodes.push(own);
-    if (dx === 0 && dy === 0) {
+    if (dx === 0 && dy === 0 && (lead === undefined || sameValue(lead.from, lead.to))) {
       sources.push([]);
       return;
     }
