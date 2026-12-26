@@ -40,7 +40,8 @@ describe('after, past one timer', () => {
       // The machine sleeps: the clock passes the whole delay before the first timer runs.
       now += 2 ** 31 - 1 + 60_000;
       vi.advanceTimersByTime(2 ** 31 - 1);
-      vi.advanceTimersByTime(0);
+      // Fake timers give a timer set during a tick at least 1 ms.
+      vi.advanceTimersByTime(1);
       expect(fn).toHaveBeenCalledTimes(1);
     } finally {
       clock.mockRestore();
