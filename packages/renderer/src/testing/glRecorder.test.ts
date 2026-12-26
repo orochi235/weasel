@@ -283,6 +283,16 @@ it('mints new uniform locations when a program links again', () => {
   expect(gl.getUniformLocation(program, 'u_color')).not.toBe(first);
 });
 
+it('answers one uniform location for an array and its first element', () => {
+  const { gl } = createGLRecorder();
+  const program = gl.createProgram()!;
+  gl.linkProgram(program);
+  const first = gl.getUniformLocation(program, 'u_weights[0]');
+  expect(gl.getUniformLocation(program, 'u_weights')).toBe(first);
+  expect(gl.getUniformLocation(program, 'u_weights[1]')).not.toBe(first);
+  expect(gl.getUniformLocation(program, 'u_lights[0].color')).not.toBe(gl.getUniformLocation(program, 'u_lights[1].color'));
+});
+
 it('reports the context lost from the loss to the restore, as a renderer attaching meanwhile sees it', () => {
   const recorder = createGLRecorder();
   const { gl } = recorder;

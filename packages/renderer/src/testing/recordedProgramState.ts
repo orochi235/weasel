@@ -109,15 +109,16 @@ export function recordAttributes() {
   };
 }
 
-/** Each program's uniform locations, minted by `mint` at a name's first lookup after a link: linking again
- *  invalidates the earlier ones, as WebGL's does. */
+/** Each program's uniform locations, minted by `mint` at a uniform's first lookup after a link: linking again
+ *  invalidates the earlier ones, as WebGL's does. An array and its element 0 are one uniform. */
 export function recordUniforms(mint: () => number) {
   const locations = new Map<unknown, Map<string, number>>();
   return {
     link(program: unknown) { locations.delete(program); },
     remove(program: unknown) { locations.delete(program); },
     lose() { locations.clear(); },
-    location(program: unknown, name: string) {
+    location(program: unknown, spelled: string) {
+      const name = spelled.replace(/\[0\]$/, '');
       const names = namesOf(locations, program);
       let location = names.get(name);
       if (location === undefined) names.set(name, location = mint());
