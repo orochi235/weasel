@@ -229,7 +229,11 @@ export interface GpuProgram {
 }
 
 /** A program's source in each language a backend can compile. WGSL is one
- *  whole module, entry points and all. */
+ *  whole module, entry points and all.
+ *
+ *  Every texture here is a normalized 2D one (`GpuTextureFormat`), so a GLSL program samples only through `sampler2D`:
+ *  one using an integer, shadow, 3D, cube or array sampler fails with a `ShaderCompileError` of stage `'link'`. A
+ *  sampler declared and never used does not count. */
 export interface GpuProgramSource {
   readonly glsl?: { readonly vert: string; readonly frag: string };
   readonly wgsl?: string;

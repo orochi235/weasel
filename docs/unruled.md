@@ -17,6 +17,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-26 (the ruling's direction, scour fix 2038): a registered image past the context's texture limit throws a
   `RangeError` on WebGL when a draw uploads it, as it does on WebGPU, rather than leaving the old image drawing
   (`renderer.gpu.webgl` D44).
+- 2026-12-26 (the ruling's direction, scour fix 2038): a GLSL program using an integer, shadow, 3D, cube or array sampler
+  fails its link with a `ShaderCompileError`, rather than the texture formats growing to feed one
+  (`renderer.gpu.webgl` D39).
 
 ## Audit scour fix 1991 (2026-12-26): Stoat steps 20 and 23
 

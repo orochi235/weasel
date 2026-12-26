@@ -14,6 +14,7 @@ import type {
 } from '../types';
 import { setUniformData } from './uniformUpload';
 import { glUniformTypes } from './glUniformTypes';
+import { activeUniforms, unsupportedSampler } from './linkedUniforms';
 import { checkSamplerIndex, samplerLookedUp, samplerSlot } from '../samplerIndex';
 
 /** What a program needs of the device that made it. */
@@ -169,20 +170,33 @@ export class GlProgram implements GpuProgram {
       this.failure = failed
         ? new ShaderCompileError(failed[1], gl.getShaderInfoLog(failed[0]) ?? '')
         : new ShaderCompileError('link', gl.getProgramInfoLog(this.handle!) ?? '');
-      gl.deleteShader(vs);
-      gl.deleteShader(fs);
-      gl.deleteProgram(this.handle);
-      return;
     }
     // Flagged for deletion, attached shaders live exactly as long as the program, so `deleteProgram` frees them too.
     gl.deleteShader(vs);
     gl.deleteShader(fs);
-    this.readLinkedUniforms();
+    this.failure ??= this.readLink();
+    if (this.failure) {
+      gl.deleteProgram(this.handle);
+      return;
+    }
     for (const lookup of lookups) {
       if (lookup.kind === 'uniforms') this.lookupUniforms(lookup.names);
       else if (lookup.kind === 'arrays') this.lookupUniformArrays(lookup.decls);
       else this.lookupAttributes(lookup.names);
     }
+  }
+
+  /** Take in what a successful link reports, or answer why the program samples what no texture here can feed. */
+  private readLink(): ShaderCompileError | null {
+    const gl = this.host.gl;
+    const count: unknown = gl.getProgramParameter(this.handle!, gl.ACTIVE_UNIFORMS);
+    if (typeof count !== 'number') return null;
+    const linked = activeUniforms(gl, this.handle!, count);
+    const unsupported = unsupportedSampler(gl, linked);
+    if (unsupported !== null) return new ShaderCompileError('link', unsupported);
+    this.linkedUniformCount = count;
+    this.readLinkedUniforms(linked);
+    return null;
   }
 
   lookupUniforms(names: readonly string[]): void {
@@ -295,21 +309,15 @@ export class GlProgram implements GpuProgram {
     return this.declarations.get(name) ?? this.declarations.get(name.replace(/\[\d+\]$/, ''));
   }
 
-  /** Every 2D sampler the link reports gets a unit of its own, an array's as one block, so one nothing sets
+  /** Every sampler the link reports gets a unit of its own, an array's as one block, so one nothing sets
    *  samples the unset texel, as on WebGPU, rather than whatever unit 0 holds. A context that reports none
    *  (a stub) has a unit handed out when a sampler is first set. */
-  private readLinkedUniforms(): void {
+  private readLinkedUniforms(linked: readonly WebGLActiveInfo[]): void {
     const gl = this.host.gl;
     const handle = this.handle!;
-    const count: unknown = gl.getProgramParameter(handle, gl.ACTIVE_UNIFORMS);
-    if (typeof count !== 'number') return;
-    this.linkedUniformCount = count;
-    const types: readonly number[] = [gl.SAMPLER_2D, gl.INT_SAMPLER_2D, gl.UNSIGNED_INT_SAMPLER_2D, gl.SAMPLER_2D_SHADOW];
     const typeNames = glUniformTypes(gl);
     const names = this.reflectUniforms ? typeNames : undefined;
-    for (let i = 0; i < count; i++) {
-      const info = gl.getActiveUniform(handle, i);
-      if (!info) continue;
+    for (const info of linked) {
       if (info.name === ID_UNIFORM) this.linkedIdUniform = true;
       const type = typeNames.get(info.type);
       if (type !== undefined) {
@@ -318,7 +326,7 @@ export class GlProgram implements GpuProgram {
         this.declarations.set(info.name, { type, array });
         if (array) this.declarations.set(info.name.slice(0, -3), { type, array });
       }
-      const sampler = types.includes(info.type);
+      const sampler = info.type === gl.SAMPLER_2D;
       if (!names && !sampler) continue;
       const loc = gl.getUniformLocation(handle, info.name);
       if (loc === null) continue;

@@ -229,3 +229,28 @@ describe('GlProgram compiling in the background', () => {
     expect(named('deleteProgram').map((c) => c.args[0])).toEqual([prog.handle]);
   });
 });
+
+describe('a program sampling what no texture here can feed', () => {
+  const linked = (...activeUniforms: { name: string; size: number; type: number }[]) => createGLRecorder({ activeUniforms });
+  const { gl: names } = createGLRecorder();
+
+  it.each([
+    ['usampler2D', names.UNSIGNED_INT_SAMPLER_2D],
+    ['sampler2DShadow', names.SAMPLER_2D_SHADOW],
+    ['samplerCube', names.SAMPLER_CUBE],
+  ])('fails its link for a %s, naming it, and frees the program', (type, value) => {
+    const { gl, calls } = linked({ name: 'u_tex', size: 1, type: names.SAMPLER_2D }, { name: 'u_odd[0]', size: 2, type: value });
+    let error: unknown;
+    try { new GlProgram(new WebGLDevice(gl), VERT_SRC, FRAG_SRC); } catch (e) { error = e; }
+    expect(error).toBeInstanceOf(ShaderCompileError);
+    expect(error).toMatchObject({ stage: 'link', log: expect.stringContaining(`u_odd is a ${type};`) as string });
+    expect(calls.filter((c) => c.name === 'deleteProgram')).toHaveLength(1);
+    expect(calls.filter((c) => c.name === 'uniform1i')).toEqual([]);
+  });
+
+  it('links one whose unused sampler the driver removed', () => {
+    const { gl } = linked({ name: 'u_tex', size: 1, type: names.SAMPLER_2D });
+    const frag = FRAG_SRC.replace('void main', 'uniform highp usampler2D u_unused;\nvoid main');
+    expect(() => new GlProgram(new WebGLDevice(gl), VERT_SRC, frag)).not.toThrow();
+  });
+});
