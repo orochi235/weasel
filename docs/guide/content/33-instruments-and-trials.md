@@ -38,7 +38,10 @@ rounded corners, the corner specs of Chapter 24, whose setback is cut to fit a s
 gives a box as it is drawn, so a link ends on a turned box's edge rather than where the edge was before the turn.
 
 An elbow is three legs, out, across, and in, wherever those clear both boxes. A side pinned away from the second box,
-or a stub pinned past its near side, would send them through a box. The route keeps what is pinned, then goes around:
+or a stub pinned past its near side, would send them through a box. The route keeps what is pinned, then goes around,
+judging each candidate line whole: the shortest that stays out of both boxes, never crosses itself, and comes in
+against its last side wins. A corner whose rounding would cut into a box is rounded less. A straight line cannot go
+around, so it keeps a pinned side only where it can leave by it:
 
 ```ts
 --8<-- "stoat/src/steps/33-routing-lab/route.ts:elbow"

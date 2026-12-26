@@ -21,6 +21,12 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   (`SIDE.min = OVERVIEW.width`, one constant Stoat.tsx also reads), as steps 30, 36, and 46 already did. `useSideFit`
   adds the measured chrome only to the sidebar's CSS width and to the room it computes. A narrower stored width reads
   as 240 and is not rewritten (`apps.guide-stoat.src.steps.part3_1` D44).
+- 2026-12-26 (the ruling's direction, scour fix 1983): the routing lab's straight route (steps 33 and 34), and a curve
+  at tension 0, which is the same segment, keeps a pinned Leaves by side only while the segment from it stays out of
+  both boxes as drawn. Otherwise it leaves by the first side whose segment does, the side facing the second box
+  first, and reports that side in `Route.side`; where no side is clear, as with overlapping boxes, it keeps the pin.
+  An elbow still keeps a pinned side (scour fix 1677), since it can go around. The alternatives, drawing the segment
+  through its own box and hiding Leaves by for Straight, were not taken (`apps.guide-stoat.src.steps.part3_2` D18).
 
 ## Audit scour fix 1950 (2026-12-26): animator's end delivery
 
