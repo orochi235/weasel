@@ -81,6 +81,12 @@ export function largeBoxPose(i: number): RectPose {
   };
 }
 
+/** The id of box `i` in group `k` of page `page` (counted from 1) of the large document. */
+export const largeBoxId = (page: number, k: number, i: number) => asNodeId(`b-${page}-${k}-${i}`);
+
+/** Whether `id` is one `largeBoxId` gives: a box of the large document, which is drawn with no diagram trait. */
+export const isLargeBoxId = (id: string): boolean => /^b-\d+-\d+-\d+$/.test(id);
+
 /** The large document built from `seed`: pages of groups of boxes and nothing else, made in one edit outside history,
  *  as a new document is. Its boxes have no labels, which would double the nodes. */
 export function createLargeScene(seed: number): Scene<StoatData, StoatLayer> {
@@ -97,7 +103,7 @@ export function createLargeScene(seed: number): Scene<StoatData, StoatLayer> {
         for (let i = 0; i < BOXES_PER_GROUP; i++) {
           const { fill, stroke } = largeBoxPaint(seed, (p * GROUPS_PER_PAGE + k) * BOXES_PER_GROUP + i);
           scene.add({
-            id: asNodeId(`b-${p + 1}-${k}-${i}`), parent: group, kind: 'mark', layer: 'boxes', pose: largeBoxPose(i),
+            id: largeBoxId(p + 1, k, i), parent: group, kind: 'mark', layer: 'boxes', pose: largeBoxPose(i),
             data: { role: 'box', fill: { paint: { color: fill } }, stroke: { paint: { color: stroke }, width: 1 } },
           });
         }

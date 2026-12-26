@@ -153,6 +153,8 @@ export type SceneCanvasAdapter<TData, TLayer extends string, TPose> =
         ctx?: PasteCtx,
       ): Node<TData, TLayer, TPose>[];
       getPasteOffset(clipboard: ClipboardSnapshot): { dx: number; dy: number };
+      /** The scene: every adapter over it shares one run of pastes. */
+      readonly pasteRunOwner: object;
     };
 
 /** Optional extras for the synthesized adapter. Pass `commitInsert` to wire
@@ -300,6 +302,8 @@ export function sceneToAdapter<TData, TLayer extends string, TPose>(
     getPasteOffset(): { dx: number; dy: number } {
       return { dx: DUPLICATE_OFFSET, dy: DUPLICATE_OFFSET };
     },
+    // Every adapter over this scene, a canvas's or an app's own, pastes on from one run.
+    pasteRunOwner: scene,
   };
 
   return adapter;

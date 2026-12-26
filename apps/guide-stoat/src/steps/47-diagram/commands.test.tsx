@@ -2,38 +2,42 @@ import { act, renderHook } from '@testing-library/react';
 import { useState } from 'react';
 import { expect, it } from 'vitest';
 import {
-  HOME_VIEW, WeaselProvider, dynamicActionId, pageRunOf, useActionsRegistry, type View,
+  HOME_VIEW, WeaselProvider, dynamicActionId, fitViewToPage, pageRunOf, placedPagesOf, useActionsRegistry, type View,
 } from '@weasel-js/core';
 import { usePages } from '@weasel-js/editor';
 import { plotRootOf } from '@weasel-js/plot';
-import { useCommands } from './commands';
-import { ID, createFirstScene } from './document';
+import { FIT, useCommands } from './commands';
+import { addChart } from './chart';
+import { ID, createBlankScene, createFirstScene } from './document';
+import { LEAST_ZOOM } from './large';
 import { CANVAS } from '../03-view/page';
 
 type StoatScene = ReturnType<typeof createFirstScene>;
 
 /** Stoat's commands with its real pages, over `scene` as the home view shows it. */
-function paged(scene: StoatScene = createFirstScene()) {
+function paged(scene: StoatScene = createFirstScene(), measured: { width: number; height: number } = CANVAS) {
   const reports: string[] = [];
   const { result, rerender } = renderHook(() => {
     const [view, onView] = useState<View>(HOME_VIEW);
-    const pages = usePages(scene, view, CANVAS, onView);
+    const pages = usePages(scene, view, CANVAS, onView, FIT);
     useCommands({
-      scene, pages, canvasSize: CANVAS, group: ID.group, report: (line) => reports.push(line), onDocument: () => {},
-      onView,
+      scene, pages, measureCanvas: () => measured, group: ID.group, report: (line) => reports.push(line),
+      onDocument: () => {}, onView,
     });
-    return useActionsRegistry()!;
+    return { actions: useActionsRegistry()!, view, onView };
   }, { wrapper: WeaselProvider });
   return {
     scene,
     reports,
+    view: () => result.current.view,
+    setView: (view: View) => act(() => result.current.onView(view)),
     enabled: (id: string) => {
       rerender();
-      return result.current.list().find((action) => action.id === id)!.enabled!({} as never);
+      return result.current.actions.list().find((action) => action.id === id)!.enabled!({} as never);
     },
     run: (id: string) => {
       let ran = false;
-      act(() => { ran = result.current.trigger(dynamicActionId(id)); });
+      act(() => { ran = result.current.actions.trigger(dynamicActionId(id)); });
       return ran;
     },
   };
@@ -81,4 +85,52 @@ it('replaces a refused Auto layout on the status line with what the next run mov
   expect(reports.at(-1)).toBe('Auto layout moved 1 box');
   expect(run('stoat.autoLayout')).toBe(true);
   expect(reports.at(-1)).toBe('The page is already laid out');
+});
+
+it('refuses to add a chart to a hidden page, and the helper writes nothing for a refused page', () => {
+  const { scene, enabled } = paged();
+  act(() => scene.setHidden(ID.page1, true));
+  expect(enabled('stoat.addChart')).toBe('The page is hidden');
+  act(() => { scene.setHidden(ID.page1, false); scene.setLayerLocked('boxes', true); });
+  const before = scene.getVersion();
+  expect(addChart(scene, placedPagesOf(scene)[0]!)).toBeNull();
+  expect(scene.getVersion()).toBe(before);
+});
+
+const IN_VIEW = ['stoat.export.svg', 'stoat.export.png', 'stoat.addChart', 'stoat.autoLayout'];
+
+it('acts on the page in view, refuses on the pasteboard, and still fits the last page from there', () => {
+  const { enabled, setView } = paged();
+  for (const id of [...IN_VIEW, 'stoat.export.pdf', 'stoat.fitPage']) expect(enabled(id)).toBe(true);
+  // Far off every page: the canvas shows only the pasteboard.
+  setView({ x: -50_000, y: -50_000, scale: { x: 1, y: 1 } });
+  for (const id of IN_VIEW) expect(enabled(id)).toBe('No page is in view');
+  expect(enabled('stoat.export.pdf')).toBe(true);
+  expect(enabled('stoat.fitPage')).toBe(true);
+});
+
+it('refuses every page command in a document with no pages', () => {
+  const { enabled } = paged(createBlankScene());
+  for (const id of IN_VIEW) expect(enabled(id)).toBe('No page is in view');
+  expect(enabled('stoat.export.pdf')).toBe('The document has no pages');
+  expect(enabled('stoat.fitPage')).toBe('The document has no pages');
+});
+
+it.each([
+  ['zooms in from 500%, inside the canvas\'s own range', 'stoat.zoomIn', 5, 6.25],
+  ['stops zooming in at the canvas\'s 800%', 'stoat.zoomIn', 8, 8],
+  ['stops zooming out at the floor', 'stoat.zoomOut', LEAST_ZOOM, LEAST_ZOOM],
+])('%s', (_, id, from, to) => {
+  const { view, setView, run } = paged();
+  setView({ x: 0, y: 0, scale: { x: from, y: from } });
+  expect(run(id)).toBe(true);
+  expect(view().scale.x).toBeCloseTo(to);
+});
+
+it('fits the page to the canvas as it is laid out when Fit page runs, not as it last rendered', () => {
+  const measured = { width: 300, height: 200 };
+  const { scene, view, run } = paged(createFirstScene(), measured);
+  expect(run('stoat.fitPage')).toBe(true);
+  const page = placedPagesOf(scene)[0]!;
+  expect(view()).toEqual(fitViewToPage(page, measured, HOME_VIEW, FIT));
 });

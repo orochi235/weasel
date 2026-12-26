@@ -34,11 +34,14 @@
   background: var(--wzl-workspace);
 }
 
-/* The list is as wide as its seam was last dragged. */
+/* The list is as wide as its seam was last dragged, no taller than the canvas, and scrolls inside itself, so however
+   many boxes it lists the row keeps the canvas's height and the readout stays below it. */
 .scene-motion-list {
   flex-shrink: 0;
   box-sizing: border-box;
   width: var(--scene-motion-list-width);
+  max-height: var(--scene-motion-canvas-height);
+  overflow: auto;
   border-inline-start: var(--wzl-border-w) solid var(--wzl-border);
 }
 

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { holdSurface, landedNestedIn, pressedNestedIn } from './dispatchCore';
-import { inModalOver } from './channels/modal';
+import { inModalOver } from '@weasel-js/gestures';
 
 /** A same-origin iframe's document, whose elements are another window's `Element`s. */
 function frameDocument(): Document {

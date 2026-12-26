@@ -1,12 +1,14 @@
-import { rampedValue } from './ramp';
-import { checkFinite, checkGain, checkParamValue, checkPoint, checkRate } from './param';
+import { checkGain, checkParamValue, checkPoint, checkRate } from './param';
 import type { Scheduler } from './scheduler';
-import { copyPoint, spatialize, type SpatialOptions, type SpatialPoint } from './spatialize';
+import { copyPoint, type SpatialOptions, type SpatialPoint } from './spatialize';
 import type { VoiceDropReason, VoiceHandle } from './types';
 import type { ChainPool, VoiceOut } from './voiceChains';
 import { reportDrop, type DropWarnings } from './voiceDrops';
+import { createVoiceEnds } from './voiceEnd';
+import { dropped, rampedGain, voiceHandle, type VoiceOps } from './voiceHandle';
+import { createPlacement } from './voicePlace';
 import type { LiveVoice, Slots, SourceLike, Starter, VoiceOptions } from './liveVoice';
-import { admitSlot, claimSlot, freeSlot, holding, readmitSlot, settle, stealGain, stealNode } from './voiceSlots';
+import { admitSlot, freeSlot, readmitSlot, replanBus, settle, stealNode } from './voiceSlots';
 
 /** Every voice the engine has booked or is playing, whatever makes its node. */
 export interface Voices {
@@ -17,14 +19,17 @@ export interface Voices {
    */
   launch(common: VoiceOptions, starter: Starter): VoiceHandle;
   stopAll(reason: VoiceDropReason): void;
+  /** The context closed: stop every voice, and end each one still waiting on a source's `onended`, which a closed
+   *  context never delivers. */
+  close(): void;
   /** Stop every voice booked under `key`. */
   cancelKey(key: string): void;
   /** Re-spatialize every voice with a position, after the listener moved. */
   respatialize(): void;
   /** A voice processor started `voice` past its bus's limit: stop a node voice to make up for it. */
   over(voice: LiveVoice): void;
-  /** A voice processor did not carry out the steal of `voice`. */
-  kept(voice: LiveVoice): void;
+  /** A voice processor did not carry out the steal of `voice` by voice `by` at `at`, context seconds. */
+  kept(voice: LiveVoice, cut: { by: number; at: number }): void;
   /** Drop `voice` as `'failed'`: what was to play it is gone. */
   fail(voice: LiveVoice): void;
 }
@@ -42,75 +47,17 @@ export interface VoicesDeps {
   listener(): { at: SpatialPoint; opts: SpatialOptions };
 }
 
-interface VoiceOps {
-  /** `unheard` says the voice made no sound, whatever the clock says. */
-  teardown(voice: LiveVoice, reason?: VoiceDropReason, unheard?: boolean): void;
-  applySpatial(voice: LiveVoice): void;
-  /** Pan `voice` explicitly, dropping its position and the distance gain that came with it. */
-  setPan(voice: LiveVoice, pan: number): void;
-  poolGain(voice: LiveVoice): void;
-}
-
-/** A handle for a voice that never started: its setters do nothing, but refuse what a live one refuses. */
-const dropped = (id: number): VoiceHandle => ({
-  id,
-  stop: (fadeMs) => checkFinite('voice fade', fadeMs),
-  release: () => {},
-  setGain: (value, rampMs) => checkGain('voice', value, rampMs),
-  setRate: (value) => checkRate('voice rate', value),
-  setDetune: (cents) => checkParamValue('voice detune', cents),
-  setPan: (value) => checkParamValue('voice pan', value),
-  setPosition: (p) => checkPoint('voice position', p),
-  isPlaying: () => false,
-});
-
-/** The gain `voice`'s last `setGain` ramp has reached at context time `t`, or its gain when none is running. */
-function rampedGain(voice: LiveVoice, t: number): number {
-  return rampedValue(voice.rampFrom, voice.baseGain, voice.rampStart, voice.rampEnd, t);
-}
-
-function teardownVoice(voice: LiveVoice, reason: VoiceDropReason, live: Map<number, LiveVoice>): void {
-  // First, and never at a call site: teardown is what makes a voice dead, and
-  // a queued callback that outlives it must find it canceled. The steal path
-  // has no other place to set this.
-  voice.canceled = true;
-  // A start booked far ahead would otherwise sit in the queue, holding the voice, until its time.
-  voice.unqueue?.();
-  voice.unqueue = null;
-  // Its start, which holds the starter and its options: nothing may run it now.
-  voice.catchUp = null;
-  if (!voice.playing && voice.source === null) return;
-  voice.playing = false;
-  if (voice.source === null) {
-    voice.unbook?.();
-    reportDrop(voice.onDrop, reason);
-  }
-  voice.unbook = null;
-  if (voice.source) {
-    try { voice.source.stop(); } catch { /* already stopped */ }
-    voice.source.disconnect();
-  }
-  voice.source = null;
-  voice.retune = null;
-  voice.release = null;
-  voice.env?.disconnect();
-  voice.env = null;
-  voice.out?.free();
-  voice.out = null;
-  live.delete(voice.id);
-  freeSlot(voice);
-}
-
 /** The scheduler's half of a voice: it came due at `scheduledWhen`. */
 function startVoice(
   voice: LiveVoice,
   starter: Starter,
   bookedAt: number,
   scheduledWhen: number,
-  onDone: (() => void) | undefined,
   staleFloor: number,
   now: number,
   teardown: VoiceOps['teardown'],
+  ended: (voice: LiveVoice, source: SourceLike) => void,
+  claim: (voice: LiveVoice) => void,
   allocate: () => VoiceOut,
 ): void {
   // A source already: `catchUp` started it ahead of this pass.
@@ -147,16 +94,7 @@ function startVoice(
   voice.catchUp = null;
   voice.source = source;
   settle(voice);
-  source.onended = () => {
-    // Cut before its first sample, on the audio thread or by a steal at its start: dropped, never heard.
-    if (source.unheard || (voice.cut !== null && voice.cut.at <= voice.when)) {
-      teardown(voice, source.unheard === 'failed' ? 'failed' : 'stopped', true);
-    }
-    else {
-      teardown(voice);
-      onDone?.();
-    }
-  };
+  source.onended = () => ended(voice, source);
   // Already ended on the worklet: it must not evict a sounding voice.
   if (source.ended) return;
 
@@ -167,92 +105,7 @@ function startVoice(
   // A worklet voice due at the call has its slot already, taken ahead of the post.
   if (voice.slot !== null) return;
   if (voice.remote && scheduledWhen <= now) admitSlot(voice);
-  else claimSlot(voice, teardown);
-}
-
-function voiceHandle(ctx: BaseAudioContext, voice: LiveVoice, ops: VoiceOps): VoiceHandle {
-  const { teardown, applySpatial, setPan, poolGain } = ops;
-  return {
-    id: voice.id,
-    stop(fadeMs) {
-      checkFinite('voice fade', fadeMs);
-      voice.catchUp?.();
-      // A releasing or fading voice is canceled but still sounding, so it fades from where it is; one not yet heard has nothing to fade.
-      const sounding = !voice.canceled || voice.releasing || voice.fading;
-      const heard = ctx.currentTime * 1000 >= voice.when;
-      if (fadeMs && fadeMs > 0 && voice.source && voice.out && sounding && heard) {
-        // Canceled but not torn down: the fade is what ends this voice, and
-        // stopping the source now would cut the ramp scheduled a line above
-        // it — which is the click `fadeMs` exists to avoid. `onended` does
-        // the bookkeeping when the fade reaches the end.
-        voice.canceled = true;
-        voice.fading = true;
-        poolGain(voice);
-        voice.out.level(0, fadeMs);
-        // Its own deadline: a steal's cut or its own end, if earlier, still ends it first.
-        holding(voice, () => { voice.fadeEnd = ctx.currentTime * 1000 + fadeMs; });
-        return;
-      }
-      teardown(voice);
-    },
-    release() {
-      // A fade already ends it, and teardown would cut the fade.
-      if (voice.releasing || voice.fading) return;
-      voice.catchUp?.();
-      // Not yet heard: `teardown` drops it, as before it started.
-      if (voice.source && !voice.canceled && ctx.currentTime * 1000 < voice.when) {
-        teardown(voice);
-        return;
-      }
-      if (voice.release && voice.source && !voice.canceled) {
-        // Like a fade: `onended` tears the voice down once the release is out.
-        voice.releasing = true;
-        voice.canceled = true;
-        poolGain(voice);
-        holding(voice, voice.release);
-        return;
-      }
-      teardown(voice);
-    },
-    setGain(value, rampMs) {
-      checkGain('voice', value, rampMs);
-      if (voice.fading) {
-        voice.baseGain = value;
-        return;
-      }
-      // On the audio clock from the call, whether or not the voice has its output yet: `allocate` picks it up.
-      const now = ctx.currentTime;
-      voice.rampFrom = rampedGain(voice, now);
-      voice.rampStart = now;
-      voice.baseGain = value;
-      voice.rampEnd = rampMs && rampMs > 0 ? now + rampMs / 1000 : 0;
-      if (!voice.out) return;
-      voice.out.level(value * voice.spatialGain, rampMs);
-      poolGain(voice);
-    },
-    setRate(value) {
-      checkRate('voice rate', value);
-      voice.rate = value;
-      const { retune } = voice;
-      if (retune) holding(voice, () => retune('rate'));
-    },
-    setDetune(cents) {
-      checkParamValue('voice detune', cents);
-      voice.detune = cents;
-      const { retune } = voice;
-      if (retune) holding(voice, () => retune('detune'));
-    },
-    setPan(value) {
-      checkParamValue('voice pan', value);
-      setPan(voice, value);
-    },
-    setPosition(p) {
-      checkPoint('voice position', p);
-      voice.position = copyPoint(p);
-      applySpatial(voice);
-    },
-    isPlaying: () => voice.playing,
-  };
+  else claim(voice);
 }
 
 /** Throws on a number a voice could not play with. */
@@ -274,7 +127,9 @@ function checkWhen(when: number | undefined): void {
 
 function newVoice(id: number, slots: Slots, common: VoiceOptions, remote: boolean, when: number): LiveVoice {
   return {
-    id, slots, remote, slot: null, token: 0, key: common.cancelKey, onDrop: common.onDrop,
+    id, slots, remote, slot: null, token: 0, key: common.cancelKey,
+    // Read now: the caller may reuse and change its options object before the voice starts.
+    onDrop: common.onDrop, onDone: common.onDone, reported: false, endReason: null,
     source: null, env: null, retune: null, release: null, releasing: false,
     out: null, unbook: null, unqueue: null, catchUp: null,
     when, ends: Infinity, endsItself: true, fadeEnd: Infinity, cut: null, written: { stop: Infinity, cut: null },
@@ -295,11 +150,11 @@ function bookVoice(
   bus: string,
   spatial: { gain: number; pan: number },
   due: boolean,
-  teardown: VoiceOps['teardown'],
+  claim: (voice: LiveVoice) => void,
 ): void {
   voice.spatialGain = spatial.gain;
   const prepared = book(voice, { bus, when: voice.when, level: voice.baseGain * spatial.gain, pan: spatial.pan });
-  if (due) claimSlot(voice, teardown);
+  if (due) claim(voice);
   try {
     const booking = prepared.commit();
     voice.out = booking.out;
@@ -315,56 +170,10 @@ export function createVoices(deps: VoicesDeps): Voices {
   const live = new Map<number, LiveVoice>();
   let nextVoiceId = 1;
 
-  const spatialOf = (p: SpatialPoint) => {
-    const l = deps.listener();
-    return spatialize(p, l.at, l.opts);
-  };
+  const { spatialOf, applySpatial, respatial, setPan } = createPlacement(ctx, deps.listener);
 
-  const poolGain = (voice: LiveVoice): void => {
-    if (voice.slot === null) return;
-    voice.slots.pool.setGain(voice.slot, voice.token, stealGain(voice));
-  };
-
-  const place = (voice: LiveVoice, out: VoiceOut, at: { gain: number; pan: number }): void => {
-    voice.spatialGain = at.gain;
-    out.pan(at.pan);
-    if (!voice.fading) {
-      // A level write cancels what is scheduled, so a ramp still running is rescheduled to the same end.
-      const left = (voice.rampEnd - ctx.currentTime) * 1000;
-      out.level(voice.baseGain * at.gain, left > 0 ? left : undefined);
-    }
-    poolGain(voice);
-  };
-
-  const applySpatial = (voice: LiveVoice): void => {
-    if (!voice.position || !voice.out) return;
-    place(voice, voice.out, spatialOf(voice.position));
-  };
-
-  const setPan = (voice: LiveVoice, pan: number): void => {
-    const hadPosition = voice.position !== undefined;
-    voice.position = undefined;
-    voice.pan = pan;
-    if (!voice.out) return;
-    if (hadPosition) place(voice, voice.out, { gain: 1, pan });
-    else voice.out.pan(pan);
-  };
-
-  const teardown = (voice: LiveVoice, reason: VoiceDropReason = 'stopped', silent = false): void => {
-    // Started ahead of its time by the scheduler's lookahead, but not yet heard: dropped, as before it started. Or a
-    // source that knows it was not heard whatever the clock says (a stream whose playback has not begun): read here,
-    // before `voice.source` is cleared, or its `onended` would find the voice gone and report neither callback.
-    const unheard = voice.source !== null
-      && (silent || !!voice.source.unheard || (!voice.canceled && ctx.currentTime * 1000 < voice.when));
-    if (unheard && voice.source) voice.source.onended = null;
-    teardownVoice(voice, reason, live);
-    if (unheard) reportDrop(voice.onDrop, reason);
-  };
-  const end = (voice: LiveVoice, reason?: VoiceDropReason): void => {
-    voice.catchUp?.();
-    teardown(voice, reason);
-  };
-  const ops: VoiceOps = { teardown, applySpatial, setPan, poolGain };
+  const { heard, teardown, claim, ended, end, dropBooked, holdBooked, closeEnding } = createVoiceEnds(ctx, live);
+  const ops: VoiceOps = { teardown, heard, applySpatial, setPan };
 
   return {
     launch(common, starter) {
@@ -390,7 +199,7 @@ export function createVoices(deps: VoicesDeps): Voices {
       const voice = newVoice(id, slots, common, starter.book !== undefined, when);
       const placement = () => voice.position ? spatialOf(voice.position) : { gain: 1, pan: voice.pan };
       const due = starter.book !== undefined && when <= bookedAt;
-      if (starter.book) bookVoice(voice, starter.book, busName, placement(), due, teardown);
+      if (starter.book) bookVoice(voice, starter.book, busName, placement(), due, claim);
       live.set(id, voice);
       const allocate = (): VoiceOut => {
         const spatial = placement();
@@ -403,7 +212,10 @@ export function createVoices(deps: VoicesDeps): Voices {
       };
       const begin = (): void => {
         voice.unqueue = null;
-        startVoice(voice, starter, bookedAt, when, common.onDone, deps.staleFloor(), ctx.currentTime * 1000, teardown, allocate);
+        dropBooked(voice);
+        startVoice(
+          voice, starter, bookedAt, when, deps.staleFloor(), ctx.currentTime * 1000, teardown, ended, claim, allocate,
+        );
       };
       if (due) {
         begin();
@@ -415,6 +227,7 @@ export function createVoices(deps: VoicesDeps): Voices {
           voice.unqueue?.();
           begin();
         };
+        holdBooked(voice);
       }
       // A booked voice already sounds at its time, however late this runs.
       voice.unqueue = deps.scheduler.schedule(when, begin, common.cancelKey, { reportLate: !starter.book });
@@ -423,11 +236,19 @@ export function createVoices(deps: VoicesDeps): Voices {
     stopAll(reason) {
       for (const voice of [...live.values()]) end(voice, reason);
     },
+    close() {
+      for (const voice of [...live.values()]) end(voice, 'stopped');
+      // Heard, by the evidence teardown had: nothing more will come.
+      closeEnding();
+    },
     cancelKey(key) {
       for (const voice of [...live.values()]) if (voice.key === key) end(voice);
     },
     respatialize() {
-      for (const voice of live.values()) applySpatial(voice);
+      // Each bus decided again once, after all its voices have moved.
+      const buses = new Set<Slots>();
+      for (const voice of live.values()) if (respatial(voice)) buses.add(voice.slots);
+      for (const slots of buses) replanBus(slots);
     },
     over(voice) {
       voice.catchUp?.();

@@ -5,7 +5,7 @@ import {
 import { EDGE_DERIVE_PATH, withDiagramRegistry } from '@weasel-js/diagram';
 import { readStored } from '@weasel-js/editor';
 import { EDGE_STROKE, ROUTER } from './diagram';
-import { GROUP_BORDER } from './drawBox';
+import { GROUP_BORDER } from '../36-large/drawBox';
 import type { BoxData, StoatData, StoatLayer } from './model';
 import { labelData } from '../26-text/label';
 import { LANE_LAYOUT, LANE_LAYOUT_KEY } from '../25-followers/lane';

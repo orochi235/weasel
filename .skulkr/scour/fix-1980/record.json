@@ -1,0 +1,391 @@
+{
+ "run": 1980,
+ "areas": [
+  {
+   "area": "apps.guide-stoat.src.steps.31-themes_1",
+   "ledgerCommit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "size": 12,
+   "batches": [
+    {
+     "n": 1,
+     "on": "c6c03b00f51ff4d189289feb5ba69ac838578561",
+     "defects": [
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/31-themes/StencilPalette.tsx"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/31-themes/StencilPalette.tsx"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": true,
+       "files": [
+        "packages/routing/src/interactions/pointerSession/swallowClick.ts",
+        "apps/guide-stoat/src/steps/31-themes/StencilPalette.tsx"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/31-themes/StencilPalette.tsx"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": true,
+       "files": [
+        "apps/guide-stoat/src/steps/31-themes/StencilPalette.tsx"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/31-themes/StencilPalette.tsx"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/31-themes/Panels.tsx",
+        "apps/guide-stoat/src/steps/31-themes/Stoat.tsx",
+        "apps/guide-stoat/src/steps/31-themes/Stoat.css"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/31-themes/Panels.tsx"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/31-themes/Stoat.tsx",
+        "apps/guide-stoat/src/steps/31-themes/Panels.tsx"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/31-themes/ActionButton.tsx"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/27-clipboard/model.ts",
+        "apps/guide-stoat/src/steps/27-clipboard/drawBox.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/31-themes/Stoat.fixture.tsx"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed b5e162e3e1 (guided)",
+       "sha": "b5e162e3e1"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed b5e162e3e1 (guided)",
+       "sha": "b5e162e3e1"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed b5e162e3e1 (guided)",
+       "sha": "b5e162e3e1"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed b5e162e3e1 (guided)",
+       "sha": "b5e162e3e1"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed b5e162e3e1 (guided)",
+       "sha": "b5e162e3e1"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed b5e162e3e1 (guided)",
+       "sha": "b5e162e3e1"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed 7192d1f180 (guided)",
+       "sha": "7192d1f180"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): question (D20 is fixed at the kit by fix 1979's cc1f687a51 (unlanded, branch scour1979-group-b1): ResizeHandle now reads its own inline direction and mirrors drag and arrows under rtl, and that commit deletes 10-deps/useRtl and drops every invert={!rtl}. A caller-side invert={!rtl} in Chapter 31 would conflict with it and break when useRtl goes, so 1980 keeps the bare invert. Rule D20 fixed once 1979 lands (or tell me to add the caller-side flip if 1979 is dropped)?)",
+       "sha": null
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed 7192d1f180 (guided)",
+       "sha": "7192d1f180"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed 7d38185e6b (guided)",
+       "sha": "7d38185e6b"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed aca43a1981 (guided)",
+       "sha": "aca43a1981"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed 5bfd5b6d28 (guided)",
+       "sha": "5bfd5b6d28"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour1980-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 99.85786666666667,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "apps.guide-stoat.src.steps.31-themes_2",
+   "ledgerCommit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "size": 13,
+   "batches": [
+    {
+     "n": 1,
+     "on": "c6c03b00f51ff4d189289feb5ba69ac838578561",
+     "defects": [
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/31-themes/connect.ts"
+       ]
+      },
+      {
+       "id": "D9",
+       "recurrent": true,
+       "files": [
+        "apps/guide-stoat/src/steps/31-themes/connect.ts"
+       ]
+      },
+      {
+       "id": "D7",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/31-themes/connect.ts",
+        "apps/guide-stoat/src/steps/31-themes/link.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/31-themes/connect.ts"
+       ]
+      },
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/31-themes/connect.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/31-themes/connect.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/31-themes/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D8",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/31-themes/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/31-themes/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/31-themes/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/31-themes/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/31-themes/CommandDialogs.tsx"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/27-clipboard/commands.ts",
+        "apps/guide-stoat/src/steps/23-containers/rulers.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed fd0eb94e12 (guided)",
+       "sha": "fd0eb94e12"
+      },
+      {
+       "id": "D9",
+       "verdict": "fixed",
+       "line": "[D9] (scour): fixed fd0eb94e12 (guided)",
+       "sha": "fd0eb94e12"
+      },
+      {
+       "id": "D7",
+       "verdict": "fixed",
+       "line": "[D7] (scour): fixed fd0eb94e12 (guided)",
+       "sha": "fd0eb94e12"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed fd0eb94e12 (guided)",
+       "sha": "fd0eb94e12"
+      },
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed fd0eb94e12 (guided)",
+       "sha": "fd0eb94e12"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed fd0eb94e12 (guided)",
+       "sha": "fd0eb94e12"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed fd0eb94e12 (guided)",
+       "sha": "fd0eb94e12"
+      },
+      {
+       "id": "D8",
+       "verdict": "fixed",
+       "line": "[D8] (scour): fixed e16e4eca24 (guided)",
+       "sha": "e16e4eca24"
+      },
+      {
+       "id": "D13",
+       "verdict": "not fixed",
+       "line": "[D13] (scour): not fixed (the guided session committed no fix for it)",
+       "sha": null
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed e16e4eca24 (guided)",
+       "sha": "e16e4eca24"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed e16e4eca24 (guided)",
+       "sha": "e16e4eca24"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed fd0eb94e12 (guided)",
+       "sha": "fd0eb94e12"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed e16e4eca24 (guided)",
+       "sha": "e16e4eca24"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour1980-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 99.85895,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "c6c03b00f51ff4d189289feb5ba69ac838578561",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-26T11:02:55.872Z",
+ "finished": "2026-12-26T11:30:18.000Z",
+ "landing": "main merged 9955dfe1cb by hand",
+ "landedAt": "2026-12-26T11:30:18.000Z"
+}

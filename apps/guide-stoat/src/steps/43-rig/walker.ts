@@ -15,13 +15,20 @@ export type WalkerScene = Scene<WalkerData, WalkerLayer>;
 
 /** Where the hip rests, and where the ground is, in world units. A leg reaches from the hip to the ground. */
 const HIP = { x: 330, y: 130 };
-const GROUND = 210;
+export const GROUND = 210;
 /** What a view of the walk has to show: the head at its highest, a stride to each side of the hip, and a strip of the
  *  ground. */
 export const WALK_BOUNDS: RectPose = { x: HIP.x - 65, y: HIP.y - 100, width: 130, height: GROUND + 12 - (HIP.y - 100) };
 /** The two bones of a leg, hip to knee and knee to ankle. */
 const THIGH = 40;
 const SHIN = 40;
+/** Half a leg's width, how far its toe reaches forward, how tall its foot is, and how far apart its points are. */
+const HALF = 7;
+const TOE = 12;
+const FOOT = 8;
+const STEP = 8;
+/** The foot's bone, from the ankle to the tip of the sole. */
+const FOOT_LENGTH = HALF + TOE;
 
 // --8<-- [start:joints]
 /** A joint at rest: placed and turned in its parent's frame, or in the world for a root. */
@@ -29,12 +36,13 @@ const joint = (name: string, parent: string | null, x: number, y: number, rotati
   name, parent, bind: { x, y, rotation, scaleX: 1, scaleY: 1 },
 });
 
-/** One leg's joints, named for the bone that starts at each. The thigh points down from the hip; the foot joint ends
- *  the shin's bone, and has none of its own. */
+/** One leg's joints, named for the bone that starts at each. The thigh points down from the hip; the foot turns
+ *  forward at the ankle, and the toe joint ends the foot's bone, at the tip of the sole, with none of its own. */
 const leg = (side: 'front' | 'back'): Joint[] => [
   joint(`${side}Thigh`, 'hip', 0, 0, Math.PI / 2),
   joint(`${side}Shin`, `${side}Thigh`, THIGH, 0),
-  joint(`${side}Foot`, `${side}Shin`, SHIN, 0),
+  joint(`${side}Foot`, `${side}Shin`, SHIN, 0, -Math.PI / 2),
+  joint(`${side}Toe`, `${side}Foot`, FOOT_LENGTH, 0),
 ];
 
 /** The walker's skeleton: the hip, and a leg on each side of it, every joint after its parent. */
@@ -47,19 +55,13 @@ export const ID = {
   body: asNodeId('body'), head: asNodeId('head'), frontLeg: asNodeId('frontLeg'),
 };
 
-/** Half a leg's width, how far its toe reaches forward, how tall its foot is, and how far apart its points are. */
-const HALF = 7;
-const TOE = 12;
-const FOOT = 8;
-const STEP = 8;
-
 /** Every `STEP` units from `from` to `to`, both ends included. */
 const along = (from: number, to: number): number[] =>
   Array.from({ length: Math.abs(to - from) / STEP + 1 }, (_, i) => from + Math.sign(to - from) * i * STEP);
 
 /** A leg standing straight under the hip, as one outline with a point every few units, so a bend has points to move:
  *  down its front edge, out along the toe, and back up its rear edge. */
-const LEG_PATH = polygonFromPoints([
+export const LEG_PATH = polygonFromPoints([
   ...along(HIP.y, GROUND - FOOT).map((y) => ({ x: HIP.x + HALF, y })),
   { x: HIP.x + HALF + TOE, y: GROUND - FOOT },
   { x: HIP.x + HALF + TOE, y: GROUND },

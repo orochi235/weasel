@@ -31,6 +31,7 @@ interface PanelsProps {
 /** The sidebar and the seam that sizes it. The overview stays in view, and the panels on the selection and the tree
  *  share the room under it as tabs: one is drawn at a time, and which one is a preference. The history is last. */
 export function Panels({ prefs, seam, scene, selection, pages, features, overview }: PanelsProps) {
+  // The sidebar is at the row's far end, after the seam: `invert` says so, whichever way the row runs.
   const [tab, setTab] = usePref(prefs, 'shell.tab');
   return (
     <>

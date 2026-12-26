@@ -69,6 +69,54 @@
    "at": "2026-12-24T10:01:45.464Z",
    "matcher": "claude-opus-5-6",
    "findings": 7
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4379003,
+   "minutes": 2.7406499999999996,
+   "at": "2026-12-26T05:18:53.977Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.3730619,
+   "minutes": 2.177983333333333,
+   "at": "2026-12-26T05:21:08.703Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4150209,
+   "minutes": 2.59955,
+   "at": "2026-12-26T05:24:00.107Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.3709331,
+   "minutes": 2.509466666666667,
+   "at": "2026-12-26T05:26:51.855Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -257,18 +305,25 @@
    "scenario": "Hold a box with the mouse, zoom the trial with the wheel, and continue dragging or release. The handle is drawn with the new camera, but the session converts the entire displacement using the press-time zoom and ignores any change in pan. The grabbed world point should stay under the pointer, or the camera change should end the drag.",
    "size": "function",
    "cause": "drag conversion freezes the camera at pointer-down",
-   "confidence": "likely",
+   "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
     3,
-    5
+    5,
+    8,
+    9
    ],
    "sources": {
     "codex": [
      3,
-     5
+     5,
+     8,
+     9
     ]
-   }
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/34-lab-pages/BoxHandles.tsx"
+   ]
   },
   {
    "id": "D9",
@@ -303,12 +358,14 @@
    "firstOccasion": 3,
    "sightings": [
     3,
-    5
+    5,
+    9
    ],
    "sources": {
     "codex": [
      3,
-     5
+     5,
+     9
     ]
    }
   },
@@ -364,18 +421,24 @@
    "severity": "medium",
    "scenario": "Pan or zoom for room and move the second box to x=480. It and its link are still visible in the live trial, but the picture compositor clips the layers at world x=460. The exported figure cuts off the destination and the final part of the route.",
    "fix": [
-    "apps/guide-stoat/src/steps/34-lab-pages/routeMarks.ts"
+    "apps/guide-stoat/src/steps/34-lab-pages/routeMarks.ts",
+    "packages/labkit/src/annotations/types.ts",
+    "packages/labkit/src/annotations/canvasTarget.ts"
    ],
    "size": "design",
    "cause": "fixed annotation and export bounds for movable geometry",
    "confidence": "sure",
    "firstOccasion": 4,
    "sightings": [
-    4
+    4,
+    7,
+    9
    ],
    "sources": {
     "codex": [
-     4
+     4,
+     7,
+     9
     ]
    }
   },
@@ -397,8 +460,226 @@
      5
     ]
    }
+  },
+  {
+   "id": "D15",
+   "claim": "Undo during a live box drag leaves the drag active, so its next move can replay the undone movement",
+   "where": "apps/guide-stoat/src/steps/34-lab-pages/BoxHandles.tsx:73 (BoxHandle)",
+   "severity": "medium",
+   "scenario": "Drag a box with the pointer still down, invoke the trial's Undo, then release at the same moved location → Undo restores the box, but the release drafts and settles the old movement again. The pointer session should stop writing when the edit it belonged to is undone.",
+   "size": "design",
+   "cause": "drag lifetime is independent of trial history",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/34-lab-pages/BoxHandles.tsx",
+    "packages/labkit/src/trial/useStateWrites.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "Canceling a box drag after a parameter edit records the rollback as another undo step",
+   "where": "apps/guide-stoat/src/steps/34-lab-pages/BoxHandles.tsx:80 (BoxHandle)",
+   "severity": "medium",
+   "scenario": "Move a box with one pointer, change Style with another input, then cancel the drag → the config write ends the state draft gesture, so the cancel's setState snapshots the moved position before restoring the box. The next Undo brings back the canceled movement instead of undoing the Style change.",
+   "size": "design",
+   "cause": "cancel settles through a state write after an intervening edit ends the draft",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "An elbow detour can cross its own outgoing stub",
+   "where": "apps/guide-stoat/src/steps/34-lab-pages/route.ts:170 (elbow)",
+   "severity": "medium",
+   "scenario": "Keep the first box at (40,60), move the second to (300,110), and pin Stub at 270. With radius 0 the route goes from (150,92) to (420,92), then through (420,36), (276,36), and (276,142) to (300,142). The vertical return crosses the outgoing stub at (276,92). The equally short lower lane at y=198 clears both boxes and avoids the crossing.",
+   "size": "function",
+   "cause": "detour validation checks consecutive legs and box interiors but misses nonconsecutive intersections",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Rounding the corners of a clear elbow can push the route inside a box",
+   "where": "apps/guide-stoat/src/steps/34-lab-pages/route.ts:199 (route)",
+   "severity": "medium",
+   "scenario": "Keep the first box at (40,60), move the second to (145,126), pin Leaves by to Right and Stub to 1, and set Corner radius to 40. The elbow takes the clear lane at y=125 through (151,125) and (121,125). Rounding (151,125) cuts through the first box's lower-right interior. The radius should be reduced where the requested rounding consumes the available clearance.",
+   "size": "design",
+   "cause": "obstacle clearance is checked before corner rounding",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/34-lab-pages/route.ts"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "Touching facing anchors produce an out-and-back elbow through the destination",
+   "where": "apps/guide-stoat/src/steps/34-lab-pages/route.ts:186 (route)",
+   "severity": "medium",
+   "scenario": "Move the second box to (150,60) with the first at (40,60) and leave the defaults. Both anchors are (150,92), but the zero gap selects a 24-unit stub. No detour clears its first leg, so the route goes to (174,92) inside the second box and doubles back to the shared anchor. Coincident facing anchors need no connecting travel.",
+   "size": "function",
+   "cause": "coincident endpoints take the nonpositive-gap stand-off",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/34-lab-pages/route.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "Canceling a box drag loses previously available Redo",
+   "where": "apps/guide-stoat/src/steps/34-lab-pages/BoxHandles.tsx:66 (BoxHandle)",
+   "severity": "medium",
+   "scenario": "Nudge a box, undo the nudge, then start dragging a box and press Escape. The boxes return to their pre-drag positions, but the first draft already displaced the undone nudge from Redo. Canceling the drag should leave the previous Redo available.",
+   "fix": [
+    "packages/labkit/src/trial/useStateWrites.ts",
+    "packages/labkit/src/trial/useWriteGestures.ts"
+   ],
+   "size": "design",
+   "cause": "provisional state writes record a history entry before the drag commits",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Overlapping boxes can take a detour despite the overlap routing rule",
+   "where": "apps/guide-stoat/src/steps/34-lab-pages/route.ts:172 (elbow)",
+   "severity": "low",
+   "scenario": "Keep the first box at (40,60,110,64) and move the second to (140,110,110,64). They overlap by 10×14, with both rightward-route anchors exposed. The three-leg path crosses the second box, so the search finds an outside lane at x=16 and y=36 and takes it. The overlap rule in docs/unruled.md says overlapping boxes keep the three legs.",
+   "size": "function",
+   "cause": "clear detours are accepted before checking whether the boxes overlap",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "The automatic stub can cross a separated rotated box",
+   "where": "apps/guide-stoat/src/steps/34-lab-pages/route.ts:186 (route)",
+   "severity": "medium",
+   "scenario": "In the scene, resize and move two linked boxes to a 20×20 square centered at (10, 10) and a 35.36×35.36 square centered at (35, 33), rotated 45°. Their outlines are disjoint. Auto chooses Right and sees a negative horizontal gap to the destination's left tip, so it sends the stub from (20, 10) to (44, 10), through the rotated square between about x=33 and x=37. Every candidate inherits that first leg, although a shorter auto stub can turn before the square.",
+   "size": "function",
+   "cause": "auto stub uses the destination anchor projection and every fallback keeps the same first leg",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
  "target": 1000,
- "lines": 632
+ "lines": 632,
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 5,
+   "from": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "changed": false
+  },
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 5,
+   "from": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "changed": false
+  }
+ ],
+ "reviewAt": "dbfbd07e59355ad6d9930a5eef095a1afafb2d4a",
+ "fixMoves": [
+  {
+   "run": 1708,
+   "after": 5,
+   "from": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "to": "cfd7fd2b18b761cbb8d83ec30fe0ba173b9bfa27",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "cfd7fd2b18b761cbb8d83ec30fe0ba173b9bfa27",
+   "to": "dbfbd07e59355ad6d9930a5eef095a1afafb2d4a",
+   "kept": 1
+  }
+ ]
 }

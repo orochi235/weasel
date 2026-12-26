@@ -1,8 +1,9 @@
 /**
  * A bus of voices booked at any time, ahead or at their start, on nodes, in the worklet, or both, with fades,
- * releases and stops landing anywhere around their starts, and the main thread running in time. Sampled every render
- * quantum: the bus never sounds more voices than its limit, no voice sounds past its own end, and a voice ends early
- * only where the bus is full when it does.
+ * releases and stops landing anywhere around their starts, and the main thread running in time or stalling past the
+ * lookahead, so node voices start late beside worklet voices their processor began. Sampled every render quantum: the
+ * bus never sounds more voices than its limit, no voice sounds past its own end, and a voice ends early only where the
+ * bus is full when it does.
  */
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
@@ -35,15 +36,19 @@ const plan = fc.record({
   voiceLimit: fc.integer({ min: 1, max: 3 }),
   steal: fc.constantFrom('oldest' as const, 'quietest' as const),
   voices: fc.array(voice, { minLength: 2, maxLength: 9 }),
+  /** Quanta between the main thread's turns: about 24 ms, in time, or about 130 ms, past the lookahead. */
+  wakeEvery: fc.constantFrom(9, 9, 48),
+  /** Play the first voice's twin on the other backend, for the same instant, in the same step. */
+  twin: fc.boolean(),
 });
 
 type Spec = typeof voice extends fc.Arbitrary<infer T> ? T : never;
 
-/** Where a voice would end with nothing stolen, given when it was played and its action ran: at or before its start
- *  when it never sounds. */
-function ownEnd(spec: Spec, node: boolean, played: number, performed: number | undefined): number {
+/** Where a voice would end with nothing stolen, given when it was played, when it started if known (a node voice
+ *  dispatched late starts then), and when its action ran: at or before its start when it never sounds. */
+function ownEnd(spec: Spec, node: boolean, played: number, performed: number | undefined, started?: number): number {
   // A time already past starts now.
-  const s = Math.max(spec.when, played);
+  const s = started ?? Math.max(spec.when, played);
   // A node voice here is a buffer, its duration its length; with none it loops.
   const natural = spec.duration === undefined ? Infinity : s + spec.duration + (node ? 0 : spec.release);
   if (!spec.act || performed === undefined) return natural;
@@ -58,8 +63,9 @@ function ownEnd(spec: Spec, node: boolean, played: number, performed: number | u
 describe('the voice limit of a bus, over every voice\'s interval', () => {
   it('holds at every quantum, cuts no voice on a bus with room, and ends none past its own end', async () => {
     const seen = tally();
-    await fc.assert(fc.property(plan, async ({ bus, voiceLimit, steal, voices }) => {
-      const specs = voices.map((v) => ({ ...v, node: bus === 'nodes' || (bus === 'mixed' && v.node) }));
+    await fc.assert(fc.property(plan, async ({ bus, voiceLimit, steal, voices, wakeEvery, twin }) => {
+      const all = twin ? [...voices, { ...voices[0], node: !voices[0].node }] : voices;
+      const specs = all.map((v) => ({ ...v, node: bus === 'nodes' || (bus === 'mixed' && v.node) }));
       const h = await workletHarness({ voiceLimit, steal });
       try {
         const handles: (VoiceHandle | undefined)[] = specs.map(() => undefined);
@@ -96,7 +102,7 @@ describe('the voice limit of a bus, over every voice\'s interval', () => {
           await h.flush();
           h.stall(Q);
           step += 1;
-          if (step % 9 === 0) await h.wake();
+          if (step % wakeEvery === 0) await h.wake();
           const now = h.ctx.currentTime * 1000;
           const remote = new Set(h.processor()?.sounding() ?? []);
           let count = 0;
@@ -122,19 +128,24 @@ describe('the voice limit of a bus, over every voice\'s interval', () => {
         }
         expect(Math.max(...counts)).toBeLessThanOrEqual(voiceLimit);
 
+        const started = specs.map((v, i) => {
+          const at = v.node ? sourceOf(i)?.started[0] : undefined;
+          return at === undefined ? undefined : at * 1000;
+        });
+        const endOf = (i: number) => ownEnd(specs[i], specs[i].node, played[i], performed[i], started[i]);
         // Where each voice sounded, widened by a quantum each way for the sampling.
         // One shorter than a quantum may sound between two samples: where it had a length, it counts about its start.
         const spans = samples.map((s, i) => {
           if (s.length > 0) return { from: s[0] - Q, to: s[s.length - 1] + Q };
-          const start = Math.max(specs[i].when, played[i]);
-          return ownEnd(specs[i], specs[i].node, played[i], performed[i]) > start ? { from: start - Q, to: start + Q } : null;
+          const start = started[i] ?? Math.max(specs[i].when, played[i]);
+          return endOf(i) > start ? { from: start - Q, to: start + Q } : null;
         });
         specs.forEach((v, i) => {
-          const end = ownEnd(v, v.node, played[i], performed[i]);
+          const end = endOf(i);
           const span = samples[i].length > 0 ? spans[i] : null;
           if (span) expect(span.to - Q).toBeLessThan(end + Q + 1e-6);
           // Ended well before its own end, or never sounded although it had room to: the bus was full then.
-          const cutAt = span ? span.to - Q / 2 : Math.max(v.when, played[i]) + Q / 2;
+          const cutAt = span ? span.to - Q / 2 : (started[i] ?? Math.max(v.when, played[i])) + Q / 2;
           if (end - cutAt < 2 * Q || cutAt > END - 2 * Q) return;
           seen.count('cut');
           // A quantum more each way: a voice posted for now can begin a quantum after the one it cut ended.
@@ -144,6 +155,9 @@ describe('the voice limit of a bus, over every voice\'s interval', () => {
         if (Math.max(...counts) === voiceLimit) seen.count('full');
         seen.count(bus);
         if (performed.some((p) => p !== undefined)) seen.count('acted');
+        if (wakeEvery > 9 && bus === 'mixed') seen.count('stalled mixed');
+        if (bus === 'mixed' && specs.some((v, i) => v.node && specs.some((w, j) => !w.node && w.when === v.when
+          && Math.abs(played[j] - played[i]) < Q))) seen.count('same instant');
       } finally {
         h.restore();
       }
@@ -152,5 +166,7 @@ describe('the voice limit of a bus, over every voice\'s interval', () => {
     seen.atLeast('cut', RUNS / 6);
     for (const bus of ['nodes', 'worklet', 'mixed']) seen.atLeast(bus, RUNS / 6);
     seen.atLeast('acted', RUNS / 4);
+    seen.atLeast('stalled mixed', 1);
+    seen.atLeast('same instant', 1);
   }, timeoutFor(RUNS, 400));
 });

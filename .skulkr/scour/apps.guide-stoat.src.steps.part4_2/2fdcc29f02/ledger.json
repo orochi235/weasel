@@ -1,0 +1,712 @@
+{
+ "area": "apps.guide-stoat.src.steps.part4_2",
+ "commit": "2fdcc29f02ddfc0df2816101c32ed297d249acec",
+ "files": [
+  "apps/guide-stoat/src/steps/45-3d/roomScene.ts",
+  "apps/guide-stoat/src/steps/48-feature/Feature.css",
+  "apps/guide-stoat/src/steps/48-feature/Feature.tsx",
+  "apps/guide-stoat/src/steps/48-feature/authoring.ts",
+  "apps/guide-stoat/src/steps/48-feature/centers.ts",
+  "apps/guide-stoat/src/steps/48-feature/document.ts",
+  "apps/guide-stoat/src/steps/48-feature/runtime.ts",
+  "apps/guide-stoat/src/steps/49-registry/Registry.css",
+  "apps/guide-stoat/src/steps/49-registry/Registry.tsx",
+  "apps/guide-stoat/src/steps/49-registry/RegistryPanel.tsx",
+  "apps/guide-stoat/src/steps/49-registry/lock.ts",
+  "apps/guide-stoat/src/steps/49-registry/reflect.ts",
+  "apps/guide-stoat/src/steps/50-replay/Replay.css",
+  "apps/guide-stoat/src/steps/50-replay/Replay.tsx",
+  "apps/guide-stoat/src/steps/50-replay/baseline.ts",
+  "apps/guide-stoat/src/steps/50-replay/recording.ts",
+  "apps/guide-stoat/src/steps/51-viewer/Viewer.css",
+  "apps/guide-stoat/src/steps/51-viewer/Viewer.tsx",
+  "apps/guide-stoat/src/steps/51-viewer/document.ts",
+  "apps/guide-stoat/src/steps/index.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.6578094000000001,
+   "minutes": 3.4512833333333335,
+   "at": "2026-12-26T09:05:43.357Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.5756412,
+   "minutes": 2.684966666666667,
+   "at": "2026-12-26T09:08:29.766Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.6051207000000001,
+   "minutes": 3.3176666666666663,
+   "at": "2026-12-26T09:11:56.432Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.49249560000000003,
+   "minutes": 2.146516666666667,
+   "at": "2026-12-26T09:14:11.324Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The player switch leaves history editing enabled",
+   "where": "apps/guide-stoat/src/steps/48-feature/Feature.tsx:74 (FeatureApp)",
+   "severity": "medium",
+   "scenario": "Draw a box, turn Editing off, then pick Start of history → HistoryPanel calls jumpToHistoryIndex on the writable scene and removes the box even in player mode. The history list should not edit in that mode.",
+   "size": "function",
+   "cause": "history jumps bypass the feature switch",
+   "confidence": "sure",
+   "fix": [
+    "apps/guide-stoat/src/steps/47-diagram/HistoryPanel.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part2_1",
+    "commit": "963a8f1e8017250ce85eb472c1f9693c918d72d5",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "apps.guide-stoat.src.steps.part2",
+     "commit": "2a9e52eb172c08cc90b536911084b959c1b23a01",
+     "id": "D4",
+     "sightings": [
+      1,
+      2,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The registry reports inactive tool bindings as live",
+   "where": "apps/guide-stoat/src/steps/49-registry/reflect.ts:114 (useRegistryRows)",
+   "severity": "low",
+   "scenario": "Leave Select active and inspect Bindings → the inspector lists the Hand tool's drag binding alongside Select's as live, although the Hand binding only routes when Hand is active. The listing should distinguish inactive-tool bindings.",
+   "size": "function",
+   "cause": "bindings collected from every mounted tool without eligibility",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part2_1",
+    "commit": "963a8f1e8017250ce85eb472c1f9693c918d72d5",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "apps.guide-stoat.src.steps.part2",
+     "commit": "2a9e52eb172c08cc90b536911084b959c1b23a01",
+     "id": "D5",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Replay loses the history that recorded Undo needs",
+   "where": "apps/guide-stoat/src/steps/50-replay/baseline.ts:36 (restoreBaseline)",
+   "severity": "medium",
+   "scenario": "Edit a box, start recording, undo that edit with the canvas keyboard shortcut, stop and replay → replay restores the edited scene but loadState clears the pre-recording history, so the recorded Undo has nothing to undo. Replay should restore the starting history needed by the recorded input.",
+   "size": "design",
+   "cause": "baseline holds document content without history",
+   "confidence": "sure",
+   "fix": [
+    "apps/guide-stoat/src/steps/50-replay/recording.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part2_1",
+    "commit": "963a8f1e8017250ce85eb472c1f9693c918d72d5",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "apps.guide-stoat.src.steps.part2",
+     "commit": "2a9e52eb172c08cc90b536911084b959c1b23a01",
+     "id": "D6",
+     "sightings": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Replay uses the selection left over from the end of recording",
+   "where": "apps/guide-stoat/src/steps/50-replay/baseline.ts:15 (baselineOf)",
+   "severity": "medium",
+   "scenario": "Select a box, start recording, delete it with the keyboard, stop and replay → the box returns with no selection and the recorded Delete has no target. Replay should restore the selection from the start of recording before dispatching Delete.",
+   "size": "design",
+   "cause": "baseline omits selection and loadState only filters the current selection",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part2_1",
+    "commit": "963a8f1e8017250ce85eb472c1f9693c918d72d5",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "apps.guide-stoat.src.steps.part2",
+     "commit": "2a9e52eb172c08cc90b536911084b959c1b23a01",
+     "id": "D7",
+     "sightings": [
+      1,
+      2,
+      3,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Replay interprets a recorded drag with the currently active tool",
+   "where": "apps/guide-stoat/src/steps/50-replay/baseline.ts:15 (baselineOf)",
+   "severity": "medium",
+   "scenario": "Choose the box tool before recording, record a drag to create a box, stop, select the hand tool, then replay → the drag pans instead of inserting a box. The starting tool should be restored with the baseline.",
+   "size": "design",
+   "cause": "baseline omits active tool",
+   "confidence": "sure",
+   "fix": [
+    "apps/guide-stoat/src/steps/50-replay/Replay.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part2_1",
+    "commit": "963a8f1e8017250ce85eb472c1f9693c918d72d5",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "apps.guide-stoat.src.steps.part2",
+     "commit": "2a9e52eb172c08cc90b536911084b959c1b23a01",
+     "id": "D8",
+     "sightings": [
+      1,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Aborting replay leaves its wait-for-paint subscription attached",
+   "where": "apps/guide-stoat/src/steps/50-replay/baseline.ts:20 (nextPaint)",
+   "severity": "low",
+   "scenario": "Abort a replay during baseline restoration before the requested frame paints → replayRecording resolves on abort, but nextPaint stays subscribed until an unrelated later paint. If the canvas stops painting, the listener and pending promise never settle through this path. Abort should release the subscription immediately.",
+   "size": "function",
+   "cause": "paint wait does not observe the replay abort signal",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part2_1",
+    "commit": "963a8f1e8017250ce85eb472c1f9693c918d72d5",
+    "id": "D8",
+    "sightings": [],
+    "from": {
+     "area": "apps.guide-stoat.src.steps.part2",
+     "commit": "2a9e52eb172c08cc90b536911084b959c1b23a01",
+     "id": "D9",
+     "sightings": [
+      1,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A new recording initially displays the previous recording's event count",
+   "where": "apps/guide-stoat/src/steps/50-replay/recording.ts:67 (createRecorder)",
+   "severity": "low",
+   "scenario": "Record several events, stop, and press Record again without touching the canvas → the Events readout still shows the old count even though the new recording is empty. It should show zero immediately.",
+   "size": "line",
+   "cause": "recording start resets replayed but leaves events untouched",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part2_1",
+    "commit": "963a8f1e8017250ce85eb472c1f9693c918d72d5",
+    "id": "D9",
+    "sightings": [],
+    "from": {
+     "area": "apps.guide-stoat.src.steps.part2",
+     "commit": "2a9e52eb172c08cc90b536911084b959c1b23a01",
+     "id": "D10",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The viewer omits the zoom modifier used on Windows and Linux",
+   "where": "apps/guide-stoat/src/steps/51-viewer/Viewer.tsx:44 (ViewerApp)",
+   "severity": "low",
+   "scenario": "Open Viewer on Windows or Linux and follow its zoom instruction → it only says Cmd+scroll, though the wheel handler accepts Ctrl+scroll and those keyboards have no Cmd key. The note should say which modifier those users can press.",
+   "size": "line",
+   "cause": "platform-specific help text",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part2_1",
+    "commit": "963a8f1e8017250ce85eb472c1f9693c918d72d5",
+    "id": "D10",
+    "sightings": [],
+    "from": {
+     "area": "apps.guide-stoat.src.steps.part2",
+     "commit": "2a9e52eb172c08cc90b536911084b959c1b23a01",
+     "id": "D11",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The registry inspector can leave the canvas no width",
+   "where": "apps/guide-stoat/src/steps/49-registry/Registry.tsx:25 (RegistryApp)",
+   "severity": "medium",
+   "scenario": "At a 375 CSS pixel viewport the reader can drag the inspector toward its 420-pixel maximum. The inspector cannot shrink and the canvas flex item can collapse to zero, removing the editing surface from the example.",
+   "fix": [
+    "apps/guide-stoat/src/steps/49-registry/Registry.css"
+   ],
+   "size": "function",
+   "cause": "inspector resize ignores available width",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part2_1",
+    "commit": "963a8f1e8017250ce85eb472c1f9693c918d72d5",
+    "id": "D11",
+    "sightings": [],
+    "from": {
+     "area": "apps.guide-stoat.src.steps.part2",
+     "commit": "2a9e52eb172c08cc90b536911084b959c1b23a01",
+     "id": "D12",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "History changes made through the panel disappear from a recording",
+   "where": "apps/guide-stoat/src/steps/50-replay/Replay.tsx:102 (ReplayApp)",
+   "severity": "medium",
+   "scenario": "Record a canvas edit, then click Start of history in the adjacent panel before stopping → recording captures the edit and omits the panel click, so replay leaves the edit applied even though the recorded session ended with it undone. The panel should be disabled during the canvas-only recording or its commands captured.",
+   "size": "function",
+   "cause": "active document mutations outside the recorded surface",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part2_1",
+    "commit": "963a8f1e8017250ce85eb472c1f9693c918d72d5",
+    "id": "D13",
+    "sightings": [],
+    "from": {
+     "area": "apps.guide-stoat.src.steps.part2",
+     "commit": "2a9e52eb172c08cc90b536911084b959c1b23a01",
+     "id": "D14",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Replacing ReplayApp's scene leaves the recorder on the old document",
+   "where": "apps/guide-stoat/src/steps/50-replay/Replay.tsx:64 (ReplayApp)",
+   "severity": "low",
+   "scenario": "A caller rerenders the exported ReplayApp with a different scene prop, then records and replays a drag → the canvas edits the new scene while the recorder captures and restores the first scene. The recorder should follow the same document as the canvas and release any recording or replay attached to the replaced document.",
+   "size": "function",
+   "cause": "initializer permanently captures scene prop",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part2_1",
+    "commit": "963a8f1e8017250ce85eb472c1f9693c918d72d5",
+    "id": "D16",
+    "sightings": [],
+    "from": {
+     "area": "apps.guide-stoat.src.steps.part2",
+     "commit": "2a9e52eb172c08cc90b536911084b959c1b23a01",
+     "id": "D17",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Replaying a label edit loses the typed text",
+   "where": "apps/guide-stoat/src/steps/50-replay/Replay.tsx:108 (ReplayApp)",
+   "severity": "medium",
+   "scenario": "Record a double-click on a box label, replace its contents with ordinary text, commit, then replay. The Stoat preset opens a real text editor, but the input recorder filters ordinary text-field keystrokes and never captures the browser's text input. Restoring the document puts the old label back and replay cannot reproduce the replacement.",
+   "fix": [
+    "apps/guide-stoat/src/steps/50-replay/recording.ts",
+    "packages/replay/src/recorder.ts",
+    "apps/guide-stoat/src/steps/50-replay/Replay.tsx"
+   ],
+   "size": "design",
+   "cause": "text editing enabled on a surface recorded as gestures and shortcuts",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Live canvas edits during a replay change the document underneath it",
+   "where": "apps/guide-stoat/src/steps/50-replay/Replay.tsx:102 (ReplayApp)",
+   "severity": "medium",
+   "scenario": "Start a recording with a pause followed by a drag, stop, then replay at recorded speed. During the pause, click another box and press Delete. The live canvas accepts the edit while replay is running, so the remaining recorded drag runs against a document and selection different from its baseline.",
+   "fix": [
+    "apps/guide-stoat/src/steps/50-replay/recording.ts",
+    "apps/guide-stoat/src/steps/50-replay/baseline.ts",
+    "apps/guide-stoat/src/steps/50-replay/Replay.tsx"
+   ],
+   "size": "design",
+   "cause": "playback and physical input share an enabled dispatcher",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The feature palette hides the player's only tool",
+   "where": "apps/guide-stoat/src/steps/48-feature/Feature.tsx:34 (PALETTE)",
+   "severity": "medium",
+   "scenario": "Turn Editing off. The canvas mounts Hand through the view preset, but the palette includes only selection and box tools. The player opens with no selected tool and the palette provides no way to select Hand for primary-button drag panning.",
+   "size": "line",
+   "cause": "palette filter excludes view tools in both modes",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The runtime preset requires authoring packages in a standalone player",
+   "where": "apps/guide-stoat/src/steps/48-feature/runtime.ts:2 (stoatRuntime)",
+   "severity": "medium",
+   "scenario": "Use the runtime preset and the chapter 51 viewer as the starting point for a standalone player. Installing the package that supplies its text painter also installs the editing package and the DOM text editor, even when the player only mounts the runtime preset. The repository requires displaying a document to avoid pulling in the composer's authoring dependencies.",
+   "fix": [
+    "packages/text-tools/package.json",
+    "packages/text-tools/src/node/textPainter.ts"
+   ],
+   "size": "design",
+   "cause": "runtime text painter lives in a package with authoring dependencies",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Replay restores the document but loses the entered group",
+   "where": "apps/guide-stoat/src/steps/50-replay/baseline.ts:31 (baselineOf)",
+   "severity": "medium",
+   "scenario": "Double-click to enter the opening Work/Done group before recording. Record moving Work, then press Escape to leave the group and stop. Replay starts outside that group, so pressing Work can target its parent group instead of moving the child as recorded. The entered-group store is session state and encoding the scene omits it.",
+   "fix": [
+    "apps/guide-stoat/src/steps/50-replay/Replay.tsx"
+   ],
+   "size": "design",
+   "cause": "baseline omits the canvas's entered-group state",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Frame-per-event replay can turn separate clicks into a double-click",
+   "where": "apps/guide-stoat/src/steps/50-replay/recording.ts:81 (createRecorder.replay)",
+   "severity": "medium",
+   "scenario": "Record two single clicks on the same group member more than a second apart, then replay with A frame per event on. On a normal display the synthetic releases are only a few frames apart, within the recognizer's double-click window, so replay can enter a group the original clicks merely selected.",
+   "fix": [
+    "apps/guide-stoat/src/steps/50-replay/Replay.tsx",
+    "packages/replay/src/replay.ts",
+    "apps/guide-stoat/src/steps/50-replay/baseline.ts"
+   ],
+   "size": "design",
+   "cause": "replay compresses the clock used to recognize gestures",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Replay drops a paste that inserted content during recording",
+   "where": "apps/guide-stoat/src/steps/50-replay/recording.ts:35 (createRecorder)",
+   "severity": "medium",
+   "scenario": "Put an image on the system clipboard, record pasting it over the canvas, then replay. The draw preset accepts content from the native paste event, but the tape contains only the keyboard gesture and no paste event or image data. Dispatching synthetic keyboard events cannot trigger the browser's paste, so the image disappears when the baseline is restored and never returns.",
+   "fix": [
+    "apps/guide-stoat/src/steps/50-replay/Replay.tsx",
+    "packages/replay/src/recorder.ts",
+    "packages/replay/src/replay.ts",
+    "apps/guide-stoat/src/steps/50-replay/baseline.ts"
+   ],
+   "size": "design",
+   "cause": "native clipboard events and their payloads are outside the tape",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The registry canvas opens context menus without rendering them",
+   "where": "apps/guide-stoat/src/steps/49-registry/Registry.tsx:64 (RegistryApp)",
+   "severity": "medium",
+   "scenario": "Select Start and right-click it to inspect the Paint menu row with Lock Paint on or off. The Stoat preset registers a box menu and the context-menu action opens it in the provider's menu store, but this app mounts no ContextMenuHost or menu bar to display it. The app can consume the context-menu gesture while showing no menu.",
+   "size": "line",
+   "cause": "menu definitions installed without a menu renderer",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The viewer installs the editing package through its icon table",
+   "where": "apps/guide-stoat/src/steps/51-viewer/Viewer.tsx:8 (Viewer)",
+   "severity": "low",
+   "scenario": "Package the viewer separately using its imports. Its only tool is Hand, but it imports the editor's complete icon table through the shared ICONS module. That table imports @weasel-js/ui-canvas/kit-icons, and the package manifest pulls in @weasel-js/editing. The viewer's controls can be supplied by the core and UI icon tables.",
+   "size": "line",
+   "cause": "viewer reuses the editor's icon registry",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The Actions tab omits root registrations shadowed by the canvas",
+   "where": "apps/guide-stoat/src/steps/49-registry/reflect.ts:53 (actionRow)",
+   "severity": "low",
+   "scenario": "A caller mounts RegistryApp under a provider with a root registration whose id matches a canvas action such as undo. The Actions tab labels the live row as canvas but builds its list of covered registrations only from that canvas's local stack. The root registration remains hidden from the inspector even though it is covered and can become live when the canvas releases its registration.",
+   "size": "function",
+   "cause": "scope-local shadow list used for a cross-scope lookup",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/49-registry/reflect.ts"
+   ]
+  },
+  {
+   "id": "D22",
+   "claim": "Registry tabs overflow the inspector in a phone-width frame",
+   "where": "apps/guide-stoat/src/steps/49-registry/Registry.css:55 (.registry-side .registry-tabs)",
+   "severity": "low",
+   "scenario": "Open the example in a 320 CSS-pixel frame. The split leaves the inspector about 150 pixels, but Actions, Tools, and Bindings stay on one row with horizontal padding on each tab. The tab strip protrudes past the inspector instead of fitting or scrolling within it. The overflow rule on the tab panel applies only to the selected tab's content.",
+   "size": "line",
+   "cause": "unconstrained tab strip inside a narrowing pane",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Transform Again replays with the most recent transform instead of the one in effect when recording started",
+   "where": "apps/guide-stoat/src/steps/50-replay/baseline.ts:32 (baselineOf)",
+   "severity": "medium",
+   "scenario": "Select a box, nudge it right, record Cmd/Ctrl+D, and stop. Nudge the box up before pressing Replay. The baseline restores the pose and history from before the recording, but Transform Again reads the scene's current last transform from a WeakMap and repeats the upward nudge. It should repeat the rightward nudge present when recording began.",
+   "size": "design",
+   "cause": "scene snapshot excludes transform repeat memory",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Center snapping treats the middle of a multi-selection as a box center",
+   "where": "apps/guide-stoat/src/steps/48-feature/centers.ts:18 (BOX_CENTERS.collect)",
+   "severity": "low",
+   "scenario": "Select Start and Done together and drag their selection bounds near Work. The move supplies the union's box.center probe, so the whole selection can snap to Work with neither dragged box centered there. This source promises to align the center of the dragged box, so the union probe should not qualify as a single box.",
+   "size": "function",
+   "cause": "the box probe role describes geometry rather than the dragged node kind or count",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "apps.guide-stoat.src.steps.part4",
+ "carried": {
+  "area": "apps.guide-stoat.src.steps.part2_1",
+  "commit": "963a8f1e8017250ce85eb472c1f9693c918d72d5",
+  "occasions": [],
+  "after": 0
+ },
+ "reviewAt": "a291b0ec49b9c7622b1c1e394c6c667c2c966761",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "2fdcc29f02ddfc0df2816101c32ed297d249acec",
+   "to": "a291b0ec49b9c7622b1c1e394c6c667c2c966761",
+   "kept": 1,
+   "gained": 1
+  }
+ ],
+ "lines": 1332
+}

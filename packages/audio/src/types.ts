@@ -139,6 +139,10 @@ export interface SynthPatch {
 /** Options for `AudioEngine.playNote`. Routing, level, position, timing and
  *  `cancelKey` mean what they mean for `play()`. */
 export interface NoteOptions extends SynthPatch, Omit<PlayOptions, 'rate' | 'loop'> {
+  /** Never set: a note's pitch is its rate. Declared so a wider options object carrying a `rate` does not compile. */
+  rate?: undefined;
+  /** Never set: a note sounds for its gate. Declared so a wider options object carrying a `loop` does not compile. */
+  loop?: undefined;
   pitch: Pitch;
   /** Gate length in ms: how long the note sounds before its release begins.
    *  Omit to hold it until `release()`. */
@@ -157,6 +161,8 @@ export interface NoisePatch {
  *  means for `playNote`; `rate` and `detune` retune the looping noise buffer,
  *  which shifts a pink or brown noise's color, and leave the filter where it is. */
 export interface NoiseOptions extends NoisePatch, Omit<PlayOptions, 'loop'> {
+  /** Never set: noise sounds for its gate. Declared so a wider options object carrying a `loop` does not compile. */
+  loop?: undefined;
   /** Gate length in ms. Omit to hold the noise until `release()`. */
   duration?: number;
 }

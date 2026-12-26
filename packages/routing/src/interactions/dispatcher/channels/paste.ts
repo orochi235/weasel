@@ -1,10 +1,9 @@
 /** The paste channel: clipboard content pasted while this dispatcher holds the keys. */
 import { itemsFromClipboardData } from '../../../ingestion/ingestItems';
-import { focusedElementOf } from '@weasel-js/gestures';
+import { focusedElementOf, inModalOver } from '@weasel-js/gestures';
 import { isEditableTarget } from '../../keyHelpers';
 import type { DispatchCore } from '../dispatchCore';
 import { passOn, type TakePaste } from './keyPeers';
-import { inModalOver } from './modal';
 
 /** Whether `e` is a paste on the page this surface may handle: unclaimed, and not typed into a field or a modal. */
 function pageOffers(core: Pick<DispatchCore, 'canvas'>, e: ClipboardEvent): boolean {

@@ -1,5 +1,7 @@
 import type { Dispatch, SetStateAction } from 'react';
-import { HOME_VIEW, useCommand, type NodeId, type Scene, type View } from '@weasel-js/core';
+import {
+  HOME_VIEW, fitViewToBounds, useCommand, useEnteredGroup, type NodeId, type Scene, type View,
+} from '@weasel-js/core';
 import { useNewCommand, useOpenCommand, useSaveCommand, type DocPages } from '@weasel-js/editor';
 import { icon } from '../../icons.gen';
 import type { StoatLayer, StoatData } from '../27-clipboard/model';
@@ -9,8 +11,28 @@ import { dropOpens, openFromFile, saveToFile } from '../32-editor/file';
 import { MOVE_STEP, canMoveDown, reachOfPages } from '../05-tree/reach';
 import { zoomWithin } from '../03-view/zoomWithin';
 
-/** How far the zoom commands may zoom: 25% to 400%. */
-const ZOOM_LIMITS = { min: 0.25, max: 4 };
+/** How far the main canvas zooms by its own range: 25% to 400%. */
+const ZOOM_RANGE = { min: 0.25, max: 4 };
+/** The margin the frame leaves around a page it fits, in CSS pixels: `usePages`' and `usePageFit`'s default. */
+const FIT_PADDING = 24;
+
+/** How far the main canvas zooms, by its wheel, keys, and pinch and by the zoom commands alike: 25% to 400%, widened
+ *  to take in the scale the frame fits each page at in a canvas of `canvasSize`. One range, so a command never undoes
+ *  a zoom the canvas made, and fitting a page leaves the view inside it. */
+export function zoomLimitsOf(
+  placed: DocPages['placed'], canvasSize: { width: number; height: number },
+): { min: number; max: number } {
+  let { min, max } = ZOOM_RANGE;
+  // A canvas not yet measured fits nothing, and the frame fits no page in it either.
+  if (!(canvasSize.width > 0 && canvasSize.height > 0)) return { min, max };
+  for (const page of placed) {
+    const fit = fitViewToBounds(page, canvasSize, HOME_VIEW, { padding: FIT_PADDING });
+    if (fit === null) continue;
+    min = Math.min(min, fit.scale.x);
+    max = Math.max(max, fit.scale.x);
+  }
+  return { min, max };
+}
 /** How far one "Turn group" turns it: 15 degrees. */
 const TURN = Math.PI / 12;
 
@@ -20,6 +42,8 @@ interface CommandsOf {
   onView: Dispatch<SetStateAction<View>>;
   /** The main canvas's size in CSS pixels. */
   canvasSize: { width: number; height: number };
+  /** How far the zoom commands zoom: the canvas's own range ({@link zoomLimitsOf}). */
+  zoom: { min: number; max: number };
   /** The scene's pages, from the frame. Fit page fits the one the view is on. */
   pages: DocPages;
   /** The group "Move group" and "Turn group" write to. */
@@ -33,11 +57,14 @@ interface CommandsOf {
 /** Stoat's own commands, each an action registered at the app's root: the menu bar's rows and the toolbars' buttons
  *  name them by id, and neither holds a click handler. One with a glyph is drawn by it on a toolbar. A command reads
  *  its callback afresh each time it runs, so it acts on the pages as they are then. */
-export function useCommands({ scene, onView, canvasSize, pages, group, report, onDocument }: CommandsOf): void {
+export function useCommands({ scene, onView, canvasSize, zoom, pages, group, report, onDocument }: CommandsOf): void {
   // A load keeps the selected ids the new document has too, and every Stoat document starts from the same ones. Each
-  // is another node now, so nothing stays selected.
+  // is another node now, so nothing stays selected, and no group stays entered: the canvases share one entered-group
+  // store for the scene, which a load does not replace, and it would find the new document's group by the old id.
+  const entered = useEnteredGroup(scene);
   const replaced = () => {
     scene.setSelection([]);
+    entered.leaveAll();
     onDocument();
   };
   // The frame's file hooks are `useCommand` with the usual key bound: Alt+N, Mod+O, and Mod+S. What each command
@@ -56,9 +83,10 @@ export function useCommands({ scene, onView, canvasSize, pages, group, report, o
     if (opened.loaded) replaced();
   }), { icon: icon('ui:open') });
   useSaveCommand('stoat.save', 'Save', () => saveToFile(scene), { icon: icon('ui:save') });
-  // The zoom commands zoom about the canvas's center.
+  // The zoom commands zoom about the canvas's center. A view the range has since moved past (the canvas grew after a
+  // fit) stays put rather than be clamped back, which would zoom the other way.
   const zoomBy = (factor: number) => onView((view) => (
-    zoomWithin(view, { x: canvasSize.width / 2, y: canvasSize.height / 2 }, factor, ZOOM_LIMITS)
+    zoomWithin(view, { x: canvasSize.width / 2, y: canvasSize.height / 2 }, factor, zoom)
   ));
   useCommand('stoat.zoomIn', 'Zoom in', () => zoomBy(1.25), { icon: icon('ui:zoomIn') });
   useCommand('stoat.zoomOut', 'Zoom out', () => zoomBy(1 / 1.25), { icon: icon('ui:zoomOut') });

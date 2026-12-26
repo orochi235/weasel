@@ -2,7 +2,7 @@ import {
   METRIC_MM, asNodeId, createScene, decodeSnapshot,
   type AddNodeSpec, type NodeId, type Page, type Paint, type RectPose, type SavedScene, type Scene,
 } from '@weasel-js/core';
-import { readStored } from '@weasel-js/editor';
+import { readStored, type UsePagesOptions } from '@weasel-js/editor';
 import { GROUP_BORDER } from '../27-clipboard/drawBox';
 import type { StoatData, StoatLayer } from '../27-clipboard/model';
 import { labelData } from '../26-text/label';
@@ -25,6 +25,9 @@ const BACKDROP = '#eef2f7';
 export const PAGE_SIZE = { width: 600, height: 300 };
 /** The pages a new document has, in order. Where each one sits is the page run's layout to decide. */
 const PAGES: Page[] = [{ id: 'page-1', ...PAGE_SIZE }, { id: 'page-2', ...PAGE_SIZE }];
+/** What the frame's pages take: "Add page" in a document with no page to copy, one from an earlier chapter, adds a
+ *  page of Stoat's size, the one its pageless grid is drawn across, rather than the frame's portrait paper. */
+export const PAGE_RUN: UsePagesOptions = { firstPage: PAGE_SIZE };
 
 /** The last box's fill: a gradient across the box, left to right, in `'bounds'` units so it moves with it. */
 const DONE_FILL: Paint = {

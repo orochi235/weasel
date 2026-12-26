@@ -9,6 +9,28 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1981 (2026-12-26): the guide's routing lab
+
+- 2026-12-26 (the ruling's direction, scour fix 1981): an elbow's automatic stub that would run into the second box
+  from outside, as into a box touching the first or a turned box whose corner stands ahead of its side, is shortened to
+  half the clear run from the first anchor to where it meets the box, rounded down. Every other automatic stub stays as
+  scour fix 1677 recorded it, 24 between boxes that overlap included, and a pinned stub is kept as pinned. Boxes that
+  touch there get a stub of 0: coincident anchors make a route of one point and no length, and anchors apart on a
+  shared edge make the one leg along that edge, which counts as coming in by that side. Repairing the detours, which
+  all inherit the stub's first leg, was the alternative (apps.guide-stoat.src.steps.34-lab-pages D19, D22).
+
+- 2026-12-26 (the ruling's direction, scour fix 1981): an elbow's corner radius is a maximum that is also cut, corner
+  by corner, so a rounded turn keeps out of each box its two legs keep clear of: past a + b + √(2ab) for a box corner
+  `a` and `b` in from the turn along its legs, turned boxes included. The turns stay put, so marks on the route keep
+  their places as the radius changes. Widening the stand-off or moving the turns was the alternative
+  (apps.guide-stoat.src.steps.34-lab-pages D18).
+
+- 2026-12-26 (the ruling's direction, scour fix 1981, after scour fix 1706's path edit drags): a box drag in the
+  guide's routing lab that has drafted ends, writing nothing more, once anything but the drags changes the trial's boxes
+  or settings. After an undo or redo the boxes stay where it put them; after a settings write the box stays where it
+  was at that write, the step labkit closed there, and later moves, the release, and Escape write nothing. A change
+  before the first draft does not end the drag. Rolling the box back as a further step was the alternative
+  (apps.guide-stoat.src.steps.34-lab-pages D15, D16).
 ## Audit scour fix 1975 (2026-12-26): the prefs store
 
 - 2026-12-26 (the ruling's direction, scour fix 1975): an option of a scoped pref that Auto, a default, or an empty pin
@@ -34,6 +56,65 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   packages are inlined and give their `browser` export, and one that cannot be evaluated in Node fails the build. Node
   itself loads a CommonJS package, so what that package requires still resolves under Node's conditions (the fixer's
   call: `prefs.store` D102).
+## Audit scour fix 1979 (2026-12-26): replay records pastes
+
+- 2026-12-26 (the ruling's direction, scour fix 1979): a recording keeps a `paste` the canvas's dispatcher took, with
+  its clipboard's string flavors and files copied during the event, heard on the window in the capture phase. A paste
+  into an editable field or a modal is left out, as the paste channel leaves it, and one whose default no binding
+  prevented by the end of its dispatch is dropped, so a recording never keeps clipboard content the canvas did not
+  use. Replay sends it as a bubbling, cancelable `ClipboardEvent` with a `DataTransfer` of those items. A recording
+  holds a pasted file as the `Blob` in memory; `serializeRecording` writes its bytes as base64 and
+  `deserializeRecording` makes it a `File` again. Older versions refuse a file holding a paste. OS drops stay out
+  (`apps.guide-stoat.src.steps.part4_2` D18).
+
+## Audit scour fix 1979 (2026-12-26): replay holds live input
+
+- 2026-12-26 (the ruling's direction, scour fix 1979): `replayRecording` holds live input off its canvas from before
+  `beforeFirstEvent` until its last cancel and release, rather than letting a live press stop the replay: pointer,
+  wheel, menu, drop and pinch events aimed at the canvas, a move anywhere of a pointer the replay holds, a paste the
+  canvas's dispatcher would take, and every key but one a focused control, a menu or a field owns. It tells its own
+  events apart by dispatching them inside a flag, not by `isTrusted`, so synthetic test input is held too. It starts by
+  dispatching a `blur` at the canvas's window, which ends a live gesture or key held as Replay was pressed, before the
+  baseline loads. A live release off the canvas still reaches the page, so a click on a Stop button works mid-drag, and
+  the dispatcher's window-capture modifier listeners, added before the hold, still hear a live modifier key
+  (`apps.guide-stoat.src.steps.part4_2` D13).
+## Audit scour fix 1978 (2026-12-26): guide-stoat's sound example
+
+- 2026-12-26 (the ruling's direction, scour fix 1978): step 44's Booked log and the lab's readout show a pattern step
+  at the time its note really starts, `max(step time, now)` read once as the step is booked, with ahead measured
+  from that `now`, so a step fired late but less than a step late shows nothing ahead rather than a negative lead.
+  The audio package's `onStep` still hands the step's own time, which keeps the pattern's phase
+  (`apps.guide-stoat.src.steps.44-sound` D15).
+- 2026-12-26 (the ruling's direction, scour fix 1978): step 44's pattern lab holds one trial: it passes
+  `addTrial={false}` and suppresses the trial's `clone`, rather than labelling the log's rows by trial. A clone a
+  reader stored under `stoat.lab.44` before still opens, and can be closed from its title bar
+  (`apps.guide-stoat.src.steps.44-sound` D14).
+## Audit scour fix 1977 (2026-12-26): useAvoidRouting on more than one canvas
+
+- 2026-12-26 (the ruling's direction, scour fix 1977): every `useAvoidRouting` mounted on one scene shares one edit pass
+  and router, removed with the last to unmount, and each gets a follower of its own with its own canvas's `pixelSize`.
+  The caller that installs it, the first to mount while none is, makes the router with its options and its scene
+  options read the scene for every commit and preview; the router stays as made until the last caller goes, even when
+  that first one unmounts. Another caller's options reach only its own follower (`pixelSize`, `frameBudgetMs`). Two
+  drags at once on two canvases share the router's preview state (`apps.guide-stoat.src.steps.47-diagram_2` D23).
+
+## Audit scour fix 1977 (2026-12-26): Chapter 47's page commands and older files
+
+- 2026-12-26 (the ruling's direction, scour fix 1977): Chapter 47's Page as SVG, Page as PNG, Add chart, and Auto
+  layout act on the page in view (`pages.current`, then `pages.shown`) and refuse "No page is in view" while the canvas
+  shows only the pasteboard; Fit page still goes back to the last page seen from there. Pages as PDF and Fit page
+  refuse "The document has no pages" in a document with none (`apps.guide-stoat.src.steps.47-diagram_2` D14, D15, D16).
+- 2026-12-26 (the ruling's direction, scour fix 1977): opening a Chapter 46 file in Chapter 47 makes each box with no
+  diagram trait a participant (`diagram: {}`), except the large document's boxes, told apart by `isLargeBoxId`, which
+  keep none; each link becomes a connector with no ports named (`apps.guide-stoat.src.steps.47-diagram_2` D22, D24).
+## Audit scour fix 1980 (2026-12-26): the guide's stencil palettes settle each press once
+
+- 2026-12-26 (the ruling's direction, scour fix 1980): the stencil palettes of guide steps 27, 28, 30, 31, 32 and 35
+  settle a pointer press from its own carry: a press that never passed the slop and is let go inside the cell or
+  button it began on adds a box, and nothing else does. The browser's click after a pointer release is ignored, and
+  `onClick` answers only a click no pointer made (`event.detail === 0`), so the palettes no longer call
+  `swallowNextClick` or open a second pointer session after Escape (`apps.guide-stoat.src.steps.31-themes_1` D10, D11,
+  D16).
 
 ## Audit scour fix 1950 (2026-12-26): animator's end delivery
 
@@ -3588,9 +3669,12 @@ Calls the lanes made without a ruling:
   Import restore both, locking after the nodes are added (2026-11-12).
 - `nodeSpecsFromSnapshot`'s new `systemLayers` builds the specs into a scene of those layers to prove they load,
   so draw and chart build one scene more at boot (2026-11-12).
-- Cmd+V of a weasel copy steps on from that canvas's last paste of the same payload, as the Paste button does,
-  remembered per paste adapter (2026-11-20, audit round 47). Copying the same unchanged nodes again keeps stepping,
-  since the handler cannot see a copy made in another canvas. Open: Cmd+V still lands at the adapter's offset where
+- Cmd+V of a weasel copy and `useClipboardOps`'s paste share one run of pastes per document (the adapter's
+  `pasteRunOwner`, a scene adapter's scene) and copy, named by its nodes' wire JSON, so each steps on from the last
+  whichever way it came in, through any canvas over the scene; a copy through `useClipboardOps` starts it over
+  (2026-12-26, the ruling's direction, scour fix 1976, replacing the 2026-11-20 per-adapter run). A copy whose
+  `produceFlavors` writes the payload with another replacer than `jsonReplacer` gets a run of its own on each path.
+  Open: Cmd+V still lands at the adapter's offset where
   the Paste button lands at the pointer by default.
 
 ## Audit round eighteen (2026-11-12): a lab's trials
@@ -9603,10 +9687,11 @@ Calls the lanes made without a ruling:
   `data.minSize`, as the kit's own kinds do, so a resize and the W/H fields hold to it. Narrowing the kind's declared
   type to drop `minSize` was the alternative (apps.guide-stoat.src.steps.36-large D56).
 - 2026-12-25 (the ruling's direction): a Stoat box drawn as a block below 12 device pixels (Chapters 36, 40, and 47)
-  is a rect in its fill when the fill shows, a rect outlined in its stroke when only the stroke shows, and nothing
-  when neither does; None, a width of 0, opacity 0, and a transparent color all show nothing. Filling the block with
-  the outline's color, on the reading that a small box shows little but its outline, was the alternative, and is false
-  for an outline in world units (apps.guide-stoat.src.steps.36-large D40).
+  is a rect in its fill when the fill shows, outlined in its stroke too while that outline is at least one device pixel
+  wide (2026-12-26, apps.guide-stoat.src.steps.47-diagram_2 D21), a rect outlined in its stroke when only the stroke
+  shows, and nothing when neither does; None, a width of 0, opacity 0, and a transparent color all show nothing.
+  Filling the block with the outline's color, on the reading that a small box shows little but its outline, was the
+  alternative, and is false for an outline in world units (apps.guide-stoat.src.steps.36-large D40).
 - 2026-12-25 (the ruling's direction): Chapter 36's color slider and Paint change a box's fill color and keep its
   opacity, through `paintWithColor`, so a 30% `#9ecae1` sits on the first swatch, choosing that swatch changes
   nothing, and the slider announces the opacity beside the swatch. Reading a faded fill as outside the palette was the
@@ -10014,3 +10099,37 @@ Calls the lanes made without a ruling:
   rerun from the last-operation panel replays what the draw recorded, so editing its Label after the preferences
   change does not repaint the box. The dep remembering the last draw's colors was the rejected alternative
   (`apps.guide-stoat.src.steps.part2_2` D93).
+
+## Audit scour fix 1976 (2026-12-26): Stoat's lanes and pastes
+
+- 2026-12-26 (the ruling's direction, scour fix 1976): a lane's layout centers each box on its slot but never puts its
+  top above the lane's top plus its title row (20 units). A box taller than the room under the title (100 in the
+  default lane) is still taken, and runs past the lane's bottom edge rather than being refused or shrunk
+  (`apps.guide-stoat.src.steps.46-chart_2` D29).
+- 2026-12-26 (the ruling's direction, scour fix 1976): a lane's layout refuses any edit that brings it a child that is
+  not a box, Group as much as a drop, so grouping boxes inside a lane takes the Group back and records nothing, rather
+  than counting the boxes inside the group against its four. A file whose lane already holds a group still opens, and
+  the group can be ungrouped or moved out. Nothing tells the user why the Group did nothing; that stays with the
+  `canDropInto` entry in `docs/TODO.md` (`apps.guide-stoat.src.steps.46-chart_2` D17).
+
+## Audit scour fix 1976 (2026-12-26): Chapter 46's charts, menus, list, box insert, and Open
+
+- 2026-12-26 (the ruling's direction, scour fix 1976): Add chart refuses a hidden page and a hidden boxes layer, with
+  a reason, as it refuses a locked one, rather than adding a chart nobody can see (`apps.guide-stoat.src.steps.46-chart_1`
+  D22, D28).
+- 2026-12-26 (the ruling's direction, scour fix 1976): Add chart run from a context menu adds to the page under the
+  menu's point; from the menu bar, a keystroke, or a menu opened off every page, to the page in view, as before
+  (`apps.guide-stoat.src.steps.46-chart_1` D36, `apps.guide-stoat.src.steps.46-chart_2` D27).
+- 2026-12-26 (the ruling's direction, scour fix 1976): Stoat's box insert, in Chapters 36, 40, 46, and 47, refuses
+  an insert of any kind on a hidden boxes layer as well as a locked one; refuses a box from a drag that drew no area;
+  and, for a replay that pins a container (`ends.parent`) that is gone or refuses the box, makes nothing rather than
+  send it elsewhere, as the kit's own insert dep does (`apps.guide-stoat.src.steps.46-chart_1` D17, D23, D27).
+- 2026-12-26 (the ruling's direction, scour fix 1976): a Boxes list row outside the entered group is disabled and
+  declines a click, a Shift-click, and a range by key, by one test in `36-large/listReach.ts` (the scene's
+  `selectable` and `reachableInGroup`) that Chapters 36, 40, 46, and 47 share. The order a Shift-click range walks
+  reads it too, so a range never crosses those rows (`apps.guide-stoat.src.steps.46-chart_1` D34).
+- 2026-12-26 (scour fix 1976, a choice within the ruling's direction): an Open gives up, once its picker answers,
+  when a document asked for after the Open began has been put in the scene's place: a New, an Open large document,
+  or another Open's completed load, as the ruling has it, but counted by when that document was asked for (an Open's
+  by when its file was chosen). So an earlier Open whose file finishes loading while a later picker is up does not
+  cancel the later one, whose file was chosen last (`apps.guide-stoat.src.steps.46-chart_2` D26).

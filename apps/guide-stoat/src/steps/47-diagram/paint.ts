@@ -1,6 +1,7 @@
 import '@weasel-js/routing';
 import { ActionDisabledReason, defaultCommitAdapter, defineAction, type DepName, type NodeId, type Scene } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
+import { paintWithColor } from '@weasel-js/paint';
 import { icon } from '../../icons.gen';
 import type { StoatData } from './model';
 
@@ -44,7 +45,10 @@ export const paintAction = defineAction({
       if (!scene || !deps.operands || !color) return;
       const changes = boxesIn(scene, deps.operands.get()).flatMap((id) => {
         const data = scene.get(id)!.data;
-        return data?.role === 'box' ? [ops.setData({ id, from: data, to: { ...data, fill: { paint: { color } } } })] : [];
+        // The color alone changes: the fill keeps the opacity it had, unless the color carries an alpha of its own.
+        if (data?.role !== 'box') return [];
+        const fill = { ...data.fill, paint: paintWithColor(data.fill.paint, color) };
+        return [ops.setData({ id, from: data, to: { ...data, fill } })];
       });
       if (changes.length === 0) return;
       scene.applyBatch(changes, 'Paint', defaultCommitAdapter(scene));

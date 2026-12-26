@@ -1,4 +1,7 @@
-import { asNodeId, pairHistory, restorePairedHistory, type EnteredGroupApi, type ToolsApi } from '@weasel-js/core';
+import {
+  asNodeId, forgetTransform, pairHistory, readTransformMemory, restorePairedHistory, writeTransformMemory,
+  type EnteredGroupApi, type ToolsApi, type TransformMemory,
+} from '@weasel-js/core';
 import { rebuildGuideOp, type GuideStore } from '@weasel-js/guides';
 import type { PathEditStore } from '@weasel-js/path-tools';
 import type { ModeMachine } from '@weasel-js/modes';
@@ -39,7 +42,7 @@ export interface EditorRecordingSources {
 
 /** What a recording reads and sets aside in draw's editor: `tools` once the canvas has built them, `scene`'s
  *  selection and undo stack, draw's tool options and the preferences that change what input does, `machine`'s modes,
- *  the entered group, the path's anchors, live symmetry, the guides, and the autosave `holdSave` holds. */
+ *  the entered group, Transform Again's memory, the path's anchors, live symmetry, the guides, and the autosave `holdSave` holds. */
 export function editorRecordingParts(
   scene: DrawScene,
   machine: Pick<ModeMachine, 'registry' | 'getActiveTargetId' | 'enterMode' | 'leaveMode' | 'holdsEdits'>,
@@ -88,6 +91,12 @@ export function editorRecordingParts(
     enterGroup: (id) => {
       entered.leaveAll();
       if (id !== null) entered.enter(asNodeId(id));
+    },
+    transformMemory: () => readTransformMemory(scene) ?? null,
+    // A recording's memory is checked only as far as its kinds and ids; the transforms in it are what core wrote.
+    setTransformMemory: (memory) => {
+      if (memory === null) forgetTransform(scene);
+      else writeTransformMemory(scene, memory as TransformMemory);
     },
     anchors: () => [...pathEdit.selectedAnchors()],
     selectAnchors: (indices) => pathEdit.setSelectedAnchors(new Set(indices)),

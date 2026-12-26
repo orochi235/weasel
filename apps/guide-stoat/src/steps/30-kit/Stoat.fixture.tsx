@@ -34,12 +34,28 @@ export function eachOnCleanPage(page: { viewport(width: number, height: number):
   });
 }
 
+/** A CSS color as `#rrggbb`, the form `colorAt` answers: drawn on a 2D canvas and read back, so any color syntax the
+ *  browser takes comes out the same way. */
+export function hexOf(color: string): string {
+  const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, 1, 1);
+  const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+  return `#${[r, g, b].map((c) => c.toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** Whether two `#rrggbb` colors are the same within a step of rounding on each channel. */
+const near = (a: string, b: string) => [1, 3, 5].every((i) => Math.abs(parseInt(a.slice(i, i + 2), 16) - parseInt(b.slice(i, i + 2), 16)) <= 2);
+
 /** The color a canvas painted at a CSS-pixel point, as `#rrggbb`. */
 export function colorAt(canvas: HTMLCanvasElement, at: At): string {
   const dpr = canvas.width / canvas.getBoundingClientRect().width;
   const [r, g, b] = pixelAt(canvas, Math.round(at.x * dpr), Math.round(at.y * dpr));
   return `#${[r, g, b].map((c) => c.toString(16).padStart(2, '0')).join('')}`;
 }
+
+/** The connection handle's fill, which `19-snapping/handle.ts` paints in a color of its own, not a theme's. */
+const handleFill = (_canvas: HTMLCanvasElement) => '#08519c';
 
 /** Stoat at 100%, with ways to press on the main canvas and read the panels. */
 export async function atHome() {
@@ -78,13 +94,13 @@ export async function atHome() {
     await pause(100);
   };
   const tab = (name: string) => fireEvent.click(view.getByRole('tab', { name }));
-  /** Selects a box by its name in the list, and waits for the canvas to paint its connection handle at `handle`. */
-  const showHandle = async (name: string, handle: At) => {
-    const bare = colorAt(canvas, handle);
+  /** Selects a box by its name in the list, and waits until the canvas paints its connection handle at `handle`: the
+   *  pixel there is the handle's own fill, which holds whether or not the box was selected already. */
+  const showHandle = async (name: string, handle: At, fill = handleFill(canvas)) => {
     tab('Boxes');
     const list = within(await view.findByRole('listbox', { name: 'Boxes' }));
     fireEvent.click(list.getAllByRole('option').find((row) => row.textContent?.startsWith(name))!);
-    await expect.poll(() => colorAt(canvas, handle)).not.toBe(bare);
+    await expect.poll(() => near(colorAt(canvas, handle), fill)).toBe(true);
   };
   const history = within(view.getByRole('listbox', { name: 'History' }));
   const entries = () => history.queryAllByRole('option').map((option) => option.textContent);

@@ -200,11 +200,12 @@ async function atHome() {
     });
   };
   /** Lets the carry go at a client point. A browser follows the release of a captured press with a click on the
-   *  button that held it, so one is sent here too: the palette has to swallow it, or it would add a box of its own. */
+   *  button that held it, so one is sent here too, counting the press as a pointer's click does: the palette must
+   *  leave it alone, or it would add a box of its own. */
   const letGo = async (at: At) => {
     await act(async () => {
       carrying(document, 'pointerup', at);
-      if (carried) fireEvent.click(carried);
+      if (carried) fireEvent.click(carried, { detail: 1 });
     });
   };
   const ghost = () => document.querySelector('.stoat-stencil-ghost');

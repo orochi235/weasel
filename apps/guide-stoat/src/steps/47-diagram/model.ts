@@ -1,4 +1,4 @@
-import type { Fill, ImageNodeData, Stroke } from '@weasel-js/core';
+import type { Fill, ImageNodeData, MinSize, Stroke } from '@weasel-js/core';
 import type { DiagramEdge, DiagramLabel, DiagramNode } from '@weasel-js/diagram';
 import type { TextNodeData } from '@weasel-js/text-tools';
 import type { ChartData } from './chart';
@@ -15,6 +15,7 @@ export interface BoxData {
   role: 'box';
   fill: Fill;
   stroke: Stroke;
+  minSize?: MinSize;
   diagram?: DiagramNode;
   // --8<-- [end:box-data]
 }

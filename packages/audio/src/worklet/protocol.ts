@@ -55,5 +55,6 @@ export type FromProcessor =
   /** It started past the voice limit, because node voices fill the bus and
    *  only the main thread can stop one. */
   | { kind: 'over'; id: number }
-  /** A steal posted for it came too late to be needed, and it plays on. */
-  | { kind: 'kept'; id: number };
+  /** A steal posted for it came too late to be needed, and it plays on. `by` and `at` echo the cut it answers, so an
+   *  answer that arrives after the engine has posted another cut is told apart from one about that cut. */
+  | { kind: 'kept'; id: number; by: number; at: number };

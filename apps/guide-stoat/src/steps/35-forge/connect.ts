@@ -1,12 +1,25 @@
+import '@weasel-js/routing';
 import {
   ANY_MODS, ActionDisabledReason, SNAP_ROLES, defineAction, followerHome, gesturing, not, snapMods, worldPoseOf,
-  type FeaturePreset, type InvocationCtx, type NodeId, type RectPose, type Scene, type SurfaceContribution,
+  type DepName, type FeaturePreset, type InvocationCtx, type NodeId, type RectPose, type Scene, type SurfaceContribution,
 } from '@weasel-js/core';
 import { BOX_CENTERS } from '../19-snapping/centers';
 import { LINK_CURSOR } from '../31-themes/cursors';
 import type { StoatData } from '../27-clipboard/model';
 import { CONNECT_CURSOR, CONNECT_HANDLE, createConnectLayer, type ConnectScratch } from '../32-editor/handle';
 import { LINK_STROKE, linkDraws, linkPath, linkPose } from './link';
+
+declare module '@weasel-js/routing' {
+  interface DepSchema {
+    /** Whether a drag snaps to the other boxes, the preference "Snap to other boxes": app state, published by
+     *  `useDepSource`. Unpublished, it does. */
+    'stoat.snapToBoxes'?: boolean;
+  }
+}
+
+// An augmentation that stops merging still compiles; this line fails when the key is missing.
+const _merged: DepName = 'stoat.snapToBoxes';
+void _merged;
 
 /** The `scene` dep erases the scene's types; Stoat's poses are rects, so the action casts it back. */
 type LinkedScene = Scene<StoatData, string, RectPose>;
@@ -75,10 +88,11 @@ export const connectAction = defineAction({
         return id;
       };
       // A point gesture drawn from the source box's center, which offers no target. It asks the canvas's sources
-      // and the box centers, but not the grid.
+      // and, while the preferences snap to other boxes, the box centers, but not the grid.
+      const toBoxes = ctx.deps['stoat.snapToBoxes'] !== false;
       const snap = ctx.deps.snap?.begin({
         gesture: 'point', press: ctx.drag?.start ?? ctx.world, origin: start, exclude: [from],
-        sources: [BOX_CENTERS], omit: ['grid'],
+        sources: toBoxes ? [BOX_CENTERS] : [], omit: ['grid'],
       }) ?? null;
       let at = ctx.world;
       // Where the line's end lands for the pointer now, with the snap modifiers held now. A release the page never
@@ -95,7 +109,9 @@ export const connectAction = defineAction({
         onEnd(end, reason) {
           try {
             if (reason === 'cancel') return;
-            follow(end);
+            // A release the page never saw has no point of its own: `end` is where the pointer came back with the
+            // button up. The line ends where its last move left it, as the kit's drags land.
+            if (end.unseenRelease !== true) follow(end);
             const to = boxAt(at);
             if (to && canLink(scene, from, to)) addLink(scene, from, to);
           } finally {

@@ -55,26 +55,31 @@ function stoatSpecOf(spec: PlotSpec<StoatLayer>): AddNodeSpec<StoatData, StoatLa
   return { id, kind, layer, parent, pose, data };
 }
 
-/** Whether a chart can go on `page`, or why not. A page ignores a lock on the layer it sits on, so the boxes layer, which
- *  the chart goes on, is asked about apart. */
+/** Whether a chart can go on `page`, or why not: the one answer the command and `addChart` both read. A page ignores
+ *  a lock or a hidden flag on the layer it sits on, so the boxes layer, which the chart goes on, is asked about apart.
+ *  A chart on a hidden page, or in a hidden layer, would be added out of sight, so those refuse as a lock does. */
 export function canAddChart(scene: StoatScene, page: PlacedPage): true | string {
   const node = pageNodeOf(scene, page.id);
   if (node === null) return 'The page is gone';
   if (scene.isLocked(node)) return 'The page is locked';
-  return !scene.layers.some((layer) => layer.id === 'boxes' && layer.locked) || 'The boxes layer is locked';
+  const boxes = scene.layers.find((layer) => layer.id === 'boxes');
+  if (boxes?.locked) return 'The boxes layer is locked';
+  if (boxes?.visible === false) return 'The boxes layer is hidden';
+  return !scene.isHidden(node) || 'The page is hidden';
 }
 
 // --8<-- [start:add-chart]
 /**
- * Adds a chart to the middle of `page`, as one undo entry, and answers its root's id, or `null` when the scene has no
- * such page. `plotSpecs` compiles the spec
- * into the nodes a chart is: a group holding the spec, then a mark for each part, under it in its frame. The group
- * goes under the page, in its frame, with a panel in the paper's color so the boxes it covers do not show through.
+ * Adds a chart to the middle of `page`, as one undo entry, and answers its root's id, or `null`, adding nothing, where
+ * `canAddChart` refuses the page: one gone, locked, or hidden, or a locked or hidden boxes layer. `plotSpecs` compiles
+ * the spec into the nodes a chart is: a group holding the spec, then a mark for each part, under it in its frame. The
+ * group goes under the page, in its frame, with a panel in the paper's color so the boxes it covers do not show
+ * through.
  */
 export function addChart(scene: StoatScene, page: PlacedPage): NodeId | null {
   // The page's node, whose id is not the page's when another node already held that one.
   const parent = pageNodeOf(scene, page.id);
-  if (parent === null) return null;
+  if (parent === null || canAddChart(scene, page) !== true) return null;
   const id = scene.mintId();
   const [root, ...marks] = plotSpecs<StoatLayer>(FIRST_CHART, {
     id, box: chartBoxFor(page), parent, layer: 'boxes', theme: CHART_THEME,

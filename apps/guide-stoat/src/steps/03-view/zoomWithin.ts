@@ -1,7 +1,7 @@
-import { zoomAt, type View } from '@weasel-js/core';
+import { DEFAULT_MAX_ZOOM, DEFAULT_MIN_ZOOM, zoomAt, type View } from '@weasel-js/core';
 
-/** A zoom command's scale limits. */
-export interface ZoomLimits { min: number; max: number }
+/** A zoom command's scale limits; one left out is the kit's own, as `zoomAt` reads it. */
+export interface ZoomLimits { min?: number; max?: number }
 
 /**
  * `zoomAt` for a zoom command: the view zoomed by `factor` about `at`, held to `limits`, or the view unchanged when it
@@ -10,6 +10,7 @@ export interface ZoomLimits { min: number; max: number }
  * would enlarge the page.
  */
 export function zoomWithin(view: View, at: { x: number; y: number }, factor: number, limits: ZoomLimits): View {
-  const past = factor > 1 ? view.scale.x >= limits.max : factor < 1 && view.scale.x <= limits.min;
+  const { min = DEFAULT_MIN_ZOOM, max = DEFAULT_MAX_ZOOM } = limits;
+  const past = factor > 1 ? view.scale.x >= max : factor < 1 && view.scale.x <= min;
   return past ? view : zoomAt(view, at, factor, limits);
 }

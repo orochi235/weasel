@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, createToolOptionValues, defineAction, isPageStructure,
-  key, pagesBounds, useAction, useDepSource, useYoke,
+  key, pagesBounds, useAction, useDepSource, useEnteredGroup, useYoke,
   type PasteOmission, type RectPose, type SceneCanvasApi, type SceneCanvasIngestion,
   type SceneCanvasSelectTool, type View,
 } from '@weasel-js/core';
@@ -22,11 +22,12 @@ import { ActiveToolOptionsBar } from '@weasel-js/ui/components/ToolOptionsBar';
 import { ToolPalette } from '@weasel-js/ui/components/ToolPalette';
 import { LastOperationPanel } from '@weasel-js/ui-canvas/components/LastOperationPanel';
 import { Rulers } from '@weasel-js/ui-canvas/components/Rulers';
+import { useElementSize } from '@weasel-js/routing/react';
 import { icon } from '../../icons.gen';
 import { ARRANGE } from '../32-editor/arrange';
 import { omissionNote, useStoatClipboard } from './clipboard';
 import { CommandDialogs } from '../32-editor/CommandDialogs';
-import { useCommands } from './commands';
+import { FIT, ZOOM_LIMITS, useCommands } from './commands';
 import { AvoidRouting } from './diagram';
 import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, PAPER, SESSION, createStoatScene } from './document';
 import { addBox, canAddBox } from './edits';
@@ -42,20 +43,19 @@ import { useStoatPrefs, useShellPrefs } from '../46-chart/prefs';
 import { stoatPreset } from './preset';
 import { useRulers } from '../23-containers/rulers';
 import { listedOf } from './SelectionList';
+import { listSelectable } from '../36-large/listReach';
 import { DOCKS } from '../32-editor/shell';
-import { FrameReadout, READOUT_DEBUG } from '../46-chart/FrameReadout';
-import { LEAST_ZOOM, SESSION_NODE_LIMIT } from './large';
-import { useSideFit } from './sideFit';
-import { StencilPalette } from './StencilPalette';
+import { FrameReadout, READOUT_DEBUG } from '../36-large/FrameReadout';
+import { SESSION_NODE_LIMIT } from './large';
+import { useSideFit } from '../46-chart/sideFit';
+import { StencilPalette } from '../36-large/StencilPalette';
 import { stoatTheme } from './theme';
 import { EditBar, FileBar, HistoryBar, ViewBar, toolbar } from './toolbars';
 import { STOAT_TOOLS } from '../32-editor/tools';
 import './Stoat.css';
 
-/** How far out the main canvas's fits, and its wheel, keys, and pinch, may zoom: far enough for a page of the large
- *  document in the narrowest canvas. */
-const FIT = { minScale: LEAST_ZOOM };
-const ZOOM = { zoom: { min: LEAST_ZOOM }, touchZoom: { min: LEAST_ZOOM } };
+/** How far the main canvas's wheel, keys, and pinch zoom: the range the zoom commands keep to. */
+const ZOOM = { zoom: ZOOM_LIMITS, touchZoom: ZOOM_LIMITS };
 /** How far past the pages the view may pan, in world units. */
 const PAN_MARGIN = 200;
 /** Where the grid is drawn in a document with no pages: one page's rect at the world origin. */
@@ -160,7 +160,7 @@ function StoatEditor() {
   const [view, setView] = useState<View>(HOME_VIEW);
   // The sidebar's width, which the seam beside it sets: a preference, so a reload keeps it. The frame may leave it
   // less, which only what is shown follows. The canvas takes the rest.
-  const { body, stage, canvasSize, stacked, seam } = useSideFit(prefs);
+  const { body, stage, canvasSize, measureCanvas, stacked, seam } = useSideFit(prefs);
   // The pages where the page run's layout put them, which one the view is on, and the edits a page takes.
   const pages = usePages(scene, view, canvasSize, setView, FIT);
   // The view fits the first page once the canvas is measured, and again each time the scene is handed another
@@ -224,8 +224,12 @@ function StoatEditor() {
   const ingestion = useMemo<SceneCanvasIngestion>(() => ({
     clipboard: { onPaste: (_ids, omitted) => reportPaste(omitted), onOmitted: reportPaste },
   }), [reportPaste]);
-  // The scene's own selection, which undo restores. A range walks the list's rows.
-  const selection = useSelection({ scene, mode: 'multiple', order: () => listedOf(scene).map((n) => n.id) });
+  // The scene's own selection, which undo restores. A range walks the list's rows a click on one would select, so
+  // none outside the entered group.
+  const entered = useEnteredGroup(scene);
+  const selection = useSelection({
+    scene, mode: 'multiple', order: () => listSelectable(scene, entered.get(), listedOf(scene).map((n) => n.id)),
+  });
   // The app owns the current color. Publishing it as a dep lets an action read it by name, fresh on each run.
   const [paintColor, setPaintColor] = useState(FIRST_PAINT);
   useDepSource('stoat.color', () => paintColor);
@@ -236,12 +240,20 @@ function StoatEditor() {
   // The overview shows every page, and fits them again when the pages change. Ten large pages fit far below the 10%
   // a canvas's zoom stops at, so its zoom limits go as far out as the fit did.
   const [overview, setOverview] = useState<SceneCanvasApi | null>(null);
-  const overviewZoom = useOverviewFit(overview, run);
+  // Its width is the sidebar's room for it, up to its own: a stacked sidebar in a narrow frame has less. Unmeasured, it
+  // takes its own.
+  const overviewBox = useRef<HTMLDivElement>(null);
+  const overviewRoom = useElementSize(overviewBox).width;
+  const overviewSize = useMemo(() => ({
+    width: overviewRoom > 0 ? Math.min(OVERVIEW.width, Math.floor(overviewRoom)) : OVERVIEW.width,
+    height: OVERVIEW.height,
+  }), [overviewRoom]);
+  const overviewZoom = useOverviewFit(overview, run, documents, overviewSize);
   // The rest of Stoat's commands: New, Open, Save, and Export, zooming and fitting, recoloring, moving the group, and
   // laying out the page, each an action. New, Open, and Auto layout report what they did to the status line, and a
   // document put in the scene's place counts, so the view goes to its first page.
   useCommands({
-    scene, onView: setView, canvasSize, pages, group: ID.group, report: setFileStatus,
+    scene, onView: setView, measureCanvas, pages, group: ID.group, report: setFileStatus,
     onDocument: () => setDocuments((count) => count + 1),
   });
   // The formats the Export commands write that `@weasel-js/export` does not build in, for as long as Stoat is mounted.
@@ -301,7 +313,7 @@ function StoatEditor() {
                   <KeymapHint className="stoat-keymap" />
                   <LastOperationPanel className="stoat-last-operation" />
                 </div>
-                {/* Connectors routed around the boxes, by this canvas alone: the overview shares its scene. */}
+                {/* Connectors routed around the boxes: one pass for the scene, and this canvas's drags previewed. */}
                 <AvoidRouting scene={scene} />
                 <WatchTrace />
               </SceneCanvas>
@@ -318,18 +330,18 @@ function StoatEditor() {
             <DispatchLog />
           </div>
           <Panels
-            prefs={prefs} seam={seam} row={body} scene={scene} selection={selection} pages={pages.placed}
+            prefs={prefs} seam={seam} scene={scene} selection={selection} pages={pages.placed}
             features={mainFeatures}
             overview={(
               // A second canvas: an input scope of its own, with the scene, selection, history, and active tool
               // shared. Its text editor mounts its overlay in the canvas's containing block, so this box is
               // positioned.
-              <div className="stoat-overview" aria-label="Overview" role="group">
+              <div className="stoat-overview" aria-label="Overview" role="group" ref={overviewBox}>
                 <SceneCanvas
                   ref={setOverview}
                   className="stoat-workspace"
-                  width={OVERVIEW.width}
-                  height={OVERVIEW.height}
+                  width={overviewSize.width}
+                  height={overviewSize.height}
                   scene={scene}
                   selection={selection}
                   features={features}
@@ -341,6 +353,8 @@ function StoatEditor() {
                   yoke={yoke}
                   toolOptionValues={toolOptions}
                 >
+                  {/* The scene's routing pass, shared with the main canvas, and the overview's own drag preview. */}
+                  <AvoidRouting scene={scene} />
                   <WatchTrace />
                 </SceneCanvas>
               </div>

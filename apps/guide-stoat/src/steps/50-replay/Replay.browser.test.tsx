@@ -1,11 +1,12 @@
 import '@weasel-js/theme/tokens.css';
 import { act, cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, beforeAll, expect, it } from 'vitest';
-import { page } from 'vitest/browser';
-import { WeaselProvider, viewWorldToScreen, worldPoseOf, type View } from '@weasel-js/core';
+import { page, userEvent } from 'vitest/browser';
+import { WeaselProvider, useMenuHost, useSceneAdapter, viewWorldToScreen, worldPoseOf, type View } from '@weasel-js/core';
+import { buildWeaselClipboardText } from '@weasel-js/editing';
 import { lerpPoint } from '@weasel-js/geom';
 import { isApplePlatform } from '@weasel-js/gestures';
-import type { RecordedEvent, Recording } from '@weasel-js/replay';
+import { deserializeRecording, serializeRecording, type RecordedEvent, type Recording } from '@weasel-js/replay';
 import { ID, createFirstScene } from '../47-diagram/document';
 import { ICONS } from '../36-large/icons';
 import { baselineOf, playBack, type ReplayTarget } from './baseline';
@@ -13,6 +14,13 @@ import { Replay, ReplayApp } from './Replay';
 import { expectPanesFit } from '../37-views/testing/narrowFrame';
 
 type At = { x: number; y: number };
+type MenuHost = NonNullable<ReturnType<typeof useMenuHost>>;
+
+/** Hands over the provider's menu host, which a right-click on the canvas opens its menus in. */
+function MenuProbe({ onHost }: { onHost: (host: MenuHost | null) => void }) {
+  onHost(useMenuHost());
+  return null;
+}
 
 /** How many moves a drag makes between its press and its release, and how far apart they are recorded, in ms. */
 const MOVES = 10;
@@ -31,8 +39,12 @@ function mount() {
   const onTarget = (next: typeof read) => {
     read = next;
   };
+  let menus: MenuHost | null = null;
   const example = (on: typeof scene) => (
-    <WeaselProvider icons={ICONS}><ReplayApp scene={on} onTarget={onTarget} /></WeaselProvider>
+    <WeaselProvider icons={ICONS}>
+      <ReplayApp scene={on} onTarget={onTarget} />
+      <MenuProbe onHost={(host) => { menus = host; }} />
+    </WeaselProvider>
   );
   const app = render(example(scene));
   const target = (): ReplayTarget => {
@@ -78,6 +90,8 @@ function mount() {
   };
   return {
     scene,
+    /** The provider's menu host. */
+    menus: () => menus,
     target,
     canvas,
     entry,
@@ -105,11 +119,43 @@ function mount() {
     drag,
     /** Resolves once the canvas has painted the document. */
     painted: () => expect.poll(() => read()?.canvas.getPaintedVersion() ?? 0).toBeGreaterThan(0),
+    getBar: bar,
     /** Whether a bar button runs: the kit marks one that refuses `disabled`, or `aria-disabled` with a reason. */
     enabled,
     press,
     figure: (label: string) => within(readout()).getByText(label).nextElementSibling!.textContent,
   };
+}
+
+/** The text a copy of `ids` in `scene` writes to the system clipboard, as a canvas with a clipboard writes it; this
+ *  example's canvas has none, so a paste of copied nodes comes from another. */
+function copiedText(scene: ReturnType<typeof createFirstScene>, ids: readonly string[]): string {
+  let text = '';
+  function Copy() {
+    const adapter = useSceneAdapter(scene);
+    text = buildWeaselClipboardText(adapter.snapshotSelection!([...ids]).items);
+    return null;
+  }
+  const copier = render(<Copy />);
+  copier.unmount();
+  return text;
+}
+
+/** A paste on the canvas carrying `fill`'s clipboard, as the browser sends one. */
+function pasteOn(canvas: Element, fill: (data: DataTransfer) => void): void {
+  const clipboardData = new DataTransfer();
+  fill(clipboardData);
+  canvas.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, composed: true, clipboardData }));
+}
+
+/** A small PNG, as a file pasted from the clipboard. */
+async function pngFile(): Promise<File> {
+  const c = document.createElement('canvas');
+  c.width = 8;
+  c.height = 8;
+  c.getContext('2d')!.fillRect(0, 0, 8, 8);
+  const blob = await new Promise<Blob>((resolve) => c.toBlob((b) => resolve(b!), 'image/png'));
+  return new File([blob], 'dot.png', { type: 'image/png' });
 }
 
 /** Start's center, and the point half its height below it, in world units: a drag between them stays on the page,
@@ -232,6 +278,157 @@ it('replays a drag under the tool it was recorded with', async () => {
   await app.replay();
   expect(app.target().tool()).toBe('select');
   expect(worldPoseOf(app.scene, ID.start)).toEqual(moved);
+});
+
+it('replays a drag begun inside an entered group on the child, as it was recorded', async () => {
+  const app = mount();
+  await app.painted();
+  act(() => app.target().entered.enter(ID.group));
+  const group = worldPoseOf(app.scene, ID.group)!;
+  const work = worldPoseOf(app.scene, ID.work)!;
+  const from = { x: work.x + work.width / 2, y: work.y + work.height / 2 };
+  const to = { x: from.x + work.width / 4, y: from.y };
+  await app.record(() => app.drag(app.client(from), app.client(to)));
+  const moved = worldPoseOf(app.scene, ID.work)!;
+  expect(moved.x).toBeGreaterThan(work.x);
+  expect(worldPoseOf(app.scene, ID.group)).toEqual(group);
+
+  act(() => app.target().entered.leaveAll());
+  await app.replay();
+  expect(app.target().entered.get()).toBe(ID.group);
+  expect(worldPoseOf(app.scene, ID.work)).toEqual(moved);
+  expect(worldPoseOf(app.scene, ID.group)).toEqual(group);
+});
+
+it('replays Transform Again with the transform in effect as the recording began, not one made since', async () => {
+  const app = mount();
+  await app.painted();
+  act(() => app.scene.setSelection([ID.start]));
+  app.key('ArrowRight', 'ArrowRight');
+  const nudged = worldPoseOf(app.scene, ID.start)!;
+  await app.record(() => app.key('d', 'KeyD', true));
+  const repeated = worldPoseOf(app.scene, ID.start)!;
+  expect(repeated.x).toBeGreaterThan(nudged.x);
+  expect(repeated.y).toBe(nudged.y);
+
+  app.key('ArrowUp', 'ArrowUp');
+  await app.replay();
+  expect(worldPoseOf(app.scene, ID.start)).toEqual(repeated);
+});
+
+it('opens no context menu on a right-click, since a row chosen in one would be lost to a recording', async () => {
+  const app = mount();
+  await app.painted();
+  expect(app.menus()).not.toBeNull();
+  const start = worldPoseOf(app.scene, ID.start)!;
+  const at = app.client({ x: start.x + start.width / 2, y: start.y + start.height / 2 });
+  const element = app.canvas().element!;
+  const right = { bubbles: true, cancelable: true, clientX: at.x, clientY: at.y, button: 2 };
+  element.dispatchEvent(new PointerEvent('pointerdown', { ...right, buttons: 2, pointerId: 1, pointerType: 'mouse', isPrimary: true }));
+  element.dispatchEvent(new PointerEvent('pointerup', { ...right, buttons: 0, pointerId: 1, pointerType: 'mouse', isPrimary: true }));
+  element.dispatchEvent(new MouseEvent('contextmenu', { ...right, buttons: 0 }));
+  // Time for anything the press scheduled.
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(app.menus()!.current()).toBeNull();
+});
+
+it('holds the canvas while a replay plays: a live drag, wheel and Delete change nothing under it', async () => {
+  const app = mount();
+  await app.painted();
+  const recorded = recordingOf(app);
+  // A pause before the drag, which the live input lands in.
+  const paused = { ...recorded, events: recorded.events.map((e) => ({ ...e, t: e.t + 600 })) };
+  const later = worldPoseOf(app.scene, ID.later)!;
+  const replayed = playBack(paused, app.target(), { mode: 'realtime' });
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  const view = app.canvas().getView();
+  const from = { x: later.x + later.width / 2, y: later.y + later.height / 2 };
+  app.drag(app.client(from), app.client({ x: from.x + 40, y: from.y }));
+  app.canvas().element!.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 120, clientX: app.client(from).x, clientY: app.client(from).y }));
+  act(() => app.scene.setSelection([ID.done]));
+  app.key('Delete', 'Delete');
+  await replayed;
+
+  expect(worldPoseOf(app.scene, ID.later)).toEqual(later);
+  expect(app.scene.get(ID.done)).toBeDefined();
+  expect(app.canvas().getView()).toEqual(view);
+  // The recorded drag still played, over its own baseline.
+  expect(app.scene.historyEntries()).toHaveLength(1);
+});
+
+it('stops a replay from its Stop replay button, by click and by key', async () => {
+  const app = mount();
+  await app.painted();
+  const { from, to } = startDrag(app.scene);
+  await expect.poll(() => app.enabled('Record')).toBe(true);
+  app.press('Record');
+  await expect.poll(() => app.enabled('Stop')).toBe(true);
+  await new Promise((resolve) => setTimeout(resolve, 1500));
+  app.drag(app.client(from), app.client(to));
+  app.press('Stop');
+  await expect.poll(() => app.enabled('Replay')).toBe(true);
+  const opened = createFirstScene();
+  const startAt = () => worldPoseOf(app.scene, ID.start);
+
+  for (const how of ['click', 'key'] as const) {
+    app.press('Replay');
+    await expect.poll(() => app.enabled('Stop replay')).toBe(true);
+    // In the pause before the drag: the baseline is back, and the drag has not played.
+    await expect.poll(() => startAt()).toEqual(worldPoseOf(opened, ID.start));
+    const stop = within(app.getBar()).getByRole('button', { name: 'Stop replay' });
+    // Real input, as a person gives it: the replay holds every other key and every press on the canvas.
+    if (how === 'click') await userEvent.click(stop);
+    else {
+      stop.focus();
+      await userEvent.keyboard('{Enter}');
+    }
+    // A stop that missed would let the drag play out before Replay comes back, so the pose below still tells.
+    await expect.poll(() => app.enabled('Replay'), { timeout: 5000 }).toBe(true);
+    expect(startAt()).toEqual(worldPoseOf(opened, ID.start));
+  }
+});
+
+it('replays a paste of copied nodes, with the clipboard it carried', async () => {
+  const app = mount();
+  await app.painted();
+  const text = copiedText(app.scene, [ID.start]);
+  const count = () => app.scene.toJSON().nodes.length;
+  const opened = count();
+  await expect.poll(() => app.enabled('Record')).toBe(true);
+  app.press('Record');
+  await expect.poll(() => app.enabled('Stop')).toBe(true);
+  pasteOn(app.canvas().element!, (data) => data.setData('text/plain', text));
+  await expect.poll(count).toBeGreaterThan(opened);
+  const pasted = count();
+  app.press('Stop');
+  await expect.poll(() => app.enabled('Replay')).toBe(true);
+  await expect.poll(() => app.figure('Events')).toBe('1');
+
+  act(() => app.scene.undo());
+  expect(count()).toBe(opened);
+  await app.replay();
+  await expect.poll(count).toBe(pasted);
+});
+
+it('replays a pasted image, from the recording and from the file it is saved as', async () => {
+  const app = mount();
+  await app.painted();
+  const count = () => app.scene.toJSON().nodes.length;
+  const opened = count();
+  const file = await pngFile();
+  const recording: Recording<View> = {
+    version: 1, startedAt: new Date(0).toISOString(), viewport: { width: window.innerWidth, height: window.innerHeight },
+    scene: baselineOf(app.target()),
+    events: [{ type: 'paste', t: 0, target: 'canvas', items: [{ kind: 'file', type: file.type, name: file.name, file }] }],
+  };
+  await playBack(recording, app.target(), { mode: 'flush' });
+  await expect.poll(count).toBe(opened + 1);
+
+  act(() => app.scene.undo());
+  expect(count()).toBe(opened);
+  const loaded = await deserializeRecording(await serializeRecording(recording)) as Recording<View>;
+  await playBack(loaded, app.target(), { mode: 'flush' });
+  await expect.poll(count).toBe(opened + 1);
 });
 
 it('holds the history while a recording runs, and lets it go after', async () => {

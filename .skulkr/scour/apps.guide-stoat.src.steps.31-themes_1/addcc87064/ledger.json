@@ -5,15 +5,11 @@
   "apps/guide-stoat/src/steps/31-themes/ActionButton.tsx",
   "apps/guide-stoat/src/steps/31-themes/BoxInsert.tsx",
   "apps/guide-stoat/src/steps/31-themes/CommandDialogs.tsx",
-  "apps/guide-stoat/src/steps/31-themes/DispatchLog.tsx",
-  "apps/guide-stoat/src/steps/31-themes/GridField.tsx",
-  "apps/guide-stoat/src/steps/31-themes/HistoryPanel.tsx",
-  "apps/guide-stoat/src/steps/31-themes/PageCaption.tsx",
   "apps/guide-stoat/src/steps/31-themes/Panels.tsx",
   "apps/guide-stoat/src/steps/31-themes/Preferences.tsx",
-  "apps/guide-stoat/src/steps/31-themes/SelectionList.tsx",
   "apps/guide-stoat/src/steps/31-themes/StencilPalette.tsx",
-  "apps/guide-stoat/src/steps/31-themes/Stoat.css"
+  "apps/guide-stoat/src/steps/31-themes/Stoat.css",
+  "apps/guide-stoat/src/steps/31-themes/Stoat.fixture.tsx"
  ],
  "occasions": [
   {
@@ -69,6 +65,77 @@
    "at": "2026-12-24T09:49:56.221Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "carryover",
+   "kind": "ingest",
+   "file": "reviews/06-carryover.md",
+   "costUsd": 0,
+   "minutes": 0,
+   "at": "2026-12-26T07:26:11.122Z",
+   "reviewed": "13589236311870eab1e9e5a4afb62f2d2110f5d5",
+   "findings": 0
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5516926,
+   "minutes": 2.7960166666666666,
+   "at": "2026-12-26T07:29:04.645Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.49351259999999997,
+   "minutes": 2.3404666666666665,
+   "at": "2026-12-26T07:31:34.884Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4974254,
+   "minutes": 2.3324,
+   "at": "2026-12-26T07:34:03.442Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.5205849,
+   "minutes": 2.6775166666666665,
+   "at": "2026-12-26T07:36:49.650Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.48316840000000005,
+   "minutes": 2.481466666666667,
+   "at": "2026-12-26T07:39:34.399Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -295,9 +362,320 @@
      5
     ]
    }
+  },
+  {
+   "id": "D10",
+   "claim": "Escape leaves a stencil pointer session alive after unmount",
+   "where": "apps/guide-stoat/src/steps/31-themes/StencilPalette.tsx:112 (StencilPalette)",
+   "severity": "medium",
+   "scenario": "Begin a stencil drag, press Escape while holding the pointer, then unmount the palette before releasing it. The carry is already removed from the cleanup set and the replacement session keeps its document and window listeners. On release it can still install a window-wide click suppressor after the palette is gone. Unmount should cancel both sessions.",
+   "size": "function",
+   "cause": "untracked release-wait session",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/31-themes/StencilPalette.tsx"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "A secondary stencil drag can swallow a primary tap",
+   "where": "apps/guide-stoat/src/steps/31-themes/StencilPalette.tsx:105 (StencilPalette)",
+   "severity": "medium",
+   "scenario": "Hold one finger still on Note and drag a second finger from Risk. Release the second finger first on a touch browser that generates a click only for the primary contact, then release Note within 500 ms. The Risk release armed a window-wide listener with no pointer or target check, so it swallows Note's click even though Note never moved. Suppression should match the pointer and source of the completed carry.",
+   "fix": [
+    "packages/routing/src/interactions/pointerSession/swallowClick.ts",
+    "apps/guide-stoat/src/steps/31-themes/StencilPalette.tsx"
+   ],
+   "size": "function",
+   "cause": "click suppression shared across pointers",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Holding Space inserts a stream of stencils",
+   "where": "apps/guide-stoat/src/steps/31-themes/StencilPalette.tsx:73 (StencilPalette)",
+   "severity": "medium",
+   "scenario": "Tab to Note and hold Space through the keyboard's repeat delay. Each repeated keydown produces an activate result from rowKey and calls ingest, so a single held press stacks boxes and adds multiple undo entries. A stencil activation should insert once per press.",
+   "size": "line",
+   "cause": "activation accepts repeated keydown",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The horizontal stencil grid exposes its cells as vertical neighbors",
+   "where": "apps/guide-stoat/src/steps/31-themes/StencilPalette.tsx:121 (StencilPalette)",
+   "severity": "low",
+   "scenario": "Inspect Stencils with a screen reader that reports grid coordinates. Note, Step, and Risk each have their own row, so they are exposed as three rows in one column. Their visual order and Left/Right focus movement instead place them in one row across three columns. A screen-reader user following the announced neighboring rows cannot move between them with Up/Down.",
+   "size": "function",
+   "cause": "grid row structure disagrees with keyboard axis",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The sidebar falls outside the guide frame at widths where the canvas fits",
+   "where": "apps/guide-stoat/src/steps/31-themes/Stoat.css:78 (.stoat-body)",
+   "severity": "medium",
+   "scenario": "Open chapter 31 in a 700 px guide frame, or narrow the chapter window to that width. The 560 px canvas and the sidebar's minimum 240 px of content are forced onto one flex row. Even the minimum sidebar width pushes inspection and history controls outside the initial viewport, requiring horizontal scrolling between the workspace and the panels. Chapter 30 stacks the panels at these widths.",
+   "fix": [
+    "apps/guide-stoat/src/steps/31-themes/Stoat.tsx",
+    "apps/guide-stoat/src/steps/31-themes/Panels.tsx"
+   ],
+   "size": "design",
+   "cause": "missing narrow layout",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Explicit no-paint styles fall back to the box preferences",
+   "where": "apps/guide-stoat/src/steps/31-themes/BoxInsert.tsx:54 (BoxInsert)",
+   "severity": "medium",
+   "scenario": "Extend the documented box-tool binding with `fill: null` for an outline-only box, or `stroke: null` for a fill-only box. The insert action forwards the explicit null per the documented `InsertStyle` contract, but the dep substitutes the preference paint. The preference should supply paint only for an omitted option.",
+   "fix": [
+    "apps/guide-stoat/src/steps/27-clipboard/model.ts",
+    "apps/guide-stoat/src/steps/27-clipboard/drawBox.ts"
+   ],
+   "size": "design",
+   "cause": "nullish fallback conflates absent and explicitly disabled paint",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The stencil carry captures even a press that leaves the row below the drag threshold",
+   "where": "apps/guide-stoat/src/steps/31-themes/StencilPalette.tsx:105 (StencilPalette)",
+   "severity": "low",
+   "scenario": "With a mouse, press just inside a stencil row's edge, move one pixel outside it, then release. Pointer capture retargets the click to the stencil and the movement falls below slop, so the row adds a box even though the mouse was released outside it.",
+   "size": "function",
+   "cause": "pointer capture starts before drag recognition",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/31-themes/StencilPalette.tsx"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "The stencil strip moves focus in the opposite direction in RTL",
+   "where": "apps/guide-stoat/src/steps/31-themes/StencilPalette.tsx:67 (StencilPalette)",
+   "severity": "low",
+   "scenario": "Mount the palette in an RTL document and focus Step, the middle stencil. ArrowRight moves to Risk on its left. The flex strip follows the inherited direction, but the `rowKey` shape omits `dir` and therefore uses LTR arrow ordering.",
+   "size": "line",
+   "cause": "roving keys omit the strip's inherited direction",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/31-themes/StencilPalette.tsx"
+   ]
+  },
+  {
+   "id": "D18",
+   "claim": "The handle fixture times out when the requested box is already selected",
+   "where": "apps/guide-stoat/src/steps/31-themes/Stoat.fixture.tsx:83 (atHome.showHandle)",
+   "severity": "low",
+   "scenario": "Call `showHandle('Start', START_HANDLE)` twice without changing selection. The second call samples the handle's painted pixel as its baseline and clicks the already selected row. The handle stays visible, but the fixture times out waiting for its color to change.",
+   "size": "function",
+   "cause": "readiness depends on a pixel transition",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Widening the sidebar pushes it out of the chapter's documented frame",
+   "where": "apps/guide-stoat/src/steps/31-themes/Panels.tsx:34 (Panels)",
+   "severity": "medium",
+   "scenario": "In the guide's 832 px embed, focus Resize panels and press End. The separator offers a 480 px width and persists it even though the main column already needs 560 px. The right side of the overview and panels then lies beyond the frame. The preceding chapter constrains the displayed width to the available space and stacks the panels when they cannot fit beside the canvas.",
+   "fix": [
+    "apps/guide-stoat/src/steps/31-themes/Panels.tsx",
+    "apps/guide-stoat/src/steps/31-themes/Stoat.tsx",
+    "apps/guide-stoat/src/steps/31-themes/Stoat.css"
+   ],
+   "size": "design",
+   "cause": "viewport-independent width bounds and no stacked layout",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The sidebar resize direction reverses in a right-to-left frame",
+   "where": "apps/guide-stoat/src/steps/31-themes/Panels.tsx:39 (Panels)",
+   "severity": "low",
+   "scenario": "Render Stoat in a right-to-left frame. The flex row puts the sidebar to the left of the separator. Dragging the separator right should grow the left pane, but the unconditional invert flag subtracts that movement from its width. The right arrow also shrinks the pane.",
+   "fix": [
+    "apps/guide-stoat/src/steps/31-themes/Panels.tsx"
+   ],
+   "size": "function",
+   "cause": "fixed physical resize direction",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Record and Replay buttons discard their pressed state",
+   "where": "apps/guide-stoat/src/steps/31-themes/ActionButton.tsx:45 (ActionButton)",
+   "severity": "low",
+   "scenario": "Start recording or replaying in the replay guide, which imports this button. The actions in recording.ts report active while running, and the wrapper reads that state, but only passes the disabled state to the kit button. The button never displays or exposes its active state via aria-pressed.",
+   "size": "line",
+   "cause": "omitted active prop",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 1000,
  "parent": "apps.guide-stoat.src.steps.31-themes",
- "lines": 891
+ "lines": 891,
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "to": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "changed": true
+  }
+ ],
+ "reviewAt": "f7d46da3e008559ed20f60bbebd71c9a0a938cc2",
+ "drifts": [
+  {
+   "after": 5,
+   "from": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "to": "f7d46da3e008559ed20f60bbebd71c9a0a938cc2",
+   "kept": 0.954,
+   "gained": 1,
+   "lost": 5
+  }
+ ]
 }

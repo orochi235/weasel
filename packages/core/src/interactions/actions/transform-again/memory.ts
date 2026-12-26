@@ -156,3 +156,43 @@ export function recordTransform(
 export function forgetTransform(scene: object): void {
   LAST.delete(scene);
 }
+
+/**
+ * Everything a scene remembers for Transform Again, in a form that survives `JSON.stringify`: the transform, the ids
+ * selected once it landed, which decide whether the next move folds into a duplicate, and for a duplicate each
+ * placement of its copies, with each copy's world pose there as `[id, pose]` pairs (`null` where the scene could not
+ * be read). A host that saves and puts back the rest of its session, as a recording's baseline does, keeps this too.
+ */
+export interface TransformMemory {
+  readonly transform: RepeatableTransform;
+  readonly subject: readonly string[];
+  readonly placements?: readonly {
+    readonly transform: Extract<RepeatableTransform, { kind: 'duplicate' }>;
+    readonly poses: readonly (readonly [string, unknown])[] | null;
+  }[];
+}
+
+/** What `scene` remembers for Transform Again, whole; undefined when it remembers nothing. */
+export function readTransformMemory(scene: object): TransformMemory | undefined {
+  const entry = LAST.get(scene);
+  if (!entry) return undefined;
+  return {
+    transform: entry.transform,
+    subject: [...entry.subject],
+    ...(entry.placements === undefined ? {} : {
+      placements: entry.placements.map(({ transform, poses }) => ({ transform, poses: poses && [...poses] })),
+    }),
+  };
+}
+
+/** Make `memory`, as {@link readTransformMemory} gave it, what `scene` remembers for Transform Again, in place of
+ *  what it remembered. */
+export function writeTransformMemory(scene: object, memory: TransformMemory): void {
+  const entry: Entry = { transform: memory.transform, subject: [...memory.subject] };
+  if (memory.placements === undefined) {
+    LAST.set(scene, entry);
+    return;
+  }
+  const placements = memory.placements.map(({ transform, poses }): Placement => ({ transform, poses: poses && new Map(poses) }));
+  LAST.set(scene, { ...entry, placements });
+}

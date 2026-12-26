@@ -475,6 +475,26 @@ describe('engine.stream', () => {
     warn.mockRestore();
   });
 
+  it('stops a stream still buffering at once, with a fade asked for, and reports it dropped', async () => {
+    const { ctx, engine, tick } = await harness();
+    const el = createFakeMediaElement();
+    const onDone = vi.fn();
+    const onDrop = vi.fn();
+    const voice = engine.stream(el as never, { onDone, onDrop });
+    tick();
+    // play() was called and has not resolved: no playback yet, whatever the clock says.
+    ctx._advance(50);
+    voice.stop(2000);
+    expect(el.paused).toBe(true);
+    await flush();
+    ctx._advance(2000);
+    tick();
+    await flush();
+    expect(onDrop.mock.calls).toEqual([['stopped']]);
+    expect(onDone).not.toHaveBeenCalled();
+    expect(voice.isPlaying()).toBe(false);
+  });
+
   it('ends when its element is reset, ignoring an emptied left queued or followed by a swap that plays on', async () => {
     const { engine, tick } = await harness();
     const el = createFakeMediaElement('/a.ogg');

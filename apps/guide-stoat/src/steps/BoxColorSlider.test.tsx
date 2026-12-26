@@ -92,15 +92,6 @@ describe.each(SLIDERS)('%s', (_step, { BoxColorSlider, boxColorOf }) => {
     expect(scene.canRedo()).toBe(true);
   });
 
-  it('says the swatch a drag shows, and the stored one again after a cancel', () => {
-    const slider = mount(sceneWith({ color: BOX_COLORS[0]! }));
-    slider.drag(0, 80);
-    expect(slider.thumb()).toHaveAttribute('aria-valuenow', '2');
-    expect(slider.thumb()).toHaveAttribute('aria-valuetext', BOX_COLORS[2]);
-    slider.escape();
-    expect(slider.thumb()).toHaveAttribute('aria-valuetext', BOX_COLORS[0]);
-  });
-
   it('leaves a full history whole through a canceled drag', () => {
     const scene = sceneWith({ color: BOX_COLORS[0]! }, 20);
     for (let i = 0; i < 20; i++) scene.batch(`Lock ${i}`, () => scene.setLayerLocked('backdrop', i % 2 === 0));
@@ -149,6 +140,22 @@ describe.each(SLIDERS)('%s', (_step, { BoxColorSlider, boxColorOf }) => {
     expect(fillOf(scene)).toEqual({ color: BOX_COLORS[0] });
     expect(scene.isLocked(START)).toBe(true);
     expect(scene.history.entries().undo.map((e) => e.label)).toEqual(['Lock']);
+  });
+
+  it('says the swatch a drag is on, not the stored one, through the drag and after it', () => {
+    const scene = sceneWith({ color: BOX_COLORS[0]! });
+    const slider = mount(scene);
+    const spoken = () => slider.thumb().getAttribute('aria-valuetext');
+    expect(spoken()).toBe(BOX_COLORS[0]);
+    slider.drag(0, 80);
+    expect(spoken()).toBe(BOX_COLORS[2]);
+    fireEvent.pointerMove(document, { clientX: 120, clientY: 12, pointerId: 1 });
+    expect(spoken()).toBe(BOX_COLORS[3]);
+    slider.escape();
+    expect(spoken()).toBe(BOX_COLORS[0]);
+    slider.drag(0, 80);
+    slider.release(80);
+    expect(spoken()).toBe(BOX_COLORS[2]);
   });
 
   it('records one Color entry for a drag over several swatches', () => {

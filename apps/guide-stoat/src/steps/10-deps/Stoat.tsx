@@ -28,7 +28,6 @@ import { paintAction } from './paint';
 import { SelectionList, listedOf } from './SelectionList';
 import { StartColor } from './StartColor';
 import { TreePanel } from '../06-ops/TreePanel';
-import { useRtl } from './useRtl';
 import { PAGE } from '../03-view/page';
 import './Stoat.css';
 import { useSeamWidth } from '../05-tree/sideFit';
@@ -176,7 +175,6 @@ function StoatBody({ scene, selection, canvas, setCanvas }: {
   // The canvas keeps its full width while there is room, and below that it gives way to the narrowest sidebar.
   const sideMax = Math.min(SIDE.max, Math.max(SIDE.min, bodyWidth - SIDE.stage - SIDE.seam));
   const sideWidth = Math.min(side, sideMax);
-  const rtl = useRtl(body);
   return (
     <div className="stoat-body" ref={body} style={{ '--stoat-seam': `${SIDE.seam}px` } as CSSProperties}>
       <div className="stoat-stage">
@@ -197,7 +195,7 @@ function StoatBody({ scene, selection, canvas, setCanvas }: {
       </div>
       {/* The seam between the canvas and the panels: a drag or the arrow keys set the sidebar's width. The sidebar is
           on its right, or on its left in a right-to-left page. */}
-      <ResizeHandle className="stoat-seam" invert={!rtl} value={sideWidth} min={SIDE.min} max={sideMax} {...sideEdits} aria-label="Resize panels" />
+      <ResizeHandle className="stoat-seam" invert value={sideWidth} min={SIDE.min} max={sideMax} {...sideEdits} aria-label="Resize panels" />
       <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${sideWidth}px` } as CSSProperties}>
         <SidebarPanel title="Boxes">
           <SelectionList scene={scene} selection={selection} />

@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
 import {
-  BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, createToolOptionValues, defineAction, fitViewToBounds, isPageStructure,
+  BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, createToolOptionValues, defineAction, isPageStructure,
   key, pagesBounds, useAction, useDepSource, useYoke,
   type PasteOmission, type RectPose, type SceneCanvasApi, type SceneCanvasIngestion,
-  type SceneCanvasSelectTool, type View,
+  type SceneCanvasSelectTool, type SceneCanvasViewport, type View,
 } from '@weasel-js/core';
 import { clampMinSize, useSelection } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
@@ -26,8 +26,8 @@ import { icon } from '../../icons.gen';
 import { ARRANGE } from '../32-editor/arrange';
 import { omissionNote, useStoatClipboard } from '../28-menus/clipboard';
 import { CommandDialogs } from '../32-editor/CommandDialogs';
-import { useCommands } from './commands';
-import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, SESSION, createStoatScene } from './document';
+import { useCommands, zoomLimitsOf } from './commands';
+import { FIRST_GRID, GRID_KEY, ID, PAGE_RUN, PAGE_SIZE, SESSION, createStoatScene } from './document';
 import { addBox, canAddBox } from '../27-clipboard/edits';
 import { DispatchLog, WatchTrace } from '../15-keys/DispatchLog';
 import { ICONS } from './icons';
@@ -40,8 +40,9 @@ import { stoatPreset } from './preset';
 import { useRulers } from './rulers';
 import { listedOf } from '../27-clipboard/SelectionList';
 import { DOCKS, OVERVIEW } from '../31-themes/shell';
+import { useOverviewFit } from './overview';
 import { useSideFit } from './sideFit';
-import { StencilPalette } from './StencilPalette';
+import { StencilPalette } from '../32-editor/StencilPalette';
 import { stoatTheme } from '../31-themes/theme';
 import { EditBar, FileBar, HistoryBar, ViewBar, toolbar } from './toolbars';
 import { STOAT_TOOLS } from '../32-editor/tools';
@@ -140,7 +141,7 @@ function StoatEditor() {
   // The main canvas's view is state Stoat holds, since the frame's pages need to know which page it is on.
   const [view, setView] = useState<View>(HOME_VIEW);
   // The pages where the page run's layout put them, which one the view is on, and the edits a page takes.
-  const pages = usePages(scene, view, canvasSize, setView);
+  const pages = usePages(scene, view, canvasSize, setView, PAGE_RUN);
   // The view fits the first page once the canvas has a size, and again each time the scene is handed another document.
   // A later resize keeps the view.
   const [documents, setDocuments] = useState(0);
@@ -151,6 +152,11 @@ function StoatEditor() {
   // The box is a new object only when its numbers change, so renaming a page does not fit the overview again.
   const { x, y, width, height } = pagesBounds(pages.placed) ?? NO_PAGES;
   const run = useMemo(() => ({ x, y, width, height }), [x, y, width, height]);
+  // How far the main canvas zooms, by its own wheel, keys, and pinch and by the zoom commands: one range, which takes
+  // in the scale each page is fitted at.
+  const { min: zoomMin, max: zoomMax } = zoomLimitsOf(pages.placed, canvasSize);
+  const zoom = useMemo(() => ({ min: zoomMin, max: zoomMax }), [zoomMin, zoomMax]);
+  const viewport = useMemo<SceneCanvasViewport>(() => ({ zoom, touchZoom: zoom }), [zoom]);
   const panLimit = useMemo(() => ({
     x: run.x - PAN_MARGIN, y: run.y - PAN_MARGIN, width: run.width + 2 * PAN_MARGIN, height: run.height + 2 * PAN_MARGIN,
   }), [run]);
@@ -201,20 +207,21 @@ function StoatEditor() {
   // The app owns the current color. Publishing it as a dep lets an action read it by name, fresh on each run.
   const [paintColor, setPaintColor] = useState(FIRST_PAINT);
   useDepSource('stoat.color', () => paintColor);
+  // Whether the connect drag snaps onto a box's center: the same preference that lines a dragged box up with the others.
+  useDepSource('stoat.snapToBoxes', () => snap.toBoxes);
   useAction(paintAction);
   const [canvas, setCanvas] = useState<SceneCanvasApi | null>(null);
   // Both canvases join one yoke, so they have one active tool between them.
   const yoke = useYoke();
-  // The overview shows every page, and fits them again when the pages change.
+  // The overview shows every page, and fits them again when the pages change, and when another document is put in the
+  // scene's place, though its pages take the same room: a pan or zoom of the last one's overview is not this one's.
   const [overview, setOverview] = useState<SceneCanvasApi | null>(null);
-  useEffect(() => {
-    overview?.setView((shown) => fitViewToBounds(run, OVERVIEW, shown) ?? shown);
-  }, [overview, run]);
+  const overviewViewport = useOverviewFit(overview, run, documents);
   // The rest of Stoat's commands: New, Open, and Save, zooming and fitting, recoloring, and moving the group, each an
   // action. New and Open report what they did to the status line, and a document put in the scene's place counts,
   // so the view goes to its first page, and drops the last one's guides.
   useCommands({
-    scene, onView: setView, canvasSize, pages, group: ID.group, report: setFileStatus,
+    scene, onView: setView, canvasSize, zoom, pages, group: ID.group, report: setFileStatus,
     onDocument: () => {
       setDocuments((count) => count + 1);
       clearGuides();
@@ -261,6 +268,7 @@ function StoatEditor() {
                 view={view}
                 onViewChange={setView}
                 viewBounds={panLimit}
+                viewport={viewport}
                 layers={{ page: { layer: paper, before: 'grid' } }}
                 claimKeys
                 ambient={ARRANGE}
@@ -304,6 +312,7 @@ function StoatEditor() {
                   snap={snap.on ? SNAP_ON : SNAP_OFF}
                   selectTool={DRAG_OPTIONS}
                   layers={{ page: { layer: paper, before: 'grid' } }}
+                  viewport={overviewViewport}
                   yoke={yoke}
                   toolOptionValues={toolOptions}
                 >

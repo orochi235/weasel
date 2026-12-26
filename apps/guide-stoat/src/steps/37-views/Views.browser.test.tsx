@@ -9,6 +9,7 @@ import { minimapRectIn, minimapViewFor } from './minimap';
 import { PANE_HEIGHT } from './Pane';
 import { LEFT_START, RIGHT_START, Views } from './Views';
 import { expectPanesFit } from './testing/narrowFrame';
+import { expectSeamFollows } from './testing/seamDirection';
 
 type At = { x: number; y: number };
 
@@ -115,4 +116,8 @@ it('moves the right view when its outline is dragged in the minimap', async () =
 
 it('keeps both views inside a narrow frame, wherever the seam goes', async () => {
   await expectPanesFit(<Views />, 'Resize views');
+});
+
+it('moves the seam the way the pointer and the arrows go, in either direction', async () => {
+  await expectSeamFollows(<Views />, 'Resize views');
 });

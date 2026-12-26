@@ -1,5 +1,6 @@
 import {
-  asNodeId, isPageStructure, pageIdOf, worldPoseOf, type PlacedPage, type RectPose, type Scene,
+  asNodeId, isPageStructure, pageIdOf, rectCorners, rotatedRectCorners, worldPoseOf,
+  type PlacedPage, type RectPose, type Scene,
 } from '@weasel-js/core';
 import {
   applyLayout, buildGraph, layered, planOf, routesOf, sceneParticipants, type Graph, type GraphSource,
@@ -17,6 +18,30 @@ const liesIn = (page: Rect) => (box: Rect) => (
   rectContainsPoint(page, box.x, box.y) && rectContainsPoint(page, box.x + box.width, box.y + box.height)
 );
 
+/** Whether two convex outlines share interior, by separating axes: outlines that only touch do not. */
+type Point = { x: number; y: number };
+function outlinesOverlap(a: readonly Point[], b: readonly Point[]): boolean {
+  const separated = (edges: readonly Point[]) => edges.some((p, i) => {
+    const q = edges[(i + 1) % edges.length]!;
+    const nx = q.y - p.y;
+    const ny = p.x - q.x;
+    const span = (pts: readonly Point[]) => {
+      const dots = pts.map((pt) => pt.x * nx + pt.y * ny);
+      return [Math.min(...dots), Math.max(...dots)] as const;
+    };
+    const [a0, a1] = span(a);
+    const [b0, b1] = span(b);
+    return Math.max(a0, b0) >= Math.min(a1, b1);
+  });
+  return !separated(a) && !separated(b);
+}
+
+/** Whether `box` covers part of `lane` as it is drawn, turned and transformed as its world pose says. */
+function coversLane(box: Rect, lane: RectPose): boolean {
+  if (!lane.rotation && lane.transform === undefined) return rectsOverlap(box, lane);
+  return outlinesOverlap(rectCorners(box), rotatedRectCorners({ ...lane, rotation: lane.rotation ?? 0 }));
+}
+
 /** `graph` with the boxes in `locked` free to move, unless their own trait pins them. */
 function unlockedIn(scene: Scene<unknown, string, RectPose>, graph: Graph, locked: ReadonlySet<string>): Graph {
   const pinnedByTrait = (id: string) => (
@@ -28,8 +53,9 @@ function unlockedIn(scene: Scene<unknown, string, RectPose>, graph: Graph, locke
   return { ...graph, nodes };
 }
 
-/** What Auto layout did: how many boxes it moved, or why it moved none. */
-export type LaidOut = { moved: number } | { refused: string };
+/** What Auto layout did: how many boxes it moved and whether it wrote anything at all (a connector's ports, say, with
+ *  no box moved), or why it wrote nothing. */
+export type LaidOut = { moved: number; wrote: boolean } | { refused: string };
 
 /** Lays out the participants on `page`, and the connectors between them, as one undo entry named Auto layout, when
  *  the answer stays on the page and off every lane and locked box. A box in a lane is left out, since the lane's
@@ -62,7 +88,7 @@ export function autoLayout(scene: Scene<StoatData, StoatLayer>, page: PlacedPage
     return to ? [{ ...node.bounds, ...to }] : [];
   });
   const held = graph.nodes.filter((node) => locked.has(node.id)).map((node) => node.bounds);
-  // The page's own laid-out containers, the lane among them, in the world, as the boxes are.
+  // The page's own laid-out containers, the lane among them, in the world, as the boxes are, turned as they are drawn.
   const lanes = diagram.renderOrderNodes().flatMap((node) => {
     const lane = node.layout !== undefined && !isPageStructure(node) && onPage(node.id);
     const at = lane ? worldPoseOf(diagram, node.id) : undefined;
@@ -70,13 +96,16 @@ export function autoLayout(scene: Scene<StoatData, StoatLayer>, page: PlacedPage
   });
   // Only a box that moves is checked: one that stays put is not Auto layout's to refuse.
   if (!moved.every(liesIn(page))) return { refused: 'Auto layout would not fit on the page' };
-  if (moved.some((box) => lanes.some((lane) => rectsOverlap(box, lane)))) {
+  if (moved.some((box) => lanes.some((lane) => coversLane(box, lane)))) {
     return { refused: 'Auto layout would cover a lane' };
   }
   // Only the first lock anchors the plan, so a moved box can still land on another.
   if (moved.some((box) => held.some((lock) => rectsOverlap(box, lock)))) {
     return { refused: 'Auto layout would cover a locked box' };
   }
-  return { moved: applyLayout(diagram, plan.moves, { label: 'Auto layout', routes: routesOf(graph, plan) }) };
+  // The routes are written with the moves, so a run can change the document with no box moved.
+  const before = scene.getVersion();
+  const count = applyLayout(diagram, plan.moves, { label: 'Auto layout', routes: routesOf(graph, plan) });
+  return { moved: count, wrote: scene.getVersion() !== before };
 }
 // --8<-- [end:auto-layout]

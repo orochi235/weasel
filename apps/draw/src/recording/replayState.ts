@@ -1,5 +1,5 @@
 import { encodeSnapshot, type View } from '@weasel-js/core';
-import type { RecordedGuide, RecordedMode, RecordingBaseline } from '@weasel-js/replay';
+import type { RecordedGuide, RecordedMode, RecordedTransformMemory, RecordingBaseline } from '@weasel-js/replay';
 import { flushSync } from 'react-dom';
 import { DRAW_LOAD_OPTIONS } from '../persistence';
 import type { ToolOptionsByOwner } from '../toolOptions';
@@ -16,6 +16,8 @@ export interface ReplayState {
   prefs?: Readonly<Record<string, unknown>>;
   guides?: readonly RecordedGuide[];
   enteredGroup?: string | null;
+  /** What Transform Again repeats, null for nothing. */
+  transformAgain?: RecordedTransformMemory | null;
   symmetry?: string | null;
   /** The tool leaving `mode` makes active. */
   returnTool?: string | null;
@@ -96,6 +98,12 @@ export const REPLAY_PARTS: readonly Part<Key>[] = [
     key: 'enteredGroup', stage: 'over the scene', kept: true, inFile: true,
     capture: (t) => t.enteredGroup(),
     apply: (t, id) => t.enterGroup(id),
+  }),
+  // Kept apart from the scene, so a load leaves it as it was: a recorded repeat repeats what it did when recorded.
+  part({
+    key: 'transformAgain', stage: 'over the scene', kept: true, inFile: true,
+    capture: (t) => t.transformMemory(),
+    apply: (t, memory) => t.setTransformMemory(memory),
   }),
   // After the load: the session turns itself off when its group leaves the scene.
   part({

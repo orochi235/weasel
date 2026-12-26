@@ -1,7 +1,9 @@
 import { flushSync } from 'react-dom';
 import {
-  decodeSceneDocument, encodeSceneDocument, restorePairedHistory,
-  type NodeId, type RectPose, type Scene, type SceneCanvasApi, type SceneDocumentEnvelope, type View,
+  asNodeId, decodeSceneDocument, encodeSceneDocument, forgetTransform, readTransformMemory, restorePairedHistory,
+  writeTransformMemory,
+  type EnteredGroupApi, type RectPose, type Scene, type SceneCanvasApi, type SceneDocumentEnvelope, type TransformMemory,
+  type View,
 } from '@weasel-js/core';
 import { replayRecording, type RecordedEvent, type Recording, type RecordingBaseline, type ReplayOptions } from '@weasel-js/replay';
 import type { StoatData, StoatLayer } from '../47-diagram/model';
@@ -10,28 +12,83 @@ export type StoatScene = Scene<StoatData, StoatLayer>;
 /** How a replay is paced: at the pace it was recorded, or one event a frame. */
 export type ReplayMode = NonNullable<ReplayOptions['mode']>;
 
-/** What a recording is made on and replayed at: the document, the canvas showing it, and the canvas's active tool. */
+/** What a recording is made on and replayed at: the document, the canvas showing it, the group entered in it, and the
+ *  canvas's active tool. */
 export interface ReplayTarget {
   scene: StoatScene;
   canvas: SceneCanvasApi;
+  /** The canvas's entered group, the store `useEnteredGroup` shares for the scene. */
+  entered: EnteredGroupApi;
   /** The active tool's id, or `null` for none. */
   tool(): string | null;
   setTool(id: string | null): void;
 }
 
 // --8<-- [start:baseline-of]
-/** The part of a baseline kept as its `scene`: the document with its undo history, and what was selected in it. */
-interface Document {
-  document: SceneDocumentEnvelope<StoatData, StoatLayer, RectPose>;
-  selection: readonly NodeId[];
-}
+type Baseline = RecordingBaseline<View>;
+type Key = keyof Baseline;
 
-/** What a recording starts from: everything its input is read against. That is the document and its undo history,
- *  encoded so they survive the recording's JSON, the selection, the camera, and the active tool. */
-export function baselineOf({ scene, canvas, tool }: ReplayTarget): RecordingBaseline<View> {
-  const held: Document = { document: encodeSceneDocument(scene), selection: [...scene.getSelection()] };
-  const active = tool();
-  return { version: 2, scene: held, view: canvas.getView(), ...(active === null ? {} : { tool: active }) };
+/** One part of the live state recorded input is read against: how a baseline reads it, and how a replay puts it
+ *  back. `render` parts are put back in one commit after the rest, so the canvas routes the first event by them. */
+interface Part<K extends Key> {
+  key: K;
+  render?: boolean;
+  capture(target: ReplayTarget): Baseline[K] | undefined;
+  apply(target: ReplayTarget, value: NonNullable<Baseline[K]> | (Baseline[K] & null)): void;
+}
+const part = <K extends Key>(p: Part<K>): Part<K> => p;
+
+/** Every part a recording starts from, in the order a replay puts them back. One table, walked by both sides, so a
+ *  part cannot be recorded without being restored. */
+const PARTS: readonly Part<Key>[] = [
+  // The document with its undo history, encoded so they survive the recording's JSON. Loading it in place clears
+  // the history, so the history saved with it goes back after.
+  part({
+    key: 'scene',
+    capture: ({ scene }) => encodeSceneDocument(scene),
+    apply: ({ scene }, document) => {
+      const saved = decodeSceneDocument<StoatData, StoatLayer, RectPose>(document as SceneDocumentEnvelope<StoatData, StoatLayer, RectPose>);
+      scene.loadState(saved.scene);
+      restorePairedHistory(scene, saved.history);
+    },
+  }),
+  // A press inside an entered group moves the child, where outside it the press takes the group.
+  part({
+    key: 'enteredGroup',
+    capture: ({ entered }) => entered.get(),
+    apply: ({ entered }, id) => {
+      entered.leaveAll();
+      if (id !== null) entered.enter(asNodeId(id));
+    },
+  }),
+  // Kept beside the scene rather than in it, so the load leaves it alone: a recorded Transform Again repeats the
+  // transform it repeated, not one made since.
+  part({
+    key: 'transformAgain',
+    capture: ({ scene }) => readTransformMemory(scene) ?? null,
+    apply: ({ scene }, memory) => {
+      if (memory === null) forgetTransform(scene);
+      else writeTransformMemory(scene, memory as TransformMemory);
+    },
+  }),
+  // Last over the scene: what entering a group does to the selection is not what the recording began with.
+  part({
+    key: 'selection',
+    capture: ({ scene }) => [...scene.getSelection()],
+    apply: ({ scene }, ids) => scene.setSelection(ids.map(asNodeId)),
+  }),
+  part({ key: 'view', render: true, capture: ({ canvas }) => canvas.getView(), apply: ({ canvas }, view) => canvas.setView(view) }),
+  part({ key: 'tool', render: true, capture: ({ tool }) => tool(), apply: ({ setTool }, id) => setTool(id) }),
+];
+
+/** What a recording starts from: every part of {@link PARTS}, read now. */
+export function baselineOf(target: ReplayTarget): Baseline {
+  const out: Record<string, unknown> = { version: 2 };
+  for (const p of PARTS) {
+    const value = p.capture(target);
+    if (value !== undefined) out[p.key] = value;
+  }
+  return out as unknown as Baseline;
 }
 // --8<-- [end:baseline-of]
 
@@ -51,24 +108,19 @@ function nextPaint(canvas: SceneCanvasApi, signal: AbortSignal | undefined): Pro
 }
 
 // --8<-- [start:restore-baseline]
-/** Puts a baseline back: the document loaded in place, which clears its history, then the history saved with it, the
- *  selection, the camera, and the tool. The first event waits for the paint that shows them, or for `signal`. */
-export async function restoreBaseline(
-  { scene, canvas, setTool }: ReplayTarget,
-  baseline: RecordingBaseline<View>,
-  signal?: AbortSignal,
-): Promise<void> {
-  const { document, selection } = baseline.scene as Document;
-  const saved = decodeSceneDocument<StoatData, StoatLayer, RectPose>(document);
-  scene.loadState(saved.scene);
-  restorePairedHistory(scene, saved.history);
-  scene.setSelection(selection);
+/** Puts a baseline back, part by part. A part an older baseline lacks keeps what the host has. The first event waits
+ *  for the paint that shows them, or for `signal`. */
+export async function restoreBaseline(target: ReplayTarget, baseline: Baseline, signal?: AbortSignal): Promise<void> {
+  const put = (render: boolean) => {
+    for (const p of PARTS) {
+      const value = baseline[p.key];
+      if (value !== undefined && !!p.render === render) p.apply(target, value as never);
+    }
+  };
+  put(false);
   // Rendered now, so the canvas routes the first event by this tool and this view.
-  flushSync(() => {
-    canvas.setView(baseline.view);
-    setTool(baseline.tool ?? null);
-  });
-  await nextPaint(canvas, signal);
+  flushSync(() => put(true));
+  await nextPaint(target.canvas, signal);
 }
 
 /** How a replay runs: its pace, what stops it, and what hears each event as it goes. */

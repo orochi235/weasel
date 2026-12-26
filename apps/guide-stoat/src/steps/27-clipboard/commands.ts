@@ -22,17 +22,20 @@ interface CommandsOf {
   scene: Scene<StoatData, StoatLayer>;
   /** The canvas whose view the View commands set, once it has mounted. */
   canvas: SceneCanvasApi | null;
-  /** The pages where the page run's layout put them, which Fit page and Next page choose from. */
+  /** The shown pages, where the page run's layout put them, which Fit page and Next page choose from: a hidden page
+   *  has no paper or content to show. */
   pages: readonly PlacedPage[];
   /** The group "Move group" and "Turn group" write to. */
   group: NodeId;
   /** Where Open reports what it did, for the status line. */
   report: (status: string) => void;
+  /** Drops the ruler guides, which live outside the document, so an opened document starts with none. */
+  clearGuides: () => void;
 }
 
 /** Stoat's own commands, each an action: the menu bar's rows and the toolbar's buttons name them by id, and neither
  *  holds a click handler. One with a glyph is drawn by it on the toolbar. */
-function commandsOf({ scene, canvas, pages, group, report }: CommandsOf): Action[] {
+function commandsOf({ scene, canvas, pages, group, report, clearGuides }: CommandsOf): Action[] {
   // The zoom commands zoom about the canvas's center, at the size the canvas has now.
   const zoomBy = (factor: number) => {
     if (!canvas) return;
@@ -70,7 +73,7 @@ function commandsOf({ scene, canvas, pages, group, report }: CommandsOf): Action
     }),
     defineAction({
       id: 'stoat.open', label: 'Open', icon: icon('ui:open'),
-      invoker: { timing: 'immediate', run: () => void openFromFile(scene).then((status) => { if (status !== null) report(status); }) },
+      invoker: { timing: 'immediate', run: () => void openFromFile(scene, clearGuides).then((status) => { if (status !== null) report(status); }) },
     }),
     defineAction({
       id: 'stoat.zoomIn', label: 'Zoom in', icon: icon('ui:zoomIn'),
@@ -129,11 +132,11 @@ function commandsOf({ scene, canvas, pages, group, report }: CommandsOf): Action
 
 /** Registers Stoat's commands for the component's lifetime, and again when the canvas they act on mounts or the
  *  pages move. */
-export function useCommands({ scene, canvas, pages, group, report }: CommandsOf): void {
+export function useCommands({ scene, canvas, pages, group, report, clearGuides }: CommandsOf): void {
   const registry = useActionsRegistry();
   useEffect(() => {
     if (!registry) return;
-    const disposers = commandsOf({ scene, canvas, pages, group, report }).map((action) => registry.register(action));
+    const disposers = commandsOf({ scene, canvas, pages, group, report, clearGuides }).map((action) => registry.register(action));
     return () => disposers.forEach((dispose) => { dispose(); });
-  }, [registry, scene, canvas, pages, group, report]);
+  }, [registry, scene, canvas, pages, group, report, clearGuides]);
 }
