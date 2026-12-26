@@ -157,6 +157,7 @@ export function unsatisfiedConstraints(
   const param = packed.length;
   const r = new Float64Array(2);
   const slack = new Float64Array(2);
+  const byCoordinate = [new Map<number, number>(), new Map<number, number>()];
   const roundingFor = opts.float32 && param > 0 ? storedRounding(points, x, opts) : undefined;
   const out: number[] = [];
   constraints.forEach((c, i) => {
@@ -173,9 +174,13 @@ export function unsatisfiedConstraints(
     if (c.kind === 'onPath') x[param] = nearestParam(c, x, points.length, opts.projections?.[i]);
     slack.fill(0);
     const rounding = roundingFor?.(c, opts.projections?.[i]);
+    // One coordinate rounds once, however many terms read it: its derivatives add before the rounding is sized,
+    // so an anchor read through two views of its path cancels where its two readings do.
+    for (const row of byCoordinate) row.clear();
     writeResiduals(c, x, spaceOf(i), r, 0, rounding && ((k, v, d) => {
-      if (v < param) slack[k] += Math.abs(d) * rounding(v);
+      if (v < param) byCoordinate[k].set(v, (byCoordinate[k].get(v) ?? 0) + d);
     }), param);
+    if (rounding) byCoordinate.forEach((row, k) => { for (const [v, d] of row) slack[k] += Math.abs(d) * rounding(v); });
     const rows = residualRows(c);
     if (!(residualSize(r, 0, rows) <= tolerance + residualSize(slack, 0, rows))) out.push(i);
   });

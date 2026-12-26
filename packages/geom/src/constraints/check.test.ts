@@ -70,6 +70,14 @@ describe('unsatisfiedConstraints with float32', () => {
   it('still reports a constraint off by more than storage can explain', () => {
     expect(unsatisfiedConstraints(pts, off(0.1), { float32: true })).toEqual([0]);
   });
+
+  it('allows no rounding that cancels, as an anchor read through two views of its path does', () => {
+    // The length between two views of one anchor is the views' offset, 10, however its x was rounded.
+    const views = [[null, { scale: { x: 1, y: 1 }, offset: { x: 10, y: 0 } }]];
+    const at = (length: number): PathConstraint[] => [{ kind: 'length', segment: [0, 0], length }];
+    expect(unsatisfiedConstraints([P(40000, 0)], at(10.002), { float32: true, projections: views })).toEqual([0]);
+    expect(unsatisfiedConstraints([P(40000, 0)], at(10), { float32: true, projections: views })).toEqual([]);
+  });
 });
 
 describe('collapsedBy over long chains', () => {
