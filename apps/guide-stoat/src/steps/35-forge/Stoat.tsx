@@ -3,7 +3,7 @@ import {
   BETWEEN_GESTURES, HOME_VIEW, SceneCanvas, createToolOptionValues, defineAction, fitViewToBounds, isPageStructure,
   key, pagesBounds, useAction, useDepSource, useYoke,
   type PasteOmission, type RectPose, type SceneCanvasApi, type SceneCanvasIngestion,
-  type SceneCanvasSelectTool, type View,
+  type SceneCanvasSelectTool, type SceneCanvasViewport, type View,
 } from '@weasel-js/core';
 import { clampMinSize, useSelection } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
@@ -26,7 +26,7 @@ import { icon } from '../../icons.gen';
 import { ARRANGE } from '../32-editor/arrange';
 import { omissionNote, useStoatClipboard } from '../28-menus/clipboard';
 import { CommandDialogs } from '../32-editor/CommandDialogs';
-import { useCommands } from './commands';
+import { useCommands, zoomLimitsOf } from './commands';
 import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, SESSION, createStoatScene } from './document';
 import { addBox, canAddBox } from '../27-clipboard/edits';
 import { DispatchLog } from '../14-drags/DispatchLog';
@@ -151,6 +151,11 @@ function StoatEditor() {
   // The box is a new object only when its numbers change, so renaming a page does not fit the overview again.
   const { x, y, width, height } = pagesBounds(pages.placed) ?? NO_PAGES;
   const run = useMemo(() => ({ x, y, width, height }), [x, y, width, height]);
+  // How far the main canvas zooms, by its own wheel, keys, and pinch and by the zoom commands: one range, which takes
+  // in the scale each page is fitted at.
+  const { min: zoomMin, max: zoomMax } = zoomLimitsOf(pages.placed, canvasSize);
+  const zoom = useMemo(() => ({ min: zoomMin, max: zoomMax }), [zoomMin, zoomMax]);
+  const viewport = useMemo<SceneCanvasViewport>(() => ({ zoom, touchZoom: zoom }), [zoom]);
   const panLimit = useMemo(() => ({
     x: run.x - PAN_MARGIN, y: run.y - PAN_MARGIN, width: run.width + 2 * PAN_MARGIN, height: run.height + 2 * PAN_MARGIN,
   }), [run]);
@@ -214,7 +219,7 @@ function StoatEditor() {
   // action. New and Open report what they did to the status line, and a document put in the scene's place counts,
   // so the view goes to its first page, and drops the last one's guides.
   useCommands({
-    scene, onView: setView, canvasSize, pages, group: ID.group, report: setFileStatus,
+    scene, onView: setView, canvasSize, zoom, pages, group: ID.group, report: setFileStatus,
     onDocument: () => {
       setDocuments((count) => count + 1);
       clearGuides();
@@ -261,6 +266,7 @@ function StoatEditor() {
                 view={view}
                 onViewChange={setView}
                 viewBounds={panLimit}
+                viewport={viewport}
                 layers={{ page: { layer: paper, before: 'grid' } }}
                 claimKeys
                 ambient={ARRANGE}

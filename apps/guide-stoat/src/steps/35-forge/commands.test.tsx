@@ -1,10 +1,10 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
-  WeaselProvider, dynamicActionId, encodeSceneDocument, useActionsRegistry,
+  HOME_VIEW, WeaselProvider, dynamicActionId, encodeSceneDocument, fitViewToBounds, useActionsRegistry, type View,
 } from '@weasel-js/core';
 import type { DocPages } from '@weasel-js/editor';
-import { useCommands } from './commands';
+import { useCommands, zoomLimitsOf } from './commands';
 import { ID, createFirstScene } from './document';
 import { addBox } from '../27-clipboard/edits';
 
@@ -32,15 +32,16 @@ function queueFile(name: string, boxes: number) {
   return { read, fail };
 }
 
-/** Stoat's commands over a new document. */
-function commands() {
+/** Stoat's commands over a new document, zooming the view `view` holds within `zoom`. */
+function commands({ view = { current: HOME_VIEW as View }, zoom = { min: 0.25, max: 4 } } = {}) {
   const scene = createFirstScene();
   const report = vi.fn();
   const onDocument = vi.fn();
   const { result } = renderHook(() => {
     useCommands({
-      scene, pages: { shown: null } as unknown as DocPages, group: ID.group, report, onDocument, onView: () => {},
-      canvasSize: { width: 560, height: 320 },
+      scene, pages: { shown: null } as unknown as DocPages, group: ID.group, report, onDocument,
+      onView: (next) => { view.current = typeof next === 'function' ? next(view.current) : next; },
+      canvasSize: { width: 560, height: 320 }, zoom,
     });
     return useActionsRegistry();
   }, { wrapper: WeaselProvider });
@@ -107,4 +108,26 @@ it('keeps the selection when an Open fails', async () => {
   await openOne(stoat, 'fail');
   expect(stoat.report).toHaveBeenCalledWith('Could not open next.json: unreadable');
   expect(stoat.scene.getSelection()).toEqual([ID.work]);
+});
+
+const PAGE = { x: 0, y: 0, width: 600, height: 300 } as DocPages['placed'][number];
+
+it('widens the zoom range to the scale a page is fitted at, so Zoom out after Fit page never enlarges it', async () => {
+  const narrow = { width: 180, height: 320 };
+  const zoom = zoomLimitsOf([PAGE], narrow);
+  const fitted = fitViewToBounds(PAGE, narrow, HOME_VIEW, { padding: 24 })!;
+  expect(fitted.scale.x).toBeLessThan(0.25);
+  expect(zoom).toEqual({ min: fitted.scale.x, max: 4 });
+  const view = { current: fitted };
+  await commands({ view, zoom }).run('stoat.zoomOut');
+  expect(view.current.scale.x).toBeLessThanOrEqual(fitted.scale.x);
+});
+
+it.each([
+  ['Zoom in', 'stoat.zoomIn', 6],
+  ['Zoom out', 'stoat.zoomOut', 0.1],
+])('leaves a view past the range where it is on %s, rather than zoom it the other way', async (_, id, scale) => {
+  const view = { current: { x: 0, y: 0, scale: { x: scale, y: scale } } as View };
+  await commands({ view }).run(id);
+  expect(view.current.scale.x).toBe(scale);
 });
