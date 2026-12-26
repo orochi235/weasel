@@ -490,9 +490,26 @@ describe('a rule landing on a ramp step', () => {
     expect([tokens.s, tokens.o, tokens.c]).toEqual([undefined, undefined, undefined]);
   });
 
+  it("refuses a step a child's semantic or component of the same name took over from the inherited ramp", () => {
+    const parent = { name: 'parent', ramps } as unknown as ThemeDefinition;
+    for (const layer of ['semantics', 'components'] as const) {
+      const child = {
+        name: 'child',
+        extends: 'parent',
+        [layer]: { 'blue-400': { value: '#ff0000', type: 'color' } },
+        semantics: { ...(layer === 'semantics' ? { 'blue-400': { value: '#ff0000', type: 'color' } } : {}), s: { ramp: 'blue', step: '400' }, t: { ramp: 'blue', step: '500' } },
+      } as unknown as ThemeDefinition;
+      const { tokens, issues } = derive(child, {}, (n) => (n === 'parent' ? parent : undefined));
+      expect(issues).toEqual([{ kind: 'invalid', path: 'semantics.s', message: '"blue-400" is not produced by ramp "blue"' }]);
+      expect(tokens.s).toBeUndefined();
+      expect(tokens.t?.value).toBe('{blue-500}');
+    }
+  });
+
   it('takes a type of color', () => {
     const { tokens, issues } = derive({ name: 'typed', ramps, semantics: { s: { ramp: 'blue', step: '400', type: 'color' } } });
     expect(issues).toEqual([]);
     expect(tokens.s.value).toBe('{blue-400}');
   });
 });
+
