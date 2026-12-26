@@ -254,4 +254,14 @@ describe('an open BarMenu whose host changes under it', () => {
     act(() => { fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Grid' })); });
     expect(saves).toEqual(['b:grid']);
   });
+
+  it('opens by defaultOpen again when a value takes its last row away and then gives it back', async () => {
+    const bar = (shown: boolean) => <BarMenu label="View" schema={VIEW} values={(path) => (path === 'shown' ? shown : undefined)} onChange={() => {}} defaultOpen />;
+    const { rerender } = await renderSettled(bar(true));
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    act(() => { rerender(bar(false)); });
+    expect(screen.queryByRole('menu')).toBeNull();
+    rerender(bar(true));
+    expect(await screen.findByRole('menuitemcheckbox', { name: 'Grid' })).toBeInTheDocument();
+  });
 });

@@ -83,7 +83,7 @@ export function BarMenu({ label, icon, description, schema, values, onChange, ov
   });
   // Rows that write come and go with `onChange` itself.
   useLayoutEffect(() => redrawn.current(), [schema, over, canWrite, redrawn]);
-  useRedrawOnChange(writes, values, () => { if (trigger.open) trigger.redraw(resolve()); });
+  useRedrawOnChange(writes, values, () => redrawn.current());
   const showQuiet = useLatest(() => trigger.show(resolve(), 'pointer', true, side));
 
   // Disabled while open, it closes, as a held BarPopover does: its rows would otherwise stay live.
