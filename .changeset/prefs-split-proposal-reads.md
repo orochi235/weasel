@@ -2,6 +2,8 @@
 '@weasel-js/prefs': patch
 ---
 
-A closed scope whose proposed value is itself split by a second selector reads each option's value before the first write, and subscribers hear it change with that selector.
+A value a closed scope proposes that is itself split by a second selector reads by that selector before the first write.
+
+Subscribers hear it change with that selector.
 
 <!-- entry: fix -->
