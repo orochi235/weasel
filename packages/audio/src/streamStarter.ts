@@ -173,7 +173,11 @@ export function createStreamStarters(ctx: AudioContext, timers: Timers): StreamS
           }
           if (loop !== undefined) el.loop = loop;
           if (offset !== undefined) el.currentTime = offset / 1000;
-          voice.retune = () => { el.playbackRate = Math.min(MAX_ELEMENT_RATE, Math.max(1 / MAX_ELEMENT_RATE, voice.rate)); };
+          // Detune does nothing on a stream, so a detune leaves alone a rate the caller set on the element.
+          voice.retune = (change) => {
+            if (change === 'detune') return;
+            el.playbackRate = Math.min(MAX_ELEMENT_RATE, Math.max(1 / MAX_ELEMENT_RATE, voice.rate));
+          };
           voice.retune();
           const into = voice.out!.input!;
           node.connect(into);

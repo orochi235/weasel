@@ -610,6 +610,18 @@ describe('engine.stream', () => {
     expect(el.playbackRate).toBe(0.5);
   });
 
+  it("leaves a rate the caller set on the element alone on setDetune, and still writes setRate's", async () => {
+    const { engine, tick } = await harness();
+    const el = createFakeMediaElement();
+    const voice = engine.stream(el as never);
+    tick();
+    el.playbackRate = 1.5;
+    voice.setDetune(100);
+    expect(el.playbackRate).toBe(1.5);
+    voice.setRate(1);
+    expect(el.playbackRate).toBe(1);
+  });
+
   it('clamps the rate to the range every browser lets an element play at', async () => {
     const { engine, tick } = await harness();
     const el = createFakeMediaElement();

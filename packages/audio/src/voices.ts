@@ -233,12 +233,14 @@ function voiceHandle(ctx: BaseAudioContext, voice: LiveVoice, ops: VoiceOps): Vo
     setRate(value) {
       checkRate('voice rate', value);
       voice.rate = value;
-      if (voice.retune) holding(voice, voice.retune);
+      const { retune } = voice;
+      if (retune) holding(voice, () => retune('rate'));
     },
     setDetune(cents) {
       checkParamValue('voice detune', cents);
       voice.detune = cents;
-      if (voice.retune) holding(voice, voice.retune);
+      const { retune } = voice;
+      if (retune) holding(voice, () => retune('detune'));
     },
     setPan(value) {
       checkParamValue('voice pan', value);
