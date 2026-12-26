@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, within, waitFor } from '@testing-library/react';
 import { renderWithKeys as render } from '@weasel-js/react/testing/giveKeys';
-import { ActionsProvider, DepRegistryProvider, documentOf } from '@weasel-js/core';
+import { ActionsProvider, DepRegistryProvider, documentOf, placedPagesOf, renamePage, type Scene } from '@weasel-js/core';
 import type { ExportScene } from '@weasel-js/export';
 import { App } from './App';
 import { chartPrefs } from './prefs';
@@ -101,6 +101,18 @@ describe('File › Export', () => {
     expect(saved[0]!.blob.type).toBe('image/png');
     expect(readPages(png.mock.calls[0]!)).toMatchObject({ name: 'Page 1', x: 0, y: 0 });
     expect(png.mock.calls[0]![2]).toMatchObject({ scale: 2 });
+  });
+
+  it('names the PNG for the page as the export drew it, renamed while the export waited', async () => {
+    png.mockImplementationOnce(async (scene, page, opts) => {
+      const chart = scene as Scene<unknown, string>;
+      renamePage(chart, placedPagesOf(chart)[0]!.id, 'Renamed');
+      readPages([scene, page]);
+      return new Blob([`png@${opts.scale}`], { type: 'image/png' });
+    });
+    exportAs('Page as PNG (2×)');
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect(saved[0]!.name).toBe('Renamed@2x.png');
   });
 
   it('downloads every page as one PDF', async () => {
