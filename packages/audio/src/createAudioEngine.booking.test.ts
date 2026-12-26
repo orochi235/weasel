@@ -275,3 +275,24 @@ describe('a steal still to come', () => {
     expect(lastStop(ctx._oscillators[0])).toBe(0.04);
   });
 });
+
+describe('createAudioEngine reading a booking\'s options', () => {
+  it('calls the onDone given at booking, though the options object is reused before the start', async () => {
+    const { ctx, engine, tick } = engineHarness();
+    await engine.unlock();
+    const sound = await engine.load('/a.wav');
+    const calls: string[] = [];
+    const opts: { when: number; onDone?: () => void } = { when: 5000, onDone: () => calls.push('first') };
+    engine.play(sound, opts);
+    opts.when = 6000;
+    opts.onDone = () => calls.push('second');
+    engine.play(sound, opts);
+    ctx._advance(4950);
+    tick();
+    ctx._advance(1000);
+    tick();
+    expect(ctx._sources).toHaveLength(2);
+    for (const s of ctx._sources) ctx._end(s);
+    expect(calls).toEqual(['first', 'second']);
+  });
+});

@@ -386,6 +386,8 @@ export function createVoices(deps: VoicesDeps): Voices {
       // A time already past starts now, read the same by every starter, the scheduler, the processor and the steal policy.
       const when = Math.max(common.when ?? bookedAt, bookedAt);
       const voice = newVoice(id, slots, common, starter.book !== undefined, when);
+      // Read now, as `onDrop` is: the caller may reuse and change its options object before the voice starts.
+      const { onDone } = common;
       const placement = () => voice.position ? spatialOf(voice.position) : { gain: 1, pan: voice.pan };
       const due = starter.book !== undefined && when <= bookedAt;
       if (starter.book) bookVoice(voice, starter.book, busName, placement(), due, teardown);
@@ -401,7 +403,7 @@ export function createVoices(deps: VoicesDeps): Voices {
       };
       const begin = (): void => {
         voice.unqueue = null;
-        startVoice(voice, starter, bookedAt, when, common.onDone, deps.staleFloor(), ctx.currentTime * 1000, teardown, allocate);
+        startVoice(voice, starter, bookedAt, when, onDone, deps.staleFloor(), ctx.currentTime * 1000, teardown, allocate);
       };
       if (due) {
         begin();
