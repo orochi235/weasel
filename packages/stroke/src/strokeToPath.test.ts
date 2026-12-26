@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { boundsOfPath, pathContainsPoint, pathSignedArea, PathBuilder, type Path } from '@weasel-js/geom';
+import { boundsOfPath, pathContainsPoint, pathSignedArea, PathBuilder, type Path, type PolygonPath } from '@weasel-js/geom';
 import { registerMarker } from './strokeMarkers';
 import { strokeToPath } from './strokeToPath';
 
@@ -226,5 +226,12 @@ describe('strokeToPath', () => {
     expect(boundsOfPath(widths)).toMatchObject({ x: 0, y: 0, width: 100, height: 50 });
     const nib = strokeToPath(rect, { paint: PAINT, width: 4, align: 'inner', nib: { angle: 0, ratio: 0.2 } });
     expect(boundsOfPath(nib)).toMatchObject({ x: 0, y: 0, width: 100, height: 50 });
+  });
+
+  it('keeps an outline\'s own origin under the path\'s, adding the two', () => {
+    const far: Path = { ...(line(0, 0, 20000, 0) as PolygonPath), origin: { x: 100000, y: 0 } };
+    const b = boundsOfPath(strokeToPath(far, { paint: PAINT, width: 10 }));
+    expect(b.x).toBeCloseTo(100000, 0);
+    expect(b.x + b.width).toBeCloseTo(120000, 0);
   });
 });

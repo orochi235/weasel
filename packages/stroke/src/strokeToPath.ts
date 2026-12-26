@@ -84,7 +84,10 @@ function outlineOf(path: Path, stroke: Stroke, opts: StrokeToPathOptions): Polyg
   if (path.kind === 'polygon' && path.origin) {
     const { origin, ...offsets } = path;
     const out = outlineOf(offsets, stroke, opts);
-    return out.coords.length === 0 ? out : { ...out, origin };
+    if (out.coords.length === 0) return out;
+    // The outline may come back measured from an origin of its own, among the offsets.
+    const own = out.origin;
+    return { ...out, origin: own ? { x: origin.x + own.x, y: origin.y + own.y } : origin };
   }
   const sized = strokeAtScale(stroke, opts.scale ?? 1);
   const width = sized.width;
