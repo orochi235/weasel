@@ -131,6 +131,20 @@ function distinct(points: readonly Point[]): Point[] {
   return points.filter((p, i) => i === 0 || p.x !== points[i - 1].x || p.y !== points[i - 1].y);
 }
 
+/** Whether two legs that do not follow one another meet anywhere, so the line runs into itself. Every leg is level or
+ *  upright, so two meet where their extents overlap on both axes. */
+function crossesItself(line: readonly Point[]): boolean {
+  const overlap = (a: number, b: number, c: number, d: number) =>
+    Math.max(Math.min(a, b), Math.min(c, d)) <= Math.min(Math.max(a, b), Math.max(c, d));
+  for (let i = 0; i + 1 < line.length; i++) {
+    for (let j = i + 2; j + 1 < line.length; j++) {
+      const [a, b, c, d] = [line[i], line[i + 1], line[j], line[j + 1]];
+      if (overlap(a.x, b.x, c.x, d.x) && overlap(a.y, b.y, c.y, d.y)) return true;
+    }
+  }
+  return false;
+}
+
 /** Whether a line never doubles back on itself, and comes in against `normal`, the way the side it ends on faces. */
 function comesIn(line: readonly Point[], normal: Point): boolean {
   const legs = line.slice(1).map((p, i) => minus(p, line[i]));
@@ -138,7 +152,7 @@ function comesIn(line: readonly Point[], normal: Point): boolean {
 }
 
 /** The points of an elbow whose first turn is at `turn`: out, across, and in where that clears both boxes, else around
- *  them, by the gap between the boxes or past both. */
+ *  them, by the gap between the boxes or past both, by a way that never runs into itself where there is one. */
 function elbow(from: Drawn, to: Drawn, side: Side, arrive: Side, turn: Point): Point[] {
   const start = anchorOf(from, side);
   const end = anchorOf(to, arrive);
@@ -149,7 +163,6 @@ function elbow(from: Drawn, to: Drawn, side: Side, arrive: Side, turn: Point): P
   const at = (main: number, across: number): Point => (m === 'x' ? { x: main, y: across } : { x: across, y: main });
 
   const direct = distinct([start, turn, at(turn[m], end[n]), end]);
-  if (comesIn(direct, normal) && clear(direct)) return direct;
 
   // The last leg starts off the arrival side, or halfway to the first box where that is nearer; or, for a turned box
   // whose corner is in the way there, past both boxes.
@@ -168,8 +181,13 @@ function elbow(from: Drawn, to: Drawn, side: Side, arrive: Side, turn: Point): P
     .flatMap((entry) => lanes.map((lane) => (
       distinct([start, turn, at(turn[m], lane), at(entry, lane), at(entry, end[n]), end]))))
     .filter((line) => comesIn(line, normal));
+  // The first clear line that never runs into itself. One that does is taken only where every clear line does, since
+  // a pinned side and stub are kept whatever they cost.
+  const clearLines = [...(comesIn(direct, normal) ? [direct] : []), ...around].filter(clear);
+  const found = clearLines.find((line) => !crossesItself(line)) ?? clearLines[0];
+  if (found) return found;
   // A pinned stub may end inside the second box, where no lane is clear. Overlapping boxes have no way around at all.
-  return around.find(clear) ?? (room > 0 || far > near ? around[0] : undefined) ?? direct;
+  return (room > 0 || far > near ? around[0] : undefined) ?? direct;
 }
 
 /** The route of a link from one box to another. A pure function of its arguments: the lab tunes it, and the same
