@@ -62,4 +62,16 @@ describe('gateFailures', () => {
     const failures = failuresOf({ 'font-size-xs': { value: '12px', type: 'dimension' }, 'font-size-sm': { value: '12.0px', type: 'dimension' } });
     expect(failures.some((f) => f.includes('the type ramp repeats a size'))).toBe(true);
   });
+
+  it('reports a reference that cannot be followed once, where it fails, and still checks the other selections', () => {
+    const failures = failuresOf({ fg: { by: 'mode', dark: { value: '{fg-dakr}', type: 'color' } } });
+    const dark = failures.filter((f) => f.startsWith('mode=dark'));
+    expect(dark.length).toBeGreaterThan(0);
+    for (const density of new Set(dark.map((f) => f.slice(0, f.indexOf(':'))))) {
+      expect(dark.filter((f) => f.startsWith(`${density}:`) && f.includes('fg-dakr'))).toHaveLength(1);
+    }
+    expect(failures.some((f) => f.startsWith('mode=light'))).toBe(false);
+    const light = failuresOf({ fg: { by: 'mode', dark: { value: '{fg-dakr}', type: 'color' }, light: { value: '#d0d0d0', type: 'color' } } });
+    expect(light.some((f) => /^mode=light,density=compact: fg on surface is 1\.\d\d:1, under 4\.5:1$/.test(f))).toBe(true);
+  });
 });

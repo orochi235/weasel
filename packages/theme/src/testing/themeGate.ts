@@ -48,20 +48,35 @@ export const TEXT_PAIRINGS: readonly Pairing[] = [
 
 const RANKS = ['2xs', 'xs', 'sm', 'md', 'lg', 'xl'];
 
+const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
 /**
  * Everything wrong with `theme` across every mode and density it resolves at:
  * issues from deriving `definition`, a pairing short of its ratio, a paired
  * token that is not a solid color, and two ranks of the type ramp on one size.
- * Empty when the theme clears the gate.
+ * A reference that cannot be followed is reported where it fails, and the other
+ * selections are still checked. Empty when the theme clears the gate.
  */
 export function gateFailures(theme: Theme, definition: ThemeDefinition, lookup: Lookup, pairings: readonly Pairing[]): string[] {
   const axes = themeAxes(theme);
   const out: string[] = [];
   for (const selection of enumerateAxisChoices(axes)) {
     const at = axisChoiceKey(axes, selection);
-    for (const issue of derive(definition, selection, lookup).issues) out.push(`${at}: ${JSON.stringify(issue)}`);
-
-    const tokens = resolveOwnTokens(theme, selection);
+    // A dangling or looping reference throws from both: it is reported once, and only what needs the tokens is skipped.
+    let fault: string | undefined;
+    try {
+      for (const issue of derive(definition, selection, lookup).issues) out.push(`${at}: ${JSON.stringify(issue)}`);
+    } catch (error) {
+      fault = messageOf(error);
+      out.push(`${at}: ${fault}`);
+    }
+    let tokens: Readonly<Record<string, string>>;
+    try {
+      tokens = resolveOwnTokens(theme, selection);
+    } catch (error) {
+      if (fault === undefined) out.push(`${at}: ${messageOf(error)}`);
+      continue;
+    }
     const solid = (name: string): Rgba | undefined => {
       const value = tokens[`--wzl-${name}`];
       const rgba = value === undefined ? null : tryParseColor(value);
