@@ -9,8 +9,8 @@ usage: node apps/forge/e2e/smoke.mjs [url] [screenshot] [--profile=<dir>] [--exp
 A second run with the same --profile and --expect-persisted checks that the trial survived a relaunch.`;
 
 const { values, positionals } = readArgs(process.argv.slice(2), USAGE, {
-  profile: { type: 'string' },
-  'expect-persisted': { type: 'boolean' },
+  options: { profile: { type: 'string' }, 'expect-persisted': { type: 'boolean' } },
+  maxPositionals: 2,
 });
 const [url = `http://[::1]:${ports.forge}/#/${smokeStory}`, shot = 'forge-smoke.png'] = positionals;
 const { profile } = values;
