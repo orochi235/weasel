@@ -11,11 +11,11 @@ export interface XmlParseNode {
 const MOZILLA = 'http://www.mozilla.org/newlayout/xml/parsererror.xml';
 const XHTML = 'http://www.w3.org/1999/xhtml';
 
-const is = (el: XmlParseNode | null, ns: string, name: string): el is XmlParseNode => el !== null && el.namespaceURI === ns && el.localName === name;
+const is = (el: XmlParseNode | null, ns: string, name: string): boolean => el !== null && el.namespaceURI === ns && el.localName === name;
 
 /** Blink's and WebKit's report: an XHTML `<parsererror>` opening with the `<h3>` heading they write. */
 const reportOf = (el: XmlParseNode | null): XmlParseNode | undefined =>
-  is(el, XHTML, 'parsererror') && is(el.firstElementChild, XHTML, 'h3') ? el : undefined;
+  el !== null && is(el, XHTML, 'parsererror') && is(el.firstElementChild, XHTML, 'h3') ? el : undefined;
 
 /**
  * The `<parsererror>` a `DOMParser` put in `doc` to say it could not read it, or `undefined` for a document it read. It is
