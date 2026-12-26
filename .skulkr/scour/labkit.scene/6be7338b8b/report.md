@@ -1,11 +1,11 @@
 # labkit.scene: saturation
 
-Repeated blind reviews of the area `labkit.scene` (11 files, 552 lines) at the frozen commit
+Repeated blind reviews of the area `labkit.scene` (12 files, 552 lines) at the frozen commit
 `6be7338b8b`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.29, or 40 occasions have run.
-Not stopped yet. The next defect should cost about $0.22. `skulkr scour report labkit.scene` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
+Stopped: D25 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.29. `skulkr scour report labkit.scene` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -27,6 +27,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |  10 | codex  |        8 |   3 |       22 |  11 |   6 |       31.1 |    9.1 |    25.2% | $0.42 |    $0.45 |     2.7 |
 |  11 | codex  |        4 |   1 |       23 |  10 |   8 |       28.7 |    5.7 |    20.0% | $0.34 |    $0.44 |     1.7 |
 |  12 | codex  |        6 |   1 |       24 |   8 |  10 |       26.9 |    2.9 |    13.3% | $0.37 |    $0.44 |     1.9 |
+|  13 | codex  |        8 |   8 |       32 |  16 |  10 |       43.8 |   11.8 |    25.4% | $0.57 |    $0.35 |     3.2 |
+|  14 | codex  |        7 |   3 |       35 |  15 |  14 |       42.5 |    7.5 |    20.5% | $0.58 |    $0.33 |     2.6 |
+|  15 | codex  |        8 |   4 |       39 |  16 |  16 |       46.5 |    7.5 |    19.4% | $0.69 |    $0.32 |     3.3 |
+|  16 | codex  |       10 |   2 |       41 |  14 |  17 |       46.4 |    5.4 |    14.7% | $0.65 |    $0.32 |     3.7 |
+|  17 | codex  |        8 |   1 |       42 |  14 |  15 |       48.1 |    6.1 |    13.7% | $0.58 |    $0.32 |     3.2 |
 
 ## Estimates
 
@@ -35,8 +40,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| all sources    | Chao2     |        12 |       24 |       12.0 |   63.0 |    72.4% |       – |
-| codex × claude | Chapman   |         – |       24 |       87.0 |   63.0 |        – |       1 |
+| codex          | Chao2     |         5 |       18 |       20.9 |    2.9 |    10.3% |       – |
+| all sources    | Chao2     |        17 |       42 |       17.0 |  144.0 |    77.4% |       – |
+| codex × claude | Chapman   |         – |       42 |      186.0 |  144.0 |        – |       1 |
 
 ## Defects
 
@@ -68,3 +74,21 @@ Each source's column counts the occasions that found the defect.
 | D22 | An incoming scene load throws when a scene journal is suspended                                                                                                                | packages/labkit/src/scene/useTrialScene.ts:102 (createSceneArrivals)                            |    10 |     3 |      0 | medium   |
 | D23 | Removing a requested tool before the canvas reports it can leave the request pending forever, freezing canvas-to-palette synchronization                                       | packages/labkit/src/scene/useSceneToolSlot.ts:111 (caughtUp)                                    |    11 |     2 |      0 | medium   |
 | D24 | Lab zoom loses its center on one axis of an anisotropic scene view                                                                                                             | packages/labkit/src/scene/useSceneCamera.ts:75 (zoomedTo)                                       |    12 |     1 |      0 | medium   |
+| D25 | Reset opens the latest default path instead of the path opened on mount                                                                                                        | packages/labkit/src/scene/TrialSceneCanvas.tsx:72 (TrialSceneCanvasInner)                       |    13 |     5 |      0 | medium   |
+| D26 | A scene trial can save journal undo entries whose edits are missing from its saved scene                                                                                       | packages/labkit/src/scene/sceneTrialHistory.ts:112 (sceneTrialHistory)                          |    13 |     3 |      0 | high     |
+| D27 | A new edit on the trial's marks leaves redo available in a suspended scene journal                                                                                             | packages/labkit/src/scene/sceneTrialHistory.ts:97 (sceneTrialHistory)                           |    13 |     4 |      0 | medium   |
+| D28 | Changing only the zoom axis can leave Lab Zoom showing the previous axis                                                                                                       | packages/labkit/src/scene/useSceneCamera.ts:31 (useSceneCamera)                                 |    13 |     3 |      0 | medium   |
+| D29 | An explicit layer order can hide the offered guides while they still snap                                                                                                      | packages/labkit/src/scene/useSceneRulers.tsx:75 (useSceneRulers)                                |    13 |     1 |      0 | medium   |
+| D30 | The trial's custom chrome can keep showing the old scene zoom                                                                                                                  | packages/labkit/src/scene/useSceneCamera.ts:44 (useSceneCamera)                                 |    13 |     2 |      0 | medium   |
+| D31 | The first tools callback can have its tool pick overwritten by slot synchronization                                                                                            | packages/labkit/src/scene/useSceneToolSlot.ts:54 (useSceneToolSlot)                             |    13 |     3 |      0 | medium   |
+| D32 | A scene edit made by a reset listener is visible but goes unsaved                                                                                                              | packages/labkit/src/scene/sceneArrivals.ts:147 (load)                                           |    13 |     3 |      0 | medium   |
+| D33 | Guide snapping can collide with a snap source from an included preset                                                                                                          | packages/labkit/src/scene/useSceneRulers.tsx:32 (guidesName)                                    |    14 |     4 |      0 | medium   |
+| D34 | The guide snap switch does not take effect in an active drag                                                                                                                   | packages/labkit/src/scene/useSceneRulers.tsx:85 (useSceneRulers)                                |    14 |     2 |      0 | low      |
+| D35 | The lab enables zoom controls for a controlled canvas that cannot change view                                                                                                  | packages/labkit/src/scene/useSceneCamera.ts:43 (useSceneCamera)                                 |    14 |     1 |      0 | low      |
+| D36 | The scene story opens with an invisible rectangle                                                                                                                              | packages/labkit/src/scene/TrialSceneCanvas.stories.tsx:20 (create)                              |    15 |     2 |      0 | low      |
+| D37 | An undo-only restore bypasses the wait for an open journal                                                                                                                     | packages/labkit/src/scene/sceneArrivals.ts:105 (createSceneArrivals.restore)                    |    15 |     2 |      0 | medium   |
+| D38 | Leaving a journal can erase the trial's mark redo without making an edit                                                                                                       | packages/labkit/src/scene/sceneTrialHistory.ts:80 (sceneTrialHistory)                           |    15 |     1 |      0 | medium   |
+| D39 | Unmounting one of two canvases clears the remaining canvas's tool shortcuts                                                                                                    | packages/labkit/src/scene/useSceneToolSlot.ts:44 (useSceneToolSlot)                             |    15 |     2 |      0 | low      |
+| D40 | Reset skips the factory selection when the instrument opens with serialized scene state                                                                                        | packages/labkit/src/scene/sceneArrivals.ts:137 (load)                                           |    16 |     1 |      0 | low      |
+| D41 | Reset leaves an uncontrolled scene canvas panned and zoomed                                                                                                                    | packages/labkit/src/scene/TrialSceneCanvas.tsx:73 (TrialSceneCanvasInner)                       |    16 |     1 |      0 | medium   |
+| D42 | Saving a parent edit can persist a suspended journal's canceled changes                                                                                                        | packages/labkit/src/scene/useTrialScene.ts:57 (useTrialScene)                                   |    17 |     1 |      0 | medium   |

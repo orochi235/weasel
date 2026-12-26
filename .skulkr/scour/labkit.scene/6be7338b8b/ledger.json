@@ -6,6 +6,7 @@
   "packages/labkit/src/scene/TrialSceneCanvas.stories.tsx",
   "packages/labkit/src/scene/TrialSceneCanvas.tsx",
   "packages/labkit/src/scene/index.ts",
+  "packages/labkit/src/scene/sceneArrivals.ts",
   "packages/labkit/src/scene/sceneResets.ts",
   "packages/labkit/src/scene/sceneTrialHistory.ts",
   "packages/labkit/src/scene/useSceneCamera.ts",
@@ -146,6 +147,66 @@
    "at": "2026-12-23T00:49:58.500Z",
    "matcher": "claude-opus-5-6",
    "findings": 6
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.5667522,
+   "minutes": 3.1738166666666667,
+   "at": "2026-12-26T01:34:10.726Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.5844161999999999,
+   "minutes": 2.623466666666667,
+   "at": "2026-12-26T01:36:53.373Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.6894041,
+   "minutes": 3.31825,
+   "at": "2026-12-26T01:40:16.297Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.6537859,
+   "minutes": 3.6711333333333336,
+   "at": "2026-12-26T01:44:01.838Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.5833625,
+   "minutes": 3.1755999999999998,
+   "at": "2026-12-26T01:47:18.732Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
   }
  ],
  "defects": [
@@ -732,10 +793,461 @@
      12
     ]
    }
+  },
+  {
+   "id": "D25",
+   "claim": "Reset opens the latest default path instead of the path opened on mount",
+   "where": "packages/labkit/src/scene/TrialSceneCanvas.tsx:72 (TrialSceneCanvasInner)",
+   "severity": "medium",
+   "scenario": "Mount with `defaultPathEdit` naming path A, then rerender with a default naming path B while both paths are still in the reset scene. The underlying canvas reads the default once and opens A. Reset reads the latest prop and opens B, although it is documented to reopen the path the canvas opened on.",
+   "size": "line",
+   "cause": "read-once default tracked in a latest-value ref",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16,
+     17
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/scene/TrialSceneCanvas.tsx"
+   ]
+  },
+  {
+   "id": "D26",
+   "claim": "A scene trial can save journal undo entries whose edits are missing from its saved scene",
+   "where": "packages/labkit/src/scene/sceneTrialHistory.ts:112 (sceneTrialHistory)",
+   "severity": "high",
+   "scenario": "Use a path gesture that converts text to outlines in an open journal, as in `packages/path-tools/src/shared/outlineSession.ts`. While the gesture is still open, save the trial. Core's `serializeHistory` folds pending journal edits into the serialized undo stack as though they had committed. `useTrialScene` observes only the parent history, so the saved scene still contains the pre-gesture text. On reload, Undo takes a conversion step against the pre-conversion document. The scene and undo need to agree on which edits were saved.",
+   "fix": [
+    "packages/labkit/src/scene/useTrialScene.ts",
+    "packages/labkit/src/scene/sceneTrialHistory.ts"
+   ],
+   "size": "design",
+   "cause": "live journal history paired with a committed scene snapshot",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A new edit on the trial's marks leaves redo available in a suspended scene journal",
+   "where": "packages/labkit/src/scene/sceneTrialHistory.ts:97 (sceneTrialHistory)",
+   "severity": "medium",
+   "scenario": "Make two edits in a journal, undo the second, and suspend the journal. Add a trial annotation, then resume the journal. The trial's cross-history redo invalidation called `dropRedo`, but it skipped the suspended journal, so the old second edit is still redoable after a new change. The trial promises one redo order across the marks and scene.",
+   "fix": [
+    "packages/history/src/journal.ts",
+    "packages/labkit/src/scene/sceneTrialHistory.ts"
+   ],
+   "size": "design",
+   "cause": "redo invalidation only visits active journals",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15,
+     16,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Changing only the zoom axis can leave Lab Zoom showing the previous axis",
+   "where": "packages/labkit/src/scene/useSceneCamera.ts:31 (useSceneCamera)",
+   "severity": "medium",
+   "scenario": "At scale x=2 and y=1, switch viewport zoom from x-only to y-only without changing the view or min/max. The live getter now measures 100%, but the camera's subscriptions only report view changes and numerical range changes. Lab Zoom can keep displaying 200% and computing button availability from that reading until another notification. An axis change that changes the reading should notify it.",
+   "fix": [
+    "packages/labkit/src/canvas/cameraRange.ts",
+    "packages/labkit/src/scene/useSceneCamera.ts"
+   ],
+   "size": "function",
+   "cause": "change detection omits the axis used to measure zoom",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "An explicit layer order can hide the offered guides while they still snap",
+   "where": "packages/labkit/src/scene/useSceneRulers.tsx:75 (useSceneRulers)",
+   "severity": "medium",
+   "scenario": "Use a `TrialSceneCanvas` with an explicit `layerOrder` to order its scene and overlays. Turn on guides and snap in the trial. The added guides layer uses a generated ID absent from that order, and Canvas only paints listed layers. The snap source is still installed, so objects snap to invisible guides. The wrapper should wire the offered guides into the explicit order as well.",
+   "fix": [
+    "packages/labkit/src/scene/TrialSceneCanvas.tsx"
+   ],
+   "size": "function",
+   "cause": "the injected layer is omitted from the explicit layer order",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "The trial's custom chrome can keep showing the old scene zoom",
+   "where": "packages/labkit/src/scene/useSceneCamera.ts:44 (useSceneCamera)",
+   "severity": "medium",
+   "scenario": "Render the current zoom from the trial chrome context, then zoom a scene canvas with the wheel while its bounds and zoom range stay the same. The camera's live scale changes, but the trial chrome memo reads it through `zoomOf(drawn)` and observes only the range. The stored trial view is untouched, so the custom chrome can keep showing the old scale while Lab Zoom shows the new one.",
+   "fix": [
+    "packages/labkit/src/trial/useTrialChromeContext.ts"
+   ],
+   "size": "function",
+   "cause": "trial chrome does not subscribe to the live scene zoom it reads",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "The first tools callback can have its tool pick overwritten by slot synchronization",
+   "where": "packages/labkit/src/scene/useSceneToolSlot.ts:54 (useSceneToolSlot)",
+   "severity": "medium",
+   "scenario": "Mount with the trial slot on Select and the canvas default on Rect. In the first `onToolsCreated` callback, call `tools.setActive('ellipse')` to restore the instrument's preferred tool. The callback has already made Ellipse live, but the first report still names Rect and bypasses the stale-report check. Settling pushes Select over Ellipse. The chaining code is intended to preserve a tool change made by the callback.",
+   "size": "function",
+   "cause": "first report bypasses the live active-tool check after calling the client",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     17
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/scene/useSceneToolSlot.ts"
+   ]
+  },
+  {
+   "id": "D32",
+   "claim": "A scene edit made by a reset listener is visible but goes unsaved",
+   "where": "packages/labkit/src/scene/sceneArrivals.ts:147 (load)",
+   "severity": "medium",
+   "scenario": "Use the exported `useTrialSceneReset` hook to add a default mark after reset, for example from current instrument settings. The listener runs after the new nodes load, but the arrival is still marked pending. The edit records normally in scene history while `useTrialScene` suppresses its state write. Reloading or cloning the reset trial before another scene edit loses the mark. A post-reset edit should persist as an edit of the newly loaded scene.",
+   "fix": [
+    "packages/labkit/src/scene/useTrialScene.ts",
+    "packages/labkit/src/scene/sceneArrivals.ts"
+   ],
+   "size": "function",
+   "cause": "reset listeners run inside the state-load write suppression",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Guide snapping can collide with a snap source from an included preset",
+   "where": "packages/labkit/src/scene/useSceneRulers.tsx:32 (guidesName)",
+   "severity": "medium",
+   "scenario": "Pass a composite FeaturePreset whose includes contain a snap source named lk-guides. Enable Guides and Snap, then begin a snapping gesture. The allocator sees only the top-level preset and chooses lk-guides too, but SceneCanvas expands includes and assertSnapSourceIds throws when the gesture starts. The generated name should avoid every active preset source.",
+   "size": "function",
+   "cause": "name allocation ignores included presets",
+   "confidence": "sure",
+   "recurs": "D13",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16,
+     17
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/scene/useSceneRulers.tsx"
+   ]
+  },
+  {
+   "id": "D34",
+   "claim": "The guide snap switch does not take effect in an active drag",
+   "where": "packages/labkit/src/scene/useSceneRulers.tsx:85 (useSceneRulers)",
+   "severity": "low",
+   "scenario": "Start moving a shape with guide snapping on and turn Snap or Guides off while the drag is held, for example with a second input. The canvas captures the source list when the snap session begins and this source reads getGuides unconditionally, so the moving shape still snaps to hidden or disabled guides until release. The guide source should honor the live switches on each sample.",
+   "size": "function",
+   "cause": "render-time source gating for a captured snap session",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     16
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/scene/useSceneRulers.tsx"
+   ]
+  },
+  {
+   "id": "D35",
+   "claim": "The lab enables zoom controls for a controlled canvas that cannot change view",
+   "where": "packages/labkit/src/scene/useSceneCamera.ts:43 (useSceneCamera)",
+   "severity": "low",
+   "scenario": "Render TrialSceneCanvas with a fixed view prop and omit onViewChange, as allowed for a read-only camera. The lab offers zoom in and out based on viewport.zoom and the displayed scale. Clicking them calls imperative setView, which SceneCanvas ignores because the controlling prop has no change handler. The lab controls should reflect the fixed camera's effective range.",
+   "fix": [
+    "packages/labkit/src/scene/TrialSceneCanvas.tsx"
+   ],
+   "size": "function",
+   "cause": "zoom capability derived without checking camera writability",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "The scene story opens with an invisible rectangle",
+   "where": "packages/labkit/src/scene/TrialSceneCanvas.stories.tsx:20 (create)",
+   "severity": "low",
+   "scenario": "Open the default TrialSceneCanvas story. Its only mark has a rectangular pose but no fill or stroke, so the core rect fallback emits geometry with no paint. The demo opens on an apparently empty canvas instead of showing the rectangle the visitor can edit and undo.",
+   "size": "line",
+   "cause": "seed mark has no paint",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    17
+   ],
+   "sources": {
+    "codex": [
+     15,
+     17
+    ]
+   },
+   "fix": [
+    "packages/labkit/src/scene/TrialSceneCanvas.stories.tsx"
+   ]
+  },
+  {
+   "id": "D37",
+   "claim": "An undo-only restore bypasses the wait for an open journal",
+   "where": "packages/labkit/src/scene/sceneArrivals.ts:105 (createSceneArrivals.restore)",
+   "severity": "medium",
+   "scenario": "Start from a trial with scene:null and receive another tab's saved history for a settings-only edit while a scene journal is open. The state remains null, so useTrialScene does not enqueue an arrival. restore runs immediately and the history engine refuses restores under an active journal. The trial's restore error handler clears the scene history, and the saved step is never retried when the journal closes.",
+   "fix": [
+    "packages/labkit/src/scene/sceneTrialHistory.ts",
+    "packages/labkit/src/scene/sceneArrivals.ts"
+   ],
+   "size": "design",
+   "cause": "restore waits only when the document changes",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Leaving a journal can erase the trial's mark redo without making an edit",
+   "where": "packages/labkit/src/scene/sceneTrialHistory.ts:80 (sceneTrialHistory)",
+   "severity": "medium",
+   "scenario": "Record a scene edit on the main stack, open a journal and edit in it, then add and undo an annotation mark. Suspend or cancel the journal. The source immediately reports the older main-stack top with its local entry id and stamp. useCrossRedo compares that top to the journal's previous top and can take the different id, or the same id with a different stamp, as a new edit. The undone mark disappears from redo even though switching stacks made no new edit.",
+   "fix": [
+    "packages/labkit/src/trial/useTrialUndo.ts",
+    "packages/labkit/src/trial/trialHistory.ts"
+   ],
+   "size": "design",
+   "cause": "switching history stacks is reported as a change of entries within one stack",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Unmounting one of two canvases clears the remaining canvas's tool shortcuts",
+   "where": "packages/labkit/src/scene/useSceneToolSlot.ts:44 (useSceneToolSlot)",
+   "severity": "low",
+   "scenario": "Render a main scene canvas and a conditional detail scene canvas in one instrument, both receiving ctx.trial. Close the detail canvas while the main canvas remains mounted with the same tools. The detail cleanup writes undefined to the shared slot, and the main canvas's onToolsCreated effect does not run again because its tools and bindings did not change. The rail loses the main canvas's shortcut hints until it reports again.",
+   "fix": [
+    "packages/labkit/src/trial/useTrialToolSlot.ts",
+    "packages/labkit/src/scene/useSceneToolSlot.ts"
+   ],
+   "size": "design",
+   "cause": "shortcut registration has no per-canvas ownership",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     15,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Reset skips the factory selection when the instrument opens with serialized scene state",
+   "where": "packages/labkit/src/scene/sceneArrivals.ts:137 (load)",
+   "severity": "low",
+   "scenario": "An instrument returns a serialized scene from initialState and its useTrialScene factory selects box A. Select box B and Reset while both boxes still exist in the initial document. The stored-scene branch reloads the initial document while retaining B, because only the null-state branch calls the factory and applies its selection. The hook promises to use the factory selection on every Reset when the factory selects something.",
+   "fix": [
+    "packages/labkit/src/scene/sceneArrivals.ts"
+   ],
+   "size": "function",
+   "cause": "reset selection restoration limited to null document state",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Reset leaves an uncontrolled scene canvas panned and zoomed",
+   "where": "packages/labkit/src/scene/TrialSceneCanvas.tsx:73 (TrialSceneCanvasInner)",
+   "severity": "medium",
+   "scenario": "In the default scene trial, pan the canvas, set the lab zoom to 200%, and click Reset. The lab resets the trial's recorded view and reloads the scene, but this canvas keeps its view internally. Its scene reset callback only handles the opening path, so the trial camera still shows the pre-reset pan and zoom instead of the opening framing.",
+   "fix": [
+    "packages/labkit/src/scene/TrialSceneCanvas.tsx",
+    "packages/labkit/src/scene/useSceneCamera.ts"
+   ],
+   "size": "function",
+   "cause": "scene reset omits the canvas-owned camera",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Saving a parent edit can persist a suspended journal's canceled changes",
+   "where": "packages/labkit/src/scene/useTrialScene.ts:57 (useTrialScene)",
+   "severity": "medium",
+   "scenario": "Move a box in a journal, suspend it, and change a trial setting through the scene-backed history. The parent history push serializes the whole live scene including the journal's still-applied move. Resume and cancel the journal. Cancellation takes the move back without a parent history entry, so persistence and Clone still carry the canceled move.",
+   "fix": [
+    "packages/labkit/src/scene/useTrialScene.ts"
+   ],
+   "size": "design",
+   "cause": "parent-history serialization includes provisional journal edits",
+   "confidence": "sure",
+   "firstOccasion": 17,
+   "sightings": [
+    17
+   ],
+   "sources": {
+    "codex": [
+     17
+    ]
+   }
   }
  ],
  "lines": 552,
- "reviewAt": "cce575ad2d7a5b2b1e5ff8a0609fcc6dd6a3b40f",
+ "reviewAt": "fa339899edd9c70e43deca7e3cbcc4f4f8c9084c",
  "fixMoves": [
   {
    "run": 153,
@@ -751,6 +1263,13 @@
    "from": "d84d80fcfa589fb171ac235343e319211b7f07c1",
    "to": "3a3fedb5d2793de16eba7661bf48eac958ce124b",
    "kept": 0.99
+  },
+  {
+   "after": 12,
+   "from": "cce575ad2d7a5b2b1e5ff8a0609fcc6dd6a3b40f",
+   "to": "fa339899edd9c70e43deca7e3cbcc4f4f8c9084c",
+   "kept": 0.935,
+   "gained": 1
   }
  ],
  "spotFixes": [

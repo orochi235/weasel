@@ -1,0 +1,191 @@
+{
+ "run": 1874,
+ "areas": [
+  {
+   "area": "modes",
+   "ledgerCommit": "6be7338b8bdce6605ac6e3dc75ee21365f18be5e",
+   "size": 19,
+   "batches": [
+    {
+     "n": 1,
+     "on": "8c93c0f768d7f94b7d630983dcee50d233af3873",
+     "defects": [
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/history/src/versionClock.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/modes/src/historySession.ts",
+        "packages/modes/src/machine.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/modes/src/sessionLog.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/modes/src/historySession.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/modes/src/sessionLog.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/modes/src/historySession.ts",
+        "packages/modes/src/machine.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/modes/src/redoAtEntry.ts",
+        "packages/history/src/history.ts",
+        "packages/history/src/forks.ts",
+        "packages/modes/src/historySession.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "packages/modes/src/redoAtEntry.ts",
+        "packages/modes/src/historySession.ts",
+        "packages/history/src/historyTypes.ts",
+        "packages/history/src/entryOps.ts",
+        "packages/history/src/recording.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/modes/src/sessionLog.ts",
+        "packages/modes/src/historySession.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/modes/src/enterModeOn.ts",
+        "packages/modes/src/machine.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/modes/src/nouns.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] (scour): fixed 3eac1bde60 (guided)",
+       "sha": "3eac1bde60"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] (scour): fixed 3eac1bde60 (guided)",
+       "sha": "3eac1bde60"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] (scour): fixed 3eac1bde60 (guided)",
+       "sha": "3eac1bde60"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] (scour): fixed 3eac1bde60 (guided)",
+       "sha": "3eac1bde60"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] (scour): fixed 3eac1bde60 (guided)",
+       "sha": "3eac1bde60"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] (scour): fixed 3eac1bde60 (guided)",
+       "sha": "3eac1bde60"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] (scour): fixed 3eac1bde60 (guided)",
+       "sha": "3eac1bde60"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] (scour): fixed 3eac1bde60 (guided)",
+       "sha": "3eac1bde60"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] (scour): fixed 3eac1bde60 (guided)",
+       "sha": "3eac1bde60"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] (scour): fixed db59d0dd5a (guided)",
+       "sha": "db59d0dd5a"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] (scour): fixed afc3657f1c (guided)",
+       "sha": "afc3657f1c"
+      }
+     ],
+     "commits": 5,
+     "branch": "scour1874-modes-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 178.47301666666667,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "8c93c0f768d7f94b7d630983dcee50d233af3873",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-26T02:03:04.872Z",
+ "finished": "2026-12-26T02:58:47.000Z",
+ "landing": "main merged 535a607335 by hand",
+ "landedAt": "2026-12-26T02:58:47.000Z"
+}

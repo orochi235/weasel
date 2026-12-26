@@ -1,0 +1,427 @@
+{
+ "run": 1891,
+ "areas": [
+  {
+   "area": "geom.track",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 27,
+   "batches": [
+    {
+     "n": 1,
+     "on": "b29dd6e748351ba8dbbe419b7d3bd3ddd952c42b",
+     "defects": [
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/track/path.ts",
+        "packages/geom/src/track/shape.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/track/path.ts",
+        "packages/geom/src/track/shape.ts",
+        "packages/geom/src/track/shift.test.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/track/shift.ts",
+        "packages/geom/src/track/path.ts",
+        "packages/geom/src/track/shape.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/track/path.ts",
+        "packages/geom/src/track/run.ts",
+        "packages/geom/src/track/slice.test.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/track/run.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": true,
+       "files": [
+        "packages/geom/src/track/slice.ts",
+        "packages/geom/src/track/run.test.ts",
+        "packages/geom/src/track/slice.test.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": true,
+       "files": [
+        "packages/geom/src/track/shift.ts",
+        "packages/geom/src/track/shift.test.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/track/shift.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/track/shift.test.ts"
+       ]
+      },
+      {
+       "id": "D54",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/track/shift.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/track/shift.ts",
+        "packages/geom/src/track/shift.test.ts",
+        "packages/geom/src/track/slice.ts",
+        "packages/geom/src/track/run.ts"
+       ]
+      },
+      {
+       "id": "D56",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/track/place.test.ts"
+       ]
+      },
+      {
+       "id": "D58",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/track/place.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/track/place.ts"
+       ]
+      },
+      {
+       "id": "D55",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/track/place.test.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/track/arc.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "[D53] (scour): fixed 4a2c93e7de (guided)",
+       "sha": "4a2c93e7de"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "[D50] (scour): fixed 4a2c93e7de (guided)",
+       "sha": "4a2c93e7de"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] (scour): fixed 4a2c93e7de (guided)",
+       "sha": "4a2c93e7de"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "[D46] (scour): fixed 4a2c93e7de (guided)",
+       "sha": "4a2c93e7de"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "[D49] (scour): fixed 29936ae75e (guided)",
+       "sha": "29936ae75e"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "[D42] (scour): fixed 822a949a5a (guided)",
+       "sha": "822a949a5a"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "[D38] (scour): fixed 1cf5bdea4b (guided)",
+       "sha": "1cf5bdea4b"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "[D39] (scour): fixed 38a3315e57 (guided)",
+       "sha": "38a3315e57"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "[D51] (scour): fixed f28e969c29 (guided)",
+       "sha": "f28e969c29"
+      },
+      {
+       "id": "D54",
+       "verdict": "fixed",
+       "line": "[D54] (scour): fixed f28e969c29 (guided)",
+       "sha": "f28e969c29"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "[D40] (scour): fixed f28e969c29 (guided)",
+       "sha": "f28e969c29"
+      },
+      {
+       "id": "D56",
+       "verdict": "fixed",
+       "line": "[D56] (scour): fixed 88053a5d47 (guided)",
+       "sha": "88053a5d47"
+      },
+      {
+       "id": "D58",
+       "verdict": "fixed",
+       "line": "[D58] (scour): fixed 88053a5d47 (guided)",
+       "sha": "88053a5d47"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] (scour): fixed 88053a5d47 (guided)",
+       "sha": "88053a5d47"
+      },
+      {
+       "id": "D55",
+       "verdict": "fixed",
+       "line": "[D55] (scour): fixed 78066f9e78 (guided)",
+       "sha": "78066f9e78"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "[D45] (scour): fixed 4d992f680b (guided)",
+       "sha": "4d992f680b"
+      }
+     ],
+     "commits": 9,
+     "branch": "scour1891-geom.track-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 30.288866666666667,
+     "guided": true
+    },
+    {
+     "n": 2,
+     "on": "f28e969c29d08c212a196d9eb32c631ff6c559b8",
+     "defects": [
+      {
+       "id": "D37",
+       "recurrent": true,
+       "files": [
+        "packages/geom/src/track/ellipse.ts",
+        "packages/geom/src/track/pathData.ts",
+        "packages/geom/src/track/pathData.test.ts",
+        "packages/geom/src/track/slice.ts"
+       ]
+      },
+      {
+       "id": "D57",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/track/pathData.ts",
+        "packages/geom/src/track/slice.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/track/shape.ts",
+        "packages/geom/src/track/run.ts",
+        "packages/geom/src/track/slice.ts",
+        "packages/geom/src/track/shift.ts"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/track/ellipse.ts",
+        "packages/geom/src/track/ellipse.test.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/track/ellipse.ts"
+       ]
+      },
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/track/ellipse.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/track/pathData.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/track/pathData.ts",
+        "packages/geom/src/track/pathData.test.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": true,
+       "files": [
+        "packages/geom/src/track/pathData.ts",
+        "packages/geom/src/track/pathData.test.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/track/line.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "packages/geom/src/track/slice.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] (scour): fixed 8ffec710b8 (guided)",
+       "sha": "8ffec710b8"
+      },
+      {
+       "id": "D57",
+       "verdict": "fixed",
+       "line": "[D57] (scour): fixed 8ffec710b8 (guided)",
+       "sha": "8ffec710b8"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "[D52] (scour): fixed 8ffec710b8 (guided)",
+       "sha": "8ffec710b8"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] (scour): fixed 790257dd5a (guided)",
+       "sha": "790257dd5a"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "[D47] (scour): fixed 790257dd5a (guided)",
+       "sha": "790257dd5a"
+      },
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "[D48] (scour): fixed 790257dd5a (guided)",
+       "sha": "790257dd5a"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] (scour): fixed 456c3f1067 (guided)",
+       "sha": "456c3f1067"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] (scour): fixed d5c1713448 (guided)",
+       "sha": "d5c1713448"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] (scour): fixed d5c1713448 (guided)",
+       "sha": "d5c1713448"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed e1df211fda (guided)",
+       "sha": "e1df211fda"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] (scour): fixed be94c391f1 (guided)",
+       "sha": "be94c391f1"
+      }
+     ],
+     "commits": 10,
+     "branch": "scour1891-geom.track-b2",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 90.38625,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "b29dd6e748351ba8dbbe419b7d3bd3ddd952c42b",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 2,
+  "at": "2026-12-26T03:31:11.597Z"
+ },
+ "started": "2026-12-26T03:00:53.412Z",
+ "finished": "2026-12-26T04:13:47.000Z",
+ "landing": "main merged a43863a888 by hand",
+ "landedAt": "2026-12-26T04:13:47.000Z"
+}
