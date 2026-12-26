@@ -223,6 +223,21 @@ describe('parseRoute v3', () => {
     expect(parseRoute(String.raw`[*:*] click => a\ b\\`).target).toBe('a b\\');
   });
 
+  it('keeps a target\'s escaped final whitespace or backslash, with or without modifiers or space after it', () => {
+    for (const end of [' ', '\t', '\\']) {
+      const target = `affordance:layer:notes${end}`;
+      for (const modifiers of [{}, { shift: 'required' as const }]) {
+        const r: ParsedRoute = { phases: [{ channel: '*', phase: '*' }], gesture: 'click', arg: undefined, target, modifiers };
+        const text = formatRoute(r);
+        expect(parseRoute(text), JSON.stringify(text)).toEqual(r);
+        expect(parseRoute(`${text} \t `), JSON.stringify(text)).toEqual(r);
+      }
+    }
+    // Unescaped, trailing whitespace is the route's own and goes.
+    expect(parseRoute('[*:*] click => affordance:handle  ').target).toBe('affordance:handle');
+    expect(parseRoute(String.raw`[*:*] click => affordance:handle\  +shift`).target).toBe('affordance:handle ');
+  });
+
   it('reads a quoted MIME parameter as opaque to the closing paren and the "|" split', () => {
     const r = parseRoute('[*:*] paste(text/plain; name="draft (1)+notes.txt")');
     expect(r.arg).toBe('text/plain; name="draft (1)+notes.txt"');

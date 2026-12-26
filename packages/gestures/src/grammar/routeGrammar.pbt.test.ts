@@ -94,6 +94,15 @@ describe('formatRoute and parseRoute', () => {
     }), runs(RUNS));
   }, timeoutFor(RUNS, 2));
 
+  it('a target ending in whitespace or a backslash, with no modifier after it, reads back', async () => {
+    const targeted = route.filter((r) => r.target !== undefined);
+    const ending = fc.constantFrom(' ', '\t', '\\', '  ', ' \\');
+    await fc.assert(fc.property(targeted, ending, fc.constantFrom('', ' ', '\t '), (r, end, after) => {
+      const bare: ParsedRoute = { phases: r.phases, gesture: r.gesture, arg: r.arg, target: `k${end}`, modifiers: {} };
+      expect(parseRoute(formatRoute(bare) + after)).toEqual(bare);
+    }), runs(RUNS));
+  }, timeoutFor(RUNS, 1));
+
   it('whitespace between the slots changes nothing', async () => {
     const spaces = fc.array(fc.constantFrom('', ' ', '  ', '\t', ' \n '), { minLength: 1, maxLength: 20 });
     await fc.assert(fc.property(route, spaces, (r, ws) => {

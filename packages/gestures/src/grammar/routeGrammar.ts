@@ -119,8 +119,9 @@ export interface ParsedRoute {
  *  input on anything the grammar does not accept, including sigils reserved
  *  for later versions. */
 export function parseRoute(input: string): ParsedRoute {
-  // 1) Extract bracketed phaseSlot from the head.
-  const trimmed = input.trim();
+  // 1) Extract bracketed phaseSlot from the head. Only leading whitespace goes here: a target may end in an escaped
+  // space, which only the escape-aware readers below can tell from the route's own trailing whitespace.
+  const trimmed = input.trimStart();
   if (!trimmed.startsWith('[')) {
     throw new Error(`invalid route (phase brackets required): ${input}`);
   }
@@ -128,7 +129,7 @@ export function parseRoute(input: string): ParsedRoute {
   if (closeIdx < 0) throw new Error(`invalid route (unclosed phase bracket): ${input}`);
   const phaseListRaw = trimmed.slice(1, closeIdx).trim();
   const phases = parsePhaseList(phaseListRaw, input);
-  let rest = trimmed.slice(closeIdx + 1).trim();
+  let rest = trimmed.slice(closeIdx + 1).trimStart();
 
   // 2) Pull off the gesture name (alphanumeric).
   const gestureMatch = /^([A-Za-z]+)/.exec(rest);
