@@ -5,6 +5,7 @@
 import type { DrawCommand, ShaderProgramHandle } from '@weasel-js/renderer';
 import type { AnyScene } from '../../core/scene/anyScene';
 import { annotationLayerIds } from '../../core/scene/annotation';
+import { readingWith } from '../../core/scene/editingSession';
 import { NONE_PROPOSED } from '../../core/scene/poseHold';
 import type { NodeId, PoseOverrides } from '../../core/scene/types';
 import type { View } from '../../core/viewport/view';
@@ -53,7 +54,7 @@ function samplingView(scene: AnyScene): { scene: AnyScene; ghost(ids: ReadonlySe
     hold: refuse,
   };
   return {
-    scene: Object.create(scene, { overrides: { value: overrides } }) as AnyScene,
+    scene: readingWith(scene, overrides as AnyScene['overrides']),
     ghost(ids) {
       if (ids.size === 0 && ghosted.size === 0) return;
       ghosted = ids;
