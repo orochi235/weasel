@@ -63,6 +63,12 @@ interface Binding {
 
 let nextProgramId = 1;
 
+function deferred(): { readonly promise: Promise<void>; readonly resolve: () => void } {
+  let resolve!: () => void;
+  const promise = new Promise<void>((done) => { resolve = done; });
+  return { promise, resolve };
+}
+
 export class WgpuProgram implements GpuProgram {
   readonly kind = 'program' as const;
   readonly id = nextProgramId++;
@@ -82,9 +88,11 @@ export class WgpuProgram implements GpuProgram {
   refused = false;
   /** Set while the program is held in trial (`GpuDevice.holdInTrial`), whose holder reports its failures: `waits`
    *  makes the pipelines the trial asks for and gives the GPU answers still outstanding, none once all are in. */
-  trial: { readonly waits: () => Promise<void>[] } | null = null;
-  /** Set by `GpuDevice.deleteProgram`: a `settled()` waiting on its trial stops waiting. */
-  deleted = false;
+  private trial: { readonly waits: () => Promise<void>[] } | null = null;
+  private deleted = false;
+  /** Resolved once the trial is replaced or ended, or the program deleted, so a `settled()` waiting on answers that no
+   *  longer matter looks again. */
+  private interruption = deferred();
   private reportedPipeline = false;
   private compiled = false;
   private readonly compilation: Promise<void>;
@@ -162,6 +170,24 @@ export class WgpuProgram implements GpuProgram {
       : null;
   }
 
+  /** Hold the program in a trial giving `waits`, or end its trial with `null`. */
+  holdInTrial(waits: (() => Promise<void>[]) | null): void {
+    this.trial = waits && { waits };
+    this.interrupt();
+  }
+
+  /** Free the program for `GpuDevice.deleteProgram`. */
+  delete(): void {
+    this.deleted = true;
+    this.pipelines.clear();
+    this.interrupt();
+  }
+
+  private interrupt(): void {
+    this.interruption.resolve();
+    this.interruption = deferred();
+  }
+
   /** Give the kit's hull coverage stage the height of the target drawn into. A program without that stage keeps
    *  whatever its own member of the name holds. */
   setTargetHeight(height: number): void {
@@ -237,8 +263,7 @@ export class WgpuProgram implements GpuProgram {
   /** Whether the GPU has answered for the module, as `getCompilationInfo` does after the call that made it, and in
    *  trial for the pipelines it needs too. */
   ready(): boolean {
-    if (!this.compiled || this.failure || !this.trial) return this.compiled;
-    return this.trial.waits().length === 0;
+    return this.compiled && this.trialAnswers().length === 0;
   }
 
   /** Throw the module's compile failure, or the refusal of a pipeline tried, once the GPU has reported one. WebGPU cannot be waited on here, so before
@@ -251,15 +276,17 @@ export class WgpuProgram implements GpuProgram {
    *  still unanswered included, so a refusal rejects here rather than after success was reported. Awaited, never
    *  polled, and with no frame drawn; the wait ends early once the trial ends or the program is deleted. */
   async settled(): Promise<void> {
-    await this.compilation;
-    for (;;) {
-      const trial = this.trial;
-      if (!trial || this.failure || this.deleted) break;
-      const waits = trial.waits();
+    while (!this.deleted) {
+      const waits = this.compiled ? this.trialAnswers() : [this.compilation];
       if (waits.length === 0) break;
-      await Promise.all(waits);
+      await Promise.race([Promise.all(waits), this.interruption.promise]);
     }
     this.settle();
+  }
+
+  /** The GPU answers a trial still waits on: none outside one, or once the program has failed. */
+  private trialAnswers(): Promise<void>[] {
+    return this.trial && !this.failure ? this.trial.waits() : [];
   }
 
   /** Whether `name` was looked up, as `GpuProgram` asks of every setter: by itself, or as the array a slot of it

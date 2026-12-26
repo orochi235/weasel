@@ -99,14 +99,12 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
   }
 
   deleteProgram(program: GpuProgram): void {
-    const p = program as WgpuProgram;
-    p.deleted = true;
-    p.pipelines.clear();
+    (program as WgpuProgram).delete();
   }
 
   holdInTrial(candidate: GpuProgram, predecessor: GpuProgram | null): void {
     const program = candidate as WgpuProgram;
-    program.trial = predecessor && { waits: () => trialWaits(this.device, program, predecessor as WgpuProgram) };
+    program.holdInTrial(predecessor && (() => trialWaits(this.device, program, predecessor as WgpuProgram)));
   }
 
   createBuffer<K extends GpuBuffer['kind']>(kind: K, init: number | ArrayBufferView, usage: GpuBufferUsage): GpuBuffer<K> {
