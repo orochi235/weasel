@@ -3,6 +3,7 @@ import { PathBuilder, polygonFromPoints } from '../paths/builder';
 import { deleteAnchorsAt, insertAnchorOnSegment, moveHandleTo, openSubpathAt, translateAnchorBy } from '../paths/anchorEdits';
 import { editAnchorSetTracked } from '../paths/anchorOrigins';
 import { pathToAnchors } from '../paths/anchors';
+import { joinSubpathEnds } from '../paths/joinAnchors';
 import { pathFromD } from '../paths/pathFromD';
 import { reverseSubpaths } from '../paths/pathStructure';
 import type { PolygonPath } from '../path';
@@ -382,5 +383,24 @@ describe('remapConstraints through an edit that copies an anchor', () => {
   it('drops an onPath whose arc of a two-anchor loop was split, rather than move it to the other', () => {
     const split = editAnchorSetTracked(lens(), (set) => { insertAnchorOnSegment(set, { sub: 0, segIdx: 1, t: 0.25 }); })!;
     expect(remapConstraints(ON_ARCS, lens(), split.path, split.origins).from).toEqual([0]);
+  });
+
+  it('drops an onPath whose cubic was split, rather than move it to a closing edge the edit drew between its ends', () => {
+    const before = new PathBuilder().moveTo(0, 0).curveTo(30, -40, 70, -40, 100, 0).moveTo(50, 30).lineTo(60, 30).build() as PolygonPath;
+    const constraints: PathConstraint[] = [{ kind: 'onPath', anchor: 2, segment: [0, 1] }];
+    const close = (set: Parameters<Parameters<typeof editAnchorSetTracked>[1]>[0]) =>
+      joinSubpathEnds(set, { sub: 0, end: 'last' }, { sub: 0, end: 'first' });
+    const edit = editAnchorSetTracked(before, (set) => {
+      insertAnchorOnSegment(set, { sub: 0, segIdx: 0, t: 0.5 });
+      close(set);
+    })!;
+    expect(remapConstraints(constraints, before, edit.path, edit.origins).constraints).toEqual([]);
+    // The same split and join on the subpath reversed first goes the same way.
+    const turned = editAnchorSetTracked(before, (set) => {
+      reverseSubpaths(set, [0]);
+      insertAnchorOnSegment(set, { sub: 0, segIdx: 0, t: 0.5 });
+      close(set);
+    })!;
+    expect(remapConstraints(constraints, before, turned.path, turned.origins).constraints).toEqual([]);
   });
 });
