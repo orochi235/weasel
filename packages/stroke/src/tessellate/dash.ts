@@ -179,26 +179,7 @@ function dashRuns(pl: MeasuredPolyline, pattern: readonly number[], phase: numbe
   };
 
   const tol = noiseFloor(pl, length, phase);
-  let dashIdx = 0;
-  let dashRemaining = dash[0];
-  let onPhase = true;
-  let into = dashPhase(dash, phase);
-  if (into > 0) {
-    while (into >= dash[dashIdx]) {
-      // A zero-length dash the phase lands exactly on is due at the first point, as it would be mid-line.
-      if (into === 0 && dash[dashIdx] === 0 && onPhase) break;
-      into -= dash[dashIdx];
-      dashIdx = (dashIdx + 1) % dash.length;
-      onPhase = !onPhase;
-    }
-    dashRemaining = dash[dashIdx] - into;
-    // A dash or gap the phase leaves within noise of its end is over, as the walk below reads one.
-    if (dashRemaining <= tol && dash[dashIdx] > tol) {
-      dashIdx = (dashIdx + 1) % dash.length;
-      dashRemaining = dash[dashIdx];
-      onPhase = !onPhase;
-    }
-  }
+  let { dashIdx, dashRemaining, onPhase } = patternStart(dash, phase, tol);
   // A dot due at the start waits for the first segment with a length, and points along it.
   let cur: Run | null = onPhase ? runFrom(pointAt(0), has) : null;
   const startsOnDot = onPhase && dash[dashIdx] <= tol;
@@ -262,13 +243,7 @@ function dashRuns(pl: MeasuredPolyline, pattern: readonly number[], phase: numbe
         if (dashRemaining <= tol && !(onPhase && i === seamSeg)) flushAndAdvance(end, i, i + 1, i === seamSeg);
       } else {
         traveled += dashRemaining;
-        const frac = traveled / segFullLen;
-        const [a, b, t] = anchorParamsBetween(start.a, start.b, start.t, end.a, end.b, end.t, frac);
-        const mid: At = {
-          x: lerp(start.x, end.x, frac), y: lerp(start.y, end.y, frac),
-          a, b, t, w: lerp(start.w, end.w, frac), o: lerp(start.o, end.o, frac),
-          l: lerp(start.l, end.l, frac), v: 0,
-        };
+        const mid = pointBetween(start, end, traveled / segFullLen);
         if (onPhase && cur) extend(cur, mid);
         prevX = mid.x; prevY = mid.y;
         segLen = Math.hypot(end.x - prevX, end.y - prevY);
@@ -284,6 +259,40 @@ function dashRuns(pl: MeasuredPolyline, pattern: readonly number[], phase: numbe
     else finish(tail, tail.pts.length === 4 ? segCount - 1 : -1);
   }
   return out;
+}
+
+/** The point `frac` of the way from `start` to `end`, its anchor params and channels interpolated there. */
+function pointBetween(start: At, end: At, frac: number): At {
+  const [a, b, t] = anchorParamsBetween(start.a, start.b, start.t, end.a, end.b, end.t, frac);
+  return {
+    x: lerp(start.x, end.x, frac), y: lerp(start.y, end.y, frac),
+    a, b, t, w: lerp(start.w, end.w, frac), o: lerp(start.o, end.o, frac),
+    l: lerp(start.l, end.l, frac), v: 0,
+  };
+}
+
+/** Where `phase` puts the start of a walk in `dash`: the entry it is in, how much of it is left, and whether it is
+ *  a dash. An entry `phase` leaves within `tol` of its end is over, as the walk reads one. */
+function patternStart(
+  dash: readonly number[], phase: number, tol: number,
+): { dashIdx: number; dashRemaining: number; onPhase: boolean } {
+  let dashIdx = 0;
+  let onPhase = true;
+  let into = dashPhase(dash, phase);
+  if (!(into > 0)) return { dashIdx, dashRemaining: dash[0], onPhase };
+  while (into >= dash[dashIdx]) {
+    // A zero-length dash the phase lands exactly on is due at the first point, as it would be mid-line.
+    if (into === 0 && dash[dashIdx] === 0 && onPhase) break;
+    into -= dash[dashIdx];
+    dashIdx = (dashIdx + 1) % dash.length;
+    onPhase = !onPhase;
+  }
+  const dashRemaining = dash[dashIdx] - into;
+  if (dashRemaining <= tol && dash[dashIdx] > tol) {
+    dashIdx = (dashIdx + 1) % dash.length;
+    return { dashIdx, dashRemaining: dash[dashIdx], onPhase: !onPhase };
+  }
+  return { dashIdx, dashRemaining, onPhase };
 }
 
 /** Whether `a` and `b`, dashes on one segment, are one width throughout, and `caps` that wide fill the gap between them. */
