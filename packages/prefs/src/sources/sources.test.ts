@@ -196,13 +196,14 @@ describe('createValuesSource over another schema', () => {
 describe('record source fields', () => {
   const number = { kind: 'number', name: 'Size', description: '', default: 8 } as const;
 
-  it('passes the record or its dotted parent to an update', () => {
+  it('passes the values nested beside a field to an update', () => {
     const values = { width: 3, height: 4, 'tools.size': 5, 'tools.depth': 6, 'tools.style.weight': 7 };
     const source = createRecordSource({ width: number, 'tools.size': number }, values, vi.fn());
     const edit = vi.fn(() => 9);
     source.update('width', edit);
     source.update('tools.size', edit);
-    expect(edit.mock.calls).toEqual([[3, values], [5, { size: 5, depth: 6, style: { weight: 7 } }]]);
+    const tools = { size: 5, depth: 6, style: { weight: 7 } };
+    expect(edit.mock.calls).toEqual([[3, { width: 3, height: 4, tools }], [5, tools]]);
   });
 
   it('writes the default on reset when an unset field is shown as empty', () => {
