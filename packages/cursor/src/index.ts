@@ -1,6 +1,6 @@
 export { bakeCursor, quantizeCursorAngle } from './bake';
 export type { BakeOptions } from './bake';
-export { cursorFor, cursorGlyph, cursorVariants } from './registry';
+export { CURSOR_BAKE_CACHE_LIMIT, cursorFor, cursorGlyph, cursorVariants } from './registry';
 export type { CursorForOptions, CursorGlyphOptions, CursorVariant } from './registry';
 export { markedGlyph, placeCursorPath } from './mark';
 export { cursorCss, resolveCursor } from './resolve';
