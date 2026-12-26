@@ -236,6 +236,10 @@ pool, `cancelKey`, `onDone`, `onDrop`, position and pan. What does not carry ove
   on another origin, or the graph receives silence. An element of your own takes
   it from you, set before its `src`: `stream` refuses `crossOrigin` with one,
   since setting it on a loaded element restarts its load.
+- **A stream that never started is a drop.** An element that refuses to play or
+  errors before playback begins calls `onDrop('failed')`, not `onDone`; one
+  stopped or paused before then calls `onDrop('stopped')`. A stream from a URL
+  aborts its download once the voice ends.
 
 A stream counts toward its bus's voice limit and can be stolen, so give music a
 bus of its own.

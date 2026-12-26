@@ -523,7 +523,9 @@ differences:
 - **`crossOrigin`** is set on an element made from a URL; a cross-origin URL needs CORS and `'anonymous'`, or the
   graph receives silence.
 - **It counts toward its bus's voice limit** and can be stolen, so music wants a bus of its own. The element ending,
-  erroring, or being paused by the page ends the voice.
+  erroring, being paused by the page, or being reset (`src` changed and `load()`) ends the voice. One that errors or
+  refuses to play before playback begins reports `onDrop('failed')` rather than `onDone`, one stopped or paused
+  before then `onDrop('stopped')`, and an element made from a URL has its download aborted once the voice ends.
 
 ## Testing
 

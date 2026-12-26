@@ -9513,3 +9513,8 @@ Calls the lanes made without a ruling:
 - 2026-12-25 (the ruling's direction, audio.part2_1 D65): `Score.start` hands the start to its pattern player first and
   resets its own state only once the player is playing, so a refused start (a time that is not finite throws; a
   disposed engine or a closed context does nothing) leaves `state()` on the last bar booked.
+- 2026-12-25 (the ruling's direction, audio.part2_1 D50): a stream whose element refuses `play()` or errors before
+  playback began reports `onDrop('failed')`, never `onDone`; one stopped, paused, stolen or reset before `play()`
+  resolved reports `onDrop('stopped')`; an error after playback began stays `onDone`. 'Began' means `play()` resolved,
+  the only signal a media element gives. Keeping `onDone` for every stream end, against `types.ts`'s split between
+  `onDone` (ended after it started) and `onDrop` (never began sounding), was the alternative.
