@@ -60,7 +60,8 @@ interface LostRule {
   readonly excused: Excuse<[value: unknown, item: object]> | undefined;
 }
 
-type Excuse<A extends readonly unknown[]> = (...at: A) => boolean;
+/** A rule's `unless` or `carries`: true where the value it is given is no loss. */
+export type Excuse<A extends readonly unknown[]> = (...at: A) => boolean;
 
 /** Whether a `lost` rule reports nothing of a value, as either of its predicates says, or `undefined` where it has neither. */
 export function excuseOf<A extends readonly unknown[]>({ unless, carries }: { readonly unless?: Excuse<A>; readonly carries?: Excuse<A> }): Excuse<A> | undefined {

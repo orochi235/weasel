@@ -11,6 +11,6 @@ A `lost` coverage rule can name the values its codec does carry, with `carries`
 outline: { lost: 'Outlines were dropped.', unless: (v) => v === 'rect', carries: (v) => v === 'note' }
 ```
 
-`excuseOf(rule)` gives the two as one predicate, for code that reads a rule itself.
+`excuseOf(rule)` gives the two as one predicate, for code that reads a rule itself; `Excuse` is that predicate's type.
 
 <!-- entry: breaking api -->
