@@ -198,5 +198,7 @@ it('pans the main canvas to a box far off the pages, and around the pages of a d
   await expect.poll(() => shows(content[0]!)).toBe(true);
   expect(shows(far)).toBe(false);
   pan(400, 50);
-  await expect.poll(() => shows(far)).toBe(true);
+  // Past the pages, which a view held to them would never leave, and on to the box.
+  await expect.poll(() => shows(...content), SOON).toBe(false);
+  await expect.poll(() => shows(far), SOON).toBe(true);
 });
