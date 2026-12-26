@@ -165,11 +165,12 @@ test('readouts with no stop labels restack when the line height they hang past s
   expect([a!.style.getPropertyValue('--drop'), b!.style.getPropertyValue('--drop')]).not.toEqual(['0px', '0px']);
 });
 
-/** A 15px ring running `direction`, with dot thumbs at `values`; `move` moves them, as a drag's renders do. */
-async function smallRing(direction: 'cw' | 'ccw', values: number[]) {
+/** A 15px ring with its seam at the bottom, so its middle stands at the top and what hangs off it faces inward, with dot
+ *  thumbs at `values`; `move` moves them, as a drag's renders do. */
+async function smallRing(values: number[]) {
   const ui = (vs: number[]) => (
     <div style={{ position: 'relative', width: 30, height: 30, margin: 100 }}>
-      <Along arc={{ start: 0, end: 360, direction }}>
+      <Along arc={{ start: 180, end: 180 }}>
         <Slider min={0} max={100} thumbFit="overhang" thumbShape="dot" readoutPlacement="below-thumb" thumbs={vs.map((value) => ({ value }))} onInput={() => {}} />
       </Along>
     </div>
@@ -185,10 +186,10 @@ async function smallRing(direction: 'cw' | 'ccw', values: number[]) {
   });
   return {
     parts,
-    /** Whether the readout's center lies inside the ring: its rows step inward. */
-    inward: (el: HTMLElement) => {
+    /** How far the center of `el` lies from the ring's. */
+    fromCenter: (el: HTMLElement) => {
       const r = el.getBoundingClientRect();
-      return Math.hypot(r.left + r.width / 2 - (ring.left + 15), r.top + r.height / 2 - (ring.top + 15)) < 15;
+      return Math.hypot(r.left + r.width / 2 - (ring.left + 15), r.top + r.height / 2 - (ring.top + 15));
     },
     move: async (vs: number[]) => {
       view.rerender(ui(vs));
@@ -198,35 +199,22 @@ async function smallRing(direction: 'cw' | 'ccw', values: number[]) {
   };
 }
 
-test('on a small ring, either way round, a readout clears the thumb across from it and its own', async () => {
-  const inwardSeen: boolean[] = [];
-  for (const direction of ['cw', 'ccw'] as const) {
-    const { parts, inward } = await smallRing(direction, [25, 75]);
-    const { thumbs, readouts } = parts();
-    inwardSeen.push(inward(readouts[0]!) || readouts[0]!.style.getPropertyValue('--drop') !== '0px');
-    expect(cover(readouts[0]!, thumbs[1]!), direction).toBe(false);
-    expect(cover(readouts[1]!, thumbs[0]!), direction).toBe(false);
-    expect(cover(readouts[0]!, thumbs[0]!), direction).toBe(false);
-    cleanup();
-  }
-  // One way round the rows step inward, toward the far thumb.
-  expect(inwardSeen).toContain(true);
+test('on a small inward ring a readout clears the thumb across from it and its own', async () => {
+  const { parts } = await smallRing([25, 75]);
+  const { thumbs, readouts } = parts();
+  expect(cover(readouts[0]!, thumbs[1]!)).toBe(false);
+  expect(cover(readouts[1]!, thumbs[0]!)).toBe(false);
+  expect(cover(readouts[0]!, thumbs[0]!)).toBe(false);
 });
 
 test("a thumb moved under another's readout on a small inward ring pushes that readout past it", async () => {
-  let checked = 0;
-  for (const direction of ['cw', 'ccw'] as const) {
-    const ring = await smallRing(direction, [25, 50]);
-    const before = ring.parts();
-    if (ring.inward(before.readouts[0]!)) {
-      expect(before.readouts[0]!.style.getPropertyValue('--drop')).toBe('0px');
-      await ring.move([25, 75]);
-      const { thumbs, readouts } = ring.parts();
-      expect(readouts[0]!.style.getPropertyValue('--drop')).not.toBe('0px');
-      expect(cover(readouts[0]!, thumbs[1]!)).toBe(false);
-      checked++;
-    }
-    cleanup();
-  }
-  expect(checked).toBe(1);
+  const ring = await smallRing([25, 50]);
+  const before = ring.parts();
+  // Inward: the readout's first row sits inside the ring, across from its thumb.
+  expect(ring.fromCenter(before.readouts[0]!)).toBeLessThan(15);
+  expect(before.readouts[0]!.style.getPropertyValue('--drop')).toBe('0px');
+  await ring.move([25, 75]);
+  const { thumbs, readouts } = ring.parts();
+  expect(readouts[0]!.style.getPropertyValue('--drop')).not.toBe('0px');
+  expect(cover(readouts[0]!, thumbs[1]!)).toBe(false);
 });

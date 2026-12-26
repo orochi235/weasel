@@ -33,7 +33,11 @@ function drawn(container: HTMLElement, label: string) {
     rail: pick(rail, ['left', 'right']),
     ticks: [...rail.querySelectorAll('[data-slider-tick]')].map((t) => pick(t, ['top', 'bottom', 'height', 'transform'])),
     labels: [...rail.querySelectorAll('[data-slider-stop-labels]')].map((l) => pick(l, ['top', 'height'])),
-    label: [...rail.querySelectorAll('[data-slider-stop-label]')].map((l) => pick(l, ['top', 'max-width', 'white-space', 'transform'])),
+    // Its translation follows its text's width, and so the font it inherits; a curved rule would turn it or carry it down.
+    label: [...rail.querySelectorAll('[data-slider-stop-label]')].map((l) => {
+      const m = new DOMMatrix(getComputedStyle(l).transform);
+      return { ...pick(l, ['top', 'max-width', 'white-space']), turn: [m.a, m.b], down: m.f };
+    }),
   };
 }
 
@@ -49,8 +53,7 @@ test("a straight slider in a curved one's readout keeps its own thumb, ticks and
             readoutPlacement="below-thumb"
             stops={[{ value: 0, label: 'A' }, 100]}
             thumbs={[{ value: 50 }]}
-            // The readout's own font weight is inherited, as any content's is; set back so the labels measure alike.
-            renderReadout={() => <RunScope fresh><div style={{ fontWeight: 'normal' }}>{plain('nested')}</div></RunScope>}
+            renderReadout={() => <RunScope fresh>{plain('nested')}</RunScope>}
             onInput={() => {}}
           />
         </Along>
