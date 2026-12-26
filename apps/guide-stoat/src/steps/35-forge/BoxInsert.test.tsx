@@ -73,3 +73,16 @@ it.each([['an image', IMAGE], ['a box', { kind: 'box' }]] as const)(
     expect(scene.nodes.size).toBe(count);
   },
 );
+
+it.each([['an image', IMAGE], ['a box', { kind: 'box' }]] as const)(
+  'inserts nothing for %s while the boxes layer is hidden', (_, extras) => {
+    const scene = createFirstScene();
+    scene.setLayerLocked('backdrop', false);
+    scene.setLayerVisible('boxes', false);
+    const count = scene.nodes.size;
+    const before = scene.history.entries().undo.length;
+    expect(insertOf(scene).commit(PASTEBOARD, extras)).toBeNull();
+    expect(scene.nodes.size).toBe(count);
+    expect(scene.history.entries().undo).toHaveLength(before);
+  },
+);
