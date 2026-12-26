@@ -15,9 +15,10 @@
   "packages/modes/src/pbt.fixture.ts",
   "packages/modes/src/presets/default.ts",
   "packages/modes/src/react.ts",
+  "packages/modes/src/redoAtEntry.ts",
   "packages/modes/src/registry.ts",
   "packages/modes/src/scopingLayer.ts",
-  "packages/modes/src/sessionEntries.ts",
+  "packages/modes/src/sessionLog.ts",
   "packages/modes/src/useModeId.ts",
   "packages/modes/src/useModeMachine.ts"
  ],
@@ -215,6 +216,66 @@
    "at": "2026-12-23T00:54:58.844Z",
    "matcher": "claude-opus-5-6",
    "findings": 11
+  },
+  {
+   "n": 19,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/19-codex.md",
+   "costUsd": 0.45808499999999996,
+   "minutes": 2.72175,
+   "at": "2026-12-26T00:27:43.835Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 20,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/20-codex.md",
+   "costUsd": 0.425656,
+   "minutes": 2.45925,
+   "at": "2026-12-26T00:30:15.483Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 21,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/21-codex.md",
+   "costUsd": 0.47914140000000005,
+   "minutes": 2.8173,
+   "at": "2026-12-26T00:33:07.900Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 22,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/22-codex.md",
+   "costUsd": 0.6005491000000001,
+   "minutes": 3.3145333333333333,
+   "at": "2026-12-26T00:36:44.215Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
+  },
+  {
+   "n": 23,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/23-codex.md",
+   "costUsd": 0.530868,
+   "minutes": 2.9609166666666664,
+   "at": "2026-12-26T00:39:52.010Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
   }
  ],
  "defects": [
@@ -1018,10 +1079,504 @@
      18
     ]
    }
+  },
+  {
+   "id": "D32",
+   "claim": "Failed React attachment leaves the host's journal accessor installed",
+   "where": "packages/modes/src/useModeMachine.ts:41 (useModeMachine)",
+   "severity": "medium",
+   "scenario": "Mount the hook with initial mode crop while the host history already has an open journal. The effect installs the machine's accessor, then attach throws because the history refuses a second journal. React receives no cleanup for that effect, leaving the host pointing to the failed machine after error recovery. The hook should install its accessor only after attachment succeeds, or restore the host wiring on failure.",
+   "fix": [
+    "packages/modes/src/useModeMachine.ts"
+   ],
+   "size": "function",
+   "cause": "host wiring precedes fallible attachment",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    23
+   ],
+   "sources": {
+    "codex": [
+     19,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A mode switch can lose its requested target to a synchronous listener",
+   "where": "packages/modes/src/enterModeOn.ts:23 (enterModeOn)",
+   "severity": "medium",
+   "scenario": "While path-edit is open, a tool requests text-edit. A registry subscriber reacts to the intermediate normal mode by opening crop, which is allowed from a normal-mode callback. The outer switch proceeds to enter text-edit and throws because crop is active. The switch needs a defined outcome when the exit notification changes the active mode.",
+   "fix": [
+    "packages/modes/src/enterModeOn.ts",
+    "packages/modes/src/machine.ts"
+   ],
+   "size": "design",
+   "cause": "mode eligibility goes stale between exit and entry",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Discard can evict an unrelated alternate future from bounded history",
+   "where": "packages/modes/src/historySession.ts:115 (discard)",
+   "severity": "medium",
+   "scenario": "Use branching history limited to one kept branch entry. Make an edit, undo it, and call dropRedo to keep it as an alternate future. Enter an unjournaled soft mode, make one edit, and discard. Undo puts the mode edit on redo, and redo restoration retires it into a kept branch. That evicts the preexisting alternate before discard drops the temporary branch. The original alternate should survive.",
+   "fix": [
+    "packages/modes/src/redoAtEntry.ts",
+    "packages/history/src/history.ts",
+    "packages/history/src/forks.ts",
+    "packages/modes/src/historySession.ts"
+   ],
+   "size": "design",
+   "cause": "discarded edits consume branch capacity before removal",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    21
+   ],
+   "sources": {
+    "codex": [
+     19,
+     21
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A listener that refills the undo stack can make discard invert an edit twice",
+   "where": "packages/modes/src/historySession.ts:46 (step)",
+   "severity": "medium",
+   "scenario": "An unjournaled soft mode records an additive edit of +1. A supported synchronous history observer reacts once to the discard's undo by recording an independent +10 edit. Undo removes the +1, and the push puts the undo depth back where it was. Discard mistakes that depth for a failed undo and records an additional -1. The expected value is 10, and the actual value is 9.",
+   "fix": [
+    "packages/modes/src/historySession.ts",
+    "packages/modes/src/machine.ts"
+   ],
+   "size": "design",
+   "cause": "aggregate stack depth stands in for the result of one undo",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    22
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "An unjournaled session retains IDs of permanently evicted edits",
+   "where": "packages/modes/src/sessionLog.ts:64 (note)",
+   "severity": "medium",
+   "scenario": "With bounded nonbranching history, stay in one unjournaled soft mode and repeatedly edit, undo, and replace the edit. Each undo cancels the corresponding log record, and each replacement permanently evicts the old redo. The created set still grows once per replacement for the entire mode even though the document delta and history stay bounded.",
+   "fix": [
+    "packages/modes/src/sessionLog.ts",
+    "packages/modes/src/historySession.ts"
+   ],
+   "size": "design",
+   "cause": "created-entry tracking never forgets unreachable entries",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    21,
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     21,
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Rebuilding an evicted redo entry loses its recorded selection",
+   "where": "packages/modes/src/redoAtEntry.ts:37 (stepOnto)",
+   "severity": "medium",
+   "scenario": "In nonbranching history with selection tracking, make an edit, select a different node, and undo so the entry remembers that selection for redo. Enter an unjournaled soft mode, make a new edit that retires the redo entry, and discard. Restoration replays the old ops with applyOps, which captures fresh selections. Redoing the rebuilt entry no longer restores the selection saved with the original.",
+   "fix": [
+    "packages/modes/src/redoAtEntry.ts",
+    "packages/modes/src/historySession.ts",
+    "packages/history/src/historyTypes.ts",
+    "packages/history/src/entryOps.ts",
+    "packages/history/src/recording.ts"
+   ],
+   "size": "design",
+   "cause": "redo restoration rebuilds entries from ops and labels alone",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Unmount over an open child journal leaves the mode attached",
+   "where": "packages/modes/src/useModeMachine.ts:44 (useModeMachine)",
+   "severity": "high",
+   "scenario": "Mount the hook, enter crop, open a child journal through getActiveJournal().beginJournal(), then remove the hook's owner while the child is still open. Detach tries to commit the parent, which rejects the open child. Cleanup exits before clearing the host accessor, and the host still has the mode's journal open after unmount.",
+   "fix": [
+    "packages/modes/src/useModeMachine.ts",
+    "packages/modes/src/machine.ts"
+   ],
+   "size": "design",
+   "cause": "cleanup assumes detach can close the journal",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    20,
+    21,
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     19,
+     20,
+     21,
+     22,
+     23
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "An initial mode misses edits made by a child on mount",
+   "where": "packages/modes/src/useModeMachine.ts:40 (useModeMachine)",
+   "severity": "medium",
+   "scenario": "A component uses the hook with initial crop and renders a child that reads the mode and applies a scene edit in its mount effect. The child sees crop on the first render, but its effect runs before the parent's passive effect attaches the machine and installs the accessor. The edit goes directly to history and cancelling crop leaves it in the document.",
+   "fix": [
+    "packages/modes/src/useModeMachine.ts"
+   ],
+   "size": "design",
+   "cause": "the initial mode is exposed before its recording is ready",
+   "confidence": "sure",
+   "firstOccasion": 19,
+   "sightings": [
+    19,
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     19,
+     21,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Discard can undo an unrelated entry installed by a history restore",
+   "where": "packages/modes/src/historySession.ts:60 (stepBack)",
+   "severity": "medium",
+   "scenario": "In an unjournaled soft mode, make the first edit on a fresh history. Replace the history with a serialized snapshot from another scene whose undo tip also has id 1. The restore handler leaves the old edit record intact. Discard compares the ids and calls undo on the replacement entry, applying its inverse and dropping the old record without reversing the original edit. Only the original record's ops should be used when its stack entry has been replaced.",
+   "fix": [
+    "packages/modes/src/sessionLog.ts"
+   ],
+   "size": "design",
+   "cause": "entry ids compared across history replacements",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    22
+   ],
+   "sources": {
+    "codex": [
+     20,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A notification during attach can leave normal mode holding an open transaction",
+   "where": "packages/modes/src/machine.ts:78 (record)",
+   "severity": "high",
+   "scenario": "Create a detached machine with a scene history and initial crop. A scene subscriber calls leaveMode when attach opens the journal. Scene history publishes from beginJournal before returning the journal. leaveMode sees the open crop but no activeJournal yet, switches to normal, and returns. The original attach then stores the crop journal with no open mode. The scene can keep routing edits to that journal while the machine's leaveMode does nothing.",
+   "size": "design",
+   "cause": "journal opening publishes before machine state is ready",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    21,
+    22
+   ],
+   "sources": {
+    "codex": [
+     20,
+     21,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Rerendering with an equivalent host wrapper commits an open mode",
+   "where": "packages/modes/src/useModeMachine.ts:47 (useModeMachine)",
+   "severity": "medium",
+   "scenario": "Pass an inline ModeMachineHost object with the same history and the same bound accessor setter on each render. Open crop and make an edit. An unrelated rerender changes the host object's identity, so the cleanup commits the edit and setup opens a fresh journal for the same crop. Cancel now leaves that edit applied. The recording lifetime should follow the history and accessor endpoint.",
+   "size": "function",
+   "cause": "effect depends on wrapper identity",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    22
+   ],
+   "sources": {
+    "codex": [
+     20,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Capability noun edits bypass registry invalidation and can desynchronize the noun from its key",
+   "where": "packages/modes/src/nouns.ts:58 (registerCapabilityNoun)",
+   "severity": "low",
+   "scenario": "Register an app noun and change its label on the object passed to registerCapabilityNoun, or on the mutable CapabilityNoun returned by capabilityNounOf. A direct reader sees the new label, but subscribers and version-based readers see no registry change. Changing the name through the same reference leaves the old registry key pointing to a value whose name is now different.",
+   "size": "function",
+   "cause": "mutable registry values exposed by reference",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20
+   ],
+   "sources": {
+    "codex": [
+     20
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A history observer registered earlier can discard a mode before its latest edit is logged, so discard misses that edit",
+   "where": "packages/modes/src/historySession.ts:33 (beginHistorySession)",
+   "severity": "medium",
+   "scenario": "A host installs a history observer that discards the active mode when a push invalidates its target. The observer was registered at startup, before the mode opened. In an unjournaled soft mode, a push that invalidates the target changes the document and invokes that observer first. Discard sees an empty session log and closes the mode, unsubscribing the logger before its turn. The push stays applied even though the mode was discarded.",
+   "fix": [
+    "packages/history/src/versionClock.ts"
+   ],
+   "size": "design",
+   "cause": "rollback depends on observer delivery order",
+   "confidence": "sure",
+   "firstOccasion": 20,
+   "sightings": [
+    20,
+    22
+   ],
+   "sources": {
+    "codex": [
+     20,
+     22
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "Discard can leave the first value of an evicted coalesced edit in the document",
+   "where": "packages/modes/src/historySession.ts:20 (takenBack)",
+   "severity": "high",
+   "scenario": "In an unjournaled soft mode over a one-entry history, change x from 0 to 1 and then to 2 in the same coalescing window, then edit y so the x entry is evicted. Discard should restore x to 0. The fallback inverts the reconstructed entry, so it replays the base operations and their inverses as a cancelling pair and leaves the inverse of the last x operation, which restores x to 1.",
+   "fix": [
+    "packages/modes/src/sessionLog.ts"
+   ],
+   "size": "function",
+   "cause": "synthetic replay uses the forward half's inverses for undo",
+   "confidence": "sure",
+   "recurs": "D15",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Discarding a coalesced edit can restore an older selection",
+   "where": "packages/modes/src/historySession.ts:100 (takeBackRest)",
+   "severity": "medium",
+   "scenario": "With selection tracking enabled, edit a node while A is selected, select B, enter an unjournaled soft mode, and coalesce another change into that edit. Discard undoes the merged entry, which restores A, then builds a replacement by applying document ops from the current selection. The fallback never returns the live selection to B, the selection at mode entry.",
+   "size": "design",
+   "cause": "fallback recreates document operations without preserving selection state",
+   "confidence": "sure",
+   "firstOccasion": 21,
+   "sightings": [
+    21
+   ],
+   "sources": {
+    "codex": [
+     21
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A journal-open notification during enterMode can strand a second mode's journal",
+   "where": "packages/modes/src/machine.ts:110 (enterMode)",
+   "severity": "medium",
+   "scenario": "Use a machine with scene.history. While entering path-edit, a one-shot scene subscriber enters text-edit when scene.history.beginJournal notifies. The machine still reports normal, so the inner entry succeeds and the scene opens a child journal. The outer entry overwrites the machine's mode and journal with path-edit and its parent journal. Edits go to the child, and closing path-edit throws because the child is still open.",
+   "size": "function",
+   "cause": "opening a journal notifies before the machine reserves the transition",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22,
+    23
+   ],
+   "sources": {
+    "codex": [
+     22,
+     23
+    ]
+   },
+   "fix": [
+    "packages/modes/src/machine.ts"
+   ]
+  },
+  {
+   "id": "D48",
+   "claim": "Discard can resurrect a node after history skipped its undo",
+   "where": "packages/modes/src/historySession.ts:101 (takeBackRest)",
+   "severity": "medium",
+   "scenario": "Add a node in a scene, then remove it through an untracked edit before entering an unjournaled mode. Undo during the mode moves the original add entry to redo but skips the missing node. Clear history and discard the mode. The fallback applies the add again as a new scene edit even though the undo changed nothing. The absent node should stay absent.",
+   "fix": [
+    "packages/modes/src/sessionLog.ts"
+   ],
+   "size": "design",
+   "cause": "fallback reverses the declared entry instead of the operations the step applied",
+   "confidence": "sure",
+   "firstOccasion": 22,
+   "sightings": [
+    22
+   ],
+   "sources": {
+    "codex": [
+     22
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A discard requested from a history listener can invert a mode edit twice",
+   "where": "packages/modes/src/historySession.ts:108 (discard)",
+   "severity": "medium",
+   "scenario": "In an unjournaled soft mode, record a relative nudge of +1. A one-shot history subscriber requests discardMode when notified of the first discard's undo. History has already undone the +1, but stepBack has yet to pop its record. The nested discard sees that record, cannot undo it from the stack, and applies its inverse as a Discard entry, leaving the document at -1 instead of its entry position.",
+   "fix": [
+    "packages/modes/src/historySession.ts",
+    "packages/modes/src/machine.ts"
+   ],
+   "size": "function",
+   "cause": "reentrant discard operates on a log whose current record is still being processed",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A strict baseline mode disables every shortcut for entering another mode",
+   "where": "packages/modes/src/machine.ts:66 (createModeMachine)",
+   "severity": "medium",
+   "scenario": "Supply an app-defined normal with kind strict, and a soft editing mode with an entry shortcut. The machine accepts the list and starts in normal, but never opens a transaction for normal and ignores commitMode and cancelMode there. canEnterModeOn allows the editing mode, yet createModeShortcutsContribution excludes normal from its source modes because it is strict. The accepted baseline definition needs lifecycle semantics shared by both paths or a validation error.",
+   "fix": [
+    "packages/modes/src/machine.ts",
+    "packages/modes/src/registry.ts"
+   ],
+   "size": "design",
+   "cause": "baseline state inferred from the id in the machine and from kind in shortcut routing",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Validation failure freezes the mode definitions the caller needs to correct",
+   "where": "packages/modes/src/registry.ts:39 (createModeRegistry)",
+   "severity": "low",
+   "scenario": "Build the mode list with two definitions sharing an id. Catch the duplicate-id error, correct the second definition's id, and retry. The assignment throws because createModeRegistry already froze the entire caller-owned list of definitions before detecting the duplicate, even though no registry was returned.",
+   "fix": [
+    "packages/modes/src/registry.ts"
+   ],
+   "size": "function",
+   "cause": "in-place deep freezing runs before validating the complete mode set",
+   "confidence": "sure",
+   "firstOccasion": 23,
+   "sightings": [
+    23
+   ],
+   "sources": {
+    "codex": [
+     23
+    ]
+   }
   }
  ],
  "lines": 589,
- "reviewAt": "cce575ad2d7a5b2b1e5ff8a0609fcc6dd6a3b40f",
+ "reviewAt": "295ae737f94935d7bb8722f01646047c3f1ff37c",
  "fixMoves": [
   {
    "run": 764,
@@ -1044,6 +1599,14 @@
    "from": "fa029a271b16b8752f1720add360aae5baf941d7",
    "to": "6de25ff59892378e62d8e809b889a0eb1180454b",
    "kept": 1
+  },
+  {
+   "after": 18,
+   "from": "cce575ad2d7a5b2b1e5ff8a0609fcc6dd6a3b40f",
+   "to": "295ae737f94935d7bb8722f01646047c3f1ff37c",
+   "kept": 0.998,
+   "gained": 2,
+   "lost": 1
   }
  ],
  "spotFixes": [

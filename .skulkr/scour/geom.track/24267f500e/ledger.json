@@ -2,23 +2,16 @@
  "area": "geom.track",
  "commit": "24267f500e7d76012c05a69c968d752b85e7d809",
  "files": [
-  "packages/geom/src/snap/segmentFeatures.ts",
-  "packages/geom/src/snap/stepLine.ts",
-  "packages/geom/src/spline/catmullRom.ts",
-  "packages/geom/src/spline/interpolation.ts",
-  "packages/geom/src/spline/monotone.ts",
   "packages/geom/src/track/arc.ts",
   "packages/geom/src/track/ellipse.ts",
+  "packages/geom/src/track/line.ts",
   "packages/geom/src/track/path.ts",
   "packages/geom/src/track/pathData.ts",
   "packages/geom/src/track/place.ts",
   "packages/geom/src/track/run.ts",
   "packages/geom/src/track/shape.ts",
   "packages/geom/src/track/shift.ts",
-  "packages/geom/src/track/slice.ts",
-  "packages/geom/src/typedArrayJson.ts",
-  "packages/geom/src/view.ts",
-  "packages/geom/src/viewToMat3.ts"
+  "packages/geom/src/track/slice.ts"
  ],
  "occasions": [
   {
@@ -131,6 +124,66 @@
    "at": "2026-12-22T22:29:57.475Z",
    "matcher": "claude-opus-5-6",
    "findings": 13
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.4182703,
+   "minutes": 3.0417,
+   "at": "2026-12-26T02:29:55.176Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 15
+  },
+  {
+   "n": 12,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/12-codex.md",
+   "costUsd": 0.446152,
+   "minutes": 3.7491000000000003,
+   "at": "2026-12-26T02:34:06.627Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 16
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.3025422,
+   "minutes": 1.6557333333333333,
+   "at": "2026-12-26T02:35:56.488Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.4589616,
+   "minutes": 3.7535,
+   "at": "2026-12-26T02:39:52.071Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 13
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.4028273,
+   "minutes": 2.8861333333333334,
+   "at": "2026-12-26T02:43:08.736Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 12
   }
  ],
  "defects": [
@@ -164,7 +217,11 @@
     "packages/geom/src/typedArrayJson.ts"
    ],
    "size": "line",
-   "confidence": "sure"
+   "confidence": "sure",
+   "movedTo": {
+    "area": "geom.part2_3",
+    "id": "D1"
+   }
   },
   {
    "id": "D2",
@@ -311,7 +368,11 @@
    },
    "fix": [
     "packages/geom/src/typedArrayJson.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "geom.part2_3",
+    "id": "D2"
+   }
   },
   {
    "id": "D8",
@@ -330,6 +391,10 @@
     "claude": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "geom.snap",
+    "id": "D48"
    }
   },
   {
@@ -421,6 +486,10 @@
     "claude": [
      4
     ]
+   },
+   "movedTo": {
+    "area": "geom.part2_3",
+    "id": "D3"
    }
   },
   {
@@ -459,6 +528,10 @@
     "claude": [
      5
     ]
+   },
+   "movedTo": {
+    "area": "geom.snap",
+    "id": "D49"
    }
   },
   {
@@ -489,7 +562,11 @@
    },
    "fix": [
     "packages/geom/src/snap/segmentFeatures.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "geom.snap",
+    "id": "D50"
+   }
   },
   {
    "id": "D16",
@@ -700,7 +777,11 @@
    },
    "fix": [
     "packages/geom/src/typedArrayJson.ts"
-   ]
+   ],
+   "movedTo": {
+    "area": "geom.part2_3",
+    "id": "D4"
+   }
   },
   {
    "id": "D23",
@@ -747,6 +828,10 @@
     "codex": [
      6
     ]
+   },
+   "movedTo": {
+    "area": "geom.part2_3",
+    "id": "D5"
    }
   },
   {
@@ -827,6 +912,10 @@
      9,
      10
     ]
+   },
+   "movedTo": {
+    "area": "geom.part2_3",
+    "id": "D6"
    }
   },
   {
@@ -848,6 +937,10 @@
      8,
      10
     ]
+   },
+   "movedTo": {
+    "area": "geom.part2_3",
+    "id": "D7"
    }
   },
   {
@@ -889,6 +982,10 @@
     "codex": [
      10
     ]
+   },
+   "movedTo": {
+    "area": "geom.snap",
+    "id": "D51"
    }
   },
   {
@@ -910,6 +1007,691 @@
    "sources": {
     "codex": [
      10
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Closed-track layout documents a different cutoff from the one it uses",
+   "where": "packages/geom/src/track/line.ts:51 (placeLineAlong)",
+   "severity": "medium",
+   "scenario": "On a closed track of length 100, lay out items of lengths 90 and 30 with no gap. The second item starts 90 units after the first, so the documented start-based rule keeps it. Its center is 105 units after the first start, so `drawn[1]` is false and the item disappears. The existing closed-circle test also expects center-based clipping, so the public description and tested behavior disagree.",
+   "fix": [
+    "packages/geom/src/track/line.ts"
+   ],
+   "size": "line",
+   "cause": "item center compared to the first item's start",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Ellipse projection can choose the farther end of the minor axis",
+   "where": "packages/geom/src/track/ellipse.ts:127 (footBetween)",
+   "severity": "medium",
+   "scenario": "Use radii 100 and 50, center (0, 0), start 0°, and end about 358.0006° as seen from the center, giving a parameter sweep of about 359°. For probe (0, 0.001), the true nearest point is the bottom (0, 50), at distance 49.999. The sample nearest the bottom is about half a parameter degree off and scores worse than the exact top sample. Only the top basin gets refined, and the result is the top at distance 50.001.",
+   "fix": [
+    "packages/geom/src/track/ellipse.ts",
+    "packages/geom/src/track/ellipse.test.ts"
+   ],
+   "size": "function",
+   "cause": "Newton refinement only runs in the best coarse sample's basin",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A nearly complete circle can disappear from its SVG representation",
+   "where": "packages/geom/src/track/pathData.ts:19 (arcsD)",
+   "severity": "medium",
+   "scenario": "Draw fractions 0 through 0.9999999 of a clockwise radius-10 circle starting at 12 o'clock. The turn is below the two-arc cutoff, and four-decimal formatting makes both endpoints (0, -10). SVG omits the resulting coincident-endpoint arc, although the requested stretch is nearly a full circle.",
+   "fix": [
+    "packages/geom/src/track/pathData.ts"
+   ],
+   "size": "function",
+   "cause": "single-arc selection happens before coordinate quantization",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A reversed SVG stretch ending at a pen lift can draw across the lift",
+   "where": "packages/geom/src/track/pathData.ts:63 (polylineD)",
+   "severity": "medium",
+   "scenario": "With path data `M0 0 H10 M100 0 H190`, the lift is at fraction 0.1. Draw from 0.8 down to 0.1. The computed final sample is 0.09999999999999998, so the loop first draws to (100, 0) at the lift and then appends a line to the earlier stroke near (10, 0). The requested stretch ends at (100, 0).",
+   "fix": [
+    "packages/geom/src/track/pathData.ts",
+    "packages/geom/src/track/pathData.test.ts"
+   ],
+   "size": "line",
+   "cause": "the last sample is recomputed instead of using the supplied endpoint",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A zero-width SVG stretch at a pen lift draws a bridge across it",
+   "where": "packages/geom/src/track/pathData.ts:59 (polylineD)",
+   "severity": "medium",
+   "scenario": "For `M0 0 H10 M100 0 H110`, draw from 0.5 to 0.5. The initial move uses the landing point (100, 0), then the repeated samples use the default departure point (10, 0). A zero-width stretch draws a 90-unit stroke across empty space.",
+   "fix": [
+    "packages/geom/src/track/pathData.ts",
+    "packages/geom/src/track/pathData.test.ts"
+   ],
+   "size": "line",
+   "cause": "start and sample use different lift sides on an empty interval",
+   "confidence": "sure",
+   "recurs": "D3",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     14
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Editing exposed arc metadata changes the SVG without changing the track",
+   "where": "packages/geom/src/track/arc.ts:61 (arcShape)",
+   "severity": "medium",
+   "scenario": "Construct a clockwise quarter circle, then assign `shape.arc.direction = 'ccw'`. This typechecks because only the property holding the spec is readonly. The sampled stations still follow the captured clockwise sign, while trackShapeD reads the edited direction and draws a different arc between the same endpoints. The exposed ellipse spec permits the same edit.",
+   "fix": [
+    "packages/geom/src/track/ellipse.ts",
+    "packages/geom/src/track/pathData.ts",
+    "packages/geom/src/track/pathData.test.ts",
+    "packages/geom/src/track/slice.ts"
+   ],
+   "size": "design",
+   "cause": "mutable exposed spec doubles as renderer metadata",
+   "confidence": "sure",
+   "recurs": "D20",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Bend classification counts the heading change across a pen lift",
+   "where": "packages/geom/src/track/shift.ts:17 (bendSide)",
+   "severity": "medium",
+   "scenario": "Use `M0 0 H100 M200 0 V100`. Both strokes are straight, but the sample that crosses the lift compares an east tangent to a south tangent and adds -1 against the first stroke's normal. The result is -1 rather than 0 for two straight strokes.",
+   "fix": [
+    "packages/geom/src/track/shift.ts",
+    "packages/geom/src/track/shift.test.ts"
+   ],
+   "size": "function",
+   "cause": "tangent differences are accumulated across disconnected subpaths",
+   "confidence": "sure",
+   "recurs": "D26",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Offset construction accepts an ellipse shifted exactly to a center of curvature",
+   "where": "packages/geom/src/track/shift.ts:44 (shiftTrack)",
+   "severity": "medium",
+   "scenario": "Shift the upper half of an ellipse with radii 100 and 50 inward by 25. At either major-axis endpoint the curvature radius is 50²/100 = 25 and the offset has zero speed. Every finite sampled interval still advances on the offset, so the positive chord-dot-tangent test accepts it despite the documented null result at the curvature radius.",
+   "fix": [
+    "packages/geom/src/track/shift.ts"
+   ],
+   "size": "design",
+   "cause": "finite chord tests detect reversal but miss a stationary point at the threshold",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Open projection of a shifted slice assumes its continuation is a straight ray",
+   "where": "packages/geom/src/track/shift.ts:107 (shiftTrack)",
+   "severity": "medium",
+   "scenario": "Slice `M0 0 H100 M100 200 V300` from 0 to 0.25, then shift the slice by 5. The underlying path resumes vertically at x=105 after the lift, so the shifted slice's open station at f=3 is (105, 250). An open projection of that point instead uses the horizontal ray from the slice end through its open station at f=2 and returns about 2.1, which renders at (105, 205).",
+   "fix": [
+    "packages/geom/src/track/shift.ts",
+    "packages/geom/src/track/shift.test.ts",
+    "packages/geom/src/track/slice.ts",
+    "packages/geom/src/track/run.ts"
+   ],
+   "size": "design",
+   "cause": "a path-kind wrapper can continue along underlying geometry beyond its own bounds",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Slicing an RTL line run switches the side of its normal",
+   "where": "packages/geom/src/track/slice.ts:21 (trackSlice)",
+   "severity": "medium",
+   "scenario": "Make an RTL run over a horizontal line from (0, 0) to (100, 0), then slice its middle half. The run travels west and keeps its normal up. The slice recreates a westbound line with its normal down, so a positive normal shift moves the slice below the original run.",
+   "fix": [
+    "packages/geom/src/track/slice.ts"
+   ],
+   "size": "function",
+   "cause": "line-kind optimization rebuilds the station frame from two points",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Open projection can select a pen-lift side that a run or slice cannot return",
+   "where": "packages/geom/src/track/run.ts:112 (trackRun)",
+   "severity": "medium",
+   "scenario": "Over `M0 0 H10 M100 0 H110`, make a run from 0.5 to 1 with side 'path', or take the same slice. An open nearest query at (10, 0) returns f=0 and side 'before', with distance 90 to the bounded run. Passing that fraction and side with open enabled to at returns (100, 0). The endpoint override discards the side selected by the open projection.",
+   "fix": [
+    "packages/geom/src/track/slice.ts",
+    "packages/geom/src/track/run.test.ts",
+    "packages/geom/src/track/slice.test.ts"
+   ],
+   "size": "design",
+   "cause": "bounded endpoint side takes precedence even for explicitly open station reads",
+   "confidence": "sure",
+   "recurs": "D17",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     13,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Fitting sequences with negative gaps can report protruding items as unclipped",
+   "where": "packages/geom/src/track/place.ts:47 (runPlaces)",
+   "severity": "medium",
+   "scenario": "Call `runPlaces([10, 90], -50, 50, 'start', 0)`. The total is 50, but the second item occupies -40 through 50 and is partly beyond the start. Both items report 'none' because the whole sequence fits by its total. The text-along-path fitting code computes this same gap for advances 10 and 90 in 50 units of room.",
+   "fix": [
+    "packages/geom/src/track/place.ts"
+   ],
+   "size": "line",
+   "cause": "total advance is treated as the occupied extent of every item",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A shifted closed polygon is marked closed while its endpoints are apart",
+   "where": "packages/geom/src/track/shift.ts:84 (shiftTrack)",
+   "severity": "medium",
+   "scenario": "Shift the clockwise square `M0 0 H100 V100 H0 Z` outward by 5. The shifted start is (0, -5) and the shifted end is (-5, 0) because the two seam normals differ. The result still reports closed, so a wrapped item jumps across the seam. The sampler never accounts for the seam gap when computing the new length.",
+   "fix": [
+    "packages/geom/src/track/shift.ts",
+    "packages/geom/src/track/path.ts",
+    "packages/geom/src/track/shape.ts"
+   ],
+   "size": "design",
+   "cause": "closed status is inherited before checking the offset seam",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    13
+   ],
+   "sources": {
+    "codex": [
+     11,
+     13
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A zero-radius arc projects to arbitrary fractions of a point track",
+   "where": "packages/geom/src/track/arc.ts:45 (arcShape.nearest)",
+   "severity": "low",
+   "scenario": "The UI's arcInBox returns a zero radius before layout or when the inset uses all the available radius. On a clockwise 0° to 90° track of that radius, nearest at a point due east of the center returns f=1, and due north returns f=0, although both refer to the same zero-length station. Line, path, and ellipse zero-length projection return f=0. A consumer using the projected fraction can jump between values as the probe moves around a stationary control.",
+   "fix": [
+    "packages/geom/src/track/arc.ts"
+   ],
+   "size": "line",
+   "cause": "angle projection runs for a collapsed track",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "Restricted projection can miss a sharp corner on a continuous path",
+   "where": "packages/geom/src/track/slice.ts:96 (nearestContinuous)",
+   "severity": "medium",
+   "scenario": "Use `M0 2 V1000 H1000 V0 H1 V1000 H-1000 V0 H0` and slice through length 5998 of its total 7998. For probe (0, 0), the full path's exact foot is outside the slice. Inside the slice the best foot is (1, 0), at length 3997 and distance 1. The 64-step grid misses that corner by over 30 units along the path, so the start at distance 2 wins the coarse pass. Refinement only searches next to the start and returns distance 2.",
+   "fix": [
+    "packages/geom/src/track/path.ts",
+    "packages/geom/src/track/run.ts",
+    "packages/geom/src/track/slice.test.ts"
+   ],
+   "size": "design",
+   "cause": "a fixed grid across a continuous span omits authored corners",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11,
+    12,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     11,
+     12,
+     14,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "Ellipse projection disagrees with a circle at the same full-turn seam",
+   "where": "packages/geom/src/track/ellipse.ts:187 (ellipseShape.nearest)",
+   "severity": "low",
+   "scenario": "With equal radii, start and end at 0°, query a point directly outward from 12 o'clock, such as (0, −60) for radius 50 and center (0, 0). The bounded ellipse projection selects the last sample under its tie rule and reports fraction 1. The equivalent arc reports fraction 0. This can put the same pointer at opposite ends of a control when switching between equivalent shape constructors.",
+   "size": "line",
+   "cause": "closed seam uses the partial arc endpoint tie rule",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Open ellipse projection can stick to the wrong side of the unwrapping cut",
+   "where": "packages/geom/src/track/ellipse.ts:193 (ellipseShape.nearest)",
+   "severity": "medium",
+   "scenario": "On a full ellipse with equal radii and start 0°, use open nearest with about 0.5 and a query on the ellipse at 359.8°. Both samples at the search boundaries represent 12 o'clock and beat the adjacent samples. The lower boundary wins the tie. Newton would step below it and gets clamped there, so the result snaps to fraction 0 even though the actual foot is just below fraction 1.",
+   "size": "function",
+   "cause": "the periodic boundary is refined only on its selected side",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "A run's endpoint mapping can move a slice across a pen lift",
+   "where": "packages/geom/src/track/run.ts:84 (trackRun.toShape)",
+   "severity": "medium",
+   "scenario": "On M0 0 H10 M100 0 H190, make an RTL run over fractions 0.1..1 so reading ends at the pen lift. run.at(1) reads the in-run side at (100, 0), while run.toShape(1) computes 1 − 0.9 and lands just before the lift. A caller using that mapping to slice the run's shape, as Jog's scrubShapeFor does, includes a fragment of the disconnected first stroke.",
+   "size": "line",
+   "cause": "affine endpoint evaluation misses the exact supplied fraction",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12
+   ],
+   "sources": {
+    "codex": [
+     12
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "An outward offset of a sharp corner counts an undrawn diagonal as length",
+   "where": "packages/geom/src/track/shift.ts:45 (shiftTrack)",
+   "severity": "medium",
+   "scenario": "Shift M0 0 H50 V50 outward by 10. The translated horizontal leg approaches (50, −10) and the translated vertical leg starts at (60, 0). The length table counts a diagonal between them, but at still translates the base point and jumps across that diagonal. Items on the translated legs are spaced using length that has no corresponding stations on the track.",
+   "size": "design",
+   "cause": "the offset length table joins a discontinuous normal at a preserved corner",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    13,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     13,
+     14,
+     15
+    ]
+   },
+   "fix": [
+    "packages/geom/src/track/path.ts",
+    "packages/geom/src/track/shape.ts",
+    "packages/geom/src/track/shift.test.ts"
+   ]
+  },
+  {
+   "id": "D51",
+   "claim": "An extended shifted ellipse stops using arc length past a partial sweep",
+   "where": "packages/geom/src/track/shift.ts:55 (shiftTrack.toBaseOpen)",
+   "severity": "medium",
+   "scenario": "Shift the top-right quarter of an ellipse with radii 100 and 50 outward by 20 and request open stations beyond 3 o'clock. The continued offset traverses regions of different curvature, but the conversion reuses the endpoint sample ratio for the whole continuation. In particular, advancing a full shifted perimeter from the endpoint need not return to it. Stations should stay spaced by the shifted curve's own length as they do within the sweep.",
+   "size": "design",
+   "cause": "endpoint-linear extrapolation is used for a curved parallel track",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14
+    ]
+   },
+   "fix": [
+    "packages/geom/src/track/shift.test.ts"
+   ]
+  },
+  {
+   "id": "D52",
+   "claim": "Editing a returned pen-lift point changes later stations but leaves projection behind",
+   "where": "packages/geom/src/track/path.ts:35 (pathShape.at)",
+   "severity": "medium",
+   "scenario": "On M0 0 H10 M100 0 H110, get the point from at(0.5, { side: 'after' }) and translate that returned point in place, for example to position an overlay. The returned Point aliases the stored lift, so the next call sees the translated point while nearest still projects to the original stroke. Ordinary non-lift station points are freshly returned.",
+   "size": "design",
+   "cause": "lift lookup exposes its stored mutable point",
+   "confidence": "sure",
+   "firstOccasion": 12,
+   "sightings": [
+    12,
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     12,
+     14,
+     15
+    ]
+   },
+   "fix": [
+    "packages/geom/src/track/shape.ts",
+    "packages/geom/src/track/run.ts",
+    "packages/geom/src/track/slice.ts",
+    "packages/geom/src/track/shift.ts"
+   ]
+  },
+  {
+   "id": "D53",
+   "claim": "Drawing a partial stretch of a path cuts across its sharp corners instead of passing through them",
+   "where": "packages/geom/src/track/pathData.ts:70 (polylineD)",
+   "severity": "medium",
+   "scenario": "Draw the 0..0.8 stretch of a path that goes 30 px right and 70 px down. The corner at fraction 0.3 happens to land on a sample with those values, but changing the first leg to 31 px and the second to 69 px puts the corner between samples. The SVG connects those samples diagonally and omits the vertex while the measured track follows both straight legs.",
+   "fix": [
+    "packages/geom/src/track/path.ts",
+    "packages/geom/src/track/shape.ts"
+   ],
+   "size": "design",
+   "cause": "sampling grid has no mandatory corner stations",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "A shifted partial ellipse can fold when followed past its endpoint",
+   "where": "packages/geom/src/track/shift.ts:78 (shiftTrack)",
+   "severity": "medium",
+   "scenario": "Take an ellipse with radii 100 and 50 over a narrow arc around its top, then offset it inward by 30 px. The bounded stretch is regular and shiftTrack accepts it. Following the offset with open stations reaches the right tip, whose curvature radius is 25 px. The offset folds there while at still returns the base ellipse's forward tangent.",
+   "size": "design",
+   "cause": "fold check covers only the bounded interval",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Following a zero-width run extends it in a straight line",
+   "where": "packages/geom/src/track/place.ts:64 (runPlaceAt)",
+   "severity": "low",
+   "scenario": "Make a run with from and to both 0.25 on a circle. Call runPlaceAt with distance 20 and past 'follow'. The result moves 20 px along the station tangent even though this run's open at always returns the same circle station. The follow placement should stay at that station, with any requested normal shift applied.",
+   "fix": [
+    "packages/geom/src/track/place.test.ts"
+   ],
+   "size": "line",
+   "cause": "zero length falls through from follow to tangent extension",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Roundoff can activate the overflow offset for a sequence that fits exactly",
+   "where": "packages/geom/src/track/place.ts:39 (runPlaces)",
+   "severity": "low",
+   "scenario": "Place widths 0.1 and 0.2 in room 0.3 with a nonzero scroll offset, zero gap and no explicit anchor. The sum is 0.30000000000000004, so an exactly filled run takes the overflow branch and shifts by the whole scroll offset. The clipping code already treats differences this small as endpoint roundoff.",
+   "fix": [
+    "packages/geom/src/track/place.test.ts"
+   ],
+   "size": "line",
+   "cause": "fit and clipping use different endpoint tolerances",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Editing exposed ellipse metadata leaves the ellipse's readers describing different curves",
+   "where": "packages/geom/src/track/ellipse.ts:196 (ellipseShape)",
+   "severity": "medium",
+   "scenario": "Construct a 100 px clockwise quarter-circle, then set shape.arc.direction = 'ccw' through the exported mutable ArcTrackSpec. The stations still follow the original clockwise curve, but trackShapeD now draws a counterclockwise arc between those stations. Ellipses expose the same mutable direction. The exposed spec should stay consistent with the constructed shape.",
+   "fix": [
+    "packages/geom/src/track/pathData.ts",
+    "packages/geom/src/track/slice.ts"
+   ],
+   "size": "design",
+   "cause": "mutable construction metadata is shared with drawing while station math captures its fields",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "A placement offset is silently ignored when the items fit",
+   "where": "packages/geom/src/track/place.ts:41 (runPlaces)",
+   "severity": "medium",
+   "scenario": "Call placeAlongRun on a 100 px horizontal line with lengths [20], align 'center' and offset 10. The documented lay-back option should move the center from 50 to 40, but the fitting branch keeps it at 50. The same offset works when an anchor is supplied or the items overflow.",
+   "size": "function",
+   "cause": "fit alignment discards offset and bypasses clipping",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
     ]
    }
   }
@@ -935,13 +1717,20 @@
  },
  "lines": 1504,
  "firstArea": "geom.part2_3",
- "reviewAt": "b2532447efd3c634a1d27fb78bcfdd00349651e6",
+ "reviewAt": "6f7ec61cb138e9f0866e8655b7a1fdd993394d53",
  "fixMoves": [
   {
    "run": 434,
    "after": 5,
    "from": "24267f500e7d76012c05a69c968d752b85e7d809",
    "to": "90338dc4057ebe10f5e5df94d038fec343d998fb",
+   "changed": true
+  },
+  {
+   "run": 1103,
+   "after": 10,
+   "from": "b2532447efd3c634a1d27fb78bcfdd00349651e6",
+   "to": "1e92a397463776a81ba49c3230be4bffb664607e",
    "changed": true
   }
  ],
@@ -951,6 +1740,70 @@
    "from": "90338dc4057ebe10f5e5df94d038fec343d998fb",
    "to": "b2532447efd3c634a1d27fb78bcfdd00349651e6",
    "kept": 1
+  },
+  {
+   "after": 10,
+   "from": "1e92a397463776a81ba49c3230be4bffb664607e",
+   "to": "6f7ec61cb138e9f0866e8655b7a1fdd993394d53",
+   "kept": 0.931,
+   "gained": 1,
+   "lost": 8
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D15",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "1e92a397463776a81ba49c3230be4bffb664607e",
+   "to": "1e92a397463776a81ba49c3230be4bffb664607e",
+   "changed": false
+  },
+  {
+   "id": "D16",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "1e92a397463776a81ba49c3230be4bffb664607e",
+   "to": "1e92a397463776a81ba49c3230be4bffb664607e",
+   "changed": false
+  },
+  {
+   "id": "D17",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "1e92a397463776a81ba49c3230be4bffb664607e",
+   "to": "1e92a397463776a81ba49c3230be4bffb664607e",
+   "changed": false
+  },
+  {
+   "id": "D18",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "1e92a397463776a81ba49c3230be4bffb664607e",
+   "to": "1e92a397463776a81ba49c3230be4bffb664607e",
+   "changed": false
+  },
+  {
+   "id": "D21",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "1e92a397463776a81ba49c3230be4bffb664607e",
+   "to": "1e92a397463776a81ba49c3230be4bffb664607e",
+   "changed": false
+  },
+  {
+   "id": "D22",
+   "run": null,
+   "verdict": "fixed",
+   "after": 10,
+   "from": "1e92a397463776a81ba49c3230be4bffb664607e",
+   "to": "1e92a397463776a81ba49c3230be4bffb664607e",
+   "changed": false
   }
  ]
 }

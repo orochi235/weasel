@@ -1,11 +1,11 @@
 # svg.animate: saturation
 
-Repeated blind reviews of the area `svg.animate` (47 files, 3989 lines) at the frozen commit
+Repeated blind reviews of the area `svg.animate` (13 files, 3989 lines) at the frozen commit
 `568f19b0a5`, with no fixes between them, from `codex`, `claude`.
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
-finds something new falls under 20%, the next defect would cost over $0.30, or 40 occasions have run.
-Stopped: D22 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.21. `skulkr scour report svg.animate` rewrites this file from the ledger.
+finds something new falls under 20%, the next defect would cost over $0.34, or 40 occasions have run.
+Stopped: D51 has been found 5 times, so it goes to a spot fix first. The next defect should cost about $0.17. `skulkr scour report svg.animate` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -26,6 +26,11 @@ occasion up to the row has cost, divided by the distinct defects found so far.
 |   9 | codex  |       10 |   4 |       44 |  25 |  10 |       71.8 |   27.8 |    30.7% | $0.50 |    $0.17 |     1.5 |
 |  10 | codex  |       16 |   4 |       48 |  22 |  15 |       62.5 |   14.5 |    21.2% | $0.55 |    $0.17 |     1.9 |
 |  11 | codex  |       12 |   0 |       48 |  22 |  10 |       70.0 |   22.0 |    19.8% | $0.50 |    $0.18 |     1.6 |
+|  12 | codex  |       13 |  13 |       61 |  35 |  10 |      117.1 |   56.1 |    28.9% | $0.64 |    $0.15 |     2.9 |
+|  13 | codex  |       14 |   8 |       69 |  37 |  16 |      108.5 |   39.5 |    26.8% | $0.61 |    $0.14 |     3.4 |
+|  14 | codex  |       16 |   7 |       76 |  38 |  19 |      111.3 |   35.3 |    24.3% | $0.60 |    $0.14 |     3.5 |
+|  15 | codex  |       13 |   3 |       79 |  38 |  18 |      116.4 |   37.4 |    22.5% | $0.55 |    $0.14 |     2.8 |
+|  16 | codex  |       15 |   2 |       81 |  38 |  16 |      123.3 |   42.3 |    20.8% | $0.63 |    $0.14 |     3.5 |
 
 ## Estimates
 
@@ -34,9 +39,9 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over           | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |----------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex          | Chao2     |         6 |       30 |       50.4 |   20.4 |    18.5% |       – |
-| all sources    | Chao2     |        11 |       48 |       11.0 |  495.0 |    91.2% |       – |
-| codex × claude | Chapman   |         – |       48 |      543.0 |  495.0 |        – |       0 |
+| codex          | Chao2     |         5 |       33 |       50.1 |   17.1 |    19.0% |       – |
+| all sources    | Chao2     |        16 |       81 |       16.0 |  990.0 |    92.4% |       – |
+| codex × claude | Chapman   |         – |       81 |     1071.0 |  990.0 |        – |       0 |
 
 ## Defects
 
@@ -92,3 +97,36 @@ Each source's column counts the occasions that found the defect.
 | D46 | CSS export wraps an explicit path animation endpoint of none in path()                                                                       | packages/svg/src/animate/css.ts:30 (cssValue)                                                                   |    10 |     1 |      0 | medium   |
 | D47 | SMIL export rejects semicolons in a value even when the track writes a single set value                                                      | packages/svg/src/animate/smil.ts:85 (animationsOf)                                                              |    10 |     1 |      0 | low      |
 | D48 | Transform origins using stroke-box ignore stroke widths given in em                                                                          | packages/svg/src/cssTransformBox.ts:39 (strokeOutset)                                                           |    10 |     1 |      0 | medium   |
+| D49 | Clipping a color tween freezes it at the first color                                                                                         | packages/svg/src/animate/cutKeys.ts:16 (cuttable)                                                               |    12 |     3 |      0 | medium   |
+| D50 | A trim blocked at both keys can disappear for the entire interval                                                                            | packages/svg/src/animate/dashLowering.ts:116 (changes)                                                          |    12 |     1 |      0 | medium   |
+| D51 | Off-interval linear easing stops produce invalid SMIL key times                                                                              | packages/svg/src/animate/smil.ts:37 (spanPoints)                                                                |    12 |     5 |      0 | medium   |
+| D52 | Export expands one imported repeat into a billion staircase steps                                                                            | packages/svg/src/animate/easing.ts:59 (staircase)                                                               |    12 |     5 |      0 | high     |
+| D53 | Imported display keys export as invalid display values                                                                                       | packages/svg/src/animate/plan.ts:88 (valueText)                                                                 |    12 |     3 |      0 | medium   |
+| D54 | Trim tracks past the clip end erase the node's original trim                                                                                 | packages/svg/src/animate/plan.ts:268 (withTrimsAsDashes)                                                        |    12 |     4 |      0 | medium   |
+| D55 | Additive sampled tracks overwrite the animation beneath them                                                                                 | packages/svg/src/animate/plan.ts:190 (planClip)                                                                 |    12 |     5 |      0 | medium   |
+| D56 | Automatic framing crops a miter that forms during a path morph                                                                               | packages/svg/src/animate/framing.ts:84 (sweptBox)                                                               |    12 |     4 |      0 | medium   |
+| D57 | Automatic framing ignores relative font growth                                                                                               | packages/svg/src/animate/framing.ts:43 (numbersOf)                                                              |    12 |     2 |      0 | medium   |
+| D58 | Font growth underestimates the width of tightly tracked text                                                                                 | packages/svg/src/animate/grownLines.ts:35 (grownLines)                                                          |    12 |     2 |      0 | medium   |
+| D59 | Group stroke animation reaches child strokes that framing treats as independent                                                              | packages/svg/src/animate/framing.ts:135 (inheritedBy)                                                           |    12 |     2 |      0 | medium   |
+| D60 | Trim lowering silently overrides an explicit dash animation                                                                                  | packages/svg/src/animate/trim.ts:108 (dashTracksOf)                                                             |    12 |     1 |      0 | medium   |
+| D61 | A solid CSS dash animation key loses its value                                                                                               | packages/svg/src/animate/plan.ts:95 (valueText)                                                                 |    12 |     3 |      0 | medium   |
+| D62 | A held empty trim leaves a round cap visible until the reveal                                                                                | packages/svg/src/animate/dashLowering.ts:28 (sideAt)                                                            |    13 |     1 |      0 | medium   |
+| D63 | Refusing a track can shorten an inferred pass and restart other tracks early                                                                 | packages/svg/src/animate/plan.ts:312 (serializeAnimated)                                                        |    13 |     4 |      0 | medium   |
+| D64 | A numeric CSS length with an explicit plus sign is emitted without units                                                                     | packages/svg/src/animate/css.ts:29 (cssValue)                                                                   |    13 |     2 |      0 | low      |
+| D65 | Animated word spacing can extend beyond the exported viewBox because framing does not account for it                                         | packages/svg/src/animate/framing.ts:20 (FONT_PROPS)                                                             |    13 |     4 |      0 | medium   |
+| D66 | An absolute resting trim edge is measured in the wrong coordinates on framed paths                                                           | packages/svg/src/animate/trim.ts:39 (trimEdgesOf)                                                               |    13 |     1 |      0 | medium   |
+| D67 | An anchor-paced trim changes speed on a curved segment during export                                                                         | packages/svg/src/animate/trim.ts:51 (edgeKeysByLength)                                                          |    13 |     1 |      0 | medium   |
+| D68 | A path morph can invalidate the single-subpath guarantee that animated trim export relies on                                                 | packages/svg/src/animate/plan.ts:225 (trimRefusal)                                                              |    13 |     3 |      0 | medium   |
+| D69 | Animated framing loses caller-supplied text layouts on synthetic stroke states                                                               | packages/svg/src/animate/framing.ts:112 (textStates)                                                            |    13 |     1 |      0 | medium   |
+| D70 | An overshooting trim draws a repeated dash at the start of the path                                                                          | packages/svg/src/animate/dashLowering.ts:72 (gapOf)                                                             |    14 |     2 |      0 | medium   |
+| D71 | A bezier cut at its turning point can lose all motion before the cut                                                                         | packages/svg/src/animate/cutKeys.ts:46 (keysWithin)                                                             |    14 |     1 |      0 | medium   |
+| D72 | A trim before its first key can affect the path while other edges move                                                                       | packages/svg/src/animate/dashLowering.ts:30 (sideAt)                                                            |    14 |     1 |      0 | medium   |
+| D73 | Font growth is framed around the nearest box edge instead of the written text anchor                                                         | packages/svg/src/animate/grownLines.ts:16 (heldAt)                                                              |    14 |     1 |      0 | medium   |
+| D74 | A brief explicit easing peak bypasses anchor-paced trim conversion                                                                           | packages/svg/src/animate/keysThrough.ts:62 (spanThrough)                                                        |    14 |     1 |      0 | medium   |
+| D75 | Cutting a tween between CSS lengths freezes it at its first value                                                                            | packages/svg/src/animate/lerpFor.ts:7 (lerpFor)                                                                 |    14 |     2 |      0 | medium   |
+| D76 | A curve with CSS stops outside its interval starts at the wrong value after a cut                                                            | packages/svg/src/animate/keysThrough.ts:17 (piecesInto)                                                         |    14 |     1 |      0 | medium   |
+| D77 | CSS export moves a jump at time zero to after the start of the clip                                                                          | packages/svg/src/animate/css.ts:77 (offsetsOf)                                                                  |    15 |     1 |      0 | low      |
+| D78 | A late eased trim crossing changes the dash length throughout the whole span                                                                 | packages/svg/src/animate/dashLowering.ts:112 (changes)                                                          |    15 |     1 |      0 | medium   |
+| D79 | An indefinite clip is exported as a finite animation                                                                                         | packages/svg/src/animate/plan.ts:150 (planClip)                                                                 |    15 |     1 |      0 | medium   |
+| D80 | Consecutive trim spans repeatedly scan every key, making trim lowering quadratic in the number of keys                                       | packages/svg/src/animate/dashLowering.ts:28 (sideAt)                                                            |    16 |     1 |      0 | medium   |
+| D81 | Anchor-paced trim is converted using the rest path's lengths, so it stays tied to the rest path while the path morphs                        | packages/svg/src/animate/trim.ts:51 (edgeKeysByLength)                                                          |    16 |     1 |      0 | medium   |
