@@ -1,4 +1,4 @@
-import { linear } from '@weasel-js/geom';
+import { clamp01, linear } from '@weasel-js/geom';
 import { resolveKeyEasing, type KeyEasing } from './timeline/keyEasing';
 import type { ColorSpace } from '@weasel-js/paint';
 import type {
@@ -241,8 +241,10 @@ export function staggerVertexColors(
       const localT = anchorMs === 0 ? 1 : Math.min(1, (elapsedMs - startMs) / anchorMs);
       const eased = easing(localT);
       if (atProgress) {
-        let blended = atProgress.get(eased);
-        if (!blended) atProgress.set(eased, blended = interp(from, to, eased));
+        // Keyed by the progress the callback is given, which is held to 0..1.
+        const at = clamp01(eased);
+        let blended = atProgress.get(at);
+        if (!blended) atProgress.set(at, blended = interp(from, to, at));
         for (let c = 0; c < 4; c++) out[k + c] = blended[k + c]!;
         continue;
       }

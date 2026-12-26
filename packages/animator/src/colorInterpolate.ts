@@ -26,13 +26,14 @@ export type ColorInterpolate = (
   t: number,
 ) => number[];
 
-/** The interpolator the options ask for: `interpolate` itself, with its progress held to 0..1,
- *  else a lerp in `interpolation`'s space, which follows an overshooting easing past either end. */
+/** The interpolator the options ask for: `interpolate` itself, with its progress held to 0..1 and
+ *  its answer copied, so one that reuses its output array is safe to keep answers from; else a
+ *  lerp in `interpolation`'s space, which follows an overshooting easing past either end. */
 export function resolveInterpolator(
   opts: { interpolation?: ColorSpace; interpolate?: ColorInterpolate },
 ): ColorInterpolate {
   const custom = opts.interpolate;
-  if (custom) return (a, b, t) => custom(a, b, clamp01(t));
+  if (custom) return (a, b, t) => custom(a, b, clamp01(t)).slice();
   const space: ColorSpace = opts.interpolation ?? 'rgb';
   return (a, b, t) => lerpColorArray(a, b, t, space);
 }
