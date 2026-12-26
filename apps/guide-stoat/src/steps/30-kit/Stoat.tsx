@@ -33,7 +33,7 @@ import { useOpeningFit } from '../25-followers/pages';
 import { paintAction } from '../27-clipboard/paint';
 import { Panels } from './Panels';
 import { Preferences } from './Preferences';
-import { useStoatPrefs } from './prefs';
+import { useSideWidth, useStoatPrefs } from './prefs';
 import { stoatPreset } from './preset';
 import { useRulers } from '../23-containers/rulers';
 import { listedOf } from './SelectionList';
@@ -156,7 +156,7 @@ function StoatEditor() {
   const yoke = useYoke();
   // The sidebar's width, which the seam beside it sets: a preference, so a reload keeps it. The frame may leave it
   // less, which only what is shown follows.
-  const { body, stacked, settled, seam } = useSideFit(prefs);
+  const { body, stacked, settled, seam } = useSideFit(useSideWidth(prefs));
   useOpeningFit(canvas, pages, settled);
   // The rest of Stoat's commands: saving and opening, zooming, fitting and turning pages, adding one, recoloring,
   // and moving the group, each an action. Open reports what it did to the status line.
