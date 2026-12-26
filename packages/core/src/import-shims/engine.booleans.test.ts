@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { pathContainsPoint, type Path } from '@weasel-js/geom';
 import { booleanOfChildren, createScene, derivedDepOf, documentOf, unionOfChildren } from './engine';
-import type { NodeId, RectPose } from './engine';
+import type { RectPose } from './engine';
 
 type Data = Record<string, unknown>;
 const box = (x: number, y: number, width = 100, height = 100, rotation?: number): RectPose =>
@@ -69,7 +69,7 @@ describe('a boolean group on the engine entry alone', () => {
     const clipped = scene.add({
       kind: 'group', layer: 'main', parent: group, pose: box(0, 0), data: {},
       clipFromPose: () => ({ kind: 'rect', x: 500, y: 500, width: 10, height: 10 }),
-    } as never) as NodeId;
+    } as never);
     scene.add({ kind: 'mark', layer: 'main', parent: clipped, pose: box(0, 0), data: { path: square } });
     expect(covers(pathOf(), 50, 50)).toBe(false);
   });

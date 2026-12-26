@@ -11,7 +11,7 @@ import {
 import { isPathLike, isRectPose } from 'core/geometry/autoPoseDescriptor';
 import { positiveBox } from 'core/geometry/unionBounds';
 import type { RectPose } from 'core/geometry/rectPose';
-import { SHAPE_DEFAULTS, shapeCountFor } from 'domains/paths/shapeGenerator';
+import { SHAPE_DEFAULTS, shapeCountFor } from 'core/geometry/shapeCounts';
 import { nodeMemo } from './nodeMemo';
 
 /** What the outlines read of a node. */

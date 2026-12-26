@@ -26,6 +26,7 @@ export { pathPoseDescriptor } from '../core/geometry/pathPoseDescriptor';
 export { RECT_POSE_DESCRIPTOR, framedBounds, leadUnder, poseDescriptorForGesture, poseDescriptorForNode, remapRotatedLeaf, translatePoseViaDescriptor, visualBoundsViaDescriptor } from '../core/geometry/poseDescriptor';
 export type { PoseDescriptor, RotatedPose, TranslateLead } from '../core/geometry/poseDescriptor';
 export type { RectPose } from '../core/geometry/rectPose';
+export { SHAPE_COUNT_RANGE, SHAPE_DEFAULTS, STAR_RATIO_RANGE } from '../core/geometry/shapeCounts';
 export { angleOf, localToWorld, normalToWorld, targetCorners, targetTransformOf, worldDeltaToLocal, worldToLocal } from '../core/geometry/targetFrame';
 export type { TargetTransform } from '../core/geometry/targetFrame';
 export { axisAlignedBounds, positiveBox, unionAabb, unionBounds } from '../core/geometry/unionBounds';
@@ -180,7 +181,7 @@ export { viewportWorldRect, worldPerPxOf } from '../core/viewport/viewportWorldR
 export { screenToWorld, worldToScreen } from '../core/viewport/viewTransform';
 export type { ViewTransform } from '../core/viewport/viewTransform';
 export { DEFAULT_MAX_ZOOM, DEFAULT_MIN_ZOOM } from '../core/viewport/zoomBounds';
-export { SHAPE_COUNT_RANGE, SHAPE_DEFAULTS, STAR_RATIO_RANGE, clampShapeGenerator, isShapeGenerator, regenerateShape, settleShapeGenerator, shapeGeneratorOf, shapeGeneratorPath, withoutShapeGenerator } from '../domains/paths/shapeGenerator';
+export { clampShapeGenerator, isShapeGenerator, regenerateShape, settleShapeGenerator, shapeGeneratorOf, shapeGeneratorPath, withoutShapeGenerator } from '../domains/paths/shapeGenerator';
 export type { GeneratedShape, PolygonGenerator, ShapeGenerator, StarGenerator } from '../domains/paths/shapeGenerator';
 export { createEnteredGroupScope } from '../domains/selection/enteredGroupScope';
 export { assertSnapSourceIds, gatherSnapCandidates, resolveHolding, resolvedSnapMarks, snapSourcesFor } from '../domains/snap/gather';
