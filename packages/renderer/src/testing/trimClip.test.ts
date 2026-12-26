@@ -2,6 +2,7 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { createGLRecorder } from './glRecorder';
 import { pathFromD, type Path } from '@weasel-js/geom';
 import { cutsOf, edgesOf, offCuts, paint } from './trimClip';
+import { watchDraws } from './watchDraws';
 
 let lost = 0;
 const loseContext = (): void => { lost++; };
@@ -36,6 +37,20 @@ it('rejects a single-sampled drawing buffer for a multisample comparison', () =>
   const before = lost;
   expect(() => paint([], true, true)).toThrow('drawing buffer sample count');
   expect(lost).toBe(before + 1);
+});
+
+it('counts a program as drawn only by a call that draws something', () => {
+  const { gl } = createGLRecorder();
+  const program = gl.createProgram()!;
+  const drawn = watchDraws(gl, [program]);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.useProgram(program);
+  gl.drawArrays(gl.TRIANGLES, 0, 0);
+  gl.drawRangeElements(gl.TRIANGLES, 0, 3, 0, gl.UNSIGNED_SHORT, 0);
+  gl.drawElementsInstanced(gl.TRIANGLES, 3, gl.UNSIGNED_SHORT, 0, 0);
+  expect(drawn.programs.size).toBe(0);
+  gl.drawElementsInstanced(gl.TRIANGLES, 3, gl.UNSIGNED_SHORT, 0, 1);
+  expect([...drawn.programs]).toEqual([program]);
 });
 
 it('locates cuts using the stroke trim’s distance and anchor pacing', () => {

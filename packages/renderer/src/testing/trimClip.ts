@@ -18,6 +18,7 @@ import { resolveStrokeLengths } from '../strokeLengths';
 import { coverageEdges, type ConvexPolygon } from './coverageEdges';
 import { trimRibbonPolygons } from './trimRibbonPolygons';
 import { stencilledEvenOdd } from './stencilledEvenOdd';
+import { watchDraws } from './watchDraws';
 import type { CommandPaint, CommandStroke, StrokeTrim } from '@weasel-js/paint';
 import { WeaselRenderer } from '@weasel-js/renderer';
 import type { DrawCommand } from '../DrawCommand';
@@ -30,13 +31,11 @@ const TOLERANCE = 0.25;
 
 interface Frame {
   px: Uint8Array;
-  /** How many of the trimmed-ribbon programs drew: selected when a draw call ran, not only selected. */
+  /** How many of the trimmed-ribbon programs drew: selected when a call drew something, not only selected. */
   programs: number;
   /** How many retained groups the frame composited from the pixels an earlier one left. */
   reused: number;
 }
-
-const DRAW_CALLS = ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements'] as const;
 
 /** `commands` as the last of `frames` renders of them leaves the canvas. */
 export function paint(commands: DrawCommand[], antialias: boolean, clip: boolean, frames = 1): Frame {
@@ -51,24 +50,11 @@ export function paint(commands: DrawCommand[], antialias: boolean, clip: boolean
     try {
       const variants = rendererParts(r).batchVariants;
       if (!clip) Object.defineProperty(variants, 'trimClip', { value: false });
-      const used = new Set<unknown>();
-      const select = gl.useProgram.bind(gl);
-      const trimmed = [false, true].map((colored) => glProgramHandle(variants.trimmedRibbon(colored)));
-      let current: WebGLProgram | null = null;
-      gl.useProgram = (p) => { current = p; select(p); };
-      for (const name of DRAW_CALLS) {
-        const call = (gl[name] as unknown as (...args: unknown[]) => void).bind(gl);
-        Object.defineProperty(gl, name, {
-          value: (...args: unknown[]) => {
-            if (current && trimmed.includes(current)) used.add(current);
-            call(...args);
-          },
-        });
-      }
+      const drawn = watchDraws(gl, [false, true].map((colored) => glProgramHandle(variants.trimmedRibbon(colored))));
       for (let i = 0; i < frames; i++) r.render(commands);
       const px = new Uint8Array(W * H * 4);
       gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
-      return { px, programs: used.size, reused: r.lastFrameStats().retained.composited };
+      return { px, programs: drawn.programs.size, reused: r.lastFrameStats().retained.composited };
     } finally {
       r.dispose();
     }

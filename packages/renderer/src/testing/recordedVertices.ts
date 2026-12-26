@@ -28,6 +28,13 @@ const DRAW_COUNTS: ReadonlyMap<string, readonly number[]> = new Map([
   ['drawElementsInstanced', [1, 4]],
 ]);
 
+/** Every call that draws. */
+export const DRAW_CALLS: readonly string[] = [...DRAW_COUNTS.keys()];
+
+/** Whether `name` called with `args` draws anything: a count of 0 vertices, indices, or instances runs no shader. */
+export const drawsAnything = (name: string, args: readonly unknown[]): boolean =>
+  !!DRAW_COUNTS.get(name)?.every((i) => Number(args[i]) !== 0);
+
 export const recordedUpload = (call: object): RecordedUpload | undefined => uploads.get(call);
 export const recordedDraw = (call: object): RecordedDraw | undefined => draws.get(call);
 
@@ -107,7 +114,7 @@ export function recordVertexState(inputs: (program: unknown) => ReadonlySet<numb
   }
 
   function draw(call: GLCall) {
-    if (DRAW_COUNTS.get(call.name)!.some((i) => Number(call.args[i]) === 0)) return;
+    if (!drawsAnything(call.name, call.args)) return;
     const { elements } = layout();
     const window = windowOf(call, (offset, size) => (elements ? contents.read(elements, offset, size) : undefined));
     // WebGL fetches an enabled attribute only where the program has an input at its location.
