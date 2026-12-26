@@ -61,7 +61,7 @@ it('extends the selection by key, Shift with Down, Home, or End, leaving a locke
   expect(selected()).toEqual(['g', 'one']);
 });
 
-it('declines a row outside the entered group, by click, by Shift-click, and by key', () => {
+it('declines a row outside the entered group by click, and ranges over it by Shift-click and by key', () => {
   const { scene, g, click, shift, disabled, selected } = mount();
   act(() => useEnteredGroup(scene).enter(g));
   expect(disabled('one')).toBe(true);
@@ -70,8 +70,9 @@ it('declines a row outside the entered group, by click, by Shift-click, and by k
   click('one');
   expect(selected()).toEqual([]);
   click('two');
+  // A Shift-click on a row out of reach still ends a range: the rows between in reach.
   click('five', true);
-  expect(selected()).toEqual(['two']);
+  expect(selected()).toEqual(['four', 'two']);
   click('four', true);
   expect(selected()).toEqual(['four', 'two']);
   // A range by key runs from the anchor the Shift-clicks kept, `two`: to the end it takes `four` and passes `five`, out

@@ -4,13 +4,17 @@ import { asNodeId, type NodeId } from '@weasel-js/core';
 import { useSelection } from '@weasel-js/editing';
 import { labelData } from '../26-text/label';
 import { createBlankScene } from './document';
+import { listSelectable } from './listReach';
 import { SelectionList, listedOf, nameOf } from './SelectionList';
 
 const box = { role: 'box', fill: { paint: { color: '#000' } }, stroke: { paint: { color: '#000' }, width: 1 } } as const;
 const pose = { x: 0, y: 0, width: 10, height: 10 };
 
+/** The list under Stoat's selection, whose range walks only the rows a click would select. */
 function List({ scene, onSelection }: { scene: ReturnType<typeof createBlankScene>; onSelection(ids: readonly NodeId[]): void }) {
-  const selection = useSelection({ scene, mode: 'multiple', order: () => listedOf(scene).map((n) => n.id) });
+  const selection = useSelection({
+    scene, mode: 'multiple', order: () => listSelectable(scene, null, listedOf(scene).map((n) => n.id)),
+  });
   onSelection(selection.get());
   return <SelectionList scene={scene} selection={selection} pages={[]} />;
 }
@@ -74,6 +78,31 @@ it("leaves the selection alone when a locked box's row is clicked", () => {
   click('locked');
   expect(selected()).toEqual(['one']);
   expect(screen.getByText('locked').closest('[aria-disabled]')?.getAttribute('aria-disabled')).toBe('true');
+});
+
+it('ranges a Shift-click onto a locked row over the rows between it would select, as Shift+End does', () => {
+  const { click, shift, selected } = mount(['start', 'one', 'later', 'end'], 'later');
+  click('start');
+  click('later', true);
+  expect(selected()).toEqual(['one', 'start']);
+  click('start');
+  shift('End');
+  expect(selected()).toEqual(['end', 'one', 'start']);
+});
+
+it('ranges Shift+Space on a locked row over the rows between it would select', () => {
+  const { click, rowOf, selected } = mount(['start', 'one', 'later', 'end'], 'later');
+  click('start');
+  act(() => { rowOf('later').focus(); });
+  fireEvent.keyDown(rowOf('later'), { key: ' ', shiftKey: true });
+  expect(selected()).toEqual(['one', 'start']);
+});
+
+it('changes nothing for a Shift-click onto a locked row next to the anchor', () => {
+  const { click, selected } = mount(['start', 'later'], 'later');
+  click('start');
+  click('later', true);
+  expect(selected()).toEqual(['start']);
 });
 
 it('names a group by its boxes, leaving out a link grouped with them', () => {

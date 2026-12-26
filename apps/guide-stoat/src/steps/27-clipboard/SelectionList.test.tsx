@@ -71,6 +71,21 @@ it('leaves the selection alone when a range holds only rows the scene will not s
   expect(selected()).toEqual(['one']);
 });
 
+it('ranges a Shift-click or Shift+Space onto a row the scene will not select over the rows between it will', () => {
+  const { click, rowOf, selected } = mount();
+  click('one');
+  fireEvent.click(rowOf('hidden'), { shiftKey: true });
+  expect(selected()).toEqual(['one', 'two']);
+  click('five');
+  rowOf('locked').focus();
+  fireEvent.keyDown(rowOf('locked'), { key: ' ', shiftKey: true });
+  expect(selected()).toEqual(['five']);
+  click('two');
+  rowOf('member').focus();
+  fireEvent.keyDown(rowOf('member'), { key: ' ', shiftKey: true });
+  expect(selected()).toEqual(['five', 'two']);
+});
+
 for (const name of ['locked', 'hidden', 'member']) {
   it(`leaves the selection alone when the ${name} row is clicked or entered, and marks it disabled`, () => {
     const { click, enter, rowOf, selected } = mount();
