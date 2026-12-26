@@ -2,7 +2,10 @@
 import { DEFAULT_MITER_LIMIT, type ScreenLength } from '@weasel-js/paint';
 import { boundsOfPath, poseFrameOf, type Path } from '@weasel-js/core';
 import { pathFromD, rectPath, rotateAboutPoint, unionRects, type Rect } from '@weasel-js/geom';
+import { resolveTextStyle } from '@weasel-js/text';
+import { computedFontSize, DEFAULT_FONT_SIZE, emsPer, fixedPx } from '../fontSize';
 import { withFramesWrapped } from '../framedWrite';
+import { dimension } from '../propertyLengths';
 import { strokesAsWritten } from '../pathForm';
 import { svgBoundsOf } from '../serializeBounds';
 import { textInkBox, type TextLayoutOf } from '../textBounds';
@@ -37,11 +40,41 @@ function valuesOf({ prop, still, frames }: PlannedTrack): Value[] {
   });
 }
 
-/** The finite numbers among `prop`'s values, a string one with no unit but px counted. */
+/** Where framing says what it cannot resolve: a property and the value of it the automatic viewBox leaves out. */
+type LeftOut = (prop: string, value: string) => void;
+
+/** The finite numbers among `prop`'s values, a string one with no unit counted. */
 function numbersOf(moves: Moves, prop: string): number[] {
-  return (moves.get(prop) ?? [])
-    .map((v) => (typeof v === 'string' && /^\s*[-+.\de]+(?:px)?\s*$/i.test(v) ? parseFloat(v) : v))
+  return (moves.get(prop) ?? []).map((v) => (typeof v === 'string' ? dimension(v.trim()) : undefined)?.unit === '' ? Number(v) : v)
     .filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
+}
+
+/**
+ * `prop`'s values as lengths in user units, read as the writer writes them: a number, an absolute or font-relative
+ * length, an `em` taken against `em`. A value in a unit nothing here resolves (`%`, `vw`) is left out through `leftOut`.
+ */
+function lengthsOf(moves: Moves, prop: string, em: number, leftOut: LeftOut): number[] {
+  return (moves.get(prop) ?? []).flatMap((v): number[] => {
+    if (typeof v === 'number') return Number.isFinite(v) ? [v] : [];
+    if (typeof v !== 'string') return [];
+    const d = dimension(v.trim());
+    const scale = !d ? undefined : d.unit === '' ? 1 : emsPer(d.unit) !== undefined ? emsPer(d.unit)! * em : fixedPx(d.unit);
+    if (d && scale !== undefined && Number.isFinite(d.n * scale)) return [d.n * scale];
+    leftOut(prop, v);
+    return [];
+  });
+}
+
+/** The font sizes `moves` gives, in user units, each relative one taken against every size in effect above. */
+function fontSizesOf(moves: Moves, above: readonly number[], leftOut: LeftOut): number[] {
+  return (moves.get('font-size') ?? []).flatMap((v): number[] => {
+    if (typeof v === 'number') return Number.isFinite(v) ? [v] : [];
+    if (typeof v !== 'string') return [];
+    const sizes = above.map((size) => computedFontSize(v, size));
+    if (sizes.every((n): n is number => n !== undefined && Number.isFinite(n))) return sizes;
+    leftOut('font-size', v);
+    return [];
+  });
 }
 
 const paints = (moves: Moves, prop: string): boolean => (moves.get(prop) ?? []).some((v) => v !== 'none');
@@ -58,10 +91,10 @@ interface Line { width?: ScreenLength; cap?: Cap; join?: Join; miterLimit?: numb
 const wordsOf = <T extends string>(rest: T | undefined, moves: Moves, prop: string, known: readonly T[]): (T | undefined)[] =>
   [...new Set([rest, ...known.filter((w) => moves.get(prop)?.includes(w))])];
 
-/** `stroke`, already painted, at the widest `moves` makes it, with each join and cap it takes. */
-function widestOf<S extends Line>(stroke: S, moves: Moves): S[] {
+/** `stroke`, already painted, at the widest `moves` makes it, an `em` of it at `em`, with each join and cap it takes. */
+function widestOf<S extends Line>(stroke: S, moves: Moves, em: number, leftOut: LeftOut): S[] {
   const { width: w = 1 } = stroke;
-  const widest = Math.max(typeof w === 'number' ? w : w.px, ...numbersOf(moves, 'stroke-width'));
+  const widest = Math.max(typeof w === 'number' ? w : w.px, ...lengthsOf(moves, 'stroke-width', em, leftOut));
   const limits = numbersOf(moves, 'stroke-miterlimit');
   const wide: S = {
     ...stroke, width: typeof w === 'number' ? widest : { px: widest },
@@ -73,10 +106,10 @@ function widestOf<S extends Line>(stroke: S, moves: Moves): S[] {
 }
 
 /** A path's stroke as `moves` makes it; the one absent it stands for where nothing paints one. */
-function pathStrokes(stroke: SvgStroke | undefined, moves: Moves): (SvgStroke | undefined)[] {
+function pathStrokes(stroke: SvgStroke | undefined, moves: Moves, em: number, leftOut: LeftOut): (SvgStroke | undefined)[] {
   const shown = paints(moves, 'stroke');
-  if (!stroke) return shown ? widestOf<SvgStroke>({ paint: BLACK, width: 1 }, moves) : [undefined];
-  return widestOf(shown && stroke.paint.kind === 'none' ? { ...stroke, paint: BLACK } : stroke, moves);
+  if (!stroke) return shown ? widestOf<SvgStroke>({ paint: BLACK, width: 1 }, moves, em, leftOut) : [undefined];
+  return widestOf(shown && stroke.paint.kind === 'none' ? { ...stroke, paint: BLACK } : stroke, moves, em, leftOut);
 }
 
 /** The paths `moves` puts on `d`, less any that draws nothing. */
@@ -98,9 +131,9 @@ function sweptBox(paths: readonly Path[], stroke: SvgStroke): SvgPathNode {
   };
 }
 
-function pathStates(node: SvgPathNode, moves: Moves): SvgNode[] {
+function pathStates(node: SvgPathNode, moves: Moves, em: number, leftOut: LeftOut): SvgNode[] {
   const { rotation, ...rest } = node;
-  const strokes = pathStrokes(node.stroke, moves);
+  const strokes = pathStrokes(node.stroke, moves, em, leftOut);
   const fill = node.fill.kind === 'none' && paints(moves, 'fill') ? BLACK : node.fill;
   const paths = pathsOf(moves);
   const states: SvgNode[] = strokes.map((stroke) => ({ ...node, fill, stroke }));
@@ -123,11 +156,15 @@ function copied<T extends SvgNode>(origins: Origins, node: SvgNode, copy: T): T 
   return copy;
 }
 
-function textStates(node: SvgTextNode, moves: Moves, layoutOf: TextLayoutOf | undefined, origins: Origins): SvgNode[] {
+function textStates(node: SvgTextNode, moves: Moves, above: readonly number[], c: StateContext): SvgNode[] {
+  const { layoutOf, origins, leftOut } = c;
+  const sizes = fontSizesOf(moves, above, leftOut);
+  // Its own lengths in em are of its own size, at its largest.
+  const em = Math.max(resolveTextStyle(node.style).fontSize, ...sizes);
   const base = node.stroke?.paint ? node.stroke : paints(moves, 'stroke') ? { ...node.stroke, paint: BLACK } : undefined;
-  const strokes = base ? widestOf(base, moves) : [node.stroke];
+  const strokes = base ? widestOf(base, moves, em, leftOut) : [node.stroke];
   const states = strokes.map((stroke): SvgTextNode => copied(origins, node, { ...node, stroke }));
-  const [sizes, spacings] = [numbersOf(moves, 'font-size'), numbersOf(moves, 'letter-spacing')];
+  const spacings = lengthsOf(moves, 'letter-spacing', em, leftOut);
   if (sizes.length === 0 && spacings.length === 0) return states;
   const frame = poseFrameOf(node);
   const boxes = states.map((state): SvgPathNode => {
@@ -153,18 +190,27 @@ function inheritedBy(node: SvgNode, above: Moves): Moves {
   return new Map([...above].filter(([prop]) => takes(prop)));
 }
 
-/** `nodes` with each leaf the clip moves followed by copies of it in the states that bound what it inks. */
-function withStates(
-  nodes: readonly SvgNode[], movesOf: ReadonlyMap<string, Moves>, layoutOf: TextLayoutOf | undefined, origins: Origins, above: Moves = STILL,
-): SvgNode[] {
+/** What every state framing makes reads alike. */
+interface StateContext { movesOf: ReadonlyMap<string, Moves>; layoutOf: TextLayoutOf | undefined; origins: Origins; leftOut: LeftOut }
+
+/**
+ * `nodes` with each leaf the clip moves followed by copies of it in the states that bound what it inks. `above` is
+ * what their group's moves pass down, and `sizes` each font size in effect there, at rest or animated.
+ */
+function withStates(nodes: readonly SvgNode[], c: StateContext, above: Moves = STILL, sizes: readonly number[] = [DEFAULT_FONT_SIZE]): SvgNode[] {
   return nodes.flatMap((given): SvgNode[] => {
-    const own = movesOf.get(given.id ?? '') ?? STILL;
+    const own = c.movesOf.get(given.id ?? '') ?? STILL;
     const moves: Moves = new Map([...inheritedBy(given, above), ...own]);
     if (moves.size === 0 && given.kind !== 'group') return [given];
-    const node = given.hidden && shows(own) ? copied(origins, given, { ...given, hidden: false }) : given;
-    if (node.kind === 'group') return [{ ...node, children: withStates(node.children, movesOf, layoutOf, origins, moves) } satisfies SvgGroupNode];
+    const node = given.hidden && shows(own) ? copied(c.origins, given, { ...given, hidden: false }) : given;
+    if (node.kind === 'group') {
+      // Its font sizes go down resolved, so a child taking them does not take a relative one against itself again.
+      const resolved = fontSizesOf(moves, sizes, c.leftOut);
+      const down: Moves = resolved.length > 0 ? new Map([...moves, ['font-size', resolved]]) : moves;
+      return [{ ...node, children: withStates(node.children, c, down, [...new Set([...sizes, ...resolved])]) } satisfies SvgGroupNode];
+    }
     if (node.hidden || node.kind === 'image') return [node];
-    return [node, ...(node.kind === 'path' ? pathStates(node, moves) : textStates(node, moves, layoutOf, origins))];
+    return [node, ...(node.kind === 'path' ? pathStates(node, moves, Math.max(...sizes), c.leftOut) : textStates(node, moves, sizes, c))];
   });
 }
 
@@ -173,7 +219,9 @@ function withStates(
  * (path data, a stroke's width and corners, a font size, letter spacing) and whether a node shows. A value an easing overshoots
  * to counts. Undefined where no track changes any, so the box at rest is the box.
  */
-export function framedOverPlan(nodes: readonly SvgNode[], { tracks }: ClipPlan, layoutOf: TextLayoutOf | undefined): Rect | undefined {
+export function framedOverPlan(
+  nodes: readonly SvgNode[], { tracks }: ClipPlan, layoutOf: TextLayoutOf | undefined, warn: (message: string) => void = () => {},
+): Rect | undefined {
   const movesOf = new Map<string, Map<string, Value[]>>();
   for (const track of tracks) {
     if (!INK_PROPS.has(track.prop)) continue;
@@ -183,5 +231,6 @@ export function framedOverPlan(nodes: readonly SvgNode[], { tracks }: ClipPlan, 
   if (movesOf.size === 0) return undefined;
   const origins: Origins = new WeakMap();
   const traced = layoutOf && ((node: SvgTextNode) => layoutOf(origins.get(node) ?? node));
-  return svgBoundsOf(strokesAsWritten(withStates(withFramesWrapped(nodes), movesOf, traced, origins)), traced);
+  const leftOut: LeftOut = (prop, value) => warn(`${prop} "${value}" is in a unit the automatic viewBox cannot resolve; the frame leaves it out`);
+  return svgBoundsOf(strokesAsWritten(withStates(withFramesWrapped(nodes), { movesOf, layoutOf: traced, origins, leftOut })), traced);
 }

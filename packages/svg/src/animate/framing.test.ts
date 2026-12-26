@@ -103,6 +103,22 @@ describe('the frame of an animated document', () => {
     expect(framed([text()], { 'a.letter-spacing': to(0, 30) }).right).toBeGreaterThan(60);
   });
 
+  it('holds text grown by relative lengths as by the sizes they resolve to', () => {
+    expect(framed([text()], { 'a.font-size': to('1em', '3em') })).toEqual(framed([text()], { 'a.font-size': to(16, 48) }));
+    expect(framed([text()], { 'a.font-size': to('100%', 'larger') })).toEqual(framed([text()], { 'a.font-size': to(16, 19.2) }));
+    expect(framed([text()], { 'a.letter-spacing': to('0em', '1em') })).toEqual(framed([text()], { 'a.letter-spacing': to(0, 16) }));
+    const group: SvgNode = { kind: 'group', id: 'g', children: [text({ style: {} })] };
+    expect(framed([group], { 'g.font-size': to('16px', '2em') })).toEqual(framed([group], { 'g.font-size': to(16, 32) }));
+    expect(framed([path('M0 0L10 0', LINE)], { 'a.stroke-width': to('2px', '0.5em') })).toEqual(box(0, -4, 10, 4));
+  });
+
+  it('warns of a length in a unit it cannot resolve, and leaves it out of the frame', () => {
+    const warnings: string[] = [];
+    const out = serializeCssAnimatedSvg([text()], clipOf({ 'a.font-size': to('16px', '10vw') }), { onWarn: (m) => warnings.push(m) });
+    expect(warnings).toEqual(['font-size "10vw" is in a unit the automatic viewBox cannot resolve; the frame leaves it out']);
+    expect(boxOf(out)).toEqual(framed([text()], { 'a.font-size': to(16, 16) }));
+  });
+
   it('holds laid-out text growing from its baseline, and never wrapped again', () => {
     const cells = [{ srcIndex: 0, x: 0, advance: 10 }, { srcIndex: 1, x: 10, advance: 10 }];
     const lines = [{ x0: 0, y0: 0, x1: 20, y1: 16, baselineY: 12, cells, srcEnd: 2, justified: false }];
