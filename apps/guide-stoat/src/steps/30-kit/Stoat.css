@@ -215,7 +215,8 @@
   justify-content: space-between;
 }
 
-/* A name too long for its row is cut short, so the page stays in view. */
+/* A name too long for its row is cut short, so the page stays in view. A page's name is cut short too, at half the
+   row, so the node's name always keeps the other half. */
 .stoat-list-name {
   min-width: 0;
   overflow: hidden;
@@ -223,7 +224,12 @@
 }
 
 .stoat-list-page {
-  flex-shrink: 0;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--wzl-fg-muted);
   font-size: var(--wzl-font-size-xs);
 }
