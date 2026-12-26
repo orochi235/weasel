@@ -1,4 +1,5 @@
 import { useLatest } from '@weasel-js/core';
+import { deepEqual } from '@weasel-js/registry';
 import { as2DView, DEFAULT_VIEW, labScreenToWorld, labWorldToScreen, type RenderContext } from '@weasel-js/labkit';
 import { useControlDrags } from '@weasel-js/routing/react';
 import { useEffect, useRef, type CSSProperties, type KeyboardEvent, type RefObject } from 'react';
@@ -26,19 +27,11 @@ interface Drags {
   ended: number;
 }
 
-/** Whether two plain values hold the same, read through every object in them. */
-function same(a: unknown, b: unknown): boolean {
-  if (Object.is(a, b)) return true;
-  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
-  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
-  return [...keys].every((key) => same((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]));
-}
-
 /** Whether the trial still holds what the drags wrote, under the config their step began with: either, where only one
  *  is given. */
 const holds = ({ step }: Drags, state?: RouteState, config?: RoutingConfig) =>
   step === null
-  || ((state === undefined || same(state, step.wrote)) && (config === undefined || same(config, step.config)));
+  || ((state === undefined || deepEqual(state, step.wrote)) && (config === undefined || deepEqual(config, step.config)));
 
 /** Ends every drag in progress, as something else has changed the trial under them: the next press starts clean. */
 function endAll(drags: Drags) {
