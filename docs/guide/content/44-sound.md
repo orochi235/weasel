@@ -200,7 +200,12 @@ true time on the engine's clock, a lookahead ahead of the playhead
 ## The example
 
 `Sound.tsx` lays out a toolbar, the canvas beside the log, and the lab under them, with a seam between each. Step
-37's `useSplit` fits the log beside the canvas, and the log scrolls within the canvas's height. The toolbar holds the Sound button, the volume slider, the Snap
+37's `useSplit` fits the log beside the canvas, and turns its seam's drag and arrows around in a right-to-left
+layout, where the log is on the left; the log scrolls within the canvas's height. The view opens at 70% where the
+canvas's pane is wide enough for the first page at that zoom, and zooms out to fit it where the pane is narrower,
+once, when the pane is first measured: the canvas is editable, so a later drag of a seam leaves the view where the
+reader put it. The lab never gets less height than it has in this chapter's frame with the canvas at its tallest; a
+shorter frame scrolls the example to it. The toolbar holds the Sound button, the volume slider, the Snap
 checkbox, and the status, last because its words change. The canvas is Stoat's first document from Chapter 40's
 step, its painters, preset, theme, and glyphs imported by path, with snapping on:
 
@@ -234,9 +239,12 @@ speakers nor a wait on the wall clock. The browser project runs Chromium with a 
 `AudioContext` runs its clock. Each of the first six presses Sound with `userEvent`, a real press the browser
 counts as user activation, and waits for the status to read On. The first drags a box that snaps before pressing
 Sound and finds nothing booked, and the Play button refusing. The second drags Start into line with the group and
-finds one click booked `CLICK_LEAD_MS` ahead. The third unticks Snap first and finds the box moved and nothing
+finds one click booked `BOOKING_LEAD_MS` ahead. The third unticks Snap first and finds the box moved and nothing
 booked. The fourth plays the pattern and checks that consecutive notes are booked a whole number of steps apart at
 the lab's default tempo, the step's length worked out from that tempo and `STEPS_PER_BEAT`, with the note names in
-the pattern's order. The fifth turns sound off and on after playing, and finds the readout empty and Play unpressed.
-The sixth fills the log, shrinks the canvas, and finds the seam still at the canvas's edge. The last sends the log's
-seam to each end in a narrow frame and finds the canvas and the log inside it. They run in a real browser because the canvas needs WebGL and the engine needs Web Audio.
+the pattern's order; a note logged late, with nothing ahead, is left out of that count. The fifth turns sound off and on after playing, and finds the readout empty and Play unpressed.
+The sixth fills the log, shrinks the canvas, and finds the seam still at the canvas's edge. The seventh sends the log's
+seam to each end in a narrow frame and finds the canvas and the log inside it. The ones after it find no Clone
+button on the trial; drag the log's seam and arrow it left to right, right to left, and back, and find it follows
+each way; open the example in a frame 375 pixels wide and find the first page's right edge on the canvas; and send
+the canvas's seam to its end in a frame 400 pixels tall, scroll the step, and find Play and Tempo on screen. They run in a real browser because the canvas needs WebGL and the engine needs Web Audio.

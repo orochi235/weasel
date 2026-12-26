@@ -1,12 +1,14 @@
-/* The example: the toolbar, the canvas beside the log, and the lab, in one column spaced on the kit's scale. This is
-   the element the theme is applied to, so the surface, the ink, and the text size are set here from the theme's
-   tokens. */
+/* The example: the toolbar, the canvas beside the log, the canvas's seam, and the lab, in one column spaced on the
+   kit's scale. The lab takes the height the rest leave, but never less than it has in the chapter's 832 by 600 frame
+   with the canvas at its tallest; a shorter frame grows the column past it, and the step scrolls. This is the element
+   the theme is applied to, so the surface, the ink, and the text size are set here from the theme's tokens. */
 .sound {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-rows: auto auto auto minmax(221px, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--wzl-space-2);
   box-sizing: border-box;
-  height: 100%;
+  min-height: 100%;
   padding: var(--wzl-space-3);
   background: var(--wzl-surface);
   color: var(--wzl-fg);
@@ -21,7 +23,6 @@
 /* The canvas and the log side by side, with the seam between them. */
 .sound-top {
   display: flex;
-  flex-shrink: 0;
   border: var(--wzl-border-w) solid var(--wzl-border);
 }
 
@@ -49,9 +50,9 @@
   border-inline-start: var(--wzl-border-w) solid var(--wzl-border);
 }
 
-/* The lab takes the height the canvas leaves, and lays out and scrolls its own panes. */
+/* The lab fills its row, and lays out and scrolls its own panes. A grid item, so the lab's own 100% height reads the
+   row's. */
 .sound-lab {
-  flex: 1;
   min-height: 0;
 }
 

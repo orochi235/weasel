@@ -221,3 +221,24 @@ it('opens on the whole first page in a narrow frame', async () => {
   // Paper just inside the page's right edge, below the lane.
   await expect.poll(() => colorAt(canvas, viewWorldToScreen(view, { x: page!.x + page!.width - 10, y: page!.y + page!.height - 5 }))).toBe('#ffffff');
 });
+
+it('keeps Play and Tempo reachable in a short frame with the canvas at its tallest', async () => {
+  const app = render(
+    <div className="stoat-app" style={{ width: 832, height: 400 }}><div className="stoat-step"><Sound /></div></div>,
+  );
+  const step = app.container.querySelector<HTMLElement>('.stoat-step')!;
+  const trial = await app.findByLabelText('Trial Pattern');
+  fireEvent.keyDown(app.getByRole('separator', { name: 'Resize canvas' }), { key: 'End' });
+  const canvas = app.getByRole('region', { name: 'Boxes' }).querySelector('canvas')!;
+  await expect.poll(() => canvas.getBoundingClientRect().height).toBe(320);
+  // As tall as it is in the chapter's 832 by 600 frame with the canvas at its tallest.
+  await expect.poll(() => trial.closest('.sound-lab')!.getBoundingClientRect().height).toBeGreaterThanOrEqual(221);
+  step.scrollTop = step.scrollHeight;
+  const frame = step.getBoundingClientRect();
+  for (const control of [within(trial).getByRole('button', { name: 'Play' }), within(trial).getByRole('slider', { name: /Tempo/ })]) {
+    const box = control.getBoundingClientRect();
+    expect(box.height).toBeGreaterThan(0);
+    expect(box.top).toBeGreaterThanOrEqual(frame.top);
+    expect(box.bottom).toBeLessThanOrEqual(frame.bottom);
+  }
+});
