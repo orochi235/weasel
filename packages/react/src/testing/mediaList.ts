@@ -59,7 +59,7 @@ export function mediaList(
   const relay = (event: MediaQueryListEvent) => {
     if (typeof onchange === 'function') onchange.call(target, event);
   };
-  return Object.defineProperties(list, {
+  Object.defineProperties(list, {
     matches: { get: read },
     onchange: {
       get: () => onchange,
@@ -70,4 +70,5 @@ export function mediaList(
       },
     },
   });
+  return list as typeof list & { readonly matches: boolean; onchange: Listener | null };
 }

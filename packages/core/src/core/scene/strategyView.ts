@@ -1,6 +1,7 @@
-import type { ContainerBounds } from '../../layout/types';
+import type { ContainerBounds, LayoutChild, LayoutContainer } from '../../layout/types';
 import type { PoseComposition } from './composeFrame';
 import { samePoseValue } from './poseSnapshot';
+import type { Node, NodeId } from './types';
 
 /** A container as a layout strategy sees it. */
 export interface StrategyView<TPose> {
@@ -50,5 +51,23 @@ export function strategyView<TPose>(
     turned,
     toStrategy: (p) => (turned ? compose(upright, into(pose, p)) : p),
     toWorld: (p) => (turned ? compose(pose, into(upright, p)) : p),
+  };
+}
+
+/** Container `id` and its children as a strategy is handed them: `view`'s bounds, and each child's pose from `world`
+ *  taken into its space. */
+export function viewedContainer<TPose>(
+  view: StrategyView<TPose>,
+  source: {
+    childrenOf(id: NodeId): readonly NodeId[];
+    node?(id: NodeId): Node<unknown, string, unknown> | undefined;
+    readonly sceneKey?: object;
+  },
+  id: NodeId,
+  world: (id: NodeId) => TPose,
+): { container: LayoutContainer; children: LayoutChild<TPose>[] } {
+  return {
+    container: { id, bounds: view.bounds, node: source.node?.(id), sceneKey: source.sceneKey },
+    children: source.childrenOf(id).map((cid) => ({ id: cid, pose: view.toStrategy(world(cid)), node: source.node?.(cid) })),
   };
 }

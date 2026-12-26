@@ -111,7 +111,8 @@ export function useKeybindings(
       const target = opt ?? initialActive.get(toolsRef.current.activeNow)?.id;
       if (!target) return null;
       const api = toolsRef.current;
-      if (!api.has(target) || api.active === target || !allowed(target)) return null;
+      // `has` answers for ambient entries too, which `setActive` refuses.
+      if (!Object.hasOwn(api.registry, target) || api.active === target || !allowed(target)) return null;
       return target;
     })));
 

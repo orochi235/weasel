@@ -270,7 +270,7 @@ measuring from the originals' world poses.
 | `radius` | required | World distance, measured on the first outermost dragged node's origin (`OriginProjection.getOrigin`). |
 | `onFreeRelease` | required | `'snap-back'` or `'delete'`: what a release beyond `radius` does. |
 | `deleteLabel` | `'Delete'` | The delete ops' label. |
-| `origin` | `AUTO_ORIGIN_PROJECTION` | Reads a pose's origin. Required by the overload for a `TPose` that is not `{ x, y }`. |
+| `origin` | `AUTO_ORIGIN_PROJECTION` | Reads a pose's origin. Required for a `TPose` that is neither `{ x, y }` nor a `Path`. |
 
 A delete takes only the outermost dragged roots, each with its subtree, ordered so an undo restores every sibling
 index; the snapshots and indexes are taken in `onStart`. Snapping back is an abort (`null`), not a deferral, which

@@ -1,4 +1,4 @@
-import type { Op } from '@weasel-js/core';
+import type { Op, Path } from '@weasel-js/core';
 import type { MoveBehavior } from '@weasel-js/core/engine';
 import {
   AUTO_ORIGIN_PROJECTION,
@@ -20,13 +20,13 @@ const INDEXES = scratchKey<Map<string, number>>('snapBackOrDelete.indexes');
  * order preserved; a dragged node inside another dragged node goes with it. An Alt-drag clone released anywhere but a snap target makes
  * no copy.
  */
-export function snapBackOrDelete<TPose extends { x: number; y: number }>(args: {
+export function snapBackOrDelete<TPose extends { x: number; y: number } | Path>(args: {
   radius: number;
   onFreeRelease: 'snap-back' | 'delete';
   deleteLabel?: string;
 }): MoveBehavior<TPose>;
-/** As above, for a `TPose` that is not a rect: `origin` tells the behavior how
- *  to read and write the pose's origin. */
+/** As above, for a `TPose` with neither an `x` and `y` nor a `Path`'s outline:
+ *  `origin` tells the behavior how to read the pose's origin. */
 export function snapBackOrDelete<TPose>(args: {
   radius: number;
   onFreeRelease: 'snap-back' | 'delete';

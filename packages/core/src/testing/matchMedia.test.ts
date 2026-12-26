@@ -32,4 +32,32 @@ describe('makeMatchMedia', () => {
     fire('(q)', true);
     expect(second).not.toHaveBeenCalled();
   });
+
+  it('holds back a listener another removed and added again until the next fire', () => {
+    const { mm, fire } = makeMatchMedia({ '(q)': false });
+    const list = mm('(q)');
+    const second = vi.fn();
+    list.addEventListener('change', () => {
+      list.removeEventListener('change', second);
+      list.addEventListener('change', second);
+    }, { once: true });
+    list.addEventListener('change', second);
+    fire('(q)', true);
+    expect(second).not.toHaveBeenCalled();
+    fire('(q)', false);
+    expect(second).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps one callback on two lists of a query as two subscriptions', () => {
+    const { mm, fire, listenerCount } = makeMatchMedia({ '(q)': false });
+    const [a, b] = [mm('(q)'), mm('(q)')];
+    const shared = vi.fn();
+    a.addEventListener('change', shared);
+    b.addEventListener('change', shared);
+    expect(listenerCount('(q)')).toBe(2);
+    a.removeEventListener('change', shared);
+    fire('(q)', true);
+    expect(shared).toHaveBeenCalledTimes(1);
+    expect(shared).toHaveBeenCalledWith(expect.objectContaining({ media: '(q)', matches: true }));
+  });
 });

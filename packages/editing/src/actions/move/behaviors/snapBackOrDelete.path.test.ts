@@ -48,4 +48,15 @@ describe('snapBackOrDelete + pathOriginProjection', () => {
     expect(Array.isArray(ops)).toBe(true);
     expect((ops as any[])[0].label).toMatch(/delete/i);
   });
+
+  it('measures a Path with no origin given', () => {
+    const b = snapBackOrDelete<Path>({ radius: 5, onFreeRelease: 'delete' });
+    expect(b.onEnd!(ctx(TRI, pathOriginProjection.translate(TRI, 1, 2)), moveEnd())).toBeNull();
+    expect(b.onEnd!(ctx(TRI, pathOriginProjection.translate(TRI, 50, 50)), moveEnd())).toHaveLength(1);
+  });
+
+  it('requires an origin for a pose the default cannot read', () => {
+    // @ts-expect-error a pose with no `x` and `y`, and no path, needs `origin`
+    snapBackOrDelete<{ cx: number; cy: number }>({ radius: 5, onFreeRelease: 'delete' });
+  });
 });

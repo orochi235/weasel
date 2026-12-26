@@ -35,7 +35,7 @@ import { carriedDescendants } from './carryDescendants';
 import { definesFrame, documentPose, type PoseSource, type PosedNode } from './effectivePose';
 import { asRectPose } from './kitRegistry';
 import { samePoseValue } from './poseSnapshot';
-import { strategyView, type StrategyView } from './strategyView';
+import { strategyView, viewedContainer, type StrategyView } from './strategyView';
 import type { LayoutFrame, Node, NodeId, Scene } from './types';
 
 /** What the pass reads a scene through. */
@@ -291,16 +291,8 @@ export function runLayoutPass<TPose>(
       (p, from, to) => frame.remap(p, from, to, containerId),
     );
     if (view === null) return null;
-    const children: LayoutChild<TPose>[] = source.childrenOf(containerId)
-      .map((cid) => ({ id: cid as string, pose: view.toStrategy(world(cid)), node: source.node?.(cid) }));
-    const container: LayoutContainer = {
-      id: containerId as string,
-      bounds: view.bounds,
-      node: source.node?.(containerId),
-      sceneKey: source.sceneKey,
-      previousBounds: previousBounds(containerId, view),
-    };
-    return { ...view, container, children };
+    const { container, children } = viewedContainer(view, source, containerId, world);
+    return { ...view, container: { ...container, previousBounds: previousBounds(containerId, view) }, children };
   };
   /** The bounds `containerId`'s children were last arranged in, or `undefined` when they are its bounds now. */
   const previousBounds = (containerId: NodeId, view: StrategyView<TPose>): ContainerBounds | undefined => {
