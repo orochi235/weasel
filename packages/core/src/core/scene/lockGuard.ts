@@ -2,7 +2,7 @@
  * The scene's lock guard: what a lock refuses, what the selection may hold,
  * and how a caller that is restoring an already-legal state gets past it.
  */
-import { isNodeHidden, isNodeLocked, nodeGates } from './nodeGates';
+import { isNodeHidden, isNodeLocked, reachableIds } from './nodeGates';
 import type { Node, NodeId } from './types';
 
 /** What the guard reads of a scene's state. */
@@ -57,12 +57,7 @@ export function createLockGuard<TData, TLayer extends string, TPose>(
       if (bypass > 0 || !state.layers[state.layerIndex.get(layer) ?? -1]?.locked) return;
       throw new Error(`Scene: cannot ${verb} layer "${layer}" — it is locked. Unlock it with setLayerLocked, or make the edit inside scene.unlocked(() => …)`);
     },
-    reachable(ids) {
-      if (ids.length === 0) return ids;
-      const gates = nodeGates(source);
-      const out = (id: NodeId) => !state.nodes.has(id) || gates.locked(id) || gates.hidden(id) || gates.structure(id);
-      return ids.some(out) ? ids.filter((id) => !out(id)) : ids;
-    },
+    reachable: (ids) => reachableIds(source, ids),
     noteWritten(node) {
       if (node.locked === true) nodeLockSeen = true;
     },

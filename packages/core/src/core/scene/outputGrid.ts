@@ -144,15 +144,17 @@ export function quantizedNodePose<TData, TPose>(
 }
 
 /** `node`, a stored pose and data of node `id` the scene does not hold yet,
- *  as its quantize rule would commit them: a live preview's. */
+ *  as its quantize rule would commit them: a live preview's, or a batch's
+ *  that `writtenBy` reads. `anchor` is the side a resize holds. */
 export function quantizedShape<TData, TPose>(
   scene: Pick<Scene<TData, string, TPose>, 'doc' | 'quantize'>,
   node: { data: TData; pose: TPose },
+  anchor?: ResizeAnchor,
 ): { data: TData; pose: TPose } {
   const rule = scene.quantize;
   const grid = rule?.stored ? outputGridOf(scene) : undefined;
   if (!rule || !grid) return node;
-  return storedOf(rule, node, grid) ?? node;
+  return storedOf(rule, node, grid, anchor) ?? node;
 }
 
 /** Where the scene walk draws a node: `drawn`'s pose for its world pose, when

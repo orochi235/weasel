@@ -10,6 +10,10 @@ import { createDeleteOp } from './delete';
 import { createInsertOp } from './create';
 import { createReparentOp } from './reparent';
 import { createSetPoseOp } from './setPose';
+import { createSetLayerOp } from './setLayer';
+import { createSetSelectionOp } from './select';
+import { defaultCommitAdapter } from '../../interactions/actions/defaultCommitAdapter';
+import { OUTPUT_GRID_KEY, quantizeSize } from 'core/scene/outputGrid';
 import type { Op } from './types';
 import { writtenBy } from './writtenBy';
 
@@ -134,4 +138,168 @@ it('lets later ops read staged nodes and omits writes to removed descendants', (
   ]);
   expect(result).toEqual(new Map([['b', { pose: from, data: to, parent: null, posed: false }]]));
   expect(sc.get(asNodeId('a'))?.pose).toEqual(from);
+});
+
+describe('writtenBy and ops it cannot copy', () => {
+  /** A guide-like op beside the scene: it re-reads what it replaces each time it applies, and has no name. */
+  function guide() {
+    const beside = { at: 80 };
+    const move = (to: number): Op => {
+      let held = beside.at;
+      return { label: 'Move Guide', apply: () => { held = beside.at; beside.at = to; }, invert: () => move(held) };
+    };
+    return { beside, move };
+  }
+
+  it('answers null for an anonymous op and never applies it, so its first apply stays the real one', () => {
+    const sc = scene();
+    const { beside, move } = guide();
+    const from = sc.get(asNodeId('a'))!.pose;
+    const op = move(140);
+    expect(writtenBy(sc as never, [createSetPoseOp({ id: 'a', from, to: { ...from, x: 4 } }), op])).toBeNull();
+    expect(beside.at).toBe(80);
+    op.apply(undefined);
+    op.invert().apply(undefined);
+    expect(beside.at).toBe(80);
+  });
+
+  it('leaves out an anonymous sessionOnly op without applying it', () => {
+    const sc = scene();
+    const { beside, move } = guide();
+    const from = sc.get(asNodeId('a'))!.pose;
+    const to = { ...from, x: 4 };
+    const written = writtenBy(sc as never, [createSetPoseOp({ id: 'a', from, to }), { ...move(140), sessionOnly: true }]);
+    expect(written?.get('a')?.pose).toEqual(to);
+    expect(beside.at).toBe(80);
+  });
+});
+
+describe('writtenBy holds a batch to the scene\'s rules', () => {
+  type L = 'low' | 'high';
+  const P = { x: 0, y: 0, width: 1, height: 1 };
+  function tree(opRegistry?: ReturnType<typeof createOpRegistry>) {
+    const node = (id: string, layer: L, parent: string | null, kind: 'mark' | 'group' = 'mark') => ({
+      id: asNodeId(id), kind, layer, pose: P, data: {}, ...(parent ? { parent: asNodeId(parent) } : {}),
+    });
+    return createScene<unknown, L, Pose>({
+      systemLayers: [{ id: 'low' }, { id: 'high' }],
+      initial: [
+        node('g', 'low', null, 'group'), node('c1', 'low', 'g'), node('c2', 'high', 'g'),
+        node('h', 'high', null, 'group'), node('c3', 'high', 'h'), node('a', 'low', null),
+      ],
+      ...(opRegistry ? { opRegistry } : {}),
+    });
+  }
+  type Adapter = { getNode(id: string): { layer: string } | undefined; setData(id: string, d: unknown): void; getSelection(): string[] };
+  function hostRegistry() {
+    const registry = createOpRegistry();
+    const copyLayer = (): Op => ({
+      name: 'host.copyLayer', args: {},
+      apply(adapter) { const a = adapter as Adapter; a.setData('a', a.getNode('c1')?.layer); },
+      invert: copyLayer,
+    });
+    const copySelection = (): Op => ({
+      name: 'host.copySelection', args: {},
+      apply(adapter) { const a = adapter as Adapter; a.setData('a', a.getSelection()); },
+      invert: copySelection,
+    });
+    registry.register('host.copyLayer', copyLayer);
+    registry.register('host.copySelection', copySelection);
+    return { registry, copyLayer, copySelection };
+  }
+
+  it('relayers the whole subtree, so a later op reads a child on its new layer', () => {
+    const { registry, copyLayer } = hostRegistry();
+    const sc = tree(registry);
+    const written = writtenBy(sc as never, [createSetLayerOp({ id: 'g', from: 'low', to: 'high' }), copyLayer()]);
+    expect(written?.get('a')?.data).toBe('high');
+  });
+
+  it('answers null for a reparent into the node\'s own child, as the scene refuses it', () => {
+    const sc = tree();
+    expect(writtenBy(sc as never, [
+      createReparentOp({ id: 'g', fromParentId: null, toParentId: 'c2' }),
+      createSetPoseOp({ id: 'g', from: P, to: { ...P, x: 3 } }),
+    ])).toBeNull();
+  });
+
+  it('keeps only the outermost of selected ids, as the scene\'s selection does', () => {
+    const { registry, copySelection } = hostRegistry();
+    const sc = tree(registry);
+    const written = writtenBy(sc as never, [createSetSelectionOp({ from: [], to: ['g', 'c1', 'g'] }), copySelection()]);
+    expect(written?.get('a')?.data).toEqual(['g']);
+  });
+
+  it('answers null for a pose write to a node that is not there', () => {
+    const sc = tree();
+    expect(writtenBy(sc as never, [
+      createSetPoseOp({ id: 'a', from: P, to: { ...P, x: 2 } }),
+      createSetPoseOp({ id: 'gone', from: P, to: { ...P, x: 2 } }),
+    ])).toBeNull();
+  });
+
+  it('quantizes the answer as the commit does, holding the resize anchor', () => {
+    const sc = createScene<unknown, 'default', Pose>({
+      systemLayers: [{ id: 'default' }],
+      quantize: { stored: ({ pose }, _grid, anchor) => ({ pose: quantizeSize(pose, Math.round(pose.width), Math.round(pose.height), anchor) }) },
+      doc: { [OUTPUT_GRID_KEY]: { pitch: 1, origin: { x: 0, y: 0 } } },
+      initial: [{ id: asNodeId('a'), kind: 'mark', layer: 'default', pose: { x: 0, y: 0, width: 4, height: 4 }, data: {} }],
+    });
+    const to = { x: 0.6, y: 0, width: 3.4, height: 4 };
+    const op = createSetPoseOp({ id: 'a', from: sc.get(asNodeId('a'))!.pose, to, anchor: { x: 'max', y: 'min' } });
+    const predicted = writtenBy(sc as never, [op])?.get('a')?.pose;
+    sc.applyBatch([op], 'resize', defaultCommitAdapter(sc as never));
+    expect(predicted).toEqual(sc.get(asNodeId('a'))!.pose);
+    expect(predicted).toEqual({ x: 1, y: 0, width: 3, height: 4 });
+  });
+
+  /** Seeded so a failure reproduces. */
+  function rng(seed: number) {
+    let t = seed >>> 0;
+    return () => {
+      t = (t + 0x6d2b79f5) >>> 0;
+      let r = Math.imul(t ^ (t >>> 15), 1 | t);
+      r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+      return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  it('agrees with the same batch committed to a copy of the scene, over random batches', () => {
+    const ids = ['g', 'c1', 'c2', 'h', 'c3', 'a', 'gone'];
+    for (let seed = 1; seed <= 300; seed++) {
+      const rand = rng(seed);
+      const pick = <T,>(xs: readonly T[]): T => xs[Math.floor(rand() * xs.length)]!;
+      const { registry, copyLayer, copySelection } = hostRegistry();
+      const sc = tree(registry);
+      const copy = tree(registry);
+      const ops: Op[] = [];
+      const count = 1 + Math.floor(rand() * 5);
+      for (let i = 0; i < count; i++) {
+        const id = pick(ids);
+        switch (Math.floor(rand() * 7)) {
+          case 0: ops.push(createSetPoseOp({ id, from: P, to: { ...P, x: Math.floor(rand() * 9) } })); break;
+          case 1: ops.push(createSetLayerOp({ id, from: 'low', to: pick(['low', 'high', 'nowhere']) })); break;
+          case 2: ops.push(createReparentOp({ id, fromParentId: null, toParentId: pick([null, ...ids]) })); break;
+          case 3: ops.push(createSetSelectionOp({ from: [], to: [pick(ids), pick(ids), pick(ids)] })); break;
+          case 4: { const n = copy.get(asNodeId(id)); if (n) ops.push(createDeleteOp({ node: n })); break; }
+          case 5: ops.push(copyLayer()); break;
+          default: ops.push(copySelection());
+        }
+      }
+      const predicted = writtenBy(sc as never, ops);
+      let committed = true;
+      try {
+        copy.applyBatch(ops, 'batch', defaultCommitAdapter(copy as never));
+      } catch {
+        committed = false;
+      }
+      expect({ seed, readable: predicted !== null }).toEqual({ seed, readable: committed });
+      if (!predicted) continue;
+      for (const [id, w] of predicted) {
+        const node = copy.get(asNodeId(id))!;
+        expect({ seed, id, pose: w.pose, data: w.data, parent: w.parent })
+          .toEqual({ seed, id, pose: node.pose, data: node.data, parent: node.parent });
+      }
+    }
+  });
 });
