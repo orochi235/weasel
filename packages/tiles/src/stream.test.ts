@@ -312,3 +312,17 @@ describe('TileStream.waiting', () => {
     expect(stream.waiting).toBe(0);
   });
 });
+
+describe('TileStream fling destinations near the cap', () => {
+  it('counts only what a destination shows when choosing its level, not the ring it never loads', () => {
+    const plane = createPlaneScheme(256);
+    const started: string[] = [];
+    const stream = new TileStream<PlaneTileKey, PlaneTileView, string>({
+      scheme: plane, level: 0, maxConcurrent: 100, maxHeld: 9,
+      load: (k) => { started.push(plane.idOf(k)); return new Promise(() => {}); },
+      release: () => {},
+    });
+    stream.update({ box: [100_010, 100_010, 100_020, 100_020], pxPerUnit: 1, ring: 0 }, { box: [10, 10, 300, 100], pxPerUnit: 1 });
+    expect(started.filter((id) => !id.startsWith('0/390/'))).toEqual(['0/0/0', '0/1/0']);
+  });
+});

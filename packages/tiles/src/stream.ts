@@ -82,11 +82,11 @@ export class TileStream<K, V, P> {
       seen.set(id, wanted.length);
       wanted.push(k);
     };
-    const shown = this.wantedAt(view);
+    const shown = this.wantedAt(view, true);
     for (const w of shown) if (!w.ring) want(w.key);
     for (const w of shown) if (w.ring) want(w.key);
     // Where a fling lands is wanted for what it shows, not for the ring around it.
-    if (ahead !== undefined) for (const w of this.wantedAt(ahead)) if (!w.ring) want(w.key);
+    if (ahead !== undefined) for (const w of this.wantedAt(ahead, false)) want(w.key);
     for (const k of wanted) {
       const h = this.held.get(scheme.idOf(k));
       if (h) h.wantedAt = n;
@@ -119,8 +119,8 @@ export class TileStream<K, V, P> {
 
   /** What `view` wants at the stream's level, or at the finest coarser one where it wants no more than
    *  `maxHeld`: zoomed far out, or far from the origin, a fixed level would want more keys than can be
-   *  held, or keys it cannot name. */
-  private wantedAt(view: V): readonly WantedTile<K>[] {
+   *  held, or keys it cannot name. Without `ring`, its ring is left out of what is counted and listed. */
+  private wantedAt(view: V, ring: boolean): readonly WantedTile<K>[] {
     const { scheme, level } = this.opts;
     const cap = this.opts.maxHeld ?? 256;
     const under = (n: number) => n <= cap;
@@ -128,16 +128,22 @@ export class TileStream<K, V, P> {
     let z = Number.isFinite(fits) ? Math.min(level, fits) : level;
     // Counting what is on screen first, where the scheme can, keeps a far zoom-out from listing a huge level.
     if (scheme.shownCount) z = coarsenUntil(z, shownOrNull(scheme, view, z) ?? 0, (l) => shownOrNull(scheme, view, l), under);
-    const listed = new Map([[z, scheme.wanted(view, z)]]);
+    const z0 = z;
+    // The first level is listed outright, so a scheme that cannot serve it says why.
+    const listAt = (l: number): readonly WantedTile<K>[] | null => {
+      const ws = l === z0 ? scheme.wanted(view, l) : wantedOrNull(scheme, view, l);
+      return ws === null || ring ? ws : ws.filter((w) => !w.ring);
+    };
+    const listed = new Map([[z, listAt(z)!]]);
     const count = (l: number): number | null => {
-      const ws = listed.get(l) ?? wantedOrNull(scheme, view, l);
+      const ws = listed.get(l) ?? listAt(l);
       if (ws !== null) listed.set(l, ws);
       return ws?.length ?? null;
     };
     z = coarsenUntil(z, listed.get(z)!.length, count, under);
     let wanted = listed.get(z)!;
     while (z < level) {
-      const finer = wantedOrNull(scheme, view, z + 1);
+      const finer = listed.get(z + 1) ?? listAt(z + 1);
       if (finer === null || finer.length > cap) break;
       z++;
       wanted = finer;
