@@ -197,7 +197,8 @@ export interface TextDrawCommand {
    *  reordering — see `LayoutRunsOptions.direction`. Default `style`'s. */
   direction?: TextDirection | 'auto';
   /** Spread each wrapped line across `width` — see `LayoutRunsOptions.justify`.
-   *  `align` then sets only the lines it does not spread. Default `false`. */
+   *  `align` then sets only the lines it does not spread. Implied by
+   *  `align: 'justify'`, whatever this holds. Default `false`. */
   justify?: boolean;
   /** Box width `align` resolves within, from `x`. Default `maxWidth`; with
    *  neither, `x` is the line's left edge, midpoint or right edge. */
