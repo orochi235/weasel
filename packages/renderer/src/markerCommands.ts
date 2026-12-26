@@ -10,7 +10,7 @@
 import type { CommandPaint, CommandStroke } from '@weasel-js/paint';
 import { type Affine, mat3, type Path, type PolygonPath, boundsOfPath, transformPath } from '@weasel-js/geom';
 import {
-  markerPlacementMap, markerPlacements, markerShape, type MarkerEntry, type MarkerPaint,
+  headDrawnApart, markerPlacementMap, markerPlacements, markerShape, type MarkerEntry, type MarkerPaint,
   type MarkerPlacement, type StrokeSpaces, widthHasInk, withResolvedWidth,
 } from '@weasel-js/stroke';
 import type { GroupDrawCommand, PathDrawCommand } from './DrawCommand';
@@ -110,8 +110,9 @@ export function markerDrawCommands(
  * shape, turns with the head; a draw in the line's paint is the placed shape, its paint left in the
  * line's frame. `stroke` is the one `resolveStrokeLengths` returns beside `spaces`, so a `{ px }` marker
  * size has been resolved against the transform; `strokeWidth` is its width, one with nothing to draw has no heads
- * either. `paints: 'own'` leaves out the draws in the line's paint, which `strokeToPath` holds
- * under `markers: 'line'`.
+ * either. `paints: 'own'` gives only the heads drawn apart (`headDrawnApart`), those with a fill or an outline in a
+ * paint of their own, each whole and in the renderer's order, its draws in the line's paint included: the heads
+ * `strokeToPath` leaves out of a stroke passed through `withoutHeadsApart`.
  */
 export function placedMarkerCommands(
   path: Path,
@@ -126,12 +127,12 @@ export function placedMarkerCommands(
   const origin = path.kind === 'polygon' ? path.origin : undefined;
   const out: (PathDrawCommand | GroupDrawCommand)[] = [];
   for (const at of markerPlacements(path, sized, strokeWidth, flattenTolerance, spaces)) {
+    if (paints === 'own' && !headDrawnApart(at.entry)) continue;
     const shape = markerShape(at.entry, at.size, sized, flattenTolerance);
     const [a, b, c, d, tx, ty] = markerPlacementMap(at);
     const map: Affine = [a, b, c, d, tx + (origin?.x ?? 0), ty + (origin?.y ?? 0)];
     for (const { cmd, inLineFrame } of shapeDraws(at.entry, shape, at.size, sized)) {
-      if (!inLineFrame) out.push({ kind: 'group', transform: mat3.fromAffine(map), children: [cmd] });
-      else if (paints === 'all') out.push(placedDraw(cmd, map, at.space));
+      out.push(inLineFrame ? placedDraw(cmd, map, at.space) : { kind: 'group', transform: mat3.fromAffine(map), children: [cmd] });
     }
   }
   return out;

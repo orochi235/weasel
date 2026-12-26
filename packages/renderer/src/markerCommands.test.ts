@@ -126,6 +126,25 @@ describe('markerDrawCommands', () => {
     }
   });
 
+  it("gives under paints: 'own' each head with a part in its own paint whole, fill before outline, and no other", () => {
+    const tri = ({ size }: { size: number }): PolygonPath => ({
+      kind: 'polygon', commands: new Uint8Array([PATH_M, PATH_L, PATH_L]),
+      coords: new Float32Array([0, 0, -2 * size, -size, -2 * size, size]), fillRule: 'nonzero',
+    });
+    const white = { kind: 'solid', color: '#fff' } as const;
+    const dispose = registerMarker({ id: 'app:own-fill-line-ring', fill: white, outline: { width: 0.5 }, path: tri });
+    try {
+      const stroke: ResolvedCommandStroke = { ...BASE, markerStart: 'arrow', markerEnd: 'app:own-fill-line-ring' };
+      const own = placedMarkerCommands(LINE, stroke, 2, undefined, {}, 'own');
+      expect(own).toEqual(markerDrawCommands(LINE, { ...BASE, markerEnd: 'app:own-fill-line-ring' }, 2, undefined));
+      expect(own).toHaveLength(2);
+      expect(own[0]).toMatchObject({ kind: 'group', children: [{ fill: { paint: white } }] });
+      expect(expectPath(own[1]).stroke?.paint).toEqual(PAINT);
+    } finally {
+      dispose();
+    }
+  });
+
   it("resolves a head's own bounds-relative fill against the head's box", () => {
     const dispose = registerMarker({
       id: 'app:shaded',

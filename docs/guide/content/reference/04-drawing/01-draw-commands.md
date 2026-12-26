@@ -325,7 +325,7 @@ functions do not have, so an unresolved one is a type error.
 | Function | Returns |
 |---|---|
 | `markerDrawCommands(path, stroke, strokeWidth, flattenTolerance, spaces?)` | `(PathDrawCommand | GroupDrawCommand)[]`. A head’s own paint turns with its group. Draws in the stroke’s paint are placed paths. |
-| `placedMarkerCommands(path, stroke, strokeWidth, flattenTolerance, spaces?, paints = 'all')` | `(PathDrawCommand | GroupDrawCommand)[]`. A head in its own paint is its unplaced shape in a group that places it, so the paint turns with the head; one in the line's paint is the placed shape. `paints: 'own'` leaves the line-paint draws out. |
+| `placedMarkerCommands(path, stroke, strokeWidth, flattenTolerance, spaces?, paints = 'all')` | `(PathDrawCommand | GroupDrawCommand)[]`. A head in its own paint is its unplaced shape in a group that places it, so the paint turns with the head; one in the line's paint is the placed shape. `paints: 'own'` gives only the heads with a fill or an outline in a paint of their own (`headDrawnApart` in `@weasel-js/stroke`), each whole and fill before outline, its line-paint draws included: the heads `strokeToPath` leaves out of a stroke passed through `withoutHeadsApart`. |
 
 ## Drop shadows
 

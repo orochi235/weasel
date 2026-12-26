@@ -5,7 +5,7 @@ import {
 import { lossesOf } from '@weasel-js/registry';
 import { type DrawCommand, placedMarkerCommands, resolveStrokeLengths, type ResolvedCommandStroke } from '@weasel-js/renderer';
 import {
-  dashRunLength, type StrokeSpaces, trimPathEnds, strokeInsets, strokeToPath, trimmedPath, trimmedRuns,
+  dashRunLength, type StrokeSpaces, trimPathEnds, strokeInsets, strokeToPath, trimmedPath, trimmedRuns, withoutHeadsApart,
 } from '@weasel-js/stroke';
 import { solidColor } from './color';
 import { NATIVE_STROKE, VERTEX_COLORS } from './coverage';
@@ -108,8 +108,10 @@ function shaftOf(path: Path, start: number, end: number): Path | null {
 /**
  * Strokes `path`: natively where PDF draws it as the renderer does, otherwise by
  * filling the stroke's outline, which also carries gradient paints. Marker heads
- * follow as their own commands; under an outline, which holds every head part in
- * the line's paint, only the parts in their own paint. Answers what the stream holds of it, or `null` for all.
+ * follow as their own commands. An outline holds the heads painted only in the
+ * line's paint; a head with any part in a paint of its own is left out of it and
+ * follows whole, fill before outline, as the renderer paints it. Answers what the
+ * stream holds of it, or `null` for all.
  */
 export async function writeStroke(
   ctx: PageCtx, path: Path, rawStroke: CommandStroke, state: DrawState,
@@ -127,7 +129,7 @@ export async function writeStroke(
     && !spaces.ribbon && !spaces.start && !spaces.end;
   const heads = hasMarker(stroke) ? placedMarkerCommands(path, stroke, width, undefined, spaces, native ? 'all' : 'own') : [];
   const outline = (): DrawCommand[] =>
-    [{ kind: 'path', path: strokeToPath(path, stroke as Stroke, { markers: 'line', spaces }), fill: { paint: stroke.paint } }];
+    [{ kind: 'path', path: strokeToPath(path, withoutHeadsApart(stroke as Stroke), { markers: 'line', spaces }), fill: { paint: stroke.paint } }];
   let lineLeft: DrawCommand[] | null = null;
   if (native) writeNative(ctx, path, stroke, state, width);
   else {

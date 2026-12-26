@@ -29,6 +29,14 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   stroke against the draw state's transform first. Resolving inside the helpers was the alternative, but they have no
   transform to resolve against. `markerPlacements` in `@weasel-js/stroke` keeps its signature
   (`renderer.part1_5` D4).
+- 2026-12-26 (the ruling's direction, scour fix 1959): `placedMarkerCommands(…, 'own')` no longer means "the draws in
+  a head's own paint". It gives the heads `headDrawnApart` (now exported from `@weasel-js/stroke`, shared with
+  `headParts`) names, those with a fill or an outline in a paint of their own, each whole, its line-paint draws
+  included, in the renderer's order; every other head is left out. The PDF writer builds its outline from
+  `withoutHeadsApart(stroke)`, so a head with its own fill and a line-paint outline is painted fill then outline,
+  as the renderer and the SVG writer paint it, rather than its fill over the inner half of an outline inside the
+  stroke's. p-touch's `drawsOnlyHeads` passes an unpainted stroke, whose line-paint draws are empty, so its answer
+  is unchanged (`renderer.part1_5` D2).
 
 ## Audit scour fix 1904 (2026-12-25): forge's font globals and accessibility sweep
 
