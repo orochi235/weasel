@@ -42,14 +42,15 @@ export const LANE_FULL = 'The lane is full';
  *  publishes before it puts anything in a container. Without the dep, a group takes any drop and a mark takes none,
  *  and a lane is a mark. */
 export function LaneDrops({ scene }: PresetComponentProps) {
-  useDepSource('canDropInto', (): CanDropIntoDep => (parent, ids) => {
+  useDepSource('canDropInto', (): CanDropIntoDep => (parent, ids, leaving = []) => {
     const node = scene.get(asNodeId(parent));
     // A group takes any drop, as it does with no dep. A page is a group.
     if (node?.kind === 'group') return true;
     // A lane takes boxes and nothing else. `false` is a silent no: the drag goes on as though no lane were there.
     if (roleOf(node) !== 'lane' || !ids.every((id) => isBox(scene.get(asNodeId(id))))) return false;
-    // A box already in the lane is only changing slots. A no with a reason is shown beside the pointer.
-    const staying = scene.childrenOf(asNodeId(parent)).filter((id) => !ids.includes(id)).length;
+    // A box already in the lane is only changing slots, and one leaving it in the same edit, as a swap trades it away,
+    // frees its slot. A no with a reason is shown beside the pointer.
+    const staying = scene.childrenOf(asNodeId(parent)).filter((id) => !ids.includes(id) && !leaving.includes(id)).length;
     return staying + ids.length <= LANE_SLOTS || { refuse: LANE_FULL };
   });
   return null;

@@ -7,8 +7,9 @@ import { poolAxisOf } from './containerStencils';
 import { regionAxisOf } from './laneStack';
 import { bodyBox, diagramContainerOf, regionHeaderOf, type ContainerRole } from './trait';
 
-/** Whether the nodes `ids` may move into the container or lane `container`. */
-export type CanReparent = (ids: readonly string[], container: string) => DropVerdict;
+/** Whether the nodes `ids` may move into the container or lane `container`, while `leaving`, when given, leave it in the
+ *  same edit. */
+export type CanReparent = (ids: readonly string[], container: string, leaving?: readonly string[]) => DropVerdict;
 
 /**
  * The `canDropInto` dep for a diagram scene. A container or a lane takes
@@ -23,7 +24,7 @@ export type CanReparent = (ids: readonly string[], container: string) => DropVer
 export function diagramCanDropInto(
   scene: { get(id: never): { id: string; kind: 'mark' | 'group'; data: unknown; parent?: string | null } | undefined },
   canReparent?: CanReparent,
-): (parent: string, ids: readonly string[]) => DropVerdict {
+): (parent: string, ids: readonly string[], leaving?: readonly string[]) => DropVerdict {
   const nodeOf = (id: string) => scene.get(id as never);
   const roleOf = (id: string) => {
     const node = nodeOf(id);
@@ -46,11 +47,13 @@ export function diagramCanDropInto(
     if (role !== null) return ids.every((id) => roleOf(id) !== 'pool');
     return node.kind === 'group' && !hasDiagramTrait(node);
   };
-  return (parent, ids) => {
+  return (parent, ids, leaving) => {
     // A drag within the parent the nodes already sit in is no reparent, whatever that parent would take in.
     if (ids.length > 0 && ids.every((id) => nodeOf(id)?.parent === parent)) return nodeOf(parent) !== undefined && !ids.some(attached);
     if (!allowed(parent, ids)) return false;
-    return canReparent === undefined ? true : canReparent(ids, parent);
+    if (canReparent === undefined) return true;
+    // Children leaving `parent` in the same edit, as in a swap, are passed on, so a capacity can count them out.
+    return leaving === undefined ? canReparent(ids, parent) : canReparent(ids, parent, leaving);
   };
 }
 
