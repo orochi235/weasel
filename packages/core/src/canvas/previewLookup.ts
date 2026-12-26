@@ -3,21 +3,17 @@
  * `previewData` only for the ids in its own `previewIds`: a handle previewing one node may answer the same pose
  * whatever id it is asked about, and must not move a node another handle previews.
  */
+import { createPart } from '@weasel-js/registry';
 import type { GesturePreviewSource } from './gestureBounds';
 
-const built = new WeakMap<object, ReadonlySet<string>>();
+/** A list of ids as a set, built once per list. */
+const setOf = createPart((ids: Iterable<string>): ReadonlySet<string> => new Set(ids));
 
 /** The ids `source` previews, as a set: the set it gives, or one built once per list it gives. */
 function previewedBy(source: GesturePreviewSource): ReadonlySet<string> | null {
   const ids = source.previewIds?.();
   if (!ids) return null;
-  if (ids instanceof Set) return ids as ReadonlySet<string>;
-  let set = built.get(ids);
-  if (set === undefined) {
-    set = new Set(ids);
-    built.set(ids, set);
-  }
-  return set;
+  return ids instanceof Set ? (ids as ReadonlySet<string>) : setOf(ids);
 }
 
 /** The first answer `read` gives for `id` from a source in `owners` that previews it, read in order, past each
