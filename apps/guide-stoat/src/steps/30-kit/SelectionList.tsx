@@ -17,10 +17,11 @@ function isPicture(node: StoatNode): boolean {
   return node.data !== undefined && 'image' in node.data;
 }
 
-/** The list's rows: every box, lane, group, and picture, in the order they paint. A page and the page run are
- *  groups too, but they are structure, which is never selected, so they get no row. */
+/** The list's rows: every box, lane, group, and picture, in the order they paint, on whichever layer it is. A picture
+ *  dropped off the pages lands on the first layer that takes it, which can be the backdrop's. A page and the page run
+ *  are groups too, but they are structure, which is never selected, so they get no row. */
 export function listedOf(scene: StoatScene): StoatNode[] {
-  return scene.nodesOnLayer('boxes').filter((n) => (
+  return scene.renderOrderNodes().filter((n) => (
     !isPageStructure(n) && (n.kind === 'group' || n.data?.role === 'box' || n.data?.role === 'lane' || isPicture(n))
   ));
 }
