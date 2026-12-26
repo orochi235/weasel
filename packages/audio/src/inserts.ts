@@ -127,9 +127,9 @@ export function createInsertChain(
   };
   const { pump, settled, recheck, stop } = createInsertPump(ctx, timers, fade, next, begin, heldUntil);
 
-  const slotOf = (effect: InsertEffect, bypassed: boolean): Slot => {
+  const slotOf = (effect: InsertEffect, input: AudioNode, output: AudioNode, bypassed: boolean): Slot => {
     const s: Slot = {
-      effect, bypassed, removed: false, moved: 0, nodes: null, bypassEnd: -Infinity, handle: null as never,
+      effect, input, output, bypassed, removed: false, moved: 0, nodes: null, bypassEnd: -Infinity, handle: null as never,
     };
     s.handle = {
       effect,
@@ -172,15 +172,17 @@ export function createInsertChain(
       if (disposed || used.has(effect)) {
         throw new Error(`@weasel-js/audio: ${disposed ? 'the insert chain is disposed' : 'that effect is already in an insert slot'}`);
       }
-      if (!endpointsFree(effect)) {
+      // Read once: the slot names these two nodes from here to its retirement, whatever the object answers later.
+      const { input, output } = effect;
+      if (!endpointsFree(input, output)) {
         throw new Error('@weasel-js/audio: that effect\'s input or output node is already in an insert slot');
       }
       const at = clampIndex(addOpts.index ?? order.length, order.length);
-      const s = slotOf(effect, addOpts.bypassed ?? false);
+      const s = slotOf(effect, input, output, addOpts.bypassed ?? false);
       // Wired before anything is committed: an effect that cannot be wired leaves the chain as it was.
       buildSlot(ctx, s);
       used.add(effect);
-      claimEndpoints(effect);
+      claimEndpoints(s);
       order.splice(at, 0, s);
       pump();
       return s.handle;

@@ -639,6 +639,25 @@ describe('insert chain edits that cannot land', () => {
     expect(h.order()).toEqual(['B', 'A']);
   });
 
+  it('frees the nodes it claimed at add, even when the effect object is reassigned before removal', () => {
+    const h = harness();
+    const na = h.ctx.createGain();
+    const nb = h.ctx.createGain();
+    const effect = { input: na as never as AudioNode, output: na as never as AudioNode };
+    const a = h.chain.add(effect);
+    h.chain.add({ input: nb as never, output: nb as never });
+    h.settle();
+    // The consumer rebuilds its graph and points the descriptor at another slot's node.
+    effect.input = nb as never;
+    effect.output = nb as never;
+    a.remove();
+    h.settle();
+    expect(na.connectedTo).toEqual([]);
+    expect(() => h.chain.add({ input: na as never, output: na as never })).not.toThrow();
+    expect(() => h.chain.add({ input: nb as never, output: nb as never })).toThrow(/already in an insert slot/);
+    expect(nb.connectedTo).toHaveLength(1);
+  });
+
   it('refuses a NaN index rather than putting the effect first', () => {
     const h = harness();
     h.chain.add(h.fx('A'));
