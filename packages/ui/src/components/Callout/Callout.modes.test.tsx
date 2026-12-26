@@ -127,6 +127,23 @@ describe('Callout under a CalloutTrigger', () => {
     expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
   });
 
+  it('reports no close made while it held its own open state, on rejoining the trigger', () => {
+    const onOpenChange = vi.fn();
+    const Rejoin = ({ own, triggerOpen }: { own?: boolean; triggerOpen: boolean }) => (
+      <CalloutTrigger isOpen={triggerOpen}>
+        <Pressable><button type="button">Explain</button></Pressable>
+        <Callout title="Heads up" onOpenChange={onOpenChange} {...(own === undefined ? {} : { open: own })}>Body</Callout>
+      </CalloutTrigger>
+    );
+    const { rerender } = renderWithIcons(<Rejoin triggerOpen />);
+    rerender(<Rejoin own triggerOpen />);
+    rerender(<Rejoin own triggerOpen={false} />);
+    rerender(<Rejoin triggerOpen={false} />);
+    expect(onOpenChange).not.toHaveBeenCalled();
+    rerender(<Rejoin triggerOpen />);
+    expect(onOpenChange.mock.calls).toEqual([[true]]);
+  });
+
   it('reports a close-button close through onOpenChange once', () => {
     const onOpenChange = vi.fn();
     composed(onOpenChange);

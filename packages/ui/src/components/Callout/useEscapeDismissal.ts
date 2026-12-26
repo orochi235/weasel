@@ -59,12 +59,17 @@ export function useEscapeDismissal(
 
 /** Reports a `CalloutTrigger`'s state opening or closing through `onOpenChange`, which React Aria's popover never
  *  calls while it runs on that state: so Escape, an outside click, and the trigger itself report as the close button
- *  does. `isOpen` is that state's, or undefined when the popover holds its own. */
+ *  does. `isOpen` is that state's, or undefined while the popover holds its own; each stretch on the trigger's state
+ *  starts from the state it finds, so a change made while the callout held its own is not reported on rejoining. */
 export function useTriggerOpenChange(isOpen: boolean | undefined, onOpenChange: ((open: boolean) => void) | undefined): void {
   const latest = useLatest(onOpenChange);
   const reported = useRef(isOpen);
   useEffect(() => {
-    if (isOpen === undefined || isOpen === reported.current) return;
+    if (isOpen === undefined || reported.current === undefined) {
+      reported.current = isOpen;
+      return;
+    }
+    if (isOpen === reported.current) return;
     reported.current = isOpen;
     latest.current?.(isOpen);
   }, [isOpen, latest]);
