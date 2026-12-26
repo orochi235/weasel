@@ -164,19 +164,18 @@ describe('a marked glyph', () => {
     expect(new Set(ids).size).toBe(2);
   });
 
-  it('cuts the mask from the mark itself, stroked wider by the band and filled', () => {
+  it('cuts the mask from the hull of the mark, filled and stroked by the band', () => {
     const { container } = draw(<Icon name={icon('formPage')} mark={icon('markReset')} />);
     const cut = container.querySelector('mask > g');
     expect(cut?.getAttribute('transform')).toBe('translate(10.5 10.5) scale(0.5)');
     expect(cut?.getAttribute('fill')).toBe('currentColor');
     expect(cut?.getAttribute('color')).toBe('#000');
-    // 1.5 of stroke and 1.5 of band on each side of it, on the frame.
-    expect(Number(cut?.getAttribute('stroke-width')) * 0.5).toBeCloseTo(4.5);
-    const [arc, head] = [...(cut?.querySelectorAll('path') ?? [])];
-    expect(arc?.getAttribute('d')).toBe(body('markReset').match(/d="([^"]+)"/)?.[1]);
-    // The head is drawn without a stroke, so the band is all of its stroke here.
-    expect(head?.getAttribute('stroke')).toBeNull();
-    expect(Number(head?.getAttribute('stroke-width')) * 0.5).toBeCloseTo(3);
+    // The arc and its solid head are one hull, the head's tip on it and the arc's stroke grown into it.
+    const paths = [...(cut?.querySelectorAll('path') ?? [])];
+    expect(paths).toHaveLength(1);
+    expect(paths[0]?.getAttribute('d')).toMatch(/^M[^Z]+Z$/);
+    // The hull already holds the mark's stroke; its own stroke is the band, 1.5 on each side on the frame.
+    expect(Number(paths[0]?.getAttribute('stroke-width')) * 0.5).toBeCloseTo(3);
   });
 
   it('keeps the shade\'s tint off the mark and the mask', () => {

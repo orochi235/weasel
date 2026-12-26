@@ -136,8 +136,7 @@ export const MARKS = {
   // An arrow down onto a tray.
   'mark-export': `<path d="M${C} 3.5v4"/><path d="M4.5 6.5h11L${C} 12.5Z" fill="currentColor" stroke="none"/><path d="M3.5 16h13"/>`,
 
-  // A camera in silhouette, the lens knocked out of it. The lens winds the way the body does, so the slot's
-  // clearing, which fills by winding, has no hole in it.
+  // A camera in silhouette, the lens knocked out of it.
   'mark-snapshot': `<path d="M4 5.5h2.5l1.5-2.5h4l1.5 2.5H16a2 2 0 0 1 2 2V15a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7.5a2 2 0 0 1 2-2zM13 11.25a3 3 0 1 1-6 0a3 3 0 1 1 6 0z" fill="currentColor" fill-rule="evenodd" stroke="none"/>`,
 
   // Playback: solid, where paging's chevrons are open.
