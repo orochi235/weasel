@@ -163,6 +163,18 @@ describe('a text row', () => {
     return { c, name, set, onClose };
   }
 
+  it('cuts what it holds to a maxLength a redraw shortens, and still writes that cut text', () => {
+    const { c, name, set } = text({ value: '', maxLength: 12 });
+    c.setText(name, 'abcdef');
+    const tighter: MenuTextEntry = { ...name, maxLength: 3 };
+    c.setEntries([tighter]);
+    expect(c.textValue(tighter)).toBe('abc');
+    expect(set).toHaveBeenCalledTimes(1);
+    c.setText(tighter, 'abc');
+    expect(set).toHaveBeenLastCalledWith('abc');
+    c.setText(tighter, 'abc');
+    expect(set).toHaveBeenCalledTimes(2);
+  });
   it('is a row the highlight lands on, and Enter on it neither chooses nor closes', () => {
     const { c, onClose } = text();
     c.key('ArrowDown');

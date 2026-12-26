@@ -91,19 +91,24 @@ export interface MenuHeldValues {
   setColor(e: MenuColorEntry, value: string): void;
 }
 
+/** `value` cut to `e`'s maxLength, on a code point boundary: how a write is cut, and a held value carried to it. */
+function fitText(e: MenuTextEntry, value: string): string;
+function fitText(e: MenuTextEntry, value: string | undefined): string | undefined;
+function fitText(e: MenuTextEntry, value: string | undefined): string | undefined {
+  return value === undefined || e.maxLength === undefined ? value : value.slice(0, codePointFloor(value, e.maxLength));
+}
+
 /** Text and color rows that remember what was set while the menu is open, as a menu's number rows do. */
 export function createHeldValues(
   changed: () => void, closed: () => boolean,
 ): MenuHeldValues & { carry(moved: ReadonlyMap<object, object>): void } {
   // A text row holding no value shows an empty field, so '' over none is no change; over a real value it is a write.
-  const text = createHeld<MenuTextEntry, string>(changed, closed, undefined, (a, b) => (a ?? '') === (b ?? ''));
+  // A redraw that shortens its maxLength cuts what it holds as a write would, without writing it.
+  const text = createHeld<MenuTextEntry, string>(changed, closed, fitText, (a, b) => (a ?? '') === (b ?? ''));
   const color = createHeld<MenuColorEntry, string>(changed, closed);
   return {
     textValue: text.heldValue,
-    setText: (e, value) => {
-      const { maxLength } = text.live(e);
-      text.write(e, maxLength === undefined ? value : value.slice(0, codePointFloor(value, maxLength)));
-    },
+    setText: (e, value) => { text.write(e, fitText(text.live(e), value)); },
     colorValue: color.heldValue,
     setColor: (e, value) => { color.write(e, value); },
     carry: (moved) => { text.carry(moved); color.carry(moved); },
