@@ -1,5 +1,5 @@
 ---
-'@weasel-js/renderer': patch
+'@weasel-js/renderer': major
 ---
 
 A mid marker on a rounded corner draws one head at the authored vertex, where `placedMarkerCommands` puts it.

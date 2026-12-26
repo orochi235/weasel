@@ -1,5 +1,5 @@
 ---
-'@weasel-js/ui': patch
+'@weasel-js/ui': major
 ---
 
 A `DataGrid` drawn in another grid's detail row takes its row hover and cursor from its own disabled state, not the outer grid's.

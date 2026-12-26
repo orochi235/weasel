@@ -1,5 +1,5 @@
 ---
-'@weasel-js/renderer': patch
+'@weasel-js/renderer': major
 ---
 
 `createGLRecorder` links a program from its vertex shader's inputs: a `layout(location = N)` wins over `bindAttribLocation`, and a draw reads only attributes the program has an input for
