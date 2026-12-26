@@ -3,6 +3,9 @@
 /** The story `smoke.mjs` opens unless given a URL: one with a string control, a label, and state kept in IndexedDB. */
 export const smokeStory = 'forge-counter--counter';
 
+/** That story's breadcrumb, which labkit names its trial region by (`Trial <title>`). */
+export const smokeTrial = 'forge > Counter';
+
 /** Each check runs once the story's host has rendered, with `frame` the host's locator, and throws on what it finds wrong. */
 export const csfChecks = [
   {
