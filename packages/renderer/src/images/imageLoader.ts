@@ -6,9 +6,16 @@
 import type { ImageRasterSize } from './imageCache';
 import { firstVectorScale, vectorRasterSize } from './vectorRaster';
 
+/** A bitmap with the size its source declares, which a bitmap scaled or capped does not show. */
+export interface LoadedImage {
+  bitmap: ImageBitmap;
+  natural: ImageRasterSize;
+}
+
 /** Turns `src` into a bitmap. `size` is absent for the first load, which decodes at natural
- *  size; a vector source is asked again at each size it is drawn at. */
-export type ImageLoader = (src: string, size?: ImageRasterSize) => Promise<ImageBitmap>;
+ *  size; a vector source is asked again at each size it is drawn at. A bare bitmap answering
+ *  the first load is taken to be at natural size. */
+export type ImageLoader = (src: string, size?: ImageRasterSize) => Promise<ImageBitmap | LoadedImage>;
 
 // CSS default object size, as `kit:svg` measures a viewBox-only SVG.
 const FALLBACK_WIDTH = 300;
@@ -19,9 +26,14 @@ const FALLBACK_HEIGHT = 150;
  *  at; everything else decodes once. A `blob:` URL carries no type and counts
  *  as raster. */
 export function isVectorImageSrc(src: string): boolean {
-  if (/^data:image\/svg\+xml[;,]/i.test(src)) return true;
-  if (/^(data|blob):/i.test(src)) return false;
-  return /\.svgz?$/i.test(src.replace(/[?#].*$/, ''));
+  // As the URL parser does, skip leading spaces and control characters. A long `data:` URI is never parsed.
+  if (/^[^!-\uffff]*data:image\/svg\+xml[;,]/i.test(src)) return true;
+  if (/^[^!-\uffff]*(data|blob):/i.test(src)) return false;
+  try {
+    return /\.svgz?$/i.test(new URL(src, 'https://base.invalid/').pathname);
+  } catch {
+    return false;
+  }
 }
 
 async function decodeImage(src: string): Promise<HTMLImageElement> {
@@ -61,7 +73,7 @@ async function fetchRaster(src: string): Promise<ImageBitmap> {
 }
 
 /** The cache's own loader: what {@link setImageLoader} replaces, and what a replacement can
- *  fall back on for the sources it does not handle itself. */
+ *  fall back on for the sources it does not handle itself. Answers an SVG as a {@link LoadedImage}. */
 export const loadImageBitmap: ImageLoader = async (src, size) => {
   if (typeof createImageBitmap === 'undefined') {
     throw new Error('weasel imageCache: no image decoder in this environment');
@@ -69,7 +81,8 @@ export const loadImageBitmap: ImageLoader = async (src, size) => {
   const hasImg = typeof Image !== 'undefined';
   if (isVectorImageSrc(src)) {
     const vector = await decodeVector(src);
-    return vector.rasterize(size ?? vectorRasterSize(vector.natural, firstVectorScale(vector.natural)));
+    const { natural } = vector;
+    return { bitmap: await vector.rasterize(size ?? vectorRasterSize(natural, firstVectorScale(natural))), natural };
   }
   return hasImg ? createImageBitmap(await decodeImage(src)) : fetchRaster(src);
 };

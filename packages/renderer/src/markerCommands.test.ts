@@ -22,6 +22,26 @@ function expectPath(command: ReturnType<typeof markerDrawCommands>[number]) {
 }
 
 describe('markerDrawCommands', () => {
+  it('hands a head the width it was given for a stroke that omits its own', () => {
+    const widths: unknown[] = [];
+    const dispose = registerMarker({
+      id: 'app:stem',
+      path: ({ stroke }) => { widths.push(stroke.width); return pathFromD('M0 0L-2 1L-2 -1Z') as PolygonPath; },
+    });
+    try {
+      markerDrawCommands(LINE, { paint: PAINT, markerEnd: 'app:stem' }, 1, undefined);
+      const drawn: CommandStroke = { paint: PAINT, markerEnd: 'app:stem' };
+      cachedMarkerHeads(LINE, drawn, drawn, 1, undefined);
+      expect(widths).toEqual([1, 1]);
+    } finally {
+      dispose();
+    }
+  });
+
+  it('draws no head on a stroke with no width, one sized on its own included', () => {
+    expect(markerDrawCommands(LINE, { ...BASE, width: 0, markerEnd: { key: 'arrow', size: 4 } }, 0, undefined)).toEqual([]);
+  });
+
   it('emits nothing for a stroke with no markers', () => {
     expect(markerDrawCommands(LINE, BASE, 2, undefined)).toEqual([]);
   });

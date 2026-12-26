@@ -31,9 +31,18 @@ type TexSource = ImageTexSource;
  *  WebGL2's guaranteed 2048, and at or below what every current GPU reports. */
 const DEFAULT_MAX_TEXTURE_SIDE = 4096;
 
+/** A draw's size in device pixels, of the whole source whatever part of it shows. */
+export interface DrawnSize { readonly width: number; readonly height: number }
+
+/** What a draw that does not say its size counts as: large enough for any raster. */
+const UNSIZED: DrawnSize = { width: Infinity, height: Infinity };
+
+/** The last frame a source was drawn in, and the largest it was drawn there. */
+interface LastDrawn { frame: number; width: number; height: number }
+
 interface DrawnRecord {
   frame: number;
-  readonly at: WeakMap<object, number>;
+  readonly at: WeakMap<object, LastDrawn>;
 }
 
 /** Weak, so a renderer dropped without `dispose` takes its cache, context and
@@ -66,6 +75,12 @@ export function imageSourceInLatestFrame(key: object): boolean {
   return false;
 }
 
+/** Count `to` as drawn wherever `from` was in a live renderer's latest frame, for an owner putting `to` in its
+ *  place: the picture is on screen though no frame has drawn the new source yet. */
+export function carryLatestDraw(from: object, to: object): void {
+  for (const cache of liveCaches()) cache.carryDraw(from, to);
+}
+
 /** A frame count per renderer, as {@link markFramesBegun} last left it. */
 export type FrameMarks = WeakMap<object, number>;
 
@@ -75,15 +90,18 @@ export function markFramesBegun(marks: FrameMarks): void {
 }
 
 /** How many frames have begun since `marks` was set: the fewest any live renderer began whose latest frame drew
- *  `key`, so one that sits still with it on screen holds the count, or the most any began when none drew it.
- *  `undefined` when no renderer is live. */
-export function framesBegunSince(marks: FrameMarks, key: object | undefined): number | undefined {
+ *  `key` at a size `counts` takes, so one that sits still with it on screen holds the count, or the most any began
+ *  when none did. `undefined` when no renderer is live. */
+export function framesBegunSince(
+  marks: FrameMarks, key: object | undefined, counts: (drawn: DrawnSize) => boolean,
+): number | undefined {
   let most: number | undefined;
   let fewestDrawing: number | undefined;
   for (const cache of liveCaches()) {
     const begun = cache.framesSince(marks);
     most = Math.max(most ?? 0, begun);
-    if (key !== undefined && cache.drewInLatestFrame(key)) fewestDrawing = Math.min(fewestDrawing ?? begun, begun);
+    const drawn = key && cache.latestDraw(key);
+    if (drawn && counts(drawn)) fewestDrawing = Math.min(fewestDrawing ?? begun, begun);
   }
   return fewestDrawing ?? most;
 }
@@ -145,7 +163,33 @@ export class GLImageCache {
 
   /** Whether `key` was uploaded or bound since the last {@link beginFrame}. */
   drewInLatestFrame(key: object): boolean {
-    return this.drawn.at.get(key) === this.drawn.frame;
+    return this.latestDraw(key) !== undefined;
+  }
+
+  /** The largest `key` was drawn since the last {@link beginFrame}, or `undefined` when it was not. */
+  latestDraw(key: object): DrawnSize | undefined {
+    const last = this.drawn.at.get(key);
+    return last?.frame === this.drawn.frame ? last : undefined;
+  }
+
+  /** Count `to` as drawn in the latest frame, as large as `from` was, if `from` was. */
+  carryDraw(from: object, to: object): void {
+    const last = this.latestDraw(from);
+    if (last) this.record(to, last);
+  }
+
+  private record(key: object, { width, height }: DrawnSize): void {
+    const { at, frame } = this.drawn;
+    const last = at.get(key);
+    if (last === undefined) at.set(key, { frame, width, height });
+    else if (last.frame !== frame) {
+      last.frame = frame;
+      last.width = width;
+      last.height = height;
+    } else {
+      last.width = Math.max(last.width, width);
+      last.height = Math.max(last.height, height);
+    }
   }
 
   /** Set this renderer's entry in `marks` to the frames it has begun. */
@@ -160,10 +204,10 @@ export class GLImageCache {
 
   /** Count `key` as drawn this frame though another cache holds its texture: a registered
    *  texture's source, which is the image cache's own bitmap for an image pattern. */
-  noteDrawn(key: object): void {
+  noteDrawn(key: object, size: DrawnSize = UNSIZED): void {
     if (this.offscreenDepth === 0) {
       this.reopen();
-      this.drawn.at.set(key, this.drawn.frame);
+      this.record(key, size);
     }
   }
 
@@ -214,10 +258,11 @@ export class GLImageCache {
     this.drawn = { frame: 0, at: new WeakMap() };
   }
 
-  upload(key: object, source: TexSource): GpuTexture {
+  /** `key`'s texture, uploaded from `source` the first time, counted as drawn this frame at `size`. */
+  upload(key: object, source: TexSource, size?: DrawnSize): GpuTexture {
     const existing = this.map.get(key);
     if (existing) {
-      this.noteDrawn(key);
+      this.noteDrawn(key, size);
       return existing;
     }
 
@@ -233,7 +278,7 @@ export class GLImageCache {
     this.textures.add(tex);
     this.reopen();
     this.finalizer.register(key, tex, key);
-    this.noteDrawn(key);
+    this.noteDrawn(key, size);
     return tex;
   }
 
@@ -267,11 +312,11 @@ export class GLImageCache {
     this.gpu.setSampling(this.texture(key), { min: 'linear', mipmap: mips && this.mipped.has(key) });
   }
 
-  /** The texture uploaded for `key`, counted as drawn this frame. */
+  /** The texture uploaded for `key`, counted as drawn this frame: at the size its upload gave, if it had one. */
   texture(key: object): GpuTexture {
     const tex = this.map.get(key);
     if (!tex) throw new Error('GLImageCache: image not uploaded; call upload() first');
-    this.noteDrawn(key);
+    if (!this.drewInLatestFrame(key)) this.noteDrawn(key);
     return tex;
   }
 

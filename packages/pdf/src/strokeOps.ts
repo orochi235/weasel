@@ -118,8 +118,7 @@ export async function writeStroke(
     // SVG draws a stroke's heads whatever its line paints.
     if (!hasMarker(rawStroke)) return null;
     const { stroke, width, spaces } = resolveStroke(path, rawStroke, state);
-    const heads = width > 0 ? placedMarkerCommands(path, stroke, width, undefined, spaces) : [];
-    return writeParts(ctx, heads, state);
+    return writeParts(ctx, placedMarkerCommands(path, stroke, width, undefined, spaces), state);
   }
   const { stroke, width, spaces } = resolveStroke(path, { ...rawStroke, paint: rawStroke.paint as CommandPaint }, state);
   if (!(width > 0)) return null;

@@ -1,0 +1,64 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ImageRasterSize } from './imageTypes';
+import { __setImageLoaderForTests, _resetImageCacheForTests, adoptBitmapSrc, getImageBitmap, imagePending } from './imageCache';
+
+const SVG = 'data:image/svg+xml,%3Csvg%3E';
+const flush = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
+const sized = ({ width, height }: ImageRasterSize) => ({ width, height, close: vi.fn() }) as unknown as ImageBitmap;
+
+/** Answer every sized request with what `answer` makes of it, and record the widths asked for. */
+function loader(natural: ImageRasterSize, answer: (size: ImageRasterSize) => ImageBitmap): number[] {
+  const asked: number[] = [];
+  __setImageLoaderForTests(async (_src, size) => {
+    if (!size) return sized(natural);
+    asked.push(size.width);
+    return answer(size);
+  });
+  return asked;
+}
+
+async function drawnAt(width: number, height: number): Promise<ImageBitmap> {
+  getImageBitmap(SVG, { width, height });
+  await flush();
+  return getImageBitmap(SVG)!;
+}
+
+describe('an SVG re-raster answered at another size', () => {
+  beforeEach(() => _resetImageCacheForTests());
+
+  it('keeps the raster it has over a smaller one, and closes that', async () => {
+    const small = sized({ width: 256, height: 256 });
+    const asked = loader({ width: 512, height: 512 }, () => small);
+    const held = await drawnAt(512, 512);
+    expect(await drawnAt(1024, 1024)).toBe(held);
+    expect(held.close).not.toHaveBeenCalled();
+    expect(small.close).toHaveBeenCalledTimes(1);
+    expect(imagePending(SVG)).toBe(false);
+    await drawnAt(1024, 1024);
+    expect(asked).toEqual([1024]);
+  });
+
+  it('leaves the raster it has open when that is the answer', async () => {
+    const held = sized({ width: 512, height: 512 });
+    __setImageLoaderForTests(async () => held);
+    await drawnAt(512, 512);
+    expect(await drawnAt(1024, 1024)).toBe(held);
+    expect(held.close).not.toHaveBeenCalled();
+  });
+
+  it('asks once for a size the loader cannot make, and after a shrink for the one it can', async () => {
+    const asked = loader({ width: 400, height: 200 }, (size) => sized(size.width > 400 ? { width: 400, height: 200 } : size));
+    await drawnAt(400, 200);
+    const land = async () => {
+      // With no renderer live, the floor a regrown raster sets lasts eight landings.
+      for (let i = 0; i < 9; i++) adoptBitmapSrc('weasel-bitmap:elsewhere.1', sized({ width: 1, height: 1 }));
+    };
+    for (let cycle = 0; cycle < 3; cycle++) {
+      expect(await drawnAt(100, 50)).toMatchObject({ width: 100 });
+      expect(await drawnAt(800, 400)).toMatchObject({ width: 400 });
+      await land();
+    }
+    expect(asked.filter((width) => width === 800)).toHaveLength(1);
+    expect(asked).toEqual([100, 800, 100, 400, 100, 400]);
+  });
+});

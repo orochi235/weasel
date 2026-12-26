@@ -46,6 +46,8 @@ export type { MarkerSite, MarkerSiteInsets, MarkerSiteRequest } from './markerSi
 export {
   markerHeads, markerPlacementMap, markerPlacements, markerPolylines, markerReadsKey, markerShape, paintedMarkerParts,
 } from './markerHeads';
+/** @internal */
+export { withResolvedWidth } from './markerHeads';
 export { markerReach } from './markerReach';
 export type { MarkerHead, MarkerPlacement, PaintedMarkerParts } from './markerHeads';
 

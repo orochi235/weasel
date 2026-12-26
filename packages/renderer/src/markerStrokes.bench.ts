@@ -71,5 +71,6 @@ for (const n of [100, 5000]) {
       const mid = [...ms].sort((a, b) => a - b)[ms.length >> 1]!;
       process.stdout.write(`${label.padEnd(8)} ${String(n).padStart(5)} ${name.padEnd(22)} ${kind.padEnd(5)} ${mid.toFixed(4)} ms\n`);
     }
+    r.dispose();
   }
 }

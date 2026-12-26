@@ -18,7 +18,7 @@ const NO_BRUSH = { style: 'NULL' as const };
 function drawsOnlyHeads({ path, stroke }: PathDrawCommand, scale: number): boolean {
   if (!stroke || stroke.paint !== undefined || !hasMarker(stroke)) return false;
   const width = resolveScreenLength(stroke.width ?? 1, scale);
-  return width > 0 && placedMarkerCommands(path, stroke, width, undefined, {}, 'own').length > 0;
+  return placedMarkerCommands(path, stroke, width, undefined, {}, 'own').length > 0;
 }
 
 /** An axis-aligned rect path, filled and stroked in solid colors, as a `draw:rect`. `[]` draws nothing. */
