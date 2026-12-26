@@ -38,8 +38,17 @@ export function resolveUnder(theme: Theme, full: AxisChoice, outer: OuterTokens)
     const stamped = known(full);
     const sel: AxisChoice = Object.fromEntries([...known(outer.selection), ...stamped]);
     const base = builtInTokensAt(sel);
+    // By the value it computes: one written through `var()` varies with what it names.
+    const computed = (tokens: Readonly<Record<string, string>>, name: string): string | undefined => {
+      const value = getOwn(tokens, name);
+      try {
+        return value === undefined ? undefined : expandVars(value, tokens);
+      } catch {
+        return value;
+      }
+    };
     const varies = (name: string, axis: string): boolean =>
-      Object.keys(valuesOf(builtInAxes[axis]!)).some((v) => getOwn(builtInTokensAt({ ...sel, [axis]: v }), name) !== base[name]);
+      Object.keys(valuesOf(builtInAxes[axis]!)).some((v) => computed(builtInTokensAt({ ...sel, [axis]: v }), name) !== computed(base, name));
     for (const [name, value] of Object.entries(base)) {
       if (Object.hasOwn(own, name)) continue;
       if (!Object.hasOwn(out, name) || stamped.some(([a]) => varies(name, a))) setOwn(out, name, value);
