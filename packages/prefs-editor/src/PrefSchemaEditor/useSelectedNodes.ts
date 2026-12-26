@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { isPrefLeaf, type PrefLeaf } from '@weasel-js/prefs';
+import { isPrefLeaf } from '@weasel-js/prefs';
 import { prefFieldChoices } from '@weasel-js/ui';
 import { aliasChoices } from './aliasChoices';
 import { nodeAt, valuePathsAt, type SchemaNode, type SchemaRoot } from '@weasel-js/prefs/edit';
@@ -20,8 +20,9 @@ export function useSelectedNodes(schema: SchemaRoot, targets: ReadonlyArray<stri
   // None of the selected nodes' own fields: a reference never names what holds it.
   const fields = useMemo(() => {
     const all = over ? prefFieldChoices(over) : prefFieldChoices(schema).filter((f) => !ownPaths.includes(f.path));
-    const aliases = nodes.filter((n): n is PrefLeaf => isPrefLeaf(n) && n.kind === 'alias');
-    return aliases.length > 0 && aliases.length === nodes.length ? aliasChoices(over ?? schema, aliases, all) : all;
+    if (nodes.length === 0 || !nodes.every((n) => isPrefLeaf(n) && n.kind === 'alias')) return all;
+    // A layout's pointers sit at no path of its dialog, so none of the dialog's leaves is one of them.
+    return aliasChoices(over ?? schema, over ? [] : ownPaths, all);
   }, [schema, over, nodes, ownPaths]);
   return { nodes, ownPaths, fields };
 }
