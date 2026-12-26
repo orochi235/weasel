@@ -74,4 +74,18 @@ describe('gateFailures', () => {
     const light = failuresOf({ fg: { by: 'mode', dark: { value: '{fg-dakr}', type: 'color' }, light: { value: '#d0d0d0', type: 'color' } } });
     expect(light.some((f) => /^mode=light,density=compact: fg on surface is 1\.\d\d:1, under 4\.5:1$/.test(f))).toBe(true);
   });
+
+  it('follows a var() to the color, step or size it names at the same selection', () => {
+    const failures = failuresOf({ fg: { value: 'var(--wzl-fg-on-accent)', type: 'color' } });
+    expect(failures.some((f) => f.includes('fg is var(--wzl-fg-on-accent), not a solid color'))).toBe(false);
+    const ramp = failuresOf({ 'font-size-xs': { value: 'var(--wzl-font-size-2xs)', type: 'dimension' } });
+    expect(ramp.some((f) => f.includes('not a px length'))).toBe(false);
+    expect(ramp.some((f) => f.includes('the type ramp repeats a size'))).toBe(true);
+  });
+
+  it('reports a var() that names nothing as that token\'s failure, with its text', () => {
+    const failures = failuresOf({ fg: { value: 'var(--wzl-nope)', type: 'color' } });
+    expect(failures.some((f) => f.startsWith('mode=dark,density=compact: fg is var(--wzl-nope), which cannot be followed'))).toBe(true);
+    expect(failures.some((f) => f.includes('border-strong'))).toBe(false);
+  });
 });

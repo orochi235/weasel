@@ -8,6 +8,7 @@ import { resolveOwnTokens, themeAxes } from '../model/resolveTheme.ts';
 import type { Theme } from '../model/theme.ts';
 import { GRADE_TOKENS, GRADES } from '../values/appearance.ts';
 import { readCssNumber } from '../values/cssNumber.ts';
+import { expandVars } from '../values/boxShadow.ts';
 import { readCurrentColor } from '../values/currentColor.ts';
 
 /** Text, or a line, that has to read on every ground it is drawn on. Names are tokens, without the prefix. */
@@ -54,8 +55,9 @@ const messageOf = (error: unknown): string => (error instanceof Error ? error.me
  * Everything wrong with `theme` across every mode and density it resolves at:
  * issues from deriving `definition`, a pairing short of its ratio, a paired
  * token that is not a solid color, and two ranks of the type ramp on one size.
- * A reference that cannot be followed is reported where it fails, and the other
- * selections are still checked. Empty when the theme clears the gate.
+ * A value is read with its `var()`s followed, as a browser reads it. A reference
+ * that cannot be followed is reported where it fails, and the other selections
+ * are still checked. Empty when the theme clears the gate.
  */
 export function gateFailures(theme: Theme, definition: ThemeDefinition, lookup: Lookup, pairings: readonly Pairing[]): string[] {
   const axes = themeAxes(theme);
@@ -77,11 +79,24 @@ export function gateFailures(theme: Theme, definition: ThemeDefinition, lookup: 
       if (fault === undefined) out.push(`${at}: ${messageOf(error)}`);
       continue;
     }
-    const solid = (name: string): Rgba | undefined => {
+    /** `name`'s value with every `var()` in it followed over the same selection's tokens, or `undefined`, with the
+     *  failure reported, where one cannot be. */
+    const expanded = (name: string): { value: string | undefined; css: string | undefined } | undefined => {
       const value = tokens[`--wzl-${name}`];
-      const rgba = value === undefined ? null : tryParseColor(value);
+      if (value === undefined) return { value, css: value };
+      try {
+        return { value, css: expandVars(value, tokens) };
+      } catch (error) {
+        out.push(`${at}: ${name} is ${value}, which cannot be followed: ${messageOf(error)}`);
+        return undefined;
+      }
+    };
+    const solid = (name: string): Rgba | undefined => {
+      const read = expanded(name);
+      if (!read) return undefined;
+      const rgba = read.css === undefined ? null : tryParseColor(read.css);
       if (rgba && rgba[3] === 1) return [rgba[0] * 255, rgba[1] * 255, rgba[2] * 255, 1];
-      out.push(`${at}: ${name} is ${value}, not a solid color`);
+      out.push(`${at}: ${name} is ${read.value}, not a solid color`);
       return undefined;
     };
     for (const { text, on, min, steps = [] } of pairings) {
@@ -96,9 +111,10 @@ export function gateFailures(theme: Theme, definition: ThemeDefinition, lookup: 
         };
         check(text, 1);
         for (const step of steps) {
-          const value = tokens[`--wzl-${step}`];
-          const read = value === undefined ? null : readCurrentColor(value);
-          if (!read) out.push(`${at}: ${step} is ${value}, not an alpha step of the text color`);
+          const held = expanded(step);
+          if (!held) continue;
+          const read = held.css === undefined ? null : readCurrentColor(held.css);
+          if (!read) out.push(`${at}: ${step} is ${held.value}, not an alpha step of the text color`);
           else check(step, read.alpha);
         }
       }
@@ -106,10 +122,11 @@ export function gateFailures(theme: Theme, definition: ThemeDefinition, lookup: 
 
     const sizes: number[] = [];
     for (const rank of RANKS) {
-      const value = tokens[`--wzl-font-size-${rank}`];
-      const read = value === undefined ? undefined : readCssNumber(value);
+      const held = expanded(`font-size-${rank}`);
+      if (!held) continue;
+      const read = held.css === undefined ? undefined : readCssNumber(held.css);
       if (read?.unit === 'px') sizes.push(read.value);
-      else out.push(`${at}: font-size-${rank} is ${value}, not a px length`);
+      else out.push(`${at}: font-size-${rank} is ${held.value}, not a px length`);
     }
     if (sizes.length === RANKS.length && new Set(sizes).size !== sizes.length) {
       out.push(`${at}: the type ramp repeats a size: ${RANKS.map((r) => tokens[`--wzl-font-size-${r}`]).join(' ')}`);
