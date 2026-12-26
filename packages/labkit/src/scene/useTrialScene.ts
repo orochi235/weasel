@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { RenderContext } from '../instrument/types';
 import { useTrialResets } from '../trial/trialResets';
 import { sceneArrivalsOf } from './sceneArrivals';
+import { followJournals } from './sceneTrialHistory';
 
 const STACK_ONLY: ReadonlySet<string> = new Set(['restore', 'clear', 'prune', 'drop', 'branch']);
 
@@ -20,7 +21,8 @@ export interface SceneTrialState<TData = unknown, TLayer extends string = string
  * initial nodes — and is called again for its contents whenever `state.scene`
  * goes back to `null`, and on every Reset, which also selects what it selects, if anything. A stored scene loads into a
  * `create`d one, so options the JSON cannot carry still apply. Every edit the
- * scene's history records is written back to the state; edits made elsewhere
+ * scene's history records is written back to the state, and every step of a journal open on it, its cancel included,
+ * so the state is the live document the trial's saved undo describes; edits made elsewhere
  * load into the same `Scene`, so a canvas holding it keeps its reference.
  */
 export function useTrialScene<
@@ -50,19 +52,23 @@ export function useTrialScene<
   const arrivals = sceneArrivalsOf(scene);
   useEffect(() => arrivals.connect(), [arrivals]);
 
-  useEffect(
-    () =>
-      // A step that only moves the stacks changes no node; `loadState` clears them before it builds its nodes,
-      // and writing the scene back then would store it empty, or echo another tab's write.
-      scene.history.observe((step) => {
-        if (STACK_ONLY.has(step.kind) || arrivals.waiting()) return;
-        const json = scene.toJSON();
-        known.current = json;
-        written.current.add(json);
-        latest.current.setState((prev) => ({ ...prev, scene: json }));
-      }),
-    [scene, latest, arrivals],
-  );
+  useEffect(() => {
+    // A step that only moves the stacks changes no node; `loadState` clears them before it builds its nodes,
+    // and writing the scene back then would store it empty, or echo another tab's write.
+    const write = (step: { kind: string }): void => {
+      if (STACK_ONLY.has(step.kind) || arrivals.waiting()) return;
+      const json = scene.toJSON();
+      known.current = json;
+      written.current.add(json);
+      latest.current.setState((prev) => ({ ...prev, scene: json }));
+    };
+    // The saved history holds every open journal as the entry its commit would record, so the saved scene is the
+    // live document too: a step inside a journal is written, and a cancel writes its edits back out.
+    const stops = [scene.history.observe(write), followJournals(scene, (j) => j.observe(write))];
+    return () => {
+      for (const stop of stops) stop();
+    };
+  }, [scene, latest, arrivals]);
 
   const resetsSeen = useRef(resets);
   useEffect(() => {

@@ -1,7 +1,7 @@
-import type { FeaturePreset, SceneCanvasSnap, SurfaceContribution } from '@weasel-js/core';
+import type { SceneCanvasSnap, SurfaceContribution } from '@weasel-js/core';
 import { createGuidesLayer, guideSnapSource } from '@weasel-js/guides';
 import { Rulers } from '@weasel-js/ui-canvas/components/Rulers';
-import { type ReactNode, useContext, useMemo } from 'react';
+import { type ReactNode, useContext, useId, useMemo } from 'react';
 import { trialRulersEntry } from '../rulers/rulersEntry';
 import { TrialGuidesContext } from '../rulers/trialGuides';
 import type { RulersOption } from '../rulers/types';
@@ -12,6 +12,7 @@ export interface SceneRulers<TLayers> {
   ambient: readonly SurfaceContribution[] | undefined;
   layers: TLayers;
   snap: SceneCanvasSnap | undefined;
+  layerOrder: string[] | undefined;
   chrome: ReactNode;
 }
 
@@ -19,22 +20,20 @@ interface Given<TLayers> {
   ambient?: readonly SurfaceContribution[];
   layers?: TLayers;
   snap?: SceneCanvasSnap;
-  features?: readonly FeaturePreset[];
+  layerOrder?: string[];
 }
 
-/** The name the trial's guides take as a layer and a snap source: `lk-guides`, suffixed past any `given` uses. */
-function guidesName({ layers, snap, features = [] }: Given<object | undefined>): string {
-  const taken = new Set([
-    ...Object.keys(layers ?? {}),
-    ...(snap?.sources ?? []).map((s) => s.id),
-    ...features.flatMap((f) => [
-      ...Object.keys(f.layers ?? {}),
-      ...(f.snapSources ?? []).map((s) => s.id),
-    ]),
-  ]);
-  let name = 'lk-guides';
-  for (let n = 2; taken.has(name); n++) name = `lk-guides-${n}`;
-  return name;
+/** Whether a render layer's id is one the scene paints under: the whole scene, or one of its layers. */
+const isSceneLayer = (id: string): boolean => id === 'scene' || id.startsWith('scene:');
+
+/** `order` with `name` in it where a layer anchored `after: 'scene'` draws: past the last of the scene's layers it
+ *  names, else on top. */
+function orderedAfterScene(order: readonly string[], name: string): string[] {
+  let at = -1;
+  order.forEach((id, i) => {
+    if (isSceneLayer(id)) at = i;
+  });
+  return at < 0 ? [...order, name] : [...order.slice(0, at + 1), name, ...order.slice(at + 1)];
 }
 
 /**
@@ -54,6 +53,7 @@ export function useSceneRulers<TLayers extends object | undefined>(
   const getGuides = guides?.getGuides;
   const subscribe = guides?.subscribe;
   const commit = guides?.commit;
+  const snappingNow = guides?.snapping;
   // Through the trial's guides step, as on a camera.
   const entry = useMemo(
     () =>
@@ -71,7 +71,9 @@ export function useSceneRulers<TLayers extends object | undefined>(
     [entry, given.ambient],
   );
   const drawn = shown?.guides === true;
-  const name = guidesName(given);
+  // The trial's guides as a layer and a snap source. No caller picks a name with React's id in it, so it cannot
+  // collide with a layer, a source or a preset's, an included one or one registered later included.
+  const name = `lk-guides:${useId()}`;
   const layers = useMemo(() => {
     if (!rulers || !getGuides) return given.layers;
     const layer = createGuidesLayer({
@@ -82,9 +84,20 @@ export function useSceneRulers<TLayers extends object | undefined>(
     });
     return { ...given.layers, [name]: { layer, after: 'scene' } } as TLayers;
   }, [rulers, getGuides, subscribe, drawn, name, given.layers]);
+  // A listed order draws only what it names, so the guides join it.
+  const installed = rulers !== null && getGuides !== undefined;
+  const layerOrder = useMemo(
+    () =>
+      installed && given.layerOrder ? orderedAfterScene(given.layerOrder, name) : given.layerOrder,
+    [installed, given.layerOrder, name],
+  );
   const source = useMemo(
-    () => (getGuides ? guideSnapSource({ getGuides, id: name }) : null),
-    [getGuides, name],
+    () =>
+      getGuides && snappingNow
+        ? // A snap session keeps the sources it began with, so the switches are read on each sample.
+          guideSnapSource({ getGuides: () => (snappingNow() ? getGuides() : []), id: name })
+        : null,
+    [getGuides, snappingNow, name],
   );
   const snapping = shown?.snap === true && drawn;
   const snap = useMemo(() => {
@@ -95,6 +108,7 @@ export function useSceneRulers<TLayers extends object | undefined>(
     ambient,
     layers,
     snap,
+    layerOrder,
     chrome: rulers && shown?.rulers ? <Rulers rulers={rulers} /> : null,
   };
 }

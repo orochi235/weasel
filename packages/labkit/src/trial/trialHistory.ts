@@ -42,6 +42,11 @@ export interface TrialHistorySource {
   undoId?(): string | number | undefined;
   /** What names the step `redo` would make again. */
   redoId?(): string | number | undefined;
+  /** The stack `undoId`, `redoId` and the stamps answer from now, compared by identity, for a history whose steps
+   *  move between stacks, as a scene's do while a journal is open on it. The trial then compares each stack's tops
+   *  only with how that stack last stood, so opening, suspending or canceling a journal is no new step, and names
+   *  numbered apart on two stacks never meet. Without it, the history is one stack. */
+  stack?(): object;
   /** Drop every step `redo` could make again, keeping the undo steps: the
    *  trial calls it when a change lands on its marks. Without it, and without
    *  `undoStamp`, a new change on either side leaves the other's redo in
@@ -134,6 +139,9 @@ export function useTrialHistory(source: TrialHistorySource | null): void {
     },
     get redoId() {
       return latest.current?.redoId?.bind(latest.current);
+    },
+    get stack() {
+      return latest.current?.stack?.bind(latest.current);
     },
     get dropRedo() {
       return latest.current?.dropRedo?.bind(latest.current);
