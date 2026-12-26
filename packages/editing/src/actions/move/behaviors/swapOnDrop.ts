@@ -1,3 +1,4 @@
+import type { ViewApi } from '@weasel-js/core';
 import type { BehaviorResult, GestureContext, MoveBehavior } from '@weasel-js/core/engine';
 import { documentOf, moveEachOps, nodeDescriptors, planeOf, type NodeId } from '@weasel-js/core';
 import { composeWorldPose, planeToPlane, rectFromPlane, rectToPlane, sceneViewPoseAdapter } from '@weasel-js/core/engine';
@@ -88,7 +89,7 @@ function arm(session: MoveSession, id: string, target: string): Armed {
   // The slide is written in the target's plane.
   const home = across ? rectToPlane(across, homeOwn) : homeOwn;
   const bounds = descriptorOf(target as NodeId).getBounds(world(target));
-  const ops = moveEachOps(doc, [{ ids: [target], dx: home.x - bounds.x, dy: home.y - bounds.y }], { poseDescriptor: session.projection, view: session.view });
+  const ops = moveEachOps(doc, [{ ids: [target], dx: home.x - bounds.x, dy: home.y - bounds.y }], { poseDescriptor: session.projection, view: session.view as ViewApi | undefined });
   const poses = new Map(ops.filter((op) => op.name === 'transform')
     .map((op) => [(op.args as { id: string }).id, (op.args as { to: unknown }).to]));
   return { id: target, bounds: theirs ? rectFromPlane(theirs, bounds) : bounds, poses };
