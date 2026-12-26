@@ -53,6 +53,8 @@ function isHonoredDeclaration(text: string): boolean {
   if (splitTopLevel(text, ';').length !== 1) return false;
   const d = parseDeclaration(text);
   const longhands = d && longhandsOf(d.prop, d.value);
+  // A CSS-wide keyword is honored on every property, read or not.
+  if (d?.prop === 'all') return longhands != null;
   return longhands != null && longhands.every(([prop, value]) => isDeclarationHonored(prop, value) || isAnimationLonghandRead(prop, value)
     || isContainerLonghandRead(prop, value) || onlyResets(prop, value));
 }

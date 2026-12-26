@@ -6,6 +6,8 @@
 import { boundsOfPath, transformPoint, type Affine } from '@weasel-js/geom';
 import { attributeReader } from '../smil/attributeValue';
 import { declaredOf } from '../cascade/cascade';
+import { instanceParentOf } from '../cascade/useInstances';
+import { CSS_WIDE_KEYWORDS } from '../properties/properties';
 import { drawnChildren } from '../cascade/conditional';
 import { isPassedOver, undisplayed } from '../read/hiddenElement';
 import { readLength, viewportOf } from '../properties/lengths';
@@ -84,9 +86,21 @@ function viewBoxOf(el: Element): UserBox | null {
   return view && Number.isFinite(view.width) && Number.isFinite(view.height) ? { x: 0, y: 0, width: view.width, height: view.height } : null;
 }
 
+/** The word or lengths CSS places `el`'s transform by for `prop`, lowercased: `unset` where nothing sets it, `initial`
+ *  under a CSS-wide keyword, and its parent's for `inherit`. */
+function placedBy(el: Element, prop: 'transform-origin' | 'transform-box', { unset, initial }: { unset: string; initial: string }): string {
+  for (let at: Element | null = el; at; at = instanceParentOf(at)) {
+    const said = declaredOf(at, prop)?.trim().toLowerCase();
+    if (said !== 'inherit') return said === undefined ? unset : CSS_WIDE_KEYWORDS.has(said) ? initial : said;
+  }
+  return initial;
+}
+
+const boxNameOf = (el: Element): string => placedBy(el, 'transform-box', { unset: 'view-box', initial: 'view-box' });
+
 /** `el`'s reference box, as its `transform-box` names it; null where it cannot be measured. */
 export function referenceBoxOf(el: Element): UserBox | null {
-  const box = (declaredOf(el, 'transform-box') ?? 'view-box').trim().toLowerCase();
+  const box = boxNameOf(el);
   if (box === 'fill-box' || box === 'content-box') return userBoxOf(el, false);
   if (box === 'stroke-box' || box === 'border-box') return userBoxOf(el, true);
   return viewBoxOf(el);
@@ -109,10 +123,11 @@ function along(raw: string, words: Readonly<Record<string, number>>, extent: num
  * read, where a component is in units the import cannot place or the box cannot be measured.
  */
 export function transformOriginOf(el: Element): { origin: [number, number]; box: UserBox | null } | { error: string } {
-  const raw = (declaredOf(el, 'transform-origin') ?? '0 0').trim().toLowerCase();
+  // A browser's stylesheet sets `0 0` on every SVG element, over the property's initial value.
+  const raw = placedBy(el, 'transform-origin', { unset: '0 0', initial: '50% 50%' });
   const parts = raw.split(/\s+/);
   const box = referenceBoxOf(el);
-  const named = (declaredOf(el, 'transform-box') ?? 'view-box').trim().toLowerCase();
+  const named = boxNameOf(el);
   if (!box && named !== 'view-box') return { error: 'a transform-box the import cannot measure' };
   if (parts.length > 3 || (parts[2] !== undefined && along(parts[2], {}, undefined) !== 0)) return { error: 'a transform-origin off the plane' };
   let [first, second = 'center'] = parts;

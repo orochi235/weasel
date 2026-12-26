@@ -1,5 +1,6 @@
 /** An element's CSS animations as the cascade leaves their longhands, one record per animation. */
 import { declaredOf } from '../cascade/cascade';
+import { CSS_WIDE_KEYWORDS } from '../properties/properties';
 import { nameOf } from '../stylesheets/cssScan';
 import {
   COMPOSITIONS, cssEasing, cssTime, DIRECTIONS, FILLS, iterationCount, longhandOf, NAMED_EASE, nonNegativeTime, PLAY_STATES, splitList,
@@ -9,7 +10,8 @@ import {
 /** `el`'s animations, in the order its `animation-name` lists them; none for `none`. */
 export function animationsOf(el: Element): CssAnimation[] {
   const names = declaredOf(el, 'animation-name');
-  if (names === null) return [];
+  // `inherit` is not followed, and the initial value every other CSS-wide keyword comes to is none.
+  if (names === null || CSS_WIDE_KEYWORDS.has(names.trim().toLowerCase())) return [];
   const declared = (l: string) => declaredOf(el, `animation-${l}`);
   return splitList(names).flatMap((item, i): CssAnimation[] => {
     const name = nameOf(item);

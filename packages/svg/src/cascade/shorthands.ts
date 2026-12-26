@@ -1,8 +1,8 @@
 /** The CSS shorthands the cascade orders against the longhands they set, and the longhands read as the shorthand they are part of. */
 import { containerLonghands, isContainerLonghandInvalid } from '../stylesheets/container';
-import { animationLonghands, isAnimationLonghandInvalid } from '../cssAnimation/cssTiming';
-import { isGeometryInvalid } from '../properties/geometryProperties';
-import { isDeclarationInvalid } from '../properties/properties';
+import { animationLonghandNames, animationLonghands, isAnimationLonghandInvalid } from '../cssAnimation/cssTiming';
+import { isGeometryInvalid, PLACING_PROPERTIES } from '../properties/geometryProperties';
+import { isDeclarationInvalid, PROPERTIES } from '../properties/properties';
 import { closeOf, closerOf, isDelim, tokenAt } from '../stylesheets/cssTokens';
 import { DEFAULT_FONT_SIZE } from '../properties/fontSize';
 import { dimension, isLineHeightInvalid, readFontSize } from '../properties/propertyLengths';
@@ -80,8 +80,19 @@ function spaceEnd(s: string, at: number): number {
   return t?.kind === 'space' ? t.end : at;
 }
 
+/** What `all` leaves alone, as CSS does. */
+const NOT_ALL: ReadonlySet<string> = new Set(['direction', 'unicode-bidi']);
+
+/** The `all` shorthand, which takes a CSS-wide keyword alone, as every longhand this parser knows. */
+function allLonghands(value: string): Longhands | null {
+  if (!WIDE.test(value.trim())) return null;
+  return [...Object.keys(PROPERTIES), ...PLACING_PROPERTIES, ...animationLonghandNames(), 'container-name', 'container-type']
+    .filter((prop) => !NOT_ALL.has(prop)).map((prop) => [prop, value]);
+}
+
 /** Each shorthand's longhands for a value, or null for a value it does not take; a longhand's own part may still be invalid. */
 export const SHORTHANDS: ReadonlyMap<string, (value: string) => Longhands | null> = new Map([
+  ['all', allLonghands],
   ['container', containerLonghands],
   ['animation', animationLonghands],
   ['font', fontLonghands],

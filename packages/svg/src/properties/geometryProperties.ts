@@ -45,6 +45,9 @@ const REFUSES: Readonly<Record<string, Refuses>> = {
   'transform-origin': plain((v) => v.split(/\s+/).length <= 3 && v.split(/\s+/).every(isOriginPart)),
 };
 
+/** Every property that sizes, places, or moves an element. */
+export const PLACING_PROPERTIES: readonly string[] = Object.keys(REFUSES);
+
 /** The properties whose attribute is read outside the cascade, wherever it holds nothing for one: geometry and `transform`. */
 export const READ_PAST_CASCADE: ReadonlySet<string> = new Set(['transform', ...Object.values(CSS_GEOMETRY).flat()]);
 

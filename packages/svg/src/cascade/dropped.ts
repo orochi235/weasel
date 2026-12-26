@@ -16,7 +16,7 @@ export const UNKNOWN_PROPERTIES = 'CSS properties this reader does not know were
 export const UNKNOWN_ATTRIBUTES = 'SVG attributes this reader does not know were dropped';
 
 /** Vendor-prefixed names, and the families CSS lays out a page's boxes with, which no element of a drawing is one of. */
-const skip = (name: string): boolean => /^(?:-|(?:margin|padding|border|outline|flex|grid|inset|min|max|justify|align|place|column|scroll|overscroll|page|break|list-style|table|transition|animation|container|background|mask|caret|perspective|object)-|(?:margin|padding|border|outline|flex|grid|inset|gap|float|clear|order|position|top|right|bottom|left|z-index|vertical-align|box-sizing|box-shadow|transition|columns|content|zoom|resize|appearance|contain|all|src|quotes|color-scheme|accent-color|forced-color-adjust|print-color-adjust)$)/.test(name);
+const skip = (name: string): boolean => /^(?:-|(?:margin|padding|border|outline|flex|grid|inset|min|max|justify|align|place|column|scroll|overscroll|page|break|list-style|table|transition|animation|container|background|mask|caret|perspective|object)-|(?:margin|padding|border|outline|flex|grid|inset|gap|float|clear|order|position|top|right|bottom|left|z-index|vertical-align|box-sizing|box-shadow|transition|columns|content|zoom|resize|appearance|contain|src|quotes|color-scheme|accent-color|forced-color-adjust|print-color-adjust)$)/.test(name);
 
 const PLACES = { inert: 'read off the elements it places, by `geometryAttribute` and `transformOf`' } as const;
 /** CSS for what an attribute usually says. */

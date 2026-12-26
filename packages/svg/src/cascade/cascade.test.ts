@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { boundsOfPath } from '@weasel-js/core';
 import type { SvgGroupNode, SvgPathNode } from '../types';
 import {
   declaredOf, deriveStyle, EMPTY_STYLE, ownProp, parseDeclarations, parseStylesheet, resolveCurrentColor, specificity,
@@ -443,6 +444,36 @@ describe('declarations CSS rejects', () => {
     const initial = fillOf(`<svg ${NS} fill="red"><rect width="1" height="1" style="fill: initial"/></svg>`);
     expect(initial.fill).toEqual({ kind: 'solid', color: '#000000' });
     expect(initial.warnings).toEqual([]);
+  });
+});
+
+describe('the all shorthand', () => {
+  const rect = (css: string, attrs = '') => {
+    const { nodes, warnings } = parseSvg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="red">'
+      + `<style>${css}</style><rect width="10" height="10" transform="translate(20)" ${attrs}/></svg>`);
+    const node = nodes[0] as SvgPathNode | undefined;
+    return { fill: (node?.fill as { color?: string } | undefined)?.color, x: node && boundsOfPath(node.path).x, warnings };
+  };
+  const SIZED = 'width: 10px; height: 10px';
+
+  it('resets every property, geometry and transform among them, and what it follows stands', () => {
+    expect(rect('', `opacity="0.5" style="all: initial; ${SIZED}"`)).toEqual({ fill: '#000000', x: 0, warnings: [] });
+    expect(rect('', `fill="blue" style="all: unset; ${SIZED}"`)).toEqual({ fill: '#ff0000', x: 0, warnings: [] });
+    expect(rect('', `style="all: initial; ${SIZED}; fill: lime"`).fill).toBe('#00ff00');
+    expect(rect('', `style="fill: lime; all: initial; ${SIZED}"`).fill).toBe('#000000');
+    expect(rect('', `style="fill: lime !important; all: initial; ${SIZED}"`).fill).toBe('#00ff00');
+    expect(parseSvg('<svg xmlns="http://www.w3.org/2000/svg"><rect width="9" height="9" style="all: initial"/></svg>').nodes).toEqual([]);
+  });
+
+  it('rolls back with revert and revert-layer', () => {
+    expect(rect(`rect { all: revert; ${SIZED} }`, 'fill="blue"')).toEqual({ fill: '#ff0000', x: 0, warnings: [] });
+    expect(rect('@layer a { rect { fill: lime } } @layer b { rect { fill: blue; all: revert-layer } }')).toEqual({ fill: '#00ff00', x: 20, warnings: [] });
+  });
+
+  it('leaves direction alone, and takes a CSS-wide keyword only', () => {
+    const get = els('<svg><text id="t" direction="rtl" style="all: initial">a</text></svg>');
+    expect(ownProp(get('t'), 'direction')).toBe('rtl');
+    expect(rect('', 'style="all: none"')).toEqual({ fill: '#ff0000', x: 20, warnings: ['all: none is not a valid all; it is ignored, as CSS ignores it'] });
   });
 });
 
