@@ -145,3 +145,18 @@ describe('moveToIndex', () => {
     expect(moveToIndex(['a', 'b', 'c'], ['x', 'a'], 1)).toEqual(['b', 'a', 'c']);
   });
 });
+
+describe('canBringForward / canSendBackward with layerOf', () => {
+  const layerOf = (id: string) => ({ a: 'l1', b: 'l2', c: 'l1' } as Record<string, string>)[id];
+
+  it('disables a step past a sibling on another layer, which the reorder op does not take', () => {
+    expect(canBringForward(['a', 'b'], ['a'], layerOf)).toBe(false);
+    expect(canSendBackward(['a', 'b'], ['b'], layerOf)).toBe(false);
+    expect(canBringForward(['a', 'b'], ['a'])).toBe(true);
+  });
+
+  it('enables a step past a sibling on the same layer, across one on another', () => {
+    expect(canBringForward(['a', 'b', 'c'], ['a'], layerOf)).toBe(true);
+    expect(canSendBackward(['a', 'b', 'c'], ['c'], layerOf)).toBe(true);
+  });
+});

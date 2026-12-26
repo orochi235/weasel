@@ -7,6 +7,7 @@ import {
   bringToFront,
   sendToBack,
   moveToIndex,
+  perLayer,
 } from './algorithms';
 
 import { createSetChildOrderOp, type ChildOrder } from './setChildOrder';
@@ -36,19 +37,7 @@ export function reorderSiblings(
   layerOf: (id: string) => string | undefined,
 ): string[] {
   const { fn } = REORDER_DIRECTIONS[direction];
-  const slots = new Map<string | undefined, number[]>();
-  children.forEach((id, i) => {
-    const layer = layerOf(id);
-    const held = slots.get(layer);
-    if (held) held.push(i);
-    else slots.set(layer, [i]);
-  });
-  const out = children.slice();
-  for (const indices of slots.values()) {
-    const after = fn(indices.map((i) => children[i]), moving as string[]);
-    indices.forEach((slot, k) => { out[slot] = after[k]; });
-  }
-  return out;
+  return perLayer(children, layerOf, (siblings) => fn(siblings, moving as string[]));
 }
 
 /** One parent's child order before a reorder, kept so undo can restore it. */

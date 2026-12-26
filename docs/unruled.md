@@ -9,6 +9,13 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1886 (2026-12-25): reorder predicates
+
+- 2026-12-25 (the ruling's direction, scour fix 1886): `canBringForward` and `canSendBackward` take an optional
+  `layerOf` and then answer for the layer-aware reorder op, from the same per-layer partition (`perLayer`); without it
+  they keep answering for the flat `bringForward` and `sendBackward`, rather than changing what the two-argument form
+  means (`core.core.ops` D34).
+
 ## Audit scour fix 1836 (2026-12-25): the schema editor's drags and selection
 
 - 2026-12-25 (the ruling's direction, scour fix 1836): a drag over `PrefSchemaEditor`'s live preview that opened a page
