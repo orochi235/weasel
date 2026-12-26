@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { TileShelf, type TileShelfProps } from './TileShelf';
@@ -131,5 +131,56 @@ describe('a chart\'s own trace', () => {
     fireEvent.pointerEnter(tile('shelf', 'a'));
     unmount();
     expect(onTrace.mock.calls).toEqual([['a'], [null]]);
+  });
+});
+
+describe('a trace\'s subscribers', () => {
+  const traceOf = () => renderHook(() => useTileTrace()).result.current;
+
+  it('tell each subscriber a key once when a subscriber moves the trace and back while others are told', () => {
+    const trace = traceOf();
+    let previewed = false;
+    trace.subscribe((key) => {
+      if (key !== 'a' || previewed) return;
+      previewed = true;
+      trace.claim('hover', 'b')();
+    });
+    const heard: (string | null)[] = [];
+    trace.subscribe((key) => heard.push(key));
+    trace.claim('hover', 'a');
+    expect(heard).toEqual(['b', 'a']);
+  });
+
+  it('skip a subscriber unsubscribed by an earlier one during the same change', () => {
+    const trace = traceOf();
+    const later = vi.fn();
+    let off = (): void => {};
+    trace.subscribe(() => off());
+    off = trace.subscribe(later);
+    trace.claim('hover', 'a');
+    expect(later).not.toHaveBeenCalled();
+  });
+
+  it('tell a function subscribed twice once, until both subscriptions end', () => {
+    const trace = traceOf();
+    const listener = vi.fn();
+    const first = trace.subscribe(listener);
+    const second = trace.subscribe(listener);
+    const release = trace.claim('hover', 'a');
+    first();
+    release();
+    second();
+    trace.claim('hover', 'b');
+    expect(listener.mock.calls).toEqual([['a'], [null]]);
+  });
+
+  it('hand back the claim\'s release when a subscriber throws', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const trace = traceOf();
+    trace.subscribe(() => { throw new Error('boom'); });
+    const release = trace.claim('hover', 'a');
+    release();
+    expect(trace.current()).toBeNull();
+    error.mockRestore();
   });
 });
