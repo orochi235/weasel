@@ -4,7 +4,7 @@ import {
 import { createLatest, createPart } from '@weasel-js/registry';
 import { downloadBlob, pickFile } from '@weasel-js/storage';
 import type { StoatData, StoatLayer } from '../27-clipboard/model';
-import { withTextLabels } from '../26-text/label';
+import { upgradeSaved } from '../26-text/saved';
 
 type StoatScene = Scene<StoatData, StoatLayer>;
 
@@ -46,8 +46,9 @@ export async function openFromFile(scene: StoatScene): Promise<Opened | null> {
     const text = await file.text();
     if (!isLatest()) return null;
     saved = decodeSceneDocument<StoatData, StoatLayer, RectPose>(JSON.parse(text));
-    // A label saved before Chapter 26 is upgraded to a text node's data, once the snapshot is decoded.
-    scene.loadState(withTextLabels(saved.scene));
+    // A link saved before Chapter 25 is made a follower of its boxes, and a label saved before Chapter 26 a text
+    // node's data, once the snapshot is decoded.
+    scene.loadState(upgradeSaved(saved.scene));
   } catch (error) {
     if (!isLatest()) return null;
     return { loaded: false, status: `Could not open ${file.name}: ${messageOf(error)}` };
