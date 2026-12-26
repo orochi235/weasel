@@ -392,3 +392,24 @@ describe('a resolver on a schema drawn over another', () => {
     expect(panel.spacing).toBe(copied.spacing);
   });
 });
+
+describe('a resolver enumerating its config', () => {
+  const pickFirst = (c: Record<string, unknown>): string => Object.keys(c)[0] ?? 'none';
+  const dims = {
+    width: f.number(10).auto((c) => (c.height as number) * 2),
+    height: f.number(10).auto(() => 5),
+  };
+  const first = resolveConfigSchema(f.schema({ pick: f.string('').auto(pickFirst), ...dims }));
+  const last = resolveConfigSchema(f.schema({ ...dims, pick: f.string('').auto(pickFirst) }));
+  const auto = new Set(['pick', 'width', 'height']);
+
+  it.each([
+    ['none of them stored', {}],
+    ['all of them stored', { pick: '', width: 10, height: 10 }],
+    ['all stored, in another order', { height: 10, pick: '', width: 10 }],
+  ])('sees one key order whichever leaf the schema declares first, with %s', (_, config) => {
+    const a = resolveAutoConfig(first, config, auto) as { pick: string };
+    const b = resolveAutoConfig(last, config, auto) as { pick: string };
+    expect(a.pick).toBe(b.pick);
+  });
+});

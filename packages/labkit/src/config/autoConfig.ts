@@ -114,7 +114,7 @@ export function resolveAutoConfig<TC>(
       // Read `out` only after the resolver has run: it forces its own
       // dependencies, and each of those replaced `out`.
       const computed = resolve?.(
-        demand(() => out, { readable, need, self: path, overOnly }),
+        demand(() => out, { readable, need, self: path, overOnly, origin: config as Record<string, unknown> }),
         resolved.asker,
       );
       const value = prefAutoValue(leaf, computed);
@@ -139,6 +139,8 @@ interface Demand {
   /** Whether a path holds a value of the `over` schema and of no node of the trial's own: it reads as absent.
    *  Undefined with no `over`. */
   overOnly: ((path: string) => boolean) | undefined;
+  /** The config as handed in, before any path was resolved: its key order is the view's. */
+  origin: Record<string, unknown>;
 }
 
 /** Which paths belong to the schema `resolved` is drawn over and to no node of its own; none without one. */
@@ -218,10 +220,11 @@ function demand(read: () => Record<string, unknown>, d: Demand, at = ''): Record
     });
   };
   const stored = group();
-  for (const key of Object.keys(stored)) {
+  const place = (key: string): void => {
+    if (Object.hasOwn(out, key)) return;
     const how = autoKeys.get(key);
     if (how !== undefined) define(key, how);
-    else if (!d.overOnly?.(pathOf(key)))
+    else if (Object.hasOwn(stored, key) && !d.overOnly?.(pathOf(key)))
       Object.defineProperty(out, key, {
         value: d.overOnly
           ? withoutOver(ownAt(stored, key), pathOf(key), d.overOnly)
@@ -229,8 +232,13 @@ function demand(read: () => Record<string, unknown>, d: Demand, at = ''): Record
         enumerable: true,
         writable: true,
       });
-  }
-  for (const [key, how] of autoKeys) if (!Object.hasOwn(out, key)) define(key, how);
+  };
+  // Keys in the order the config was handed in, then the schema's auto keys it lacks in declaration order: a path
+  // resolution has already written moves nothing, so which resolver ran first never reorders what one enumerates.
+  const origin = at === '' ? d.origin : configValueAt(d.origin, at);
+  if (isRecord(origin)) for (const key of Object.keys(origin)) place(key);
+  for (const key of autoKeys.keys()) place(key);
+  for (const key of Object.keys(stored)) place(key);
   return out;
 }
 
