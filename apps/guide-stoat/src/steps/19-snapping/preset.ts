@@ -1,6 +1,6 @@
 import type { FeaturePreset } from '@weasel-js/core';
 import { insert } from '@weasel-js/editing/presets';
-import { BoxInsert } from './BoxInsert';
+import { BoxInsert } from '../18-picking/BoxInsert';
 import { connectPreset } from './connect';
 import { BOX_PAINTER, GROUP_FACTORIES, LABEL_PAINTER } from './drawBox';
 import { BOX_TOOL } from '../18-picking/tools';

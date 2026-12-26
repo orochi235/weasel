@@ -1,5 +1,9 @@
-import { asNodeId, createCommitSelectionOps, defaultCommitAdapter, useDepSource, type InsertDep, type InsertExtrasCommon, type PresetComponentProps } from '@weasel-js/core';
+import {
+  asNodeId, createCommitSelectionOps, defaultCommitAdapter, insertSite, minSizeOf, useDepRegistry, useDepSource,
+  type InsertDep, type InsertExtrasCommon, type Paint, type PresetComponentProps, type RectPose,
+} from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
+import type { InsertStyle } from '@weasel-js/editing';
 import type { BoxData, LabelData } from '../18-picking/model';
 import { useStoatPrefs } from './prefs';
 
@@ -10,35 +14,57 @@ declare module '@weasel-js/core' {
   }
 }
 
+/** A paint the insert's style names: `null` paints none of it, and a missing one is the preference's color. */
+const paintOf = (styled: Paint | null | undefined, preferred: () => string): { paint?: Paint } =>
+  styled === null ? {} : { paint: styled ?? { color: preferred() } };
+
 /** Stoat's `insert` dep, as a component of Stoat's preset: the canvas renders it with the scene it draws, after the
  *  kit's `insert` preset's component, so it covers that one's dep. An insert of the kind `box` makes a box and its
- *  label on the boxes layer as one undo entry; any other kind goes to the dep it covers. */
+ *  label as one undo entry, in the group the reader has entered or else on the boxes layer; any other kind goes to
+ *  the dep it covers. */
 export function BoxInsert({ scene }: PresetComponentProps) {
   // The same store Stoat opened: the same storage, prefix, and schema.
   const prefs = useStoatPrefs();
+  const registry = useDepRegistry();
+  // Read at each call, so a group left, deleted, or locked mid-drag is not drawn into.
+  const siteFor = (at?: { x: number; y: number }) => {
+    const site = insertSite(scene, {
+      at, into: registry.get('insertInto')?.get(), canDropInto: registry.get('canDropInto'),
+    });
+    return { site, layer: site.parent === null ? 'boxes' : site.layer };
+  };
   useDepSource('insert', (below): InsertDep => ({
-    layer: () => 'boxes',
+    layer: () => siteFor().layer,
     // Another kind's node is the covered dep's answer: the Group action asks it for a group's data.
     peek: (bounds, extras, ends) => (extras.kind === 'box' ? null : below()?.peek?.(bounds, extras, ends) ?? null),
     commit(bounds, extras, ends, select) {
       if (extras.kind !== 'box') return below()?.commit(bounds, extras, ends, select) ?? null;
-      const id = scene.mintId();
       const { x, y, width, height } = bounds;
+      const { site, layer } = siteFor(ends?.site ?? ends?.start ?? { x, y });
+      // A locked layer takes no box: null tells the drag its insert was refused.
+      if (scene.layers.find((l) => l.id === layer)?.locked) return null;
+      const id = scene.mintId();
+      const pose = site.local({ x, y, width, height }) as RectPose;
+      // What the insert carries: a label, a style, and the minimum the box was drawn to.
+      const { label: text, style } = extras as { label?: unknown; style?: InsertStyle };
+      const minSize = minSizeOf(extras);
       // --8<-- [start:new-box-data]
-      // Painted in the preferences' colors, read as the box is made.
+      // Painted in the style's colors where the insert names them, and otherwise in the preferences' colors, read as
+      // the box is made. The minimum it was drawn to is kept, so a resize holds to it.
       const box: BoxData = {
         role: 'box',
-        fill: { paint: { color: prefs.get('newBox.fill') } },
-        stroke: { paint: { color: prefs.get('newBox.stroke') }, width: 2 },
+        fill: paintOf(style?.fill, () => prefs.get('newBox.fill')),
+        stroke: { ...paintOf(style?.stroke, () => prefs.get('newBox.stroke')), width: style?.strokeWidth ?? 2 },
+        ...(minSize ? { minSize } : {}),
       };
       // --8<-- [end:new-box-data]
-      const label: LabelData = { role: 'label', text: 'Drawn' };
+      const label: LabelData = { role: 'label', text: typeof text === 'string' ? text : 'Drawn' };
       const applied = scene.applyBatch([
-        ops.insert({ node: { id, kind: 'mark', layer: 'boxes', parent: null, pose: { x, y, width, height }, data: box } }),
+        ops.insert({ node: { id, kind: 'mark', layer, parent: site.parent, pose, data: box } }),
         ops.insert({
           node: {
-            id: asNodeId(`${id}-label`), kind: 'mark', layer: 'boxes', parent: id, pickable: false,
-            pose: { x: 0, y: 0, width, height }, data: label,
+            id: asNodeId(`${id}-label`), kind: 'mark', layer, parent: id, pickable: false,
+            pose: { x: 0, y: 0, width: pose.width, height: pose.height }, data: label,
           },
         }),
         // The press cleared the selection; this puts it in the entry, so an undo brings it back.

@@ -194,7 +194,8 @@ leaf and the snap settings as a group, beside the spacing it reads from the docu
 The grid preset is rebuilt when the spacing or the major-line count changes, and the alignment preset is added to
 or removed from `features` as "To other boxes" is ticked or unticked. `snap.on` sets the canvas's `snap` prop, as
 the "Snap" checkbox's React state did in Chapter 19. The insert dep reads the colors with `prefs.get` inside
-`commit`, so a box takes the colors set when it is drawn, with no re-render involved:
+`commit`, wherever the insert's own style names none, so a box takes the colors set when it is drawn, with no
+re-render involved:
 
 ```tsx
 --8<-- "stoat/src/steps/20-schemas/BoxInsert.tsx:new-box-data"

@@ -1,8 +1,9 @@
 import {
-  asNodeId, createCommitSelectionOps, defaultCommitAdapter, insertSite, useDepRegistry, useDepSource,
-  type InsertDep, type InsertExtrasCommon, type PresetComponentProps, type RectPose,
+  asNodeId, createCommitSelectionOps, defaultCommitAdapter, insertSite, minSizeOf, useDepRegistry, useDepSource,
+  type InsertDep, type InsertExtrasCommon, type Paint, type PresetComponentProps, type RectPose,
 } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
+import type { InsertStyle } from '@weasel-js/editing';
 import type { BoxData, LabelData } from './model';
 
 /** `box` is an insert kind of Stoat's own: declared, so an insert of it type-checks, and of no other undeclared kind. */
@@ -12,8 +13,12 @@ declare module '@weasel-js/core' {
   }
 }
 
-/** What a drawn box is painted in. */
-const DRAWN: BoxData = { role: 'box', fill: { paint: { color: '#fcbba1' } }, stroke: { paint: { color: '#de2d26' }, width: 2 } };
+/** What a drawn box is painted in where the insert's style names no color. */
+const DRAWN = { fill: '#fcbba1', stroke: '#de2d26' };
+
+/** A paint the insert's style names: `null` paints none of it, and a missing one is `color`. */
+const paintOf = (styled: Paint | null | undefined, color: string): { paint?: Paint } =>
+  styled === null ? {} : { paint: styled ?? { color } };
 
 /** Stoat's `insert` dep, as a component of Stoat's preset: the canvas renders it with the scene it draws, after the
  *  kit's `insert` preset's component, so it covers that one's dep. An insert of the kind `box` makes a box and its
@@ -40,9 +45,18 @@ export function BoxInsert({ scene }: PresetComponentProps) {
       if (scene.layers.find((l) => l.id === layer)?.locked) return null;
       const id = scene.mintId();
       const pose = site.local({ x, y, width, height }) as RectPose;
-      const label: LabelData = { role: 'label', text: 'Drawn' };
+      // What the insert carries: a label, a style, and the minimum the box was drawn to, which a resize holds to.
+      const { label: text, style } = extras as { label?: unknown; style?: InsertStyle };
+      const minSize = minSizeOf(extras);
+      const box: BoxData = {
+        role: 'box',
+        fill: paintOf(style?.fill, DRAWN.fill),
+        stroke: { ...paintOf(style?.stroke, DRAWN.stroke), width: style?.strokeWidth ?? 2 },
+        ...(minSize ? { minSize } : {}),
+      };
+      const label: LabelData = { role: 'label', text: typeof text === 'string' ? text : 'Drawn' };
       const applied = scene.applyBatch([
-        ops.insert({ node: { id, kind: 'mark', layer, parent: site.parent, pose, data: DRAWN } }),
+        ops.insert({ node: { id, kind: 'mark', layer, parent: site.parent, pose, data: box } }),
         ops.insert({
           node: {
             id: asNodeId(`${id}-label`), kind: 'mark', layer, parent: id, pickable: false,
