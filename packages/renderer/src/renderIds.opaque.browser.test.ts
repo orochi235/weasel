@@ -18,7 +18,7 @@ afterEach(() => {
 
 function open(alpha: boolean): WeaselRenderer {
   const canvas = document.createElement('canvas');
-  const gl = canvas.getContext('webgl2', { stencil: true, alpha })!;
+  const gl = canvas.getContext('webgl2', { stencil: true, alpha, preserveDrawingBuffer: true })!;
   renderer?.dispose();
   renderer = new WeaselRenderer({ gl, width: W, height: H, dpr: 1 });
   return renderer;
@@ -52,11 +52,11 @@ describe('renderIds over an opaque canvas', () => {
     expect(across(open(false).renderIds(frame))).toEqual([3, 3, 3, 3]);
   });
 
-  it('agrees with the pixels the canvas shows for the source-in group', async () => {
+  it('agrees with the pixels the canvas shows for the source-in group', () => {
     const r = open(false);
     const frame: DrawCommand[] = [{ kind: 'group', pickId: 1, composite: 'source-in', children: [box(10, 20)] }];
     r.render(frame);
-    const px = await r.readPixels({ x: 15, y: 10, width: 1, height: 1 });
+    const px = r.readPixelsSync({ x: 15, y: 10, width: 1, height: 1 });
     expect(px[0]).toBe(255);
     expect(at(r.renderIds(frame), 15)).toBe(1);
   });
