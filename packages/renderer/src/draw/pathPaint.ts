@@ -39,15 +39,17 @@ export function drawPath(ctx: DrawContext, given: PathDrawCommand): void {
   // can carry one.
   if (cmd.fill?.paint) drawPathFill(ctx, cmd, cmd.fill.paint);
   if (cmd.stroke?.paint) drawPathStroke(ctx, cmd as StrokedPathCommand);
-  // SVG draws a stroke's heads whatever its line paints.
-  else if (cmd.stroke) drawUnpaintedHeads(ctx, { ...cmd, stroke: cmd.stroke });
+  // After the ribbon, so a head sits on top of the line it caps. SVG draws a stroke's heads whatever its line paints.
+  if (given.stroke) drawCommandHeads(ctx, { ...given, stroke: given.stroke });
 }
 
-function drawUnpaintedHeads(ctx: DrawContext, rawCmd: PathDrawCommand & { stroke: CommandStroke }): void {
+/** `rawCmd`'s marker heads, placed on its authored path: a mid head goes on each authored vertex, which the corner
+ *  expansion the fill and ribbon are drawn from no longer tells apart from the ends of a corner's cut. */
+function drawCommandHeads(ctx: DrawContext, rawCmd: PathDrawCommand & { stroke: CommandStroke }): void {
   if (!hasMarker(rawCmd.stroke)) return;
   const { cmd, spaces } = resolveStrokeLengths(ctx.state.transform, rawCmd);
   const width = resolveScreenLength(cmd.stroke.width ?? 1, 1);
-  if (widthHasInk(width)) drawHeads(ctx, cmd.path, rawCmd.stroke, cmd.stroke, width, spaces);
+  if (widthHasInk(width)) drawHeads(ctx, rawCmd.path, rawCmd.stroke, cmd.stroke, width, spaces);
 }
 
 function drawPathFill(ctx: DrawContext, cmd: PathDrawCommand, fill: CommandPaint): void {
@@ -126,7 +128,7 @@ function drawPathFillStencil(ctx: DrawContext, fill: Paint, handle: GLMeshHandle
 function drawPathStroke(ctx: DrawContext, rawCmd: StrokedPathCommand): void {
   const { cmd, spaces } = resolveStrokeLengths(ctx.state.transform, rawCmd);
   const stroke = cmd.stroke;
-  // No width draws nothing, heads and per-vertex widths included.
+  // No width draws nothing, per-vertex widths included; `drawCommandHeads` asks the same of the heads.
   const width = resolveScreenLength(stroke.width ?? 1, 1);
   if (!widthHasInk(width)) return;
   const align = stroke.align ?? 'center';
@@ -144,8 +146,6 @@ function drawPathStroke(ctx: DrawContext, rawCmd: StrokedPathCommand): void {
   } else {
     drawPathStrokeUnclipped(ctx, cmd, spaces);
   }
-  // After the ribbon, so a head sits on top of the line it caps.
-  drawHeads(ctx, cmd.path, rawCmd.stroke, stroke, width, spaces);
 }
 
 /** `stroke`'s marker heads on `path`; `source` is the stroke before its lengths were resolved. */
