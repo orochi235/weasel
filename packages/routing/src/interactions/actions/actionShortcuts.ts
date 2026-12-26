@@ -99,6 +99,8 @@ export function bindingShortcuts(
   const specs: GestureSpec[] = [];
   for (const { spec, opts } of bindings) {
     if (kind && spec.kind !== kind) continue;
+    // Its params are asked only of a binding with a chip to show: a pointer binding's may need a pointer.
+    if (keySpecShortcuts(spec).length === 0) continue;
     if (params && !paramsMatch(boundParams(action, opts), params)) continue;
     specs.push(spec);
   }

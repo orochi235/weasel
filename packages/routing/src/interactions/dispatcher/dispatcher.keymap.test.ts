@@ -46,7 +46,7 @@ describe('the dispatcher with a keymap open', () => {
     outsideClick.defaultBinding = { kind: 'click' };
     return makeCtx({
       actions: makeRegistry([inside, insideHeld, outside, outsideHotkey, outsideHeld, outsideEscape, outsideClick]),
-      entriesById: new Map([['loupe', keymap(unbound)]]),
+      entriesById: new Map<string, Contribution<never>>([['loupe', keymap(unbound)], ['other', { id: 'other', eligibility: { keymap: true }, bindings: [] }]]),
       keymaps: stack,
       ...over,
     });

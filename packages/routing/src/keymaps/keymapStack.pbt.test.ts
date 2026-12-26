@@ -56,10 +56,11 @@ class Model {
   release(heldBy: string): void {
     const i = this.levels.findIndex((l) => l.heldBy === heldBy);
     if (i === -1) return;
-    if (this.levels[i]!.used) {
+    // One leader can hold several levels: the input it went down with opened them all.
+    if (this.levels.some((l) => l.heldBy === heldBy && l.used)) {
       this.levels.splice(i);
       this.popTapped();
-    } else delete this.levels[i]!.heldBy;
+    } else for (const l of this.levels) if (l.heldBy === heldBy) delete l.heldBy;
   }
   closeInnermost(): void {
     if (this.depth > 0) this.verdict = 'taken';
