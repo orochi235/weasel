@@ -10288,3 +10288,12 @@ Calls the lanes made without a ruling:
   the same site and lock checks its commit runs (`boxMade` in each `BoxInsert.tsx` from Chapter 27 on), though the
   insert makes a label too, where `InsertPeek` says a dep making more than one node answers `null`; declining the
   carry outright was the alternative (`apps.guide-stoat.src.steps.28-menus` D29).
+## Audit scour fix 1997 (2026-12-26): the kind editor and the properties preview
+
+- 2026-12-26 (the ruling's direction, scour fix 1997): `PrefSchemaEditor`'s preview of a properties schema takes no
+  drags, onto it or out of it: a press selects, an edit sets a default, and rows are arranged in Structure. Its docs
+  say so. Wiring the drag as the form and toolbar previews have it was the alternative
+  (`prefs-editor.PrefSchemaEditor.panes` D19).
+- 2026-12-26 (the ruling's direction, scour fix 1997): a sample value `KindEditor`'s edited attributes no longer allow is
+  shown repaired and kept as it was, so widening the attribute brings it back. Writing the repaired value into the
+  attribute's undo step was the alternative (`prefs-editor.KindEditor` D16).

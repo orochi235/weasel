@@ -116,8 +116,8 @@ function toolDrag(now: () => PaletteNow, show: (drag: PaletteDrag | null) => voi
 }
 
 /**
- * Tool buttons to drag into the tree or the live preview, each making one new node where it is dropped. The drag is
- * the palette's own, and what it is over is the owner's to work out.
+ * Tool buttons to drag into the tree, or the live preview of a form or a bar, each making one new node where it is
+ * dropped. The drag is the palette's own, and what it is over is the owner's to work out.
  */
 export function Palette({ items, sections = false, ghost = true, disabled = false, pages = true, onDrag, onDrop, children }: {
   /** What it makes, in place of the groups a form is laid out with. */

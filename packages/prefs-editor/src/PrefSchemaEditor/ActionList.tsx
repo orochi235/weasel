@@ -33,8 +33,8 @@ function toRows(node: SchemaNode, path: string | null, tails: ReadonlyMap<string
 /**
  * The host's actions as a tree: the catalog's groups, and a pref for each action. A row is selected to see its
  * attributes, dragged within the tree to sort it where the catalog takes edits, and dragged out onto the structure
- * tree or the live preview to land there as a copy of its pref. An action stays listed however many prefs fire it:
- * a toolbar and a menu may both hold one.
+ * tree, or the live preview of a form or a bar, to land there as a copy of its pref. An action stays
+ * listed however many prefs fire it: a toolbar and a menu may both hold one.
  */
 export function ActionList({ catalog, sought, ghost, onDrag, onDrop }: {
   catalog: ActionCatalog;

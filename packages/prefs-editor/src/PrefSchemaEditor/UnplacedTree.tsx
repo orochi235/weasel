@@ -26,7 +26,8 @@ function toRows(group: PrefGroup, path: string): TreeNode[] {
 /**
  * Nodes waiting for a place in the schema, as a tree to drag them out of: what the schema holds on no page, then
  * what its host says it does not hold yet. Each is whole already, with its key, its name and its description, and
- * lands as it is wherever the structure tree or the live preview takes it. A group dragged brings what it holds.
+ * lands as it is wherever the structure tree, or the live preview of a form or a bar, takes it. A group dragged
+ * brings what it holds.
  */
 export function UnplacedTree({ loose, looseAt, waiting, sought, selected, onPick, ghost, onDrag, onDrop }: {
   /** The rows of what the schema holds on no page, each by its tree path. */

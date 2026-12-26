@@ -30,8 +30,8 @@ export interface PrefSchemaEditorProps<S extends PrefGroup | PrefSection = PrefG
    *  property panel's, and a custom kind's attributes. */
   renderers?: Record<string, LeafRenderer>;
   /** Nodes that have no place in the schema yet, each whole already: its key, name, description and default. They
-   *  are listed under the structure tree, to be dragged into it or onto the live preview, and one leaves the list
-   *  once the schema holds a leaf of its key. Nested groups are drawn as branches and drag in whole. */
+   *  are listed under the structure tree, to be dragged into it or onto the live preview of a form or a bar, and one
+   *  leaves the list once the schema holds a leaf of its key. Nested groups are drawn as branches and drag in whole. */
   unplaced?: PrefGroup;
   /** The actions a pref may fire, listed in the shelf under a group for each part of their key's path, to be
    *  dragged into the structure: each lands as an `action` pref that fires it by key. A row picked there shows
@@ -81,8 +81,9 @@ const sendsSchema = (asset: Asset) => asset.id === LONE_SCHEMA_ID;
  * An editor for a preferences schema or a node's property schema: its structure as a tree, the selected node's
  * attributes as a form, a live preview of the result (a `PrefsForm` for the first, a `SelectionPanel` over one
  * scratch node for the second), and an export of it as a TypeScript literal and a list of changes. Edits stay in
- * `schema`; nothing is written back to source. Its own edits undo and redo, from its buttons or Mod+Z, Shift+Mod+Z,
- * and Mod+Y anywhere inside it, but for a text field holding typing the schema has not taken, which undoes that
+ * `schema`; nothing is written back to source. A drag can land on the preview of a form or a bar, or start from it; a
+ * properties panel's is for selecting and setting defaults, and its rows are arranged in the tree. Its own edits undo and redo, from
+ * its buttons or Mod+Z, Shift+Mod+Z, and Mod+Y anywhere inside it, but for a text field holding typing the schema has not taken, which undoes that
  * itself; a `schema` it did not write itself starts the history over, and a `draftKey` keeps the
  * nearest steps with the draft. Swapping `schema` for an
  * unrelated one without remounting keeps the selection, expansion and baseline; give the editor a `key` to start

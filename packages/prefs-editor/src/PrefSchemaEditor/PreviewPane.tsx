@@ -47,7 +47,8 @@ export interface PreviewPaneProps {
   onSelect?: (path: string | null, how: PrefSelectHow) => void;
   /** The reader set values in the preview; each becomes its leaf's default. */
   onDefaults(edits: readonly DefaultEdit[]): void;
-  /** Set to the element the preferences form is drawn in, for a drag to be hit-tested against. */
+  /** Set to the element the preferences form or the bar is drawn in, for a drag to be hit-tested against. A properties
+   *  panel and a menu leave it unset, and take no drag. */
   stageRef?: RefObject<HTMLDivElement | null>;
   /** A drag over the form, which draws what is dragged where it would land. */
   drop?: PrefDrop | null;

@@ -283,7 +283,7 @@ without a new `key` keeps the selection, the open rows, and the baseline.
 | `kinds` | `CustomKinds` | none | Attributes of custom kinds. An unlisted custom kind edits its base fields only. |
 | `types` | `PrefTypes` | `NO_TYPES` | Types to place by name. A leaf made from one is a single row, edits only what its use sets, and prints as the type's name. A `union` comes only from a type. |
 | `renderers` | `Record<string, LeafRenderer>` | none | For custom kinds, in the preview and in their attributes ([§12.4](04-one-schema-every-surface.md#what-every-surface-shares)). |
-| `unplaced` | `PrefGroup` | none | Whole nodes with no place yet, listed under the tree to drag in; one leaves once the schema holds a leaf of its key. |
+| `unplaced` | `PrefGroup` | none | Whole nodes with no place yet, listed under the tree to drag into it, or onto the preview of a form or a toolbar; one leaves once the schema holds a leaf of its key. |
 | `actions` | `readonly EditorAction[]` | the `ActionsRegistry`'s button actions | Actions an `action` pref may fire. With neither, none are listed and no key is marked dead. |
 | `actionCatalog`, `onActionCatalogChange` | `PrefGroup`, `(next) => void` | the editor's own, empty | The catalog the Actions list is sorted in, kept in the draft and undone with it. |
 | `draftKey`, `draftStorage` | `string`, `DraftStorage` | none, `localStorage` | Keep a draft. Give each schema its own key; storage must hold what it has when the editor mounts. |
@@ -304,12 +304,12 @@ without a new `key` keeps the selection, the open rows, and the baseline.
 | Bar (`EditorBar`) | The host's `bar`, the palette and Add, Link, and Remove, Undo and Redo, Discard draft, and the time the draft was saved. |
 | Structure (`StructurePane`) | The schema as a tree, with a filter, Expand all, Collapse all, and an Unplaced area. Rows are dragged to move, copy, or alias. |
 | Attributes (`AttributesPane`) | The selected nodes' attributes, as a form over `aggregateAttributes`; a condition attribute in `PrefConditionEditor`, an icon in the icon picker. |
-| Preview (`PreviewPane`) | The schema as its reader draws it: `PrefsForm` for a group, `SelectionPanel` over one scratch node for a section, a toolbar for a group drawn as a bar. Pressing a control selects its row; nodes can be dropped onto it. |
+| Preview (`PreviewPane`) | The schema as its reader draws it: `PrefsForm` for a group, `SelectionPanel` over one scratch node for a section, a toolbar for a group drawn as a bar. Pressing a control selects its row, except in a menu. A form or a toolbar takes drops, and its rows can be dragged; a properties panel or a menu takes neither, so arrange those in Structure. |
 | Shelf (`Shelf`) | A row under the attributes and preview: Settings (`SettingsTree`, a layout's dialog), Parts (a bundles tree), Actions (`ActionList`), then the export (`ExportPanel`). |
 | Sidebar (`AssetList`) | `AssetEditor` with `list` only. |
 
-The palette (`Palette`) drags a new Page, Tab, Panel, Section, Group, or Bar into the tree or the preview (a section
-root's palette has no Page), and a Label or Separator leaf. `ExportPanel` has two tabs: Literal (JSON for a bundles
+The palette (`Palette`) drags a new Page, Tab, Panel, Section, Group, or Bar into the tree or the preview of a form
+or a toolbar (a section root's palette has no Page), and a Label or Separator leaf. `ExportPanel` has two tabs: Literal (JSON for a bundles
 asset) and Changes. Every seam has a drag handle, and the widths are kept in the editor's prefs.
 
 Rows are marked `no action`, `no setting` (a dead alias), `key taken`, `bad condition`, `cycle`, `twice`, or `same id`,
@@ -343,7 +343,7 @@ with it in the same step. A read-only asset takes no edit. It takes `PrefSchemaE
 | `sends` | `(asset) => boolean` | every asset | Which assets the Changes tab lists and Submit hands over. |
 
 The set's `actions` asset is the catalog the Actions list shows. Its rows are dragged to sort and group them, and
-dragged out onto the tree or preview to land as a copy of the pref.
+dragged out onto the tree, or the preview of a form or a toolbar, to land as a copy of the pref.
 
 ### KindEditor
 
@@ -360,7 +360,8 @@ The states across the top hold every surface at once: Disabled and Read-only thr
 bars, and the panel mark the value mixed, the panel by holding another value on its second node; a menu has no mixed
 state and shows nothing), Error (the form's row shows `SAMPLE_ERROR`), and Changed (the form marks the row). Picking a
 kind, an attribute edit, a value, and a state are each one undo step, taken back by Undo and Redo or Mod+Z and
-Shift+Mod+Z; a run of edits to one control is one step.
+Shift+Mod+Z; a run of edits to one control is one step. A drag in the panel is one step
+when it ends, and none if canceled. A text field holding typing the bench has not taken undoes that itself.
 
 `AssetEditor`, and so `PrefSchemaEditor`, opens the bench from Kinds in its bar, with the editor's custom kinds,
 types, and renderers, and returns from Back to the schema. The bench starts afresh each time it opens.
@@ -400,7 +401,7 @@ dropped. A page without a clipboard, such as one not served securely, draws neit
 
 `PREF_SCHEMA_EDITOR_PREFS` is the schema a host opens a store over to keep the editor's settings;
 `PrefSchemaEditorPrefs` is `PrefsStore<typeof PREF_SCHEMA_EDITOR_PREFS>`. `preview.selectDropped` (default `true`)
-makes a node dropped into the preview the selection. `layout` holds hidden pane sizes in pixels: `structureWidth`
+makes a node dropped into the preview of a form or a toolbar the selection. `layout` holds hidden pane sizes in pixels: `structureWidth`
 300, `attributesWidth` 320, `sidebarWidth` 240, `previewWidth` 800, `previewRailWidth` 176, `unplacedHeight` 180,
 `shelfHeight` 180, `shelfSettingsWidth` 240, `shelfActionsWidth` 240, and the kind editor's `kindListWidth` 200 and
 `kindAttributesWidth` 320.
