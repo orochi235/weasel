@@ -23,6 +23,18 @@ export interface ScopeReach {
   /** The options a scope by a selector may hold a value for; `null` where any may. */
   holdersOf: (by: string) => readonly string[] | null | undefined;
   chainOf?: PrefChainOf;
+  /** For one layer of several, which gets nothing back for what is taken away: `given` is then `PREF_NO_MEMBER`. */
+  layer?: LayerReach;
+}
+
+/** What a reset of one layer among several knows of the pref. */
+export interface LayerReach {
+  /** What the schema splits the pref into. The layer's walk stops at an option this gives a value. */
+  schema: unknown;
+  /** `held` with what does not fit the pref left out, `PREF_NO_MEMBER` where the layer reads as if it weren't there. */
+  kept(held: unknown): unknown;
+  /** Whether `held` holds a value that fits the pref, at any depth. */
+  holds(held: unknown): boolean;
 }
 
 /** What a scope by `by` holds at `option`, own values only, or `PREF_NO_MEMBER`. A value not split by `by` is shared
@@ -65,11 +77,29 @@ function givenOptionsOf(given: unknown, by: string, overridesOf: PrefOverridesLo
   return [...Object.values(given.$in), given[PREF_ELSE]].flatMap((member) => givenOptionsOf(member, by, overridesOf));
 }
 
+/** What `schema`, a value the schema gives, reads as at `option` of `by`, whatever order it is split in. An option of
+ *  another selector it splits for nothing there is still one of its own, where a layer's walk stops: it holds an empty split. */
+export function schemaAt(schema: unknown, by: string, option: string, overridesOf: PrefOverridesLookup, chainOf: PrefChainOf | undefined): unknown {
+  if (!isPrefScope(schema)) return schema;
+  if (schema.$by === by) return prefScopeSupplier(schema, option, overridesOf, chainOf).value;
+  return [...Object.keys(schema.$in), PREF_ELSE].reduce((out, other) => {
+    const member = ownMemberOf(schema, schema.$by, other);
+    const read = schemaAt(member, by, option, overridesOf, chainOf);
+    return withMember(out, other, read === PREF_NO_MEMBER && member !== PREF_NO_MEMBER ? { $by: by, $in: {} } : read);
+  }, { $by: schema.$by, $in: {} } as PrefScope);
+}
+
+/** The options of `by` that the walk of one layer among several stops at, holding no value there: each a list proposes a
+ *  value for, or `schema` gives one. A plain value the layer holds answers at them until it is split. */
+export const stopsOf = (schema: unknown, by: string, overridesOf: PrefOverridesLookup): readonly string[] =>
+  [...new Set([...proposalsOf(overridesOf, by), ...givenOptionsOf(schema, by, overridesOf)])];
+
 /** Whether `option` follows `ancestor`, itself left out. Every option follows the shared value. */
 export const isBelow = (chainOf: PrefChainOf | undefined, by: string, option: string, ancestor: string): boolean =>
   option !== ancestor && (ancestor === PREF_ELSE || !!chainOf?.(by, option).includes(ancestor));
 
-function withMember(scope: PrefScope, option: string, value: unknown): PrefScope {
+/** `scope` with `value` at `option`, or nothing there for `PREF_NO_MEMBER`. */
+export function withMember(scope: PrefScope, option: string, value: unknown): PrefScope {
   if (option !== PREF_ELSE) {
     const $in = value === PREF_NO_MEMBER
       ? Object.fromEntries(Object.entries(scope.$in).filter(([key]) => key !== option))
@@ -102,9 +132,11 @@ const isOwn = (step: Step | undefined): boolean => step !== undefined && step.op
  *
  * It walks `held` in the order it is split, whatever the pref declares now, and splits further only a value that no
  * scope splits, by a selector not met on the way: so no selector splits it twice, which a store could not read.
+ *
+ * With `layer`, any split it reaches inside another that is left holding nothing goes, so that its option follows again.
  */
 export function resetScope(held: unknown, given: unknown, reach: ScopeReach): unknown {
-  const { selectors, under, named, cascade, belowOnly, overridesOf, holdersOf, chainOf } = reach;
+  const { selectors, under, named, cascade, belowOnly, overridesOf, holdersOf, chainOf, layer } = reach;
   const canHold = (by: string, option: string): boolean => {
     const overrides = overridesOf(by);
     return option === PREF_ELSE || ((!overrides || prefOverrideOptions(overrides).includes(option)) && (holdersOf(by)?.includes(option) ?? true));
@@ -115,6 +147,16 @@ export function resetScope(held: unknown, given: unknown, reach: ScopeReach): un
     return belowOnly && !canHold(by, asked) ? chainOf?.(by, asked).find((option) => canHold(by, option)) ?? PREF_ELSE : asked;
   };
   const unmet = (path: readonly Step[]): string[] => selectors.filter((by) => !path.some((step) => step.by === by));
+  /** The options that keep a value of their own where a value at the end of `path` is split by `by`. */
+  const keepersOf = (by: string, path: readonly Step[]): readonly string[] =>
+    layer
+      ? stopsOf(path.reduce((schema, step) => schemaAt(schema, step.by, step.option, overridesOf, chainOf), layer.schema), by, overridesOf)
+      : proposalsOf(overridesOf, by);
+  /** The option of `scope` that answers for `option`, as the pref reads it. */
+  const supplierIn = (scope: PrefScope, option: string): string => {
+    const kept = layer?.kept(scope);
+    return prefScopeSupplier(isPrefScope(kept) ? kept : scope, option, overridesOf, chainOf).option;
+  };
   const isApart = (by: string): boolean => named.has(by) && askedOf(by) !== PREF_ELSE;
   const isBelowOne = (path: readonly Step[]): boolean => path.some(({ below }) => below);
 
@@ -135,7 +177,7 @@ export function resetScope(held: unknown, given: unknown, reach: ScopeReach): un
     // An option holding nothing follows for all of them, and would stop if it held a value for one.
     if (isOwn(path.at(-1)) && node === PREF_NO_MEMBER) return node;
     // Split as a write would split it, by the outermost selector left: each option a list proposes a value for keeps the one it reads now.
-    const proposals = proposalsOf(overridesOf, by);
+    const proposals = keepersOf(by, path);
     const $in = node === PREF_NO_MEMBER ? {} : Object.fromEntries(proposals.map((option) => [option, node]));
     const split = withMember({ $by: by, $in }, PREF_ELSE, node);
     const next = walkScope(split, from, path);
@@ -149,7 +191,7 @@ export function resetScope(held: unknown, given: unknown, reach: ScopeReach): un
     const by = scope.$by;
     const isWhole = isBelowOne(path) && !isApart(by);
     // No write makes a value for an option of a selector the pref no longer declares, so it is the one read there.
-    const target = selectors.includes(by) ? askedOf(by) : prefScopeSupplier(scope, askedOf(by), overridesOf, chainOf).option;
+    const target = selectors.includes(by) ? askedOf(by) : supplierIn(scope, askedOf(by));
     let out = scope;
     const visit = (option: string, below: boolean): void => {
       const was = ownMemberOf(scope, by, option);
@@ -169,6 +211,7 @@ export function resetScope(held: unknown, given: unknown, reach: ScopeReach): un
   /** Whether `scope`, what is left of a split, holds nothing, where its option would read the default rather than follow
    *  again, or hold what the schema gives it. */
   const isLeftEmpty = (scope: PrefScope, from: unknown, path: readonly Step[], target: string): boolean => {
+    if (layer) return path.length > 0 && !layer.holds(scope);
     if (isBelowOne(path)) return isHollow(scope);
     if (from !== PREF_NO_MEMBER) return false;
     const isEmpty = !Object.keys(scope.$in).some((option) => canHold(scope.$by, option)) && !Object.hasOwn(scope, PREF_ELSE);

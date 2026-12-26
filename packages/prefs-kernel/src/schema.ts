@@ -96,7 +96,8 @@ export interface PrefBase<K extends string, Value> {
    *  `default`. Unset, the leaf can never be auto. A store and every surface honor it alike. */
   auto?: PrefAuto<Value>;
   /** The names of the store's layers that may hold this leaf: the rest are never read or written for it. A write that
-   *  names no layer goes to the first of them that can be written. Unset, any layer may hold it. */
+   *  names no layer goes to the first listed here that can be written, and is refused where none can. Unset, any layer may
+   *  hold it, and such a write goes to the one the store's `writes` names. */
   layers?: readonly string[];
   /** The name of the type this leaf was made from, set by `namedPrefType`. A
    *  schema editor shows such a leaf as one closed thing and prints the name

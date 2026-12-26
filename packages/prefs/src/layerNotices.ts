@@ -37,7 +37,7 @@ export interface LayersReader<R extends LayersReading> {
 type Heard = Pick<Snapshot, 'held' | 'byPath' | 'auto' | 'unset'>;
 
 /** `under`, with the records `moved` names as it has them; `undefined` is none. */
-const withRecords = (under: NamedRecords, moved: ReadonlyMap<string, unknown>): NamedRecords => ({
+export const withRecords = (under: NamedRecords, moved: ReadonlyMap<string, unknown>): NamedRecords => ({
   has: (name) => (moved.has(name) ? moved.get(name) !== undefined : under.has(name)),
   get: (name) => (moved.has(name) ? moved.get(name) : under.get(name)),
 });

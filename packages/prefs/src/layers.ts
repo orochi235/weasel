@@ -28,7 +28,8 @@ export interface PrefCacheLayer {
 export interface PrefCacheLayers {
   /** Nearest first: the first one holding a value for what is read answers, and the schema where none does. */
   layers: readonly PrefCacheLayer[];
-  /** The layer a write goes to. Required where more than one is not `readOnly`; else the one that isn't. */
+  /** The layer a write goes to that names none, unless the leaf's `layers` lists one that can be written. Required where
+   *  more than one is not `readOnly`; else the one that isn't. */
   writes?: string;
 }
 
@@ -42,18 +43,34 @@ export interface PrefLayerInfo {
   locks: readonly string[];
 }
 
-/** What a store uses of a cache. */
-export interface StoreCache extends Pick<OwnedRecordCache, 'revision' | 'writable' | 'has' | 'get' | 'entries' | 'set' | 'delete' | 'read' | 'whenRead' | 'flush' | 'close'> {
+/** Why a write to a layer is refused. */
+export type PrefBlock =
+  /** The layer called `by` locks the leaf. */
+  | { why: 'locked'; by: string }
+  /** The leaf's `layers` leaves the layer out, or the store has no layer of that name. */
+  | { why: 'layer' }
+  /** The layer was opened `readOnly`. */
+  | { why: 'readOnly' }
+  /** The layer has no storage. */
+  | { why: 'empty' };
+
+/** What a store reads of a cache. */
+export interface StoreCache extends Pick<OwnedRecordCache, 'revision' | 'writable' | 'has' | 'get' | 'entries' | 'read' | 'whenRead' | 'flush' | 'close'> {
   /** Several layers read as one say which of them changed, by its place among them, 0 the nearest. */
   subscribe(listener: (changes: RecordChange[], layer?: number) => void): () => void;
   detached(): StoreCache;
+}
+
+/** One layer's cache, which a store writes to as well. */
+export interface LayerCache extends StoreCache, Pick<OwnedRecordCache, 'set' | 'delete'> {
+  detached(): LayerCache;
 }
 
 /** A {@link PrefCacheLayer} with what it leaves out filled in. */
 export interface StoreLayer {
   name: string;
   label: string;
-  cache: StoreCache;
+  cache: LayerCache;
   readOnly: boolean;
   canLock: boolean;
 }
@@ -92,6 +109,18 @@ export function locksIn(cache: Pick<RecordCache, 'get'>): readonly string[] {
 /** Whether one of `locks` names the leaf at `path` or a group over it. */
 export const isLockedBy = (locks: readonly string[], path: string): boolean =>
   locks.some((lock) => lock === '' || lock === path || path.startsWith(`${lock}.`));
+
+/** The farthest of `layers` to lock the leaf at `path`, by its index; -1 for none. A layer locks no leaf it may not hold.
+ *  `locksOf` answers what the layer at an index locks. */
+export function lockerOf(layers: readonly StoreLayer[], path: string, leaf: PrefLeaf | undefined, locksOf: (index: number) => readonly string[]): number {
+  for (let i = layers.length - 1; i >= 0; i--) if (mayHold(leaf, layers[i]!.name) && isLockedBy(locksOf(i), path)) return i;
+  return -1;
+}
+
+/** The leaf paths at or under `path`; every one with no path, or the root's, `''`. */
+export function leavesUnder(paths: Iterable<string>, path: string | undefined): string[] {
+  return [...paths].filter((p) => path === undefined || path === '' || p === path || p.startsWith(`${path}.`));
+}
 
 const MISFIT = Symbol('misfit');
 

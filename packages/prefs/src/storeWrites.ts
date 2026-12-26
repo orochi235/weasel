@@ -1,18 +1,23 @@
-// What a store writes: a value encoded for storage, into the value the
-// selectors name where the pref is scoped.
+// What a write stores: a value encoded for storage, into the value the selectors
+// name where the pref is scoped. A store with one layer keeps what the schema
+// gives beside it; a layer among several holds only what was written to it.
 
-import { setOwn } from '@weasel-js/registry';
-import { prefChildrenOf, prefSectionLeaves, type PrefList, isPrefScope, PREF_ELSE, type PrefChainOf, type PrefScope, type PrefSelection, type PrefMap, type PrefLeaf, type PrefObject, prefScopedDefault, prefVariantOf, type PrefUnion, prefObjectField, prefObjectWithField } from '@weasel-js/prefs-schema';
-import { dropUnlisted, mapScopeValues, PREF_NO_MEMBER, repairScope, writeDeclared, prefOverridesLookup, declaredSelectorsOf } from '@weasel-js/prefs-schema/internal';
-import { resetScope } from './scopeReset';
-import { holdersOf, knownSelectorsOf, scopeReachOf } from './snapshot';
+import { getOwn, setOwn } from '@weasel-js/registry';
+import { prefChildrenOf, prefOverrideOptions, prefSectionLeaves, prefValueAbsent, type PrefList, isPrefScope, PREF_ELSE, type PrefChainOf, type PrefScope, type PrefSelection, type PrefMap, type PrefLeaf, type PrefObject, prefScopedDefault, prefVariantOf, type PrefUnion, prefObjectField, prefObjectWithField } from '@weasel-js/prefs-schema';
+import { dropUnlisted, mapScopeValues, PREF_NO_MEMBER, prefIsClearable, prefScopeSupplier, repairScope, writeDeclared, prefOverridesLookup, declaredSelectorsOf } from '@weasel-js/prefs-schema/internal';
+import { type LayerReach, ownMemberOf, resetScope, schemaAt, stopsOf, withMember } from './scopeReset';
+import { scopeGivenBy } from './scopeQueries';
+import { holdersOf, knownSelectorsOf, readStored, resolveSelection, scopeReachOf, type Snapshot, type SnapshotSource } from './snapshot';
 import { prefStartsAuto } from './autoReset';
-import type { StoreCache } from './layers';
-import { canPinEmpty, leafRecordOf } from './leafRecord';
+import { holdsValue, keptOf } from './layeredSource';
+import { askLayers } from './layerQueries';
+import { fitsPrefLeaf, type LayerCache } from './layers';
+import { canPinEmpty, type LeafRecord, leafRecordOf } from './leafRecord';
+import { repairedOverridesOf } from './repairedOverrides';
 import { emptyRecord, stampRecord } from './stamp';
 
 /** JSON storage cannot keep an infinity; `repairPrefValue` reads these back. */
-const encodeInfinity = (leaf: PrefLeaf, value: unknown): unknown => {
+export const encodeInfinity = (leaf: PrefLeaf, value: unknown): unknown => {
   if (leaf.kind === 'number') return value === Infinity || value === -Infinity ? String(value) : value;
   // A list or map that declares no item (an app's validator reads it) holds entries nothing here describes.
   const { item } = leaf as Partial<PrefList | PrefMap>;
@@ -37,7 +42,7 @@ const encodeInfinity = (leaf: PrefLeaf, value: unknown): unknown => {
 
 /** `held` with every member that holds `undefined` left out: an option written clear reads as one never written.
  *  `undefined` where nothing is left. */
-const dropCleared = (held: unknown, overrides?: ReturnType<typeof prefOverridesLookup>): unknown => {
+export const dropCleared = (held: unknown, overrides?: ReturnType<typeof prefOverridesLookup>): unknown => {
   if (!isPrefScope(held)) return held;
   const $in: Record<string, unknown> = {};
   for (const [option, member] of Object.entries(held.$in)) {
@@ -50,10 +55,16 @@ const dropCleared = (held: unknown, overrides?: ReturnType<typeof prefOverridesL
   return rest === undefined ? out : { ...out, [PREF_ELSE]: rest };
 };
 
-/** What the writes of a store are made over. */
+/** How a write lands: at the options `at` names, and with `cascade` on those below them too. */
+export interface LeafWrite {
+  at?: PrefSelection;
+  cascade?: boolean;
+}
+
+/** What the writes of a store with one layer are made over. */
 export interface PrefWritesSource {
-  leaves: ReadonlyMap<string, PrefLeaf>;
-  cache: StoreCache;
+  /** The layer's own. */
+  cache: LayerCache;
   /** The options of each leaf a value may be split by. */
   selectors: ReadonlyMap<string, readonly string[]>;
   /** The options of every leaf a stored scope may be split by and still read; `selectors` where absent. */
@@ -70,12 +81,11 @@ export interface PrefWritesSource {
   selection: (at?: PrefSelection) => PrefSelection;
   /** What the leaf at a path holds while it is auto, repaired; nothing while it is pinned. */
   autoHeld: (path: string) => { held: unknown } | undefined;
-  warnIfClosed: (path: string | undefined) => void;
 }
 
-/** A store's `set`. */
-export function prefWrites({ leaves, cache, selectors, readSelectors, admitted, groups, chainOf, version, selection, autoHeld, warnIfClosed }: PrefWritesSource): {
-  set: (path: string, value: unknown, write?: { at?: PrefSelection; cascade?: boolean }) => void;
+/** The `set` of a store with one layer. */
+export function prefWrites({ cache, selectors, readSelectors, admitted, groups, chainOf, version, selection, autoHeld }: PrefWritesSource): {
+  set: (path: string, leaf: PrefLeaf, value: unknown, write?: LeafWrite) => void;
   pin: (path: string, leaf: PrefLeaf, held: unknown) => void;
   /** Store `stored`, already as a record holds it. */
   store: (path: string, stored: unknown) => void;
@@ -120,13 +130,7 @@ export function prefWrites({ leaves, cache, selectors, readSelectors, admitted, 
     if (record.is === 'value') return readable(leaf, record.value);
     return record.is === 'empty' ? undefined : unsetScope(leaf);
   };
-  const set = (path: string, value: unknown, write?: { at?: PrefSelection; cascade?: boolean }): void => {
-    warnIfClosed(path);
-    const leaf = leaves.get(path);
-    if (!leaf) {
-      console.warn(`[prefs] no leaf at "${path}"; ignoring the write`);
-      return;
-    }
+  const set = (path: string, leaf: PrefLeaf, value: unknown, write?: LeafWrite): void => {
     const split = !!declaredSelectorsOf(leaf)?.length;
     if (isPrefScope(value)) {
       storeCleared(path, leaf, dropUnlisted(mapScopeValues(value, (member) => encodeInfinity(leaf, member)), prefOverridesLookup(leaf)));
@@ -157,6 +161,152 @@ export function prefWrites({ leaves, cache, selectors, readSelectors, admitted, 
     pin: (path, leaf, held) => {
       if (held === undefined && canPinEmpty(leaf)) cache.set(path, emptyRecord(version));
       else store(path, mapScopeValues(held, (value) => encodeInfinity(leaf, value)));
+    },
+  };
+}
+
+/** What a record marked empty holds, for every option. */
+export const PINNED_EMPTY = Symbol('pinned empty');
+
+/** Whether one option of a split leaf can be stored as holding nothing: `null` reads as nothing there. */
+export const canClearOption = (leaf: PrefLeaf): boolean => prefIsClearable(leaf) && prefValueAbsent(leaf, null);
+
+/** What one layer of several holds for a leaf. */
+export interface OwnHeld {
+  is: LeafRecord['is'];
+  /** The value as its record has it, or {@link PINNED_EMPTY}: `PREF_NO_MEMBER` where it has none a store can read. */
+  stored: unknown;
+  /** `stored` with what does not fit the leaf left out. */
+  kept: unknown;
+  layer: LayerReach;
+}
+
+/** What `cache`, one layer's, holds for the leaf at `path`. */
+export function ownHeldOf(source: SnapshotSource, cache: LayerCache, path: string, leaf: PrefLeaf): OwnHeld {
+  const fitting = (value: unknown): unknown => (value === PINNED_EMPTY || fitsPrefLeaf(leaf, value, source.validators) ? value : PREF_NO_MEMBER);
+  const kept = (held: unknown): unknown => (held === PREF_NO_MEMBER ? held : keptOf(source, leaf, held, fitting));
+  const layer: LayerReach = { schema: scopeGivenBy(source, leaf), kept, holds: (held) => holdsValue(kept(held)) };
+  const record = leafRecordOf(cache, path, leaf);
+  const value = record.is === 'value' ? record.value : record.is === 'empty' ? PINNED_EMPTY : PREF_NO_MEMBER;
+  const isRead = isPrefScope(value) ? readStored(source, leaf, value, () => PREF_NO_MEMBER) !== PREF_NO_MEMBER : layer.holds(value);
+  const stored = isRead ? value : PREF_NO_MEMBER;
+  return { is: record.is, stored, kept: kept(stored), layer };
+}
+
+/** What the writes of one layer among several are made over. */
+export interface OwnWritesSource {
+  source: SnapshotSource;
+  /** The layer's own. */
+  cache: LayerCache;
+  /** What every layer together reads as. */
+  current: () => Snapshot;
+  /** The schema version a value written is in. */
+  version: number;
+}
+
+/** The `set` of one layer among several. It stores the option written, on top of what the layer's own record holds. */
+export function ownWrites({ source, cache, current, version }: OwnWritesSource): {
+  set: (path: string, leaf: PrefLeaf, value: unknown, write?: LeafWrite) => void;
+  /** Pins the leaf at `held`, what it reads as while auto. */
+  pin: (path: string, leaf: PrefLeaf, held: unknown) => void;
+} {
+  const { chainOf } = source;
+  /** Store `stored`, or nothing for `PREF_NO_MEMBER`. */
+  const store = (path: string, stored: unknown): void => cache.set(path, stored === undefined || stored === PREF_NO_MEMBER ? undefined : stampRecord(stored, version));
+  const storeEmpty = (path: string, leaf: PrefLeaf): void => cache.set(path, canPinEmpty(leaf) ? emptyRecord(version) : undefined);
+
+  /**
+   * What the layer holds once `next` is written where `under` names, `PREF_NO_MEMBER` leaving nothing there. It is split
+   * as the pref declares, and further only by what the layer or the schema already splits. Nothing the schema gives is
+   * copied in: an option it gives a value, or a list proposes one for, takes a plain value being split only because it
+   * read that value. `stored` itself where nothing is left out for being absent already.
+   */
+  const written = (leaf: PrefLeaf, own: Pick<OwnHeld, 'stored' | 'kept' | 'layer'>, under: PrefSelection, next: unknown): unknown => {
+    const lists = repairedOverridesOf(leaf, source.validators);
+    /** The option a write at `option` lands on: its nearest that a closed list names, else the shared value. */
+    const landing = (by: string, option: string | undefined): string => {
+      if (option === undefined || option === PREF_ELSE) return PREF_ELSE;
+      const list = lists(by);
+      const named = list && prefOverrideOptions(list);
+      return (chainOf ? chainOf(by, option) : [option]).find((id) => !named || named.includes(id)) ?? PREF_ELSE;
+    };
+    const splitBy = (by: string, shared: unknown, schema: unknown): PrefScope => {
+      const scope: PrefScope = { $by: by, $in: {} };
+      return shared === PREF_NO_MEMBER ? scope : stopsOf(schema, by, lists).reduce((out, option) => withMember(out, option, shared), withMember(scope, PREF_ELSE, shared));
+    };
+    /** What the schema itself holds at the very option. */
+    const givenOf = (schema: unknown, by: string, option: string): unknown => {
+      if (isPrefScope(schema) && schema.$by === by && Object.hasOwn(schema.$in, option)) return schema.$in[option];
+      const { proposed, value } = prefScopeSupplier({ $by: by, $in: {} }, option, lists);
+      return proposed ? value : PREF_NO_MEMBER;
+    };
+    const walk = (stored: unknown, kept: unknown, schema: unknown, [by, ...inner]: readonly string[]): unknown => {
+      if (by === undefined) return next;
+      const isSplit = isPrefScope(stored) && stored.$by === by;
+      const read = (): unknown => {
+        const { index, value } = askLayers([kept], schema, current().selection, lists, chainOf);
+        return index < 0 ? PREF_NO_MEMBER : value;
+      };
+      const scope = isSplit ? stored : splitBy(by, isPrefScope(kept) ? read() : kept, schema);
+      const option = landing(by, getOwn(under, by));
+      const was = ownMemberOf(scope, by, option);
+      const held = isSplit ? (isPrefScope(kept) ? ownMemberOf(kept, by, option) : PREF_NO_MEMBER) : was;
+      const splits = held === PREF_NO_MEMBER && next !== PREF_NO_MEMBER ? givenOf(schema, by, option) : held;
+      const goesOn = option === PREF_ELSE || (isPrefScope(splits) && splits.$by === inner[0]);
+      const member = goesOn ? walk(held === PREF_NO_MEMBER ? held : was, held, schemaAt(schema, by, option, lists, chainOf), inner) : next;
+      if (next !== PREF_NO_MEMBER) return withMember(scope, option, member);
+      const left = isPrefScope(member) && !own.layer.holds(member) ? PREF_NO_MEMBER : member;
+      return left === was ? stored : withMember(scope, option, left);
+    };
+    return walk(own.stored, own.kept, own.layer.schema, declaredSelectorsOf(leaf)!);
+  };
+
+  /** `held`, what an auto leaf reads as, with a value for every option its record would otherwise leave to a layer
+   *  behind it, as the leaf reads it now. */
+  const filled = (leaf: PrefLeaf, held: unknown, schema: unknown): unknown => {
+    if (held === PREF_NO_MEMBER) return leaf.default === undefined ? held : encodeInfinity(leaf, leaf.default);
+    if (held === undefined) return canClearOption(leaf) ? null : PREF_NO_MEMBER;
+    if (!isPrefScope(held)) return encodeInfinity(leaf, held);
+    const lists = repairedOverridesOf(leaf, source.validators);
+    const by = held.$by;
+    return [...new Set([...Object.keys(held.$in), ...stopsOf(schema, by, lists), PREF_ELSE])].reduce<PrefScope>((out, option) =>
+      withMember(out, option, filled(leaf, prefScopeSupplier(held, option, lists, chainOf).value, schemaAt(schema, by, option, lists, chainOf))), { $by: by, $in: {} });
+  };
+
+  return {
+    set: (path, leaf, value, write) => {
+      const overridesOf = prefOverridesLookup(leaf);
+      if (isPrefScope(value)) {
+        const encoded = mapScopeValues(value, (member) => (member === undefined && canClearOption(leaf) ? null : encodeInfinity(leaf, member)));
+        const whole = dropCleared(encoded, overridesOf);
+        if (whole === undefined) storeEmpty(path, leaf);
+        else store(path, holdsValue(whole) ? whole : PREF_NO_MEMBER);
+        return;
+      }
+      const encoded = encodeInfinity(leaf, value);
+      if (!declaredSelectorsOf(leaf)?.length) {
+        if (encoded === undefined) storeEmpty(path, leaf);
+        else store(path, encoded);
+        return;
+      }
+      const own = ownHeldOf(source, cache, path, leaf);
+      // Every option reads nothing already, and a value in its place would leave the others to the layers behind.
+      if (encoded === undefined && own.is === 'empty') return;
+      const base = own.is === 'value' ? own : { ...own, stored: PREF_NO_MEMBER, kept: PREF_NO_MEMBER };
+      const next = encoded !== undefined ? encoded : canClearOption(leaf) ? null : PREF_NO_MEMBER;
+      const now = current();
+      const under = write?.at ? resolveSelection(source, now.selectorsHeld, write.at) : now.selection;
+      const reach = write?.at && write.cascade ? scopeReachOf(source, leaf, under, write.at) : undefined;
+      const wrote = written(leaf, base, under, next);
+      const left = reach ? resetScope(wrote, PREF_NO_MEMBER, { ...reach, cascade: true, belowOnly: true, layer: own.layer }) : wrote;
+      if (next !== PREF_NO_MEMBER) store(path, left);
+      else if (left !== base.stored || own.is === 'auto') store(path, own.layer.holds(left) ? left : PREF_NO_MEMBER);
+    },
+    pin: (path, leaf, held) => {
+      const whole = held === undefined ? PREF_NO_MEMBER : filled(leaf, held, scopeGivenBy(source, leaf));
+      if (holdsValue(whole)) store(path, whole);
+      else if (canPinEmpty(leaf)) storeEmpty(path, leaf);
+      else store(path, encodeInfinity(leaf, leaf.default));
     },
   };
 }

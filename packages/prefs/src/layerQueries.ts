@@ -5,9 +5,10 @@ import { getOwn, setOwn } from '@weasel-js/registry';
 import { isPrefScope, PREF_ELSE, type PrefChainOf, type PrefOverridesLookup, type PrefSelection } from '@weasel-js/prefs-schema';
 import { prefScopeSupplier } from '@weasel-js/prefs-schema/internal';
 import { FOLD_NOTHING, layerStep } from './foldLayers';
-import type { LayerSnapshots } from './layeredSource';
+import type { LayerSnapshots, LayersView } from './layeredSource';
 import { leafRecordOf } from './leafRecord';
 import { locksIn, type PrefLayerInfo, type StoreLayer } from './layers';
+import { readValue } from './readAt';
 import { repairedOverridesOf } from './repairedOverrides';
 import { fillOrigin, originOf, overridesBelow, type PrefOrigin, type Read, scopeGivenBy, selectionOf } from './scopeQueries';
 import type { Snapshot, Snapshots, SnapshotSource } from './snapshot';
@@ -39,7 +40,7 @@ function nearestOf(met: readonly Met[], selection: PrefSelection, chainOf: PrefC
 
 /** Asks each of `held` in turn, nearest first, for the value under `selection`, and then `schema`, what the schema splits
  *  the pref into. The plain reading that `foldLayers` makes one value of, keeping who answered. */
-function askLayers(
+export function askLayers(
   held: readonly unknown[], schema: unknown, selection: PrefSelection, overridesOf: PrefOverridesLookup, chainOf: PrefChainOf | undefined,
 ): LayersAnswer {
   const given: Met[] = [];
@@ -67,15 +68,25 @@ function askLayers(
   return { index: -1, value: last, at: {}, reached: nearestOf([...given, ...met], selection, chainOf) };
 }
 
-type LayerRead = Read & { layer?: string };
+export type LayerRead = Read & { layer?: string };
+
+/** What a leaf reads, and where from. */
+export interface PrefReading {
+  value: unknown;
+  origin: PrefOrigin;
+}
 
 /** What a store answers that turns on its layers. */
 export interface LayerQueries {
   /** The snapshot a read naming `layer` is made from. One the store lacks reads as if none were named, with a warning. */
   from(layer: string | undefined): Snapshot;
   origin(path: string, read?: LayerRead): PrefOrigin;
+  /** What `get` and `origin` answer, or would were a store of several layers as `view` has them. */
+  reading(path: string, read?: LayerRead, view?: LayersView): PrefReading;
   overrides(path: string, selector: string, read?: LayerRead): readonly string[];
   holding(path: string, read?: Read): readonly string[];
+  /** Whether anything is stored for the leaf, or the record, at `path`: in `layer` alone, given one. */
+  isSet(path: string, layer?: string): boolean;
   layers(): readonly PrefLayerInfo[];
 }
 
@@ -94,27 +105,29 @@ export function layerQueries(source: SnapshotSource, snapshots: Snapshots | Laye
     }
     return 0;
   };
-  const from = (layer: string | undefined): Snapshot => {
+  const from = (layer: string | undefined, view: LayersView | undefined = several): Snapshot => {
     const index = indexOf(layer);
-    return several ? several.from(index) : snapshots.current();
+    return view ? view.from(index) : snapshots.current();
+  };
+  const origin = (path: string, read?: LayerRead, view: LayersView | undefined = several): PrefOrigin => {
+    const now = from(read?.layer, view);
+    const leaf = leaves.get(path);
+    const folded = originOf(source, now, path, read);
+    if (!view || !leaf) return folded;
+    const asked = view.asked(path, indexOf(read?.layer));
+    if (now.auto.has(path)) return { ...folded, ...(asked[0] ? { layer: names[asked[0].index]! } : {}) };
+    const values = asked.filter(({ is }) => is === 'value');
+    const { index, value, at } = askLayers(values.map((held) => held.value), scopeGivenBy(source, leaf), selectionOf(source, now, read), repairedOverridesOf(leaf, source.validators), chainOf);
+    // Read at the option the schema gave it for, a layer asked before the schema could answer.
+    if (index < 0) return { from: value === FOLD_NOTHING ? 'default' : 'proposed', at: folded.at };
+    fillOrigin(source, path, leaf, read, at);
+    return { from: 'value', at, layer: names[values[index]!.index]! };
   };
 
   return {
-    from,
-    origin: (path, read) => {
-      const now = from(read?.layer);
-      const leaf = leaves.get(path);
-      const folded = originOf(source, now, path, read);
-      if (!several || !leaf) return folded;
-      const asked = several.asked(path, indexOf(read?.layer));
-      if (now.auto.has(path)) return { ...folded, ...(asked[0] ? { layer: names[asked[0].index]! } : {}) };
-      const values = asked.filter(({ is }) => is === 'value');
-      const { index, value, at } = askLayers(values.map((held) => held.value), scopeGivenBy(source, leaf), selectionOf(source, now, read), repairedOverridesOf(leaf, source.validators), chainOf);
-      // Read at the option the schema gave it for, a layer asked before the schema could answer.
-      if (index < 0) return { from: value === FOLD_NOTHING ? 'default' : 'proposed', at: folded.at };
-      fillOrigin(source, path, leaf, read, at);
-      return { from: 'value', at, layer: names[values[index]!.index]! };
-    },
+    from: (layer) => from(layer),
+    origin: (path, read) => origin(path, read),
+    reading: (path, read, view) => ({ value: readValue(source, from(read?.layer, view), path, read), origin: origin(path, read, view) }),
     overrides: (path, selector, read) => {
       const now = from(read?.layer);
       const options = overridesBelow(source, now, path, selector, read);
@@ -139,6 +152,14 @@ export function layerQueries(source: SnapshotSource, snapshots: Snapshots | Laye
       const { is } = leafRecordOf(cache, path, leaf);
       // One layer's record holds what the schema proposes from its first write, so nothing else stops its walk.
       return is === 'unset' || (is === 'value' && !answers(now.held.get(path), FOLD_NOTHING)) ? [] : [names[0]!];
+    },
+    isSet: (path, layer) => {
+      const index = indexOf(layer);
+      // One the store lacks was warned of, and reads as if none were named.
+      const isOne = several && layer !== undefined && names[index] === layer;
+      if (!leaves.has(path)) return isOne ? layersNow()[index]!.cache.has(path) : cache.has(path);
+      if (!isOne) return !snapshots.current().unset.has(path);
+      return several.holdings(path).some((held) => held.index === index && held.is !== 'unset');
     },
     layers: () => layersNow().map(({ name, label, cache: records, readOnly, canLock }) =>
       ({ name, label, writable: !readOnly && records.writable, locks: canLock ? locksIn(records) : [] })),

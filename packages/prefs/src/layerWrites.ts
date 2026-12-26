@@ -1,0 +1,182 @@
+// Which layer of a store a write goes to, and when it is refused. What it then
+// does to that layer's record is `storeWrites` and `storeResets`.
+
+import { compositeKey, deepEqual } from '@weasel-js/registry';
+import type { PrefLeaf, PrefSelection } from '@weasel-js/prefs-schema';
+import { prefCanAuto } from './autoReset';
+import type { LayerQueries, LayerRead, PrefReading } from './layerQueries';
+import { leavesUnder, lockerOf, locksIn, mayHold, type PrefBlock, type StoreLayer } from './layers';
+import { readValue } from './readAt';
+import type { SnapshotSource } from './snapshot';
+import type { LeafEdits } from './storeResets';
+import type { LeafWrite } from './storeWrites';
+
+/** What a store's writes are sent to its layers over. */
+export interface LayerWritesSource {
+  source: SnapshotSource;
+  layered: LayerQueries;
+  layersNow: () => readonly StoreLayer[];
+  /** The index of the layer a write goes to that nothing names another for; -1 where none can be written. */
+  writes: number;
+  /** The edits of each layer, nearest first. */
+  edits: readonly LeafEdits[];
+  /** Tells subscribers once of all a function writes. */
+  batch: (write: () => void) => void;
+  warnIfClosed: (path: string | undefined) => void;
+}
+
+type InLayer = { layer?: string };
+
+/** What a store writes, by path. */
+export interface LayerWrites {
+  set(path: string, value: unknown, write?: LeafWrite & InLayer): void;
+  setAuto(path: string, next: boolean, write?: InLayer): void;
+  reset(path?: string, write?: LeafWrite & InLayer): void;
+  isAtReset(path?: string, read?: LayerRead): boolean;
+  resetReading(path: string, read?: LayerRead): PrefReading;
+  blocked(path: string, read?: InLayer): PrefBlock | undefined;
+}
+
+const reasonFor = (block: PrefBlock, layer: string): string => {
+  switch (block.why) {
+    case 'locked': return `the layer "${block.by}" locks it`;
+    case 'layer': return `it may not be held in the layer "${layer}"`;
+    case 'readOnly': return layer === '' ? 'every layer of the store is read-only' : `the layer "${layer}" is read-only`;
+    case 'empty': return `the layer "${layer}" has no storage`;
+  }
+};
+
+/** Which layer a write to a leaf goes to, and why it would be refused there. */
+function layerChoice(layersNow: () => readonly StoreLayer[], writes: number) {
+  const layers = layersNow().map(({ name, readOnly }) => ({ name, readOnly }));
+  const indexOf = (name: string): number => layers.findIndex((layer) => layer.name === name);
+
+  /** The index of the layer a write to `leaf` goes to, whether or not it takes it; -1 for none. */
+  const targetOf = (leaf: PrefLeaf, layer: string | undefined): number => {
+    if (layer !== undefined) return indexOf(layer);
+    return leaf.layers?.map(indexOf).find((index) => index >= 0 && !layers[index]!.readOnly) ?? writes;
+  };
+  const blockOf = (path: string, leaf: PrefLeaf, layer: string | undefined): PrefBlock | undefined => {
+    const index = targetOf(leaf, layer);
+    if (index < 0) return { why: layer === undefined ? 'readOnly' : 'layer' };
+    const { name, readOnly } = layers[index]!;
+    if (!mayHold(leaf, name)) return { why: 'layer' };
+    if (readOnly) return { why: 'readOnly' };
+    if (layers.length === 1) return undefined;
+    const now = layersNow();
+    const locker = lockerOf(now, path, leaf, (i) => (now[i]!.canLock ? locksIn(now[i]!.cache) : []));
+    return locker < 0 || locker === index ? undefined : { why: 'locked', by: layers[locker]!.name };
+  };
+  return { layers, indexOf, targetOf, blockOf };
+}
+
+/** The {@link LayerWrites} of a store. */
+export function layerWrites({ source, layered, layersNow, writes, edits, batch, warnIfClosed }: LayerWritesSource): LayerWrites {
+  const { leaves } = source;
+  const { layers, indexOf, targetOf, blockOf } = layerChoice(layersNow, writes);
+
+  const warned = new Set<string>();
+  const warnOnce = (key: readonly string[], text: string): void => {
+    const known = compositeKey(key);
+    if (warned.has(known)) return;
+    warned.add(known);
+    console.warn(`[prefs] ${text}`);
+  };
+  const isLacking = (layer: string | undefined): boolean => layer !== undefined && indexOf(layer) < 0;
+  const warnOfLacking = (path: string, layer: string): void =>
+    warnOnce(['refused', path, layer, 'layer'], `a write at "${path}" names the layer "${layer}", which the store does not have (${layers.map(({ name }) => name).join(', ')}); ignoring it`);
+  /** Whether a write to the leaf is refused, warning if so. */
+  const refuses = (path: string, leaf: PrefLeaf, layer: string | undefined): boolean => {
+    const block = blockOf(path, leaf, layer);
+    if (!block) return false;
+    if (isLacking(layer)) warnOfLacking(path, layer!);
+    else {
+      const name = layers[targetOf(leaf, layer)]?.name ?? '';
+      warnOnce(['refused', path, name, block.why], `ignoring a write at "${path}": ${reasonFor(block, name)}`);
+    }
+    return true;
+  };
+
+  /** Warns of a write to the leaf in the layer at `index`, which nothing named, that a nearer one hides. */
+  const warnIfHidden = (path: string, index: number, at: PrefSelection | undefined): void => {
+    const key = ['hidden', path];
+    if (index <= 0 || warned.has(compositeKey(key))) return;
+    const by = layered.origin(path, { at }).layer;
+    if (by === undefined || indexOf(by) >= index) return;
+    const [read, own] = [layered.from(undefined), layered.from(layers[index]!.name)];
+    if (read.auto.has(path) === own.auto.has(path) && deepEqual(readValue(source, read, path, { at }), readValue(source, own, path, { at }))) return;
+    warnOnce(key, `a write at "${path}" went to the layer "${layers[index]!.name}", and is not read: the nearer layer "${by}" holds a value there`);
+  };
+
+  return {
+    set: (path, value, write) => {
+      warnIfClosed(path);
+      const leaf = leaves.get(path);
+      if (!leaf) {
+        console.warn(`[prefs] no leaf at "${path}"; ignoring the write`);
+        return;
+      }
+      if (refuses(path, leaf, write?.layer)) return;
+      const index = targetOf(leaf, write?.layer);
+      edits[index]!.set(path, leaf, value, write);
+      if (write?.layer === undefined) warnIfHidden(path, index, write?.at);
+    },
+    setAuto: (path, next, write) => {
+      warnIfClosed(path);
+      const leaf = leaves.get(path);
+      if (!leaf || !prefCanAuto(leaf)) {
+        console.warn(`[prefs] "${path}" cannot be auto; ignoring the write`);
+        return;
+      }
+      if (refuses(path, leaf, write?.layer)) return;
+      const index = targetOf(leaf, write?.layer);
+      edits[index]!.setAuto(path, leaf, next);
+      if (write?.layer === undefined) warnIfHidden(path, index, undefined);
+    },
+    reset: (path, write) => {
+      warnIfClosed(path);
+      const under = leavesUnder(leaves.keys(), path);
+      if (path !== undefined && under.length === 0) console.warn(`[prefs] no leaf at or under "${path}"; ignoring the reset`);
+      const layer = write?.layer;
+      const leaf = path === undefined ? undefined : leaves.get(path);
+      if (leaf) {
+        if (refuses(path!, leaf, layer)) return;
+      } else if (isLacking(layer)) {
+        warnOfLacking(path ?? '', layer!);
+        return;
+      }
+      const resets = edits.map(({ resets }) => resets);
+      const made = new Map<number, ReturnType<LeafEdits['resets']>>();
+      // Settled for every leaf before any is written: the check of a kind the app registered may throw.
+      const changes = under.flatMap((p) => {
+        const each = leaves.get(p)!;
+        if (!leaf && blockOf(p, each, layer)) return [];
+        const index = targetOf(each, layer);
+        if (!made.has(index)) made.set(index, resets[index]!(write?.at, write?.cascade));
+        return made.get(index)!(p, each) ?? [];
+      });
+      const change = (): void => changes.forEach((each) => each());
+      if (write?.at || edits.length > 1) batch(change);
+      else change();
+    },
+    isAtReset: (path, read) => {
+      const made = new Map<number, ReturnType<LeafEdits['areAtReset']>>();
+      return leavesUnder(leaves.keys(), path).every((p) => {
+        const leaf = leaves.get(p)!;
+        if (blockOf(p, leaf, read?.layer)) return true;
+        const index = targetOf(leaf, read?.layer);
+        if (!made.has(index)) made.set(index, edits[index]!.areAtReset(read?.at));
+        return made.get(index)!(p, leaf);
+      });
+    },
+    resetReading: (path, read) => {
+      const leaf = leaves.get(path);
+      if (!leaf || blockOf(path, leaf, read?.layer)) return layered.reading(path, read);
+      return edits[targetOf(leaf, read?.layer)]!.resetReading(path, leaf, read);
+    },
+    blocked: (path, read) => {
+      const leaf = leaves.get(path);
+      return leaf && blockOf(path, leaf, read?.layer);
+    },
+  };
+}

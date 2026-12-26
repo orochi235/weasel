@@ -53,10 +53,10 @@ export interface StoreTelling {
 }
 
 /** Tells of each change `cache` reports to a leaf `holds` says the store has, and of each one `subscribeParents`
- *  reports, as `snapshots` read it. */
+ *  reports, as `snapshots` read it; and of a change to its locks where `canLock`. */
 export function createStoreTelling(
   cache: Pick<StoreCache, 'subscribe'>, holds: (path: string) => boolean, snapshots: RecordSnapshots | LayerSnapshots,
-  subscribeParents: (changed: () => void) => () => void,
+  subscribeParents: (changed: () => void) => () => void, canLock: boolean,
 ): StoreTelling {
   const toldOf = (changes: readonly RecordChange[], layer: number): Map<string, PrefChange['origin']> => {
     if ('told' in snapshots) return snapshots.told(changes, layer);
@@ -69,8 +69,7 @@ export function createStoreTelling(
   // The app's own code, which may throw: before the cache, so a store that fails to open leaves nothing on it.
   const stopParents = subscribeParents(() => telling.changed(new Map(snapshots.reread().map((path) => [path, 'local']))));
   const stopCache = cache.subscribe((changes, layer = 0) => {
-    // Which layer locks what is read only where there are several.
-    const records = changes.filter((c) => c.name !== VERSION_RECORD && (c.name !== LOCKS_RECORD || 'told' in snapshots));
+    const records = changes.filter((c) => c.name !== VERSION_RECORD && (c.name !== LOCKS_RECORD || canLock));
     if (records.length > 0) telling.changed(toldOf(records, layer));
   });
   return {
