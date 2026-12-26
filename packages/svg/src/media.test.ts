@@ -34,6 +34,13 @@ describe('evaluateMediaQuery: media types', () => {
     expect(q('print, tv')).toBe(false);
     expect(q('print, (min-width: 100px)')).toBe(true);
   });
+  it('reads a comment anywhere in the list as whitespace', () => {
+    expect(q('screen and /* print override */ (min-width: 200px)')).toBe(true);
+    expect(q('/* lead */screen/* between */and (min-width:200px)')).toBe(true);
+    expect(q('print, /* , */ screen')).toBe(true);
+    expect(q('/* only a comment */')).toBe(true);
+    expect(evaluateMediaQuery('screen and /* x */ (min-width: 200px)', DEFAULT_MEDIA_ENVIRONMENT)).toBe(true);
+  });
   it('treats a malformed query as not all without spoiling its neighbors', () => {
     expect(q('screen and')).toBe(false);
     expect(q('screen and, all')).toBe(true);

@@ -8,7 +8,7 @@
 
 import { absolutePx } from './absoluteUnits';
 import { ConditionSyntaxError, evaluateCondition, triAnd, triNot, type Tri } from './condition';
-import { splitTopLevel } from './cssScan';
+import { splitTopLevel, stripComments } from './cssScan';
 import { fontSizeOf } from './fontSize';
 import { outerViewportOf } from './lengths';
 import { presentationAttribute } from './properties';
@@ -258,7 +258,8 @@ function evaluateQuery(query: string, env: SvgMediaEnvironment): Tri {
  * unknown feature or value is unknown, which never matches, even under `not`.
  */
 export function evaluateMediaQuery(list: string, env: SvgMediaEnvironment): boolean {
-  const src = list.trim().toLowerCase();
+  // A comment is whitespace wherever it sits in the list, as in any CSS.
+  const src = stripComments(list).trim().toLowerCase();
   if (src === '') return true;
   return splitTopLevel(src, ',').some((raw) => {
     const query = raw.trim();
