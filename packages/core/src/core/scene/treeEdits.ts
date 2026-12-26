@@ -48,6 +48,22 @@ function staysPut(siblings: readonly NodeId[], id: NodeId, index: number | undef
   return siblings.indexOf(id) === slotIndex(index ?? last, last);
 }
 
+
+/** `generate`, passing over the ids `specs` state: a list built at once holds every id it names, so an id-less node
+ *  early in it must not take one a node later in it states. Each stated id can turn away at most one minted id from a
+ *  generator that keeps giving new ones, so that many tries settle it. */
+function mintingAround(specs: readonly { id?: NodeId | undefined }[], generate: () => NodeId): () => NodeId {
+  const stated = new Set<NodeId>();
+  for (const spec of specs) if (spec.id !== undefined) stated.add(spec.id);
+  if (stated.size === 0) return generate;
+  return () => {
+    let id = generate();
+    for (let tries = stated.size; tries > 0 && stated.has(id); tries--) id = generate();
+    if (stated.has(id)) throw new Error(`Scene: generateId keeps giving "${id}", an id a node in the same list states`);
+    return id;
+  };
+}
+
 /** What `kit:remove` carries for the nodes `ids`, read before any of them
  *  goes. Throws on an id that is not in the scene. */
 function removeSnapshot<TData, TLayer extends string, TPose>(
@@ -87,8 +103,8 @@ export function createTreeEdits<TData, TLayer extends string, TPose>(
    *  that places it. Throws on an id collision, an unknown layer, a locked
    *  one (unless `spec` is a page or the page run, which ignore layer locks),
    *  a locked parent, a layer below the parent's, and page structure with a turned pose (`uprightPages`). */
-  function addPayload(spec: AddNodeSpec<TData, TLayer, TPose>) {
-    const id = spec.id ?? env.generateId();
+  function addPayload(spec: AddNodeSpec<TData, TLayer, TPose>, mint: () => NodeId = env.generateId) {
+    const id = spec.id ?? mint();
     if (nodes.has(id)) throw new SceneMembershipError(`Scene: id collision on "${id}"`);
     requireLayerIndex(spec.layer);
     refuseTiltedPage('add', id, spec.pose, spec);
@@ -132,9 +148,10 @@ export function createTreeEdits<TData, TLayer extends string, TPose>(
 
   return {
     construct(specs) {
+      const mint = mintingAround(specs, env.generateId);
       env.locks.lifted(() => {
         for (const spec of specs) {
-          const payload = addPayload(spec);
+          const payload = addPayload(spec, mint);
           stageNodeFunctions(spec, payload);
           env.runOp('kit:add', payload);
         }
