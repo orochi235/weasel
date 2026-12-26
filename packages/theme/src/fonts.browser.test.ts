@@ -19,7 +19,7 @@ afterEach(() => {
 });
 
 test("an element stamping only a mode sets its text in that mode's face and weight", () => {
-  style.textContent = emitCss([{ baked: bake(acme, () => undefined), deps: axisDependencies(acme, () => undefined), isDefault: false }]);
+  style.textContent = emitCss([{ baked: bake(acme, () => undefined), deps: axisDependencies(acme, () => undefined), isDefault: true }]);
   document.head.append(style);
   const section = document.body.appendChild(document.createElement('section'));
   section.dataset.wzlTheme = 'acme';

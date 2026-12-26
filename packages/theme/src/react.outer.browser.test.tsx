@@ -30,13 +30,37 @@ function nested(inner: Theme, selection: AxisChoice): { ctx: ThemeContextValue; 
   return { ctx: ctx!, wrapper: container.querySelector('[data-probe]')!.parentElement! };
 }
 
+const paint = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+
+/** The pixel `css` paints, or undefined where it is no color: `tokens.css` and `resolveTheme` spell some colors apart. */
+function pixel(css: string): number[] | undefined {
+  if (!CSS.supports('color', css)) return undefined;
+  // Over black and over white, so the alpha shows too, each pixel opaque, so rounding stays a step or two.
+  return ['#000', '#fff'].flatMap((under) => {
+    paint.fillStyle = under;
+    paint.fillRect(0, 0, 1, 1);
+    paint.fillStyle = css;
+    paint.fillRect(0, 0, 1, 1);
+    return [...paint.getImageData(0, 0, 1, 1).data].slice(0, 3);
+  });
+}
+
+/** Whether two values paint the same color, a step or two of rounding apart at most. */
+function sameColor(a: string, b: string): boolean {
+  const [pa, pb] = [pixel(a), pixel(b)];
+  return !!pa && !!pb && pa.every((c, i) => Math.abs(c - pb[i]!) <= 2);
+}
+
 /** Every token whose resolved value holds no `var()`, against the wrapper's computed value. */
 function agree({ ctx, wrapper }: { ctx: ThemeContextValue; wrapper: HTMLElement }): number {
   const computed = getComputedStyle(wrapper);
   let compared = 0;
   for (const [name, value] of Object.entries(ctx.resolved as Record<string, string>)) {
     if (value.includes('var(')) continue;
-    expect(`${name}: ${computed.getPropertyValue(name).trim().replace(/\s+/g, ' ')}`).toBe(`${name}: ${value.trim().replace(/\s+/g, ' ')}`);
+    const actual = computed.getPropertyValue(name).trim().replace(/\s+/g, ' ');
+    const expected = value.trim().replace(/\s+/g, ' ');
+    if (actual !== expected && sameColor(actual, expected)) continue;
+    expect(`${name}: ${actual}`).toBe(`${name}: ${expected}`);
     compared++;
   }
   return compared;
