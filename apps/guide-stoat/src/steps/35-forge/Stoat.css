@@ -123,7 +123,8 @@
 }
 
 /* The canvas, with the dispatch log under it, in the width the sidebar leaves. The log takes the height the canvas
-   leaves. */
+   leaves. In a workspace too short for the canvas and its controls, the log goes first and then the column scrolls,
+   so nothing in it runs under the bottom dock or out of the frame. */
 .stoat-main {
   display: flex;
   flex-direction: column;
@@ -131,6 +132,7 @@
   flex: 1;
   min-width: 0;
   min-height: 0;
+  overflow-y: auto;
 }
 
 /* Beside wide panels the tools take a second row rather than run under them, as the stencils do. */
@@ -199,7 +201,16 @@
   justify-content: space-between;
 }
 
+/* A name too long for the row ends in an ellipsis, and leaves the page's name its place. */
+.stoat-list-row > * {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .stoat-list-page {
+  flex: none;
+  max-width: 50%;
   color: var(--wzl-fg-muted);
   font-size: var(--wzl-font-size-xs);
 }

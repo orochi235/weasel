@@ -10,7 +10,7 @@ import * as inspectorStories from './Inspector.stories';
 /** The story module as forge reads it, with the title its index gives it. */
 const STORIES: Record<string, unknown> = { ...inspectorStories };
 const FILE = 'Inspector.stories.tsx';
-const TITLE = 'boxes/Inspector';
+const TITLE = 'stoat/Inspector';
 /** A click that adds to the selection, on either platform. */
 const EXTEND = { metaKey: true, ctrlKey: true };
 /** The preferences a test here may write: the theme's two, and the shell's, which a mounted Stoat writes. */

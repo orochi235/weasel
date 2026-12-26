@@ -25,11 +25,12 @@ function PaintRow({ label, action, ids, paints }: PaintRowProps) {
     (paint: Paint | null | undefined) => ({ paint: paint ?? null, ids }),
     mixed ? undefined : paints[0],
   );
-  // A paint field names itself, so the field around it is a group that shows the label.
+  // A paint field names itself, so the field around it is a group that shows the label. Its subject is the boxes it
+  // paints: the paint each kind last held, and an image still loading, belong to them and not to the next selection.
   return (
     <Field orientation="row" label={label} group>
       <PaintField
-        aria-label={label} value={edit.shown} mixed={edit.shown === undefined}
+        aria-label={label} value={edit.shown} mixed={edit.shown === undefined} subject={JSON.stringify(ids)}
         onInput={edit.onInput} onChange={edit.onChange} onCancel={edit.onCancel}
       />
     </Field>
