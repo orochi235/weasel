@@ -294,6 +294,9 @@
   --rp-band-reach: max(var(--rp-band), var(--rp-tick-length, 14px));
   /* How far across the band what hangs off it must clear: the band's reach, or a larger dot thumb's. */
   --rp-band-clear: var(--rp-band-reach);
+  /* How far off the run what hangs off it starts: past the band's clearance. The stop labels' offset, and the readouts'
+   * before the labels' line; each probe below is as tall as the offset its layer uses. */
+  --_rp-clear-off: calc(var(--rp-band-clear) / 2 + var(--wzl-space-xs));
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -379,10 +382,13 @@
 .curved > .stopLabels > .stopLabel {
   max-width: none;
   white-space: nowrap;
-  transform: var(--on-run) translateY(calc(var(--rp-band-clear) / 2 + var(--wzl-space-xs))) translateY(50%) var(--upright);
+  transform: var(--on-run) translateY(var(--_rp-clear-off)) translateY(50%) var(--upright);
 }
 
 .readoutsAlong {
+  /* Past the stop labels' line, or one of the readouts' own lines with none. Its `1lh` resolves where it is used, so the
+   * readouts and their probe share a font. */
+  --_rp-readout-off: calc(var(--_rp-clear-off) + var(--rp-stop-labels-h, 1lh));
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -391,15 +397,19 @@
 .readoutAlong {
   composes: numeric from '@weasel-js/theme/numeric.module.css';
   font-weight: var(--wzl-font-weight-medium);
-  font-size: var(--wzl-font-size-xs);
-  line-height: var(--wzl-leading-tight);
   color: var(--wzl-fg-muted);
   white-space: nowrap;
 }
 
-/* Below the stop labels' line, its near edge `--drop` further: the rows above it, as `ReadoutsAlong` measures them. */
+.readoutsAlong > .readoutAlong,
+.readoutsAlong > .reachProbe {
+  font-size: var(--wzl-font-size-xs);
+  line-height: var(--wzl-leading-tight);
+}
+
+/* Its near edge `--drop` past the offset: the rows above it, as `ReadoutsAlong` measures them. */
 .readoutsAlong > .readoutAlong {
-  transform: var(--on-run) translateY(calc(var(--rp-band-clear) / 2 + var(--wzl-space-xs) + var(--rp-stop-labels-h, 1lh) + var(--drop, 0px))) translateY(50%) var(--upright);
+  transform: var(--on-run) translateY(calc(var(--_rp-readout-off) + var(--drop, 0px))) translateY(50%) var(--upright);
 }
 
 /* Never seen: as wide as a thumb, so an empty curved slider insets its span by the thumb it will draw. */
@@ -410,13 +420,17 @@
   height: 1px;
 }
 
-/* Never seen: as tall as the readouts' offset off the run, so a change to the track's metrics resizes it, and what
- * hangs off the run is measured again. */
+/* Never seen: as tall as its layer's offset off the run, so a change to the track's metrics or the readouts' font
+ * resizes it, and what hangs off the run is measured again. */
 .reachProbe {
   position: absolute;
   visibility: hidden;
   width: 1px;
-  height: calc(var(--rp-band-clear) / 2 + var(--wzl-space-xs) + var(--rp-stop-labels-h, 0px));
+  height: var(--_rp-clear-off);
+}
+
+.readoutsAlong > .reachProbe {
+  height: var(--_rp-readout-off);
 }
 
 /* One stretch of track between neighboring thumbs, under the thumbs either side of it. */

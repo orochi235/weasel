@@ -135,3 +135,32 @@ test('a readout clears a wide stop label beside it, again when the label widens,
   expect(cover(near!, label)).toBe(false);
   expect(cover(under!, label)).toBe(false);
 });
+
+test('readouts with no stop labels restack when the line height they hang past shrinks without a render', async () => {
+  const { container } = render(
+    <div style={{ position: 'relative', width: 240, height: 240, margin: 60, '--wzl-font-size-xs': '12px', '--wzl-leading-tight': '3' } as CSSProperties}>
+      <Along arc={{ start: 240, end: 120, direction: 'ccw', inset: 16 }}>
+        <Slider
+          min={0}
+          max={100}
+          thumbFit="overhang"
+          readoutPlacement="below-thumb"
+          thumbs={[{ value: 40 }, { value: 60 }]}
+          renderReadout={() => <span style={{ display: 'block', width: 58, height: 10 }} />}
+          onInput={() => {}}
+        />
+      </Along>
+    </div>,
+  );
+  await document.fonts.ready;
+  await frame();
+  await frame();
+  const [a, b] = [...container.querySelectorAll<HTMLElement>('[data-readout="below"]')];
+  // Far enough out on the wide offset to share the first row.
+  expect([a!.style.getPropertyValue('--drop'), b!.style.getPropertyValue('--drop')]).toEqual(['0px', '0px']);
+  (container.firstElementChild as HTMLElement).style.setProperty('--wzl-leading-tight', '1');
+  await frame();
+  await frame();
+  expect(cover(a!, b!)).toBe(false);
+  expect([a!.style.getPropertyValue('--drop'), b!.style.getPropertyValue('--drop')]).not.toEqual(['0px', '0px']);
+});
