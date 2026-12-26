@@ -87,8 +87,9 @@ export function cycleVertexColors(
     if (canceled) return;
     canceled = true;
     unsubscribe();
-    // An override set over the cycle since is someone else's to clear.
-    if (animator.colorOverrides.get(id, channel) === override) animator.colorOverrides.clear(id, channel);
+    // Only the override goes: colors a canceled animation left on the target show again. One set
+    // over the cycle since is someone else's to clear.
+    if (animator.colorOverrides.get(id, channel) === override) animator.colorOverrides.unset(id, channel);
   };
   const cancel = (): void => {
     end();

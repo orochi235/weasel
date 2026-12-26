@@ -79,6 +79,16 @@ export class ColorOverrideRegistry {
     if (released || removed) this.changed();
   }
 
+  /** Drops only what `set` stored for `id`'s `channel`, leaving the colors its {@link target}
+   *  holds; what they are then paints. */
+  unset(id: string, channel: VertexColorChannel): void {
+    const entry = this.map.get(id);
+    if (entry === undefined || !Object.hasOwn(entry, channel)) return;
+    delete entry[channel];
+    if (!entry.fill && !entry.stroke) this.map.delete(id);
+    this.changed();
+  }
+
   /** Drops every override from `set`, and every resting target's colors; one notification follows. */
   clearAll(): void {
     let released = false;

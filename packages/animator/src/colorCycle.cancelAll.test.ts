@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { useAnimator } from './useAnimator';
 import { cycleVertexColors } from './colorCycle';
+import { tweenVertexColors } from './colorHelpers';
 
 function setup() {
   const { result } = renderHook(() => useAnimator({ now: () => 0, requestFrame: () => 1, cancelFrame: () => {} }));
@@ -87,5 +88,27 @@ describe('cycleVertexColors and what it captures', () => {
     cycleVertexColors(animator, { ...opts, id: 'b' });
     const after = (animator.colorOverrides.get('a', 'fill') as (b: readonly number[], t: number) => number[])(base, 300);
     expect(after).toEqual(before);
+  });
+});
+
+describe('cycleVertexColors over colors a canceled tween left', () => {
+  it('shows the tween\'s held colors again once the cycle is canceled', () => {
+    let now = 0;
+    const frames: ((t: number) => void)[] = [];
+    const { result } = renderHook(() => useAnimator({
+      now: () => now, requestFrame: (cb) => frames.push(cb), cancelFrame: () => {},
+    }));
+    const animator = result.current;
+    const step = (dt: number) => { now += dt; for (const cb of frames.splice(0)) cb(now); };
+    let tween!: ReturnType<typeof tweenVertexColors>;
+    act(() => { tween = tweenVertexColors(animator, { id: 'n', channel: 'fill', from: [0, 0, 0, 1], to: [1, 1, 1, 1], ms: 100, easing: (t) => t }); });
+    act(() => { step(0); step(50); });
+    act(() => { tween.cancel(); });
+    const held = animator.colorOverrides.get('n', 'fill');
+    expect(held).toEqual([0.5, 0.5, 0.5, 1]);
+    const cycle = cycleVertexColors(animator, { id: 'n', channel: 'fill', msPerCycle: 1000 });
+    expect(animator.colorOverrides.get('n', 'fill')).toBeTypeOf('function');
+    cycle.cancel();
+    expect(animator.colorOverrides.get('n', 'fill')).toEqual(held);
   });
 });
