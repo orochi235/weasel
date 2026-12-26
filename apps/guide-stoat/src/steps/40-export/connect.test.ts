@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { createBareSnapSession, type InvocationCtx, type NodeId } from '@weasel-js/core';
-import { connectAction } from './connect';
+import { connectAction } from '../36-large/connect';
 import { ID, createFirstScene } from './document';
 
 type StoatScene = ReturnType<typeof createFirstScene>;

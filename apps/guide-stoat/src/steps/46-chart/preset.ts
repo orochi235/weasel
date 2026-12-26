@@ -5,7 +5,7 @@ import { isTextData } from '@weasel-js/text';
 import { createTextPreset } from '@weasel-js/text-tools';
 import { BoxInsert } from './BoxInsert';
 import { chartPreset } from './chart';
-import { connectPreset } from './connect';
+import { connectPreset } from '../36-large/connect';
 import { GROUP_FACTORIES, STOAT_PAINTERS } from './drawBox';
 import { LaneDrops } from './lane';
 import { CONTEXT_MENUS } from './menus';

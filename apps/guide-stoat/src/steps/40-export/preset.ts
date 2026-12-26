@@ -2,7 +2,7 @@ import type { FeaturePreset } from '@weasel-js/core';
 import { insert } from '@weasel-js/editing/presets';
 import { text } from '@weasel-js/text-tools/presets';
 import { BoxInsert } from './BoxInsert';
-import { connectPreset } from './connect';
+import { connectPreset } from '../36-large/connect';
 import { GROUP_FACTORIES, STOAT_PAINTERS } from './drawBox';
 import { LaneDrops } from '../25-followers/lane';
 import { CONTEXT_MENUS } from './menus';

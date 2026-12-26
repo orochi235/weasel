@@ -7,7 +7,7 @@ import { GROUP_BORDER } from './drawBox';
 import type { StoatData, StoatLayer } from '../36-large/model';
 import { labelData } from '../26-text/label';
 import { LANE_LAYOUT, LANE_LAYOUT_KEY } from '../25-followers/lane';
-import { LINK_KEY, linkPath, linkPose } from './link';
+import { LINK_KEY, linkPath, linkPose } from '../36-large/link';
 
 /** The document value holding the grid's spacing in world units. It saves with the file and undoes with the rest. */
 export const GRID_KEY = 'stoat:grid';

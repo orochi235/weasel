@@ -34,6 +34,3 @@ export const boxCenters = (boxAt?: (at: { x: number; y: number }) => NodeId | nu
     }
   },
 });
-
-/** Every box's center, with no pick to agree with: for a drag that has none of its own. */
-export const BOX_CENTERS: SnapSource = boxCenters();

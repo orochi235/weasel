@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { asNodeId, type SnapCollect } from '@weasel-js/core';
-import { BOX_CENTERS } from '../36-large/centers';
+import { boxCenters } from '../36-large/centers';
 import { ID, createFirstScene } from './document';
 
 type StoatScene = ReturnType<typeof createFirstScene>;
@@ -17,7 +17,7 @@ function offered(scene: StoatScene, drawnAs?: SnapCollect['drawnAs']): string[] 
     inReach: () => true,
     ...(drawnAs ? { drawnAs } : {}),
   } as unknown as SnapCollect;
-  const count = [...BOX_CENTERS.collect!(q)].length;
+  const count = [...boxCenters().collect!(q)].length;
   expect(count).toBe(asked.length);
   return asked;
 }
