@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { AUTO } from '../autoReset';
+import { AUTO, type ResetWrite } from '../autoReset';
 import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs-schema';
 import { sourceLeafIsAtReset, sourceResetPlan } from './policy';
-import { createSelectionSource } from './selectionSource';
+import { createSelectionSource, type SelectionSourceInput } from './selectionSource';
 import { createRecordSource, createValuesSource } from './valuesSource';
 
 const SCHEMA = {
@@ -160,6 +160,30 @@ describe('createSelectionSource', () => {
     off.source.reset(['size']);
     expect(off.reset.mock.calls[0]![1]).toBe('Size');
     expect(off.reset.mock.calls[0]![0].map((w: { path: string }) => w.path)).toEqual(['size']);
+  });
+});
+
+describe('an encoded leaf of a selection', () => {
+  const italic = {
+    kind: 'boolean', name: 'Italic', description: '', default: false,
+    encoding: { read: (held: unknown) => held === 'italic', write: (on: boolean) => (on ? 'italic' : undefined) },
+  } as unknown as PrefLeaf;
+
+  it.each<[string, SelectionSourceInput['shown']]>([
+    ['the default', undefined],
+    ['nothing', (_, held) => held],
+  ])('is at its reset once a reset removed it, shown as %s', (_, shown) => {
+    let held: unknown[] = [true, true];
+    const reset = vi.fn((plan: readonly ResetWrite[]) => { held = held.map(() => plan[0]!.value); });
+    const source = createSelectionSource({ leaves: { italic }, read: () => held, ...(shown ? { shown } : {}), write: () => {}, reset });
+    expect(source.isAtReset?.('italic')).toBe(false);
+    source.reset(['italic']);
+    expect(held).toEqual([undefined, undefined]);
+    expect(source.isAtReset?.('italic')).toBe(true);
+    source.reset(['italic']);
+    expect(reset).toHaveBeenCalledOnce();
+    held = [undefined, true];
+    expect(source.isAtReset?.('italic')).toBe(false);
   });
 });
 
