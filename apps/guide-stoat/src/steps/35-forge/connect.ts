@@ -93,7 +93,9 @@ export const connectAction = defineAction({
         onEnd(end, reason) {
           try {
             if (reason === 'cancel') return;
-            follow(end);
+            // A release the page never saw has no point of its own: `end` is where the pointer came back with the
+            // button up. The line ends where its last move left it, as the kit's drags land.
+            if (end.unseenRelease !== true) follow(end);
             const to = boxAt(at);
             if (to && canLink(scene, from, to)) addLink(scene, from, to);
           } finally {

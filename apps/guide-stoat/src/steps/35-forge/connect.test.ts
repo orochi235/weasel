@@ -43,3 +43,22 @@ it.each<[string, number, boolean]>([
   expect(connectOver(scene, [ID.work])).toEqual(links ? [[ID.start, ID.work]] : []);
   expect(scene.history.entries().undo.map((entry) => entry.label)).toEqual(links ? ['Connect'] : []);
 });
+
+it('links nothing at the point a missed release reports, where the pointer came back over a box', () => {
+  const scene = createFirstScene();
+  const before = scene.nodes.size;
+  const over = { x: 280, y: 80 };
+  const away = { x: 280, y: 400 };
+  const ctxAt = (at: { x: number; y: number }, unseen = false) => ({
+    world: at,
+    drag: { start: { x: 180, y: 80 }, current: at, affordance: { payload: { from: ID.start } } },
+    deps: { scene, nodeAtPoint: (p: { y: number }, exclude: readonly NodeId[]) => (p.y === over.y && !exclude.includes(ID.work) ? ID.work : null) },
+    ...(unseen ? { unseenRelease: true } : {}),
+  }) as unknown as InvocationCtx;
+  const { invoker } = connectAction;
+  if (invoker?.timing !== 'ongoing') throw new Error('Connect is a drag');
+  const run = invoker.start(ctxAt(over));
+  run.onMove?.(ctxAt(away));
+  run.onEnd?.(ctxAt(over, true), 'commit');
+  expect(scene.nodes.size).toBe(before);
+});
