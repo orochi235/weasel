@@ -227,6 +227,8 @@ function buildScene<TData, TLayer extends string, TPose>(
     writePose,
     touched: touches.noteOp,
     touching: touches.noteLeaving,
+    // `edits` is assigned below; only a replay reads a preimage, and none runs before the scene is built.
+    preimage: (kind, payload, forward) => edits.preimage(kind, payload, forward),
     poseWrites,
     config: options,
   });

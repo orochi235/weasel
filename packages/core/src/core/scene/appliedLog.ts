@@ -43,13 +43,17 @@ export interface AppliedLog {
    * undo replaying a change that is no longer there.
    */
   atomically<T>(fn: () => T, ownsEntry: () => boolean): T;
-  /** Note a kit op that was just applied, or with `reverted`, just reverted.
-   *  Does nothing outside `atomically`. Its memory hears of it being taken back, as of any run. */
-  logApplied(op: OpMemory, reverted: boolean): void;
+  /** Note a kit op that was just applied, or with `reverted`, just reverted. `restore`, when given, is the payload to
+   *  take it back with: one whose other half holds what the scene held before the op ran, rather than what the op's
+   *  own payload says it replaced. Does nothing outside `atomically`. Its memory hears of it being taken back, as of
+   *  any run. */
+  logApplied(op: OpMemory, reverted: boolean, restore?: unknown): void;
+  /** Whether an `atomically` is open, so a {@link logApplied} would be kept. */
+  open(): boolean;
 }
 
 export function createAppliedLog(env: AppliedLogEnv): AppliedLog {
-  let applied: { op: OpMemory; reverted: boolean }[] | null = null;
+  let applied: { op: OpMemory; reverted: boolean; restore: unknown }[] | null = null;
 
   return {
     atomically(fn, ownsEntry) {
@@ -72,8 +76,9 @@ export function createAppliedLog(env: AppliedLogEnv): AppliedLog {
         // back an op is only logged, so the ops before it are still taken back and the selection restored.
         env.unrecorded(() => env.lifted(() => {
           for (let i = log.length - 1; i >= 0; i--) {
-            const { op, reverted } = log[i];
-            const { kind, payload } = op;
+            const { op, reverted, restore } = log[i];
+            const { kind } = op;
+            const payload = restore ?? op.payload;
             const handler = env.registered.get(kind)!;
             try {
               op.running(reverted);
@@ -95,8 +100,9 @@ export function createAppliedLog(env: AppliedLogEnv): AppliedLog {
         applied = outer;
       }
     },
-    logApplied(op, reverted) {
-      applied?.push({ op, reverted });
+    logApplied(op, reverted, restore) {
+      applied?.push({ op, reverted, restore });
     },
+    open: () => applied !== null,
   };
 }

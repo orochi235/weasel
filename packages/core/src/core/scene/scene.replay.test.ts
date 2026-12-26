@@ -186,6 +186,61 @@ describe('Scene.replay', () => {
     expect([...b.roots]).toEqual([x]);
   });
 
+  it("takes a refused peer replay back to what the receiver held, not to the sender's preimages", () => {
+    const b = make();
+    const id = (s: string) => asNodeId(s);
+    const g = b.add({ kind: 'group', layer: 'main', pose: box(0), data: { fill: 'none' }, id: id('g') });
+    const g2 = b.add({ kind: 'group', layer: 'main', pose: box(0), data: { fill: 'none' }, id: id('g2') });
+    b.add({ kind: 'mark', layer: 'main', pose: box(7), data: { fill: 'reviewed' }, id: id('a') });
+    b.add({ kind: 'mark', layer: 'main', pose: box(1), data: { fill: 'x' }, id: id('c'), parent: g2 });
+    b.add({ kind: 'mark', layer: 'main', pose: box(2), data: { fill: 'newer' }, id: id('r') });
+    b.doc.set('app:theme', 'dusk');
+    const counts = { apply: 0, revert: 0 };
+    b.registerOp<string>('app:tag', { apply: () => { counts.apply++; }, revert: () => { counts.revert++; } });
+    b.registerOp('app:refuse', { apply: () => { throw new Error('refused'); }, revert: () => { throw new Error('refused'); } });
+    const before = b.toJSON();
+    const rootsBefore = [...b.roots];
+    const sent = (fill: string) => ({ kind: 'mark', id: 'r', layer: 'main', pose: box(0), data: { fill }, parent: null });
+    // Each `from` is the sender's, which this receiver has since moved past.
+    const ops: SerializedOp[] = [
+      { name: 'kit:setData', args: { id: 'a', from: { fill: 'draft' }, to: { fill: 'ready' } } },
+      { name: 'kit:setPose', args: { id: 'a', from: box(0), to: box(3) } },
+      { name: 'kit:move', args: { id: 'c', fromParent: null, fromIndex: 0, toParent: g, toIndex: 0 } },
+      { name: 'kit:remove', args: { nodes: [sent('old')], detached: [{ id: 'r', parent: null, index: 0 }] } },
+      { name: 'kit:setDoc', args: { key: 'app:theme', from: 'day', to: 'night' } },
+      { name: 'kit:setLayerVisible', args: { layer: 'top', from: false, to: false } },
+      { name: 'app:tag', args: 't' },
+      { name: 'app:refuse', args: null },
+    ];
+    expect(() => b.replay(ops)).toThrow('refused');
+    expect(b.toJSON()).toEqual(before);
+    expect([...b.roots]).toEqual(rootsBefore);
+    expect(b.get(id('c'))?.parent).toBe(g2);
+    expect(b.get(id('r'))?.data).toEqual({ fill: 'newer' });
+    expect(b.doc.get('app:theme')).toBe('dusk');
+    expect(counts).toEqual({ apply: 1, revert: 1 });
+    expect(b.canUndo()).toBe(true);
+  });
+
+  it("takes a refused peer undo back to what the receiver held, not to the payload's other half", () => {
+    const b = make();
+    const a = b.add({ kind: 'mark', layer: 'main', pose: box(7), data: { fill: 'reviewed' }, id: asNodeId('a') });
+    b.registerOp('app:refuse', { apply: () => { throw new Error('refused'); }, revert: () => { throw new Error('refused'); } });
+    const before = b.toJSON();
+    expect(() => b.replay([
+      { name: 'revert:kit:setData', args: { id: a, from: { fill: 'draft' }, to: { fill: 'ready' } } },
+      { name: 'app:refuse', args: null },
+    ])).toThrow('refused');
+    expect(b.toJSON()).toEqual(before);
+  });
+
+  it('lets a peer replay that lands write over a newer value: last writer wins', () => {
+    const b = make();
+    const a = b.add({ kind: 'mark', layer: 'main', pose: box(7), data: { fill: 'reviewed' }, id: asNodeId('a') });
+    b.replay([{ name: 'kit:setData', args: { id: a, from: { fill: 'draft' }, to: { fill: 'ready' } } }]);
+    expect(b.get(a)?.data).toEqual({ fill: 'ready' });
+  });
+
   it('refuses inside another edit', () => {
     const b = make();
     expect(() => b.batch('Outer', () => b.replay([]))).toThrow(/inside another edit/);

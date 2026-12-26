@@ -42,6 +42,8 @@ export interface SceneRecordingEnv {
   touched(kind: string, payload: unknown): void;
   /** Hears every op about to run, by any path. */
   touching(kind: string, payload: unknown): void;
+  /** What a replayed kit op is about to replace, as the payload to take it back with (`replayPreimage.ts`). */
+  preimage(kind: string, payload: unknown, forward: boolean): unknown;
   poseWrites: Pick<PoseWriteLog<unknown>, 'labeled' | 'label' | 'unlabel' | 'replaying'>;
   config: {
     getActiveJournal?: (() => Journal | null) | undefined;
@@ -133,8 +135,10 @@ export function createSceneRecording(env: SceneRecordingEnv): SceneRecording {
     replayAlone: (step) => { replay(step); notify(); },
     skips: stale.skips, memory: env.memory, touched: env.touched, touching: env.touching,
     // Only a replay is logged: a first apply is recorded by the entry it
-    // creates, and reverting it would leave that entry describing nothing.
-    applied: (op, reverted) => { if (!mode.records()) logApplied(op, reverted); },
+    // creates, and reverting it would leave that entry describing nothing. A replay that is logged reads what it
+    // replaces first, so a refused one goes back to what this scene held, not to its payload's other half.
+    preimage: (kind, payload, forward) => (!mode.records() && log.open() ? env.preimage(kind, payload, forward) : undefined),
+    applied: (op, reverted, restore) => { if (!mode.records()) logApplied(op, reverted, restore); },
   });
 
   const outer = createOuterOps({
