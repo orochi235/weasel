@@ -9848,3 +9848,35 @@ Calls the lanes made without a ruling:
   that lays one axis across the other reads as forward, the bounding-box approximation. The walk reads one computed
   style per ancestor on each measurement. Keeping a positive scale and mapping mirrored pointers backward was the
   alternative.
+## Audit scour fix 1931 (2026-12-26): `Slider` drags
+
+- 2026-12-26 (the ruling's direction, scour fix 1931): thumbs a `Slider` moves together, a region's two or every one
+  under shift-all, find their landing by one search (`placeTogether`): the snapped landing at the request (an endless
+  end, a magnetic stop, even one that leaves them where they are), then the request cut to what the track, neighbors
+  and fixed `bounds` allow, on a step grid the stretches just back from it a few at a time, then the edge of legal
+  itself, found by halving and taken exactly on a limit; a thumb on an end of the finite range wins where it is nearer.
+  The cost no longer grows with the number of steps between the start and the request. The landing stays the nearest
+  for the track, neighbors, an ordered gap and fixed bounds. A `bounds` function is opaque, so past a stretch one
+  forbids the search may close on any legal edge of it, never an illegal one; so may shift-all on a non-linear track
+  with a step, where thumbs rounding by themselves can open and close an ordered gap many times. A start that is not
+  legal moves only to a legal landing at the request (ui.components.Slider.geometry D60, D49, D61, D55, D47, D56).
+- 2026-12-26 (the ruling's direction, scour fix 1931): a dragged region on a free `Slider` is held only by the track and
+  its two thumbs' own `bounds`, as a free dragged thumb is, and passes other thumbs; only under `constraint: 'ordered'`
+  does it keep off its outer neighbors. Widening the free limits to where the thumbs already sit was the alternative,
+  and would still stop a free region where a free thumb passes (ui.components.Slider.geometry D54).
+
+## Audit scour fix 1931 (2026-12-26): Slider readouts and styling
+
+- 2026-12-26 (the ruling's direction, scour fix 1931): a straight `Slider`'s track and inline readout share the row
+  by one rule. The track is never narrower than `--wzl-prop-track-min` (64px), capped at the slider's own width; a
+  value never breaks inside itself; when the track's minimum and the readout do not both fit, the whole readout moves
+  to a line under the track, from its start edge; and only a readout wider than the slider breaks, between values,
+  each separator staying after the value before it. The room below the track for a dot thumb's overhang and the stop
+  labels is the track's bottom margin and the readout's, so a readout beside the track stays centered on it and one
+  wrapped under it clears them; a wrapped readout keeps that room under itself too. An ellipsis, or letting the
+  readout overflow, were the alternatives (ui.components.Slider.readouts D51, D56).
+- 2026-12-26 (the ruling's direction, scour fix 1931): what a `Slider` hands out (`onInput`, `onChange`, and the thumb
+  given to `keyStep` and `renderReadout`) is typed `RetaggedThumb<T>`, `T` with its value widened by quantity's
+  `Retagged`: a literal or branded number comes back as `number`, and a tagged value as a tag around a plain number.
+  `onAddThumb` still returns `T`. A plain `Thumb` or `Thumb<Tagged>` list still takes the result through a plain
+  `setState`; a narrower value type no longer does, since an edit never kept it (ui.components.Slider.geometry D59).

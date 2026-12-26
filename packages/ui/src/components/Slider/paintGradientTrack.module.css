@@ -22,6 +22,26 @@
   mix-blend-mode: plus-lighter;
 }
 
+/* Mask content at a corner: everything a leg keeps, and the band's own stroke, which bounds a wedge's fill. */
+.maskAll {
+  fill: white;
+}
+
+.maskBand {
+  stroke: white;
+}
+
+/* A round dot at a corner, as wide as its stroke: cut to one side of the bisector, it cuts a leg's mask or fills its
+ * wedge. */
+.dot {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.cut {
+  stroke: black;
+}
+
 .dim {
   stroke: var(--wzl-surface);
 }

@@ -10,12 +10,12 @@ import { onThumbKeyDown } from './thumbKeys';
 import { thumbPart } from './thumbParts';
 import { thumbInPile } from './thumbPile';
 import type { BoundsView } from './stops';
-import type { SliderProps, Thumb } from './types';
+import type { PlainSliderProps, Thumb } from './types';
 
 /** What a slider's input reads: its props, the span and scale, and where its track lies. */
 export interface SliderInputArgs<T extends Thumb> extends Omit<SliderPress<T>, 'props'> {
   /** The slider's props, its thumbs as drawn. */
-  props: SliderProps<T> & { range?: readonly [number, number]; boundsView?: BoundsView };
+  props: PlainSliderProps<T> & { range?: readonly [number, number]; boundsView?: BoundsView };
   /** The direction values run on screen, and the one a region is laid out in. */
   keyDirection: 'ltr' | 'rtl';
   direction: 'ltr' | 'rtl';

@@ -1,8 +1,9 @@
 import { type CSSProperties, type ReactNode, useLayoutEffect, useRef } from 'react';
 import { clamp, maxOf } from '@weasel-js/geom';
+import { useLatest } from '@weasel-js/react';
 import s from './Slider.module.css';
 import { GAP, staggerRows } from './staggerRows';
-import { useResizeWatch } from './useResizeWatch';
+import { useResizeWatch, type WatchedElements } from './useResizeWatch';
 
 export interface Readout {
   /** Its thumb's key, so its content keeps its state while its thumb is there. */
@@ -11,6 +12,10 @@ export interface Readout {
   fraction: number;
   content: ReactNode;
 }
+
+/** Whether a laid-out readout draws anything: one with no width, as a `renderReadout` that renders nothing leaves it, is
+ *  not shown. */
+export const isShown = (el: HTMLElement): boolean => el.offsetWidth > 0;
 
 /** The track's outer edges in the row's own px, which its margins put in line with the rail. */
 function trackEdges(row: HTMLElement): { left: number; right: number } {
@@ -28,7 +33,7 @@ function stagger(row: HTMLElement): void {
   }
   row.style.height = '';
   delete row.dataset.empty;
-  const shown = items.filter((item) => item.offsetWidth > 0);
+  const shown = items.filter(isShown);
   if (shown.length === 0) {
     // A laid-out row with nothing in it takes no room; with no layout to measure (jsdom, a hidden panel) it keeps its own.
     if (row.offsetWidth > 0) row.dataset.empty = '';
@@ -51,6 +56,23 @@ function stagger(row: HTMLElement): void {
   row.style.height = `${(maxOf(rows) + 1) * rowHeight}px`;
 }
 
+/** {@link useResizeWatch}, calling `onResize` a frame after the resize, once however many it hears in that frame: for a
+ *  caller whose answer resizes what it watches, which inside the observer would be a ResizeObserver loop. */
+export function useResizeWatchLater(elements: () => WatchedElements, onResize: () => void): void {
+  const latest = useLatest(onResize);
+  const cancelDue = useRef<(() => void) | null>(null);
+  useResizeWatch(elements, (els) => {
+    const view = els.find((el) => el !== null)?.ownerDocument.defaultView;
+    if (!view || cancelDue.current) return;
+    const due = view.requestAnimationFrame(() => { cancelDue.current = null; latest.current(); });
+    cancelDue.current = () => view.cancelAnimationFrame(due);
+  });
+  useLayoutEffect(() => () => {
+    cancelDue.current?.();
+    cancelDue.current = null;
+  }, []);
+}
+
 /**
  * Each thumb's readout under it. A readout that would overlap one to its left steps down to the first row where
  * it fits, so thumbs close together keep every readout legible. One that would pass an end of the track moves in to it.
@@ -65,18 +87,9 @@ export function ReadoutsBelow({ readouts, place }: { readouts: readonly Readout[
 
   // The row, for its width, and each readout, which can resize alone: a font loading, a custom readout's content.
   // Restaggered a frame later: the row's new height, written inside the observer, would be a ResizeObserver loop.
-  const cancelDue = useRef<(() => void) | null>(null);
-  useResizeWatch(() => (ref.current ? [ref.current, ...ref.current.children] : []), () => {
-    const row = ref.current;
-    const view = row?.ownerDocument.defaultView;
-    if (!row || !view || cancelDue.current) return;
-    const due = view.requestAnimationFrame(() => { cancelDue.current = null; stagger(row); });
-    cancelDue.current = () => view.cancelAnimationFrame(due);
+  useResizeWatchLater(() => (ref.current ? [ref.current, ...ref.current.children] : []), () => {
+    if (ref.current) stagger(ref.current);
   });
-  useLayoutEffect(() => () => {
-    cancelDue.current?.();
-    cancelDue.current = null;
-  }, []);
 
   return (
     <div ref={ref} className={s.readoutsBelow}>

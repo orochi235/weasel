@@ -34,6 +34,14 @@ export interface SliderGeometry {
   place(g: number): CSSProperties;
   /** Null before the slider is mounted. On a closed curve `gRaw` is the turn nearest `about`, by default the middle. */
   measure(clientX: number, clientY: number, about?: number): SliderMeasure | null;
+  /** How far fraction `to` lies past `from` along the span, signed: the short way round on a closed one. */
+  toward(from: number, to: number): number;
+}
+
+/** How far fraction `to` lies past `from`, signed, the short way round where the span is `closed`. */
+export function towardOn(closed: boolean, from: number, to: number): number {
+  const d = to - from;
+  return closed ? d - Math.round(d) : d;
 }
 
 const OPEN = { open: true };
@@ -49,6 +57,7 @@ export function lineGeometry(rail: () => HTMLElement | null, frame: () => SVGGra
     curved: false,
     closed: false,
     direction,
+    toward: (from, to) => to - from,
     place: (g) => ({ left: `${(direction === 'rtl' ? 1 - g : g) * 100}%` }),
     measure: (clientX, clientY) => {
       const el = rail();
@@ -83,22 +92,32 @@ export function pxProperty(style: CSSStyleDeclaration, name: string): number | n
 }
 
 /** A band's thickness: the face's stroke width, whatever its size, where the stylesheet applies (it sets `--rp-band` on
- *  the curved root, which the face inherits). A px track height is read straight off the custom property, so it is
- *  right where no stylesheet applies; there the face's stroke width is the initial 1px or nothing at all. */
+ *  the curved root, which the face inherits). A px track height is read straight off the custom property, the
+ *  `trackHeight` prop's ahead of a caller's, so it is right where no stylesheet applies; there the face's stroke width
+ *  is the initial 1px or nothing at all. */
 function thicknessOf(band: SVGElement | null): number {
   if (!band) return UNSTYLED_THICKNESS;
   const style = getComputedStyle(band);
-  const height = pxProperty(style, '--rp-track-height');
+  const own = style.getPropertyValue('--_rp-track-height').trim() !== '';
+  const height = pxProperty(style, own ? '--_rp-track-height' : '--rp-track-height');
   if (height !== null) return height;
   if (style.getPropertyValue('--rp-band').trim() === '') return UNSTYLED_THICKNESS;
   const w = Number.parseFloat(style.strokeWidth);
   return Number.isFinite(w) ? w : UNSTYLED_THICKNESS;
 }
 
+/** A stop tick's length as the stylesheet draws it, in px whatever unit `--rp-tick-length` is given in: the computed
+ *  height of one of the ticks on the root `band` is drawn in. Where none is laid out, a px `--rp-tick-length`, or null. */
+function tickLengthOf(band: SVGElement): number | null {
+  const tick = band.ownerSVGElement?.parentElement?.querySelector(':scope > [data-slider-ticks] > [data-slider-tick]');
+  const drawn = tick ? getComputedStyle(tick).height.trim() : '';
+  if (/^[\d.]+px$/.test(drawn)) return Number.parseFloat(drawn);
+  return pxProperty(getComputedStyle(band), '--rp-tick-length');
+}
+
 /** What a curved slider reaches across its run: its band, or its stop ticks where they are longer. */
 function reachOf(band: SVGElement | null, thickness: number): number {
-  const tick = band ? pxProperty(getComputedStyle(band), '--rp-tick-length') : null;
-  return Math.max(thickness, tick ?? UNSTYLED_TICK);
+  return Math.max(thickness, (band && tickLengthOf(band)) ?? UNSTYLED_TICK);
 }
 
 /** A geometry along `run`, in the coordinates of the box `band` is drawn across: parts are tipped to the run, pointers
@@ -108,6 +127,7 @@ export function curvedGeometry(run: TrackRun, band: () => SVGGraphicsElement | n
     curved: true,
     closed: run.closed,
     direction: run.direction,
+    toward: (from, to) => towardOn(run.closed, from, to),
     place: (g) => placeOnRun(run, g),
     measure: (clientX, clientY, about) => {
       const el = band();

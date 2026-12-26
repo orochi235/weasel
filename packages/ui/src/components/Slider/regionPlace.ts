@@ -1,24 +1,24 @@
 import { snapToStep } from '@weasel-js/quantity';
 import { resolveBounds, type BoundsView } from './stops';
-import { mergeBy, placeTogether, restsAt, type Placement } from './placeTogether';
-import { gridValue, keepsApart, reachOf, type DragSpan, type TogetherSnap } from './thumbDragValues';
+import { placeTogether, restsAt, type Placement } from './placeTogether';
+import { gridValue, keepsApart, reachOf, roundingPoints, type DragSpan, type TogetherSnap } from './thumbDragValues';
 import type { Thumb } from './types';
 
-/** Where, as track fractions, each of the two thumbs bounding region `index` can go when they travel together, before
- *  their `bounds` (see {@link boundedReach}). Ordered, they keep off their outer neighbors as a dragged thumb does. */
-export function regionLimits(thumbs: readonly Thumb[], index: number, f: readonly number[], toFraction: (v: number) => number, span: DragSpan): [[number, number], [number, number]] {
-  const [a, b] = [index - 1, index];
-  const { min, max } = span;
-  let below = index >= 2 ? f[index - 2]! : 0;
-  let above = index + 1 < thumbs.length ? f[index + 1]! : 1;
-  if (span.ordered) {
-    // The two move together, so neither stops the other: each thumb's neighbor limit is read with its partner left out.
-    const without = (i: number) => thumbs.filter((_, j) => j !== i).map(({ value }) => ({ value }));
-    // Never past where a thumb already sits, so a pair already closer than that is not pushed away.
-    below = Math.min(f[a]!, toFraction(reachOf(without(b), a, span)[0]));
-    above = Math.max(f[b]!, toFraction(reachOf(without(a), a, span)[1]));
-  }
-  return [[Math.max(below, toFraction(min)), toFraction(max)], [toFraction(min), Math.min(above, toFraction(max))]];
+/** Where, as track fractions, each of thumbs `pair` (a region's two, in list order) can go when they travel together,
+ *  before their `bounds`. Ordered, each keeps off every thumb but its partner as a dragged thumb does, though never
+ *  pushed off where it already sits; free, only the track holds them, as it holds a free dragged thumb, so a crossed
+ *  outer thumb does not pin the region. */
+export function regionLimits(thumbs: readonly Thumb[], pair: readonly [number, number], f: readonly number[], toFraction: (v: number) => number, span: DragSpan): [[number, number], [number, number]] {
+  const [lo, hi] = [toFraction(span.min), toFraction(span.max)];
+  const limits = pair.map((i, j): [number, number] => {
+    if (!span.ordered) return [lo, hi];
+    // The two move together, so neither stops the other: each thumb's limits are read with its partner left out.
+    const partner = pair[1 - j]!;
+    const without = thumbs.filter((_, k) => k !== partner).map(({ value }) => ({ value }));
+    const reach = reachOf(without, partner < i ? i - 1 : i, span).map(toFraction);
+    return [Math.max(Math.min(f[i]!, reach[0]!), lo), Math.min(Math.max(f[i]!, reach[1]!), hi)];
+  });
+  return limits as [[number, number], [number, number]];
 }
 
 /** How far, as a track fraction, the two thumbs of `limits` can travel together from `f`, low and high. */
@@ -33,7 +33,7 @@ export function pairBounds<T extends Thumb>(thumbs: readonly T[], pair: readonly
   return pair.map((i, j) => {
     const partner = pair[1 - j]!;
     const list = thumbs.map((t, k) => (k === partner ? { ...t, value: vs[1 - j]! } : t));
-    return resolveBounds(list[i]!, { thumbs: list, index: i }, span.min, span.max, span.view).map(span.toFraction) as [number, number];
+    return resolveBounds(list[i]!, { thumbs: list, index: i }, span.min, span.max, span.view, span.range).map(span.toFraction) as [number, number];
   });
 }
 
@@ -45,31 +45,8 @@ export interface PairSpan {
   toValue: (f: number) => number;
   /** How a `bounds` function sees the thumbs, where the slider has an endless end. */
   view?: BoundsView;
-}
-
-/** `reach`, the shifts from `f` the pair's neighbors and the track leave it, cut to those where both thumbs stay inside
- *  their `bounds` with the pair moved there: searched out from no shift on each side, and ending exactly on a bound.
- *  A pair outside its bounds where it sits does not move. */
-export function boundedReach<T extends Thumb>(thumbs: readonly T[], pair: readonly [number, number], f: readonly [number, number], reach: readonly [number, number], span: PairSpan): [number, number] {
-  const shifted = (d: number) => pairBounds(thumbs, pair, f.map((x) => span.toValue(x + d)), span);
-  const fits = (d: number): boolean => shifted(d).every(([lo, hi], j) => {
-    const at = f[j]! + d;
-    return at >= lo - 1e-9 && at <= hi + 1e-9;
-  });
-  if (!fits(0)) return [0, 0];
-  const end = (to: number): number => {
-    if (fits(to)) return to;
-    let [ok, bad] = [0, to];
-    for (let k = 0; k < 48; k++) {
-      const mid = (ok + bad) / 2;
-      if (fits(mid)) ok = mid; else bad = mid;
-    }
-    // The bound the search closed on, taken exactly where it holds there.
-    const room = shifted(ok).map(([lo, hi], j) => (to > 0 ? hi - f[j]! : lo - f[j]!));
-    const exact = to > 0 ? Math.min(...room) : Math.max(...room);
-    return Math.abs(exact - ok) <= Math.abs(bad - ok) && fits(exact) ? exact : ok;
-  };
-  return [end(Math.min(0, reach[0])), end(Math.max(0, reach[1]))];
+  /** The finite range, where the span runs past it to an endless end's stop. */
+  range?: readonly [number, number];
 }
 
 /** The two thumbs either side of a dragged region, as the drag found them: the list, which two they are, their values and
@@ -136,48 +113,27 @@ function gridLanding(pair: RegionPair, d: number, snap: RegionSnap): Landing | n
   return { d: pair.span.toFraction(value) - pair.f[j], j, value };
 }
 
-/** The grid's landings from the one nearest `request` back toward the start, one at a time, so a fine step stays cheap. */
-function* gridWalk(pair: RegionPair, request: number, snap: RegionSnap): Generator<Landing> {
-  if (!hasStep(snap)) return;
-  const j = gridThumb(pair, snap);
-  const sign = Math.sign(request);
-  let value = gridValue(pair.span.toValue(pair.f[j] + request), snap);
-  for (;;) {
-    const d = pair.span.toFraction(value) - pair.f[j];
-    if (d * sign <= 0) return;
-    yield { d, j, value };
-    const next = gridValue(value - sign * snap.step, snap);
-    if (next === value) return;
-    value = next;
-  }
-}
-
-/** The landings that are neither the grid nor at the request: an end of the finite range, an endless end's stop, a stop
- *  where they pull, and without a step the limits and bounds; each as a shift of the pair. */
-function fixedShifts(pair: RegionPair, snap: RegionSnap): Landing[] {
-  const { span, f } = pair;
-  const range = snap.range;
-  const targets = [range[0], range[1], ...(span.min < range[0] ? [span.min] : []), ...(span.max > range[1] ? [span.max] : []), ...(snap.pull > 0 ? snap.stops : [])];
-  const out = f.flatMap((x, j) => targets.map((value) => ({ d: span.toFraction(value) - x, j, value })));
-  if (hasStep(snap)) return out;
-  // Without a step a bound or a neighbor is a landing too: the thumb on it, the other carried.
-  const edges = pair.limits.map((l, j) => [l[0] - f[j]!, l[1] - f[j]!]);
-  if (pair.bounded) {
-    edges.push(...pairBounds(pair.thumbs, pair.pair, pair.values, span).map(([lo, hi], j) => [lo - f[j]!, hi - f[j]!]));
-    edges.push(boundedReach(pair.thumbs, pair.pair, f, regionReach(pair.limits, f), span));
-  }
-  return [...out, ...edges.flat().map((d) => ({ d, j: -1, value: NaN }))];
+/** The shifts, low and high, that the pair's limits and any fixed `bounds` leave it from where it sits. */
+function exactReach(pair: RegionPair): [number, number] {
+  const { thumbs, f, span } = pair;
+  const reach = regionReach(pair.limits, f);
+  pair.pair.forEach((i, j) => {
+    if (!Array.isArray(thumbs[i]!.bounds)) return;
+    const [lo, hi] = resolveBounds(thumbs[i]!, { thumbs, index: i }, span.min, span.max, span.view, span.range).map(span.toFraction) as [number, number];
+    reach[0] = Math.max(reach[0], lo - f[j]!);
+    reach[1] = Math.min(reach[1], hi - f[j]!);
+  });
+  return reach;
 }
 
 /**
  * The pair's values once moved together by track distance `shift`. At the request a thumb at or past an endless end
  * lands on that end or its stop, else either thumb a stop pulls lands on it, both as a dragged thumb would, else the move
- * snaps one thumb onto the step grid (the first, unless only the second starts on it); the other is carried the same
- * track distance. Where that leaves a value that is not legal, the nearest legal landing short of it is taken, no farther
- * back than the start: an end of the finite range, an endless stop, a stop, the grid, and without a step a bound or a
- * neighbor. Legal: each thumb on the track, in the finite range or exactly on an endless stop; inside its bounds, read
- * with its partner moved; off its outer neighbors; under `ordered`, apart from its partner; and the region's track span
- * kept. A request beyond a stretch some bound forbids may land beyond it.
+ * snaps one thumb onto the step grid (the first, unless only the second starts on it), else lands unsnapped; the other is
+ * carried the same track distance. Where that leaves a value that is not legal, the nearest legal landing short of it is
+ * taken, no farther back than the start ({@link placeTogether}). Legal: each thumb on the track, in the finite range or
+ * exactly on an endless stop; inside its bounds, read with its partner moved; off its outer neighbors; under `ordered`,
+ * apart from its partner; and the region's track span kept.
  */
 export function shiftedPair(pair: RegionPair, shift: number, snap: RegionSnap): number[] {
   const { f, span, values } = pair;
@@ -185,15 +141,8 @@ export function shiftedPair(pair: RegionPair, shift: number, snap: RegionSnap): 
   // A carried thumb within a hair of an end is on it, which the step grid would round the same way.
   const carried = (x: number): number => ends.find((e) => Math.abs(span.toFraction(e) - x) < EPS) ?? span.toValue(x);
   const placed = (l: Landing): Placement => ({ d: l.d, values: f.map((x, k) => (k === l.j ? l.value : carried(x + l.d))) });
-  const primary = placed(endLanding(pair, shift, snap) ?? (snap.pull > 0 ? magnetLanding(pair, shift, snap) : null) ?? gridLanding(pair, shift, snap) ?? { d: shift, j: -1, value: NaN });
-  const reach = Math.max(Math.abs(shift), Math.abs(primary.d));
-  const off = (l: Landing) => Math.abs(l.d - shift);
-  const within = (l: Landing) => l.d * shift > 0 && Math.abs(l.d) <= reach + EPS;
-  const fixed = fixedShifts(pair, snap).filter(within).sort((a, b) => off(a) - off(b));
-  const candidates = function* (): Generator<Placement> {
-    yield primary;
-    for (const l of mergeBy(fixed, gridWalk(pair, shift, snap), off)) if (within(l)) yield placed(l);
-  };
+  const landing = (d: number): Placement => placed(endLanding(pair, d, snap) ?? gridLanding(pair, d, snap) ?? { d, j: -1, value: NaN });
+  const pulled = endLanding(pair, shift, snap) ?? (snap.pull > 0 ? magnetLanding(pair, shift, snap) : null);
   const legal = ({ d, values: vs }: Placement): boolean => {
     const at = vs.map(span.toFraction);
     if (!vs.every((v) => restsAt(v, span, snap.range))) return false;
@@ -202,5 +151,19 @@ export function shiftedPair(pair: RegionPair, shift: number, snap: RegionSnap): 
     if (pair.bounded && !pairBounds(pair.thumbs, pair.pair, vs, span).every(([lo, hi], k) => at[k]! >= lo - EPS && at[k]! <= hi + EPS)) return false;
     return !pair.ordered || keepsApart(values, vs, snap.step, span.min, span.max);
   };
-  return placeTogether(values, shift, candidates(), legal);
+  // Without a step the pair moves smoothly, so the halving closes near a limit: these are where each one falls exactly.
+  const edges = function* (ok: number): Generator<number> {
+    if (hasStep(snap)) return;
+    const bounds = pair.bounded ? pairBounds(pair.thumbs, pair.pair, landing(ok).values, span) : [];
+    for (let j = 0; j < 2; j++) {
+      yield* pair.limits[j]!.map((x) => x - f[j]!);
+      if (bounds[j]) yield* bounds[j]!.map((x) => x - f[j]!);
+      yield* ends.map((e) => span.toFraction(e) - f[j]!);
+    }
+  };
+  const rounding = { valueToFraction: span.toFraction, fractionToValue: span.toValue, min: span.min, max: span.max, snap };
+  const steps = hasStep(snap) ? (r: number) => roundingPoints(f, r, rounding) : undefined;
+  // Either thumb on an end of the finite range or on an endless stop, which the grid or the carried thumb may miss.
+  const fixed = f.flatMap((x, j) => [...new Set(ends)].map((value) => placed({ d: span.toFraction(value) - x, j, value })));
+  return placeTogether(values, shift, { first: pulled ? [placed(pulled)] : [], landing, legal, cut: exactReach(pair), edges, steps, walk: 8, fixed });
 }

@@ -11,6 +11,7 @@ import { paintGradientTrack } from '@weasel-js/ui/paint-gradient-track';
 import { oklchDegToHex } from '@weasel-js/paint';
 import st from './Slider.stories.module.css';
 import { clamp, lerp, trimNumber } from '@weasel-js/geom';
+import { attract, evenMap, usableStops } from '@weasel-js/ui-input';
 
 const meta: Meta<typeof Slider> = {
   title: 'ui/Slider',
@@ -24,8 +25,6 @@ const meta: Meta<typeof Slider> = {
     readoutPlacement: 'inline-after',
     allowShiftAll: false,
     'aria-label': 'slider',
-    // Custom (non-Slider) arg consumed by the Playground story.
-    thumbCount: 3,
   } as never,
   argTypes: {
     min: { control: { type: 'number' } },
@@ -56,26 +55,29 @@ const meta: Meta<typeof Slider> = {
     renderRegion: { table: { disable: true } },
     scale: { table: { disable: true } },
     className: { table: { disable: true } },
-    thumbCount: {
-      name: 'Thumb count',
-      description: 'Playground-only: how many thumbs the slider starts with.',
-      control: { type: 'range', min: 1, max: 8, step: 1 },
-    },
   } as never,
 };
 
 export default meta;
 type Story = StoryObj<typeof Slider>;
 
-type SliderControls = Pick<Parameters<typeof Slider>[0], 'min' | 'max' | 'constraint' | 'endless'>;
+type SliderControls = Pick<Parameters<typeof Slider>[0], 'min' | 'max' | 'constraint' | 'endless' | 'stops' | 'spacing' | 'snap'>;
 
-/** `thumbs` kept to a story's controls: each inside `min`–`max`, or at infinity past an endless end, and in value order
- *  under `ordered`. The same list when nothing changes. */
-function keptTo(thumbs: Thumb[], { min, max, constraint, endless }: SliderControls): Thumb[] {
-  const lo = endlessAt(endless, -1) ? -Infinity : min;
-  const hi = endlessAt(endless, 1) ? Infinity : max;
+/** `thumbs` kept to a story's controls by the slider's own rule: each inside the span the track runs over (`min`–`max`,
+ *  or first usable stop to last under `spacing: 'even'`), or at infinity past an endless end; on the stop nearest along
+ *  the track under `snap: 'strict'`; and in value order under `ordered`. The same list when nothing changes. */
+function keptTo(thumbs: Thumb[], { min, max, constraint, endless, stops, spacing, snap }: SliderControls): Thumb[] {
+  const usable = usableStops(stops, min, max).map((stop) => stop.value);
+  const even = spacing === 'even' && usable.length >= 2;
+  const from = even ? usable[0]! : min;
+  const to = even ? usable[usable.length - 1]! : max;
+  const along = even ? evenMap(usable).toFraction : undefined;
+  const lo = endlessAt(endless, -1) ? -Infinity : from;
+  const hi = endlessAt(endless, 1) ? Infinity : to;
   let next = thumbs.map((t) => {
-    const value = t.value === lo || t.value === hi ? t.value : clamp(t.value, min, max);
+    if (!Number.isFinite(t.value) && (t.value === lo || t.value === hi)) return t;
+    const inside = clamp(t.value, from, to);
+    const value = snap === 'strict' && usable.length > 0 ? attract(inside, usable, Infinity, along) : inside;
     return value === t.value ? t : { ...t, value };
   });
   if (constraint === 'ordered') next = next.sort((a, b) => a.value - b.value);
@@ -149,6 +151,9 @@ export const StopsWithoutMarks: Story = {
   args: { step: 0.01, stops: [0, 0.25, 0.5, 0.75, 1], showStops: false, readoutPlacement: 'below-thumb' },
   render: (args) => <Wrapper {...args} initial={[{ value: 0.32 }]} />,
 };
+
+/** Hides the Thumb shape control where every thumb names its own shape, which wins over it. */
+const OWN_SHAPES = { thumbShape: { table: { disable: true } } } as never;
 
 const RATE_STOPS = [0.25, 0.5, 1, 2, 4].map(r => ({ value: r, label: `${r}×` }));
 
@@ -227,6 +232,7 @@ export const TrackClickMovesNearest: Story = {
 
 export const HueGradientTrack: Story = {
   args: { step: 0.001, trackHeight: 20 },
+  argTypes: OWN_SHAPES,
   render: (args) => (
     <Wrapper
       {...args}
@@ -245,6 +251,8 @@ export const HueGradientTrack: Story = {
  *  the ramp edge to edge and hangs an end thumb half over it. */
 export const ThumbFit: Story = {
   args: { step: 0.001, trackHeight: 20, readoutPlacement: 'none' },
+  // Both settings are always shown, one per slider.
+  argTypes: { thumbFit: { table: { disable: true } } } as never,
   render: (args) => {
     const hue = paintGradientTrack({ gradient: (t) => oklchDegToHex(0.7, 0.18, t * 360), samples: 24 });
     const ends: Thumb[] = [{ value: 0 }, { value: 0.5 }, { value: 1 }];
@@ -279,6 +287,7 @@ function ActiveRangeHatchStory({ args }: { args: Omit<Parameters<typeof Slider>[
 
 export const ActiveRangeHatch: Story = {
   args: { step: 0.001, trackHeight: 20, constraint: 'ordered' },
+  argTypes: OWN_SHAPES,
   render: (args) => <ActiveRangeHatchStory args={args} />,
 };
 
@@ -288,8 +297,9 @@ function logDomainOf(min: number, max: number): { min: number; max: number } {
   return { min: lo, max: Number.isFinite(max) && max > lo ? max : lo * 1000 };
 }
 
-/** A positive `value` in a domain `span` wide, to enough places to tell it from its neighbors. */
+/** A positive `value` in a domain `span` wide, to enough places to tell it from its neighbors. An endless end's is infinite. */
 function regionEdge(value: number, span: number): string {
+  if (!Number.isFinite(value)) return value > 0 ? '∞' : '−∞';
   return trimNumber(value, 2 - Math.floor(Math.log10(Math.min(value, span))));
 }
 
@@ -319,6 +329,7 @@ export const RegionsOnALogScale: Story = {
 };
 
 export const NotchedThumbs: Story = {
+  argTypes: OWN_SHAPES,
   render: (args) => (
     <Wrapper
       {...args}
@@ -388,10 +399,11 @@ function evenlySpacedThumbs(n: number, min: number, max: number): Thumb[] {
   return Array.from({ length: n }, (_, i) => ({ value: lerp(min, max, i / (n - 1)) }));
 }
 
-/** `thumbs` with one more, halfway across the widest gap between neighboring values or a value and an end, and
- *  placed in the list before the first thumb above it, so a list in value order stays in value order. */
+/** `thumbs` with one more, halfway across the widest gap between neighboring finite values or a value and an end, and
+ *  placed in the list before the first thumb above it, so a list in value order stays in value order. A thumb at an
+ *  endless end bounds no gap: its midpoint with anything is infinite. */
 function withThumbInWidestGap(thumbs: readonly Thumb[], min: number, max: number): Thumb[] {
-  const edges = [min, ...thumbs.map((t) => t.value).sort((a, b) => a - b), max];
+  const edges = [min, ...thumbs.map((t) => t.value).filter(Number.isFinite).sort((a, b) => a - b), max];
   let at = 0;
   for (let i = 1; i < edges.length - 1; i++) if (edges[i + 1]! - edges[i]! > edges[at + 1]! - edges[at]!) at = i;
   const value = (edges[at]! + edges[at + 1]!) / 2;
@@ -433,7 +445,15 @@ function PlaygroundView({
 }
 
 export const Playground: Story = {
-  args: { trackHeight: 12, readoutPlacement: 'below-thumb' } as never,
+  // `thumbCount` is the Playground's own arg, not a Slider prop.
+  args: { trackHeight: 12, readoutPlacement: 'below-thumb', thumbCount: 3 } as never,
+  argTypes: {
+    thumbCount: {
+      name: 'Thumb count',
+      description: 'How many thumbs the slider starts with.',
+      control: { type: 'range', min: 1, max: 8, step: 1 },
+    },
+  } as never,
   render: (args) => {
     const [, updateArgs] = useArgs();
     const { thumbCount, ...sliderArgs } = args as unknown as { thumbCount: number } & Omit<
