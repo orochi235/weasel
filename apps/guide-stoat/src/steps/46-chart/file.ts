@@ -26,21 +26,32 @@ export interface Opened {
   status: string;
 }
 
-/** Each scene's Opens, so that of two files still being read, the one chosen last is the one that loads. */
-const opensOf = createPart((_scene: StoatScene) => createLatest());
+/** Each scene's Opens, so that the document asked for last is the one that loads. `latest` settles two files still
+ *  being read; `asked` counts each document asked for, a New, an Open large document, or an Open's file once chosen,
+ *  so an Open whose picker is still up can tell that one was asked for after it began. */
+const opensOf = createPart((_scene: StoatScene) => ({ latest: createLatest(), asked: 0 }));
 
-/** Gives up on any file still being read for the scene: a document put in its place another way is the newer one. */
+/** Gives up on any Open still under way for the scene, its picker up or its file being read: a document put in its
+ *  place another way is the newer one. */
 export function dropOpens(scene: StoatScene): void {
-  opensOf(scene).drop();
+  const opens = opensOf(scene);
+  opens.asked++;
+  opens.latest.drop();
 }
 
 /** Asks for a file, loads it into the scene in place, then puts back the history saved with it. Answers what
  *  happened, or `null` when a document asked for later has taken its place. */
 export async function openFromFile(scene: StoatScene): Promise<Opened | null> {
+  const opens = opensOf(scene);
+  // Read as the picker opens, which itself asks for nothing, so canceling a second picker leaves the first file
+  // loading. A document asked for while this one's is up is the newer one.
+  const asked = opens.asked;
   const file = await pickFile('.json,application/json');
+  if (opens.asked !== asked) return null;
   if (!file) return { loaded: false, status: 'Nothing opened' };
-  // Taken once a file is chosen, so canceling a second picker leaves the first file loading.
-  const isLatest = opensOf(scene).take();
+  opens.asked++;
+  // Taken once a file is chosen: of two files still being read, the one chosen last loads.
+  const isLatest = opens.latest.take();
   let saved: SceneDocument<StoatData, StoatLayer, RectPose>;
   try {
     const text = await file.text();
