@@ -9,6 +9,14 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1862 (2026-12-25): ColorField over a color it cannot read
+
+- 2026-12-25 (the ruling's direction, scour fix 1862): with `alpha`, a `ColorField` pick over a `value` it cannot read
+  (`var(…)`, `lab(…)`) emits `#rrggbbff` in preview and commit, as the `alpha` doc promises: it replaces one held color.
+  Six digits stay for a pick on a `mixed` or `unset` field, or one with no `value`, whose opacity is each target's own.
+  `PropertyField`'s color with a numeric `alpha` keeps that alpha over such a pick until its slider moves, judging the
+  pick against the opaque alpha the field was drawing (ui.components.part1_2 D73).
+
 ## Audit scour fix 1862 (2026-12-25): CheckboxGroup and Switch form resets
 
 - 2026-12-25 (the ruling's direction, scour fix 1862): a `CheckboxGroup` owns its form's reset rather than its boxes:
