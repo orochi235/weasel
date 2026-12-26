@@ -69,7 +69,7 @@ function time(name: string, scene: S, edit: (i: number) => void, watch: readonly
 
 /** Drag 20 marks a frame, as one batch. */
 const drag = (scene: S, marks: readonly NodeId[]) => (i: number): void => {
-  scene.batch(() => {
+  scene.batch('drag', () => {
     for (let k = 0; k < 20; k++) scene.setPose(marks[(i * 7 + k * 31) % marks.length]!, box(i % 50, k));
   });
 };
