@@ -85,11 +85,22 @@ export interface LodWalkRecord {
   readonly replay?: boolean;
 }
 
+/** The record a reading stands in for. */
+const READS = Symbol('weasel: the record a reading of it stands in for');
+
+/** The record that is the view's identity: `state` itself, or the record a reading of it stands in for. A painter's
+ *  `viewKey` is this, so a walk drawing a frame again keys what it caches as the walk that drew it. */
+export function viewKeyOf(state: LodState): LodState {
+  return (state as { [READS]?: LodState })[READS] ?? state;
+}
+
 /** `state` for a walk that draws the view's last frame again: it takes the rungs and the fades `state` holds, as far along
- *  as the last walk drew them, and leaves no mark: no rung, fade or generation moves, and nothing is told a fade is owed. */
+ *  as the last walk drew them, and leaves no mark: no rung, fade or generation moves, and nothing is told a fade is owed.
+ *  Its {@link viewKeyOf} is `state`'s. */
 export function readingLodState(state: LodState): LodState {
   return {
     ...state,
+    [READS]: viewKeyOf(state),
     ...(state.within ? { within: (viewId: string) => readingLodState(state.within!(viewId)) } : {}),
     begin: (key) => {
       const held = state.begin(key);
