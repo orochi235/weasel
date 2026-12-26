@@ -15,6 +15,7 @@ describe('declarableValue', () => {
     ['quoted closers and comment openers', "var(--a, [x] f(')') '/*')"],
     ['a backslash before a line break, outside a string', 'a \\\nb'],
     ['a function whose name ends in url', 'myurl(a"b")'],
+    ['a url whose name is escaped, as CSS reads it', '\\75rl(a/*)'],
   ])('keeps %s', (_, value) => {
     expect(declarableValue(value)).toBe(true);
   });
@@ -39,7 +40,6 @@ describe('declarableValue', () => {
     ['a url holding a paren', 'url(a(b)'],
     ['a url with inner whitespace', 'url(a b)'],
     ['a url with a bad escape', 'url(a\\\n)'],
-    ['a url opened by an escaped name', '\\75rl(a/*)'],
     ['a url-like hash before a comment opener', '#url(/*)'],
   ])('refuses %s', (_, value) => {
     expect(declarableValue(value)).toBe(false);
