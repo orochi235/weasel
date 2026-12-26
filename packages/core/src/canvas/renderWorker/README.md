@@ -247,7 +247,10 @@ a pick rarely needs, so the reads stay on demand.
 
 **So are colors.** The `colorAt` dep, and `ref.worker.colorAt(point)`, have each worker draw its scene layers again around
 the point with its own `drawOne`, offscreen, as its last frame had them, and the page lays the answers over each
-other. Annotation layers are left out, as on the page, and a node a gesture is ghosting is sampled where the scene holds it.
+other. Annotation layers are left out, as on the page, and a node a gesture is ghosting is sampled where the scene holds it,
+at its committed alpha. Which nodes those are is the shown frame's: each frame carries the nodes it hides for the page to
+ghost (`ghosts`, sent when they change), and a sample reads the list the frame it draws again was painted with, so one
+taken between a drop and the next frame still finds the node.
 
 **Every prop either works or is a type error.** The props are a union (`SceneCanvas/workerProps.ts`),
 with `worker` required in its branch: ruled over an optional `worker` (2026-11-06), so `clock` without

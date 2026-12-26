@@ -277,12 +277,12 @@ describe('sampleStack', () => {
   });
 
   it("lays each worker's answer over the one under it", async () => {
-    expect(await sampleStack([sampled([255, 0, 0, 255]), sampled([0, 0, 0, 0])], { x: 0, y: 0 }, [])).toBe('#ff0000');
-    expect(await sampleStack([sampled([255, 0, 0, 255]), sampled([0, 0, 255, 255])], { x: 0, y: 0 }, [])).toBe('#0000ff');
-    expect(await sampleStack([sampled([0, 0, 0, 0]), sampled([0, 0, 0, 0])], { x: 0, y: 0 }, [])).toBeNull();
+    expect(await sampleStack([sampled([255, 0, 0, 255]), sampled([0, 0, 0, 0])], { x: 0, y: 0 })).toBe('#ff0000');
+    expect(await sampleStack([sampled([255, 0, 0, 255]), sampled([0, 0, 255, 255])], { x: 0, y: 0 })).toBe('#0000ff');
+    expect(await sampleStack([sampled([0, 0, 0, 0]), sampled([0, 0, 0, 0])], { x: 0, y: 0 })).toBeNull();
   });
 
   it('answers null when a worker gave no answer, rather than what the rest would show', async () => {
-    expect(await sampleStack([sampled([255, 0, 0, 255]), sampled(null)], { x: 0, y: 0 }, [])).toBeNull();
+    expect(await sampleStack([sampled([255, 0, 0, 255]), sampled(null)], { x: 0, y: 0 })).toBeNull();
   });
 });

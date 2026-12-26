@@ -34,6 +34,19 @@ function pair() {
 }
 
 describe('frameWriter', () => {
+  it('sends the nodes a frame hides for the page to ghost when they change, and again after a lost frame', () => {
+    const scene = createScene<D, 'main', RectPose>({ systemLayers: [{ id: 'main' }] }) as unknown as AnyScene;
+    const writer = createFrameWriter();
+    const write = (ghosts?: [string, number][]) => writer.write({ scene, view: VIEW, width: 10, height: 10, dpr: 1, ...(ghosts ? { ghosts } : {}) });
+    expect(write().ghosts).toBeNull();
+    expect(write()).not.toHaveProperty('ghosts');
+    expect(write([['a', 0.5]]).ghosts).toEqual([['a', 0.5]]);
+    expect(write([['a', 0.5]])).not.toHaveProperty('ghosts');
+    writer.lost();
+    expect(write([['a', 0.5]]).ghosts).toEqual([['a', 0.5]]);
+    expect(write([]).ghosts).toBeNull();
+  });
+
   it('carries the nodes a gesture would add, and takes them back when it ends', () => {
     const { page, sync, copy } = pair();
     const hold = page.overrides.hold();

@@ -60,7 +60,7 @@ function overridden(scene: AnyScene): boolean {
 }
 
 export function createFrameWriter(): FrameWriter {
-  const sent: Partial<Record<'view' | 'layers' | 'cull' | 'lod' | 'reducedMotion' | 'tiles' | 'tileBudget' | 'extra' | 'size', unknown>> = {};
+  const sent: Partial<Record<'view' | 'layers' | 'cull' | 'lod' | 'reducedMotion' | 'tiles' | 'tileBudget' | 'extra' | 'size' | 'ghosts', unknown>> = {};
   const diff = createSceneDiff();
   let sceneVersion = -1;
   let overridesDirty = true;
@@ -147,6 +147,8 @@ export function createFrameWriter(): FrameWriter {
     if (changed('tiles', JSON.stringify(tiled))) msg.tiles = tiled;
     if (changed('tileBudget', JSON.stringify(tileBudget ?? null))) msg.tileBudget = tileBudget ?? null;
     if (changed('extra', extraCommands)) msg.extraCommands = extraCommands ? [...extraCommands] : null;
+    const ghosts = inputs.ghosts && inputs.ghosts.length > 0 ? inputs.ghosts.map(([id, a]): [string, number] => [id, a]) : null;
+    if (changed('ghosts', JSON.stringify(ghosts))) msg.ghosts = ghosts;
     return msg;
   }
 }

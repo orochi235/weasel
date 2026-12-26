@@ -29,7 +29,7 @@ export interface Painting {
   /** What this view drew each node as last frame. */
   lodState: LodState;
   size: { width: number; height: number; dpr: number };
-  inputs: Required<Pick<FrameInputs, 'layers' | 'cull' | 'lod' | 'reducedMotion' | 'tiles' | 'tileBudget'>> & { extraCommands: FrameInputs['extraCommands'] };
+  inputs: Required<Pick<FrameInputs, 'layers' | 'cull' | 'lod' | 'reducedMotion' | 'tiles' | 'tileBudget' | 'ghosts'>> & { extraCommands: FrameInputs['extraCommands'] };
 }
 
 /** What the last frame that painted drew, for a read of it: its view, density and inputs. The scene it walked is the
@@ -37,7 +37,7 @@ export interface Painting {
 export interface PaintedFrame {
   view: View;
   size: { width: number; height: number; dpr: number };
-  inputs: Pick<Painting['inputs'], 'layers' | 'cull' | 'lod' | 'reducedMotion' | 'extraCommands'>;
+  inputs: Pick<Painting['inputs'], 'layers' | 'cull' | 'lod' | 'reducedMotion' | 'extraCommands' | 'ghosts'>;
   /** An untiled frame's commands, as an id read draws them. A tiled frame's pixels carry no ids for the layers from
    *  tiles, so a read replays it, once, into `replayed`. */
   commands?: DrawCommand[];
@@ -104,9 +104,9 @@ function paintScene(painting: Painting, scene: AnyScene, view: View, how: FrameH
   }
   host?.endFrame();
   renderer.render(commands, viewToMat3(view));
-  const { reducedMotion } = painting.inputs;
+  const { reducedMotion, ghosts } = painting.inputs;
   painting.last = {
-    view, size: { ...size }, inputs: { layers, cull, lod: painting.inputs.lod, reducedMotion, extraCommands },
+    view, size: { ...size }, inputs: { layers, cull, lod: painting.inputs.lod, reducedMotion, extraCommands, ghosts },
     ...(host && tiles ? {} : { commands }), movedPast: false,
   };
   painting.cleared = false;
@@ -137,15 +137,16 @@ export function readFrameIds(painting: Painting | null, scene: AnyScene | null, 
   });
 }
 
-/** The document's color where `msg` asks, drawn again as `painting`'s last frame had it, the nodes a gesture is
- *  ghosting (those `msg.alpha` names) where the scene holds them. `null` once that frame cannot be drawn again. */
+/** The document's color where `msg` asks, drawn again as `painting`'s last frame had it, the nodes that frame hid for
+ *  the page to ghost (its `ghosts`) where the scene holds them, at their committed alphas. `null` once that frame
+ *  cannot be drawn again. */
 export function sampleFrame(
   painting: Painting | null, scene: AnyScene | null, sampler: SceneSampler,
   how: FrameHow & { alphaFor: (id: string) => number }, msg: Extract<ToWorker, { type: 'sample' }>,
 ): Uint8ClampedArray | null {
   const last = shownFrame(painting);
   if (!painting || !last || last.movedPast || !scene) return null;
-  const own = new Map(msg.alpha);
+  const own = new Map(last.inputs.ghosts ?? []);
   const frameHow: FrameHow = { ...how, alphaFor: (id) => own.get(id) ?? how.alphaFor(id) };
   return sampler.sample(scene, {
     view: last.view, size: last.size, build: (reading) => replayFrame(reading, last, painting.lodState, frameHow, true),

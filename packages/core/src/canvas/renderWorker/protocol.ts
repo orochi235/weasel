@@ -89,6 +89,9 @@ export interface FrameInputs {
   scroll?: WireScroll[];
   /** Each node whose `alphaFor` changed, with its new alpha; an alpha of 1 drops the entry. */
   alpha?: [string, number][];
+  /** The nodes the page hides from this frame to paint their ghosts itself, each with the alpha it has as committed,
+   *  which a color sample of the frame reads it at; `null` for none. Sent when they change. */
+  ghosts?: [string, number][] | null;
   /** Sent every frame. */
   at?: FrameTime;
   /** Every animator call the worker has not said it took, oldest first. */
@@ -107,9 +110,9 @@ export type ToWorker =
   | { type: 'image'; id: number; src: string; bitmap?: ImageBitmap; error?: string }
   /** The ids the last frame painted over `rect`, CSS pixels from the canvas's top-left. */
   | { type: 'readIds'; id: number; rect: Rect; minAlpha?: number; exclude?: number[] }
-  /** The document's color at `point`, CSS pixels from the canvas's top-left, as of the last frame. `alpha` is laid
-   *  over the alphas the worker holds: what a node the page is ghosting has as committed. */
-  | { type: 'sample'; id: number; point: { x: number; y: number }; alpha?: [string, number][] };
+  /** The document's color at `point`, CSS pixels from the canvas's top-left, as of the last frame, the nodes that
+   *  frame's `ghosts` names at their committed alphas. */
+  | { type: 'sample'; id: number; point: { x: number; y: number } };
 
 /** The rung the worker's view drew each node at, against what it last sent, for every node at a rung other than a
  *  plain `full`: each that entered one or changed, with its rung and whether it skips its children, and each that

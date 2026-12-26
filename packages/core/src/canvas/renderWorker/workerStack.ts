@@ -31,8 +31,6 @@ export interface CanvasWorkerSurface {
   paints(id: string): boolean;
   /** Milliseconds each worker's requests wait; see `RenderWorkerOptions`. Read when a worker starts. */
   timeout?: number;
-  /** The nodes the page hides from the worker to paint their ghosts, each with the alpha it has as committed. */
-  ghosted?(): [string, number][];
   /** Read once a frame. */
   inputs(): Omit<SceneRenderInputs<unknown, string, unknown>, 'view' | 'width' | 'height' | 'dpr' | 'layerOrder' | 'layerVisibility'>;
 }
@@ -193,10 +191,10 @@ export async function readStackIds(
 /** The document's color at `point`, `#rrggbb`: each worker canvas's own answer, laid over the ones under it. The page's
  *  canvases hold no scene layer. `null` where nothing is drawn, or when a worker gives no answer. */
 export async function sampleStack(
-  surfaces: readonly StackSurface[], point: { x: number; y: number }, alpha: readonly (readonly [string, number])[],
+  surfaces: readonly StackSurface[], point: { x: number; y: number },
 ): Promise<string | null> {
   const answers = await Promise.all(surfaces.flatMap((s) =>
-    (s.by === 'worker' ? [s.client?.sampleColor(point, alpha) ?? Promise.resolve(null)] : [])));
+    (s.by === 'worker' ? [s.client?.sampleColor(point) ?? Promise.resolve(null)] : [])));
   const colors = answers.filter((c) => c !== null);
   return colors.length < answers.length ? null : opaqueHexOfBytes(composeSamples(colors));
 }

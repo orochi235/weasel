@@ -53,6 +53,9 @@ export interface SceneRenderInputs<TData, TLayer extends string, TPose> extends 
   /** A per-node alpha multiplier, as `<SceneViewCanvas alphaFor>`. Called on the page for every
    *  node each frame; only the alphas that changed cross. */
   alphaFor?: (id: string) => number;
+  /** The nodes the page hides from the worker this frame (`alphaFor` answering 0) to paint their ghosts itself, each
+   *  with the alpha it has as committed: what a color sample of this frame reads it at. Sent when it changes. */
+  ghosts?: readonly (readonly [string, number])[];
   /** A page clock the worker's animator follows, as `useAnimator({ clock })` does: its pause,
    *  rate and seeks reach the animations. Without one the animator runs on the page's frame times. */
   clock?: FollowedClock;
@@ -88,9 +91,9 @@ export interface SceneRenderWorker<TData, TLayer extends string, TPose> {
   snapshot(): Promise<ImageBitmap | null>;
   /** The document's color at `point`, CSS pixels from the canvas's top-left, as straight RGBA bytes: the scene drawn
    *  again by the worker module's `drawOne`, as the last frame had it, annotation layers and `extraCommands` left
-   *  out. `alpha` replaces the alpha it has for a node, such as one the page hid to paint its ghost. `null` when
-   *  there is no answer, as for `readIds`, or the point is off the canvas. */
-  sampleColor(point: { x: number; y: number }, alpha?: readonly (readonly [string, number])[]): Promise<Uint8ClampedArray | null>;
+   *  out, and the nodes that frame's `ghosts` named at their committed alphas. `null` when there is no answer, as for
+   *  `readIds`, or the point is off the canvas. */
+  sampleColor(point: { x: number; y: number }): Promise<Uint8ClampedArray | null>;
   /** The rung the worker's last painted frame drew each node at, and whether it skipped its children, or `null`
    *  before its first. */
   lodSkips?(): LodSkips | null;

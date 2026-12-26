@@ -327,11 +327,15 @@ describe('hostSceneRender', () => {
     // Another host in the worker painted at another density since.
     (globalThis as { devicePixelRatio?: number }).devicePixelRatio = 3;
     seen.length = 0;
-    send({ type: 'sample', id: 2, point: { x: 1, y: 1 }, alpha: [['a', 1]] });
-    expect(seen[0]).toEqual({ dpr: 2, x: 0 });
-    seen.length = 0;
     send({ type: 'sample', id: 3, point: { x: 1, y: 1 } });
     expect(seen[0]).toEqual({ dpr: 2, x: 9 });
+    (globalThis as { devicePixelRatio?: number }).devicePixelRatio = 2;
+    // A frame that hides the node for the page to ghost: a sample reads it where the scene holds it.
+    send({ ...writer.write({ scene: scene as unknown as Scene<unknown, string, unknown>, view: VIEW, width: 20, height: 20, dpr: 2, ghosts: [['a', 1]] }), id: 2, at: { time: 0 } });
+    (globalThis as { devicePixelRatio?: number }).devicePixelRatio = 3;
+    seen.length = 0;
+    send({ type: 'sample', id: 4, point: { x: 1, y: 1 } });
+    expect(seen[0]).toEqual({ dpr: 2, x: 0 });
   });
 
   it('keeps the alphas of the scene it shows when a reset to another is refused', () => {

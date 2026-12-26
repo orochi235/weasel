@@ -201,14 +201,14 @@ export function useWorkerStack(
           const { width, height } = frameRef.current.dims();
           return snapshotStack(surfaces(), width, height);
         },
-        colorAt: (point) => sampleStack(surfaces(), point, surfaceRef.current?.ghosted?.() ?? []),
+        colorAt: (point) => sampleStack(surfaces(), point),
         lodSkips: () => joinLodSkips([...clients.current.values()].map((c) => c.lodSkips?.() ?? null)),
         get status() { return relay.status(); },
         subscribeStatus: relay.subscribe,
         restart: () => setGeneration((g) => g + 1),
       },
     };
-  }, [runsRef, top.canvas, top.lease, frameRef, relay, surfaceRef]);
+  }, [runsRef, top.canvas, top.lease, frameRef, relay]);
   const present = surface !== undefined;
   return useMemo(() => (present ? { ...stack, runs, generation } : null), [present, stack, runs, generation]);
 }

@@ -111,7 +111,7 @@ function openPainting(
   return {
     renderer, canvas: msg.canvas, size: { width: msg.width, height: msg.height, dpr: msg.dpr }, view: null, last: null, cleared: false,
     tiles: createSceneViewTiles(), lodState: createLodState(),
-    inputs: { layers: {}, cull: false, lod: null, reducedMotion: false, tiles: null, tileBudget: null, extraCommands: undefined },
+    inputs: { layers: {}, cull: false, lod: null, reducedMotion: false, tiles: null, tileBudget: null, ghosts: null, extraCommands: undefined },
   };
 }
 
@@ -146,6 +146,7 @@ function takeInputs(
   if (msg.tiles !== undefined) painting.inputs.tiles = msg.tiles;
   if (msg.tileBudget !== undefined) painting.inputs.tileBudget = msg.tileBudget;
   if (msg.extraCommands !== undefined) painting.inputs.extraCommands = msg.extraCommands;
+  if (msg.ghosts !== undefined) painting.inputs.ghosts = msg.ghosts;
   if (msg.size) {
     const size = msg.size;
     painting.size = size;
