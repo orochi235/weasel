@@ -12,6 +12,7 @@ import type { RemovalView } from './poseRemovals';
 import { definesFrame, effectivePose, type PoseSource } from './effectivePose';
 import { nodeAsShown } from './nodeAsShown';
 import { createEditMode } from './editMode';
+import { readingWith } from './editingSession';
 import { createSceneEdits } from './sceneEdits';
 import { createSceneRecording } from './sceneRecording';
 import { createSessionHost, type SessionHost, type SessionState } from './sessionHost';
@@ -45,10 +46,9 @@ function removalView<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>, session: SessionState,
 ): RemovalView<TPose, Node<TData, TLayer, TPose>> {
   const overrides = session.overrides as Scene<TData, TLayer, TPose>['overrides'];
-  const source: PoseSource<TPose> = {
-    overrides, composition: scene.composition,
-    get: (id) => scene.get(id), childrenOf: (id) => scene.childrenOf(id),
-  };
+  // A reading of the scene itself, so a derivation that looks a table up by its scene (its painters) finds the
+  // document's.
+  const source: PoseSource<TPose> = readingWith(scene, overrides);
   return {
     parent: (id) => scene.get(id)?.parent,
     definesFrame,
