@@ -1,7 +1,7 @@
 /**
  * Property test of saving a history with journals open: random pushes, undos, redos and journal edits, suspends and
  * resumes, then a save restored over the document as it stands. Walking the restored history to the bottom and back
- * must pass only through states the document held and end where it was saved. Each edit adds its own power of two,
+ * must pass only through states the document held, and redoing as far as it undid must end where it was saved. Each edit adds its own power of two,
  * so a value names exactly the edits applied.
  */
 import { describe, expect, it } from 'vitest';
@@ -54,10 +54,13 @@ describe('History.serialize with journals open, property', () => {
         const again = createHistory(back, { ...options, rebuildOp });
         again.restore(JSON.parse(JSON.stringify(h.serialize())));
         const values = [back.v];
-        while (again.canUndo()) { again.undo(); values.push(back.v); }
+        let depth = 0;
+        for (; again.canUndo(); depth++) { again.undo(); values.push(back.v); }
+        for (let i = 0; i < depth; i++) again.redo();
+        // Redone as far as it was undone, it is the document saved.
+        expect(back.v).toBe(doc.v);
         while (again.canRedo()) { again.redo(); values.push(back.v); }
         for (const v of values) expect(seen, `${v} in ${JSON.stringify(values)}`).toContain(v);
-        expect(back.v).toBe(doc.v);
       },
     ), RUNS);
   });
