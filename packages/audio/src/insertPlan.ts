@@ -38,6 +38,11 @@ function beats(a: Run, b: Run): boolean {
  * by `stamps` (their kept stamps, sorted descending, compared in turn); then the earliest-ending.
  */
 function longestInOrder(xs: readonly number[], stamps: readonly number[]): Set<number> {
+  // Already in order, as a chain is between edits and while a rack is restored by `add`: the whole list keeps every
+  // unmoved slot and is the longest run there is, so nothing needs scoring, which costs time cubic in its length.
+  let rising = true;
+  for (let i = 1; i < xs.length && rising; i += 1) rising = xs[i - 1] < xs[i];
+  if (rising) return new Set(xs.keys());
   const runs: Run[] = [];
   const prev: number[] = [];
   let end = -1;

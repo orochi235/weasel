@@ -60,4 +60,9 @@ describe('nextStep', () => {
     expect(plan([y, x], [x, y])).toEqual(['out A', 'in A']);
   });
 
+  it('plans nothing for a long chain already in order, moved stamps and all', () => {
+    const chain = Array.from({ length: 256 }, (_, i) => slot(`S${i}`, i % 3 === 0 ? i + 1 : 0));
+    expect(nextStep(chain, chain)).toBeNull();
+    expect(plan(chain, chain.slice(0, 200))).toHaveLength(56);
+  });
 });
