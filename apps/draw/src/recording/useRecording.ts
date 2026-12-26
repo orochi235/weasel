@@ -52,5 +52,10 @@ export function useRecording(target: RecordingTarget): SurfaceContribution {
       const title = { record: 'The recording could not start', play: 'The recording could not be played', save: 'The recording could not be saved' }[during];
       toast.danger(title, { description: message });
     },
-  }, { recordKey: RECORD_KEY, filePrefix: 'weaseldraw-recording' })), [live]);
+  }, {
+    recordKey: RECORD_KEY,
+    filePrefix: 'weaseldraw-recording',
+    // "All of it" promises every move, which the recorder's default spacing would thin out.
+    throttleMs: (profile) => (profile === 'full' ? 0 : undefined),
+  })), [live]);
 }

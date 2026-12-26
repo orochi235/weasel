@@ -275,7 +275,7 @@ the element as both `canvas` and `surface`, so input on the app's chrome is left
 |---|---|---|
 | `recordKey` | none | The key that starts and stops a recording with no other modifiers held. The recorder leaves out that shortcut so replay cannot start another recording. |
 | `filePrefix` | `'recording'` | How a saved file's name starts. |
-| `throttleMs` | `16` | The recorder's `throttleMs`, for every recording the session makes. |
+| `throttleMs` | `16` | The recorder's `throttleMs`, for every recording the session makes; or a function of the recording's profile, asked at each start, whose `undefined` is the default. |
 
 | `RecordingSession` | Rule |
 |---|---|

@@ -29,8 +29,9 @@ export interface RecordingSessionOptions {
   /** How a saved recording's file name starts; `'recording'` unless given. */
   filePrefix?: string;
   /** Least spacing in ms between a recording's pointer moves, as `InputRecorder.start` takes it: 16 unless given, and
-   *  0 for every move. */
-  throttleMs?: number;
+   *  0 for every move. A function is asked at each start with the profile that recording uses, as the profile is
+   *  itself read at each start; `undefined` from it is the default. */
+  throttleMs?: number | ((profile: RecordingProfile) => number | undefined);
 }
 
 /** Records input on an attached element into a file, and replays a picked file over it. */
@@ -125,8 +126,10 @@ export function createRecordingSession<TView = unknown>(
       if (replay || !surface()) return;
       if (!recorder.isRecording()) {
         try {
+          const profile = host.profile();
+          const throttle = typeof throttleMs === 'function' ? throttleMs(profile) : throttleMs;
           recorder.start({
-            snapshotScene: () => host.snapshot(), profile: host.profile(), ...(throttleMs === undefined ? {} : { throttleMs }),
+            snapshotScene: () => host.snapshot(), profile, ...(throttle === undefined ? {} : { throttleMs: throttle }),
           });
         } catch (err) {
           host.failed(messageOf(err), 'record');
