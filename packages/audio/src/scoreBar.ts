@@ -12,7 +12,10 @@ export interface ScoreBarOptions {
   /** Default: the engine's first bus. */
   bus?: string;
   /** The level the notes starting on one step add up to at most. Releases still ringing from earlier
-   *  steps add to it, up to about 1.4 times. Default 0.5. */
+   *  steps add to it: up to about 1.4 times for bars written from one set of settings, and up to about 2 times
+   *  where a score's mood changes at a bar line, the old bar's releases ringing under the new bar's onsets (a held
+   *  chord's long release under a plucked bar's full layers). `scoreBar.test.ts` sweeps moods for both figures.
+   *  Default 0.5. */
   gain?: number;
   /** Chooses the order an ostinato takes a chord's tones in. Default: rising. */
   seed?: number;
@@ -24,7 +27,11 @@ const PROGRESSION = [0, 5, 3, 4];
 /**
  * The chord a score plays, as MIDI notes, root first. `chord` counts chords
  * since the score began; a cluster stays on the tonic, and the other harmonies
- * walk a four-chord progression inside the mode.
+ * walk a four-chord progression whose roots are in the mode. The mode gives a
+ * triad its tones too, opened by `spread`; a quartal chord (root, fifth,
+ * octave, and the fourth above it) and a cluster (root, minor second,
+ * tritone) stack fixed intervals above the root, which can leave the mode, and
+ * take no `spread`.
  */
 export function scoreChord(params: ScoreSettings, chord: number, tonic = 0): number[] {
   const scale = SCORE_MODES[params.mode];
@@ -92,7 +99,7 @@ export function scoreBar(
   const layers = Math.min(params.layers, 1 + Math.floor(built / 2));
   const every = 4 / params.density;
   const order = figure(chord.length, opts.seed);
-  const envelope = held ? swell : PLUCK;
+  const envelope = held ? swell : { ...PLUCK, attack: params.attack };
   const events: PatternNote[] = [];
   for (let pulse = 0; pulse * every < SCORE_BAR_STEPS; pulse++) {
     const midi = chord[order[pulse % order.length]];

@@ -2618,6 +2618,11 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   start time in the past, bar 0 included) is written from the step it resumed on: a note begun earlier and held past
   that step sounds from it with the rest of its length, and one already over stays skipped. The pattern player still
   skips the steps it missed; only the score moves held notes.
+  Extended 2026-12-25 (the ruling's direction, scour fix 1905, audio.part2_1 D46): recovery is keyed to the gap in
+  booked steps, not the bar's first report. Whenever a step's count is more than one past the last booked in the run,
+  the bar is rewritten from the step resumed on, even a bar already reported; there only notes begun on the skipped
+  steps move, since one begun on a step already booked is sounding and moving it would double it. The bar's mood,
+  `current` and `onBar` are left alone.
 - 2026-11-11 (second property pass, my call): `impulseResponse` refuses a `decayDb` below -770, where the rising
   tail ends past float32's range, as well as one that is not finite, and a `channels` that is not a whole number
   above 0.
@@ -9489,3 +9494,22 @@ Calls the lanes made without a ruling:
 - 2026-12-25 (the ruling's direction, audio.part1 D85): a pattern step a stall skipped to is booked again through the
   scheduler rather than captured in the late step's firing, so its `beforeStep`, events and `onStep` happen no further
   ahead than the lookahead. The player keeps no copy of the lookahead.
+- 2026-12-25 (the ruling's direction, audio.part2_1 D58 D61): a mood reaches the first bar not yet booked whose line
+  was still ahead when `setMood` was called. A bar is settled once booked, up to a lookahead before it sounds, so a
+  mood set inside that window lands on the bar after; the docs said 'the next bar line'. `start()` at now puts bar 0's
+  line at now, so a mood set in the same task lands on bar 1 and bar 0 keeps the mood `start` found; after a start at
+  a later time a mood set before bar 0 is booked plays from bar 0 (530e0bb384). A stall that skips bar 0 whole resumes
+  on a bar that takes the mood last set. Re-booking a bar already reported (as `onBar` said it plays) was ruled out.
+- 2026-12-25 (the ruling's direction, audio.part2_1 D48): `ScoreBarOptions.gain` bounds the notes starting on one
+  step. The releases still ringing take the total to about 1.4 times it for bars of one mood and about 2 times across
+  a mood change at a bar line (a held chord's 800 ms release under a plucked bar's full layers). The figures come from
+  a sweep over pairs of moods with layers built up, kept as `scoreBar.headroom.test.ts`. Cutting the old bar's
+  releases at the bar line was the alternative, already turned down on 2026-11-23 (9d8a8db99e).
+- 2026-12-25 (the ruling's direction, audio.part2_1 D47 D55): the mode gives a score's progression its roots and a
+  triad its tones, and `spread` opens only a triad; quartal (0, 7, 12, 17) and cluster (0, 1, 6) chords are fixed
+  stacks above the root that can leave the mode and ignore `spread`. The docs say so, and ScoreDemo shows `spread` as
+  not applying beside such a chord. Forcing `spread` to 1 by harmony (breaking the one-axis-per-setting rule) and
+  opening the fixed stacks (inventing voicings) were the alternatives.
+- 2026-12-25 (the ruling's direction, audio.part2_1 D65): `Score.start` hands the start to its pattern player first and
+  resets its own state only once the player is playing, so a refused start (a time that is not finite throws; a
+  disposed engine or a closed context does nothing) leaves `state()` on the last bar booked.

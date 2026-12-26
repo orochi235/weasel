@@ -130,8 +130,9 @@ before it plays; a bus the pattern does not use is absent (`peaks.sfx ?? 0`).
 `createScore` writes music from a mood instead of choosing a clip. A mood is
 three numbers — `valence` (-1 dark to 1 bright), `tension` and `urgency` (0 to
 1) — and each one moves its own musical parameters: valence picks the mode, the
-register and how open the chords are; tension picks the harmony and how many
-layers build up; urgency picks the tempo, the pulse, the articulation and how
+register and how open a triadic chord is; tension picks the harmony and how many
+layers build up (quartal and cluster chords are fixed stacks above a root from
+the mode, which can leave it and take no opening); urgency picks the tempo, the pulse, the articulation and how
 often the chord changes.
 
 ```ts
@@ -145,6 +146,10 @@ const score = createScore(engine, {
 score.start();
 score.setMood({ valence: 0, tension: 0.7, urgency: 1 }); // from the next bar line
 ```
+
+A bar is settled once it is booked, up to a lookahead before it sounds, so a
+mood set inside that window lands on the bar after. Set right after `start()`,
+as here, it lands on bar 1, bar 0 playing the mood the score started with.
 
 The corners of that space are the stock devices of documentary and news
 scoring, listed in `SCORE_CUES` with a sentence each on what they do: `dread`,

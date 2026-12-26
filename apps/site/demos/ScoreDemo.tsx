@@ -36,7 +36,8 @@ const LABELS: Partial<Record<keyof ScoreSettings, string>> = { harmonicRhythm: '
 function shown(params: ScoreSettings, key: keyof ScoreSettings): string {
   switch (key) {
     case 'register': return `MIDI ${params.register}`;
-    case 'spread': return `${params.spread} oct`;
+    // Only a triad is opened; quartal and cluster chords are fixed stacks.
+    case 'spread': return params.harmony === 'triadic' ? `${params.spread} oct` : `n/a (${params.harmony})`;
     case 'tempo': return `${String(params.tempo).padStart(3)} bpm`;
     case 'density': return params.density === 0 ? 'no pulse' : `${params.density} to a beat`;
     case 'harmonicRhythm': return `${params.harmonicRhythm} bar${params.harmonicRhythm === 1 ? '' : 's'}`;

@@ -385,14 +385,15 @@ its tempo. A **mood** (`ScoreMood`) is `valence` (-1 dark to 1 bright), `tension
 A value out of range reads as its nearest end; a missing or NaN axis throws a `RangeError`.
 
 `ScoreOptions` is `mood`, `onBar(state, when)`, called as each bar's first step is booked, and the
-`ScoreBarOptions`: `tonic` (semitones above C, default 0), `bus` (default the engine's first), `gain` (the most the
-notes starting on one step add up to, default 0.5), and `seed` (the order an ostinato takes chord tones, default
+`ScoreBarOptions`: `tonic` (semitones above C, default 0), `bus` (default the engine's first; `createScore` throws on
+one the engine does not have), `gain` (the most the notes starting on one step add up to, default 0.5; releases ringing
+from earlier steps take the total to about 1.4 times that in one mood, and about 2 times across a mood change), and `seed` (the order an ostinato takes chord tones, default
 rising).
 
 | `Score` member | Meaning |
 |---|---|
-| `start(when?)`, `stop()`, `isPlaying()` | As a pattern player's, from bar 0. |
-| `mood()`, `setMood(mood)` | The mood the next bar takes; a copy is kept. |
+| `start(when?)`, `stop()`, `isPlaying()` | As a pattern player's, from bar 0. A start the player refuses leaves `state()` on the last bar booked. |
+| `mood()`, `setMood(mood)` | The mood the next bar not yet booked takes; a copy is kept. A bar is settled once booked, up to a lookahead before it sounds, so a mood set inside that window lands on the bar after. Set in the task that started the score at now, it lands on bar 1; after a start at a later time, it reaches bar 0 until bar 0 is booked. |
 | `state()` | The `ScoreState` of the bar most recently booked: `bar`, `cueBar` (bars since the cue changed), `mood`, `cue`, and `params`. |
 
 **Cues.** `SCORE_CUES` lists the stock devices a mood can land on (`ScoreCue`: `name`, `mood`, and `device`, a
@@ -405,12 +406,14 @@ inverse squared distance. These devices work on a listener without asking, so a 
 | Setting | From | Values |
 |---|---|---|
 | `mode` | valence | A `ScoreMode`, brightest first: `lydian`, `ionian`, `dorian`, `aeolian`, `phrygian`. `SCORE_MODES` holds each one's semitones. |
-| `register`, `spread` | valence | The tonic's MIDI note; octaves a chord opens across, 1 to 3. |
+| `register`, `spread` | valence | The tonic's MIDI note; octaves a triadic chord opens across, 1 to 3 (a quartal or cluster chord keeps its fixed stack). |
 | `harmony`, `layers` | tension | `'triadic'`, `'quartal'`, or `'cluster'`; the most layers a pulsed score builds to. |
 | `tempo`, `density` | urgency | 60 to 140 bpm; notes a beat, 0 (no pulse), 1, 2, or 4. |
-| `articulation`, `harmonicRhythm`, `attack` | urgency | `'sustained'` or `'plucked'`; bars a chord lasts; attack ms. |
+| `articulation`, `harmonicRhythm`, `attack` | urgency | `'sustained'` or `'plucked'`; bars a chord lasts; attack ms of the ostinato and an unpulsed bar's chord (the bass and the built-up pad keep their own). |
 
-`scoreChord(params, chord, tonic = 0)` is a chord's MIDI notes, root first. `scoreBar(params, bar, opts?, built?)`
+`scoreChord(params, chord, tonic = 0)` is a chord's MIDI notes, root first. The mode gives the progression's roots
+and a triad's tones; quartal (root, fifth, octave, and the fourth above) and cluster (root, minor second, tritone)
+stack fixed intervals above the root, which can leave the mode. `scoreBar(params, bar, opts?, built?)`
 is one bar as `PatternNote[]` for a player `SCORE_BAR_STEPS` (16) long; `built` counts the bars layers have built
 over, default `bar`. The same arguments always write the same bar.
 
