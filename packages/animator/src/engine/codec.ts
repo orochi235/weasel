@@ -38,7 +38,8 @@ export interface SpringStart {
   stiffness: number; damping: number; mass: number;
   /** Where it lands: within this of `to` and this slow, each as a length over the axes, or with
    *  no `to`, once this slow, where it stands then: under it, so 0 never lands, though blits
-   *  lands a coast at a standstill there. Default blits' own settle, per axis. */
+   *  lands a coast at a standstill there. A coast with a rotation lands within this of where it
+   *  would come to rest, and this slow. Default blits' own settle, per axis. */
   settle?: number;
   /** As {@link TweenStart.on}. */
   on?: unknown;
