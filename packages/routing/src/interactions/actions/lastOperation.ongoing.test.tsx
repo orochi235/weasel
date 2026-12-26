@@ -27,7 +27,7 @@ function push(history: History, ops: Op[]): void {
 }
 
 /** A drag that sets the width to its travel times `factor`, live through coalescing pushes when `live`. */
-interface StretchOptions { replays: boolean; live?: boolean; reports?: number; journals?: boolean; asClass?: boolean }
+interface StretchOptions { replays: boolean; live?: boolean; reports?: number; journals?: boolean; asClass?: boolean; declines?: number }
 
 /** The same drag as a class instance, keeping its travel on `this`. */
 class StretchHandle implements OngoingHandle {
@@ -73,7 +73,14 @@ function stretch(doc: Doc, history: History, opts: StretchOptions): Action {
             if (reason === 'commit' && !opts.live) commit(factorOf(resolveParams(bindingOpts?.params)));
           },
         };
-        if (opts.replays) handle.replay = (params) => { journal = own(); commit(factorOf(params)); };
+        if (opts.replays) {
+          handle.replay = (params) => {
+            // A replay its dep declines commits nothing, and says so.
+            if (factorOf(params) === opts.declines) return false;
+            journal = own();
+            commit(factorOf(params));
+          };
+        }
         if (opts.reports !== undefined) handle.params = () => ({ factor: opts.reports });
         return handle;
       },
@@ -135,6 +142,16 @@ describe('a gesture as the last operation', () => {
     expect(doc.ranOn).toEqual([['a'], ['a']]);
     act(() => { history.undo(); });
     expect(doc.width).toBe(10);
+  });
+
+  it('keeps the operation as it was when the replay answers that it committed nothing', () => {
+    const { doc, history, store, drag } = setup({ replays: true, declines: 0 });
+    drag(4, { factor: 2 });
+    expect(doc.width).toBe(18);
+    act(() => { expect(store.adjust({ factor: 0 })).toBe(false); });
+    expect(doc.width).toBe(18);
+    expect(history.undoDepth()).toBe(1);
+    expect(doc.selected).toEqual(['stretched']);
   });
 
   it('makes the values used the params the next drag starts from', () => {

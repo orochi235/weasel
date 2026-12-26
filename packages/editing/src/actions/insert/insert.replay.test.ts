@@ -32,6 +32,18 @@ describe('insert as the last operation', () => {
     expect(insert.extras[1].rotation).toBe(insert.extras[0].rotation);
   });
 
+  it('answers false from a replay its dep declines', () => {
+    const insert = dep();
+    const declining: InsertDep = { commit: (b, e, en, sel) => ((e as { sides?: number }).sides === 3 ? null : insert.commit(b, e, en, sel)) };
+    const invoker = insertAction.invoker as OngoingInvoker;
+    const handle = invoker.start(ctx(declining, 0, 0), { params: { kind: 'polygon', sides: 6 } });
+    handle.onMove!(ctx(declining, 40, 30));
+    handle.onEnd!(ctx(declining, 40, 30), 'commit');
+    expect(handle.replay!({ kind: 'polygon', sides: 3 })).toBe(false);
+    expect(handle.replay!({ kind: 'polygon', sides: 8 })).toBeUndefined();
+    expect(insert.extras.map((e) => e.sides)).toEqual([6, 8]);
+  });
+
   it('does not replay a drag that behaviors answer', () => {
     const insert = dep();
     const invoker = insertAction.invoker as OngoingInvoker;

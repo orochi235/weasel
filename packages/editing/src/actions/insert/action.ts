@@ -139,7 +139,8 @@ export const insertAction: Action = inPlane(defineAction({
         // A behavior's answer is its own to make once, so only a plain insert replays.
         ...(session.behaviors.length === 0 ? {
           replay(params) {
-            commitInsert({ ...session, opts: { ...session.opts, params } }, frame, trail, gesture.userRotation);
+            // A dep that declines the new params committed nothing, so the keeper brings the original back.
+            if (!commitInsert({ ...session, opts: { ...session.opts, params } }, frame, trail, gesture.userRotation)) return false;
           },
         } : {}),
       };

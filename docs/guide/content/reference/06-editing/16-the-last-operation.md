@@ -191,7 +191,10 @@ selected anchors; it restores the anchors only while the same node is still bein
   gesture recorded, never the live pointer: its start state, the pointer at the end or every move where the path
   matters (Tug keeps every move, since a bend's length depends on the turns), and the modifiers held. It commits
   one entry, as `onEnd` did, reads `params` rather than `opts.params`, and may run any number of times. A gesture
-  that cannot be recomputed faithfully leaves `replay` out, and its action gets no panel.
+  that cannot be recomputed faithfully leaves `replay` out, and its action gets no panel. A `replay` that committed
+  nothing (its dep declined the new params) answers `false`, and the keeper redoes the entry it undid, as for a
+  rerun that cannot run; any other answer is taken as committed. Signal it this way rather than by throwing, which
+  logs an error for an ordinary refusal.
 - **Params from what it edited.** A handle's `params()` answers params the commit took from the thing edited
   rather than the binding (a held warp's own grid and tolerance). They are shown over the resolved params and
   handed back to `replay`, so changing one field leaves the rest as the gesture found them.
