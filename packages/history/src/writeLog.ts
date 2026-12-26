@@ -129,17 +129,6 @@ export function wroteIn(scope: WriteScope): boolean {
   return scope.log.some((w) => isInside(w.scope, scope));
 }
 
-/** Every op written forward in `scope` or inside it and still logged: what changed something, of the ops its entries
- *  hold. */
-export function changedIn(scope: WriteScope): Set<Op> {
-  const changed = new Set<Op>();
-  for (const w of scope.log) {
-    if (w.back || !isInside(w.scope, scope)) continue;
-    for (const run of w.runs) for (const op of run.forwardOps) changed.add(op);
-  }
-  return changed;
-}
-
 /** Log `ops`, which have just run and all changed something; `entry` when a push or a coalesce made it. Answers the
  *  record, so a caller that learns its entry only later can name it with `nameEntry`. */
 export function logBatch(scope: WriteScope, ops: readonly Op[], entry?: Entry): object | undefined {
@@ -155,6 +144,12 @@ export function nameEntry(write: object | undefined, entry: Entry | undefined): 
 /** The ops `runs` stepped `back` or forward apply, in the order they apply. */
 export function steppedOps(runs: readonly Run[], back: boolean): Op[] {
   return back ? [...runs].reverse().flatMap((run) => inverses(run.baseOps)) : runs.flatMap((run) => [...run.forwardOps]);
+}
+
+/** What everything still logged in `scope` or inside it applied, in the order it ran: applied to a copy of the state the
+ *  scope opened on, it makes what the scope changed. */
+export function appliedIn(scope: WriteScope): Op[] {
+  return scope.log.flatMap((w) => (isInside(w.scope, scope) ? steppedOps(w.runs, w.back) : []));
 }
 
 /** Whether two lists of runs hold the same ops, in the same places. */

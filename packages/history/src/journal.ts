@@ -1,6 +1,6 @@
 import { createEmitter } from '@weasel-js/registry';
 import type { Op } from './op';
-import { changedIn, closeScope, openScope, steppedOps, type TakenBack, type WriteScope } from './writeLog';
+import { appliedIn, closeScope, openScope, steppedOps, type TakenBack, type WriteScope } from './writeLog';
 import { stepOf } from './entryOps';
 import { holdingSkips } from './heldSkips';
 import type { Entry } from './serialized';
@@ -357,9 +357,9 @@ export function createJournalInternal(
       // Its ops are applied but recorded nowhere this commit reads.
       if (children.size > 0) throw new Error('A journal inside this one is still active or suspended — commit or cancel it first');
       const made = _pendingCommitInternal(journal);
-      // An op kept for replay that reported a no-op applied nothing, so observers of the parent are not handed it.
-      const changed = changedIn(writes);
-      const applied = made?.halves.forwardOps.filter((op) => changed.has(op));
+      // Read from the log: an op kept for replay may have reported a no-op, and a coalesced entry's latest op need not
+      // be the one that made its change.
+      const applied = appliedIn(writes);
       // Closed first: the parent's listeners hear the push and may edit the parent in turn.
       close();
       // Its own entries are the parent's now; a handle kept to read the closed journal must not pin them.
