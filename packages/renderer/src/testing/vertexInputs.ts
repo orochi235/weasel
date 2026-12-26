@@ -36,7 +36,7 @@ function layoutLocation(words: readonly GlslToken[]): number | undefined | null 
   if (words[at + 1]?.text !== '=') return null;
   const end = words.findIndex((w, i) => i > at && w.text === ',');
   const value = words.slice(at + 2, end < 0 ? undefined : end);
-  return glslInteger(value.map((w) => w.text), value[0]?.macros ?? new Map());
+  return glslInteger(value.map((w) => w.text));
 }
 
 /**
@@ -44,10 +44,10 @@ function layoutLocation(words: readonly GlslToken[]): number | undefined | null 
  * follow the source, or a declaration's location or array size is not a constant it can work out.
  */
 export function vertexInputs(source: string): VertexInput[] | null {
-  const tokens = scanGlsl(source);
-  if (!tokens) return null;
+  const scan = scanGlsl(source);
+  if (!scan) return null;
   const inputs: VertexInput[] = [];
-  for (const words of globalStatements(tokens)) {
+  for (const words of globalStatements(scan.tokens)) {
     let i = 0;
     let location: number | undefined;
     if (words[0]?.text === 'layout' && words[1]?.text === '(') {
@@ -71,7 +71,7 @@ export function vertexInputs(source: string): VertexInput[] | null {
       if (words[i]?.text === '[') {
         const close = words.findIndex((w, k) => k > i && w.text === ']');
         if (close < 0) return null;
-        const size = glslInteger(words.slice(i + 1, close).map((w) => w.text), words[i].macros);
+        const size = glslInteger(words.slice(i + 1, close).map((w) => w.text));
         if (size === null || size < 1) return null;
         count = size;
         i = close + 1;
