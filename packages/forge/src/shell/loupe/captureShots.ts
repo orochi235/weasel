@@ -30,8 +30,6 @@ interface Flight {
   key: string;
   revision: number;
   done: Promise<Shot | { reason: string }>;
-  /** The sides a capture-only request asked for it under: each keeps it only where no lens is showing another target. */
-  readers: Set<string>;
 }
 
 /** Who asks: the lens attached to the side, whose target decides what the side keeps, or a request that only captures,
@@ -86,6 +84,8 @@ export function createCaptureShots(
   const out = new Set<Flight>();
   // The capture each side's lens last asked for, while it is out.
   const wants = new Map<string, Flight>();
+  // The capture a capture-only request last asked for under each side, while it is out.
+  const asks = new Map<string, Flight>();
   // The target key each side's lens last aimed at: while a lens shows the side, only a capture of it is kept there.
   const targets = new Map<string, string>();
 
@@ -126,8 +126,10 @@ export function createCaptureShots(
       shot.bitmap.close();
       return { reason: STORY_CHANGED };
     }
+    // A side a lens shows keeps only the lens's target; any other keeps what was last asked for under it.
     const shown = attached();
-    const asked = new Set([...[...wants].filter(([, wanted]) => wanted === flight).map(([side]) => side), ...flight.readers]);
+    const askedBy = (by: Map<string, Flight>) => [...by].filter(([, asked]) => asked === flight).map(([side]) => side);
+    const asked = new Set([...askedBy(wants), ...askedBy(asks)]);
     const keepers = [...asked].filter((side) => !shown.has(side) || targets.get(side) === flight.key);
     for (const side of keepers) keep(side, shot);
     for (const side of keepers) hooks.kept?.(side);
@@ -145,11 +147,11 @@ export function createCaptureShots(
         return land(flight, { lensId, key, payload, revision: at, bitmap: got });
       } finally {
         out.delete(flight);
-        for (const [side, wanted] of [...wants]) if (wanted === flight) wants.delete(side);
+        for (const by of [wants, asks]) for (const [side, asked] of [...by]) if (asked === flight) by.delete(side);
         hooks.changed?.();
       }
     };
-    const flight: Flight = { lensId, key, revision: at, done: run(), readers: new Set() };
+    const flight: Flight = { lensId, key, revision: at, done: run() };
     out.add(flight);
     hooks.changed?.();
     return flight;
@@ -166,7 +168,11 @@ export function createCaptureShots(
       // Now what the lens shows: a capture still out for it no longer replaces it.
       wants.delete(side);
       if (found !== own) keep(side, found);
-    } else if (found !== own && !attached().has(side)) keep(side, found);
+    } else if (!attached().has(side)) {
+      // Now what was last asked for under a side no lens shows.
+      asks.delete(side);
+      if (found !== own) keep(side, found);
+    }
     return found;
   };
 
@@ -178,14 +184,13 @@ export function createCaptureShots(
       const shot = held(request, target, reader);
       if (shot) return shot;
       const flight = flying(request.lensId, target.key) ?? launch(request.lensId, target);
-      if (reader === 'lens') wants.set(sideOf(request), flight);
-      else flight.readers.add(sideOf(request));
+      (reader === 'lens' ? wants : asks).set(sideOf(request), flight);
       return flight.done;
     },
     drop(side) {
       wants.delete(side);
       targets.delete(side);
-      for (const flight of out) flight.readers.delete(side);
+      asks.delete(side);
       evict(side);
       hooks.changed?.();
     },
