@@ -54,7 +54,10 @@ export function interleavedSave(
   log: readonly Write[], horizon: number, stacks: Stacks, pending: readonly PendingCommit[], held: ReadonlySet<Entry>,
 ): { stacks: Stacks; steps: SaveStep[] } | undefined {
   const undo = new Set(stacks.undoStack);
-  const writes = log.slice(horizon);
+  // A journal's writes from before the last clear stay with it, as the first of what it wrote; the history's own went
+  // with the clear.
+  const inJournal = (w: Write): boolean => pending.some((p) => p.scope !== undefined && isInside(w.scope, p.scope));
+  const writes = [...log.slice(0, horizon).filter(inJournal), ...log.slice(horizon)];
   const owners = writes.map((w) => ownerOf(w, pending, undo, held));
   const first = owners.findIndex((o) => o !== null && 'journal' in o);
   if (first < 0 || !owners.slice(first).some((o) => o !== null && !('journal' in o))) return undefined;
@@ -72,16 +75,12 @@ export function interleavedSave(
   const count = (owner: Owner): number => stretches.filter((s) => sameOwner(s.owner, owner)).length;
   const moved = new Set(stretches.flatMap(({ owner }) => (owner && 'entry' in owner ? [owner.entry] : [])));
   const steps: SaveStep[] = [];
-  const split = new Set<number>();
   for (const { owner, writes: run } of stretches) {
     if (!owner) continue;
     if ('journal' in owner) {
       const commit = pending[owner.journal]!;
       if (count(owner) === 1) { steps.push({ commit }); continue; }
-      // Its writes from before a clear go with its first stretch: the clear left nothing else to hold them.
-      const early = split.has(owner.journal) ? [] : log.slice(0, horizon).filter((w) => isInside(w.scope, commit.scope!));
-      split.add(owner.journal);
-      steps.push({ commit: { halves: halvesOf([...early, ...run]), label: commit.label, ...(commit.selectionBefore ? { selectionBefore: commit.selectionBefore } : {}) } });
+      steps.push({ commit: { halves: halvesOf(run), label: commit.label, ...(commit.selectionBefore ? { selectionBefore: commit.selectionBefore } : {}) } });
     } else if ('entry' in owner) {
       const { entry } = owner;
       if (count(owner) === 1) steps.push({ entry });
@@ -90,7 +89,7 @@ export function interleavedSave(
       steps.push({ commit: { halves: halvesOf(run), label: owner.write?.label ?? '' } });
     }
   }
-  // A journal whose every write the last clear left behind goes on top, as its commit would.
+  // A journal with no write left in the log goes on top, as its commit would.
   pending.forEach((commit, k) => { if (!owners.some((o) => o && 'journal' in o && o.journal === k)) steps.push({ commit }); });
   const undoStack = stacks.undoStack.filter((e) => !moved.has(e));
   const kept = new Set([stacks.floorId, ...undoStack.map((e) => e.id)]);
