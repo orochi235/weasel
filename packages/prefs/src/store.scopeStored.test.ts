@@ -72,3 +72,48 @@ describe('a value a closed list proposes that is itself split', () => {
     expect([store.get('gap'), store.get('gap', at('light'))]).toEqual([8, 8]);
   });
 });
+
+describe('an option JSON storage could lose', () => {
+  it('keeps an infinity the closed list proposes beside the option written', () => {
+    const { store, reopened } = make({ endless: 'max', scopes: [
+      { selector: 'mode', overrides: { dark: { $by: 'density', $in: { compact: 2, roomy: Infinity } } } }, { selector: 'density' },
+    ] });
+    store.set('gap', 3);
+    expect(store.get('gap', at('roomy', 'density'))).toBe(Infinity);
+    expect(reopened().get('gap', at('roomy', 'density'))).toBe(Infinity);
+  });
+
+  const emptyLight = { on: true, value: { ...byMode({ light: null }), [PREF_ELSE]: 8 } };
+
+  it('keeps an option Auto holds empty, once pinned and once another is set', () => {
+    const pinned = make({ default: 4, clearable: true, auto: emptyLight });
+    pinned.store.setAuto('gap', false);
+    const edited = make({ default: 4, clearable: true, auto: emptyLight });
+    edited.store.set('gap', 5);
+    for (const { store, reopened } of [pinned, edited]) {
+      for (const s of [store, reopened()]) expect(s.get('gap', at('light'))).toBeUndefined();
+    }
+    expect(edited.reopened().get('gap')).toBe(5);
+  });
+
+  it('keeps an option empty where the default is none, though the leaf is not clearable', () => {
+    const { store, reopened } = make({ kind: 'enum', options: [{ value: 'a', label: 'A' }], encoding: { read: (v: unknown) => v, write: (v: unknown) => v }, default: undefined, auto: { on: true, value: { ...byMode({ light: undefined }), [PREF_ELSE]: 'a' } } });
+    store.setAuto('gap', false);
+    for (const s of [store, reopened()]) expect([s.get('gap'), s.get('gap', at('light'))]).toEqual(['a', undefined]);
+  });
+
+  it('stores no paint as the value it is', () => {
+    const { store, reopened } = make({ kind: 'paint', default: '#ff0000', clearable: true, auto: { on: true, value: byMode({ light: null, dark: '#00ff00' }) } });
+    store.setAuto('gap', false);
+    for (const s of [store, reopened()]) expect(s.get('gap', at('light'))).toBeNull();
+  });
+
+  it('leaves the other options of an empty pin empty when one is written', () => {
+    const { store, reopened } = make({ clearable: true });
+    store.set('gap', undefined);
+    store.set('gap', 5);
+    for (const s of [store, reopened()]) expect([s.get('gap'), s.get('gap', at('light'))]).toEqual([5, undefined]);
+    store.set('gap', undefined);
+    expect([store.get('gap'), store.get('gap', at('light'))]).toEqual([undefined, undefined]);
+  });
+});

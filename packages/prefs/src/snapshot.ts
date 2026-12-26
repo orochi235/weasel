@@ -5,12 +5,12 @@
 import { getOwn } from '@weasel-js/registry';
 import type { OwnedRecordCache } from '@weasel-js/storage';
 import { blendPref, type PrefBlend } from './blend';
-import { assignPrefValueAt, setOwnPrefValue, prefOverridesLookup, repairScope, selectionWeights, weighScope } from '@weasel-js/prefs-schema/internal';
+import { assignPrefValueAt, setOwnPrefValue, mapScopeValues, selectionWeights, weighScope } from '@weasel-js/prefs-schema/internal';
 import { prefScopedDefault, isPrefScope, type PrefScope, type PrefSelection, type PrefWeights, type PrefValidator, repairPrefValue, type PrefLeaf } from '@weasel-js/prefs-schema';
-import { leafRecordOf } from './leafRecord';
+import { leafRecordOf, readableScope, repairMember } from './leafRecord';
 import { prefStartsAuto } from './autoReset';
 import { repairedOverridesOf, selectorsReadBy } from './repairedOverrides';
-import { knownSelectorsOf, optionsOf, readSelectorsOf, type SelectorSource } from './selectors';
+import { optionsOf, readSelectorsOf, type SelectorSource } from './selectors';
 
 export interface Snapshot {
   /** Each leaf's value as read: a split one folded under `selection`. */
@@ -50,10 +50,9 @@ export function readStored(
   stored: unknown,
   unreadable: () => unknown = () => leaf.default,
 ): unknown {
-  const repair = (value: unknown): unknown => repairPrefValue(leaf, value, source.validators);
-  if (!isPrefScope(stored)) return repair(stored);
-  const read = repairScope(stored, knownSelectorsOf(source), (path) => optionsOf(source, path), repair, prefOverridesLookup(leaf));
-  return read === undefined ? unreadable() : read;
+  if (!isPrefScope(stored)) return repairPrefValue(leaf, stored, source.validators);
+  const read = readableScope(source, leaf, stored);
+  return read === undefined ? unreadable() : mapScopeValues(read, (member) => repairMember(leaf, member, source.validators));
 }
 
 /** `held` folded under `weights`: itself where it is not split. A tie goes to the option its selector lists first. */
