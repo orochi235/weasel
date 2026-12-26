@@ -59,11 +59,30 @@ export function trackTakesPress(props: Pick<PlainSliderProps<Thumb>, 'thumbs' | 
   return !!props.onAddThumb || (thumbs.length > 0 && (props.trackClick ?? (thumbs.length === 1 ? 'move-nearest' : 'none')) === 'move-nearest');
 }
 
+/**
+ * The thumb a bare-track press at fraction `g`, value `v`, brings: the nearest along the track, as the eye sees it (under a
+ * log or even-spaced scale value distance says otherwise), on a ring the short way round. There a thumb that cannot cross
+ * the seam, ordered or held by its bounds, is only as near as where the press would really put it. Of stacked thumbs, the
+ * one on the press's side, since under `ordered` the others can't pass it.
+ */
+export function nearestThumb<T extends Thumb>(at: Pick<SliderPress<T>, 'props' | 'span' | 'scale' | 'geometry'>, g: number, v: number): number {
+  const { props: { thumbs }, geometry, scale: { valueToFraction } } = at;
+  const span = dragSpanOf(at);
+  const gap = (i: number) => Math.abs(geometry.toward(valueToFraction(thumbs[i]!.value), g));
+  const miss = (i: number) => (geometry.closed ? Math.abs(geometry.toward(valueToFraction(draggedValue(thumbs, i, v, span)), g)) : 0);
+  let index = 0;
+  for (let i = 1; i < thumbs.length; i++) {
+    const d = miss(i) - miss(index) || gap(i) - gap(index);
+    if (d < 0 || (d === 0 && geometry.toward(valueToFraction(thumbs[i]!.value), g) > 0)) index = i;
+  }
+  return index;
+}
+
 /** A press on the bare track: it adds a thumb, or brings the nearest one there and drags it on. */
 function trackRun<T extends Thumb>(
   press: ControlPress, at: SliderPress<T>, latest: () => SliderPress<T>['props'], hold: (thumb: HeldThumb | null) => void,
 ): ControlDragRun | null {
-  const { props, geometry, edits, scale: { valueAt, valueToFraction } } = at;
+  const { props, geometry, edits, scale: { valueAt } } = at;
   const { thumbs } = props;
   if (!trackTakesPress(props, false)) return null;
   press.event.preventDefault();
@@ -81,14 +100,7 @@ function trackRun<T extends Thumb>(
     return DONE;
   }
 
-  // Nearest along the track, as the eye sees it: under a log or even-spaced scale value distance says otherwise.
-  const gap = (t: T) => Math.abs(valueToFraction(t.value) - m.g);
-  let index = 0;
-  for (let i = 1; i < thumbs.length; i++) {
-    const d = gap(thumbs[i]) - gap(thumbs[index]);
-    // Of stacked thumbs, the one on the press's side: under `ordered` the others can't pass it.
-    if (d < 0 || (d === 0 && m.g > valueToFraction(thumbs[i].value))) index = i;
-  }
+  const index = nearestThumb(at, m.g, v);
   // preventDefault above suppresses the focus the press would give; the arrow keys are on the thumb.
   at.thumbAt(index)?.focus();
   return thumbRun(press, at, latest, index, hold, draggedValue(thumbs, index, v, dragSpanOf(at)));

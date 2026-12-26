@@ -34,6 +34,14 @@ export interface SliderGeometry {
   place(g: number): CSSProperties;
   /** Null before the slider is mounted. On a closed curve `gRaw` is the turn nearest `about`, by default the middle. */
   measure(clientX: number, clientY: number, about?: number): SliderMeasure | null;
+  /** How far fraction `to` lies past `from` along the span, signed: the short way round on a closed one. */
+  toward(from: number, to: number): number;
+}
+
+/** How far fraction `to` lies past `from`, signed, the short way round where the span is `closed`. */
+export function towardOn(closed: boolean, from: number, to: number): number {
+  const d = to - from;
+  return closed ? d - Math.round(d) : d;
 }
 
 const OPEN = { open: true };
@@ -49,6 +57,7 @@ export function lineGeometry(rail: () => HTMLElement | null, frame: () => SVGGra
     curved: false,
     closed: false,
     direction,
+    toward: (from, to) => to - from,
     place: (g) => ({ left: `${(direction === 'rtl' ? 1 - g : g) * 100}%` }),
     measure: (clientX, clientY) => {
       const el = rail();
@@ -118,6 +127,7 @@ export function curvedGeometry(run: TrackRun, band: () => SVGGraphicsElement | n
     curved: true,
     closed: run.closed,
     direction: run.direction,
+    toward: (from, to) => towardOn(run.closed, from, to),
     place: (g) => placeOnRun(run, g),
     measure: (clientX, clientY, about) => {
       const el = band();
