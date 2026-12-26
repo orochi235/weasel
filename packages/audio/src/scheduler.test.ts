@@ -367,6 +367,36 @@ describe('createScheduler stopping and clearing mid-batch', () => {
     expect(second).toHaveBeenCalledWith(20);
   });
 
+  it('keeps booking order among tied events across a stop from inside the batch', () => {
+    const h = harness();
+    const order: string[] = [];
+    h.scheduler.start();
+    h.scheduler.schedule(10, () => {
+      order.push('A');
+      h.scheduler.schedule(10, () => order.push('C'));
+      h.scheduler.stop();
+    });
+    h.scheduler.schedule(10, () => order.push('B'));
+    h.tick();
+    h.scheduler.start();
+    h.tick();
+    expect(order).toEqual(['A', 'B', 'C']);
+  });
+
+  it('puts a batch of a few hundred thousand entries back whole when its first callback stops', () => {
+    const h = harness();
+    const fire = vi.fn();
+    const COUNT = 300_000;
+    h.scheduler.start();
+    h.scheduler.schedule(0, () => h.scheduler.stop());
+    for (let i = 0; i < COUNT; i += 1) h.scheduler.schedule(1, fire, undefined, { reportLate: false });
+    h.tick();
+    expect(h.scheduler.pending()).toBe(COUNT);
+    h.scheduler.start();
+    h.tick();
+    expect(fire).toHaveBeenCalledTimes(COUNT);
+  });
+
   it('a callback that stops and clears fires nothing more, and a later start finds nothing', () => {
     const h = harness();
     const second = vi.fn();

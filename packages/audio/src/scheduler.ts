@@ -205,8 +205,10 @@ export function createScheduler(opts: SchedulerOptions): Scheduler {
       if (!running) return;
       running = false;
       disarm();
-      // The queue survives a stop, the unfired rest of a batch included.
-      queue.push(...batch.splice(0).filter((e) => !e.canceled));
+      // The queue survives a stop, the unfired rest of a batch included. That rest was booked before anything its
+      // callbacks added, so it goes first and the stable sort keeps booking order among ties; concatenated, not spread
+      // into a call, which a batch of a few hundred thousand entries would overflow.
+      queue = batch.splice(0).filter((e) => !e.canceled).concat(queue);
     },
     schedule(when, fire, key, entryOpts) {
       if (!Number.isFinite(when)) throw new RangeError(`@weasel-js/audio: a time to schedule at is finite, not ${when}`);
