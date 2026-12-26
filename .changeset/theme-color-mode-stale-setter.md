@@ -1,5 +1,5 @@
 ---
-'@weasel-js/theme': patch
+'@weasel-js/theme': major
 ---
 
 A `useColorModePreference` setter kept from an earlier `storageKey` leaves the current key's choice alone.

@@ -1,5 +1,5 @@
 ---
-'@weasel-js/theme': patch
+'@weasel-js/theme': major
 ---
 
 `applyTheme` keeps a token value CSS reads as one value.

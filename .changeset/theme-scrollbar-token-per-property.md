@@ -1,5 +1,5 @@
 ---
-'@weasel-js/theme': patch
+'@weasel-js/theme': major
 ---
 
 A theme declaring only one scrollbar token styles only that scrollbar property.

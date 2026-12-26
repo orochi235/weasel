@@ -1,5 +1,5 @@
 ---
-'@weasel-js/theme': patch
+'@weasel-js/theme': major
 ---
 
 `useColorModePreference` tells an empty storage slot from one holding the default.

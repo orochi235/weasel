@@ -1,5 +1,5 @@
 ---
-'@weasel-js/theme': patch
+'@weasel-js/theme': major
 ---
 
 A theme prefs form keeps rendering while a text token holds a reference to a token that does not exist, or one that loops

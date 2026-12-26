@@ -1,5 +1,5 @@
 ---
-'@weasel-js/theme': patch
+'@weasel-js/theme': major
 ---
 
 A theme prefs schema opens over a token whose name starts with `-`, starts with a group of digits, or is all digits

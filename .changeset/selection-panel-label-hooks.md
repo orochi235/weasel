@@ -1,6 +1,6 @@
 ---
-'@weasel-js/ui': patch
-'@weasel-js/labkit': patch
+'@weasel-js/ui': major
+'@weasel-js/labkit': major
 ---
 
 SelectionPanel and ControlMatrix row labels follow the params label hooks.
