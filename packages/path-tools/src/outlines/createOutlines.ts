@@ -18,6 +18,16 @@ export interface OutlinePathSpec extends PathPaint {
   /** The parent the path goes under: the source's own, or the container
    *  minted to hold a source's several paths. */
   parent: string | null;
+  /** The source's per-anchor fill colors, four channels per anchor, on the fill Outline Stroke keeps: that path is the
+   *  source's own, its anchors unchanged, so they still apply. Absent on every other path. */
+  vertexColors?: readonly number[];
+}
+
+/** What {@link CreateOutlinesReads.getPaint} answers: a path node's paint, and its per-anchor fill colors where it has
+ *  them. */
+export interface OutlinePaint extends PathPaint {
+  /** Four channels per anchor of the node's path, as its `data.vertexColors` holds them. */
+  vertexColors?: readonly number[];
 }
 
 /** What `applyCreateOutlines` and `applyOutlineStroke` read. */
@@ -32,7 +42,7 @@ export interface CreateOutlinesReads {
    * lacks either.
    */
   getWorldPath?(id: NodeId): Path | undefined;
-  getPaint?(id: NodeId): PathPaint | undefined;
+  getPaint?(id: NodeId): OutlinePaint | undefined;
   /**
    * Optional: the frame the node behind `id` draws its stroke in, as the
    * matrix taking that frame to world (`poseFrameOf`); null or absent for a

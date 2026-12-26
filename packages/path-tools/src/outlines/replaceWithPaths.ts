@@ -7,7 +7,10 @@ import * as coreOps from '@weasel-js/core/ops';
 import { ActionDisabledReason } from '@weasel-js/routing';
 import { type MadeNodes, planReplace, replaceOps, type ReplacePlan, type StandIn } from '../shared/replaceNodes';
 
-type Converted = { id: NodeId; paths: readonly PaintedPath[] };
+/** A path a conversion makes, with the per-anchor fill colors it keeps where it is the source's own. */
+type ConvertedPath = PaintedPath & Pick<OutlinePathSpec, 'vertexColors'>;
+
+type Converted = { id: NodeId; paths: readonly ConvertedPath[] };
 
 /** Which of `sources`, each becoming `count()` paths, can be replaced: all of them on an adapter with no scene. */
 export function planOutlines(
@@ -73,7 +76,7 @@ export function convertToPaths<R extends string>(
   ids: readonly NodeId[] | undefined,
   label: string,
   none: R,
-  pathsOf: (id: NodeId) => readonly PaintedPath[] | null | undefined,
+  pathsOf: (id: NodeId) => readonly ConvertedPath[] | null | undefined,
 ): Conversion<R> {
   const sel = [...new Set(adapter.getSelection() as readonly NodeId[])];
   const converted: Converted[] = [];
@@ -119,6 +122,7 @@ function replaceWithPaths(
   return replaced;
 }
 
-function specOf(p: PaintedPath, parent: string | null): OutlinePathSpec {
-  return p.stroke !== undefined ? { fill: p.fill, stroke: p.stroke, parent } : { fill: p.fill, parent };
+function specOf(p: ConvertedPath, parent: string | null): OutlinePathSpec {
+  const colors = p.vertexColors ? { vertexColors: p.vertexColors } : {};
+  return p.stroke !== undefined ? { fill: p.fill, stroke: p.stroke, parent, ...colors } : { fill: p.fill, parent, ...colors };
 }

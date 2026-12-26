@@ -6,10 +6,10 @@
  * marker head with a paint of its own becomes paths in it on top. One
  * undoable batch; the replacement takes the node's slot.
  */
-import { boundsOfPath, type Rect } from '@weasel-js/geom';
+import { boundsOfPath, countPathAnchors, type Path, type Rect } from '@weasel-js/geom';
 import { resolveFill, resolveStroke } from '@weasel-js/paint';
 import type { NodeId } from '@weasel-js/core';
-import type { CreateOutlinesAdapter } from './createOutlines';
+import type { CreateOutlinesAdapter, OutlinePaint } from './createOutlines';
 import type { ActionDisabledReason } from '@weasel-js/routing';
 import { intoFrameOf, partOnItsBox, turnedPaintOnBox } from './partPaint';
 import { convertToPaths, planOutlines } from './replaceWithPaths';
@@ -30,7 +30,7 @@ export type OutlineStrokeResult =
 /** What the adapter knows of `id` as painted world paths: a path node's one,
  *  or a stroked outline's parts. `box` is what their paints are placed on,
  *  absent for each path's own. Throws as `NodeOutline.parts` does. */
-function paintedPaths(adapter: CreateOutlinesAdapter, id: NodeId): { parts: readonly PaintedPath[]; box?: Rect } {
+function paintedPaths(adapter: CreateOutlinesAdapter, id: NodeId): { parts: readonly (OutlinePaint & { path: Path })[]; box?: Rect } {
   const path = adapter.getWorldPath?.(id);
   if (path) {
     const paint = adapter.getPaint?.(id);
@@ -50,20 +50,26 @@ export function hasOutlinableStroke(adapter: CreateOutlinesAdapter, id: NodeId):
   return adapter.getOutline(id)?.stroked === true;
 }
 
+/** A path an outline makes, with the per-anchor fill colors of a fill kept as the source's own path. */
+type OutlinedPath = PaintedPath & Pick<OutlinePaint, 'vertexColors'>;
+
 /** The paths outlining `id`'s stroke makes, or null where it has none to outline. Throws as `NodeOutline.parts` does. */
-function outlinedPaths(adapter: CreateOutlinesAdapter, id: NodeId, opts: StrokeRegionOptions): PaintedPath[] | null {
+function outlinedPaths(adapter: CreateOutlinesAdapter, id: NodeId, opts: StrokeRegionOptions): OutlinedPath[] | null {
   const frame = adapter.getStrokeFrame?.(id);
   const local = adapter.getWorldPath?.(id) && adapter.getLocalPath?.(id);
   const { parts, box } = paintedPaths(adapter, id);
   const into = intoFrameOf(adapter, id);
-  const paths: PaintedPath[] = [];
+  const paths: OutlinedPath[] = [];
   let outlined = false;
-  for (const { path, fill, stroke } of parts) {
+  for (const { path, fill, stroke, vertexColors } of parts) {
     const painted = resolveStroke(stroke);
     const own = local ?? into(path);
     const inked = painted?.paint == null ? [] : strokePartsOfLocal(own, painted, frame, opts);
     outlined ||= inked.length > 0;
-    const rest: PaintedPath = stroke && inked.length === 0 ? { path, fill, stroke } : { path, fill };
+    // The fill kept is the source's own path, so its per-anchor colors still apply, where the world path has as many
+    // anchors as they name: drawing a pose's corners can add some.
+    const colors = inked.length > 0 && vertexColors?.length === countPathAnchors(path) * 4 ? { vertexColors } : {};
+    const rest: OutlinedPath = stroke && inked.length === 0 ? { path, fill, stroke } : { path, fill, ...colors };
     if (inked.length === 0 || resolveFill(fill) !== null) paths.push(box ? partOnItsBox(rest, box, into) : rest);
     for (const part of inked) {
       paths.push(part.paint === 'line'
