@@ -4,6 +4,7 @@ import { settingsJson } from '../chrome/trialActions';
 import type { TrialChromeContext } from '../chrome/types';
 import { ControlPanel } from '../controls/ControlPanel';
 import { defineInstrument } from '../instrument/defineInstrument';
+import type { Instrument } from '../instrument/types';
 import type { TrialRecord } from '../state/types';
 import { useTrialConfig } from '../trial/useTrialConfig';
 import { withAutoReports } from './autoReports';
@@ -30,7 +31,7 @@ describe('a report for a path marked auto that the schema keeps pinned', () => {
       render: () => null,
     });
     const record = { id: 't1', config: stored, auto: ['count'] } as unknown as TrialRecord;
-    const { result } = renderHook(() => useTrialConfig(instrument, record));
+    const { result } = renderHook(() => useTrialConfig(instrument as Instrument, record));
     act(() => result.current.reportAuto('count', 9));
     expect(result.current.reports.size).toBe(0);
     expect(result.current.marked.config).toEqual({ count: 4 });
