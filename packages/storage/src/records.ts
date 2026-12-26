@@ -357,6 +357,14 @@ export async function openRecords(options: RecordCacheOptions): Promise<OwnedRec
   return cache;
 }
 
+/** `openRecords` without the wait: the cache is unread on return and its first read under way, which `whenRead` follows.
+ *  What is written before that lands is held, and sent once it does. Calls `onWritesDrained` as `openRecordsSync` does. */
+export function openRecordsUnread(options: RecordCacheOptions, onWritesDrained?: () => void): OwnedRecordCache {
+  const { cache } = buildCache(options, true, onWritesDrained);
+  void cache.read();
+  return cache;
+}
+
 /** `openRecords` for an adapter that reads synchronously: the cache is ready
  *  on return. A failed read opens it empty with writing off, and it recovers
  *  the way `openRecords` does. Calls `onWritesDrained` after a flush leaves

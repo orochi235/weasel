@@ -237,10 +237,11 @@ export {
   type ParamValues,
 } from '@weasel-js/prefs-schema';
 export type { PrefsMigration } from './migrate';
-export { openPrefs, openPrefsSync, type PrefsOptions } from './open';
+export { openPrefs, openPrefsSync, type PrefsOptions, type PrefsStorageOptions, type PrefsSyncOptions } from './open';
+export type { PrefsCommonOptions, PrefsLayersOptions } from './openLayers';
 export type { PrefOrigin } from './scopeQueries';
 export type { PrefChange, PrefsStore } from './store';
-export type { PrefBlock, PrefLayerInfo } from './layers';
+export type { PrefBlock, PrefLayer, PrefLayerInfo, PrefLayerSource } from './layers';
 export { prefLeafInUnitScopes, unitScopedPrefUnit } from './scopedUnit';
 export { pairRuns, type PairRun } from './pair';
 export { PREF_KIND_TRAITS, prefDrawsSeveral, prefIsCompound, type PrefKindTraits } from './kinds';

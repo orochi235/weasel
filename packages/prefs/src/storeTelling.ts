@@ -4,7 +4,7 @@
 import { createChangeBatch, createKeyedEmitter } from '@weasel-js/registry';
 import { LOCKS_RECORD, VERSION_RECORD } from '@weasel-js/prefs-schema';
 import type { RecordChange } from '@weasel-js/storage';
-import type { StoreCache } from './layers';
+import type { OpenedLayers } from './layeredSource';
 import type { LayerSnapshots } from './layeredSource';
 import { reachSplit, type RecordSnapshots } from './snapshot';
 
@@ -48,14 +48,17 @@ export interface StoreTelling {
   /** Run `write`, telling of every change in it at once. */
   batch<T>(write: () => T): T;
   subscribe(listener: (changes: PrefChange[]) => void): () => void;
+  /** Tell, or have a batch running tell, that something this store did changed the current value of the leaves at `paths`,
+   *  which may be none. */
+  tell(paths: readonly string[]): void;
   /** Hear no more changes and tell no one. */
   close(): void;
 }
 
-/** Tells of each change `cache` reports to a leaf `holds` says the store has, and of each one `subscribeParents`
+/** Tells of each change `layers` report to a leaf `holds` says the store has, and of each one `subscribeParents`
  *  reports, as `snapshots` read it; and of a change to its locks where `canLock`. */
 export function createStoreTelling(
-  cache: Pick<StoreCache, 'subscribe'>, holds: (path: string) => boolean, snapshots: RecordSnapshots | LayerSnapshots,
+  layers: Pick<OpenedLayers, 'subscribe'>, holds: (path: string) => boolean, snapshots: RecordSnapshots | LayerSnapshots,
   subscribeParents: (changed: () => void) => () => void, canLock: boolean,
 ): StoreTelling {
   const toldOf = (changes: readonly RecordChange[], layer: number): Map<string, PrefChange['origin']> => {
@@ -67,14 +70,16 @@ export function createStoreTelling(
   };
   const telling = createTeller((path) => snapshots.current().byPath.get(path));
   // The app's own code, which may throw: before the cache, so a store that fails to open leaves nothing on it.
-  const stopParents = subscribeParents(() => telling.changed(new Map(snapshots.reread().map((path) => [path, 'local']))));
-  const stopCache = cache.subscribe((changes, layer = 0) => {
+  const tell = (paths: readonly string[]): void => telling.changed(new Map(paths.map((path) => [path, 'local'])));
+  const stopParents = subscribeParents(() => tell(snapshots.reread()));
+  const stopCache = layers.subscribe((changes, layer) => {
     const records = changes.filter((c) => c.name !== VERSION_RECORD && (c.name !== LOCKS_RECORD || canLock));
     if (records.length > 0) telling.changed(toldOf(records, layer));
   });
   return {
     batch: telling.batch,
     subscribe: telling.subscribe,
+    tell,
     close: () => {
       stopCache();
       stopParents();

@@ -155,6 +155,9 @@ export interface Snapshots {
   /** Read again after `chainOf` changed what it answers: the paths of the leaves whose current value that changed.
    *  With none, `current` stays the same snapshot, less the trees it read under other options. */
   reread(): string[];
+  /** Read again after the layer at `layer` was given another cache: the paths of the leaves whose current value that
+   *  changed. */
+  replaced(layer: number): string[];
 }
 
 /** The snapshots of a store with one layer. */
@@ -252,19 +255,26 @@ export function createSnapshots(source: SnapshotSource): RecordSnapshots {
     records = next;
     return snapshot;
   };
+  const advance = (): { before: Snapshot; now: Snapshot } => {
+    const now = current();
+    const before = announced ?? now;
+    announced = now;
+    return { before, now };
+  };
+  const changedIn = (before: Snapshot, now: Snapshot): string[] =>
+    [...leaves.keys()].filter((path) => !deepEqual(before.byPath.get(path), now.byPath.get(path)));
   return {
     current,
-    advance: () => {
-      const now = current();
-      const before = announced ?? now;
-      announced = now;
-      return { before, now };
+    advance,
+    replaced: () => {
+      const { before, now } = advance();
+      return changedIn(before, now);
     },
     reread: () => {
       const before = snapshot;
       if (!before) return [];
       const now = build(records, records, before);
-      const changed = [...leaves.keys()].filter((path) => !deepEqual(before.byPath.get(path), now.byPath.get(path)));
+      const changed = changedIn(before, now);
       if (changed.length > 0) snapshot = now;
       else before.underAt.clear();
       return changed;

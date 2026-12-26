@@ -1,0 +1,107 @@
+// Replacing one of a store's layers while it is open, and what then waits on
+// the layers a store has: reading them, and sending what was written to them,
+// those it has left behind included.
+
+import { emptyLayer, isFixedSource, type LayerCache, type LayerState, type PrefCacheLayers, type PrefLayerSource, type StoreCache } from './layers';
+import type { OpenedLayers } from './layeredSource';
+import type { Snapshots } from './snapshot';
+
+/** What replacing a store's layers is made over. */
+export interface LayerReplacingSource {
+  opened: OpenedLayers;
+  open: PrefCacheLayers['open'];
+  snapshots: Snapshots;
+  /** Tell subscribers of leaves whose current value changed, maybe none. */
+  tell: (paths: readonly string[]) => void;
+  isClosed: () => boolean;
+}
+
+/** A store's `setLayer`, and its promises over whichever layers it has. */
+export interface LayerReplacing extends Pick<StoreCache, 'read' | 'whenRead' | 'flush' | 'close'> {
+  setLayer(name: string, source: PrefLayerSource | undefined): void;
+}
+
+const isSameSource = (a: PrefLayerSource | undefined, b: PrefLayerSource): boolean =>
+  a !== undefined && 'storage' in a && 'storage' in b && a.storage !== undefined && a.storage === b.storage && (a.prefix ?? '') === (b.prefix ?? '') && isFixedSource(a) === isFixedSource(b);
+
+export function layerReplacing({ opened, open, snapshots, tell, isClosed }: LayerReplacingSource): LayerReplacing {
+  /** The caches of replaced layers, each until what was written to it has landed. */
+  const left = new Set<{ cache: LayerCache }>();
+  /** What waits on layers that may be replaced before it is done. */
+  const waiting = new Set<() => void>();
+  let replaced = 0;
+
+  const send = async (leaving: { cache: LayerCache }): Promise<boolean> => {
+    const landed = await leaving.cache.flush();
+    if (landed) left.delete(leaving);
+    return landed;
+  };
+  const leave = ({ cache, stop }: LayerState): void => {
+    const leaving = { cache };
+    left.add(leaving);
+    void send(leaving);
+    stop?.();
+  };
+
+  /** What `ask` answers of the layers there are by the time it does: it is asked again whenever one is replaced. */
+  const ofLayersNow = <T>(ask: () => Promise<T>): Promise<T> => {
+    if (!open) return ask();
+    return new Promise((resolve, reject) => {
+      const again = (): void => {
+        const at = replaced;
+        ask().then((answer) => {
+          if (at !== replaced) return;
+          waiting.delete(again);
+          resolve(answer);
+        }, reject);
+      };
+      waiting.add(again);
+      again();
+    });
+  };
+
+  /** Why the layer called `name` can't be replaced. */
+  const refusalOf = (name: string): string | undefined => {
+    if (isClosed()) return 'the store is closed';
+    if (!open) return 'the store was not opened by `openPrefs`, `openPrefsSync`, or `usePrefsStore`';
+    if (opened.layers.every((layer) => layer.name !== name)) return `the store has no layer of that name (${opened.layers.map((layer) => layer.name).join(', ')})`;
+    return undefined;
+  };
+
+  return {
+    setLayer: (name, source) => {
+      const refusal = refusalOf(name);
+      if (refusal !== undefined) {
+        console.warn(`[prefs] ignoring a new source for the layer "${name}": ${refusal}`);
+        return;
+      }
+      const index = opened.layers.findIndex((layer) => layer.name === name);
+      const was = opened.layers[index]!;
+      if (source ? isSameSource(was.source, source) : was.isEmpty) return;
+      // Nothing may have been read yet, and what the new source changes is told by comparing with this.
+      snapshots.current();
+      const next: LayerState = source ? { ...open!(name, source), readOnly: isFixedSource(source), isEmpty: false, source } : emptyLayer();
+      let changed: string[];
+      try {
+        opened.replace(index, next);
+        changed = snapshots.replaced(index);
+      } catch (error) {
+        opened.replace(index, was);
+        next.stop?.();
+        throw error;
+      }
+      leave(was);
+      replaced++;
+      for (const again of [...waiting]) again();
+      tell(changed);
+    },
+    read: () => ofLayersNow(() => opened.cacheNow().read()),
+    whenRead: () => ofLayersNow(() => opened.cacheNow().whenRead()),
+    flush: async () => (await Promise.all([opened.cacheNow().flush(), ...[...left].map(send)])).every(Boolean),
+    close: async () => {
+      const closing = [opened.cacheNow().close(), ...[...left].map(({ cache }) => cache.close())];
+      for (const { stop } of opened.layers) stop?.();
+      return (await Promise.all(closing)).every(Boolean);
+    },
+  };
+}

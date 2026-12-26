@@ -5,7 +5,8 @@ import { compositeKey, deepEqual } from '@weasel-js/registry';
 import type { PrefLeaf, PrefSelection } from '@weasel-js/prefs-schema';
 import { prefCanAuto } from './autoReset';
 import type { LayerQueries, LayerRead, PrefReading } from './layerQueries';
-import { leavesUnder, lockerOf, locksIn, mayHold, type PrefBlock, type StoreLayer } from './layers';
+import type { OpenedLayers } from './layeredSource';
+import { canWriteTo, leavesUnder, lockerOf, locksIn, mayHold, type PrefBlock, type StoreLayer } from './layers';
 import { readValue } from './readAt';
 import type { SnapshotSource } from './snapshot';
 import type { LeafEdits } from './storeResets';
@@ -15,9 +16,8 @@ import type { LeafWrite } from './storeWrites';
 export interface LayerWritesSource {
   source: SnapshotSource;
   layered: LayerQueries;
+  opened: Pick<OpenedLayers, 'layers' | 'writes'>;
   layersNow: () => readonly StoreLayer[];
-  /** The index of the layer a write goes to that nothing names another for; -1 where none can be written. */
-  writes: number;
   /** The edits of each layer, nearest first. */
   edits: readonly LeafEdits[];
   /** Tells subscribers once of all a function writes. */
@@ -47,33 +47,36 @@ const reasonFor = (block: PrefBlock, layer: string): string => {
 };
 
 /** Which layer a write to a leaf goes to, and why it would be refused there. */
-function layerChoice(layersNow: () => readonly StoreLayer[], writes: number) {
-  const layers = layersNow().map(({ name, readOnly }) => ({ name, readOnly }));
+function layerChoice({ layers, writes }: LayerWritesSource['opened'], layersNow: () => readonly StoreLayer[]) {
   const indexOf = (name: string): number => layers.findIndex((layer) => layer.name === name);
 
   /** The index of the layer a write to `leaf` goes to, whether or not it takes it; -1 for none. */
   const targetOf = (leaf: PrefLeaf, layer: string | undefined): number => {
     if (layer !== undefined) return indexOf(layer);
-    return leaf.layers?.map(indexOf).find((index) => index >= 0 && !layers[index]!.readOnly) ?? writes;
+    const listed = leaf.layers?.map(indexOf).filter((index) => index >= 0) ?? [];
+    const own = listed.find((index) => canWriteTo(layers[index]!)) ?? listed.find((index) => layers[index]!.isEmpty);
+    return own ?? (layers.length === 1 ? 0 : writes());
   };
   const blockOf = (path: string, leaf: PrefLeaf, layer: string | undefined): PrefBlock | undefined => {
     const index = targetOf(leaf, layer);
     if (index < 0) return { why: layer === undefined ? 'readOnly' : 'layer' };
-    const { name, readOnly } = layers[index]!;
+    const { name, readOnly, isEmpty } = layers[index]!;
     if (!mayHold(leaf, name)) return { why: 'layer' };
+    if (isEmpty) return { why: 'empty' };
     if (readOnly) return { why: 'readOnly' };
     if (layers.length === 1) return undefined;
     const now = layersNow();
     const locker = lockerOf(now, path, leaf, (i) => (now[i]!.canLock ? locksIn(now[i]!.cache) : []));
     return locker < 0 || locker === index ? undefined : { why: 'locked', by: layers[locker]!.name };
   };
-  return { layers, indexOf, targetOf, blockOf };
+  return { indexOf, targetOf, blockOf };
 }
 
 /** The {@link LayerWrites} of a store. */
-export function layerWrites({ source, layered, layersNow, writes, edits, batch, warnIfClosed }: LayerWritesSource): LayerWrites {
+export function layerWrites({ source, layered, opened, layersNow, edits, batch, warnIfClosed }: LayerWritesSource): LayerWrites {
   const { leaves } = source;
-  const { layers, indexOf, targetOf, blockOf } = layerChoice(layersNow, writes);
+  const { layers } = opened;
+  const { indexOf, targetOf, blockOf } = layerChoice(opened, layersNow);
 
   const warned = new Set<string>();
   const warnOnce = (key: readonly string[], text: string): void => {

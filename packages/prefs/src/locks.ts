@@ -1,6 +1,7 @@
 // Locking leaves against every layer of a store but one, and taking that back.
 
 import { LOCKS_RECORD, type PrefLeaf } from '@weasel-js/prefs-schema';
+import { settleLateLocks, storeLateLocks } from './lateLocks';
 import { isLockedBy, leavesUnder, locksIn, mayHold, type StoreLayer } from './layers';
 import { stampRecord } from './stamp';
 
@@ -29,13 +30,19 @@ export function storeLocks({ leaves, layersNow, version, warnIfClosed }: StoreLo
     const layer = layers.find((each) => each.name === name);
     const refusal = !layer ? `is no layer of the store (${layers.map((each) => each.name).join(', ')})`
       : !layer.canLock ? 'was not opened with `canLock`'
-        : layer.readOnly ? 'was opened `readOnly`' : undefined;
-    if (refusal === undefined) return layer;
-    warn(`"${name}" ${refusal}; ignoring the ${does}`);
-    return undefined;
+        : layer.isEmpty ? 'has no storage'
+          : layer.readOnly ? 'is only read' : undefined;
+    if (refusal !== undefined) {
+      warn(`"${name}" ${refusal}; ignoring the ${does}`);
+      return undefined;
+    }
+    // Read a moment ago: a subscriber told of that may be what asks.
+    if (layer!.cache.writable) settleLateLocks(layer!.cache, version);
+    return layer;
   };
-  const store = ({ cache }: StoreLayer, locks: readonly string[]): void => {
-    if (locks.length === 0) cache.delete(LOCKS_RECORD);
+  const store = ({ cache }: StoreLayer, locks: readonly string[], unlocked: readonly string[] = []): void => {
+    if (!cache.writable) storeLateLocks(cache, locks, unlocked, version);
+    else if (locks.length === 0) cache.delete(LOCKS_RECORD);
     else cache.set(LOCKS_RECORD, stampRecord(locks, version));
   };
 
@@ -59,7 +66,8 @@ export function storeLocks({ leaves, layersNow, version, warnIfClosed }: StoreLo
       const had = locksIn(layer.cache);
       const given = listOf(paths);
       const left = [...new Set(had)].filter((path) => !given.includes(path));
-      if (had.some((path) => given.includes(path))) store(layer, left);
+      // One not read yet may turn out to hold a lock on them.
+      if (!layer.cache.writable || had.some((path) => given.includes(path))) store(layer, left, given);
       for (const path of given) {
         const over = left.find((lock) => isLockedBy([lock], path));
         if (over !== undefined) warn(`"${path}" stays locked by the layer "${name}", which locks ${over === '' ? 'every leaf' : `"${over}"`}`);

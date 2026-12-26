@@ -7,6 +7,7 @@ export {
   createRecordCache,
   openRecords,
   openRecordsSync,
+  openRecordsUnread,
   type CreateRecordCacheOptions,
   type OwnedRecordCache,
   type RecordCache,

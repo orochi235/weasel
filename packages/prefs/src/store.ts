@@ -10,8 +10,9 @@ import { lineageSource } from './lineageSource';
 import { readValue, valuesAt } from './readAt';
 import { createLayerSnapshots, openLayers } from './layeredSource';
 import { layerQueries } from './layerQueries';
-import type { LayerCache, PrefBlock, PrefCacheLayers, PrefLayerInfo, StoreCache } from './layers';
+import type { LayerCache, PrefBlock, PrefCacheLayers, PrefLayerInfo, PrefLayerSource, StoreCache } from './layers';
 import { layerWrites } from './layerWrites';
+import { layerReplacing } from './setLayer';
 import { storeLocks } from './locks';
 import type { PrefOrigin } from './scopeQueries';
 import { lackingLeaves } from './lackingLeaves';
@@ -119,14 +120,25 @@ export interface PrefsStore<S extends PrefGroup> {
   holding(path: PrefPath<S>, read?: { at?: PrefSelection }): readonly string[];
   /** The store's layers, nearest first. One over a lone cache has one, `user`. */
   layers(): readonly PrefLayerInfo[];
+  /** Give the layer called `name` other storage or values, or with `undefined` none: a document opened, or closed. It keeps
+   *  its place, name, label, and `canLock`, and is read-only or not as the new source is. Subscribers hear once, of each leaf
+   *  whose current value changed, which may be none. Writes made to the storage it had are sent there now, and again until
+   *  they land or the store closes; none goes to the new. Storage that can't be read at once says nothing until it is.
+   *
+   *  Writes that would go to a layer with none, or with fixed values, are refused, but for a leaf whose own `layers` lists
+   *  another that can be written. Given the storage, prefix, and `readOnly` the layer has, it does nothing. What throws leaves
+   *  the layer as it was. Ignored, with a warning, for a layer the store lacks, a closed store, and one made by
+   *  neither `openPrefs`, `openPrefsSync`, nor `usePrefsStore`. */
+  setLayer(name: string, source: PrefLayerSource | undefined): void;
   /** Why a write to the leaf in the layer `layer` names, or in the one a write naming none goes to, would be refused.
    *  `undefined` where it would not be, and for a path that is no leaf. */
   blocked(path: PrefPath<S>, read?: { layer?: string }): PrefBlock | undefined;
   /** Lock each leaf at or under `paths`, `''` being every one, against every layer but `layer`: they are read from that
    *  layer and those behind it, and written in it alone. What other layers hold stays stored, and is read again once the
    *  lock goes. A leaf the layer may not hold is not reached, and of two layers that lock one leaf the farther holds the
-   *  lock. Ignored, with a warning, for a layer not opened with `canLock` or opened `readOnly`, and for a path with no
-   *  leaf the layer may hold.
+   *  lock. Ignored, with a warning, for a layer not opened with `canLock`, only read, or without storage, and for a path with no
+   *  leaf the layer may hold. In a layer not read yet, a lock is added to those its storage turns out to hold, and `unlock`
+   *  takes from them.
    *
    *  A lock is a rule the store keeps, not security: whoever can write the layer's records can remove it. */
   lock(paths: string | readonly string[], write: { layer: string }): void;
@@ -183,14 +195,15 @@ export interface PrefsStore<S extends PrefGroup> {
    *  warns. */
   readonly closed: boolean;
   /** Try again now to read storage that could not be read at open, ahead of
-   *  the store's own retries. Resolves whether storage has been read, false
+   *  the store's own retries. Resolves whether storage has been read, every layer's, false
    *  for good for a store closed before it was. */
   read(): Promise<boolean>;
-  /** Resolves once storage has been read: at once for a store that opened
-   *  with its values, and when a later read lands for one that could not.
+  /** Resolves once storage has been read, every layer's: at once for a store that opened
+   *  with its values, and when a later read lands for one that could not. A layer replaced before then is not waited for.
    *  Never resolves for a store closed before that. */
   whenRead(): Promise<void>;
-  /** Resolves true when every queued write reached storage. */
+  /** Resolves true when every queued write reached storage, those to a layer's storage before `setLayer` replaced it
+   *  included. */
   flush(): Promise<boolean>;
   /** Resolves as `flush` does, with the writes it sends before closing. */
   close(): Promise<boolean>;
@@ -253,12 +266,13 @@ export function createPrefsStore<S extends PrefGroup>(
   lineage?: PrefLineage,
 ): PrefsStore<S> {
   const leaves = new Map([...prefLeaves(schema)].filter(([, leaf]) => prefHoldsValue(leaf)));
-  const { cache: persistent, writes, layersOf, isHeld } = openLayers(given, leaves);
-  let cache = persistent;
+  const opened = openLayers(given, leaves);
+  let own: StoreCache | undefined;
+  const cacheNow = (): StoreCache => own ?? opened.cacheNow();
   // Both snapshot reads and writes follow the store's caches after it closes.
   const following = <C extends StoreCache>(cacheNow: () => C): C => new Proxy(cacheNow(), { get: (_, key) => Reflect.get(cacheNow(), key) });
-  const records = following(() => cache);
-  const layersNow = () => layersOf(cache);
+  const records = following(cacheNow);
+  const layersNow = () => opened.layersOf(cacheNow());
   warnOfSchema(schema, leaves);
   const admitted = admittedSelectors(schema);
   const parents = lineageSource(leaves, admitted, lineage);
@@ -274,7 +288,7 @@ export function createPrefsStore<S extends PrefGroup>(
 
   let stored: { tree: Record<string, unknown>; revision: number } | null = null;
 
-  const telling = createStoreTelling(cache, (path) => leaves.has(path) && isHeld(path), snapshots, parents.subscribe,
+  const telling = createStoreTelling(opened, (path) => leaves.has(path) && opened.isHeld(path), snapshots, parents.subscribe,
     !!several || layersNow()[0]!.canLock);
 
   let closed = false;
@@ -285,17 +299,18 @@ export function createPrefsStore<S extends PrefGroup>(
     console.warn(`[prefs] write to a closed store${path === undefined ? '' : ` at "${path}"`}; it will not persist`);
   };
   // A lone layer's own cache is the store's, and needs no list of layers made to reach it.
-  const cacheOf = (index: number): LayerCache => ('layers' in persistent ? following(() => layersNow()[index]!.cache) : records as LayerCache);
-  const editsOfOne = (own: LayerCache): LeafEdits => storeResets({
-    source, cache: own, current, version, writes: prefWrites({
-      cache: own, selectors: source.selectors, readSelectors: source.readSelectors, admitted, groups: source.groups, chainOf: source.chainOf, version,
+  const cacheOf = (index: number): LayerCache => (opened.isPlain ? records as LayerCache : following(() => layersNow()[index]!.cache));
+  const editsOfOne = (cache: LayerCache): LeafEdits => storeResets({
+    source, cache, current, version, writes: prefWrites({
+      cache, selectors: source.selectors, readSelectors: source.readSelectors, admitted, groups: source.groups, chainOf: source.chainOf, version,
       selection: (at) => at ? resolveSelection(source, current().held, at) : current().selection,
       autoHeld: (path) => (current().auto.has(path) ? { held: current().held.get(path) } : undefined),
     }),
   });
   const edits = layersNow().map((_, index) => (several ? layerEdits({ source, cache: cacheOf(index), current, version, index, snapshots: several, layered }) : editsOfOne(cacheOf(index))));
-  const written = layerWrites({ source, layered, layersNow, writes, edits, batch: telling.batch, warnIfClosed });
+  const written = layerWrites({ source, layered, opened, layersNow, edits, batch: telling.batch, warnIfClosed });
   const locks = storeLocks({ leaves, layersNow, version, warnIfClosed });
+  const sources = layerReplacing({ opened, open: 'layers' in given ? given.open : undefined, snapshots, tell: telling.tell, isClosed: () => closed });
   let closing: Promise<boolean> | undefined;
   return {
     schema,
@@ -317,6 +332,7 @@ export function createPrefsStore<S extends PrefGroup>(
     overrides: layered.overrides,
     holding: layered.holding,
     layers: layered.layers,
+    setLayer: sources.setLayer,
     blocked: written.blocked,
     lock: locks.lock,
     unlock: locks.unlock,
@@ -324,29 +340,26 @@ export function createPrefsStore<S extends PrefGroup>(
     values: (read) => (read?.at ? valuesAt(source, seenBy(read), read.at) : seenBy(read).tree),
     unset: () => current().unset,
     stored: () => {
-      if (stored?.revision !== cache.revision) stored = { tree: storedRecords(cache), revision: cache.revision };
+      if (stored?.revision !== records.revision) stored = { tree: storedRecords(records), revision: records.revision };
       return stored.tree;
     },
     subscribe: telling.subscribe,
     chainOf: source.chainOf,
     get writable() {
-      return !closed && cache.writable;
+      return !closed && records.writable;
     },
     get closed() {
       return closed;
     },
-    read: () => cache.read(),
-    whenRead: () => cache.whenRead(),
-    flush: async () => {
-      if (!closing) return cache.flush();
-      return (await closing) && (await cache.flush());
-    },
+    read: () => (own ? own.read() : sources.read()),
+    whenRead: () => (own ? own.whenRead() : sources.whenRead()),
+    flush: async () => (closing ? (await closing) && own!.flush() : sources.flush()),
     close: () => {
       if (closing) return closing;
       closed = true;
       telling.close();
-      cache = persistent.detached();
-      closing = persistent.close();
+      own = opened.cacheNow().detached();
+      closing = sources.close();
       onClose?.();
       return closing;
     },

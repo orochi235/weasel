@@ -50,6 +50,9 @@ const holdsApart = (a: Heard, b: Heard, path: string): boolean =>
 export interface LayerNotices {
   /** The leaves subscribers hear of for `changes` to the layer at `layer`, each with who made the change. */
   told(changes: readonly RecordChange[], layer: number): Map<string, RecordChange['origin']>;
+  /** Read again after the layer at `layer` was given another cache: the paths of the leaves whose current value that
+   *  changed. A notice of the old cache's still to come is not awaited. */
+  replaced(layer: number): string[];
   /** Read again after the parents changed: the paths of the leaves whose current value that changed. */
   reread(): string[];
 }
@@ -86,38 +89,48 @@ export function createLayerNotices<R extends LayersReading>({ paths, records, cu
     return out;
   };
 
+  /** The leaves `changes` to one layer reach, and those of them whose current value is not as last heard. */
+  const hear = (changes: readonly RecordChange[], layer: number): { reached: Map<string, RecordChange['origin']>; changed: string[] } => {
+    const now = current();
+    const own = announcedRecords[layer]!;
+    const named = new Map(changes.map((change) => [change.name, change]));
+    const inPlace = (moved: ReadonlyMap<string, unknown>) => records().map((each, i) => (i === layer ? withRecords(each, moved) : each));
+    const before = read(inPlace(new Map([...named.keys()].map((name) => [name, own.get(name)]))), announced).snapshot;
+    const after = read(inPlace(new Map([...named].map(([name, { value }]) => [name, value]))), now).snapshot;
+    for (const [name, { value }] of named) {
+      if (value === undefined) own.delete(name);
+      else own.set(name, value);
+    }
+    announced = read(announcedRecords, now);
+
+    const out = new Map<string, RecordChange['origin']>();
+    const origin = changes[0]?.origin ?? 'local';
+    const isPending = pendingIn(now);
+    for (const [name, change] of named) if (now.holdings.has(name) && holdsApart(before, after, name)) out.set(name, change.origin);
+    for (const path of paths) {
+      if (out.has(path)) continue;
+      const isOwed = named.has(path) || owed.has(path);
+      // Two layers may each hide what the other changed. The last of them to be heard of tells of it.
+      const isLate = !isPending(path) && (readsApart(heard, now.snapshot, path) || (isOwed && holdsApart(heard, now.snapshot, path)));
+      // A lock changes what leaves of other names read.
+      if (isLate || readsApart(before, after, path)) out.set(path, origin);
+    }
+    reachSplit(out, before, after);
+
+    const last = heard;
+    owed = new Set(paths.filter((path) => (named.has(path) || owed.has(path)) && !out.has(path) && isPending(path)));
+    heard = announced === now ? now.snapshot : hearing((path) => (out.has(path) || !isPending(path) ? now.snapshot : last));
+    return { reached: out, changed: [...out.keys()].filter((path) => readsApart(last, now.snapshot, path)) };
+  };
+
   return {
-    told: (changes, layer) => {
-      const now = current();
-      const own = announcedRecords[layer]!;
-      const named = new Map(changes.map((change) => [change.name, change]));
-      const inPlace = (moved: ReadonlyMap<string, unknown>) => records().map((each, i) => (i === layer ? withRecords(each, moved) : each));
-      const before = read(inPlace(new Map([...named.keys()].map((name) => [name, own.get(name)]))), announced).snapshot;
-      const after = read(inPlace(new Map([...named].map(([name, { value }]) => [name, value]))), now).snapshot;
-      for (const [name, { value }] of named) {
-        if (value === undefined) own.delete(name);
-        else own.set(name, value);
-      }
-      announced = read(announcedRecords, now);
-
-      const out = new Map<string, RecordChange['origin']>();
-      const { origin } = changes[0]!;
-      const isPending = pendingIn(now);
-      for (const [name, change] of named) if (now.holdings.has(name) && holdsApart(before, after, name)) out.set(name, change.origin);
-      for (const path of paths) {
-        if (out.has(path)) continue;
-        const isOwed = named.has(path) || owed.has(path);
-        // Two layers may each hide what the other changed. The last of them to be heard of tells of it.
-        const isLate = !isPending(path) && (readsApart(heard, now.snapshot, path) || (isOwed && holdsApart(heard, now.snapshot, path)));
-        // A lock changes what leaves of other names read.
-        if (isLate || readsApart(before, after, path)) out.set(path, origin);
-      }
-      reachSplit(out, before, after);
-
-      const last = heard;
-      owed = new Set(paths.filter((path) => (named.has(path) || owed.has(path)) && !out.has(path) && isPending(path)));
-      heard = announced === now ? now.snapshot : hearing((path) => (out.has(path) || !isPending(path) ? now.snapshot : last));
-      return out;
+    told: (changes, layer) => hear(changes, layer).reached,
+    replaced: (layer) => {
+      const [own, next] = [announcedRecords[layer]!, records()[layer]!];
+      const names = new Set([...own.keys(), ...[...next.entries()].map(([name]) => name)]);
+      const changes = [...names].filter((name) => !Object.is(own.get(name), next.get(name))).map((name): RecordChange => ({ name, value: next.get(name), origin: 'local' }));
+      // With none, a leaf may still be owed that waited on a notice of the old cache's.
+      return hear(changes, layer).changed;
     },
     reread: () => {
       const now = current();

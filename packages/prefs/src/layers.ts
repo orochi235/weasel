@@ -3,15 +3,55 @@
 // each locks.
 
 import { getOwn } from '@weasel-js/registry';
-import type { OwnedRecordCache, RecordCache, RecordChange } from '@weasel-js/storage';
+import { createRecordCache, noneAdapter, type OwnedRecordCache, type RecordCache, type StorageAdapter } from '@weasel-js/storage';
 import { LOCKS_RECORD, prefKindOf, prefLeafLacks, prefValueAbsent, type PrefLeaf, type PrefValidator, repairPrefValue } from '@weasel-js/prefs-schema';
 import { prefIsClearable } from '@weasel-js/prefs-schema/internal';
 import { recordValue } from './stamp';
 
 export { LOCKS_RECORD };
 
+/** Where a layer's records are kept: storage of their own, or values fixed in the code. */
+export type PrefLayerSource =
+  | {
+    storage: StorageAdapter;
+    /** Prepended to every record's key. Default `''`. */
+    prefix?: string;
+    /** The store never writes to it: a record written by an older build is migrated in memory alone. */
+    readOnly?: boolean;
+  }
+  | {
+    /** The value of each leaf that has one here, by its path: copied, and never written to. */
+    values: Readonly<Record<string, unknown>>;
+    /** The paths of the leaves and groups it locks, obeyed where the layer has `canLock`. */
+    locks?: readonly string[];
+    /** The schema version `values` and `locks` are in the shape of. Default: the current one. */
+    version?: number;
+  };
+
+/** One layer of a store, as `openPrefs` opens it. */
+export type PrefLayer = {
+  /** What a leaf's `layers`, a read's or a write's `layer`, and `PrefOrigin` call it. No two layers of a store share one. */
+  name: string;
+  /** What a form calls it. Default: its name. */
+  label?: string;
+  /** The leaves and groups it locks are read from it and the layers behind it, never a nearer one. The locks of a layer
+   *  without this are ignored, with a warning. */
+  canLock?: boolean;
+} & PrefLayerSource;
+
+/** Whether the store never writes to a layer kept in `source`. */
+export const isFixedSource = (source: PrefLayerSource): boolean => !('storage' in source) || source.storage === undefined || source.readOnly === true;
+
+/** What a layer is read from and written to. */
+export interface OpenedSource {
+  cache: OwnedRecordCache;
+  /** Called once the store reads the layer no more. What `cache` still has to write is sent all the same, and again until
+   *  it lands. */
+  stop: () => void;
+}
+
 /** One set of records a store reads through. */
-export interface PrefCacheLayer {
+export interface PrefCacheLayer extends Partial<OpenedSource> {
   /** What a leaf's `layers`, a read's `layer`, and `PrefOrigin` call it. No two layers of a store share one. */
   name: string;
   /** What a form calls it. Default: its name. */
@@ -22,6 +62,8 @@ export interface PrefCacheLayer {
   /** Its `$locks` record, a list of paths of leaves and groups, is obeyed: a leaf one names is read from this layer and
    *  those behind it, never a nearer one. The record of a layer without this is ignored, with a warning. */
   canLock?: boolean;
+  /** What `cache` was opened from, so that replacing it with the same is told from replacing it. */
+  source?: PrefLayerSource;
 }
 
 /** What `createPrefsStore` takes in place of a cache, to read through several. */
@@ -31,6 +73,8 @@ export interface PrefCacheLayers {
   /** The layer a write goes to that names none, unless the leaf's `layers` lists one that can be written. Required where
    *  more than one is not `readOnly`; else the one that isn't. */
   writes?: string;
+  /** Opens `source` for the layer called `name`, for `setLayer`. */
+  open?: (name: string, source: PrefLayerSource) => OpenedSource;
 }
 
 /** One of a store's layers, as `PrefsStore.layers` lists them. */
@@ -49,52 +93,76 @@ export type PrefBlock =
   | { why: 'locked'; by: string }
   /** The leaf's `layers` leaves the layer out, or the store has no layer of that name. */
   | { why: 'layer' }
-  /** The layer was opened `readOnly`. */
+  /** The layer has fixed values, or was opened `readOnly`. */
   | { why: 'readOnly' }
-  /** The layer has no storage. */
+  /** `setLayer` left the layer with no storage. */
   | { why: 'empty' };
 
 /** What a store reads of a cache. */
 export interface StoreCache extends Pick<OwnedRecordCache, 'revision' | 'writable' | 'has' | 'get' | 'entries' | 'read' | 'whenRead' | 'flush' | 'close'> {
-  /** Several layers read as one say which of them changed, by its place among them, 0 the nearest. */
-  subscribe(listener: (changes: RecordChange[], layer?: number) => void): () => void;
   detached(): StoreCache;
 }
 
 /** One layer's cache, which a store writes to as well. */
-export interface LayerCache extends StoreCache, Pick<OwnedRecordCache, 'set' | 'delete'> {
+export interface LayerCache extends StoreCache, Pick<OwnedRecordCache, 'set' | 'delete' | 'subscribe'> {
   detached(): LayerCache;
 }
 
-/** A {@link PrefCacheLayer} with what it leaves out filled in. */
-export interface StoreLayer {
-  name: string;
-  label: string;
+/** What of a layer changes when its source is replaced. */
+export interface LayerState {
   cache: LayerCache;
   readOnly: boolean;
+  /** It has no storage, and holds nothing. */
+  isEmpty: boolean;
+  source?: PrefLayerSource;
+  stop?: () => void;
+}
+
+/** A {@link PrefCacheLayer} with what it leaves out filled in. */
+export interface StoreLayer extends LayerState {
+  name: string;
+  label: string;
   canLock: boolean;
+}
+
+/** A layer with nothing in it, not even storage. */
+export const emptyLayer = (): LayerState =>
+  ({ cache: createRecordCache({ storage: noneAdapter, prefix: '', writable: false }), readOnly: false, isEmpty: true });
+
+/** Whether a layer can be written to at all, whatever its storage says now. */
+export const canWriteTo = ({ readOnly, isEmpty = false }: { readOnly: boolean; isEmpty?: boolean }): boolean => !readOnly && !isEmpty;
+
+/** The index of the layer of `layers` written to where nothing names another: the one `writes` names, else the only one that
+ *  can be; -1 for none. Throws where it is not clear which. */
+export function writesOf(layers: readonly { name: string; readOnly: boolean; isEmpty?: boolean }[], writes?: string): number {
+  if (writes !== undefined) {
+    const index = layers.findIndex(({ name }) => name === writes);
+    if (index < 0) throw new Error(`[prefs] \`writes\` names "${writes}", which is no layer of the store (${layers.map(({ name }) => name).join(', ')})`);
+    if (layers[index]!.readOnly) throw new Error(`[prefs] \`writes\` names "${writes}", a layer that is only read (\`readOnly\`, or given as \`values\`)`);
+    return index;
+  }
+  const writable = layers.filter(canWriteTo);
+  if (writable.length > 1) {
+    throw new Error(`[prefs] the store has more than one layer it could write to (${writable.map(({ name }) => name).join(', ')}); name one as \`writes\``);
+  }
+  return layers.findIndex(canWriteTo);
+}
+
+/** Throws where a store can't be made over layers of these `names`. */
+export function checkLayerNames(names: readonly string[]): void {
+  if (names.length === 0) throw new Error('[prefs] the store is given no layers');
+  const twice = names.find((name, i) => names.indexOf(name) !== i);
+  if (twice !== undefined) throw new Error(`[prefs] the store is given two layers named "${twice}"`);
 }
 
 /** The layers `given` names, a lone cache being one called `user`, and the index of the one written to, -1 for none.
  *  Throws where two share a name, or where it is not clear which is written to. */
-export function storeLayersOf(given: OwnedRecordCache | PrefCacheLayers): { layers: readonly StoreLayer[]; writes: number } {
-  if (!('layers' in given)) return { layers: [{ name: 'user', label: 'user', cache: given, readOnly: false, canLock: false }], writes: 0 };
-  const layers = given.layers.map(({ name, label = name, cache, readOnly = false, canLock = false }) => ({ name, label, cache, readOnly, canLock }));
-  if (layers.length === 0) throw new Error('[prefs] the store is given no layers');
-  const names = layers.map(({ name }) => name);
-  const twice = names.find((name, i) => names.indexOf(name) !== i);
-  if (twice !== undefined) throw new Error(`[prefs] the store is given two layers named "${twice}"`);
-  if (given.writes !== undefined) {
-    const writes = names.indexOf(given.writes);
-    if (writes < 0) throw new Error(`[prefs] \`writes\` names "${given.writes}", which is no layer of the store (${names.join(', ')})`);
-    if (layers[writes]!.readOnly) throw new Error(`[prefs] \`writes\` names "${given.writes}", a layer opened \`readOnly\``);
-    return { layers, writes };
-  }
-  const writable = layers.filter(({ readOnly }) => !readOnly);
-  if (writable.length > 1) {
-    throw new Error(`[prefs] the store has more than one layer it could write to (${writable.map(({ name }) => name).join(', ')}); name one as \`writes\``);
-  }
-  return { layers, writes: layers.findIndex(({ readOnly }) => !readOnly) };
+export function storeLayersOf(given: OwnedRecordCache | PrefCacheLayers): { layers: StoreLayer[]; writes: number } {
+  if (!('layers' in given)) return { layers: [{ name: 'user', label: 'user', cache: given, readOnly: false, isEmpty: false, canLock: false }], writes: 0 };
+  const layers = given.layers.map(({ name, label = name, cache, readOnly = false, canLock = false, source, stop }): StoreLayer =>
+    ({ name, label, cache, readOnly, isEmpty: false, canLock, source, stop }));
+  checkLayerNames(layers.map(({ name }) => name));
+  return { layers, writes: writesOf(layers, given.writes) };
 }
 
 /** Whether the layer called `name` may hold `leaf`; any may a leaf that names none. */

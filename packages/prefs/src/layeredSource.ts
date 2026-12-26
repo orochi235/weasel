@@ -1,90 +1,78 @@
-// How a store reads several layers: their caches as the one it reads, and the
-// snapshots it takes of what they amount to.
+// How a store reads several layers: which caches they are, and the snapshots it
+// takes of what they amount to.
 
 import { createPart, deepEqual, getOwn, setOwn } from '@weasel-js/registry';
-import type { OwnedRecordCache } from '@weasel-js/storage';
+import type { OwnedRecordCache, RecordChange } from '@weasel-js/storage';
 import { isPrefScope, LOCKS_RECORD, PREF_ELSE, type PrefLeaf, type PrefScope, repairPrefValue } from '@weasel-js/prefs-schema';
 import { prefOverridesLookup, repairScope } from '@weasel-js/prefs-schema/internal';
 import { prefStartsAuto } from './autoReset';
 import { FOLD_NOTHING, foldLayers } from './foldLayers';
+import { type JoinedCache, joinLayers } from './joinedCache';
 import { createLayerNotices, type LayerNotices, type LayersReading, type NamedRecords, withRecords } from './layerNotices';
-import { fitsPrefLeaf, type LayerCache, lockerOf, locksIn, mayHold, type PrefCacheLayers, type StoreCache, type StoreLayer, storeLayersOf } from './layers';
+import { fitsPrefLeaf, type LayerCache, type LayerState, lockerOf, locksIn, mayHold, type PrefCacheLayers, type StoreCache, type StoreLayer, storeLayersOf, writesOf } from './layers';
 import { leafRecordOf } from './leafRecord';
 import { repairedOverridesOf } from './repairedOverrides';
 import { autoHeldOf, holdersOf, knownSelectorsOf, type LeavesHeld, pinnedUnsetHeld, type Snapshot, snapshotOf, type Snapshots, type SnapshotSource } from './snapshot';
 
-/** Every layer's cache as one. A name's record is that of the nearest layer that may hold it. */
-interface JoinedCache extends StoreCache {
-  readonly layers: readonly StoreLayer[];
-  detached(): JoinedCache;
-}
-
-let revisions = 0;
-
-function joinLayers(layers: readonly StoreLayer[], writes: number, holds: (layer: string, record: string) => boolean): JoinedCache {
-  const caches = layers.map(({ cache }) => cache);
-  const nearest = (name: string): StoreCache | undefined => layers.find((layer) => holds(layer.name, name) && layer.cache.has(name))?.cache;
-  let seen: readonly number[] = [];
-  let revision = 0;
-  return {
-    layers,
-    get revision() {
-      if (caches.some((cache, i) => cache.revision !== seen[i])) {
-        seen = caches.map((cache) => cache.revision);
-        revision = ++revisions;
-      }
-      return revision;
-    },
-    get writable() {
-      return caches[writes]?.writable ?? false;
-    },
-    has: (name) => nearest(name) !== undefined,
-    get: (name) => nearest(name)?.get(name),
-    entries: (namePrefix) => {
-      const out = new Map<string, unknown>();
-      for (const { name: layer, cache } of layers) {
-        for (const [name, record] of cache.entries(namePrefix)) if (!out.has(name) && holds(layer, name)) out.set(name, record);
-      }
-      return [...out];
-    },
-    subscribe: (listener) => {
-      const stops = caches.map((cache, i) => cache.subscribe((changes) => listener(changes, i)));
-      return () => stops.forEach((stop) => stop());
-    },
-    read: async () => (await Promise.all(caches.map((cache) => cache.read()))).every(Boolean),
-    whenRead: async () => void (await Promise.all(caches.map((cache) => cache.whenRead()))),
-    flush: async () => (await Promise.all(caches.map((cache) => cache.flush()))).every(Boolean),
-    close: async () => (await Promise.all(caches.map((cache) => cache.close()))).every(Boolean),
-    detached: () => joinLayers(layers.map((layer) => ({ ...layer, cache: layer.cache.detached() })), writes, holds),
-  };
-}
-
 /** A store's layers as it reads and writes them. */
 export interface OpenedLayers {
+  /** Every layer, nearest first, each with the cache it writes to: one list for good, whose entries `replace` changes. */
+  layers: readonly StoreLayer[];
   /** What the store's reads go through: a lone layer's own cache, where every leaf may be held there. */
-  cache: StoreCache;
+  cacheNow(): StoreCache;
+  /** Whether that is a lone layer's own cache. */
+  isPlain: boolean;
   /** The index of the layer a write goes to that nothing names another for; -1 where none can be written. */
-  writes: number;
+  writes(): number;
   /** The layers whose records `cache`, or a detached copy of it, holds. */
   layersOf(cache: StoreCache): readonly StoreLayer[];
   /** Whether some layer may hold the leaf at `path`. */
   isHeld(path: string): boolean;
+  /** Hear each change to a layer's cache with the layer's index, whichever cache it has by then. */
+  subscribe(listener: (changes: RecordChange[], layer: number) => void): () => void;
+  /** Give the layer at `index` another source. Throws, changing nothing, where that leaves two to write to and nothing says
+   *  which. */
+  replace(index: number, next: LayerState): void;
 }
 
 /** The layers `given` names for a store over `leaves`. Warns of a leaf that may be held in none of them. */
 export function openLayers(given: OwnedRecordCache | PrefCacheLayers, leaves: ReadonlyMap<string, PrefLeaf>): OpenedLayers {
-  const { layers, writes } = storeLayersOf(given);
+  const { layers, writes: chosen } = storeLayersOf(given);
   const nowhere = new Set([...leaves].filter(([, leaf]) => !layers.some(({ name }) => mayHold(leaf, name))).map(([path]) => path));
   for (const path of nowhere) {
     console.warn(`[prefs] "${path}" may be held only in layers the store does not have (${leaves.get(path)!.layers!.join(', ')}), so it reads as its schema starts it`);
   }
-  const [only] = layers as [StoreLayer];
-  const isPlain = layers.length === 1 && !only.readOnly && nowhere.size === 0;
+  const isPlain = layers.length === 1 && !layers[0]!.readOnly && nowhere.size === 0;
+  // A store none of whose layers could be written to when it opened writes to the first that can.
+  let writes = chosen;
+  const joined = isPlain ? undefined : joinLayers(layers, () => writes, (layer, record) => mayHold(leaves.get(record), layer));
+  const listening = new Set<(index: number) => void>();
   return {
-    cache: isPlain ? only.cache : joinLayers(layers, writes, (layer, record) => mayHold(leaves.get(record), layer)),
-    writes,
-    layersOf: (cache) => ('layers' in cache ? (cache as JoinedCache).layers : [{ ...only, cache: cache as LayerCache }]),
+    layers,
+    cacheNow: () => joined ?? layers[0]!.cache,
+    isPlain,
+    writes: () => writes,
+    layersOf: (cache) => ('layers' in cache ? (cache as JoinedCache).layers : [{ ...layers[0]!, cache: cache as LayerCache }]),
     isHeld: (path) => !nowhere.has(path),
+    subscribe: (listener) => {
+      const hear = (index: number) => layers[index]!.cache.subscribe((changes) => listener(changes, index));
+      const stops = layers.map((_, index) => hear(index));
+      const move = (index: number): void => {
+        stops[index]!();
+        stops[index] = hear(index);
+      };
+      listening.add(move);
+      return () => {
+        listening.delete(move);
+        stops.forEach((stop) => stop());
+      };
+    },
+    replace: (index, { cache, readOnly, isEmpty, source, stop }) => {
+      const next = { ...layers[index]!, cache, readOnly, isEmpty, source, stop };
+      if (chosen < 0) writes = writesOf(layers.map((layer, i) => (i === index ? next : layer)));
+      layers[index] = next;
+      for (const move of listening) move(index);
+    },
   };
 }
 
@@ -199,7 +187,7 @@ export interface LayersView {
 }
 
 /** The snapshots of a store of several layers. */
-export interface LayerSnapshots extends Snapshots, LayersView, Pick<LayerNotices, 'told'> {
+export interface LayerSnapshots extends Snapshots, LayersView, Pick<LayerNotices, 'told' | 'replaced'> {
   /** What the layers would read as with `record` in place of what the one at `index` stores for the leaf at `path`;
    *  `undefined` is no record. */
   supposing(index: number, path: string, record: unknown): LayersView;
@@ -270,7 +258,7 @@ export function createLayerSnapshots(source: SnapshotSource, layersNow: () => re
     reading = refolded.reading;
     return told === now ? refolded : again(told);
   };
-  const { told, reread } = createLayerNotices<Reading>({ paths, records, current, read, refold });
+  const { told, replaced, reread } = createLayerNotices<Reading>({ paths, records, current, read, refold });
 
   const viewOf = (readingNow: () => Reading): LayersView => ({
     from: (index) => {
@@ -291,6 +279,7 @@ export function createLayerSnapshots(source: SnapshotSource, layersNow: () => re
   return {
     current: () => current().snapshot,
     told,
+    replaced,
     reread,
     ...viewOf(current),
     supposing: (index, path, record) => {

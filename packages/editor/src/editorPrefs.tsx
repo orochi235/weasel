@@ -7,8 +7,8 @@ import { PrefsDialog, type PrefsDialogProps } from '@weasel-js/ui/components/Pre
 export type EditorPrefsOptions = Parameters<typeof openPrefsSync>[1];
 
 /** An editor's preferences: a store already open, or what `openPrefsSync` needs to open one. A store opened from options
- *  is shared by every shell naming the same `storage`, `prefix`, and `schema` (`storage` and `schema` by identity), and
- *  closed once the last of them unmounts or names others. */
+ *  is shared by every shell naming the same `storage`, `prefix`, and `schema`, or the same `layers` and `schema` (all but
+ *  `prefix` by identity), and closed once the last of them unmounts or names others. */
 export type EditorPrefs<S extends PrefGroup = PrefGroup> = PrefsStore<S> | ({ schema: S } & EditorPrefsOptions);
 
 /** What the preferences dialog takes past the store's own binding: `layout`, `renderers` for the app's own kinds,
@@ -24,7 +24,7 @@ interface EditorPrefsValue {
 
 export const EditorPrefsContext = createContext<EditorPrefsValue | null>(null);
 
-const isStore = <S extends PrefGroup>(prefs: EditorPrefs<S>): prefs is PrefsStore<S> => !('storage' in prefs);
+const isStore = <S extends PrefGroup>(prefs: EditorPrefs<S>): prefs is PrefsStore<S> => 'subscribe' in prefs;
 
 /** `children` given `prefs` as a store: itself, null for none, or the one its options open, held while this is
  *  mounted. Switching `prefs` between options and a store or none remounts what `children` renders. */
