@@ -137,18 +137,37 @@ function targetOf(target: string): [id: string, prop: string] | null {
   return dot < 0 ? null : [target.slice(0, dot), target.slice(dot + 1)];
 }
 
+/** How long a written pass of a clip is and how often it plays. */
+export interface ClipTiming { duration: number; passes: number }
+
+/**
+ * The timing of `clip` as given: its duration, else its last key. A clip whose duration is null plays for good on
+ * one pass, which no second pass follows whatever `loop` says, holding its last value: it is written to its last key,
+ * once.
+ */
+export function clipTimingOf(clip: Clip): ClipTiming {
+  let last = 0;
+  for (const track of clip.tracks) if (track.kind === 'sampled') for (const k of track.keys) last = Math.max(last, k.t);
+  if (clip.duration === null) return { duration: last, passes: 1 };
+  const passes = clip.loop === true ? Infinity : typeof clip.loop === 'number' ? clip.loop : 1;
+  return { duration: clip.duration ?? last, passes };
+}
+
+const pastEndWarning = (target: string, duration: number): string => `${target} has no key before the clip ends at ${numText(duration)} ms; it is skipped`;
+
 /**
  * The tracks of `clip` a writer in `format` can put on the nodes in `kinds` (see `nodeKindsIn`),
  * warning through `warn` for each it cannot. `reaches` says what can move each node written as a group
- * of elements (see `groupReachesIn`).
+ * of elements (see `groupReachesIn`). `timing` is the clip's as given (see `clipTimingOf`), which tracks removed
+ * before planning do not shorten.
  */
 export function planClip(
   clip: Clip, kinds: ReadonlyMap<string, SvgNode['kind']>, format: ClipFormat, warn: Warn, reaches: ReadonlyMap<string, GroupReach> = new Map(),
+  timing: ClipTiming = clipTimingOf(clip),
 ): ClipPlan {
   const sampled = clip.tracks.filter((t): t is ClipSampledTrack => t.kind === 'sampled');
   if (sampled.length < clip.tracks.length) warn(`the clip has event or nested timeline tracks, which ${format} cannot carry; they are skipped`);
-  const duration = clip.duration ?? Math.max(0, ...sampled.flatMap((t) => t.keys.map((k) => k.t)));
-  const passes = clip.loop === true ? Infinity : typeof clip.loop === 'number' ? clip.loop : 1;
+  const { duration, passes } = timing;
   const tracks: PlannedTrack[] = [];
   for (const track of sampled) {
     const target = track.target;
@@ -179,7 +198,7 @@ export function planClip(
     }
     const keys = keysWithin(track.keys, duration, (a, b, k) => lerpFor(prop, a, b, k));
     if (keys.length === 0) {
-      warn(`${target} has no key before the clip ends at ${numText(duration)} ms; it is skipped`);
+      warn(pastEndWarning(target, duration));
       continue;
     }
     const texts = keys.map((k) => valueText(prop, k.value));
@@ -241,7 +260,13 @@ function trimRefusal(id: string, node: SvgPathNode | undefined, kind: SvgNode['k
  * rests. A trim on a node that is not one stroked `<path>` is skipped with a warning; one on an id
  * no node has is left for `planClip` to warn about.
  */
-function withTrimsAsDashes(nodes: readonly SvgNode[], clip: Clip, warn: Warn): { nodes: SvgNode[]; clip: Clip; trimmed: ReadonlySet<string> } {
+function withTrimsAsDashes(nodes: readonly SvgNode[], given: Clip, duration: number, warn: Warn): { nodes: SvgNode[]; clip: Clip; trimmed: ReadonlySet<string> } {
+  // An edge that starts after the pass never plays in it: it rests at the node's own trim, as an edge with no track.
+  const clip = { ...given, tracks: given.tracks.filter((t) => {
+    const late = trimmedIdOf(t) !== undefined && (t as ClipSampledTrack).keys[0].t > duration;
+    if (late) warn(pastEndWarning((t as ClipSampledTrack).target!, duration));
+    return !late;
+  }) };
   const paths = pathsIn(nodes);
   const kinds = nodeKindsIn(nodes);
   const refused = new Set<string>();
@@ -300,7 +325,9 @@ export function serializeAnimated(
   given: SvgNode[], clip: Clip, opts: SerializeOptions, format: ClipFormat, write: (plan: ClipPlan, warn: Warn) => Written,
 ): string {
   const warn = createWarnOnce(opts.onWarn);
-  const { nodes, clip: dashed, trimmed } = withTrimsAsDashes(given, clip, warn);
+  // Timed before any track is lowered or refused, so none of that moves where the pass ends.
+  const timing = clipTimingOf(clip);
+  const { nodes, clip: dashed, trimmed } = withTrimsAsDashes(given, clip, timing.duration, warn);
   const lowered = withoutUnwritableMorphs(nodes, dashed, warn);
   // Text is planned as what it is written as; `serializeSvg` says what that loses.
   const asWritten = withTextMode(nodes, opts.text ?? 'live', () => {}).nodes;
@@ -309,7 +336,7 @@ export function serializeAnimated(
   const kinds = new Map([...nodeKindsIn(asWritten)].filter(([id]) => drawn.has(id)));
   const texts = new Set([...nodeKindsIn(nodes)].filter(([, kind]) => kind === 'text').map(([id]) => id));
   const own = opts.decorate;
-  const plan = planClip(lowered, kinds, format, warn, groupReachesIn(asWritten, texts));
+  const plan = planClip(lowered, kinds, format, warn, groupReachesIn(asWritten, texts), timing);
   const written = write(plan, warn);
   const style = [own?.style, written.style].filter(Boolean).join('\n');
   const childrenOf = (id: string): string | undefined => {
