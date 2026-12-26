@@ -3,7 +3,7 @@ import { createEmitter } from '@weasel-js/registry';
 import type { StoryGlobals } from '../../protocol/messages';
 import type { ForgeComparison, ResolveContext, ResolvedConditions } from './conditions';
 import type { LiveLenses, LiveRequest } from './liveLenses';
-import { createSizeWatcher, PROBE_ATTR, trialAt } from './trialAt';
+import { createSizeWatcher, trialAt } from './trialAt';
 
 export const NOTHING_UNDER = 'Nothing under the reticle';
 
@@ -73,19 +73,53 @@ const RELEASE_EVENTS = ['pointerup', 'pointercancel', 'keyup'] as const;
 /** Whether an event begins a press, whose release is then heard wherever it lands. */
 const isPress = (type: string) => type === 'pointerdown' || type === 'keydown';
 
-/** Whether a mutation is only a readout's hit test marking what it reads, which changes nothing about the story. */
-const isProbe = (r: MutationRecord) => r.type === 'attributes' && r.attributeName === PROBE_ATTR;
+/**
+ * The records in `records` that leave something changed. A readout's hit test marks what it reads and lifts an inline
+ * `pointer-events` for its length, putting each attribute back before the batch is delivered: an attribute whose value
+ * at the end of the batch is the one before its first record changed nothing, and notified of it, the readout would
+ * read and probe again.
+ */
+function lasting(records: readonly MutationRecord[]): MutationRecord[] {
+  const first = new Map<Node, Map<string, MutationRecord>>();
+  for (const r of records) {
+    if (r.type !== 'attributes' || r.attributeName === null) continue;
+    const byName = first.get(r.target) ?? new Map<string, MutationRecord>();
+    first.set(r.target, byName);
+    const name = `${r.attributeNamespace ?? ''} ${r.attributeName}`;
+    if (!byName.has(name)) byName.set(name, r);
+  }
+  const unchanged = (r: MutationRecord) => {
+    const at = first.get(r.target)?.get(`${r.attributeNamespace ?? ''} ${r.attributeName}`);
+    if (!at) return false;
+    const el = r.target as Element;
+    const now = r.attributeNamespace ? el.getAttributeNS(r.attributeNamespace, r.attributeName!) : el.getAttribute(r.attributeName!);
+    return now === at.oldValue;
+  };
+  return records.filter((r) => r.type !== 'attributes' || !unchanged(r));
+}
 
-/** Calls `notify` whenever the element it is pointed at changes; pointing it at null stops it. */
+/** Every open shadow root in `el`'s tree, and in theirs: a MutationObserver does not cross into one, nor does an event that is not composed. */
+function openRootsIn(el: Element): ShadowRoot[] {
+  const out: ShadowRoot[] = [];
+  const visit = (tree: Element | ShadowRoot) => {
+    const all = tree.querySelectorAll('*');
+    for (const at of tree.nodeType === Node.ELEMENT_NODE ? [tree as Element, ...all] : all) {
+      if (!at.shadowRoot) continue;
+      out.push(at.shadowRoot);
+      visit(at.shadowRoot);
+    }
+  };
+  visit(el);
+  return out;
+}
+
+const OBSERVED: MutationObserverInit = { subtree: true, childList: true, characterData: true, attributes: true, attributeOldValue: true };
+
+/** Calls `notify` whenever the element it is pointed at, or an open shadow root inside it, changes; pointing it at null stops it. */
 function createWatcher(notify: () => void): (el: HTMLElement | null) => void {
-  const observer =
-    typeof MutationObserver === 'undefined'
-      ? null
-      : new MutationObserver((records) => {
-          // A readout's own probe is no change to the story: notified of it, the readout would read and probe again.
-          if (!records.every(isProbe)) notify();
-        });
   let watched: HTMLElement | null = null;
+  // The open roots inside `watched` heard so far: each is observed and listened to as `watched` is.
+  let roots: ShadowRoot[] = [];
   // Whether a press began inside the watched element and has not yet been released.
   let pressed = false;
   const onLook = (e: Event) => {
@@ -97,18 +131,46 @@ function createWatcher(notify: () => void): (el: HTMLElement | null) => void {
     pressed = false;
     notify();
   };
+  const listen = (tree: Node, on: boolean) => {
+    for (const type of LOOK_EVENTS) {
+      if (on) tree.addEventListener(type, onLook, true);
+      else tree.removeEventListener(type, onLook, true);
+    }
+  };
+  /** Observes the open roots inside `watched` it had not heard of: one attached since is found by the change that added its host. */
+  const reachRoots = () => {
+    if (!watched) return;
+    for (const root of openRootsIn(watched)) {
+      if (roots.includes(root)) continue;
+      roots.push(root);
+      observer?.observe(root, OBSERVED);
+      listen(root, true);
+    }
+  };
+  const observer =
+    typeof MutationObserver === 'undefined'
+      ? null
+      : new MutationObserver((records) => {
+          const changed = lasting(records);
+          if (changed.length === 0) return;
+          if (changed.some((r) => r.type === 'childList')) reachRoots();
+          notify();
+        });
   return (el) => {
     if (el === watched) return;
     observer?.disconnect();
     if (watched) {
-      for (const type of LOOK_EVENTS) watched.removeEventListener(type, onLook, true);
+      listen(watched, false);
+      for (const root of roots) listen(root, false);
       for (const type of RELEASE_EVENTS) watched.ownerDocument.removeEventListener(type, onRelease, true);
     }
     watched = el;
+    roots = [];
     pressed = false;
     if (!el) return;
-    observer?.observe(el, { subtree: true, childList: true, characterData: true, attributes: true });
-    for (const type of LOOK_EVENTS) el.addEventListener(type, onLook, true);
+    observer?.observe(el, OBSERVED);
+    listen(el, true);
+    reachRoots();
     for (const type of RELEASE_EVENTS) el.ownerDocument.addEventListener(type, onRelease, true);
   };
 }

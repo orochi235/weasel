@@ -86,3 +86,18 @@
   color: red;
   -webkit-text-fill-color: blue;
 }
+
+/* The ink a shadow tree's text takes, inherited into it through its host. */
+.fg-pc-root {
+  --fg-pc-ink: rgb(0, 128, 0);
+}
+
+.fg-pc-host {
+  left: 20px;
+  top: 20px;
+}
+
+/* A rule of the document's that names a class inside the shadow tree, which it does not reach. */
+.fg-pc-in {
+  color: red;
+}

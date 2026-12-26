@@ -163,7 +163,7 @@ function readReached(block: string, selector: string, root: Element, usage: Usag
 }
 
 /** Every enabled sheet styling `doc`: its own, then its adopted ones, which come after them all and hold a theme's tokens. */
-export function sheetsOf(doc: Document): CSSStyleSheet[] {
+export function sheetsOf(doc: DocumentOrShadowRoot): CSSStyleSheet[] {
   return [...Array.from(doc.styleSheets), ...(doc.adoptedStyleSheets ?? [])].filter((sheet) => !sheet.disabled);
 }
 

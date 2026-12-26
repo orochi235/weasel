@@ -159,6 +159,54 @@ it('tells its readers nothing when a readout hit-tests the story or the copy, an
   expect(heard).toBeGreaterThan(0);
 });
 
+it('tells its readers nothing when a readout lifts an inline important pointer-events to hit-test, and puts it back exactly', async () => {
+  const overlay = left.appendChild(document.createElement('div'));
+  const style = 'pointer-events:none !important;color:red';
+  overlay.setAttribute('style', style);
+  document.elementsFromPoint = (x: number) => (x < 500 ? [overlay, left, document.body] : [right, document.body]);
+  attach(100, null);
+  await settle();
+  heard = 0;
+  expect(topmostIn(left, { x: 100, y: 10 })).toBe(overlay);
+  expect(overlay.getAttribute('style')).toBe(style);
+  await settle();
+  expect(heard).toBe(0);
+});
+
+it('hears an attribute changed and changed back in one batch as nothing, and one left changed as a change', async () => {
+  attach(100, null);
+  await settle();
+  heard = 0;
+  const p = left.querySelector('p')!;
+  p.setAttribute('data-state', 'open');
+  p.removeAttribute('data-state');
+  await settle();
+  expect(heard).toBe(0);
+  p.setAttribute('data-state', 'open');
+  await settle();
+  expect(heard).toBeGreaterThan(0);
+});
+
+it('hears a change inside an open shadow root in the story, one there at the start or attached since', async () => {
+  const early = left.appendChild(document.createElement('div')).attachShadow({ mode: 'open' });
+  early.innerHTML = '<span>inside</span>';
+  attach(100, null);
+  await settle();
+  heard = 0;
+  early.querySelector('span')!.className = 'lit';
+  await settle();
+  expect(heard).toBe(1);
+
+  const late = document.createElement('div');
+  late.attachShadow({ mode: 'open' }).innerHTML = '<span>later</span>';
+  left.append(late);
+  await settle();
+  heard = 0;
+  late.shadowRoot!.querySelector('span')!.className = 'lit';
+  await settle();
+  expect(heard).toBe(1);
+});
+
 it('follows the reticle to the story now under it', async () => {
   const { handle: h } = attach(100, null);
   h.update(request(600, null));

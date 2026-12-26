@@ -69,7 +69,8 @@
 }
 
 /* While a color probe hit-tests inside a story (stackIn), everything in it that paints can be hit, pointer-events: none
-   included: a label overlaid without taking the pointer is still what the eye sees there. */
+   included: a label overlaid without taking the pointer is still what the eye sees there. An inline important rule beats
+   this one and a shadow tree is out of its reach, so stackIn lifts the first and stands each open root up itself. */
 [data-fg-color-probe],
 [data-fg-color-probe] * {
   pointer-events: auto !important;

@@ -1,5 +1,7 @@
 import { tryParseColor } from '@weasel-js/core';
+import { composedParentOf } from '@weasel-js/gestures';
 import { type LoupePoint, probeUnderLens } from '@weasel-js/labkit/loupe';
+import { createPart } from '@weasel-js/registry';
 import './loupe.css';
 import { PROBE_ATTR } from './trialAt';
 
@@ -52,8 +54,11 @@ const paintsBox = (style: CSSStyleDeclaration) => style.display !== 'contents' &
 const recolors = (style: CSSStyleDeclaration) =>
   !isUnset(style, 'filter', 'none') || !isUnset(style, 'mask-image', 'none') || !isUnset(style, 'mix-blend-mode', 'normal');
 
-/** The element above `el` as it is drawn. */
-const parentOf = (el: Element): Element | null => el.parentElement;
+/** Whether `el` is drawn inside `within`, `within` itself included, looking out through every shadow root on the way. */
+function isIn(within: Element, el: Element): boolean {
+  for (let at: Element | null = el; at; at = composedParentOf(at)) if (at === within) return true;
+  return false;
+}
 
 /** What `el` and the boxes around it up to `within` do to what it paints. */
 interface Context {
@@ -71,7 +76,7 @@ function contextsIn(within: Element): (el: Element) => Context {
   const contextOf = (el: Element): Context => {
     const held = memo.get(el);
     if (held) return held;
-    const parent = el === within ? null : parentOf(el);
+    const parent = el === within ? null : composedParentOf(el);
     const outer = parent ? contextOf(parent) : TOP;
     const style = getComputedStyle(el);
     let got = outer;
@@ -87,18 +92,86 @@ function contextsIn(within: Element): (el: Element) => Context {
   return contextOf;
 }
 
+/** What a shadow root takes in while a probe hit-tests inside it: loupe.css's rule cannot reach into its tree. */
+const probeSheets = createPart((doc: Document): CSSStyleSheet | null => {
+  const Sheet = doc.defaultView?.CSSStyleSheet;
+  if (!Sheet) return null;
+  try {
+    const sheet = new Sheet();
+    sheet.replaceSync('* { pointer-events: auto !important; }');
+    return sheet;
+  } catch {
+    return null;
+  }
+});
+
+/** Undoes what standing a tree up for a hit test changed, each exactly as it was. */
+type Restore = () => void;
+
+/**
+ * Stands every element in `tree` up for a hit test: an inline `pointer-events: … !important` beats any stylesheet,
+ * so it is taken out of the element's `style` attribute, which `Restore` puts back as it was, character for character.
+ */
+function liftInline(tree: Element | ShadowRoot): Restore {
+  const lifted: [HTMLElement, string | null][] = [];
+  const all = tree.querySelectorAll<HTMLElement>('[style*="pointer-events" i]');
+  for (const el of tree.nodeType === Node.ELEMENT_NODE ? [tree as HTMLElement, ...all] : all) {
+    if (el.style.getPropertyPriority('pointer-events') !== 'important') continue;
+    lifted.push([el, el.getAttribute('style')]);
+    el.style.removeProperty('pointer-events');
+  }
+  return () => {
+    for (const [el, style] of lifted) {
+      if (style === null) el.removeAttribute('style');
+      else el.setAttribute('style', style);
+    }
+  };
+}
+
+/** Stands a shadow root's tree up for a hit test, as loupe.css does the document's, through a sheet it adopts meanwhile. */
+function standUp(root: ShadowRoot): Restore {
+  const sheet = probeSheets(root.ownerDocument);
+  const adopted = root.adoptedStyleSheets;
+  if (sheet && adopted) root.adoptedStyleSheets = [...adopted, sheet];
+  const inline = liftInline(root);
+  return () => {
+    inline();
+    if (sheet && adopted) root.adoptedStyleSheets = adopted;
+  };
+}
+
 /**
  * The elements under a client point inside `within`, topmost first, `within` itself included. Inside a lens the layer takes
- * no pointer, so the hit test runs under labkit's `interior` probe, which stands the lens's interior up for it.
+ * no pointer, so the hit test runs under labkit's `interior` probe, which stands the lens's interior up for it. A hit
+ * with an open shadow root is preceded by what its root holds there, as labkit's `elementsBeneath` finds them; a closed
+ * root is not reached.
  */
 export function stackIn(within: Element, client: LoupePoint): readonly Element[] {
   return probeUnderLens(within, 'interior', () => {
     // Hit testing skips `pointer-events: none`, which still paints: loupe.css stands every element inside up meanwhile.
     const held = within.hasAttribute(PROBE_ATTR);
     within.setAttribute(PROBE_ATTR, '');
+    const restores = [liftInline(within)];
     try {
-      return (within.ownerDocument.elementsFromPoint?.(client.x, client.y) ?? []).filter((el) => within.contains(el));
+      const out: Element[] = [];
+      const seen = new Set<Element>();
+      const visit = (hits: readonly Element[]): void => {
+        for (const hit of hits) {
+          if (seen.has(hit) || !isIn(within, hit)) continue;
+          seen.add(hit);
+          const root = hit.shadowRoot;
+          if (root) {
+            restores.push(standUp(root));
+            // A root's hit test also answers the outer page's elements, and the host itself: keep only what is inside it.
+            visit((root.elementsFromPoint?.(client.x, client.y) ?? []).filter((h) => h !== hit && root.contains(h)));
+          }
+          out.push(hit);
+        }
+      };
+      visit(within.ownerDocument.elementsFromPoint?.(client.x, client.y) ?? []);
+      return out;
     } finally {
+      for (const restore of restores.reverse()) restore();
       if (!held) within.removeAttribute(PROBE_ATTR);
     }
   });
