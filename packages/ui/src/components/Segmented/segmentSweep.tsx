@@ -63,7 +63,7 @@ export interface SegmentSweeperProps<V> {
  *  that pointer releases, is canceled, or presses again; another pointer's press leaves it held. A click no pointer made
  *  (`detail` 0: a key, assistive tech, `.click()`) is never refused. It listens in the document `root` is in, and a
  *  guard whose bar has unmounted ignores `swept`. */
-export function useSweepGuard(root?: RefObject<Element | null>): { swept: (how?: SweepEnd, pointer?: number) => void; sweeping: (click: { detail: number }) => boolean } {
+export function useSweepGuard(root: RefObject<Element | null>): { swept: (how?: SweepEnd, pointer?: number) => void; sweeping: (click: { detail: number }) => boolean } {
   const just = useRef(false);
   const listening = useRef<(() => void) | null>(null);
   const mounted = useRef(true);
@@ -84,7 +84,12 @@ export function useSweepGuard(root?: RefObject<Element | null>): { swept: (how?:
         setTimeout(clear, 0);
         return;
       }
-      const doc = root?.current?.ownerDocument ?? document;
+      // The set's own document, which may be a frame's: the release and the next press happen there.
+      const doc = root.current?.ownerDocument;
+      if (!doc) {
+        clear();
+        return;
+      }
       const ours = (event: PointerEvent): boolean => pointer === undefined || event.pointerId === pointer;
       const released = (event: PointerEvent): void => {
         if (!ours(event)) return;

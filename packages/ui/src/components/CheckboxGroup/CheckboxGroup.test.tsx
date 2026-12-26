@@ -99,6 +99,16 @@ describe('CheckboxGroup', () => {
   });
 
   describe('sweep', () => {
+    it('keeps a touch from scrolling only while a sweep can change something', () => {
+      const group = () => screen.getByRole('group', { name: 'Letters' });
+      const { rerender } = render(<Group initial={[]} seen={[]} />);
+      expect(group().hasAttribute('data-sweeps')).toBe(false);
+      rerender(<Group initial={[]} seen={[]} sweep />);
+      expect(group().hasAttribute('data-sweeps')).toBe(true);
+      rerender(<Group initial={[]} seen={[]} sweep readOnly />);
+      expect(group().hasAttribute('data-sweeps')).toBe(false);
+    });
+
     function setup(initial: string[]) {
       const seen: string[][] = [];
       render(<Group initial={initial} seen={seen} sweep />);

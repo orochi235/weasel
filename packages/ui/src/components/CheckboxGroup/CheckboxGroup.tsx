@@ -52,8 +52,10 @@ export function CheckboxGroup<V extends string | number = string>(props: Checkbo
   const values = items.map((it) => it.value);
   const plain = createSelectionModel<V>({ ...props, mode: 'multiple' }, values);
   const model = props.refill ? refilling(plain, items.length, usable) : plain;
-  const guard = useSweepGuard();
   const root = useRef<HTMLDivElement>(null);
+  const guard = useSweepGuard(root);
+  // Only a set a sweep can change keeps touches from scrolling what it sits in.
+  const sweeps = Boolean(props.sweep) && items.some((_, i) => usable(i));
   // A form reset returns the group to its value at mount.
   const [initial] = useState(props.value);
   const Box = control === 'switch' ? Switch : Checkbox;
@@ -67,7 +69,7 @@ export function CheckboxGroup<V extends string | number = string>(props: Checkbo
   };
 
   const set = (
-    <div ref={root} role="group" {...naming} className={[s.root, className].filter(Boolean).join(' ')} data-orientation={orientation}>
+    <div ref={root} role="group" {...naming} className={[s.root, className].filter(Boolean).join(' ')} data-orientation={orientation} data-sweeps={sweeps ? '' : undefined}>
       {/* The group takes the field's name, description and error; its boxes take none of them. */}
       <FieldScope value={null}>{items.map((item, i) => {
         const state = model.stateOf(i);
