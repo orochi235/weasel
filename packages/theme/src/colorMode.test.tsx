@@ -217,6 +217,21 @@ describe('useColorModePreference', () => {
     expect(result.current.preference).toBe('dark');
   });
 
+  it("leaves the current key's unremembered choice alone when a setter from an earlier key is called", () => {
+    fakeSystem(true);
+    const a = memoryStorage();
+    const blocked = { getItem: (k: string) => a.getItem(k), setItem: (k: string, v: string) => { if (k === 'b') throw new Error('blocked'); a.setItem(k, v); } };
+    const { result, rerender } = renderHook(({ k }) => useColorModePreference({ storageKey: k, storage: blocked }), { initialProps: { k: 'a' } });
+    const setA = result.current.setPreference;
+    rerender({ k: 'b' });
+    act(() => result.current.setPreference('light'));
+    expect(result.current.preference).toBe('light');
+    act(() => setA('dark'));
+    rerender({ k: 'b' });
+    expect(result.current.preference).toBe('light');
+    expect(a.getItem('a')).toBe('dark');
+  });
+
   it('reads and writes a storage the caller supplies', () => {
     fakeSystem(true);
     const own = memoryStorage();

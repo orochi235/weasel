@@ -45,8 +45,8 @@ function defaultStorage(): ColorModeStorage | undefined {
  * A new `storage` is read, and what it holds is taken only where it differs from what the store last read held, an
  * empty slot holding nothing: a store rebuilt each render, or one that refuses writes, then keeps a choice made
  * since. So an unremembered choice also survives a switch to a store holding what the old one held. A new
- * `storageKey` always takes what its slot holds. With nothing chosen or stored, the preference is `defaultPreference`
- * as it is now.
+ * `storageKey` always takes what its slot holds; a setter returned under an earlier key writes that key's slot and
+ * leaves the current choice alone. With nothing chosen or stored, the preference is `defaultPreference` as it is now.
  */
 export function useColorModePreference(
   options: ColorModePreferenceOptions = {},
@@ -98,7 +98,8 @@ export function useColorModePreference(
       }
       // Read back, so a write that threw or was dropped leaves what the store holds as it was.
       const lastRead = readStored(storage);
-      setState({ key: storageKey, preference: next, lastRead });
+      // A setter kept from an earlier `storageKey` writes its own slot, but leaves the current key's choice alone.
+      setState((prev) => (prev.key === storageKey ? { key: storageKey, preference: next, lastRead } : prev));
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [storageKey, storage],
