@@ -157,14 +157,16 @@ describe('History.serialize with a journal open', () => {
 describe('History.restore with a journal open', () => {
   it('refuses while a journal is suspended, so its edits cannot be recorded twice', () => {
     const doc: Doc = { value: 0 };
-    const h = createHistory(doc, { rebuildOp });
+    const h = createHistory(doc, { rebuildOp, now: () => 0 });
+    h.applyOps([setOp(0, 5)], 'before');
     const j = h.beginJournal({ label: 'session' });
-    j.applyOps([setOp(0, 1)], 'a');
+    j.applyOps([setOp(5, 1)], 'a');
     j.suspend();
     const saved = h.serialize();
+    h.applyOps([setOp(1, 2)], 'after');
     expect(() => h.restore(saved)).toThrow(/still open/);
     expect(() => h.restore(saved, { recovery: 'best-effort' })).toThrow(/still open/);
-    expect(h.serialize()).toEqual(saved);
+    expect(h.entries().undo.map((e) => e.label)).toEqual(['before', 'after']);
   });
 
   it('refuses while a suspended journal holds another', () => {
