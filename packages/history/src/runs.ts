@@ -3,6 +3,7 @@
  * edit as which op of the other.
  */
 import type { Op } from './op';
+import { touchedIdsOf } from './serialized';
 
 /** Ops of an entry recorded together. Both halves are one list when nothing coalesced into them; otherwise a batch
  *  replaced the first one whole, and `pairs` says which op took each one's place. */
@@ -12,7 +13,8 @@ export interface Run {
   /** For each forward op, the index of the base op it stands for, or null for none. Absent when the halves are one
    *  list. */
   readonly pairs?: readonly (number | null)[];
-  /** Ops share a coalesce key, or lack one, so `pairs` goes by their order and may name the wrong op. */
+  /** Neither the ops themselves nor the edits they make tell them apart, so `pairs` goes by their order and may name
+   *  the wrong op. */
   readonly repeated?: true;
 }
 
@@ -29,25 +31,39 @@ export const plainRun = (ops: readonly Op[]): Run => ({ forwardOps: ops, baseOps
 
 export const runsOf = (halves: Halves): readonly Run[] => halves.runs ?? [plainRun(halves.forwardOps)];
 
-function repeatsKey(ops: readonly Op[]): boolean {
-  return ops.length > 1 && new Set(ops.map((op) => op.coalesceKey)).size < ops.length;
+/** What tells an op's edit apart from the others under its coalesce key: the key, the op's name, and the ids it
+ *  touches. Undefined for an op with no key, which pairs only with itself. */
+function editOf(op: Op): string | undefined {
+  if (op.coalesceKey === undefined) return undefined;
+  return JSON.stringify([op.coalesceKey, op.name ?? '', [...touchedIdsOf([op])].sort()]);
 }
 
-/** Pair two halves: an op both hold with itself, the rest by coalesce key, a repeated one in order. */
+/** Pair two halves: an op both hold with itself, then by the edit `editOf` names, then by coalesce key, each in order.
+ *  The run is `repeated` when either of the last two steps had more than one candidate for an op, or ops are left
+ *  unpaired in both halves, since then `pairs` may name the wrong op. */
 export function pairedRun(forwardOps: readonly Op[], baseOps: readonly Op[]): Run {
-  const repeated = repeatsKey(forwardOps) || repeatsKey(baseOps) ? { repeated: true as const } : {};
   if (forwardOps.length === 1 && baseOps.length === 1 && forwardOps[0]!.coalesceKey === baseOps[0]!.coalesceKey) {
     return { forwardOps, baseOps, pairs: [0] };
   }
   const pairs: (number | null)[] = forwardOps.map(() => null);
   const free = new Set(baseOps.keys());
-  const pairBy = (of: (op: Op) => unknown): void => {
+  let guessed = false;
+  const pairBy = (of: (op: Op) => unknown, guessing: boolean): void => {
     const waiting = new Map<unknown, number[]>();
     for (const j of free) {
       const name = of(baseOps[j]!);
+      if (name === undefined) continue;
       const same = waiting.get(name);
       if (same) same.push(j);
       else waiting.set(name, [j]);
+    }
+    if (guessing) {
+      const asking = new Map<unknown, number>();
+      forwardOps.forEach((op, i) => {
+        const name = of(op);
+        if (pairs[i] === null && name !== undefined && waiting.has(name)) asking.set(name, (asking.get(name) ?? 0) + 1);
+      });
+      for (const [name, n] of asking) if (n > 1 || waiting.get(name)!.length > 1) guessed = true;
     }
     forwardOps.forEach((op, i) => {
       const name = of(op);
@@ -58,19 +74,24 @@ export function pairedRun(forwardOps: readonly Op[], baseOps: readonly Op[]): Ru
       free.delete(j);
     });
   };
-  pairBy((op) => op);
-  if (free.size > 0) pairBy((op) => op.coalesceKey);
-  return { forwardOps, baseOps, pairs, ...repeated };
+  pairBy((op) => op, false);
+  if (free.size > 0) pairBy(editOf, true);
+  if (free.size > 0) pairBy((op) => op.coalesceKey, true);
+  const unsure = guessed || (free.size > 0 && pairs.includes(null));
+  return { forwardOps, baseOps, pairs, ...(unsure ? { repeated: true as const } : {}) };
 }
 
-/** `run` once `ops`, keyed as its forward half is, replace that half. A drag lists its keys in one order from batch to
- *  batch, so the pairing it had usually still holds. */
+/** `run` once `ops` replace its forward half. A drag lists its edits in one order from batch to batch, so when each of
+ *  `ops` is the edit its forward op at that index was, and no two are the same edit, the pairing it had still holds. */
 export function coalescedRun(run: Run, ops: readonly Op[]): Run {
   const { forwardOps, baseOps, pairs, repeated } = run;
   if (ops.length !== forwardOps.length) return pairedRun(ops, baseOps);
-  for (let i = 0; i < ops.length; i++) if (ops[i]!.coalesceKey !== forwardOps[i]!.coalesceKey) return pairedRun(ops, baseOps);
+  const edits = ops.map(editOf);
+  if (new Set(edits).size < edits.length || edits.some((edit, i) => edit === undefined || edit !== editOf(forwardOps[i]!))) {
+    return pairedRun(ops, baseOps);
+  }
   if (pairs) return { forwardOps: ops, baseOps, pairs, ...(repeated ? { repeated } : {}) };
-  return { forwardOps: ops, baseOps, pairs: ops.map((_, i) => i), ...(repeatsKey(ops) ? { repeated: true as const } : {}) };
+  return { forwardOps: ops, baseOps, pairs: ops.map((_, i) => i) };
 }
 
 /** `runs` with the plain `ops` run after them. */
@@ -116,10 +137,12 @@ export function keptRun(run: Run, forward: (i: number) => boolean, base: (j: num
 }
 
 /** After a step over `run`, hand what each op's owner remembers of it to the op that stands for the same edit in the
- *  half the step the other way runs. */
-export function passMemory({ forwardOps, baseOps, pairs }: Run, back: boolean): void {
+ *  half the step the other way runs; in a `repeated` run, only between an op and itself, since a guessed partner
+ *  would carry one edit's memory to another. `only`, when given, picks the forward ops whose pair hands it over. */
+export function passMemory({ forwardOps, baseOps, pairs, repeated }: Run, back: boolean, only?: (i: number) => boolean): void {
+  if (repeated) return;
   pairs?.forEach((j, i) => {
-    if (j === null) return;
+    if (j === null || (only && !only(i))) return;
     const forward = forwardOps[i]!.replayMemory, base = baseOps[j]!.replayMemory;
     if (forward === undefined || base === undefined || forward === base) return;
     if (back) base.pass(forward);
