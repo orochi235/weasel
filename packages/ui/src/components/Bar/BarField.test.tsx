@@ -32,6 +32,17 @@ describe('BarField', () => {
     expect(barLabel(container)).toHaveTextContent('Size');
   });
 
+  it("sizes a quantity's box as a number field's", () => {
+    const { container } = render(
+      <>
+        <BarField kind="number" name="Size" value={12} onChange={() => {}} />
+        <BarField kind="quantity" name="Width" value={12} unit="mm" units={['mm', 'in']} onChange={() => {}} onUnitChange={() => {}} />
+      </>,
+    );
+    const [number, quantity] = [...container.children];
+    expect(quantity!.className).toBe(number!.className);
+  });
+
   it('leaves a control that names itself with no label', () => {
     const { container } = render(
       <BarField kind="enum" name="Align" value="left" options={options} onChange={() => {}} />,

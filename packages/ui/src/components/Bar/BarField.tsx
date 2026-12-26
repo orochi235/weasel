@@ -78,8 +78,9 @@ export function BarField<T extends string = string>(typed: BarFieldProps<T>) {
         </span>
       );
     case 'quantity':
+      // Its number box is a number field's, sized as one.
       return (
-        <span {...field(s.field)}>
+        <span {...field(`${s.field} ${s.number}`)}>
           <BarLabel name={p.name} short={p.short} icon={icon} />
           <PropertyControl {...p} />
         </span>

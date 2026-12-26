@@ -13,6 +13,8 @@ const ALIGN = [
 /** One field of every kind and control, each holding its own value, for the stories and the layout test. */
 export function useStoryFields(): { id: string; field: PropertyControlProps }[] {
   const [size, setSize] = useState(12);
+  const [width, setWidth] = useState(12);
+  const [unit, setUnit] = useState('mm');
   const [opacity, setOpacity] = useState(60);
   const [title, setTitle] = useState('Untitled');
   const [notes, setNotes] = useState('A longer note.');
@@ -26,6 +28,7 @@ export function useStoryFields(): { id: string; field: PropertyControlProps }[] 
   const [weight, setWeight] = useState(400);
   return [
     { id: 'number', field: { kind: 'number', name: 'Size', value: size, min: 1, onChange: setSize } },
+    { id: 'quantity', field: { kind: 'quantity', name: 'Width', value: width, unit, units: ['mm', 'in'], onChange: setWidth, onUnitChange: setUnit } },
     {
       id: 'number slider',
       field: { kind: 'number', control: 'slider', name: 'Opacity', value: opacity, min: 0, max: 100, onInput: setOpacity, onChange: setOpacity },
