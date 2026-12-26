@@ -1,0 +1,324 @@
+{
+ "run": 1880,
+ "areas": [
+  {
+   "area": "core.input",
+   "ledgerCommit": "24267f500e7d76012c05a69c968d752b85e7d809",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "5426dd5147e80dc68ac04c6e15acf04c2796eb99",
+     "defects": [
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/input/usePublishPointer.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/input/usePublishPointer.ts"
+       ]
+      },
+      {
+       "id": "D39",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/input/usePublishPointer.ts"
+       ]
+      },
+      {
+       "id": "D47",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/input/usePublishPointer.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "packages/gestures/src/ui/heldPointers.ts"
+       ]
+      },
+      {
+       "id": "D46",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/input/usePublishPointer.ts"
+       ]
+      },
+      {
+       "id": "D38",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/input/usePublishPointer.ts",
+        "packages/gestures/src/ui/pointerEnd.ts"
+       ]
+      },
+      {
+       "id": "D51",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/input/usePublishPointer.ts"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/input/keyState.ts"
+       ]
+      },
+      {
+       "id": "D50",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/input/keyState.ts"
+       ]
+      },
+      {
+       "id": "D45",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/input/keyState.ts"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/input/keyState.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/input/keyState.ts"
+       ]
+      },
+      {
+       "id": "D52",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/input/keyState.ts"
+       ]
+      },
+      {
+       "id": "D49",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/testing/matchMedia.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": true,
+       "files": [
+        "packages/core/src/testing/matchMedia.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "- [D36] a release over slotted content clears the published point (scour): fixed aefe5100f1",
+       "sha": "aefe5100f1"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "- [D37] an outer surface wins an inner canvas's drag across a shadow boundary (scour): fixed aefe5100f1",
+       "sha": "aefe5100f1"
+      },
+      {
+       "id": "D39",
+       "verdict": "fixed",
+       "line": "- [D39] a mapping that answers `null` leaves the last point live (scour): fixed e93d5c0df1",
+       "sha": "e93d5c0df1"
+      },
+      {
+       "id": "D47",
+       "verdict": "fixed",
+       "line": "- [D47] a closed shadow tree hides the inner hover publisher (scour): fixed e7efa70736",
+       "sha": "e7efa70736"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "- [D43] an adopted publisher speaks with its old document's hold (scour): fixed 9954f13728",
+       "sha": "9954f13728"
+      },
+      {
+       "id": "D46",
+       "verdict": "fixed",
+       "line": "- [D46] the first move after a missed release discards the new surface's hover (scour): fixed 9954f13728",
+       "sha": "9954f13728"
+      },
+      {
+       "id": "D38",
+       "verdict": "fixed",
+       "line": "- [D38] a release inside the surface leaves the point at old coordinates (scour): fixed 101aae92b4",
+       "sha": "101aae92b4"
+      },
+      {
+       "id": "D51",
+       "verdict": "fixed",
+       "line": "- [D51] a removed publisher's press keeps listeners on its old document (scour): fixed ca3ea46c61",
+       "sha": "ca3ea46c61"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "- [D34] a chord becomes an owned key during autorepeat (scour): fixed 18b7c73932",
+       "sha": "18b7c73932"
+      },
+      {
+       "id": "D50",
+       "verdict": "fixed",
+       "line": "- [D50] changing focus mid-press brings an editable field's press into the poll (scour): fixed 18b7c73932",
+       "sha": "18b7c73932"
+      },
+      {
+       "id": "D45",
+       "verdict": "fixed",
+       "line": "- [D45] a stopped keyup leaves a claim behind (scour): fixed 18b7c73932",
+       "sha": "18b7c73932"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "- [D35] an adopted key target keeps its held keys until the next key event (scour): fixed 18c635fcb2; the call is recorded in `docs/unruled.md`",
+       "sha": "18c635fcb2"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "- [D44] a keyup in an editable field reports Shift held (scour): fixed 9f2f3a726f",
+       "sha": "9f2f3a726f"
+      },
+      {
+       "id": "D52",
+       "verdict": "fixed",
+       "line": "- [D52] detaching a second time resets another attachment's keys (scour): fixed b9d016b0c4",
+       "sha": "b9d016b0c4"
+      },
+      {
+       "id": "D49",
+       "verdict": "fixed",
+       "line": "- [D49] two media query lists share one callback registration (scour): fixed c158e1034c",
+       "sha": "c158e1034c"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "- [D41] a listener added again during `fire` runs in that dispatch (scour): fixed c158e1034c",
+       "sha": "c158e1034c"
+      }
+     ],
+     "commits": 15,
+     "branch": "scour1880-core.input-b1",
+     "verify": {
+      "ok": true,
+      "files": 45,
+      "testFiles": {
+       "failed": 0,
+       "passed": 802,
+       "total": 802
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 0,
+     "costUsd": 2.6847035999999997,
+     "minutes": 35.51318333333333
+    },
+    {
+     "n": 2,
+     "on": "4002b20501cfe9185525112c909a63b5e5f09442",
+     "defects": [
+      {
+       "id": "D48",
+       "recurrent": false,
+       "files": [
+        "packages/editing/src/actions/move/behaviors/snapBackOrDelete.ts"
+       ]
+      },
+      {
+       "id": "D53",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/layout/types.ts"
+       ]
+      },
+      {
+       "id": "D40",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/interactions/actions/defaults/containerScroll.ts"
+       ]
+      },
+      {
+       "id": "D42",
+       "recurrent": false,
+       "files": [
+        "packages/core/src/tools/useKeybindings.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D48",
+       "verdict": "fixed",
+       "line": "- `fixed 42611efb33` | [D48] the overview promises an optional origin for path poses, but the types required one (scour). The overload without `origin` now takes a `Path`; any other pose without `x` and `y` still has to give one. Recorded in `docs/unruled.md`; the behaviors reference is corrected too.",
+       "sha": "42611efb33"
+      },
+      {
+       "id": "D53",
+       "verdict": "fixed",
+       "line": "- `fixed 84c466bbd7` | [D53] the `LayoutArrival`, `arrive`, and `depart` docs name the wrong frame (scour). They now point at the frame `LayoutStrategy` defines. `contentExtent` and the layout reference page are corrected the same way.",
+       "sha": "84c466bbd7"
+      },
+      {
+       "id": "D40",
+       "verdict": "fixed",
+       "line": "- `fixed 226abd45d6` | [D40] `contentExtent` gets a different origin from the arrangement hooks (scour). `scrollRange` now builds the container and children through the construction the layout pass uses. Measuring away from the origin can turn rounding into a tiny scroll range, so an overhang no larger than rounding counts as none; I made that call and recorded it in `docs/unruled.md`.",
+       "sha": "226abd45d6"
+      },
+      {
+       "id": "D42",
+       "verdict": "fixed",
+       "line": "- `fixed de43415552` | [D42] Escape can throw when its default names an ambient entry (scour). The target is now checked against the tool registry, so an ambient-only default leaves the reset action disabled.",
+       "sha": "de43415552"
+      }
+     ],
+     "commits": 4,
+     "branch": "scour1880-core.input-b2-v",
+     "verify": {
+      "ok": true,
+      "files": 45,
+      "testFiles": {
+       "failed": 0,
+       "passed": 802,
+       "total": 802
+      },
+      "gui": true,
+      "once": true
+     },
+     "repairs": 1,
+     "costUsd": 1.3363543999999998,
+     "minutes": 11.365383333333334
+    }
+   ]
+  }
+ ],
+ "commit": "5426dd5147e80dc68ac04c6e15acf04c2796eb99",
+ "on": "main",
+ "started": "2026-12-26T02:19:17.689Z"
+}

@@ -169,6 +169,66 @@
    "at": "2026-12-24T06:07:53.401Z",
    "matcher": "claude-opus-5-6",
    "findings": 8
+  },
+  {
+   "n": 13,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/13-codex.md",
+   "costUsd": 0.4206793,
+   "minutes": 2.0193166666666666,
+   "at": "2026-12-26T01:51:16.402Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 11
+  },
+  {
+   "n": 14,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/14-codex.md",
+   "costUsd": 0.381341,
+   "minutes": 2.2451333333333334,
+   "at": "2026-12-26T01:53:34.711Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 10
+  },
+  {
+   "n": 15,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/15-codex.md",
+   "costUsd": 0.3990462,
+   "minutes": 2.2282333333333333,
+   "at": "2026-12-26T01:55:53.286Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 16,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/16-codex.md",
+   "costUsd": 0.42373269999999996,
+   "minutes": 2.2190166666666666,
+   "at": "2026-12-26T01:58:09.528Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 17,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/17-codex.md",
+   "costUsd": 0.5304203,
+   "minutes": 2.9812833333333333,
+   "at": "2026-12-26T02:01:13.666Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
   }
  ],
  "defects": [
@@ -225,8 +285,14 @@
    "claim": "useTestHook keeps first-render probe callbacks; rerendered replacements are never invoked by the global hook",
    "where": "packages/core/src/test-hook/useTestHook.ts:12",
    "severity": "low",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   },
    "carried": {
     "area": "core",
     "commit": "9c4522d63555ec5f264441bcef4cd6a1917eac02",
@@ -234,7 +300,15 @@
     "sightings": [
      1
     ]
-   }
+   },
+   "firstOccasion": 13,
+   "scenario": "Mount useTestHook with a TestHookRefs probe map, then render the same enabled hook with a replacement map holding fresh getters. The window hook continues reading and registering against the old map, while its scene and view getters use the new refs. The probe map is optional and the hook promises values from the last committed render.",
+   "cause": "probe map captured at installation",
+   "fix": [
+    "packages/core/src/test-hook/createTestHook.ts"
+   ],
+   "size": "function",
+   "confidence": "sure"
   },
   {
    "id": "D4",
@@ -914,6 +988,481 @@
      12
     ]
    }
+  },
+  {
+   "id": "D34",
+   "claim": "A browser-owned chord can become an owned key halfway through autorepeat",
+   "where": "packages/core/src/input/keyState.ts:93 (createClaims)",
+   "severity": "medium",
+   "scenario": "Hold Ctrl+ArrowDown with ArrowDown configured for prevention, then release Ctrl while continuing to hold ArrowDown. The initial press goes to the browser, but the next repeat claims it and its eventual keyup is prevented. The initial press should decide ownership through release.",
+   "size": "line",
+   "cause": "recomputing ownership on repeat",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16,
+     17
+    ]
+   },
+   "fix": [
+    "packages/core/src/input/keyState.ts"
+   ]
+  },
+  {
+   "id": "D35",
+   "claim": "An adopted key target retains held keys until the next keyboard event",
+   "where": "packages/core/src/input/keyState.ts:220 (createKeyState.attach)",
+   "severity": "low",
+   "scenario": "Attach to a focused iframe element, hold a movement key, then adopt the element into a popout without delivering a keyup or focusout in the old document. A polling loop still sees the key down, and the new window's blur cannot clear it because the lifecycle listeners follow only on a key event. Adoption is documented to release the poll.",
+   "size": "design",
+   "cause": "document changes are only checked on key events",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Pointer releases inside slotted publishers clear their published position",
+   "where": "packages/core/src/input/usePublishPointer.ts:46 (over)",
+   "severity": "medium",
+   "scenario": "Mount a publisher on a shadow-tree wrapper containing a slot, then drag and release over a slotted light-DOM child. A shadow-root hit test can return the slotted child, but the wrapper's DOM contains check rejects it, clearing the pointer even though the child is drawn inside the wrapper.",
+   "size": "function",
+   "cause": "DOM ancestry used for a composed-tree hit",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     17
+    ]
+   },
+   "fix": [
+    "packages/core/src/input/usePublishPointer.ts"
+   ]
+  },
+  {
+   "id": "D37",
+   "claim": "The outer surface wins held-pointer arbitration over the inner one across a shadow boundary",
+   "where": "packages/core/src/input/usePublishPointer.ts:71 (createArbiter.speaker)",
+   "severity": "medium",
+   "scenario": "Publish from a shadow host and an inner canvas in its shadow root into one pointer store. Both trackers hear the composed press. If the outer publisher was registered first, the host's contains check rejects its shadow descendant, so the host camera publishes throughout the inner canvas drag. The innermost holder should win.",
+   "size": "function",
+   "cause": "DOM ancestry used to rank composed-tree surfaces",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16,
+     17
+    ]
+   },
+   "fix": [
+    "packages/core/src/input/usePublishPointer.ts"
+   ]
+  },
+  {
+   "id": "D38",
+   "claim": "A release inside a held surface can leave the pointer published at its old coordinates",
+   "where": "packages/core/src/input/usePublishPointer.ts:131 (createArbiter.ended)",
+   "severity": "medium",
+   "scenario": "Drag outside a publishing surface and then release back inside before another pointermove is delivered, as can happen with sampled touch input. The release hit test keeps the last position, which was outside. Consumers such as paste-at-pointer read the stale world point until another move.",
+   "size": "function",
+   "cause": "release coordinates used only for containment",
+   "confidence": "likely",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     17
+    ]
+   },
+   "fix": [
+    "packages/core/src/input/usePublishPointer.ts",
+    "packages/gestures/src/ui/pointerEnd.ts"
+   ]
+  },
+  {
+   "id": "D39",
+   "claim": "A pointer mapping that stops answering leaves the last world point live",
+   "where": "packages/core/src/input/usePublishPointer.ts:83 (createArbiter.publish)",
+   "severity": "medium",
+   "scenario": "Give SceneCanvas a clientToWorld override that maps its drawing area and returns null over an unmappable area within the same element. Move from the drawing area into that area. There is no pointerleave, and the null result leaves the previous world point in the store, so a paste-at-pointer consumer still uses the last mapped location.",
+   "size": "function",
+   "cause": "null mapping skips invalidation",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13
+   ],
+   "sources": {
+    "codex": [
+     13
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Scroll extent hooks receive a different coordinate origin from arrangement hooks",
+   "where": "packages/core/src/layout/types.ts:282 (LayoutStrategy.contentExtent)",
+   "severity": "medium",
+   "scenario": "A custom layout with both childPoses and contentExtent shares a calculation for a fixed world-space extent, as permitted by the documented world-aligned upright frame. Move its container away from the origin. The arrangement pass sees the translated box, while scrollRange gives contentExtent the box and children decomposed against the container itself. An absolute end coordinate is then compared against a local bound and produces the wrong scroll limit.",
+   "fix": [
+    "packages/core/src/interactions/actions/defaults/containerScroll.ts"
+   ],
+   "size": "function",
+   "cause": "scroll range bypasses the layout strategy coordinate conversion",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Re-adding another media query listener during fire lets it run in the current dispatch",
+   "where": "packages/core/src/testing/matchMedia.ts:30 (makeMatchMedia.fire)",
+   "severity": "low",
+   "scenario": "A change listener removes and re-adds a second listener before the second listener's turn. The helper's snapshot contains the same callback object and the live set contains it again, so it runs this time. DOM dispatch skips the removed registration and only calls the new one on a later event.",
+   "size": "function",
+   "cause": "snapshot tracks callbacks instead of registrations",
+   "confidence": "sure",
+   "recurs": "D19",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    14,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     14,
+     15,
+     16,
+     17
+    ]
+   },
+   "fix": [
+    "packages/core/src/testing/matchMedia.ts"
+   ]
+  },
+  {
+   "id": "D42",
+   "claim": "Escape can throw when its default names an ambient entry",
+   "where": "packages/core/src/tools/useKeybindings.ts:114 (useKeybindings)",
+   "severity": "medium",
+   "scenario": "Build a ToolsApi with a registered active tool and createMiddleDragPanContribution in ambient, then supply MIDDLE_DRAG_PAN_ID as defaultTool. Press Escape after any higher priority Escape actions have declined. api.has accepts ambient entries, but the reset action calls setActive, which throws for ids outside the registry. An unavailable default should leave the reset action disabled.",
+   "size": "line",
+   "cause": "membership check includes entries that cannot activate",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    15,
+    16,
+    17
+   ],
+   "sources": {
+    "codex": [
+     13,
+     15,
+     16,
+     17
+    ]
+   },
+   "fix": [
+    "packages/core/src/tools/useKeybindings.ts"
+   ]
+  },
+  {
+   "id": "D43",
+   "claim": "An adopted publisher can speak with its previous document's hold",
+   "where": "packages/core/src/input/usePublishPointer.ts:98 (createArbiter.hear)",
+   "severity": "medium",
+   "scenario": "Publish from two same-origin documents into one store. Press on a surface in the first, then adopt it into the second while the mouse button stays down. On the first move over the other surface in the second document, document capture runs before the adopted element can update its tracker, and the old hold makes the adopted surface speak. If further moves stay over the other surface, the adopted element never gets a move to discard the old hold.",
+   "size": "function",
+   "cause": "arbitration reads held state before checking the publisher's document",
+   "confidence": "sure",
+   "firstOccasion": 13,
+   "sightings": [
+    13,
+    16
+   ],
+   "sources": {
+    "codex": [
+     13,
+     16
+    ]
+   },
+   "fix": [
+    "packages/gestures/src/ui/heldPointers.ts"
+   ]
+  },
+  {
+   "id": "D44",
+   "claim": "Keyup in an editable field can report Shift held after its press was skipped",
+   "where": "packages/core/src/input/keyState.ts:253 (onKeyUp)",
+   "severity": "medium",
+   "scenario": "With the default window-scoped modifier hook and focus in a textarea, hold Shift, type A, and let go of A first. Both keydowns were skipped, but A's keyup reconciles Shift to true and publishes it until Shift is released. Typing into the field should not start a held modifier in the default poll.",
+   "size": "function",
+   "cause": "editable keyup admits new modifier state",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A keyup whose propagation is stopped leaves a browser-default claim behind",
+   "where": "packages/core/src/input/keyState.ts:267 (onClaimUp)",
+   "severity": "low",
+   "scenario": "Own Space on window and press it over a child that stops Space keyup propagation. Capture removes Space from the poll, but the separate bubble listener never removes the claim. The old claim can then suppress a later Space chord's keyup if its keydown also stops propagation, despite that chord never being claimed by the poll.",
+   "size": "function",
+   "cause": "claim lifetime depends on bubbling",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15
+    ]
+   },
+   "fix": [
+    "packages/core/src/input/keyState.ts"
+   ]
+  },
+  {
+   "id": "D46",
+   "claim": "The first move after a missed release can discard a new surface's hover",
+   "where": "packages/core/src/input/usePublishPointer.ts:102 (onDocMove)",
+   "severity": "medium",
+   "scenario": "Mount sibling publishers A then B in one document and store. Press on B and drag off it. If the browser misses the release and the first buttonless move is over A, the document arbiter runs before B's heldPointers move listener, since mounting A installed the arbiter first. It publishes B's coordinates, then onPointerEnd clears them because the point is outside B. A's own listener skips the already-heard move. The store should report A at that point, even if the mouse stops.",
+   "size": "function",
+   "cause": "arbitration runs before all hold trackers reconcile",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    15,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     15,
+     16
+    ]
+   },
+   "fix": [
+    "packages/core/src/input/usePublishPointer.ts"
+   ]
+  },
+  {
+   "id": "D47",
+   "claim": "A closed shadow tree can hide the inner hover publisher",
+   "where": "packages/core/src/input/usePublishPointer.ts:96 (hear)",
+   "severity": "medium",
+   "scenario": "Mount a publisher inside a closed shadow tree and one on its host using the same store. An unpressed pointer moves inside the inner publisher. The document capture callback sees a composed path that omits closed-tree internals and publishes the host's point. The inner listener can see the inner path, but the arbiter has marked the event heard and skips it. Hover should use the inner publisher.",
+   "size": "design",
+   "cause": "event deduplication precedes access to the full path",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14
+   ],
+   "sources": {
+    "codex": [
+     14
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "The package overview promises an optional origin projection for path poses",
+   "where": "packages/core/src/index.ts:14 (package documentation)",
+   "severity": "low",
+   "scenario": "Following the advertised default for a Path pose, instantiate snapBackOrDelete<Path> with radius and onFreeRelease and omit origin. The structural x/y overload does not accept Path and the generic overload requires origin, so the documented default cannot be used for this typed call.",
+   "fix": [
+    "packages/editing/src/actions/move/behaviors/snapBackOrDelete.ts"
+   ],
+   "size": "design",
+   "cause": "documented runtime default conflicts with public overloads",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     17
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "Distinct media query lists incorrectly share callback registrations",
+   "where": "packages/core/src/testing/matchMedia.ts:10 (makeMatchMedia)",
+   "severity": "low",
+   "scenario": "Two subscribers each obtain a list for the same query and register the same shared callback. The first tears down its own list's registration. The second still has a live registration on a distinct list, but fire now calls neither because both registrations were represented by the same Set entry.",
+   "size": "function",
+   "cause": "callback registrations keyed only by query",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    17
+   ],
+   "sources": {
+    "codex": [
+     14,
+     17
+    ]
+   },
+   "fix": [
+    "packages/core/src/testing/matchMedia.ts"
+   ]
+  },
+  {
+   "id": "D50",
+   "claim": "Changing focus mid-press can import an editable field's press into the key poll",
+   "where": "packages/core/src/input/keyState.ts:241 (onKeyDown)",
+   "severity": "medium",
+   "scenario": "With a window-scoped poll, hold Space in a textarea, then click the canvas with the mouse while Space remains held. The next Space autorepeat reaches the canvas and adds Space to the down state even though its press was skipped. A controller polling isDown starts acting on the skipped press until Space is released.",
+   "size": "function",
+   "cause": "repeat initializes held state without checking skipped press",
+   "confidence": "sure",
+   "firstOccasion": 14,
+   "sightings": [
+    14,
+    16
+   ],
+   "sources": {
+    "codex": [
+     14,
+     16
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "Releasing a publisher can leave its listeners on its old document",
+   "where": "packages/core/src/input/usePublishPointer.ts:174 (createArbiter)",
+   "severity": "medium",
+   "scenario": "Share a store between a main canvas and a canvas in a popout. Start a press in the popout, then tear down its canvas and close the popout before the old document delivers an end event. The popout's publisher is removed, but the press record still holds its event and the onPointerEnd cleanup for its document. The main canvas keeps the arbiter alive, so the dead document is retained until a press reuses that id or the last publisher unmounts. The removed publisher's press should stop being watched once no remaining publisher owns it.",
+   "fix": [
+    "packages/core/src/input/usePublishPointer.ts"
+   ],
+   "size": "function",
+   "cause": "press listeners cleaned up only on last publisher teardown",
+   "confidence": "sure",
+   "recurs": "D20",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "A detached keyboard attachment can still reset another attachment's held keys",
+   "where": "packages/core/src/input/keyState.ts:284 (createKeyState)",
+   "severity": "low",
+   "scenario": "Attach a poll to two targets and detach the first. Press a movement key on the second, then call the first disposer's cleanup again. Although the first attachment is already gone, its disposer calls release and marks the second target's still-held key up. Repeating the first cleanup should leave the other attachment's new input alone.",
+   "fix": [
+    "packages/core/src/input/keyState.ts"
+   ],
+   "size": "line",
+   "cause": "detach calls release after its claims have already been deleted",
+   "confidence": "sure",
+   "firstOccasion": 15,
+   "sightings": [
+    15
+   ],
+   "sources": {
+    "codex": [
+     15
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "Layout arrival and departure (LayoutArrival, arrive, depart) describe the wrong coordinate frame",
+   "where": "packages/core/src/layout/types.ts:126 (LayoutArrival), packages/core/src/layout/types.ts:254 (LayoutStrategy.arrive), packages/core/src/layout/types.ts:269 (LayoutStrategy.depart)",
+   "severity": "medium",
+   "scenario": "A strategy for a 90-degree rotated container returns a child pose in scene-world coordinates, as LayoutArrival's field comment directs. The layout pass treats the result as an upright strategy pose and transforms it to world again. The child lands at the wrong position or angle. The hook-specific input comments also call the upright child poses world poses.",
+   "size": "line",
+   "cause": "hook-specific docs contradict the layout strategy frame contract",
+   "confidence": "sure",
+   "firstOccasion": 16,
+   "sightings": [
+    16
+   ],
+   "sources": {
+    "codex": [
+     16
+    ]
+   }
   }
  ],
  "target": 2600,
@@ -937,7 +1486,7 @@
  },
  "lines": 1320,
  "firstArea": "core_2",
- "reviewAt": "827fe365d14afb65ea7c22a3528b773abd403ace",
+ "reviewAt": "bceb568895dcdd5f8338382e2cab78b565b9ac86",
  "fixMoves": [
   {
    "run": 576,
@@ -954,6 +1503,23 @@
    "to": "827fe365d14afb65ea7c22a3528b773abd403ace",
    "kept": 0.958,
    "gained": 2
+  },
+  {
+   "after": 12,
+   "from": "f71d0020d648507b8ee98f545c82450b2bfb6a97",
+   "to": "bceb568895dcdd5f8338382e2cab78b565b9ac86",
+   "kept": 1
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D11",
+   "run": null,
+   "verdict": "fixed",
+   "after": 12,
+   "from": "827fe365d14afb65ea7c22a3528b773abd403ace",
+   "to": "f71d0020d648507b8ee98f545c82450b2bfb6a97",
+   "changed": true
   }
  ]
 }
