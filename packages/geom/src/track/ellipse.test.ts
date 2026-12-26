@@ -173,6 +173,19 @@ describe('ellipseShape with equal radii', () => {
     expect(trackShapeD(e)).toBe(trackShapeD(a));
     expect(trackShapeD(e, 0.25, 0.75)).toBe(trackShapeD(a, 0.25, 0.75));
   });
+
+  test('a whole circle reads its seam as fraction 0, and a point just before it near 1, bounded and open, as the arc does', () => {
+    const spec: ArcTrackSpec = { center: C, radius: 50, start: 0, end: 0 };
+    const e = ellipseShape({ center: C, radiusX: 50, radiusY: 50, start: 0, end: 0 });
+    const a = arcShape(spec);
+    const just = (deg: number, r: number) => ({ x: r * Math.sin((deg * Math.PI) / 180), y: -r * Math.cos((deg * Math.PI) / 180) });
+    for (const p of [{ x: 0, y: -60 }, just(359.8, 50), just(359.8, 70), just(0.2, 30)]) {
+      expect(e.nearest(p).f).toBeCloseTo(a.nearest(p).f, 9);
+      for (const about of [0.5, 0.1, 0.9]) expect(e.nearest(p, { open: true, about }).f).toBeCloseTo(a.nearest(p, { open: true, about }).f, 9);
+    }
+    expect(e.nearest({ x: 0, y: -60 }).f).toBe(0);
+    expect(e.nearest(just(359.8, 50), { open: true, about: 0.5 }).f).toBeCloseTo(359.8 / 360, 9);
+  });
 });
 
 describe('trackShapeD on an ellipse', () => {
@@ -220,4 +233,14 @@ test('round-trips open projection on a shallow ellipse arc across multiple laps'
     const foot = shape.nearest(point, { open: true, about });
     close(shape.at(foot.f, { open: true }).point, point);
   }
+});
+
+test('projection refines every basin, so a sample a little off the true foot still wins', () => {
+  // A sweep of about 359 parameter degrees: the sample nearest the bottom is half a degree off it.
+  const e = ellipseShape({ center: C, radiusX: 100, radiusY: 50, start: 0, end: 358.0006 });
+  const n = e.nearest({ x: 0, y: 0.001 });
+  expect(n.distance).toBeCloseTo(49.999, 9);
+  const at = e.at(n.f).point;
+  expect(at.x).toBeCloseTo(0, 6);
+  expect(at.y).toBeCloseTo(50, 6);
 });

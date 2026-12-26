@@ -120,24 +120,12 @@ const dist2 = (e: Param, p: Point, u: number) => {
   return (p.x - q.x) ** 2 + (p.y - q.y) ** 2;
 };
 
-/**
- * The offset nearest `p` among `n` samples from `lo` to `hi`, refined by Newton's method within a sample of it. A tie
- * goes to the later sample when `late`, else the earlier: an arc's tie between its ends goes to its end, and an open
- * one's, half a turn from `about`, to the side before it.
- */
-function footBetween(e: Param, p: Point, lo: number, hi: number, n: number, late: boolean): number {
-  let best = lo;
-  let bestD = dist2(e, p, lo);
-  const step = (hi - lo) / n;
-  for (let i = 1; i <= n; i++) {
-    const v = i === n ? hi : lo + i * step;
-    const d = dist2(e, p, v);
-    if (late ? d <= bestD * (1 + 1e-12) : d < bestD * (1 - 1e-12)) [best, bestD] = [v, d];
-  }
+/** Newton's method on the squared distance from `p`, from offset `u`, kept within `lo..hi`. */
+function refine(e: Param, p: Point, u0: number, lo: number, hi: number): number {
   const { a, b, t0, sign } = e;
   const dx = p.x - e.center.x;
   const dy = p.y - e.center.y;
-  let u = best;
+  let u = u0;
   for (let i = 0; i < 12; i++) {
     // d/dt of half the squared distance, and its derivative, at t = t0 + sign u.
     const t = (t0 + sign * u) * DEG_TO_RAD;
@@ -146,11 +134,36 @@ function footBetween(e: Param, p: Point, lo: number, hi: number, n: number, late
     const g = (a * a - b * b) * s * c - dx * a * c - dy * b * s;
     const g1 = (a * a - b * b) * (c * c - s * s) + dx * a * s - dy * b * c;
     if (!(g1 > 0)) break;
-    const next = clamp(u - (sign * g) / g1 / DEG_TO_RAD, Math.max(lo, best - step), Math.min(hi, best + step));
+    const next = clamp(u - (sign * g) / g1 / DEG_TO_RAD, lo, hi);
     if (Math.abs(next - u) < 1e-12) break;
     u = next;
   }
-  return dist2(e, p, u) <= bestD ? u : best;
+  return dist2(e, p, u) <= dist2(e, p, u0) ? u : u0;
+}
+
+/**
+ * The offset nearest `p` over `lo..hi`, from `n` even samples: every sample that beats its neighbors is refined by
+ * Newton's method within a sample either side, and the nearest refined foot wins, so a basin whose sample scored a
+ * little worse can still win. `cyclic` reads `lo..hi` as a whole turn, the sample at `hi` being the one at `lo`, so a
+ * foot at the cut is refined across it and may land a little outside `lo..hi`. A tie goes to the later foot when
+ * `late` (a partial sweep's tie between its ends goes to its end, as an arc's does), else the earlier.
+ */
+function footBetween(e: Param, p: Point, lo: number, hi: number, n: number, late: boolean, cyclic: boolean): number {
+  const step = (hi - lo) / n;
+  const count = cyclic ? n : n + 1;
+  const us = Array.from({ length: count }, (_, i) => (i === n ? hi : lo + i * step));
+  const ds = us.map((u) => dist2(e, p, u));
+  let best = us[0]!;
+  let bestD = Infinity;
+  for (let i = 0; i < count; i++) {
+    const left = cyclic ? ds[(i + count - 1) % count]! : i > 0 ? ds[i - 1]! : Infinity;
+    const right = cyclic ? ds[(i + 1) % count]! : i < count - 1 ? ds[i + 1]! : Infinity;
+    if (ds[i]! > left || ds[i]! > right) continue;
+    const u = refine(e, p, us[i]!, cyclic ? us[i]! - step : Math.max(lo, us[i]! - step), cyclic ? us[i]! + step : Math.min(hi, us[i]! + step));
+    const d = dist2(e, p, u);
+    if (late ? d <= bestD * (1 + 1e-12) : d < bestD * (1 - 1e-12)) [best, bestD] = [u, d];
+  }
+  return best;
 }
 
 /**
@@ -189,13 +202,19 @@ export function ellipseShape(input: EllipseTrackSpec): EllipseTrackShape {
     ...(continuation ? { continuation } : {}),
     at,
     nearest(p, options): TrackNearest {
-      const u = footBetween(e, p, 0, sweep, PIECES, true);
+      // A whole ellipse is searched round its turn, its seam read as fraction 0 as an arc reads it; a partial sweep
+      // between its ends, a tie between them going to its end.
+      const whole = raw === 0;
+      const found = footBetween(e, p, 0, sweep, PIECES, !whole, whole);
+      const u = whole ? wrapPositive(found, 360) : found;
       const f = length === 0 ? 0 : clamp(lengthTo(u) / length, 0, 1);
       const dist = Math.sqrt(dist2(e, p, u));
       if (!options?.open || length === 0) return { f, distance: dist };
-      // Searched only within half a turn either side of `about`, so the answer is already unwrapped about it.
+      // Searched round the whole turn and unwrapped within half a turn of `about`, a tie half a turn away going to the
+      // side before it, as an arc's open nearest answers.
       const mid = offsetAt(options.about ?? 0.5);
-      return { f: lengthTo(footBetween(e, p, mid - 180, mid + 180, RING, false)) / length, distance: dist };
+      const foot = footBetween(e, p, mid - 180, mid + 180, RING, false, true);
+      return { f: lengthTo(mid + wrapPositive(foot - mid + 180, 360) - 180) / length, distance: dist };
     },
   };
   Object.defineProperty(shape, 'ellipse', { value: spec, enumerable: false });
