@@ -1,6 +1,7 @@
 import { createEmitter } from '@weasel-js/registry';
 import { StorageAbsentError } from './absent';
 import { parse } from './json';
+import { reportError } from './reportError';
 import type { StorageChange } from './types';
 import { decodeUrlHash, encodeUrlHash } from './urlHash';
 
@@ -170,13 +171,6 @@ function callReporting(on: (changes: StorageChange[]) => void, changes: StorageC
   } catch (error) {
     reportError(error);
   }
-}
-
-/** Thrown on its own, as a throwing event listener's error is, so what follows still runs. */
-function reportError(error: unknown): void {
-  queueMicrotask(() => {
-    throw error;
-  });
 }
 
 function apply(records: Records, key: string, raw: string | undefined): void {

@@ -26,6 +26,22 @@ async function open(stored: Fields, unread = true) {
   return { backing, cache };
 }
 
+/** The errors thrown on their own, caught before the test runner takes them for its own. */
+function reported(): unknown[] {
+  const thrown: unknown[] = [];
+  const queue = globalThis.queueMicrotask;
+  vi.spyOn(globalThis, 'queueMicrotask').mockImplementation((task) =>
+    queue(() => {
+      try {
+        task();
+      } catch (error) {
+        thrown.push(error);
+      }
+    }),
+  );
+  return thrown;
+}
+
 /** Edit `name` as a store does: make the record from what the cache holds, and again from what a late read finds. */
 function edit(cache: OwnedRecordCache, name: string, key: string, onto: RecordEdit['onto']): void {
   cache.edit(name, onto(new Map(cache.entries())), { key, onto });
@@ -55,6 +71,25 @@ describe('writes made before the first read lands, made again on what it finds',
     await cache.close();
     expect(backing.get('p:doc')).toEqual({ n: 1, color: 'blue' });
     expect(backing.get('p:style')).toEqual({ color: 'blue' });
+  });
+
+  it('skips an edit that throws, reporting it, and keeps the rest of the record', async () => {
+    const thrown = reported();
+    const { backing, cache } = await open({ a: { v: 1 }, b: { v: 1 } });
+    const boom = new Error('not a shape this edit knows');
+    cache.edit('a', { x: 5 }, { key: 'x', onto: () => { throw boom; } });
+    edit(cache, 'a', 'y', put('a', 'y', () => 6));
+    cache.edit('b', { x: 5 }, { key: 'x', onto: () => { throw boom; } });
+    expect(await cache.read()).toBe(true);
+    await cache.whenRead();
+    expect(cache.get('a')).toEqual({ v: 1, y: 6 });
+    expect(cache.get('b')).toEqual({ v: 1 });
+    await createMemoryAdapter(backing).set('p:c', 3);
+    await Promise.resolve();
+    expect(cache.get('c')).toBe(3);
+    expect(await cache.close()).toBe(true);
+    expect(Object.fromEntries(backing)).toEqual({ 'p:a': { v: 1, y: 6 }, 'p:b': { v: 1 }, 'p:c': 3 });
+    expect(thrown).toEqual([boom, boom]);
   });
 
   it('ends as the same writes made after the read would', async () => {

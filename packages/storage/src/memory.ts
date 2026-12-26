@@ -1,4 +1,5 @@
 import { createPart } from '@weasel-js/registry';
+import { reportError } from './reportError';
 import type { StorageAdapter, StorageChange, SyncStorageAdapter } from './types';
 
 interface MemorySubscriber {
@@ -23,10 +24,7 @@ export function createMemoryAdapter(backing: Map<string, unknown> = new Map()): 
         try {
           sub.on([[key, sent === undefined ? undefined : structuredClone(sent)]]);
         } catch (error) {
-          // Reported on its own, as a throwing event listener is, so the subscribers after it still hear the write.
-          queueMicrotask(() => {
-            throw error;
-          });
+          reportError(error);
         }
       }
     });

@@ -1,6 +1,7 @@
 import { after } from '@weasel-js/registry';
 import { isStorageAbsent } from './absent';
 import { createBackoff } from './backoff';
+import { reportError } from './reportError';
 import type { StorageAdapter, StorageChange } from './types';
 
 /** A record cache's first read of storage, tried again on a backoff until it lands. */
@@ -90,7 +91,12 @@ export function createFirstRead(opts: FirstReadOptions): FirstRead {
 
   function land(records: StorageChange[]): void {
     unread = false;
-    opts.take(records);
+    try {
+      opts.take(records);
+    } catch (error) {
+      // The records were read, whatever taking them threw: the cache hears other writers and answers `whenRead`.
+      reportError(error);
+    }
     const late = [...(heard ?? [])];
     heard = null;
     opts.readBack(late);

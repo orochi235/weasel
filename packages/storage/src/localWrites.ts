@@ -1,5 +1,6 @@
 import type { RecordChange } from './records';
 import type { Remote } from './remote';
+import { reportError } from './reportError';
 import { DELETED, type WriteQueue } from './writeQueue';
 
 /** How a write that changes part of a record is made again, on the record a late first read finds. */
@@ -7,7 +8,8 @@ export interface RecordEdit {
   /** What the edit changes. Of edits in a row to one record with the same key, only the last is made again. */
   key: string;
   /** The record the edit makes; `undefined` for none. `records` is every record the read found, by name, as storage
-   *  held it, but with every write made before this one in, whole or part, to this record or another. */
+   *  held it, but with every write made before this one in, whole or part, to this record or another. One that throws
+   *  is reported and skipped, leaving the record as the writes before it made it. */
   onto(records: ReadonlyMap<string, unknown>): unknown;
 }
 
@@ -143,8 +145,13 @@ function replay(found: ReadonlyMap<string, unknown>, writes: HeldWrite[]): Map<s
         written.add(name);
       }
     } else {
-      records.set(write.name, write.edit.onto(records));
       written.add(write.name);
+      try {
+        records.set(write.name, write.edit.onto(records));
+      } catch (error) {
+        // The record is still written, so what the edit made of an unread record, already queued, is not sent.
+        reportError(error);
+      }
     }
   }
   return new Map([...written].map((name) => [name, records.get(name)]));
