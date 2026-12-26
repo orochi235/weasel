@@ -240,6 +240,8 @@ export function createCursorSink(target: CursorSinkTarget): CursorSink {
     if (stale()) return;
     const painted = target.painted();
     const el = target.element();
+    // A resolver is host code too, and one that wrote the sink may have answered for the old surface.
+    if (stale()) return;
     const layer = painted !== undefined;
     // A cursor the element refuses is no cursor, as an empty one is: a refused override falls through to the base, a
     // refused base to `rest`. Decided before either tier is written, so both follow it.

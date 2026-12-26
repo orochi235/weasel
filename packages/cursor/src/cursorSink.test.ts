@@ -285,6 +285,33 @@ describe('a painted target that changes', () => {
     for (const store of [a, b, c]) expect(store.active()).toBe(false);
   });
 
+  it.each(['element', 'painted'] as const)('follows a retarget made by its %s resolver', (resolver) => {
+    const surface = () => ({ el: { style: { cursor: '' } }, painted: createPaintedCursorState() });
+    const [a, b] = [surface(), surface()];
+    let to = a;
+    let swap = false;
+    const resolve = () => {
+      if (!swap) return;
+      swap = false;
+      to = b;
+      sink.setBase(ring);
+    };
+    const sink = createCursorSink({
+      element: () => { const { el } = to; if (resolver === 'element') resolve(); return resolver === 'element' ? to.el : el; },
+      painted: () => { const { painted } = to; if (resolver === 'painted') resolve(); return painted; },
+    });
+    sink.setBase(ring);
+    // Its verdicts are cached on both elements, so nothing after the resolvers asks one.
+    to = b;
+    sink.setBase(ring);
+    to = a;
+    sink.setBase(ring);
+    swap = true;
+    sink.setBase(ring);
+    expect([a.painted.active(), b.painted.active()]).toEqual([false, true]);
+    expect([a.el.style.cursor, b.el.style.cursor]).toEqual(['', 'none']);
+  });
+
   it('comes back to the old state from its own clearing notification, without taking its own override for a prior', () => {
     const { a, b, to, sink } = stores();
     a.setOverride(ring);

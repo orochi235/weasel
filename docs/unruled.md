@@ -3211,7 +3211,8 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   when it would show, and a refused `rest` writes `''`, so a cleared override is removed rather than left showing.
   Every style assignment, the question's included, can run host code that writes the sink again: the outer write
   then stops, writing neither tier from what it read before, and a question it left halfway is put back first, so
-  the value it was trying is never taken for the element's own.
+  the value it was trying is never taken for the element's own. Since scour fix 2044 (2026-12-26) that covers a
+  target's `element()` and `painted()` too.
 - 2026-12-25 (the fixer's call, cursor scour fix 1845): a `PaintedCursorState` keeps one override entry per writer,
   in the order written: `setOverride(cursor, owner?)` sets or, with null, withdraws `owner`'s entry (any object; none
   is the anonymous writer's), the entry written last shows, and `clearOverrides()` withdraws them all, for the sink
