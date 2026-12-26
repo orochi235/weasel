@@ -64,7 +64,9 @@ export interface GpuVertexBufferLayout {
   readonly step?: 'vertex' | 'instance';
 }
 
-/** The integer type an index buffer holds. */
+/** The integer type an index buffer holds. `uint16` addresses vertices 0 to 65534: WebGL2 reads 65535 as a primitive
+ *  restart, so a mesh needing that vertex uses `uint32`, and a `Uint16Array` holding 65535 is refused, with a
+ *  `RangeError`, wherever an index buffer is given one. Indices sent through any other view are not checked. */
 export type GpuIndexFormat = 'uint16' | 'uint32';
 
 /** Vertex buffers and an index buffer, bound together for a draw. */

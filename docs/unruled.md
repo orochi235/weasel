@@ -20,6 +20,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-26 (the ruling's direction, scour fix 2038): a GLSL program using an integer, shadow, 3D, cube or array sampler
   fails its link with a `ShaderCompileError`, rather than the texture formats growing to feed one
   (`renderer.gpu.webgl` D39).
+- 2026-12-26 (the ruling's direction, scour fix 2038): `uint16` indices address vertices 0 to 65534 on both backends, and
+  an index buffer given a `Uint16Array` holding 65535 throws a `RangeError`, rather than WebGL widening the buffer to
+  uint32 (`renderer.gpu.webgl` D46).
 
 ## Audit scour fix 1991 (2026-12-26): Stoat steps 20 and 23
 

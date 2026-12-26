@@ -7,7 +7,7 @@ import type { GlCache } from './glCache';
 import { withFlagHonoringSource } from './bitmapCanvas';
 import { packedStride } from '../vertexLayout';
 import { fullMipLevels, textureSize } from '../textureSize';
-import { bytesOf, checkBufferWrite } from '../bufferWrite';
+import { bytesOf, checkBufferWrite, checkIndices } from '../bufferWrite';
 import { mergeSampling } from '../samplingMerge';
 import { checkAttachmentWrite, checkTextureWrite, normalizedTextureData } from '../textureWrite';
 
@@ -73,14 +73,22 @@ export function createBuffer<K extends GpuBuffer['kind']>(
   gl: WebGL2RenderingContext, cache: GlCache, kind: K, init: number | ArrayBufferView,
   usage: GpuBufferUsage,
 ): GlBuffer<K> {
+  checkIndices(kind, init);
   const handle = gl.createBuffer();
   if (!handle) throw new Error(`createBuffer (${kind}) returned null`);
   const buffer: GlBuffer<K> = { kind, handle, size: 0 };
-  resizeBuffer(gl, cache, buffer, init, usage);
+  sendBuffer(gl, cache, buffer, init, usage);
   return buffer;
 }
 
 export function resizeBuffer(
+  gl: WebGL2RenderingContext, cache: GlCache, buffer: GlBuffer, init: number | ArrayBufferView, usage: GpuBufferUsage,
+): void {
+  checkIndices(buffer.kind, init);
+  sendBuffer(gl, cache, buffer, init, usage);
+}
+
+function sendBuffer(
   gl: WebGL2RenderingContext, cache: GlCache, buffer: GlBuffer, init: number | ArrayBufferView, usage: GpuBufferUsage,
 ): void {
   const target = bindBuffer(gl, cache, buffer);
@@ -93,6 +101,7 @@ export function writeBuffer(
   srcOffset?: number, length?: number,
 ): void {
   checkBufferWrite(dstByteOffset, dstByteOffset + bytesOf(data, srcOffset, length).byteLength, buffer.size);
+  checkIndices(buffer.kind, data, srcOffset, length);
   // GL reads a zero length as the rest of the array.
   if (length === 0) return;
   const target = bindBuffer(gl, cache, buffer);
