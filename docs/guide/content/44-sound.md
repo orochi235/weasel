@@ -210,8 +210,9 @@ step, its painters, preset, theme, and glyphs imported by path, with snapping on
 
 The canvas and the lab are far apart in the tree, since the lab renders its trial inside its own chrome, so
 `SoundContext` hands the trial the engine, whether it is running, and the log's `record`. It also counts the engines
-made, and the trial's panel is keyed by that count, so its player and readout go with the engine they belong to. The lab is a `<Lab>` with one instrument and no
-header, dark as Chapter 33's labs are:
+made, and the trial's panel is keyed by that count, so its player and readout go with the engine they belong to. The lab is a `<Lab>` with one instrument and one
+trial, dark as Chapter 33's labs are. It has no header, no way to add a trial, and no Clone in the trial's title bar,
+since a second trial would play into the same log, where its notes could not be told from the first's:
 
 ```tsx
 --8<-- "stoat/src/steps/44-sound/PatternLab.tsx:pattern-lab"

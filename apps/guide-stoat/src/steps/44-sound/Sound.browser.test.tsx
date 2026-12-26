@@ -95,6 +95,7 @@ async function mount() {
       await userEvent.click(sound());
       await expect.poll(status).toBe('On');
     },
+    trial,
     snapBox: () => within(bar).getByRole('checkbox', { name: 'Snap' }),
     play: () => within(trial).getByRole('button', { name: 'Play' }),
     canvasSeam: () => app.getByRole('separator', { name: 'Resize canvas' }),
@@ -193,4 +194,10 @@ it('scrolls a full log inside the height the canvas was dragged to', async () =>
 
 it('keeps the canvas and the log inside a narrow frame, wherever the seam goes', async () => {
   await expectPanesFit(<Sound />, 'Resize log');
+});
+
+it('offers no way to add a second trial or clone this one', async () => {
+  const app = await mount();
+  expect(within(app.trial).queryByRole('button', { name: 'Clone trial' })).toBeNull();
+  expect(document.querySelector('[aria-label="Add trial"]')).toBeNull();
 });
