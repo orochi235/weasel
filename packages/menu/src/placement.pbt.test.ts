@@ -1,7 +1,8 @@
 /**
  * Property tests of menu placement on whole-pixel layouts: a menu, a submenu, and a button's menu land inside the
  * viewport whenever they fit in it, on any anchor, row, or button, the ones past an edge included; each takes its
- * first side whenever that side fits; a menu larger than the viewport pins to its near edge; and `'rtl'` places
+ * first side whenever that side fits, and a button's menu that fits on neither side slides the least distance from
+ * the side it asked for; a menu larger than the viewport pins to its near edge; and `'rtl'` places
  * as `'ltr'` does in a mirrored viewport whenever the menu fits in it, on neither side of its anchor included.
  */
 import { describe, expect, it } from 'vitest';
@@ -89,6 +90,14 @@ describe('placeMenuUnder', () => {
         if (sd === 'right') expect(p.x).toBe(under.x + under.width);
         if (sd === 'left') expect(p.x).toBe(under.x - s.width);
       }
+      // Neither side fits: slid the least distance from the side it asked for.
+      const [at, end, len, l, h] = sd === 'left' || sd === 'right'
+        ? [under.x, under.x + under.width, s.width, lo.x, hi.x] : [under.y, under.y + under.height, s.height, lo.y, hi.y];
+      if (end + len > h && at - len < l) {
+        const got = sd === 'left' || sd === 'right' ? p.x : p.y;
+        expect(got).toBe(sd === 'left' || sd === 'top' ? l : Math.max(l, h - len));
+        t.count('neither side');
+      }
       if ((sd === 'top' || sd === 'bottom') && s.width <= b.width) {
         const m = placeMenuUnder(s, mirrorRect(under), mirrorRect(b), sd, d === 'ltr' ? 'rtl' : 'ltr');
         expect(-(m.x + s.width) + 0).toBe(p.x + 0);
@@ -99,5 +108,6 @@ describe('placeMenuUnder', () => {
     t.atLeast('fits y', RUNS / 6);
     for (const sd of ['top', 'bottom', 'left', 'right']) t.atLeast(`on ${sd}`, RUNS / 100);
     t.atLeast('mirrored', RUNS / 6);
+    t.atLeast('neither side', RUNS / 100);
   }, timeoutFor(RUNS, 1));
 });

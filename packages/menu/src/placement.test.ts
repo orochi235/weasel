@@ -97,6 +97,16 @@ describe('placeMenuUnder', () => {
   it('flips right when asked left with no room there', () => {
     expect(placeMenuUnder({ width: 100, height: 50 }, { x: 40, y: 200, width: 40, height: 20 }, bounds, 'left')).toEqual({ x: 80, y: 200 });
   });
+  it('slides the least distance from the left when asked left and neither side fits', () => {
+    const view = { x: 0, y: 0, width: 300, height: 600 };
+    expect(placeMenuUnder({ width: 200, height: 50 }, { x: 130, y: 200, width: 40, height: 20 }, view, 'left').x).toBe(0);
+    expect(placeMenuUnder({ width: 200, height: 50 }, { x: 130, y: 200, width: 40, height: 20 }, view, 'right').x).toBe(100);
+  });
+  it('slides the least distance from the top when asked above and neither side fits', () => {
+    const view = { x: 0, y: 0, width: 600, height: 300 };
+    expect(placeMenuUnder({ width: 100, height: 200 }, { x: 10, y: 130, width: 40, height: 40 }, view, 'top').y).toBe(0);
+    expect(placeMenuUnder({ width: 100, height: 200 }, { x: 10, y: 130, width: 40, height: 40 }, view, 'bottom').y).toBe(100);
+  });
   it('stays below by default', () => {
     expect(placeMenuUnder({ width: 100, height: 50 }, { x: 10, y: 200, width: 40, height: 20 }, bounds)).toEqual({ x: 10, y: 220 });
   });
