@@ -5,7 +5,7 @@
  * uses submits the encoder first, ending and resuming its pass around it.
  */
 import type { GpuPassDesc, GpuRect } from '../types';
-import { clampScissor, scissorIsEmpty } from '../scissor';
+import { clampScissor, normalizeScissor, scissorIsEmpty } from '../scissor';
 import { viewportIsEmpty } from '../viewport';
 import { BufferUsage } from './flags';
 import type { ResourceHost, Tracked } from './wgpuResources';
@@ -60,6 +60,7 @@ export interface OpenPass {
   readonly target: PassAttachments;
   encoder: GPURenderPassEncoder;
   viewport: GpuRect;
+  /** The scissor as applied (`normalizeScissor`), never the caller's rect. */
   scissor: GpuRect | null;
   /** The viewport fold for the viewport as asked, and where it was last uploaded. */
   readonly ndc: Float32Array;
@@ -155,13 +156,13 @@ export class Frame implements ResourceHost {
     target.markUsed(this.serial);
     const pass: OpenPass = {
       desc, target, encoder: null as unknown as GPURenderPassEncoder,
-      viewport: { ...desc.viewport }, scissor: desc.scissor ? { ...desc.scissor } : null,
+      viewport: { ...desc.viewport }, scissor: normalizeScissor(desc.scissor),
       ndc: new Float32Array([1, 1, 0, 0]), ndcOffset: 0, ndcLap: -1, skip: false, pipeline: null,
     };
-    const full = covers(desc.scissor, target.width, target.height);
+    const full = covers(pass.scissor, target.width, target.height);
     const clear = desc.clear;
     // A color clear clears the ids beside it; under a scissor covering no pixel it clears nothing.
-    if (clear?.color && !scissorIsEmpty(desc.scissor, target.width, target.height)) target.dropMips?.(true, true);
+    if (clear?.color && !scissorIsEmpty(pass.scissor, target.width, target.height)) target.dropMips?.(true, true);
     this.open(pass, full && clear?.color === true, full && clear?.stencil === true);
     this.pass = pass;
     if (!full && (clear?.color || (clear?.stencil && target.stencil))) {

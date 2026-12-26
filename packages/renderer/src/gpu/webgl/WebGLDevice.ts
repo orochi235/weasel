@@ -1,5 +1,5 @@
 import { checkResolveTarget, clipResolve } from '../resolveTarget';
-import { scissorIsEmpty } from '../scissor';
+import { normalizeScissor, scissorIsEmpty } from '../scissor';
 import { viewportIsEmpty } from '../viewport';
 /** The GPU layer over a WebGL2 context. */
 import { PREMULTIPLIED } from '../blend';
@@ -20,7 +20,7 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
   readonly cache: GlCache;
   /** The target the open pass draws into; `null` the canvas. */
   private target: GlTarget | null = null;
-  /** The scissor the pass draws under, as last set. */
+  /** The scissor the pass draws under, as last set and as GL applies it (`normalizeScissor`). */
   private scissor: GpuRect | null = null;
   /** The viewport the pass draws under, as last set; `null` before any pass set one. */
   private viewport: GpuRect | null = null;
@@ -182,8 +182,8 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
     this.cache.setDrawBuffers(null, 'single');
     this.cache.setViewport(viewport);
     this.viewport = { ...viewport };
-    this.cache.setScissor(scissor ?? null);
-    this.scissor = scissor ?? null;
+    this.scissor = normalizeScissor(scissor);
+    this.cache.setScissor(this.scissor);
   }
 
   beginPass(desc: GpuPassDesc): void {
@@ -197,8 +197,8 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
     if (target?.ids) cache.unbindTexture(target.ids.handle);
     cache.setViewport(desc.viewport);
     this.viewport = { ...desc.viewport };
-    cache.setScissor(desc.scissor ?? null);
-    this.scissor = desc.scissor ?? null;
+    this.scissor = normalizeScissor(desc.scissor);
+    cache.setScissor(this.scissor);
     const clear = desc.clear;
     if (!clear || (!clear.color && !clear.stencil)) return;
     let bits = 0;
@@ -235,8 +235,8 @@ export class WebGLDevice implements GpuDevice, GlProgramHost {
   }
 
   setScissor(rect: GpuRect | null): void {
-    this.cache.setScissor(rect);
-    this.scissor = rect;
+    this.scissor = normalizeScissor(rect);
+    this.cache.setScissor(this.scissor);
   }
 
   clearStencilBits(mask: number): void {

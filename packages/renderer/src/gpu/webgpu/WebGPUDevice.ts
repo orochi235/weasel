@@ -12,7 +12,7 @@ import type {
 import { BufferUsage, ShaderStage } from './flags';
 import { Frame, UniformRing } from './wgpuFrame';
 import { DEFAULT_ATTRIBUTE, drawWrites, needsDefaultAttribute, ensurePipeline, triedAs } from './wgpuPipelines';
-import { scissorIsEmpty } from '../scissor';
+import { normalizeScissor, scissorIsEmpty } from '../scissor';
 import { NDC_GROUP, WgpuProgram, type WgpuProgramHost } from './wgpuProgram';
 import * as res from './wgpuResources';
 import { mergeSampling } from '../samplingMerge';
@@ -185,7 +185,7 @@ export class WebGPUDevice implements GpuDevice, WgpuProgramHost {
   setScissor(rect: GpuRect | null): void {
     const pass = this.frame.pass;
     if (!pass) return;
-    pass.scissor = rect && { ...rect };
+    pass.scissor = normalizeScissor(rect);
     this.frame.applyScissor(pass);
   }
 

@@ -116,7 +116,9 @@ export interface GpuTarget {
 export interface GpuPassDesc {
   readonly target: GpuTarget | null;
   readonly viewport: GpuRect;
-  /** Fragments outside are dropped, and a clear clears only inside. */
+  /** Fragments outside are dropped, and a clear clears only inside. Applied in whole pixels: `x`, `y`, `width` and
+   *  `height` are each truncated toward zero, in this bottom-left space, before anything else reads them, as GL
+   *  does on every backend. The device keeps its own copy, so moving the rect afterwards changes nothing. */
   readonly scissor?: GpuRect | null;
   /** Cleared on entry: the color to transparent black, the stencil to 0.
    *  Absent, the pass loads what the target holds. */
@@ -326,6 +328,7 @@ export interface GpuDevice {
   /** Restore shared canvas framebuffer state after offscreen drawing. */
   restoreCanvasBinding?(desc: Pick<GpuPassDesc, 'viewport' | 'scissor'>): void;
   setViewport(rect: GpuRect): void;
+  /** Replace the pass's scissor, applied as `GpuPassDesc.scissor` is. */
   setScissor(rect: GpuRect | null): void;
   /** Zero the stencil bits `mask` holds, inside the scissor. */
   clearStencilBits(mask: number): void;
