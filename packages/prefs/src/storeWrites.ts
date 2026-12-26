@@ -1,7 +1,7 @@
 // What a store writes: a value encoded for storage, into the value the
 // selectors name where the pref is scoped.
 
-import { setOwn } from '@weasel-js/registry';
+import { compositeKey, setOwn } from '@weasel-js/registry';
 import { prefChildrenOf, prefSectionLeaves, type PrefList, isPrefScope, PREF_ELSE, type PrefScope, type PrefSelection, type PrefMap, type PrefOverridesLookup, type PrefLeaf, type PrefObject, prefScopedDefault, prefVariantOf, type PrefUnion, prefObjectField, prefObjectWithField } from '@weasel-js/prefs-schema';
 import { dropUnlisted, mapScopeValues, writeDeclared, prefOverridesLookup } from '@weasel-js/prefs-schema/internal';
 import { autoHeldOf, type SnapshotSource } from './snapshot';
@@ -9,6 +9,7 @@ import { prefStartsAuto } from './autoReset';
 import { canPinEmpty, emptyMemberOf, isEmptyMember, leafRecordOf, readableScope, type LeafRecord } from './leafRecord';
 import { mapProposed, proposes } from './repairedOverrides';
 import { writtenSelectorsOf } from './selectors';
+import { migratedRecords, type PrefsMigration } from './migrate';
 import { emptyRecord, stampRecord } from './stamp';
 
 /** JSON storage cannot keep an infinity; `repairPrefValue` reads these back. */
@@ -59,13 +60,15 @@ export interface PrefWritesSource {
   source: SnapshotSource;
   /** The schema version a value written is in, stamped on its record. */
   version: number;
+  /** What brings the records a late first read finds to `version`. */
+  migrations: readonly PrefsMigration[];
   /** The option each selector is set to, read as a write is made. */
   selection: (at?: PrefSelection) => PrefSelection;
   warnIfClosed: (path: string | undefined) => void;
 }
 
 /** A store's `set`. */
-export function prefWrites({ source, version, selection, warnIfClosed }: PrefWritesSource): {
+export function prefWrites({ source, version, migrations, selection, warnIfClosed }: PrefWritesSource): {
   set: (path: string, value: unknown, write?: { at?: PrefSelection }) => void;
   pin: (path: string, leaf: PrefLeaf, held: unknown) => void;
 } {
@@ -135,7 +138,15 @@ export function prefWrites({ source, version, selection, warnIfClosed }: PrefWri
     }
     const now = selection();
     const under = write?.at ? selection(write.at) : now;
-    cache.set(path, editedRecordOf(leaf, leafRecordOf(source, leaf, cache.get(path)), stored, under, now));
+    const edited = (record: unknown): unknown => editedRecordOf(leaf, leafRecordOf(source, leaf, record), stored, under, now);
+    const record = edited(cache.get(path));
+    cache.edit(path, record, {
+      key: compositeKey(Object.entries(under).flat()),
+      onto: (records) => {
+        const read = migratedRecords(records, migrations);
+        return read ? edited(read.get(path)) : record;
+      },
+    });
   };
   return {
     set,

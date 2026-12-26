@@ -1,4 +1,4 @@
-import type { OwnedRecordCache } from '@weasel-js/storage';
+import { createRecordCache, noneAdapter, type OwnedRecordCache } from '@weasel-js/storage';
 import { VERSION_RECORD } from '@weasel-js/prefs-schema';
 import { autoRecord, emptyRecord, isAutoRecord, isEmptyRecord, readRecord, stampRecord } from './stamp';
 
@@ -132,6 +132,17 @@ export function runPrefsMigrations(
     wrote = true;
   }
   return wrote;
+}
+
+/** `records` as `migrations` leave them; `null` where they are left alone, being newer than this build or one it
+ *  could not migrate. */
+export function migratedRecords(records: ReadonlyMap<string, unknown>, migrations: readonly PrefsMigration[]): ReadonlyMap<string, unknown> | null {
+  if (migrations.length === 0) return records;
+  const cache = createRecordCache({ storage: noneAdapter, prefix: '', initial: records });
+  runPrefsMigrations(cache, migrations);
+  const read = cache.writable ? new Map(cache.entries()) : null;
+  void cache.close();
+  return read;
 }
 
 /**

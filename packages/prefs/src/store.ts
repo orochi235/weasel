@@ -13,6 +13,7 @@ import { canPinEmpty } from './leafRecord';
 import { lackingLeaves } from './lackingLeaves';
 import { checkPrefScopes, prefReadSelectors, prefSelectors, admittedSelectors } from './splitCheck';
 import type { PrefPath, PrefValueAt } from '@weasel-js/prefs-schema';
+import type { PrefsMigration } from './migrate';
 import { prefWrites } from './storeWrites';
 
 /** One leaf changing, as a store subscriber hears it: the value readers now
@@ -90,7 +91,8 @@ export interface PrefsStore<S extends PrefGroup> {
   subscribe(listener: (changes: PrefChange[]) => void): () => void;
   /** False while the store cannot persist: storage has not been read yet, or
    *  was written by a newer schema. Changes still apply for this session, and
-   *  ones made before a late read lands are persisted when it does. False for
+   *  ones made before a late read lands are persisted when it does, one to a
+   *  single option of a scoped pref beside the other options found. False for
    *  good once the store is closed. */
   readonly writable: boolean;
   /** True once `close` was called. A write after that changes what this store
@@ -195,6 +197,8 @@ export function createPrefsStore<S extends PrefGroup>(
   /** The schema version a value set here is in, stamped on its record. */
   version = 0,
   blends?: Readonly<Record<string, PrefBlend>>,
+  /** The migrations that bring a record to `version`: what an edit made before a late first read is made again over. */
+  migrations: readonly PrefsMigration[] = [],
 ): PrefsStore<S> {
   let cache = persistent;
   // Both snapshot reads and writes follow the store's cache after it closes.
@@ -228,7 +232,7 @@ export function createPrefsStore<S extends PrefGroup>(
     warned = true;
     console.warn(`[prefs] write to a closed store${path === undefined ? '' : ` at "${path}"`}; it will not persist`);
   };
-  const writes = prefWrites({ source, version, selection: (at) => at ? resolveSelection(source, current().held, at) : current().selection, warnIfClosed });
+  const writes = prefWrites({ source, version, migrations, selection: (at) => at ? resolveSelection(source, current().held, at) : current().selection, warnIfClosed });
   let closing: Promise<boolean> | undefined;
   return {
     schema,

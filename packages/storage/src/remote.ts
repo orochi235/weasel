@@ -168,7 +168,7 @@ export function createRemote(o: RemoteOptions): Remote {
 
 /** The `changes` that `values` still holds. An overruled listener may write to a record the same batch changed, which
  *  the cache has reported by the time the batch is. */
-function stillHeld(changes: RecordChange[], values: Map<string, unknown>): RecordChange[] {
+export function stillHeld(changes: RecordChange[], values: Map<string, unknown>): RecordChange[] {
   return changes.filter(({ name, value }) => Object.is(values.get(name), value));
 }
 
