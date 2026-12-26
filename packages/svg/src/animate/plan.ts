@@ -363,6 +363,9 @@ export function serializeAnimated(
   const own = opts.decorate;
   const plan = planClip(lowered, kinds, format, warn, groupReachesIn(asWritten, texts), timing);
   const written = write(plan, warn);
+  // What the plan animates on a group cascades into its children unless they state their own.
+  const groupPaints = new Map<string, string[]>();
+  for (const { id, prop } of plan.tracks) if (kinds.get(id) === 'group') groupPaints.set(id, [...(groupPaints.get(id) ?? []), prop]);
   const style = [own?.style, written.style].filter(Boolean).join('\n');
   const childrenOf = (id: string): string | undefined => {
     const children = [own?.childrenOf?.(id), written.childrenOf?.(id)].filter(Boolean).join('');
@@ -376,6 +379,10 @@ export function serializeAnimated(
       ...(style ? { style } : {}),
       attrsOf: (id) => (trimmed.has(id) ? { ...own?.attrsOf?.(id), pathLength: '1' } : own?.attrsOf?.(id)),
       childrenOf,
+      paintedOf: (id) => {
+        const props = [...(own?.paintedOf?.(id) ?? []), ...(groupPaints.get(id) ?? [])];
+        return props.length > 0 ? props : undefined;
+      },
     },
   });
 }

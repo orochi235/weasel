@@ -236,6 +236,15 @@ describe('serializeCssAnimatedSvg', () => {
     expect(keyframes(out, 'm-stroke-dasharray')).toContain('stroke-dasharray: 4 2');
   });
 
+  it("states SVG's initial value of a paint property animated on a group on each child that does not take the group's paint", () => {
+    const own = { ...path('own', 'M0 0 L50 0'), stroke: { paint: { kind: 'solid', color: '#000' }, width: 20 } } as SvgNode;
+    const takes = { ...path('takes', 'M0 10 L50 10'), stroke: undefined, inherits: { stroke: true } } as SvgNode;
+    const group = { kind: 'group', id: 'g', children: [own, takes] } as SvgNode;
+    const out = serializeCssAnimatedSvg([group], clipOf({ 'g.stroke-linecap': [{ t: 0, value: 'butt' }, { t: 1000, value: 'square' }] }));
+    expect(/<path id="own"[^>]*>/.exec(out)?.[0]).toContain('stroke-linecap="butt"');
+    expect(/<path id="takes"[^>]*>/.exec(out)?.[0]).not.toContain('stroke-linecap');
+  });
+
   it('skips with a warning a trim on a node not written as one path', () => {
     const warnings: string[] = [];
     const group = { kind: 'group', id: 'g', children: [path('a')] } as SvgNode;

@@ -20,6 +20,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-25 (the ruling's direction, scour fix 1885): where a node's trim is drawn as a dash, its own
   stroke-dasharray and stroke-dashoffset tracks are skipped with a warning, as its static dash is; where the trim is
   refused or starts after the pass, they stay (svg.animate D60).
+- 2026-12-25 (the ruling's direction, scour fix 1885): a paint property animated on a group does not reach a child
+  that does not take its group's paint (`inherits`): that child states its own value, or SVG's initial one, as it
+  does for what the group sets statically, rather than the frame widening to the cascade (svg.animate D59).
 
 ## Audit scour fix 1836 (2026-12-25): the schema editor's drags and selection
 
