@@ -28,7 +28,7 @@ import { BOX_PAINTER, GROUP_BORDER, GROUP_FACTORIES, LABEL_PAINTER } from '../09
 import type { StoatData, StoatLayer } from '../09-actions/model';
 import { BoxColorSlider } from './BoxColorSlider';
 import { addBox, canAddBox } from './edits';
-import { DispatchLog } from '../14-drags/DispatchLog';
+import { DispatchLog, WatchTrace } from '../15-keys/DispatchLog';
 import { HistoryPanel } from '../07-history/HistoryPanel';
 import { icon } from '../../icons.gen';
 import { MENU_BAR } from '../15-keys/menus';
@@ -286,6 +286,7 @@ function StoatEditor() {
               {/* The kit's list of the open keymap's keys, docked in a corner of this canvas. */}
               <KeymapHint className="stoat-keymap" />
               <BoxInsert scene={scene} />
+              <WatchTrace />
             </SceneCanvas>
             {/* --8<-- [end:keymap-hint] */}
             <PageCaption canvas={canvas} page={PAGE} />
@@ -318,6 +319,7 @@ function StoatEditor() {
                 defaultActiveTool="select"
               >
                 <BoxInsert scene={scene} />
+                <WatchTrace />
               </SceneCanvas>
               {/* --8<-- [end:scene-canvas] */}
             </div>
