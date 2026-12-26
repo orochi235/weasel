@@ -111,3 +111,12 @@ it('sweeps own vocabulary keys and respects filtering when choosing an unknown k
     },
   })).toEqual([]);
 });
+
+it('counts only a warning the field adds, not a baseline warning it takes away', () => {
+  interface Paint { name: string; color?: string }
+  const write = (i: Paint): Swept => ({ out: i.name, warnings: i.color === undefined ? ['No color: drawn black.'] : [] });
+  expect(sweepCoverage<Paint>({ base: { name: 'a' }, table: { name: 'kept', color: 'warned' }, samples: { name: { changes: ['b'] }, color: { changes: ['red'] } }, write }))
+    .toEqual(['color = "red" is lost without a word.', 'color is declared warned, and no value warned.']);
+  expect(sweepCoverage<Paint>({ base: { name: 'a' }, table: { name: 'kept', color: 'read' as never }, samples: { name: { changes: ['b'] }, color: { changes: ['red'] } }, write }))
+    .toEqual(['color = "red" is lost without a word.']);
+});
