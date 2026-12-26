@@ -119,6 +119,22 @@ describe('<SceneViewCanvas tiles>', () => {
     expect(bakes.reduce((n, b) => n + b.mock.calls.length, 0)).toBeGreaterThan(0);
   });
 
+  it('bakes again when the collapse size changes, and not for the same lod handed again', async () => {
+    const scene = sceneOf();
+    const view = (collapseBelowPx: number) =>
+      <SceneViewCanvas scene={scene} view={VIEW} width={100} height={80} dpr={1} tiles={TILES} lod={{ collapseBelowPx }} />;
+    const { container, rerender } = render(view(4));
+    await settle();
+    const { tiles } = cachedCanvasRenderer(container.querySelector('canvas')!)!;
+    const bake = vi.spyOn(tiles, 'bake');
+    rerender(view(4));
+    await settle();
+    expect(bake).not.toHaveBeenCalled();
+    rerender(view(400));
+    await settle();
+    expect(bake).toHaveBeenCalled();
+  });
+
   it('frees its tiles when it stops tiling, and with the view', async () => {
     const scene = sceneOf();
     const { container, rerender, unmount } = render(<SceneViewCanvas scene={scene} view={VIEW} width={100} height={80} dpr={1} tiles={TILES} />);

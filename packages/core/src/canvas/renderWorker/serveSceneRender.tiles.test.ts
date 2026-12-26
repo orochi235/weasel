@@ -70,6 +70,14 @@ describe('tiled scene layers in a render worker', () => {
     expect(live()).toBe(false);
   });
 
+  it('bakes its tiles again when the collapse size changes, and not for the same lod sent again', () => {
+    const w = rig();
+    const at = (collapseBelowPx: number) => ({ tiles: TILES, tileBudget: { tiles: 2, ms: 1000 }, lod: { collapseBelowPx } });
+    w.settle(at(4));
+    expect(w.settle(at(4))).toBe(1);
+    expect(w.settle(at(400))).toBeGreaterThan(1);
+  });
+
   it('is told of its tiles once, and tells the page nothing of them', () => {
     const w = rig();
     w.settle();

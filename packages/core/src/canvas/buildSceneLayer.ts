@@ -272,8 +272,10 @@ export function buildSceneLayers<TNode extends { id: string }, TPose>(
     const opts = getOwn(cfg.tiles, id);
     if (opts) {
       const source = cfg.tileSourceFor?.(id);
-      // Its damage keeps a tiled layer; deps holding the zoom would stale every tile.
-      delete layer.deps;
+      // Its damage keeps a tiled layer; deps holding the zoom would stale every tile. What a bake reads besides the
+      // scene does go in, by value: another collapse size draws every tile differently.
+      const lodDeps = [cfg.lod?.collapseBelowPx];
+      layer.deps = () => lodDeps;
       layer.tiles = {
         ...opts,
         ...(opts.bounds ?? source ? { bounds: opts.bounds ?? (() => source!.bounds()) } : {}),
