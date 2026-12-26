@@ -219,8 +219,8 @@ at the app's root: `page.add`, `page.delete`, `page.next` on Page Down, and `pag
 Page menu's rows name them, a tab's own context menu runs Delete Page on that tab's page, and Delete Page
 refuses on the last page.
 
-Three things differ from Chapter 23's step. Next Page stops at the last page, where Stoat's own wrapped to the
-first. A fit leaves 24 pixels around the page, where Stoat left 16. The captions drawn over the canvas are
+Three things differ from Chapter 23's step. Next Page stops at the last page shown, where Stoat's own wrapped to
+the first; like Stoat's, it passes over a hidden page. A fit leaves 24 pixels around the page, where Stoat left 16. The captions drawn over the canvas are
 gone: a tab names its page, and the "Boxes" list reads the same `pageName`, so a renamed tab renames the page
 there too. [Pages](reference/13-app-frames/01-the-editor-frame.md#pages) has the hooks' options, and
 single-page paging, which Stoat does not use.
