@@ -142,6 +142,7 @@ function startVoice(
   now: number,
   teardown: VoiceOps['teardown'],
   ended: (voice: LiveVoice, source: SourceLike) => void,
+  claim: (voice: LiveVoice) => void,
   allocate: () => VoiceOut,
 ): void {
   // A source already: `catchUp` started it ahead of this pass.
@@ -189,7 +190,7 @@ function startVoice(
   // A worklet voice due at the call has its slot already, taken ahead of the post.
   if (voice.slot !== null) return;
   if (voice.remote && scheduledWhen <= now) admitSlot(voice);
-  else claimSlot(voice, teardown);
+  else claim(voice);
 }
 
 function voiceHandle(ctx: BaseAudioContext, voice: LiveVoice, ops: VoiceOps): VoiceHandle {
@@ -317,11 +318,11 @@ function bookVoice(
   bus: string,
   spatial: { gain: number; pan: number },
   due: boolean,
-  teardown: VoiceOps['teardown'],
+  claim: (voice: LiveVoice) => void,
 ): void {
   voice.spatialGain = spatial.gain;
   const prepared = book(voice, { bus, when: voice.when, level: voice.baseGain * spatial.gain, pan: spatial.pan });
-  if (due) claimSlot(voice, teardown);
+  if (due) claim(voice);
   try {
     const booking = prepared.commit();
     voice.out = booking.out;
@@ -378,6 +379,26 @@ export function createVoices(deps: VoicesDeps): Voices {
 
   /** Voices torn down while heard, their report left to a source's `onended`. */
   const ending = new Set<LiveVoice>();
+  /** Booked worklet voices not yet started on the main thread, by bus: their processor may have started them. */
+  const booked = new Map<Slots, Set<LiveVoice>>();
+  const unbook = (voice: LiveVoice): void => { booked.get(voice.slots)?.delete(voice); };
+
+  /** Seat every booked worklet voice on `slots`'s bus whose time has passed, in start order, ahead of `voice`'s claim:
+   *  its processor started them, and a claim that cannot see them would hold the bus with them past its limit. */
+  const seatDue = (slots: Slots, voice: LiveVoice): void => {
+    const waiting = booked.get(slots);
+    if (!waiting || waiting.size === 0) return;
+    const now = ctx.currentTime * 1000;
+    const due = [...waiting].filter((v) => v !== voice && v.when <= now).sort((a, b) => a.when - b.when || a.id - b.id);
+    for (const v of due) {
+      // Another voice's start, run inside this one's call: what it throws is reported, as a scheduler callback's is.
+      try {
+        v.catchUp?.();
+      } catch (err) {
+        console.error('@weasel-js/audio: a booked voice threw as it started', err);
+      }
+    }
+  };
   const heard = (voice: LiveVoice): boolean => heardOf(voice, ctx.currentTime * 1000, ctx.sampleRate);
   const teardown = (voice: LiveVoice, reason: VoiceDropReason = 'stopped', verdict?: boolean): void => {
     const { source } = voice;
@@ -392,7 +413,12 @@ export function createVoices(deps: VoicesDeps): Voices {
         ending.add(voice);
       }
     }
+    unbook(voice);
     teardownVoice(voice, reason, live);
+  };
+  const claim = (voice: LiveVoice): void => {
+    seatDue(voice.slots, voice);
+    claimSlot(voice, teardown);
   };
   const ended = (voice: LiveVoice, source: SourceLike): void => {
     // The final evidence: the source's own word, or a cut at its start; the clock has nothing to add once it has
@@ -433,7 +459,7 @@ export function createVoices(deps: VoicesDeps): Voices {
       const voice = newVoice(id, slots, common, starter.book !== undefined, when);
       const placement = () => voice.position ? spatialOf(voice.position) : { gain: 1, pan: voice.pan };
       const due = starter.book !== undefined && when <= bookedAt;
-      if (starter.book) bookVoice(voice, starter.book, busName, placement(), due, teardown);
+      if (starter.book) bookVoice(voice, starter.book, busName, placement(), due, claim);
       live.set(id, voice);
       const allocate = (): VoiceOut => {
         const spatial = placement();
@@ -446,7 +472,10 @@ export function createVoices(deps: VoicesDeps): Voices {
       };
       const begin = (): void => {
         voice.unqueue = null;
-        startVoice(voice, starter, bookedAt, when, deps.staleFloor(), ctx.currentTime * 1000, teardown, ended, allocate);
+        unbook(voice);
+        startVoice(
+          voice, starter, bookedAt, when, deps.staleFloor(), ctx.currentTime * 1000, teardown, ended, claim, allocate,
+        );
       };
       if (due) {
         begin();
@@ -458,6 +487,9 @@ export function createVoices(deps: VoicesDeps): Voices {
           voice.unqueue?.();
           begin();
         };
+        let waiting = booked.get(slots);
+        if (!waiting) booked.set(slots, waiting = new Set());
+        waiting.add(voice);
       }
       // A booked voice already sounds at its time, however late this runs.
       voice.unqueue = deps.scheduler.schedule(when, begin, common.cancelKey, { reportLate: !starter.book });

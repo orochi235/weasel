@@ -248,6 +248,21 @@ describe('a worklet voice cut within a sample of its start', () => {
   });
 });
 
+describe('a node play and a worklet play booked for one instant', () => {
+  it('resolve in booking order on a one-voice bus: the later stays', async () => {
+    const { engine, run, processor } = await harness({ voiceLimit: 1 });
+    const buffer = { onDone: vi.fn(), onDrop: vi.fn() };
+    engine.play(engine.register({ duration: 10 } as never), { loop: true, ...buffer });
+    const note = engine.playNote(held({}));
+    await run(50);
+    expect(buffer.onDrop.mock.calls).toEqual([['stopped']]);
+    expect(buffer.onDone).not.toHaveBeenCalled();
+    expect(note.isPlaying()).toBe(true);
+    expect(processor().sounding()).toEqual([2]);
+    expect(engine.activeVoices()).toBe(1);
+  });
+});
+
 describe('a late kept answer', () => {
   it('leaves a newer cut of the same voice in place', async () => {
     const { engine, run, stall, wake, node } = await harness({ voiceLimit: 1 });
@@ -303,6 +318,20 @@ describe('a bus of node voices and worklet voices under one limit', () => {
       await wake(order);
       expect([a.isPlaying(), b.isPlaying(), last.isPlaying()]).toEqual([false, true, true]);
       expect(engine.activeVoices()).toBe(2);
+    });
+
+    it(`holds a one-voice bus when a late node voice starts after a worklet note the processor began; ${order}`, async () => {
+      const { engine, stall, wake, run, processor } = await harness({ voiceLimit: 1 });
+      const loop = engine.play(engine.register(buffer(10)), { when: 200, loop: true });
+      const note = engine.playNote(held({ when: 300 }));
+      stall(400);
+      expect(processor().sounding()).toEqual([2]);
+      await wake(order);
+      await run(50);
+      // The buffer, dispatched late, starts at 400 and takes the bus from the note that began at 300.
+      expect([loop.isPlaying(), note.isPlaying()]).toEqual([true, false]);
+      expect(processor().sounding()).toEqual([]);
+      expect(engine.activeVoices()).toBe(1);
     });
 
     it(`counts no node voice that played out inside the stall; ${order}`, async () => {

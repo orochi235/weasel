@@ -68,15 +68,18 @@ export function settle(voice: LiveVoice): void {
 
 /**
  * Decide every steal on `slots`'s bus still to come: each seated voice yet to start, and `newcomer`, in start order,
- * cuts what it must of the voices sounding at its start. A cut already past stands. Returns the voices `newcomer`
- * cuts at once, for the caller to tear down.
+ * cuts what it must of the voices sounding at its start. Voices already seated that start at the newcomer's instant
+ * are decided with it, in start order, since the order they were seated in is the order they were dispatched in, not
+ * the order they start: the later makes the room, and the earlier can be cut, the newcomer too. A cut already past
+ * stands. Returns the voices cut at once, for the caller to tear down.
  */
 function plan(slots: Slots, now: number, newcomer: LiveVoice | null): LiveVoice[] {
   const seated = [...slots.byToken.values()];
   const was = seated.map((v) => v.cut);
   for (const v of seated) if (v.cut && v.cut.at > now) v.cut = null;
-  const placed = seated.filter((v) => v !== newcomer && v.when <= now);
-  const thieves = seated.filter((v) => v === newcomer || v.when > now).sort((a, b) => (first(a, b) ? -1 : 1));
+  const decided = (v: LiveVoice): boolean => v === newcomer || v.when > now || (newcomer !== null && v.when === newcomer.when);
+  const placed = seated.filter((v) => !decided(v));
+  const thieves = seated.filter(decided).sort((a, b) => (first(a, b) ? -1 : 1));
   for (const thief of thieves) {
     const at = Math.max(thief.when, now);
     // One with no length never sounds, so it takes no one's place.
