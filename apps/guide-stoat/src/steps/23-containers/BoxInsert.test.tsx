@@ -60,3 +60,11 @@ it.each([
   expect(scene.nodes.size).toBe(count);
   expect(scene.history.entries().undo).toHaveLength(entries);
 });
+
+it('puts a box drawn on a locked page where it was drawn, on no page, rather than clipped away on the next one', () => {
+  const scene = sceneOf();
+  scene.setLocked(ID.page1, true);
+  const drawn = { x: 40, y: 200, width: 30, height: 30 };
+  const id = insertOf(scene).commit(drawn, { kind: 'box' })!;
+  expect(scene.get(id)).toMatchObject({ parent: null, pose: drawn });
+});
