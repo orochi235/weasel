@@ -1,5 +1,5 @@
 ---
-'@weasel-js/labkit': minor
+'@weasel-js/labkit': major
 ---
 
 Opening, suspending or canceling a scene journal in a trial no longer drops an undone annotation from redo; only a real edit does.

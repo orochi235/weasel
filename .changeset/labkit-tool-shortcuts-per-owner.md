@@ -1,5 +1,5 @@
 ---
-'@weasel-js/labkit': minor
+'@weasel-js/labkit': major
 ---
 
 Closing one of two `TrialSceneCanvas`es in a trial leaves the other's tool keys on the trial's rail.
