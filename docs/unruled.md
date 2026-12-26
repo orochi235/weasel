@@ -7896,6 +7896,23 @@ Calls the lanes made without a ruling:
   alternative (`modes~b1` D11).
 - 2026-12-23 (the fixer's call): `History.dropBranch(id)` cuts a kept branch at entry `id` wherever along it that
   entry is, where it had done nothing unless the branch started there (`modes~b1` D25).
+## Audit scour fix 1874 (2026-12-25): soft-mode discard moves into the history
+
+- 2026-12-25 (the ruling's direction, `modes~b1` F34): an unjournaled soft mode's discard is
+  `History.beginSession()`, a required member of `History`, rather than modes rebuilding a rollback from `observe()`
+  steps. The session logs each op that changed something before any listener hears of it, and `discard()` takes them
+  back all or none, then notifies once with a new `'discard'` step whose `applied` holds what it applied. A required
+  member was chosen over an optional one because the mode machine has no correct fallback without it.
+- 2026-12-25 (the fixer's call, F34): a discard asked for while one runs, or after one, does nothing; `discard()`
+  throws while a journal is active or one opened in the session is still open, and the session stays open. A journal
+  opened before the session and committed during it is not taken back, since its writes were not made in the session.
+- 2026-12-25 (the fixer's call, F34): what the 2026-12-09 and 2026-12-23 entries record stands: edits the history no
+  longer reaches are taken back by one `Discard` entry, which then leaves the redo stack empty, and entries the host
+  dropped (`dropRedo`, `dropBranch`) stay dropped. An entry a push or the branch cap evicted comes back under a new id
+  only when `onEvict` reported it; with no `onEvict`, nothing heard it leave, and it comes back under its own.
+- 2026-12-25 (the fixer's call, F34): the entries a session pushed and a discard removes are reported to `onEvict`,
+  since they have left the history for good.
+
 ## Audit scour fix 1198 (2026-12-23): `UnitField`
 
 - 2026-12-23 (the fixer's call): a `UnitField` step is available when it lands on another value than it starts from, and

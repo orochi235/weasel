@@ -4,7 +4,7 @@
  * same history. See `docs/editing-sessions.md`.
  */
 import { setOwn } from '@weasel-js/registry';
-import type { Journal } from '@weasel-js/history';
+import type { HistorySession, Journal } from '@weasel-js/history';
 import { isDocument } from './documentOf';
 import { readOnlyGate } from './readOnlyGate';
 import { standingFor } from './sceneJournals';
@@ -101,6 +101,13 @@ function actingHistory(history: SceneHistory, run: <R>(fn: () => R) => R): Scene
   };
   return wrapped(history, run, {
     beginJournal: { value: (opts: Parameters<SceneHistory['beginJournal']>[0]) => acting(run(() => history.beginJournal(opts))) },
+    // The session's discard and end act for this session too, whenever they are called.
+    beginSession: {
+      value: (): HistorySession => {
+        const session = run(() => history.beginSession());
+        return { discard: () => run(() => session.discard()), end: () => run(() => session.end()), isOpen: () => session.isOpen() };
+      },
+    },
     activeJournal: {
       value: () => {
         const active = run(() => history.activeJournal?.() ?? null);

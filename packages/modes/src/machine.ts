@@ -1,7 +1,6 @@
 import { createModeRegistry, type ReadonlyModeRegistry } from './registry';
 import { modeLabel, type ModeDefinition } from './modeDefinition';
-import type { History, Journal } from '@weasel-js/history';
-import { beginHistorySession, type HistorySession } from './historySession';
+import type { History, HistorySession, Journal } from '@weasel-js/history';
 
 /** Options for {@link createModeMachine}. */
 export interface CreateModeMachineOptions {
@@ -74,7 +73,7 @@ export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
 
   /** Start recording `mode`'s edits. */
   function record({ def, targetId }: OpenMode): void {
-    if (def.kind === 'soft' && opts.journalSoftModes?.() === false) session = beginHistorySession(history);
+    if (def.kind === 'soft' && opts.journalSoftModes?.() === false) session = history.beginSession();
     else activeJournal = history.beginJournal({ targetId: targetId ?? undefined, label: def.id });
   }
 
@@ -95,7 +94,7 @@ export function createModeMachine(opts: CreateModeMachineOptions): ModeMachine {
     }
     const ending = session;
     if (outcome === 'take back') ending?.discard();
-    ending?.stop();
+    ending?.end();
     if (session === ending) session = null;
   }
 

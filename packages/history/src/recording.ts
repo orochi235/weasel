@@ -23,8 +23,8 @@ export interface RecorderEnv {
   coalesceWindowMs: number | (() => number);
   historyLimit: number;
   logger: HistoryLogger;
-  /** Where a journal's history logs what it writes. */
-  writes: WriteScope | undefined;
+  /** Where the history logs what it writes now: a journal's history always, a base history while a session is open. */
+  writes(): WriteScope | undefined;
 }
 
 function coalesceStep(top: Entry, applied: readonly Op[]): HistoryStep {
@@ -45,7 +45,7 @@ function plainEntry(id: number, ops: Op[], label: string, timestamp: number, sel
 }
 
 export function createRecorder(env: RecorderEnv) {
-  const { undoStack, forks, clock, applyBatch, readSelection, now, coalesceWindowMs, historyLimit, logger, writes } = env;
+  const { undoStack, forks, clock, applyBatch, readSelection, now, coalesceWindowMs, historyLimit, logger } = env;
   let nextEntryId = 1;
 
   /** Coalesce eligibility: inside the window, which a clock set back since (a machine waking to a corrected
@@ -90,6 +90,7 @@ export function createRecorder(env: RecorderEnv) {
     const top = undoStack[undoStack.length - 1];
     if (top && canCoalesce(top, ops)) {
       coalesceEntry(top, ops, now());
+      const writes = env.writes();
       if (writes) logCoalesce(writes, top, ops, changed);
       // No dropRedo() here: the anchor only survives until the stack is
       // stepped, and every step clears it, so a live anchor implies an empty
@@ -100,6 +101,7 @@ export function createRecorder(env: RecorderEnv) {
     }
     logger.log(`push '${label}' (${ops.length} ops)`);
     const entry = plainEntry(nextEntryId++, ops, label, now(), selectionBefore);
+    const writes = env.writes();
     if (writes) logBatch(writes, changed, entry);
     push(entry, true);
   }
@@ -108,6 +110,7 @@ export function createRecorder(env: RecorderEnv) {
   function recordRan(ran: Op[], label: string, options?: RecordEntryOptions): void {
     const { ops } = recordedOps(ran, undefined, false);
     if (options?.coalesceByOpKeys && options.coalesceKey === undefined) return void recordAsPushed(ops, label, options);
+    const writes = env.writes();
     if (writes) logBatch(writes, ops);
     record({ forwardOps: ops, baseOps: ops }, label, options);
   }
@@ -119,12 +122,14 @@ export function createRecorder(env: RecorderEnv) {
     const top = undoStack[undoStack.length - 1];
     if (top && canCoalesce(top, ops)) {
       coalesceEntry(top, ops, now());
+      const writes = env.writes();
       if (writes) logCoalesce(writes, top, ops, ops);
       logger.log(`coalesce recorded '${label}' into entry id=${top.id} (${ops.length} ops)`);
       clock.bump(clock.observed() ? coalesceStep(top, ops) : undefined, true);
       return;
     }
     const entry = plainEntry(nextEntryId++, ops, label, now(), options.selectionBefore && [...options.selectionBefore]);
+    const writes = env.writes();
     if (writes) logBatch(writes, ops, entry);
     push(entry, true);
   }
@@ -153,6 +158,8 @@ export function createRecorder(env: RecorderEnv) {
     record,
     recordRan,
     nextEntryId: () => nextEntryId,
+    /** Hand out the next id, for an entry made outside a push. */
+    takeId: () => nextEntryId++,
     /** Continue numbering from `id`, as a restored snapshot does, never reusing an id already handed out. */
     resumeIdsAt(id: number): void {
       nextEntryId = Math.max(nextEntryId, id);

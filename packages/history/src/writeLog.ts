@@ -16,6 +16,8 @@ interface Write {
   back: boolean;
   /** The entry whose push or coalesce it was, which a coalesce right after extends. */
   entry?: Entry;
+  /** The entry an undo or a redo stepped, which a step of it back the other way cancels. */
+  of?: Entry;
 }
 
 /** One journal's part of the log it shares with the journals around it. */
@@ -44,9 +46,23 @@ export function logBatch(scope: WriteScope, ops: readonly Op[], entry?: Entry): 
   if (ops.length > 0) scope.log.push({ scope, runs: [plainRun(ops)], back: false, ...(entry ? { entry } : {}) });
 }
 
-/** Log an entry's step, `runs` being what it moved. */
-export function logStep(scope: WriteScope, runs: readonly Run[], back: boolean): void {
-  if (runs.some((run) => run.forwardOps.length + run.baseOps.length > 0)) scope.log.push({ scope, runs, back });
+/** Whether two lists of runs hold the same ops, in the same places. */
+function sameRuns(a: readonly Run[], b: readonly Run[]): boolean {
+  const same = (x: readonly Op[], y: readonly Op[]): boolean => x.length === y.length && x.every((op, i) => op === y[i]);
+  return a.length === b.length && a.every((run, i) => same(run.forwardOps, b[i]!.forwardOps) && same(run.baseOps, b[i]!.baseOps));
+}
+
+/** Log a step of `entry`, `runs` being what it moved. A step that undoes the last write exactly, the same entry's ops
+ *  the other way, removes that write instead, so a session of undo and redo does not grow its log for nothing. */
+export function logStep(scope: WriteScope, runs: readonly Run[], back: boolean, entry?: Entry): void {
+  if (!runs.some((run) => run.forwardOps.length + run.baseOps.length > 0)) return;
+  const { log } = scope;
+  const last = log[log.length - 1];
+  if (entry && last?.scope === scope && last.back !== back && (last.entry ?? last.of) === entry && sameRuns(last.runs, runs)) {
+    log.pop();
+    return;
+  }
+  log.push({ scope, runs, back, ...(entry ? { of: entry } : {}) });
 }
 
 /** Log a batch of `ops`, `moved` of which changed something, that has just coalesced into `entry`: as part of its last
@@ -70,9 +86,12 @@ function extendedRun(run: Run, ops: readonly Op[], moved: readonly Op[]): Run | 
   return pairedRun(ops.filter((op) => keys.has(op.coalesceKey)), first.length > 0 ? [...run.baseOps, ...first] : run.baseOps);
 }
 
-/** Take back, newest first, every write made in `scope` or inside it, then run `after`. When either throws, the writes
- *  taken back are made again and the throw propagates, with the log as it was. */
-export function takeBack(scope: WriteScope, stepRuns: Applier['stepRuns'], after: () => void, logger: HistoryLogger): void {
+/** What a take-back moved: for each write it took back, newest first, the runs it stepped and which way. */
+export type TakenBack = readonly { readonly runs: readonly Run[]; readonly back: boolean }[];
+
+/** Take back, newest first, every write made in `scope` or inside it, then run `after`, and answer what moved. When
+ *  either throws, the writes taken back are made again and the throw propagates, with the log as it was. */
+export function takeBack(scope: WriteScope, stepRuns: Applier['stepRuns'], after: () => void, logger: HistoryLogger): TakenBack {
   const { log } = scope;
   const taken: { at: number; runs: readonly Run[]; back: boolean }[] = [];
   const step = (runs: readonly Run[], back: boolean, done?: (moved: readonly Run[]) => void): void => {
@@ -99,7 +118,7 @@ export function takeBack(scope: WriteScope, stepRuns: Applier['stepRuns'], after
     });
     throw err;
   }
-  if (!scope.within) return;
+  if (!scope.within) return taken;
   // A write still last leaves with its record; one with a later write over it stays, and taking it back is one more.
   let last = true;
   for (const { at, runs, back } of taken) {
@@ -107,4 +126,5 @@ export function takeBack(scope: WriteScope, stepRuns: Applier['stepRuns'], after
     if (last) log.pop();
     else logStep(scope.within, runs, back);
   }
+  return taken;
 }

@@ -25,8 +25,8 @@ export interface WalkEnv {
   selection: HistorySelection | undefined;
   stepRuns: Applier['stepRuns'];
   logger: HistoryLogger;
-  /** Where a journal's history logs what it writes. */
-  writes: WriteScope | undefined;
+  /** Where the history logs what it writes now. */
+  writes(): WriteScope | undefined;
   /** Tells the history's listeners of a step. */
   report(step: HistoryStep): void;
 }
@@ -58,7 +58,7 @@ function restoreAfterRecovery(
 }
 
 export function createWalk(env: WalkEnv) {
-  const { undoStack, redoStack, selection, stepRuns, writes } = env;
+  const { undoStack, redoStack, selection, stepRuns } = env;
 
   /** Copy on read: the caller's array is theirs to mutate. */
   function readSelection(): readonly string[] | undefined {
@@ -69,7 +69,8 @@ export function createWalk(env: WalkEnv) {
     const trace: ApplyTrace = { applied: [], recovered: true };
     try {
       const moved = stepRuns(runsOf(entry), back, trace);
-      if (writes) logStep(writes, moved, back);
+      const writes = env.writes();
+      if (writes) logStep(writes, moved, back, entry);
       if (recovering && trace.applied.length !== (back ? entry.baseOps : entry.forwardOps).length) into.recovered = false;
     } catch (err) {
       if (!trace.recovered) into.recovered = false;

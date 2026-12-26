@@ -215,7 +215,7 @@ export interface DevtoolsHistoryOp {
 /** One change to a scene's history: an edit recorded, merged, undone, redone or jumped across. */
 export interface DevtoolsHistoryRecord {
   ts: number;
-  step: 'push' | 'coalesce' | 'undo' | 'redo' | 'goto' | 'branch' | 'prune' | 'drop' | 'clear' | 'restore';
+  step: 'push' | 'coalesce' | 'undo' | 'redo' | 'goto' | 'branch' | 'prune' | 'drop' | 'clear' | 'restore' | 'discard';
   /** The entries the step pushed, merged into or walked across, in the order it touched them. For a step that applies
    *  something (a push, a coalesce, an undo, a redo, a goto), each entry's ops are what the step applied for it: a
    *  coalesce's own, an undo's inverses. For the rest, they are the entry's forward ops. */

@@ -67,10 +67,11 @@ export type { AddNodeSpec, GroupNode, MarkNode, Node, NodeBase, NodeClip };
 
 /** A scene's undo history, as {@link Scene.history} answers it.
  *
- *  While a `scene.batch` is collecting its entry, `undo`, `redo`, `goto`, `beginJournal` and `resumeJournal` throw,
- *  as do `undo`, `redo`, `beginJournal`, `resumeJournal`, `suspend`, `commit` and `cancel` on a journal opened here:
- *  a batch is one entry on one stack, and each of these would step or close what it is collecting over. `apply`,
- *  `applyOps` and `recordEntry`, here or on the journal edits go to, join the batch instead. */
+ *  While a `scene.batch` is collecting its entry, `undo`, `redo`, `goto`, `beginJournal`, `resumeJournal`,
+ *  `beginSession` and a session's `discard` throw, as do `undo`, `redo`, `beginJournal`, `resumeJournal`, `suspend`,
+ *  `commit` and `cancel` on a journal opened here: a batch is one entry on one stack, and each of these would step or
+ *  close what it is collecting over. `apply`, `applyOps` and `recordEntry`, here or on the journal edits go to, join
+ *  the batch instead. */
 export interface SceneHistory extends History {
   /** As {@link History.recordEntry}. Called inside an open `scene.batch`, the ops join that batch's entry, whose
    *  label and options stand, and are taken back with it when it throws. */
