@@ -1,5 +1,5 @@
 import { getOwn, setOwn } from '@weasel-js/registry';
-import { prefReader, prefValueAt, sourceResetPlan, writeResetPlan, type PrefGroup, type PrefLeafStatus, type PrefsSource, type PrefSection } from '@weasel-js/prefs';
+import { prefLeafAt, prefReader, prefValueAt, sourceResetPlan, writeResetPlan, type PrefGroup, type PrefLeafStatus, type PrefsSource, type PrefSection } from '@weasel-js/prefs';
 
 /** The value at `path` after applying dotted overrides. */
 export function valueAt(values: Readonly<Record<string, unknown>> | undefined, path: string): unknown {
@@ -41,7 +41,8 @@ export function nestedValues(values: Readonly<Record<string, unknown>> | undefin
 }
 
 /** A source over a bar's values, keyed by whole dotted paths, that reads each one as `read` does, and holds each
- *  path as `stateAt` says the bar's conditions leave it. */
+ *  path as `stateAt` says the bar's conditions leave it. `readOver` reads a leaf of `over`, an alias's target, as `over`
+ *  alone holds it. */
 export function barSource(
   schema: PrefGroup,
   over: PrefGroup | PrefSection | undefined,
@@ -49,14 +50,15 @@ export function barSource(
   onChange: ((path: string, value: unknown) => void) | undefined,
   mixed: ReadonlySet<string> | undefined,
   stateAt: (path: string) => PrefLeafStatus,
+  readOver: (path: string) => unknown = read,
 ): PrefsSource {
   const write = (path: string, value: unknown): void => onChange?.(path, value);
   const source: PrefsSource = {
     schema,
     ...(over ? { over } : {}),
-    valueAt: (path) => {
+    valueAt: (path, leaf) => {
       if (mixed?.has(path)) return { value: undefined, mixed: true, each: [] };
-      const value = read(path);
+      const value = (leaf && over && leaf === prefLeafAt(over, path) ? readOver : read)(path);
       return { value, mixed: false, each: [value] };
     },
     write,

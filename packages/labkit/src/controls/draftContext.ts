@@ -1,9 +1,12 @@
 import {
   AUTO,
   type LeafReading,
+  type PrefLeaf,
+  type PrefResetTarget,
   type PrefsSource,
   prefDecodedValue,
   readingIsAtReset,
+  resetPathOf,
   sourceResetPlan,
 } from '@weasel-js/prefs';
 import { type LeafContext, sourceLeafContext } from '@weasel-js/ui/components/PrefsSource';
@@ -35,8 +38,8 @@ export function draftLeafContext(ctx: LeafContext, draft: DialogDraft): LeafCont
   const canAuto = draft.setAuto !== undefined && live.autoAt(path) !== undefined;
   const shown = (): unknown =>
     isEncodedLeaf(pref) ? prefDecodedValue(pref, draft.value, siblings) : draft.value;
-  const valueAt = (p: string): LeafReading => {
-    if (!mine(p)) return live.valueAt(p);
+  const valueAt = (p: string, leaf?: PrefLeaf): LeafReading => {
+    if (!mine(p)) return live.valueAt(p, leaf);
     const value = p === path ? shown() : configValueAt(draft.value, below(p));
     return {
       value,
@@ -50,7 +53,7 @@ export function draftLeafContext(ctx: LeafContext, draft: DialogDraft): LeafCont
     else if (value === AUTO) draft.setAuto?.(true);
     else draft.setValue(value);
   };
-  const resetDrafted = (p: string): void => {
+  const resetDrafted = (p: PrefResetTarget): void => {
     for (const w of sourceResetPlan(source, [p])) {
       if (w.value === AUTO && w.path === path) draft.setAuto?.(true);
       else {
@@ -91,8 +94,8 @@ export function draftLeafContext(ctx: LeafContext, draft: DialogDraft): LeafCont
         }
       : {}),
     reset: (paths) => {
-      const passed = paths.filter((p) => !mine(p));
-      for (const p of paths) if (mine(p)) resetDrafted(p);
+      const passed = paths.filter((p) => !mine(resetPathOf(p)));
+      for (const p of paths) if (mine(resetPathOf(p))) resetDrafted(p);
       if (passed.length > 0) live.reset(passed);
     },
   };

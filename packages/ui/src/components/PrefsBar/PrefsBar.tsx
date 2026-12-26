@@ -73,7 +73,7 @@ export function PrefsBar(props: PrefsBarProps) {
   const { settles, textWaitMs } = useParamsPolicy('panel');
   // As a form's source does: a path the bar draws disabled is held, so a reset passes it by.
   const stateAt = (path: string) => ({ enabled: !disabled.has(path), shown: true, active: active.has(path) });
-  const source = barSource(schema, overProp, read, onChange, mixed, stateAt);
+  const source = barSource(schema, overProp, read, onChange, mixed, stateAt, overProp && prefReader(overProp, tree));
   const draw: Draw = { schema, values: tree, mixed, renderers, onChange, source, fields, disabled, active, entryAt, targets, settles, textWaitMs };
   const open = (group: PrefGroup, path: string) => <GroupBody draw={draw} group={group} path={path} />;
   // A menu has no mixed check, so a mixed path reads as holding nothing, as an action's settings submenu shows one.
