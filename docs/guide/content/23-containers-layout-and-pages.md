@@ -56,9 +56,8 @@ its children's poses in world coordinates. Between them they answer three questi
 
 `slots` takes its positions from an **arrangement**, a function from the container's bounds and a child count to
 that many slots. `rowSlots()` answers a line across the container, `gridSlots({ cols })` cell centers, and
-`ringSlots()` points around an ellipse. An arrangement that answers fewer slots than the count caps the
-container: the scene takes back whatever edit would put a child past the last slot, a duplicate as much as a drop.
-A lane is a row of at most four:
+`ringSlots()` points around an ellipse. `capacity` caps the container: the scene takes back whatever edit would put
+a child past it, a duplicate as much as a drop. A lane is a row of at most four:
 
 ```ts
 --8<-- "stoat/src/steps/23-containers/lane.ts:lane-layout-key"

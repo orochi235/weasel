@@ -5,13 +5,9 @@ import { rowSlots, slots } from '@weasel-js/guides';
 export const LANE_LAYOUT_KEY = 'stoat:lane';
 /** How many boxes a lane holds. */
 export const LANE_SLOTS = 4;
-const row = rowSlots();
-/** A lane's layout: its children in one row of slots, spaced evenly across the lane however many there are, up to
- *  `LANE_SLOTS`. Past that the row is short of slots, so the scene takes back whatever edit put one more box in, a
- *  duplicate as much as a drop. */
-export const LANE_LAYOUT = slots<RectPose>({
-  arrangement: (bounds, count) => row(bounds, count).slice(0, LANE_SLOTS),
-});
+/** A lane's layout: its boxes in one row of slots, spaced evenly across the lane, up to `LANE_SLOTS`. Past that it
+ *  refuses, so the scene takes back whatever edit put one more box in, a duplicate as much as a drop. */
+export const LANE_LAYOUT = slots<RectPose>({ arrangement: rowSlots(), capacity: LANE_SLOTS });
 /** What a full lane tells a drag held over it, and the button that adds to it. */
 export const LANE_FULL = 'The lane is full';
 

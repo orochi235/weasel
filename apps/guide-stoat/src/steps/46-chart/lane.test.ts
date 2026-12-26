@@ -39,7 +39,8 @@ it('takes a duplicate into its last free slot', () => {
   expect(inLane(scene)).toHaveLength(4);
 });
 
-it('opens a file with five boxes in the lane, and lets one out', () => {
+// The fifth's id sorts after the fourth's and then before it, so the order cannot come from the ids.
+it.each(['fifth', 'added-0'])('opens a file with five boxes in the lane, and lets one out in order (fifth is %s)', (fifthId) => {
   const scene = laneWith(4);
   const saved = scene.toJSON();
   const { nodes } = saved;
@@ -47,7 +48,7 @@ it('opens a file with five boxes in the lane, and lets one out', () => {
   const spot = (i: number) => 112 * (i + 0.5) - 60;
   const four = inLane(scene);
   const slotOf = (id: string) => four.indexOf(asNodeId(id));
-  const fifth = asNodeId('fifth');
+  const fifth = asNodeId(fifthId);
   saved.nodes = [
     ...nodes.map((node) => (slotOf(node.id) < 0 ? node : { ...node, pose: { ...node.pose, x: spot(slotOf(node.id)) } })),
     ...nodes.filter((node) => node.id === four[0]).map((node) => ({ ...node, id: fifth, pose: { ...node.pose, x: spot(4) } })),
