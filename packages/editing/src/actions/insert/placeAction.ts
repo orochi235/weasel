@@ -102,7 +102,7 @@ export const placeAction: Action = inPlane(defineAction({
         if (least !== null) raiseRadius(extras, least);
         // The click was carried into the plane of the layer under it; the dep finds where it lands from there.
         const plane = gesturePlaneReader(deps)();
-        committed = dep.commit(bounds, extras, plane ? { ...ends, plane } : ends, clearedSelection(prior)) !== null;
+        committed = dep.commit(bounds, extras, plane ? { ...ends, plane } : ends, clearedSelection({ priorSelection: prior, selection: deps.operands })) !== null;
       } finally {
         if (!committed) restoreSelection({ priorSelection: prior, selection: deps.operands });
       }

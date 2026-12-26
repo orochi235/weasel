@@ -55,16 +55,25 @@ export interface InsertPlace {
   readonly parent: () => NodeId | null;
 }
 
+/** Whether the selection is still what the press left it, empty: a host that selected other nodes during the draw
+ *  owns the selection now, and the press's clear no longer does. */
+function clearStillHolds(session: Pick<InsertSession, 'selection'>): boolean {
+  return (session.selection?.get().length ?? 0) === 0;
+}
+
 /** The selection change an insert's commit carries: from what the press
- *  cleared back to nothing, so undo restores it. None when nothing was cleared. */
-export function clearedSelection(prior: readonly NodeId[]): CommitSelection | undefined {
-  return prior.length > 0 ? { from: prior, selectNode: false } : undefined;
+ *  cleared back to nothing, so undo restores it. None when nothing was cleared, or when something was selected
+ *  since, which the commit leaves alone. */
+export function clearedSelection(session: Pick<InsertSession, 'priorSelection' | 'selection'>): CommitSelection | undefined {
+  return session.priorSelection.length > 0 && clearStillHolds(session)
+    ? { from: session.priorSelection, selectNode: false }
+    : undefined;
 }
 
 /** Put back the selection the press cleared, for a draw that ends without
- *  committing. */
+ *  committing, unless something was selected since. */
 export function restoreSelection(session: Pick<InsertSession, 'priorSelection' | 'selection'>): void {
-  if (session.priorSelection.length > 0) session.selection?.set([...session.priorSelection]);
+  if (session.priorSelection.length > 0 && clearStillHolds(session)) session.selection?.set([...session.priorSelection]);
 }
 
 /** What a frame was shaped with beside the pointer and the keys (`frameInputs`). */
