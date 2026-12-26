@@ -63,7 +63,7 @@ describe('a silhouette past the pose box', () => {
     expect(pick(scene, at(20, 85))).toEqual(['a']);
     expect(pick(scene, at(47, 110))).toEqual(['a']);
     expect(pick(scene, at(20, 70))).toEqual([]);
-    expect(pick(scene, regionPick(rectRegion({ x: 5, y: 82, width: 10, height: 5 }), 'touch', AUTO_POSE_DESCRIPTOR))).toEqual(['a']);
+    expect(pick(scene, regionPick(rectRegion({ x: 5, y: 82, width: 10, height: 5 }), 'intersect', AUTO_POSE_DESCRIPTOR))).toEqual(['a']);
   });
 
   it('is picked over the node its lid covers', () => {
