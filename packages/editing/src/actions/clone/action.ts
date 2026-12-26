@@ -10,7 +10,7 @@ import type { Action, BindingOptions, InvocationCtx, OngoingHandle } from '@weas
 import type { OperandsDep, CloneEnd } from '@weasel-js/core/engine';
 import type { NodeId, Op } from '@weasel-js/core';
 import { defaultCommitAdapter, operandMethods, translatePoseViaDescriptor, type TranslateLead, SNAP_ROLES } from '@weasel-js/core/engine';
-import { runBehaviorCancel, runBehaviorSettled, copyOps, inPlane, planeOf, selectionLayer, recordTransform, forgetTransform, quantizedPreview } from '@weasel-js/core';
+import { runBehaviorCancel, runBehaviorSettled, copyOps, effectivePose, inPlane, planeOf, selectionLayer, recordTransform, forgetTransform, quantizedPreview } from '@weasel-js/core';
 import { captureClone, landed, landedInPlane, landedWorld, rootOf, type CloneScratch } from './scratch';
 import { startCloneBehaviors, type CloneBehaviors } from './behaviors';
 import { cancelQuietly } from '../../cancelQuietly';
@@ -58,16 +58,9 @@ function placedCopyOps(scratch: CloneScratch, selection: OperandsDep, placement?
     refused = true;
     return fallback;
   };
-  const poseOf = (id: NodeId, node: { pose: unknown }, isRoot: boolean, source: boolean): unknown => {
+  const poseOf = (id: NodeId, node: { pose: unknown }, isRoot: boolean): unknown => {
     if (placement === undefined) {
       return scratch.originPoses.has(id) ? kept(landed(scratch, id, dx, dy), node.pose) : node.pose;
-    }
-    // What a copy derives from keeps its own parent, and moves as far as the copy it serves.
-    if (source) {
-      const world = scratch.originPoses.has(id) ? landedWorld(scratch, id, dx, dy) : undefined;
-      if (world === undefined) return node.pose;
-      const shift = placementShift(scratch, scratch.sourceRoots.get(id) ?? id, placement, dx, dy);
-      return kept(scratch.frame.local(id, translatePoseViaDescriptor(world, shift.dx, shift.dy, scratch.descriptorOf(id), shift.lead)), node.pose);
     }
     if (isRoot) {
       const world = placement.poses.get(id) ?? landedWorld(scratch, id, dx, dy) ?? node.pose;
@@ -84,8 +77,8 @@ function placedCopyOps(scratch: CloneScratch, selection: OperandsDep, placement?
   const { ops, copies } = copyOps(
     scratch.scene,
     scratch.ids,
-    (id, node, isRoot, source) => {
-      const pose = poseOf(id, node, isRoot, source);
+    (id, node, isRoot) => {
+      const pose = carriedBox(scratch, id, node.pose, poseOf(id, node, isRoot));
       return { pose, data: landedData(scratch.geometryProjection, scratch.descriptorOf(id), node, pose) };
     },
     'Clone',
@@ -94,6 +87,19 @@ function placedCopyOps(scratch: CloneScratch, selection: OperandsDep, placement?
   if (refused) return null;
   if (ops.length === 0) return [];
   return [...ops, coreOps.setSelection({ from: selection.get(), to: copies, label: 'Clone' })];
+}
+
+/** Where the copy of `id` goes when `copyOps` stored it plain at `box`, a box fit to the path it derived, rather
+ *  than at the pose it showed, which `landing` is worked out from: `box` moved as far as `landing` moves that pose. */
+function carriedBox(scratch: CloneScratch, id: NodeId, box: unknown, landing: unknown): unknown {
+  const stored = scratch.scene.get(id);
+  if (stored === undefined || landing === null || landing === undefined || box === stored.pose) return landing;
+  const shown = effectivePose(scratch.scene, stored);
+  if (box === shown) return landing;
+  const g = scratch.descriptorOf(id);
+  const from = g.getBounds(shown);
+  const to = g.getBounds(landing);
+  return translatePoseViaDescriptor(box, to.x - from.x, to.y - from.y, g);
 }
 
 /** The data the previewed copy of `id` is shown with, or null for its source's. */
@@ -211,7 +217,6 @@ export const cloneAction: Action & { requires: string[] } = inPlane({
             if (delta.dx === 0 && delta.dy === 0) return { delta, previews };
             // As the scene's quantize rule will store the copy, which shares its source's data.
             for (const id of scratch.originPoses.keys()) {
-              if (scratch.unmoved.has(id)) continue;
               const stored = landed(scratch, id, delta.dx, delta.dy);
               // A copy in a singular frame has no stored pose, and the commit refuses it.
               if (stored === null || stored === undefined) continue;

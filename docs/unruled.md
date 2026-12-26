@@ -1089,8 +1089,9 @@ The snap pipeline ([snapping.md](./snapping.md)) landed on 2026-10-18 with these
   `AlignAdapter` and `DistributeAdapter` need `getParent`, and `OrderedAdapter`'s methods are
   required. `BooleansAdapter.getZOrder` is gone. An op applied to an object without the tree
   methods throws where it used to skip.
-- 2026-10-13 (pass 6): A duplicate or clone re-points each `dependsOn` id that was copied and keeps
-  the rest on the originals.
+- 2026-10-13 (pass 6): A duplicate or clone re-points each `dependsOn` id that was copied. A derived node whose
+  sources are not all copied is stored plain at the pose or path it shows, offset, and follows nothing (Mike,
+  2026-12-25).
 - 2026-10-13 (pass 6): `<SceneCanvas layouts>` and `sceneToAdapter({ layouts })` are gone, with
   `useLayoutArrivals`, `layoutArrivalHandler`, `LayoutSource`, and `LayoutArrivalOptions`: a
   container's layout is the one its node declares. `useLayoutDepSource` is `(scene, reflow?)`;
