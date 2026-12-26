@@ -42,7 +42,7 @@ import { useRulers } from './rulers';
 import { listedOf } from '../27-clipboard/SelectionList';
 import { DOCKS } from '../31-themes/shell';
 import { useSideFit } from './sideFit';
-import { StencilPalette } from './StencilPalette';
+import { StencilPalette } from '../32-editor/StencilPalette';
 import { stoatTheme } from '../31-themes/theme';
 import { EditBar, FileBar, HistoryBar, ViewBar, toolbar } from './toolbars';
 import { STOAT_TOOLS } from '../32-editor/tools';
