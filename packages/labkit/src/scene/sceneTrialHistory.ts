@@ -94,9 +94,9 @@ export function sceneTrialHistory<TData, TLayer extends string, TPose>(
     undoId: () => idOn('undo'),
     redoId: () => idOn('redo'),
     dropRedo: () => {
-      // The scene's own redo comes back once a journal over it is canceled, so both go.
-      for (const journal of scene.history.openJournals())
-        if (journal.isActive()) journal.dropRedo();
+      // The scene's own redo comes back once a journal over it is canceled, and a suspended journal's once it
+      // resumes, so every one goes.
+      for (const journal of scene.history.openJournals()) journal.dropRedo();
       scene.history.dropRedo();
     },
     clear,

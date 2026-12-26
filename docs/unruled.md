@@ -14,6 +14,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
 - 2026-12-25 (the ruling's direction, scour fix 1887): a trial's reported tool keys are held per owner, the newest
   owner's showing: `setToolShortcuts` takes an optional `owner`, and each `TrialSceneCanvas` reports as its own, so
   closing one of two canvases leaves the other's keys on the rail (`labkit.scene` D39).
+- 2026-12-25 (the ruling's direction, scour fix 1887): `Journal.dropRedo` runs on a suspended journal, since it applies
+  nothing, and throws only once the journal is closed; a trial's new mark drops every open journal's redo, suspended
+  and nested ones included, so resuming one brings back no redo over the later change (`labkit.scene` D27).
 
 ## Audit scour fix 1836 (2026-12-25): the schema editor's drags and selection
 

@@ -115,7 +115,8 @@ export interface BeginJournalOptions {
  * terminal; `suspend` lets the parent be used again and can be reversed with
  * `history.resumeJournal()`. Every method that changes its entries or its
  * state throws when the journal is not active; `seal`, which only ends a
- * coalescing run, does not.
+ * coalescing run, does not, and `dropRedo`, which applies nothing, throws
+ * only once the journal is closed.
  */
 export interface Journal {
   readonly targetId: string | undefined;
@@ -127,7 +128,9 @@ export interface Journal {
   recordEntry(ops: Op[], label: string, options?: RecordEntryOptions): void;
   undo(): void;
   redo(): void;
-  /** As `History.dropRedo`, for the journal's own entries: the redo stack's entries are evicted. */
+  /** As `History.dropRedo`, for the journal's own entries: the redo stack's entries are evicted. It runs on a
+   *  suspended journal too, since it applies nothing, so a change made over the journal can drop what it would redo
+   *  once resumed; it throws once the journal is closed. */
   dropRedo(): void;
   canUndo(): boolean;
   canRedo(): boolean;
@@ -165,8 +168,9 @@ export interface Journal {
   isActive(): boolean;
 }
 
-/** A journal's methods over its own entries, which `inner` holds: those that change them ask `requireActive` first. */
-function entryMethods(inner: History, requireActive: () => void): Pick<
+/** A journal's methods over its own entries, which `inner` holds: those that change them ask `requireActive` first,
+ *  and `dropRedo`, which applies nothing, asks only `requireOpen`. */
+function entryMethods(inner: History, requireActive: () => void, requireOpen: () => void): Pick<
   Journal, 'applyOps' | 'recordEntry' | 'undo' | 'redo' | 'dropRedo' | 'canUndo' | 'canRedo' | 'entries' | 'seal' | 'observe'
 > {
   return {
@@ -187,7 +191,7 @@ function entryMethods(inner: History, requireActive: () => void): Pick<
       inner.redo();
     },
     dropRedo() {
-      requireActive();
+      requireOpen();
       inner.dropRedo();
     },
     canUndo: () => inner.canUndo(),
@@ -239,11 +243,12 @@ export function createJournalInternal(
     onState?.('closed');
   };
   const requireActive = () => { if (state !== 'active') throw new Error('Journal is not active'); };
+  const requireOpen = () => { if (state === 'closed') throw new Error('Journal is closed'); };
   const journal: Journal = {
     targetId,
     forkedAtEntryId,
 
-    ...entryMethods(inner, requireActive),
+    ...entryMethods(inner, requireActive, requireOpen),
     beginJournal(nested: BeginJournalOptions): Journal {
       requireActive();
       const child = inner.beginJournal(nested);
