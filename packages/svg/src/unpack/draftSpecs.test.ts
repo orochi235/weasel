@@ -61,4 +61,13 @@ describe('svgDraftSpecs on live path effects', () => {
     expect(as).toEqual({ a: 'leaf', b: 'leaf', A: 'fx', C: 'fx' });
     expect(dangling).toEqual([]);
   });
+
+  it('opens nested effects with no path left, and a group of only those, as nothing, and keeps a group empty to begin with', () => {
+    const group = (id: string): SvgSceneDraft<SvgKitLeafData> => ({ kind: 'group', id, parentId: null, pose: POSE, data: {} });
+    const { as } = open([
+      effect('A', ['gone']), effect('B', ['gone'], 'A'), group('G'), effect('C', ['gone'], 'G'), group('E'),
+      effect('D', ['gone']), effect('F', ['gone'], 'D'), leaf('P', 'F'),
+    ]);
+    expect(as).toEqual({ E: 'group', D: 'group', F: 'group', P: 'leaf' });
+  });
 });

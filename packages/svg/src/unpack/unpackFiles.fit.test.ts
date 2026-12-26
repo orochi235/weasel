@@ -1,5 +1,5 @@
 /** What `unpackSvgFiles` fits and centers: everything a file draws, and nothing it hides or clips away. */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   applyOpsTo, contentBoxes, derivedDepOf, nodeShapesOf, pathEffectParts, sceneContentBounds, sceneToAdapter, unionAabb, worldPoses,
   type IngestCtx, type NodeId, type Op, type RectPose,
@@ -11,15 +11,16 @@ import { effectAttrs } from '../meta/sceneMetaEffect';
 
 const VIEW = { x: 0, y: 0, width: 800, height: 600 };
 
-/** Drop `body`'s file into an empty scene whose viewport is `view`. */
-async function drop(body: string, view: RectPose = VIEW): Promise<{ scene: DocScene; at: (label: string) => RectPose; batches: number }> {
+/** Drop a file of each of `bodies` into an empty scene whose viewport is `view`. */
+async function drop(bodies: string | string[], view: RectPose = VIEW): Promise<{ scene: DocScene; at: (label: string) => RectPose; batches: number }> {
   const scene = docScene();
   let batches = 0;
   const ctx = {
     point: null, viewportWorldRect: () => view, scene,
     applyOps: (ops: Op[], label: string) => { batches++; scene.batch(label, () => applyOpsTo(sceneToAdapter(scene), ops)); },
   } as unknown as IngestCtx;
-  await unpackSvgFiles([new File([`<svg xmlns="http://www.w3.org/2000/svg" xmlns:wzs="urn:weasel-js:scene">${body}</svg>`], 'a.svg', { type: 'image/svg+xml' })], ctx);
+  await unpackSvgFiles([bodies].flat().map((body) =>
+    new File([`<svg xmlns="http://www.w3.org/2000/svg" xmlns:wzs="urn:weasel-js:scene">${body}</svg>`], 'a.svg', { type: 'image/svg+xml' })), ctx);
   const at = (label: string): RectPose => {
     const node = [...scene.nodes.values()].find((n) => n.data.label === label)!;
     return worldPoses(scene)(node.id);
@@ -83,10 +84,10 @@ describe('fitting a dropped SVG', () => {
 
 describe('dropping a live path effect', () => {
   const attr = (v: string): string => v.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
-  /** A zigzag written ahead of its source, `width` across. */
-  const zigzag = (width: number): string => {
+  /** A zigzag written ahead of its source, `width` by `height`, with `baked` as the paths it was written as. */
+  const zigzag = (width: number, height = 100, baked = `M0 -40H${width}V100Z`): string => {
     const { effect, 'depends-on': on } = effectAttrs({ effect: { kind: 'zigzag', size: 40, ridges: 3 }, dependsOn: ['src'] });
-    return `<g wzs:effect="${attr(effect!)}" wzs:depends-on="${attr(on!)}"><path d="M0 -40H${width}V100Z"/></g><rect id="src" width="${width}" height="100" fill="#ff0000"/>`;
+    return `<g wzs:effect="${attr(effect!)}" wzs:depends-on="${attr(on!)}"><path d="${baked}"/></g><rect id="src" width="${width}" height="${height}" fill="#ff0000"/>`;
   };
   const effectIn = (scene: DocScene) => [...scene.nodes.values()].find((n) => n.data.pathEffect !== undefined)!;
   const boundsIn = (scene: DocScene): RectPose => {
@@ -107,8 +108,31 @@ describe('dropping a live path effect', () => {
 
   it('shrinks the effect\'s own lengths with a file shrunk to fit', async () => {
     const { scene } = await drop(zigzag(4000));
-    expect((effectIn(scene).data.pathEffect as { size: number }).size).toBeCloseTo(40 * 0.18, 1);
+    // The zigzag reaches 40 past the source at either end.
+    const shrink = 720 / 4080;
+    expect((effectIn(scene).data.pathEffect as { size: number }).size).toBeCloseTo(40 * shrink, 5);
     const [at, source] = [boundsIn(scene), scene.get((effectIn(scene).dependsOn as NodeId[])[0]!)!.pose];
-    expect(at.height - source.height).toBeCloseTo(2 * 40 * 0.18, 0);
+    expect(at.height - source.height).toBeCloseTo(2 * 40 * shrink, 0);
+  });
+
+  it('fits what the effect draws live, not the paths it was written as', async () => {
+    const stale = await drop(zigzag(400, 100, 'M5000 5000H9000V9000Z'));
+    const source = (effectIn(stale.scene).dependsOn as NodeId[])[0]!;
+    expect(worldPoses(stale.scene)(source)).toMatchObject({ x: 200, y: 250, width: 400, height: 100 });
+    // 500 tall fits the view, and what the zigzag adds above and below it does not.
+    const small = await drop(zigzag(400, 500, 'M0 0H1V1Z'));
+    expect(boundsIn(small.scene).height).toBeCloseTo(540, 0);
+  });
+
+  it('skips a file whose effects all open as nothing, which moves no later file on', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { effect, 'depends-on': on } = effectAttrs({ effect: { kind: 'zigzag', size: 40, ridges: 3 }, dependsOn: ['gone'] });
+    const empty = `<g wzs:effect="${attr(effect!)}" wzs:depends-on="${attr(on!)}"/>`;
+    const { scene, batches, at } = await drop([empty + empty, SQUARE]);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('no drawable nodes'));
+    warn.mockRestore();
+    expect(batches).toBe(1);
+    expect(scene.nodes.size).toBe(1);
+    expect(at('seen')).toMatchObject(CENTERED);
   });
 });

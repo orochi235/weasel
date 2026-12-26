@@ -1,43 +1,97 @@
 /** What a tree of drafts draws, measured before it is in a scene. */
 import {
-  contentBoxes, IDENTITY_POSE_COMPOSITION, nodeShapesOf, paintsGroupBox, sceneContentBounds, unionAabb, type NodeShapes, type RectPose, type Scene,
+  contentBoxes, derivedDepOf, IDENTITY_POSE_COMPOSITION, nodeShapesOf, pathEffectNode, paintsGroupBox, sceneContentBounds, unionAabb,
+  type DerivedDep, type NodeId, type NodeShapes, type Path, type PathEffectDerivations, type RectPose, type Scene,
 } from '@weasel-js/core';
+import { boundsOfPath } from '@weasel-js/geom';
+import type { SettledDrafts } from './draftSettle';
 import type { SvgSceneDraft } from './unpack';
 
-/** The layer of each group that paints no box: a layer that is not shown leaves out the group and not what it holds. */
-const FRAMES = 'frames';
-const LAYERS = [{ id: 'drawn' }, { id: FRAMES, visible: false }];
+/** The layer of each node that paints nothing itself: a layer that is not shown leaves out the node and not what it holds. */
+const UNPAINTED = 'unpainted';
+const LAYERS = [{ id: 'drawn' }, { id: UNPAINTED, visible: false }];
 
-/** `drafts` as the scene core's bounds readers take, each pose in world. */
-function draftScene(drafts: readonly SvgSceneDraft<unknown>[], shapes: NodeShapes) {
+type DraftView = Scene<unknown, string, unknown> & { shapes: NodeShapes; derivedPathOf(id: NodeId): Path | null };
+
+/** A node of the view, as the bounds readers and a path effect's derivation read one. */
+interface ViewNode {
+  readonly id: NodeId;
+  readonly kind: 'mark' | 'group';
+  readonly parent: NodeId | null;
+  readonly data: unknown;
+  readonly clip?: unknown;
+  readonly hidden?: true;
+  readonly consumesChildren?: true;
+  readonly dependsOn?: readonly NodeId[];
+  readonly derivePath?: PathEffectDerivations['derivePath'];
+  pose: unknown;
+  layer: string;
+}
+
+function viewNodeOf(d: SvgSceneDraft<unknown>, live: boolean, pathEffects: PathEffectDerivations | null): ViewNode {
+  const at = { id: d.id as NodeId, parent: d.parentId as NodeId | null, pose: d.pose, layer: LAYERS[0]!.id, ...(d.hidden ? { hidden: true as const } : {}) };
+  if (live && pathEffects && d.kind === 'group' && d.effect?.sources) {
+    const { kind, data, dependsOn, derivePath } = pathEffectNode(d.effect.effect, d.effect.sources as NodeId[], at.layer, pathEffects);
+    return { ...at, kind, data, dependsOn, derivePath };
+  }
+  return {
+    ...at, kind: d.kind, data: d.data,
+    ...(d.clip ? { clip: d.clip } : {}), ...(d.kind === 'mark' && d.boolean ? { consumesChildren: true as const } : {}),
+  };
+}
+
+/** The settled drafts as the scene core's bounds readers take, each pose in world and each live effect over the path it
+ *  derives. `scene` is the one they are for. */
+function draftScene({ drafts, live }: SettledDrafts<unknown>, scene: object, pathEffects: PathEffectDerivations | null): DraftView {
   const children = new Map<string | null, string[]>();
-  const nodes = new Map<string, object>();
+  const nodes = new Map<string, ViewNode>();
   for (const d of drafts) {
     const siblings = children.get(d.parentId);
     if (siblings) siblings.push(d.id);
     else children.set(d.parentId, [d.id]);
-    nodes.set(d.id, {
-      id: d.id, kind: d.kind, parent: d.parentId, pose: d.pose, data: d.data,
-      layer: d.kind === 'group' && !paintsGroupBox(d.data, d.pose) ? FRAMES : LAYERS[0].id,
-      ...(d.clip ? { clip: d.clip } : {}), ...(d.hidden ? { hidden: true } : {}),
-      ...(d.kind === 'mark' && d.boolean ? { consumesChildren: true } : {}),
-    });
+    nodes.set(d.id, viewNodeOf(d, live.has(d.id), pathEffects));
   }
   const none: readonly string[] = [];
-  return {
-    nodes, layers: LAYERS, shapes, composition: IDENTITY_POSE_COMPOSITION, overrides: { read: () => undefined, ids: () => none, getGeneration: () => 0 }, roots: children.get(null) ?? none,
-    get: (id: string) => nodes.get(id), childrenOf: (id: string) => children.get(id) ?? none,
-  } as unknown as Scene<unknown, string, unknown> & { shapes: NodeShapes };
+  const paths = new Map<string, Path | null>();
+  const view = {
+    nodes, layers: LAYERS, shapes: nodeShapesOf(scene), composition: IDENTITY_POSE_COMPOSITION, overrides: { read: () => undefined, ids: () => none, getGeneration: () => 0 }, roots: children.get(null) ?? none,
+    get: (id: string) => nodes.get(id), childrenOf: (id: string) => children.get(id) ?? none, derivedPathOf: (id: string) => paths.get(id) ?? null,
+  } as unknown as DraftView;
+  // In draft order, a live effect's sources that are effects themselves are ahead of it.
+  for (const n of nodes.values()) {
+    if (!n.derivePath) continue;
+    const path = n.derivePath(n, n.dependsOn!.map((id) => sourceIn(view, scene, id)));
+    paths.set(n.id, path);
+    if (path) n.pose = boundsOfPath(path);
+  }
+  for (const n of nodes.values()) if (paintsNothing(n, view)) n.layer = UNPAINTED;
+  return view;
 }
 
-/** The union of the roots' own poses, as any container's pose is of its children's. */
-export const rootPoseBounds = (drafts: readonly SvgSceneDraft<unknown>[]): RectPose | null =>
-  unionAabb(drafts.filter((d) => d.parentId === null).map((d) => d.pose));
+/** `id` as a path effect reads it: drawn by `scene`'s painters, which the view is no part of, over a path already derived. */
+function sourceIn(view: DraftView, scene: object, id: NodeId): DerivedDep<unknown> | undefined {
+  const dep = derivedDepOf(view, id);
+  const path = view.derivedPathOf(id);
+  return dep && Object.create(dep, { scene: { value: scene }, ...(path ? { path: { value: path } } : {}) }) as DerivedDep<unknown>;
+}
 
-/** The world box of what `drafts` draw: strokes counted, and what is hidden or a clip cuts away not. Null where nothing
- *  is drawn. `scene` is the one they are for, whose painters draw them. */
-export function drawnDraftBounds(drafts: readonly SvgSceneDraft<unknown>[], scene: object): RectPose | null {
-  const view = draftScene(drafts, nodeShapesOf(scene));
+const paintsNothing = (n: ViewNode, view: DraftView): boolean =>
+  (n.derivePath ? view.derivedPathOf(n.id) === null : n.kind === 'group' && !paintsGroupBox(n.data, n.pose));
+
+/** What a file's drafts cover. */
+export interface DraftBounds {
+  /** The union of the roots' own poses, as any container's pose is of its children's. */
+  readonly poses: RectPose;
+  /** The box of what they draw: strokes counted, and what is hidden or a clip cuts away not. {@link poses} where nothing
+   *  is drawn. */
+  readonly drawn: RectPose;
+}
+
+/** Measures `settled`, one draft or more, whose live effects derive through `pathEffects`, as `scene`'s painters draw them. */
+export function draftBounds(settled: SettledDrafts<unknown>, scene: object, pathEffects: PathEffectDerivations | null): DraftBounds {
+  const view = draftScene(settled, scene, pathEffects);
+  const poses = unionAabb(view.roots.map((id) => view.get(id)!.pose as RectPose))!;
   const boxes = contentBoxes(view, (id) => view.get(id)?.pose);
-  return sceneContentBounds(view, boxes.boxOf, undefined, { ownBoxOf: boxes.ownBoxOf, childrenBoxOf: boxes.childrenBoxOf });
+  const drawn = sceneContentBounds(view, boxes.boxOf, undefined, { ownBoxOf: boxes.ownBoxOf, childrenBoxOf: boxes.childrenBoxOf });
+  return { poses, drawn: drawn ?? poses };
 }
