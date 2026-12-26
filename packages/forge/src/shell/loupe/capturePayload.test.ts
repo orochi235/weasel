@@ -89,6 +89,8 @@ describe('capturePayload', () => {
   it("reads where an isolated story's frame last said it stood", () => {
     const frameHost = host(320, 180);
     frameHost.dataset.fgHost = 't-isolated';
+    frameHost.appendChild(document.createElement('div')).className = 'fg-frame-slot';
+    frameHost.firstElementChild!.appendChild(document.createElement('iframe'));
     reportFrameScroll(frameHost, { left: 8, top: 520 });
     const isolated = { ...input, entry: { id: 'ui-a--b', isolate: 'needs a document of its own' }, host: frameHost };
     expect(capturePayload(isolated)).toMatchObject({ scroll: { left: 8, top: 520 } });
