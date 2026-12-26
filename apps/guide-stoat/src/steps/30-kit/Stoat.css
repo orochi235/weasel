@@ -118,9 +118,10 @@
   font-size: var(--wzl-font-size-xs);
 }
 
-/* The list of boxes, lanes, and groups: a row is indented a step for each ancestor it has. */
+/* The list of boxes, lanes, and groups: a row is indented a step for each ancestor it has, up to half the list's
+   width, so a deep row still has room for its name. */
 .stoat-list [data-depth]:not([data-depth='0']) {
-  padding-inline-start: calc(var(--wzl-space-4) + var(--stoat-depth) * var(--wzl-space-7));
+  padding-inline-start: min(calc(var(--wzl-space-4) + var(--stoat-depth) * var(--wzl-space-7)), 50%);
 }
 
 /* The canvas, with the dispatch log under it, in the width the sidebar leaves. The log takes the height the canvas
