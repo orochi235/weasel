@@ -176,6 +176,28 @@ describe('the voice limit on the audio clock, while the main thread is stalled',
   });
 });
 
+describe('a worklet voice ended before its first sample', () => {
+  it('reports `stopped` once, never `onDone`, when stopped in the task that played it', async () => {
+    const { engine, run } = await harness({});
+    const cb = { onDone: vi.fn(), onDrop: vi.fn() };
+    engine.playNote(held(cb)).stop();
+    await run(50);
+    expect(cb.onDrop.mock.calls).toEqual([['stopped']]);
+    expect(cb.onDone).not.toHaveBeenCalled();
+  });
+
+  it('reports `stopped` for one an immediate note on a one-voice bus steals before its first sample', async () => {
+    const { engine, run } = await harness({ voiceLimit: 1 });
+    const first = { onDone: vi.fn(), onDrop: vi.fn() };
+    engine.playNote(held(first));
+    engine.playNote(held({}));
+    await run(50);
+    expect(first.onDrop.mock.calls).toEqual([['stopped']]);
+    expect(first.onDone).not.toHaveBeenCalled();
+    expect(engine.activeVoices()).toBe(1);
+  });
+});
+
 describe('a late kept answer', () => {
   it('leaves a newer cut of the same voice in place', async () => {
     const { engine, run, stall, wake, node } = await harness({ voiceLimit: 1 });

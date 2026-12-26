@@ -45,6 +45,8 @@ export interface VoicesDeps {
 interface VoiceOps {
   /** `unheard` says the voice made no sound, whatever the clock says. */
   teardown(voice: LiveVoice, reason?: VoiceDropReason, unheard?: boolean): void;
+  /** Whether `voice` has been heard: see {@link heardOf}. */
+  heard(voice: LiveVoice): boolean;
   applySpatial(voice: LiveVoice): void;
   /** Pan `voice` explicitly, dropping its position and the distance gain that came with it. */
   setPan(voice: LiveVoice, pan: number): void;
@@ -69,6 +71,25 @@ function rampedGain(voice: LiveVoice, t: number): number {
   return rampedValue(voice.rampFrom, voice.baseGain, voice.rampStart, voice.rampEnd, t);
 }
 
+/** Call `voice`'s `onDone`, or its `onDrop` with `reason` when it was never heard: the one report it makes, once. */
+function report(voice: LiveVoice, heard: boolean, reason: VoiceDropReason): void {
+  if (voice.reported) return;
+  voice.reported = true;
+  if (heard) voice.onDone?.();
+  else reportDrop(voice.onDrop, reason);
+}
+
+/**
+ * Whether `voice` has been heard, at engine time `now`: the one answer every path that ends a voice reports by. The
+ * source's own word comes first (a stream whose playback has not begun, a worklet voice its processor cut before its
+ * first sample), then a cut at or before its start, then the clock, which a releasing or fading voice has passed.
+ */
+export function heardOf(voice: LiveVoice, now: number): boolean {
+  if (voice.source?.unheard) return false;
+  if (voice.cut !== null && voice.cut.at <= voice.when) return false;
+  return voice.canceled || now >= voice.when;
+}
+
 function teardownVoice(voice: LiveVoice, reason: VoiceDropReason, live: Map<number, LiveVoice>): void {
   // First, and never at a call site: teardown is what makes a voice dead, and
   // a queued callback that outlives it must find it canceled. The steal path
@@ -83,7 +104,7 @@ function teardownVoice(voice: LiveVoice, reason: VoiceDropReason, live: Map<numb
   voice.playing = false;
   if (voice.source === null) {
     voice.unbook?.();
-    reportDrop(voice.onDrop, reason);
+    report(voice, false, reason);
   }
   voice.unbook = null;
   if (voice.source) {
@@ -107,7 +128,6 @@ function startVoice(
   starter: Starter,
   bookedAt: number,
   scheduledWhen: number,
-  onDone: (() => void) | undefined,
   staleFloor: number,
   now: number,
   teardown: VoiceOps['teardown'],
@@ -148,14 +168,11 @@ function startVoice(
   voice.source = source;
   settle(voice);
   source.onended = () => {
-    // Cut before its first sample, on the audio thread or by a steal at its start: dropped, never heard.
-    if (source.unheard || (voice.cut !== null && voice.cut.at <= voice.when)) {
-      teardown(voice, source.unheard === 'failed' ? 'failed' : 'stopped', true);
-    }
-    else {
-      teardown(voice);
-      onDone?.();
-    }
+    // The final evidence: the source's own word, or a cut at its start. A voice torn down earlier left its reason.
+    const heard = !source.unheard && !(voice.cut !== null && voice.cut.at <= voice.when);
+    const reason = source.unheard === 'failed' ? 'failed' : voice.endReason ?? 'stopped';
+    teardown(voice, reason, !heard);
+    report(voice, heard, reason);
   };
   // Already ended on the worklet: it must not evict a sounding voice.
   if (source.ended) return;
@@ -171,7 +188,7 @@ function startVoice(
 }
 
 function voiceHandle(ctx: BaseAudioContext, voice: LiveVoice, ops: VoiceOps): VoiceHandle {
-  const { teardown, applySpatial, setPan, poolGain } = ops;
+  const { teardown, heard, applySpatial, setPan, poolGain } = ops;
   return {
     id: voice.id,
     stop(fadeMs) {
@@ -179,8 +196,7 @@ function voiceHandle(ctx: BaseAudioContext, voice: LiveVoice, ops: VoiceOps): Vo
       voice.catchUp?.();
       // A releasing or fading voice is canceled but still sounding, so it fades from where it is; one not yet heard has nothing to fade.
       const sounding = !voice.canceled || voice.releasing || voice.fading;
-      const heard = ctx.currentTime * 1000 >= voice.when;
-      if (fadeMs && fadeMs > 0 && voice.source && voice.out && sounding && heard) {
+      if (fadeMs && fadeMs > 0 && voice.source && voice.out && sounding && heard(voice)) {
         // Canceled but not torn down: the fade is what ends this voice, and
         // stopping the source now would cut the ramp scheduled a line above
         // it — which is the click `fadeMs` exists to avoid. `onended` does
@@ -200,7 +216,7 @@ function voiceHandle(ctx: BaseAudioContext, voice: LiveVoice, ops: VoiceOps): Vo
       if (voice.releasing || voice.fading) return;
       voice.catchUp?.();
       // Not yet heard: `teardown` drops it, as before it started.
-      if (voice.source && !voice.canceled && ctx.currentTime * 1000 < voice.when) {
+      if (voice.source && !voice.canceled && !heard(voice)) {
         teardown(voice);
         return;
       }
@@ -272,7 +288,9 @@ function checkWhen(when: number | undefined): void {
 
 function newVoice(id: number, slots: Slots, common: VoiceOptions, remote: boolean, when: number): LiveVoice {
   return {
-    id, slots, remote, slot: null, token: 0, key: common.cancelKey, onDrop: common.onDrop,
+    id, slots, remote, slot: null, token: 0, key: common.cancelKey,
+    // Read now: the caller may reuse and change its options object before the voice starts.
+    onDrop: common.onDrop, onDone: common.onDone, reported: false, endReason: null,
     source: null, env: null, retune: null, release: null, releasing: false,
     out: null, unbook: null, unqueue: null, catchUp: null,
     when, ends: Infinity, endsItself: true, fadeEnd: Infinity, cut: null, written: { stop: Infinity, cut: null },
@@ -348,21 +366,26 @@ export function createVoices(deps: VoicesDeps): Voices {
     else voice.out.pan(pan);
   };
 
+  const heard = (voice: LiveVoice): boolean => heardOf(voice, ctx.currentTime * 1000);
   const teardown = (voice: LiveVoice, reason: VoiceDropReason = 'stopped', silent = false): void => {
-    // Started ahead of its time by the scheduler's lookahead, but not yet heard: dropped, as before it started. Or a
-    // source that knows it was not heard whatever the clock says (a stream whose playback has not begun): read here,
-    // before `voice.source` is cleared, or its `onended` would find the voice gone and report neither callback.
-    const unheard = voice.source !== null
-      && (silent || !!voice.source.unheard || (!voice.canceled && ctx.currentTime * 1000 < voice.when));
-    if (unheard && voice.source) voice.source.onended = null;
+    const { source } = voice;
+    if (source !== null) {
+      // Not heard, and proven so now: dropped, as before it started. Otherwise its `onended` reports, from the final
+      // evidence (a processor can still answer that it cut the voice before its first sample), with this reason.
+      if (silent || !heard(voice)) {
+        source.onended = null;
+        report(voice, false, reason);
+      } else {
+        voice.endReason ??= reason;
+      }
+    }
     teardownVoice(voice, reason, live);
-    if (unheard) reportDrop(voice.onDrop, reason);
   };
   const end = (voice: LiveVoice, reason?: VoiceDropReason): void => {
     voice.catchUp?.();
     teardown(voice, reason);
   };
-  const ops: VoiceOps = { teardown, applySpatial, setPan, poolGain };
+  const ops: VoiceOps = { teardown, heard, applySpatial, setPan, poolGain };
 
   return {
     launch(common, starter) {
@@ -386,8 +409,6 @@ export function createVoices(deps: VoicesDeps): Voices {
       // A time already past starts now, read the same by every starter, the scheduler, the processor and the steal policy.
       const when = Math.max(common.when ?? bookedAt, bookedAt);
       const voice = newVoice(id, slots, common, starter.book !== undefined, when);
-      // Read now, as `onDrop` is: the caller may reuse and change its options object before the voice starts.
-      const { onDone } = common;
       const placement = () => voice.position ? spatialOf(voice.position) : { gain: 1, pan: voice.pan };
       const due = starter.book !== undefined && when <= bookedAt;
       if (starter.book) bookVoice(voice, starter.book, busName, placement(), due, teardown);
@@ -403,7 +424,7 @@ export function createVoices(deps: VoicesDeps): Voices {
       };
       const begin = (): void => {
         voice.unqueue = null;
-        startVoice(voice, starter, bookedAt, when, onDone, deps.staleFloor(), ctx.currentTime * 1000, teardown, allocate);
+        startVoice(voice, starter, bookedAt, when, deps.staleFloor(), ctx.currentTime * 1000, teardown, allocate);
       };
       if (due) {
         begin();
