@@ -7,7 +7,9 @@ import { claimCanvasContext, releaseCanvasContext } from './canvasClaims';
 export interface WebGPUSurface {
   device: GPUDevice;
   canvas: HTMLCanvasElement | OffscreenCanvas;
-  /** The canvas's context, when the caller already opened it. */
+  /** The canvas's context, when the caller already opened it. A renderer
+   *  configures it, and its `dispose` unconfigures it: configure it again
+   *  before any other use (a new renderer does that itself). */
   context?: GPUCanvasContext;
   /** Draw the canvas 4× multisampled, as a WebGL context's `antialias`
    *  attribute does. Default true. */

@@ -78,15 +78,15 @@ when a WebGPU canvas will not open a `'webgpu'` context.
 | `readPixels(rect)` | `Promise<Uint8Array>`: the canvas's pixels in `rect` as the last frame left them, RGBA, premultiplied, rows top-down. |
 | `readPixelsSync(rect)` | The same at once. Throws on WebGPU. |
 | `registerProgram(handle)` | Starts compiling a registered program before its first draw. Missing registrations or source for the backend throw immediately. GLSL compilation failures throw `ShaderCompileError`; WGSL compilation failures are logged asynchronously. |
-| `programsReady()` | Whether every program started compiling has finished, asked without waiting. A frame drawn sooner waits. |
-| `setTarget(target)`, `getTarget()` | Confine the renderer to a rect of a buffer it shares, from the next `render`. `null` removes the offset and the scissor: the renderer draws at its configured size from the buffer's bottom-left, and its clear covers the whole buffer. Only `resize` changes the size. |
+| `programsReady()` | Whether every program started compiling has finished, asked without waiting. A frame drawn sooner waits for the compile on WebGL only; on WebGPU a draw whose pipeline the GPU then refuses is missing from the frame. Await `registerProgramAsync` to know a program draws. |
+| `setTarget(target)`, `getTarget()` | Confine the renderer to a rect of a buffer it shares, from the next `render`. `null` removes the offset and the scissor: the renderer draws at its configured size from the buffer's bottom-left, and its clear covers the whole buffer. Only `resize` changes the size. On WebGPU the renderer still presents the whole canvas, replacing anything else on it. |
 | `resize({ width, height, dpr })` | New drawing size; resizes the canvas's buffer. |
 | `setFlattenTolerance(t)`, `setRetainBudget(bytes)` | Change the option; `undefined` restores the default. |
 | `setImageMinification(mode)` | The same, and frees every image texture, each re-uploading when next drawn. |
 | `backend` | `RendererBackend`: `'webgl2'` or `'webgpu'`. |
 | `isContextLost()` | See [Context loss](#context-loss). |
 | `tiles` | `RendererTiles`: baking `TileDrawCommand` tiles. §4.12. |
-| `dispose()` | Frees every GPU resource the renderer made and detaches its listeners. Idempotent. |
+| `dispose()` | Frees every GPU resource the renderer made and detaches its listeners. Idempotent. A WebGL context is left alone; a WebGPU canvas context, even one passed in `gpu.context`, is unconfigured and must be configured again before other use (a new renderer does that itself). |
 
 - **`readPixels` takes device pixels.** `rect` must be whole numbers inside the canvas; anything else throws a
   `RangeError`.

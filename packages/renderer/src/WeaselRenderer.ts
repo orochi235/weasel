@@ -166,7 +166,10 @@ export class WeaselRenderer {
 
   /** Confine this renderer to a rect of its drawing buffer. `null` removes the offset and the scissor: it draws at its
    *  own `width` and `height`, which only `resize()` changes, from the buffer's bottom left (the canvas's top left too
-   *  where the two are one size), and its clear covers the whole buffer. Takes effect from the next `render()`. */
+   *  where the two are one size), and its clear covers the whole buffer. Takes effect from the next `render()`.
+   *
+   *  On WebGPU the renderer still presents the whole canvas each frame, so whatever else was drawn on it, outside
+   *  the rect as well, is replaced: share a canvas between renderers only on WebGL. */
   setTarget(target: RenderTarget | null): void {
     this.target = target;
   }
@@ -193,9 +196,11 @@ export class WeaselRenderer {
   }
 
   /** Free every GPU resource this renderer created and detach its
-   *  context-loss listeners. Idempotent. The context itself is left alone, so
-   *  a caller-owned context can host renderer after renderer without
-   *  accumulating anything.
+   *  context-loss listeners. Idempotent. A WebGL context is left alone, so a
+   *  caller-owned context can host renderer after renderer without
+   *  accumulating anything. A WebGPU canvas context is unconfigured, even one
+   *  passed in `gpu.context`, and must be configured again before any other
+   *  use; a new renderer on it does that itself.
    *
    *  A disposed renderer ignores further `render()`, `registerProgram()` and `setImageMinification()`
    *  calls. */
@@ -371,14 +376,22 @@ export class WeaselRenderer {
   /** Tiles baked for `TileDrawCommand`s: see `RendererTiles`. */
   readonly tiles: RendererTiles;
 
-  /** What the last `render()` cost: GL draw calls issued and CPU milliseconds
+  /** What the last `render()` cost: GPU draw calls issued and CPU milliseconds
    *  spent issuing them, in total and per requested span. GPU time is not
    *  measured; the GPU runs asynchronously. */
   lastFrameStats(): RenderStats {
     return this.stats;
   }
 
-  /** Whether every program started compiling has finished, asked without waiting; a frame drawn sooner waits. */
+  /**
+   * Whether every program started compiling has finished, asked without
+   * waiting: on WebGL, whether every program has compiled and linked; on
+   * WebGPU, whether the GPU has answered for every shader module and pipeline
+   * started. A frame drawn sooner waits for the compile only on WebGL. On
+   * WebGPU it does not wait: a draw whose pipeline is still unsettled goes in a
+   * submit of its own, and one the GPU then refuses is missing from the frame.
+   * Await {@link registerProgramAsync} to know a program draws.
+   */
   programsReady(): boolean { return this.res.programsReady() && this.programs.programsReady(); }
 
   /** Change `flattenTolerance` after construction; `undefined` restores the default. */
