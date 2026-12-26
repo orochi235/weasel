@@ -52,6 +52,8 @@
   user-select: none;
   display: block;
   width: 100%;
+  /* The sort arrow stays on its header's line: the column grows to hold it. */
+  white-space: nowrap;
 }
 .sortButton:not(:disabled, [data-disabled]):hover { color: var(--wzl-fg); }
 .sortButton:focus-visible {

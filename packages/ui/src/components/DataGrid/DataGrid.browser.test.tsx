@@ -131,3 +131,18 @@ test('a disabled grid in an enabled grid\'s detail row draws its own rows as ref
   await pointer.hover(outer);
   expect(getComputedStyle(outer).backgroundColor).not.toBe(outerRest);
 });
+
+test('sorting a column squeezed to its header keeps the header on one line', async () => {
+  render(
+    <div style={{ width: 60 }}>
+      <DataGrid<Row> rows={ROWS} columns={[{ id: 'id', header: 'Id' }, { id: 'name', header: 'Row name' }]} rowLabel={(r) => r.name} />
+    </div>,
+  );
+  const button = screen.getByRole('button', { name: /^Row name/ });
+  const unsorted = button.getBoundingClientRect().height;
+  // One line of its own font, not two: the header's words hold together before a sort as well.
+  expect(unsorted).toBeLessThan(2 * parseFloat(getComputedStyle(button).fontSize));
+  await userEvent.click(button);
+  expect(button.closest('th')!.getAttribute('aria-sort')).toBe('ascending');
+  expect(button.getBoundingClientRect().height).toBe(unsorted);
+});
