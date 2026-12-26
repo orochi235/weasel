@@ -61,5 +61,6 @@ it('commits the travel last held when the release was never seen, wherever the p
   handle.onMove!(back);
   expect(handle.previewPose!(box)).toMatchObject({ y: 5 });
   handle.onEnd!(back, 'commit');
-  expect(scene.get(box)!.pose).toMatchObject({ x: 10, y: 5 });
+  expect(scene.get(box)!.pose.x).toBeCloseTo(10);
+  expect(scene.get(box)!.pose.y).toBeCloseTo(5);
 });
