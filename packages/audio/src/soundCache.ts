@@ -78,7 +78,11 @@ export function createSoundCache(
 
       const since = epoch;
       const { signal } = controller;
-      const task = (async () => {
+      // Published before `fetchFn` runs: the caller's fetch code may load this url again from inside the call.
+      let settle!: { resolve: (handle: SoundHandle) => void; reject: (err: unknown) => void };
+      const task = new Promise<SoundHandle>((resolve, reject) => { settle = { resolve, reject }; });
+      inflight.set(url, task);
+      (async () => {
         const buffer = await unlessCleared((async () => {
           const res = await fetchFn(url, { signal });
           // A `fetchFn` that ignored the abort: read no body for a cache that has let go of it, and let it go.
@@ -96,9 +100,8 @@ export function createSoundCache(
         byUrl.set(url, handle);
         urlById.set(handle.id, url);
         return handle;
-      })();
+      })().then(settle.resolve, settle.reject);
 
-      inflight.set(url, task);
       try {
         return await task;
       } finally {
@@ -127,13 +130,16 @@ export function createSoundCache(
       byUrl.delete(url);
     },
     clear() {
+      // Every piece of state first, the abort last: its listeners are the caller's code, and a load they start must
+      // find the cleared cache, not join the task being canceled.
       epoch++;
-      controller.abort();
+      const old = controller;
       controller = new AbortController();
       inflight.clear();
       buffers.clear();
       byUrl.clear();
       urlById.clear();
+      old.abort();
     },
   };
   return cache;

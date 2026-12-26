@@ -261,4 +261,70 @@ describe('createSoundCache.register', () => {
     process.off('unhandledRejection', unhandled);
     expect(unhandled).not.toHaveBeenCalled();
   });
+
+  it('shares its fetch with a load of the same url started from inside a synchronous fetchFn', async () => {
+    const ctx = createFakeAudioContext();
+    let nested: Promise<{ id: string }> | null = null;
+    let calls = 0;
+    const fetchFn = ((url: string) => {
+      calls += 1;
+      // A request-start listener, run synchronously by the adapter before it fetches.
+      if (calls === 1) nested = cache.load(url);
+      return Promise.resolve({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) });
+    }) as never;
+    const cache = createSoundCache(ctx as never, fetchFn);
+    const outer = await cache.load('/a.wav');
+    expect(calls).toBe(1);
+    expect((await nested!).id).toBe(outer.id);
+  });
+
+  it('rejects a load whose fetchFn throws synchronously, and lets a retry fetch again', async () => {
+    const ctx = createFakeAudioContext();
+    let fail = true;
+    const fetchFn = vi.fn(() => {
+      if (fail) throw new Error('no network');
+      return Promise.resolve({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) });
+    }) as never;
+    const cache = createSoundCache(ctx as never, fetchFn);
+    await expect(cache.load('/a.wav')).rejects.toThrow(/no network/);
+    fail = false;
+    await expect(cache.load('/a.wav')).resolves.toHaveProperty('id');
+  });
+
+  it('starts a fresh fetch for a load made from the abort its clear dispatches', async () => {
+    const ctx = createFakeAudioContext();
+    let retried: Promise<{ id: string }> | null = null;
+    let calls = 0;
+    const fetchFn = ((url: string, init: { signal: AbortSignal }) => {
+      calls += 1;
+      if (calls === 1) {
+        // A wrapper that restarts a still-needed sound when the cache lets go of it.
+        init.signal.addEventListener('abort', () => { retried = cache.load(url); });
+        return new Promise(() => {});
+      }
+      return Promise.resolve({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) });
+    }) as never;
+    const cache = createSoundCache(ctx as never, fetchFn);
+    const first = cache.load('/a.wav');
+    cache.clear();
+    await expect(first).rejects.toThrow(/cleared/);
+    expect(calls).toBe(2);
+    const handle = await retried!;
+    expect(cache.buffer(handle)).not.toBeNull();
+  });
+
+  it('rejects a load whose fetchFn clears the cache, and loads afresh after', async () => {
+    const ctx = createFakeAudioContext();
+    let calls = 0;
+    const fetchFn = (() => {
+      calls += 1;
+      if (calls === 1) cache.clear();
+      return Promise.resolve({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) });
+    }) as never;
+    const cache = createSoundCache(ctx as never, fetchFn);
+    await expect(cache.load('/a.wav')).rejects.toThrow(/cleared/);
+    const handle = await cache.load('/a.wav');
+    expect(calls).toBe(2);
+    expect(cache.buffer(handle)).not.toBeNull();
+  });
 });
