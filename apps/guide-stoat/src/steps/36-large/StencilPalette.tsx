@@ -3,7 +3,7 @@ import {
   DRAG_THRESHOLD_PX, isPrimaryPress, pastDragThreshold, startCarry, type Carry, type SceneCanvasApi,
 } from '@weasel-js/core';
 import { isApplePlatform } from '@weasel-js/gestures';
-import { openPointerSession, swallowNextClick } from '@weasel-js/routing';
+import { swallowNextClick, swallowRelease } from '@weasel-js/routing';
 import {
   EMPTY_TYPEAHEAD, rowKey, typeaheadSearching, typeaheadStep, type RowKeysShape,
 } from '@weasel-js/ui-input';
@@ -49,12 +49,13 @@ export function StencilPalette({ canvas }: { canvas: SceneCanvasApi | null }) {
     rest.delete(pointerId);
     return rest;
   });
-  // A carry that outlived the palette would still drop its stencil, so unmounting cancels any still open.
-  const live = useRef(new Set<Carry>());
+  // A carry that outlived the palette would still drop its stencil, and a wait for a canceled press's release would
+  // keep its listeners, so unmounting cancels any still open.
+  const live = useRef(new Set<{ cancel(): void }>());
   useEffect(() => {
     const open = live.current;
     return () => {
-      for (const carry of [...open]) carry.cancel();
+      for (const entry of [...open]) entry.cancel();
     };
   }, []);
 
@@ -113,11 +114,11 @@ export function StencilPalette({ canvas }: { canvas: SceneCanvasApi | null }) {
       // Escape, a lost pointer, or the window losing focus. Any canvas the carry was over has heard it leave.
       onCancel: (reason) => {
         done();
-        // Both leave the pointer down, and its release over the row would still click it.
+        // Escape and a lost window focus leave the pointer down, and its release over the row would still click it.
+        // An unmount opens no wait: it is canceling them all.
         if (reason === 'escape' || reason === 'blur') {
-          openPointerSession(
-            from, e, { onEnd: () => swallowNextClick(window) }, { capture: false, escape: false, blur: false },
-          );
+          const wait = { cancel: swallowRelease(from, e, { onDone: () => { live.current.delete(wait); } }) };
+          live.current.add(wait);
         }
       },
     }, { slop: DRAG_THRESHOLD_PX });

@@ -188,9 +188,10 @@ kit's `DragGhost` (`@weasel-js/ui/components/DragGhost`) at the pointer: a porta
 client point it is given and takes no pointer events, so the canvas under it still counts as uncovered. The
 palette keeps one ghost per pointer, so two fingers carrying at once each move their own, and a carry ending drops
 only its own. After a carry that moved, the browser still sends the button a click. `swallowNextClick` eats it, or
-the click would add a second box. Escape cancels the carry with the pointer still down, and the release that
-follows would click the button too, however long it is held. So a cancel by Escape opens a pointer session on the
-button that only waits for that release, and swallows the click then.
+the click would add a second box. Escape, or the window losing focus, cancels the carry with the pointer still
+down, and the release that follows would click the button too, however long it is held. So such a cancel calls
+`swallowRelease`, which waits on the button for that pointer's release and swallows its click then. The palette
+keeps that wait with its carries, so unmounting cancels it too.
 
 **The drop target is the canvas's.** The receiving side is an action bound to the carry:
 
