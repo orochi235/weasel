@@ -4,7 +4,8 @@
  */
 import type { ActionDeps, ActionSettingsOf, ActionSettingsState } from '@weasel-js/routing';
 import { mapPrefConditionPaths, type PrefGroup } from '@weasel-js/prefs-schema';
-import { pathEffectOf, type NodeId, type PathEffect, type AnyScene } from '@weasel-js/core';
+import { derivedDepOf, documentOf, pathEffectOf, readEffectSource, sourcesOf, type AnyNode, type NodeId, type PathEffect, type AnyScene } from '@weasel-js/core';
+import { boundsOfPath, stationsAlongPath } from '@weasel-js/geom';
 import { SettingsFields } from '../settingsFields';
 import { effectSettingDefaults, PATH_EFFECT_PARAMS } from './effectForms';
 import { effectSettings } from './params';
@@ -48,19 +49,33 @@ export const PATH_EFFECT_SETTINGS_SCHEMA: PrefGroup = {
   },
 };
 
+/** How many copies a Repeat Along `node` that leaves its count unset under a spacing draws, which is as many as fit
+ *  rather than the form's default; `undefined` where its sources cannot be read. */
+function copiesDrawn(scene: AnyScene, node: AnyNode, effect: Extract<PathEffect, { kind: 'repeatAlong' }>): number | undefined {
+  const [shape, path] = sourcesOf(node).map((id) => {
+    const dep = derivedDepOf(documentOf(scene), id);
+    return dep === undefined ? null : readEffectSource(dep);
+  });
+  if (!shape || !path) return undefined;
+  return stationsAlongPath(path.world, effect, boundsOfPath(shape.world).width).length;
+}
+
 /** What the form shows for the selected path effects. */
 export function readPathEffectSettings(deps: ActionDeps): ActionSettingsState {
   const scene = deps.scene as AnyScene | undefined;
   const fields = new SettingsFields();
   const counts = Object.fromEntries(Object.values(COUNT).map((name) => [name, 0])) as Record<(typeof COUNT)[Kind], number>;
   for (const id of deps.operands?.get() ?? []) {
-    const effect = pathEffectOf(scene?.get(id as NodeId));
+    const node = scene?.get(id as NodeId);
+    const effect = pathEffectOf(node);
     if (!effect) continue;
     counts[COUNT[effect.kind]]!++;
     for (const [field, fallback] of Object.entries(DEFAULTS[effect.kind])) {
       const value = effect.kind === 'tween' && field === 'spaceBy'
         ? (effect.spaceBy === 'distance' && (effect.distance ?? 0) > 0 ? 'distance' : 'count')
-        : getOwn(effect as unknown as Record<string, unknown>, field) ?? fallback;
+        : effect.kind === 'repeatAlong' && field === 'count' && effect.count === undefined && (effect.spacing ?? 0) > 0
+          ? copiesDrawn(scene!, node!, effect) ?? fallback
+          : getOwn(effect as unknown as Record<string, unknown>, field) ?? fallback;
       fields.add(`${effect.kind}.${field}`, value);
     }
   }
