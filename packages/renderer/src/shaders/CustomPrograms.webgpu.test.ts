@@ -46,6 +46,23 @@ describe('a custom program replaced on WebGPU', () => {
     expect(console.error).not.toHaveBeenCalled();
   });
 
+  it('stays the program a pick of the drawn frame uses once a replacement has passed its trial, until the next render', async () => {
+    const { fake, r, working } = await drawing();
+    await r.registerProgramAsync(registerProgram('fx', source('vec4f(0.5)'), { replace: true }));
+    const destroyed = vi.spyOn(r._gpu(), 'deleteProgram');
+    const frame: DrawCommand[] = [{ kind: 'group', pickId: 1, children: [
+      { kind: 'shader', program: { id: 'fx' }, uniforms: {}, bounds: { x: 0, y: 0, width: 8, height: 8 } },
+    ] }];
+    await r.renderIdsAsync(frame);
+    expect(destroyed).not.toHaveBeenCalled();
+    await r.renderIdsAsync(frame, undefined, { drawnPrograms: true });
+    expect(destroyed).not.toHaveBeenCalled();
+    fake.passCalls.length = 0;
+    r.render(frame);
+    expect(destroyed).toHaveBeenCalledTimes(1);
+    expect(fake.passCalls.filter(([m]) => m === 'setPipeline').map((c) => c[1])).not.toContain(working);
+  });
+
   it.each(['failPipelines', 'failModules'] as const)('keeps its predecessor drawing and reports once, by id, under %s', async (fault) => {
     const { fake, frame, working } = await drawing();
     fake[fault] = true;

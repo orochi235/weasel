@@ -1,11 +1,11 @@
-import { afterEach, describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { createGLRecorder } from './testing/glRecorder';
 import { WeaselRenderer } from './WeaselRenderer';
 import type { DrawCommand } from './DrawCommand';
 import { ID_UNIFORM } from './shaders/idOutput';
 import { glUniformLocation } from './gpu/webgl/GlProgram';
 import { idMask } from './draw/idRender';
-import { registerProgram, _resetProgramRegistryForTests } from './shaders/registerProgram';
+import { programSourceRegistry, registerProgram, _resetProgramRegistryForTests } from './shaders/registerProgram';
 
 const rect = (x: number): DrawCommand => ({
   kind: 'path',
@@ -107,6 +107,62 @@ void main() { outColor = vec4(${marker}); }
     from = rec.calls.length;
     r.render(frame);
     expect(compiledSince(rec, from, 'vec4(0.5)')).toBe(true);
+  });
+
+  const shaderFrame = (program: ReturnType<typeof registerProgram>) =>
+    [tagged(1, { kind: 'shader', program, uniforms: {}, bounds: { x: 0, y: 0, width: 10, height: 10 } })];
+
+  it.each<[string, (r: WeaselRenderer, id: string, frame: DrawCommand[]) => void]>([
+    ['a plain id frame', (r, _, frame) => { r.renderIds(frame); }],
+    ['a tile bake', (r, _, frame) => { r.tiles.bake(frame, 16); }],
+    ['registering the replacement', (r, id) => { r.registerProgram({ id }); }],
+    ['replacing it twice', (r, id) => {
+      r.registerProgram({ id });
+      registerProgram(id, { glsl: { frag: frag('0.4') } }, { replace: true });
+      r.registerProgram({ id });
+    }],
+  ])('draws with the program on the canvas after %s, and the next render with the replacement', (_, advance) => {
+    const { rec, r, named } = setup();
+    const program = registerProgram('ids-kept', { glsl: { frag: frag('1.0') } });
+    const frame = shaderFrame(program);
+    const drawnWith = (draw: () => void) => {
+      const from = rec.calls.length;
+      draw();
+      return rec.calls.slice(from).filter((c) => c.name === 'useProgram').map((c) => c.args[0]);
+    };
+    const pick = () => { r.renderIds(frame, undefined, { drawnPrograms: true }); };
+    r.render(frame);
+    const shader = named('shaderSource').find((c) => String(c.args[1]).includes('vec4(1.0)'))!.args[0];
+    const shown = named('attachShader').find((c) => c.args[1] === shader)!.args[0];
+    registerProgram('ids-kept', { glsl: { frag: frag('0.5') } }, { replace: true });
+    advance(r, 'ids-kept', frame);
+    const deletes = () => named('deleteProgram').filter((c) => c.args[0] === shown).length;
+    expect(drawnWith(pick)).toContain(shown);
+    expect(deletes()).toBe(0);
+    expect(drawnWith(() => r.render(frame))).not.toContain(shown);
+    expect(drawnWith(pick)).not.toContain(shown);
+    r.render(frame);
+    r.dispose();
+    expect(deletes()).toBe(1);
+  });
+
+  it('draws with a program whose source was released since, until the next render', () => {
+    const { rec, r } = setup();
+    const release = programSourceRegistry.register('ids-released', { glsl: { frag: frag('1.0') } });
+    const frame = shaderFrame({ id: 'ids-released' });
+    r.render(frame);
+    release();
+    r.renderIds([]);
+    const draws = () => {
+      const from = rec.calls.length;
+      r.renderIds(frame, undefined, { drawnPrograms: true });
+      return rec.calls.slice(from).filter((c) => c.name.startsWith('draw') && c.name !== 'drawBuffers').length;
+    };
+    expect(draws()).toBeGreaterThan(0);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    r.render(frame);
+    expect(draws()).toBe(0);
+    warn.mockRestore();
   });
 
   it('still compiles a program no frame has drawn yet', () => {
