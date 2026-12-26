@@ -1,5 +1,5 @@
 ---
-'@weasel-js/replay': patch
+'@weasel-js/replay': major
 ---
 
 A replay with `mode: 'flush'` keeps the recorded time between events, so separate clicks stay separate and a touch hold still long-presses

@@ -1,5 +1,5 @@
 ---
-"@weasel-js/kernel3d": patch
+"@weasel-js/kernel3d": major
 ---
 
 A 3D pick meets a turned mark only on its cube, not in the empty corners of its world box, and orders hits by where the ray enters that cube.

@@ -1,5 +1,5 @@
 ---
-'@weasel-js/replay': patch
+'@weasel-js/replay': major
 ---
 
 A replay holds live input off its canvas while it plays, so a press, a wheel or a key made meanwhile no longer changes the document under it
