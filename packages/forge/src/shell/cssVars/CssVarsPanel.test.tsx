@@ -11,6 +11,7 @@ import { connectFrame, flush, installResizeObserver } from '../labHarness';
 import { Workshop } from '../Workshop';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 import { scalesFor } from './themeScales';
+import { forgetSaves } from './saveRecords';
 import { forgetWritten } from './trialTheme';
 
 vi.mock('./themeScales', async (original) => {
@@ -34,6 +35,7 @@ const ready: FromFrame = { type: 'ready', schema: describeSchema(f.schema({})), 
 
 afterEach(() => {
   forgetWritten();
+  forgetSaves();
   history.replaceState(null, '', '/');
   vi.unstubAllGlobals();
 });
@@ -95,7 +97,7 @@ function row(scope: ReturnType<typeof vars>, name: string) {
 }
 
 /** As `stubStore`, with each PUT held until the returned `release` is called. */
-function stubHeldStore() {
+function stubHeldStore(put: { status: number; body: unknown } = { status: 200, body: { status: 'saved', hash: 'h2', issues: [], regenerated: true, problems: [] } }) {
   const calls: { url: string; init?: RequestInit }[] = [];
   const held: (() => void)[] = [];
   vi.stubGlobal(
@@ -104,8 +106,7 @@ function stubHeldStore() {
       calls.push({ url, ...(init ? { init } : {}) });
       if (init?.method === 'PUT') {
         await new Promise<void>((resolve) => held.push(resolve));
-        const body = { status: 'saved', hash: 'h2', issues: [], regenerated: true, problems: [] };
-        return new Response(JSON.stringify(body), { status: 200 });
+        return new Response(JSON.stringify(put.body), { status: put.status });
       }
       const body = { name: 'weasel', hash: 'h1', emits: true, definition: THEME_SOURCES.weasel };
       return new Response(JSON.stringify(body), { status: 200 });
@@ -382,6 +383,43 @@ describe('CssVarsPanel', () => {
     expect(setsOf(first.received).at(-1)).toEqual({ type: 'vars.set', name: '--wzl-gray-50', value: null });
     await focusTrial('A');
     expect(vars().queryByRole('button', { name: 'Save to theme' })).toBeNull();
+  });
+
+  it('reports a save that lands while another trial is focused when its trial is shown again', async () => {
+    for (const [put, said] of [
+      [{ status: 409, body: { status: 'conflict', hash: 'h9' } }, 'changed on disk'],
+      [{ status: 200, body: { status: 'saved', hash: 'h2', issues: [], regenerated: false, problems: ['tsc failed'] } }, 'not regenerated'],
+    ] as const) {
+      location.hash = '#/x--a';
+      const { release } = stubHeldStore(put);
+      const { unmount } = renderWithIcons(<Workshop index={[a, b]} frameUrl="/frame.html" storage={createMemoryAdapter()} />);
+      await openBoth();
+      await focusTrial('A');
+      await editToken('--wzl-gray-50', '#111111');
+      fireEvent.click(vars().getByRole('button', { name: 'Save to theme' }));
+      await focusTrial('B');
+      await release();
+      await focusTrial('A');
+      expect(vars().getByRole('alert')).toHaveTextContent(said);
+      unmount();
+      forgetSaves();
+      forgetWritten();
+    }
+  });
+
+  it('keeps a save in flight with its trial, so returning to it mid-save offers no second save', async () => {
+    location.hash = '#/x--a';
+    const { calls, release } = stubHeldStore();
+    renderWithIcons(<Workshop index={[a, b]} frameUrl="/frame.html" storage={createMemoryAdapter()} />);
+    await openBoth();
+    await focusTrial('A');
+    await editToken('--wzl-gray-50', '#111111');
+    fireEvent.click(vars().getByRole('button', { name: 'Save to theme' }));
+    await waitFor(() => expect(calls.some((c) => c.init?.method === 'PUT')).toBe(true));
+    await focusTrial('B');
+    await focusTrial('A');
+    expect(vars().getByRole('button', { name: 'Save to theme' })).toBeDisabled();
+    await release();
   });
 
   it('keeps an edit made while a save is in flight, to a token or a scale the save wrote', async () => {

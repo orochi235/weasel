@@ -3,6 +3,7 @@ import { THEME_SOURCES, type ThemeDefinition } from '@weasel-js/theme';
 import type { PutResult, ThemeApi } from '@weasel-js/theme/engine';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CssOverrides } from './overrides';
+import { forgetSaves } from './saveRecords';
 import { DEFAULT_THEME, forgetWritten, useTrialTheme } from './trialTheme';
 import { scaleValuesFor } from './themeScales';
 import { editsIn, useThemeSave } from './useThemeSave';
@@ -59,7 +60,10 @@ function mount(api: ThemeApi, overrides: CssOverrides, history = fakeHistory(ove
   return { result, history, save };
 }
 
-afterEach(forgetWritten);
+afterEach(() => {
+  forgetWritten();
+  forgetSaves();
+});
 
 describe('useThemeSave', () => {
   it('keeps the edits, and lets a later save through, when the tokens were not regenerated', async () => {
@@ -170,5 +174,59 @@ describe('what a save leaves out', () => {
     await save();
     expect(puts).toHaveLength(1);
     expect(result.current.notice).toEqual({ outcome: 'saved', text: 'Saved to themes/weasel.json, except the edits listed.' });
+  });
+});
+
+describe('a save notice', () => {
+  /** A history whose committed state a test can move, as an undo or a further edit does. */
+  function movable(overrides: CssOverrides) {
+    const history = fakeHistory(overrides);
+    let now: VarsState = { overrides, scales: {} };
+    history.current = () => now;
+    history.committed = () => now;
+    history.settle.mockImplementation((_before, clean) => {
+      now = clean(now);
+    });
+    return { history, move: (next: CssOverrides) => (now = { overrides: next, scales: {} }) };
+  }
+
+  function mountMovable(api: ThemeApi, overrides: CssOverrides) {
+    const { history, move } = movable(overrides);
+    const hook = renderHook(({ theme }: { theme: string }) =>
+      useThemeSave({ theme: useTrialTheme(theme, {}), themeApi: api, state: history.committed(), history, trialId: 'n1' }),
+      { initialProps: { theme: DEFAULT_THEME } },
+    );
+    return { ...hook, move, save: () => act(() => hook.result.current.save()) };
+  }
+
+  it('goes once the edit a failed save was about is undone', async () => {
+    const { api } = store(() => ({ status: 'conflict', hash: 'h9' }));
+    const { result, rerender, move, save } = mountMovable(api, { '--wzl-gray-50': '#123456' });
+    await save();
+    expect(result.current.notice?.outcome).toBe('error');
+    move({});
+    rerender({ theme: DEFAULT_THEME });
+    expect(result.current.notice).toBeNull();
+  });
+
+  it('goes with a further edit after a successful save', async () => {
+    const { api } = store(saved);
+    const { result, rerender, move, save } = mountMovable(api, { '--wzl-gray-50': '#123456' });
+    await save();
+    expect(result.current.notice).toEqual({ outcome: 'saved', text: 'Saved to themes/weasel.json.' });
+    rerender({ theme: DEFAULT_THEME });
+    expect(result.current.notice?.outcome).toBe('saved');
+    move({ '--wzl-gray-50': '#654321' });
+    rerender({ theme: DEFAULT_THEME });
+    expect(result.current.notice).toBeNull();
+  });
+
+  it('goes when the trial moves to another theme', async () => {
+    const { api } = store(saved);
+    const { result, rerender, save } = mountMovable(api, { '--wzl-gray-50': '#123456' });
+    await save();
+    expect(result.current.notice?.outcome).toBe('saved');
+    rerender({ theme: 'win9x' });
+    expect(result.current.notice).toBeNull();
   });
 });

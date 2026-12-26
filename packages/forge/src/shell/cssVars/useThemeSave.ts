@@ -1,6 +1,6 @@
 import type { AxisChoice, ThemeDefinition } from '@weasel-js/theme';
 import { httpThemeApi, type ThemeApi } from '@weasel-js/theme/engine';
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useSyncExternalStore } from 'react';
 import { deepEqual, getOwn } from '@weasel-js/registry';
 import type { TokenScale } from '@weasel-js/labkit';
 import { inForce, isUnset } from './overrides';
@@ -9,8 +9,8 @@ import { applyTokenEdits, unpinTokens } from './saveTokens';
 import { editedScales, scaleTokens, type UnsavedScale } from './themeScales';
 import { fileOf, isKnown, noteGenerated, noteWritten, TOKEN_PREFIX, type TrialTheme } from './trialTheme';
 import type { VarsHistory, VarsState } from './varsHistory';
+import { dropSave, isCurrent, type Notice, reportSave, saveRecordOf, startSave, subscribeSaveRecords, trialSaveKey } from './saveRecords';
 
-type Notice = { readonly outcome: 'saved' | 'error'; readonly text: string };
 
 /** How far a save got: reading the file, applying the edits to it, writing it, or clearing what it wrote. */
 type Stage = 'read' | 'edit' | 'write' | 'clear';
@@ -40,6 +40,8 @@ export interface ThemeSaveOptions {
   /** The trial's edits as last rendered. A save writes them as `history` holds them committed. */
   readonly state: VarsState;
   readonly history: VarsHistory;
+  /** The trial the edits are of, whose last save's outcome is kept with it. Null for a panel outside any trial. */
+  readonly trialId?: string | null;
 }
 
 /** Edits a save leaves in the trial, and why. */
@@ -56,7 +58,9 @@ export interface ThemeSave {
   readonly leftOut: readonly LeftOut[];
   /** Whether there are theme edits and the trial's theme has no definition file to save them to. */
   readonly unsavable: boolean;
+  /** Whether a save of the trial is in flight, from this panel or an earlier one of the trial. */
   readonly saving: boolean;
+  /** What the trial's last save said, while the theme and the committed edits are still the ones it was about. */
   readonly notice: Notice | null;
   save(): Promise<void>;
 }
@@ -191,37 +195,53 @@ async function writeEdits(api: ThemeApi, { name, selection }: TrialTheme, before
  * the definition writes its value out or pinned over what it derives. An edit {@link editsIn} leaves out stays the
  * trial's own, as every edit does under a theme with no definition file, and `leftOut` says why.
  */
-export function useThemeSave({ theme, themeApi, state, history }: ThemeSaveOptions): ThemeSave {
+export function useThemeSave({ theme, themeApi, state, history, trialId = null }: ThemeSaveOptions): ThemeSave {
   const sorted = useMemo(() => editsIn(state, theme.definition, theme.selection), [state, theme]);
-  const [saving, setSaving] = useState(false);
-  const [notice, setNotice] = useState<Notice | null>(null);
+  const own = useId();
+  const key = trialId === null ? `panel:${own}` : trialSaveKey(trialId);
+  const read = useCallback(() => saveRecordOf(key), [key]);
+  const record = useSyncExternalStore(subscribeSaveRecords, read, read);
+  // A panel outside any trial keeps its record only while it is mounted.
+  useEffect(() => (trialId === null ? () => dropSave(key) : undefined), [trialId, key]);
+  const committed = history.committed();
+  const current = record !== undefined && !record.saving && isCurrent(record, theme.name, committed);
+  const stale = record !== undefined && !record.saving && !current;
+  useEffect(() => {
+    if (stale) dropSave(key);
+  }, [stale, key]);
 
   const save = async () => {
+    if (saveRecordOf(key)?.saving) return;
     const file = fileOf(theme.name);
     const before = history.committed();
     if (isEmpty(editsIn(before, theme.definition, theme.selection))) return;
-    setSaving(true);
-    setNotice(null);
+    startSave(key, theme.name);
+    const report = (notice: Notice) => reportSave(key, notice, history.committed());
     let stage: Stage = 'read';
     try {
       const written = await writeEdits(themeApi ?? httpThemeApi(), theme, before, (next) => {
         stage = next;
       });
       if ('refused' in written) {
-        setNotice({ outcome: 'error', text: written.refused });
+        report({ outcome: 'error', text: written.refused });
         return;
       }
       const { edits } = written;
       stage = 'clear';
       history.settle(before, withoutSaved(edits, before));
-      setNotice({ outcome: 'saved', text: edits.leftOut.length > 0 ? `Saved to ${file}, except the edits listed.` : `Saved to ${file}.` });
+      report({ outcome: 'saved', text: edits.leftOut.length > 0 ? `Saved to ${file}, except the edits listed.` : `Saved to ${file}.` });
     } catch (e) {
-      setNotice({ outcome: 'error', text: failure(stage, e, file) });
-    } finally {
-      setSaving(false);
+      report({ outcome: 'error', text: failure(stage, e, file) });
     }
   };
 
   const unsavable = theme.definition === undefined && sorted.leftOut.length > 0;
-  return { pending: !isEmpty(sorted), leftOut: sorted.leftOut, unsavable, saving, notice, save };
+  return {
+    pending: !isEmpty(sorted),
+    leftOut: sorted.leftOut,
+    unsavable,
+    saving: record?.saving ?? false,
+    notice: current ? record.notice : null,
+    save,
+  };
 }
