@@ -35,6 +35,24 @@ describe('GhostSurface', () => {
     fireEvent.pointerUp(document, pt(40, 0));
   });
 
+  it('sets it down when it is disabled, and waits for a new press once it is not', () => {
+    const { rerender, handle, dragging } = drawn();
+    const leaf = blankLeaf('number') as PrefLeaf;
+    fireEvent.pointerDown(handle, pt(5));
+    fireEvent.pointerMove(document, pt(40));
+    expect(dragging()).toBe(true);
+    rerender(<GhostSurface leaf={leaf} disabled />);
+    expect(dragging()).toBe(false);
+    rerender(<GhostSurface leaf={leaf} />);
+    fireEvent.pointerMove(document, pt(60));
+    expect(dragging()).toBe(false);
+    fireEvent.pointerUp(document, pt(60, 0));
+    fireEvent.pointerDown(handle, pt(5));
+    fireEvent.pointerMove(document, pt(40));
+    expect(dragging()).toBe(true);
+    fireEvent.pointerUp(document, pt(40, 0));
+  });
+
   it.each<[string, () => void]>([
     ['Escape', () => { fireEvent.keyDown(document.body, { key: 'Escape' }); }],
     ['a window blur', () => { fireEvent.blur(window); }],
