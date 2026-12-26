@@ -1,0 +1,16 @@
+PROBE depth 15 | gCS + 3 reads | median 8.750 us | sink false
+PROBE depth 15 | gCS, no reads | median 1.000 us | sink true
+PROBE depth 15 | gCS + 1 read | median 7.250 us | sink false
+PROBE depth 15 | cached decl + 3 reads | median 7.750 us | sink false
+PROBE depth 15 | cached decl + 1 read | median 5.500 us | sink false
+PROBE depth 15 | computedStyleMap 3 gets | median 7.000 us | sink false
+PROBE depth 15 | parent walk only | median 0.250 us | sink true
+PROBE depth 15 | gBCR once | median 0.250 us | sink true
+PROBE depth 30 | gCS + 3 reads | median 16.500 us | sink false
+PROBE depth 30 | gCS, no reads | median 2.000 us | sink true
+PROBE depth 30 | gCS + 1 read | median 12.750 us | sink false
+PROBE depth 30 | cached decl + 3 reads | median 13.750 us | sink false
+PROBE depth 30 | cached decl + 1 read | median 10.000 us | sink false
+PROBE depth 30 | computedStyleMap 3 gets | median 13.250 us | sink false
+PROBE depth 30 | parent walk only | median 0.250 us | sink true
+PROBE depth 30 | gBCR once | median 0.500 us | sink true

@@ -29,6 +29,31 @@ describe('pointer store', () => {
     expect(store.get()?.world.x).toBe(5);
   });
 
+  it('hands out a snapshot typed readonly, so an edit goes through set', () => {
+    const store = createPointerStore();
+    store.set({ world: { x: 1, y: 2 }, viewId: null });
+    const read = store.get()!;
+    const edit = () => {
+      // @ts-expect-error a read is the store's snapshot, not the caller's to change
+      read.world.x = 9;
+      // @ts-expect-error likewise its view
+      read.viewId = 'v';
+    };
+    expect(edit).toBeTypeOf('function');
+  });
+
+  it('notifies for an adjusted copy of what it handed out', () => {
+    const store = createPointerStore();
+    const fn = vi.fn();
+    store.subscribe(fn);
+    store.set({ world: { x: 1, y: 2 }, viewId: null });
+    const read = store.get()!;
+    store.set({ ...read, world: { ...read.world, x: 5 } });
+    expect(fn).toHaveBeenCalledTimes(2);
+    expect(store.get()?.world.x).toBe(5);
+    expect(store.getVersion()).toBe(2);
+  });
+
   it('stops notifying after unsubscribe', () => {
     const store = createPointerStore();
     const fn = vi.fn();

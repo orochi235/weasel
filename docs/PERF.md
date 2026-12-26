@@ -30,6 +30,16 @@ When work merges, retire its entry here in the same change.
 
 ## Geometry
 
+- **(P3) [agent] Every pointer measurement reads each ancestor's computed style, about 0.65 µs an ancestor.**
+  `layoutBoxOf` (`packages/routing/src/viewport/clientToCanvas.ts`) reads `transform`, `scale`, and `rotate` up to
+  `<html>` so a mirrored ancestor's axis runs the right way (2026-12-26). On teitou, Chromium: `layoutBoxOf` 3.25 →
+  13.75 µs at depth 15 (22.75 at 30), `clientToCanvas` 4.75 → 16.5 µs (`tests/perf/bench/layout-box.bench.browser.ts`,
+  raw runs in `tests/perf/recorded/layout-box-reflection-2026-12-26/`). Kept as correctness over ~12 µs a move: caching
+  per frame misses because moves arrive once a frame, and across frames nothing signals a style change. Closes when the
+  walk is skipped for a subtree known to hold no transform (an invalidation signal, such as a `MutationObserver` on
+  style and class plus a resize/animation hook, measured to cost less than the reads it saves), or when depth 15 measures
+  under 6 µs.
+
 - **(P3) [agent] `strokeToPath` of a very fine dash whose dashes stay apart takes time that grows with their count
   squared.** `crossingsOf` and `windingsAtStart` (`packages/geom/src/booleans`) test each edge against every other in its
   sweep range. Square and round dashes whose caps meet are one ring since 2026-12-24, which leaves butt caps, tapers, and

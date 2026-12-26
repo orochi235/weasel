@@ -1,5 +1,5 @@
-import { type RefObject, useLayoutEffect, useMemo, useReducer, useRef, useSyncExternalStore } from 'react';
-import { watchResize } from '@weasel-js/react';
+import { type RefObject, useMemo, useReducer, useRef, useSyncExternalStore } from 'react';
+import { useElementTracking, watchResize } from '@weasel-js/react';
 import { contentBoxOf } from './clientToCanvas';
 
 /** An element's content-box size in CSS pixels. */
@@ -84,10 +84,12 @@ function elementSizeStore(containerRef: RefObject<HTMLElement | null>, beforePai
   };
 }
 
-/** An element's content-box size in CSS px, inside its border and padding: `0 × 0` and not `measured` until it is
- *  mounted, and measured before the first frame that shows it.
+/** An element's content-box size in CSS px, inside its border, scrollbar and padding: `0 × 0` and not `measured`
+ *  until it is mounted, and measured before the first frame that shows it.
  *  Re-measured whenever a `ResizeObserver` reports it resized, and when the ref
- *  comes to hold another element. */
+ *  comes to hold another element: after the caller's commits, and after a descendant's commit that swaps, mounts or
+ *  removes the element, heard through DOM mutations. A ref reassigned with no DOM mutation waits for the caller's
+ *  next commit. */
 export function useElementSize(containerRef: RefObject<HTMLElement | null>, options?: ElementSizeOptions): ElementSize {
   const beforePaint = options?.beforePaint ?? false;
   const last = useRef(UNMEASURED);
@@ -95,8 +97,8 @@ export function useElementSize(containerRef: RefObject<HTMLElement | null>, opti
   const store = useMemo(() => elementSizeStore(containerRef, beforePaint, last.current), [containerRef, beforePaint]);
   const size = useSyncExternalStore(store.subscribe, store.get, store.get);
   const [, rerender] = useReducer((n: number) => n + 1, 0);
-  // No dependency array: a ref says nothing when it changes, so every commit asks.
-  useLayoutEffect(() => {
+  // A ref says nothing when it changes, so every commit asks, and so does every DOM mutation that may have moved it.
+  useElementTracking(containerRef, () => {
     last.current = size;
     if (store.sync()) rerender();
   });

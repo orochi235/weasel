@@ -9800,3 +9800,31 @@ Calls the lanes made without a ruling:
   rebuilt over the live guide store by `rebuildGuideOp`, the guides being put back first. A saved document still
   leaves them out, as the 2026-12-16 `sessionOnly` ruling has it, since a reload has no guides. A recording whose
   drawing loads migrated plays without its stack, with a warning (apps.draw.src.recording D24, D34).
+- 2026-12-26 (the ruling's direction, routing D67): `PointerWorldPos` is readonly throughout (`readonly world:
+  Readonly<WorldPoint>; readonly viewId`). `get()` and `usePointerPosition()` hand out the store's own snapshot,
+  the `useSyncExternalStore` value, so it keeps its identity and is not copied on read; an edit goes through `set`
+  with a new value. Copying on every read, which would break the snapshot's identity, was the alternative.
+- 2026-12-26 (the ruling's direction, routing D66 D76 D75): each object form of `Selector['mode']` and
+  `Selector['capability']` takes one key (`{ not; in?: never } | { in; not?: never }`), as Rule nodes do since
+  2f000998cf. The evaluator (`checkMode`, `checkCapability`) and the exclusivity prover read one normalized form,
+  `modeTerms` / `capabilityTerms`, so they cannot disagree; an untyped object carrying both keys ANDs them, as a
+  selector's keys AND, and one carrying neither matches nothing. Keys are tested by value, so an explicit `undefined`
+  is no key. Picking one key's precedence for untyped input, as each reader used to on its own, was the alternative.
+- 2026-12-26 (the ruling's direction, ui.components.IsoTile D31 D27 D36): a tile chart's tile keeps a hold record
+  per holder, focus and each pointer by its `pointerId`, filed before its claim on the trace and taken out and
+  marked ended before its release, so a claim's synchronous notification can end, replace or unmount it safely. A
+  tile stays traced until the last pointer over it leaves. To know the pointers, `IsoTile` holds a set of pointer
+  ids, passes each enter and leave its `pointerId` (`onPointerEnter(pointerId)`, `onPointerLeave(pointerId)`), and on
+  unmount sends a leave for each pointer still in. Keeping one hover slot per tile, which let a second pointer's
+  leave drop the first's claim, was the alternative.
+- 2026-12-26 (the ruling's direction, routing D74): a client scale is signed. `shownLayoutOf`, `clientScaleOf` and
+  `LayoutBox.scale` are negative on an axis a reflection runs backward (`scaleX(-1)`, `scale: -1 1`, a half turn),
+  read from the transforms on the element and every element it is drawn inside (`accumulatedTransformOf` in
+  gestures, which labkit's `elementMapOf` now uses too), the magnitude still the client rect over the layout box. A
+  `LayoutBox`'s `left`/`top` is where the element's own (0, 0) is drawn, the far edge on a reflected axis, as
+  `fixedSeat` adopted in 2e1bdf4263; `width`/`height` stay positive. So `clientToCanvasRect`, `canvasToClient` and
+  `contentBoxOf` map unchanged, and `clientToCanvasRect` refuses only a zero or non-finite scale. A reader that uses
+  the scale as a size takes its absolute value; one that wants the visual corner takes `drawnRectOf(box)`. A turn
+  that lays one axis across the other reads as forward, the bounding-box approximation. The walk reads one computed
+  style per ancestor on each measurement. Keeping a positive scale and mapping mirrored pointers backward was the
+  alternative.

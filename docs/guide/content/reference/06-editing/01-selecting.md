@@ -138,7 +138,8 @@ as the selection reads Shift, the range taken inside the hit's parent. A locked 
 
 **Ranges.** The tool hands `applyClick` `rangeAmong(between, tree, level)`: `between` narrowed to what a press
 inside `level` could select itself, so a range takes a group whole and stays inside an entered group. For
-`select.pick` the level is the entered group. Without `between`, a range walks the selection's own order.
+`select.pick` the level is the entered group. Without `between`, a range walks the selection's configured `order`, else the scene's paint order,
+so it can take in ids not selected now; with neither, or with an end outside it, the press selects `[id]` alone.
 `centersBetween(adapter, descriptor, gates?)` answers every node a pick can reach and its clips leave showing
 whose box center lies in the box the two ends span, in paint order, and nothing when either end is unreachable.
 

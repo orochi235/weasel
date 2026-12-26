@@ -21,10 +21,21 @@ export function useTrace({ trace: shared, traced, onTrace }: TileTraceProps): { 
   const live = useSyncExternalStore(trace.subscribe, trace.current, trace.current);
   const heard = useRef(onTrace);
   useLayoutEffect(() => { heard.current = onTrace; });
-  const [tell] = useState(() => (key: string | null) => heard.current?.(key));
+  // The last key told to `onTrace`, from the trace's key at mount, so mounting onto an active trace stays silent.
+  const told = useRef(trace.current());
+  const [tell] = useState(() => (key: string | null) => {
+    if (key === told.current) return;
+    told.current = key;
+    heard.current?.(key);
+  });
   // Two holds of one listener: the layout one hears a parent's layout effect focus a tile, and the passive one outlasts
-  // it on unmount, when the chart's tiles release their claims in layout cleanup.
-  useLayoutEffect(() => trace.subscribe(tell), [trace, tell]);
+  // it on unmount, when the chart's tiles release their claims in layout cleanup. On a new trace, the tiles' layout
+  // effects claim on it before this one subscribes, so it tells whatever the new trace already holds.
+  useLayoutEffect(() => {
+    const off = trace.subscribe(tell);
+    tell(trace.current());
+    return off;
+  }, [trace, tell]);
   useEffect(() => trace.subscribe(tell), [trace, tell]);
   return { trace, traced: traced === undefined ? live : traced };
 }

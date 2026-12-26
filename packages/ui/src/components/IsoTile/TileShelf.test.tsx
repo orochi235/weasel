@@ -99,6 +99,12 @@ describe('TileShelf', () => {
     expect(screen.getByRole('button', { name: 'd3' })).toBeInTheDocument();
   });
 
+  it.each(['', '   '])('names a pickable tile by its key when its title is %j, and gives it no hover text', (title) => {
+    const { container } = render(<TileShelf aria-label="shelf" onPick={vi.fn()} groups={[{ key: 'g', label: 'g', items: [{ key: 'd1', title }] }]} />);
+    expect(screen.getByRole('button', { name: 'd1' })).toBeInTheDocument();
+    expect(container.querySelector('title')).toBeNull();
+  });
+
   it('passes a clicked tile\'s key to onPick', () => {
     const onPick = vi.fn();
     const { container } = draw({ onPick });

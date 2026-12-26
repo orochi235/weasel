@@ -54,7 +54,8 @@ export function resolveLoupeSource(source: LoupeSource | undefined): CanvasSourc
  *  fails across realms. */
 const isCanvasElement = (c: SourceCanvas): c is HTMLCanvasElement => 'getBoundingClientRect' in c;
 
-const isScale = (k: number) => k > 0 && Number.isFinite(k);
+/** A scale with px to map: not flattened. A negative one is a reflection, and maps. */
+const isScale = (k: number) => k !== 0 && Number.isFinite(k);
 
 /**
  * Where a source's bitmap is shown over the lens's host: its own `box` if it has one, stretched upright with all of

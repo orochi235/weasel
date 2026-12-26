@@ -289,7 +289,7 @@ export {
 } from './ingestion/ingestItems';
 export type { CarriedItem, IngestItem, PendingIngestItem } from '@weasel-js/gestures';
 export {
-  canvasToClient, clientScaleOf, clientToCanvas, clientToCanvasRect, contentBoxOf, layoutBoxOf, scrolledPlaceOf, type LayoutBox, type ShownElement,
+  canvasToClient, clientScaleOf, clientToCanvas, clientToCanvasRect, contentBoxOf, drawnRectOf, layoutBoxOf, scrolledPlaceOf, type LayoutBox, type ShownElement,
   type ShownScroller,
 } from './viewport/clientToCanvas';
 export { dlog, dwarn, isDebugEnabled } from './dlog';

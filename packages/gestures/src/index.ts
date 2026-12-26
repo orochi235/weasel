@@ -140,6 +140,8 @@ export type { BindingOverrideInput } from './ui/keySugar';
 export type { ShortcutInput, FormatShortcutOptions, ShortcutLeaderStep, ShortcutParts } from './ui/formatShortcut';
 export { clientScaleOf, shownLayoutOf } from './ui/clientScale';
 export { composedParentOf, isElement, isNode } from './ui/domNode';
+export { IDENTITY_LINEAR, accumulatedTransformOf, composeLinear, elementTransformOf } from './ui/elementTransform';
+export type { LinearMap } from './ui/elementTransform';
 export type { ShownElement, ShownLayout } from './ui/clientScale';
 export { fixedSeat, nearestPortalHost, subscribePortalHosts } from './ui/fixedSeat';
 export type { FixedSeat } from './ui/fixedSeat';

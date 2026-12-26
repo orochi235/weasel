@@ -1,6 +1,7 @@
-import { type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode, useEffect, useRef } from 'react';
-import { isInControlWithin } from '@weasel-js/gestures';
+import { type FocusEvent, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactElement, type ReactNode, useEffect, useRef } from 'react';
+import { isInControlWithin, pressedElementOf } from '@weasel-js/gestures';
 import { sideFaceOf, topFaceOf } from './isoGeometry';
+import { usableText } from './usableText';
 import s from './IsoTile.module.css';
 
 /** One tile in a tile chart: plain data a consumer maps its own states onto. */
@@ -9,7 +10,8 @@ export interface TileItem {
   key: string;
   /** Class names giving the tile its color by setting `--tile`. Default: a neutral gray. */
   tone?: string;
-  /** The tile's hover text, and its name as a button. Without one, a pickable tile is named by its `key`. */
+  /** The tile's hover text, and its name as a button. Without one, or with one that is blank, a pickable tile is named
+   *  by its `key`. */
   title?: string;
 }
 
@@ -27,12 +29,16 @@ export type IsoTileProps = {
   tone?: string;
   /** Marks the tile `data-traced`, so a tone can restyle the traced tile (`.mine[data-traced]`). */
   traced?: boolean;
-  onPointerEnter?: () => void;
-  /** The pointer leaving, or the tile unmounting while hovered. */
-  onPointerLeave?: () => void;
-  /** Keyboard focus arriving, on a tile that has `onClick`. */
+  /** A pointer coming over the tile, given its `pointerId`: each pointer enters, and leaves, on its own. */
+  onPointerEnter?: (pointerId: number) => void;
+  /** A pointer leaving, given its `pointerId`, or the tile unmounting while hovered, once for each pointer still over
+   *  it. */
+  onPointerLeave?: (pointerId: number) => void;
+  /** Keyboard focus arriving on the tile itself, on a tile that has `onClick`; not focus on a control among its
+   *  children. */
   onFocus?: () => void;
-  /** Keyboard focus leaving, or the tile unmounting or losing its `onClick` while focused. */
+  /** Keyboard focus leaving the tile itself (to a child control too), or the tile unmounting or losing its `onClick`
+   *  while focused. */
   onBlur?: () => void;
   /** Drawn after the faces, in the same coordinates: a marker on the tile. A link or other control among them keeps its
    *  own clicks and keys. */
@@ -47,7 +53,7 @@ export type IsoTileProps = {
   onClick?: () => void;
   /** Hover text. */
   title?: string;
-  /** The button's accessible name, on a tile that has `onClick`. Default: its `title`. */
+  /** The button's accessible name, on a tile that has `onClick`. Default, and in place of a blank one: its `title`. */
   name: string;
 } | {
   onClick?: () => void;
@@ -63,13 +69,15 @@ export type IsoTileProps = {
  * `--tile-edge` (default 0.5) set the top face's brightness and the faces' edge width.
  */
 export function IsoTile({
-  x, y, width, height, depth, tone, title, name = title, traced = false, onPointerEnter, onPointerLeave, onFocus, onBlur, onClick, children,
+  x, y, width, height, depth, tone, title, name, traced = false, onPointerEnter, onPointerLeave, onFocus, onBlur, onClick, children,
 }: IsoTileProps): ReactElement {
   const box = { x, y, width, height, depth };
+  const hover = usableText(title);
   const { root, enter, leave, gain, lose } = useHeld(onClick !== undefined, { onPointerEnter, onPointerLeave, onFocus, onBlur });
   const className = [s.tile, tone, onClick ? s.pickable : ''].filter(Boolean).join(' ');
   const click = onClick && ((e: MouseEvent) => {
-    if (!isInControlWithin(e.target, e.currentTarget)) onClick();
+    // The element pressed, not `target`, which names the shadow host of a control inside a shadow root.
+    if (!isInControlWithin(pressedElementOf(e.nativeEvent), e.currentTarget)) onClick();
   });
   const press = onClick && ((e: KeyboardEvent) => {
     if (e.target !== e.currentTarget) return;
@@ -77,11 +85,11 @@ export function IsoTile({
     e.preventDefault();
     if (!e.repeat) onClick();
   });
-  const button = onClick ? { role: 'button', tabIndex: 0, 'aria-label': name, onKeyDown: press, onFocus: gain, onBlur: lose } : {};
+  const button = onClick ? { role: 'button', tabIndex: 0, 'aria-label': usableText(name) ?? hover, onKeyDown: press, onFocus: gain, onBlur: lose } : {};
   return (
     <g ref={root} className={className} data-traced={traced ? '' : undefined} onPointerEnter={enter} onPointerLeave={leave}
       onClick={click} {...button}>
-      {title !== undefined && <title>{title}</title>}
+      {hover !== undefined && <title>{hover}</title>}
       <rect className={s.face} x={x} y={y} width={width} height={height} />
       <polygon className={`${s.face} ${s.top}`} points={topFaceOf(box)} />
       <polygon className={`${s.face} ${s.side}`} points={sideFaceOf(box)} />
@@ -96,13 +104,14 @@ type TileHandlers = Pick<IsoTileProps, 'onPointerEnter' | 'onPointerLeave' | 'on
  *  never fires for a tile removed while hovered or focused, nor the browser for one that stops being a button. */
 function useHeld(pickable: boolean, { onPointerEnter, onPointerLeave, onFocus, onBlur }: TileHandlers) {
   const root = useRef<SVGGElement>(null);
-  const held = useRef({ hovered: false, focused: false, onPointerLeave, onFocus, onBlur });
+  const held = useRef({ hovered: new Set<number>(), focused: false, onPointerLeave, onFocus, onBlur });
   useEffect(() => { Object.assign(held.current, { onPointerLeave, onFocus, onBlur }); });
   useEffect(() => {
     const h = held.current;
     return () => {
-      if (h.hovered) h.onPointerLeave?.();
-      h.hovered = false;
+      const still = [...h.hovered];
+      h.hovered.clear();
+      for (const id of still) h.onPointerLeave?.(id);
     };
   }, []);
   useEffect(() => {
@@ -118,15 +127,23 @@ function useHeld(pickable: boolean, { onPointerEnter, onPointerLeave, onFocus, o
       h.focused = false;
     };
   }, [pickable]);
-  const mark = (key: 'hovered' | 'focused', on: boolean, then?: () => void) => () => {
-    held.current[key] = on;
+  const focus = (on: boolean, then?: () => void) => (e: FocusEvent) => {
+    // Focus events bubble from a child control: only the tile's own focus is the tile's.
+    if (e.target !== e.currentTarget) return;
+    held.current.focused = on;
     then?.();
   };
   return {
     root,
-    enter: mark('hovered', true, onPointerEnter),
-    leave: mark('hovered', false, onPointerLeave),
-    gain: mark('focused', true, onFocus),
-    lose: mark('focused', false, onBlur),
+    enter: (e: PointerEvent) => {
+      held.current.hovered.add(e.pointerId);
+      onPointerEnter?.(e.pointerId);
+    },
+    leave: (e: PointerEvent) => {
+      held.current.hovered.delete(e.pointerId);
+      onPointerLeave?.(e.pointerId);
+    },
+    gain: focus(true, onFocus),
+    lose: focus(false, onBlur),
   };
 }
