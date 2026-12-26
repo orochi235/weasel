@@ -3,7 +3,7 @@
  * two readers that turn one back into layer records and node specs.
  */
 import {
-  NODE_FN_FIELDS, fnKeysOf, type FnBearingNode, type NodeFnField, type NodeFnFieldName,
+  NODE_FN_FIELDS, derivePoseStandIn, fnKeysOf, takesDerivePoseStandIn, type FnBearingNode, type NodeFnField, type NodeFnFieldName,
 } from './nodeFnFields';
 import type { SerializedDoc } from './docValues';
 import { treePreorder } from './treeOrder';
