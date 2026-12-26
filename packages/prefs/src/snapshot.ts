@@ -100,7 +100,7 @@ export function scopeReachOf(
   const selectors = (declaredSelectorsOf(leaf) ?? []).filter((path) => known.includes(path));
   const named = new Set(Object.keys(selectionAt(readSelectorsOf(source), {}, at, source.admitted, source.groups)));
   if (!selectors.some((path) => named.has(path))) return undefined;
-  return { selectors, under: selection, named, overridesOf: prefOverridesLookup(leaf), chainOf: source.chainOf };
+  return { selectors, under: selection, named, overridesOf: prefOverridesLookup(leaf), holdersOf: (path) => holdersOf(source, path), chainOf: source.chainOf };
 }
 
 /** `held` folded under `weights`: itself where it is not split. A tie goes to the option its selector lists first. */

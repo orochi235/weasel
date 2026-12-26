@@ -1,41 +1,7 @@
-import { createMemoryAdapter, createRecordCache } from '@weasel-js/storage';
-import { describe, expect, it, vi } from 'vitest';
-import { type PrefGroup, type PrefLeaf, type PrefLineage, type PrefParentOf, type PrefSelection, PREF_ELSE, registerPrefKind } from '@weasel-js/prefs-schema';
-import { emptyRecord, recordValue } from './stamp';
-import { createPrefsStore, type PrefChange, type PrefsStore } from './store';
-
-const byLastSlash: PrefParentOf = (id) => (id.includes('/') ? id.slice(0, id.lastIndexOf('/')) : undefined);
-const WHERE: PrefLineage = { where: byLastSlash };
-const at = (where: string) => ({ at: { where } });
-const SHARED = at(PREF_ELSE);
-
-const numberOf = (extra: object = {}): PrefLeaf =>
-  ({ kind: 'number', name: 'N', description: '', default: 40, scopes: [{ selector: 'where' }], ...extra }) as PrefLeaf;
-const gates = (children: Record<string, PrefLeaf | PrefGroup>): PrefGroup => ({ name: 'Gates', admits: ['where'], children });
-
-function make(schema: PrefGroup, initial: [string, unknown][] = [], lineage: PrefLineage | undefined = WHERE) {
-  const cache = createRecordCache({ storage: createMemoryAdapter(), prefix: 'p.', initial });
-  const store = createPrefsStore(schema, cache, undefined, undefined, 0, undefined, lineage) as PrefsStore<PrefGroup>;
-  const heard: PrefChange[][] = [];
-  store.subscribe((changes) => heard.push(changes));
-  return { cache, store, heard };
-}
-
-/** 20 at `weasel` and 8 at `weasel/ui`, over a default of 40. */
-const usual = (extra: object = {}) => make(gates({ max: numberOf(extra) }), [['max', { $by: 'where', $in: { weasel: 20, 'weasel/ui': 8 } }]]);
-
-const LOOK: PrefGroup = {
-  name: 'Look',
-  children: {
-    mode: {
-      kind: 'enum', name: 'Mode', description: '', default: 'dark',
-      options: ['dark', 'light', 'types'].map((value) => ({ value, label: value })),
-    } as PrefLeaf,
-  },
-};
-/** A pref split by a closed selector of the schema's and then by one the app names. */
-const nested = (extra: object = {}): PrefGroup =>
-  gates({ look: LOOK, max: numberOf({ scopes: [{ selector: 'look.mode', overrides: ['types'] }, { selector: 'where' }], ...extra }) });
+import { describe, expect, it } from 'vitest';
+import { type PrefParentOf, PREF_ELSE } from '@weasel-js/prefs-schema';
+import { recordValue } from './stamp';
+import { at, gates, make, nested, numberOf, SHARED, usual } from './store.origin.fixture';
 
 describe('origin', () => {
   it('names who supplied it', () => {
@@ -98,6 +64,21 @@ describe('origin', () => {
   });
 });
 
+describe('origin of a selector', () => {
+  it('reads back as it was read, with the selector itself in at', () => {
+    const { store } = make(nested());
+    for (const option of ['light', PREF_ELSE]) {
+      const read = { at: { 'look.mode': option } };
+      const origin = store.origin('look.mode', read);
+      expect(origin).toEqual({ from: 'default', at: { 'look.mode': option } });
+      expect(store.get('look.mode', { at: origin.at })).toBe(store.get('look.mode', read));
+    }
+    expect(store.origin('look.mode', { at: { 'look.mode': 'zz' } })).toEqual({ from: 'default', at: {} });
+    store.set('look.mode', 'light');
+    expect(store.origin('look.mode', { at: { 'look.mode': 'types' } })).toEqual({ from: 'value', at: { 'look.mode': 'types' } });
+  });
+});
+
 describe('overrides', () => {
   it('lists those below', () => {
     const { store } = usual();
@@ -131,188 +112,6 @@ describe('overrides', () => {
   });
 });
 
-describe('reset at an option', () => {
-  it('follows the parent again', () => {
-    const { store } = usual();
-    expect(store.isAtReset('max', at('weasel/ui'))).toBe(false);
-    expect(store.resetReading('max', at('weasel/ui'))).toEqual({ value: 20, origin: { from: 'value', at: { where: 'weasel' } } });
-    store.reset('max', at('weasel/ui'));
-    expect(store.get('max', at('weasel/ui'))).toBe(20);
-    expect(store.isAtReset('max', at('weasel/ui'))).toBe(true);
-    expect(store.get('max', at('weasel'))).toBe(20);
-    expect(store.isAtReset('max', at('weasel'))).toBe(false);
-  });
-
-  it("at $else leaves every option's own value", () => {
-    const { store } = usual();
-    store.set('max', 5, SHARED);
-    store.reset('max', SHARED);
-    expect(store.scope('max')).toEqual({ $by: 'where', $in: { weasel: 20, 'weasel/ui': 8 } });
-    expect(store.get('max', at('onto'))).toBe(40);
-  });
-
-  it('of the last value deletes the record', () => {
-    const { store, cache } = usual();
-    store.reset('max', at('weasel'));
-    store.reset('max', at('weasel/ui'));
-    expect(cache.has('max')).toBe(false);
-    expect(store.isSet('max')).toBe(false);
-    const two = make(nested());
-    two.store.set('max', 3, { at: { 'look.mode': PREF_ELSE, where: 'weasel' } });
-    two.store.reset('max', { at: { 'look.mode': PREF_ELSE, where: 'weasel' } });
-    expect(two.store.isSet('max')).toBe(false);
-  });
-
-  it('never pins a clearable pref empty', () => {
-    const { store } = make(gates({ max: numberOf({ clearable: true }) }));
-    store.set('max', 3, at('weasel'));
-    store.reset('max', at('weasel'));
-    expect(store.isSet('max')).toBe(false);
-    expect(store.get('max', at('weasel'))).toBe(40);
-  });
-
-  it('puts back the shared value of a pref pinned empty, and leaves the options alone', () => {
-    const { store } = make(gates({ max: numberOf({ clearable: true }) }), [['max', emptyRecord(0)]]);
-    expect(store.isAtReset('max', at('weasel'))).toBe(true);
-    store.reset('max', at('weasel'));
-    expect(store.get('max', at('weasel'))).toBeUndefined();
-    expect(store.resetReading('max', SHARED)).toEqual({ value: 40, origin: { from: 'default', at: { where: PREF_ELSE } } });
-    store.reset('max', SHARED);
-    expect(store.isSet('max')).toBe(false);
-  });
-
-  it('leaves a pref that starts auto pinned', () => {
-    const { store } = make(gates({ max: numberOf({ auto: { on: true, value: 3 } }) }));
-    store.reset('max', at('weasel'));
-    expect(store.isAuto('max')).toBe(true);
-    expect(store.isAtReset('max', SHARED)).toBe(true);
-    store.set('max', 9, at('weasel'));
-    store.reset('max', { ...SHARED, cascade: true });
-    expect(store.isAuto('max')).toBe(false);
-    expect(store.get('max', at('weasel'))).toBe(40);
-    store.reset('max');
-    expect(store.isAuto('max')).toBe(true);
-  });
-
-  it('returns to what defaultScope gives the option', () => {
-    const { store } = make(gates({ max: numberOf({ defaultScope: { $by: 'where', $in: { weasel: 20 }, [PREF_ELSE]: 6 } }) }));
-    store.set('max', 1, at('weasel'));
-    store.set('max', 2, SHARED);
-    expect(store.resetReading('max', at('weasel'))).toEqual({ value: 20, origin: { from: 'proposed', at: { where: 'weasel' } } });
-    store.reset('max', at('weasel'));
-    expect(store.get('max', at('weasel'))).toBe(20);
-    expect(store.origin('max', at('weasel')).from).toBe('proposed');
-    expect(store.get('max', SHARED)).toBe(2);
-    store.reset('max', SHARED);
-    expect(store.isSet('max')).toBe(false);
-  });
-
-  it('gives an option back what defaultScope gives it where the record holds nothing for it', () => {
-    const { store } = make(gates({ max: numberOf({ defaultScope: { $by: 'where', $in: { weasel: 20, onto: 4 } } }) }), [['max', { $by: 'where', $in: {} }]]);
-    store.reset('max', at('weasel'));
-    expect([store.get('max', at('weasel')), store.get('max', at('onto'))]).toEqual([20, 40]);
-  });
-
-  it('at an option a closed list leaves out changes nothing', () => {
-    const { store, cache, heard } = usual({ scopes: [{ selector: 'where', overrides: ['weasel', 'onto'] }] });
-    store.set('max', 11, at('weasel'));
-    const record = cache.get('max');
-    heard.length = 0;
-    expect(store.isAtReset('max', at('weasel/ui'))).toBe(true);
-    store.reset('max', at('weasel/ui'));
-    expect(cache.get('max')).toBe(record);
-    expect(heard).toEqual([]);
-  });
-
-  it('leaves alone a value another selector holds, unless at names that one', () => {
-    const { store } = make(nested(), [['max', { $by: 'look.mode', $in: { types: 7 }, $else: { $by: 'where', $in: { weasel: 20 } } }]]);
-    store.set('look.mode', 'types' as never);
-    for (const where of ['weasel', PREF_ELSE]) {
-      store.reset('max', at(where));
-      expect(store.get('max')).toBe(7);
-    }
-    store.reset('max', { at: { 'look.mode': 'types' } });
-    expect(store.get('max', at('weasel'))).toBe(20);
-  });
-
-  it('puts an option of a plain value back to what its list proposes', () => {
-    const { store } = make(gates({ max: numberOf({ scopes: [{ selector: 'where', overrides: { weasel: 9, onto: 5 } }] }) }), [['max', 7]]);
-    expect(store.get('max', at('weasel'))).toBe(7);
-    store.reset('max', at('weasel'));
-    expect(['weasel', 'onto', 'other'].map((where) => store.get('max', at(where)))).toEqual([9, 7, 7]);
-  });
-
-  it('changes nothing of an option that reads the shared value of defaultScope over what its list proposes', () => {
-    const { store } = make(nested({
-      scopes: [{ selector: 'look.mode' }, { selector: 'where', overrides: { weasel: 9, onto: 5 } }],
-      defaultScope: { $by: 'look.mode', $in: {}, [PREF_ELSE]: 2 },
-    }));
-    const shared = (where: string) => ({ at: { 'look.mode': PREF_ELSE, where } });
-    expect(store.get('max', shared('weasel'))).toBe(2);
-    expect(store.resetReading('max', shared('weasel')).value).toBe(2);
-    store.set('max', 7, shared('onto'));
-    expect(store.origin('max', shared('weasel')).from).toBe('proposed');
-    expect(store.isAtReset('max', shared('weasel'))).toBe(true);
-    store.reset('max', shared('onto'));
-    expect(store.get('max', shared('onto'))).toBe(2);
-  });
-
-  it('does nothing where at names no option a selector has', () => {
-    const { store } = make(nested(), [['max', 7]]);
-    for (const none of [{}, { 'look.mode': 'zz' }, { other: 'a' }] as PrefSelection[]) {
-      store.reset('max', { at: none, cascade: true });
-      expect(store.get('max')).toBe(7);
-      expect(store.isAtReset('max', { at: none })).toBe(true);
-      expect(store.resetReading('max', { at: none }).value).toBe(7);
-    }
-  });
-});
-
-describe('reset of a group at an option', () => {
-  const schema = gates({ g: { name: 'G', children: { max: numberOf(), min: numberOf(), plain: numberOf({ scopes: undefined }) } } });
-
-  it('skips prefs at does not reach, and tells once', () => {
-    const { store, heard } = make(schema);
-    for (const path of ['g.max', 'g.min', 'g.plain']) store.set(path, 3, at('weasel'));
-    heard.length = 0;
-    expect(store.isAtReset('g', at('weasel'))).toBe(false);
-    store.reset('g', at('weasel'));
-    expect(heard.map((changes) => changes.map(({ path }) => path))).toEqual([['g.max', 'g.min']]);
-    expect(store.get('g.plain')).toBe(3);
-    expect(store.isAtReset('g', at('weasel'))).toBe(true);
-    expect(store.isAtReset('g')).toBe(false);
-  });
-
-  it('writes nothing where the check of a kind the app registered throws for one of them', () => {
-    let throws = false;
-    registerPrefKind('scope-reset-gauge', {
-      check: (stored) => {
-        if (throws) throw new Error('no');
-        return stored;
-      },
-    });
-    const { store } = make(gates({ a: numberOf(), b: numberOf({ kind: 'scope-reset-gauge' }) }));
-    for (const path of ['a', 'b']) {
-      store.set(path, 1, at('weasel'));
-      store.set(path, 2, at('onto'));
-    }
-    expect(store.get('b', at('onto'))).toBe(2);
-    throws = true;
-    expect(() => store.reset('', at('weasel'))).toThrow('no');
-    throws = false;
-    expect(store.get('a', at('weasel'))).toBe(1);
-  });
-
-  it('warns of a write to a closed store', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const { store } = make(schema);
-    await store.close();
-    store.reset('g', at('weasel'));
-    expect(warn).toHaveBeenCalledTimes(1);
-    warn.mockRestore();
-  });
-});
-
 describe('cascade', () => {
   it('clears below in one change', () => {
     const { store, heard } = usual();
@@ -334,14 +133,29 @@ describe('cascade', () => {
   });
 
   it('applies along the selectors at names', () => {
-    const own = (n: number) => ({ $by: 'where', $in: { weasel: n, 'weasel/ui': n + 1 } });
+    const own = (n: number) => ({ $by: 'where', $in: { weasel: n, 'weasel/ui': n + 1, onto: n + 2 } });
     const { store } = make(nested(), [['max', { $by: 'look.mode', $in: { types: own(1) }, $else: own(5) }]]);
     store.set('max', 9, { at: { 'look.mode': PREF_ELSE, where: 'weasel' }, cascade: true });
-    // `types` is below the shared value, so what it holds at `weasel` and below goes too, and with that its whole split.
-    expect(store.scope('max')).toEqual({ $by: 'look.mode', $in: {}, $else: { $by: 'where', $in: { weasel: 9 } } });
-    store.set('max', 4, { at: { 'look.mode': 'types', where: 'onto' } });
-    store.reset('max', { at: { 'look.mode': PREF_ELSE }, cascade: true });
-    expect(store.scope('max')).toEqual({ $by: 'look.mode', $in: {}, $else: { $by: 'where', $in: { weasel: 9 } } });
+    // `types` is below the shared value, so what it holds at `weasel` and below goes too.
+    expect(store.scope('max')).toEqual({
+      $by: 'look.mode', $in: { types: { $by: 'where', $in: { onto: 3 } } }, $else: { $by: 'where', $in: { weasel: 9, onto: 7 } },
+    });
+    store.reset('max', { at: { 'look.mode': PREF_ELSE, where: PREF_ELSE }, cascade: true });
+    expect(store.isSet('max')).toBe(false);
+  });
+
+  it('leaves a value below that also stands for options out of its reach', () => {
+    const { store } = make(nested(), [['max', {
+      $by: 'look.mode', $in: { types: 7 }, $else: { $by: 'where', $in: { weasel: 20, 'weasel/ui': 8 }, $else: 3 },
+    }]]);
+    const there = { at: { 'look.mode': PREF_ELSE, where: 'weasel' }, cascade: true };
+    store.set('max', 9, there);
+    expect(store.scope('max')).toEqual({ $by: 'look.mode', $in: { types: 7 }, $else: { $by: 'where', $in: { weasel: 9 }, $else: 3 } });
+    store.reset('max', there);
+    expect(store.scope('max')).toEqual({ $by: 'look.mode', $in: { types: 7 }, $else: { $by: 'where', $in: {}, $else: 3 } });
+    // With `where` left out, or at its shared value, the whole of `types` is in reach.
+    store.set('max', 5, { at: { 'look.mode': PREF_ELSE }, cascade: true });
+    expect(store.scope('max')).toEqual({ $by: 'look.mode', $in: {}, $else: { $by: 'where', $in: {}, $else: 5 } });
   });
 
   it('clears the option written, and those below, where the value is none', () => {

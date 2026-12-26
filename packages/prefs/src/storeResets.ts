@@ -10,7 +10,7 @@ import { canPinEmpty, leafRecordOf } from './leafRecord';
 import { readValue } from './readAt';
 import { originOf, type PrefOrigin, scopeGivenBy } from './scopeQueries';
 import { resetScope, sameScope, type ScopeReach, withoutEmpty } from './scopeReset';
-import { pinnedUnsetHeld, readStored, resolveSelection, scopeReachOf, type Snapshot, type SnapshotSource, unsetHeldOf } from './snapshot';
+import { readStored, resolveSelection, scopeReachOf, type Snapshot, type SnapshotSource, unsetHeldOf } from './snapshot';
 import { autoRecord } from './stamp';
 import type { prefWrites } from './storeWrites';
 
@@ -35,12 +35,12 @@ type AfterReset = { unset: true } | { unset: false; held: unknown };
 
 /** What `reach` put back leaves of the pinned leaf, which holds `held`, where the schema gives `given`; `undefined`
  *  where it changes nothing. */
-function afterReset(source: SnapshotSource, leaf: PrefLeaf, held: unknown, given: unknown, reach: ScopeReach): AfterReset | undefined {
+function afterReset(leaf: PrefLeaf, held: unknown, given: unknown, reach: ScopeReach): AfterReset | undefined {
   const next = resetScope(held, given, reach);
   if (next === held) return undefined;
   // Pinned empty, where any split of it would hold the empty value for each option.
   const left = held === undefined ? withoutEmpty(next) : next;
-  const unset = !prefStartsAuto(leaf) && sameScope(readStored(source, leaf, left), pinnedUnsetHeld(source, leaf), reach.overridesOf);
+  const unset = !prefStartsAuto(leaf) && sameScope(left, given, reach.overridesOf);
   return unset ? { unset } : { unset, held: left };
 }
 
@@ -62,11 +62,11 @@ export function storeResets({ source, current, version, writes, batch, warnIfClo
     };
   };
 
-  /** What a reset leaves the leaf at `path` holding, as read. */
+  /** What a reset makes of what the leaf at `path` reads as holding, whatever its record holds that no read reaches. */
   const heldAfter = (now: Snapshot, path: string, reachOf: ReachOf): AfterReset | undefined => {
     const leaf = leaves.get(path)!;
     const reach = reachOf(path);
-    return reach && afterReset(source, leaf, now.held.get(path), scopeGivenBy(source, leaf), reach);
+    return reach && afterReset(leaf, now.held.get(path), scopeGivenBy(source, leaf), reach);
   };
 
   /** What a reset leaves the leaf at `path` storing. */
@@ -78,7 +78,13 @@ export function storeResets({ source, current, version, writes, batch, warnIfClo
     const stored = record.is === 'value' ? record.value : undefined;
     // A record split by a selector the schema lacks reads as nothing stored.
     if (isPrefScope(stored) && readStored(source, leaf, stored, () => PREF_NO_MEMBER) === PREF_NO_MEMBER) return undefined;
-    return afterReset(source, leaf, stored, writes.unsetScope(leaf) ?? PREF_NO_MEMBER, reach);
+    return afterReset(leaf, stored, writes.unsetScope(leaf) ?? PREF_NO_MEMBER, reach);
+  };
+
+  /** What a reset leaves the leaf at `path` holding, read from what it leaves stored. */
+  const readAfter = (path: string, leaf: PrefLeaf, reachOf: ReachOf): AfterReset | undefined => {
+    const left = storedAfter(path, reachOf);
+    return !left || left.unset || left.held === undefined ? left : { unset: false, held: readStored(source, leaf, left.held) };
   };
 
   return {
@@ -114,7 +120,7 @@ export function storeResets({ source, current, version, writes, batch, warnIfClo
     resetReading: (path, read) => {
       const now = current();
       const leaf = leaves.get(path);
-      const left: AfterReset | undefined = !leaf ? undefined : read?.at ? heldAfter(now, path, reachAt(now, read.at)) : { unset: true };
+      const left: AfterReset | undefined = !leaf ? undefined : read?.at ? readAfter(path, leaf, reachAt(now, read.at)) : { unset: true };
       const then = leaf && left ? snapshotWith(source, now, path, leaf, left) : now;
       return { value: readValue(source, then, path, { at: read?.at ?? {} }), origin: originOf(source, then, path, read) };
     },

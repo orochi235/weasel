@@ -44,7 +44,9 @@ export interface PrefsStore<S extends PrefGroup> {
    *  read nothing, a clearable one or one whose default is `undefined`, pins it empty; only `reset` stores nothing for
    *  it. On a scoped one it clears the value it names, and clearing the last pins the leaf empty, unless it reads
    *  nothing with nothing stored. With `cascade`, every option below the one written, of the selectors `at` names, is
-   *  reset too, in the same change: at the shared value, every option. */
+   *  reset too, in the same change: at the shared value, every option. A value one of them holds that also stands for
+   *  options out of reach is left alone: with two selectors named, one an option of the outer holds for every option of
+   *  the inner, unless `at` has the inner at its shared value. */
   set<P extends PrefPath<S>>(path: P, value: PrefValueAt<S, P> | PrefScope, write?: { at?: PrefSelection; cascade?: boolean }): void;
   /** Runs `write`, telling subscribers once, when it ends, of every leaf it changed, at the value each is left at.
    *  Reads inside it see each write at once. Nests, the outermost telling; a throw keeps and tells of the writes
@@ -58,9 +60,10 @@ export interface PrefsStore<S extends PrefGroup> {
    *  where it says `auto.on`, else at its default. With no path, or `''`, the root's, all.
    *
    *  With `at`, only the option it names is put back: following its parent again, or at the value `defaultScope` gives
-   *  it. Every other option keeps its value, and with `cascade` those below the one named are put back too. It passes
-   *  over a leaf not split by a selector `at` names, a leaf that is auto, an option a closed list leaves out, and a
-   *  value held by the current option of a selector `at` does not name. A leaf left as nothing stored would hold it
+   *  it. Every other option keeps its value, and with `cascade` those below the one named are put back too, as `set`
+   *  has it. It passes over a leaf not split by a selector `at` names, a leaf that is auto, an option a closed list
+   *  leaves out, a value that also stands for options `at` does not name of a selector it does, and one held by the
+   *  current option of a selector it does not name. A leaf left as nothing stored would hold it
    *  is stored as nothing, except that one starting auto stays pinned. */
   reset(path?: string, write?: { at?: PrefSelection; cascade?: boolean }): void;
   /** Whether every leaf at or under `path` already is as `reset` leaves it, whatever selection it is read under:

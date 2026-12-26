@@ -6,7 +6,7 @@ import { isPrefScope, PREF_ELSE, prefOverrideOptions, type PrefLeaf, type PrefSe
 import { declaredSelectorsOf, PREF_NO_MEMBER, prefScopeSupplier } from '@weasel-js/prefs-schema/internal';
 import { repairedOverridesOf } from './repairedOverrides';
 import { givenMemberOf, isBelow, ownMemberOf } from './scopeReset';
-import { pinnedUnsetHeld, resolveSelection, type Snapshot, type SnapshotSource } from './snapshot';
+import { pinnedUnsetHeld, readSelectorsOf, resolveSelection, selectionAt, type Snapshot, type SnapshotSource } from './snapshot';
 
 /** Where the value a pref reads comes from. */
 export interface PrefOrigin {
@@ -14,8 +14,8 @@ export interface PrefOrigin {
    *  one `defaultScope` gives the same option counts as this. `default`: nothing holds one. `auto`: the pref is auto. */
   from: 'value' | 'proposed' | 'default' | 'auto';
   /** For each selector met on the way, outermost first, the option that supplied the value, or `PREF_ELSE` for the
-   *  shared one, as for each of the pref's own selectors its value is not split by. Read with this as `at`, the pref
-   *  gives the same value. */
+   *  shared one, as for each of the pref's own selectors its value is not split by. For a selector read with itself in
+   *  `at`, the option named there too. Read with this as `at`, the pref gives the same value. */
   at: PrefSelection;
   /** The layer that supplied the value, for a store that reads several. */
   layer?: string;
@@ -27,11 +27,12 @@ const selectionOf = (source: SnapshotSource, now: Snapshot, read: Read | undefin
   read?.at ? resolveSelection(source, now.held, read.at) : now.selection;
 
 const givenIn = createPart((source: SnapshotSource) => createPart((leaf: PrefLeaf): unknown => {
-  const given = leaf.defaultScope === undefined ? undefined : pinnedUnsetHeld(source, leaf);
+  const given = pinnedUnsetHeld(source, leaf);
   return isPrefScope(given) ? given : PREF_NO_MEMBER;
 }));
 
-/** What the leaf's `defaultScope` gives, repaired; `PREF_NO_MEMBER` where it has none it can hold. */
+/** What the schema splits the leaf's value into, repaired: its `defaultScope`, or scopes holding nothing. `PREF_NO_MEMBER`
+ *  where it splits it into nothing the leaf can hold. */
 export const scopeGivenBy = (source: SnapshotSource, leaf: PrefLeaf): unknown => givenIn(source)(leaf);
 
 /** The shared value of `held` at the end of a walk that met no more selectors. */
@@ -56,6 +57,8 @@ export function originOf(source: SnapshotSource, now: Snapshot, path: string, re
     held = supplier.value;
   }
   for (const by of declaredSelectorsOf(leaf) ?? []) if (!Object.hasOwn(at, by)) setOwn(at, by, PREF_ELSE);
+  const itself = read?.at && getOwn(selectionAt(readSelectorsOf(source), {}, read.at, source.admitted, source.groups), path);
+  if (itself !== undefined) setOwn(at, path, itself);
   if (now.auto.has(path)) return { from: 'auto', at };
   if (held === PREF_NO_MEMBER) return { from: 'default', at };
   if (proposed || (given !== PREF_NO_MEMBER && deepEqual(held, sharedOf(given)))) return { from: 'proposed', at };
