@@ -12,6 +12,8 @@ const MAX_ARG_PSEUDOS = new Set(['not', 'is', 'matches', '-webkit-any', 'has']);
 const FORGIVING_PSEUDOS = new Set(['is', 'matches', '-webkit-any']);
 /** Pseudo-classes whose `An+B of S` argument adds S's specificity to their own. */
 const NTH_PSEUDOS = new Set(['nth-child', 'nth-last-child']);
+/** Pseudo-classes whose whole argument adds its specificity to their own. */
+const HOST_PSEUDOS = new Set(['host', 'host-context']);
 
 /** Negative when `a` is less specific than `b`, positive when more, 0 when equal. */
 export function compareSpecificity(a: Specificity, b: Specificity): number {
@@ -71,6 +73,7 @@ function weigh(selector: string, isValid: IsValid): { weight: Specificity; pseud
       if (element || (pseudo && LEGACY_PSEUDO_ELEMENTS.has(pseudo.name))) {
         c++;
         pseudoElement = true;
+        if (pseudo?.name === 'slotted' && pseudo.arg !== null) add(maxSpecificity(pseudo.arg, isValid, false));
       } else if (pseudo) add(pseudoClassSpecificity(pseudo, isValid));
     } else if (t.kind === 'ident') {
       // A namespace prefix (`svg|rect`) carries no specificity of its own.
@@ -95,8 +98,8 @@ function pseudoAt(selector: string, name: CssToken | null): Pseudo | null {
 function pseudoClassSpecificity({ name, arg }: Pseudo, isValid: IsValid): Specificity {
   if (name === 'where') return [0, 0, 0];
   if (arg !== null && MAX_ARG_PSEUDOS.has(name)) return maxSpecificity(arg, isValid, FORGIVING_PSEUDOS.has(name));
-  const of = arg !== null && NTH_PSEUDOS.has(name) ? selectorListOf(arg) : null;
-  const [a, b, c] = of === null ? [0, 0, 0] : maxSpecificity(of, isValid, false);
+  const list = arg === null ? null : HOST_PSEUDOS.has(name) ? arg : NTH_PSEUDOS.has(name) ? selectorListOf(arg) : null;
+  const [a, b, c] = list === null ? [0, 0, 0] : maxSpecificity(list, isValid, false);
   return [a, b + 1, c];
 }
 
