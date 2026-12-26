@@ -81,11 +81,17 @@ export function thumbRun<T extends Thumb>(
     const i = locate(now);
     return i < 0 ? null : draggedValue(now, i, valueAt(clamp(m.gRaw + offset, 0, 1), m.length, modifiers.alt), dragSpan);
   }, { over: () => hold(null), ...(pressed === undefined || pressed === start ? {} : { pressed }) });
+  // Only a pointer that travelled drops a thumb: a click on it, however far off the centerline, is not a drag off it.
+  let travelled = false;
   return {
     ...run,
+    move(to, ctx) {
+      if (to.x !== press.at.x || to.y !== press.at.y) travelled = true;
+      run.move(to, ctx);
+    },
     end(how, release, why) {
       // Where the pointer is released decides a drop, and the handler the latest render passed whether it is taken.
-      if (how === 'commit' && release && edit.open && droppedAt(at, latest(), locate, release.at)) {
+      if (how === 'commit' && release && (travelled || release.moved) && edit.open && droppedAt(at, latest(), locate, release.at)) {
         hold(null);
         edit.commit(null);
       } else run.end(how, release, why);
