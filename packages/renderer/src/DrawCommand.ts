@@ -60,8 +60,11 @@ export interface GroupDrawCommand {
   /** Optional clip path. When set, the renderer rasterizes this path into
    *  the stencil buffer before drawing `children`; the children paint only
    *  where the clip covers. Nested groups with clips intersect — a child
-   *  cannot escape an ancestor's clip. Max 7 nesting levels; the renderer
-   *  throws if exceeded.
+   *  cannot escape an ancestor's clip. At most 7 clips nest in one render
+   *  target, and the renderer throws past that. A group with `effects`,
+   *  `isolate` or a `composite` of its own draws its children into a target of
+   *  their own, which starts a new count for them; the group's own clip counts
+   *  against its parent's target.
    *
    *  On a group with `effects`, `isolate`, or a `composite` of its own, the
    *  clip cuts the finished surface as it is composited, as CSS runs a filter
@@ -162,9 +165,12 @@ export interface GroupDrawCommand {
    * least the frame's `minAlpha`. Effects claim what they paint: a blur claims
    * the pixels it spreads into, with the id its children left there, else this
    * group's. So does a custom shader written as a WGSL `fragment()` or as GLSL
-   * with one `main` and a single `vec4` output; any other, a whole WGSL module
-   * included, writes no id and leaves the ids beneath it. An ordinary frame
-   * ignores it.
+   * with one `main` and a single `vec4` output. Any other, a whole WGSL module
+   * included, is one the kit cannot wrap: it writes no id and leaves the ids
+   * beneath it within the target it draws into. Where it draws inside a group
+   * with a buffer of its own (`effects`, `isolate` or its own `composite`),
+   * that group's composite claims the pixels it painted with the group's id,
+   * if the group has one. An ordinary frame ignores it.
    */
   pickId?: number;
   children: DrawCommand[];
@@ -315,9 +321,12 @@ export interface SpritesDrawCommand {
  *
  * `uniforms` keys must match active uniforms in either shader stage. Omitted
  * custom uniforms read as zero, and omitted samplers are unset.
- * The kit automatically sets `u_bounds`, `u_view`, `u_proj`,
- * `u_screenToLocal`, `u_worldOrigin` and, where the shader declares it,
- * `u_fragOrigin` (see `registerProgram`) — do not declare those in `uniforms`.
+ * The kit sets `u_bounds`, `u_view`, `u_proj`, `u_screenToLocal`,
+ * `u_worldOrigin`, `u_fragOrigin` and `u_fragOriginTop` (WGSL's
+ * `kit.fragOrigin`), and on WGSL also `u_weaselId`, `u_weaselIdMap`,
+ * `weasel_fade`, `weasel_colorDelta` and `weasel_colorBias`; `registerProgram`
+ * says what each means. `uniforms` is written after them, so a key naming one
+ * of them replaces the kit's value: leave them out.
  *
  * `program` is the handle the module-level `registerProgram()` returned. Each
  * renderer compiles it the first time it draws one, so a layer emits this
