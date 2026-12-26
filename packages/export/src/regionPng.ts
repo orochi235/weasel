@@ -7,6 +7,7 @@ import { captureExport, regionsOfOne } from './captureExport';
 import { exportReporter } from './exportDiagnostics';
 import type { ExportBackground, ExportFormat, ExportOptions, ExportRegionSource, ExportScene } from './exportTypes';
 import { regionRenderArgs } from './regionRenderArgs';
+import { rasterOfPlan } from './planRaster';
 
 /** Options for {@link exportRegionPng}. */
 export interface ExportRegionPngOptions extends Pick<ExportOptions, 'onDiagnostic' | 'strict'> {
@@ -57,7 +58,9 @@ export function capturePngRegion(
  * of one revision of the document: see `captureExport`. What it draws
  * without goes to `onDiagnostic`, and a `strict` export rejects with
  * `ExportIncompleteError` rather than write it. `opts` is read when it is
- * called. Needs WebGL2, which it lets go of before the PNG is encoded.
+ * called. Needs WebGL2, which it lets go of before the PNG is encoded. An
+ * image larger than the context's drawing buffer is drawn in tiles of the one
+ * plan; one larger than the browser's 2D canvas encodes rejects, naming its size.
  */
 export async function exportRegionPng(scene: ExportScene, region: ExportRegionSource, opts: ExportRegionPngOptions): Promise<Blob> {
   return rasterToPng(await rasterOfRegion(scene, region, pngOptionsOf(opts)));
@@ -73,7 +76,7 @@ async function rasterOfRegion(scene: ExportScene, region: ExportRegionSource, op
     reporter.settle();
     const session = createRasterSession();
     try {
-      return session.renderPlan(plan);
+      return rasterOfPlan(session, plan);
     } finally {
       session.dispose();
     }

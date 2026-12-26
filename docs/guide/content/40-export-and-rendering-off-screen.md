@@ -228,7 +228,11 @@ export's `background` read it.
 | PDF | Vector paths, the gradient a shading | An image, reported | An image, reported | Vector path and head | Vector, dashed |
 
 **The large document.** A page of Chapter 36's large document is 4,816 by 1,816 world units (`LARGE_PAGE_SIZE`), so
-its PNG at 2 pixels a unit is 9,632 by 3,632 pixels, about 35 million, or 140 MB of RGBA before encoding. The PNG and
+its PNG at 2 pixels a unit is 9,632 by 3,632 pixels, about 35 million, or 140 MB of RGBA before encoding. That is
+wider than the 8,192-pixel drawing buffer many GPUs give a WebGL context, so the PNG export draws it in tiles as large
+as the buffer, all from the one plan, and stitches them before encoding. The 2D canvas that encodes it has caps of its
+own: a desktop browser's hold this page, and one that does not, as iOS Safari's of about 16.7 million pixels, rejects
+naming the image's size. The PNG and
 PDF exports cull as a canvas does: `planPixelRender` builds a region's commands culled to the region, so the PNG of
 one page, and each page of the PDF, holds commands for that page's 5,000 boxes and not the document's 50,000. What
 reaches onto the page from outside it, a shadow or a stroke, is kept. The SVG writer measures every node and writes

@@ -19,4 +19,10 @@ describe('rasterToPng', () => {
     expect(out).toBe(png);
     expect(putImageData).toHaveBeenCalledTimes(1);
   });
+
+  it('rejects naming the size where the canvas cannot encode it', async () => {
+    HTMLCanvasElement.prototype.getContext = ((kind: string) => (kind === '2d' ? { putImageData: vi.fn() } : null)) as HTMLCanvasElement['getContext'];
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((done) => done(null));
+    await expect(rasterToPng({ width: 2, height: 1, data: new Uint8ClampedArray(8) })).rejects.toThrow(/2 × 1 image is larger than/);
+  });
 });

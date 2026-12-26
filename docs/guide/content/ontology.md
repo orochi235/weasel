@@ -837,7 +837,7 @@ Written up: [Rendering off screen](reference/04-drawing/10-rendering-off-screen.
 - **`renderSceneToPixels`.** A scene region to straight RGBA, with a scale, a background, and a camera.
     - `warmRender` loads what a synchronous render would draw as nothing; `rasterToPng` encodes the result.
     - `createRasterSession` keeps one renderer across many renders (`render`, `renderIds`, `renderPlan`,
-      `renderCommands`); `planPixelRender` is the planning half.
+      `renderCommands`, and `bufferSize` for the largest of them); `planPixelRender` is the planning half.
 - **`buildSceneViewCommands`.** A scene to draw commands with no canvas.
 - **`renderSceneToCanvas`.** One frame into a canvas element the caller owns (`releaseCanvasRenderer`).
 - **Node rendering** (`headless`). `createNodeRasterHost`: the same renderer in a headless Chromium page,

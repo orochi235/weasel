@@ -9,6 +9,18 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1992 (2026-12-26): PNG export past the drawing buffer
+
+- 2026-12-26 (the ruling's direction, scour fix 1992): a PNG export larger than the WebGL context's drawing buffer is
+  drawn in tiles, in `@weasel-js/export`, rather than at a lower scale: each tile is the largest the buffer holds,
+  drawn from the one captured plan through `renderCommands`' `window`, and stitched before encoding, and a plan that
+  fits is still one render. The limit comes from the context through a new `RasterSession.bufferSize`, not a
+  constant. `renderSceneToPixels` and a session's renders still throw. `rasterToPng` now rejects a raster past the 2D
+  canvas with an error naming its size (the fixer's call on the message). A group effect whose offscreen window would
+  pass the GPU's largest texture is still cut to the frame's start rather than the tile being drawn: it needs a frame
+  past that texture side (16,384 on most GPUs), which this page does not reach (apps.guide-stoat.src.steps.40-export
+  D9).
+
 ## Audit scour fix 1981 (2026-12-26): the guide's routing lab
 
 - 2026-12-26 (the ruling's direction, scour fix 1981): an elbow's automatic stub that would run into the second box
