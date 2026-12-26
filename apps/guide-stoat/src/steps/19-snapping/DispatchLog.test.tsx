@@ -8,24 +8,20 @@ afterEach(() => {
   localStorage.clear();
 });
 
-it.each(['development', 'production'])('logs the press that makes the overview active, in a %s build', (env) => {
+it.each(['development', 'production'])('logs the input that makes the overview active, in a %s build', (env) => {
   vi.stubEnv('NODE_ENV', env);
   const view = render(<Stoat />);
   const log = view.getByRole('list', { name: 'Dispatches from the active canvas' });
-  const main = view.container.querySelector('.stoat-stage canvas') as HTMLCanvasElement;
+  const main = view.container.querySelector('.stoat-stage canvas')!;
   const overview = view.getByRole('group', { name: 'Overview' }).querySelector('canvas')!;
-  const press = (canvas: HTMLCanvasElement) => {
-    const at = { button: 0, clientX: 0, clientY: 0, pointerId: 1, isPrimary: true };
-    fireEvent.pointerDown(canvas, { ...at, buttons: 1 });
-    fireEvent.pointerUp(canvas, at);
-  };
-  const rows = () => [...log.children].map((row) => row.querySelector('p')!.textContent);
-  press(main);
-  const mainRows = rows();
-  expect(mainRows.join()).toContain('clearSelection');
-  press(overview);
-  // The overview's own press, recorded before the log switched to its trace.
-  expect(rows().join()).toContain('clearSelection');
-  press(main);
-  expect(rows()).toEqual([...mainRows, ...mainRows].slice(0, 5));
+  const lines = () => [...log.children].map((row) => row.querySelector('code')!.textContent);
+  fireEvent.wheel(main, { deltaY: -10 });
+  fireEvent.wheel(main, { deltaY: -10 });
+  expect(lines()).toEqual(['wheel', 'wheel']);
+  // The wheel that switches canvases is in the overview's trace before the log reads it.
+  fireEvent.wheel(overview, { deltaY: 10 });
+  expect(lines()).toEqual(['wheel']);
+  // Back on the main canvas, its earlier rows are still kept, under the wheel that came back.
+  fireEvent.wheel(main, { deltaY: 10 });
+  expect(lines()).toEqual(['wheel', 'wheel', 'wheel']);
 });
