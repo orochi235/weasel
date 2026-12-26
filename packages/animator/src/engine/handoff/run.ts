@@ -3,10 +3,8 @@ import { discards, type TargetState } from '../../target';
 import type { AnimationHandle } from '../../types';
 import type { ActiveAnimation, AnimationSeed } from '../context';
 import type { Handoffs, Placed } from './handoffs';
-import { keptSamples, sampleTimes, type Motion } from './motion';
-
-/** At most this many keyframes a run: a long one is sampled more coarsely. */
-const MOST_KEYFRAMES = 600;
+import { keyframesOf, type Planned } from './keyframes';
+import type { Motion } from './motion';
 
 /** What a run does as it ends, is canceled, or is taken back, which differs by kind. */
 export interface RunEnds {
@@ -28,16 +26,14 @@ export interface Run {
   readonly child: AnimationHandle | null;
   /** It has let go of its target: ended, canceled, or taken back. */
   readonly gone: boolean;
-  /** Starts its motion over as `motion` from where its clock stands. */
-  replace(motion: Motion): void;
+  /** Starts its motion over as `next` from where its clock stands. */
+  replace(next: Planned): void;
+  /** Lets go of the compositor, carrying the rest of its motion on on the main thread. */
+  takeBack(): void;
 }
 
-function animate(binding: ElementBinding, s: TargetState, motion: Motion): ElementAnimation {
-  const ms = Math.max(motion.ms, 1);
-  const times = sampleTimes(ms, binding.sampleRate, MOST_KEYFRAMES);
-  const rows = times.map((t) => motion.at(t));
-  const frames = keptSamples(times, rows).map((k) => ({ ...binding.style(s.axes.from(rows[k]!)), offset: times[k]! / ms }));
-  return binding.element.animate(frames, { duration: ms, fill: 'both', easing: 'linear' });
+function animate(binding: ElementBinding, p: Planned): ElementAnimation {
+  return binding.element.animate(keyframesOf(p), { duration: p.ms, fill: 'both', easing: 'linear' });
 }
 
 /** Puts `next` in `old`'s place among the runs kept on the animator's clock, and cancels `old`. */
@@ -78,17 +74,17 @@ function carryOn(
 }
 
 /**
- * Hands `motion` on `s` to the compositor as the animation `seed` registers, and fills in the
- * seed's tick, cancel, and rate hooks. The caller registers the seed, then calls `start` with
- * the handle.
+ * Hands `first`, a motion on `s` and the CSS it shows, to the compositor as the animation `seed`
+ * registers, and fills in the seed's tick, cancel, and rate hooks. The caller registers the seed,
+ * then calls `start` with the handle.
  */
 export function launch(
-  hs: Handoffs, s: TargetState, binding: ElementBinding, first: Motion, seed: AnimationSeed, ends: RunEnds,
+  hs: Handoffs, s: TargetState, binding: ElementBinding, first: Planned, seed: AnimationSeed, ends: RunEnds,
 ): Run & { start(): void } {
   const { ctx, table } = hs.host;
   const { id } = seed;
-  let motion = first;
-  let placed: Placed = { id, animation: animate(binding, s, motion), offset: 0 };
+  let motion = first.motion;
+  let placed: Placed = { id, animation: animate(binding, first), offset: 0 };
   let child: AnimationHandle | null = null;
   let gone = false;
   /** Its own cancel is under way, which cancels its continuation in turn. */
@@ -205,13 +201,14 @@ export function launch(
     local,
     get child() { return child; }, get gone() { return gone; },
     start() { hs.add(placed); hs.place(placed); },
+    takeBack: release,
     replace(next) {
       if (gone) return;
       const a = entry();
       const offset = a ? table.clockOf(a) : 0;
       const old = placed;
-      const animation = animate(binding, s, next);
-      motion = next;
+      const animation = animate(binding, next);
+      motion = next.motion;
       placed = { id, animation, offset };
       finished = false;
       onFinish(placed.animation);
