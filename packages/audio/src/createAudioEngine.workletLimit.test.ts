@@ -100,6 +100,30 @@ describe('the voice limit on the audio clock, while the main thread is stalled',
     expect(processor().sounding()).toEqual([2, 3]);
   });
 
+  it('aims a booked quietest steal at the voice a later setGain makes quieter', async () => {
+    const { engine, stall, run, processor } = await harness({ voiceLimit: 2, steal: 'quietest' });
+    const a = engine.playNote(held({ gain: 0.2 }));
+    engine.playNote(held({ gain: 0.4 }));
+    await run(50);
+    engine.playNote(held({ when: 200 }));
+    await run(75);
+    a.setGain(0.9);
+    stall(150);
+    expect(processor().sounding()).toEqual([1, 3]);
+  });
+
+  it('aims a booked quietest steal at a louder voice that starts fading before its own end', async () => {
+    const { engine, stall, run, processor } = await harness({ voiceLimit: 2, steal: 'quietest' });
+    engine.playNote(held({ gain: 0.2 }));
+    const b = engine.playNote(held({ gain: 0.9, duration: 400 }));
+    await run(50);
+    engine.playNote(held({ when: 200 }));
+    await run(75);
+    b.stop(2000);
+    stall(150);
+    expect(processor().sounding()).toEqual([1, 3]);
+  });
+
   it('ranks an inverted voice by its level, not below silence, under quietest', async () => {
     const { engine, stall, run, processor } = await harness({ voiceLimit: 2, steal: 'quietest' });
     engine.playNote(held({ gain: -1 }));

@@ -7,7 +7,9 @@ import type { VoiceDropReason, VoiceHandle } from './types';
 import type { ChainPool, VoiceOut } from './voiceChains';
 import { reportDrop, type DropWarnings } from './voiceDrops';
 import type { LiveVoice, Slots, SourceLike, Starter, VoiceOptions } from './liveVoice';
-import { admitSlot, claimSlot, freeSlot, holding, readmitSlot, settle, stealGain, stealNode } from './voiceSlots';
+import {
+  admitSlot, changed, changing, claimSlot, freeSlot, readmitSlot, replanBus, settle, stealNode,
+} from './voiceSlots';
 
 /** Every voice the engine has booked or is playing, whatever makes its node. */
 export interface Voices {
@@ -54,7 +56,6 @@ interface VoiceOps {
   applySpatial(voice: LiveVoice): void;
   /** Pan `voice` explicitly, dropping its position and the distance gain that came with it. */
   setPan(voice: LiveVoice, pan: number): void;
-  poolGain(voice: LiveVoice): void;
 }
 
 /** A handle for a voice that never started: its setters do nothing, but refuse what a live one refuses. */
@@ -192,7 +193,7 @@ function startVoice(
 }
 
 function voiceHandle(ctx: BaseAudioContext, voice: LiveVoice, ops: VoiceOps): VoiceHandle {
-  const { teardown, heard, applySpatial, setPan, poolGain } = ops;
+  const { teardown, heard, applySpatial, setPan } = ops;
   return {
     id: voice.id,
     stop(fadeMs) {
@@ -206,11 +207,12 @@ function voiceHandle(ctx: BaseAudioContext, voice: LiveVoice, ops: VoiceOps): Vo
         // it — which is the click `fadeMs` exists to avoid. `onended` does
         // the bookkeeping when the fade reaches the end.
         voice.canceled = true;
-        voice.fading = true;
-        poolGain(voice);
         voice.out.level(0, fadeMs);
-        // Its own deadline: a steal's cut or its own end, if earlier, still ends it first.
-        holding(voice, () => { voice.fadeEnd = ctx.currentTime * 1000 + fadeMs; });
+        // Its own deadline: a steal's cut or its own end, if earlier, still ends it first. Fading, it ranks first to go.
+        changing(voice, () => {
+          voice.fading = true;
+          voice.fadeEnd = ctx.currentTime * 1000 + fadeMs;
+        });
         return;
       }
       teardown(voice);
@@ -226,10 +228,12 @@ function voiceHandle(ctx: BaseAudioContext, voice: LiveVoice, ops: VoiceOps): Vo
       }
       if (voice.release && voice.source && !voice.canceled) {
         // Like a fade: `onended` tears the voice down once the release is out.
-        voice.releasing = true;
+        const { release } = voice;
         voice.canceled = true;
-        poolGain(voice);
-        holding(voice, voice.release);
+        changing(voice, () => {
+          voice.releasing = true;
+          release();
+        });
         return;
       }
       teardown(voice);
@@ -244,21 +248,19 @@ function voiceHandle(ctx: BaseAudioContext, voice: LiveVoice, ops: VoiceOps): Vo
       const now = ctx.currentTime;
       voice.rampFrom = rampedGain(voice, now);
       voice.rampStart = now;
-      voice.baseGain = value;
       voice.rampEnd = rampMs && rampMs > 0 ? now + rampMs / 1000 : 0;
-      if (!voice.out) return;
-      voice.out.level(value * voice.spatialGain, rampMs);
-      poolGain(voice);
+      changing(voice, () => { voice.baseGain = value; });
+      voice.out?.level(value * voice.spatialGain, rampMs);
     },
     setRate(value) {
       checkRate('voice rate', value);
       voice.rate = value;
-      if (voice.retune) holding(voice, voice.retune);
+      if (voice.retune) changing(voice, voice.retune);
     },
     setDetune(cents) {
       checkParamValue('voice detune', cents);
       voice.detune = cents;
-      if (voice.retune) holding(voice, voice.retune);
+      if (voice.retune) changing(voice, voice.retune);
     },
     setPan(value) {
       checkParamValue('voice pan', value);
@@ -340,13 +342,9 @@ export function createVoices(deps: VoicesDeps): Voices {
     return spatialize(p, l.at, l.opts);
   };
 
-  const poolGain = (voice: LiveVoice): void => {
-    if (voice.slot === null) return;
-    voice.slots.pool.setGain(voice.slot, voice.token, stealGain(voice));
-  };
-
-  const place = (voice: LiveVoice, out: VoiceOut, at: { gain: number; pan: number }): void => {
-    voice.spatialGain = at.gain;
+  /** Move `voice` to `at`. True when its bus's steals must be decided again, which is left to the caller. */
+  const place = (voice: LiveVoice, out: VoiceOut, at: { gain: number; pan: number }): boolean => {
+    const replan = changed(voice, () => { voice.spatialGain = at.gain; });
     out.pan(at.pan);
     if (!voice.fading) {
       // The distance gain moves at once, as the pan does. A ramp still running jumps to where it has got to under the
@@ -356,12 +354,17 @@ export function createVoices(deps: VoicesDeps): Voices {
       if (left > 0) out.level(rampedGain(voice, now) * at.gain);
       out.level(voice.baseGain * at.gain, left > 0 ? left : undefined);
     }
-    poolGain(voice);
+    return replan;
+  };
+  const placed = (voice: LiveVoice, out: VoiceOut, at: { gain: number; pan: number }): void => {
+    if (place(voice, out, at)) replanBus(voice.slots);
   };
 
+  /** Re-spatialize `voice`; true when its bus's steals must be decided again. */
+  const respatial = (voice: LiveVoice): boolean =>
+    !!voice.position && !!voice.out && place(voice, voice.out, spatialOf(voice.position));
   const applySpatial = (voice: LiveVoice): void => {
-    if (!voice.position || !voice.out) return;
-    place(voice, voice.out, spatialOf(voice.position));
+    if (respatial(voice)) replanBus(voice.slots);
   };
 
   const setPan = (voice: LiveVoice, pan: number): void => {
@@ -369,7 +372,7 @@ export function createVoices(deps: VoicesDeps): Voices {
     voice.position = undefined;
     voice.pan = pan;
     if (!voice.out) return;
-    if (hadPosition) place(voice, voice.out, { gain: 1, pan });
+    if (hadPosition) placed(voice, voice.out, { gain: 1, pan });
     else voice.out.pan(pan);
   };
 
@@ -404,7 +407,7 @@ export function createVoices(deps: VoicesDeps): Voices {
     voice.catchUp?.();
     teardown(voice, reason);
   };
-  const ops: VoiceOps = { teardown, heard, applySpatial, setPan, poolGain };
+  const ops: VoiceOps = { teardown, heard, applySpatial, setPan };
 
   return {
     launch(common, starter) {
@@ -473,7 +476,10 @@ export function createVoices(deps: VoicesDeps): Voices {
       for (const voice of [...live.values()]) if (voice.key === key) end(voice);
     },
     respatialize() {
-      for (const voice of live.values()) applySpatial(voice);
+      // Each bus decided again once, after all its voices have moved.
+      const buses = new Set<Slots>();
+      for (const voice of live.values()) if (respatial(voice)) buses.add(voice.slots);
+      for (const slots of buses) replanBus(slots);
     },
     over(voice) {
       voice.catchUp?.();
