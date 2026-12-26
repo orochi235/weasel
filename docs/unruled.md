@@ -23,6 +23,9 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   changed, URL fragment storage keeps them, tells its subscribers, warns once, and tries again at the next edit, the
   next event, and on a backoff from 1 s to 30 s. An edit the browser refuses still rejects and changes nothing
   (`storage` D136).
+- 2026-12-26 (the ruling's direction, scour fix 2039): with no window, URL fragment storage rejects every read, and
+  every delete, as it has every set since 2026-12-22, so a cache opened in a server render stays unread and holds its
+  writes. Reading as an empty store was the alternative (`storage` D125).
 
 ## Audit scour fix 1991 (2026-12-26): Stoat steps 20 and 23
 

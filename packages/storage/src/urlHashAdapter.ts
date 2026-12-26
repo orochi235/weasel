@@ -6,7 +6,8 @@ const warnLoss = jsonLossWarner('the URL fragment');
 const records = createUrlHashRecords((held) => warnLoss.prune((key) => held.has(key)));
 
 function write(key: string, value: unknown): void {
-  const landed = warnLoss.writing(key, value, () => records.read().has(key));
+  const held = records.read();
+  const landed = warnLoss.writing(key, value, () => held.has(key));
   records.edit(key, value === undefined ? undefined : toJson(value));
   landed();
 }

@@ -7,7 +7,8 @@ import type { StorageChange } from './types';
 import { type Records, writeFragment } from './urlFragment';
 import { createUrlHashTimeline } from './urlHashTimeline';
 
-/** The records in the page's URL fragment, as every reader, writer, and subscriber of it shares them. */
+/** The records in the page's URL fragment, as every reader, writer, and subscriber of it shares them. With no window,
+ *  `read` and `edit` throw a `StorageAbsentError`; `subscribe` hears nothing. */
 export interface UrlHashRecords {
   /** The records the fragment holds now, or last held while it holds something else, with any the browser has yet to
    *  take. */
@@ -35,8 +36,9 @@ export function createUrlHashRecords(changed: (records: Records) => void): UrlHa
   let listening = false;
   let refused = false;
 
-  /** Bring the timeline up to where the page is. */
+  /** Bring the timeline up to where the page is. Throws where there is no page. */
   function look(): void {
+    if (typeof window === 'undefined') throw new StorageAbsentError('URL fragment storage requires a window');
     if (!listening) {
       // From the first use on, subscribed or not: an edit needs the order of the navigations around it.
       listening = true;
@@ -46,16 +48,12 @@ export function createUrlHashRecords(changed: (records: Records) => void): UrlHa
   }
 
   function read(): Records {
-    if (typeof window !== 'undefined') look();
+    look();
     return timeline.now().records;
   }
 
   function edit(key: string, raw: string | undefined): void {
-    const held = read().has(key);
-    if (typeof window === 'undefined') {
-      if (raw === undefined && !held) return;
-      throw new StorageAbsentError('URL fragment storage requires a window');
-    }
+    look();
     const next = timeline.edited(key, raw);
     write(next.fragment);
     next.commit();
