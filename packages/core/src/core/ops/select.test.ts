@@ -3,7 +3,7 @@ import { createSetSelectionOp } from './select';
 import { asNodeId } from '../scene/types';
 import { createHistory } from './createHistory';
 import { makeScene, POSE } from 'core/scene/testing/makeScene';
-import { defaultCommitAdapter } from '../../interactions/actions/defaultCommitAdapter';
+import { commitAdapter } from 'core/scene/testing/commitAdapter';
 
 describe('createSetSelectionOp', () => {
   function makeAdapter() {
@@ -62,7 +62,7 @@ describe('createSetSelectionOp over a scene', () => {
     const g = s.add({ kind: 'group', layer: 'structures', pose: POSE, data: { label: 'g' } });
     const c = s.add({ kind: 'mark', layer: 'structures', pose: POSE, data: { label: 'c' }, parent: g });
     s.setSelection([g]);
-    const history = createHistory(defaultCommitAdapter(s as never));
+    const history = createHistory(commitAdapter(s as never));
     history.apply(createSetSelectionOp({ from: [g], to: [g, c] }));
     expect(s.getSelection()).toEqual([g]);
     expect(history.canUndo()).toBe(false);

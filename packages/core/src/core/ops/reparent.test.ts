@@ -253,7 +253,7 @@ describe('createReparentOp writes only what moves', () => {
     const order = ['a', 'b'];
     const adapter = {
       getNode: (id: string) => (order.includes(id) ? { id } : undefined),
-      getChildren: () => order.slice(),
+      getChildren: (p: string | null) => (p === null ? order.slice() : []),
       insertNode: (node: { id: string }, index?: number) => { order.splice(index === undefined ? order.length : Math.min(index, order.length), 0, node.id); },
       removeNode: (id: string) => { order.splice(order.indexOf(id), 1); },
     };

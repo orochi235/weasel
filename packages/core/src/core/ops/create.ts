@@ -45,14 +45,14 @@ export interface InsertArgs<TNode extends { id: string }> {
 /** The ids removing `rootIds` takes, read through the adapter: its closure where it has one, else the subtrees. */
 function removalIds<TNode>(a: InsertAdapter<TNode>, rootIds: readonly string[]): string[] {
   if (a.getRemovalClosure) return [...a.getRemovalClosure(rootIds)];
-  const out: string[] = [];
+  const out = new Set<string>();
   const walk = (id: string): void => {
-    if (!a.getNode(id)) return;
-    out.push(id);
+    if (out.has(id) || !a.getNode(id)) return;
+    out.add(id);
     for (const kid of a.getChildren(id)) walk(kid);
   };
   for (const id of rootIds) walk(id);
-  return out;
+  return [...out];
 }
 
 /** Op: insert `node`, and the rest of `cascaded` with it; inverts to a delete

@@ -12,7 +12,7 @@ import { createReparentOp } from './reparent';
 import { createSetPoseOp } from './setPose';
 import { createSetLayerOp } from './setLayer';
 import { createSetSelectionOp } from './select';
-import { defaultCommitAdapter } from '../../interactions/actions/defaultCommitAdapter';
+import { commitAdapter } from 'core/scene/testing/commitAdapter';
 import { OUTPUT_GRID_KEY, quantizeSize } from 'core/scene/outputGrid';
 import type { Op } from './types';
 import { writtenBy } from './writtenBy';
@@ -248,7 +248,7 @@ describe('writtenBy holds a batch to the scene\'s rules', () => {
     const to = { x: 0.6, y: 0, width: 3.4, height: 4 };
     const op = createSetPoseOp({ id: 'a', from: sc.get(asNodeId('a'))!.pose, to, anchor: { x: 'max', y: 'min' } });
     const predicted = writtenBy(sc as never, [op])?.get('a')?.pose;
-    sc.applyBatch([op], 'resize', defaultCommitAdapter(sc as never));
+    sc.applyBatch([op], 'resize', commitAdapter(sc as never));
     expect(predicted).toEqual(sc.get(asNodeId('a'))!.pose);
     expect(predicted).toEqual({ x: 1, y: 0, width: 3, height: 4 });
   });
@@ -289,7 +289,7 @@ describe('writtenBy holds a batch to the scene\'s rules', () => {
       const predicted = writtenBy(sc as never, ops);
       let committed = true;
       try {
-        copy.applyBatch(ops, 'batch', defaultCommitAdapter(copy as never));
+        copy.applyBatch(ops, 'batch', commitAdapter(copy as never));
       } catch {
         committed = false;
       }
