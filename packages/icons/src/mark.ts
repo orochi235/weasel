@@ -1,3 +1,4 @@
+import { setOwn } from '@weasel-js/registry';
 import { hull, inflate, shapePoints } from './markHull';
 
 /** The side of the square every glyph is drawn on. */
@@ -67,7 +68,7 @@ function hullCut(markBody: string, markStroke: number, band: number): string | u
       continue;
     }
     const a: Record<string, string> = {};
-    for (const m of tag.matchAll(ATTR)) a[m[2]!] = valueOf(m[3], m[4]);
+    for (const m of tag.matchAll(ATTR)) setOwn(a, m[2]!, valueOf(m[3], m[4]));
     if (a.transform !== undefined) return undefined;
     if (name === 'g') {
       if (a.stroke !== undefined || a['stroke-width'] !== undefined) return undefined;
