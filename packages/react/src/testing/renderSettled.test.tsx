@@ -142,4 +142,67 @@ describe('renderSettled', () => {
     await actSettled(() => { vi.stubGlobal('requestAnimationFrame', stub); });
     expect(requestAnimationFrame).toBe(stub);
   });
+
+  it('leaves the frame functions as they were once a stub made during it is undone', async () => {
+    const standing = [requestAnimationFrame, cancelAnimationFrame];
+    await actSettled(() => { vi.stubGlobal('requestAnimationFrame', vi.fn(() => 0)); });
+    vi.unstubAllGlobals();
+    expect([requestAnimationFrame, cancelAnimationFrame].every((fn, i) => fn === standing[i])).toBe(true);
+  });
+});
+
+/** The module loaded over a clock run by hand, whose cancel only records: a frame dropped was dropped by the wrapper. */
+async function loadOverClock() {
+  const due: FrameRequestCallback[] = [];
+  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => due.push(callback));
+  vi.stubGlobal('cancelAnimationFrame', vi.fn());
+  vi.resetModules();
+  const fresh = await import('./renderSettled');
+  /** Settles over `ask`, delivers every frame asked for while it holds, then calls `meanwhile`. */
+  const settleOver = (ask: () => void, meanwhile: () => void) => fresh.actSettled(() => {
+    ask();
+    void deliverInDrain(due).then(meanwhile);
+  });
+  return { due, actSettled: fresh.actSettled, settleOver };
+}
+
+describe('the frame functions an act settles over', () => {
+  it.each(['before', 'during'] as const)('hold a frame asked for through one saved %s an earlier act', async (when) => {
+    const { settleOver, actSettled } = await loadOverClock();
+    let saved = requestAnimationFrame;
+    await actSettled(() => { if (when === 'during') saved = requestAnimationFrame; });
+    const ran = vi.fn();
+    const meanwhile = vi.fn(() => expect(ran).not.toHaveBeenCalled());
+    await settleOver(() => { saved(ran); }, meanwhile);
+    expect(meanwhile).toHaveReturned();
+    expect(ran).toHaveBeenCalledOnce();
+  });
+
+  it('are the same ones before, during and after it', async () => {
+    const { actSettled } = await loadOverClock();
+    const before = [requestAnimationFrame, cancelAnimationFrame];
+    let during: unknown[] = [];
+    await actSettled(() => { during = [requestAnimationFrame, cancelAnimationFrame]; });
+    const after = [requestAnimationFrame, cancelAnimationFrame];
+    for (const seen of [during, after]) seen.forEach((fn, i) => expect(fn).toBe(before[i]));
+  });
+
+  it('drop a held frame canceled through a canceller saved before it', async () => {
+    const { settleOver } = await loadOverClock();
+    const cancel = cancelAnimationFrame;
+    const ran = vi.fn();
+    let id = 0;
+    await settleOver(() => { id = requestAnimationFrame(ran); }, () => cancel(id));
+    expect(ran).not.toHaveBeenCalled();
+  });
+
+  it('let go of a frame canceled through the global once it has returned', async () => {
+    const { due, actSettled } = await loadOverClock();
+    const ran = vi.fn();
+    let id = 0;
+    await actSettled(() => { id = requestAnimationFrame(ran); });
+    cancelAnimationFrame(id);
+    due[0]!(0);
+    expect(ran).not.toHaveBeenCalled();
+  });
 });

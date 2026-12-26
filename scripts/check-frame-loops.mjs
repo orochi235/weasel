@@ -22,7 +22,7 @@ const ALLOWED = new Map([
   ['packages/forge/src/frame/afterPaint.ts', 'not a loop: a story waits for one painted frame after its fonts settle before announcing it rendered'],
   ['packages/forge/src/frame/a11yHighlight.ts', 'not a loop, and not React-owned: a layout change re-places the accessibility outlines one frame later, so a burst of changes measures once'],
   ['packages/text-dom/src/testing/overlayReady.ts', 'test helper, not a loop: waits a bounded number of frames for the edit overlay to mount and settle'],
-  ['packages/react/src/testing/renderSettled.tsx', ['test helper, not a loop: swaps the frame functions to hold the frames an async act would otherwise never outlast, and puts them back', 6]],
+  ['packages/react/src/testing/frameClock.ts', ['test helper, not a loop: wraps the frame functions to hold the frames an async act would otherwise never outlast', 4]],
   ['packages/react/src/testing/leakProbe.ts', ['test helper, not a loop: wraps the frame and interval functions to count what a tree leaves scheduled, and puts them back', 4]],
   ['packages/core/src/canvas/testing/stubCanvasContext.ts', 'test helper, not a loop: waits for one frame so a test can read what the canvas painted'],
   ['packages/ui/src/renderWindow.ts', 'not a loop: a keyboard move waits one frame for the render it asked for before giving up on it'],

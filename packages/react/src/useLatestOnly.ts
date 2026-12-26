@@ -1,14 +1,12 @@
 import { createLatest, type Latest } from '@weasel-js/registry';
-import { useEffect, useInsertionEffect, useState, version } from 'react';
-
-const [major = 0, minor = 0] = version.split('.').map(Number);
-/** Before 19.2, React skips the insertion cleanups of a tree removed while a Suspense boundary hides it. */
-const SKIPS_HIDDEN_REMOVALS = major < 19 || (major === 19 && minor < 2);
+import { useEffect, useInsertionEffect, useState } from 'react';
+import { SKIPS_HIDDEN_REMOVALS } from './useOnRemoval';
 
 /**
  * A {@link Latest} for one component, dropped when it unmounts: an answer that lands after is no one's. It is
  * dropped in the commit that removes the component, before any layout effect of that commit runs. A component
- * a Suspense boundary hides is still mounted, and keeps its ticket.
+ * a Suspense boundary hides is still mounted, and keeps its ticket; on React before 19.2, one removed while hidden
+ * is dropped in that commit's passive effects, after its layout effects.
  */
 export function useLatestOnly(): Latest {
   const [latest] = useState(createLatest);

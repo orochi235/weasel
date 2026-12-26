@@ -14,6 +14,24 @@ export function rootsOf(el: Element): Root[] {
   }
 }
 
+/** The element `el` is laid out inside: the slot it is assigned to, else its parent, else its shadow root's host. */
+export const laidOutIn = (el: Element): Element | null =>
+  el.assignedSlot ?? el.parentElement ?? (el.parentNode as Partial<ShadowRoot> | null)?.host ?? null;
+
+/** Every document and shadow root along the chain that lays `el` out: where a scroll that moves it can be heard. */
+export function layoutRootsOf(el: Element): Set<Root> {
+  const roots = new Set<Root>();
+  for (let at: Element | null = el; at;) {
+    const next = laidOutIn(at);
+    if (next === null || next !== at.parentElement) {
+      const root = at.getRootNode();
+      if (root.nodeType === 9 || (root.nodeType === 11 && 'host' in root)) roots.add(root as Root);
+    }
+    at = next;
+  }
+  return roots;
+}
+
 const changesOf = createPart((root: Root) => {
   const doc = root.nodeType === 9 ? root as Document : root.ownerDocument;
   const Observer = doc?.defaultView?.MutationObserver ?? globalThis.MutationObserver;

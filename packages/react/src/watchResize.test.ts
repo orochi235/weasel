@@ -71,3 +71,12 @@ test('borderBoxOf turns a vertical target\'s logical border box into its physica
   expect(borderBoxOf(entry)).toEqual({ width: 90, height: 30 });
   el.remove();
 });
+
+test('borderBoxOf counts padding and borders for an entry that carries no border box', () => {
+  const el = document.createElement('div');
+  el.style.cssText = 'padding: 1px 2px 3px 4px; border: 5px solid';
+  document.body.appendChild(el);
+  const entry = { target: el, contentRect: { width: 100, height: 50 } } as unknown as ResizeObserverEntry;
+  expect(borderBoxOf(entry)).toEqual({ width: 116, height: 64 });
+  el.remove();
+});

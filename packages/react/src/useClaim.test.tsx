@@ -1,7 +1,8 @@
 import { createClaims, type Claims } from '@weasel-js/registry';
 import { render } from '@testing-library/react';
-import { StrictMode, type ReactNode } from 'react';
+import { Activity, StrictMode, type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
+import { Hideable } from './testing/hideable';
 import { useClaim } from './useClaim';
 
 function Owner({ claims, value, raise }: { claims: Claims<string> | null; value: string; raise?: boolean }): ReactNode {
@@ -49,4 +50,30 @@ describe('useClaim', () => {
     view.rerender(<Owner claims={null} value="c" />);
     expect(two.all()).toEqual([]);
   });
+
+  const hiders = {
+    'a Suspense boundary': (hidden: boolean, node: ReactNode) => <Hideable hidden={hidden}>{node}</Hideable>,
+    'an Activity': (hidden: boolean, node: ReactNode) => <Activity mode={hidden ? 'hidden' : 'visible'}>{node}</Activity>,
+  };
+  for (const [name, hide] of Object.entries(hiders)) {
+    for (const strict of [false, true]) {
+      it(`keeps its claim and place while ${name} hides it, until it is removed (strict: ${strict})`, async () => {
+        const claims = createClaims<string>();
+        const tree = (hidden: boolean, older = true) => {
+          const body = <>{older && hide(hidden, <Owner claims={claims} value="old" raise />)}<Owner claims={claims} value="new" raise /></>;
+          return strict ? <StrictMode>{body}</StrictMode> : body;
+        };
+        const view = render(tree(false));
+        expect(claims.all()).toEqual(['old', 'new']);
+        view.rerender(tree(true));
+        expect(claims.all()).toEqual(['old', 'new']);
+        view.rerender(tree(false));
+        expect(claims.all()).toEqual(['old', 'new']);
+        view.rerender(tree(true));
+        view.rerender(tree(true, false));
+        await Promise.resolve();
+        expect(claims.all()).toEqual(['new']);
+      });
+    }
+  }
 });

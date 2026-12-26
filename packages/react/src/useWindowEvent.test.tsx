@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, renderHook } from '@testing-library/react';
-import { useLayoutEffect } from 'react';
+import { Activity, StrictMode, useLayoutEffect } from 'react';
 import { useWindowEvent } from './useWindowEvent';
 
 describe('useWindowEvent', () => {
@@ -73,5 +73,42 @@ describe('useWindowEvent', () => {
     }, { initialProps: { type: 'pointerdown' as 'pointerdown' | 'keydown' } });
     rerender({ type: 'keydown' });
     expect(types).toEqual([]);
+  });
+
+  it.each([
+    ['a changed type', { type: 'hashchange' }, { type: 'popstate' }],
+    ['being enabled', { type: 'popstate', on: false }, { type: 'popstate' }],
+  ] as const)('hears an event a layout effect dispatches in the commit of %s', (_name, before, after) => {
+    const fn = vi.fn();
+    const { rerender } = renderHook(({ type, on }: { type: 'hashchange' | 'popstate'; on?: boolean }) => {
+      useWindowEvent(type, fn, { enabled: on });
+      useLayoutEffect(() => { if (type === 'popstate' && on !== false) window.dispatchEvent(new Event(type)); }, [type, on]);
+    }, { initialProps: before as { type: 'hashchange' | 'popstate'; on?: boolean } });
+    rerender(after);
+    expect(fn).toHaveBeenCalledOnce();
+  });
+
+  it('hears nothing while an Activity hides the caller, even when its type changes there', () => {
+    const fn = vi.fn();
+    function Listener({ type }: { type: 'hashchange' | 'popstate' }) {
+      useWindowEvent(type, fn);
+      return null;
+    }
+    const tree = (mode: 'visible' | 'hidden', type: 'hashchange' | 'popstate') =>
+      <StrictMode><Activity mode={mode}><Listener type={type} /></Activity></StrictMode>;
+    const fire = () => {
+      fn.mockClear();
+      for (const type of ['hashchange', 'popstate']) window.dispatchEvent(new Event(type));
+      return fn.mock.calls.map(([event]) => (event as Event).type);
+    };
+    const { rerender } = render(tree('hidden', 'hashchange'));
+    expect(fire()).toEqual([]);
+    rerender(tree('visible', 'hashchange'));
+    expect(fire()).toEqual(['hashchange']);
+    rerender(tree('hidden', 'hashchange'));
+    rerender(tree('hidden', 'popstate'));
+    expect(fire()).toEqual([]);
+    rerender(tree('visible', 'popstate'));
+    expect(fire()).toEqual(['popstate']);
   });
 });

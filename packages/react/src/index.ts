@@ -9,6 +9,7 @@ export type { UseCanvasFocusOptions, UseCanvasFocusReturn } from './useCanvasFoc
 export { useLatest } from './useLatest';
 export { useClaim, type UseClaimOptions } from './useClaim';
 export { useLatestOnly } from './useLatestOnly';
+export { useOnRemoval } from './useOnRemoval';
 export { useCommittedElement } from './useCommittedElement';
 export { useElementTracking } from './useElementTracking';
 export { createLatest, type Latest } from '@weasel-js/registry';

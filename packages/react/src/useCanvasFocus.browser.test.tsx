@@ -28,3 +28,31 @@ test('focus inside the host\'s shadow root is not focus on the host', () => {
   expect(focusing(outside)).toBe(false);
   expect(focusing(inner)).toBe(false);
 });
+
+function mountHost() {
+  const held = {} as { focus: ReturnType<typeof useCanvasFocus> };
+  function Owner() {
+    held.focus = useCanvasFocus();
+    return <div data-host {...held.focus.focusProps} />;
+  }
+  const { container } = render(<Owner />);
+  const host = container.querySelector<HTMLElement>('[data-host]')!;
+  act(() => host.focus());
+  expect(held.focus.focused).toBe(true);
+  return { host, held };
+}
+
+test('focus in a shadow root attached to the focused host is not focus on the host', async () => {
+  const { host, held } = mountHost();
+  const inner = host.attachShadow({ mode: 'open' }).appendChild(document.createElement('input'));
+  act(() => inner.focus());
+  expect(held.focus.getFocused()).toBe(false);
+  await expect.poll(() => held.focus.focused, { timeout: 5000 }).toBe(false);
+});
+
+test('a focused host that is hidden stops being focused', async () => {
+  const { host, held } = mountHost();
+  host.hidden = true;
+  await expect.poll(() => held.focus.focused, { timeout: 5000 }).toBe(false);
+  expect(held.focus.getFocused()).toBe(false);
+});

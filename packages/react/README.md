@@ -10,8 +10,9 @@ React pieces the weasel packages share, and the kit settings store each package 
 | `attachRef`, `relayRef` | Forward a component's own callback ref to a ref prop, detaching it through the cleanup a callback ref returned |
 | `useVisibleRaf` | A frame loop that runs only while the document, and optionally an element, is visible |
 | `useElapsedRaf`, `useElapsed` | `useVisibleRaf` handed the milliseconds it has run, leaving out time spent suspended; `useElapsed` holds them as state |
-| `outsideViewport` | Whether an element lies wholly outside its window's viewport, for a target its observer has not reported on yet |
+| `outsideViewport` | Whether an element lies wholly outside its window's viewport or is not rendered, for a target its observer has not reported on yet |
 | `useClaim` | A place in a slot several owners claim (registry's `createClaims`), held while mounted |
+| `useOnRemoval` | Calls back when a component is removed, and not when a Suspense boundary or an Activity hides it |
 | `useNearViewport` | Whether an element is within a margin of the viewport |
 | `useCanvasFocus` | DOM focus on a canvas, as state and as a getter for per-frame code |
 | `KitSettingsProvider`, `useKitSetting`, `createKitSettingsStore` | Kit-wide settings a package augments `KitSettings` with |
