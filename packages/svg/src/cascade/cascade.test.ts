@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { boundsOfPath } from '@weasel-js/core';
 import type { SvgGroupNode, SvgPathNode } from '../types';
 import {
-  declaredOf, deriveStyle, EMPTY_STYLE, ownProp, parseDeclarations, parseStylesheet, resolveCurrentColor, specificity,
+  bindStylesheets, declaredOf, deriveStyle, EMPTY_STYLE, ownProp, parseDeclarations, parseStylesheet, resolveCurrentColor, specificity,
 } from './cascade';
 import { DEFAULT_MEDIA_ENVIRONMENT } from '../stylesheets/media';
 import { parseSvg } from '../read/parse';
@@ -233,6 +233,18 @@ describe('stylesheet cascade', () => {
         + '<rect id="r" class="a"/></svg>',
     );
     expect(ownProp(get('r'), 'fill')).toBeNull();
+  });
+});
+
+describe('bindStylesheets', () => {
+  it('reads an element already read under the rules bound since', () => {
+    const doc = new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg"><style>rect { fill: red } @media (min-width: 500px) { rect { fill: blue } }</style><rect/></svg>', 'image/svg+xml');
+    const rect = doc.querySelector('rect')!;
+    const fills = [100, 600].map((width) => {
+      bindStylesheets(doc, { width });
+      return ownProp(rect, 'fill');
+    });
+    expect(fills).toEqual(['red', 'blue']);
   });
 });
 

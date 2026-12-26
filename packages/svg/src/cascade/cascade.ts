@@ -65,6 +65,13 @@ interface BoundSheet {
   /** The root's computed font size, settled once for the document: what an `em` side of its viewport is of. */
   readonly rootFontSize: number;
   readonly onWarn?: (message: string) => void;
+  /** What an element sets under these rules, found once for each. */
+  readonly cascadeOf: (el: Element) => Cascade;
+}
+
+function boundSheet(parts: Omit<BoundSheet, 'cascadeOf'>): BoundSheet {
+  const sheet: BoundSheet = { ...parts, cascadeOf: createPart((el: Element) => cascadeWith(el, sheet)) };
+  return sheet;
 }
 
 const sheetCache = new WeakMap<Document, BoundSheet>();
@@ -97,15 +104,15 @@ function settledSheet(doc: Document, overrides: Partial<SvgMediaEnvironment>, on
   const root = doc.documentElement;
   if (!root) {
     const media = { ...DEFAULT_MEDIA_ENVIRONMENT, ...overrides };
-    return { ...collectRules(doc, media, onWarn), media, rootFontSize: fontSizeOf(EMPTY_STYLE), onWarn };
+    return boundSheet({ ...collectRules(doc, media, onWarn), media, rootFontSize: fontSizeOf(EMPTY_STYLE), onWarn });
   }
   const first = mediaEnvironmentFor(root, overrides);
-  const firstPass: BoundSheet = { ...collectRules(doc, first), media: first, rootFontSize: fontSizeOf(EMPTY_STYLE) };
-  const size = cascadeWith(root, firstPass).values.get('font-size');
+  const firstPass = boundSheet({ ...collectRules(doc, first), media: first, rootFontSize: fontSizeOf(EMPTY_STYLE) });
+  const size = firstPass.cascadeOf(root).values.get('font-size');
   const rootFontSize = fontSizeOf(size === undefined ? EMPTY_STYLE : { 'font-size': size });
   const settled = mediaEnvironmentFor(root, overrides, rootFontSize);
   const media = settled.width === first.width && settled.height === first.height ? first : settled;
-  return { ...collectRules(doc, media, onWarn), media, rootFontSize, onWarn };
+  return boundSheet({ ...collectRules(doc, media, onWarn), media, rootFontSize, onWarn });
 }
 
 /** The environment `doc`'s media queries answer to, which its viewport units are of too. */
@@ -119,11 +126,11 @@ export const rootFontSizeOf = (doc: Document): number => documentSheet(doc).root
  * root `<svg>` has a box a static parse knows the size of, so it is the one
  * query container, and the root itself has none above it to be queried.
  */
-function containersHold(el: Element, containers: readonly string[], media: SvgMediaEnvironment): boolean {
+function containersHold(el: Element, containers: readonly string[], sheet: BoundSheet): boolean {
   const root = el.ownerDocument?.documentElement;
   if (!root || el === root) return false;
-  const declared = cascaded(root);
-  const container = queryContainerOf((prop) => declared.get(prop), media);
+  const declared = sheet.cascadeOf(root).values;
+  const container = queryContainerOf((prop) => declared.get(prop), sheet.media);
   return containers.every((prelude) => containerQueryHolds(prelude, container));
 }
 
@@ -190,7 +197,7 @@ const cascaded = (el: Element): ReadonlyMap<string, string> => cascadeOf(el).val
 /** What `el` sets: each property's cascaded value, and the attributes that are none and not plainly nothing to report. */
 interface Cascade { readonly values: ReadonlyMap<string, string>; readonly others: readonly string[] | undefined }
 
-const cascadeOf = createPart((el: Element): Cascade => cascadeWith(el, el.ownerDocument && documentSheet(el.ownerDocument)));
+const cascadeOf = (el: Element): Cascade => documentSheet(el.ownerDocument).cascadeOf(el);
 
 /** What `el` sets by itself, in its `style` attribute over its presentation attributes, no stylesheet asked. */
 export const statedOf = createPart((el: Element): ReadonlyMap<string, string> => cascadeWith(el, null).values);
@@ -198,7 +205,7 @@ export const statedOf = createPart((el: Element): ReadonlyMap<string, string> =>
 /** What `el` sets under `sheet`'s rules. */
 function cascadeWith(el: Element, sheet: BoundSheet | null): Cascade {
   const matched = (sheet ? sheet.rules : []).filter((r) => matches(el, r.selector)
-    && (!r.containers || containersHold(el, r.containers, sheet!.media)));
+    && (!r.containers || containersHold(el, r.containers, sheet!)));
   const inline = parseDeclarations(el.getAttribute('style') ?? '');
   const out = new Map<string, string>();
   // What the layers below the one being applied gave, which `revert-layer` rolls back to.
