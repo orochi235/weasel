@@ -44,9 +44,9 @@ const measuredOf = (root: HTMLElement): Iterable<Element> => [...root.children, 
 
 /**
  * A bar whose items lie along a curved track shape, each centered on its spot and tipped to it, from the shape's own
- * start (its end under `rtl`) and standing upright. Every leaf but an action opens from a button. In `'menu'` mode what does not fit along the
- * run opens from the More button at its far end, and a run the More button and the lead alone overfill sits
- * centered; in `'scroll'` mode the run scrolls along itself.
+ * start (its end under `rtl`) and standing upright. Each item draws as it would on a straight bar, a field on the run
+ * itself. In `'menu'` mode what does not fit along the run opens from the More button at its far end, and a run the
+ * More button and the lead alone overfill sits centered; in `'scroll'` mode the run scrolls along itself.
  */
 export function BarAlong(props: BarAlongProps): ReactElement {
   const { items, rootAttrs, label, className, shape, align } = props;

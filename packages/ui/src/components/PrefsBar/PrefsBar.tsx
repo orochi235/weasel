@@ -53,9 +53,9 @@ export interface PrefsBarProps extends Omit<BarProps, 'children' | 'keysOf'> {
  * buttons, in the order the group lists them, then its own children. It has
  * no frame of its own unless `framed`; the host gives it the strip it sits on.
  *
- * Inside a curved `Along` each item is centered on its spot and tipped to it, every leaf but an action opens from a
- * button, and `'menu'` puts the More button at the run's far end; `'scroll'` keeps an offset along the run, moved by
- * wheel, drag or focus, and clips the run at the shape's ends.
+ * Inside a curved `Along` each item is centered on its spot and tipped to it, drawn as on a straight bar, and
+ * `'menu'` puts the More button at the run's far end; `'scroll'` keeps an offset along the run, moved by wheel, drag or
+ * focus, and clips the run at the shape's ends.
  */
 export function PrefsBar(props: PrefsBarProps) {
   const { schema, values, onChange, mixed, renderers, over: overProp, children, ...bar } = props;

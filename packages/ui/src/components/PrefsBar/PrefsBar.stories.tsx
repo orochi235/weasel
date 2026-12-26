@@ -110,8 +110,8 @@ function TextBar(args: PrefsBarProps) {
  *  and the panel group opens from a button. */
 export const FieldsAndActions: Story = { args: { label: 'Text' }, render: (args) => <TextBar {...args} /> };
 
-/** Down a side there is no room beside a field, so every leaf but an action
- *  opens from a button. */
+/** Down a side each field stacks its name over its box, and one too wide for
+ *  the bar turns to read along it. */
 export const Vertical: Story = { args: { label: 'Text', orientation: 'vertical' }, render: (args) => <TextBar {...args} /> };
 
 const CONDITIONED: PrefGroup = {
