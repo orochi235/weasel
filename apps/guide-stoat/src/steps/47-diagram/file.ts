@@ -26,21 +26,31 @@ export interface Opened {
   status: string;
 }
 
-/** Each scene's Opens, so that the document asked for last is the one that stays, however long a file takes to read. */
-const opensOf = createPart((_scene: StoatScene) => createLatest());
+/** Each scene's Opens: tickets, so that of two files still being read the one chosen last is the one that loads, and
+ *  how many times the scene has been handed another document (by New, Open large document, or an Open that loaded),
+ *  so an Open still waiting on its picker or its file gives way to a document put in its place meanwhile. Opening a
+ *  picker replaces nothing by itself, so canceling a second one leaves the first file loading. */
+const opensOf = createPart((_scene: StoatScene) => ({ latest: createLatest(), replaced: 0 }));
 
 /** Drops any file still being read for this scene, which is being handed another document. */
 export function dropOpens(scene: StoatScene): void {
-  opensOf(scene).drop();
+  const opens = opensOf(scene);
+  opens.latest.drop();
+  opens.replaced += 1;
 }
 
 /** Asks for a file, loads it into the scene in place, then puts back the history saved with it. Answers what
  *  happened, or `null` when a later Open or New has taken the file's place. */
 export async function openFromFile(scene: StoatScene): Promise<Opened | null> {
+  const opens = opensOf(scene);
+  const asked = opens.replaced;
   const file = await pickFile('.json,application/json');
   if (!file) return { loaded: false, status: 'Nothing opened' };
-  // Taken once a file is chosen, so canceling a second picker leaves the first file loading.
-  const isLatest = opensOf(scene).take();
+  // Taken once a file is chosen, so canceling a second picker leaves the first file loading. A document put in the
+  // scene's place since the picker opened is the newer one.
+  const ticket = opens.latest.take();
+  const isLatest = () => ticket() && opens.replaced === asked;
+  if (!isLatest()) return null;
   let saved: SceneDocument<StoatData, StoatLayer, RectPose>;
   try {
     const text = await file.text();
@@ -48,6 +58,7 @@ export async function openFromFile(scene: StoatScene): Promise<Opened | null> {
     saved = decodeSceneDocument<StoatData, StoatLayer, RectPose>(JSON.parse(text));
     // A label saved before Chapter 26 is upgraded to a text node's data, once the snapshot is decoded.
     scene.loadState(withTextLabels(saved.scene));
+    opens.replaced += 1;
   } catch (error) {
     if (!isLatest()) return null;
     return { loaded: false, status: `Could not open ${file.name}: ${messageOf(error)}` };
