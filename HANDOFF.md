@@ -213,9 +213,11 @@ Mike, word for word, in order:
 **How:** superpowers:subagent-driven-development, one builder at a time, a fresh reviewer after each. The ledger is the state: `.superpowers/sdd/2026-12-24-prefs-lineage/progress.md` in the
 worktree (git-ignored, so never `git clean` there), with `rules.md` beside it, which every agent's brief names first, and a brief and a report per task.
 
-**State, 2026-12-26 ~08:00:** Tasks 1 to 4 are done and reviewed clean: the lineage half (`9b406ed879..42871466ea`), and a store that reads through several layers (`42871466ea..cbc79c4c92`).
-Task 5 (writes to a layer, and locks), base `cbc79c4c92`, is next and not started; no agent is running. Writes to a store with several layers are wrong until it lands, and nothing opens one yet. Before each brief,
-read the ledger for lines marked `CARRY TO TASK N` and copy the ones for that task into it. In `rules.md`, change the scratchpad path and the `Claude-Session` line to your own session's.
+**State, 2026-12-26 ~14:40:** Tasks 1 to 5 are done and reviewed clean: lineage (`9b406ed879..42871466ea`), a store that reads several layers (`..cbc79c4c92`), and writes, resets, and locks in one
+layer (`cbc79c4c92..2031122281`, with a fix to an older property test that failed at random). Task 6 (opening a store over layers, migrating each, and `store.setLayer`), base `2031122281`, is built and has been
+through two of its five fix rounds. **Next: its round 3**, fix base `80fe5c53b5`, one finding, in `task-6-findings-3.md`; then a re-review of that diff, then Task 7, whose brief and `task-7-decisions.md` are
+written. No agent is running and the tree is clean. Builders and reviewers can't be resumed from another session: give a fresh one the brief, the decisions, the report, and the findings.
+Before each brief, read the ledger for lines marked `CARRY TO TASK N` and copy the ones for that task into it. In `rules.md`, change the scratchpad path and the `Claude-Session` line to your own session's.
 Where the brief is loose, the pattern that worked is a `task-N-decisions.md` beside it, which binds as the brief does.
 Not run yet: any benchmark (Task 10), and no changeset, README, or guide text is written.
 
@@ -228,6 +230,11 @@ Not run yet: any benchmark (Task 10), and no changeset, README, or guide text is
   parent again, even in modes you didn't name; resetting an option drops values saved for enum choices the schema no longer has, when those are all it has left. The reasons are the `Ruling:` lines in the ledger.
 - **Told to Mike 2026-12-26 morning, not answered:** opening a store throws on no layers, two with one name, or several writable with none chosen; a read naming an unknown layer warns and ignores it; a change a nearer
   layer hides tells subscribers an empty list; a store with one layer names no layer as a value's source; an option whose stored values are all unusable follows its parent, where the next layer would else answer.
+- **Told to Mike 2026-12-26 afternoon, not answered:** a write naming a layer the store lacks is refused, not sent to the default; with several layers a row counts as having its own value even when it equals the one behind;
+  clearing one option there stores `null`; writing one option of an auto pref keeps only that option; the first write to a value stored in another selector order rebuilds it and drops that layer's values for other
+  options, as one-layer stores do; a write a subscriber makes while being told is told after that notice reaches everyone.
+- **Not told yet:** that last one also changes the order in a one-layer store after a `batch`; `setLayer` may leave the layer `writes` names fixed or empty, its writes then refused; an empty settings file will count as
+  one that doesn't parse (Task 7).
 - Outside this work, seen failing in a stray run on 2026-12-26 and not looked into: the property tests `kernel3d/src/screen.pbt.test.ts`, `kernel3d/src/deps.pbt.test.ts`, and `diagram/src/layout.pbt.test.ts` (told to Mike).
 - Converting skulkr, kouhai, and transom is a change of its own in each, after a release.
 - kouhai: t-1470 #build-prefs-lineage and t-1514 #build-prefs-layers. Settle both when it lands.
