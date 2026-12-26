@@ -18,7 +18,7 @@ export interface StreamStarters {
 }
 
 /** A media element's playback as a voice source: `stop(when)` pauses once
- *  the audio clock reaches `when`, and the element ending or pausing ends the voice. */
+ *  the audio clock reaches `when`, and the element ending, pausing, erroring or being reset ends the voice. */
 function mediaSource(
   ctx: BaseAudioContext, timers: Timers, el: HTMLMediaElement, node: AudioNode, into: AudioNode,
   over: (() => void) | void,
@@ -28,6 +28,9 @@ function mediaSource(
   // A pause from the page, its controls, or the OS. The event is queued, so one left over from the voice
   // this element played for before finds it playing again and is ignored.
   const onPause = (): void => { if (el.paused) finish(); };
+  // A reset (a new `src`, or `load()`) pauses the element and fires `emptied` with no `pause`. Guarded the same way:
+  // one queued from a source change before this voice started, or from a swap already playing again, is ignored.
+  const onEmptied = (): void => { if (el.paused) finish(); };
   // Likewise an end left queued by that playback: a restream from its start may still be seeking away from the end.
   const onEnded = (): void => { if (el.ended && !el.seeking) finish(); };
   const finish = (): void => {
@@ -39,6 +42,7 @@ function mediaSource(
     el.removeEventListener('ended', onEnded);
     el.removeEventListener('error', finish);
     el.removeEventListener('pause', onPause);
+    el.removeEventListener('emptied', onEmptied);
     over?.();
     // Queued, as a source node's `onended` is: the engine may be inside the
     // teardown that called `stop()`.
@@ -67,6 +71,7 @@ function mediaSource(
   el.addEventListener('ended', onEnded);
   el.addEventListener('error', finish);
   el.addEventListener('pause', onPause);
+  el.addEventListener('emptied', onEmptied);
   el.play().catch((err: unknown) => {
     if (ended) return;
     console.warn(`@weasel-js/audio: a stream would not start — ${String(err)}`);

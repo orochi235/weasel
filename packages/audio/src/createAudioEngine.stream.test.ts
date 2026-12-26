@@ -353,6 +353,32 @@ describe('engine.stream', () => {
     expect(streaming.has(el as never)).toBe(false);
   });
 
+  it('ends when its element is reset, ignoring an emptied left queued or followed by a swap that plays on', async () => {
+    const { engine, tick } = await harness();
+    const el = createFakeMediaElement('/a.ogg');
+    el._settle('emptied');             // a source change made before the voice started, its event still queued
+    const voice = engine.stream(el as never);
+    tick();
+    await flush();
+    el._deliver('emptied');
+    await flush();
+    expect(voice.isPlaying()).toBe(true);
+    // A swap the caller plays on at once.
+    el.src = '/b.ogg';
+    el._settle('emptied');
+    void el.play();
+    el._deliver('emptied');
+    await flush();
+    expect(voice.isPlaying()).toBe(true);
+    // A reset with nothing playing after it.
+    el.removeAttribute('src');
+    el.load();
+    await flush();
+    expect(voice.isPlaying()).toBe(false);
+    expect(el._listenerCount()).toBe(0);
+    expect(engine.activeVoices()).toBe(0);
+  });
+
   it('holds a fade through a suspension and ends it early only on a close', async () => {
     const { ctx, engine, sources, tick } = await harness();
     const el = createFakeMediaElement();
