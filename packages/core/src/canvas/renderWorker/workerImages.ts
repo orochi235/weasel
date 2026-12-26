@@ -28,7 +28,7 @@ const absolute = (src: string): boolean => /^[a-z][a-z\d+.-]*:/i.test(src);
 /** A raster the worker fetches itself, a relative `src` resolved against each page's base in turn, oldest first,
  *  as the page's own renderer resolves it against its document. A loader the worker module set is handed `src` as
  *  written: its naming is its own. */
-async function loadRaster(src: string, size: ImageRasterSize | undefined): Promise<ImageBitmap> {
+async function loadRaster(src: string, size: ImageRasterSize | undefined): Promise<Loaded> {
   const bases = before === loadImageBitmap && !absolute(src) ? pages.flatMap((p) => (p.base ? [p.base] : [])) : [];
   if (bases.length === 0) return before(src, size);
   let failure: unknown;
