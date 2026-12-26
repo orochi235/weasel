@@ -72,3 +72,12 @@ it('commits the width a drag ends on', async () => {
   app.rerender(<Row rowWidth={1200} />);
   await expect.poll(() => widthOf(left)).toBe(450);
 });
+
+it('leaves the far pane its least width with the seam at End', async () => {
+  const app = render(<Row rowWidth={504} />);
+  const left = app.getByTestId('left');
+  const right = app.getByTestId('right');
+  fireEvent.keyDown(app.getByRole('separator', { name: 'Resize' }), { key: 'End' });
+  await expect.poll(() => widthOf(left)).toBe(300);
+  expect(widthOf(right)).toBe(200);
+});
