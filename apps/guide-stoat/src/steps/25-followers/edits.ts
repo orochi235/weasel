@@ -1,5 +1,6 @@
 import { asNodeId, defaultCommitAdapter, isSolidPaint, type NodeId, type Scene } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
+import { paintWithColor } from '@weasel-js/paint';
 import type { StoatData, StoatLayer } from './model';
 import { LANE_FULL, LANE_SLOTS } from './lane';
 
@@ -101,10 +102,12 @@ export function boxColorAvailability(scene: StoatScene, id: NodeId): true | stri
   return !scene.isLocked(id) || 'The box is locked';
 }
 
-/** The box's stored data with its fill replaced by `color`, or undefined when it is gone, locked, or already has it. */
+/** The box's stored data with its fill's color replaced by `color`, its opacity kept, or undefined when it is gone,
+ *  locked, or already has that color. */
 export function boxWithColor(scene: StoatScene, id: NodeId, color: string | undefined): StoatData {
   const data = scene.get(id)?.data;
   if (color === undefined || data?.role !== 'box' || boxColorAvailability(scene, id) !== true) return undefined;
   if (isSolidPaint(data.fill.paint) && data.fill.paint.color === color) return undefined;
-  return { ...data, fill: { paint: { color } } };
+  // A color control changes the color and leaves the opacity alone.
+  return { ...data, fill: { ...data.fill, paint: paintWithColor(data.fill.paint, color) } };
 }
