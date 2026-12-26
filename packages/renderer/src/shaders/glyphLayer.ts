@@ -52,7 +52,7 @@ layout(location = ${L.a_glyph}) in vec4 a_glyph;
 uniform mat3 u_proj;
 uniform mat3 u_model;
 uniform vec2 u_origin;
-uniform float u_devicePx;
+uniform vec2 u_devicePx;
 uniform vec2 u_fieldScale[${BATCH_TEXTURE_SLOTS}];
 out vec4 v_vertexColor;
 out vec2 v_uv;
@@ -88,20 +88,21 @@ void main() {
   vec2 uvSize = t.zw - t.xy;
   vec2 field = u_fieldScale[v_texSlot];
   v_cell = vec2(0.0);
-  // The quad's top and left edges on screen: the transform's linear part of the turned edges.
+  // The quad's top and left edges in device pixels: the transform's linear part of the turned edges, each axis at
+  // its own device scale, as the drawing buffer rounds each side on its own.
   mat2 lr = mat2(u_model[0].xy, u_model[1].xy) * mat2(a_pen.z, a_pen.w, -a_pen.w, a_pen.z);
-  vec2 top = lr * vec2(size.x, 0.0);
-  vec2 side = lr * vec2(-size.y * a_glyph.y, size.y);
+  vec2 top = u_devicePx * (lr * vec2(size.x, 0.0));
+  vec2 side = u_devicePx * (lr * vec2(-size.y * a_glyph.y, size.y));
   float span = abs(top.x * side.y - top.y * side.x);
   if (span > 0.0) {
     // glyphNeedsArea: the field per pixel the fragment stage reads from dFdx(uv) and dFdy(uv).
-    vec2 pu = u_devicePx * top / uvSize.x;
-    vec2 pv = u_devicePx * side / uvSize.y;
+    vec2 pu = top / uvSize.x;
+    vec2 pv = side / uvSize.y;
     float fieldPerPx = 0.5 * (length(vec2(pv.y * field.x, pu.y * field.y)) + length(vec2(pv.x * field.x, pu.x * field.y)))
       / abs(pu.x * pv.y - pu.y * pv.x);
     if (fieldPerPx > ${NEEDS_AREA}) {
-      float grow = ${GLYPH_AREA_MARGIN.toFixed(1)} / u_devicePx;
-      vec2 g = grow * size * vec2(length(side), length(top)) / span;
+      // GLYPH_AREA_MARGIN device pixels across each pair of opposite edges, in the quad's own units.
+      vec2 g = ${GLYPH_AREA_MARGIN.toFixed(1)} * size * vec2(length(side), length(top)) / span;
       r += vec4(-g, g);
       vec2 dt = uvSize * g / size;
       t += vec4(-dt, dt);
