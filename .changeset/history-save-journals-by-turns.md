@@ -2,6 +2,6 @@
 '@weasel-js/history': patch
 ---
 
-A history saved with several journals open whose edits alternate keeps those edits in the order they were made, so every undo after a restore lands on a state the document was in.
+A history saved with several journals open keeps their edits in the order they were made when the journals wrote by turns.
 
 <!-- entry: fix data -->

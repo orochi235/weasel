@@ -2,6 +2,6 @@
 '@weasel-js/history': patch
 ---
 
-Entries saved for open journals between other entries are stamped with when their edits were made, so `depthAt` seeks correctly on the restored history.
+Entries saved for open journals are stamped with when their edits were made, so `depthAt` seeks right after a restore.
 
 <!-- entry: fix data -->
