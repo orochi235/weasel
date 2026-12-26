@@ -80,7 +80,7 @@ it('jumps to any entry in the list, keeping the ones after it to redo', async ()
 
 it('keeps the newest 20 entries', async () => {
   const { getByRole, history } = await atHome();
-  for (let i = 0; i < 25; i++) fireEvent.click(getByRole('button', { name: 'Move group' }));
+  for (let i = 0; i < 25; i++) fireEvent.click(getByRole('button', { name: 'Turn group' }));
   expect(history()).toHaveLength(21);
 });
 

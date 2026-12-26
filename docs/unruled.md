@@ -10001,3 +10001,9 @@ Calls the lanes made without a ruling:
   only drops the preview, so history, redo and selection are never touched by a canceled drag, and the stop below the
   palette drops the preview. Chapter 7 now teaches `coalesceKey` with a nudge example rather than the slider
   (`apps.guide-stoat.src.steps.part1_2` D17, D18, D20, D24).
+- 2026-12-26 (the ruling's direction, scour fix 1990): "Move group" refuses a move that would take any part of the
+  group, turned corners included, outside the pan limit the view is clamped to, so the group can always be brought on
+  screen; growing the view bounds to follow the content was the alternative. One check, `canMoveDown` in
+  `05-tree/reach.ts`, serves steps 5 to 8 and every later `commands.ts`, against `PAN_LIMIT` (now in
+  `03-view/page.ts`) or the step's limit around its pages. "Turn group" keeps its own check
+  (`apps.guide-stoat.src.steps.part1_1` D12, `apps.guide-stoat.src.steps.part1_2` D19, D21).

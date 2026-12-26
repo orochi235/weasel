@@ -116,6 +116,12 @@ pose, the group's, and both of its boxes and their labels come down with it:
 --8<-- "stoat/src/steps/05-tree/Stoat.tsx:move-group"
 ```
 
+The view can pan only as far as `PAN_LIMIT`, Chapter 3's page with 200 world units around it, and this chapter
+has no way to move the group back up. So "Move group" turns itself off before a press would take any part of the
+group past that rectangle: `canMoveDown` in `reach.ts` folds the moved pose to world, turned corners included, and
+checks its box against the limit. Everything inside the limit can be brought on screen at some pan and zoom, so
+the group is never lost.
+
 A rect pose carries two optional fields beyond its box, and a frame passes both to what it holds:
 
 | Field | What it is | What a frame does with it |

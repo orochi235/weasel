@@ -15,15 +15,13 @@ import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import numeric from '@weasel-js/theme/numeric.module.css';
 import { BOX_PAINTER, LABEL_PAINTER } from '../05-tree/drawBox';
 import type { StoatData, StoatLayer } from '../05-tree/model';
-import { addBox, canAddBox, canDeleteBox, canPose, canRecolor, deleteBox, moveGroup, recolor, turnGroup } from './edits';
+import { addBox, canAddBox, canDeleteBox, canMoveGroup, canPose, canRecolor, deleteBox, moveGroup, recolor, turnGroup } from './edits';
 import { PageCaption } from '../03-view/PageCaption';
 import { TreePanel } from './TreePanel';
-import { CANVAS, PAGE } from '../03-view/page';
+import { CANVAS, PAGE, PAN_LIMIT } from '../03-view/page';
 import { SIDE, sideFitIn, useSeamWidth } from '../05-tree/sideFit';
 import '../05-tree/Stoat.css';
 
-/** How far the view may pan: the page with 200 world units around it. */
-const PAN_LIMIT = { x: -200, y: -200, width: 1000, height: 700 };
 /** How far the buttons may zoom: 25% to 400%. */
 const ZOOM_LIMITS = { min: 0.25, max: 4 };
 /** The screen point the zoom buttons zoom about: the canvas's center. */
@@ -102,7 +100,7 @@ function StoatEditor() {
         <Button onClick={() => zoomBy(1 / 1.25)}>Zoom out</Button>
         <Button onClick={fit}>Fit page</Button>
         <Button onClick={() => canvas?.setView(HOME_VIEW)}>100%</Button>
-        <Button disabled={!canPose(scene, ID.group)} onClick={() => moveGroup(scene, ID.group)}>Move group</Button>
+        <Button disabled={!canMoveGroup(scene, ID.group)} onClick={() => moveGroup(scene, ID.group)}>Move group</Button>
         <Button disabled={!canPose(scene, ID.group)} onClick={() => turnGroup(scene, ID.group)}>Turn group</Button>
       </Bar>
       <Bar label="Edit" wrap>

@@ -1,6 +1,7 @@
 import { defaultCommitAdapter, isSolidPaint, type NodeId, type Scene } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
 import type { StoatData, StoatLayer } from '../05-tree/model';
+import { MOVE_STEP, canMoveDown } from '../05-tree/reach';
 
 type StoatScene = Scene<StoatData, StoatLayer>;
 
@@ -77,11 +78,14 @@ const TURN = Math.PI / 12;
 /** Whether a group can be moved or turned: it is there, and not locked. */
 export const canPose = (scene: StoatScene, id: NodeId): boolean => scene.get(id) !== undefined && !scene.isLocked(id);
 
+/** Whether a group can be moved down: it can be posed, and the move keeps it where the view can pan. */
+export const canMoveGroup = (scene: StoatScene, id: NodeId): boolean => canPose(scene, id) && canMoveDown(scene, id);
+
 /** Moves a group down. One write to its pose moves everything in it. */
 export function moveGroup(scene: StoatScene, id: NodeId): void {
-  if (!canPose(scene, id)) return;
+  if (!canMoveGroup(scene, id)) return;
   const { pose } = scene.get(id)!;
-  scene.batch('Move group', () => scene.setPose(id, { ...pose, y: pose.y + 40 }));
+  scene.batch('Move group', () => scene.setPose(id, { ...pose, y: pose.y + MOVE_STEP }));
 }
 
 /** Turns a group, and everything in it with it. */

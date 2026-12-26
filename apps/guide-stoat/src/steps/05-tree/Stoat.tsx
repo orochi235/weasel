@@ -16,12 +16,11 @@ import { BOX_PAINTER, LABEL_PAINTER } from './drawBox';
 import type { StoatData, StoatLayer } from './model';
 import { PageCaption } from '../03-view/PageCaption';
 import { TreePanel } from './TreePanel';
-import { CANVAS, PAGE } from '../03-view/page';
+import { CANVAS, PAGE, PAN_LIMIT } from '../03-view/page';
+import { MOVE_STEP, canMoveDown } from './reach';
 import { SIDE, sideFitIn, useSeamWidth } from './sideFit';
 import './Stoat.css';
 
-/** How far the view may pan: the page with 200 world units around it. */
-const PAN_LIMIT = { x: -200, y: -200, width: 1000, height: 700 };
 /** How far the buttons may zoom: 25% to 400%. */
 const ZOOM_LIMITS = { min: 0.25, max: 4 };
 /** The screen point the zoom buttons zoom about: the canvas's center. */
@@ -94,10 +93,12 @@ function StoatEditor() {
   const sideFit = sideFitIn(useElementSize(body).width);
   const sideWidth = Math.min(side, sideFit.max);
   // --8<-- [start:move-group]
-  // One write to the group's pose moves or turns everything in it.
+  // One write to the group's pose moves or turns everything in it. A move that would take the group past where
+  // the view can pan is refused, so it can always be found again.
   const moveGroup = () => {
+    if (!canMoveDown(scene, ID.group)) return;
     const pose = scene.get(ID.group)!.pose;
-    scene.setPose(ID.group, { ...pose, y: pose.y + 40 });
+    scene.setPose(ID.group, { ...pose, y: pose.y + MOVE_STEP });
   };
   const turnGroup = () => {
     const pose = scene.get(ID.group)!.pose;
@@ -113,7 +114,7 @@ function StoatEditor() {
         <Button onClick={() => zoomBy(1 / 1.25)}>Zoom out</Button>
         <Button onClick={fit}>Fit page</Button>
         <Button onClick={() => canvas?.setView(HOME_VIEW)}>100%</Button>
-        <Button disabled={groupLocked} onClick={moveGroup}>Move group</Button>
+        <Button disabled={groupLocked || !canMoveDown(scene, ID.group)} onClick={moveGroup}>Move group</Button>
         <Button disabled={groupLocked} onClick={turnGroup}>Turn group</Button>
       </Bar>
       <div className="stoat-body" ref={body} data-stacked={sideFit.stacked || undefined}>
