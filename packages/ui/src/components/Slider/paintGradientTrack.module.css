@@ -22,6 +22,27 @@
   mix-blend-mode: plus-lighter;
 }
 
+/* Where the band turns a corner, each leg is masked to the band's own stroke, so its pieces run a pixel past the
+ * band's edge and the mask alone draws the edge. */
+.wide {
+  stroke-width: calc(var(--rp-band) + 2px);
+}
+
+.maskBand {
+  stroke: white;
+}
+
+/* A round dot at a corner, as wide as its stroke: clipped to one side of the bisector, it cuts a leg's mask or fills
+ * its wedge. */
+.dot {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.cut {
+  stroke: black;
+}
+
 .dim {
   stroke: var(--wzl-surface);
 }

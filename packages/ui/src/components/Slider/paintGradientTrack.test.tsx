@@ -227,3 +227,30 @@ describe('a curved gradient cut where one chord cannot stand for its stretch', (
     r.slice(1).forEach((p, i) => expect(p.stops[0]).toBe(r[i]!.stops[1]));
   });
 });
+
+describe('a curved gradient on a path that turns a corner', () => {
+  const elbow = (samples: number) => {
+    const shape = trackRun(pathShape(pathFromD('M0 100 H100 V0'))!);
+    const c = render(<svg>{paintGradientTrack({ gradient: () => '#00f', samples })({ ...ctx, shape, trackWidth: shape.length, along: true })}</svg>).container;
+    return [...c.querySelectorAll('mask')];
+  };
+
+  it.each([2, 3])('draws a leg each side of the corner, masked to the band and parted at it, with %i samples', (samples) => {
+    const masks = elbow(samples);
+    expect(masks).toHaveLength(2);
+    for (const m of masks) {
+      // The band's own stroke, less the far side of the bisector near the corner.
+      expect(m.querySelector('path')!.getAttribute('d')).toBe(trackShapeD(pathShape(pathFromD('M0 100 H100 V0'))!));
+      expect(m.querySelectorAll('path[clip-path]')).toHaveLength(1);
+      const leg = m.ownerDocument.querySelector(`g[mask="url(#${m.id})"]`)!;
+      // It fills its own side's wedge past its butt end.
+      expect(leg.querySelector('path[clip-path]')!.getAttribute('stroke')).toBe('#00f');
+    }
+  });
+
+  it('draws no legs where no pieces meet at a corner', () => {
+    const shape = trackRun(pathShape(pathFromD('M0 100 H100 V0'))!, 0.6, 1);
+    const c = render(<svg>{paintGradientTrack({ gradient: () => '#00f' })({ ...ctx, shape, trackWidth: shape.length, along: true })}</svg>).container;
+    expect(c.querySelector('mask')).toBeNull();
+  });
+});

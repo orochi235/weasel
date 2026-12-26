@@ -2,8 +2,8 @@ import '@weasel-js/theme/tokens.css';
 import { cleanup, render } from '@testing-library/react';
 import { page } from 'vitest/browser';
 import { afterEach, expect, test } from 'vitest';
-import { lineShape, pathFromD, pathShape, trackRun, type TrackRun } from '@weasel-js/geom';
-import type { CSSProperties } from 'react';
+import { lineShape, pathFromD, pathShape, trackRun, trackShapeD, type TrackRun } from '@weasel-js/geom';
+import type { CSSProperties, ReactNode } from 'react';
 import type { TrackCtx } from '@weasel-js/ui/components/Slider';
 import { paintGradientTrack, type GradientTrackOptions } from './paintGradientTrack';
 
@@ -77,4 +77,46 @@ test.each([1, 2])('a split path takes up the ramp after its pen lift at the colo
   // Just after the lift the ramp is at its midpoint, half gray, not two thirds of the way to white.
   expect(Math.abs(px(192, 50)[0]! - 128)).toBeLessThanOrEqual(8);
   expect(Math.abs(px(108, 50)[0]! - 128)).toBeLessThanOrEqual(8);
+});
+
+/** The device pixels of a 300 by 200 box on white holding `children`, with a 10px band. */
+async function shoot(children: ReactNode): Promise<ImageData> {
+  const { container, unmount } = render(
+    <div data-box style={{ position: 'relative', width: 300, height: 200, background: 'white', '--rp-band': '10px' } as CSSProperties}>{children}</div>,
+  );
+  const box = container.querySelector<HTMLElement>('[data-box]')!;
+  const img = await decodePng(await page.screenshot({ element: box, save: false }));
+  unmount();
+  return img;
+}
+
+// A right angle and a 45 degree corner, inside SVG's default miter limit, each with legs of (about) equal length so a
+// sample of 16 falls at the corner and one of 7 beside it.
+test.each([
+  ['a right angle', 'M40 150 H150 V40', 16],
+  ['a right angle', 'M40 150 H150 V40', 7],
+  ['an acute corner', 'M40 170 H240 L98.58 28.58', 16],
+  ['an acute corner', 'M40 170 H240 L98.58 28.58', 7],
+])('a constant curved gradient covers %s once, as the band\'s own stroke does (%i samples)', async (_, d, samples) => {
+  for (const color of ['rgb(0, 0, 255)', 'rgba(0, 0, 255, 0.5)']) {
+    const shape = pathShape(pathFromD(d))!;
+    const run = trackRun(shape);
+    const ctx: TrackCtx = { shape: run, trackWidth: run.length, valueToFraction: (v) => v, fractionToPosition: () => '0', along: true };
+    const paint = await shoot(paintGradientTrack({ gradient: () => color, samples })(ctx));
+    const stroke = await shoot(
+      <svg style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', overflow: 'visible' }}>
+        <path d={trackShapeD(shape)} fill="none" stroke={color} strokeWidth={10} />
+      </svg>,
+    );
+    let worst = 0;
+    let total = 0;
+    for (let i = 0; i < paint.data.length; i += 4) {
+      const diff = Math.max(...[0, 1, 2].map((k) => Math.abs(paint.data[i + k]! - stroke.data[i + k]!)));
+      worst = Math.max(worst, diff);
+      total += diff;
+    }
+    // No bare wedge or doubled overlap, which differ by a hundred levels or more; antialiasing may differ a little.
+    expect(worst, color).toBeLessThanOrEqual(24);
+    expect(total / (paint.data.length / 4), color).toBeLessThan(0.5);
+  }
 });
