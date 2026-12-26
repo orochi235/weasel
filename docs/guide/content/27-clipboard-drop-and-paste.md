@@ -153,8 +153,9 @@ tree. Stoat's dep, which makes a stencil's box, asks only for the page under the
 
 Copied nodes are placed by the paste, not by `arrivalBounds`. A drop of copied nodes puts the copy's top-left
 corner at the drop. A paste event has no point, so it lands by the offset and steps on with each Cmd+V.
-`clipboard.paste` lands at its `world` param when run with one, else at the pointer while that is over a canvas,
-else by the offset. The Paste button always gets the last, since the pointer is on the button. Each pasted root
+`clipboard.paste` lands at its `world` param when run with one, else by the offset: `useStoatClipboard` passes
+`getDropPoint: () => null`, so a pointer left over a canvas plays no part. The Paste button always gets the
+offset. Each pasted root
 then goes into the entered group, or with none entered onto the page under its middle
 ([Pages](reference/03-the-scene/10-pages.md#followers-and-the-pasteboard)).
 
