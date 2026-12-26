@@ -15,15 +15,21 @@ import { commandsBox } from './paintedBounds';
 import { createGLRecorder } from './testing/glRecorder';
 import { WeaselRenderer } from './WeaselRenderer';
 
+/** The value after flag `name`, or `undefined` when the flag is absent. A flag present with no value, an empty
+ *  one, or another flag where its value should be throws, before anything is measured or written. */
 const arg = (name: string): string | undefined => {
   const at = process.argv.indexOf(name);
-  return at >= 0 ? process.argv[at + 1] : undefined;
+  if (at < 0) return undefined;
+  const value = process.argv[at + 1];
+  if (value === undefined || value === '' || value.startsWith('--')) throw new Error(`${name} needs a value`);
+  return value;
 };
 const label = arg('--label') ?? '';
 const out = arg('--out');
 /** Runs only the cases whose `<strokes> <markers> <kind>` name matches. */
 const only = new RegExp(arg('--only') ?? '');
-const samples = process.argv.includes('--samples') ? Number(arg('--samples')) : 40;
+const samplesArg = arg('--samples');
+const samples = samplesArg === undefined ? 40 : Number(samplesArg);
 if (!Number.isSafeInteger(samples) || samples < 1 || samples > 0xffff_ffff) {
   throw new RangeError('--samples must be a positive integer within the array length limit');
 }
