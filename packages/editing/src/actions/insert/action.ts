@@ -9,7 +9,7 @@ import { closeInsert, commitInsert } from './commit';
 import { nextFrame, restoreFrame } from './frame';
 import type { InsertLiveGesture } from './live';
 import { insertParams } from './params';
-import { beginInsert, viewPlaneOf, type InsertFrame } from './session';
+import { beginInsert, frameInputs, sameInputs, viewPlaneOf, type InsertFrame } from './session';
 import { insertKind, insertShape } from './shape';
 import { landedBounds } from './lands';
 import type { NodeId } from '@weasel-js/core';
@@ -93,6 +93,9 @@ export const insertAction: Action = inPlane(defineAction({
         if (next === frame) restoreFrame(session, frame, carrying);
         frame = next;
       };
+      gesture.refresh = () => {
+        if (sampled) step(tried);
+      };
 
       return {
         kind: 'insert',
@@ -130,7 +133,11 @@ export const insertAction: Action = inPlane(defineAction({
           let told = false;
           try {
             if (reason === 'commit') {
+              // A frame is shaped again when what it was shaped with changed since, the container, the turn, or the
+              // params, even with the pointer still: the end snaps in the container it commits into.
+              const stale = !sameInputs(frame.inputs, frameInputs(session, gesture.userRotation));
               if (endCtx.drag && releaseMoved(tried, endCtx, sampled)) step(endCtx);
+              else if (stale) step(endCtx.drag ? endCtx : tried);
               trail = endCtx.drag?.points ?? frame.points;
               const parent = scene ? session.place.parent() : undefined;
               committed = commitInsert(session, frame, trail, gesture.userRotation, { told: () => { told = true; } });

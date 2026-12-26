@@ -96,8 +96,11 @@ thunk or a tool option changed mid-drag reaches both.
    holds is not moved by a behavior. Their `onStart` runs at the press, and may move the start unless a snap
    target holds it. `ctx.start` holds the start before the `onMove` answers on every move, and at the release the
    start the shape is drawn from, those answers included. Behaviors are [§5.8](../05-input/08-behaviors.md).
-6. **Each move is a frame.** A frame with a non-finite point is dropped. A release past the last move gets a
-   frame of its own, so the shape lands where it let go. The view auto-pans at the edge.
+6. **Each move is a frame.** A frame with a non-finite point is dropped, and a move that is dropped or throws
+   leaves the drag at the last accepted frame. A release past the last move gets a frame of its own, so the shape
+   lands where it let go, and so does one after the container, the turn (`insert.rotate`, which also shapes the
+   last move again for the preview and the behaviors), or the resolved params changed with the pointer still. The
+   view auto-pans at the edge.
 7. **Release commits** through the dep, which judges whether the shape is worth a node. The kit's 2D dep declines
    a gesture's insert with nothing to draw (`isInsertPreviewDrawn`, the rule the preview paints by): a pencil
    needs two samples, a line some length, and every other kind width and height, measured on the shape it would

@@ -6,6 +6,7 @@ import type { NodeId } from '@weasel-js/core';
 import type { InsertLiveGesture } from './live';
 import { insertAction } from './action';
 import { insertRepositionAction } from './repositionAction';
+import { insertRotateAction } from './rotateAction';
 
 type Bounds = { x: number; y: number; width: number; height: number };
 
@@ -194,5 +195,37 @@ describe('insert: an end snapped again about a start a behavior moved', () => {
     const { a, b } = committed[0]!.extras as unknown as { a: InsertPoint; b: InsertPoint };
     expect(a).toEqual({ x: 0, y: 10 });
     expect(b).toEqual({ x: 100, y: 0 });
+  });
+});
+
+describe('insert: a frame whose inputs change with the pointer still', () => {
+  function polygon(s: ReturnType<typeof scope>, params: Record<string, unknown> | (() => Record<string, unknown>)) {
+    const seen: Bounds[] = [];
+    const watch: InsertBehavior<unknown> = { onMove: (_g, p) => { seen.push({ ...p.bounds }); return undefined; } };
+    if (insertAction.invoker?.timing !== 'ongoing') throw new Error('expected an ongoing invoker');
+    const h = insertAction.invoker.start(s.ctx(0, 0), { params: params as never, behaviors: [watch] });
+    h.onMove?.(s.ctx(40, 0));
+    return { h, seen };
+  }
+
+  it('is shaped again when Shift+wheel turns the shape, so the behaviors see the turn before the release', () => {
+    const s = scope();
+    const { h, seen } = polygon(s, { kind: 'polygon', originMode: 'center', sides: 6 });
+    const before = seen.length;
+    if (insertRotateAction.invoker?.timing !== 'immediate') throw new Error('expected an immediate invoker');
+    insertRotateAction.invoker.run({ insertLive: s.ctx(0, 0).deps.insertLive } as never, { deltaY: 100 } as never);
+    expect(seen.length).toBe(before + 1);
+    expect(seen.at(-1)).toEqual(insertPreviewExtent(h.overlay!() as InsertPreviewLike).bounds);
+  });
+
+  it('is shaped again at a release after the turn or the params changed', () => {
+    const s = scope();
+    let sides = 6;
+    const { h, seen } = polygon(s, () => ({ kind: 'polygon', originMode: 'center', sides }));
+    (s.ctx(0, 0).deps.insertLive!.gesture as InsertLiveGesture).userRotation = 0.3;
+    sides = 5;
+    h.onEnd?.(s.ctx(40, 0), 'commit');
+    const { bounds, extras } = s.committed[0]!;
+    expect(seen.at(-1)).toEqual(insertPreviewExtent({ shape: 'polygon', bounds, extras }).bounds);
   });
 });

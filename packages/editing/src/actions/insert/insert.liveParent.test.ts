@@ -74,4 +74,12 @@ describe('insert: the container changing mid-drag', () => {
     r.handle.onEnd!(r.at(342, 51), 'commit');
     expect(r.landed).toEqual([parent]);
   });
+
+  it('snaps the end again in the container it commits into when only the container changed', () => {
+    const r = rig();
+    r.enter(r.b);
+    r.handle.onEnd!(r.at(341, 50), 'commit');
+    expect(r.begun.at(-1)!.parent).toBe(r.b);
+    expect(r.landed).toEqual([r.b]);
+  });
 });
