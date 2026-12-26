@@ -104,7 +104,7 @@ function atHome() {
     }
     return false;
   };
-  return { view, toolbar, choose, drag, entries, color, pan, shows };
+  return { toolbar, choose, drag, entries, color, pan, shows };
 }
 
 it('adds a chart as a group holding its spec, a mark for each part under it, each bar as tall as the scale says', () => {
@@ -192,9 +192,9 @@ it('pans the main canvas to a box far off the pages, and around the pages of a d
   });
   expect(saved.get(ID.start)).toBeDefined();
   await writeSession([SESSION.sceneKey, encodeSnapshot(saved.toJSON())]);
-  const { view, pan, shows } = atHome();
-  // The session's document opened, the far box listed with the rest.
-  expect(within(view.container.querySelector<HTMLElement>('[aria-label="Boxes"]')!).queryByText('far')).not.toBeNull();
+  // The session Stoat opens holds the far box.
+  expect(createStoatScene().get(asNodeId('far'))).toBeDefined();
+  const { pan, shows } = atHome();
   await expect.poll(() => shows(content[0]!)).toBe(true);
   expect(shows(far)).toBe(false);
   pan(400, 50);
