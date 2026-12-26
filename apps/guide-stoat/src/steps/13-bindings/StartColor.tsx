@@ -22,7 +22,7 @@ export function StartColor({ scene, id }: { scene: StoatScene; id: NodeId }) {
       <Slider
         className="stoat-color"
         min={index < 0 ? -1 : 0} max={BOX_COLORS.length - 1} step={1}
-        thumbs={[{ value: index, valueText: availability === true ? description : availability }]}
+        thumbs={[{ value: index, valueText: availability === true ? (at: number) => BOX_COLORS[at] ?? 'Outside the palette' : availability }]}
         disabled={availability !== true}
         disabledReason={availability === true ? undefined : availability}
         onInput={([thumb]) => {

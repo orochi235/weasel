@@ -51,8 +51,13 @@ export type Thumb<F extends Quantity = number> = {
    * whenever `value` is not the quantity the user is choosing — an index into
    * a value list, a log-scaled position — since `aria-valuenow` alone then
    * announces a number that means nothing.
+   *
+   * A function is called with the value the thumb shows, in the terms `value`
+   * is given in, so the text follows a drag or a key press while `value` itself
+   * waits for the commit. It is declared as a method so its parameter is
+   * bivariant, and a thumb of bare numbers still passes for one of any quantity.
    */
-  valueText?: string;
+  valueText?: string | { valueText(value: F): string }['valueText'];
 };
 
 /**

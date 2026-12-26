@@ -127,3 +127,13 @@ it('shows the stored fill again when a drag comes back onto the stop below the p
   expect(fillOf(scene)).toEqual(GRADIENT);
   expect(history(scene).undo).toEqual([]);
 });
+
+it('says the swatch a drag shows, and the stored one again after a cancel', () => {
+  const scene = sceneWith({ paint: { color: BOX_COLORS[0] } });
+  const slider = mount(scene);
+  slider.drag(0, 80);
+  expect(slider.thumb()).toHaveAttribute('aria-valuenow', '2');
+  expect(slider.thumb()).toHaveAttribute('aria-valuetext', BOX_COLORS[2]);
+  slider.escape();
+  expect(slider.thumb()).toHaveAttribute('aria-valuetext', BOX_COLORS[0]);
+});

@@ -113,6 +113,7 @@ export function Slider<T extends Thumb<Quantity> = Thumb>(props: SliderProps<T>)
       })}
       renderRegion={renderRegion && endless !== undefined ? (r => renderRegion({ ...r, from: fromTrack(r.from), to: fromTrack(r.to) })) : renderRegion}
       renderReadout={(t, i) => (renderReadout ? renderReadout(shown(t), i) : <QuantityText value={shown(t).value} display={display ?? READOUT} locale={locale} mute />)}
+      valueOut={t => shown(t).value}
       spokenAt={(v, t) => {
         const at = endless === undefined ? v : fromTrack(v);
         const own = thumbDisplay(t);
