@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  bitmapSrc, getImageBitmap, imageLoader, imageNaturalSize, imageStatus, releaseImage, setImageLoader,
+  bitmapSrc, getImageBitmap, imageLoader, imageStatus, releaseImage, setImageLoader,
   type ImageLoader, type ImageRasterSize,
 } from '@weasel-js/renderer';
+import { imageNaturalSize } from '@weasel-js/renderer/internal';
 import { __setImageLoaderForTests, _resetImageCacheForTests } from '@weasel-js/renderer/test-seams';
 import { answerImage, loadFromPage } from './workerImages';
 import type { FromWorker } from './protocol';

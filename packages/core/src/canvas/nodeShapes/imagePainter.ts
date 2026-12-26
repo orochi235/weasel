@@ -5,9 +5,10 @@ import type { Stroke } from '@weasel-js/paint';
 import type { NodeShapeEntry } from 'canvas/NodeShape';
 import type { Node, RectPose } from 'core/scene/types';
 import {
-  getImageBitmap, imageStatus, standInImageBitmap, type ImageNodeData, type ImageRasterSize,
+  getImageBitmap, imageStatus, type ImageNodeData, type ImageRasterSize,
 } from '@weasel-js/renderer';
 import type { DrawCommand } from '@weasel-js/renderer';
+import { standInImageBitmap } from '@weasel-js/renderer/internal';
 import { paintsPose, poseBoxBounds } from './poseBox';
 
 // ─── Built-in painters ─────────────────────────────────────────────────

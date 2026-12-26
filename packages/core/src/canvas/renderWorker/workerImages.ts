@@ -5,9 +5,10 @@
  * answers from its own image cache with a copy it transfers.
  */
 import {
-  getImageBitmap, imageLoader, imageNaturalSize, imagePending, imageStatus, isBitmapSrc, isVectorImageSrc, loadImageBitmap, setImageLoader, subscribeImageReady,
+  getImageBitmap, imageLoader, imagePending, imageStatus, isBitmapSrc, isVectorImageSrc, loadImageBitmap, setImageLoader, subscribeImageReady,
   type ImageLoader, type ImageRasterSize,
 } from '@weasel-js/renderer';
+import { imageNaturalSize } from '@weasel-js/renderer/internal';
 import type { FromWorker, ToWorker } from './protocol';
 
 type Loaded = Awaited<ReturnType<ImageLoader>>;
