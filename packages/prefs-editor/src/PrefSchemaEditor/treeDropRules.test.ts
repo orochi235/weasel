@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PresetDescription } from '@weasel-js/core';
 import type { PrefGroup, PrefLeaf } from '@weasel-js/prefs';
-import { aliasNodes, BUNDLE_LINKS, bundleParts, bundleTakes, bundleTree, nodeAt, VALUE_LINKS } from '@weasel-js/prefs/edit';
+import { aliasNodes, BUNDLE_LINKS, bundleParts, bundleTakes, bundleTree, LAYOUT_LINKS, nodeAt, VALUE_LINKS } from '@weasel-js/prefs/edit';
 import type { PaletteDrag } from './Palette';
 import { treeDropRulesFor } from './treeDropRules';
 
@@ -42,6 +42,19 @@ describe('treeDropRulesFor a paged dialog', () => {
   it('refuses a new section there too', () => {
     expect(rules.takesNew(caps, null)).toBe(false);
     expect(rules.takesNew(caps, 'a/stroke')).toBe(true);
+  });
+});
+
+describe('treeDropRulesFor a layout', () => {
+  const pointer = { kind: 'alias', name: '', description: '', default: undefined, of: 'view.grid' } as PrefLeaf;
+  const layout: PrefGroup = { name: 'L', children: { gridControl: pointer, more: { name: 'More', as: 'section', children: {} } } };
+  const rules = treeDropRulesFor(layout, LAYOUT_LINKS, undefined, true);
+
+  it('links a pointer by a second one to the same setting, and nothing else', () => {
+    expect(rules.landing(['gridControl'], 'link')).toEqual([pointer]);
+    expect(rules.landing(['more'], 'link')).toBeNull();
+    const made = aliasNodes(layout, ['gridControl'], { parentPath: 'more', index: 0 }, LAYOUT_LINKS);
+    expect(nodeAt(made.root, made.paths[0]!)).toMatchObject({ kind: 'alias', of: 'view.grid' });
   });
 });
 

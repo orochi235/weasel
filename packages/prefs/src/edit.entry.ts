@@ -55,7 +55,7 @@ export { deadAliases, drawnLeaf, aliasAttributes, aliasTargetIn, leafAt } from '
 export { type PresetDescription } from '@weasel-js/prefs-schema';
 export { type RegisteredAction } from './edit/registeredActionAttrs';
 export { schemaCodec } from './edit/schemaCodec';
-export { aliasNodes, aliasOf, canAlias, copyNodes, VALUE_LINKS, type LinkRule } from './edit/schemaCopy';
+export { aliasNodes, aliasOf, canAlias, copyNodes, LAYOUT_LINKS, VALUE_LINKS, type LinkRule } from './edit/schemaCopy';
 export {
   addNode, outermostInOrder, moveNodes, rebasePaths, removeNode, removeNodes, renameKey, replaceNode, setAttribute,
 } from './edit/schemaEdit';

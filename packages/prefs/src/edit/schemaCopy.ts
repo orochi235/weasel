@@ -32,6 +32,17 @@ export interface LinkRule {
 /** A pref's links: an alias of a leaf that holds a value. */
 export const VALUE_LINKS: LinkRule = { can: canAlias, of: aliasOf, label: 'Add alias', title: 'Show each selected pref in a second place' };
 
+/** A layout's links: a second pointer to what a pointer shows. Its paths are none of the dialog's, so an alias of one by its own path names nothing. */
+export const LAYOUT_LINKS: LinkRule = {
+  can: (root, path) => {
+    const node = nodeAt(root, path);
+    return node !== undefined && isPrefLeaf(node) && node.kind === 'alias';
+  },
+  of: (root, path) => nodeAt(root, path)!,
+  label: VALUE_LINKS.label,
+  title: VALUE_LINKS.title,
+};
+
 /** The key an alias of the leaf keyed `key` starts from. Under a section root a key is a value's path, and an alias holds no value to put at its leaf's. */
 function aliasKey(root: SchemaRoot, key: string): string {
   return isPrefSection(root) ? `${key.replaceAll('.', '_')}Alias` : key;
@@ -46,11 +57,13 @@ export function aliasNodes<R extends SchemaRoot>(root: R, paths: readonly string
   const destNode = nodeAt(root, dest) ?? root;
   if (!childrenOf(destNode)) throw new Error(`schemaEdit: ${dest} cannot hold children`);
   const made = paths.map((p) => {
-    if (!nodeAt(root, p)) throw new Error(`schemaEdit: no node at ${p} to alias`);
+    const node = nodeAt(root, p);
+    if (!node) throw new Error(`schemaEdit: no node at ${p} to alias`);
     if (!links.can(root, p)) throw new Error(`schemaEdit: ${p} cannot be aliased`);
     const alias = links.of(root, p);
     checkFits(destNode, alias);
-    return { key: keyOf(p), alias };
+    // A second of the same alias holds no value either, so it starts from the first one's key.
+    return { base: alias === node ? keyOf(p) : aliasKey(root, keyOf(p)), alias };
   });
   const out: string[] = [];
   const next = editChildren(root, dest, (kids) => {
@@ -58,7 +71,7 @@ export function aliasNodes<R extends SchemaRoot>(root: R, paths: readonly string
     const leafKeys: ChildMap = { ...keysTakenAt(root, dest, true) };
     const panel = panelScopeAt(root, dest);
     const entries: Array<[string, SchemaNode]> = made.map((m) => {
-      const base = validKey(keyFor(destNode, m.alias, aliasKey(root, m.key)));
+      const base = validKey(keyFor(destNode, m.alias, m.base));
       const key = isPrefLeaf(m.alias)
         ? uniqueLeafKey(leafClaims(leafKeys, taken), base, holdsValue(m.alias))
         : claimTopSectionKey(taken, leafKeys, base, m.alias, panel);

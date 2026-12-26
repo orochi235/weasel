@@ -4,7 +4,7 @@ import { useControlDrags } from '@weasel-js/routing/react';
 import { heldNodes } from './heldNodes';
 import { GHOST_WIDTH, nodeIsPage } from './NodeGhost';
 import {
-  aliasOf, canAlias, holdsPages, outermostInOrder, nodeAt, parentPath, type SchemaNode, type SchemaRoot, type SchemaTarget, treePathOf,
+  holdsPages, type LinkRule, outermostInOrder, nodeAt, parentPath, type SchemaNode, type SchemaRoot, type SchemaTarget, treePathOf, VALUE_LINKS,
 } from '@weasel-js/prefs/edit';
 import { isPrefLeaf } from '@weasel-js/prefs';
 import type { DropOutside } from './StructurePane';
@@ -39,11 +39,13 @@ function firesAction(schema: SchemaRoot, el: Element): boolean {
  * the control's, but for a button in a bar, which has no label beside it to press. With Alt held the node stays and a copy of it drops; with Alt and Cmd (Ctrl off Apple platforms), an alias of a leaf.
  * A press on one of several selected nodes picks them all up, and one let go without a drag picks that node alone.
  */
-export function usePreviewDrag({ stage, schema, pageless = false, place, onMove, onCopy, onAlias, selected, onPick }: {
+export function usePreviewDrag({ stage, schema, pageless = false, links = VALUE_LINKS, place, onMove, onCopy, onAlias, selected, onPick }: {
   stage: RefObject<HTMLDivElement | null>;
   schema(): SchemaRoot;
   /** `holdsPages`'s: the root's own groups are no pages. */
   pageless?: boolean;
+  /** What a drag with Alt and Cmd sets down. Default: an alias of a leaf that holds a value. */
+  links?: LinkRule;
   place: DropOutside;
   onMove(paths: readonly string[], target: SchemaTarget): void;
   onCopy(paths: readonly string[], target: SchemaTarget): void;
@@ -94,7 +96,7 @@ export function usePreviewDrag({ stage, schema, pageless = false, place, onMove,
     };
     const effectOf = ({ modifiers: m }: InvocationCtx): 'move' | 'copy' | 'link' =>
       // An alias is of one leaf: a drag of several moves or copies them.
-      !m.alt ? 'move' : modHeld({ metaKey: m.meta, ctrlKey: m.ctrl }) && !several && canAlias(schema(), path) ? 'link' : 'copy';
+      !m.alt ? 'move' : modHeld({ metaKey: m.meta, ctrlKey: m.ctrl }) && !several && links.can(schema(), path) ? 'link' : 'copy';
     // A copy or an alias is new where it lands, so the place is asked about it with no path of its own.
     const held = (ctx: InvocationCtx): string[] => (effectOf(ctx) === 'move' ? paths : []);
     // One alias for as long as its leaf is the same, so a drop held on one spot keeps its identity across moves and is
@@ -104,7 +106,7 @@ export function usePreviewDrag({ stage, schema, pageless = false, place, onMove,
     const landing = (ctx: InvocationCtx): SchemaNode[] | null => {
       const nodes = heldNodes(schema(), paths);
       if (nodes === null || effectOf(ctx) !== 'link') return nodes;
-      if (aliased?.of !== nodes[0]) aliased = { of: nodes[0]!, nodes: [aliasOf(schema(), path)] };
+      if (aliased?.of !== nodes[0]) aliased = { of: nodes[0]!, nodes: [links.of(schema(), path)] };
       return aliased.nodes;
     };
     const move = (at: Point, ctx: InvocationCtx) => {

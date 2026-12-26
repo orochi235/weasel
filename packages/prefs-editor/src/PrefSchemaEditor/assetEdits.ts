@@ -82,8 +82,6 @@ export function createAssetEdits(
     reveal(copied.paths);
   };
   const aliasTo = (paths: readonly string[], target: SchemaTarget, restore?: readonly string[]) => {
-    // `aliasNodes` reads tree paths as setting paths, which a layout's are not.
-    if (assetOf(current().assetSet, assetId)?.kind === 'layout') { copyTo(paths, target, restore); return; }
     const made = aliasNodes(current().schema, paths, target, links);
     if (!commit(made.root)) return;
     if (keepsSelection() && restore !== undefined) selection.set(restore);

@@ -10,6 +10,12 @@ import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 
 afterEach(cleanup);
 
+// jsdom lays nothing out, so the form cannot say what is under a point: the mark is given.
+vi.mock('@weasel-js/ui', async (original) => ({
+  ...(await original<typeof import('@weasel-js/ui')>()),
+  prefDropTargetAt: () => ({ path: 'snap', where: 'after' }),
+}));
+
 const preview = () => screen.getByRole('region', { name: 'Live preview' });
 
 describe('AssetEditor on a layout', () => {
@@ -29,6 +35,23 @@ describe('AssetEditor on a layout', () => {
     fireEvent.click(asset('Code'));
     expect(within(preview()).getByRole('checkbox', { name: 'Show grid' })).toBeChecked();
     expect(within(preview()).getByRole('checkbox', { name: 'Snap' })).not.toBeChecked();
+  });
+
+  it('draws, while a pointer is dragged with Alt and Cmd, the setting its copy will show', () => {
+    const latest: AssetSet[] = [];
+    const start: AssetSet = { assets: [ASSET_SET.assets[0]!, { ...ASSET_SET.assets[1]!, root: { name: 'Code', children: { gridControl: pointer('view.grid'), snap: pointer('view.snap') } } }] };
+    renderWithIcons(<Live start={start} onChange={(next) => latest.push(next)} />);
+    fireEvent.click(asset('Code'));
+    const label = within(preview()).getByText('Show grid');
+    const keys = { altKey: true, metaKey: true, ctrlKey: true };
+    fireEvent.pointerDown(label, { button: 0, clientX: 5, clientY: 5, ...keys });
+    fireEvent.pointerMove(label, { clientX: 60, clientY: 60, ...keys });
+    fireEvent.pointerMove(label, { clientX: 61, clientY: 60, ...keys });
+    // The one it was dragged from, and the one that would land.
+    expect(within(preview()).getAllByText('Show grid')).toHaveLength(2);
+    fireEvent.pointerUp(label, { clientX: 61, clientY: 60, ...keys });
+    const root = latest.at(-1)!.assets[1]!.root as { children: Record<string, { of?: string }> };
+    expect(Object.values(root.children).map((n) => n.of)).toEqual(['view.grid', 'view.snap', 'view.grid']);
   });
 
   it('ignores a value set in a panel\'s preview, where one set in a dialog\'s is its setting\'s default', () => {

@@ -12,8 +12,8 @@ import { EmptyAssetEditor } from './EmptyAssetEditor';
 import { DRAFT_NOTICE, EditorNotice } from './EditorNotice';
 import { type EditorPrefs, EditorPrefsButton, EditorPrefsProvider, useEditorPrefs } from './editorPrefs';
 import {
-  type Asset, BUILTIN_KINDS, catalogOf, changedAttributes, changedPaths, type CustomKinds, type DocumentCodec, type ListedAsset,
-  NO_TYPES, overOf, type PrefTypes, sameRoots, type SchemaRoot, shownAssets, VALUE_LINKS, withRoots, type AssetSet,
+  type Asset, BUILTIN_KINDS, BUNDLE_LINKS, catalogOf, changedAttributes, changedPaths, type CustomKinds, type DocumentCodec, LAYOUT_LINKS, type LinkRule, type ListedAsset,
+  NO_TYPES, overOf, type PrefTypes, sameRoots, type SchemaRoot, type ShownAsset, shownAssets, VALUE_LINKS, withRoots, type AssetSet,
 } from '@weasel-js/prefs/edit';
 import { ExportPanel, type SubmitChanges } from './ExportPanel';
 import { PANE_RANGE, usePaneWidths } from './paneWidths';
@@ -34,6 +34,9 @@ import { useAssetView } from './useAssetView';
 import s from './PrefSchemaEditor.module.css';
 
 const NO_KINDS: CustomKinds = {};
+
+/** What a link drag sets down in each kind of asset. */
+const LINKS: Record<ShownAsset['kind'], LinkRule> = { schema: VALUE_LINKS, layout: LAYOUT_LINKS, bundles: BUNDLE_LINKS };
 
 /** What a value set in a layout's preview does: a pointer has no default of its own. */
 const ignore = (): void => {};
@@ -151,6 +154,7 @@ function ShownAssetEditor(
   const schema = asset.root;
   const readOnly = asset.readOnly === true;
   const pageless = asset.kind === 'layout' || asset.kind === 'bundles';
+  const links = LINKS[asset.kind];
   const over = overOf(assetSet, asset);
   const bundles = useBundleView(asset, kinds);
   const kindsShown = bundles?.kinds ?? kinds;
@@ -197,13 +201,13 @@ function ShownAssetEditor(
   const filtered = useRef<ReadonlySet<string> | null>(null);
   const onFiltered = useCallback((rows: ReadonlySet<string> | null) => { filtered.current = rows; }, []);
   const { commit, moveTo, copyTo, aliasTo, setDefaultsFrom, remove, rename } = createAssetEdits(
-    assetId, () => latest.current, doc.commit, bundles?.structure.links ?? VALUE_LINKS, expanded,
+    assetId, () => latest.current, doc.commit, links, expanded,
     { selection, setExpanded, filtered: () => filtered.current, keepsSelection, select, reveal },
   );
   // What was selected before a press in the preview, which selects the row pressed.
   const beforePress = useRef<readonly string[]>([]);
   const previewDrag = usePreviewDrag({
-    stage, schema: () => latest.current.schema, pageless, place: outside,
+    stage, schema: () => latest.current.schema, pageless, links, place: outside,
     selected: () => latest.current.paths, onPick: (path) => reveal([path]),
     onMove: (paths, target) => moveTo(paths, target, beforePress.current),
     onCopy: (paths, target) => copyTo(paths, target, beforePress.current),
@@ -222,7 +226,7 @@ function ShownAssetEditor(
       <EditorBar lead={annex.lead} toolSlot={setToolSlot} canUndo={doc.canUndo} canRedo={doc.canRedo} onStep={step}
         draftSavedAt={doc.draftSavedAt} onDiscard={() => { doc.commit(base); select([]); }} prefs={<EditorPrefsButton prefs={editorPrefs} />} />
       <StructurePane schema={schema} onChange={commit} selected={selection.paths} lead={selection.lead} onPick={pick} onSelect={select} changed={changed} kinds={kindList} custom={kindsShown} renderers={renderers} types={types}
-        expanded={expanded} onExpandedChange={setExpanded} unplaced={over || bundles ? undefined : unplaced} {...bundles?.structure} actions={catalog ?? undefined} outside={outside} outsideDraws={drawsNode(drop)} onMove={moveTo} onCopy={copyTo} onAlias={aliasTo} onRemove={remove} onFiltered={onFiltered}
+        expanded={expanded} onExpandedChange={setExpanded} unplaced={over || bundles ? undefined : unplaced} {...bundles?.structure} links={links} actions={catalog ?? undefined} outside={outside} outsideDraws={drawsNode(drop)} onMove={moveTo} onCopy={copyTo} onAlias={aliasTo} onRemove={remove} onFiltered={onFiltered}
         toolSlot={toolSlot} shelfSlot={shelfSlot} maxDepth={maxDepth} rowMark={treeMark} readOnly={readOnly} over={over} />
       <ResizeHandle className={s.structureHandle} {...widths.structure} {...PANE_RANGE.structure} aria-label="Resize structure" />
       <div className={s.middle}>
