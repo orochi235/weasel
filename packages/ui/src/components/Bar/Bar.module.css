@@ -1,5 +1,15 @@
+/* What everything on a bar's line stands at, straight or along a curve. Fields stand at the small height; an unsized
+   bar's buttons keep 28px, ruled 2026-11-17. Every label on the line shares the small font size. */
+.lineSizes {
+  --wzl-field-h: var(--wzl-control-h-sm);
+  --wzl-field-font-size: var(--wzl-font-size-sm);
+  --wzl-select-h: var(--wzl-field-h);
+  --tb-h: var(--wzl-field-h);
+}
+
 /* A bar's line. It has no frame: the strip it sits on is the host's. */
 .bar {
+  composes: lineSizes;
   /* Holds the reorder live region, which is absolute, inside the bar. */
   position: relative;
   display: flex;
@@ -10,12 +20,6 @@
   /* What of its width down a side the bar's own frame takes, where `box-sizing: border-box` puts its padding and border
      inside the cap: each frame sets its own, and a bar nested in a framed one takes none from it. */
   --bar-side-edges: 0px;
-  /* Fields stand at the small height; an unsized bar's buttons keep 28px, ruled 2026-11-17. Every label on the line
-     shares the small font size. */
-  --wzl-field-h: var(--wzl-control-h-sm);
-  --wzl-field-font-size: var(--wzl-font-size-sm);
-  --wzl-select-h: var(--wzl-field-h);
-  --tb-h: var(--wzl-field-h);
 }
 
 /* Fitting its labels, a bar keeps the width of their full forms within its room as they shorten, which is how its

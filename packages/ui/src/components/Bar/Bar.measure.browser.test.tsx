@@ -3,7 +3,7 @@ import { cleanup, screen } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { arcShape } from '@weasel-js/geom';
 import { Along } from '@weasel-js/ui/components/Along';
-import { Bar, BarField } from '@weasel-js/ui/components/Bar';
+import { Bar, BarField, BarPopover } from '@weasel-js/ui/components/Bar';
 import { FitLabel } from '@weasel-js/ui/components/FitLabel';
 import { renderWithIcons } from '@weasel-js/ui/testing/withIcons';
 
@@ -92,4 +92,21 @@ it('asks for more length when an ancestor widens the gap between its cells', asy
   await expect.poll(() => bar.style.getPropertyValue('--bar-natural')).toBe('128px');
   screen.getByTestId('host').setAttribute('data-loose', '');
   await expect.poll(() => bar.style.getPropertyValue('--bar-natural')).toBe('152px');
+});
+
+it("stands a curved bar's popover button at the height of the fields beside it, as a straight bar does", async () => {
+  const shape = arcShape({ center: { x: 200, y: 200 }, radius: 160, start: 300, end: 60 });
+  const { container } = renderWithIcons(
+    <div style={{ position: 'relative', width: 400, height: 400 }}>
+      <Along shape={shape}>
+        <Bar label="Tools">
+          <BarField kind="number" name="Size" value={1} onChange={() => {}} />
+          <BarPopover label="Spacing">x</BarPopover>
+        </Bar>
+      </Along>
+    </div>,
+  );
+  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  const box = container.querySelector('input')!.parentElement!;
+  expect(screen.getByRole('button', { name: 'Spacing' }).offsetHeight).toBe(box.offsetHeight);
 });
