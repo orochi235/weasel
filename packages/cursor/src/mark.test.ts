@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { bakeCursor } from './bake';
 import { markedGlyph, placeCursorPath } from './mark';
 import { cursorPaintOps } from './paint';
+import { readCursorPath } from './path';
+import { GLYPHS } from './glyphs';
 import { haloFitsInBox } from './fit';
 import { CURSOR_HALO, CURSOR_INK } from './types';
 import type { CursorGlyph, CursorMark } from './types';
@@ -57,8 +59,21 @@ describe('markedGlyph', () => {
     expect(g.hotspot).toEqual([10, 11]);
     expect(g.paths[0]!.d).toBe('M 2 3 L 10 3 L 10 11 Z');
     // A 10 box into a slot of 6 centered at (18, 18): (5, 2)..(5, 8) lands at (18, 16.2)..(18, 19.8).
-    expect(g.over).toEqual([[{ role: 'stroke', d: 'M 18 16.2 L 18 19.8', width: 1.2 }]]);
+    const mark = g.over![0]![0]!;
+    expect(mark).toMatchObject({ role: 'stroke', width: 1.2 });
+    const [start, end] = readCursorPath(mark.d).map(({ args }) => args);
+    expect([start![0], start![1], end![0], end![1]].map((v) => Number(v!.toFixed(9)))).toEqual([18, 16.2, 18, 19.8]);
     expect(g.mark).toBeUndefined();
+  });
+
+  it('keeps an arc that is almost a full circle, whose ends are a hair apart', () => {
+    const ring: CursorMark = { box: 10, paths: [{ role: 'stroke', d: 'M 5 1 A 4 4 0 1 1 4.998 1', width: 1 }] };
+    const drawn = cursorPaintOps(markedGlyph(GLYPHS.crosshair, ring)).at(-1)!;
+    const [move, arc] = readCursorPath(drawn.d);
+    expect(arc!.cmd).toBe('A');
+    const k = GLYPHS.crosshair.mark.size / ring.box;
+    expect(move!.args[0]! - arc!.args[5]!).toBeCloseTo(0.002 * k, 9);
+    expect(arc!.args[6]).toBe(move!.args[1]);
   });
 
   it('draws the mark after the glyph, its halo over the glyph\'s ink', () => {
