@@ -76,6 +76,20 @@ describe("placeAlongRun with past: 'follow'", () => {
     close(places[1]!.point, { x: 100 * Math.sin(turn), y: -100 * Math.cos(turn) });
     close(places[2]!.point, { x: 100, y: 0 });
   });
+  test("a zero-width run holds its one station under 'follow' and 'hold', moved only by shift", () => {
+    const circle = arcShape({ center: C, radius: 100, start: 0, end: 0 });
+    const run = trackRun(circle, 0.25, 0.25, { side: 'path' });
+    const station = run.at(0);
+    close(station.point, { x: 100, y: 0 });
+    close(runPlaceAt(run, 20, 0, 'follow').point, station.point);
+    close(runPlaceAt(run, -20, 0, 'follow').point, station.point);
+    close(runPlaceAt(run, 20, 5, 'follow').point, { x: 105, y: 0 });
+    // 'extend' still carries on along the tangent.
+    close(runPlaceAt(run, 20, 0, 'extend').point, { x: 100, y: 20 });
+    for (const past of ['follow', 'hold'] as const) {
+      for (const place of placeAlongRun(run, [10, 10], { past, align: 'start' })) close(place.point, station.point);
+    }
+  });
 });
 
 describe('placeAlongRun', () => {

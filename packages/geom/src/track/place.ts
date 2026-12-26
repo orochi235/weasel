@@ -61,8 +61,9 @@ export type RunPast = 'extend' | 'follow';
  *  `shift` along the place's up. */
 export function runPlaceAt(run: TrackRun, distance: number, shift = 0, past: RunPast = 'extend'): TrackPlace {
   const { length } = run;
-  if (past === 'follow' && length > 0) {
-    const place = run.at(distance / length, { open: true });
+  if (past === 'follow') {
+    // A run of length 0 is one station, and its open `at` stays there, so following it does too.
+    const place = run.at(length > 0 ? distance / length : 0, { open: true });
     const { point, normal } = place;
     return { ...place, point: { x: point.x + shift * normal.x, y: point.y + shift * normal.y } };
   }
