@@ -20,6 +20,10 @@ export interface ReorderItem {
   /** Locked rows cannot be dragged, cannot be crossed by drops, and
    *  never combine with other rows in a multi-selection. */
   locked?: boolean;
+  /** The run of rows this one belongs to, for a list drawn in groups: a row moves only among the rows of its own
+   *  group, the drop gap at either end of the group included, as if each neighboring group's rows were locked.
+   *  Unset on every row, the list is one group. */
+  group?: string;
 }
 
 /**

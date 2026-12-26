@@ -10,7 +10,8 @@ import { useReorderDragList } from '../../useReorderDragList';
 import type { HoldProps } from '../Disabled';
 import { useControlHold } from '../Disabled/controlHold';
 import { idTokenFor } from '../../idTokenFor';
-import { groupedRows, nextSort, sortedRows, sortIn, type SortState } from './rowSort';
+import { dropSide } from '@weasel-js/ui-input';
+import { gapInRows, groupedRows, nextSort, sortedRows, sortIn, type SortState } from './rowSort';
 import { DataGridHead } from './DataGridHead';
 import { DataGridGhost } from './DataGridGhost';
 import { DataGridRow } from './DataGridRow';
@@ -50,7 +51,10 @@ export interface DataGridProps<Row extends { id: string }> extends HoldProps {
   defaultSort?: { columnId: string; direction: 'asc' | 'desc' };
   /** Enable drag handles in a leading column. Receives the reorder spec
    *  (the existing `useReorderDragList` semantics — see weasel-ui), its indices into `rows`. While a column
-   *  sorts the rows, the handles refuse moves and say to clear the sort. */
+   *  sorts the rows, the handles refuse moves and say to clear the sort. Under `groupOf` a row moves only within its
+   *  own group, where `groupOf` would draw it anyway; a drop at a group's end lands one past that group's last row in
+   *  `rows`. Where groups interleave in `rows`, moving a group's first row can change which group is drawn first,
+   *  since groups come in the order their first rows do. */
   onReorder?: (ids: string[], targetIndex: number) => void;
   /** What a row is called, for its drag handle's accessible name ("Drag to
    *  reorder <label>"). Without it a handle is named for the row's position. */
@@ -143,15 +147,25 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
   // One answer for the handles and the press under way: a hold or a sort arriving mid-drag cancels it for the rest of
   // the press, ghost, drop line and edge scroll included, and lifting it before release does not revive it.
   const reorderRefused = hold.refuses || sortRefusal !== undefined;
-  // `label` is unused: the hook only reads id and locked.
+  // `label` is unused: the hook only reads id, locked, and group.
   const drag = useReorderDragList({
-    items: shownRows.map((r) => ({ id: r.id, label: '' })),
+    // Each group a wall to the others, so a drag, a nudge and an edge scroll all stay where `groupOf` draws the row.
+    items: groups.flatMap((g) => g.rows.map((r) => ({ id: r.id, label: '', group: g.key ?? undefined }))),
     selectedIds: [],
-    onReorder: (ids, target) => onReorder?.(ids, target),
+    // The hook's gap counts shown rows; the callback's counts `rows`.
+    onReorder: (ids, target) => {
+      const g = groupHolding(groups, ids[0]);
+      if (g) onReorder?.(ids, gapInRows(rows, g, target - g.start));
+    },
     reorderRefused,
     ...ROW_ELEMENTS,
   });
   const dragEnabled = !!onReorder;
+  // The drop line belongs to the dragged rows' group: a gap at its end is drawn under its last row, not over the next
+  // group's first.
+  const dropGroup = groupHolding(groups, drag.state.draggedIds?.[0]);
+  const dropAt = (g: (typeof groups)[number], j: number) =>
+    g === dropGroup && drag.state.targetIndex !== null ? dropSide(drag.state.targetIndex - g.start, j, g.rows.length) : undefined;
   const dragRef = drag.containerProps.ref;
   const setTableRef = useCallback((el: HTMLTableElement | null) => {
     dragRef(el);
@@ -192,7 +206,7 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
                   key={row.id}
                   row={row}
                   index={i}
-                  rowCount={shownRows.length}
+                  drop={dropAt(g, j)}
                   columns={columns}
                   colCount={colCount}
                   hold={hold}
@@ -221,6 +235,11 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
       )}
     </div>,
   ));
+}
+
+/** The group holding the row `id`. */
+function groupHolding<G extends { rows: readonly { id: string }[] }>(groups: readonly G[], id: string | undefined): G | undefined {
+  return id === undefined ? undefined : groups.find((g) => g.rows.some((r) => r.id === id));
 }
 
 /** The sort in force, and a setter. A sort that was in force and stops being one, its column gone or no longer

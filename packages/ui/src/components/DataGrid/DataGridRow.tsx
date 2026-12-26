@@ -1,6 +1,5 @@
 import { type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { CONTROL_SELECTOR } from '@weasel-js/gestures';
-import { dropSide } from '@weasel-js/ui-input';
 import type { ReorderDragHandlers } from '../../useReorderDragList';
 import { Disclosure } from '../Disclosure';
 import type { ControlHold } from '../Disabled/controlHold';
@@ -40,7 +39,8 @@ export interface RowDetail<Row> {
 interface DataGridRowProps<Row> {
   row: Row;
   index: number;
-  rowCount: number;
+  /** Where the drop line of a drag under way meets this row, worked out by the grid, which knows its groups. */
+  drop?: 'before' | 'after';
   columns: readonly DataGridColumn<Row>[];
   /** Every column the table draws, the leading ones included, which a full-width row spans. */
   colCount: number;
@@ -64,7 +64,7 @@ interface DataGridRowProps<Row> {
 export function DataGridRow<Row extends { id: string }>(props: DataGridRowProps<Row>) {
   const { row, index: i, columns, colCount, hold, drag, onRowClick, detail } = props;
   const isDragging = drag?.state.draggedIds?.includes(row.id) ?? false;
-  const side = drag ? dropSide(drag.state.targetIndex, i, props.rowCount) : null;
+  const side = drag ? props.drop : undefined;
   const content = detail && (detail.expandable === undefined || (detail.expandable && detail.expanded)) ? detail.render(row) : null;
   // What React draws as nothing, so `cond && <X/>` opens no empty row.
   const draws = content != null && typeof content !== 'boolean' && content !== '';
