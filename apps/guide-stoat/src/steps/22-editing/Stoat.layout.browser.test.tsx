@@ -110,7 +110,7 @@ it('opens a narrow frame on the whole page with a wide sidebar stored, before Fi
 
 it('docks the last-operation panel and the open keymap apart on a narrow stage', async () => {
   const { view, stage, canvas, seam, settled } = await inFrame(700);
-  fireEvent.keyDown(seam, { key: 'End' });
+  fireEvent.keyDown(seam!, { key: 'End' });
   await settled();
   expect(stage.clientWidth).toBeLessThan(220);
   const rect = canvas.getBoundingClientRect();

@@ -1,5 +1,6 @@
+import { useEffect } from 'react';
 import {
-  addPage, adjacentPage, defineAction, nextPageId, pagesOf, useActionsRegistry,
+  HOME_VIEW, addPage, adjacentPage, defineAction, nextPageId, pagesOf, useActionsRegistry,
   type Action, type NodeId, type PlacedPage, type Scene, type SceneCanvasApi, type SceneCanvasViewport,
 } from '@weasel-js/core';
 import { icon } from '../../icons.gen';

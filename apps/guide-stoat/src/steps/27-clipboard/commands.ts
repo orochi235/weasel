@@ -1,5 +1,6 @@
+import { useEffect } from 'react';
 import {
-  addPage, adjacentPage, defineAction, nextPageId, pagesOf, useActionsRegistry, useEnteredGroup,
+  HOME_VIEW, addPage, adjacentPage, defineAction, nextPageId, pagesOf, useActionsRegistry, useEnteredGroup,
   type Action, type EnteredGroupApi, type NodeId, type PlacedPage, type Scene, type SceneCanvasApi,
   type SceneCanvasViewport,
 } from '@weasel-js/core';
