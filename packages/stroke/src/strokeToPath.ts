@@ -95,16 +95,17 @@ function outlineOf(path: Path, stroke: Stroke, opts: StrokeToPathOptions): Polyg
   const tolerance = opts.flattenTolerance;
   const insets = strokeInsets(sized, width);
   const align = stroke.align ?? 'center';
-  const { spaces } = opts;
-  const metric = spaces ? spaces.ribbon?.metric : opts.metric;
+  // A bare `metric` is a ribbon built in it, every head in the path's coordinates.
+  const spaces: StrokeSpaces = opts.spaces ?? (opts.metric ? { ribbon: { metric: opts.metric, pxPerUnit: 1 } } : {});
+  const metric = spaces.ribbon?.metric;
   // A rect's aligned ribbon is built in place. Any other path gets a centered
   // ribbon twice as wide, cut to the side of the path it belongs on.
   const cut = !ribbonAligns(path, sized, metric);
   const ribbonStroke = cut ? alignedRibbonStroke(sized) : sized;
   let ribbon = ringsToPath(strokeOutlineRings(path, ribbonStroke, {
     flattenTolerance: tolerance,
-    startInset: spaces ? headInset(insets.start, spaces.start, spaces.ribbon) : insets.start,
-    endInset: spaces ? headInset(insets.end, spaces.end, spaces.ribbon) : insets.end,
+    startInset: headInset(insets.start, spaces.start, spaces.ribbon),
+    endInset: headInset(insets.end, spaces.end, spaces.ribbon),
     metric,
   }));
   if (cut) ribbon = align === 'inner' ? pathIntersect(ribbon, path) : pathSubtract(ribbon, path);
@@ -115,7 +116,7 @@ function outlineOf(path: Path, stroke: Stroke, opts: StrokeToPathOptions): Polyg
     if (holds(entry.fill ?? 'line')) heads.push(head);
     if (entry.outline && holds(entry.outline.paint ?? 'line')) {
       // A head's outline is as wide as the head is sized, so it is built in the head's space.
-      const ring = spaces ? { flattenTolerance: tolerance, ...(space ? { metric: space.metric } : {}) } : opts;
+      const ring = { flattenTolerance: tolerance, ...(space ? { metric: space.metric } : {}) };
       heads.push(strokeToPath(head, { width: entry.outline.width * size, cap: 'round', join: 'round' }, ring));
     }
   }

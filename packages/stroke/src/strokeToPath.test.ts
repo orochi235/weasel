@@ -234,4 +234,28 @@ describe('strokeToPath', () => {
     expect(b.x).toBeCloseTo(100000, 0);
     expect(b.x + b.width).toBeCloseTo(120000, 0);
   });
+
+  describe('a bare metric builds the ribbon in it and every head in the path\'s units', () => {
+    const metric = { p: 2, q: 0, r: 0.5 };
+    /** How far `out` runs along y = `y` between x = `from` and `to`. */
+    const spanAt = (out: Path, y: number, from: number, to: number): number => {
+      let lo = Infinity, hi = -Infinity;
+      for (let x = from; x <= to; x += 0.05) {
+        if (pathContainsPoint(out, x, y)) { lo = Math.min(lo, x); hi = Math.max(hi, x); }
+      }
+      return hi - lo;
+    };
+
+    it('keeps a bar head\'s outline as thick as the head is sized', () => {
+      const out = strokeToPath(line(0, 0, 100, 0), { paint: PAINT, width: 10, markerEnd: 'bar' }, { metric });
+      expect(spanAt(out, 12, 80, 120)).toBeCloseTo(10, 0);
+    });
+
+    it('stops the line at a world head\'s rear bar, measured in the head\'s own space', () => {
+      const stroke = { paint: PAINT, width: 10, markerEnd: 'triangle-hollow' };
+      const out = strokeToPath(line(0, 0, 100, 0), stroke, { metric });
+      expect(pathContainsPoint(out, 55, 0)).toBe(true);
+      expect(pathContainsPoint(out, 70, 0)).toBe(false);
+    });
+  });
 });
