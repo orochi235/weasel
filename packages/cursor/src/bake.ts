@@ -1,9 +1,10 @@
 import { closeCssComment } from './cssTokens';
 import { fallbackKeyword } from './fallback';
-import { drawnCursorPath, readCursorPath } from './path';
+import { FIT_EPSILON, cursorOverflow, rotationFitsInBox } from './fit';
+import { readCursorPath } from './path';
 import { chromeLineWidthScale, cursorPaintOps } from './paint';
 import type { CursorPaintOp } from './paint';
-import { CURSOR_ANGLE_STEPS, CURSOR_MAX_CSS_PX, FIT_EPSILON, cursorOverflow, glyphPaths, rotationFitsInBox } from './types';
+import { CURSOR_ANGLE_STEPS, CURSOR_MAX_CSS_PX, glyphPaths } from './types';
 import type { CursorGlyph } from './types';
 import { wrapPositive } from '@weasel-js/geom';
 import { createPart } from '@weasel-js/registry';
@@ -116,7 +117,7 @@ function renderOp(op: CursorPaintOp): string {
     ? ` stroke="${attr(op.stroke.color)}" stroke-width="${attr(op.stroke.width)}"` +
       ` stroke-linecap="round" stroke-linejoin="round"`
     : '';
-  return `<path d="${attr(drawnCursorPath(op.d))}" fill="${attr(fill)}"${stroke}/>`;
+  return `<path d="${attr(op.d)}" fill="${attr(fill)}"${stroke}/>`;
 }
 
 /** What a baked image holds, in CSS px but for `angle`. */

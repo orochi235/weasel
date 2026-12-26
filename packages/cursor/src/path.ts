@@ -43,23 +43,26 @@ export function readCursorPath(d: string): readonly CursorPathCommand[] {
 
 /**
  * `d` as SVG draws it: an arc whose ends meet, which SVG omits and Chromium strokes as a zero-length line, is left
- * out, so a round cap paints no dot the fit guards do not measure. `d` itself when it holds none. Throws as
- * {@link readCursorPath} does.
+ * out, so a round cap paints no dot the fit guards do not measure. `d` itself when it holds none, and null when no
+ * segment is left to draw: a move alone paints nothing, while a close does. Throws as {@link readCursorPath} does.
  */
-export function drawnCursorPath(d: string): string {
+export function drawnCursorPath(d: string): string | null {
   let cx = 0;
   let cy = 0;
   let sx = 0;
   let sy = 0;
   let omitted = false;
+  let draws = false;
   const kept = readCursorPath(d).map(({ cmd, args }): CursorPathCommand => {
     if (cmd === 'Z') {
+      draws = true;
       cx = sx;
       cy = sy;
       return { cmd, args };
     }
     if (cmd === 'M') [sx, sy] = args as [number, number];
     if (cmd !== 'A') {
+      if (cmd === 'L' || args.length > 2) draws = true;
       [cx, cy] = args.slice(-2) as [number, number];
       return { cmd, args };
     }
@@ -70,12 +73,14 @@ export function drawnCursorPath(d: string): string {
         omitted = true;
         continue;
       }
+      draws = true;
       drawn.push(...args.slice(i, i + 7));
       cx = x;
       cy = y;
     }
     return { cmd, args: drawn };
   });
+  if (!draws) return null;
   if (!omitted) return d;
   return kept
     .filter(({ cmd, args }) => cmd === 'Z' || args.length > 0)

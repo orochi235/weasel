@@ -22,9 +22,8 @@ export {
   CURSOR_HALO_WIDTH,
   CURSOR_INK,
   CURSOR_MAX_CSS_PX,
-  haloFitsInBox,
-  rotationFitsInBox,
 } from './types';
+export { haloFitsInBox, rotationFitsInBox } from './fit';
 export type { CursorGlyph, CursorMark, CursorMarkSlot, CursorPath } from './types';
 
 // Painted-cursor store — the slot a surface's painted cursor lives in, shared

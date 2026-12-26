@@ -1,3 +1,5 @@
+import { createPart } from '@weasel-js/registry';
+import { drawnCursorPath } from './path';
 import { CURSOR_HALO, CURSOR_HALO_WIDTH, CURSOR_INK } from './types';
 import type { CursorGlyph, CursorPath } from './types';
 
@@ -9,6 +11,7 @@ import type { CursorGlyph, CursorPath } from './types';
  * Stroked ops are round-capped and round-joined.
  */
 export interface CursorPaintOp {
+  /** The path as drawn: the authored `d`, the same string, unless it holds an arc whose ends meet, which is left out. */
   readonly d: string;
   readonly fill?: string;
   readonly stroke?: { readonly color: string; readonly width: number };
@@ -25,47 +28,65 @@ export interface PaintOptions {
   readonly lineWidthScale?: number;
 }
 
+type Paint = Omit<CursorPaintOp, 'd'>;
+
 /**
  * The halo pass. One pass under everything rather than a per-path
  * `paint-order`: with each path haloing itself, a later path's halo cuts a
  * white trench through an earlier path's fill wherever the two overlap.
  */
-function halo(p: CursorPath, k: number): CursorPaintOp | null {
+function halo(p: CursorPath, k: number): Paint | null {
   switch (p.role) {
     case 'ink':
     case 'accent':
-      return { d: p.d, fill: CURSOR_HALO, stroke: { color: CURSOR_HALO, width: CURSOR_HALO_WIDTH * k } };
+      return { fill: CURSOR_HALO, stroke: { color: CURSOR_HALO, width: CURSOR_HALO_WIDTH * k } };
     case 'stroke':
-      return { d: p.d, stroke: { color: CURSOR_HALO, width: (p.width + CURSOR_HALO_WIDTH) * k } };
+      return { stroke: { color: CURSOR_HALO, width: (p.width + CURSOR_HALO_WIDTH) * k } };
     // A detail IS halo-coloured and sits on top of the ink; it has no halo.
     case 'detail':
       return null;
   }
 }
 
-function ink(p: CursorPath, k: number): CursorPaintOp {
+function ink(p: CursorPath, k: number): Paint {
   switch (p.role) {
     case 'ink':
-      return { d: p.d, fill: CURSOR_INK };
+      return { fill: CURSOR_INK };
     case 'stroke':
-      return { d: p.d, stroke: { color: CURSOR_INK, width: p.width * k } };
+      return { stroke: { color: CURSOR_INK, width: p.width * k } };
     case 'detail':
-      return { d: p.d, stroke: { color: CURSOR_HALO, width: p.width * k } };
+      return { stroke: { color: CURSOR_HALO, width: p.width * k } };
     case 'accent':
-      return { d: p.d, fill: p.fill };
+      return { fill: p.fill };
   }
+}
+
+/** Each path's drawn data, read once: the painted layer asks for the ops on every draw. */
+const drawn = createPart((p: CursorPath) => drawnCursorPath(p.d));
+
+/** `paint` on `p`'s drawn path, less a stroke too thin to draw, which a Canvas 2D host would draw at its last width;
+ *  null when nothing is left to paint. */
+function op(p: CursorPath, paint: Paint | null): CursorPaintOp | null {
+  const d = paint && drawn(p);
+  if (d === null || !paint) return null;
+  const stroke = paint.stroke && paint.stroke.width > 0 ? paint.stroke : undefined;
+  if (paint.fill === undefined && !stroke) return null;
+  return { d, ...(paint.fill === undefined ? {} : { fill: paint.fill }), ...(stroke ? { stroke } : {}) };
 }
 
 /** One layer's paints: all its halos, then all its ink. */
 function layer(paths: readonly CursorPath[], k: number, out: CursorPaintOp[]): void {
-  for (const p of paths) {
-    const h = halo(p, k);
-    if (h) out.push(h);
+  for (const pass of [halo, ink]) {
+    for (const p of paths) {
+      const o = op(p, pass(p, k));
+      if (o) out.push(o);
+    }
   }
-  for (const p of paths) out.push(ink(p, k));
 }
 
-/** Every paint a glyph needs, in draw order: its paths' halos and ink, then its `over` layers in order. */
+/** Every paint a glyph needs, in draw order: its paths' halos and ink, then its `over` layers in order. An op that
+ *  would paint nothing, such as a stroke of width 0 or a path that only moves, is left out, and an arc whose ends
+ *  meet is left out of its path. Throws for a path outside the authored dialect, as `bakeCursor` does. */
 export function cursorPaintOps(glyph: CursorGlyph, opts: PaintOptions = {}): CursorPaintOp[] {
   const k = opts.lineWidthScale ?? 1;
   const out: CursorPaintOp[] = [];

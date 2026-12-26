@@ -244,7 +244,8 @@ describe('bakeCursor rotation', () => {
       paths: [{ role: 'ink', d: 'M 10 10 L 14 10 L 12 14 Z' }, { role: 'stroke', d: 'M 1 1 A 3 3 0 0 1 1 1', width: 2 }],
     };
     const svg = decodeURIComponent(bakeCursor(glyph, { angle: Math.PI / 2 }));
-    expect(svg).toContain('d="M 1 1"');
+    // Nothing is left of the path to draw, so it has no element at all.
+    expect(svg).not.toContain('M 1 1');
     expect(svg).not.toContain('A 3 3');
     // A path with no such arc is emitted as written.
     expect(decodeURIComponent(bakeCursor(ARROW))).toContain('d="M 12 4 L 12 20"');
