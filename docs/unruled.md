@@ -9,6 +9,13 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1917 (2026-12-26): scene recording
+
+- 2026-12-26 (the ruling's direction, scour fix 1917): every verb that changes a stack beneath a collecting
+  `scene.batch` throws, as the verbs that step one already did: `restoreHistory`, `history.clear`, `prune`,
+  `dropRedo`, `switchBranch`, `dropBranch` and `restore`, and a scene journal's `dropRedo`. A throwing batch reverts
+  its edits and could not put such a change back (`core.core.scene.recording` D44).
+
 ## Audit scour fix 1866 (2026-12-25): the outline parser and machine fonts
 
 - 2026-12-25 (the ruling's direction, scour fix 1866): an outline face applies `GSUB`'s required variation feature,

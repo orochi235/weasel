@@ -63,6 +63,7 @@ function wrapJournal(raw: Journal, env: SceneHistoryEnv, open: OpenJournals): Jo
       notify();
     },
     dropRedo() {
+      env.refuseInBatch('journal.dropRedo');
       raw.dropRedo();
       notify();
     },

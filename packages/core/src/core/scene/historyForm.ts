@@ -41,10 +41,10 @@ export interface SceneHistoryPersistence {
    *  is dropped, and the report says which; `onSkip` hears each op an undo or
    *  redo steps past.
    *
-   *  Restored entries never coalesce with new ones. Notifies once. Do not
-   *  call mid-`batch`: the stacks are replaced underneath the open batch,
+   *  Restored entries never coalesce with new ones. Notifies once. Throws
+   *  inside a `batch`: the stacks would be replaced underneath the open batch,
    *  whose eventual flush would graft onto (and evict against) the restored
-   *  stacks. */
+   *  stacks, and which could not put them back if it threw. */
   restoreHistory(snapshot: SerializedHistory, options?: RestoreOptions): HistoryRestoreReport;
   /** Install (or clear with `null`) the accessor for the adapter that
    *  RESTORED external ops apply against on undo/redo: the ops handed to
