@@ -37,6 +37,13 @@ describe('describeRoute wildcard args', () => {
     expect(describeRoute(parseRoute('[*:*] drop(image/*|text/plain)'))).toContain('drops image/* or text/plain content');
     expect(describeRoute(parseRoute(String.raw`[*:*] carry(Shapes (2D\) + 3D|a\|b)`))).toContain('carries Shapes (2D) + 3D or a|b onto');
     // The matcher reads each glob's essence, so parameters do not narrow it, and a glob another covers adds nothing.
+    // A carry is taken as it comes over, or over a target as it moves there, and on release if nothing took it sooner.
+    expect(describeRoute(parseRoute('[*:*] carry(image/*) => kind:rect'))).toBe(
+      'Fires when the user carries image/* onto or over a rect, or releases it there if nothing took it sooner.',
+    );
+    expect(describeRoute(parseRoute('[*:*] carry(image/*)'))).toBe(
+      'Fires when the user carries image/* onto the canvas, or releases it there if nothing took it sooner.',
+    );
     expect(describeRoute(parseRoute('[*:*] paste(text/plain;charset=utf-8)'))).toContain('pastes text/plain content');
     expect(describeRoute(parseRoute('[*:*] drop(image/png|Image/*|text/plain; a=1|TEXT/PLAIN)'))).toContain('drops Image/* or text/plain content');
     expect(describeRoute(parseRoute('[*:*] drop(image/png|*/*)'))).toContain('drops any content');

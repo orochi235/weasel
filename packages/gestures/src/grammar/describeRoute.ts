@@ -197,9 +197,12 @@ function joinOr(parts: readonly string[]): string {
   return `${parts.slice(0, -1).join(', ')}, or ${parts[parts.length - 1]}`;
 }
 
+/** Where a carry is taken, as `matchArrival` takes one: as it comes over, or over a target as it moves there too, and
+ *  on release if nothing took it sooner. */
 function carryOnto(target: string | undefined): string {
-  if (target === undefined || target === '*') return 'onto the canvas';
-  return `onto ${targetNoun(target)}`;
+  const release = ', or releases it there if nothing took it sooner';
+  if (target === undefined || target === '*') return `onto the canvas${release}`;
+  return `onto or over ${targetNoun(target)}${release}`;
 }
 
 /** One modifier reads as a compound verb ("Shift-clicks"); more read as a
