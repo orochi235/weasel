@@ -297,8 +297,9 @@ function logDomainOf(min: number, max: number): { min: number; max: number } {
   return { min: lo, max: Number.isFinite(max) && max > lo ? max : lo * 1000 };
 }
 
-/** A positive `value` in a domain `span` wide, to enough places to tell it from its neighbors. */
+/** A positive `value` in a domain `span` wide, to enough places to tell it from its neighbors. An endless end's is infinite. */
 function regionEdge(value: number, span: number): string {
+  if (!Number.isFinite(value)) return value > 0 ? '∞' : '−∞';
   return trimNumber(value, 2 - Math.floor(Math.log10(Math.min(value, span))));
 }
 

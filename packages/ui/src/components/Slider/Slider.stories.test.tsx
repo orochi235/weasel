@@ -169,6 +169,11 @@ describe('Slider RegionsOnALogScale story', () => {
     expect(screen.getAllByText(/^[\d.]+–[\d.]+$/).map((el) => el.textContent)).toEqual(labels);
   });
 
+  it('labels the region running to an endless end as running to infinity', () => {
+    render(drawn(RegionsOnALogScale, { endless: 'max' }));
+    expect(screen.getByText('100–∞')).toBeTruthy();
+  });
+
   it('keeps a domain its log scale can take when Min is set to 0', () => {
     const args = { ...meta.args, ...RegionsOnALogScale.args, min: 0 } as never;
     expect(() => render(<>{RegionsOnALogScale.render!(args, {} as never)}</>)).not.toThrow();
