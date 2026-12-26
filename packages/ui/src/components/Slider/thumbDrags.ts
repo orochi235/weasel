@@ -44,6 +44,7 @@ export function dragSpanOf<T extends Thumb>({ props, span, scale }: Pick<SliderP
     min: span.min, max: span.max, step: props.step, ordered: props.constraint === 'ordered',
     strict: snap.strict ? { stops: snap.stops, toFraction: valueToFraction } : undefined,
     view: props.boundsView,
+    range: snap.range,
   };
 }
 
@@ -136,9 +137,9 @@ export function shiftAllRun<T extends Thumb>(
     const own = where.map((i) => list[i]!);
     // Each thumb's bounds read with the others moved and itself where it started, as a region's are.
     const boundsAt = own.some((t) => t.bounds)
-      ? (vs: readonly number[]) => where.map((i, k) => resolveBounds(list[i]!, { thumbs: moved(list, where.filter((_, j) => j !== k), vs.filter((_, j) => j !== k)), index: i }, min, max, view))
+      ? (vs: readonly number[]) => where.map((i, k) => resolveBounds(list[i]!, { thumbs: moved(list, where.filter((_, j) => j !== k), vs.filter((_, j) => j !== k)), index: i }, min, max, view, snap.range))
       : undefined;
-    const fixedBounds = own.map((t, k) => (Array.isArray(t.bounds) ? resolveBounds(t, { thumbs: list, index: where[k]! }, min, max, view) : undefined));
+    const fixedBounds = own.map((t, k) => (Array.isArray(t.bounds) ? resolveBounds(t, { thumbs: list, index: where[k]! }, min, max, view, snap.range) : undefined));
     const values = list.map((t) => t.value);
     // Off the thumbs the drag does not hold, kept apart as the held ones are kept from each other.
     const keeps = ordered && where.length < list.length

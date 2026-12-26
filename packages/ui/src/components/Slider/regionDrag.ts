@@ -23,7 +23,7 @@ export function regionRun<T extends Thumb>(press: ControlPress, at: SliderPress<
   if (!edit) return null;
   const held = heldList(thumbs, indices);
   const dragSpan = dragSpanOf(at);
-  const span: PairSpan = { min, max, toFraction: valueToFraction, toValue: fractionToValue, view: dragSpan.view };
+  const span: PairSpan = { min, max, toFraction: valueToFraction, toValue: fractionToValue, view: dragSpan.view, range: snap.range };
   // Each of the two lands where a dragged thumb could, held inside the reach they share.
   // `pull`: how near a magnetic stop pulls, as a track fraction; 0 when the pointer passes stops by.
   const placed = (to: number, pull: number): number[] | null => {

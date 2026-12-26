@@ -1,7 +1,7 @@
 import { snapToStep } from '@weasel-js/quantity';
 import { clamp, maxOf, minOf } from '@weasel-js/geom';
 import { attract, clampOrdered, reachableStops } from '@weasel-js/ui-input';
-import { mergeBy, placeTogether, type Placement } from './placeTogether';
+import { mergeBy, placeTogether, restsAt, type Placement } from './placeTogether';
 import { resolveBounds, type BoundsView } from './stops';
 import { AT_END } from './useSpan';
 import type { Thumb } from './types';
@@ -15,18 +15,21 @@ export interface DragSpan {
   strict?: { stops: readonly number[]; toFraction: (v: number) => number };
   /** How a `bounds` function sees the thumbs, where the slider has an endless end. */
   view?: BoundsView;
+  /** The finite range, where the span runs past it to an endless end's stop. */
+  range?: readonly [number, number];
 }
 
-const boundsOf = (thumbs: readonly Thumb[], index: number, { min, max, view }: DragSpan): [number, number] =>
-  resolveBounds(thumbs[index]!, { thumbs, index }, min, max, view);
+const boundsOf = (thumbs: readonly Thumb[], index: number, { min, max, view, range }: DragSpan): [number, number] =>
+  resolveBounds(thumbs[index]!, { thumbs, index }, min, max, view, range);
 
 function stopsInReach(thumbs: readonly Thumb[], index: number, stops: readonly number[], span: DragSpan): number[] {
   const [min, max] = boundsOf(thumbs, index, span);
   return reachableStops(stops, thumbs, index, { min, max, ordered: span.ordered });
 }
 
-/** The value thumb `index` takes when dragged to `v`: held within its bounds, and between its neighbors when ordered.
- *  Under `strict` it is the stop nearest `v` along the track that it can reach, or where it is when it reaches none. */
+/** The value thumb `index` takes when dragged to `v`: held within its bounds, and between its neighbors when ordered,
+ *  never in the gap before an endless end's stop (falling to the finite end there). Under `strict` it is the stop nearest
+ *  `v` along the track that it can reach, or where it is when it reaches none. */
 export function draggedValue(thumbs: readonly Thumb[], index: number, v: number, span: DragSpan): number {
   if (span.strict) {
     const reach = stopsInReach(thumbs, index, span.strict.stops, span);
@@ -34,7 +37,10 @@ export function draggedValue(thumbs: readonly Thumb[], index: number, v: number,
   }
   const [lo, hi] = boundsOf(thumbs, index, span);
   const held = clamp(v, lo, hi);
-  return span.ordered ? clampOrdered(held, thumbs, index, lo, hi, span.step) : held;
+  const out = span.ordered ? clampOrdered(held, thumbs, index, lo, hi, span.step) : held;
+  // A neighbor on an endless stop can leave an ordered thumb a hair short of it, in the gap.
+  if (!span.range || restsAt(out, span, span.range)) return out;
+  return out > span.range[1] ? span.range[1] : span.range[0];
 }
 
 /** How far thumb `index` can go, low and high: what its aria-valuemin and aria-valuemax say. Under `strict`, its

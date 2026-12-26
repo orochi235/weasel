@@ -51,7 +51,7 @@ export function onThumbKeyDown<T extends Thumb>(a: ThumbKeyArgs<T>) {
       ordered: a.constraint === 'ordered',
       range: a.range,
       dir: a.direction,
-      bounds: () => resolveBounds(thumb, { thumbs, index }, min, max, a.boundsView),
+      bounds: () => resolveBounds(thumb, { thumbs, index }, min, max, a.boundsView, a.range),
       keyStep: keyStep && (steps => keyStep(thumb, steps, index)),
     });
     if (v === null) return;

@@ -33,7 +33,7 @@ export function pairBounds<T extends Thumb>(thumbs: readonly T[], pair: readonly
   return pair.map((i, j) => {
     const partner = pair[1 - j]!;
     const list = thumbs.map((t, k) => (k === partner ? { ...t, value: vs[1 - j]! } : t));
-    return resolveBounds(list[i]!, { thumbs: list, index: i }, span.min, span.max, span.view).map(span.toFraction) as [number, number];
+    return resolveBounds(list[i]!, { thumbs: list, index: i }, span.min, span.max, span.view, span.range).map(span.toFraction) as [number, number];
   });
 }
 
@@ -45,6 +45,8 @@ export interface PairSpan {
   toValue: (f: number) => number;
   /** How a `bounds` function sees the thumbs, where the slider has an endless end. */
   view?: BoundsView;
+  /** The finite range, where the span runs past it to an endless end's stop. */
+  range?: readonly [number, number];
 }
 
 /** The two thumbs either side of a dragged region, as the drag found them: the list, which two they are, their values and
@@ -117,7 +119,7 @@ function exactReach(pair: RegionPair): [number, number] {
   const reach = regionReach(pair.limits, f);
   pair.pair.forEach((i, j) => {
     if (!Array.isArray(thumbs[i]!.bounds)) return;
-    const [lo, hi] = resolveBounds(thumbs[i]!, { thumbs, index: i }, span.min, span.max, span.view).map(span.toFraction) as [number, number];
+    const [lo, hi] = resolveBounds(thumbs[i]!, { thumbs, index: i }, span.min, span.max, span.view, span.range).map(span.toFraction) as [number, number];
     reach[0] = Math.max(reach[0], lo - f[j]!);
     reach[1] = Math.min(reach[1], hi - f[j]!);
   });
