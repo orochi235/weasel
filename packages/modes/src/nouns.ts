@@ -5,14 +5,16 @@
  */
 import { createReflectable, type PushOptions, type Reflection } from '@weasel-js/registry';
 import { nounOf, type CapabilityTag } from './capabilities';
+import { frozen } from './frozen';
 
-/** One noun a capability tag may name. */
+/** One noun a capability tag may name. The registry holds a frozen copy of each, so one is changed by registering a
+ *  changed copy, which its subscribers hear. */
 export interface CapabilityNoun {
   /** The noun as tags spell it: `path`, or an app's namespaced `stoat:link`. */
-  name: string;
+  readonly name: string;
   /** What chrome shows for it: `Paths`. */
-  label: string;
-  description?: string;
+  readonly label: string;
+  readonly description?: string;
 }
 
 /** The nouns the kit's own tags use. The ones that are node kinds share their routing kind's name. */
@@ -39,7 +41,7 @@ let seeded = false;
 function seed(): void {
   if (seeded) return;
   seeded = true;
-  for (const noun of SHIPPED_NOUNS) NOUNS.push(noun.name, noun, { source: 'kit', fallback: true });
+  for (const noun of SHIPPED_NOUNS) NOUNS.push(noun.name, frozen({ ...noun }), { source: 'kit', fallback: true });
 }
 
 /** Every registered noun, keyed by name. */
@@ -52,10 +54,11 @@ export const capabilityNounRegistry: Reflection<CapabilityNoun> = {
   getVersion: () => { seed(); return NOUNS.getVersion(); },
 };
 
-/** Register a noun. Returns a disposer. Registering a name already held overrides it, a shipped one included. */
+/** Register a noun: a frozen copy of `noun`, so a later change to the object passed in reaches no reader. Returns a
+ *  disposer. Registering a name already held overrides it, a shipped one included. */
 export function registerCapabilityNoun(noun: CapabilityNoun, options?: Pick<PushOptions, 'fallback'>): () => void {
   seed();
-  return NOUNS.push(noun.name, noun, options);
+  return NOUNS.push(noun.name, frozen({ ...noun }), options);
 }
 
 /** The registered noun `tag` names, or `undefined` when nobody registered it. */
