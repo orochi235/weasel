@@ -25,7 +25,8 @@ async function inFrame(width: number, height = 800) {
   const app = view.container.querySelector<HTMLElement>('.stoat')!;
   const stage = view.container.querySelector<HTMLElement>('.stoat-stage')!;
   const canvas = stage.querySelector('canvas')!;
-  const seam = view.container.querySelector<HTMLElement>('.stoat-seam')!;
+  // Stacked, there is no seam.
+  const seam = view.container.querySelector<HTMLElement>('.stoat-seam');
   const panels = view.getByRole('complementary', { name: 'Panels' });
   const settled = async () => {
     await expect.poll(() => canvas.getBoundingClientRect().width).toBe(stage.clientWidth);
@@ -44,7 +45,7 @@ it('keeps the canvas at 560 by 320 in a wide frame', async () => {
 
 it.each([832, 420])('keeps the widest sidebar inside a %ipx frame, and fits the whole page beside it', async (width) => {
   const { view, app, canvas, seam, panels, settled } = await inFrame(width);
-  fireEvent.keyDown(seam, { key: 'End' });
+  if (seam) fireEvent.keyDown(seam, { key: 'End' });
   await settled();
   expect(panels.getBoundingClientRect().right).toBeLessThanOrEqual(app.getBoundingClientRect().right);
   expect(panels.scrollWidth).toBe(panels.clientWidth);
@@ -62,7 +63,7 @@ it.each([832, 420])('keeps the widest sidebar inside a %ipx frame, and fits the 
 
 it('keeps the whole overview in the sidebar at the seam\'s least width', async () => {
   const { seam, panels, settled } = await inFrame(1200);
-  fireEvent.keyDown(seam, { key: 'Home' });
+  fireEvent.keyDown(seam!, { key: 'Home' });
   await settled();
   expect(panels.clientWidth).toBeGreaterThanOrEqual(240);
   expect(panels.scrollWidth).toBe(panels.clientWidth);

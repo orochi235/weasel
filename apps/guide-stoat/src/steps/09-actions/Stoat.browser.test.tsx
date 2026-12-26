@@ -138,3 +138,14 @@ it('keeps the panels as tall as the canvas in a short, narrow frame', async () =
   const view = render(<div style={{ width: 400, height: 260, overflow: 'auto' }}><Stoat /></div>);
   expect(view.getByRole('complementary', { name: 'Panels' }).clientHeight).toBeGreaterThanOrEqual(320);
 });
+
+it('leaves the least canvas beside the panels in a 220px frame', async () => {
+  await page.viewport(220, 700);
+  const view = render(<div style={{ width: 220, height: 700 }}><Stoat /></div>);
+  const body = view.container.querySelector<HTMLElement>('.stoat-body')!;
+  const stage = view.container.querySelector<HTMLElement>('.stoat-stage')!;
+  const panels = view.getByRole('complementary', { name: 'Panels' });
+  await expect.poll(() => body.clientWidth).toBeGreaterThan(0);
+  await expect.poll(() => stage.clientWidth).toBeGreaterThanOrEqual(160);
+  expect(panels.getBoundingClientRect().right).toBeLessThanOrEqual(body.getBoundingClientRect().right);
+});

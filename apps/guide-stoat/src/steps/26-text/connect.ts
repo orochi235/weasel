@@ -32,7 +32,8 @@ function addLink(scene: LinkedScene, from: NodeId, to: NodeId): void {
   }));
 }
 
-/** Whether a link between two boxes would show. Boxes that touch or overlap leave it no line to draw or pick. */
+/** Whether a link between two boxes would show. Boxes that touch or overlap leave it no line to draw or pick, so a
+ *  drop there adds nothing. */
 function canLink(scene: LinkedScene, from: NodeId, to: NodeId): boolean {
   const [a, b] = [worldPoseOf(scene, from), worldPoseOf(scene, to)];
   return a !== undefined && b !== undefined && linkDraws(a, b);
@@ -83,10 +84,16 @@ export const connectAction = defineAction({
         sources: [boxCenters(boxAt)], omit: ['grid'],
       }) ?? null;
       let at = ctx.world;
-      // Where the line's end lands for the pointer now, with the snap modifiers held now.
+      // The pointer and whether Shift constrained, as last held.
+      let pointer = ctx.drag?.current ?? ctx.world;
+      let constrained = snapMods(ctx).constrain;
+      // Where the line's end lands for the pointer now, with the snap modifiers held now. A release the page never
+      // saw (`unseenRelease`) reports where the pointer came back, not where it was let go, so it moves nothing.
       const follow = (move: InvocationCtx) => {
-        const p = move.drag?.current ?? move.world;
-        at = snap ? snap.at(p, snapMods(move)).point : p;
+        if (move.unseenRelease) return;
+        pointer = move.drag?.current ?? move.world;
+        constrained = snapMods(move).constrain;
+        at = snap ? snap.at(pointer, snapMods(move)).point : pointer;
       };
       return {
         kind: 'connect',
@@ -102,8 +109,8 @@ export const connectAction = defineAction({
             // A guide can pull the end off the box under the pointer, which is still the one meant. A snap onto
             // another box's center links that box, as the line showed. Under Shift the pointer may be far from the
             // line, so only the line's end counts.
-            const to = boxAt(at) ?? (snapMods(end).constrain ? null : boxAt(end.drag?.current ?? end.world));
-            if (to) addLink(scene, from, to);
+            const to = boxAt(at) ?? (constrained ? null : boxAt(pointer));
+            if (to && canLink(scene, from, to)) addLink(scene, from, to);
           } finally {
             // Ending the session clears its marks from the readout.
             snap?.end();

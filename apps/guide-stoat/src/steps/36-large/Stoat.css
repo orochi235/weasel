@@ -31,7 +31,7 @@
   position: relative;
   flex-shrink: 0;
   width: 100%;
-  max-width: 560px;
+  max-width: var(--stoat-stage-max);
   height: 320px;
   overflow: clip;
 }
@@ -125,6 +125,7 @@
 /* The canvas, with the dispatch log under it, in the width the sidebar leaves. The log takes the height the canvas
    leaves. */
 .stoat-main {
+  --stoat-stage-max: 560px;
   display: flex;
   flex-direction: column;
   gap: var(--wzl-space-2);
@@ -133,14 +134,28 @@
   min-height: 0;
 }
 
+/* The status line: one line always, so its words coming and going move nothing; a long one is cut short. */
+.stoat-file-status {
+  display: block;
+  flex-shrink: 0;
+  min-height: 1lh;
+  overflow: hidden;
+  color: var(--wzl-fg-muted);
+  font-size: var(--wzl-font-size-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Beside wide panels the tools take a second row rather than run under them, as the stencils do. */
 .stoat-tools {
   flex-wrap: wrap;
 }
 
-/* The log scrolls in its own box, newest record first. Contained, its grids never widen the column past the canvas. */
+/* The log scrolls in its own box, newest record first. Contained in both axes, its grids never widen the column past
+   the canvas, and its records never lengthen the column, and with it the body, past the frame. */
 .stoat-dispatches {
-  contain: inline-size;
+  contain: size;
+  max-width: var(--stoat-stage-max);
   flex: 1;
   min-height: 0;
   margin: 0;
@@ -246,8 +261,14 @@
   text-overflow: ellipsis;
 }
 
+/* A row's page, after its name: at most half the row, cut short with an ellipsis, so a long page title leaves the
+   name the rest. */
 .stoat-list-page {
-  flex-shrink: 0;
+  flex: none;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--wzl-fg-muted);
   font-size: var(--wzl-font-size-xs);
 }

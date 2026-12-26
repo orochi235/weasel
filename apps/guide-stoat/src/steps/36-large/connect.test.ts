@@ -131,3 +131,30 @@ it('offers a box center only where the drop would pick that box', () => {
   expect([...boxCenters(() => ID.work).collect!(q)]).toHaveLength(1);
   expect([...boxCenters(() => null).collect!(q)]).toHaveLength(0);
 });
+
+it.each([
+  ['hidden', (scene: StoatScene) => scene.setHidden(ID.start, true)],
+  ['locked', (scene: StoatScene) => scene.setLocked(ID.start, true)],
+])('links nothing, and shows no line, from a source %s mid-drag', (_how, change) => {
+  const scene = createFirstScene();
+  const drag = press(scene, { under: overWork });
+  change(scene);
+  expect(drag.handle.overlay?.()).toBeFalsy();
+  expect(drag.release({ x: 260, y: 60 })).toEqual([]);
+});
+
+it('links the box last held over when the release was never seen, wherever the pointer came back', () => {
+  const scene = createFirstScene();
+  const drag = press(scene, { under: overWork });
+  const ctx = (at: At, unseenRelease?: true) => ({
+    deps: {}, world: at, modifiers: { shift: false, alt: false, ctrl: false, meta: false },
+    drag: { start: { x: 160, y: 80 }, current: at, affordance: { payload: { from: ID.start } } },
+    ...(unseenRelease ? { unseenRelease } : {}),
+  }) as unknown as InvocationCtx;
+  drag.handle.onMove?.(ctx({ x: 260, y: 60 }));
+  // The pointer comes back over empty page: the move fed before the end, and the end, both carry the flag.
+  drag.handle.onMove?.(ctx({ x: 600, y: 400 }, true));
+  const before = new Set(scene.nodes.keys());
+  drag.handle.onEnd?.(ctx({ x: 600, y: 400 }, true), 'commit');
+  expect([...scene.nodes.values()].filter((n) => !before.has(n.id)).map((n) => n.dependsOn)).toEqual([[ID.start, ID.work]]);
+});

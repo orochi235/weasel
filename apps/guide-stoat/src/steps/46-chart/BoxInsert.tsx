@@ -1,7 +1,8 @@
 import {
   asNodeId, createCommitSelectionOps, defaultCommitAdapter, insertPreviewExtent, insertSite, isInsertPreviewDrawn,
   minSizeOf, useDepRegistry, useDepSource,
-  type InsertDep, type InsertExtrasCommon, type PresetComponentProps, type RectPose,
+  type InsertDep, type InsertEnds, type InsertExtras, type InsertExtrasCommon, type PresetComponentProps, type Rect,
+  type RectPose,
 } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
 import type { InsertStyle } from '@weasel-js/editing';
@@ -27,44 +28,70 @@ export function BoxInsert({ scene }: PresetComponentProps) {
   // The same store Stoat opened: the same storage, prefix, and schema.
   const prefs = useStoatPrefs();
   const deps = useDepRegistry();
+  // Why a box, or any insert, may not land, or null where it may: the one test the commit makes, which a stencil
+  // carry's preview asks too, so the carry shows the refusal its release would meet. A locked layer takes no insert,
+  // and the scene throws on one rather than decline it. A hidden one would take a node out of sight.
+  const refusal = (): string | null => {
+    const boxes = scene.layers.find((layer) => layer.id === 'boxes');
+    if (boxes?.locked) return 'The boxes layer is locked';
+    return boxes?.visible === false ? 'The boxes layer is hidden' : null;
+  };
+  useDepSource('stoat.boxLanding', () => () => refusal() ?? true);
+  // What an insert of a box makes, minting nothing and inserting nothing: where it lands, its pose there, and its
+  // data, or `null` where it is refused. Commit makes the box from it, and peek answers it, so a preview and a
+  // release agree.
+  const boxMade = (bounds: Rect, extras: InsertExtras, ends?: InsertEnds) => {
+    // The box tool's options arrive as params of the insert: a kind of Stoat's own carries every param through, and
+    // the kit gathers the style params, the stroke's width among them, under `style`.
+    const { label: text, style } = extras as { label?: unknown; style?: InsertStyle };
+    const { x, y, width, height } = bounds;
+    // A drag that drew no area, straight across or down, makes no box. Only a gesture's: one with no ends has no
+    // drag to have drawn it.
+    if (ends && !isInsertPreviewDrawn(insertPreviewExtent({ shape: extras.kind, bounds, extras }))) return null;
+    // Where a new node lands: the container a replay pins, the one the first commit went into, else the group this
+    // canvas has entered, if it takes one, else the page under the point the drag began at. A pinned container that
+    // is gone or refuses the box takes nothing. It also answers the way a world pose becomes a pose in that parent's
+    // frame. Off every page, the box lands at the top of the tree, and the pose stays as it is.
+    const site = insertSite(scene, {
+      at: ends?.site ?? ends?.start ?? { x, y },
+      into: deps.get('insertInto')?.get(), canDropInto: deps.get('canDropInto'),
+      ...(ends?.parent !== undefined ? { parent: ends.parent } : {}),
+    });
+    if (site.refused) return null;
+    // Painted in the colors the insert carries, as a stencil's does, and otherwise in the preferences' colors, read
+    // as the box is made. A color the style sets to None paints nothing. The minimum the box was drawn to, if any, is
+    // kept, so a resize holds to it as it does for the kit's own kinds.
+    const minSize = minSizeOf(extras);
+    const box: BoxData = {
+      role: 'box',
+      fill: paintOf(style?.fill, () => prefs.get('newBox.fill')),
+      stroke: { ...paintOf(style?.stroke, () => prefs.get('newBox.stroke')), width: style?.strokeWidth ?? 2 },
+      ...(minSize ? { minSize } : {}),
+    };
+    const pose = site.local({ x, y, width, height }) as RectPose;
+    return { site, layer: 'boxes', pose, box, text, x, y, width, height };
+  };
   useDepSource('insert', (below): InsertDep => ({
     layer: () => 'boxes',
-    // Another kind's node is the covered dep's answer: the Group action asks it for a group's data.
-    peek: (bounds, extras, ends) => (extras.kind === 'box' ? null : below()?.peek?.(bounds, extras, ends) ?? null),
+    // A box's answer is the box alone, posed where it lands, so a drop preview draws nothing where a release would be
+    // refused. Another kind's node is the covered dep's answer: the Group action asks it for a group's data.
+    peek(bounds, extras, ends) {
+      if (refusal() !== null) return null;
+      if (extras.kind !== 'box') {
+        // On the boxes layer, where `onBoxes` leaves what the covered dep makes.
+        const peeked = below()?.peek?.(bounds, extras, ends);
+        return peeked ? { ...peeked, layer: 'boxes' } : null;
+      }
+      const made = boxMade(bounds, extras, ends);
+      return made && { kind: 'mark', parent: made.site.parent, layer: made.layer, pose: made.pose, data: made.box };
+    },
     commit(bounds, extras, ends, select) {
-      // A locked layer takes no insert, and the scene throws on one rather than decline it. A hidden one would take
-      // a node out of sight.
-      const boxes = scene.layers.find((layer) => layer.id === 'boxes');
-      if (boxes?.locked || boxes?.visible === false) return null;
+      if (refusal() !== null) return null;
       if (extras.kind !== 'box') return onBoxes(scene, extras.kind, () => below()?.commit(bounds, extras, ends, select) ?? null);
-      // The box tool's options arrive as params of the insert: a kind of Stoat's own carries every param through, and
-      // the kit gathers the style params, the stroke's width among them, under `style`.
-      const { label: text, style } = extras as { label?: unknown; style?: InsertStyle };
-      const { x, y, width, height } = bounds;
-      // A drag that drew no area, straight across or down, makes no box. Only a gesture's: one with no ends has no
-      // drag to have drawn it.
-      if (ends && !isInsertPreviewDrawn(insertPreviewExtent({ shape: extras.kind, bounds, extras }))) return null;
-      // Where a new node lands: the container a replay pins, the one the first commit went into, else the group this
-      // canvas has entered, if it takes one, else the page under the point the drag began at. A pinned container that
-      // is gone or refuses the box takes nothing. It also answers the way a world pose becomes a pose in that parent's
-      // frame. Off every page, the box lands at the top of the tree, and the pose stays as it is.
-      const site = insertSite(scene, {
-        at: ends?.site ?? ends?.start ?? { x, y },
-        into: deps.get('insertInto')?.get(), canDropInto: deps.get('canDropInto'),
-        ...(ends?.parent !== undefined ? { parent: ends.parent } : {}),
-      });
-      if (site.refused) return null;
+      const made = boxMade(bounds, extras, ends);
+      if (!made) return null;
+      const { site, box, text, x, y, width, height } = made;
       const id = scene.mintId();
-      // Painted in the colors the insert carries, as a stencil's does, and otherwise in the preferences' colors, read
-      // as the box is made. A color the style sets to None paints nothing. The minimum the box was drawn to, if any, is
-      // kept, so a resize holds to it as it does for the kit's own kinds.
-      const minSize = minSizeOf(extras);
-      const box: BoxData = {
-        role: 'box',
-        fill: paintOf(style?.fill, () => prefs.get('newBox.fill')),
-        stroke: { ...paintOf(style?.stroke, () => prefs.get('newBox.stroke')), width: style?.strokeWidth ?? 2 },
-        ...(minSize ? { minSize } : {}),
-      };
       const label = labelData(typeof text === 'string' ? text : 'Drawn');
       const applied = scene.applyBatch([
         ops.insert({

@@ -1,4 +1,7 @@
-import { asNodeId, createCommitSelectionOps, defaultCommitAdapter, useDepSource, type InsertDep, type InsertExtrasCommon, type Scene } from '@weasel-js/core';
+import {
+  asNodeId, createCommitSelectionOps, defaultCommitAdapter, insertPreviewExtent, isInsertPreviewDrawn, useDepSource,
+  type InsertDep, type InsertExtrasCommon, type Scene,
+} from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
 import type { BoxData, StoatData, LabelData, StoatLayer } from '../09-actions/model';
 
@@ -21,6 +24,8 @@ export function BoxInsert({ scene }: { scene: Scene<StoatData, StoatLayer> }) {
     peek: (bounds, extras, ends) => (extras.kind === 'box' ? null : below()?.peek?.(bounds, extras, ends) ?? null),
     commit(bounds, extras, ends, select) {
       if (extras.kind !== 'box') return below()?.commit(bounds, extras, ends, select) ?? null;
+      // A drag whose preview draws nothing, a box of no width or no height, makes no box.
+      if (ends && !isInsertPreviewDrawn(insertPreviewExtent({ shape: extras.kind, bounds, extras }))) return null;
       const id = scene.mintId();
       const { x, y, width, height } = bounds;
       const label: LabelData = { role: 'label', text: 'Drawn' };

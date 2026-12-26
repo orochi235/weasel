@@ -1,17 +1,15 @@
 import { ANY_MODS, defineAction, type OngoingOverlay } from '@weasel-js/core';
-
-/** What the drop reads of the scene: its layers, to show no landing on a locked one. */
-type LayeredScene = { readonly layers: readonly { readonly id: string; readonly locked?: boolean }[] };
-import { STENCIL_TYPE, insertStencil, stencilBoundsAt, stencilNamed } from '../27-clipboard/stencils';
+import { STENCIL_TYPE, insertStencil, stencilBoundsAt, stencilInsert, stencilNamed } from '../27-clipboard/stencils';
+import { stencilCarryOverlay } from '../27-clipboard/boxLanding';
 
 /** Lands a stencil carried in from the palette. A carry is a gesture, so the action is bound to one: a carry of the
  *  stencil type, with any modifiers held. It runs from the moment the pointer comes over a canvas until the release,
- *  showing where the box would land, or nothing where the layer it would land on is locked; a release makes the box,
- *  and leaving the canvas ends the action with nothing written. */
+ *  showing where the box would land, or that it would not and why; a release makes the box, and leaving the canvas
+ *  ends the action with nothing written. */
 export const dropStencilAction = defineAction({
   id: 'stoat.dropStencil',
   label: 'Drop stencil',
-  requires: ['insert', 'operands', 'scene'],
+  requires: ['insert', 'operands', 'stoat.boxLanding'],
   // A spec naming no modifiers matches only a carry with none held, so this one says any may be.
   defaultBinding: [
     { spec: { kind: 'carry', types: [STENCIL_TYPE], mods: ANY_MODS }, opts: { id: 'stoat.dropStencil.carry' } },
@@ -20,7 +18,8 @@ export const dropStencilAction = defineAction({
     timing: 'ongoing',
     start(ctx) {
       const { insert, operands } = ctx.deps;
-      const scene = ctx.deps.scene as LayeredScene | undefined;
+      // Whether a box may land where the carry is, asked at every draw: the box insert's own answer.
+      const landing = ctx.deps['stoat.boxLanding'];
       // What the palette handed `startCarry`: the stencil's id.
       const stencil = stencilNamed(ctx.carry?.value);
       // An empty handle declines, and the carry is offered to the next binding that would take it.
@@ -32,14 +31,17 @@ export const dropStencilAction = defineAction({
         onMove(move) {
           at = move.world;
         },
-        // The drop target: the outline a box being drawn shows, centered on the pointer. None while the layer the box
-        // would land on is locked, read every frame so a lock taken or lifted mid-carry shows: the release makes nothing
-        // there.
-        overlay: (): OngoingOverlay | null => {
+        // The drop target: the outline a box being drawn shows, centered on the pointer, or, where the box insert would
+        // refuse it, that outline refused and the reason, since the release would write nothing. A spot the landing
+        // takes is asked of the insert too, if it can peek, with what a release would commit, so a refusal only the
+        // commit makes shows no outline. Asked each frame, so a lock or unlock mid-carry shows at once.
+        overlay: (): OngoingOverlay | OngoingOverlay[] | null => {
           if (!open) return null;
-          const layer = insert.layer?.(at);
-          if (layer !== undefined && scene?.layers.find((l) => l.id === layer)?.locked) return null;
-          return { kind: 'insertPreview', shape: 'box', bounds: stencilBoundsAt(at), extras: null };
+          const bounds = stencilBoundsAt(at);
+          const shown = stencilCarryOverlay(landing, bounds, at);
+          if (Array.isArray(shown)) return shown;
+          const { extras, ends } = stencilInsert(stencil, bounds);
+          return !insert.peek || insert.peek(bounds, extras, ends) ? shown : null;
         },
         onEnd(end, reason) {
           open = false;

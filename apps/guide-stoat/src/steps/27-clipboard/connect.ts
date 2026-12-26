@@ -32,7 +32,8 @@ function addLink(scene: LinkedScene, from: NodeId, to: NodeId): void {
   }));
 }
 
-/** Whether a link between two boxes would show. Boxes that touch or overlap leave it no line to draw or pick. */
+/** Whether a link between two boxes would show. Boxes that touch or overlap leave it no line to draw or pick, so a
+ *  drop there adds nothing. */
 function canLink(scene: LinkedScene, from: NodeId, to: NodeId): boolean {
   const [a, b] = [worldPoseOf(scene, from), worldPoseOf(scene, to)];
   return a !== undefined && b !== undefined && linkDraws(a, b);
@@ -83,8 +84,10 @@ export const connectAction = defineAction({
         sources: [boxCenters(boxAt)], omit: ['grid'],
       }) ?? null;
       let at = ctx.world;
-      // Where the line's end lands for the pointer now, with the snap modifiers held now.
+      // Where the line's end lands for the pointer now, with the snap modifiers held now. A release the page never
+      // saw (`unseenRelease`) reports where the pointer came back, not where it was let go, so it moves nothing.
       const follow = (move: InvocationCtx) => {
+        if (move.unseenRelease) return;
         const p = move.drag?.current ?? move.world;
         at = snap ? snap.at(p, snapMods(move)).point : p;
       };
@@ -100,7 +103,7 @@ export const connectAction = defineAction({
             if (reason === 'cancel' || !sourceCenter()) return;
             follow(end);
             const to = boxAt(at);
-            if (to) addLink(scene, from, to);
+            if (to && canLink(scene, from, to)) addLink(scene, from, to);
           } finally {
             // Ending the session clears its marks from the readout.
             snap?.end();

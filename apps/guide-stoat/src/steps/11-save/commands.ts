@@ -1,13 +1,15 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import {
-  HOME_VIEW, defineAction, fitViewToPage, useActionsRegistry, zoomAt, type Action, type NodeId, type Scene,
+  HOME_VIEW, defineAction, fitViewToPage, useActionsRegistry, type Action, type NodeId, type Scene,
   type SceneCanvasApi,
 } from '@weasel-js/core';
 import { icon } from '../../icons.gen';
 import type { StoatLayer, StoatData } from '../09-actions/model';
 import { canRecolor, recolor } from './edits';
-import { canSave, openFromFile, saveToFile } from './file';
+import { openFromFile, saveToFile } from './file';
 import { PAGE } from '../03-view/page';
+import { MOVE_STEP, canMoveDown } from '../05-tree/reach';
+import { zoomWithin } from '../03-view/zoomWithin';
 
 /** How far the zoom commands may zoom: 25% to 400%. */
 const ZOOM_LIMITS = { min: 0.25, max: 4 };
@@ -52,7 +54,7 @@ function commandsOf({ scene, canvas, group, report, onLoaded }: CommandsOf): Act
   const zoomBy = (factor: number) => {
     if (!canvas) return;
     const { width, height } = sizeOf(canvas);
-    canvas.setView((view) => zoomAt(view, { x: width / 2, y: height / 2 }, factor, ZOOM_LIMITS));
+    canvas.setView((view) => zoomWithin(view, { x: width / 2, y: height / 2 }, factor, ZOOM_LIMITS));
   };
   // One write to the group's pose moves or turns everything in it. Ungrouping it removes the group and locking it
   // freezes it, and these refuse.
@@ -65,12 +67,17 @@ function commandsOf({ scene, canvas, group, report, onLoaded }: CommandsOf): Act
     const pose = scene.get(group)!.pose;
     scene.batch(label, () => scene.setPose(group, { ...pose, ...change(pose) }));
   };
+  // A move that would take the group past where the view can pan is refused, so it can always be found again.
+  const canMoveGroup = () => {
+    const posable = canPoseGroup();
+    if (posable !== true) return posable;
+    return canMoveDown(scene, group) || 'Moving the group further would take it out of view';
+  };
   return [
     // --8<-- [start:define-action]
     defineAction({
       id: 'stoat.save', label: 'Save', icon: icon('ui:save'),
       invoker: { timing: 'immediate', run: () => saveToFile(scene) },
-      enabled: () => canSave(scene),
     }),
     defineAction({
       id: 'stoat.open', label: 'Open', icon: icon('ui:open'),
@@ -103,8 +110,11 @@ function commandsOf({ scene, canvas, group, report, onLoaded }: CommandsOf): Act
     }),
     defineAction({
       id: 'stoat.moveGroup', label: 'Move group',
-      invoker: { timing: 'immediate', run: () => poseGroup('Move group', (pose) => ({ y: pose.y + 40 })) },
-      enabled: canPoseGroup,
+      invoker: {
+        timing: 'immediate',
+        run: () => { if (canMoveGroup() === true) poseGroup('Move group', (pose) => ({ y: pose.y + MOVE_STEP })); },
+      },
+      enabled: canMoveGroup,
     }),
     defineAction({
       id: 'stoat.turnGroup', label: 'Turn group',

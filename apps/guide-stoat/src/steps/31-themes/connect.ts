@@ -144,7 +144,7 @@ export const connectAction = defineAction({
             // another box's center links that box, as the line showed, and one onto the source links nothing. Under
             // Shift the pointer may be far from the line, so only the line's end counts.
             const hit = topBoxAt(at) ?? (snapMods(end).constrain ? null : topBoxAt(pointer));
-            if (hit && hit !== from) addLink(scene, from, hit);
+            if (hit && hit !== from && canLink(scene, from, hit)) addLink(scene, from, hit);
           } finally {
             // Ending the session clears its marks from the readout.
             snap?.end();

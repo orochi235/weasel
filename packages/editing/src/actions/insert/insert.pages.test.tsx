@@ -14,9 +14,13 @@ import type { InsertLive } from '@weasel-js/core/engine';
 
 const MODS = { alt: false, ctrl: false, meta: false, shift: false };
 
-function draw(from: { x: number; y: number }, to: { x: number; y: number }, pasteboard = false, locked: NodeId[] = []) {
+function draw(
+  from: { x: number; y: number }, to: { x: number; y: number }, pasteboard = false, locked: NodeId[] = [],
+  hidden: NodeId[] = [],
+) {
   const { scene } = pagedScene({ pasteboard });
   for (const id of locked) scene.setLocked(id, true);
+  for (const id of hidden) scene.setHidden(id, true);
   const adapter = sceneToAdapter(scene);
   let reg!: DepRegistry;
   function Wire() {
@@ -49,6 +53,15 @@ describe('insertAction in a paged scene', () => {
     expect(node.parent).toBe(PAGE_A);
     expect(pose).toMatchObject({ x: 99, y: 20 });
   });
+
+  it.each<[string, NodeId[], NodeId[]]>([['locked', [PAGE_B], []], ['hidden', [], [PAGE_B]]])(
+    'puts one drawn on a %s page at the top of the tree, where it was drawn, with the pasteboard on',
+    (_, locked, hidden) => {
+      const { node, pose } = draw({ x: 150, y: 20 }, { x: 170, y: 40 }, true, locked, hidden);
+      expect(node.parent).toBeNull();
+      expect(pose).toMatchObject({ x: 150, y: 20, width: 20, height: 20 });
+    },
+  );
 
   it('puts one drawn in the gap at the top of the tree with the pasteboard on', () => {
     const { node, pose } = draw({ x: 102, y: 20 }, { x: 107, y: 40 }, true);

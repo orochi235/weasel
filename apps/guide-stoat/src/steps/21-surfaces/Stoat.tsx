@@ -30,7 +30,7 @@ import { useCommands, useOpeningFit } from '../18-picking/commands';
 import { GROUP_BORDER } from '../20-schemas/drawBox';
 import type { StoatData, StoatLayer } from '../18-picking/model';
 import { addBox, canAddBox } from '../18-picking/edits';
-import { DispatchLog } from '../14-drags/DispatchLog';
+import { DispatchLog, WatchTrace } from '../15-keys/DispatchLog';
 import { GridField } from '../20-schemas/GridField';
 import { HistoryPanel } from '../07-history/HistoryPanel';
 import { icon } from '../../icons.gen';
@@ -39,10 +39,10 @@ import { PageCaption } from '../03-view/PageCaption';
 import { paintAction } from '../18-picking/paint';
 import { OVERVIEW, useStoatPrefs, useSideWidth } from './prefs';
 import { PREFS_ID, Preferences } from './Preferences';
-import { stoatPreset } from './preset';
+import { stoatPresetFor } from './preset';
 import { useRulers } from './rulers';
 import { SelectionList, listedOf } from '../18-picking/SelectionList';
-import { useSideFit } from './sideFit';
+import { SEAM, useSideFit } from './sideFit';
 import { STOAT_TOOLS } from './tools';
 import { TreePanel } from '../06-ops/TreePanel';
 import { PAGE } from '../03-view/page';
@@ -66,10 +66,15 @@ const GRID_KEY = 'stoat:grid';
 const FIRST_GRID = 20;
 /** Snapping to the other boxes and groups: lines through their edges and centers, and the gaps already between
  *  them. Holding Alt over one measures its distance from the selection. The backdrop and links offer nothing. */
-const ALIGNMENT = createSpacingHintsPreset({
-  align: true,
+const spacingHints = (snaps: boolean) => createSpacingHintsPreset({
+  align: snaps,
+  spacing: snaps,
   filter: (node) => node.kind === 'group' || (node.data as { role?: string } | undefined)?.role === 'box',
 });
+/** The preset with "To other boxes" ticked, and unticked: unticked, it offers no snap, and holding Alt still
+ *  measures. */
+const ALIGNMENT = spacingHints(true);
+const MEASURE_ONLY = spacingHints(false);
 /** The snap settings with snapping on and off. Off, no source answers, as though Ctrl were held. */
 const SNAP_ON = { enabled: true };
 const SNAP_OFF = { enabled: false };
@@ -135,15 +140,17 @@ function StoatEditor() {
   const [snap] = usePrefGroup(prefs, 'snap');
   const [showRulers] = usePref(prefs, 'rulers.visible');
   const { rulers, preset: rulersPreset, guides, clearGuides } = useRulers();
-  // What each canvas does beyond drawing: every kit behavior, Stoat's own, alignment where the preferences ask for it,
-  // and the grid, drawn and snapped to, a darker line every `accentEvery`. Both take the document's guides, drawn and
-  // snapped to. The main canvas adds its rulers while the preferences show them.
+  // What each canvas does beyond drawing: every kit behavior, Stoat's own, the spacing hints, snapping to the other
+  // boxes where the preferences ask for it, and the grid, drawn and snapped to, a darker line every `accentEvery`. Both
+  // take the document's guides, drawn and snapped to. The main canvas adds its rulers while the preferences show them.
+  // The box tool reads the "New boxes" colors from `prefs` as each box is drawn.
+  const boxes = useMemo(() => stoatPresetFor(prefs), [prefs]);
   const features = useMemo(
     () => [
-      presets.draw, stoatPreset, ...(snap.toBoxes ? [ALIGNMENT] : []),
+      presets.draw, boxes, snap.toBoxes ? ALIGNMENT : MEASURE_ONLY,
       createGridPreset({ spacing, accentEvery, bounds: () => PAGE }), guides,
     ],
-    [spacing, accentEvery, snap.toBoxes, guides],
+    [boxes, spacing, accentEvery, snap.toBoxes, guides],
   );
   // --8<-- [start:main-features]
   const mainFeatures = useMemo(
@@ -247,7 +254,10 @@ function StoatEditor() {
           <output aria-label="File status">{fileStatus}</output>
         </Bar.Readout>
       </Bar>
-      <div className="stoat-body" ref={fit.body} data-stacked={fit.stacked || undefined}>
+      <div
+        className="stoat-body" ref={fit.body} data-stacked={fit.stacked || undefined}
+        style={{ '--stoat-seam': `${SEAM}px` } as CSSProperties}
+      >
         <div className="stoat-main">
           {/* The kit's palette: a button for each tool in the set, from the tools the canvases in scope mount. */}
           <ToolPalette include={STOAT_TOOLS} orientation="horizontal" />
@@ -277,6 +287,7 @@ function StoatEditor() {
                 <LastOperationPanel className="stoat-last-operation" />
               </div>
               {/* --8<-- [end:last-operation-panel] */}
+              <WatchTrace />
             </SceneCanvas>
             {/* The rulers' chrome, over the canvas's top and left edges; the canvas's entry takes the drags. */}
             {showRulers && <Rulers rulers={rulers} />}
@@ -288,10 +299,14 @@ function StoatEditor() {
           {/* --8<-- [end:active-tool-options-bar] */}
           <DispatchLog />
         </div>
-        {/* The seam between the canvas and the panels: a drag or the arrow keys set the sidebar's width. */}
-        <ResizeHandle
-          className="stoat-seam" invert {...side} value={fit.width} min={fit.min} max={fit.max} aria-label="Resize panels"
-        />
+        {/* The seam between the canvas and the panels: a drag or the arrow keys set the sidebar's width.
+            Stacked, there is no seam, and unmounting it cancels a drag in progress, so the forced width is never
+            stored. */}
+        {!fit.stacked && (
+          <ResizeHandle
+            className="stoat-seam" invert {...side} value={fit.width} min={fit.min} max={fit.max} aria-label="Resize panels"
+          />
+        )}
         <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${fit.outer}px` } as CSSProperties}>
           <SidebarPanel title="Overview">
             {/* A second canvas: an input scope of its own, with the scene, selection, history, and active tool shared. */}
@@ -307,7 +322,9 @@ function StoatEditor() {
                 layers={{ page: { layer: pageLayer, before: 'grid' } }}
                 yoke={yoke}
                 toolOptionValues={toolOptions}
-              />
+              >
+                <WatchTrace />
+              </SceneCanvas>
             </div>
           </SidebarPanel>
           {/* --8<-- [start:sidebar-panel] */}

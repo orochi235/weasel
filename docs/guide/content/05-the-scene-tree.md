@@ -116,6 +116,12 @@ pose, the group's, and both of its boxes and their labels come down with it:
 --8<-- "stoat/src/steps/05-tree/Stoat.tsx:move-group"
 ```
 
+The view can pan only as far as `PAN_LIMIT`, Chapter 3's page with 200 world units around it, and this chapter
+has no way to move the group back up. So "Move group" turns itself off before a press would take any part of the
+group past that rectangle: `canMoveDown` in `reach.ts` folds the moved pose to world, turned corners included, and
+checks its box against the limit. Everything inside the limit can be brought on screen at some pan and zoom, so
+the group is never lost.
+
 A rect pose carries two optional fields beyond its box, and a frame passes both to what it holds:
 
 | Field | What it is | What a frame does with it |
@@ -219,10 +225,15 @@ The list draws its lock from an icon registry, where the kit's components look t
 mounts one above itself with `IconRegistryProvider`, holding `kitIcons`, the kit's icon tables.
 
 The panel sits in a `Sidebar`, inside a `SidebarPanel` that titles it, and the seam between the canvas and the
-sidebar is a `ResizeHandle`. The handle owns no size. Stoat holds the width in state and hands it to the sidebar
-as a CSS custom property, which `Stoat.css` reads. It measures the body with `useElementSize` and shows no more of
+sidebar is a `ResizeHandle`. The handle owns no size. Stoat holds the width in state, through `useSeamWidth` in
+`sideFit.ts`, and hands it to the sidebar as a CSS custom property, which `Stoat.css` reads. A drag's width shadows
+the chosen one until it ends: the handle's `onChange` keeps it, and its `onCancel` drops it, so an Escape puts the
+width back as it was chosen and not as the frame showed it. It measures the body with `useElementSize` and shows no more of
 that width than the frame leaves beside the canvas, so the seam stays under the pointer and a narrower frame pulls
-the sidebar in. A reload forgets the width until Chapter 20 gives Stoat
+the sidebar in. `sideFitIn`, in `sideFit.ts`, does that sum, and when the frame cannot hold the canvas, the seam, and
+the narrowest sidebar side by side, it answers `stacked`: Stoat marks the body `data-stacked`, and `Stoat.css` puts the
+panels under the canvas at the body's full width with no seam. The canvas keeps its size, so a frame narrower than
+the canvas still scrolls. A reload forgets the width until Chapter 20 gives Stoat
 preferences to keep it in.
 
 `useScene` renders Stoat again on every change to the scene, so the panel follows a layer edit or an undo

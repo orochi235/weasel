@@ -68,9 +68,10 @@ Every route answers this shape, which is structurally `ImageData`'s and carries 
 | Limit | Where it is checked | What happens |
 |---|---|---|
 | A side past 2^31 − 1 pixels, a nonpositive or non-finite rect size, a non-finite corner, or a zero or non-finite scale | `checkPixelRenderRect`, before planning; the Node host runs it in Node before a browser starts | Throws, naming the field. |
-| An output larger than the WebGL context's drawing buffer | The render | Throws, saying to lower `scale` or render in tiles. |
+| An output larger than the WebGL context's drawing buffer (`RasterSession.bufferSize`, 8,192 pixels a side on many GPUs) | The render | `renderSceneToPixels` and a session's renders throw, saying to lower `scale` or render in tiles. `exportRegionPng` draws it in tiles. |
 | No WebGL 2 context, or a lost one | The render | Throws. |
-| No 2D canvas, or no 2D context | `rasterToPng` | Throws `rasterToPng: no canvas in this environment` or `rasterToPng: no 2D context`; a `toBlob` that answers nothing rejects with `rasterToPng: encoding failed`. |
+| No 2D canvas, or no 2D context | `rasterToPng` | Throws `rasterToPng: no canvas in this environment`, or `rasterToPng: no 2D context for a W × H image`. |
+| A raster larger than the browser's 2D canvas (a side or an area each browser caps; iOS Safari's is about 16.7 million pixels in all) | `rasterToPng`, after the image is drawn, where the canvas refuses the size | Rejects with `rasterToPng: a W × H image is larger than this browser's 2D canvas can encode`. |
 | A result past `MAX_RESULT_BYTES` (401,866,734 bytes) | The Node host: in Node for RGBA, from the rect and scale; in the page for PNG, on the encoded bytes | Rejects, saying to lower `scale` or render in tiles. |
 
 `MAX_RESULT_BYTES` is `floor((2^29 − 24 − 2^20) / 4) × 3`: a result crosses from the page as base64 inside one
@@ -141,8 +142,11 @@ What it does, in order:
    loaded, it starts over, up to `EXPORT_CAPTURE_ATTEMPTS` (3) times, then rejects with `ExportRevisionError`.
 3. **Reports** what the plan draws without, including what a registration made since warming has changed
    (`reportCommandLosses`), then settles the reporter: a `strict` export rejects here, before rasterizing.
-4. **Rasterizes** the plan in a raster session of its own (`createRasterSession`, `renderPlan`), encodes it with
-   `rasterToPng`, and disposes the session.
+4. **Rasterizes** the plan in a raster session of its own (`createRasterSession`), disposes the session, and encodes
+   the pixels with `rasterToPng`. A plan the session's drawing buffer holds (`bufferSize`) is drawn in one
+   `renderPlan`. A larger one is drawn in tiles as large as that buffer, each through `renderCommands` with a `window`
+   placing it in the whole frame, all from the one plan, and copied into one `RasterImage`; text, paint, dashes, and
+   group effects draw across the seams as they do in one render.
 
 - **The caller registers what the scene paints with** before the call: its painters (in the scene's own registry, `nodeShapesOf(scene).register`, or for every scene with `registerNodeShape`) and its
   fonts. Paint kinds and faces that load on demand are waited for.

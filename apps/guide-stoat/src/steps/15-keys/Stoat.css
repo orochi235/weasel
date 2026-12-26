@@ -1,7 +1,6 @@
 /* The app: its toolbars over the canvas, spaced on the kit's scale. It fills the frame it is given, so the panels
    beside the canvas scroll in a pane of their own. */
 .stoat {
-  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--wzl-space-2);
@@ -26,7 +25,7 @@
   position: relative;
   flex-shrink: 0;
   width: 100%;
-  max-width: 560px;
+  max-width: var(--stoat-stage-max);
   height: 320px;
   overflow: clip;
 }
@@ -58,11 +57,14 @@
   min-height: calc(320px + var(--wzl-space-2) + 6rem);
 }
 
-/* The sidebar is as wide as its seam was last dragged, and its panels scroll when they outgrow it. */
+/* The sidebar is as wide as its seam was last dragged, border included, and its panels scroll when they outgrow it.
+   The scrollbar's room is kept whether or not it shows, so what the panels get stays the same. */
 .stoat-side {
+  box-sizing: border-box;
   width: var(--stoat-side);
   flex-shrink: 0;
   overflow-y: auto;
+  scrollbar-gutter: stable;
 }
 
 /* The color slider's track, a fixed length on its toolbar row. */
@@ -86,6 +88,7 @@
 /* The canvas, with the dispatch log under it, no wider than the canvas. The log takes the height the canvas leaves.
    The room the column leaves goes after it, so the sidebar sits at the right edge and its seam moves as it widens. */
 .stoat-main {
+  --stoat-stage-max: 560px;
   display: flex;
   flex-direction: column;
   gap: var(--wzl-space-2);
@@ -94,9 +97,11 @@
   min-height: 0;
 }
 
-/* The log scrolls in its own box, newest record first. Contained, its grids never widen the column past the canvas. */
+/* The log scrolls in its own box, newest record first. Contained in both axes, its grids never widen the column past
+   the canvas, and its records never lengthen the column, and with it the body, past the frame. */
 .stoat-dispatches {
-  contain: inline-size;
+  contain: size;
+  max-width: var(--stoat-stage-max);
   flex: 1 1 6rem;
   min-height: 6rem;
   margin: 0;
@@ -140,18 +145,17 @@
   pointer-events: none;
 }
 
-/* In a very narrow frame the panels go under the canvas. */
-@container (width < 364px) {
-  .stoat-body {
-    display: block;
-    flex: none;
-  }
+/* When the frame is too narrow for the least canvas, the seam, and the narrowest sidebar, the panels go under the
+   canvas. */
+.stoat-body[data-stacked] {
+  display: block;
+  flex: none;
+}
 
-  .stoat-body .stoat-seam {
-    display: none;
-  }
+.stoat-body[data-stacked] .stoat-seam {
+  display: none;
+}
 
-  .stoat-body .stoat-side {
-    width: 100%;
-  }
+.stoat-body[data-stacked] .stoat-side {
+  width: 100%;
 }

@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import {
-  ActionDisabledReason, PATH_EFFECT_DERIVATIONS, addPage, asNodeId, createPageRun, createScene, isPaged, pageInView, pagesOf,
+  ActionDisabledReason, PATH_EFFECT_DERIVATIONS, addPage, asNodeId, createPageRun, createScene, isPaged, pageInView, pageNodeOf, pagesOf,
   pathEffectNode, placedPagesOf, withPathEffectsRegistry, type NodeId, type PathEffect, type RectPose, type View,
 } from '@weasel-js/core';
 import { pathFromD } from '@weasel-js/geom';
@@ -130,6 +130,40 @@ describe('usePages', () => {
     act(() => result.current.step(-1));
     rerender();
     expect(result.current.current).toBe('page-2');
+  });
+
+  it('steps past a hidden page, from a hidden page, and nowhere when every page past it is hidden', () => {
+    const scene = continuous();
+    let view = VIEW;
+    const setView = (v: View) => { view = v; };
+    const { result, rerender } = renderHook(() => usePages(scene, view, DIMS, setView));
+    for (let i = 0; i < 3; i++) { act(() => result.current.add()); rerender(); }
+    const hide = (id: string, hidden = true) => { act(() => { scene.setHidden(pageNodeOf(scene, id)!, hidden); }); rerender(); };
+    act(() => result.current.goTo('page-1'));
+    rerender();
+    // The middle page hidden: Next goes from the first to the third, and Previous back.
+    hide('page-2');
+    act(() => result.current.step(1));
+    rerender();
+    expect(result.current.current).toBe('page-3');
+    act(() => result.current.step(-1));
+    rerender();
+    expect(result.current.current).toBe('page-1');
+    // The page the view is on hidden: a step counts from where it sits.
+    hide('page-2', false);
+    act(() => result.current.goTo('page-2'));
+    rerender();
+    hide('page-2');
+    act(() => result.current.step(1));
+    rerender();
+    expect(result.current.current).toBe('page-3');
+    // Every page past it hidden: the view stays.
+    hide('page-1');
+    hide('page-2');
+    const before = view;
+    act(() => result.current.step(-1));
+    rerender();
+    expect(view).toBe(before);
   });
 
   it('works from the page that took the place of a deleted one while the view shows no page', () => {

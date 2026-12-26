@@ -61,3 +61,12 @@ it('takes a press on a handle with any modifiers held, as a click or a drag', ()
     ['stoat.connect.grab', ANY_MODS],
   ]);
 });
+
+it('adds no link, and no history entry, when dropped on a box touching the one it starts from', () => {
+  const scene = createScene<StoatData, StoatLayer>(STOAT_SCENE);
+  // Start moved so that it overlaps Work: the link between them would have no line to draw.
+  scene.setPose(ID.start, { ...scene.get(ID.start)!.pose, x: 200, y: 40 });
+  const entries = scene.historyEntries().length;
+  expect(release({ x: 260, y: 60 }, {}, scene)).toEqual([]);
+  expect(scene.historyEntries()).toHaveLength(entries);
+});

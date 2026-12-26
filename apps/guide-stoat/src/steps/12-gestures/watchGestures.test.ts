@@ -13,14 +13,17 @@ function watch() {
   const sidebar = document.body.appendChild(document.createElement('aside'));
   const events: InputEvent[] = [];
   const stop = watchGestures(canvas, (x, y) => ({ x, y }), (event) => events.push(event));
-  const pointer = (type: string, target: HTMLElement, pointerId: number, clientX: number, pointerType = 'touch', button = 0) => {
-    const event = new MouseEvent(type, { clientX, button });
+  const pointer = (
+    type: string, target: HTMLElement, pointerId: number, clientX: number, pointerType = 'touch', button = 0, buttons = 0,
+  ) => {
+    const event = new MouseEvent(type, { clientX, button, buttons });
     Object.defineProperties(event, { pointerId: { value: pointerId }, pointerType: { value: pointerType } });
     target.dispatchEvent(event);
   };
-  /** A native `contextmenu`, naming the pointer it is for as a `PointerEvent` does, or naming none as a `MouseEvent`. */
-  const menu = (names?: { pointerId: number; pointerType: string }) => {
-    const event = new MouseEvent('contextmenu', { clientX: 5, shiftKey: true, cancelable: true });
+  /** A native `contextmenu` at `clientX`, naming the pointer it is for as a `PointerEvent` does, or naming none as a
+   *  `MouseEvent`. */
+  const menu = (names?: { pointerId: number; pointerType: string }, clientX = 5) => {
+    const event = new MouseEvent('contextmenu', { clientX, shiftKey: true, cancelable: true });
     if (names) Object.defineProperties(event, { pointerId: { value: names.pointerId }, pointerType: { value: names.pointerType } });
     canvas.dispatchEvent(event);
     return event;
@@ -99,7 +102,8 @@ describe('Stoat gesture watch', () => {
         if (when === 'during') menu(names);
         pointer('pointermove', canvas, 1, 100, 'mouse', 2);
         pointer('pointerup', canvas, 1, 100, 'mouse', 2);
-        if (when === 'after') menu(names);
+        // Where it is let go, as a browser that raises it after the release opens it.
+        if (when === 'after') menu(names, 100);
         expect(kinds()).not.toContain('contextmenu');
       } finally {
         stop();
@@ -132,6 +136,60 @@ describe('Stoat gesture watch', () => {
       pointer('pointerdown', canvas, 2, 0);
       vi.advanceTimersByTime(1000);
       expect(kinds()).toEqual(['pointerdown', 'pointerdown', 'longpress', 'contextmenu']);
+    } finally {
+      stop();
+    }
+  });
+
+  it.each(['held', 'released'] as const)(
+    'logs a keyboard menu that names no pointer, opened away from a right-click %s', (when) => {
+      const { canvas, events, stop, pointer, menu } = watch();
+      try {
+        pointer('pointerdown', canvas, 1, 0, 'mouse', 2, 2);
+        // The right-click's own menu, which a browser on macOS raises while the button is held.
+        menu(undefined, 0);
+        if (when === 'released') pointer('pointerup', canvas, 1, 0, 'mouse', 2);
+        menu(undefined, 200);
+        expect(events.filter((event) => event.kind === 'contextmenu' && event.clientX === 200)).toHaveLength(1);
+      } finally {
+        stop();
+      }
+    },
+  );
+
+  const dragged = (events: InputEvent[]) => events.some((event) => event.kind === 'pointerdown' && event.stage !== 'press');
+
+  it('ends a press on a move with no button down, the release it never saw', () => {
+    const { canvas, events, stop, pointer } = watch();
+    try {
+      pointer('pointerdown', canvas, 1, 0, 'mouse', 0, 1);
+      pointer('pointermove', canvas, 1, 100, 'mouse', 0, 0);
+      pointer('pointermove', canvas, 1, 200, 'mouse', 0, 0);
+      expect(dragged(events)).toBe(false);
+    } finally {
+      stop();
+    }
+  });
+
+  it('follows a press that reports no buttons, as a synthesized one does, through its moves', () => {
+    const { canvas, events, stop, pointer } = watch();
+    try {
+      pointer('pointerdown', canvas, 1, 0, 'mouse');
+      pointer('pointermove', canvas, 1, 100, 'mouse');
+      expect(dragged(events)).toBe(true);
+    } finally {
+      stop();
+    }
+  });
+
+  it('lets a new press of a pointer still thought held stand in for the release it missed', () => {
+    const { canvas, events, stop, pointer, kinds } = watch();
+    try {
+      pointer('pointerdown', canvas, 1, 0, 'mouse');
+      pointer('pointerdown', canvas, 1, 100, 'mouse');
+      pointer('pointerup', canvas, 1, 100, 'mouse');
+      expect(dragged(events)).toBe(false);
+      expect(kinds()).toContain('click');
     } finally {
       stop();
     }

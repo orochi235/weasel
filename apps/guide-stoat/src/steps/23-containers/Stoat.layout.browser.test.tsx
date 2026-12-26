@@ -27,7 +27,8 @@ async function inFrame(width: number, height = 800) {
   const app = view.container.querySelector<HTMLElement>('.stoat')!;
   const stage = view.container.querySelector<HTMLElement>('.stoat-stage')!;
   const canvas = stage.querySelector('canvas')!;
-  const seam = view.container.querySelector<HTMLElement>('.stoat-seam')!;
+  // Stacked, there is no seam.
+  const seam = view.container.querySelector<HTMLElement>('.stoat-seam');
   const panels = view.getByRole('complementary', { name: 'Panels' });
   const overview = view.getByRole('group', { name: 'Overview' }).querySelector('canvas')!;
   const settled = async () => {
@@ -39,9 +40,34 @@ async function inFrame(width: number, height = 800) {
   return { view, app, stage, canvas, seam, panels, overview, settled };
 }
 
+/** Whether the first page is whole in the canvas: paper just inside its left and right edges, and none just outside
+ *  its left one. The second page lies to its right, so the right edge has paper on both sides. */
+function showsPage(canvas: HTMLCanvasElement): boolean {
+  const { width: w, height: h } = canvas.getBoundingClientRect();
+  const scale = Math.min((w - 32) / 600, (h - 32) / 300);
+  const bare = colorAt(canvas, 4, 4);
+  const at = (x: number) => colorAt(canvas, w / 2 + x, h / 2 + 150 * scale - 4);
+  return at(-300 * scale - 4) === bare && at(-300 * scale + 4) !== bare && at(300 * scale - 4) !== bare;
+}
+
+it('opens on the whole first page at the size the canvas settles at, in a frame that stacks the panels', async () => {
+  const { canvas, seam } = await inFrame(380);
+  expect(seam).toBeNull();
+  await expect.poll(() => showsPage(canvas)).toBe(true);
+});
+
+it('fits the page at the size a frame narrowed just before Fit page leaves the canvas', async () => {
+  const { view, canvas, settled } = await inFrame(1024);
+  const frame = view.container.firstElementChild as HTMLElement;
+  frame.style.width = '700px';
+  fireEvent.click(view.getByRole('button', { name: 'Fit page' }));
+  await settled();
+  await expect.poll(() => showsPage(canvas)).toBe(true);
+});
+
 it.each([1024, 832, 420])('keeps the widest sidebar inside a %ipx frame, and fits the whole page beside it', async (width) => {
   const { view, app, canvas, seam, panels, settled } = await inFrame(width);
-  fireEvent.keyDown(seam, { key: 'End' });
+  if (seam) fireEvent.keyDown(seam, { key: 'End' });
   await settled();
   expect(panels.getBoundingClientRect().right).toBeLessThanOrEqual(app.getBoundingClientRect().right);
   expect(panels.scrollWidth).toBe(panels.clientWidth);
@@ -110,7 +136,45 @@ it.each([700, 420])('keeps the dispatch log and the panels in reach in a short f
   expect(log.getBoundingClientRect().bottom).toBeLessThanOrEqual(bottom);
   if (width === 700) {
     const column = view.container.querySelector<HTMLElement>('.stoat-main')!;
-    const heights = [column, seam, panels].map((el) => el.getBoundingClientRect().height);
+    const heights = [column, seam!, panels].map((el) => el.getBoundingClientRect().height);
     expect(heights).toEqual([heights[0], heights[0], heights[0]]);
   }
+});
+
+it.each([560, 160])('keeps the open keymap and the last operation clear of each other on a %ipx stage', async (width) => {
+  const { view, stage, canvas } = await inFrame(1280);
+  const key = (k: string) => {
+    for (const type of ['keydown', 'keyup']) {
+      const code = `Key${k.toUpperCase()}`;
+      window.dispatchEvent(new KeyboardEvent(type, { key: k, code, bubbles: true, cancelable: true }));
+    }
+  };
+  const rect = canvas.getBoundingClientRect();
+  const pointer = (type: string, x: number, y: number) => canvas.dispatchEvent(new PointerEvent(type, {
+    bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', isPrimary: true,
+    button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: rect.left + x, clientY: rect.top + y,
+  }));
+  // R is the box tool's key; a drag on the page draws a box, which makes the draw the last operation.
+  key('r');
+  await expect.poll(() => view.getByRole('button', { name: 'Box' }).getAttribute('aria-current')).toBe('true');
+  pointer('pointerdown', 200, 120);
+  for (let i = 1; i <= 10; i++) pointer('pointermove', 200 + 8 * i, 120 + 5 * i);
+  pointer('pointerup', 280, 170);
+  await expect.poll(() => view.container.querySelector('.stoat-last-operation')).not.toBeNull();
+  const panel = view.container.querySelector<HTMLElement>('.stoat-last-operation')!;
+  // A opens the Arrange keymap, whose keys the canvas lists along its bottom edge.
+  key('a');
+  const keymap = view.container.querySelector<HTMLElement>('.stoat-keymap')!;
+  await expect.poll(() => keymap.textContent).toContain('Arrange');
+  stage.style.flex = 'none';
+  stage.style.width = `${width}px`;
+  const apart = () => {
+    const a = keymap.getBoundingClientRect();
+    const b = panel.getBoundingClientRect();
+    const s = stage.getBoundingClientRect();
+    const inside = (r: DOMRect) => r.left >= s.left - 0.5 && r.right <= s.right + 0.5 && r.bottom <= s.bottom + 0.5;
+    const overlap = a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    return !overlap && inside(a) && inside(b);
+  };
+  await expect.poll(apart).toBe(true);
 });

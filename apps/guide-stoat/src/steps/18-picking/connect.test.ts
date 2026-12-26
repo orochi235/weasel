@@ -59,3 +59,33 @@ it('links nothing on a layer locked mid-drag', () => {
   release();
   expect(links()).toEqual([]);
 });
+
+it.each([
+  ['hidden', (scene: ReturnType<typeof setup>['scene']) => scene.setHidden(START, true)],
+  ['locked', (scene: ReturnType<typeof setup>['scene']) => scene.setLocked(START, true)],
+])('links nothing, and shows no line, from a source %s mid-drag', (_how, change) => {
+  const { scene, overlay, release, links } = setup();
+  change(scene);
+  expect(overlay()).toBeNull();
+  release();
+  expect(links()).toEqual([]);
+});
+
+it('links the box last held over when the release was never seen, wherever the pointer came back', () => {
+  const scene = sceneOf(START, END, OTHER);
+  const { invoker } = connectAction;
+  if (invoker?.timing !== 'ongoing') throw new Error('Expected an ongoing connect');
+  const modifiers = { alt: false, shift: false, meta: false, ctrl: false };
+  // End is at x 100 to 120, Other at 200 to 220.
+  const nodeAtPoint = (at: { x: number }) => (at.x >= 200 ? OTHER : at.x >= 100 ? END : null);
+  const ctxAt = (x: number, unseenRelease?: true) => ({
+    world: { x, y: 10 }, modifiers, deps: { scene, nodeAtPoint },
+    drag: { start: { x: 10, y: 10 }, current: { x, y: 10 }, delta: { x: x - 10, y: 0 }, affordance: { kind: 'layer:stoat.connect-handle', payload: { from: START } } },
+    ...(unseenRelease ? { unseenRelease } : {}),
+  });
+  const handle = invoker.start(ctxAt(10));
+  handle.onMove?.(ctxAt(110));
+  handle.onMove?.(ctxAt(210, true));
+  handle.onEnd?.(ctxAt(210, true), 'commit');
+  expect(scene.renderOrderNodes().filter((n) => n.data.role === 'link').map((n) => n.data)).toMatchObject([{ from: START, to: END }]);
+});

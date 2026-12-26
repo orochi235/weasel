@@ -74,6 +74,9 @@ function connectAffordance(sceneOf: () => Scene<unknown, string, unknown>): Affo
         shape: {
           kind: 'point', x: b.x + b.width, y: b.y + b.height / 2, hitRadiusPx: HANDLE_BASE_PX, turned: true,
           standoff: { px: STANDOFF_PX, normal: { x: 1, y: 0 } },
+          // An edge-midpoint handle: on a box too small on screen to hold it, it is neither drawn nor hit, as the kit's
+          // edge resize handles are, so it cannot take a press meant for a box beside it in the overview or zoomed out.
+          edgeOf: { width: b.width, height: b.height },
         },
         paint: { kind: 'square', sizePx: SIZE_PX, fill: { paint: { color: fill } }, stroke: { paint: { color: edge }, width: 1 } },
         cursor: CONNECT_CURSOR,

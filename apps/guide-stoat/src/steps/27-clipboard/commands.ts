@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import {
-  HOME_VIEW, addPage, adjacentPage, defineAction, nextPageId, pagesOf, useActionsRegistry, useEnteredGroup, zoomAt,
+  HOME_VIEW, addPage, adjacentPage, defineAction, nextPageId, pagesOf, useActionsRegistry, useEnteredGroup,
   type Action, type EnteredGroupApi, type NodeId, type PlacedPage, type Scene, type SceneCanvasApi,
+  type SceneCanvasViewport,
 } from '@weasel-js/core';
 import { icon } from '../../icons.gen';
 import { canAddPage } from '../23-containers/canAddPage';
@@ -10,9 +11,13 @@ import { PAGE_SIZE } from './document';
 import { canRecolor, recolor } from './edits';
 import { openFromFile, saveToFile } from './file';
 import { shownPage, sizeOf, viewForPage } from '../25-followers/pages';
+import { MOVE_STEP, canMoveDown, reachOfPages } from '../05-tree/reach';
+import { zoomWithin } from '../03-view/zoomWithin';
 
 /** How far the zoom commands may zoom: 25% to 400%. */
 const ZOOM_LIMITS = { min: 0.25, max: 4 };
+/** The main canvas's own ways to zoom, the wheel, the zoom keys, and a pinch, held to what the commands are. */
+export const VIEWPORT: SceneCanvasViewport = { zoom: ZOOM_LIMITS, touchZoom: ZOOM_LIMITS };
 /** How far one "Turn group" turns it: 15 degrees. */
 const TURN = Math.PI / 12;
 
@@ -38,7 +43,7 @@ function commandsOf({ scene, canvas, pages, group, report, clearGuides }: Comman
   const zoomBy = (factor: number) => {
     if (!canvas) return;
     const { width, height } = sizeOf(canvas);
-    canvas.setView((view) => zoomAt(view, { x: width / 2, y: height / 2 }, factor, ZOOM_LIMITS));
+    canvas.setView((view) => zoomWithin(view, { x: width / 2, y: height / 2 }, factor, ZOOM_LIMITS));
   };
   // Fits a page chosen from the one the canvas shows most of: that page itself, or the next in page order.
   const show = (pick: (shown: PlacedPage | null) => PlacedPage | null) => {
@@ -46,6 +51,8 @@ function commandsOf({ scene, canvas, pages, group, report, clearGuides }: Comman
     const size = sizeOf(canvas);
     canvas.setView((view) => viewForPage(pick(shownPage(pages, view, size)), size, view));
   };
+  // Every page hidden, or none at all, leaves nothing to fit.
+  const hasPage = () => pages.length > 0 || 'No page is shown';
   // One write to the group's pose moves or turns everything in it. Ungrouping it removes the group and locking it
   // freezes it, and these refuse.
   const canPoseGroup = () => {
@@ -64,6 +71,13 @@ function commandsOf({ scene, canvas, pages, group, report, clearGuides }: Comman
     entered.leaveAll();
     scene.setSelection([]);
     clearGuides();
+  };
+  // A move that would take the group past where the view can pan is refused, so it can always be found again.
+  const canMoveGroup = () => {
+    const posable = canPoseGroup();
+    if (posable !== true) return posable;
+    const reach = reachOfPages(pages, { x: 0, y: 0, ...PAGE_SIZE });
+    return canMoveDown(scene, group, reach) || 'Moving the group further would take it out of view';
   };
   return [
     defineAction({
@@ -85,6 +99,7 @@ function commandsOf({ scene, canvas, pages, group, report, clearGuides }: Comman
     defineAction({
       id: 'stoat.fitPage', label: 'Fit page', icon: icon('ui:fit'),
       invoker: { timing: 'immediate', run: () => show((shown) => shown) },
+      enabled: hasPage,
     }),
     defineAction({
       id: 'stoat.actualSize', label: '100%', icon: icon('ui:reset'),
@@ -95,6 +110,7 @@ function commandsOf({ scene, canvas, pages, group, report, clearGuides }: Comman
       invoker: {
         timing: 'immediate', run: () => show((shown) => adjacentPage(pages, shown?.id ?? null, 1, { wrap: true })),
       },
+      enabled: hasPage,
     }),
     // A page edit is one undo entry. The page run's layout places the new page after the last.
     defineAction({
@@ -115,8 +131,11 @@ function commandsOf({ scene, canvas, pages, group, report, clearGuides }: Comman
     }),
     defineAction({
       id: 'stoat.moveGroup', label: 'Move group',
-      invoker: { timing: 'immediate', run: () => poseGroup('Move group', (pose) => ({ y: pose.y + 40 })) },
-      enabled: canPoseGroup,
+      invoker: {
+        timing: 'immediate',
+        run: () => { if (canMoveGroup() === true) poseGroup('Move group', (pose) => ({ y: pose.y + MOVE_STEP })); },
+      },
+      enabled: canMoveGroup,
     }),
     defineAction({
       id: 'stoat.turnGroup', label: 'Turn group',

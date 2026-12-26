@@ -1,9 +1,10 @@
 import {
-  ANY_MODS, ActionDisabledReason, SNAP_ROLES, defineAction, gesturing, not, snapMods, worldPoseOf,
+  ANY_MODS, ActionDisabledReason, SNAP_ANGLE_STEP, SNAP_ROLES, defineAction, gesturing, not, snapMods, worldPoseOf,
   type FeaturePreset, type InvocationCtx, type NodeId, type RectPose, type Scene, type SurfaceContribution,
 } from '@weasel-js/core';
 import { boxCenters } from '../19-snapping/centers';
-import { LINK_PAINTER } from './drawBox';
+import { CORNER, LINK_PAINTER } from './drawBox';
+import { linkEnds } from './outline';
 import type { StoatData } from './model';
 import { CONNECT_CURSOR, CONNECT_HANDLE, createConnectLayer, type ConnectScratch } from '../19-snapping/handle';
 
@@ -17,13 +18,18 @@ function centerOf(scene: LinkedScene, id: NodeId): At | null {
   return pose ? { x: pose.x + pose.width / 2, y: pose.y + pose.height / 2 } : null;
 }
 
-/** Adds a link from one center to the other as one undo entry. The centers are world points, and the link goes at the
- *  top of the tree, on no page, so its pose is in world coordinates. Index 0 puts it first there, under every page. */
-function addLink(scene: LinkedScene, from: NodeId, to: NodeId, a: At, b: At): void {
+/** Adds a link between two boxes as one undo entry, running between their outlines along the line between their
+ *  centers, since it paints above them. The boxes' poses are world poses, and the link goes at the top of the tree,
+ *  on no page, so its pose is in world coordinates too. Boxes that touch or overlap along that line leave nothing to
+ *  draw, so they get no link and no entry. */
+function addLink(scene: LinkedScene, from: NodeId, to: NodeId, a: RectPose, b: RectPose): void {
+  const ends = linkEnds(a, b, CORNER);
+  if (!ends) return;
+  const [p, q] = ends;
   scene.batch('Connect', () => scene.add({
-    kind: 'mark', layer: 'boxes', index: 0,
-    pose: { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(b.x - a.x), height: Math.abs(b.y - a.y) },
-    data: { role: 'link', from, to, rising: (b.x - a.x) * (b.y - a.y) < 0 },
+    kind: 'mark', layer: 'boxes',
+    pose: { x: Math.min(p.x, q.x), y: Math.min(p.y, q.y), width: Math.abs(q.x - p.x), height: Math.abs(q.y - p.y) },
+    data: { role: 'link', from, to, rising: (q.x - p.x) * (q.y - p.y) < 0 },
   }));
 }
 
@@ -34,7 +40,7 @@ export const connectAction = defineAction({
   id: 'stoat.connect',
   label: 'Connect',
   requires: ['scene', 'nodeAtPoint', 'snap'],
-  // Ctrl suspends snapping and Shift constrains, as on every snapping drag; a binding can remap them.
+  // Ctrl suspends snapping and Shift holds the line to steps of 15 degrees; a binding can remap them.
   modifierRoles: SNAP_ROLES,
   // Shown for the whole drag. Over the handle itself, the handle's own cursor is shown first.
   cursor: CONNECT_CURSOR,
@@ -46,12 +52,18 @@ export const connectAction = defineAction({
       const scene = ctx.deps.scene as LinkedScene | undefined;
       const nodeAtPoint = ctx.deps.nodeAtPoint;
       const from = (ctx.drag?.affordance?.payload as ConnectScratch | undefined)?.from;
-      const start = scene && from ? centerOf(scene, from) : null;
-      if (!scene || !nodeAtPoint || !from || !start) return {};
-      // The topmost box under a point, the source left out: a pick, so it lands on what is drawn there. It passes
-      // through anything that is not a box, so a link over a box does not hide it from the drop.
-      const boxAt = (at: At): NodeId | null => {
-        const passed = [from];
+      const pressed = scene && from ? scene.incarnation(from) : undefined;
+      const origin = scene && from ? centerOf(scene, from) : null;
+      if (!scene || !nodeAtPoint || !from || pressed === undefined || !origin) return {};
+      // The source's center as it is now, or `null` once an undo, a delete, or an opened file has taken the box
+      // pressed: `incarnation` tells it from another box that has its id. No longer a box, it links nothing.
+      const source = () => (
+        scene.incarnation(from) === pressed && scene.get(from)?.data?.role === 'box' ? centerOf(scene, from) : null
+      );
+      // The topmost box under a point, the source among them: a pick, so it lands on what is drawn there. It passes
+      // through anything else, so a link over a box does not hide it from the drop.
+      const topBoxAt = (at: At): NodeId | null => {
+        const passed: NodeId[] = [];
         let id = nodeAtPoint(at, passed);
         while (id && scene.get(id)?.data?.role !== 'box') {
           passed.push(id);
@@ -59,20 +71,27 @@ export const connectAction = defineAction({
         }
         return id;
       };
+      // The box a release at a point links: the topmost one, unless that is the source, which links nothing rather
+      // than reach a box it covers.
+      const boxAt = (at: At): NodeId | null => {
+        const id = topBoxAt(at);
+        return id === from ? null : id;
+      };
       // A point gesture drawn from the source box's center, which offers no target. It asks the canvas's sources
-      // and the centers of the boxes a release would link, but not the grid.
+      // and the centers of the boxes a release would link, but not the grid. Shift holds the line to steps of 15
+      // degrees.
       const snap = ctx.deps.snap?.begin({
-        gesture: 'point', press: ctx.drag?.start ?? ctx.world, origin: start, exclude: [from],
-        sources: [boxCenters(boxAt)], omit: ['grid'],
+        gesture: 'point', press: ctx.drag?.start ?? ctx.world, origin, exclude: [from],
+        sources: [boxCenters(boxAt)], omit: ['grid'], constrain: { step: SNAP_ANGLE_STEP },
       }) ?? null;
       let at = ctx.world;
-      // Where the line's end lands for the pointer now, with the snap modifiers held now.
+      // Where the line's end lands for the pointer now, with the snap modifiers held now. A release the page never
+      // saw (`unseenRelease`) reports where the pointer came back, not where it was let go, so it moves nothing.
       const follow = (move: InvocationCtx) => {
+        if (move.unseenRelease) return;
         const p = move.drag?.current ?? move.world;
         at = snap ? snap.at(p, snapMods(move)).point : p;
       };
-      // The source's center now: it may have moved, or gone, since the press. Gone, or no longer a box, it links nothing.
-      const source = () => (scene.get(from)?.data?.role === 'box' ? centerOf(scene, from) : null);
       return {
         kind: 'connect',
         onMove: follow,
@@ -84,10 +103,14 @@ export const connectAction = defineAction({
           try {
             if (reason === 'cancel') return;
             follow(end);
-            const a = source();
-            const to = a ? boxAt(at) : null;
-            const toCenter = to ? centerOf(scene, to) : null;
-            if (a && to && toCenter) addLink(scene, from, to, a, toCenter);
+            if (!source()) return;
+            // A guide can pull the end off the box under the pointer, which is still the one meant. A snap onto
+            // another box's center links that box, as the line showed, and one onto the source links nothing. Under
+            // Shift the pointer may be far from the line, so only the line's end counts.
+            const hit = topBoxAt(at) ?? (snapMods(end).constrain ? null : topBoxAt(end.drag?.current ?? end.world));
+            const fromPose = worldPoseOf(scene, from);
+            const toPose = hit && hit !== from ? worldPoseOf(scene, hit) : null;
+            if (hit && fromPose && toPose) addLink(scene, from, hit, fromPose, toPose);
           } finally {
             // Ending the session clears its marks from the readout.
             snap?.end();

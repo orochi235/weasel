@@ -1,4 +1,4 @@
-import { MENU_AFTER_RELEASE_MS, menuPointerOf } from '../interactions/dispatcher/channels/nativeMenus';
+import { MENU_AFTER_RELEASE_MS, menuPointerOf } from '@weasel-js/gestures';
 import { physicalKey } from '../interactions/dispatcher/channels/keysDown';
 import { viewOf } from '../interactions/pointerSession/swallowClick';
 import { take } from './captureSpec';

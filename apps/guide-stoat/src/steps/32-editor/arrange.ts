@@ -1,21 +1,9 @@
-import { createKeymapContribution, key } from '@weasel-js/core';
 import * as groups from '@weasel-js/editing/groups';
 import { menu, type MenuRuns } from '@weasel-js/editor';
 import { pref } from '@weasel-js/prefs';
 
-/** Stoat's Arrange keymap. A opens it, and while it is open L, R, T, and B line the selection up on its left, right,
- *  top, or bottom edge. Its keys are live only while it is open, so B aligns bottoms here and adds a box outside it. */
-export const ARRANGE = createKeymapContribution({
-  id: 'arrange',
-  label: 'Arrange',
-  leader: key('A'),
-  bindings: [
-    { spec: key('L'), actionId: 'align.left', opts: { id: 'arrange.left' } },
-    { spec: key('R'), actionId: 'align.right', opts: { id: 'arrange.right' } },
-    { spec: key('T'), actionId: 'align.top', opts: { id: 'arrange.top' } },
-    { spec: key('B'), actionId: 'align.bottom', opts: { id: 'arrange.bottom' } },
-  ],
-});
+/** Chapter 15's Arrange keymap, which every later step opens with A. */
+export { ARRANGE } from '../15-keys/arrange';
 
 /** What the Arrange menu holds, as the frame's menu bar takes it: runs, each a group of rows set off from the next by
  *  a separator. A run here lists every action registered in one or two of the kit's arranging groups, and names no

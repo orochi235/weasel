@@ -465,7 +465,9 @@ async function inFrame(width: number, key: 'Home' | 'End') {
   const stage = view.container.querySelector<HTMLElement>('.stoat-stage')!;
   const canvas = stage.querySelector('canvas')!;
   const panels = view.getByRole('complementary', { name: 'Panels' });
-  fireEvent.keyDown(view.getByRole('separator', { name: 'Resize panels' }), { key });
+  // Stacked, there is no seam.
+  const seam = view.queryByRole('separator', { name: 'Resize panels' });
+  if (seam) fireEvent.keyDown(seam, { key });
   await expect.poll(() => canvas.getBoundingClientRect().width).toBe(stage.clientWidth);
   // The canvas learns its new size from a resize observer, a frame after layout; Fit page fits the size it knows.
   await expect.poll(() => canvas.width).toBe(Math.round(stage.clientWidth * devicePixelRatio));

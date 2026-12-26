@@ -1,5 +1,6 @@
 import {
-  asNodeId, createCommitSelectionOps, defaultCommitAdapter, insertSite, useDepRegistry, useDepSource,
+  asNodeId, createCommitSelectionOps, defaultCommitAdapter, insertPreviewExtent, insertSite, isInsertPreviewDrawn,
+  useDepRegistry, useDepSource,
   type InsertDep, type InsertExtrasCommon, type PresetComponentProps, type RectPose,
 } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
@@ -29,13 +30,18 @@ export function BoxInsert({ scene }: PresetComponentProps) {
     peek: (bounds, extras, ends) => (extras.kind === 'box' ? null : below()?.peek?.(bounds, extras, ends) ?? null),
     commit(bounds, extras, ends, select) {
       if (extras.kind !== 'box') return below()?.commit(bounds, extras, ends, select) ?? null;
+      // A drag whose preview draws nothing, a box of no width or no height, makes no box.
+      if (ends && !isInsertPreviewDrawn(insertPreviewExtent({ shape: extras.kind, bounds, extras }))) return null;
       const { x, y, width, height } = bounds;
       // Read at the commit, so a group left, deleted, or locked mid-drag is not drawn into.
       const site = insertSite(scene, {
         at: ends?.site ?? ends?.start ?? { x, y },
         into: registry.get('insertInto')?.get(),
         canDropInto: registry.get('canDropInto'),
+        ...(ends?.parent !== undefined ? { parent: ends.parent } : {}),
       });
+      // A replay pins the parent its first commit landed in: gone, or refusing the box, it takes none.
+      if (site.refused) return null;
       const layer = site.parent === null ? 'boxes' : site.layer;
       // A locked layer takes no box: null tells the drag its insert was refused.
       if (scene.layers.find((l) => l.id === layer)?.locked) return null;

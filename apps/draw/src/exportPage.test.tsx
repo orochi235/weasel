@@ -1,6 +1,6 @@
 import { act, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { addOnPages, asNodeId, documentOf, placedPagesOf } from '@weasel-js/core';
+import { addOnPages, asNodeId, documentOf, placedPagesOf, renamePage } from '@weasel-js/core';
 import { solidFill } from '@weasel-js/paint';
 import { exportRegionsOf, registerExportFormat, type ExportFormat } from '@weasel-js/export';
 import { downloadBlob } from '@weasel-js/storage';
@@ -55,6 +55,19 @@ describe('exportPagesFile', () => {
       expect.objectContaining({ background: '#336699', scale: 2, title: 'art - Cover' }));
     expect(asked(format)).toEqual([expect.objectContaining({ x: pages[0]!.x, name: 'Cover' })]);
     expect(downloadBlob).toHaveBeenCalledWith(expect.any(Blob), 'art - Cover.one');
+  });
+
+  it('names the file for the page as the export drew it, renamed while the export waited', async () => {
+    const { scene, pages } = twoPages();
+    const format = fake('late', false, {
+      export: async (doc, regions) => {
+        renamePage(scene, pages[0]!.id, 'Renamed');
+        exportRegionsOf(regions, documentOf(doc));
+        return new Blob(['late']);
+      },
+    });
+    await exportPagesFile(scene, format, [pages[0]!], DOC);
+    expect(downloadBlob).toHaveBeenCalledWith(expect.any(Blob), 'art - Renamed.late');
   });
 
   it('passes a format that declares its options only the ones it reads', async () => {

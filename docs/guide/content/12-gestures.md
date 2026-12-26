@@ -160,8 +160,15 @@ through `after`, from `@weasel-js/registry`, which waits out any delay `setTimeo
 Not every gesture needs recognizing. A wheel turn and a keydown are already whole, so the host builds their
 events itself, as `watchGestures` does. So is the context menu the keyboard opens, with the menu key or Shift+F10,
 which arrives as the browser's own `contextmenu` with no press behind it. The browser sends one for a right-click or a
-long-press too, and there the recognizer has already sent the menu, so `watchGestures` leaves those out. Hovers come from the dispatcher, which knows what the pointer is over,
-so the log has none.
+long-press too, and there the recognizer has already sent the menu, so `watchGestures` leaves those out. Which press a
+menu is for is the canvas's own rule, `nativeMenus` from `@weasel-js/gestures`: the pointer the menu names, or, when it
+names none, a press it opens within a tap's distance of. So a keyboard menu just after a right-click elsewhere is still
+logged. Hovers come from the dispatcher, which knows what the pointer is over, so the log has none.
+
+A release can go missing: the button comes up over another window, and the document never hears it. The canvas reads
+a move with no button down as that release, and so does the log, which ends the press there rather than log the next
+moves as a drag. Synthesized events report no buttons at all, so this holds only for a press that reported some. A new
+press of a pointer the log still thinks is held stands for the missed release too.
 
 The panel turns on the watch once the canvas has mounted, converting points with Chapter 3's
 `canvas.clientToWorld`, and keeps a short list of the latest routes:
@@ -232,7 +239,7 @@ when they change, for chrome that shows them.
 This step is Chapter 11's app with a gesture log under the canvas. `watchGestures` feeds the canvas element's
 pointer events to a recognizer of its own and builds wheel, key, and keyboard-menu events itself. `inputRouteOf` writes each event as
 the narrowest route the log can know, with `[*:*]` for the phase and no target. `GestureLog` lists them newest
-first, counts a repeated route on one row, and shows each as a sentence on hover. Its "Match route" field is the
+first, counts a repeated input on one row (the same route, and for a key the same physical key), and shows each as a sentence on hover. Its "Match route" field is the
 kit's `Input`, which calls `onChange` with the text and draws itself as invalid while the route does not parse.
 The field's text becomes a spec, the line under it shows the route's sentence and specificity or the parse error,
 and the rows the spec matches are marked. The log's rows are a list built by hand, since the log is this

@@ -453,5 +453,5 @@ headers of the rest); `packages/routing/src/interactions/actions/invoker.ts` (`A
 Not yet covered here, and still to be read from the source: `invocationCtx.ts` and how a pump builds
 `InvocationCtx` from gesture facts (`gestureFacts.ts`); `keymapRoute.ts`, how a keymap pass settles an input;
 the hover channel's facts and cursor pump (`hoverCursor.ts`, `hoverFacts.ts`); the pointer channel's
-`controls: 'take'` and secondary-drag rules in detail; `channels/modal.ts`, `keyPeers.ts`, `overKeys.ts`, and
-`nativeMenus.ts`; `dropPreview.ts`; and how core publishes the `dispatcher` dep's `cancelAll`.
+`controls: 'take'` and secondary-drag rules in detail; `channels/modal.ts`, `keyPeers.ts`, and `overKeys.ts`;
+`nativeMenus.ts` in `@weasel-js/gestures`; `dropPreview.ts`; and how core publishes the `dispatcher` dep's `cancelAll`.

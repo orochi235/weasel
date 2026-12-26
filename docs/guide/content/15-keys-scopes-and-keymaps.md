@@ -96,8 +96,8 @@ on a tree with two other kinds of tier above them:
 A lookup made from a scope answers from that scope, then its yoke, then the root, and never from another scope. A
 lookup made from the root, such as Stoat's buttons asking for an action, answers from the **active scope**: the
 one last pressed, scrolled, or given the keys. So Delete on the toolbar deletes through whichever canvas was
-used last, and Chapter 13's dispatch log follows it too. `WatchTrace`, a child of each canvas, keeps that canvas's trace
-recording from mount, so the log has even the press that switches canvases.
+used last, and Chapter 13's dispatch log follows it too. `WatchTrace`, a child of each canvas, keeps that canvas's matched
+records from mount, while the other canvas is active too, so the log has even the press that switches canvases.
 
 ```mermaid
 flowchart TB
@@ -202,6 +202,12 @@ bindings but no keymap:
 ```tsx
 --8<-- "stoat/src/steps/15-keys/Stoat.tsx:sidebar-panel"
 ```
+
+The overview is 240 pixels wide, so the sidebar can no longer narrow to 200. `sideBounds`, in `sideBounds.ts`, takes
+the overview's width and what the sidebar's border and scrollbar take, measured, as the seam's minimum, and the
+same numbers say when the frame cannot hold that beside the least canvas: then Stoat marks the body `data-stacked`
+and the panels go under the canvas. One sum answers both, so the narrowest sidebar and the stacking width cannot
+disagree.
 
 Press in the overview and the keys follow: B still adds a box, Delete deletes through the overview's own `delete`,
 and A opens nothing.

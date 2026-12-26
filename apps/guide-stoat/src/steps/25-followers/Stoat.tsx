@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import {
   BETWEEN_GESTURES, SceneCanvas, WeaselProvider, createPagesLayer, createToolOptionValues,
-  defaultCommitAdapter, defineAction, fitViewToBounds, isPageStructure, key, pagesBounds, useAction, useDepSource,
+  defaultCommitAdapter, defineAction, isPageStructure, key, pagesBounds, useAction, useDepSource,
   useYoke, usePlacedPages, useScene,
   type RectPose, type SceneCanvasApi, type SceneCanvasSelectTool,
 } from '@weasel-js/core';
@@ -24,7 +24,7 @@ import { Rulers } from '@weasel-js/ui-canvas/components/Rulers';
 import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import { ActionButton } from '../16-tools/ActionButton';
 import { ARRANGE } from '../15-keys/arrange';
-import { useCommands } from './commands';
+import { VIEWPORT, useCommands } from './commands';
 import { FIRST_GRID, GRID_KEY, ID, PAGE_SIZE, STOAT_SCENE } from './document';
 import { addBox, canAddBox } from './edits';
 import { DispatchLog, WatchTrace } from '../15-keys/DispatchLog';
@@ -46,6 +46,7 @@ import { StylePanel } from './StylePanel';
 import { STOAT_TOOLS } from '../21-surfaces/tools';
 import { TreePanel } from '../23-containers/TreePanel';
 import { useSideFit } from '../21-surfaces/sideFit';
+import { useOverviewFit } from '../23-containers/overviewFit';
 import './Stoat.css';
 
 /** The overview's size in CSS pixels: a second canvas on the same scene, showing every page. */
@@ -59,13 +60,18 @@ const PAPER = '#ffffff';
 /** Snapping to the other boxes, lanes, and groups: lines through their edges and centers, and the gaps already
  *  between them. Holding Alt over one measures its distance from the selection. The backdrop, links, and the pages
  *  offer nothing. */
-const ALIGNMENT = createSpacingHintsPreset({
-  align: true,
+const spacingHints = (snaps: boolean) => createSpacingHintsPreset({
+  align: snaps,
+  spacing: snaps,
   filter: (node) => {
     const role = (node.data as { role?: string } | undefined)?.role;
     return role === 'box' || role === 'lane' || (node.kind === 'group' && !isPageStructure(node));
   },
 });
+/** The preset with "To other boxes" ticked, and unticked: unticked, it offers no snap, and holding Alt still
+ *  measures. */
+const ALIGNMENT = spacingHints(true);
+const MEASURE_ONLY = spacingHints(false);
 /** The snap settings with snapping on and off. Off, no source answers, as though Ctrl were held. */
 const SNAP_ON = { enabled: true };
 const SNAP_OFF = { enabled: false };
@@ -111,13 +117,14 @@ function StoatEditor() {
   const panLimit = useMemo(() => ({
     x: run.x - PAN_MARGIN, y: run.y - PAN_MARGIN, width: run.width + 2 * PAN_MARGIN, height: run.height + 2 * PAN_MARGIN,
   }), [run]);
-  const { rulers, preset: rulersPreset, guides } = useRulers();
-  // What each canvas does beyond drawing: every kit behavior, Stoat's own, alignment where the preferences ask for it,
-  // and the grid, drawn across the pages and snapped to, a darker line every `accentEvery`. Both take the document's
-  // guides, drawn and snapped to. The main canvas adds its rulers while the preferences show them.
+  const { rulers, preset: rulersPreset, guides, clearGuides } = useRulers();
+  // What each canvas does beyond drawing: every kit behavior, Stoat's own, the spacing hints, snapping to the other
+  // boxes where the preferences ask for it, and the grid, drawn across the pages and snapped to, a darker line every
+  // `accentEvery`. Both take the document's guides, drawn and snapped to. The main canvas adds its rulers while the
+  // preferences show them.
   const features = useMemo(
     () => [
-      presets.draw, stoatPreset, ...(snap.toBoxes ? [ALIGNMENT] : []),
+      presets.draw, stoatPreset, snap.toBoxes ? ALIGNMENT : MEASURE_ONLY,
       createGridPreset({ spacing, accentEvery, bounds: () => run }), guides,
     ],
     [spacing, accentEvery, snap.toBoxes, run, guides],
@@ -151,12 +158,10 @@ function StoatEditor() {
   const yoke = useYoke();
   // The rest of Stoat's commands: saving and opening, zooming, fitting and turning pages, adding one, recoloring,
   // and moving the group, each an action. Open reports what it did to the status line.
-  useCommands({ scene, canvas, pages: shownPages, group: ID.group, report: setFileStatus });
-  // The overview shows every page, and fits them again when the pages change.
+  useCommands({ scene, canvas, pages: shownPages, group: ID.group, report: setFileStatus, didLoad: clearGuides });
+  // The overview shows every page, and fits them again when the pages change, however far out that takes it.
   const [overview, setOverview] = useState<SceneCanvasApi | null>(null);
-  useEffect(() => {
-    overview?.setView((view) => fitViewToBounds(run, OVERVIEW, view) ?? view);
-  }, [overview, run]);
+  const overviewViewport = useOverviewFit(overview, run, OVERVIEW);
   // The sidebar's width, which the seam beside it sets: a preference, so a reload keeps it. The frame may leave it
   // less, which only what is shown follows: the preference is never rewritten, so a wider frame gives it back.
   const side = useSideWidth(prefs);
@@ -228,6 +233,7 @@ function StoatEditor() {
               snap={snap.on ? SNAP_ON : SNAP_OFF}
               selectTool={DRAG_OPTIONS}
               viewBounds={panLimit}
+              viewport={VIEWPORT}
               layers={{ page: { layer: paper, before: 'grid' } }}
               claimKeys
               ambient={ARRANGE}
@@ -243,24 +249,30 @@ function StoatEditor() {
               </div>
               <WatchTrace />
             </SceneCanvas>
-            {/* The rulers' chrome, over the canvas's top and left edges; the canvas's entry takes the drags. */}
-            {showRulers && <Rulers rulers={rulers} />}
             {shownPages.map((page) => <PageCaption key={page.id} canvas={canvas} page={page} />)}
+            {/* The rulers' chrome, over the canvas's top and left edges and the captions there; the
+                canvas's entry takes the drags. */}
+            {showRulers && <Rulers rulers={rulers} />}
           </div>
           {/* The active tool's options, under the canvas so the canvas stays put as the bar comes and goes. */}
           <ActiveToolOptionsBar values={toolOptions} />
           <DispatchLog />
         </div>
-        {/* The seam between the canvas and the panels: a drag or the arrow keys set the sidebar's width. */}
-        <ResizeHandle
-          className="stoat-seam" invert {...side} value={fit.width} min={fit.min} max={fit.max} aria-label="Resize panels"
-        />
+        {/* The seam between the canvas and the panels: a drag or the arrow keys set the sidebar's width.
+            Stacked, there is no seam, and unmounting it cancels a drag in progress, so the forced width is never
+            stored. */}
+        {!fit.stacked && (
+          <ResizeHandle
+            className="stoat-seam" invert {...side} value={fit.width} min={fit.min} max={fit.max} aria-label="Resize panels"
+          />
+        )}
         <Sidebar side="right" aria-label="Panels" className="stoat-side" style={{ '--stoat-side': `${fit.outer}px` } as CSSProperties}>
           <SidebarPanel title="Overview">
             {/* A second canvas: an input scope of its own, with the scene, selection, history, and active tool shared. */}
             <div aria-label="Overview" role="group">
               <SceneCanvas
                 ref={setOverview}
+                viewport={overviewViewport}
                 className="stoat-workspace"
                 width={OVERVIEW.width}
                 height={OVERVIEW.height}

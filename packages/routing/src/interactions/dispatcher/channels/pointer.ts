@@ -3,8 +3,10 @@
  * and does for it what needs a DOM — sessions, timers, haptics.
  */
 import {
-  createPointerRecognizer, isInControlWithin, TAP_THRESHOLD_PX, longPressEvents, pointerDownEvent, pressButtonOf, pressedElementOf, stylusOf,
-  type ClickMemory, type HeldPress, type LongPressStore, type PointerButton, type PointerSample, type PressSample,
+  createPointerRecognizer, isInControlWithin, TAP_THRESHOLD_PX, longPressEvents, nativeMenus, pointerDownEvent, pressButtonOf,
+  pressedElementOf, stylusOf,
+  type ClickMemory, type HeldPress, type LongPressStore, type NativeMenus, type PointerButton, type PointerSample,
+  type PressSample,
 } from '@weasel-js/gestures';
 import type { KitSettingsStore } from '@weasel-js/react';
 import { heldWithin, openPointerSession, type PointerSession, type PointerSessionCancelReason } from '../../pointerSession';
@@ -16,7 +18,6 @@ import { underPointer } from '../underPointer';
 import { holdClock } from './holdClock';
 import type { HoverCursorInput } from './hoverCursor';
 import { nativeDoubleClicks } from './nativeDoubleClicks';
-import { nativeMenus } from './nativeMenus';
 import { pressClaims } from './pressClaims';
 import { touchView } from './touchView';
 import type { InputEvent } from '../matcher';
@@ -258,7 +259,7 @@ function pointerEnding(
     endsBy: PointerInputOptions['endsBy'];
     claims: ReturnType<typeof pressClaims>;
     drop: (id: number) => void;
-    menus: ReturnType<typeof nativeMenus>;
+    menus: NativeMenus;
     doubles: ReturnType<typeof nativeDoubleClicks>;
     recognizer: ReturnType<typeof createRecognizer>;
   },

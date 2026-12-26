@@ -195,6 +195,34 @@ describe('createRasterSession', () => {
     session.dispose();
   });
 
+  it('answers the buffer its context gives for a frame, the size asked where it fits and the capped one where not', () => {
+    const rec = createGLRecorder();
+    const MAX_AREA = 400;
+    const canvas: HeadlessCanvasLike = { width: 0, height: 0, getContext: () => rec.gl };
+    const side = (own: 'width' | 'height') => () => (canvas.width * canvas.height > MAX_AREA ? 10 : canvas[own]);
+    const gl = new Proxy(rec.gl, {
+      get: (t, key) => (key === 'drawingBufferWidth' ? side('width')() : key === 'drawingBufferHeight' ? side('height')() : Reflect.get(t, key)),
+    });
+    const session = createRasterSession({ createCanvas: () => Object.assign(canvas, { getContext: () => gl }) });
+    expect(session.bufferSize(40, 10)).toEqual({ width: 40, height: 10 });
+    // A tall frame after the wide one is asked for alone, not beside it.
+    expect(session.bufferSize(10, 40)).toEqual({ width: 10, height: 40 });
+    expect(session.bufferSize(40, 40)).toEqual({ width: 10, height: 10 });
+    session.dispose();
+    expect(() => session.bufferSize(1, 1)).toThrow(/disposed/);
+  });
+
+  it('answers a caller\'s gl buffer as it is', () => {
+    const rec = createGLRecorder();
+    const gl = new Proxy(rec.gl, {
+      get: (t, key) => (key === 'drawingBufferWidth' ? 64 : key === 'drawingBufferHeight' ? 32 : Reflect.get(t, key)),
+    });
+    const session = createRasterSession({ gl });
+    expect(session.bufferSize(1000, 1000)).toEqual({ width: 64, height: 32 });
+    expect(session.bufferSize(8, 8)).toEqual({ width: 64, height: 32 });
+    session.dispose();
+  });
+
   it('dispose loses the context of a canvas its factory made, and keeps one passed as gl', () => {
     const contextOf = () => {
       let lost = 0;

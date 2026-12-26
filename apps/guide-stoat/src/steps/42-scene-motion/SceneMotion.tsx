@@ -17,7 +17,7 @@ import { useSplit } from '../37-views/split';
 import { ActionButton } from '../31-themes/ActionButton';
 import type { StoatLayer, StoatData } from '../36-large/model';
 import { PAPER, createFirstScene } from '../40-export/document';
-import { addBox, canAddBox } from '../40-export/edits';
+import { addBox, canAddBox } from '../36-large/edits';
 import { ICONS } from '../36-large/icons';
 import { stoatPreset } from '../40-export/preset';
 import { stoatTheme } from '../31-themes/theme';

@@ -1,8 +1,8 @@
 import type { FeaturePreset } from '@weasel-js/core';
 import { insert } from '@weasel-js/editing/presets';
-import { BoxInsert } from './BoxInsert';
+import { BoxInsert } from '../18-picking/BoxInsert';
 import { connectPreset } from './connect';
-import { BOX_PAINTER, GROUP_FACTORIES, LABEL_PAINTER } from './drawBox';
+import { BOX_PAINTER, GROUP_FACTORIES, LABEL_PAINTER } from '../18-picking/drawBox';
 import { BOX_TOOL } from '../18-picking/tools';
 
 /** Stoat's own preset: what a canvas needs to draw and make Stoat's boxes, turned on as one item in `features`. */

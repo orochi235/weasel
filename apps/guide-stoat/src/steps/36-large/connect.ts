@@ -38,7 +38,8 @@ function addLink(scene: LinkedScene, from: NodeId, to: NodeId): void {
   }));
 }
 
-/** Whether a link between two boxes would show. Boxes that touch or overlap leave it no line to draw or pick. */
+/** Whether a link between two boxes would show. Boxes that touch or overlap leave it no line to draw or pick, so a
+ *  drop there adds nothing. */
 function canLink(scene: LinkedScene, from: NodeId, to: NodeId): boolean {
   const [a, b] = [worldPoseOf(scene, from), worldPoseOf(scene, to)];
   return a !== undefined && b !== undefined && linkDraws(a, b);
@@ -70,8 +71,11 @@ export const connectAction = defineAction({
       const origin = scene && from ? centerOf(scene, from) : null;
       if (!scene || !nodeAtPoint || !from || pressed === undefined || !origin) return {};
       // The source's center as it is now, or `null` once an undo, a delete, or an opened file has taken the box
-      // pressed: `incarnation` tells it from another box that has its id.
-      const sourceCenter = () => (scene.incarnation(from) === pressed ? centerOf(scene, from) : null);
+      // pressed (`incarnation` tells it from another box that has its id), or it is hidden or locked, itself or
+      // through a group or its layer.
+      const sourceCenter = () => (
+        scene.incarnation(from) === pressed && !scene.isHidden(from) && !scene.isLocked(from) ? centerOf(scene, from) : null
+      );
       // The topmost box under a point, the source among them: a pick, so it lands on what is drawn there. It passes
       // through anything else, so a link or a picture over a box does not hide it from the drop.
       const topBoxAt = (at: At): NodeId | null => {
@@ -98,10 +102,16 @@ export const connectAction = defineAction({
         sources: [boxCenters(boxAt)], omit: ['grid'], constrain: { step: SNAP_ANGLE_STEP },
       }) ?? null;
       let at = ctx.world;
-      // Where the line's end lands for the pointer now, with the snap modifiers held now.
+      // The pointer and whether Shift constrained, as last held.
+      let pointer = ctx.drag?.current ?? ctx.world;
+      let constrained = snapMods(ctx).constrain;
+      // Where the line's end lands for the pointer now, with the snap modifiers held now. A release the page never
+      // saw (`unseenRelease`) reports where the pointer came back, not where it was let go, so it moves nothing.
       const follow = (move: InvocationCtx) => {
-        const p = move.drag?.current ?? move.world;
-        at = snap ? snap.at(p, snapMods(move)).point : p;
+        if (move.unseenRelease) return;
+        pointer = move.drag?.current ?? move.world;
+        constrained = snapMods(move).constrain;
+        at = snap ? snap.at(pointer, snapMods(move)).point : pointer;
       };
       return {
         kind: 'connect',
@@ -117,7 +127,7 @@ export const connectAction = defineAction({
             // A guide can pull the end off the box under the pointer, which is still the one meant. A snap onto
             // another box's center links that box, as the line showed, and one onto the source links nothing. Under
             // Shift the pointer may be far from the line, so only the line's end counts.
-            const hit = topBoxAt(at) ?? (snapMods(end).constrain ? null : topBoxAt(end.drag?.current ?? end.world));
+            const hit = topBoxAt(at) ?? (constrained ? null : topBoxAt(pointer));
             if (hit && hit !== from && canLink(scene, from, hit)) addLink(scene, from, hit);
           } finally {
             // Ending the session clears its marks from the readout.

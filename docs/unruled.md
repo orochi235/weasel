@@ -9,6 +9,35 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1991 (2026-12-26): Stoat steps 20 and 23
+
+- 2026-12-26 (the ruling's direction, scour fix 1991): unticking "To other boxes" in Stoat (steps 20 to 47) turns off
+  only the spacing hints' snap sources, alignment and equal spacing; the Alt-hover distance readout stays. The preset
+  was removed from `features` whole before (`20-schemas` D16). Chapter 30 keeps the readout in a preset of its own.
+- 2026-12-26 (the ruling's direction, scour fix 1991): Stoat's connect drag in step 20 links what its line
+  shows. Without Shift, an end snapped onto a box's center links that box; otherwise the box under the pointer comes
+  first, then the one under the snapped end (`20-schemas` D20). Under Shift only the line's end picks, and only a box
+  whose center lies on the held ray, within floating-point error, so a link never leaves the held angle (D15). Two
+  boxes with one center are not linked, silently (D17). A source moved mid-drag is linked from where it is now, and its
+  snap session starts again from the new center.
+- 2026-12-26 (the ruling's direction, scour fix 1991): Stoat's Box tool draws nothing on a hidden boxes layer, as on a
+  locked one, rather than follow the insert site to another layer (steps 23, 25, 26, 36, 40; `23-containers` D20).
+- 2026-12-26 (the ruling's direction, scour fix 1991): the color slider and Paint change a box fill's color and keep its
+  opacity, and the slider announces the opacity beside the swatch, in every step with a color slider or Paint from
+  Chapter 9 on that replaced the whole fill (09, 16, 18, 23, 25, 26, 27, 40, 47), as Chapter 36 had it
+  (`23-containers` D25).
+- 2026-12-26 (the ruling's direction, scour fix 1991): with the pasteboard on, `takingPage` answers only the page
+  under the point; when that page refuses the insert or paste (locked, hidden, or `canDropInto`), the content goes
+  at the top of the tree with its world pose unchanged, as a point off every page already does. Moving it onto the
+  next page that admits it was the alternative; it would move content in the mode whose point is that content stays
+  where it is put, and keeping the world pose there clipped it away. The pasteboard-off fallback (2026-11-03,
+  ccbaee3338) is unchanged (`23-containers` D16).
+- 2026-12-26 (the ruling's direction, scour fix 1991): Chapter 23's links paint above the page content, no longer
+  at index 0 under every page, and run between the two boxes' rounded, possibly turned or skewed, outlines
+  (`linkEnds` in `23-containers/outline.ts`, which 25-followers/link.ts re-exports); boxes that touch or overlap along
+  the line between their centers get no link and no history entry. Leaving links under everything was the
+  alternative; it let the lane's opaque body hide a committed link the preview had shown (`23-containers` D28).
+
 ## Audit scour fix 1993 (2026-12-26): Stoat's followers and surfaces
 
 - 2026-12-26 (the ruling's direction, scour fix 1993): a swap between a full container and a node outside it is
@@ -16,6 +45,17 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   parent in the same edit, and `swappable` passes the node each side trades away; Stoat's lanes in Chapters 23, 25 and
   46 count it out, so a full lane trades one box for another. Refusing any arrival into a full container, a swap
   included, was the alternative (`apps.guide-stoat.src.steps.25-followers_2` D20).
+## Audit scour fix 1992 (2026-12-26): PNG export past the drawing buffer
+
+- 2026-12-26 (the ruling's direction, scour fix 1992): a PNG export larger than the WebGL context's drawing buffer is
+  drawn in tiles, in `@weasel-js/export`, rather than at a lower scale: each tile is the largest the buffer holds,
+  drawn from the one captured plan through `renderCommands`' `window`, and stitched before encoding, and a plan that
+  fits is still one render. The limit comes from the context through a new `RasterSession.bufferSize`, not a
+  constant. `renderSceneToPixels` and a session's renders still throw. `rasterToPng` now rejects a raster past the 2D
+  canvas with an error naming its size (the fixer's call on the message). A group effect whose offscreen window would
+  pass the GPU's largest texture is still cut to the frame's start rather than the tile being drawn: it needs a frame
+  past that texture side (16,384 on most GPUs), which this page does not reach (apps.guide-stoat.src.steps.40-export
+  D9).
 
 ## Audit scour fix 1981 (2026-12-26): the guide's routing lab
 
@@ -9713,6 +9753,9 @@ Calls the lanes made without a ruling:
   `data.minSize`, as the kit's own kinds do, so a resize and the W/H fields hold to it. Narrowing the kind's declared
   type to drop `minSize` was the alternative (apps.guide-stoat.src.steps.36-large D56). Chapter 27's `box` insert, and
   those of 30, 31, 32, 35, 40, 46, and 47, do the same (scour fix 1984, apps.guide-stoat.src.steps.27-clipboard_1 D34).
+  type to drop `minSize` was the alternative (apps.guide-stoat.src.steps.36-large D56). Chapters 23, 25, and 26 do the
+  same since scour fix 1992, and paint a box in the colors an insert's style names, None painting nothing
+  (apps.guide-stoat.src.steps.26-text D35).
 - 2026-12-25 (the ruling's direction): a Stoat box drawn as a block below 12 device pixels (Chapters 36, 40, and 47)
   is a rect in its fill when the fill shows, outlined in its stroke too while that outline is at least one device pixel
   wide (2026-12-26, apps.guide-stoat.src.steps.47-diagram_2 D21), a rect outlined in its stroke when only the stroke
@@ -9723,7 +9766,8 @@ Calls the lanes made without a ruling:
   opacity, through `paintWithColor`, so a 30% `#9ecae1` sits on the first swatch, choosing that swatch changes
   nothing, and the slider announces the opacity beside the swatch. Reading a faded fill as outside the palette was the
   alternative, and would send the thumb to -1 for every swatch chosen on a faded box
-  (apps.guide-stoat.src.steps.36-large D49, D61).
+  (apps.guide-stoat.src.steps.36-large D49, D61). The same holds in Chapters 23, 25, 26, and 27 since scour fix 1992
+  (apps.guide-stoat.src.steps.26-text D30, D32).
 ## Audit scour fix 1815 (2026-12-25): menus
 
 - 2026-12-25 (the ruling's direction, scour fix 1815): a resize no longer closes an open menu while a field of it is
@@ -10108,6 +10152,24 @@ Calls the lanes made without a ruling:
   deep 0.032 → 0.050 and 0.035 → 0.053 ms (+50%, the ancestor climb itself); 100 readers of a container 0.021 → 0.039
   ms, now reaching 40 nodes rather than 20; a 1000-child group drag 0.145 → 0.159 ms. The added ~0.02 ms a frame is
   kept: skipping it needs a cache of which sources have descendants, kept true across every structural edit.
+- 2026-12-26 (the ruling's direction, scour fix 1990): Chapters 7 and 8 share one `StartColor`, which previews a drag
+  through `scene.overrides.hold()` and records one Color entry on release, as Chapters 9 and 10 already do; a cancel
+  only drops the preview, so history, redo and selection are never touched by a canceled drag, and the stop below the
+  palette drops the preview. Chapter 7 now teaches `coalesceKey` with a nudge example rather than the slider
+  (`apps.guide-stoat.src.steps.part1_2` D17, D18, D20, D24).
+- 2026-12-26 (the ruling's direction, scour fix 1990): "Move group" refuses a move that would take any part of the
+  group, turned corners included, outside the pan limit the view is clamped to, so the group can always be brought on
+  screen; growing the view bounds to follow the content was the alternative. One check, `canMoveDown` in
+  `05-tree/reach.ts`, serves steps 5 to 8 and every later `commands.ts`, against `PAN_LIMIT` (now in
+  `03-view/page.ts`) or the step's limit around its pages. "Turn group" keeps its own check
+  (`apps.guide-stoat.src.steps.part1_1` D12, `apps.guide-stoat.src.steps.part1_2` D19, D21).
+- 2026-12-26 (the ruling's direction, scour fix 1990): a Stoat box's colors are params of the draw that made it. The
+  box tool's binding passes the "New boxes" preferences as the insert's `fill` and `stroke`, read as the drag ends
+  (`boxTool(colors)` in `21-surfaces/tools.ts`, mounted by `stoatPresetFor(prefs)` in Chapters 21 and 22), and
+  `BoxInsert` paints from `extras.style`, falling back to the preferences only when the style names no color. A
+  rerun from the last-operation panel replays what the draw recorded, so editing its Label after the preferences
+  change does not repaint the box. The dep remembering the last draw's colors was the rejected alternative
+  (`apps.guide-stoat.src.steps.part2_2` D93).
 
 ## Audit scour fix 1976 (2026-12-26): Stoat's lanes and pastes
 
@@ -10142,6 +10204,29 @@ Calls the lanes made without a ruling:
   or another Open's completed load, as the ruling has it, but counted by when that document was asked for (an Open's
   by when its file was chosen). So an earlier Open whose file finishes loading while a later picker is up does not
   cancel the later one, whose file was chosen last (`apps.guide-stoat.src.steps.46-chart_2` D26).
+
+## Audit scour fix 1995 (2026-12-26): Chapter 31's connection handle, stencil carry, and File status
+
+- 2026-12-26 (the ruling's direction, scour fix 1995): Stoat's connection handle declares the box it is an edge
+  midpoint of (`edgeOf`), in Chapters 18, 19, 31, 32, and 36, so on a box under six hit radii (48 px) across on screen
+  it is neither drawn nor hit, as the kit's edge resize handles are. In the overview and when zoomed out far enough it
+  disappears, rather than covering a neighbouring box and taking its press; a 120 by 80 box keeps it down to 60%
+  (`apps.guide-stoat.src.steps.31-themes_3` D14).
+- 2026-12-26 (the ruling's direction, scour fix 1995): a stencil carried over a spot where the release would write
+  nothing shows so, as the kit's move shows a container it may not enter: the landing outline refused and a reason at
+  the pointer ('The boxes layer is locked', or hidden). The answer is the box insert's own test, published as the
+  `stoat.boxLanding` dep beside `insert` (`27-clipboard/boxLanding.ts`) and asked at every draw, in every step with a
+  stencil carry (27, 28 and the steps importing it, 31, 46). Chapter 32's box insert, which made no such test, now
+  refuses a locked or hidden boxes layer as Chapters 35 to 47 do. A connect drag or a drawn box on a locked layer still
+  says nothing, as scour fix 1708 left them. This replaces fix 1984's carry that showed no outline at all on a locked
+  layer (`apps.guide-stoat.src.steps.27-clipboard_2` D22): that ruling, the earlier, named a refusal mark as the
+  alternative, and this one, the later, chose it (`apps.guide-stoat.src.steps.31-themes_3` D15).
+- 2026-12-26 (the ruling's direction, scour fix 1995): Stoat's status line, what an Open, a New, a paste, or an Auto
+  layout reports, is one `<output aria-label="File status">` under the canvas, outside every toolbar, in Chapters 30,
+  31, 32, 35, 36, 40, 46, and 47, rather than the File bar's last cell, which a narrow bar folded into its closed More
+  menu, inert and hidden. It is always mounted, one line tall whether empty or not, and cuts a long report short with
+  the whole of it in its title, so its words coming and going move nothing (`apps.guide-stoat.src.steps.31-themes_3`
+  D16).
 ## Audit scour fix 1985 (2026-12-26): Chapter 30's connect drag
 
 - 2026-12-26 (the ruling's direction, scour fix 1985): a connect drag in Chapter 30 let go outside the canvas it began
@@ -10177,3 +10262,29 @@ Calls the lanes made without a ruling:
   query on the stage's width, with the keys held to 220px beside the 260px panel, rather than a wrap decided by what
   each holds, since a wrapped row cannot shrink the panel to the stage's height
   (apps.guide-stoat.src.steps.27-clipboard_1 D28).
+## Audit scour fix 1992 (2026-12-26): Chapters 26, 28, and 40
+
+- 2026-12-26 (the ruling's direction, scour fix 1992): a multi-select `ItemList` keeps one range anchor, whichever
+  input extends from it. A Shift-click or Shift+Space leaves the anchor where it is while one is among the rows, and
+  so does the focus its press gives; with none, the pressed row becomes it. A plain or toggle click and a plain arrow
+  move re-anchor as before. `onSelectRange` now reports the anchor as a second argument, and the guide's Boxes lists
+  put it last in the ids they set, since `useSelection` ranges a Shift-click from the last id of a selection set
+  elsewhere. Leaving the selection's anchor to the list's consumer by a new `SelectionApi` call was the alternative
+  (apps.guide-stoat.src.steps.40-export_1 D29).
+
+- 2026-12-26 (the ruling's direction, scour fix 1992): Chapter 40's exports write what the canvas draws. Page as SVG
+  and Page as PNG refuse, saying "The page is hidden", while the page in view is hidden (by its own visibility, its
+  layer's, or a hidden page run); Pages as PDF writes the pages that are shown and refuses when none is, rather than
+  write a hidden page as blank paper (`apps.guide-stoat.src.steps.40-export_2` D31).
+- 2026-12-26 (the ruling's direction, scour fix 1992): Open keeps no history whose ops would write back a label (or a
+  link) in an earlier chapter's form, even when the scene saved beside it holds none and so matches its fingerprint:
+  the history is reported mismatched and left out, as for an upgraded scene, rather than rewriting its ops
+  (`restoreSavedHistory` in `26-text/saved.ts`, `restoreUpgradedHistory` in `25-followers/savedLinks.ts`; Chapters 25
+  to 47) (`apps.guide-stoat.src.steps.26-text` D27).
+- 2026-12-26 (the ruling's direction, scour fix 1992): a stencil's drop outline asks Stoat's `insert` dep each frame,
+  with the bounds, extras, and ends its release would commit (`stencilInsert` in `stencils.ts`), and draws nothing
+  where `peek` answers `null`, so a locked layer shows no outline from the start of the carry, or from the moment it
+  locks during one, and the outline comes back on an unlock. Stoat's `peek` for a box answers the box alone, through
+  the same site and lock checks its commit runs (`boxMade` in each `BoxInsert.tsx` from Chapter 27 on), though the
+  insert makes a label too, where `InsertPeek` says a dep making more than one node answers `null`; declining the
+  carry outright was the alternative (`apps.guide-stoat.src.steps.28-menus` D29).

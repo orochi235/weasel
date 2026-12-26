@@ -201,9 +201,10 @@ File gains an Export submenu, a run of its own between Save and Preferences:
 --8<-- "stoat/src/steps/40-export/menus.ts:file-menu"
 ```
 
-Each command is a `useCommand` (Chapter 28). SVG and PNG write `pages.shown` from Chapter 32: the page in
-view, or the last one that was when the view is off every page. They refuse in a document with no pages; PDF writes
-every page:
+Each command is a `useCommand` (Chapter 28). SVG and PNG write `pages.shown` from Chapter 32, the page in view, and
+refuse while the view is off every page. An export writes what the canvas draws, so a page hidden in Paint order,
+whose paper and contents the canvas leaves out, is never written as blank paper: SVG and PNG refuse while the page in
+view is hidden, and PDF writes the pages that are shown, refusing in a document with no pages or none shown:
 
 ```ts
 --8<-- "stoat/src/steps/40-export/commands.ts:download"
@@ -227,7 +228,11 @@ export's `background` read it.
 | PDF | Vector paths, the gradient a shading | An image, reported | An image, reported | Vector path and head | Vector, dashed |
 
 **The large document.** A page of Chapter 36's large document is 4,816 by 1,816 world units (`LARGE_PAGE_SIZE`), so
-its PNG at 2 pixels a unit is 9,632 by 3,632 pixels, about 35 million, or 140 MB of RGBA before encoding. The PNG and
+its PNG at 2 pixels a unit is 9,632 by 3,632 pixels, about 35 million, or 140 MB of RGBA before encoding. That is
+wider than the 8,192-pixel drawing buffer many GPUs give a WebGL context, so the PNG export draws it in tiles as large
+as the buffer, all from the one plan, and stitches them before encoding. The 2D canvas that encodes it has caps of its
+own: a desktop browser's hold this page, and one that does not, as iOS Safari's of about 16.7 million pixels, rejects
+naming the image's size. The PNG and
 PDF exports cull as a canvas does: `planPixelRender` builds a region's commands culled to the region, so the PNG of
 one page, and each page of the PDF, holds commands for that page's 5,000 boxes and not the document's 50,000. What
 reaches onto the page from outside it, a shadow or a stroke, is kept. The SVG writer measures every node and writes

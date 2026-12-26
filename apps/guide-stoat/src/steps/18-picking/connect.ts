@@ -51,8 +51,11 @@ export const connectAction = defineAction({
       const pressed = scene && from ? scene.incarnation(from) : undefined;
       if (!scene || !nodeAtPoint || !from || pressed === undefined) return {};
       // The source's center as it is now, or `null` once an undo, a delete, or an opened file has taken the box
-      // pressed: `incarnation` tells it from another box that has its id.
-      const sourceCenter = () => (scene.incarnation(from) === pressed ? centerOf(scene, from) : null);
+      // pressed (`incarnation` tells it from another box that has its id), or it is hidden or locked, itself or
+      // through a group or its layer.
+      const sourceCenter = () => (
+        scene.incarnation(from) === pressed && !scene.isHidden(from) && !scene.isLocked(from) ? centerOf(scene, from) : null
+      );
       // Resolve the visible target before rejecting a self-connection.
       const boxAt = (at: At): NodeId | null => {
         const id = nodeAtPoint(at);
@@ -61,8 +64,10 @@ export const connectAction = defineAction({
       let at = ctx.world;
       return {
         kind: 'connect',
+        // A release the page never saw (`unseenRelease`) reports where the pointer came back, not where it was let
+        // go, so the line keeps the point it last held.
         onMove(move) {
-          if (move.drag) at = move.drag.current;
+          if (move.drag && !move.unseenRelease) at = move.drag.current;
         },
         overlay() {
           const start = sourceCenter();
@@ -71,7 +76,7 @@ export const connectAction = defineAction({
         onEnd(end, reason) {
           const start = sourceCenter();
           if (reason === 'cancel' || !start) return;
-          const to = boxAt(end.drag?.current ?? at);
+          const to = boxAt(end.unseenRelease ? at : end.drag?.current ?? at);
           const toCenter = to ? centerOf(scene, to) : null;
           if (to && toCenter) addLink(scene, from, to, start, toCenter);
         },

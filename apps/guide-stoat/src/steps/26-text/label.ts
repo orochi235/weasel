@@ -29,14 +29,16 @@ interface EarlierLabel {
 }
 
 /** Whether a node's data is a label from before this chapter: one with neither a style nor a fill of its own. */
-const isEarlierLabel = (data: unknown): data is EarlierLabel => (
+export const isEarlierLabel = (data: unknown): data is EarlierLabel => (
   typeof data === 'object' && data !== null && (data as { role?: unknown }).role === 'label'
   && !('style' in data) && !('fill' in data)
 );
 
 /** A saved scene with each label from before this chapter given the data `labelData` makes, so it opens painted and
  *  editable as text. Every other node, and every label saved from here on, is left as it was. A scene it changes no
- *  longer matches the fingerprint of the history saved beside it, so that history is reported mismatched. */
+ *  longer matches the fingerprint of the history saved beside it, so that history is reported mismatched; one whose
+ *  scene held no earlier label, but whose history would undo one back, is reported mismatched by `restoreSavedHistory`
+ *  (`saved.ts`). */
 export function withTextLabels<TSaved extends { readonly nodes: readonly { readonly data: unknown }[] }>(saved: TSaved): TSaved {
   if (!saved.nodes.some((node) => isEarlierLabel(node.data))) return saved;
   const nodes = saved.nodes.map((node) => (

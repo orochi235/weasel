@@ -37,7 +37,7 @@ function mount() {
   let selected: readonly NodeId[] = [];
   render(<List scene={scene} onSelection={(ids) => { selected = ids; }} />);
   const row = (name: string) => screen.getByText(name).closest<HTMLElement>('[tabindex]')!;
-  // A plain click focuses its row, as a press does; a Shift-click leaves focus, and so the range's anchor, alone.
+  // A plain click focuses its row, as a press does; a Shift-click here leaves focus alone.
   const click = (name: string, shiftKey = false) => {
     if (!shiftKey) row(name).focus();
     fireEvent.click(row(name), { shiftKey });
@@ -61,7 +61,7 @@ it('extends the selection by key, Shift with Down, Home, or End, leaving a locke
   expect(selected()).toEqual(['g', 'one']);
 });
 
-it('declines a row outside the entered group, by click, by Shift-click, and by key', () => {
+it('declines a row outside the entered group by click, and ranges over it by Shift-click and by key', () => {
   const { scene, g, click, shift, disabled, selected } = mount();
   act(() => useEnteredGroup(scene).enter(g));
   expect(disabled('one')).toBe(true);
@@ -70,12 +70,13 @@ it('declines a row outside the entered group, by click, by Shift-click, and by k
   click('one');
   expect(selected()).toEqual([]);
   click('two');
+  // A Shift-click on a row out of reach still ends a range: the rows between in reach.
   click('five', true);
-  expect(selected()).toEqual(['two']);
+  expect(selected()).toEqual(['four', 'two']);
   click('four', true);
   expect(selected()).toEqual(['four', 'two']);
-  // A Shift-click keeps the range's anchor where the plain click set it, `two`, so a range by key runs from there: to
-  // the end it passes `locked` and `five`, out of reach, and to the start only rows out of reach.
+  // A range by key runs from the anchor the Shift-clicks kept, `two`: to the end it takes `four` and passes `five`, out
+  // of reach, and to the start it passes the rows before `two`, none of them in reach.
   shift('End');
   expect(selected()).toEqual(['four', 'two']);
   shift('Home');

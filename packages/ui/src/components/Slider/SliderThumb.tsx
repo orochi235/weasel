@@ -26,6 +26,8 @@ export interface SliderThumbProps<T extends Thumb> {
   display: SliderProps<T>['display'];
   /** The locale `display` speaks the value in. */
   locale: string;
+  /** The thumb's own spoken value, its `valueText` called where that is a function. */
+  valueText: string | undefined;
   spoken: string | undefined;
   /** The text of the label of the stop the thumb rests on: what it speaks with nothing else to say. */
   stopText: string | undefined;
@@ -57,7 +59,7 @@ export function SliderThumb<T extends Thumb>(p: SliderThumbProps<T>): ReactEleme
       aria-valuemin={p.limits[0]}
       aria-valuemax={p.limits[1]}
       aria-valuenow={thumb.value}
-      aria-valuetext={thumb.valueText ?? p.spoken ?? (p.display ? qty(thumb.value, p.display, { locale: p.locale }).spoken : undefined) ?? p.stopText}
+      aria-valuetext={p.valueText ?? p.spoken ?? (p.display ? qty(thumb.value, p.display, { locale: p.locale }).spoken : undefined) ?? p.stopText}
       {...thumbName(naming, thumb.label, id)}
       aria-describedby={describedBy(naming['aria-describedby'], p.hold['aria-describedby'])}
       className={cls}

@@ -5,9 +5,12 @@ import { ON_PAGEForTests as ON_PAGE, PAGE_BForTests as PAGE_B, pagedSceneForTest
 import { pageRunOf, asNodeId, type RectPose } from '@weasel-js/core/engine';
 import { materializePaste } from './materializePaste';
 
-function paste(ids: string[], dropPoint: { x: number; y: number }, pasteboard = false, locked: string[] = []) {
+function paste(
+  ids: string[], dropPoint: { x: number; y: number }, pasteboard = false, locked: string[] = [], hidden: string[] = [],
+) {
   const { scene } = pagedScene({ pasteboard });
   for (const id of locked) scene.setLocked(asNodeId(id), true);
+  for (const id of hidden) scene.setHidden(asNodeId(id), true);
   const adapter = sceneToAdapter(scene);
   const pasted = materializePaste(adapter as never, adapter.snapshotSelection(ids), { currentSelection: [], dropPoint })!;
   scene.applyBatch(pasted.ops, 'Paste', adapter as never);
@@ -59,6 +62,15 @@ describe('materializePaste in a paged scene', () => {
     expect(node!.parent).toBeNull();
     expect(node!.pose as RectPose).toMatchObject({ x: 500, y: 300 });
   });
+
+  it.each<[string, string[], string[]]>([['locked', [PAGE_B], []], ['hidden', [], [PAGE_B]]])(
+    'puts a paste dropped on a %s page at the top of the tree, where it was dropped, with the pasteboard on',
+    (_, locked, hidden) => {
+      const { nodes: [node] } = paste([ON_PAGE], { x: 150, y: 20 }, true, locked, hidden);
+      expect(node!.parent).toBeNull();
+      expect(node!.pose as RectPose).toMatchObject({ x: 150, y: 20 });
+    },
+  );
 
   it('puts each of several pasted roots on the page under its own middle', () => {
     const { scene } = pagedScene();

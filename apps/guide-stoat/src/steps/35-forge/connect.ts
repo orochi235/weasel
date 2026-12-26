@@ -7,7 +7,7 @@ import { boxCenters } from '../21-surfaces/centers';
 import { LINK_CURSOR } from '../31-themes/cursors';
 import type { StoatData } from '../27-clipboard/model';
 import { CONNECT_CURSOR, CONNECT_HANDLE, createConnectLayer, type ConnectScratch } from '../32-editor/handle';
-import { LINK_STROKE, linkDraws, linkPath, linkPose } from './link';
+import { LINK_STROKE, linkDraws, linkPath, linkPose } from '../27-clipboard/link';
 
 declare module '@weasel-js/routing' {
   interface DepSchema {
@@ -101,8 +101,10 @@ export const connectAction = defineAction({
         sources: toBoxes ? [boxCenters(boxAt)] : [], omit: ['grid'],
       }) ?? null;
       let at = ctx.world;
-      // Where the line's end lands for the pointer now, with the snap modifiers held now.
+      // Where the line's end lands for the pointer now, with the snap modifiers held now. A release the page never
+      // saw (`unseenRelease`) reports where the pointer came back, not where it was let go, so it moves nothing.
       const follow = (move: InvocationCtx) => {
+        if (move.unseenRelease) return;
         const p = move.drag?.current ?? move.world;
         at = snap ? snap.at(p, snapMods(move)).point : p;
       };

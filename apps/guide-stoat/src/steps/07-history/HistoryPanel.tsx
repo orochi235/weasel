@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { HistoryStep, Scene } from '@weasel-js/core';
 import { HistoryList } from '@weasel-js/ui/components/HistoryList';
 
@@ -10,9 +10,12 @@ const describe = ({ kind, entries }: HistoryStep) => (
 /** The scene's undo history, as the kit's history list: applied entries, then redoable ones. Picking an entry steps
  *  to just after it. */
 export function HistoryPanel<TData, TLayer extends string>({ scene }: { scene: Scene<TData, TLayer> }) {
-  const [last, setLast] = useState('none');
-  // `subscribe` says that something changed; `observe` says what.
-  useEffect(() => scene.history.observe((step) => setLast(describe(step))), [scene]);
+  // The rows are read from the scene, so the panel renders again on every change to it, whoever its parent is.
+  useSyncExternalStore(scene.subscribe, scene.getVersion, scene.getVersion);
+  // `subscribe` says that something changed; `observe` says what. A report is kept with the scene it came from, so a
+  // new scene starts at none.
+  const [last, setLast] = useState<{ scene: Scene<TData, TLayer>; text: string } | null>(null);
+  useEffect(() => scene.history.observe((step) => setLast({ scene, text: describe(step) })), [scene]);
   // The state before the first entry has no entry of its own, so the list gets a row for it.
   const entries = [
     { id: 'start', label: 'Earliest retained state' },
@@ -21,7 +24,7 @@ export function HistoryPanel<TData, TLayer extends string>({ scene }: { scene: S
   return (
     <>
       <HistoryList entries={entries} current={scene.historyIndex()} onJump={(index) => scene.jumpToHistoryIndex(index)} />
-      <output className="stoat-last-step" aria-label="Last step">Last step: {last}</output>
+      <output className="stoat-last-step" aria-label="Last step">Last step: {last?.scene === scene ? last.text : 'none'}</output>
     </>
   );
 }

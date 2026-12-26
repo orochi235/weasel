@@ -23,7 +23,9 @@ async function inFrame(width: number, height = 800) {
   await page.viewport(width, height);
   const view = render(<div style={{ width, height }}><Stoat /></div>);
   const find = (selector: string) => view.container.querySelector<HTMLElement>(selector)!;
-  const [app, body, stage, seam] = ['.stoat', '.stoat-body', '.stoat-stage', '.stoat-seam'].map(find);
+  const [app, body, stage] = ['.stoat', '.stoat-body', '.stoat-stage'].map(find);
+  // Stacked, there is no seam.
+  const seam = view.container.querySelector<HTMLElement>('.stoat-seam');
   const canvas = stage.querySelector('canvas')!;
   const panels = view.getByRole('complementary', { name: 'Panels' });
   const settled = async () => {
@@ -49,7 +51,7 @@ it.each([1024, 832, 420])('keeps the widest sidebar inside a %ipx frame, and sho
   const { view, app, canvas, seam, panels, settled } = await inFrame(width);
   // The view it opens in, at the size the canvas has.
   await expect.poll(() => showsPage(canvas)).toBe(true);
-  fireEvent.keyDown(seam, { key: 'End' });
+  if (seam) fireEvent.keyDown(seam, { key: 'End' });
   await settled();
   expect(panels.getBoundingClientRect().right).toBeLessThanOrEqual(app.getBoundingClientRect().right);
   expect(panels.scrollWidth).toBe(panels.clientWidth);
@@ -67,7 +69,7 @@ it('puts the panels under a canvas narrower than its 560px in a frame too narrow
 
 it('keeps the narrowest sidebar wide enough for the overview it holds', async () => {
   const { view, seam, panels } = await inFrame(1024);
-  fireEvent.keyDown(seam, { key: 'Home' });
+  fireEvent.keyDown(seam!, { key: 'Home' });
   const overview = view.getByRole('group', { name: 'Overview' });
   await expect.poll(() => panels.clientWidth).toBeGreaterThanOrEqual(overview.getBoundingClientRect().width);
   expect(panels.scrollWidth).toBe(panels.clientWidth);
@@ -87,7 +89,7 @@ it('holds the width it shows to the frame, and leaves the preference as it was',
 
 it.each([700, 420])('keeps the dispatch log and the panels in reach in a short frame %ipx wide', async (width) => {
   const { view, app, stage, seam, panels } = await inFrame(width, 300);
-  const log = view.getByRole('list', { name: 'Dispatches' });
+  const log = view.getByRole('list', { name: 'Dispatches from the active canvas' });
   expect(stage.clientHeight).toBe(320);
   expect(log.clientHeight).toBeGreaterThanOrEqual(96);
   app.scrollTop = app.scrollHeight;
@@ -96,7 +98,7 @@ it.each([700, 420])('keeps the dispatch log and the panels in reach in a short f
   expect(log.getBoundingClientRect().bottom).toBeLessThanOrEqual(bottom);
   if (width === 700) {
     const column = view.container.querySelector<HTMLElement>('.stoat-main')!;
-    const heights = [column, seam, panels].map((el) => el.getBoundingClientRect().height);
+    const heights = [column, seam!, panels].map((el) => el.getBoundingClientRect().height);
     expect(heights).toEqual([heights[0], heights[0], heights[0]]);
   }
 });

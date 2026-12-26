@@ -116,8 +116,8 @@ leaf's name, so typing 100 into "X" is one "Edit X" entry that Undo reverses. A 
 
 **One drag is one undo step.** The "Stroke width" slider writes as it moves, so the box repaints under the drag,
 but as **drafts**, kept out of the history. Letting go puts the drafts back and writes the final width in one
-batch, recorded from the width before the drag: the result Chapter 7 got for "Start's color" by sealing the
-history. [Components bound to a scene](reference/11-app-chrome/07-components-bound-to-a-scene.md#selectionpanel)
+batch, recorded from the width before the drag: the result Chapter 7 got for "Start's color" with an
+override. [Components bound to a scene](reference/11-app-chrome/07-components-bound-to-a-scene.md#selectionpanel)
 has the panel's props and the rules for what each path writes.
 
 ## Tool options
@@ -132,6 +132,11 @@ leaves are params of the actions it binds:
 `options.actionId` names the action, here `insert`, and each leaf of `options.prefs` is the param of the same key.
 While the box tool is the live tool, the canvas lays its options under the params its binding passes, so a drag
 with the box tool runs `insert` with `{ kind: 'box', label, strokeWidth }`. The tool's binding names none of them.
+
+The binding's own params can be a function, read as the drag ends. `boxTool(colors)` passes the "New boxes"
+preferences that way, as the insert's `fill` and `stroke`, and Stoat mounts the tool `stoatPresetFor(prefs)` builds.
+The colors are then part of what the draw recorded rather than something the insert dep looks up as it commits,
+which matters once a draw can be rerun, below.
 
 The values are kept outside the tool, in a `ToolOptionValues`, one record per tool. Stoat keeps them in memory with
 `createToolOptionValues()`, passes the one store to both canvases as `toolOptionValues`, and hands it to the bar:
@@ -173,8 +178,10 @@ entry. `LastOperationPanel` draws it, titled with the form's name, at the values
 ```
 
 The panel sets no position of its own. Stoat mounts it in one dock with the keymap's keys, along the canvas's bottom
-edge: the keys at the start and the panel at the end, and on a narrow stage the panel under the keys. It comes and
-goes without moving anything, and neither covers the other.
+edge: the keys at the start and the panel at the end, and on a narrow stage the panel under the keys. The dock is a
+child of the `<SceneCanvas>`, inside the canvas's scope, because `KeymapHint` reads the keymap open there; the panel
+reads the actions tree's last operation, which every canvas under it shares. It comes and goes without moving
+anything, and neither covers the other.
 
 `insert` has a form only for shapes with params of their own, such as a polygon's sides. A tool's options count too:
 while a tool is live, its options are added to the form of each action they are params of. So drawing with the box
@@ -183,8 +190,9 @@ tool makes the draw the last operation, and the panel is titled "Draw box", the 
 **A change reruns the command in place.** Type a new "Label" and leave the field: the panel undoes the draw, puts the
 selection back as it was before the draw, and runs `insert` again with the new label, so the history still holds one
 "Draw box" entry. A drag reruns from what it recorded, the points and modifiers of the original gesture, never the
-pointer as it is now. The new value is also written back to the box tool's options, so the bar shows it and the next
-box takes it.
+pointer as it is now, and with the params its binding passed then: a box keeps the colors it was drawn in, even after
+"New boxes" changes in the preferences, which write no history and so leave the draw the last operation. The new
+value is also written back to the box tool's options, so the bar shows it and the next box takes it.
 
 The panel empties when anything else reaches the history, when its close button is pressed, and, for a run a gesture
 made, when the active tool changes. An action whose run cannot be recomputed from what it recorded leaves the panel
