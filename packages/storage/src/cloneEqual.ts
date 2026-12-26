@@ -88,7 +88,7 @@ function isBranded(value: object, name: string): boolean {
 function kindOf(value: object): string | undefined {
   if (Array.isArray(value)) return '[object Array]';
   const tag = tagOf(value);
-  if (Symbol.toStringTag in value ? isBranded(value, tag.slice(8, -1)) : tag !== '[object Arguments]') return tag;
+  if (Reflect.has(value, Symbol.toStringTag) ? isBranded(value, tag.slice(8, -1)) : tag !== '[object Arguments]') return tag;
   try {
     return tagOf(structuredClone(value));
   } catch {
