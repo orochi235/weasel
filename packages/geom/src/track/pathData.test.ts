@@ -55,3 +55,30 @@ test('a partial stretch of a path passes through its corners, wherever they fall
   // Read the other way it still turns there.
   expect(trackShapeD(pathShape(pathFromD('M0 0 H31 V69'))!, 0.8, 0)).toContain('L 31 0');
 });
+
+describe('trackShapeD at a pen lift', () => {
+  const strokes = pathShape(pathFromD('M0 0 H10 M100 0 H190'))!;
+
+  test('a stretch ending exactly on a lift ends on its side of it, either way round', () => {
+    const back = trackShapeD(strokes, 0.8, 0.1);
+    expect(back.endsWith('L 100 0')).toBe(true);
+    expect(back).not.toMatch(/(^|[^\d.])10 0/);
+    const forward = trackShapeD(strokes, 0, 0.1);
+    expect(forward.endsWith('L 10 0')).toBe(true);
+    expect(forward).not.toContain('100 0');
+  });
+
+  test('a stretch starting exactly on a lift starts on its side of it, either way round', () => {
+    const forward = trackShapeD(strokes, 0.1, 0.8);
+    expect(forward.startsWith('M 100 0')).toBe(true);
+    expect(forward).not.toMatch(/(^|[^\d.])10 0/);
+    const back = trackShapeD(strokes, 0.1, 0);
+    expect(back.startsWith('M 10 0')).toBe(true);
+    expect(back).not.toContain('100 0');
+  });
+
+  test('an empty stretch on a lift is one station, with nothing drawn across the lift', () => {
+    const two = pathShape(pathFromD('M0 0 H10 M100 0 H110'))!;
+    expect(trackShapeD(two, 0.5, 0.5)).toBe('M 100 0');
+  });
+});

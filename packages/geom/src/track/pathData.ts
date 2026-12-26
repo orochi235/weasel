@@ -4,7 +4,7 @@ import type { ArcTrackShape } from './arc';
 import type { EllipseTrackShape } from './ellipse';
 import type { PathTrackShape } from './path';
 import { pathToD } from '../paths/pathToD';
-import { clamp, trimNumber } from '../scalar';
+import { clamp, lerp, trimNumber } from '../scalar';
 import type { TrackLift, TrackShape } from './shape';
 
 const SAMPLES = 64;
@@ -62,9 +62,12 @@ function polylineD(shape: TrackShape, from: number, to: number): string {
   const leave = (l: TrackLift) => (forward ? l.after : l.before).point;
   const atStart = breaks.find((l) => l.lift && l.f === from);
   let d = `M ${pt(atStart ? leave(atStart) : shape.at(from).point)}`;
+  // An empty stretch is its one station, on the side of a lift it starts from: there is nothing to walk to.
+  if (from === to) return d;
   let prev = from;
   for (let i = 1; i <= SAMPLES; i++) {
-    const f = from + ((to - from) * i) / SAMPLES;
+    // The last sample is `to` itself, so a lift there is met exactly.
+    const f = lerp(from, to, i / SAMPLES);
     let onBreak = false;
     for (const l of breaks) {
       if (!(forward ? prev < l.f && l.f <= f : f <= l.f && l.f < prev)) continue;
