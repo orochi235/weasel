@@ -109,15 +109,16 @@ export function findThemeTokenFallbacks(
   return out;
 }
 
-/** The fallback text of the `var()` whose name ends at `from`, whitespace collapsed. */
-function fallbackAt(code: string, from: number): string {
+/** The fallback text of the `var()` whose name ends at `from`, whitespace collapsed, or `undefined` where the
+ *  `var()` is never closed. */
+function fallbackAt(code: string, from: number): string | undefined {
   let depth = 1;
   let i = from;
   for (; i < code.length && depth > 0; i++) {
     if (code[i] === '(') depth++;
     else if (code[i] === ')') depth--;
   }
-  return code.slice(from, i - 1).trim().replace(/\s+/g, ' ');
+  return depth > 0 ? undefined : code.slice(from, i - 1).trim().replace(/\s+/g, ' ');
 }
 
 const HOOK_READ = /var\(\s*(--wzl-[\w-]+)\s*,/g;
@@ -136,7 +137,8 @@ export function findHookFallbackDrift(files: readonly SourceFile[], hooks: reado
       const read = fallbackAt(code, m.index + m[0].length);
       if (read === listed) continue;
       const line = code.slice(0, m.index).split('\n').length;
-      out.push({ file: path, line, name: m[1], reason: `falls back to \`${read}\`, but its hook lists \`${listed}\`` });
+      const reason = read === undefined ? 'is read by a `var()` that is never closed' : `falls back to \`${read}\`, but its hook lists \`${listed}\``;
+      out.push({ file: path, line, name: m[1], reason });
     }
   }
   return out;

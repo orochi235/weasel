@@ -1,12 +1,13 @@
 import { colorLiteralToHex, type ColorSource, type Palette } from '@weasel-js/paint';
 import React, { createContext, useCallback, useContext, useInsertionEffect, useMemo, useRef, useLayoutEffect } from 'react';
-import { applyTheme, holdThemeRule } from './apply/applyTheme';
+import { applyTheme, themeDeclarations } from './apply/applyTheme';
 import { themeTints, type ColorList } from './values/colorListItems';
 import { colorSourceCss, colorSourceLiteral, tintListCss } from './values/colorSource';
 import { fullAxisChoice, axisChoiceKey, wzlValue, type AxisChoice } from './model/axes';
 import { resolveTheme, themeAxes, type ResolvedTheme } from './model/resolveTheme';
 import { weaselTheme, type Theme } from './model/theme';
 import { useResolvedColorMode } from './apply/useColorMode';
+import { resolveUnder } from './apply/resolveUnder';
 
 export {
   useColorModePreference,
@@ -41,11 +42,24 @@ const NO_PALETTE: Palette = { entries: [] };
  * The record a {@link ThemeProvider} publishes for `theme` at `selection`, each axis it leaves out at the theme's
  * default. For a host that applies the theme to an element of its own and publishes this through
  * `ThemeContext.Provider`, with no wrapper element. Memoize it: a new record re-renders every reader.
+ *
+ * `outer` is the theme in force around that element, when there is one: a token `theme` leaves out is then what the
+ * element inherits from it, as its CSS does, rather than the built-in theme's.
  */
-export function themeContextValue(theme: Theme, selection?: AxisChoice, tints?: ColorList, palette: Palette = NO_PALETTE): ThemeContextValue {
+export function themeContextValue(
+  theme: Theme,
+  selection?: AxisChoice,
+  tints?: ColorList,
+  palette: Palette = NO_PALETTE,
+  outer?: Pick<ThemeContextValue, 'resolved' | 'selection'> | null,
+): ThemeContextValue {
   const full = fullAxisChoice(themeAxes(theme), selection);
-  return { theme, selection: full, resolved: resolveTheme(theme, full), tints: tints ?? themeTints(theme), palette };
+  const resolved = outer ? resolveUnder(theme, full, outer) : resolveTheme(theme, full);
+  return { theme, selection: full, resolved, tints: tints ?? themeTints(theme), palette };
 }
+
+/** `prop` as a React `style` key: a custom property as written, any other camel-cased. */
+const styleKey = (prop: string): string => (prop.startsWith('--') ? prop : prop.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase()));
 
 /** Props for `<ThemeProvider>`. */
 export interface ThemeProviderProps {
@@ -76,10 +90,12 @@ export interface ThemeProviderProps {
  * nesting your own div inside — an anonymous div between a flex parent and
  * its child breaks percentage heights.
  *
- * The theme's rule is in place before any descendant's layout effect, on mount
- * and on a change, so a child measuring there reads the new theme's CSS. A
- * first mount inside a shadow root or a popout window still gets its rule at
- * the provider's own layout effect.
+ * The theme is in place before any descendant's layout effect, on mount and on
+ * a change, in any root (a shadow root or a popout window included), so a child
+ * measuring there reads the new theme's CSS: on mount the wrapper's first
+ * markup carries the theme's declarations inline, and the provider's layout
+ * effect moves them into the rule. A subtree hidden by an Activity keeps its
+ * theme, so its children read it again as they are revealed.
  */
 export function ThemeProvider({
   theme = weaselTheme,
@@ -100,10 +116,12 @@ export function ThemeProvider({
   // Keyed on the selection's content: callers pass a fresh object every render.
   const key = axisChoiceKey(axes, full);
 
+  // The wrapper's CSS inherits what the theme leaves out from the provider around it, so its record does too.
+  const outer = useContext(ThemeContext);
   const value = useMemo<ThemeContextValue>(
-    () => themeContextValue(theme, full, tints, palette),
+    () => themeContextValue(theme, full, tints, palette, outer),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [theme, key, tints, palette],
+    [theme, key, tints, palette, outer],
   );
 
   // Keyed on the selection as given too: an axis or value applyTheme sets aside changes nothing resolved, and
@@ -112,38 +130,38 @@ export function ThemeProvider({
 
   // Applying again replaces what the element held, so only the unmount releases.
   const release = useRef<(() => void) | null>(null);
-  const early = useRef<(() => void) | null>(null);
+  // The wrapper's first markup carries the theme's declarations inline, so a descendant's layout effect reads them
+  // before this provider's, in whatever root the wrapper lands in; the layout effect takes them back off once the
+  // rule holds them.
+  const firstMarkup = useRef(true);
+  const inline = firstMarkup.current ? themeDeclarations(theme, given) : [];
   // Handed the selection as given, not `full`, so applyTheme can warn of what it sets aside.
   const apply = (): void => {
     if (ref.current) release.current = applyTheme(ref.current, theme, given, { ignoreUnknownAxes });
   };
-  // Descendants' layout effects run before this one, so the rule goes in here, before any of them can measure.
+  // Descendants' layout effects run before this one, so a change goes in here, before any of them can measure. On
+  // mount the wrapper is not reachable yet, and its inline declarations stand in.
   useInsertionEffect(() => {
-    if (ref.current) return apply();
-    if (typeof document === 'undefined') return;
-    // On mount the wrapper is not reachable yet: hold the rule in the document until the layout effect applies
-    // it to the wrapper's real root. The wrapper renders without `data-wzl-variant`, so a hold that would need
-    // one styles nothing and is let go at once.
-    const hold = holdThemeRule(document, theme, given, { ignoreUnknownAxes });
-    if (hold.variant !== 0) return hold.release();
-    early.current = hold.release;
-    // Layout effects run in the same commit, before any microtask: this only frees a mount that never got there.
-    queueMicrotask(hold.release);
-    return hold.release;
+    apply();
   }, [theme, value, ignoreUnknownAxes, givenKey]);
-  // Applies as well: StrictMode and Activity rerun layout effects, never insertion effects.
+  // Applies as well: the mount's first chance, and StrictMode and Activity rerun layout effects, never insertion effects.
   useLayoutEffect(() => {
     apply();
-    early.current?.();
-    early.current = null;
+    if (firstMarkup.current && ref.current) {
+      firstMarkup.current = false;
+      for (const [prop] of inline) if (!Object.hasOwn(style ?? {}, styleKey(prop))) ref.current.style.removeProperty(prop);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [theme, value, ignoreUnknownAxes, givenKey]);
-  useLayoutEffect(() => () => release.current?.(), []);
+  // Released with the insertion effect's cleanup, which only a real unmount runs: hiding an Activity or a Suspense
+  // boundary runs layout cleanups, and its revealed children measure before this provider's layout effect reapplies.
+  useInsertionEffect(() => () => release.current?.(), []);
 
   const attrs = Object.fromEntries(Object.entries(full).map(([a, v]) => [`data-wzl-${a}`, wzlValue(v)]));
+  const wrapperStyle = inline.length > 0 ? ({ ...Object.fromEntries(inline.map(([p, v]) => [styleKey(p), v])), ...style } as React.CSSProperties) : style;
   return (
     <ThemeContext.Provider value={value}>
-      <div ref={ref} className={className} style={style} data-wzl-theme={wzlValue(theme.name)} {...attrs}>
+      <div ref={ref} className={className} style={wrapperStyle} data-wzl-theme={wzlValue(theme.name)} {...attrs}>
         {children}
       </div>
     </ThemeContext.Provider>

@@ -38,7 +38,7 @@ export const PANEL_HOOKS: readonly TokenHook[] = [
     name: 'params-label-width',
     type: 'dimension',
     value: 'auto',
-    description: 'Inline size of row labels in PropertyPanel, Prefs, SelectionPanel and labkit’s ControlPanel. Unset, a label takes its own width, and a Prefs rail layout’s row as much as 240px.',
+    description: 'Inline size of row labels in PropertyPanel, Prefs, SelectionPanel and labkit’s ControlPanel. Unset, a label takes its own width, a SelectionPanel row’s 64px, and a Prefs rail layout’s row as much as 240px.',
     varies: true,
   },
   {

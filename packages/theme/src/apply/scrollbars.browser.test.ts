@@ -1,5 +1,5 @@
 import '../generated/tokens.css';
-import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import { applyTheme } from './applyTheme';
 import { defineTheme, weaselTheme } from '../model/theme';
 
@@ -78,5 +78,39 @@ describe('scrollbars', () => {
     const hidden = defineTheme({ name: 'no-bars', extends: weaselTheme, pins: { 'scrollbar-width': { value: 'none', type: 'string' } } });
     expect(scroller(host.attachShadow({ mode: 'open' }), hidden).scrollbarWidth).toBe('none');
   });
-});
 
+  describe('a standalone theme in a shadow root declares only the scrollbar properties it has a token for', () => {
+    /** A scroller under an element `theme` is applied to, in a shadow root whose host carries `hostStyle` and whose own sheet is `css`. */
+    function shadowed(theme: Parameters<typeof applyTheme>[1], hostStyle: string, css: string): CSSStyleDeclaration {
+      const host = document.createElement('div');
+      host.setAttribute('style', hostStyle);
+      document.body.append(host);
+      const shadow = host.attachShadow({ mode: 'open' });
+      const own = document.createElement('style');
+      own.textContent = css;
+      shadow.append(own);
+      return scroller(shadow, theme);
+    }
+    const standalone = (name: string, pins: Record<string, { value: string; type: 'string' }>) => defineTheme({ name, extends: null, pins });
+
+    test('a width-only theme leaves an inherited scrollbar-color alone', () => {
+      const style = shadowed(standalone('width-only', { 'scrollbar-width': { value: 'thin', type: 'string' } }), 'scrollbar-color: red blue', '');
+      expect(style.scrollbarWidth).toBe('thin');
+      expect(style.scrollbarColor).toBe('rgb(255, 0, 0) rgb(0, 0, 255)');
+    });
+
+    test("a color-only theme leaves the author's scrollbar-width alone", () => {
+      const style = shadowed(standalone('color-only', { 'scrollbar-color': { value: 'red blue', type: 'string' } }), '', '* { scrollbar-width: none }');
+      expect(style.scrollbarColor).toBe('rgb(255, 0, 0) rgb(0, 0, 255)');
+      expect(style.scrollbarWidth).toBe('none');
+    });
+
+    test("a mistyped width pin, left out of the rule, leaves the author's scrollbar-width alone", () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const style = shadowed(standalone('mistyped', { 'scrollbar-width': { value: 'thin;', type: 'string' } }), '', '* { scrollbar-width: none }');
+      expect(style.scrollbarWidth).toBe('none');
+      expect(warn).toHaveBeenCalled();
+      warn.mockRestore();
+    });
+  });
+});

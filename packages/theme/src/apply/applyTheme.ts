@@ -2,48 +2,27 @@ import { axisScheme, fullAxisChoice, valuesOf, wzlValue, type AxisDefs, type Axi
 import { blendOwnTokens, heaviestAxisChoice, type AxisWeights } from '../values/blendTheme';
 import { resolveOwnTokens, themeAxes } from '../model/resolveTheme';
 import type { Theme } from '../model/theme';
-import { stylesScrollbars } from './scrollbars';
-import { holdRule, styleRootOf, type StyleRoot } from './themeSheet';
+import { declarableValue } from './declarationValue';
+import { scrollbarTokensOf } from './scrollbars';
+import { holdRule, styleRootOf } from './themeSheet';
 import { warnThemeOnce } from './warnOnce';
 import { getOwn } from '@weasel-js/registry';
 
 export { __resetThemeSheet } from './themeSheet';
 
-/**
- * Whether `value` can stand as a declaration's value: no `;`, `{`, `}` or comment opener outside a
- * quoted string, no line break inside one (CSS ends the string there), no quote or bracket left
- * open (an open `(` or `[` runs on through every later rule), no `)` or `]` closing nothing (a
- * custom property holding one is invalid, so the declaration drops), and no backslash escaping
- * the declaration's own `;`.
- */
-function declarable(value: string): boolean {
-  let quote: string | null = null;
-  const open: string[] = [];
-  for (let i = 0; i < value.length; i++) {
-    const c = value[i];
-    if (c === '\\') {
-      if (++i === value.length) return false;
-    } else if (quote !== null) {
-      if (c === quote) quote = null;
-      else if (c === '\n' || c === '\r' || c === '\f') return false;
-    } else if (c === '"' || c === "'") quote = c;
-    else if (c === ';' || c === '{' || c === '}' || (c === '/' && value[i + 1] === '*')) return false;
-    else if (c === '(') open.push(')');
-    else if (c === '[') open.push(']');
-    else if (c === ')' || c === ']') {
-      if (open.pop() !== c) return false;
+/** The declarations of `tokens`, less any whose value would end its declaration or rule, and the names it kept. */
+function declarations(theme: Theme, tokens: Readonly<Record<string, string>>): { decls: (readonly [string, string])[]; kept: string[] } {
+  const decls: (readonly [string, string])[] = [];
+  const kept: string[] = [];
+  for (const [name, value] of Object.entries(tokens)) {
+    if (declarableValue(value)) {
+      decls.push([name, value]);
+      kept.push(name);
+    } else {
+      warnThemeOnce(`value\0${theme.name}\0${name}\0${value}`, `applyTheme: theme "${theme.name}" leaves out ${name}, whose value "${value}" would end its rule.`);
     }
   }
-  return quote === null && open.length === 0;
-}
-
-/** The declarations of `tokens`, less any whose value would end its declaration or rule. */
-function declarations(theme: Theme, tokens: Readonly<Record<string, string>>): string[] {
-  return Object.entries(tokens).flatMap(([name, value]) => {
-    if (declarable(value)) return [`${name}: ${value};`];
-    warnThemeOnce(`value\0${theme.name}\0${name}\0${value}`, `applyTheme: theme "${theme.name}" leaves out ${name}, whose value "${value}" would end its rule.`);
-    return [];
-  });
+  return { decls, kept };
 }
 
 /** Warns, once each, of a selection axis `theme` does not declare (unless `ignoreUnknownAxes`) and of a value its axis lacks. */
@@ -66,7 +45,12 @@ function warnUnknownAxisChoice(theme: Theme, axes: AxisDefs, selection: AxisChoi
 }
 
 /** What an element holds from its last `applyTheme`, so the next one, or its release, can let go of it. */
-const holds = new WeakMap<HTMLElement, { readonly letGo: () => void; readonly axes: readonly string[] }>();
+interface Hold {
+  readonly letGo: () => void;
+  /** The axes whose attributes are this application's to take off. */
+  axes: readonly string[];
+}
+const holds = new WeakMap<HTMLElement, Hold>();
 
 /** Options for `applyTheme`. */
 export interface ApplyThemeOptions {
@@ -76,7 +60,7 @@ export interface ApplyThemeOptions {
   ignoreUnknownAxes?: boolean;
 }
 
-/** The axis pairs, rule body and scrollbar flag `applyTheme` holds for `theme` at `selection`. */
+/** The axis pairs, rule body (and its declarations) and scrollbar tokens the body declares, that `applyTheme` holds for `theme` at `selection`. */
 function themeRule(theme: Theme, selection: AxisChoice, options: ApplyThemeOptions) {
   const axes = themeAxes(theme);
   const sel = fullAxisChoice(axes, selection);
@@ -85,21 +69,22 @@ function themeRule(theme: Theme, selection: AxisChoice, options: ApplyThemeOptio
   const scheme = Object.entries(leaning).map(([a, v]) => axisScheme(axes, a, v)).find((s) => s !== undefined);
   // The theme's own tokens: a built-in one it leaves out is the page's, not declared again here.
   const tokens = options.weights ? blendOwnTokens(theme, options.weights, sel) : resolveOwnTokens(theme, sel);
-  const body = [...(scheme ? [`color-scheme: ${scheme};`] : []), ...declarations(theme, tokens)].join(' ');
-  const scrollbars = stylesScrollbars(Object.keys(tokens).map((k) => k.slice('--wzl-'.length)));
-  return { picked, body, scrollbars };
+  const { decls, kept } = declarations(theme, tokens);
+  const declared: (readonly [string, string])[] = [...(scheme ? [['color-scheme', scheme] as const] : []), ...decls];
+  const body = declared.map(([p, v]) => `${p}: ${v};`).join(' ');
+  const scrollbars = scrollbarTokensOf(kept.map((k) => k.slice('--wzl-'.length)));
+  return { picked, body, declared, scrollbars };
 }
 
 /**
- * Holds the rule `applyTheme` would hold for `theme` at `selection` in `root`, stamping no element and warning of
- * no selection it sets aside, and returns its variant id and the release. For a provider that needs its rule in the sheet before
- * its element can be reached, and that hands over to `applyTheme` once it can.
+ * The declarations of the rule `applyTheme` would hold for `theme` at `selection`, as property and value: its
+ * `color-scheme` and each token value it keeps, warning of no selection it sets aside. For a provider whose
+ * element carries them inline in its first markup, before its rule can be placed in the element's root.
  *
  * @internal
  */
-export function holdThemeRule(root: StyleRoot, theme: Theme, selection: AxisChoice = {}, options: ApplyThemeOptions = {}): { variant: number; release: () => void } {
-  const { picked, body, scrollbars } = themeRule(theme, selection, options);
-  return holdRule(root, [['theme', theme.name], ...picked], body, scrollbars);
+export function themeDeclarations(theme: Theme, selection: AxisChoice = {}, options: ApplyThemeOptions = {}): readonly (readonly [string, string])[] {
+  return themeRule(theme, selection, options).declared;
 }
 
 /**
@@ -142,24 +127,41 @@ export function applyTheme(el: HTMLElement, theme: Theme, selection: AxisChoice 
   // Held before the last one is let go, so re-applying the same rule rewrites nothing.
   const { variant, release: releaseRule } = holdRule(styleRootOf(el), [['theme', theme.name], ...picked], body, scrollbars);
   const prior = holds.get(el);
+  // Registered before the first DOM write: a write runs custom-element reactions synchronously, and an application
+  // one of them makes is the later one, so it wins whole. Until this one's writes finish, its axes cover what the
+  // prior application stamped and this one has not yet taken off, for a nested application to clear.
+  const entry: Hold = {
+    letGo: () => {
+      if (holds.get(el) === entry) holds.delete(el);
+      releaseRule();
+    },
+    axes: [...new Set([...names, ...(prior?.axes ?? [])])],
+  };
+  holds.set(el, entry);
   prior?.letGo();
-  // An axis the last application stamped and this one has not would still match that theme's rules.
-  for (const a of prior?.axes ?? []) if (!names.includes(a)) el.removeAttribute(`data-wzl-${a}`);
+  const mine = (): boolean => holds.get(el) === entry;
+  const release = (): void => {
+    if (!mine()) return;
+    entry.letGo();
+    // A reaction to one removal may apply a theme here again; what it stamps is its own.
+    for (const a of ['theme', 'variant', ...entry.axes]) {
+      if (holds.has(el)) return;
+      el.removeAttribute(`data-wzl-${a}`);
+    }
+  };
 
-  el.setAttribute('data-wzl-theme', wzlValue(theme.name));
-  for (const [a, v] of picked) el.setAttribute(`data-wzl-${a}`, wzlValue(v));
-  if (variant === 0) el.removeAttribute('data-wzl-variant');
-  else el.setAttribute('data-wzl-variant', String(variant));
-
+  const writes: (() => void)[] = [
+    // An axis the last application stamped and this one has not would still match that theme's rules.
+    ...(prior?.axes ?? []).filter((a) => !names.includes(a)).map((a) => () => el.removeAttribute(`data-wzl-${a}`)),
+    () => el.setAttribute('data-wzl-theme', wzlValue(theme.name)),
+    ...picked.map(([a, v]) => () => el.setAttribute(`data-wzl-${a}`, wzlValue(v))),
+    () => (variant === 0 ? el.removeAttribute('data-wzl-variant') : el.setAttribute('data-wzl-variant', String(variant))),
+  ];
+  for (const write of writes) {
+    write();
+    if (!mine()) return release;
+  }
+  entry.axes = names;
   // The attributes go only through `release`: a hold replaced by the next application leaves them to it.
-  const letGo = (): void => {
-    holds.delete(el);
-    releaseRule();
-  };
-  holds.set(el, { letGo, axes: names });
-  return () => {
-    if (holds.get(el)?.letGo !== letGo) return;
-    letGo();
-    for (const a of ['theme', 'variant', ...names]) el.removeAttribute(`data-wzl-${a}`);
-  };
+  return release;
 }
