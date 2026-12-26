@@ -9716,6 +9716,13 @@ Calls the lanes made without a ruling:
   line at now, so a mood set in the same task lands on bar 1 and bar 0 keeps the mood `start` found; after a start at
   a later time a mood set before bar 0 is booked plays from bar 0 (530e0bb384). A stall that skips bar 0 whole resumes
   on a bar that takes the mood last set. Re-booking a bar already reported (as `onBar` said it plays) was ruled out.
+  Extended 2026-12-26 (the ruling's direction, audio.part2_1 D73 D84 D68 D77): the score keeps each mood with the
+  engine time it was set, and a bar takes the last one set strictly before its line, the line read from the booked
+  step's time at the tempo the player counted with. So a bar whose line passed before the mood was set keeps the
+  earlier mood though a stall left it unbooked, and bars a stall skipped whole each had a mood, which `cueBar` counts
+  on through. `state()` stays on the last bar booked across a stop and a new `start` until the new run books one (bar 0
+  of the opening mood before any), and a mood set while bar 0's line is ahead also gives the player bar 0's tempo, so
+  a stall before it is counted in bar 0's steps.
 - 2026-12-25 (the ruling's direction, audio.part2_1 D48): `ScoreBarOptions.gain` bounds the notes starting on one
   step. The releases still ringing take the total to about 1.4 times it for bars of one mood and about 2 times across
   a mood change at a bar line (a held chord's 800 ms release under a plucked bar's full layers). The figures come from
