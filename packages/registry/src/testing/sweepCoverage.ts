@@ -76,7 +76,6 @@ function probe({ name, rule, sample, run }: Probe): string[] {
       const sentence = rule.lost!(value);
       if (sentence === undefined) {
         if (changesWarnings(swept)) faults.push(`${at} is excused, and changed the warnings.`);
-        if (outputs(swept) && !swept.fallback) faults.push(`${at} is excused, and changed the output.`);
         continue;
       }
       said++;

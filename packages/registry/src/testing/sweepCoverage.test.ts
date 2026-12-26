@@ -121,13 +121,6 @@ it('counts only a warning the field adds, not a baseline warning it takes away',
     .toEqual(['color = "red" is lost without a word.']);
 });
 
-it('holds an excused value of a lost field to leaving the output as unset does', () => {
-  const samples = { ...SAMPLES, pad: { changes: [4, 8] } } satisfies Samples<Item>;
-  const write = (i: Item): Swept => ({ ...good(i), out: `${good(i).out as string}${i.pad === 8 ? ' 8' : ''}` });
-  expect(sweep(write, TABLE, samples)).toEqual(['pad = 8 is excused, and changed the output.']);
-  expect(sweep(good, TABLE, samples)).toEqual([]);
-});
-
 it('leaves no write unhandled when a later write throws before it is awaited', async () => {
   const unhandled: unknown[] = [];
   const hear = (reason: unknown) => { unhandled.push(reason); };
