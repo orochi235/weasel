@@ -26,7 +26,7 @@ export type PrefChoiceValue<L> =
   | PrefControlValue<L>
   | (L extends { clearable: true } ? null : never)
   | (L extends { default: infer D } ? undefined extends D ? null : never : never)
-  | (L extends { encoding: { read: (...args: never[]) => infer V } } ? undefined extends V ? null : never : never);
+  | (L extends { encoding?: infer E } ? E extends { read: (...args: never[]) => infer V } ? undefined extends V ? null : never : never : never);
 
 /** A boolean leaf's props for an on/off control: spread onto a `Checkbox` or a `Switch`. */
 export interface PrefToggleBinding {

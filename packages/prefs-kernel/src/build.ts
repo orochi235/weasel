@@ -64,8 +64,8 @@ function string(name: string, def: string, rest?: object): PrefString {
 
 /** An enum leaf's fields but its options, which its builder takes apart. */
 export type EnumFields<T extends string> = Omit<PrefEnumBase<T>, 'options'>;
-/** An enum leaf that always holds one of its options. */
-export type PinnedEnum<T extends string> = PrefEnumBase<T> & { default: T; clearable?: false };
+/** An enum leaf that always holds one of its options, stored as it is: {@link PrefBuiltLeaf} adds the `encoding` given. */
+export type PinnedEnum<T extends string> = Omit<PrefEnumBase<T>, 'encoding'> & { default: T; clearable?: false };
 type EnumChoices<T extends string> = readonly (T | PrefEnumBase<T>['options'][number])[];
 
 function enumLeaf<const T extends string, const Options extends PrefPinnedRest<EnumFields<T>>>(

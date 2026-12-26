@@ -1,9 +1,9 @@
 import { act, renderHook } from '@testing-library/react';
 import { createMemoryAdapter } from '@weasel-js/storage';
-import { describe, expect, it } from 'vitest';
-import type { PrefGroup } from '@weasel-js/prefs-schema';
+import { describe, expect, expectTypeOf, it } from 'vitest';
+import type { PrefEnum, PrefGroup } from '@weasel-js/prefs-schema';
 import { openPrefsSync } from './open';
-import { usePrefChoice, usePrefToggle } from './prefBindings';
+import { type PrefChoiceValue, usePrefChoice, usePrefToggle } from './prefBindings';
 
 const SCHEMA = {
   name: 'Test',
@@ -116,5 +116,22 @@ describe('usePrefChoice deselecting a scoped clearable leaf', () => {
     const again = openPrefsSync(schema, { storage: createMemoryAdapter(json), prefix: 'p.' });
     expect(again.get('size')).toBeUndefined();
     expect(again.get('size', { at: { mode: 'dark' } })).toBe(dark);
+  });
+});
+
+describe('PrefChoiceValue', () => {
+  type Weight = { kind: 'enum'; default: 'regular'; options: readonly [{ value: 'regular' }, { value: 'bold' }] };
+  type Reading<V> = { read: (stored: unknown) => V; write: (option: string) => number };
+
+  it('has null where an encoding, required or optional, may read no option', () => {
+    expectTypeOf<PrefChoiceValue<Weight & { encoding: Reading<'bold' | undefined> }>>().toEqualTypeOf<'regular' | 'bold' | null>();
+    expectTypeOf<PrefChoiceValue<Weight & { encoding?: Reading<'bold' | undefined> }>>().toEqualTypeOf<'regular' | 'bold' | null>();
+    expectTypeOf<PrefChoiceValue<PrefEnum & { default: 'regular' }>>().toEqualTypeOf<string | null>();
+  });
+
+  it('has none where every read gives an option, or there is no encoding', () => {
+    expectTypeOf<PrefChoiceValue<Weight & { encoding: Reading<'bold'> }>>().toEqualTypeOf<'regular' | 'bold'>();
+    expectTypeOf<PrefChoiceValue<Weight & { encoding?: Reading<'bold'> }>>().toEqualTypeOf<'regular' | 'bold'>();
+    expectTypeOf<PrefChoiceValue<Weight>>().toEqualTypeOf<'regular' | 'bold'>();
   });
 });
