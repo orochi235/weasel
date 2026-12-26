@@ -10115,3 +10115,11 @@ Calls the lanes made without a ruling:
   or another Open's completed load, as the ruling has it, but counted by when that document was asked for (an Open's
   by when its file was chosen). So an earlier Open whose file finishes loading while a later picker is up does not
   cancel the later one, whose file was chosen last (`apps.guide-stoat.src.steps.46-chart_2` D26).
+
+## Audit scour fix 1995 (2026-12-26): Chapter 31's connection handle, stencil carry, and File status
+
+- 2026-12-26 (the ruling's direction, scour fix 1995): Stoat's connection handle declares the box it is an edge
+  midpoint of (`edgeOf`), in Chapters 18, 19, 31, 32, and 36, so on a box under six hit radii (48 px) across on screen
+  it is neither drawn nor hit, as the kit's edge resize handles are. In the overview and when zoomed out far enough it
+  disappears, rather than covering a neighbouring box and taking its press; a 120 by 80 box keeps it down to 60%
+  (`apps.guide-stoat.src.steps.31-themes_3` D14).
