@@ -39,8 +39,11 @@ function mimeArg(mimes: readonly string[]): string {
  */
 function gestureOf(e: InputEvent): EventGesture | null {
   switch (e.kind) {
-    // A press goes out twice: once at once, and again as the start of a drag once it travels.
-    case 'pointerdown': return e.stage === 'press' ? { gesture: 'pointerDown' } : { gesture: 'drag', arg: e.pointerButton ?? 'primary' };
+    // A press goes out twice: once at once, and again as the start of a drag once it travels. Only a primary press
+    // is a `pointerDown`, and a drag never takes the eager one.
+    case 'pointerdown':
+      if (e.stage !== 'press') return { gesture: 'drag', arg: e.pointerButton ?? 'primary' };
+      return (e.pointerButton ?? 'primary') === 'primary' ? { gesture: 'pointerDown' } : null;
     case 'click': return { gesture: 'click' };
     case 'doubleclick': return { gesture: 'doubleClick' };
     case 'contextmenu': return { gesture: 'contextMenu' };

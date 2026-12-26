@@ -52,4 +52,11 @@ describe('inputRouteOf', () => {
     (first.phases[0] as { phase: string }).phase = 'initial';
     expect(inputRouteOf(e, false)!.phases).toEqual([{ channel: '*', phase: '*' }]);
   });
+
+  it('answers null for an eager press of a button other than the primary, which no route matches', () => {
+    for (const pointerButton of ['secondary', 'middle'] as const) {
+      expect(inputRouteOf({ kind: 'pointerdown', pointerButton, stage: 'press', ...NONE }, false)).toBeNull();
+    }
+    expect(formatRoute(inputRouteOf({ kind: 'pointerdown', stage: 'press', ...NONE }, false)!)).toBe('[*:*] pointerDown');
+  });
 });
