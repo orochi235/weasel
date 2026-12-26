@@ -256,9 +256,9 @@ For each field, each value is set alone on `base`, written, and compared with `b
 
 | Rule | Must hold |
 |---|---|
-| `'kept'` | every `changes` value alters the text **or** adds a warning, and at least one alters the text |
-| `lost` | the sentence appears, and is not given by the item without the field; the text is unchanged, unless the writer says it fell back to another way of drawing (`fallback`); a value `unless` excuses leaves text and warnings as unset does |
-| `'warned'` | at least one `changes` value adds a warning, and none is lost without a word |
+| `'kept'` | every `changes` value alters the text **or** the warnings, and at least one alters the text |
+| `lost` | the sentence appears, does not where `unless` excuses the value, and is not given by the item without the field; the text is unchanged, unless the writer says it fell back to another way of drawing (`fallback`) |
+| `'warned'` | at least one `changes` value alters the warnings, and none is lost without a word |
 | `inert` | text and warnings are both unchanged |
 | any | every `same` value leaves both unchanged: no false warning |
 
@@ -268,8 +268,8 @@ a new router or arrowhead is swept too. This is what catches the value-level hal
 neither text nor warnings is a silent loss by definition, whatever the code looks like.
 
 Readers get the same sweep over their `'read'` keys: a minimal file, then the same file with one key set,
-must read as a different document or add a warning, held against the file without that key even where `base` sets it.
-A key no vocabulary names must add a warning naming it. A sample also takes `given`, the other fields its own needs to count (the
+must read as a different document or warn. A key no vocabulary names must add a warning naming it, one the file
+without it does not give. A sample also takes `given`, the other fields its own needs to count (the
 header row that `collapsed` folds to).
 
 ### Warnings stay sentences
