@@ -116,8 +116,8 @@ function branchOver(old: unknown, axes: readonly string[], value: unknown, root:
  * Where a param must be branched rather than written where it lives: past its own per-axis branches, on every axis in
  * `apart` (the other param's) or `covered` (its own, through seeds) that those branches leave out. That is wherever
  * it reads the same number at axis values that differ on an axis in `apart`, and, with `shared`, wherever it reads a
- * seed the scale reads elsewhere too, which written would change the scale on those other paths. Null where it can
- * be written where it lives.
+ * seed the scale reads elsewhere too, which written would change the scale on those other paths, or a factor list
+ * holds an item that does not differ by every axis in `apart`. Null where it can be written where it lives.
  */
 function unbranched(
   holder: Holder,
@@ -308,8 +308,14 @@ export function applyScaleEdits(
       const key = RULE_KEYS[rule.kind];
       const value = rule.kind === 'factors' ? [...rule.factors] : rule.kind === 'ratio' ? rule.ratio : rule.step;
       const list = rule.kind === 'factors' ? listAt(scale, selection) : undefined;
+      // Each factor is written where it lives only if it, with the list's own branches, already differs by every axis
+      // the base or another factor does: one that does not would change the scale where those differ.
+      const listAxes = list ? pathAxes(root, scale, 'factors', selection) : undefined;
       const sharedRule = list
-        ? list.some((_, i) => readsShared(root, list as unknown as Holder, i, selection, refs))
+        ? list.some((_, i) => {
+            const own = pathAxes(root, list as unknown as Holder, i, selection, new Set(listAxes));
+            return readsShared(root, list as unknown as Holder, i, selection, refs) || [...baseAxes, ...rulesAxes].some((axis) => !own.has(axis));
+          })
         : readsShared(root, scale, key, selection, refs);
       const split = same ? null : unbranched(scale, key, `${where}.${key}`, selection, baseAxes, rulesAxes, sharedRule);
       if (split) {
