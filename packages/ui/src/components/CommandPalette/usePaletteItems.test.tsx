@@ -109,3 +109,27 @@ describe('usePaletteItems in an active scope below it', () => {
     expect(screen.getByTestId('enabled').textContent).toBe('true');
   });
 });
+
+/** A plain action whose id is another action's variant key, each answering `enabled` its own way. */
+function SharedKey() {
+  useAction({
+    id: 'align',
+    label: 'Align',
+    variants: [{ key: 'left', label: 'Left', params: { side: 'left' } }],
+    enabled: () => ActionDisabledReason.SelectionRequired,
+    invoker: { timing: 'immediate' as const, run: () => {} },
+  });
+  useAction({ id: 'align:left', label: 'Flush left', invoker: { timing: 'immediate' as const, run: () => {} } });
+  return null;
+}
+
+describe('usePaletteItems with a plain id equal to a variant key', () => {
+  it("keeps each entry's own enabled state", () => {
+    const { result } = renderHook(() => usePaletteItems(true, ''), {
+      wrapper: ({ children }: { children: ReactNode }) => <ActionsProvider><SharedKey />{children}</ActionsProvider>,
+    });
+    act(() => {});
+    const states = result.current.filtered.map((i) => [i.label, result.current.enabledOf(i).enabled]);
+    expect(states).toEqual([['Left', false], ['Flush left', true]]);
+  });
+});

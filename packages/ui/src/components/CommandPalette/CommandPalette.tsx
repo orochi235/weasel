@@ -17,7 +17,7 @@ import { DEFAULT_REASON_LABELS, reasonLabel } from '../ActionBar/reasonLabels';
 import { KeySequence, ShortcutKeys } from '../Keycaps';
 import { keyLegendFromKey } from '@weasel-js/gestures';
 import { describeSelection } from './selectionSummary';
-import { usePaletteItems, type PaletteItems } from './usePaletteItems';
+import { paletteRowKey, usePaletteItems, type PaletteItems } from './usePaletteItems';
 import styles from './CommandPalette.module.css';
 
 /** The entry's own `shortcut` text when it has one, else every shortcut it answers to, as chip groups. An entry can be
@@ -97,7 +97,7 @@ function PaletteList({ id, items, highlight, reasonLabels, onHighlight, onRun }:
     <ul ref={listRef} id={id} className={styles.list} role="listbox" aria-label="Actions">
       {items.filtered.map((item, idx) => (
         <PaletteRow
-          key={item.key}
+          key={paletteRowKey(item)}
           id={`${id}-${idx}`}
           idx={idx}
           item={item}
@@ -173,7 +173,8 @@ function PaletteRow({ id, idx, item, items, highlighted, reasonLabels, onPointer
 export function CommandPalette({ open, onOpenChange, reasonLabels }: CommandPaletteProps) {
   const selectionCtx = useSelectionContext();
   const [query, setQuery] = useState('');
-  // The key of the entry a key or the pointer picked; until then, or once it leaves the list, the first enabled one.
+  // The `paletteRowKey` of the entry a key or the pointer picked; until then, or once it leaves the list, the first
+  // enabled one.
   const [picked, setPicked] = useState<string | null>(null);
   // An entry carrying settings, whose form opens once the host has closed the palette; reopening it drops the form.
   const [settingsOf, setSettingsOf] = useState<ActionItem | null>(null);
@@ -190,9 +191,12 @@ export function CommandPalette({ open, onOpenChange, reasonLabels }: CommandPale
   const items = usePaletteItems(open, query);
   const { registry, filtered } = items;
 
-  const pickedAt = picked === null ? -1 : filtered.findIndex((i) => i.key === picked);
+  const pickedAt = picked === null ? -1 : filtered.findIndex((i) => paletteRowKey(i) === picked);
   const highlight = pickedAt >= 0 ? pickedAt : Math.max(0, filtered.findIndex((i) => items.enabledOf(i).enabled));
-  const pick = (idx: number) => setPicked(filtered[idx]?.key ?? null);
+  const pick = (idx: number) => {
+    const item = filtered[idx];
+    setPicked(item ? paletteRowKey(item) : null);
+  };
 
   const moveHighlight = (dir: 1 | -1): void => {
     // A listbox's arrows land on a disabled row too, so its reason reads where the highlight is.
