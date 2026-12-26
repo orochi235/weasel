@@ -11,45 +11,81 @@
         {
           "t": 0,
           "value": {
-            "hip": { "y": 6 },
-            "backThigh": { "rotation": 0.4 }, "backShin": { "rotation": 0.25 },
-            "frontThigh": { "rotation": -0.45 }, "frontShin": { "rotation": 0.05 }
+            "hip": { "y": 4.1 },
+            "backThigh": { "rotation": 0.4 }, "backShin": { "rotation": 0.25 }, "backFoot": { "rotation": -0.35 },
+            "frontThigh": { "rotation": -0.45 }, "frontShin": { "rotation": 0.05 }, "frontFoot": { "rotation": 0.25 }
+          }
+        },
+        {
+          "t": 150,
+          "easing": "easeInOutSine",
+          "value": {
+            "hip": { "y": -0.46 },
+            "backThigh": { "rotation": 0.125 }, "backShin": { "rotation": 0.55 }, "backFoot": { "rotation": -0.425 },
+            "frontThigh": { "rotation": -0.2 }, "frontShin": { "rotation": 0.025 }, "frontFoot": { "rotation": 0.1 }
           }
         },
         {
           "t": 300,
           "easing": "easeInOutSine",
           "value": {
-            "hip": { "y": -2 },
-            "backThigh": { "rotation": -0.15 }, "backShin": { "rotation": 0.85 },
-            "frontThigh": { "rotation": 0.05 }, "frontShin": { "rotation": 0 }
+            "hip": { "y": -0.9 },
+            "backThigh": { "rotation": -0.15 }, "backShin": { "rotation": 0.85 }, "backFoot": { "rotation": -0.5 },
+            "frontThigh": { "rotation": 0.05 }, "frontShin": { "rotation": 0 }, "frontFoot": { "rotation": -0.05 }
+          }
+        },
+        {
+          "t": 450,
+          "easing": "easeInOutSine",
+          "value": {
+            "hip": { "y": -0.41 },
+            "backThigh": { "rotation": -0.3 }, "backShin": { "rotation": 0.45 }, "backFoot": { "rotation": -0.125 },
+            "frontThigh": { "rotation": 0.225 }, "frontShin": { "rotation": 0.125 }, "frontFoot": { "rotation": -0.2 }
           }
         },
         {
           "t": 600,
           "easing": "easeInOutSine",
           "value": {
-            "hip": { "y": 6 },
-            "backThigh": { "rotation": -0.45 }, "backShin": { "rotation": 0.05 },
-            "frontThigh": { "rotation": 0.4 }, "frontShin": { "rotation": 0.25 }
+            "hip": { "y": 4.1 },
+            "backThigh": { "rotation": -0.45 }, "backShin": { "rotation": 0.05 }, "backFoot": { "rotation": 0.25 },
+            "frontThigh": { "rotation": 0.4 }, "frontShin": { "rotation": 0.25 }, "frontFoot": { "rotation": -0.35 }
+          }
+        },
+        {
+          "t": 750,
+          "easing": "easeInOutSine",
+          "value": {
+            "hip": { "y": -0.46 },
+            "backThigh": { "rotation": -0.2 }, "backShin": { "rotation": 0.025 }, "backFoot": { "rotation": 0.1 },
+            "frontThigh": { "rotation": 0.125 }, "frontShin": { "rotation": 0.55 }, "frontFoot": { "rotation": -0.425 }
           }
         },
         {
           "t": 900,
           "easing": "easeInOutSine",
           "value": {
-            "hip": { "y": -2 },
-            "backThigh": { "rotation": 0.05 }, "backShin": { "rotation": 0 },
-            "frontThigh": { "rotation": -0.15 }, "frontShin": { "rotation": 0.85 }
+            "hip": { "y": -0.9 },
+            "backThigh": { "rotation": 0.05 }, "backShin": { "rotation": 0 }, "backFoot": { "rotation": -0.05 },
+            "frontThigh": { "rotation": -0.15 }, "frontShin": { "rotation": 0.85 }, "frontFoot": { "rotation": -0.5 }
+          }
+        },
+        {
+          "t": 1050,
+          "easing": "easeInOutSine",
+          "value": {
+            "hip": { "y": -0.41 },
+            "backThigh": { "rotation": 0.225 }, "backShin": { "rotation": 0.125 }, "backFoot": { "rotation": -0.2 },
+            "frontThigh": { "rotation": -0.3 }, "frontShin": { "rotation": 0.45 }, "frontFoot": { "rotation": -0.125 }
           }
         },
         {
           "t": 1200,
           "easing": "easeInOutSine",
           "value": {
-            "hip": { "y": 6 },
-            "backThigh": { "rotation": 0.4 }, "backShin": { "rotation": 0.25 },
-            "frontThigh": { "rotation": -0.45 }, "frontShin": { "rotation": 0.05 }
+            "hip": { "y": 4.1 },
+            "backThigh": { "rotation": 0.4 }, "backShin": { "rotation": 0.25 }, "backFoot": { "rotation": -0.35 },
+            "frontThigh": { "rotation": -0.45 }, "frontShin": { "rotation": 0.05 }, "frontFoot": { "rotation": 0.25 }
           }
         }
       ]

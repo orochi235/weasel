@@ -120,7 +120,8 @@ Press the title while it is opening, and the second tween writes 0 while the fir
 toward 1. The panel shows both offsets, so it slows, turns, and folds, with no jump and no restart. A tween starts
 from the committed value unless given `from`, so nothing jumps as it starts either.
 
-**Interrupting.** The readout's springs hold a `cancelKey`. A new animation started with a key that a running one
+**Interrupting.** The readout's springs hold a `cancelKey`, one per readout, so a second readout on the same
+animator would leave this one's springs alone. A new animation started with a key that a running one
 holds interrupts it: the older one writes where it stood as its committed value and is retired, and the newer one
 starts from the value on screen. A spring that interrupts another on the same target, given no `velocity` of its
 own, also starts at the velocity it interrupted, so dragging the slider mid-flight bends the readout's path rather
@@ -129,7 +130,7 @@ than stopping it dead. A tween carries no velocity.
 | | The panel | The readout |
 |---|---|---|
 | Primitive | `tween`, 320 ms, eased in and out | `spring`, with the preset picked in the panel |
-| `cancelKey` | None | `'readout'` |
+| `cancelKey` | None | One per readout, made from `useId` |
 | A second animation started mid-flight | Adds: the first runs out what it has left, and the motion bends | Interrupts: the first stops where it stood, and the new spring takes its speed |
 
 `interrupt: 'target'` interrupts only the key's holders on the same target, so independent targets can share a key,
@@ -156,7 +157,7 @@ so it shows on top of every hold. The example has no hold;
 
 Cancel, `cancelKey`, `cancelAll`, an interrupt, and `target.stop()` all write where the animation stood as the
 committed value. What the animation had left to travel goes into that value, and the value on screen stays put. A
-hold's `release()` does the same with what it showed. Stop in the example is `cancelKey('readout')`, which is why
+hold's `release()` does the same with what it showed. Stop in the example is `cancelKey` on the readout's own key, which is why
 both figures land on one number. A spring stopped past an end of the slider is the exception to staying put: `stop`
 then commits that end, since the slider cannot hold the value it had overshot to. Only `stop({ commit: false })`
 and `release({ commit: false })` let a target fall back to the committed value it had, for code that has written

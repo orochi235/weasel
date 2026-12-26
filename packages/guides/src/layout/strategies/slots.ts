@@ -8,6 +8,12 @@ export interface SlotsOptions<TPose> {
   /** Where the slots are for a given child count: `rowSlots`, `gridSlots`,
    *  `ringSlots`, or a function of your own. */
   arrangement: Arrangement;
+  /** The most children the container holds: past it, `slots` refuses whatever would put one more in, a drop, an
+   *  arrival or a layout pass alike. Default no limit. Cap a container here rather than by having `arrangement`
+   *  return fewer slots: the order of a container already holding more (a file saved before the cap) is read off
+   *  where `arrangement` puts that many, and a truncated arrangement reads the children past the cap as all in its
+   *  last slot. */
+  capacity?: number;
   /** Which slot a drag means. Default `nearestSnap()`. */
   snap?: LayoutSnap<TPose>;
   /** The pose a child takes in a slot. Default moves the child's `x`/`y` so
@@ -52,9 +58,13 @@ function nearestSlot(at: { x: number; y: number }, places: readonly Slot[]): num
  * drag on a slot inserts it there and shifts the children between; a drag
  * from outside is offered one slot more than the container holds. An insert
  * or reparent lands at the slot nearest where the child was put.
+ *
+ * `capacity` caps how many it holds. An arrangement that returns fewer slots
+ * than the count it is asked for refuses the same way, but loses the order of
+ * a container already over its limit.
  */
 export function slots<TPose>(opts: SlotsOptions<TPose>): LayoutStrategy<TPose> {
-  const { arrangement } = opts;
+  const { arrangement, capacity = Infinity } = opts;
   const centerOf = opts.centerOf ?? defaultCenterOf;
   const slotToPose = opts.slotToPose ?? slotToPoseFor(centerOf);
 
@@ -74,6 +84,7 @@ export function slots<TPose>(opts: SlotsOptions<TPose>): LayoutStrategy<TPose> {
     },
 
     place(container, sequence) {
+      if (sequence.length > capacity) return null;
       const places = arrangement(container.bounds, sequence.length);
       if (places.length < sequence.length) return null;
       return new Map(sequence.map((c, i) => [c.id, slotToPose(places[i]!, c.pose)]));

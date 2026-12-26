@@ -7,7 +7,7 @@ import { SELECT_TOOLS, useSelection } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
 import {
   KERNEL3D_TOOLS, createAreaSelect3dDep, createAxisMove, createCameraDep, createCameraRigContribution, createPickNearest,
-  createPoseDescriptor, useOrbitTool, type Viewport3d, type World3d,
+  createPoseDescriptor, useOrbitTool, type Pick3dOptions, type Viewport3d, type World3d,
 } from '@weasel-js/kernel3d';
 import { icons as kernel3dIcons } from '@weasel-js/kernel3d/icons';
 import { ThemeProvider } from '@weasel-js/theme/react';
@@ -34,6 +34,9 @@ const ROOM_TOOLS = toolSet<string>('room', [SELECT_TOOLS, KERNEL3D_TOOLS]);
 const CANVAS = { value: 340, min: 200, max: 420 };
 
 type RoomWorld = World3d<RoomData, RoomLayer>;
+
+/** The floor takes no press, but it is opaque: a click on it stops there, rather than picking a box sunk below it. */
+const PICK: Pick3dOptions<RoomData, RoomLayer> = { blocks: (node) => node.data.role === 'floor' };
 
 /** Stoat's theme, followed in the system's color mode, and the kit's providers with the glyphs, above the app. */
 export function Room() {
@@ -72,7 +75,7 @@ function RoomApp() {
   // The deps that turn a screen point into a ray, and the camera rig: the `camera3d` dep, the wheel's dolly, and a
   // double click home.
   const poseDescriptor = useMemo(() => createPoseDescriptor(world), [world]);
-  const geometry = useMemo(() => ({ pickEvery: createPickNearest(world) }), [world]);
+  const geometry = useMemo(() => ({ pickEvery: createPickNearest(world, PICK) }), [world]);
   const rig = useMemo(() => createCameraRigContribution(createCameraDep(world, {
     set: setCamera, limits: () => LIMITS, home: () => HOME,
   })), [world]);

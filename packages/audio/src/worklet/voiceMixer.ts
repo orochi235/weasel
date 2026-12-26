@@ -1,3 +1,4 @@
+import { frameAt } from '../frames';
 import { createNoiseKernel, createNoteKernel, type VoiceKernel } from '../voiceKernel';
 import type { FromProcessor, ToProcessor, VoiceProcessorOptions } from './protocol';
 import { createVoiceGuard, type GuardedVoice } from './voiceGuard';
@@ -53,7 +54,7 @@ export function createVoiceMixer(
   const ended: number[] = [];
   const unheard: number[] = [];
   let scratch = new Float32Array(128);
-  const frameOf = (seconds: number): number => Math.round(seconds * sampleRate);
+  const frameOf = (seconds: number): number => frameAt(seconds, sampleRate);
 
   const add = (id: number, kernel: VoiceKernel, at: number, level: number, pan: number): void => {
     const voice: Voice = {
@@ -111,7 +112,10 @@ export function createVoiceMixer(
         const thief = event.by === undefined ? undefined : byId.get(event.by);
         // Begun, or begun and already over: the guard has made its room.
         if (event.at !== null && event.by !== undefined && (!thief || thief.begin >= 0)) {
-          return { kind: 'kept', id: v.id };
+          // It replaces any cut before, as every cut does, though this one is not taken.
+          v.cut = Infinity;
+          v.stop = Math.min(v.halt, v.taken);
+          return { kind: 'kept', id: v.id, by: event.by, at: event.at };
         }
         v.cut = event.at === null ? Infinity : Math.max(frame, frameOf(event.at));
         v.stop = Math.min(v.halt, v.cut, v.taken);

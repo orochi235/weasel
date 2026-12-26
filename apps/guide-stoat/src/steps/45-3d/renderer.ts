@@ -1,13 +1,13 @@
 import { polygonFromPoints, polylineFromPoints, type DrawCommand, type RenderLayer } from '@weasel-js/core';
 import { lerp } from '@weasel-js/geom';
 import {
-  distance2, dot, lerpPoint, normalize, sub, transformPoint, transformPoint4, type Mat4, type Vec3,
+  dot, lerpPoint, normalize, scale, sub, transformPoint, transformPoint4, type Mat4, type Vec3,
 } from '@weasel-js/geom/3d';
 import {
   cameraEye, cameraViewProjection, ndcToScreen, poseMatrix, worldPoseOf, type Camera3d, type Pose3,
 } from '@weasel-js/kernel3d';
 import { byteHex, solid } from '@weasel-js/paint';
-import { cutPolygon, type Corner } from './cut';
+import { ON_PLANE, cutPolygon, type Corner } from './cut';
 import type { RoomData, RoomScene } from './roomScene';
 
 type Point = { x: number; y: number };
@@ -36,41 +36,86 @@ export function faceColor(rgb: RoomData['rgb'], outward: Vec3): string {
 /** How far a clip-space point is in front of GL's near plane, `z = -w`: the camera draws where this is not negative. */
 const ahead = (p: Clip) => p[2] + p[3];
 
-/** One face of a node, turned toward the eye. */
+/** A piece of a node's face: its corners, a point and unit normal of its plane, and how it is painted. */
 interface Face {
-  corners: readonly Vec3[];
-  middle: Vec3;
-  /** Out of its node, of any length. */
+  corners: readonly Corner<Vec3>[];
+  at: Vec3;
+  normal: Vec3;
+  /** The side lit, of any length: out of its node, or into it for a wall seen from inside. */
   outward: Vec3;
+  rgb: RoomData['rgb'];
+  floor: boolean;
 }
 
-/** The faces of a node that turn toward the eye. The others are hidden behind the node itself. */
-function facesToward(eye: Vec3, pose: Pose3): Face[] {
-  const matrix = poseMatrix(pose);
-  const world = CORNERS.map((c) => transformPoint(matrix, c));
-  return FACES.flatMap((face): Face[] => {
-    const corners = face.map((i) => world[i]!);
-    const middle = corners.reduce((s, c) => ({ x: s.x + c.x / 4, y: s.y + c.y / 4, z: s.z + c.z / 4 }), { x: 0, y: 0, z: 0 });
-    const outward = sub(middle, pose.position);
-    return dot(outward, sub(eye, middle)) > 0 ? [{ corners, middle, outward }] : [];
+/** The unit normal of a polygon's plane by Newell's sum, or null for one with no area. */
+function planeNormal(corners: readonly Vec3[]): Vec3 | null {
+  let x = 0;
+  let y = 0;
+  let z = 0;
+  corners.forEach((a, i) => {
+    const b = corners[(i + 1) % corners.length]!;
+    x += (a.y - b.y) * (a.z + b.z);
+    y += (a.z - b.z) * (a.x + b.x);
+    z += (a.x - b.x) * (a.y + b.y);
   });
+  const n = normalize({ x, y, z });
+  return n.x === 0 && n.y === 0 && n.z === 0 ? null : n;
 }
 
 /**
- * A face cut by the floor: the pieces the floor may hide, and those it never does. A piece outside a face of the floor
- * that the eye is outside of too has nothing of the floor in front of it, and a piece outside none is in the floor or
- * behind it.
+ * The faces of a node the eye sees. From outside, those turned toward it: the others are hidden behind the node
+ * itself. When none turns toward it, the eye is inside the box, and sees every wall from within, lit on that side.
  */
-function cutByFloor(face: Face, floor: readonly Face[]): { behind: Corner<Vec3>[]; before: Corner<Vec3>[][] } {
-  const before: Corner<Vec3>[][] = [];
-  let behind: Corner<Vec3>[] = face.corners.map((at) => ({ at, edge: true }));
-  for (const { middle, outward } of floor) {
-    const up = normalize(outward);
-    const cut = cutPolygon(behind, (p) => dot(sub(p, middle), up), lerpPoint);
-    if (cut.over.length > 0) before.push(cut.over);
-    behind = cut.under;
-  }
-  return { behind, before };
+function facesToward(eye: Vec3, pose: Pose3, data: RoomData): Face[] {
+  const matrix = poseMatrix(pose);
+  const world = CORNERS.map((c) => transformPoint(matrix, c));
+  const faces = FACES.flatMap((face): (Face & { toward: boolean })[] => {
+    const corners = face.map((i) => world[i]!);
+    const normal = planeNormal(corners);
+    if (!normal) return [];
+    const middle = corners.reduce((s, c) => ({ x: s.x + c.x / 4, y: s.y + c.y / 4, z: s.z + c.z / 4 }), { x: 0, y: 0, z: 0 });
+    const outward = sub(middle, pose.position);
+    return [{
+      corners: corners.map((at) => ({ at, edge: true })), at: middle, normal, outward, rgb: data.rgb,
+      floor: data.role === 'floor', toward: dot(outward, sub(eye, middle)) > 0,
+    }];
+  });
+  const seen = faces.filter((f) => f.toward);
+  return seen.length > 0 ? seen : faces.map((f) => ({ ...f, outward: scale(f.outward, -1) }));
+}
+
+/**
+ * Every face, in the order to paint it so a nearer one covers a further one: a BSP tree over the faces, each split by
+ * the plane of the one chosen there into the side away from the eye, painted first, the faces in that plane, and the
+ * side toward the eye. Pieces keep the edges the split made unmarked, so an outline stays whole. Of faces in one plane,
+ * the floor's go first.
+ */
+function paintOrder(faces: readonly Face[], eye: Vec3): Face[] {
+  const order: Face[] = [];
+  const visit = (list: readonly Face[]): void => {
+    const [chosen, ...rest] = list;
+    if (!chosen) return;
+    const side = (p: Vec3) => dot(sub(p, chosen.at), chosen.normal);
+    const front: Face[] = [];
+    const back: Face[] = [];
+    const level: Face[] = [chosen];
+    for (const face of rest) {
+      if (face.corners.every((c) => Math.abs(side(c.at)) < ON_PLANE)) {
+        level.push(face);
+        continue;
+      }
+      const cut = cutPolygon(face.corners, side, lerpPoint);
+      if (cut.over.length > 0) front.push({ ...face, corners: cut.over });
+      if (cut.under.length > 0) back.push({ ...face, corners: cut.under });
+    }
+    level.sort((a, b) => Number(b.floor) - Number(a.floor));
+    const eyeFront = side(eye) >= 0;
+    visit(eyeFront ? back : front);
+    order.push(...level);
+    visit(eyeFront ? front : back);
+  };
+  visit(faces);
+  return order;
 }
 
 /** A polygon's outline as open lines, broken where a cut made the edge. */
@@ -90,7 +135,7 @@ function outlinesOf(corners: readonly Corner<Point>[]): Point[][] {
 
 /**
  * A piece of a face as draw commands: filled as lit, and outlined along its own edges. It is cut where it crosses the
- * near plane, so a face the camera stands inside of keeps the part in front of it. None when too little is in front.
+ * near plane, so a face reaching behind the camera keeps the part in front of it. None when too little is in front.
  */
 function pieceCommands(
   corners: readonly Corner<Vec3>[], outward: Vec3, rgb: RoomData['rgb'], viewProjection: Mat4, size: Size,
@@ -115,10 +160,10 @@ function pieceCommands(
 // --8<-- [start:create-room-layer]
 /**
  * The room's renderer, as the layer the canvas paints in the scene's place. Each node's world pose comes from the
- * scene, a move's preview included; its box goes through the camera onto the screen; and the canvas's own renderer
- * paints the result. What the floor may hide of the boxes is painted first, then the floor, then the rest of them, so
- * a box moved down through the floor sinks into it. Each part goes from the furthest box to the nearest, which is
- * enough depth order for boxes that do not cross.
+ * scene, a move's preview included; the faces of every node the eye sees, the floor's among them, are put in depth
+ * order by `paintOrder`, which cuts a face where another's plane passes through it, so boxes that cross each other or
+ * sink through the floor are painted right at every point; each piece goes through the camera onto the screen; and
+ * the canvas's own renderer paints the result.
  */
 export function createRoomLayer(scene: RoomScene, camera: Camera3d): RenderLayer<unknown> {
   return {
@@ -128,25 +173,12 @@ export function createRoomLayer(scene: RoomScene, camera: Camera3d): RenderLayer
     draw: (_data, _view, size) => {
       const viewProjection = cameraViewProjection(camera, size.width / size.height);
       const eye = cameraEye(camera);
-      const solids = scene.renderOrderNodes().flatMap((node) => {
+      const faces = scene.renderOrderNodes().flatMap((node) => {
         const pose = worldPoseOf(scene, node.id);
-        return pose ? [{ faces: facesToward(eye, pose), far: distance2(pose.position, eye), data: node.data }] : [];
+        return pose ? facesToward(eye, pose, node.data) : [];
       });
-      const floor = solids.find((s) => s.data.role === 'floor');
-      const boxes = solids.filter((s) => s !== floor).sort((a, b) => b.far - a.far);
-      const behind: DrawCommand[] = [];
-      const before: DrawCommand[] = [];
-      for (const { faces, data } of boxes) {
-        for (const face of faces) {
-          const cut = cutByFloor(face, floor?.faces ?? []);
-          const draw = (piece: Corner<Vec3>[]) => pieceCommands(piece, face.outward, data.rgb, viewProjection, size);
-          behind.push(...draw(cut.behind));
-          before.push(...cut.before.flatMap(draw));
-        }
-      }
-      const slab = floor?.faces.flatMap(({ corners, outward }) =>
-        pieceCommands(corners.map((at) => ({ at, edge: true })), outward, floor.data.rgb, viewProjection, size));
-      return [...behind, ...(slab ?? []), ...before];
+      return paintOrder(faces, eye).flatMap(({ corners, outward, rgb }) =>
+        pieceCommands(corners, outward, rgb, viewProjection, size));
     },
   };
 }

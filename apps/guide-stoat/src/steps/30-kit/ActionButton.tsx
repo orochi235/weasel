@@ -46,7 +46,7 @@ export function ActionButton({ id, params, label, icon }: ActionButtonProps) {
   return (
     <BarButton
       label={text} icon={actionIcon(icon ?? action?.icon)} shortcut={shortcut}
-      disabled={state?.disabled ?? true} disabledReason={reason}
+      disabled={state?.disabled ?? true} disabledReason={reason} active={state?.active}
       onPress={() => registry?.trigger(dynamicActionId(id), params)}
     />
   );

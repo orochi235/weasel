@@ -57,6 +57,17 @@
   min-height: 0;
 }
 
+/* The tabs share the inspector's width, so the strip never runs past it however far the seam goes: in a phone-wide
+   frame each gives up its side padding, then cuts its name short. */
+.registry-side .registry-tabs [role="tab"] {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  padding-inline: var(--wzl-space-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .registry-tabs .registry-tab {
   flex: 1;
   min-height: 0;

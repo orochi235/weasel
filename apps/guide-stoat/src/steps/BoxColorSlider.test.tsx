@@ -142,6 +142,22 @@ describe.each(SLIDERS)('%s', (_step, { BoxColorSlider, boxColorOf }) => {
     expect(scene.history.entries().undo.map((e) => e.label)).toEqual(['Lock']);
   });
 
+  it('says the swatch a drag is on, not the stored one, through the drag and after it', () => {
+    const scene = sceneWith({ color: BOX_COLORS[0]! });
+    const slider = mount(scene);
+    const spoken = () => slider.thumb().getAttribute('aria-valuetext');
+    expect(spoken()).toBe(BOX_COLORS[0]);
+    slider.drag(0, 80);
+    expect(spoken()).toBe(BOX_COLORS[2]);
+    fireEvent.pointerMove(document, { clientX: 120, clientY: 12, pointerId: 1 });
+    expect(spoken()).toBe(BOX_COLORS[3]);
+    slider.escape();
+    expect(spoken()).toBe(BOX_COLORS[0]);
+    slider.drag(0, 80);
+    slider.release(80);
+    expect(spoken()).toBe(BOX_COLORS[2]);
+  });
+
   it('records one Color entry for a drag over several swatches', () => {
     const scene = sceneWith({ color: BOX_COLORS[0]! });
     scene.history.clear();

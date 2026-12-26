@@ -1,6 +1,6 @@
 # @weasel-js/replay
 
-Records the DOM input a surface receives (pointer, wheel and key events) into a file, with a baseline
+Records the DOM input a surface receives (pointer, wheel, key and paste events) into a file, with a baseline
 of the scene and camera to restore first, and replays the file by dispatching the same events again.
 It records input, not scene edits: core's op recorder is a different thing.
 
@@ -38,9 +38,16 @@ release a second button mid-drag, which the browser reports as moves and every p
 | `full` | every one, hover included |
 | `events-only` | no others |
 
+A paste is heard on the window too, and kept with its clipboard's string flavors and files, copied while the event
+runs, when a binding took it (its default prevented once its dispatch ends); one into an editable field or a modal
+is left out. Replay sends it again as a paste carrying the same clipboard.
+
 `replayRecording` runs at recorded pace (`realtime`) or one event a frame (`flush`), and stops when
-its `signal` aborts. `deserializeRecording` reads a gzipped or plain JSON file and rejects one that is
-not a recording, saying what it lacks.
+its `signal` aborts. While it plays, live input aimed at the canvas is held off it, apart from keys a focused
+control, a menu or a field owns. `serializeRecording` writes a pasted file's bytes into the file as base64, and
+`deserializeRecording` reads a gzipped or plain JSON file, makes those files `File`s again, and rejects one that is
+not a recording, saying what it lacks. A recording holding a paste is refused by versions of the package before it
+kept pastes.
 
 ## A session on a canvas
 

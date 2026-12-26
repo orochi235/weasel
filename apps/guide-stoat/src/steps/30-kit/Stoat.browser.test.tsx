@@ -243,9 +243,9 @@ it('walks the stencils by the arrow keys and typed letters, and lands the one th
   expect(document.querySelector('.stoat-stencil-ghost')).not.toBeNull();
   await act(async () => {
     send(document, 'pointerup', drop);
-    // A browser follows the release of a captured press with a click on the row that held it, which the palette
-    // has to swallow.
-    fireEvent.click(step);
+    // A browser follows the release of a captured press with a click on the cell that held it, counting the press,
+    // which the palette has to leave alone.
+    fireEvent.click(step, { detail: 1 });
   });
   await expect.poll(entries).toEqual([...before, 'Draw box', 'Draw box', 'Draw box']);
   expect(document.querySelector('.stoat-stencil-ghost')).toBeNull();

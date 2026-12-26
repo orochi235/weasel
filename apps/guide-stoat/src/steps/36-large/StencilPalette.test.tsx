@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import type { SceneCanvasApi } from '@weasel-js/core';
 import { StencilPalette } from './StencilPalette';
@@ -58,33 +58,90 @@ it('keeps a ghost for each finger carrying, and leaves one alone when another fi
   expect(ghostFills()).toEqual([]);
 });
 
-it('adds nothing with the release of a carry Escape canceled, and adds again on the next click', async () => {
+/** Gives each cell a 100 by 40 box at the client origin, which jsdom lays out as nothing. */
+function laidOut(cells: HTMLElement[]) {
+  for (const cell of cells) cell.getBoundingClientRect = () => new DOMRect(0, 0, 100, 40);
+}
+/** The click a browser raises after a pointer's release, which counts the press. */
+const pointerClick = (cell: HTMLElement) => fireEvent.click(cell, { detail: 1 });
+
+it('adds a box for a press let go on its row, and none for the click the browser raises after', () => {
   const { cells, ingest } = mount();
+  laidOut(cells);
+  const mouse = finger(1);
+  mouse.down(cells[0]);
+  mouse.up(12);
+  pointerClick(cells[0]);
+  expect(ingest).toHaveBeenCalledTimes(1);
+});
+
+it('adds nothing for a press let go just off its row', () => {
+  const { cells, ingest } = mount();
+  laidOut(cells);
+  const mouse = finger(1);
+  mouse.down(cells[0]);
+  mouse.up(101);
+  expect(ingest).not.toHaveBeenCalled();
+});
+
+it('adds a box for a click no pointer made', () => {
+  const { cells, ingest } = mount();
+  fireEvent.click(cells[1]);
+  expect(ingest).toHaveBeenCalledWith([expect.objectContaining({ text: STENCILS[1].id })]);
+});
+
+it.each<[string, (cell: HTMLElement) => void]>([
+  ['Escape', (cell) => fireEvent.keyDown(cell, { key: 'Escape' })],
+  ['the window losing focus', () => fireEvent.blur(window)],
+])('adds nothing with the release of a carry %s canceled, and adds again on the next tap', (_, cancel) => {
+  const { cells, ingest } = mount();
+  laidOut(cells);
+  const mouse = finger(1);
+  mouse.down(cells[0]);
+  mouse.move(80);
+  cancel(cells[0]);
+  expect(ghostFills()).toEqual([]);
+  // Let go back on the row it left.
+  mouse.up(10);
+  pointerClick(cells[0]);
+  expect(ingest).not.toHaveBeenCalled();
+  mouse.down(cells[0]);
+  mouse.up(10);
+  pointerClick(cells[0]);
+  expect(ingest).toHaveBeenCalledTimes(1);
+});
+
+it('leaves nothing listening once a canceled carry\'s palette is gone', () => {
+  const { cells, ingest } = mount();
+  laidOut(cells);
   const mouse = finger(1);
   mouse.down(cells[0]);
   mouse.move(80);
   fireEvent.keyDown(cells[0], { key: 'Escape' });
-  expect(ghostFills()).toEqual([]);
-  // Held a while, then let go back on the row it left.
-  await new Promise((done) => setTimeout(done, 20));
+  cleanup();
   mouse.up(10);
-  fireEvent.click(cells[0]);
   expect(ingest).not.toHaveBeenCalled();
-  await new Promise((done) => setTimeout(done, 0));
-  fireEvent.click(cells[0]);
-  expect(ingest).toHaveBeenCalledTimes(1);
+  // A click on anything after is its own.
+  const other = document.body.appendChild(document.createElement('button'));
+  const heard = vi.fn();
+  other.addEventListener('click', heard);
+  fireEvent.click(other, { detail: 1 });
+  expect(heard).toHaveBeenCalledTimes(1);
+  other.remove();
 });
 
-it('adds nothing with the release of a carry the window losing focus canceled', async () => {
+it('adds the tap of a held first finger while a second drags and lets go', () => {
   const { cells, ingest } = mount();
-  const mouse = finger(1);
-  mouse.down(cells[0]);
-  mouse.move(80);
-  fireEvent.blur(window);
-  expect(ghostFills()).toEqual([]);
-  mouse.up(10);
-  fireEvent.click(cells[0]);
-  expect(ingest).not.toHaveBeenCalled();
+  laidOut(cells);
+  const [first, second] = [finger(1), finger(2)];
+  first.down(cells[0]);
+  second.down(cells[1]);
+  second.move(300);
+  second.up(300);
+  first.up(10);
+  pointerClick(cells[0]);
+  expect(ingest).toHaveBeenCalledTimes(1);
+  expect(ingest).toHaveBeenCalledWith([expect.objectContaining({ text: STENCILS[0].id })]);
 });
 
 it('adds one box for a held Enter or Space, not one for each repeat', () => {

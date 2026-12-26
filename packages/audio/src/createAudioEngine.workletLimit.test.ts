@@ -100,6 +100,30 @@ describe('the voice limit on the audio clock, while the main thread is stalled',
     expect(processor().sounding()).toEqual([2, 3]);
   });
 
+  it('aims a booked quietest steal at the voice a later setGain makes quieter', async () => {
+    const { engine, stall, run, processor } = await harness({ voiceLimit: 2, steal: 'quietest' });
+    const a = engine.playNote(held({ gain: 0.2 }));
+    engine.playNote(held({ gain: 0.4 }));
+    await run(50);
+    engine.playNote(held({ when: 200 }));
+    await run(75);
+    a.setGain(0.9);
+    stall(150);
+    expect(processor().sounding()).toEqual([1, 3]);
+  });
+
+  it('aims a booked quietest steal at a louder voice that starts fading before its own end', async () => {
+    const { engine, stall, run, processor } = await harness({ voiceLimit: 2, steal: 'quietest' });
+    engine.playNote(held({ gain: 0.2 }));
+    const b = engine.playNote(held({ gain: 0.9, duration: 400 }));
+    await run(50);
+    engine.playNote(held({ when: 200 }));
+    await run(75);
+    b.stop(2000);
+    stall(150);
+    expect(processor().sounding()).toEqual([1, 3]);
+  });
+
   it('ranks an inverted voice by its level, not below silence, under quietest', async () => {
     const { engine, stall, run, processor } = await harness({ voiceLimit: 2, steal: 'quietest' });
     engine.playNote(held({ gain: -1 }));
@@ -168,11 +192,98 @@ describe('the voice limit on the audio clock, while the main thread is stalled',
     a.stop(500);
     ctx._advance(50);
     // The processor's answer: the thief had begun, and it made its own room.
-    node().port.onmessage?.({ data: { kind: 'kept', id: 1 } });
+    node().port.onmessage?.({ data: { kind: 'kept', id: 1, by: 2, at: 0.1 } });
     expect(a.isPlaying()).toBe(true);
     expect(engine.activeVoices()).toBe(2);
     ctx._advance(500);
     expect(engine.activeVoices()).toBe(1);
+  });
+});
+
+describe('a worklet voice ended before its first sample', () => {
+  it('reports `stopped` once, never `onDone`, when stopped in the task that played it', async () => {
+    const { engine, run } = await harness({});
+    const cb = { onDone: vi.fn(), onDrop: vi.fn() };
+    engine.playNote(held(cb)).stop();
+    await run(50);
+    expect(cb.onDrop.mock.calls).toEqual([['stopped']]);
+    expect(cb.onDone).not.toHaveBeenCalled();
+  });
+
+  it('reports `stopped` for one an immediate note on a one-voice bus steals before its first sample', async () => {
+    const { engine, run } = await harness({ voiceLimit: 1 });
+    const first = { onDone: vi.fn(), onDrop: vi.fn() };
+    engine.playNote(held(first));
+    engine.playNote(held({}));
+    await run(50);
+    expect(first.onDrop.mock.calls).toEqual([['stopped']]);
+    expect(first.onDone).not.toHaveBeenCalled();
+    expect(engine.activeVoices()).toBe(1);
+  });
+});
+
+describe('a worklet voice cut within a sample of its start', () => {
+  // At 48 kHz: 1000 ms is frame 48000; 1000.001 and 1000.005 both first sound on frame 48001.
+  const pair = async (whens: [number, number]) => {
+    const { engine, stall, wake, processor } = await harness({ voiceLimit: 1 });
+    const first = { onDone: vi.fn(), onDrop: vi.fn() };
+    engine.playNote(held({ when: whens[0], ...first }));
+    engine.playNote(held({ when: whens[1] }));
+    stall(1100);
+    await wake();
+    return { first, processor: processor() };
+  };
+
+  it('sounds the first for the frame before the second, and reports `onDone`', async () => {
+    const { first, processor } = await pair([1000, 1000.005]);
+    expect(processor.sounding()).toEqual([2]);
+    expect(first.onDone).toHaveBeenCalledTimes(1);
+    expect(first.onDrop).not.toHaveBeenCalled();
+  });
+
+  it('reports `stopped` when both start on one frame', async () => {
+    const { first } = await pair([1000.001, 1000.005]);
+    expect(first.onDrop.mock.calls).toEqual([['stopped']]);
+    expect(first.onDone).not.toHaveBeenCalled();
+  });
+});
+
+describe('a node play and a worklet play booked for one instant', () => {
+  it('resolve in booking order on a one-voice bus: the later stays', async () => {
+    const { engine, run, processor } = await harness({ voiceLimit: 1 });
+    const buffer = { onDone: vi.fn(), onDrop: vi.fn() };
+    engine.play(engine.register({ duration: 10 } as never), { loop: true, ...buffer });
+    const note = engine.playNote(held({}));
+    await run(50);
+    expect(buffer.onDrop.mock.calls).toEqual([['stopped']]);
+    expect(buffer.onDone).not.toHaveBeenCalled();
+    expect(note.isPlaying()).toBe(true);
+    expect(processor().sounding()).toEqual([2]);
+    expect(engine.activeVoices()).toBe(1);
+  });
+});
+
+describe('a late kept answer', () => {
+  it('leaves a newer cut of the same voice in place', async () => {
+    const { engine, run, stall, wake, node } = await harness({ voiceLimit: 1 });
+    const a = engine.playNote(held({}));
+    await run(25);
+    const x = engine.playNote(held({ when: 100 }));
+    await run(50);
+    const cuts = () => node().posted.filter((m) => m.kind === 'cut');
+    expect(cuts()).toEqual([{ kind: 'cut', id: 1, at: 0.1, by: 2 }]);
+    // X goes before it starts, and Y books the cut of A in its place.
+    x.stop();
+    engine.playNote(held({ when: 150 }));
+    await run(10);
+    expect(cuts().at(-1)).toEqual({ kind: 'cut', id: 1, at: 0.15, by: 3 });
+    // X's answer, late: it must not clear Y's cut on the engine's side.
+    node().port.onmessage?.({ data: { kind: 'kept', id: 1, by: 2, at: 0.1 } });
+    // Past Y's start, before the processor's ended for A arrives: the engine counts A out at its cut.
+    stall(90);
+    expect(engine.activeVoices()).toBe(1);
+    await wake();
+    expect(a.isPlaying()).toBe(false);
   });
 });
 
@@ -207,6 +318,20 @@ describe('a bus of node voices and worklet voices under one limit', () => {
       await wake(order);
       expect([a.isPlaying(), b.isPlaying(), last.isPlaying()]).toEqual([false, true, true]);
       expect(engine.activeVoices()).toBe(2);
+    });
+
+    it(`holds a one-voice bus when a late node voice starts after a worklet note the processor began; ${order}`, async () => {
+      const { engine, stall, wake, run, processor } = await harness({ voiceLimit: 1 });
+      const loop = engine.play(engine.register(buffer(10)), { when: 200, loop: true });
+      const note = engine.playNote(held({ when: 300 }));
+      stall(400);
+      expect(processor().sounding()).toEqual([2]);
+      await wake(order);
+      await run(50);
+      // The buffer, dispatched late, starts at 400 and takes the bus from the note that began at 300.
+      expect([loop.isPlaying(), note.isPlaying()]).toEqual([true, false]);
+      expect(processor().sounding()).toEqual([]);
+      expect(engine.activeVoices()).toBe(1);
     });
 
     it(`counts no node voice that played out inside the stall; ${order}`, async () => {

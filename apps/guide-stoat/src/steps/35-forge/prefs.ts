@@ -44,7 +44,9 @@ export const STOAT_PREFS = pref.group('Preferences', {
   // is the group's switch.
   snap: pref.group('Snapping', {
     on: pref.boolean('Snap', true, { description: 'Snap a drag to the grid, guides, and other boxes.' }),
-    toBoxes: pref.boolean('To other boxes', true, { description: "Line a dragged box up with its siblings' edges." }),
+    toBoxes: pref.boolean('To other boxes', true, {
+      description: "Line a dragged box up with its siblings' edges, and land a connection on a box's center.",
+    }),
   }, { enableIf: { path: 'snap.on' } }),
   // The rulers' own settings, mounted whole: their package reads the values this group holds.
   rulers: rulersSchema,

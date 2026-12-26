@@ -97,6 +97,12 @@ export interface LiveVoice {
   token: number;
   key?: string;
   onDrop?: (reason: VoiceDropReason) => void;
+  onDone?: () => void;
+  /** Set once `onDone` or `onDrop` has been called: a voice reports one of them, once. */
+  reported: boolean;
+  /** Why it was torn down while it may have been heard, for `onended` to report if the final evidence says it was
+   *  not; null until then. */
+  endReason: VoiceDropReason | null;
   source: SourceLike | null;
   /** A synth voice's envelope gain, between its sources and the chain. */
   env: GainNode | null;

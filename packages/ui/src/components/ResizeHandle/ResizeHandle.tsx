@@ -8,6 +8,7 @@ import s from './ResizeHandle.module.css';
 import { editRun, type ControlDrag } from '@weasel-js/routing';
 import { useControlDrags } from '@weasel-js/routing/react';
 import { useControlEdits } from '../../useControlEdits';
+import { useInlineDirection } from '../Along/useRowRun';
 
 /**
  * Props for {@link ResizeHandle}. `onInput`, `onChange` and `onCancel` follow
@@ -26,9 +27,12 @@ export interface ResizeHandleProps {
   min: number;
   max: number;
   /**
-   * Flip the sign of the drag. Panes docked to the *trailing* edge (a
-   * right sidebar, a bottom drawer) grow as the pointer moves toward the
-   * start of the axis, so they want `invert`. Leading-edge panes don't.
+   * The pane sits on the handle's *trailing* side: after it along the row
+   * (an end sidebar, a bottom drawer), so it grows as the pointer moves
+   * back toward the row's start. Leading-side panes don't want it. A
+   * `vertical` handle reads its own inline direction, so in a right-to-left
+   * row the trailing side is the left and the drag and the arrow keys
+   * follow: pass `invert` for a pane after the handle in either direction.
    */
   invert?: boolean;
   /**
@@ -89,6 +93,9 @@ export function ResizeHandle(props: ResizeHandleProps) {
   const latest = useLatest(props);
   const { shown, edits } = useControlEdits<number>(value, { onInput, onChange, onCancel });
   const root = useRef<HTMLDivElement | null>(null);
+  // A row's start is on the right in a right-to-left row, so the pane sides a vertical handle reads are mirrored.
+  const rtl = useInlineDirection(root) === 'rtl';
+  const latestRtl = useLatest(rtl);
 
   const [drags] = useState((): ControlDrag[] => [{ id: 'pane.resize', label: 'Resize', opens: 'press', begin: (press) => {
     const edit = edits.begin<number>({
@@ -118,7 +125,8 @@ export function ResizeHandle(props: ResizeHandleProps) {
       }
       last = at;
       const delta = axis === 'vertical' ? at.x - origin.x : at.y - origin.y;
-      sent = delta === 0 ? base : settle(base + (p.invert ? -delta : delta), p.min, p.max, p.step ?? 1);
+      const flip = (p.invert ?? false) !== (axis === 'vertical' && latestRtl.current);
+      sent = delta === 0 ? base : settle(base + (flip ? -delta : delta), p.min, p.max, p.step ?? 1);
       return sent;
     });
   } }]);
@@ -127,7 +135,8 @@ export function ResizeHandle(props: ResizeHandleProps) {
   const onKeyDown = useCallback((e: KeyboardEvent<HTMLDivElement>) => {
     const grow = orientation === 'vertical' ? 'ArrowRight' : 'ArrowDown';
     const shrink = orientation === 'vertical' ? 'ArrowLeft' : 'ArrowUp';
-    const amount = step * (e.shiftKey ? COARSE_STEPS : 1) * (invert ? -1 : 1);
+    const flip = (invert ?? false) !== (orientation === 'vertical' && rtl);
+    const amount = step * (e.shiftKey ? COARSE_STEPS : 1) * (flip ? -1 : 1);
     let settled: number | undefined;
     if (e.key === grow) settled = settle(value + amount, min, max, step);
     else if (e.key === shrink) settled = settle(value - amount, min, max, step);
@@ -136,7 +145,7 @@ export function ResizeHandle(props: ResizeHandleProps) {
     if (settled === undefined) return;
     e.preventDefault();
     if (settled !== value) edits.step(settled);
-  }, [edits, invert, max, min, orientation, step, value]);
+  }, [edits, invert, max, min, orientation, rtl, step, value]);
 
   const cls = [s.handle, orientation === 'horizontal' && s.horizontal, className]
     .filter(Boolean).join(' ');

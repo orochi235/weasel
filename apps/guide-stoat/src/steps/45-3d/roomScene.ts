@@ -25,7 +25,8 @@ const UP = { x: 0, y: 1, z: 0 };
 // --8<-- [start:room]
 /** What the room holds. Each pose scales a unit cube centered on its position, so a box of height 1 standing on the
  *  floor has its center half a unit up. The floor is a thin slab whose top is at height 0; like Stoat's labels, it
- *  takes no press, so a click on it reaches nothing and clears the selection. */
+ *  takes no press, so a click on it reaches nothing and clears the selection, and the room's pick stops at it, so a
+ *  box sunk below it is not picked through it. */
 const ROOM: AddNodeSpec<RoomData, RoomLayer, Pose3>[] = [
   {
     id: ID.floor, kind: 'mark', layer: 'room', pickable: false,

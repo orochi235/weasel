@@ -8,10 +8,13 @@
  */
 
 import { getOwn } from '@weasel-js/registry';
-import { KEY_TYPES, MOUSE_TYPES, POINTER_TYPES, type RecordedEvent, type Recording, type RecordingBaseline } from './recording';
+import {
+  CLIPBOARD_TYPES, KEY_TYPES, MOUSE_TYPES, POINTER_TYPES,
+  type RecordedClipboardItem, type RecordedEvent, type Recording, type RecordingBaseline,
+} from './recording';
 
 const EVENT_TYPES: ReadonlySet<unknown> = new Set<RecordedEvent['type']>([
-  ...POINTER_TYPES, ...MOUSE_TYPES, ...KEY_TYPES,
+  ...POINTER_TYPES, ...MOUSE_TYPES, ...KEY_TYPES, ...CLIPBOARD_TYPES,
 ]);
 
 const TARGETS: ReadonlySet<unknown> = new Set<RecordedEvent['target']>(['canvas', 'document', 'other']);
@@ -30,7 +33,7 @@ function isOrigin(o: unknown): boolean {
 }
 
 const EVENT_FIELDS = {
-  type: required((value) => EVENT_TYPES.has(value), 'is not a pointer, wheel or key event'),
+  type: required((value) => EVENT_TYPES.has(value), 'is not a pointer, wheel, key or paste event'),
   t: required(Number.isFinite, 'has no time'),
   target: required((value) => TARGETS.has(value), 'has no target'),
   origin: optional(required(isOrigin, 'has an invalid canvas origin')),
@@ -50,9 +53,12 @@ function eventFault(e: unknown): string | null {
   const ev = e as Partial<Record<keyof RecordedEvent, unknown>>;
   const headerFault = EVENT_FIELDS.type(ev.type) ?? EVENT_FIELDS.t(ev.t) ?? EVENT_FIELDS.target(ev.target);
   if (headerFault) return headerFault;
-  const located = ev.type !== 'keydown' && ev.type !== 'keyup';
-  if (located && !(Number.isFinite(ev.clientX) && Number.isFinite(ev.clientY))) return 'has no position';
-  if (!located && !text(ev.key)) return 'has no key';
+  if (ev.type === 'paste') {
+    const fault = pasteFault((e as { items?: unknown }).items);
+    if (fault) return fault;
+  } else if (ev.type === 'keydown' || ev.type === 'keyup') {
+    if (!text(ev.key)) return 'has no key';
+  } else if (!(Number.isFinite(ev.clientX) && Number.isFinite(ev.clientY))) return 'has no position';
   for (const [field, check] of Object.entries(EVENT_FIELDS)) {
     const fault = check(getOwn(ev, field as keyof RecordedEvent));
     if (fault) return fault;
@@ -61,6 +67,57 @@ function eventFault(e: unknown): string | null {
 }
 
 const isObject = (v: unknown): boolean => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** What keeps `items` from being a paste's clipboard as a file holds it, or null for nothing: each a string flavor
+ *  with its `type` and `data`, or a file with its `type`, `name`, and bytes as base64 `data`. */
+function pasteFault(items: unknown): string | null {
+  if (!Array.isArray(items)) return 'has no clipboard items';
+  for (const item of items) {
+    if (!isObject(item)) return 'has a clipboard item that is not an object';
+    const { kind, type, data, name } = item as { kind?: unknown; type?: unknown; data?: unknown; name?: unknown };
+    if (!text(type) || !text(data)) return 'has a clipboard item with no type or data';
+    if (kind === 'file' ? !text(name) || !BASE64.test(data as string) : kind !== 'string') return 'has a clipboard item that is neither text nor a file';
+  }
+  return null;
+}
+
+const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/;
+
+/** `bytes` as base64. */
+function toBase64(bytes: Uint8Array): string {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+}
+
+/** `rec` as JSON keeps it: each pasted file's bytes read into its item as base64 `data`. */
+async function withFilesEncoded(rec: Recording): Promise<unknown> {
+  if (!rec.events.some((e) => e.type === 'paste')) return rec;
+  const events = await Promise.all(rec.events.map(async (e) => {
+    if (e.type !== 'paste') return e;
+    const items = await Promise.all(e.items.map(async (item: RecordedClipboardItem) => (item.kind === 'string' ? item : {
+      kind: 'file', type: item.type, name: item.name, data: toBase64(await blobToBytes(item.file)),
+    })));
+    return { ...e, items };
+  }));
+  return { ...rec, events };
+}
+
+/** `rec`, read from JSON, with each pasted file's base64 `data` made a `File` again. */
+function withFilesDecoded(rec: Recording): Recording {
+  if (!rec.events.some((e) => e.type === 'paste')) return rec;
+  const events = rec.events.map((e) => {
+    if (e.type !== 'paste') return e;
+    const items = e.items.map((item) => {
+      if (item.kind === 'string') return item;
+      const { data, name, type } = item as unknown as { data: string; name: string; type: string };
+      const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+      return { kind: 'file' as const, type, name, file: new File([bytes], name, { type }) };
+    });
+    return { ...e, items };
+  });
+  return { ...rec, events };
+}
 
 const isIds = (v: unknown): boolean => Array.isArray(v) && v.every((id) => typeof id === 'string');
 const isOptionsByOwner = (v: unknown): boolean => isObject(v) && Object.values(v as object).every(isObject);
@@ -84,10 +141,28 @@ const isGuides = (v: unknown): boolean => Array.isArray(v) && v.every((g) => {
   return typeof id === 'string' && (axis === 'x' || axis === 'y') && Number.isFinite(offset) && isSpan(span);
 });
 
+const isTransform = (v: unknown): boolean => isObject(v) && typeof (v as { kind?: unknown }).kind === 'string';
+const isPlacement = (v: unknown): boolean => {
+  if (!isObject(v)) return false;
+  const { transform, poses } = v as { transform?: unknown; poses?: unknown };
+  return isTransform(transform) && (poses === null
+    || (Array.isArray(poses) && poses.every((p) => Array.isArray(p) && p.length === 2 && typeof p[0] === 'string')));
+};
+/** Whether `v` is what Transform Again remembered: `null` for nothing, or a transform with a kind, the ids it left
+ *  selected, and for a duplicate its placements. The transforms are the host's, and its restore reads them. */
+const isTransformMemory = (v: unknown): boolean => {
+  if (v === null) return true;
+  if (!isObject(v)) return false;
+  const { transform, subject, placements } = v as { transform?: unknown; subject?: unknown; placements?: unknown };
+  return isTransform(transform) && isIds(subject)
+    && (placements === undefined || (Array.isArray(placements) && placements.every(isPlacement)));
+};
+
 /** Whether `s` is a baseline replay can restore: none, or a version 2 snapshot holding a scene and a view, with,
  *  where it names them, a tool's id or `null` (and the same for the tool its mode returns to, its entered group and
  *  its symmetry group), a list of selected ids, an object of option values per owner, a mode, a list of anchor
- *  indices, an object of preference values, a list of guides, and an undo stack as an object. The scene, the view,
+ *  indices, an object of preference values, a list of guides, an undo stack as an object, and what Transform Again
+ *  remembered. The scene, the view,
  *  each preference's value and the undo stack are the host's, of any JSON shape, and its restore checks them. */
 const isSceneSnapshot = (s: unknown): boolean => {
   if (s === null) return true;
@@ -101,7 +176,8 @@ const isSceneSnapshot = (s: unknown): boolean => {
     && (b.anchors === undefined || isIndices(b.anchors))
     && (b.prefs === undefined || isObject(b.prefs))
     && (b.guides === undefined || isGuides(b.guides))
-    && (b.history === undefined || isObject(b.history));
+    && (b.history === undefined || isObject(b.history))
+    && (b.transformAgain === undefined || isTransformMemory(b.transformAgain));
 };
 
 /** RFC 1952 gzip identification: every gzip stream starts with these bytes. */
@@ -160,7 +236,7 @@ async function pumpThrough(
  *  `'application/json'` for the fallback so callers can choose an
  *  appropriate `download` filename. */
 export async function serializeRecording(rec: Recording): Promise<Blob> {
-  const json = JSON.stringify(rec);
+  const json = JSON.stringify(await withFilesEncoded(rec));
   if (!hasCompressionStream()) {
     return new Blob([json], { type: 'application/json' });
   }
@@ -225,7 +301,7 @@ function asRecording(text: string): Recording {
     const fault = check(getOwn(rec, field as keyof Recording));
     if (fault) throw missing(fault);
   }
-  return { ...(json as Recording), viewport: viewportOf(rec.viewport) };
+  return withFilesDecoded({ ...(json as Recording), viewport: viewportOf(rec.viewport) });
 }
 
 /** A recording's viewport. Files saved before 2026-11-17 name its size `w`/`h`. */

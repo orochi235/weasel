@@ -31,7 +31,8 @@ each its own time, which goes to Web Audio's `start(when)`. The audio thread the
 whatever the main thread is doing.
 
 A play booked inside that window does not wait for the next pass: it fires at the end of the task that asked for it.
-That is how the example's click is booked, a few milliseconds past `now()`:
+By then the audio clock may have moved on, so a sound asked for now is booked a few milliseconds past `now()`. The
+example books its click that way, and starts its pattern with the same lead:
 
 ```ts
 --8<-- "stoat/src/steps/44-sound/click.ts:click-lead-ms"
@@ -65,6 +66,8 @@ The engine also listens on `window` for presses and keys while its context is no
 first, so an engine made earlier starts on the reader's first click anywhere. The example waits for its own button
 so the page says plainly why it is silent and how to start it. A browser may refuse the resume, which rejects
 `unlock()`; the example keeps the engine, whose listeners try again on each later press, and says so in the status.
+A browser may also refuse to make a context at all, as when the page already holds as many as it allows; then
+`createAudioEngine` throws, and the example leaves Sound unpressed and says in the status to press it again.
 A second press disposes of the engine, which stops
 every voice, ends the timer's Worker, and closes the context it made.
 
@@ -117,7 +120,11 @@ step still ahead of the clock, keeping time, rather than playing the missed ones
 step as it is booked, up to a lookahead before it sounds, which is where the log and the lab's readout come from.
 
 Play makes the player at the press, but starts it only once the context is running, so the first note is heard rather
-than dropped. A step booked while the context is suspended logs nothing:
+than dropped, and starts it `BOOKING_LEAD_MS` ahead of the clock, as the click is booked. A step booked while the
+context is suspended logs nothing. A step that fires late, but less than a step late, still plays: the engine starts
+its note at once, so the log shows the time it really starts, with nothing ahead, rather than the step's own time,
+which `onStep` hears and which keeps the pattern in time. The tempo reaches the player in a layout effect, in the
+commit that shows it, so no scheduler pass between that commit and the paint can book a step at the old tempo:
 
 ```ts
 --8<-- "stoat/src/steps/44-sound/pattern.ts:toggle-pattern"
@@ -193,7 +200,12 @@ true time on the engine's clock, a lookahead ahead of the playhead
 ## The example
 
 `Sound.tsx` lays out a toolbar, the canvas beside the log, and the lab under them, with a seam between each. Step
-37's `useSplit` fits the log beside the canvas, and the log scrolls within the canvas's height. The toolbar holds the Sound button, the volume slider, the Snap
+37's `useSplit` fits the log beside the canvas, the trailing pane, whose seam follows the pointer in a right-to-left
+layout too, where the log is on the left; the log scrolls within the canvas's height. The view opens on the first
+page whole with Chapter 42's `useOpeningView`, at 70% where the canvas is wide enough for it at that zoom and
+smaller where it is narrower. It fits again as a settling frame reports new sizes, until the reader moves the view:
+the canvas is editable, so a later drag of a seam leaves the view where the reader put it. The lab never gets less height than it has in this chapter's frame with the canvas at its tallest; a
+shorter frame scrolls the example to it. The toolbar holds the Sound button, the volume slider, the Snap
 checkbox, and the status, last because its words change. The canvas is Stoat's first document from Chapter 40's
 step, its painters, preset, theme, and glyphs imported by path, with snapping on:
 
@@ -203,8 +215,9 @@ step, its painters, preset, theme, and glyphs imported by path, with snapping on
 
 The canvas and the lab are far apart in the tree, since the lab renders its trial inside its own chrome, so
 `SoundContext` hands the trial the engine, whether it is running, and the log's `record`. It also counts the engines
-made, and the trial's panel is keyed by that count, so its player and readout go with the engine they belong to. The lab is a `<Lab>` with one instrument and no
-header, dark as Chapter 33's labs are:
+made, and the trial's panel is keyed by that count, so its player and readout go with the engine they belong to. The lab is a `<Lab>` with one instrument and one
+trial, dark as Chapter 33's labs are. It has no header, no way to add a trial, and no Clone in the trial's title bar,
+since a second trial would play into the same log, where its notes could not be told from the first's:
 
 ```tsx
 --8<-- "stoat/src/steps/44-sound/PatternLab.tsx:pattern-lab"
@@ -226,9 +239,12 @@ speakers nor a wait on the wall clock. The browser project runs Chromium with a 
 `AudioContext` runs its clock. Each of the first six presses Sound with `userEvent`, a real press the browser
 counts as user activation, and waits for the status to read On. The first drags a box that snaps before pressing
 Sound and finds nothing booked, and the Play button refusing. The second drags Start into line with the group and
-finds one click booked `CLICK_LEAD_MS` ahead. The third unticks Snap first and finds the box moved and nothing
+finds one click booked `BOOKING_LEAD_MS` ahead. The third unticks Snap first and finds the box moved and nothing
 booked. The fourth plays the pattern and checks that consecutive notes are booked a whole number of steps apart at
 the lab's default tempo, the step's length worked out from that tempo and `STEPS_PER_BEAT`, with the note names in
-the pattern's order. The fifth turns sound off and on after playing, and finds the readout empty and Play unpressed.
-The sixth fills the log, shrinks the canvas, and finds the seam still at the canvas's edge. The last sends the log's
-seam to each end in a narrow frame and finds the canvas and the log inside it. They run in a real browser because the canvas needs WebGL and the engine needs Web Audio.
+the pattern's order; a note logged late, with nothing ahead, is left out of that count. The fifth turns sound off and on after playing, and finds the readout empty and Play unpressed.
+The sixth fills the log, shrinks the canvas, and finds the seam still at the canvas's edge. The seventh sends the log's
+seam to each end in a narrow frame and finds the canvas and the log inside it. The ones after it find no Clone
+button on the trial; drag the log's seam and arrow it left to right, right to left, and back, and find it follows
+each way; open the example in a frame 375 pixels wide and find the first page's right edge on the canvas; and send
+the canvas's seam to its end in a frame 400 pixels tall, scroll the step, and find Play and Tempo on screen. They run in a real browser because the canvas needs WebGL and the engine needs Web Audio.

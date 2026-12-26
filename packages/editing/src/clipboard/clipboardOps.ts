@@ -5,7 +5,8 @@ import { dispatchApplyBatch } from '@weasel-js/core';
 import type { ClipboardSnapshot, InsertAdapter, PasteOmission } from '@weasel-js/core/engine';
 import type { WorldPoint } from '@weasel-js/routing';
 import { materializePaste } from './materializePaste';
-import type { PasteRun } from './pasteRun';
+import { pasteKeyOfWireText, pasteRunCell } from './pasteRun';
+import { buildWeaselClipboardText } from './wireFormat';
 import type { ClipboardFlavors } from './osClipboard';
 import { useClipboard } from './useClipboard';
 
@@ -62,29 +63,47 @@ export function useClipboardOps<TNode extends { id: string }>(
 ): UseClipboardOpsReturn {
   const { getSelection, onPaste, onPasteOmitted, pasteLabel = 'Paste', getDropPoint, produceFlavors, jsonReplacer } = options;
   const live = useLatest({ adapter, getSelection, onPaste, onPasteOmitted, pasteLabel });
-  // Every paste places the copy as it was taken, in world, one step on from the last paste of it that made something.
-  const run = useRef<PasteRun | null>(null);
+  const replacer = useLatest(jsonReplacer);
+  // Every paste places the copy as it was taken, in world, one step on from the last paste of it that made something,
+  // through this hook or Cmd+V: the run is the document's (`pasteRunCell`), and names the copy by its content.
+  const named = useRef<{ items: readonly unknown[]; key: unknown } | null>(null);
   const omittedLast = useRef<PasteOmission[]>([]);
   const copy = useCallback((ids: readonly string[]) => {
-    const snap = live.current.adapter.snapshotSelection;
-    return snap ? snap.call(live.current.adapter, [...ids]).items : null;
+    const a = live.current.adapter;
+    const items = a.snapshotSelection ? a.snapshotSelection.call(a, [...ids]).items : null;
+    // A new copy starts the run over, for Cmd+V's pastes of it as much as for this hook's.
+    if (items && items.length > 0) pasteRunCell(a).run = null;
+    return items;
   }, [live]);
+  /** What names `items` in the run: the name Cmd+V gives the same copy read back from its wire text. */
+  const keyOf = useCallback((items: readonly unknown[]): unknown => {
+    if (named.current?.items === items) return named.current.key;
+    let key: unknown = items;
+    try {
+      key = pasteKeyOfWireText(buildWeaselClipboardText([...items], replacer.current));
+    } catch {
+      // A copy JSON cannot write is named by itself, as only this hook can paste it.
+    }
+    named.current = { items, key };
+    return key;
+  }, [replacer]);
   const paste = useCallback((items: readonly unknown[], at: { dropPoint?: WorldPoint }) => {
     const { adapter: a, getSelection: selected, onPaste: pasted, onPasteOmitted: omitted, pasteLabel: label } = live.current;
+    const cell = pasteRunCell(a);
     const result = materializePaste(a, { items: [...items] }, {
       currentSelection: selected(),
       dropPoint: at.dropPoint,
       onOmitted: omitted,
       collectOmitted: pasted !== undefined,
-      run: run.current,
-      key: items,
+      run: cell.run,
+      key: keyOf(items),
     });
     if (!result) return null;
     dispatchApplyBatch(a, result.ops, label);
-    run.current = result.run;
+    cell.run = result.run;
     omittedLast.current = result.omitted;
     return { ids: result.newIds, items };
-  }, [live]);
+  }, [live, keyOf]);
   return useClipboard<unknown>({
     getSelection,
     copy,

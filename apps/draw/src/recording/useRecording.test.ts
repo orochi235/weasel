@@ -32,6 +32,8 @@ function target(): RecordingTarget {
     returnTool: () => undefined,
     enteredGroup: () => null,
     enterGroup: () => {},
+    transformMemory: () => null,
+    setTransformMemory: () => {},
     anchors: () => [],
     selectAnchors: () => {},
     symmetry: () => null,

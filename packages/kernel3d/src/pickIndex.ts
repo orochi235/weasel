@@ -10,17 +10,22 @@
 import type { NodeId } from '@weasel-js/routing';
 import { rectsCross } from '@weasel-js/geom';
 import { intersectRayAabb, type Aabb, type Ray } from '@weasel-js/geom/3d';
-import type { HalfSpace } from '@weasel-js/geom/nd';
 import {
-  BOX_ALL, BOX_NONE, BOX_SOME, createReachTree, drawnAsIn, passesPickGates, scenePickSource,
-  type LodState, type ReachRay, type ReachSource, type ReachTree,
+  BOX_ALL, BOX_NONE, BOX_SOME, createReachTree, drawnAsIn, passesPickGates, scenePickSource, worldPoses,
+  type LodState, type ReachSource, type ReachTree,
 } from '@weasel-js/core';
+import { nodeAsShown } from '@weasel-js/core/engine';
+import { enterPosedCube, padBox, rayProbe, sidePlanes } from './pickShapes';
+import type { Pose3 } from './pose3';
 import { rectOf, viewProjectionOf, type Viewport3d } from './project';
-import { projectAabbToScreen, screenToNdc, type ScreenRect } from './screen';
-import { boxIndexable, foldedIn, inWorld, worldBoxes, type Node3d, type World3d } from './world';
+import { projectAabbToScreen, type ScreenRect } from './screen';
+import { boxAt, boxIndexable, foldedIn, inWorld, worldBoxes, type Node3d, type World3d } from './world';
 
 /** Whether the asking view draws `layer`. */
 type LayerGate = (layer: string) => boolean;
+
+/** Whether a node stops a ray without being answered, as an opaque floor that takes no press does. */
+type Blocks = (node: Node3d<never, never>) => boolean;
 
 /**
  * Every query passes over what core's pick walk does before its shape test (`passesPickGates`): a node hidden by its
@@ -30,13 +35,18 @@ type LayerGate = (layer: string) => boolean;
  */
 export interface WorldPickIndex {
   /** The nearest node the ray enters no further along it than `maxT`; a tie on
-   *  distance goes to the first in render order. */
+   *  distance goes to the first in render order. With `blocks`, no further than the nearest node it names that the
+   *  ray enters and the view shows either, a tie going to the hit. */
   nearestOnRay(
     ray: Ray, excluded: ReadonlySet<NodeId> | null, maxT?: number, layerIsPainted?: LayerGate, lod?: LodState,
+    blocks?: Blocks,
   ): NodeId | null;
   /** Every node the ray enters no further along it than `maxT`, back to front: the nearest last, and of a tie on
-   *  distance, the first in render order last. */
-  onRay(ray: Ray, excluded: ReadonlySet<NodeId> | null, maxT?: number, layerIsPainted?: LayerGate, lod?: LodState): NodeId[];
+   *  distance, the first in render order last. `blocks` as for `nearestOnRay`. */
+  onRay(
+    ray: Ray, excluded: ReadonlySet<NodeId> | null, maxT?: number, layerIsPainted?: LayerGate, lod?: LodState,
+    blocks?: Blocks,
+  ): NodeId[];
   /** The nodes whose projected box overlaps `rect`, in render order. */
   inScreenRect(vp: Viewport3d, rect: ScreenRect, layerIsPainted?: LayerGate, lod?: LodState): NodeId[];
   /** The world box of a node and everything under it, or null when nothing there occupies any, or a box is not finite. */
@@ -63,46 +73,8 @@ export function screenBoxOf<TData, TLayer extends string>(
   return box ? projectAabbToScreen(box, viewProjectionOf(vp), rectOf(vp)) : null;
 }
 
-/** Grows a box by a relative epsilon, so rounding between the tree's tests
- *  and the exact ones only ever adds candidates. */
-function padBox(box: number[]): number[] {
-  let m = 0;
-  for (const v of box) if (Number.isFinite(v)) m = Math.max(m, Math.abs(v));
-  const e = 1e-9 * (1 + m);
-  return [box[0]! - e, box[1]! - e, box[2]! - e, box[3]! + e, box[4]! + e, box[5]! + e];
-}
-
-/** Widens each side plane, in NDC, past the rounding between it and the exact screen test. */
-const NDC_SLACK = 1e-9;
-
-/**
- * The four half-spaces a point must sit in for its screen point to fall in
- * `rect`'s columns and rows: `ndc.x >= a` is `clip.x - a * clip.w >= 0`
- * wherever `clip.w > 0`, which is linear in the world point. Each plane is
- * kept or dropped on its own, so a box survives exactly when its projection's
- * x span and y span each reach the rect — what the screen-box test asks —
- * and points behind the eye only ever add candidates.
- */
-function sidePlanes(vp: Viewport3d, rect: ScreenRect): HalfSpace[] {
-  const m = viewProjectionOf(vp);
-  const pane = rectOf(vp);
-  const lo = screenToNdc({ x: rect.x, y: rect.y + rect.height }, pane);
-  const hi = screenToNdc({ x: rect.x + rect.width, y: rect.y }, pane);
-  // Column-major: row r of the matrix is m[r], m[4 + r], m[8 + r], m[12 + r].
-  const row = (r: number) => [m[r]!, m[4 + r]!, m[8 + r]!, m[12 + r]!];
-  const w = row(3);
-  const plane = (r: number, a: number, sign: 1 | -1): HalfSpace => {
-    const c = row(r);
-    const e = [0, 1, 2, 3].map((j) => sign * (c[j]! - a * w[j]!));
-    return { normal: [e[0]!, e[1]!, e[2]!], offset: e[3]! };
-  };
-  return [
-    plane(0, lo.x - NDC_SLACK, 1),
-    plane(0, hi.x + NDC_SLACK, -1),
-    plane(1, lo.y - NDC_SLACK, 1),
-    plane(1, hi.y + NDC_SLACK, -1),
-  ];
-}
+/** How near a blocker, relative to the distance, a hit counts as level with it. */
+const TIE_SLACK = 1e-9;
 
 /** Every node carries tag bit 0, mask 1: a layer gate is the caller's, applied to each hit. */
 const EVERY = 1;
@@ -110,6 +82,9 @@ const EVERY = 1;
 class WorldIndex<TData, TLayer extends string> implements WorldPickIndex {
   /** Each node's exact box as shown, read when the tree last boxed it; the tree's own is padded. */
   private readonly exact = new Map<string, Aabb | null>();
+  /** The world pose, read at the same moment, of each node that is the unit cube its pose carries (a mark in a world
+   *  with no `bounds`): a ray must enter that cube, not only its box. */
+  private readonly cubes = new Map<string, Pose3>();
   readonly tree: ReachTree;
   private rank: { order: readonly unknown[]; of: Map<string, number> } | null = null;
 
@@ -119,25 +94,35 @@ class WorldIndex<TData, TLayer extends string> implements WorldPickIndex {
 
   private source(): ReachSource {
     const { scene } = this.world;
-    const boxOf = worldBoxes(this.world, 'shown');
+    const poseOf = worldPoses(scene, 'shown');
     return {
       dim: 3,
       changesSince: (token) => {
         const changed = scene.changesSince(token);
         // The tree boxes every node afresh after this answer.
-        if (token === undefined || changed.ids === 'unknown') this.exact.clear();
+        if (token === undefined || changed.ids === 'unknown') {
+          this.exact.clear();
+          this.cubes.clear();
+        }
         return changed;
       },
       childrenOf: (id) => (id === null ? scene.roots : scene.get(id as NodeId)?.children ?? []),
       parentOf: (id) => {
         const node = scene.get(id as NodeId);
-        if (node === undefined) this.exact.delete(id);
+        if (node === undefined) {
+          this.exact.delete(id);
+          this.cubes.delete(id);
+        }
         return node === undefined ? undefined : node.parent;
       },
       ownBox: (id, out, at) => {
-        const node = scene.get(id as NodeId) as Node3d<TData, TLayer> | undefined;
-        const b = node ? boxOf(node) : null;
+        const stored = scene.get(id as NodeId) as Node3d<TData, TLayer> | undefined;
+        const node = stored && nodeAsShown(scene.overrides, stored);
+        const pose = node && poseOf(node.id);
+        const b = node && pose ? boxAt(this.world, node, pose) : null;
         this.exact.set(id, b);
+        if (b !== null && pose && !this.world.bounds && boxIndexable(b)) this.cubes.set(id, pose);
+        else this.cubes.delete(id);
         if (b === null) return BOX_NONE;
         if (!boxIndexable(b)) return BOX_ALL;
         out.set(padBox([b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z]), at);
@@ -217,14 +202,56 @@ class WorldIndex<TData, TLayer extends string> implements WorldPickIndex {
     const box = this.exact.get(id);
     const node = this.world.scene.get(id as NodeId);
     if (!box || !node || excluded?.has(id as NodeId) || !admits(node)) return null;
-    return intersectRayAabb(ray, box);
+    return this.enters(id, box, ray);
+  }
+
+  /** Where the ray enters the shape of `id`, whose exact box is `box`: that box, or the cube its pose carries. */
+  private enters(id: string, box: Aabb, ray: Ray): number | null {
+    const t = intersectRayAabb(ray, box);
+    const cube = t === null ? undefined : this.cubes.get(id);
+    return cube ? enterPosedCube(ray, cube) : t;
+  }
+
+  /**
+   * How far along the ray, at most `maxT`, it enters the nearest node `blocks` names that the view shows: not hidden,
+   * on a layer it paints, faded to nothing, or left out of what it drew. Neither `pickable` nor a lock matters, since
+   * a blocker is never answered, only seen.
+   */
+  private blockedAt(
+    ray: Ray, excluded: ReadonlySet<NodeId> | null, maxT: number, layerIsPainted: LayerGate | undefined,
+    drawn: AsDrawn | null, blocks: Blocks,
+  ): number {
+    const src = scenePickSource(this.world.scene, layerIsPainted ? { layerIsPainted } : {});
+    const stops = (id: string): boolean => {
+      const node = this.world.scene.get(id as NodeId);
+      return node !== undefined && !excluded?.has(id as NodeId) && blocks(node as never)
+        && passesPickGates(src, node as never, true, true);
+    };
+    let near = maxT;
+    for (const [id, box] of drawn?.folded ?? []) {
+      const t = stops(id) ? intersectRayAabb(ray, box) : null;
+      if (t !== null && t < near) near = t;
+    }
+    const probe = rayProbe(ray, maxT);
+    this.tree.collect({ wanted: EVERY, regions: [{ ray: probe }] }, (id) => {
+      const box = this.exact.get(id);
+      if (!box || drawn?.itself(id) === false || !stops(id)) return;
+      const t = this.enters(id, box, ray);
+      if (t === null || t >= near) return;
+      near = t;
+      if (boxIndexable(box)) probe.tMax = near * (1 + 1e-12) + 1e-12;
+    });
+    // A hit level with the blocker, to rounding, is a tie, and goes to the hit: a box flush with a floor's top.
+    return near === maxT ? maxT : near + TIE_SLACK * (1 + Math.abs(near));
   }
 
   nearestOnRay(
     ray: Ray, excluded: ReadonlySet<NodeId> | null, maxT = Infinity, layerIsPainted?: LayerGate, lod?: LodState,
+    blocks?: Blocks,
   ): NodeId | null {
     const admits = this.admitsFor(layerIsPainted);
     const drawn = this.asDrawn(lod);
+    if (blocks) maxT = this.blockedAt(ray, excluded, maxT, layerIsPainted, drawn, blocks);
     const probe = rayProbe(ray, maxT);
     let best: string | null = null;
     let bestRank = Infinity;
@@ -254,9 +281,11 @@ class WorldIndex<TData, TLayer extends string> implements WorldPickIndex {
 
   onRay(
     ray: Ray, excluded: ReadonlySet<NodeId> | null, maxT = Infinity, layerIsPainted?: LayerGate, lod?: LodState,
+    blocks?: Blocks,
   ): NodeId[] {
     const admits = this.admitsFor(layerIsPainted);
     const drawn = this.asDrawn(lod);
+    if (blocks) maxT = this.blockedAt(ray, excluded, maxT, layerIsPainted, drawn, blocks);
     const hits: { id: NodeId; t: number; rank: number }[] = [];
     for (const [id, box] of this.foldedHits(drawn, excluded, admits)) {
       const t = intersectRayAabb(ray, box);
@@ -294,12 +323,6 @@ class WorldIndex<TData, TLayer extends string> implements WorldPickIndex {
     hits.sort((a, b) => a.rank - b.rank);
     return hits.map((h) => h.id);
   }
-}
-
-/** The tree's probe along `ray` as far as `maxT`, a hair past it, since the tree's slab test rounds differently. */
-function rayProbe(ray: Ray, maxT: number): ReachRay {
-  const { origin: o, direction: d } = ray;
-  return { origin: [o.x, o.y, o.z], dir: [d.x, d.y, d.z], tMax: maxT * (1 + 1e-12) + 1e-12 };
 }
 
 interface Cached<TData, TLayer extends string> {
