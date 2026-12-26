@@ -70,10 +70,18 @@ describe('the frame of an animated document', () => {
     const turned = framed([path(SQUARE, { rotation: Math.PI / 2 })], long);
     expect([turned.left, turned.top, turned.right, turned.bottom].map(Math.round)).toEqual([0, 0, 10, 30]);
     // Its key is in the frame, which stretches it to twice as wide.
-    const stretched = path('M0 0L20 0L20 10L0 10Z', { frame: [2, 0, 0, 1, 0, 0], fill: none, stroke: { paint: black, width: 2 } });
+    const stretched = path('M0 0L20 0L20 10L0 10Z', { frame: [2, 0, 0, 1, 0, 0], fill: none, stroke: { paint: black, width: 2, join: 'round' } });
     expect(framed([stretched], long).right).toBeCloseTo(60 + Math.SQRT2, 3);
     const group: SvgNode = { kind: 'group', transform: [2, 0, 0, 2, 5, 0], clip: pathFromD('M0 0L20 0L20 20L0 20Z'), children: [path(SQUARE)] };
     expect(framed([group], long)).toEqual(box(5, 0, 45, 20));
+  });
+
+  it('holds a miter that forms between two keys that bevel', () => {
+    const stroke = { paint: black, width: 10 };
+    const morph = { 'a.d': to('M80 14L100 0L80 26', 'M80 -26L100 0L80 -14') };
+    // Halfway, M80 -6 L100 0 L80 6 miters to x ≈ 117.4 under the default limit of 4.
+    expect(framed([path('M80 14L100 0L80 26', { fill: none, stroke })], morph).right).toBeGreaterThanOrEqual(117.4);
+    expect(framed([path('M80 14L100 0L80 26', { fill: none, stroke: { ...stroke, join: 'round' } })], morph).right).toBeLessThan(110);
   });
 
   it('holds a hidden node only where a track shows it', () => {

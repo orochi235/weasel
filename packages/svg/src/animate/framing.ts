@@ -83,10 +83,14 @@ function pathStrokes(stroke: SvgStroke | undefined, moves: Moves): (SvgStroke | 
 const pathsOf = (moves: Moves): Path[] => (moves.get('d') ?? [])
   .filter((v) => typeof v === 'string').map((d) => pathFromD(d)).filter((p) => p.commands.length > 0);
 
-/** A stroked box around `paths`, which holds the corners and caps `stroke` turns through on the way from one to the next. */
+/**
+ * A stroked box around `paths`, which holds the corners and caps `stroke` turns through on the way from one to the
+ * next: a square cap reaches √2 half-widths from a point, a miter as far as its limit, from any vertex in between.
+ */
 function sweptBox(paths: readonly Path[], stroke: SvgStroke): SvgPathNode {
   const b = unionRects(paths.map((p) => boundsOfPath(p)))!;
-  const by = stroke.cap === 'square' ? Math.SQRT2 : 1;
+  const miters = (stroke.join ?? 'miter') === 'miter';
+  const by = Math.max(stroke.cap === 'square' ? Math.SQRT2 : 1, miters ? Math.max(1, stroke.miterLimit ?? DEFAULT_MITER_LIMIT) : 1);
   const { width: w } = stroke;
   return {
     kind: 'path', path: rectPath(b.x, b.y, b.width, b.height), fill: { kind: 'none' },
