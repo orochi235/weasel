@@ -1,7 +1,7 @@
 import { AUTO_POSE_DESCRIPTOR, insertPreviewExtent, sceneWorldUnder } from '@weasel-js/core/engine';
 import { isPaged, outputGridOf, pasteboardOn, poseDescriptorForNode, quantizedShape } from '@weasel-js/core';
 import type { Scene, InsertDep, InsertEnds, InsertExtras, PoseDescriptor } from '@weasel-js/core/engine';
-import type { Bounds } from '@weasel-js/core';
+import type { Bounds, NodeId } from '@weasel-js/core';
 import type { InsertSession } from './session';
 
 /** Whether the node an insert stores can land off the extent it made: the scene quantizes what it stores, or a page
@@ -32,7 +32,7 @@ export function insertLanding(
   const node = dep.peek?.(bounds, extras, ends);
   if (!node) return undefined;
   const stored = { ...node, ...quantizedShape(scene, node) };
-  const at = poseDescriptorForNode(descriptor, stored as never).getBounds(sceneWorldUnder(scene, node.parent, stored.pose));
+  const at = poseDescriptorForNode(descriptor, stored as never).getBounds(sceneWorldUnder(scene, node.parent as NodeId | null, stored.pose));
   const made = insertPreviewExtent({ shape: extras.kind, bounds, extras }).bounds;
   if (at.x === made.x && at.y === made.y && at.width === made.width && at.height === made.height) return undefined;
   return { x: at.x, y: at.y, width: at.width, height: at.height };
