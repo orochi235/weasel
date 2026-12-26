@@ -49,7 +49,7 @@ export type SvgDraftSpec<TData, TLayer extends string> = AddNodeSpec<TData | Svg
  * effect that opened live. Otherwise it opens as a group of those paths, and as nothing when none of them
  * is left, along with a group that held only such effects. No spec names a node that is not among the specs.
  * `pickable`, `units`, and `lod` are carried over as they are.
- * A draft's name stays in its data as `label`. A draft's `locked` and `page` need the scene:
+ * A draft's name stays in its data as `label`, and its smallest size as `minSize`, a live effect's included. A draft's `locked` and `page` need the scene:
  * {@link addSvgDrafts} applies them, and locks the nodes whose drafts were locked.
  */
 export function svgDraftSpecs<TData, TLayer extends string>(
@@ -73,8 +73,9 @@ export function specsOfSettled<TData, TLayer extends string>(
     };
     if (d.kind === 'group' && d.effect?.sources && opts.pathEffects && live.has(d.id)) {
       const node = pathEffectNode(d.effect.effect, d.effect.sources as NodeId[], opts.layer, opts.pathEffects);
-      const label = d.data.label === undefined ? {} : { label: d.data.label };
-      specs.push({ ...node, ...at, data: { ...node.data, ...label } } as unknown as SvgDraftSpec<TData, TLayer>);
+      const { label, minSize } = d.data;
+      const own = { ...(label === undefined ? {} : { label }), ...(minSize ? { minSize } : {}) };
+      specs.push({ ...node, ...at, data: { ...node.data, ...own } } as unknown as SvgDraftSpec<TData, TLayer>);
       continue;
     }
     const base = { ...at, layer: opts.layer, pose: d.pose, ...(d.clip ? { clip: d.clip } : {}) };

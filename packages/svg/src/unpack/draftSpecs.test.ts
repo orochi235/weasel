@@ -62,6 +62,19 @@ describe('svgDraftSpecs on live path effects', () => {
     expect(dangling).toEqual([]);
   });
 
+  it('gives a live effect the name and smallest size its group was written with, inside the group clipping it', () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:wzs="urn:weasel-js:scene"><clipPath id="c"><rect width="5" height="5"/></clipPath>'
+      + '<rect id="a" width="10" height="10"/><g clip-path="url(#c)" wzs:label="Edge" wzs:min-size="4 6" wzs:depends-on="[&quot;a&quot;]"'
+      + ' wzs:effect="{&quot;kind&quot;:&quot;zigzag&quot;,&quot;size&quot;:4,&quot;ridges&quot;:3}"><path d="M0 0H9V9Z"/></g></svg>';
+    let n = 0;
+    const scene = createScene<SvgKitLeafData | Record<string, unknown>, 'main', RectPose>({ systemLayers: [{ id: 'main' }] });
+    const [, clip, live, ...rest] = svgDraftSpecs(svgNodesToKitDrafts(parseSvg(svg), () => `n${n++}`),
+      { layer: 'main', composition: scene.composition, pathEffects: PATH_EFFECT_DERIVATIONS });
+    expect(rest).toEqual([]);
+    expect(clip).toMatchObject({ kind: 'group', clip: 'outline' });
+    expect(live).toMatchObject({ parent: clip!.id, data: { pathEffect: { kind: 'zigzag' }, label: 'Edge', minSize: { width: 4, height: 6 } } });
+  });
+
   it('opens nested effects with no path left, and a group of only those, as nothing, and keeps a group empty to begin with', () => {
     const group = (id: string): SvgSceneDraft<SvgKitLeafData> => ({ kind: 'group', id, parentId: null, pose: POSE, data: {} });
     const { as } = open([
