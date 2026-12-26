@@ -5,7 +5,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { WeaselRenderer } from '@weasel-js/renderer';
 import { createGLRecorder } from '@weasel-js/renderer/testing/glRecorder';
-import { hostSceneRender, registerNodeShape, type NodeShapeEntry, type RenderPort } from './render-worker';
+import {
+  defaultDrawOne, defaultPaintBounds, hostSceneRender, registerNodeShape, type NodeShapeEntry, type PaintBoundsFn, type RenderPort,
+} from './render-worker';
+import * as canvasDefaults from '../canvas/defaultDrawOne';
 import { createScene } from '../core/scene/scene';
 import { asNodeId, type RectPose, type Scene } from '../core/scene/types';
 import { createFrameWriter } from '../canvas/renderWorker/frameWriter';
@@ -46,5 +49,12 @@ describe('@weasel-js/core/render-worker', () => {
       off();
       render.mockRestore();
     }
+  });
+
+  it('exports the default painter together with its cull bounds, for a worker drawOne that wraps it', () => {
+    expect(defaultDrawOne).toBe(canvasDefaults.defaultDrawOne);
+    expect(defaultPaintBounds).toBe(canvasDefaults.defaultPaintBounds);
+    const bounds: PaintBoundsFn<never, never> = defaultPaintBounds;
+    expect(typeof bounds).toBe('function');
   });
 });
