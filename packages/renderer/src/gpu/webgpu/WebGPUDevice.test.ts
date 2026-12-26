@@ -816,6 +816,24 @@ describe('a WebGPU resource deleted', () => {
   });
 });
 
+describe('programsReady on WebGPU', () => {
+  it('waits for the pipelines a frame started, not only for the shader modules', async () => {
+    const { fake, r } = renderer();
+    const tick = () => new Promise((done) => setTimeout(done, 0));
+    await tick();
+    expect(r.programsReady()).toBe(true);
+    const answers: (() => void)[] = [];
+    vi.spyOn(fake.device, 'popErrorScope').mockImplementation(() => new Promise((done) => { answers.push(() => done(null)); }));
+    r.render([{ kind: 'path', path: { kind: 'rect', x: 0, y: 0, width: 8, height: 8 }, fill: { paint: { color: '#f00' } } }]);
+    await tick();
+    expect(answers.length).toBeGreaterThan(0);
+    expect(r.programsReady()).toBe(false);
+    for (const answer of answers) answer();
+    await tick();
+    expect(r.programsReady()).toBe(true);
+  });
+});
+
 describe('a WebGPU buffer write', () => {
   it('refuses one running past the buffer, which would drop the write with a device error', () => {
     const fake = fakeGpuDevice();
