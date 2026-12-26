@@ -113,25 +113,66 @@ function branchOver(old: unknown, axes: readonly string[], value: unknown, root:
 }
 
 /**
- * Where the param at `holder[key]` reads the same number at axis values that differ on an axis in `apart`, the place
- * past its own per-axis branches and those axes: written there, it must branch on them, or it would change the scale
- * at axis values whose other param differs. Null where its branches, its own or its seeds', cover them.
+ * Where a param must be branched rather than written where it lives: past its own per-axis branches, on every axis in
+ * `apart` (the other param's) or `covered` (its own, through seeds) that those branches leave out. That is wherever
+ * it reads the same number at axis values that differ on an axis in `apart`, and, with `shared`, wherever it reads a
+ * seed the scale reads elsewhere too, which written would change the scale on those other paths. Null where it can
+ * be written where it lives.
  */
-function unbranched(root: ThemeDefinition, holder: Holder, key: string | number, where: string, selection: AxisChoice, apart: ReadonlySet<string>): { slot: Slot; axes: string[] } | null {
-  const covered = pathAxes(root, holder, key, selection);
-  const left = new Set([...apart].filter((axis) => !covered.has(axis)));
-  if (left.size === 0) return null;
+function unbranched(
+  holder: Holder,
+  key: string | number,
+  where: string,
+  selection: AxisChoice,
+  apart: ReadonlySet<string>,
+  covered: ReadonlySet<string>,
+  shared: boolean,
+): { slot: Slot; axes: string[] } | null {
+  if (!shared && [...apart].every((axis) => covered.has(axis))) return null;
+  const own = new Set<string>();
   let slot: Slot = { holder, key, where };
   for (let value = ownAt(holder, key); isByAxis(value); value = ownAt(slot.holder, slot.key)) {
     const axis = value.by;
-    left.delete(axis);
+    own.add(axis);
     const at = getOwn(selection, axis);
     if (at === undefined || at === 'by' || !Object.hasOwn(value, at)) {
       throw new EditError(`${slot.where} differs by ${axis}, and which ${axis} this trial shows is not known`);
     }
     slot = { holder: value as unknown as Holder, key: at, where: `${slot.where}.${at}` };
   }
-  return { slot, axes: [...left] };
+  const axes = [...new Set([...apart, ...covered])].filter((axis) => !own.has(axis));
+  return axes.length === 0 && !shared ? null : { slot, axes };
+}
+
+/** How many times `scale` names each seed. */
+function seedRefs(scale: Holder): Map<string, number> {
+  const refs = new Map<string, number>();
+  for (const [, name] of JSON.stringify(scale).matchAll(/\{seeds\.([^}]+)\}/g)) refs.set(name!, (refs.get(name!) ?? 0) + 1);
+  return refs;
+}
+
+/** Whether the param at `holder[key]` reads, along the path `selection` reads, a seed `scale` names more than once. */
+function readsShared(root: ThemeDefinition, holder: Holder, key: string | number, selection: AxisChoice, refs: ReadonlyMap<string, number>, depth = 0): boolean {
+  let value = ownAt(holder, key);
+  while (isByAxis(value)) {
+    const at = getOwn(selection, value.by);
+    if (at === undefined || at === 'by' || !Object.hasOwn(value, at)) return false;
+    value = (value as unknown as Holder)[at];
+  }
+  const seed = typeof value === 'string' ? SEED_REF.exec(value)?.[1] : undefined;
+  if (seed === undefined || depth > 16) return false;
+  return (refs.get(seed) ?? 0) > 1 || readsShared(root, (root.seeds ?? {}) as Holder, seed, selection, refs, depth + 1);
+}
+
+/** The factor list `scale` reads at `selection`, past its per-axis branches; undefined where it has none there. */
+function listAt(scale: Holder, selection: AxisChoice): unknown[] | undefined {
+  let list = ownAt(scale, 'factors');
+  while (isByAxis(list)) {
+    const at = getOwn(selection, list.by);
+    if (at === undefined || at === 'by' || !Object.hasOwn(list, at)) return undefined;
+    list = (list as unknown as Holder)[at];
+  }
+  return Array.isArray(list) ? list : undefined;
 }
 
 /** The axes the rule of `scale` branches on along the path `selection` reads, a factor list's items' seeds included. */
@@ -140,13 +181,8 @@ function ruleAxes(root: ThemeDefinition, scale: Holder, selection: AxisChoice): 
   if (kind === null) return new Set();
   const axes = pathAxes(root, scale, RULE_KEYS[kind], selection);
   if (kind !== 'factors') return axes;
-  let list = ownAt(scale, 'factors');
-  while (isByAxis(list)) {
-    const at = getOwn(selection, list.by);
-    if (at === undefined || at === 'by' || !Object.hasOwn(list, at)) return axes;
-    list = (list as unknown as Holder)[at];
-  }
-  if (Array.isArray(list)) list.forEach((_, i) => pathAxes(root, list as unknown as Holder, i, selection, axes));
+  const list = listAt(scale, selection);
+  list?.forEach((_, i) => pathAxes(root, list as unknown as Holder, i, selection, axes));
   return axes;
 }
 
@@ -239,7 +275,9 @@ export function applyScaleEdits(
       const where = `scales.${name}`;
       const before = scaleAt(root, name, selection);
       const baseAxes = pathAxes(root, scale, 'base', selection);
-      const splitBase = unbranched(root, scale, 'base', `${where}.base`, selection, ruleAxes(root, scale, selection));
+      const rulesAxes = ruleAxes(root, scale, selection);
+      const refs = seedRefs(scale);
+      const splitBase = unbranched(scale, 'base', `${where}.base`, selection, rulesAxes, baseAxes, readsShared(root, scale, 'base', selection, refs));
       if (splitBase) {
         const { slot, axes } = splitBase;
         requireSlot(root, scale, 'base', `${where}.base`, selection);
@@ -269,7 +307,11 @@ export function applyScaleEdits(
       }
       const key = RULE_KEYS[rule.kind];
       const value = rule.kind === 'factors' ? [...rule.factors] : rule.kind === 'ratio' ? rule.ratio : rule.step;
-      const split = same ? null : unbranched(root, scale, key, `${where}.${key}`, selection, baseAxes);
+      const list = rule.kind === 'factors' ? listAt(scale, selection) : undefined;
+      const sharedRule = list
+        ? list.some((_, i) => readsShared(root, list as unknown as Holder, i, selection, refs))
+        : readsShared(root, scale, key, selection, refs);
+      const split = same ? null : unbranched(scale, key, `${where}.${key}`, selection, baseAxes, rulesAxes, sharedRule);
       if (split) {
         const { slot, axes } = split;
         if (rule.kind === 'factors') {
