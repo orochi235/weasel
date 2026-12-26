@@ -149,6 +149,18 @@ describe('a stroke with no paint', () => {
       dispose();
     }
   });
+
+  it('keeps a rectangle an object where its heads are only an outline with no width', async () => {
+    const dispose = registerMarker({
+      id: 'test-lbx-no-ring', fill: 'none', outline: { width: 0, paint: { color: '#ff0000' } },
+      path: ({ size }) => ({ kind: 'rect', x: 0, y: 0, width: size, height: size }),
+    });
+    try {
+      expect(await types([filled('test-lbx-no-ring')])).toEqual(['rect']);
+    } finally {
+      dispose();
+    }
+  });
 });
 
 describe('a stroke that says nothing a pen cannot', () => {

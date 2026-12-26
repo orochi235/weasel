@@ -22,19 +22,20 @@ export type HeadPartsOptions = Pick<StrokeToPathOptions, 'scale' | 'flattenToler
 
 const isOwn = (paint: MarkerPaint): boolean => paint !== 'line' && paint !== 'none';
 
-/** What `entry`'s fill and outline are painted in, `'none'` for an outline it does not have. */
+/** What `entry`'s fill and outline are painted in, `'none'` for an outline it does not have or whose width paints nothing. */
 const paintsOf = (entry: MarkerEntry): { fill: MarkerPaint; outline: MarkerPaint } => ({
   fill: entry.fill ?? 'line',
-  outline: entry.outline ? entry.outline.paint ?? 'line' : 'none',
+  outline: entry.outline && widthHasInk(entry.outline.width) ? entry.outline.paint ?? 'line' : 'none',
 });
 
-/** Whether `entry` draws a fill or an outline in a paint of its own, so its head is drawn apart, whole. */
-const drawnApart = (entry: MarkerEntry): boolean => Object.values(paintsOf(entry)).some(isOwn);
+/** Whether `entry` draws a fill or an outline in a paint of its own, so its head is drawn apart from the stroke's
+ *  outline, whole, its parts in the line's paint included, in the order the renderer paints them. */
+export const headDrawnApart = (entry: MarkerEntry): boolean => Object.values(paintsOf(entry)).some(isOwn);
 
 /** `ref`, or where its head is drawn apart, one that draws nothing and stops the line as far short. */
 function insetOnly(ref: MarkerRef | undefined): MarkerRef | undefined {
   const entry = markerOf(ref);
-  if (ref === undefined || !entry || !drawnApart(entry)) return ref;
+  if (ref === undefined || !entry || !headDrawnApart(entry)) return ref;
   return { ...(typeof ref === 'string' ? { key: ref } : ref), drawing: { d: 'M0 0', fill: 'none', inset: entry.inset } };
 }
 
@@ -61,7 +62,7 @@ export function headParts(path: Path, stroke: Stroke, { scale = 1, flattenTolera
   const origin = path.kind === 'polygon' ? path.origin : undefined;
   const out: HeadPart[] = [];
   for (const at of markerPlacements(path, sized, sized.width, flattenTolerance, spaces)) {
-    if (!drawnApart(at.entry)) continue;
+    if (!headDrawnApart(at.entry)) continue;
     const shape = markerShape(at.entry, at.size, sized, flattenTolerance);
     const [a, b, c, d, tx, ty] = markerPlacementMap(at);
     const map: Affine = [a, b, c, d, tx + (origin?.x ?? 0), ty + (origin?.y ?? 0)];

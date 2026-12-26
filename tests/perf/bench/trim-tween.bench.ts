@@ -10,9 +10,8 @@
  * as a fresh placed path, as `markerDrawCommands` builds it.
  */
 import { PATH_L, PATH_M, type PolygonPath } from '@weasel-js/geom';
-import type { CommandPaint, CommandStroke } from '@weasel-js/paint';
-import { markerDrawCommands, WeaselRenderer, type DrawCommand } from '@weasel-js/renderer';
-import { resolveScreenLength } from '@weasel-js/paint';
+import type { CommandPaint } from '@weasel-js/paint';
+import { markerDrawCommands, WeaselRenderer, type DrawCommand, type ResolvedCommandStroke } from '@weasel-js/renderer';
 import { createGLRecorder } from '../../../packages/renderer/src/testing/glRecorder';
 import { rendererParts } from '../../../packages/renderer/src/rendererParts';
 import { group } from './group';
@@ -33,14 +32,15 @@ const GRADIENT: CommandPaint = {
   stops: [{ offset: 0, color: '#2040ff' }, { offset: 1, color: '#ff4020' }],
 };
 
-const CASES: [string, CommandStroke][] = [
+/** Every width a plain number, so each stroke is already resolved at any scale. */
+const CASES: [string, ResolvedCommandStroke][] = [
   ['translucent gradient, arrowheaded', { width: 6, cap: 'round', paint: GRADIENT, markerStart: 'dot', markerEnd: 'arrow' }],
   ['opaque solid, arrowheaded', { width: 6, cap: 'round', paint: { color: '#204080' }, markerEnd: 'arrow' }],
 ];
 
 const FRAMES = 60;
 
-function tween(stroke: CommandStroke, rebuilt: boolean): () => void {
+function tween(stroke: ResolvedCommandStroke, rebuilt: boolean): () => void {
   const path = wave(1000);
   const recorder = createGLRecorder();
   const r = new WeaselRenderer({ gl: recorder.gl, width: 800, height: 600, dpr: 1 });
@@ -49,11 +49,11 @@ function tween(stroke: CommandStroke, rebuilt: boolean): () => void {
   return () => {
     recorder.reset();
     const end = 0.2 + 0.8 * ((f++ % FRAMES) + 1) / FRAMES;
-    const trimmed: CommandStroke = { ...stroke, trim: { start: end / 4, end } };
+    const trimmed: ResolvedCommandStroke = { ...stroke, trim: { start: end / 4, end } };
     const commands: DrawCommand[] = rebuilt
       ? [
           { kind: 'path', path, stroke: { ...trimmed, markerStart: undefined, markerEnd: undefined } },
-          ...markerDrawCommands(path, trimmed, resolveScreenLength(stroke.width ?? 1, 1), undefined),
+          ...markerDrawCommands(path, trimmed, stroke.width ?? 1, undefined),
         ]
       : [{ kind: 'path', path, stroke: trimmed }];
     r.render(commands);

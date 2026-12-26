@@ -91,6 +91,8 @@ const GL_CONSTANTS: Readonly<Record<string, number>> = {
   // Buffer targets
   ARRAY_BUFFER: 0x8892,
   ELEMENT_ARRAY_BUFFER: 0x8893,
+  COPY_READ_BUFFER: 0x8F36,
+  COPY_WRITE_BUFFER: 0x8F37,
   STATIC_DRAW: 0x88E4,
   DYNAMIC_DRAW: 0x88E8,
   // Types
@@ -298,11 +300,11 @@ function recordedContext(data: Readonly<Record<string, unknown>>, handler: (name
 export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
   const calls: GLCall[] = [];
   const framebuffers = recordFramebuffers();
-  const vertices = recordVertexState();
+  const attributes = recordAttributes();
+  const vertices = recordVertexState((program) => attributes.inputs(program));
   // Not `calls.length`, which a reset rewinds: handles minted after it would equal earlier ones.
   let minted = 0;
   const textures = recordTextures();
-  const attributes = recordAttributes();
   const uniforms = recordUniforms(() => minted++);
   const {
     drawingBufferWidth = 800,
@@ -337,6 +339,7 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
         result = syntheticHandle(name, minted++);
         generations.mint(result as object);
         if (name === 'createTexture') textures.create(result as object);
+        if (name === 'createShader') attributes.createShader(result as object, args[0]);
         break;
       case 'bindTexture':
         textures.bind(args[1]);
@@ -350,6 +353,15 @@ export function createGLRecorder(options: GLRecorderOptions = {}): GLRecorder {
       case 'deleteProgram':
         attributes.remove(args[0]);
         uniforms.remove(args[0]);
+        break;
+      case 'shaderSource':
+        attributes.shaderSource(args[0] as object, String(args[1]));
+        break;
+      case 'attachShader':
+        attributes.attach(args[0], args[1] as object);
+        break;
+      case 'detachShader':
+        attributes.detach(args[0], args[1] as object);
         break;
       case 'bindAttribLocation':
         attributes.bind(args[0], args[2] as string, args[1] as number);

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { PathBuilder, boundsOfPath, pathFromD, rectPath } from '@weasel-js/geom';
 import type { Stroke } from '@weasel-js/paint';
-import { markerHeads, markerPlacementMap, markerPlacements, markerPolylines, markerShape } from './markerHeads';
+import { markerHeads, markerPlacementMap, markerPlacements, markerPolylines, markerShape, paintedMarkerParts } from './markerHeads';
 import { markerReach } from './markerReach';
 import { registerMarker, type MarkerEntry } from './strokeMarkers';
 import { alignedRibbonStroke } from './alignedRibbonStroke';
@@ -171,4 +171,20 @@ describe('a fixed-angle head the line stops short of', () => {
       }
     },
   );
+});
+
+describe('paintedMarkerParts', () => {
+  const head = (outline: MarkerEntry['outline']): MarkerEntry => ({
+    id: 'app:ring', fill: 'none', outline, path: () => pathFromD('M0 0L-2 1L-2 -1Z'),
+  });
+
+  it.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY])('says an outline %s wide puts no ink down', (width) => {
+    for (const paint of ['line', INK] as const) {
+      expect(paintedMarkerParts(head({ width, paint }), { paint: INK, width: 2 })).toEqual({ fill: false, outline: false });
+    }
+  });
+
+  it('says an outline with a width that paints puts ink down', () => {
+    expect(paintedMarkerParts(head({ width: 1, paint: INK }), { width: 2 }).outline).toBe(true);
+  });
 });

@@ -13,7 +13,7 @@ import { markerKeyOf, resolveMarkerSize, strokeInsets } from './markerInset';
 import { markerSitesOnCut, type MarkerSite } from './markerSites';
 import { headInset, trimInSpace } from './tessellate/insets';
 import { strokeFlattening } from './tessellate/flattening';
-import { ribbonAligns } from './tessellate/stroke';
+import { ribbonAligns, widthHasInk } from './tessellate/stroke';
 import { windowTrim } from './trim/windowPolylines';
 import {
   polylineIntoMetric, type ScreenSpace, type StrokeSpaces, type StrokeMetric,
@@ -282,9 +282,11 @@ export interface PaintedMarkerParts {
 
 /**
  * Which of `entry`'s fill and outline put ink down under `stroke`, as the renderer paints them: a `'none'` paint
- * never does, a `'line'` one, the default, only while the stroke has a paint, and a head's own always.
+ * never does, a `'line'` one, the default, only while the stroke has a paint, and a head's own always. An outline
+ * whose width paints nothing (zero, negative, or not finite) puts no ink down in any paint.
  */
 export function paintedMarkerParts(entry: MarkerEntry, stroke: Stroke): PaintedMarkerParts {
   const paints = (paint: MarkerPaint = 'line') => (paint === 'line' ? stroke.paint != null : paint !== 'none');
-  return { fill: paints(entry.fill), outline: !!entry.outline && paints(entry.outline.paint) };
+  const ring = entry.outline || undefined;
+  return { fill: paints(entry.fill), outline: !!ring && widthHasInk(ring.width) && paints(ring.paint) };
 }

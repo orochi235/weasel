@@ -25,7 +25,7 @@ export interface TooltipParts extends TooltipFields {
 }
 
 /** `text` as an element, which the tooltip does not read as markdown. */
-const literal = (text: string, key: string): ReactElement => <span key={key}>{text}</span>;
+export const literal = (text: string, key: string): ReactElement => <span key={key}>{text}</span>;
 
 /** Tooltip content for an item, or `undefined` for none. Its `description` and `tooltip` are read as markdown; its name
  *  (`ariaLabel`, else a string `label`), the `reason` it is held for (disabled or read-only), and its `shortcut` are

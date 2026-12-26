@@ -47,8 +47,12 @@ function sourceCopy(source: ArrayBufferLike | ArrayBufferView, from: number, len
 export const recordedUpload = (call: object): RecordedUpload | undefined => uploads.get(call);
 export const recordedDraw = (call: object): RecordedDraw | undefined => draws.get(call);
 
-export function recordVertexState() {
-  let buffer: object | null = null;
+/** `inputs` answers the locations a program's last link gave its inputs, `null` where they are unknown. */
+export function recordVertexState(inputs: (program: unknown) => ReadonlySet<number> | null = () => null) {
+  /** The buffer bound to each target but the element array, which belongs to the vertex array. */
+  const bound = new Map<unknown, object | null>();
+  /** Buffers bound to ARRAY_BUFFER at some point: a write to one through any target is a vertex upload. */
+  let vertexBuffers = new WeakSet<object>();
   let program: unknown = null;
   let vao: object | null = null;
   let defaultLayout = newLayout();
@@ -57,10 +61,12 @@ export function recordVertexState() {
   /** What each index buffer holds, where every byte of it was recorded. A log reset keeps it: the buffer does. */
   let indexBytes = new WeakMap<object, Uint8Array>();
   const layout = () => (vao && layouts.get(vao)) || defaultLayout;
+  const arrayBuffer = () => bound.get(ARRAY_BUFFER) ?? null;
+  /** The buffer a call on `target` reaches. */
+  const bufferAt = (target: unknown): object | null => (target === ELEMENT_ARRAY_BUFFER ? layout().elements : bound.get(target) ?? null);
 
-  function writeIndices({ name, args }: GLCall) {
-    const target = layout().elements;
-    if (!target) return;
+  /** `call` writes `target`, an index buffer or one whose bytes are kept as one. */
+  function writeIndices(target: object, { name, args }: GLCall) {
     if (name === 'bufferData') {
       const data = args[1];
       if (typeof data === 'number') indexBytes.set(target, new Uint8Array(data));
@@ -95,6 +101,7 @@ export function recordVertexState() {
   }
 
   function setPointer(index: number, components: number, type: number, byteStride: number, offset: number) {
+    const buffer = arrayBuffer();
     if (!buffer) return;
     const prior = layout().pointers.get(index)?.buffer;
     layout().pointers.set(index, { buffer, components, type, byteStride, offset });
@@ -108,7 +115,8 @@ export function recordVertexState() {
     if (handle) pending.restride(handle, layout(), strideOf(enabledReaders(layout(), handle)));
   }
 
-  function write(call: GLCall) {
+  /** `call` writes the vertex buffer `buffer`, `null` where its target has none bound. */
+  function write(buffer: object | null, call: GLCall) {
     const { name, args } = call;
     const whole = name === 'bufferData';
     const data = whole ? args[1] : args[2];
@@ -126,13 +134,39 @@ export function recordVertexState() {
     if (buffer) pending.add(buffer, upload, at, source?.layout);
   }
 
+  /** A buffer write: its contents change whichever target it went through. */
+  function writeBuffer(call: GLCall) {
+    const target = call.args[0];
+    const buffer = bufferAt(target);
+    if (buffer && (target === ELEMENT_ARRAY_BUFFER || indexBytes.has(buffer))) writeIndices(buffer, call);
+    if (target === ARRAY_BUFFER || (buffer && vertexBuffers.has(buffer))) write(buffer, call);
+  }
+
+  /** `copyBufferSubData` writes `size` bytes of the buffer on its write target. */
+  function copyBuffer([readTarget, writeTarget, readOffset, writeOffset, size]: readonly unknown[]) {
+    const [source, target] = [bufferAt(readTarget), bufferAt(writeTarget)];
+    if (!target) return;
+    const [from, at, bytes] = [Number(readOffset), Number(writeOffset), Number(size)];
+    pending.cover(target, at, at + bytes);
+    const held = indexBytes.get(target);
+    if (!held) return;
+    const copied = source ? indexBytes.get(source) : undefined;
+    // Indices copied from bytes never recorded are unknown, and a draw then reads the whole vertex buffer.
+    if (copied && from >= 0 && from + bytes <= copied.byteLength && at >= 0 && at + bytes <= held.byteLength) {
+      held.set(copied.slice(from, from + bytes), at);
+    } else indexBytes.delete(target);
+  }
+
   function draw(call: GLCall) {
     if (DRAW_COUNTS.get(call.name)!.some((i) => Number(call.args[i]) === 0)) return;
     const window = windowOf(call);
+    // WebGL fetches an enabled attribute only where the program has an input at its location.
+    const read = inputs(program);
+    const drawn = read ? { ...layout(), enabled: new Set([...layout().enabled].filter((i) => read.has(i))) } : layout();
     const reads = new Map<object, BufferRead>();
-    for (const { buffer: handle } of layout().pointers.values()) {
-      const stride = strideOf(enabledReaders(layout(), handle));
-      if (stride !== undefined) reads.set(handle, { stride, ranges: readRanges(layout(), handle, window) });
+    for (const { buffer: handle } of drawn.pointers.values()) {
+      const stride = strideOf(enabledReaders(drawn, handle));
+      if (stride !== undefined) reads.set(handle, { stride, ranges: readRanges(drawn, handle, window) });
     }
     draws.set(call, { program, uploads: pending.consume(reads) });
   }
@@ -142,7 +176,9 @@ export function recordVertexState() {
     currentProgram: () => program,
     clearLog: pending.clear,
     lose() {
-      buffer = program = vao = null;
+      bound.clear();
+      vertexBuffers = new WeakSet();
+      program = vao = null;
       defaultLayout = newLayout();
       layouts.clear();
       pending.clear();
@@ -152,18 +188,27 @@ export function recordVertexState() {
       const { name, args } = call;
       switch (name) {
         case 'bindBuffer':
-          if (args[0] === ARRAY_BUFFER) buffer = args[1] as object | null;
-          else if (args[0] === ELEMENT_ARRAY_BUFFER) layout().elements = args[1] as object | null;
+        case 'bindBufferBase':
+        case 'bindBufferRange': {
+          // bindBufferBase and bindBufferRange bind the target's generic binding as well as an indexed one.
+          const handle = (name === 'bindBuffer' ? args[1] : args[2]) as object | null;
+          if (args[0] === ELEMENT_ARRAY_BUFFER) layout().elements = handle;
+          else bound.set(args[0], handle);
+          if (args[0] === ARRAY_BUFFER && handle) vertexBuffers.add(handle);
           break;
-        case 'deleteBuffer':
-          if (buffer === args[0]) buffer = null;
-          if (layout().elements === args[0]) layout().elements = null;
-          indexBytes.delete(args[0] as object);
+        }
+        case 'deleteBuffer': {
+          // WebGL detaches a deleted buffer from the current bindings only: a vertex array that is not bound keeps
+          // it, and what it holds, alive.
+          const gone = args[0] as object;
+          for (const [target, handle] of bound) if (handle === gone) bound.set(target, null);
+          if (layout().elements === gone) layout().elements = null;
           for (const [index, pointer] of layout().pointers) {
-            if (pointer.buffer === args[0]) layout().pointers.delete(index);
+            if (pointer.buffer === gone) layout().pointers.delete(index);
           }
-          pending.drop(args[0] as object);
+          if (![defaultLayout, ...layouts.values()].some((held) => held.elements === gone)) indexBytes.delete(gone);
           break;
+        }
         case 'useProgram':
           program = args[0] ?? null;
           break;
@@ -192,8 +237,10 @@ export function recordVertexState() {
           break;
         case 'bufferData':
         case 'bufferSubData':
-          if (args[0] === ARRAY_BUFFER) write(call);
-          else if (args[0] === ELEMENT_ARRAY_BUFFER) writeIndices(call);
+          writeBuffer(call);
+          break;
+        case 'copyBufferSubData':
+          copyBuffer(args);
           break;
         default:
           if (DRAW_COUNTS.has(name)) draw(call);

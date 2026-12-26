@@ -290,7 +290,7 @@ describe('writeStroke', () => {
     }
   });
 
-  it('paints each part of a head under a shaded outline once: the line\'s parts in the outline, its own over it', async () => {
+  it('paints a head with a part in its own paint apart from a shaded outline, whole, fill before outline', async () => {
     const tri = ({ size }: { size: number }): Path => ({
       kind: 'polygon', commands: Uint8Array.from([PATH_M, PATH_L, PATH_L, 4]),
       coords: Float32Array.from([0, 0, -2 * size, -size, -2 * size, size]), fillRule: 'nonzero',
@@ -309,9 +309,16 @@ describe('writeStroke', () => {
     try {
       const headed = (markerEnd: string) => content([{ kind: 'path', path: line, stroke: { paint: gradient, width: 2, markerEnd } }]);
       const shades = (c: string) => c.match(/ sh\n/g)?.length ?? 0;
-      // A head part in the line's gradient is shaded once, in the outline.
-      expect(shades(await headed('test-pdf-line-fill-own-ring'))).toBe(1);
-      expect(shades(await headed('test-pdf-own-fill-line-ring'))).toBe(1);
+      // The outline holds the ribbon alone; the head's part in the line's gradient is shaded with the head.
+      const lineFill = await headed('test-pdf-line-fill-own-ring');
+      expect(shades(lineFill)).toBe(2);
+      const lastSolid = (c: string) => Math.max(c.lastIndexOf(' rg\n'), c.lastIndexOf(' RG\n'));
+      expect(lineFill.lastIndexOf(' sh\n')).toBeLessThan(lastSolid(lineFill));
+      // The head's own fill goes down before its outline in the line's gradient, as the renderer paints them.
+      const ownFill = await headed('test-pdf-own-fill-line-ring');
+      expect(shades(ownFill)).toBe(2);
+      expect(ownFill.indexOf(' rg\n')).toBeGreaterThan(ownFill.indexOf(' sh\n'));
+      expect(ownFill.indexOf(' rg\n')).toBeLessThan(ownFill.lastIndexOf(' sh\n'));
       // A ring in its own paint is not in the outline under it.
       const ownRing = await headed('test-pdf-no-fill-own-ring');
       const noRing = await headed('test-pdf-no-fill-no-ring');

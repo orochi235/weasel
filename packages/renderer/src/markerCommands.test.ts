@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { cachedMarkerHeads } from './cache/markerCommandCache';
-import { markerDrawCommands } from './markerCommands';
+import { registerPaintDrawKindLoader, warmPaintKinds, type PaintDrawKind } from './paintKinds';
+import type { Paint } from '@weasel-js/paint';
+import { markerDrawCommands, placedMarkerCommands } from './markerCommands';
+import { resolveStrokeLengths, type ResolvedCommandStroke } from './strokeLengths';
 import { markerHeads, markerPlacementMap, markerPlacements, markerReach, markerShape, strokeMetricOf, type StrokeSpaces } from '@weasel-js/stroke';
 import { registerMarker, type MarkerEntry } from '@weasel-js/stroke';
 import { PATH_Z, PATH_M, PATH_L, boundsOfPath, flatSubpaths, pathFromD, resolveCorners, transformPath, withCorner, type PolygonPath } from '@weasel-js/geom';
@@ -13,7 +16,7 @@ const LINE: PolygonPath = {
   fillRule: 'nonzero',
 };
 const PAINT = { kind: 'solid', color: '#f00' } as const;
-const BASE: CommandStroke = { paint: PAINT, width: 2 };
+const BASE: ResolvedCommandStroke = { paint: PAINT, width: 2 };
 
 function expectPath(command: ReturnType<typeof markerDrawCommands>[number]) {
   expect(command.kind).toBe('path');
@@ -69,6 +72,31 @@ describe('markerDrawCommands', () => {
     expect(expectPath(cmds[0]).stroke).toBeDefined();
   });
 
+  it.each([0, -1, Number.NaN])('emits nothing for an unfilled head whose outline is %s wide', (width) => {
+    const dispose = registerMarker({
+      id: 'app:thin', fill: 'none', outline: { width, paint: PAINT },
+      path: () => pathFromD('M0 0L-2 1L-2 -1Z') as PolygonPath,
+    });
+    try {
+      const unpainted: ResolvedCommandStroke = { width: 2, markerEnd: 'app:thin' };
+      expect(placedMarkerCommands(LINE, unpainted, 2, undefined, {}, 'own')).toEqual([]);
+      expect(markerDrawCommands(LINE, { ...BASE, markerEnd: 'app:thin' }, 2, undefined)).toEqual([]);
+    } finally {
+      dispose();
+    }
+  });
+
+  it('sizes a head given on screen by the transform resolveStrokeLengths resolved it against', () => {
+    const zoom3 = new Float32Array([3, 0, 0, 0, 3, 0, 0, 0, 1]);
+    const raw: CommandStroke = { ...BASE, markerEnd: { key: 'dot', size: { px: 12 } } };
+    const { cmd, spaces } = resolveStrokeLengths(zoom3, { kind: 'path', path: LINE, stroke: raw }, { quantize: false });
+    const [onScreen] = markerDrawCommands(LINE, cmd.stroke, 2, undefined, spaces);
+    const [inWorld] = markerDrawCommands(LINE, { ...BASE, markerEnd: { key: 'dot', size: 4 } }, 2, undefined);
+    expect(boundsOfPath(expectPath(onScreen).path)).toEqual(boundsOfPath(expectPath(inWorld).path));
+    // @ts-expect-error an unresolved `{ px }` size has no transform to resolve against here
+    markerDrawCommands(LINE, raw, 2, undefined);
+  });
+
   it('emits fill and outline together when an entry declares both', () => {
     // The UML aggregation diamond: filled *and* outlined. This is the case a
     // single `mode: 'fill' | 'stroke'` field could not express, and the reason
@@ -93,6 +121,25 @@ describe('markerDrawCommands', () => {
       });
       expect(expectPath(cmds[1]).stroke?.paint).toEqual(PAINT);
       expect(expectPath(cmds[1]).stroke?.width).toBeCloseTo(1, 6);
+    } finally {
+      dispose();
+    }
+  });
+
+  it("gives under paints: 'own' each head with a part in its own paint whole, fill before outline, and no other", () => {
+    const tri = ({ size }: { size: number }): PolygonPath => ({
+      kind: 'polygon', commands: new Uint8Array([PATH_M, PATH_L, PATH_L]),
+      coords: new Float32Array([0, 0, -2 * size, -size, -2 * size, size]), fillRule: 'nonzero',
+    });
+    const white = { kind: 'solid', color: '#fff' } as const;
+    const dispose = registerMarker({ id: 'app:own-fill-line-ring', fill: white, outline: { width: 0.5 }, path: tri });
+    try {
+      const stroke: ResolvedCommandStroke = { ...BASE, markerStart: 'arrow', markerEnd: 'app:own-fill-line-ring' };
+      const own = placedMarkerCommands(LINE, stroke, 2, undefined, {}, 'own');
+      expect(own).toEqual(markerDrawCommands(LINE, { ...BASE, markerEnd: 'app:own-fill-line-ring' }, 2, undefined));
+      expect(own).toHaveLength(2);
+      expect(own[0]).toMatchObject({ kind: 'group', children: [{ fill: { paint: white } }] });
+      expect(expectPath(own[1]).stroke?.paint).toEqual(PAINT);
     } finally {
       dispose();
     }
@@ -263,7 +310,7 @@ describe('a rounded head sized on screen', () => {
     try {
       const { metric, scale } = strokeMetricOf(sx, 0, 0, sy);
       const spaces: StrokeSpaces = metric ? { end: { metric, pxPerUnit: scale } } : {};
-      const stroke: CommandStroke = { ...BASE, markerEnd: 'app:rounded' };
+      const stroke: ResolvedCommandStroke = { ...BASE, markerEnd: 'app:rounded' };
       const [at] = markerPlacements(LINE, stroke, 2, undefined, spaces);
       const drawn = transformPath(resolveCorners(markerShape(at.entry, at.size, stroke) as PolygonPath), markerPlacementMap(at));
       const outline = (p: PolygonPath) => flatSubpaths(resolveCorners(p), 0.001).closed[0];
@@ -293,4 +340,36 @@ describe('a rounded head sized on screen', () => {
     }
     return best;
   }
+});
+
+describe('a head painted in a kind that loads on first use', () => {
+  it('is converted on the first draw after the kind lands, and cached from then on', async () => {
+    const id = 'marker-test-lazy-wash';
+    const kind = {
+      id,
+      toLocalUnits: (fill: Paint, box: { x: number; y: number }) => ({ ...fill, origin: { x: box.x, y: box.y }, units: 'local' }),
+      toBoundsUnits: (fill: Paint) => ({ ...fill, units: 'bounds' }),
+    } as unknown as PaintDrawKind;
+    const offLoader = registerPaintDrawKindLoader(id, () => Promise.resolve(kind));
+    const offMarker = registerMarker({
+      id: 'app:lazy-washed', inset: 2,
+      fill: { kind: id, units: 'bounds' } as unknown as Paint,
+      path: () => pathFromD('M0 0L-4 2L-4 -2Z') as PolygonPath,
+    });
+    try {
+      const stroke: CommandStroke = { ...BASE, markerEnd: 'app:lazy-washed' };
+      const fillOf = () => {
+        const [head] = cachedMarkerHeads(LINE, stroke, stroke, 2, undefined);
+        return head.draws[0]!.cmd.fill!.paint as unknown as { units: string };
+      };
+      expect(fillOf().units).toBe('bounds');
+      await warmPaintKinds([id]);
+      const converted = fillOf();
+      expect(converted).toMatchObject({ units: 'local', origin: { x: -4, y: -2 } });
+      expect(fillOf()).toBe(converted);
+    } finally {
+      offMarker();
+      offLoader();
+    }
+  });
 });

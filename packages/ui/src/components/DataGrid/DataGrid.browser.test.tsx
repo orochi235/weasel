@@ -3,6 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, expect, test } from 'vitest';
+import { userEvent as pointer } from 'vitest/browser';
 import { DataGrid } from '@weasel-js/ui/components/DataGrid';
 
 afterEach(cleanup);
@@ -107,4 +108,26 @@ test('a disabled grid, with or without a reason, draws its sort buttons and hand
 test('the leading handle and disclosure headers stay pinned with the rest of the header', () => {
   render(<DataGrid<Row> rows={ROWS} columns={[{ id: 'name', header: 'Name' }]} rowLabel={(r) => r.name} onReorder={() => {}} renderDetail={(r) => r.name} />);
   for (const name of ['Reorder', 'Details']) expect(getComputedStyle(screen.getByText(name).closest('th')!).position).toBe('sticky');
+});
+
+test('a disabled grid in an enabled grid\'s detail row draws its own rows as refusing, with no hover', async () => {
+  render(
+    <DataGrid<Row>
+      rows={ROWS} columns={[{ id: 'name', header: 'Name' }]} rowLabel={(r) => r.name} onRowClick={() => {}}
+      defaultExpandedIds={['a']}
+      renderDetail={(r) => (r.id === 'a'
+        ? <DataGrid<Row> rows={[{ id: 'i', name: 'Inner' }]} columns={[{ id: 'name', header: 'Inner name' }]} onRowClick={() => {}} disabled />
+        : null)}
+    />,
+  );
+  const inner = screen.getByText('Inner').closest('td')!;
+  const outer = screen.getByText('Beta').closest('td')!;
+  expect(getComputedStyle(inner.closest('tr')!).cursor).toBe('not-allowed');
+  expect(getComputedStyle(outer.closest('tr')!).cursor).toBe('pointer');
+  const innerRest = getComputedStyle(inner).backgroundColor;
+  await pointer.hover(inner);
+  expect(getComputedStyle(inner).backgroundColor).toBe(innerRest);
+  const outerRest = getComputedStyle(outer).backgroundColor;
+  await pointer.hover(outer);
+  expect(getComputedStyle(outer).backgroundColor).not.toBe(outerRest);
 });

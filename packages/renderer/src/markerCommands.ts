@@ -10,15 +10,18 @@
 import type { CommandPaint, CommandStroke } from '@weasel-js/paint';
 import { type Affine, mat3, type Path, type PolygonPath, boundsOfPath, transformPath } from '@weasel-js/geom';
 import {
-  markerPlacementMap, markerPlacements, markerShape, type MarkerEntry, type MarkerPaint,
+  headDrawnApart, markerPlacementMap, markerPlacements, markerShape, type MarkerEntry, type MarkerPaint,
   type MarkerPlacement, type StrokeSpaces, widthHasInk, withResolvedWidth,
 } from '@weasel-js/stroke';
 import type { GroupDrawCommand, PathDrawCommand } from './DrawCommand';
 import { commandPaint } from './patterns/commandPaint';
+import { isPaintKindPending } from './paintToLocalUnits';
+import type { ResolvedCommandStroke } from './strokeLengths';
 
 /** A marker's own paint is resolved against its head's box, as a node's is
  *  against the node's. `null` for a paint that failed to resolve, a tile that
- *  cannot rasterize yet, apart from `undefined` for one that paints nothing. */
+ *  cannot rasterize yet, apart from `undefined` for one that paints nothing.
+ *  A paint of a kind that has not landed comes back unconverted; see {@link ownPaintPending}. */
 function resolvePaint(
   p: MarkerPaint | undefined, stroke: CommandStroke, fallback: MarkerPaint, head: PolygonPath,
 ): CommandPaint | undefined | null {
@@ -49,7 +52,8 @@ export function shapeDraws(entry: MarkerEntry, shape: PolygonPath, size: number,
 }
 
 /** {@link shapeDraws}, and whether every paint resolved: `false` when a paint was left out only because it could
- *  not resolve yet, so a cache of the draws knows to ask again. */
+ *  not resolve yet, or drawn unconverted because its kind has not landed, so a cache of the draws knows to ask
+ *  again. */
 export function shapeDrawsFor(
   entry: MarkerEntry, shape: PolygonPath, size: number, stroke: CommandStroke,
 ): { draws: ShapeDraw[]; resolved: boolean } {
@@ -58,9 +62,13 @@ export function shapeDrawsFor(
   const outlinePaint = ring ? resolvePaint(ring.paint, stroke, 'line', shape) : undefined;
   return {
     draws: drawsFor(entry, shape, size, fillPaint ?? undefined, outlinePaint ?? undefined),
-    resolved: fillPaint !== null && outlinePaint !== null,
+    resolved: fillPaint !== null && outlinePaint !== null && !ownPaintPending(entry.fill) && !ownPaintPending(ring?.paint),
   };
 }
+
+/** Whether `p` is a head's own paint of a kind that has not landed yet. */
+const ownPaintPending = (p: MarkerPaint | undefined): boolean =>
+  p !== undefined && p !== 'line' && p !== 'none' && isPaintKindPending(p);
 
 function drawsFor(
   entry: MarkerEntry, shape: PolygonPath, size: number, fill: CommandPaint | undefined, outline: CommandPaint | undefined,
@@ -68,7 +76,7 @@ function drawsFor(
   const fillLine = (entry.fill ?? 'line') === 'line';
   const ring = entry.outline || undefined;
   const outlineLine = (ring?.paint ?? 'line') === 'line';
-  const stroked = outline && ring
+  const stroked = outline && ring && widthHasInk(ring.width * size)
     ? { paint: outline, width: ring.width * size, cap: 'round' as const, join: 'round' as const }
     : undefined;
   if (fill && stroked && fillLine !== outlineLine) {
@@ -84,11 +92,11 @@ function drawsFor(
   }];
 }
 
-/** Every marker command for `path` under `stroke`; A head `spaces` puts in a
- *  screen space is built there, as `resolveStrokeLengths` reports the spaces for a `{ px }` size. */
+/** Every marker command for `path` under `stroke`, the stroke `resolveStrokeLengths` returns with `spaces`, so a
+ *  `{ px }` size is already a number; a head `spaces` puts in a screen space is built there. */
 export function markerDrawCommands(
   path: Path,
-  stroke: CommandStroke,
+  stroke: ResolvedCommandStroke,
   strokeWidth: number,
   flattenTolerance: number | undefined,
   spaces: StrokeSpaces = {},
@@ -100,13 +108,15 @@ export function markerDrawCommands(
  * Every marker head for `path` under `stroke` as the renderer draws it. A draw in a head's own paint is
  * the head's shape at its anchor in a group that places it, so that paint, resolved against the unplaced
  * shape, turns with the head; a draw in the line's paint is the placed shape, its paint left in the
- * line's frame. `strokeWidth` is the already resolved width; one with nothing to draw has no heads
- * either. `paints: 'own'` leaves out the draws in the line's paint, which `strokeToPath` holds
- * under `markers: 'line'`.
+ * line's frame. `stroke` is the one `resolveStrokeLengths` returns beside `spaces`, so a `{ px }` marker
+ * size has been resolved against the transform; `strokeWidth` is its width, one with nothing to draw has no heads
+ * either. `paints: 'own'` gives only the heads drawn apart (`headDrawnApart`), those with a fill or an outline in a
+ * paint of their own, each whole and in the renderer's order, its draws in the line's paint included: the heads
+ * `strokeToPath` leaves out of a stroke passed through `withoutHeadsApart`.
  */
 export function placedMarkerCommands(
   path: Path,
-  stroke: CommandStroke,
+  stroke: ResolvedCommandStroke,
   strokeWidth: number,
   flattenTolerance: number | undefined,
   spaces: StrokeSpaces = {},
@@ -117,12 +127,12 @@ export function placedMarkerCommands(
   const origin = path.kind === 'polygon' ? path.origin : undefined;
   const out: (PathDrawCommand | GroupDrawCommand)[] = [];
   for (const at of markerPlacements(path, sized, strokeWidth, flattenTolerance, spaces)) {
+    if (paints === 'own' && !headDrawnApart(at.entry)) continue;
     const shape = markerShape(at.entry, at.size, sized, flattenTolerance);
     const [a, b, c, d, tx, ty] = markerPlacementMap(at);
     const map: Affine = [a, b, c, d, tx + (origin?.x ?? 0), ty + (origin?.y ?? 0)];
     for (const { cmd, inLineFrame } of shapeDraws(at.entry, shape, at.size, sized)) {
-      if (!inLineFrame) out.push({ kind: 'group', transform: mat3.fromAffine(map), children: [cmd] });
-      else if (paints === 'all') out.push(placedDraw(cmd, map, at.space));
+      out.push(inLineFrame ? placedDraw(cmd, map, at.space) : { kind: 'group', transform: mat3.fromAffine(map), children: [cmd] });
     }
   }
   return out;

@@ -28,6 +28,35 @@ Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635e
   `SampledTrack` take a second type parameter, the names a target's axes answer to; `createTarget` infers it from
   `axes.names` and their dotted paths, so custom names replace the ones the value's shape would give
   (`animator.colors` D47, D44).
+## Audit scour fix 1959 (2026-12-26): CommandPalette and CycleButton
+
+- 2026-12-26 (the ruling's direction, scour fix 1959): `ActionItem.key` keeps its format, under which a plain action
+  registered as `align:left` and `align`'s variant `left` share a key, as 2026-11-29's call keeps for menu names. The
+  command palette stops using it as identity: its enabled and tag maps, its rows, and its picked row key by
+  `paletteRowKey`, which names a plain action apart from a variant (`ui.components.part2_2` D55). The ruling said the
+  entry object for the maps; a string lets an equal entry another read of the registry built find its state.
+- 2026-12-26 (the ruling's direction, scour fix 1959): `CycleButton` references its hidden state text after a caller's
+  `aria-labelledby` only while one of the caller's ids names an element in the button's document or shadow root,
+  followed as elements come, go, or change id. While none does, `aria-labelledby` is left off and the full
+  `aria-label` (`Theme: Auto — click for Light`) names it, the fallback every other button has. It never references
+  itself, which would double the name in the usual case (`ui.components.part2_2` D42).
+
+## Audit scour fix 1959 (2026-12-26): marker heads as commands
+
+- 2026-12-26 (the ruling's direction, scour fix 1959): `markerDrawCommands` and `placedMarkerCommands` take a
+  `ResolvedCommandStroke`, the stroke `resolveStrokeLengths` returns beside its spaces, so a marker `size: { px }` can
+  no longer reach them unresolved and be drawn as that many world units; p-touch's `drawsOnlyHeads` resolves its
+  stroke against the draw state's transform first. Resolving inside the helpers was the alternative, but they have no
+  transform to resolve against. `markerPlacements` in `@weasel-js/stroke` keeps its signature
+  (`renderer.part1_5` D4).
+- 2026-12-26 (the ruling's direction, scour fix 1959): `placedMarkerCommands(…, 'own')` no longer means "the draws in
+  a head's own paint". It gives the heads `headDrawnApart` (now exported from `@weasel-js/stroke`, shared with
+  `headParts`) names, those with a fill or an outline in a paint of their own, each whole, its line-paint draws
+  included, in the renderer's order; every other head is left out. The PDF writer builds its outline from
+  `withoutHeadsApart(stroke)`, so a head with its own fill and a line-paint outline is painted fill then outline,
+  as the renderer and the SVG writer paint it, rather than its fill over the inner half of an outline inside the
+  stroke's. p-touch's `drawsOnlyHeads` passes an unpainted stroke, whose line-paint draws are empty, so its answer
+  is unchanged (`renderer.part1_5` D2).
 
 ## Audit scour fix 1904 (2026-12-25): forge's font globals and accessibility sweep
 
