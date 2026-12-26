@@ -2,17 +2,32 @@
 // a stored value is, so an option reads the same whether its value is
 // proposed or stored.
 
-import { repairPrefValue, type PrefLeaf, type PrefOverrides, type PrefOverridesLookup, type PrefValidator } from '@weasel-js/prefs-schema';
+import { isPrefScope, PREF_ELSE, repairPrefValue, type PrefLeaf, type PrefOverrides, type PrefOverridesLookup, type PrefValidator } from '@weasel-js/prefs-schema';
 import { createPart } from '@weasel-js/registry';
-import { prefOverridesLookup } from '@weasel-js/prefs-schema/internal';
+import { declaredSelectorsOf, mapScopeValues, prefOverridesLookup, prefStoredSelectors } from '@weasel-js/prefs-schema/internal';
 
 type Validators = Readonly<Record<string, PrefValidator>>;
 
 const NONE: Validators = {};
-const repaired = (leaf: PrefLeaf, overrides: PrefOverrides | undefined, validators: Validators): PrefOverrides | undefined =>
-  overrides === undefined || Array.isArray(overrides)
-    ? overrides
-    : Object.fromEntries(Object.entries(overrides).map(([option, value]) => [option, repairPrefValue(leaf, value, validators)]));
+
+/** Whether an override list proposes values, rather than naming options alone. */
+const proposes = (overrides: PrefOverrides | undefined): overrides is Readonly<Record<string, unknown>> =>
+  overrides !== undefined && !Array.isArray(overrides);
+
+/** Whether a value `leaf` proposes for `selector` is split by neither it nor a selector outside it. One that is would
+ *  be read by the proposal it came from again, without end. */
+const splitsInward = (leaf: PrefLeaf, selector: string, value: unknown): boolean => {
+  const declared = declaredSelectorsOf(leaf) ?? [];
+  const outer = declared.slice(0, declared.indexOf(selector) + 1);
+  return ![...prefStoredSelectors(value)].some((by) => outer.includes(by));
+};
+
+/** `leaf`'s override list for `selector`, each value it proposes mapped by `fn` at every option it is split into. A
+ *  value split by `selector` or one outside it counts as the leaf's default. */
+const mapProposed = (leaf: PrefLeaf, selector: string, overrides: PrefOverrides | undefined, fn: (value: unknown) => unknown): PrefOverrides | undefined =>
+  proposes(overrides)
+    ? Object.fromEntries(Object.entries(overrides).map(([option, value]) => [option, mapScopeValues(splitsInward(leaf, selector, value) ? value : leaf.default, fn)]))
+    : overrides;
 
 const lookupsFor = createPart((validators: Validators) => createPart((leaf: PrefLeaf): PrefOverridesLookup => {
   const base = prefOverridesLookup(leaf);
@@ -22,7 +37,7 @@ const lookupsFor = createPart((validators: Validators) => createPart((leaf: Pref
     const from = base(selector);
     const seen = read.get(selector);
     if (seen && seen.from === from) return seen.to;
-    const to = repaired(leaf, from, validators);
+    const to = mapProposed(leaf, selector, from, (value) => repairPrefValue(leaf, value, validators));
     read.set(selector, { from, to });
     return to;
   };
@@ -31,4 +46,21 @@ const lookupsFor = createPart((validators: Validators) => createPart((leaf: Pref
 /** {@link prefOverridesLookup} for `leaf`, each proposed value repaired against it and `validators`. */
 export function repairedOverridesOf(leaf: PrefLeaf, validators: Validators = NONE): PrefOverridesLookup {
   return lookupsFor(validators)(leaf);
+}
+
+/** Every selector a read of `held` can go by: each it is split by, and each that a value proposed for an option it holds
+ *  nothing for is. */
+export function selectorsReadBy(held: unknown, overridesOf: PrefOverridesLookup): Set<string> {
+  const out = new Set<string>();
+  const walk = (value: unknown): void => {
+    if (!isPrefScope(value)) return;
+    out.add(value.$by);
+    for (const member of Object.values(value.$in)) walk(member);
+    if (Object.hasOwn(value, PREF_ELSE)) walk(value[PREF_ELSE]);
+    const overrides = overridesOf(value.$by);
+    if (!proposes(overrides)) return;
+    for (const [option, proposed] of Object.entries(overrides)) if (!Object.hasOwn(value.$in, option)) walk(proposed);
+  };
+  walk(held);
+  return out;
 }

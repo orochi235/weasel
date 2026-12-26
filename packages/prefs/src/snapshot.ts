@@ -5,11 +5,11 @@
 import { getOwn } from '@weasel-js/registry';
 import type { OwnedRecordCache } from '@weasel-js/storage';
 import { blendPref, type PrefBlend } from './blend';
-import { assignPrefValueAt, setOwnPrefValue, prefOverridesLookup, prefStoredSelectors, repairScope, selectionWeights, weighScope } from '@weasel-js/prefs-schema/internal';
+import { assignPrefValueAt, setOwnPrefValue, prefOverridesLookup, repairScope, selectionWeights, weighScope } from '@weasel-js/prefs-schema/internal';
 import { prefScopedDefault, isPrefScope, type PrefScope, type PrefSelection, type PrefWeights, type PrefValidator, repairPrefValue, type PrefLeaf } from '@weasel-js/prefs-schema';
 import { leafRecordOf } from './leafRecord';
 import { prefStartsAuto } from './autoReset';
-import { repairedOverridesOf } from './repairedOverrides';
+import { repairedOverridesOf, selectorsReadBy } from './repairedOverrides';
 import { knownSelectorsOf, optionsOf, readSelectorsOf, type SelectorSource } from './selectors';
 
 export interface Snapshot {
@@ -151,7 +151,7 @@ export function createSnapshots(source: SnapshotSource): Snapshots {
     for (const [path, leaf] of leaves) {
       const value = held.get(path);
       if (isPrefScope(value)) scopes.set(path, value);
-      for (const selector of prefStoredSelectors(value)) splitUnder.set(selector, [...(splitUnder.get(selector) ?? []), path]);
+      for (const selector of selectorsReadBy(value, repairedOverridesOf(leaf, source.validators))) splitUnder.set(selector, [...(splitUnder.get(selector) ?? []), path]);
       const read = valueUnder(source, path, leaf, value, selection, weights);
       byPath.set(path, read);
       assignPrefValueAt(tree, path, read);
@@ -205,7 +205,7 @@ export function resolveSelection(source: SnapshotSource, held: ReadonlyMap<strin
       return;
     }
     visiting.add(path);
-    for (const dependency of prefStoredSelectors(value)) resolve(dependency);
+    for (const dependency of selectorsReadBy(value, repairedOverridesOf(leaf, source.validators))) resolve(dependency);
     const read = resolveHeld(source, leaf, value, selectionWeights(selection));
     if (!Object.hasOwn(selection, path)) select(path, options.includes(read as string) ? read : leaf.default);
     visiting.delete(path);

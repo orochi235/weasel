@@ -50,3 +50,25 @@ describe('a stored member of an option the selector no longer has', () => {
     expect(recordValue(cache.get('gap'))).toEqual({ ...byMode({ light: 5, dark: 6 }), [PREF_ELSE]: 3 });
   });
 });
+
+describe('a value a closed list proposes that is itself split', () => {
+  const split = (own: Record<string, unknown>) => ({ $by: 'density', $in: own });
+
+  it('repairs each alternative, and tells subscribers when the selector only it is split by changes', () => {
+    const { store } = make({ max: 20, scopes: [{ selector: 'mode', overrides: { dark: split({ compact: 2, roomy: 99 }) } }] });
+    const heard: string[] = [];
+    store.subscribe((changes) => heard.push(...changes.map((c) => `${c.path} ${c.value}`)));
+    expect(store.get('gap')).toBe(2);
+    store.set('density', 'roomy');
+    expect(store.get('gap')).toBe(20);
+    expect(heard).toEqual(['density roomy', 'gap 20']);
+  });
+
+  it('reads as the default where it is split by the selector it is proposed for, or one outside it', () => {
+    const { store } = make({ scopes: [
+      { selector: 'mode', overrides: { dark: split({}), light: byMode({}) } },
+      { selector: 'density', overrides: { compact: byMode({}) } },
+    ] });
+    expect([store.get('gap'), store.get('gap', at('light'))]).toEqual([8, 8]);
+  });
+});
