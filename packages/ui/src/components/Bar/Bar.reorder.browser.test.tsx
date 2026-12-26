@@ -9,6 +9,7 @@ import { arcShape } from '@weasel-js/geom';
 import type { PrefGroup, PrefLeaf, PrefOrder } from '@weasel-js/prefs';
 import { Along } from '@weasel-js/ui/components/Along';
 import { PrefsBar, type PrefsBarProps } from '@weasel-js/ui/components/PrefsBar';
+import { Bar } from '@weasel-js/ui/components/Bar';
 import s from './Bar.reorder.browser.test.module.css';
 import { RegisterActions } from '@weasel-js/routing/testing/registerAction';
 
@@ -114,11 +115,25 @@ test("a straight bar's reorder live region takes the bar as its containing block
 });
 
 test('a drop marker on an item turned upright along a curve is drawn on the side the unit lands on', async () => {
-  render(host(<div className={s.line}>{bar()}</div>));
+  const shape = arcShape({ center: { x: 120, y: 120 }, radius: 100, start: 300, end: 60 });
+  render(host(<div className={s.box}><Along shape={shape}>{bar()}</Along></div>));
   const cell = button('B').closest<HTMLElement>('[data-bar-item]')!;
   cell.setAttribute('data-bar-drop', 'before');
+  cell.style.setProperty('--at-upright', '0deg');
   expect(getComputedStyle(cell).boxShadow).toMatch(/ -2px 0px 0px/);
   cell.style.setProperty('--at-upright', '180deg');
+  expect(getComputedStyle(cell).boxShadow).toMatch(/ 2px 0px 0px/);
+});
+
+test("a straight bar in a curved bar's item marks a drop by its own line, whichever way the item turned", async () => {
+  const shape = arcShape({ center: { x: 120, y: 120 }, radius: 100, start: 110, end: 250 });
+  render(host(<div className={s.box}><Along shape={shape}><Bar label="Outer"><Bar label="Inner"><button>X</button><button>Y</button></Bar></Bar></Along></div>));
+  const item = screen.getByRole('toolbar', { name: 'Inner' }).closest<HTMLElement>('[data-bar-item]')!;
+  item.style.setProperty('--at-upright', '180deg');
+  const cell = button('Y').closest<HTMLElement>('[data-bar-item]')!;
+  cell.setAttribute('data-bar-drop', 'before');
+  expect(getComputedStyle(cell).boxShadow).toMatch(/ -2px 0px 0px/);
+  cell.setAttribute('data-bar-drop', 'after');
   expect(getComputedStyle(cell).boxShadow).toMatch(/ 2px 0px 0px/);
 });
 
