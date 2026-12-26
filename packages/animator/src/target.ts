@@ -1,4 +1,4 @@
-import { axisIndexes, type AxisRef } from './axisNames';
+import { axisIndexes, type AxisName, type AxisPaths, type AxisRef } from './axisNames';
 import { axesOf } from './engine/axes';
 import type { HoldStore } from './engine/holdStore';
 import type { LaneColumns, LanePlace, Reader } from './engine/lanes';
@@ -7,8 +7,9 @@ import { readTarget, readTargetInto } from './engine/targetRead';
 
 export { committedInto, readTarget, readTargetInto, showing } from './engine/targetRead';
 
-/** How a target's value maps to the flat numbers an animation moves, and back. */
-export interface TargetAxes<T> {
+/** How a target's value maps to the flat numbers an animation moves, and back. `N` is the names
+ *  `names` holds. */
+export interface TargetAxes<T, N extends string = string> {
   count: number;
   to(value: T): number[];
   from(axes: ArrayLike<number>): T;
@@ -22,7 +23,7 @@ export interface TargetAxes<T> {
   rotations?: readonly number[];
   /** A name for each axis, in the order `to` answers them, for `axes` options to go by. A dot
    *  makes a path: `knee.rotation` is also reached as `knee`, with the joint's other axes. */
-  names?: readonly string[];
+  names?: readonly N[];
   /** Each axis's name as its path's steps, joined by dots in `names`: `['spine.001', 'rotation']`,
    *  which `spine` does not reach. Without it, every dot in a name is a step. */
   paths?: readonly (readonly string[])[];
@@ -39,14 +40,14 @@ export interface TargetAxes<T> {
 export type AxisBuffer = Float64Array | Float32Array | number[];
 
 /** What {@link createTarget} takes. */
-export interface TargetOptions<T> {
+export interface TargetOptions<T, N extends string = string> {
   /** The committed value: what shows when nothing is animating. */
   get(): T;
   /** Commits a value: an animation's destination as it starts, and where a canceled one stopped. */
   set(value: T): void;
   /** How `T` maps to numbers. Default: a number, an array of numbers, or a plain object whose
    *  fields are all numbers, read from `get()` when the target is made. */
-  axes?: TargetAxes<T>;
+  axes?: TargetAxes<T, N>;
   /** Called once a frame, after the frame's animations, with the value to show: on every frame
    *  the target is moving, as an animation starts on it or is redirected, and once more as it
    *  comes to rest. Omit for a target whose reader calls `read()` itself. */
@@ -66,8 +67,11 @@ export interface TargetOptions<T> {
  * An animation on a target commits its destination when it starts and contributes only what is
  * left to travel, so several on one target add: a second started mid-flight bends the motion
  * toward its own destination and neither cancels the other.
+ *
+ * `N` is the names its axes answer to: by default what {@link AxisName} reads from `T`, and the
+ * names (and their paths) of the `axes` it was made with, where those name its axes.
  */
-export interface Target<T> {
+export interface Target<T, N extends string = AxisName<T>> {
   /** The value to show: the committed value plus what every running animation has left to travel. */
   read(): T;
   /**
@@ -85,7 +89,7 @@ export interface Target<T> {
    * resolves through. A name is one of `axes.names`, or a path over several of them; an index
    * passes through. Throws on a name or an index the target has no axis for.
    */
-  axisIndexes(axes: readonly AxisRef<T>[]): number[];
+  axisIndexes(axes: readonly AxisRef<T, N>[]): number[];
   /** The committed value: what shows once nothing is moving it. */
   committed(): T;
   /** Writes the committed value. Animations moving the target go on adding to the new one; with
@@ -256,7 +260,12 @@ export function stateOf<T>(target: Target<T>): TargetState<T> {
   return s as unknown as TargetState<T>;
 }
 
-/** Make a {@link Target} over a value the caller owns. */
+/** Make a {@link Target} over a value the caller owns. Given `axes` with `names`, the target
+ *  answers to those names and their paths in place of what `T`'s shape would name. */
+export function createTarget<T, const N extends string = string>(
+  opts: TargetOptions<T, N> & { axes: TargetAxes<T, N> & { names: readonly N[] } },
+): Target<T, AxisPaths<N>>;
+export function createTarget<T>(opts: TargetOptions<T>): Target<T>;
 export function createTarget<T>(opts: TargetOptions<T>): Target<T> {
   const axes = opts.axes ?? (axesOf(opts.get()) as TargetAxes<T> | null);
   if (!axes) {

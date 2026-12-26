@@ -1,5 +1,5 @@
 import type { KeyHandles, KeyPace, Remap } from '@msb235/blits';
-import type { AxisRef } from '../axisNames';
+import type { AxisName, AxisRef } from '../axisNames';
 import type { Target } from '../target';
 import type { HoldComposite } from '../targetTypes';
 import type { AnimationHandle, Interpolate, InterpolatorFactory } from '../types';
@@ -30,7 +30,7 @@ export interface Keyframe<T> {
 
 /** A track sampled as a pure function of the playhead. Scrubbing one is free
  *  and order-independent. Give it `onTick`, a `target`, or both. */
-export interface SampledTrack<T> {
+export interface SampledTrack<T, N extends string = AxisName<T>> {
   kind: 'sampled';
   label?: string;
   /** Sorted ascending by `t`. Of keys sharing a time, the last in the array is
@@ -54,7 +54,7 @@ export interface SampledTrack<T> {
    * axis lerps on its own, an angle axis the short way round from the key before, and every
    * sample is a value the axes built, a key's own included.
    */
-  target?: Target<T>;
+  target?: Target<T, N>;
   /** What `target` goes by in a clip, for `toClip` to write and a `ClipBinder` to resolve.
    *  A target has no name of its own. */
   targetName?: string;
@@ -66,7 +66,7 @@ export interface SampledTrack<T> {
   weightName?: string;
   /** The axes of the target the track holds, by name or by index, as `HoldOptions.axes`.
    *  Default: every axis. A clip carries them as they are written here. */
-  axes?: readonly AxisRef<T>[];
+  axes?: readonly NoInfer<AxisRef<T, N>>[];
   /** How the track's hold lays over the holds on its target before it, as `HoldOptions.composite`.
    *  Default: mixed with them by weight. A clip carries it as it is. */
   composite?: HoldComposite;
