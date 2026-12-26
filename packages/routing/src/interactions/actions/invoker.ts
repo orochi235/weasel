@@ -151,6 +151,8 @@ export interface InvocationCtx<P = Record<string, unknown>> {
      * that is where an action that keeps the trail should take it.
      */
     points?: DragSample[];
+    /** What the action's {@link OngoingInvoker.watch} opened for this drag, from `start` on. */
+    watch?: DragWatch;
   };
   wheel?: { deltaX: number; deltaY: number; deltaZ: number };
   /** One `pinch` sample: `scale` is a multiplier since the previous sample,
@@ -406,6 +408,21 @@ export interface OngoingInvoker<P = Record<string, unknown>> {
    * the press itself (`pointerDown`) starts there, whatever this says.
    */
   dragThresholdPx?: number;
+  /**
+   * Opened at a pointer drag's press, with the press's context, before a drag threshold holds `start` back; and at a
+   * hand-off, for the action taking the drag, with the trail drawn so far. What it returns is told of every sample the
+   * dispatcher adds to the drag's trail, whether or not the handle has an `onMove` to hear it, and reaches `start` and
+   * each callback after as `ctx.drag.watch`. For an action whose samples mean something only under state read as each
+   * arrives, such as the camera a sample's world point was measured by.
+   */
+  watch?(ctx: InvocationCtx<P>): DragWatch | undefined;
+}
+
+/** What an action keeps of a pointer drag's trail as it is drawn: {@link OngoingInvoker.watch}. */
+export interface DragWatch {
+  /** `trail`, the drag's trail as it is now, gained the samples past the length it had when last told: the press's own
+   *  first (or the trail a hand-off went on from), and a release's last. Read it, don't retain it. */
+  sampled(trail: readonly DragSample[]): void;
 }
 
 /** Pluggable invocation strategy for an Action, reading params `P`. */

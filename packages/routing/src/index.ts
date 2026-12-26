@@ -182,7 +182,7 @@ export type { ModifierRole, ModifierRoles, RoleKeys, RoleRebinds } from './inter
 
 export type {
   Point2, WorldPoint, AffordanceHit, DragSample, InvocationCtx, BindingOptions, ActionDeps,
-  OverlayRole, OngoingOverlay, OngoingHandle, ProposedNode, ImmediateInvoker, OngoingInvoker, Invoker,
+  OverlayRole, OngoingOverlay, OngoingHandle, ProposedNode, ImmediateInvoker, OngoingInvoker, Invoker, DragWatch,
 } from './interactions/actions/invoker';
 export {
   TOOL_OFFHAND_ID, buildToolOffhandBindings, heldKeySpec, createToolOffhandAction, offhandKeyFor,

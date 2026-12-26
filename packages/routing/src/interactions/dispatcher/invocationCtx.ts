@@ -184,5 +184,6 @@ export function buildInvocationCtx(
   } else if (event.kind === 'drop' || event.kind === 'paste') {
     base.arrival = arrivalOf(event);
   }
+  if (facts.watch && base.drag) base.drag.watch = facts.watch;
   return base;
 }

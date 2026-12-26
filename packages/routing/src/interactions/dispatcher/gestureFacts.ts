@@ -4,7 +4,7 @@
  * far its fingers have turned.
  */
 import { stylusOf } from '@weasel-js/gestures';
-import type { DragSample } from '../actions/invoker';
+import type { DragSample, DragWatch } from '../actions/invoker';
 import type { RoleKeys } from '../actions/modifierRoles';
 import type { InputEvent } from './matcher';
 
@@ -29,6 +29,8 @@ export interface GestureFacts {
   /** The keys each of the action's modifier roles answers to, `'mod'`
    *  already resolved for the platform. */
   readonly roleKeys?: Readonly<Record<string, RoleKeys>>;
+  /** What the action's `watch` opened for a pointer drag, told of each sample `points` gains. */
+  watch?: DragWatch;
 }
 
 /** What `event` establishes for the gesture it starts, whose action's modifier roles answer to `roleKeys`. A drag taken
@@ -67,13 +69,28 @@ export function beginFacts(
  *  finished path, and declares no `onMove`, still gets every vertex. */
 export function sampleMove(facts: GestureFacts, event: InputEvent & { kind: 'pointermove' }): void {
   facts.points?.push({ x: event.x, y: event.y, ...stylusOf(event) });
+  tellWatch(facts);
+}
+
+/** Tell the drag's watch, if it has one, of the trail as it is now. A watch that throws is logged and the drag goes on. */
+export function tellWatch(facts: GestureFacts): void {
+  const { watch, points } = facts;
+  if (!watch || !points) return;
+  try {
+    watch.sampled(points);
+  } catch (err) {
+    console.error('weasel dispatcher: a drag watch threw on sampled', err);
+  }
 }
 
 /** Put the point a drag lifted at on its trail, unless the trail already ends there. A lift's stylus state is not a
  *  sample of the stroke, so it is left off. */
 export function sampleRelease(facts: GestureFacts, { x, y }: InputEvent & { kind: 'pointerup' }): void {
   const last = facts.points?.at(-1);
-  if (last?.x !== x || last.y !== y) facts.points?.push({ x, y });
+  if (last?.x !== x || last.y !== y) {
+    facts.points?.push({ x, y });
+    tellWatch(facts);
+  }
 }
 
 /** Add a multitouch move's change of angle to the gesture's turn. */
