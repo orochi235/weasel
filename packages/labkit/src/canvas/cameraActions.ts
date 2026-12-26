@@ -60,7 +60,10 @@ export interface CameraActionOptions {
 
 /** Registers on `registry`, while mounted, the actions for the gestures a 2D camera takes. Answers the ids of the
  *  camera actions it leaves out, which {@link useDeclinedCameraActions} keeps an enclosing camera's from standing in. */
-export function useCameraActions(registry: ActionsRegistry, options: CameraActionOptions): readonly string[] {
+export function useCameraActions(
+  registry: ActionsRegistry,
+  options: CameraActionOptions,
+): readonly string[] {
   const on = useLatest({ onTap: options.onTap, onHome: options.onHome });
   const { drag, wheel, padPinch, touchPinch, taps, homes } = options.gestures;
   const { labMenu } = options;

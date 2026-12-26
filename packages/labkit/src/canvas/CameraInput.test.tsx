@@ -289,7 +289,7 @@ describe('camera input', () => {
     expect(inner).not.toHaveBeenCalled();
     expect(outer).toHaveBeenCalled();
   });
-  it('runs none of an enclosing stage\'s gestures on a nested stage that turns them off', () => {
+  it("runs none of an enclosing stage's gestures on a nested stage that turns them off", () => {
     const outer = vi.fn();
     const inner = vi.fn();
     const { container } = render(
@@ -314,7 +314,13 @@ describe('camera input', () => {
       pointer(art, 'pointermove', 40, 30);
       pointer(art, 'pointerup', 40, 30, 0);
       art.dispatchEvent(
-        new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: -200, clientX: 20, clientY: 20 }),
+        new WheelEvent('wheel', {
+          bubbles: true,
+          cancelable: true,
+          deltaY: -200,
+          clientX: 20,
+          clientY: 20,
+        }),
       );
     });
     // The outer stage's drag and wheel are registered in the scope above; the inner camera must not run them.
