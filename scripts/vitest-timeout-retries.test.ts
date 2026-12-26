@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { claimRun, timedOut, timeoutReport, timeoutRetries } from './vitest-timeout-retries';
+import { claimRun, timedOut, timeoutReport, timeoutRetries, TimeoutReporter, TOO_LOADED_EXIT } from './vitest-timeout-retries';
 
 const test = (name: string, state: 'passed' | 'failed', ...messages: string[]) => ({
   fullName: name,
@@ -40,5 +40,48 @@ describe('timeout report', () => {
       plugin.configureVitest({ vitest: run });
     }
     expect(run.config.reporters).toHaveLength(1);
+  });
+});
+
+describe('a run past the timeout budget', () => {
+  const slow = (i: number) => test(`slow${i}`, 'failed', 'Test timed out in 5000ms.') as never;
+
+  /** Feeds `cases` to a reporter, then ends the run; what it cancelled with, logged, and set as the exit code. */
+  const fed = (cases: never[]) => {
+    const cancelled: string[] = [];
+    const logged: string[] = [];
+    const vitest = {
+      cancelCurrentRun: async (reason: string) => void cancelled.push(reason),
+      logger: { log: (line: string) => logged.push(line), warn: () => {}, error: () => {} },
+    };
+    const had = process.exitCode;
+    process.exitCode = undefined;
+    try {
+      const reporter = new TimeoutReporter(vitest as never);
+      for (const testCase of cases) reporter.onTestCaseResult(testCase);
+      const code = process.exitCode;
+      // vitest sets 1 for a cancelled run just before this hook.
+      process.exitCode = 1;
+      reporter.onTestRunEnd([{ children: { allTests: () => cases } } as never]);
+      return { cancelled, logged, code, atEnd: process.exitCode };
+    } finally {
+      process.exitCode = had;
+    }
+  };
+
+  it('stops the run at the eleventh test to time out, once', () => {
+    const run = fed(Array.from({ length: 13 }, (_, i) => slow(i)));
+    expect(run.cancelled).toEqual(['too-loaded']);
+    expect(run.logged.join('')).toContain('weasel: too-loaded: 11 tests timed out, more than the 10 a run allows');
+    expect(run.code).toBe(TOO_LOADED_EXIT);
+    expect(run.atEnd).toBe(75);
+  });
+
+  it('lets ten run on, counting a test once and never a contained one', () => {
+    const ten = Array.from({ length: 10 }, (_, i) => slow(i));
+    const contained = test('after', 'failed', 'weasel: contained: an earlier test in this file timed out (slow0)') as never;
+    const run = fed([...ten, ten[0], contained]);
+    expect(run.cancelled).toEqual([]);
+    expect(run.code).toBeUndefined();
   });
 });

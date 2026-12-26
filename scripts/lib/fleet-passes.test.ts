@@ -31,6 +31,11 @@ describe('the passes a run records', () => {
     expect(heardAll([[MATCH], ['fleet-abort: x failed again'], ['fleet-pass: core a.test.ts'], [HELD]]).passes()).toEqual([]);
   });
 
+  it('count nothing from a part stopped as too loaded, whose unreached tests read as passed', () => {
+    const c = heardAll([[MATCH], ['weasel: too-loaded: 11 tests timed out, more than the 10 a run allows'], ['fleet-pass: core a.test.ts'], [HELD]]);
+    expect(c.passes()).toEqual([]);
+  });
+
   it('judge each part on its own lines', () => {
     const c = heardAll([
       [MATCH, 'rest'], ['fleet-pass: core a.test.ts', 'rest'], [HELD, 'rest'],
