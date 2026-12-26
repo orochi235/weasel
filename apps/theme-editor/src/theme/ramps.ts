@@ -83,8 +83,8 @@ export function rampView(name: string, entry: RampDef, result: DeriveResult, res
     const derived = getOwn(result.tokens, token);
     if (!derived) return [];
     const p = getOwn(result.provenance, token);
-    // A semantic, component or scale of the same name replaced the step: it is not part of this ramp.
-    if (p?.layer !== 'ramps' && p?.layer !== 'pins') return [];
+    // Another ramp, a scale, a semantic or a component made the token: the step is not this ramp's here.
+    if (!(p?.layer === 'ramps' && p.entry === name) && p?.layer !== 'pins') return [];
     const hex = final[`--wzl-${token}`] ?? String(derived.value);
     const generated = p?.pinned && typeof p.generated?.value === 'string' ? p.generated.value : undefined;
     return [{ step, token, hex, L: lightnessOf(hex), pinned: p?.pinned ?? false, generated }];

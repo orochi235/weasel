@@ -32,10 +32,10 @@ export function scaleTable(def: ThemeDefinition, lookup: Lookup, scale: string):
     const values: Record<string, string> = {};
     for (const step of declared) {
       const token = getOwn(tokens, `${scale}-${step}`);
-      const layer = getOwn(provenance, `${scale}-${step}`)?.layer;
+      const p = getOwn(provenance, `${scale}-${step}`);
       if (!token) continue;
-      // A semantic or component of the same name replaced the step: the scale's parameters do not make it.
-      if (layer === 'scales' || layer === 'pins') setOwn(values, step, getOwn(resolved, `--wzl-${scale}-${step}`) ?? String(token.value));
+      // Another scale, a ramp, a semantic or a component made the token: the scale's parameters do not make it.
+      if ((p?.layer === 'scales' && p.entry === scale) || p?.layer === 'pins') setOwn(values, step, getOwn(resolved, `--wzl-${scale}-${step}`) ?? String(token.value));
       else replacedIn.set(step, (replacedIn.get(step) ?? 0) + 1);
     }
     const label = Object.entries(selection).map(([axis, value]) => `${axis}=${value}`).join(', ') || 'value';

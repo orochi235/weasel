@@ -49,10 +49,56 @@ describe('derive', () => {
   it('records what a pin overrode, and treats a pin with nothing under it as authored', () => {
     const { tokens, provenance } = derive(T);
     expect(tokens['gray-900'].value).toBe('#141820');
-    expect(provenance['gray-900']).toMatchObject({ layer: 'ramps', rule: 'lightness', pinned: true });
+    expect(provenance['gray-900']).toMatchObject({ layer: 'ramps', entry: 'gray', rule: 'lightness', pinned: true });
     expect(provenance['gray-900'].generated?.value).toMatch(/^#[0-9a-f]{6}$/);
-    expect(provenance['radius-md']).toEqual({ layer: 'pins', rule: 'value', pinned: false });
+    expect(provenance['radius-md']).toEqual({ layer: 'pins', entry: 'radius-md', rule: 'value', pinned: false });
     expect(tokens['gray-50'].description).toBe('lightest');
+  });
+
+  describe('names the entry that made a token two entries can make', () => {
+    const lightness: [number, number] = [0.9, 0.2];
+    const collide: ThemeDefinition = {
+      name: 'c',
+      ramps: { brand: { kind: 'lightness', steps: ['blue-soft'], lightness }, 'brand-blue': { kind: 'lightness', steps: ['soft'], lightness } },
+      scales: { space: { steps: ['grid-sm'], base: 4, step: 4 }, 'space-grid': { steps: ['sm'], base: 9, step: 9 } },
+    };
+    const parent: ThemeDefinition = {
+      name: 'p',
+      ramps: { brand: { kind: 'lightness', steps: ['warm-soft', 'cool'], lightness } },
+      scales: { type: { steps: ['body-sm', 'body-lg'], base: 12, step: 2 } },
+    };
+    const child: ThemeDefinition = {
+      name: 'k',
+      extends: 'p',
+      ramps: { 'brand-warm': { kind: 'lightness', steps: ['soft'], lightness } },
+      scales: { 'type-body': { steps: ['sm'], base: 30, step: 1 } },
+    };
+    const lookup = (n: string) => ({ p: parent, k: child })[n];
+    const pins = { 'brand-blue-soft': '#000000', 'space-grid-sm': { value: '1px', type: 'dimension' }, 'brand-warm-soft': '#000000', 'type-body-sm': { value: '1px', type: 'dimension' } } as const;
+
+    it('in one definition, the first producer, pinned or not', () => {
+      for (const def of [collide, { ...collide, pins }]) {
+        const { provenance } = derive(def);
+        expect(provenance['brand-blue-soft']).toMatchObject({ layer: 'ramps', entry: 'brand' });
+        expect(provenance['space-grid-sm']).toMatchObject({ layer: 'scales', entry: 'space' });
+      }
+    });
+
+    it("where a child's entry replaced an inherited step, the child's, pinned or not", () => {
+      for (const def of [child, { ...child, pins }]) {
+        const { provenance } = derive(def, {}, lookup);
+        expect(provenance['brand-warm-soft']).toMatchObject({ layer: 'ramps', entry: 'brand-warm' });
+        expect(provenance['brand-cool']).toMatchObject({ layer: 'ramps', entry: 'brand' });
+        expect(provenance['type-body-sm']).toMatchObject({ layer: 'scales', entry: 'type-body' });
+        expect(provenance['type-body-lg']).toMatchObject({ layer: 'scales', entry: 'type' });
+      }
+    });
+
+    it('as the token itself for a semantic or component', () => {
+      const { provenance } = derive(T);
+      expect(provenance.surface.entry).toBe('surface');
+      expect(provenance['tb-height'].entry).toBe('tb-height');
+    });
   });
 
   it('reports an untyped pin and a missing axis value without throwing', () => {

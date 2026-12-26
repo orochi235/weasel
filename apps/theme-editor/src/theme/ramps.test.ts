@@ -23,6 +23,35 @@ describe('rampView', () => {
   });
 });
 
+describe('rampView where two ramps make one token', () => {
+  const lightness: [number, number] = [0.9, 0.2];
+  const viewOf = (def: ThemeDefinition, ramp: string, ...defs: ThemeDefinition[]) => {
+    const d = deriveDraft(def, lookupOf(...defs, def), {});
+    return rampView(ramp, d.merged.ramps![ramp]!, d.primary.result, d.primary.resolved, d.merged, d.primary.selection).steps.map((s) => s.step);
+  };
+  const pin = { 'brand-blue-soft': '#000000', 'brand-warm-soft': '#000000' };
+
+  it('shows the step only in the ramp that made it, pinned or not', () => {
+    const both: ThemeDefinition = {
+      name: 'both',
+      ramps: { brand: { kind: 'lightness', steps: ['blue-soft', 'x'], lightness }, 'brand-blue': { kind: 'lightness', steps: ['soft', 'y'], lightness } },
+    };
+    for (const def of [both, { ...both, pins: pin }]) {
+      expect(viewOf(def, 'brand')).toEqual(['blue-soft', 'x']);
+      expect(viewOf(def, 'brand-blue')).toEqual(['y']);
+    }
+  });
+
+  it("leaves out of an inherited ramp the step a child's ramp replaced, pinned or not", () => {
+    const parent: ThemeDefinition = { name: 'p', ramps: { brand: { kind: 'lightness', steps: ['warm-soft', 'cool'], lightness } } };
+    const child: ThemeDefinition = { name: 'k', extends: 'p', ramps: { 'brand-warm': { kind: 'lightness', steps: ['soft'], lightness } } };
+    for (const def of [child, { ...child, pins: pin }]) {
+      expect(viewOf(def, 'brand', parent)).toEqual(['cool']);
+      expect(viewOf(def, 'brand-warm', parent)).toEqual(['soft']);
+    }
+  });
+});
+
 describe('rampView of a step pinned to shorthand hex', () => {
   it('measures its lightness and both gaps beside it', () => {
     const def = setPin(weasel, 'gray-800', { value: '#fff', type: 'color' });

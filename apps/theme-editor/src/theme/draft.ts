@@ -61,12 +61,12 @@ export function draftChain(draft: ThemeDefinition, lookup: Lookup, derived: Deri
 }
 
 /**
- * The pin that freezes ramp step `token` as generated, over the draft's own pin on it: at every selection of the theme
+ * The pin that freezes `ramp`'s step `token` as generated, over the draft's own pin on it: at every selection of the theme
  * (every mode and density, not only the ones on screen) where the ramp generates the step and no pin applies, the color
  * it generates there. A selection where the step does not exist, where the draft already holds a leaf, or where an
  * inherited pin applies is left as it is. Undefined when there is nothing to pin.
  */
-export function generatedStepPin(draft: ThemeDefinition, derived: DerivedDraft, lookup: Lookup, token: string): Varying<PinValue> | undefined {
+export function generatedStepPin(draft: ThemeDefinition, derived: DerivedDraft, lookup: Lookup, ramp: string, token: string): Varying<PinValue> | undefined {
   const selections = derivableAxisChoices(derived.axes);
   const leafOf = (selection: AxisChoice): PinValue | undefined => {
     let result: DeriveResult;
@@ -77,7 +77,7 @@ export function generatedStepPin(draft: ThemeDefinition, derived: DerivedDraft, 
     }
     const p = getOwn(result.provenance, token);
     const value = getOwn(result.tokens, token)?.value;
-    return p?.layer === 'ramps' && !p.pinned && typeof value === 'string' ? { value, type: 'color' } : undefined;
+    return p?.layer === 'ramps' && p.entry === ramp && !p.pinned && typeof value === 'string' ? { value, type: 'color' } : undefined;
   };
   return fillPin(getOwn(draft.pins ?? {}, token), derived.axes, selections, leafOf);
 }

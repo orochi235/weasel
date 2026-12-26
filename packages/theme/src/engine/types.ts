@@ -6,6 +6,8 @@ export type Layer = 'ramps' | 'scales' | 'semantics' | 'components' | 'pins';
 /** Where one derived token came from. */
 export interface Provenance {
   readonly layer: Layer;
+  /** The entry under `layer` that produced it: the ramp or scale for a step, otherwise the token's own name. A pin keeps it. */
+  readonly entry: string;
   /** `lightness`, `categorical`, `linear`, `geometric`, `step`, `offset`, `contrast`, `ref`, `value`. */
   readonly rule: string;
   /** A pin replaced what the rule produced. Only these count as overridden. */

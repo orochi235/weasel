@@ -31,4 +31,31 @@ describe('scaleTable', () => {
     expect(table.steps).toEqual(['xs', 'sm']);
     expect(table.columns.every((c) => !Object.hasOwn(c.values, 'md'))).toBe(true);
   });
+
+  describe('where two scales make one token', () => {
+    const pins = { 'space-grid-sm': { value: '1px', type: 'dimension' }, 'type-body-sm': { value: '1px', type: 'dimension' } } as const;
+
+    it('lists the step only in the scale that made it, pinned or not', () => {
+      const both: ThemeDefinition = { name: 'both', scales: { space: { steps: ['grid-sm', 'x'], base: 4, step: 4 }, 'space-grid': { steps: ['sm', 'y'], base: 9, step: 9 } } };
+      for (const def of [both, { ...both, pins }]) {
+        const lookup = lookupOf(def);
+        expect(scaleTable(def, lookup, 'space').steps).toEqual(['grid-sm', 'x']);
+        const other = scaleTable(def, lookup, 'space-grid');
+        expect(other.steps).toEqual(['y']);
+        expect(other.columns.every((c) => !Object.hasOwn(c.values, 'sm'))).toBe(true);
+      }
+    });
+
+    it("leaves out of an inherited scale the step a child's scale replaced, pinned or not", () => {
+      const parent: ThemeDefinition = { name: 'p', scales: { type: { steps: ['body-sm', 'body-lg'], base: 12, step: 2 } } };
+      const child: ThemeDefinition = { name: 'k', extends: 'p', scales: { 'type-body': { steps: ['sm'], base: 30, step: 1 } } };
+      for (const def of [child, { ...child, pins }]) {
+        const lookup = lookupOf(parent, def);
+        const inherited = scaleTable(def, lookup, 'type');
+        expect(inherited.steps).toEqual(['body-lg']);
+        expect(inherited.columns.every((c) => !Object.hasOwn(c.values, 'body-sm'))).toBe(true);
+        expect(scaleTable(def, lookup, 'type-body').steps).toEqual(['sm']);
+      }
+    });
+  });
 });
