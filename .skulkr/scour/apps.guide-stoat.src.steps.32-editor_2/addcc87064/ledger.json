@@ -3,16 +3,10 @@
  "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
  "files": [
   "apps/guide-stoat/src/steps/32-editor/Stoat.tsx",
-  "apps/guide-stoat/src/steps/32-editor/StylePanel.tsx",
-  "apps/guide-stoat/src/steps/32-editor/TreePanel.tsx",
   "apps/guide-stoat/src/steps/32-editor/arrange.ts",
-  "apps/guide-stoat/src/steps/32-editor/centers.ts",
-  "apps/guide-stoat/src/steps/32-editor/clipboard.ts",
   "apps/guide-stoat/src/steps/32-editor/commands.ts",
   "apps/guide-stoat/src/steps/32-editor/connect.ts",
-  "apps/guide-stoat/src/steps/32-editor/cursors.ts",
-  "apps/guide-stoat/src/steps/32-editor/document.ts",
-  "apps/guide-stoat/src/steps/32-editor/drawBox.ts"
+  "apps/guide-stoat/src/steps/32-editor/document.ts"
  ],
  "occasions": [
   {
@@ -68,6 +62,66 @@
    "at": "2026-12-24T09:59:21.171Z",
    "matcher": "claude-opus-5-6",
    "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5635602,
+   "minutes": 2.9399833333333336,
+   "at": "2026-12-26T07:46:38.264Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.584829,
+   "minutes": 3.2060666666666666,
+   "at": "2026-12-26T07:50:19.326Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5756541,
+   "minutes": 2.9218333333333337,
+   "at": "2026-12-26T07:53:27.527Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5947998,
+   "minutes": 3.0081333333333333,
+   "at": "2026-12-26T07:56:37.113Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4911246,
+   "minutes": 1.9851166666666666,
+   "at": "2026-12-26T07:58:41.723Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -271,7 +325,9 @@
    "severity": "medium",
    "scenario": "Resize Start to half its original width using its right handle. The label is a child with a fixed 120 by 80 pose, and the kit's resize holds child geometry in place. The label stays centered in the old rectangle and can extend beyond the box, instead of centering and wrapping in its new bounds.",
    "fix": [
-    "apps/guide-stoat/src/steps/32-editor/BoxInsert.tsx"
+    "apps/guide-stoat/src/steps/32-editor/BoxInsert.tsx",
+    "apps/guide-stoat/src/steps/32-editor/Stoat.tsx",
+    "apps/guide-stoat/src/steps/27-clipboard/edits.ts"
    ],
    "size": "design",
    "cause": "label dimensions stored independently of its parent",
@@ -279,12 +335,16 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    3
+    3,
+    7,
+    8
    ],
    "sources": {
     "codex": [
      1,
-     3
+     3,
+     7,
+     8
     ]
    }
   },
@@ -448,9 +508,361 @@
      4
     ]
    }
+  },
+  {
+   "id": "D17",
+   "claim": "Pinching out after fitting a large page zooms in",
+   "where": "apps/guide-stoat/src/steps/32-editor/commands.ts:16 (VIEWPORT)",
+   "severity": "medium",
+   "scenario": "Open a Stoat document with a page wide enough to fit below 25%, such as a 4,000-unit-wide page. Bringing two fingers closer should leave the scale alone at that limit, as the Zoom out command does. The pinch action passes the reduced scale through zoomAt's 25% minimum, jumping up to 25% and cutting off more of the page.",
+   "fix": [
+    "packages/core/src/interactions/actions/defaults/touchZoom.ts",
+    "packages/core/src/interactions/actions/defaults/viewportZoom.ts"
+   ],
+   "size": "function",
+   "cause": "pinch applies a two-sided clamp to an already out-of-range view",
+   "confidence": "sure",
+   "recurs": "D5",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The main camera cannot recover boxes beyond the page margin",
+   "where": "apps/guide-stoat/src/steps/32-editor/Stoat.tsx:162 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Repeatedly run Arrange → Move group on the starter group. The command adds 40 to its y coordinate each time. Once the group's boxes are entirely below world y=500, the main camera's lower pan bound, they disappear and panning at normal or higher zoom cannot reach them. A persisted document can open in the same state. The camera should let the user reach this editable content.",
+   "size": "function",
+   "cause": "camera bounds use only the page run and a fixed margin",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Snap to other boxes leaves connection snapping to boxes enabled",
+   "where": "apps/guide-stoat/src/steps/32-editor/connect.ts:76 (connectAction)",
+   "severity": "low",
+   "scenario": "Turn off View → Snap to other boxes while leaving snapping on, then drag a connection from Start toward Work. Work's center still pulls the line and a release outside the box can still connect to it. The preference removes the alignment preset, but the connect drag unconditionally adds BOX_CENTERS.",
+   "fix": [
+    "apps/guide-stoat/src/steps/32-editor/Stoat.tsx"
+   ],
+   "size": "function",
+   "cause": "connection-specific snap source bypasses the preference",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A connection drag can commit into a replacement document",
+   "where": "apps/guide-stoat/src/steps/32-editor/connect.ts:93 (connectAction)",
+   "severity": "medium",
+   "scenario": "Start a connection from Start, press Alt+N while holding the pointer, and release over Work in the new document. The Connect handle survives the in-place load and uses the old source id with a fresh pick. New reuses the Start id, so the fresh document can get a link and an undo entry from a drag begun on the previous document.",
+   "fix": [
+    "apps/guide-stoat/src/steps/32-editor/commands.ts",
+    "apps/guide-stoat/src/steps/32-editor/Stoat.tsx"
+   ],
+   "size": "design",
+   "cause": "document replacement leaves canvas gestures in flight",
+   "confidence": "likely",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "New retains selection from the previous document",
+   "where": "apps/guide-stoat/src/steps/32-editor/document.ts:119 (loadFirstDocument)",
+   "severity": "medium",
+   "scenario": "Select Start and choose New. The starter box in the new document appears selected, and Delete immediately deletes it. A freshly created Stoat scene opens with no selection. loadState keeps legal selection ids, and the old and new Start boxes share an id.",
+   "size": "line",
+   "cause": "document replacement preserves selection by reused node id",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "The first page added to a pageless Stoat file uses Letter dimensions",
+   "where": "apps/guide-stoat/src/steps/32-editor/Stoat.tsx:152 (StoatEditor)",
+   "severity": "low",
+   "scenario": "Open a pageless file exported by Chapter 11 and click + in the page strip. The first page is 816 by 1056 instead of Stoat's declared 600 by 300 Add page default. usePages falls back to Letter when there is no preceding page to copy and no firstPage option.",
+   "size": "line",
+   "cause": "Stoat omits the frame's first-page size option",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Reopening a session can fit the main canvas to a hidden page",
+   "where": "apps/guide-stoat/src/steps/32-editor/Stoat.tsx:155 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Hide page 1 from the Order tab, leave page 2 visible, and reload after the session saves. On mount the main canvas fits page 1 from pages.placed, while useShownPages omits its paper and the scene hides its contents. The editor opens on a largely empty workspace even though it has a visible page to fit.",
+   "size": "line",
+   "cause": "initial fit uses page placement without visibility",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A connection snaps to a clipped center and misses the visible box",
+   "where": "apps/guide-stoat/src/steps/32-editor/connect.ts:92 (connectAction.invoker.start.onEnd)",
+   "severity": "medium",
+   "scenario": "On page 1, use the inspector to put the 120-unit-wide Start box at X = -75, leaving a visible 45-unit strip. Drag a connection from another box and release at page X = 5 on that strip at Start's center height. BOX_CENTERS can offer Start's center at X = -15 within its 24-pixel reach. The action picks only at the snapped point, which the page clip excludes, and creates no link even though the pointer was over the visible box. With snapping suspended the same drop works.",
+   "fix": [
+    "apps/guide-stoat/src/steps/19-snapping/centers.ts"
+   ],
+   "size": "design",
+   "cause": "snap source and destination picker apply different clipping rules",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "The overview crops the page run after four ordinary pages",
+   "where": "apps/guide-stoat/src/steps/32-editor/Stoat.tsx:222 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Add two default 600-unit pages to the two-page starter. The run is wider than 2400 units once page gaps are included. The 240-pixel overview's fit is floored at 0.1, so it crops the ends even without padding. The overview is supposed to show every page after the add.",
+   "size": "function",
+   "cause": "default fit zoom floor",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "New and Open leave the overview zoomed and panned into the previous document",
+   "where": "apps/guide-stoat/src/steps/32-editor/Stoat.tsx:223 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Zoom and pan the overview of the starter document so only one page is visible, then choose New. The replacement has the same page bounds, so the memoized run does not change and the overview never fits the new document. Open has the same behavior for a file with matching page bounds.",
+   "size": "line",
+   "cause": "document generation omitted from fit dependencies",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "New and Open keep the previous document's ruler guides active",
+   "where": "apps/guide-stoat/src/steps/32-editor/Stoat.tsx:229 (StoatEditor)",
+   "severity": "low",
+   "scenario": "Turn rulers on, drag out a guide, and choose New or open a different file. The guide still draws and affects snapping because the handler only refits the view and the in-memory ruler guide store survives. Its undo entry was cleared with the old document.",
+   "fix": [
+    "apps/guide-stoat/src/steps/23-containers/rulers.ts"
+   ],
+   "size": "function",
+   "cause": "document replacement leaves guide store intact",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Toolbar zoom bypasses the main canvas's pan bounds",
+   "where": "apps/guide-stoat/src/steps/32-editor/commands.ts:56 (useCommands)",
+   "severity": "medium",
+   "scenario": "On the stock document, click Zoom out repeatedly from the initial first-page fit. At 25%, the 560 × 320 canvas shows 2240 × 1280 world units, wider and taller than the page run plus its margins. The toolbar leaves that view anchored around the first page, while a canvas-originated view write clamps it to the center of the allowed bounds. The next pan can jump to that center even when the user barely moves the pointer.",
+   "fix": [
+    "apps/guide-stoat/src/steps/32-editor/Stoat.tsx"
+   ],
+   "size": "function",
+   "cause": "controlled view writes bypass canvas clamping",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Releasing a connection after undoing its source creates an invisible link",
+   "where": "apps/guide-stoat/src/steps/32-editor/connect.ts:93 (connectAction)",
+   "severity": "low",
+   "scenario": "Draw a box, start a connection from its handle, and while holding the pointer use the History panel with a second pointer to jump to before the insertion. Release the connection over Start. The action still holds the deleted source id, so it writes a Connect entry whose derived path has a missing endpoint and draws nothing. The drag should cancel when its source disappears.",
+   "size": "function",
+   "cause": "connection source only validated at start",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A connection can snap to the center of a box obscured by another box and link to the covering box instead",
+   "where": "apps/guide-stoat/src/steps/32-editor/connect.ts:76 (connectAction)",
+   "severity": "medium",
+   "scenario": "Draw a second box over Work's center with its own center more than 24 screen pixels away. Drag Start's handle near Work's center. The center source can pull the preview to Work's center, but on release the topmost-box picker there returns the box drawn over it. Only centers where the drop picks that same box should be offered.",
+   "fix": [
+    "apps/guide-stoat/src/steps/21-surfaces/centers.ts"
+   ],
+   "size": "line",
+   "cause": "unfiltered center source does not share the release picker",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 1000,
  "parent": "apps.guide-stoat.src.steps.32-editor",
- "lines": 1023
+ "lines": 1023,
+ "reviewAt": "2ae21b152f0988d9ceefb75c6643eadfb488973a",
+ "fixMoves": [
+  {
+   "run": 1581,
+   "after": 5,
+   "from": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "to": "d863237103a6e6e0194b92a0436f59b69e2f3bfd",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "d863237103a6e6e0194b92a0436f59b69e2f3bfd",
+   "to": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "changed": false
+  }
+ ],
+ "drifts": [
+  {
+   "after": 5,
+   "from": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "to": "2ae21b152f0988d9ceefb75c6643eadfb488973a",
+   "kept": 0.962,
+   "lost": 6
+  }
+ ]
 }

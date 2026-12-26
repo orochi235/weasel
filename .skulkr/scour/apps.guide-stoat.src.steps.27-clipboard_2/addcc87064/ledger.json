@@ -9,22 +9,13 @@
   "apps/guide-stoat/src/steps/27-clipboard/drawBox.ts",
   "apps/guide-stoat/src/steps/27-clipboard/edits.ts",
   "apps/guide-stoat/src/steps/27-clipboard/file.ts",
-  "apps/guide-stoat/src/steps/27-clipboard/fonts.ts",
-  "apps/guide-stoat/src/steps/27-clipboard/handle.ts",
-  "apps/guide-stoat/src/steps/27-clipboard/label.ts",
-  "apps/guide-stoat/src/steps/27-clipboard/lane.ts",
   "apps/guide-stoat/src/steps/27-clipboard/link.ts",
-  "apps/guide-stoat/src/steps/27-clipboard/menus.ts",
-  "apps/guide-stoat/src/steps/27-clipboard/pages.ts",
+  "apps/guide-stoat/src/steps/27-clipboard/model.ts",
   "apps/guide-stoat/src/steps/27-clipboard/paint.ts",
-  "apps/guide-stoat/src/steps/27-clipboard/prefs.ts",
   "apps/guide-stoat/src/steps/27-clipboard/preset.ts",
-  "apps/guide-stoat/src/steps/27-clipboard/properties.ts",
-  "apps/guide-stoat/src/steps/27-clipboard/rulers.ts",
   "apps/guide-stoat/src/steps/27-clipboard/stencilDrop.ts",
   "apps/guide-stoat/src/steps/27-clipboard/stencilHandler.ts",
-  "apps/guide-stoat/src/steps/27-clipboard/stencils.ts",
-  "apps/guide-stoat/src/steps/27-clipboard/tools.ts"
+  "apps/guide-stoat/src/steps/27-clipboard/stencils.ts"
  ],
  "occasions": [
   {
@@ -69,6 +60,90 @@
    "at": "2026-12-24T09:33:50.606Z",
    "matcher": "claude-opus-5-6",
    "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "carryover",
+   "kind": "ingest",
+   "file": "reviews/05-carryover.md",
+   "costUsd": 0.17244520000000002,
+   "minutes": 0.19785,
+   "at": "2026-12-26T08:22:44.465Z",
+   "matcher": "claude-opus-5-6",
+   "reviewed": "13589236311870eab1e9e5a4afb62f2d2110f5d5",
+   "findings": 2
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.4661505,
+   "minutes": 2.504166666666667,
+   "at": "2026-12-26T08:25:17.975Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.6608189,
+   "minutes": 3.159733333333333,
+   "at": "2026-12-26T08:28:30.956Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5813012,
+   "minutes": 2.7449833333333333,
+   "at": "2026-12-26T08:31:24.015Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5658486,
+   "minutes": 3.08405,
+   "at": "2026-12-26T08:34:34.741Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.7217024,
+   "minutes": 3.5792166666666665,
+   "at": "2026-12-26T08:38:15.600Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.5071204,
+   "minutes": 2.2980833333333335,
+   "at": "2026-12-26T08:40:38.121Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -247,7 +322,8 @@
     "apps/guide-stoat/src/steps/27-clipboard/edits.ts",
     "apps/guide-stoat/src/steps/27-clipboard/BoxInsert.tsx",
     "apps/guide-stoat/src/steps/27-clipboard/label.ts",
-    "apps/guide-stoat/src/steps/27-clipboard/document.ts"
+    "apps/guide-stoat/src/steps/27-clipboard/document.ts",
+    "apps/guide-stoat/src/steps/27-clipboard/file.ts"
    ],
    "size": "design",
    "cause": "label layout uses a fixed child pose",
@@ -256,13 +332,17 @@
    "sightings": [
     2,
     3,
-    4
+    4,
+    10,
+    11
    ],
    "sources": {
     "codex": [
      2,
      3,
-     4
+     4,
+     10,
+     11
     ]
    }
   },
@@ -334,9 +414,435 @@
      4
     ]
    }
+  },
+  {
+   "id": "D12",
+   "claim": "Recolor attempts to edit locked boxes",
+   "where": "apps/guide-stoat/src/steps/30-kit/commands.ts:93 (commandsOf)",
+   "severity": "medium",
+   "scenario": "Lock Work in Paint order and choose Recolor. The command is still enabled and constructs a setData op for Work as part of its paint cycle. The scene rejects that write. Recolor should account for locked boxes before applying the cycle.",
+   "fix": [
+    "apps/guide-stoat/src/steps/30-kit/edits.ts"
+   ],
+   "size": "function",
+   "cause": "unchecked recolor targets",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.30-kit_2",
+    "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+    "id": "D7",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Setting zoom to 100% jumps away from the current page",
+   "where": "apps/guide-stoat/src/steps/30-kit/commands.ts:76 (commandsOf)",
+   "severity": "medium",
+   "scenario": "Use Next page to view the second page, then click 100%. The command replaces the pan with HOME_VIEW's origin as well as setting scale to one, so the view jumps back toward the first page instead of showing the current area at actual size.",
+   "fix": [
+    "apps/guide-stoat/src/steps/30-kit/commands.ts"
+   ],
+   "size": "line",
+   "cause": "home view substituted for a zoom change",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.30-kit_2",
+    "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+    "id": "D11",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A modified click (or a drag with a modifier outside the snap roles) on the connection handle is claimed by the handle's surface but matches no binding, so it is dropped with a development warning",
+   "where": "apps/guide-stoat/src/steps/27-clipboard/connect.ts:116 (click binding)",
+   "severity": "low",
+   "scenario": "Select a box so its connection handle shows, then Shift-click the handle: the press is claimed, no binding takes it, and it is dropped with a dev warning",
+   "fix": [
+    "apps/guide-stoat/src/steps/27-clipboard/connect.ts"
+   ],
+   "cause": "handle bindings do not take mods: ANY_MODS",
+   "confidence": "sure",
+   "recurs": "D6",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "carryover": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A connection dropped on a touching or overlapping box writes a link that is never drawn and cannot be picked or selected",
+   "where": "apps/guide-stoat/src/steps/27-clipboard/connect.ts:84 (connect action's onEnd)",
+   "severity": "medium",
+   "scenario": "Place two boxes so they touch or overlap, drag from one's connection handle and let go over the other: addLink writes a link node whose linkPath is null, so it is saved and undoable but invisible",
+   "fix": [
+    "apps/guide-stoat/src/steps/27-clipboard/connect.ts",
+    "apps/guide-stoat/src/steps/27-clipboard/link.ts"
+   ],
+   "cause": "addLink is called with no check that the link would have a line",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7
+   ],
+   "sources": {
+    "carryover": [
+     5
+    ],
+    "codex": [
+     7
+    ]
+   },
+   "size": "function"
+  },
+  {
+   "id": "D16",
+   "claim": "Fit page and Next page can navigate to hidden pages",
+   "where": "apps/guide-stoat/src/steps/27-clipboard/commands.ts:44 (commandsOf)",
+   "severity": "medium",
+   "scenario": "Hide Page 1 with the Selection List visibility checkbox while viewing Page 2, then click Next page. The wrapped page lookup sends the canvas to hidden Page 1, where there is no paper or page content. Fit page there fits the hidden page again. Both commands should choose among the visible pages.",
+   "fix": [
+    "apps/guide-stoat/src/steps/27-clipboard/Stoat.tsx"
+   ],
+   "size": "line",
+   "cause": "page navigation receives unfiltered page placements",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Add box inserts into a hidden lane",
+   "where": "apps/guide-stoat/src/steps/27-clipboard/edits.ts:39 (canAddBox)",
+   "severity": "medium",
+   "scenario": "Hide Page 1 from the Boxes panel, then click Add box while its lane has space. The command stays enabled and adds an invisible box to the lane, consuming a slot and an undo entry. The shared insertion rules refuse hidden parents, including parents hidden by an ancestor.",
+   "size": "line",
+   "cause": "lane eligibility checks locks and capacity but ignores inherited visibility",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A partially successful clipboard paste reports its omissions twice",
+   "where": "apps/guide-stoat/src/steps/27-clipboard/clipboard.ts:45 (useStoatClipboard)",
+   "severity": "low",
+   "scenario": "Copy Start and its link to Work without copying Work, then paste from the toolbar. The paste omits the link and inserts the box. The hook calls its onPasted callback once before dispatch through onPasteOmitted and again after dispatch through onPaste. A callback observing the documented per-paste report sees two notifications for one paste. Stoat's status setter displays the same text both times.",
+   "fix": [
+    "packages/editing/src/clipboard/clipboardOps.ts",
+    "packages/editing/src/clipboard/materializePaste.ts"
+   ],
+   "size": "function",
+   "cause": "the hook forwards overlapping omission and completion callbacks",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    9
+   ],
+   "sources": {
+    "codex": [
+     6,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Opening a document carries the previous document's entered group into it",
+   "where": "apps/guide-stoat/src/steps/27-clipboard/file.ts:39 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Save the initial document, enter the Work and Done group by double-clicking, and open that save. Both canvases reuse the entered-group store for the same scene object. It resolves its retained group ID against the newly loaded nodes, where that ID exists again. Picking and insertion therefore start scoped inside the new group. A newly opened document should open at its outer scope.",
+   "size": "function",
+   "cause": "document load retains session scope stored outside the snapshot",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A connection can snap to a box the release cannot pick",
+   "where": "apps/guide-stoat/src/steps/27-clipboard/connect.ts:73 (connectAction)",
+   "severity": "medium",
+   "scenario": "Enter a group, leave a box just outside it by a box inside it, then drag a connector toward the outer box within center-snap range. BOX_CENTERS iterates scene-wide boxes and tests visibility and locks. It offers the outer box's center, while nodeAtPoint filters through the entered-group scope and cannot return that target. The preview advertises the snap but the release can produce no link. Center snaps should obey the same target eligibility as the drop.",
+   "fix": [
+    "apps/guide-stoat/src/steps/19-snapping/centers.ts"
+   ],
+   "size": "function",
+   "cause": "center snap and release use different reachability filters",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "StoatData excludes standalone text that the enabled preset inserts",
+   "where": "apps/guide-stoat/src/steps/27-clipboard/model.ts:51 (StoatData)",
+   "severity": "low",
+   "scenario": "Paste plain text such as \"hello\" into the canvas. The text preset's content handler commits a text node with text and fill and without the label role. The resulting data is outside StoatData, so typed consumers of scene.get and persistence are given an incomplete model of the app's own scene.",
+   "size": "design",
+   "cause": "the union represents box labels but omits roleless text",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A stencil advertises a drop preview on the locked boxes layer",
+   "where": "apps/guide-stoat/src/steps/27-clipboard/stencilDrop.ts:33 (dropStencilAction)",
+   "severity": "low",
+   "scenario": "Lock the boxes layer in Paint order and drag a stencil into the workspace. The carry action starts and shows the same landing outline as on an editable layer. At release BoxInsert rejects the layer and creates nothing. The carry should suppress the landing preview or communicate refusal when the insert site cannot accept the stencil.",
+   "fix": [
+    "apps/guide-stoat/src/steps/27-clipboard/BoxInsert.tsx"
+   ],
+   "size": "design",
+   "cause": "carry preview bypasses the insertion eligibility check",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Alternating the Paste button and Cmd+V stacks pasted copies on top of each other",
+   "where": "apps/guide-stoat/src/steps/27-clipboard/clipboard.ts:41 (useStoatClipboard)",
+   "severity": "medium",
+   "scenario": "Copy Start with working OS clipboard permissions, click the toolbar Paste button, then use Cmd+V on the same canvas without moving either copy. The two pastes both use the first cascade offset, so the second box covers the first. Repeated pastes of the same copy should advance one cascade regardless of which Paste control is used.",
+   "fix": [
+    "apps/guide-stoat/src/steps/27-clipboard/Stoat.tsx",
+    "packages/editing/src/clipboard/clipboardOps.ts",
+    "packages/editing/src/ingest/weaselJsonHandler.ts"
+   ],
+   "size": "design",
+   "cause": "the shared clipboard hook and canvas ingestion maintain independent paste runs",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A box whose fill is removed still intercepts clicks throughout its empty interior",
+   "where": "apps/guide-stoat/src/steps/27-clipboard/drawBox.ts:21 (BOX_PAINTER)",
+   "severity": "medium",
+   "scenario": "Place two boxes partly on top of each other and set the front box's Fill to None in the Style panel. Click in the overlap, well away from the front box's outline and label. The front box receives the click because the custom painter supplies neither a silhouette nor ink and the shape picker accepts its entire pose rectangle. The click should reach the back box through the unpainted interior.",
+   "size": "function",
+   "cause": "box painter supplies drawing commands without shape picking geometry or ink",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A pending connection can write into the document opened during the drag",
+   "where": "apps/guide-stoat/src/steps/27-clipboard/connect.ts:88 (connectAction)",
+   "severity": "medium",
+   "scenario": "Pick a saved Stoat file, then start a connection from Start while the file is still reading. Let Open replace the scene with a saved copy that also has a node named Start, then release on a box. The action retains only the source ID and uses the live picker at release, so it can link two boxes in the newly opened document. The press belonged to an earlier incarnation of Start and should be canceled.",
+   "size": "function",
+   "cause": "connection source incarnation is never checked at commit",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Rounded box painters leave unpainted corners pickable",
+   "where": "apps/guide-stoat/src/steps/27-clipboard/drawBox.ts:21 (BOX_PAINTER)",
+   "severity": "low",
+   "scenario": "Zoom in and click near the extreme corner of a Stoat box, inside its pose rectangle but outside the rounded fill, stroke, and screen-space pick tolerance. The box is picked because the registered painter supplies no silhouette and shapeCoversPoint accepts that fallback. A pointer in the transparent corner should pass through to what is underneath.",
+   "size": "function",
+   "cause": "the painter declares rounded geometry only in its paint callback",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Connector endpoints miss the painted outline after a nonuniform resize",
+   "where": "apps/guide-stoat/src/steps/27-clipboard/link.ts:31 (edgeToward)",
+   "severity": "medium",
+   "scenario": "Link Work and Done, turn the starter group, then enter the group and select both boxes. Stretch the selection horizontally. The kit's resize writes an affine transform for the obliquely rotated boxes, and the shape renderer applies it. The connector intersects the outline using only rotation, so its line can end inside the painted box or leave a visible gap where it should touch the edge.",
+   "size": "function",
+   "cause": "outline intersection omits the affine transform",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Start's color slider resets the fill's opacity",
+   "where": "apps/guide-stoat/src/steps/27-clipboard/edits.ts:105 (boxWithColor)",
+   "severity": "low",
+   "scenario": "Set Start's solid fill to 50% opacity in the Style panel, then move Start's color slider to another swatch. The slider writes a fresh solid paint with default opacity, so a hue edit also makes the box opaque. The kit's color-only edit preserves the existing opacity when the new color has no alpha channel.",
+   "size": "line",
+   "cause": "color replacement discards paint opacity",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Open accepts box data that crashes the editor",
+   "where": "apps/guide-stoat/src/steps/27-clipboard/file.ts:38 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Save Stoat's document, then open a JSON copy with the fill record missing from the Start box's data. The generic decoder checks the scene envelope and node structure, then the type arguments let the unchecked app data through. Open replaces the current document and the Start color control reads `data.fill.paint`, throwing during render. Reject the invalid document before replacing the current scene.",
+   "size": "function",
+   "cause": "unchecked app data at the file boundary",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 1600,
  "parent": "apps.guide-stoat.src.steps.27-clipboard",
- "lines": 1202
+ "lines": 1202,
+ "reviewAt": "472c5c9d5ed148cecef7632c61a17505ca3cd04a",
+ "fixMoves": [
+  {
+   "run": 1806,
+   "after": 4,
+   "from": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "to": "472c5c9d5ed148cecef7632c61a17505ca3cd04a",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D8",
+   "run": null,
+   "verdict": "filed",
+   "after": 11,
+   "from": "472c5c9d5ed148cecef7632c61a17505ca3cd04a",
+   "to": "472c5c9d5ed148cecef7632c61a17505ca3cd04a",
+   "changed": false
+  }
+ ]
 }

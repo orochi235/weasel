@@ -2,26 +2,12 @@
  "area": "apps.guide-stoat.src.steps.30-kit_3",
  "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
  "files": [
-  "apps/guide-stoat/src/steps/30-kit/edits.ts",
-  "apps/guide-stoat/src/steps/30-kit/file.ts",
-  "apps/guide-stoat/src/steps/30-kit/fonts.ts",
-  "apps/guide-stoat/src/steps/30-kit/handle.ts",
-  "apps/guide-stoat/src/steps/30-kit/label.ts",
-  "apps/guide-stoat/src/steps/30-kit/lane.ts",
-  "apps/guide-stoat/src/steps/30-kit/link.ts",
   "apps/guide-stoat/src/steps/30-kit/menus.ts",
-  "apps/guide-stoat/src/steps/30-kit/pages.ts",
-  "apps/guide-stoat/src/steps/30-kit/paint.ts",
   "apps/guide-stoat/src/steps/30-kit/prefs.ts",
   "apps/guide-stoat/src/steps/30-kit/preset.ts",
-  "apps/guide-stoat/src/steps/30-kit/properties.ts",
-  "apps/guide-stoat/src/steps/30-kit/rulers.ts",
   "apps/guide-stoat/src/steps/30-kit/shell.ts",
-  "apps/guide-stoat/src/steps/30-kit/stencilDrop.ts",
-  "apps/guide-stoat/src/steps/30-kit/stencilHandler.ts",
-  "apps/guide-stoat/src/steps/30-kit/stencils.ts",
-  "apps/guide-stoat/src/steps/30-kit/toolbars.tsx",
-  "apps/guide-stoat/src/steps/30-kit/tools.ts"
+  "apps/guide-stoat/src/steps/30-kit/sideFit.ts",
+  "apps/guide-stoat/src/steps/30-kit/toolbars.tsx"
  ],
  "occasions": [
   {
@@ -75,6 +61,65 @@
    "costUsd": 0.2874819,
    "minutes": 0.9939333333333333,
    "at": "2026-12-24T09:45:06.517Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "carryover",
+   "kind": "ingest",
+   "file": "reviews/06-carryover.md",
+   "costUsd": 0,
+   "minutes": 0,
+   "at": "2026-12-26T05:50:39.702Z",
+   "reviewed": "13589236311870eab1e9e5a4afb62f2d2110f5d5",
+   "findings": 0
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.479047,
+   "minutes": 2.597566666666667,
+   "at": "2026-12-26T05:53:30.003Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5436877,
+   "minutes": 2.8150666666666666,
+   "at": "2026-12-26T05:56:35.166Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.4539588,
+   "minutes": 1.9552833333333333,
+   "at": "2026-12-26T05:58:38.711Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.5003058,
+   "minutes": 2.4272,
+   "at": "2026-12-26T06:01:12.402Z",
    "matcher": "claude-opus-5-6",
    "findings": 4
   }
@@ -154,6 +199,10 @@
      1,
      4
     ]
+   },
+   "movedTo": {
+    "area": "apps.guide-stoat.src.steps.23-containers_2",
+    "id": "D20"
    }
   },
   {
@@ -286,6 +335,10 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.guide-stoat.src.steps.23-containers_2",
+    "id": "D21"
    }
   },
   {
@@ -350,9 +403,218 @@
      5
     ]
    }
+  },
+  {
+   "id": "D12",
+   "claim": "Sidebar fit keeps a stale scrollbar allowance when the frame width stays fixed",
+   "where": "apps/guide-stoat/src/steps/30-kit/sideFit.ts:29 (useSideFit)",
+   "severity": "low",
+   "scenario": "Open Stoat in a fixed-width frame and widen the panels to the seam's limit. On a Mac set to show scrollbars automatically, switch to always showing scrollbars while the page is open. The sidebar now reserves classic scrollbar space through `scrollbar-gutter: stable`, but the body width stays the same and the effect keeps the overlay-scrollbar allowance. The sidebar consumes some of the 160 px reserved for the canvas. On a frame close to the cutoff it can also leave the panels beside the canvas when they should stack.",
+   "size": "function",
+   "cause": "sidebar chrome measured only when body width changes",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/30-kit/sideFit.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "File status can be hidden by the change it is meant to announce",
+   "where": "apps/guide-stoat/src/steps/30-kit/toolbars.tsx:125 (FileBar)",
+   "severity": "medium",
+   "scenario": "In a narrow frame where the File toolbar fits its commands and grid control, open a document or paste content that reports an omission. The new status can exceed the remaining width. The bar folds trailing items into its closed More menu and measures them in a hidden lane, so the output with the result disappears from view and is unavailable as live feedback. The result should be visible or announced without opening More.",
+   "size": "function",
+   "cause": "status output placed in the toolbar's foldable items",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/30-kit/toolbars.tsx",
+    "apps/guide-stoat/src/steps/30-kit/Stoat.tsx"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "Turning off snapping to other boxes also disables Alt-hover measurement",
+   "where": "apps/guide-stoat/src/steps/30-kit/prefs.ts:33 (STOAT_PREFS)",
+   "severity": "low",
+   "scenario": "Keep the main Snap switch on, turn off To other boxes, select a box, and hold Alt while hovering another box. The distance readout disappears because Stoat removes the entire spacing-hints preset when this preference is off. The preference describes alignment while dragging, so the separate Alt-hover measurement should still work.",
+   "fix": [
+    "apps/guide-stoat/src/steps/30-kit/Stoat.tsx"
+   ],
+   "size": "function",
+   "cause": "one preference gates both snap sources and distance readout",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The sidebar fit omits the resize seam's border from its width calculation",
+   "where": "apps/guide-stoat/src/steps/30-kit/sideFit.ts:7 (SEAM)",
+   "severity": "low",
+   "scenario": "In Chapter 30's standalone page, narrow the frame until the body is 160 + 4 + 240 pixels wide plus the measured sidebar chrome. The hook keeps the side-by-side layout. The resize handle uses default content-box sizing and has a 4px width plus a 1px border, so the canvas column gets 159px instead of the promised minimum of 160px. The same deficit occurs when End sets the sidebar to its frame-limited maximum.",
+   "fix": [
+    "apps/guide-stoat/src/steps/30-kit/Stoat.css",
+    "packages/ui/src/components/ResizeHandle/ResizeHandle.module.css",
+    "apps/guide-stoat/src/steps/30-kit/sideFit.ts"
+   ],
+   "size": "line",
+   "cause": "reserved seam width omits the border",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The overview overflows the stacked sidebar in a narrow frame",
+   "where": "apps/guide-stoat/src/steps/30-kit/shell.ts:5 (OVERVIEW)",
+   "severity": "low",
+   "scenario": "Open Chapter 30 in a 240px-wide embed. The app's padding alone makes the stacked sidebar narrower than 240px. Its panels switch to 100% width, but the overview canvas still takes the fixed 240px width and its view fit uses that same fixed size. The right edge of the overview requires horizontal scrolling inside the sidebar instead of fitting the available width.",
+   "fix": [
+    "apps/guide-stoat/src/steps/30-kit/Stoat.tsx",
+    "apps/guide-stoat/src/steps/30-kit/Stoat.css",
+    "apps/guide-stoat/src/steps/30-kit/sideFit.ts"
+   ],
+   "size": "function",
+   "cause": "fixed overview size applied to both sidebar layouts",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A file status update can reflow a dock row and move the canvas",
+   "where": "apps/guide-stoat/src/steps/30-kit/toolbars.tsx:126 (FileBar)",
+   "severity": "low",
+   "scenario": "In the default toolbar layout, size the frame so File just fits beside the preceding bars with an empty status. Open a saved document. The status includes the file name and history result, and Bar.Readout keeps it on one line. The Bar includes that cell in its measured natural width, so the wrapping top dock can move File to another line and push the canvas down. Placing the readout last does not keep the workspace still as the comment promises.",
+   "fix": [
+    "apps/guide-stoat/src/steps/30-kit/Stoat.css"
+   ],
+   "size": "function",
+   "cause": "variable-length status contributes to the dock's wrap width",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9
+    ]
+   }
   }
  ],
  "target": 1000,
  "parent": "apps.guide-stoat.src.steps.30-kit",
- "lines": 918
+ "lines": 918,
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "to": "33a4f29a832d145b89f0f55f561ba4765a46dc28",
+   "changed": true
+  },
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "33a4f29a832d145b89f0f55f561ba4765a46dc28",
+   "to": "33a4f29a832d145b89f0f55f561ba4765a46dc28",
+   "changed": false
+  },
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "33a4f29a832d145b89f0f55f561ba4765a46dc28",
+   "to": "33a4f29a832d145b89f0f55f561ba4765a46dc28",
+   "changed": false
+  },
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "33a4f29a832d145b89f0f55f561ba4765a46dc28",
+   "to": "33a4f29a832d145b89f0f55f561ba4765a46dc28",
+   "changed": false
+  },
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "33a4f29a832d145b89f0f55f561ba4765a46dc28",
+   "to": "33a4f29a832d145b89f0f55f561ba4765a46dc28",
+   "changed": false
+  }
+ ],
+ "reviewAt": "ba88aa20cf615e227901555f553816f916a2afcb",
+ "drifts": [
+  {
+   "after": 5,
+   "from": "33a4f29a832d145b89f0f55f561ba4765a46dc28",
+   "to": "ba88aa20cf615e227901555f553816f916a2afcb",
+   "kept": 0.972,
+   "gained": 1,
+   "lost": 15
+  }
+ ]
 }

@@ -2,21 +2,13 @@
  "area": "apps.guide-stoat.src.steps.27-clipboard_1",
  "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
  "files": [
-  "apps/guide-stoat/src/steps/27-clipboard/ActionButton.tsx",
+  "apps/guide-stoat/src/steps/27-clipboard/BoxColorSlider.tsx",
   "apps/guide-stoat/src/steps/27-clipboard/BoxInsert.tsx",
-  "apps/guide-stoat/src/steps/27-clipboard/DispatchLog.tsx",
-  "apps/guide-stoat/src/steps/27-clipboard/GridField.tsx",
-  "apps/guide-stoat/src/steps/27-clipboard/HistoryPanel.tsx",
-  "apps/guide-stoat/src/steps/27-clipboard/PageCaption.tsx",
-  "apps/guide-stoat/src/steps/27-clipboard/Preferences.tsx",
   "apps/guide-stoat/src/steps/27-clipboard/SelectionList.tsx",
   "apps/guide-stoat/src/steps/27-clipboard/StencilPalette.tsx",
   "apps/guide-stoat/src/steps/27-clipboard/Stoat.css",
   "apps/guide-stoat/src/steps/27-clipboard/Stoat.tsx",
-  "apps/guide-stoat/src/steps/27-clipboard/StylePanel.tsx",
-  "apps/guide-stoat/src/steps/27-clipboard/TreePanel.tsx",
-  "apps/guide-stoat/src/steps/27-clipboard/arrange.ts",
-  "apps/guide-stoat/src/steps/27-clipboard/centers.ts"
+  "apps/guide-stoat/src/steps/27-clipboard/StylePanel.tsx"
  ],
  "occasions": [
   {
@@ -72,6 +64,77 @@
    "at": "2026-12-24T09:29:04.824Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "carryover",
+   "kind": "ingest",
+   "file": "reviews/06-carryover.md",
+   "costUsd": 0,
+   "minutes": 0,
+   "at": "2026-12-26T05:44:24.636Z",
+   "reviewed": "13589236311870eab1e9e5a4afb62f2d2110f5d5",
+   "findings": 0
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5892619,
+   "minutes": 3.6142333333333334,
+   "at": "2026-12-26T05:48:15.112Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.5115785,
+   "minutes": 2.2996499999999997,
+   "at": "2026-12-26T05:50:39.481Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.46404449999999997,
+   "minutes": 2.275583333333333,
+   "at": "2026-12-26T05:53:14.491Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.5780914,
+   "minutes": 2.8270833333333334,
+   "at": "2026-12-26T05:56:11.052Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 11,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/11-codex.md",
+   "costUsd": 0.6250608,
+   "minutes": 3.0136000000000003,
+   "at": "2026-12-26T05:59:32.963Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -451,9 +514,419 @@
      5
     ]
    }
+  },
+  {
+   "id": "D18",
+   "claim": "Canceling a stencil drag by switching windows can still insert a box",
+   "where": "apps/guide-stoat/src/steps/27-clipboard/StencilPalette.tsx:75 (StencilPalette)",
+   "severity": "medium",
+   "scenario": "Drag a stencil, switch windows while holding the mouse button, then return and release over the original button. Blur cancels the carry and removes its ghost, but the release can still click the stencil and insert it at the center of the main canvas. Canceling the drag should also suppress its release click.",
+   "size": "function",
+   "cause": "release suppression handles Escape only",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The Escape release watcher survives palette unmount",
+   "where": "apps/guide-stoat/src/steps/27-clipboard/StencilPalette.tsx:79 (StencilPalette)",
+   "severity": "medium",
+   "scenario": "Start a stencil drag, press Escape while holding the pointer down, and navigate away from the chapter with the keyboard before releasing. The carry was removed from the cleanup set and its replacement pointer session was never added. Its document listeners survive the palette and can still arm a window click suppressor on release.",
+   "size": "function",
+   "cause": "untracked pointer session after cancel",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/27-clipboard/StencilPalette.tsx"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "Holding Enter on a stencil inserts repeated boxes",
+   "where": "apps/guide-stoat/src/steps/27-clipboard/StencilPalette.tsx:94 (StencilPalette)",
+   "severity": "low",
+   "scenario": "Tab to a stencil button and hold Enter until keyboard repeat. The native button activates again on repeated Enter keydowns, and every click submits another stencil, creating overlapping boxes and multiple undo entries for one key press. A single held activation should insert one box.",
+   "size": "function",
+   "cause": "repeated native button activation goes directly to ingestion",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The style picker recalls another box's paint",
+   "where": "apps/guide-stoat/src/steps/27-clipboard/StylePanel.tsx:31 (PaintRow)",
+   "severity": "medium",
+   "scenario": "Open Fill on Done, which starts with a gradient, switch its fill to Solid, then select Start and switch Start's fill to the same gradient kind. The field retains the previous box's gradient and offers it on Start instead of seeding a gradient from Start's paint. The control's remembered paint kinds should belong to the current selection.",
+   "size": "line",
+   "cause": "missing PaintField subject for the selection",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A dropped picture can disappear from the Boxes list",
+   "where": "apps/guide-stoat/src/steps/27-clipboard/SelectionList.tsx:23 (listedOf)",
+   "severity": "medium",
+   "scenario": "Unlock the backdrop layer in Paint order, then drop an image on the pasteboard outside both pages. The image uses the standard insert dep and lands on the first shown unlocked layer, now the backdrop. It can be selected on the canvas, but has no row or range position in the Boxes list, which promises a row for every picture.",
+   "size": "line",
+   "cause": "the list restricts pictures to the boxes layer",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "The color slider stays at the old swatch throughout a drag",
+   "where": "apps/guide-stoat/src/steps/27-clipboard/BoxColorSlider.tsx:31 (BoxColorSlider)",
+   "severity": "medium",
+   "scenario": "Drag Start's color from its opening blue to orange and hold before releasing. The box previews orange through the override, but the controlled Slider still receives the stored blue index and value text, so the thumb and its accessible value stay at blue. They should track the preview and return to the stored value on cancel.",
+   "size": "function",
+   "cause": "thumb reads committed value during preview",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    9,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     9,
+     10,
+     11
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/27-clipboard/BoxColorSlider.tsx"
+   ]
+  },
+  {
+   "id": "D24",
+   "claim": "An explicit None insert paint becomes the default box color",
+   "where": "apps/guide-stoat/src/steps/27-clipboard/BoxInsert.tsx:54 (BoxInsert)",
+   "severity": "low",
+   "scenario": "Use the documented InsertExtrasByKind box insert with style { fill: null, stroke: null }. InsertStyle documents null as no paint and omitted keys as the dep's choice. The box dep substitutes the preference colors for both nulls, so the inserted box has a visible fill and outline.",
+   "size": "line",
+   "cause": "nullish fallback conflates None with omission",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8,
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     8,
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "One stencil release can suppress a different pointer's click",
+   "where": "apps/guide-stoat/src/steps/27-clipboard/StencilPalette.tsx:72 (StencilPalette)",
+   "severity": "low",
+   "scenario": "Hold a primary finger on Note, then drag a second finger from Risk and release it. If the secondary touch produces no compatibility click, the window-wide blocker stays armed. Lift the first finger as a tap within 500 ms, with no intervening press or key, and its click is swallowed. Dropping Risk should leave the independent Note tap alone. The Escape release path arms the same unscoped blocker.",
+   "fix": [
+    "packages/routing/src/interactions/pointerSession/swallowClick.ts"
+   ],
+   "size": "function",
+   "cause": "click suppression ignores pointer identity",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "The overview requires horizontal scrolling in a narrow stacked panel",
+   "where": "apps/guide-stoat/src/steps/27-clipboard/Stoat.tsx:289 (StoatEditor)",
+   "severity": "low",
+   "scenario": "Mount the guide step in a 240 CSS pixel-wide frame. The app's horizontal padding and sidebar border leave less than 240 pixels for the overview, but its canvas and fit calculation use a fixed 240-pixel width. The overview's right edge is outside the sidebar's visible area and needs a horizontal scroll, even after the panels stack. The overview should fit the available width.",
+   "fix": [
+    "apps/guide-stoat/src/steps/27-clipboard/Stoat.css"
+   ],
+   "size": "function",
+   "cause": "fixed overview width in stacked layout",
+   "confidence": "sure",
+   "recurs": "D14",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Releasing just outside a stencil button can still insert its box",
+   "where": "apps/guide-stoat/src/steps/27-clipboard/StencilPalette.tsx:63 (press)",
+   "severity": "low",
+   "scenario": "Press a stencil button just inside its edge, move the mouse two CSS pixels across that edge, and release. The carry captures the press immediately, so the browser targets the resulting click at the button. The movement is below the four-pixel threshold and the handler lets that click insert a stencil. Releasing outside before a carry begins should cancel the button activation.",
+   "fix": [
+    "apps/guide-stoat/src/steps/27-clipboard/StencilPalette.tsx"
+   ],
+   "size": "function",
+   "cause": "capture is acquired before click and carry are distinguished",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "The last-operation panel covers the Arrange hint on a narrow stage",
+   "where": "apps/guide-stoat/src/steps/27-clipboard/Stoat.css:177 (.stoat-last-operation)",
+   "severity": "low",
+   "scenario": "In a narrow guide frame with a stage around 250 CSS pixels wide, draw a box and open Arrange with A while the Draw box operation panel is still visible. The 260-pixel panel is clamped to nearly the entire stage width and shares the hint's bottom edge. Its opaque surface paints over the shortcut rows, so the user cannot read the active bindings.",
+   "fix": [
+    "apps/guide-stoat/src/steps/27-clipboard/Stoat.tsx"
+   ],
+   "size": "design",
+   "cause": "independently docked overlays share the same space",
+   "confidence": "likely",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Changing the selected boxes can leave the paint editor working on the old selection",
+   "where": "apps/guide-stoat/src/steps/27-clipboard/StylePanel.tsx:23 (PaintRow)",
+   "severity": "medium",
+   "scenario": "Start a paint drag on one selected box and use a second pointer on the Boxes list to select a different box before releasing. The same PaintRow and action edit stay mounted, so the field for the new selection displays the in-progress paint. The action has captured the old IDs at its first preview and updates and commits those IDs even though the row now describes the new selection. The field should end the old edit when its target set changes.",
+   "size": "function",
+   "cause": "paint control lifetime excludes targets",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Long box names hide the page column in the Boxes list",
+   "where": "apps/guide-stoat/src/steps/27-clipboard/Stoat.css:193 (.stoat-list-row)",
+   "severity": "medium",
+   "scenario": "Group several ordinary boxes or draw a box with a long label, then inspect its row with the sidebar at its minimum width. The first flex item retains its automatic minimum width under the ItemList row's nowrap rule, pushing the page name past the clipped label wrapper. The name should truncate within its own share so the page stays visible.",
+   "size": "line",
+   "cause": "automatic flex minimum under nowrap",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A color drag can write to the replacement Start box when the box changes mid-drag",
+   "where": "apps/guide-stoat/src/steps/27-clipboard/BoxColorSlider.tsx:42 (BoxColorSlider)",
+   "severity": "low",
+   "scenario": "Open a saved Stoat document, then start dragging Start's color while the selected file is still being read. If the read finishes during the drag, loadState replaces the nodes in place and the loaded Start can have the same ID. The slider stays mounted with the same scene and ID and its release writes to the newly opened box. The old gesture should stop when its target's incarnation changes.",
+   "size": "function",
+   "cause": "live edit identifies its target only by ID",
+   "confidence": "likely",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Extending a clicked range with the keyboard drops its original anchor",
+   "where": "apps/guide-stoat/src/steps/27-clipboard/SelectionList.tsx:79 (SelectionList)",
+   "severity": "medium",
+   "scenario": "Click the first box row, Shift-click the third selectable row, and press Shift+Down with focus on that third row. The click policy selects from the first row through the third, but ItemList has reset its own anchor to the third. The keyboard range replaces the selection with the third and fourth rows. The same range extension should keep the first row as the anchor.",
+   "fix": [
+    "packages/ui/src/components/ItemList/useRowInput.ts",
+    "apps/guide-stoat/src/steps/27-clipboard/Stoat.tsx"
+   ],
+   "size": "design",
+   "cause": "separate click and navigation anchors",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10,
+    11
+   ],
+   "sources": {
+    "codex": [
+     10,
+     11
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "The guide's stencil placement rule disagrees with insertion into an entered group",
+   "where": "apps/guide-stoat/src/steps/27-clipboard/BoxInsert.tsx:31 (BoxInsert siteFor)",
+   "severity": "low",
+   "scenario": "Enter the Work and Done group, then carry Note to a blank spot on the same page outside that group's bounds. Chapter 27 says a stencil picks only the page under its middle. The insert supplies the entered group as `into`, which takes precedence over the page at the pointer, and the stencil becomes a child of that group.",
+   "fix": [
+    "docs/guide/content/27-clipboard-drop-and-paste.md"
+   ],
+   "size": "line",
+   "cause": "the documented placement rule omits the entered-group precedence",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A box's declared insertion minimum disappears after creation",
+   "where": "apps/guide-stoat/src/steps/27-clipboard/BoxInsert.tsx:52 (BoxInsert commit)",
+   "severity": "low",
+   "scenario": "Configure the documented custom box insert with a per-box minimum of 100 by 70. InsertExtrasCommon carries that minimum through the insert action, but BoxInsert omits it from the node data. A subsequent resize can take the box down to Stoat's general 60-by-40 clamp instead of honoring its own minimum.",
+   "fix": [
+    "apps/guide-stoat/src/steps/27-clipboard/model.ts"
+   ],
+   "size": "line",
+   "cause": "typed minSize is discarded when building box data",
+   "confidence": "sure",
+   "firstOccasion": 11,
+   "sightings": [
+    11
+   ],
+   "sources": {
+    "codex": [
+     11
+    ]
+   }
   }
  ],
  "target": 1600,
  "parent": "apps.guide-stoat.src.steps.27-clipboard",
- "lines": 1180
+ "lines": 1180,
+ "spotFixes": [
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "to": "a1acfba6f41c2e1b52900fa31a0c642590b16074",
+   "changed": true
+  },
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "a1acfba6f41c2e1b52900fa31a0c642590b16074",
+   "to": "a1acfba6f41c2e1b52900fa31a0c642590b16074",
+   "changed": false
+  }
+ ],
+ "reviewAt": "40ad3679512e3a75f9027251a6a957e84bb24192",
+ "drifts": [
+  {
+   "after": 5,
+   "from": "a1acfba6f41c2e1b52900fa31a0c642590b16074",
+   "to": "40ad3679512e3a75f9027251a6a957e84bb24192",
+   "kept": 1,
+   "gained": 1,
+   "lost": 9
+  }
+ ]
 }

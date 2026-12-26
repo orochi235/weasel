@@ -1,0 +1,426 @@
+{
+ "run": 1983,
+ "areas": [
+  {
+   "area": "apps.guide-stoat.src.steps.part3_1",
+   "ledgerCommit": "2fdcc29f02ddfc0df2816101c32ed297d249acec",
+   "size": 16,
+   "batches": [
+    {
+     "n": 1,
+     "on": "76f6f0cbb0a493f978568f0d4066f88a90dd36d4",
+     "defects": [
+      {
+       "id": "D28",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/22-editing/connect.ts"
+       ]
+      },
+      {
+       "id": "D36",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/22-editing/connect.ts"
+       ]
+      },
+      {
+       "id": "D41",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/19-snapping/centers.ts"
+       ]
+      },
+      {
+       "id": "D24",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/21-surfaces/centers.ts",
+        "apps/guide-stoat/src/steps/19-snapping/centers.ts"
+       ]
+      },
+      {
+       "id": "D37",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/22-editing/connect.ts"
+       ]
+      },
+      {
+       "id": "D25",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/22-editing/connect.ts"
+       ]
+      },
+      {
+       "id": "D44",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/22-editing/Stoat.tsx",
+        "apps/guide-stoat/src/steps/21-surfaces/sideFit.ts"
+       ]
+      },
+      {
+       "id": "D43",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/22-editing/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D34",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/22-editing/Stoat.tsx"
+       ]
+      },
+      {
+       "id": "D29",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/22-editing/StylePanel.tsx"
+       ]
+      },
+      {
+       "id": "D35",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/22-editing/StylePanel.tsx"
+       ]
+      },
+      {
+       "id": "D26",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/33-routing-lab/BoxHandles.tsx"
+       ]
+      },
+      {
+       "id": "D33",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/33-routing-lab/BoxHandles.tsx"
+       ]
+      },
+      {
+       "id": "D31",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/24-paths/PathReadout.tsx"
+       ]
+      },
+      {
+       "id": "D30",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/29-modes/connect.ts"
+       ]
+      },
+      {
+       "id": "D32",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/29-modes/ports.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D28",
+       "verdict": "fixed",
+       "line": "[D28] (scour): fixed 5e88c602dc (guided)",
+       "sha": "5e88c602dc"
+      },
+      {
+       "id": "D36",
+       "verdict": "fixed",
+       "line": "[D36] (scour): fixed 5e88c602dc (guided)",
+       "sha": "5e88c602dc"
+      },
+      {
+       "id": "D41",
+       "verdict": "fixed",
+       "line": "[D41] (scour): fixed 5e88c602dc (guided)",
+       "sha": "5e88c602dc"
+      },
+      {
+       "id": "D24",
+       "verdict": "fixed",
+       "line": "[D24] (scour): fixed 5e88c602dc (guided)",
+       "sha": "5e88c602dc"
+      },
+      {
+       "id": "D37",
+       "verdict": "fixed",
+       "line": "[D37] (scour): fixed 5e88c602dc (guided)",
+       "sha": "5e88c602dc"
+      },
+      {
+       "id": "D25",
+       "verdict": "fixed",
+       "line": "[D25] (scour): fixed 5e88c602dc (guided)",
+       "sha": "5e88c602dc"
+      },
+      {
+       "id": "D44",
+       "verdict": "fixed",
+       "line": "[D44] (scour): fixed bf646e375c (guided)",
+       "sha": "bf646e375c"
+      },
+      {
+       "id": "D43",
+       "verdict": "fixed",
+       "line": "[D43] (scour): fixed bf646e375c (guided)",
+       "sha": "bf646e375c"
+      },
+      {
+       "id": "D34",
+       "verdict": "fixed",
+       "line": "[D34] (scour): fixed e34d483f56 (guided)",
+       "sha": "e34d483f56"
+      },
+      {
+       "id": "D29",
+       "verdict": "fixed",
+       "line": "[D29] (scour): fixed f78a9db2c3 (guided)",
+       "sha": "f78a9db2c3"
+      },
+      {
+       "id": "D35",
+       "verdict": "fixed",
+       "line": "[D35] (scour): fixed fd07a3e2cb (guided)",
+       "sha": "fd07a3e2cb"
+      },
+      {
+       "id": "D26",
+       "verdict": "fixed",
+       "line": "[D26] (scour): fixed 08bfaa460d (guided)",
+       "sha": "08bfaa460d"
+      },
+      {
+       "id": "D33",
+       "verdict": "fixed",
+       "line": "[D33] (scour): fixed 08bfaa460d (guided)",
+       "sha": "08bfaa460d"
+      },
+      {
+       "id": "D31",
+       "verdict": "fixed",
+       "line": "[D31] (scour): fixed 3a21cf0c35 (guided)",
+       "sha": "3a21cf0c35"
+      },
+      {
+       "id": "D30",
+       "verdict": "fixed",
+       "line": "[D30] (scour): fixed d1cdd362d4 (guided)",
+       "sha": "d1cdd362d4"
+      },
+      {
+       "id": "D32",
+       "verdict": "fixed",
+       "line": "[D32] (scour): fixed 65202197b0 (guided)",
+       "sha": "65202197b0"
+      }
+     ],
+     "commits": 21,
+     "branch": "scour1983-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 121.81558333333334,
+     "guided": true
+    }
+   ]
+  },
+  {
+   "area": "apps.guide-stoat.src.steps.part3_2",
+   "ledgerCommit": "2fdcc29f02ddfc0df2816101c32ed297d249acec",
+   "size": 12,
+   "batches": [
+    {
+     "n": 1,
+     "on": "76f6f0cbb0a493f978568f0d4066f88a90dd36d4",
+     "defects": [
+      {
+       "id": "D17",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/33-routing-lab/route.ts"
+       ]
+      },
+      {
+       "id": "D19",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/33-routing-lab/route.ts"
+       ]
+      },
+      {
+       "id": "D12",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/33-routing-lab/route.ts"
+       ]
+      },
+      {
+       "id": "D10",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/33-routing-lab/route.ts"
+       ]
+      },
+      {
+       "id": "D20",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/33-routing-lab/config.ts"
+       ]
+      },
+      {
+       "id": "D18",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/33-routing-lab/config.ts"
+       ]
+      },
+      {
+       "id": "D14",
+       "recurrent": true,
+       "files": [
+        "apps/guide-stoat/src/steps/37-views/split.ts",
+        "apps/guide-stoat/src/steps/38-sessions/Sessions.tsx"
+       ]
+      },
+      {
+       "id": "D13",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/38-sessions/Sessions.tsx"
+       ]
+      },
+      {
+       "id": "D11",
+       "recurrent": true,
+       "files": [
+        "apps/guide-stoat/src/steps/37-views/minimap.ts"
+       ]
+      },
+      {
+       "id": "D15",
+       "recurrent": false,
+       "files": [
+        "packages/ui/src/components/ResizeHandle/ResizeHandle.module.css"
+       ]
+      },
+      {
+       "id": "D21",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/37-views/testing/narrowFrame.tsx"
+       ]
+      },
+      {
+       "id": "D16",
+       "recurrent": false,
+       "files": [
+        "apps/guide-stoat/src/steps/39-renderer/background.ts"
+       ]
+      }
+     ],
+     "verdicts": [
+      {
+       "id": "D17",
+       "verdict": "fixed",
+       "line": "[D17] (scour): fixed 973d72ea9b (guided)",
+       "sha": "973d72ea9b"
+      },
+      {
+       "id": "D19",
+       "verdict": "fixed",
+       "line": "[D19] (scour): fixed 973d72ea9b (guided)",
+       "sha": "973d72ea9b"
+      },
+      {
+       "id": "D12",
+       "verdict": "fixed",
+       "line": "[D12] (scour): fixed 973d72ea9b (guided)",
+       "sha": "973d72ea9b"
+      },
+      {
+       "id": "D10",
+       "verdict": "fixed",
+       "line": "[D10] (scour): fixed 973d72ea9b (guided)",
+       "sha": "973d72ea9b"
+      },
+      {
+       "id": "D20",
+       "verdict": "fixed",
+       "line": "[D20] (scour): fixed 973d72ea9b (guided)",
+       "sha": "973d72ea9b"
+      },
+      {
+       "id": "D18",
+       "verdict": "fixed",
+       "line": "[D18] (scour): fixed 973d72ea9b (guided)",
+       "sha": "973d72ea9b"
+      },
+      {
+       "id": "D14",
+       "verdict": "fixed",
+       "line": "[D14] (scour): fixed a3b70d1b2a (guided)",
+       "sha": "a3b70d1b2a"
+      },
+      {
+       "id": "D13",
+       "verdict": "fixed",
+       "line": "[D13] (scour): fixed 9ae5733087 (guided)",
+       "sha": "9ae5733087"
+      },
+      {
+       "id": "D11",
+       "verdict": "fixed",
+       "line": "[D11] (scour): fixed 475ae810a0 (guided)",
+       "sha": "475ae810a0"
+      },
+      {
+       "id": "D15",
+       "verdict": "fixed",
+       "line": "[D15] (scour): fixed 016bc34cba (guided)",
+       "sha": "016bc34cba"
+      },
+      {
+       "id": "D21",
+       "verdict": "fixed",
+       "line": "[D21] (scour): fixed cc01262b06 (guided)",
+       "sha": "cc01262b06"
+      },
+      {
+       "id": "D16",
+       "verdict": "fixed",
+       "line": "[D16] (scour): fixed 9cc6b75266 (guided)",
+       "sha": "9cc6b75266"
+      }
+     ],
+     "commits": 21,
+     "branch": "scour1983-group-b1",
+     "verify": null,
+     "repairs": 0,
+     "costUsd": null,
+     "minutes": 121.8158,
+     "guided": true
+    }
+   ]
+  }
+ ],
+ "commit": "76f6f0cbb0a493f978568f0d4066f88a90dd36d4",
+ "on": "main",
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-26T11:41:17.597Z",
+ "finished": "2026-12-26T12:21:07.000Z",
+ "landing": "main merged f9943eea20 by hand",
+ "landedAt": "2026-12-26T12:21:07.000Z"
+}

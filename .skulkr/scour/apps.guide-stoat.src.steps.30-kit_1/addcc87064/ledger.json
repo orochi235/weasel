@@ -5,15 +5,13 @@
   "apps/guide-stoat/src/steps/30-kit/ActionButton.tsx",
   "apps/guide-stoat/src/steps/30-kit/BoxInsert.tsx",
   "apps/guide-stoat/src/steps/30-kit/CommandDialogs.tsx",
-  "apps/guide-stoat/src/steps/30-kit/DispatchLog.tsx",
-  "apps/guide-stoat/src/steps/30-kit/GridField.tsx",
-  "apps/guide-stoat/src/steps/30-kit/HistoryPanel.tsx",
   "apps/guide-stoat/src/steps/30-kit/PageCaption.tsx",
   "apps/guide-stoat/src/steps/30-kit/Panels.tsx",
   "apps/guide-stoat/src/steps/30-kit/Preferences.tsx",
   "apps/guide-stoat/src/steps/30-kit/SelectionList.tsx",
   "apps/guide-stoat/src/steps/30-kit/StencilPalette.tsx",
-  "apps/guide-stoat/src/steps/30-kit/Stoat.css"
+  "apps/guide-stoat/src/steps/30-kit/Stoat.css",
+  "apps/guide-stoat/src/steps/30-kit/Stoat.fixture.tsx"
  ],
  "occasions": [
   {
@@ -69,6 +67,65 @@
    "at": "2026-12-24T09:40:59.068Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "carryover",
+   "kind": "ingest",
+   "file": "reviews/06-carryover.md",
+   "costUsd": 0,
+   "minutes": 0,
+   "at": "2026-12-26T06:32:52.894Z",
+   "reviewed": "13589236311870eab1e9e5a4afb62f2d2110f5d5",
+   "findings": 0
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5928674,
+   "minutes": 3.198,
+   "at": "2026-12-26T06:36:10.559Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.6480070000000001,
+   "minutes": 3.645583333333333,
+   "at": "2026-12-26T06:39:57.937Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.5168532,
+   "minutes": 2.7356666666666665,
+   "at": "2026-12-26T06:43:07.451Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 10,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/10-codex.md",
+   "costUsd": 0.4671834,
+   "minutes": 3.01585,
+   "at": "2026-12-26T06:46:29.475Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
   }
  ],
  "defects": [
@@ -189,6 +246,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "apps.guide-stoat.src.steps.20-schemas_1",
+    "id": "D13"
    }
   },
   {
@@ -313,9 +374,309 @@
      5
     ]
    }
+  },
+  {
+   "id": "D12",
+   "claim": "Canceling a stencil press can leave a pointer session open after the palette unmounts",
+   "where": "apps/guide-stoat/src/steps/30-kit/StencilPalette.tsx:114 (StencilPalette)",
+   "severity": "medium",
+   "scenario": "Start carrying a stencil, switch windows before releasing, release in the other window, then navigate away from the guide after returning by keyboard. The blur callback starts a second session with no blur or Escape handler. If the original document never sees the release or another event from that pointer, the document listeners and session registry retain the detached stencil row. Unmount should close the release watcher along with the carry.",
+   "size": "function",
+   "cause": "release watcher is outside the tracked carry lifetime",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8,
+     9,
+     10
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/30-kit/StencilPalette.tsx"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "A sub-threshold stencil press activates after release outside its cell",
+   "where": "apps/guide-stoat/src/steps/30-kit/StencilPalette.tsx:100 (StencilPalette)",
+   "severity": "low",
+   "scenario": "Press a stencil a pixel inside the outside edge of its cell, move a couple of pixels into the gap, then release. The carry captures the press immediately. The browser targets the release click at the captured cell, and the threshold check leaves that click unsuppressed, so a box is inserted. Releasing outside a cell should allow the user to back out of a click.",
+   "size": "function",
+   "cause": "capture begins before the press is classified as a drag",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/30-kit/StencilPalette.tsx"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "A picture on the backdrop layer is missing from the Boxes panel",
+   "where": "apps/guide-stoat/src/steps/30-kit/SelectionList.tsx:23 (listedOf)",
+   "severity": "low",
+   "scenario": "Unlock the backdrop layer in Paint order, then drop a small PNG on the pasteboard so its bounds start off both pages. The kit image handler reaches the covered insert dep, whose top-level site takes the first visible unlocked layer, now the backdrop. The image paints and can be picked on the canvas, but the Boxes panel and its range order omit it. The panel promises a row for each picture.",
+   "size": "function",
+   "cause": "listing filters by layer before classifying content",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Drawing on a hidden Boxes layer records an invisible box",
+   "where": "apps/guide-stoat/src/steps/30-kit/BoxInsert.tsx:47 (BoxInsert)",
+   "severity": "medium",
+   "scenario": "Turn off Boxes visibility in Paint order, leaving the layer unlocked, then draw a box in the workspace. The hidden pages decline the insert, but the top-level fallback forces the hidden Boxes layer and checks only its lock. The drag adds a history entry for a box and label that appear when the layer is shown. The box insert should decline when its only destination is hidden.",
+   "size": "line",
+   "cause": "the forced top-level destination bypasses visibility",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/30-kit/BoxInsert.tsx"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "Explicit no-fill and no-stroke insert styles turn into preference colors",
+   "where": "apps/guide-stoat/src/steps/30-kit/BoxInsert.tsx:54 (BoxInsert)",
+   "severity": "low",
+   "scenario": "Use Stoat's registered box kind with the documented insert style `{ fill: null, stroke: null }`. The insert contract gives null the meaning of no paint and lets the dep default omitted fields. Both null values fall through to Stoat's preference colors, producing a filled and outlined box.",
+   "size": "line",
+   "cause": "nullish fallback merges explicit no paint with omitted paint",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A flipped canvas clips away its page caption",
+   "where": "apps/guide-stoat/src/steps/30-kit/PageCaption.tsx:12 (PageCaption)",
+   "severity": "low",
+   "scenario": "Render the caption over a y-up SceneCanvas using the supported negative vertical view scale exercised in SceneCanvas.aims.test.tsx. The projected world top-left is the paper's bottom-left on screen. Subtracting it from the projected opposite corner supplies a negative paper height, so the stylesheet clips the label away even when the full page is visible. The caption should use the top-left and positive dimensions of the screen-space page rectangle.",
+   "size": "function",
+   "cause": "projected corners are treated as ordered screen bounds",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The sidebar border is on the outside edge in right-to-left layouts",
+   "where": "apps/guide-stoat/src/steps/30-kit/Panels.tsx:47 (Panels)",
+   "severity": "low",
+   "scenario": "Mount Stoat under `dir=\"rtl\"` with room for the sidebar beside the canvas. The flex row puts the sidebar to the left of the seam and the resize handle changes its direction, but the fixed Sidebar side still draws the physical left border on the outer edge. The divider should border the right edge next to the seam.",
+   "size": "line",
+   "cause": "sidebar side ignores the row direction already read by the handle",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A long page name can hide the box name in the Boxes panel",
+   "where": "apps/guide-stoat/src/steps/30-kit/Stoat.css:224 (.stoat-list-page)",
+   "severity": "medium",
+   "scenario": "Open a Stoat document with a descriptive page name longer than the sidebar is wide, then open Boxes at the minimum sidebar width. ItemList keeps the row on one line, and the page text cannot shrink. The node-name span shrinks to zero while the enclosing row clips the page name. Each row should leave room to identify its node even when the page name needs truncation.",
+   "size": "line",
+   "cause": "unbounded page text in a nonshrinking flex item",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A secondary touch drag can swallow the first finger's stencil tap",
+   "where": "apps/guide-stoat/src/steps/30-kit/StencilPalette.tsx:109 (StencilPalette.press)",
+   "severity": "low",
+   "scenario": "Hold one finger on Note without moving it, then drag another stencil with a second finger and lift that finger first. When the secondary touch produces no click, its drag still arms a window-wide click suppressor. Lift the first finger within the suppression window and its valid tap can be swallowed because its pointerdown already happened before suppression was armed.",
+   "fix": [
+    "apps/guide-stoat/src/steps/30-kit/StencilPalette.tsx"
+   ],
+   "size": "function",
+   "cause": "click suppression has no pointer identity",
+   "confidence": "likely",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A short wide frame collapses the dispatch log to zero height",
+   "where": "apps/guide-stoat/src/steps/30-kit/Stoat.css:143 (.stoat-dispatches)",
+   "severity": "medium",
+   "scenario": "Open Stoat in a wide frame around 360 CSS pixels high and use a tool. After the menu and dock rows, the fixed 320px stage and the tool and stencil rows consume more than the workspace height. The dispatch log can shrink to zero, and only the width-triggered stacked layout gives the workspace a scroll container. The resulting dispatch cannot be read.",
+   "fix": [
+    "apps/guide-stoat/src/steps/30-kit/Stoat.css"
+   ],
+   "size": "function",
+   "cause": "the log has no minimum height and the side-by-side main column has no scroll fallback",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "The stacked overview is cut off in a narrow frame",
+   "where": "apps/guide-stoat/src/steps/30-kit/Stoat.css:95 (.stoat-body[data-stacked] .stoat-side > *)",
+   "severity": "low",
+   "scenario": "Embed Stoat in a 240px-wide frame. Its padding and the sidebar's border and gutter leave under 240px for the overview. The stacked rules make the section fit the sidebar, but Panels supplies the fixed-width 240px overview canvas from Stoat. The result overflows the panel and requires horizontal scrolling to see the whole overview.",
+   "fix": [
+    "apps/guide-stoat/src/steps/30-kit/Stoat.tsx"
+   ],
+   "size": "function",
+   "cause": "fixed overview width below the stacked breakpoint",
+   "confidence": "sure",
+   "recurs": "D7",
+   "firstOccasion": 9,
+   "sightings": [
+    9,
+    10
+   ],
+   "sources": {
+    "codex": [
+     9,
+     10
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Deeply nested items lose their labels in the Boxes list because the indentation uses up the row width",
+   "where": "apps/guide-stoat/src/steps/30-kit/Stoat.css:122 (Boxes list indentation)",
+   "severity": "low",
+   "scenario": "Repeatedly group an existing group with another box until the original box sits at depth 17, then shrink the sidebar to its 240px minimum. With the default tokens, the row has 246px of start padding before accounting for its end padding, while ItemList hides overflow. The row can be selected but its box name and page name disappear. Indentation should stop growing before it consumes the whole row.",
+   "size": "line",
+   "cause": "indentation grows without a width cap",
+   "confidence": "sure",
+   "firstOccasion": 10,
+   "sightings": [
+    10
+   ],
+   "sources": {
+    "codex": [
+     10
+    ]
+   }
   }
  ],
  "target": 1000,
  "parent": "apps.guide-stoat.src.steps.30-kit",
- "lines": 881
+ "lines": 881,
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "to": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "changed": true
+  },
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "to": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "changed": false
+  }
+ ],
+ "reviewAt": "4683c8c0bf7a00e54ca7f0b5ec52f921096b01bc",
+ "drifts": [
+  {
+   "after": 5,
+   "from": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "to": "4683c8c0bf7a00e54ca7f0b5ec52f921096b01bc",
+   "kept": 0.957,
+   "gained": 1,
+   "lost": 3
+  }
+ ]
 }

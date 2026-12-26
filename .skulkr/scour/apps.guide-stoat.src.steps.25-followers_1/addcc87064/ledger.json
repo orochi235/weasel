@@ -2,19 +2,12 @@
  "area": "apps.guide-stoat.src.steps.25-followers_1",
  "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
  "files": [
-  "apps/guide-stoat/src/steps/25-followers/ActionButton.tsx",
   "apps/guide-stoat/src/steps/25-followers/BoxInsert.tsx",
-  "apps/guide-stoat/src/steps/25-followers/DispatchLog.tsx",
-  "apps/guide-stoat/src/steps/25-followers/GridField.tsx",
-  "apps/guide-stoat/src/steps/25-followers/HistoryPanel.tsx",
-  "apps/guide-stoat/src/steps/25-followers/PageCaption.tsx",
-  "apps/guide-stoat/src/steps/25-followers/Preferences.tsx",
   "apps/guide-stoat/src/steps/25-followers/SelectionList.tsx",
+  "apps/guide-stoat/src/steps/25-followers/StartColor.tsx",
   "apps/guide-stoat/src/steps/25-followers/Stoat.css",
   "apps/guide-stoat/src/steps/25-followers/Stoat.tsx",
-  "apps/guide-stoat/src/steps/25-followers/StylePanel.tsx",
-  "apps/guide-stoat/src/steps/25-followers/TreePanel.tsx",
-  "apps/guide-stoat/src/steps/25-followers/arrange.ts"
+  "apps/guide-stoat/src/steps/25-followers/StylePanel.tsx"
  ],
  "occasions": [
   {
@@ -48,6 +41,54 @@
    "at": "2026-12-24T09:19:48.944Z",
    "matcher": "claude-opus-5-6",
    "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5966831,
+   "minutes": 2.81475,
+   "at": "2026-12-26T08:19:39.603Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5957951,
+   "minutes": 2.59835,
+   "at": "2026-12-26T08:22:17.918Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5973978,
+   "minutes": 2.8775333333333335,
+   "at": "2026-12-26T08:25:18.349Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5570225,
+   "minutes": 2.634116666666667,
+   "at": "2026-12-26T08:27:59.707Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
   }
  ],
  "defects": [
@@ -63,14 +104,19 @@
    "firstOccasion": 1,
    "sightings": [
     1,
-    2
+    2,
+    4
    ],
    "sources": {
     "codex": [
      1,
-     2
+     2,
+     4
     ]
-   }
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/25-followers/edits.ts"
+   ]
   },
   {
    "id": "D2",
@@ -310,9 +356,232 @@
      3
     ]
    }
+  },
+  {
+   "id": "D13",
+   "claim": "A straight horizontal or vertical Box drag commits a box with no area",
+   "where": "apps/guide-stoat/src/steps/25-followers/BoxInsert.tsx:28 (BoxInsert commit)",
+   "severity": "medium",
+   "scenario": "With Box active and snapping off, drag horizontally across the page without changing y and release. The insert overlay suppresses the zero-height preview, but this commit still creates a box and label, selects the box, and records Draw box. A drag whose box has no area should leave the scene and selection as they were.",
+   "size": "line",
+   "cause": "missing drawable-extent check at commit",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Boxes drawn while a group is entered are inserted outside that group",
+   "where": "apps/guide-stoat/src/steps/25-followers/BoxInsert.tsx:37 (BoxInsert commit)",
+   "severity": "medium",
+   "scenario": "Double-click Work to enter its group, switch to Box, and drag inside the group. The insert action resolves the entered group as its container, but the custom commit resolves the page from the press point alone. The box becomes a sibling of the group and cannot be picked while the group remains entered.",
+   "size": "function",
+   "cause": "custom insert omits the current insert container",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The permitted sidebar width clips the overview",
+   "where": "apps/guide-stoat/src/steps/25-followers/Stoat.tsx:164 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "On a desktop viewport, drag Resize panels down to its permitted 200 px minimum. The sidebar stays 200 px wide while the overview remains 240 px wide even before panel padding. The right edge overflows the sidebar's visible area, so the full overview cannot be seen at once.",
+   "fix": [
+    "apps/guide-stoat/src/steps/25-followers/Stoat.css"
+   ],
+   "size": "function",
+   "cause": "sidebar minimum ignores fixed overview width",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The overview stops fitting all pages after a few Add page commands",
+   "where": "apps/guide-stoat/src/steps/25-followers/Stoat.tsx:161 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Add three pages to the opening two-page document. Five 600-unit pages in a horizontal run already span at least 3,000 units. Even at the fit helper's minimum zoom of 0.1, the run occupies at least 300 px in the 240 px overview, so its outer pages are cut off instead of being shown together.",
+   "size": "line",
+   "cause": "overview fit uses the editing zoom floor",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Start's color slider thumb stays at the old swatch throughout a drag",
+   "where": "apps/guide-stoat/src/steps/25-followers/StartColor.tsx:22 (StartColor)",
+   "severity": "medium",
+   "scenario": "Drag Start’s color from its initial blue toward green. The box previews the crossed swatches, but the controlled thumb and its value text still read the stored blue until release. The slider expects the owner to feed each preview back through its thumb props when onInput is supplied.",
+   "size": "function",
+   "cause": "controlled thumb is derived only from committed data",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A long box label clips its page name out of the list",
+   "where": "apps/guide-stoat/src/steps/25-followers/Stoat.css:164 (stoat-list-row)",
+   "severity": "low",
+   "scenario": "Draw a box with a long label through the Label tool option, then look at that box's row in the sidebar. ItemList gives the row nowrap and clips overflow, and the flex name child keeps its automatic minimum width, so it pushes the page name past the clipped edge. The name should truncate inside its own space so that the page stays visible.",
+   "fix": [
+    "apps/guide-stoat/src/steps/25-followers/Stoat.css",
+    "apps/guide-stoat/src/steps/25-followers/SelectionList.tsx"
+   ],
+   "size": "function",
+   "cause": "flex name retains its intrinsic minimum width",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Narrow guide frames force the canvas and sidebar into a horizontal scroller",
+   "where": "apps/guide-stoat/src/steps/25-followers/Stoat.css:91 (.stoat-main)",
+   "severity": "medium",
+   "scenario": "Open the Followers step in a 420px frame. The main canvas is 560px wide and the sidebar starts at 260px with shrinking disabled. The panels sit beyond the visible frame and require horizontal scrolling. The preceding Containers step adapts to the frame and stacks the panels below the canvas at this width.",
+   "fix": [
+    "apps/guide-stoat/src/steps/25-followers/Stoat.tsx",
+    "apps/guide-stoat/src/steps/25-followers/commands.ts"
+   ],
+   "size": "design",
+   "cause": "fixed canvas sizing and removal of the stacked layout",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Editing the last box's label can also recolor the box",
+   "where": "apps/guide-stoat/src/steps/25-followers/BoxInsert.tsx:41 (BoxInsert)",
+   "severity": "medium",
+   "scenario": "Draw a box, open Preferences, change New boxes → Fill, and close Preferences. Edit only Label in the last-operation panel. The replay calls the insert dep again, which now reads the new fill preference and recolors the existing box. Only the label should change, and the new fill preference should affect future boxes.",
+   "size": "design",
+   "cause": "replay reads live preferences instead of the original insert colors",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/25-followers/Stoat.tsx"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "Next page and Fit page can target a hidden page's paper",
+   "where": "apps/guide-stoat/src/steps/25-followers/Stoat.tsx:157 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Hide a page in Paint order, then cycle with Next page. Paper, content, and caption for that page are hidden, but the view still stops at its empty location. Fit page can then fit the same hidden page. These commands should choose from the visible pages.",
+   "size": "line",
+   "cause": "navigation receives all placed pages while rendering uses shown pages",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
   }
  ],
  "target": 1600,
  "parent": "apps.guide-stoat.src.steps.25-followers",
- "lines": 1005
+ "lines": 1005,
+ "reviewAt": "71811ad044cb7c52d3445ce800b9eb5fccfd788a",
+ "fixMoves": [
+  {
+   "run": 1657,
+   "after": 3,
+   "from": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "to": "71811ad044cb7c52d3445ce800b9eb5fccfd788a",
+   "changed": true
+  }
+ ]
 }

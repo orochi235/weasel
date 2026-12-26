@@ -1,0 +1,1259 @@
+{
+ "area": "apps.guide-stoat.src.steps.part3_1",
+ "commit": "2fdcc29f02ddfc0df2816101c32ed297d249acec",
+ "files": [
+  "apps/guide-stoat/src/steps/22-editing/Stoat.tsx",
+  "apps/guide-stoat/src/steps/22-editing/StylePanel.tsx",
+  "apps/guide-stoat/src/steps/22-editing/connect.ts",
+  "apps/guide-stoat/src/steps/22-editing/menus.ts",
+  "apps/guide-stoat/src/steps/22-editing/prefs.ts",
+  "apps/guide-stoat/src/steps/22-editing/preset.ts",
+  "apps/guide-stoat/src/steps/24-paths/PathReadout.tsx",
+  "apps/guide-stoat/src/steps/24-paths/Paths.css",
+  "apps/guide-stoat/src/steps/24-paths/Paths.tsx",
+  "apps/guide-stoat/src/steps/24-paths/document.ts",
+  "apps/guide-stoat/src/steps/29-modes/HistoryPanel.tsx",
+  "apps/guide-stoat/src/steps/29-modes/ModeReadout.tsx",
+  "apps/guide-stoat/src/steps/29-modes/Modes.css",
+  "apps/guide-stoat/src/steps/29-modes/Modes.tsx",
+  "apps/guide-stoat/src/steps/29-modes/connect.ts",
+  "apps/guide-stoat/src/steps/29-modes/document.ts",
+  "apps/guide-stoat/src/steps/29-modes/modeDefs.ts",
+  "apps/guide-stoat/src/steps/29-modes/ports.ts",
+  "apps/guide-stoat/src/steps/29-modes/scope.ts",
+  "apps/guide-stoat/src/steps/33-routing-lab/BoxHandles.tsx",
+  "apps/guide-stoat/src/steps/33-routing-lab/RoutingLab.css"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.6873095,
+   "minutes": 4.061483333333333,
+   "at": "2026-12-26T07:27:16.011Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.7182734,
+   "minutes": 3.542183333333333,
+   "at": "2026-12-26T07:30:53.180Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.7565774,
+   "minutes": 4.269516666666667,
+   "at": "2026-12-26T07:35:23.026Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.7774249,
+   "minutes": 3.86325,
+   "at": "2026-12-26T07:39:36.371Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 9
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.7394749,
+   "minutes": 3.5722666666666667,
+   "at": "2026-12-26T07:43:33.502Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.6623795,
+   "minutes": 3.155416666666667,
+   "at": "2026-12-26T07:47:07.948Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A second touch can erase the first box's drag",
+   "where": "apps/guide-stoat/src/steps/33-routing-lab/BoxHandles.tsx:39 (BoxHandle)",
+   "severity": "medium",
+   "scenario": "Put one finger on each box before moving either. Each pointer session snapshots both starting boxes. Move and release the first finger, then move and release the second. The second session writes its entire old snapshot plus its own move, returning the first box to its original position.",
+   "fix": [
+    "apps/guide-stoat/src/steps/33-routing-lab/BoxHandles.tsx"
+   ],
+   "size": "function",
+   "cause": "independent pointer sessions write whole stale state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part1_3",
+    "commit": "2a9e52eb172c08cc90b536911084b959c1b23a01",
+    "id": "D3",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Hidden boxes still intercept canvas drags",
+   "where": "apps/guide-stoat/src/steps/33-routing-lab/BoxHandles.tsx:91 (BoxHandles)",
+   "severity": "medium",
+   "scenario": "Uncheck Show Boxes, then drag from a point the first box used to occupy. The transparent handle is still mounted and moves the invisible box, changing the route while denying the canvas pan available immediately outside that rectangle.",
+   "fix": [
+    "apps/guide-stoat/src/steps/33-routing-lab/BoxHandles.tsx"
+   ],
+   "size": "function",
+   "cause": "overlay ignores box layer visibility",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part1_3",
+    "commit": "2a9e52eb172c08cc90b536911084b959c1b23a01",
+    "id": "D4",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A positive horizontal gap can pick a stub longer than the gap",
+   "where": "apps/guide-stoat/src/steps/33-routing-lab/route.ts:98 (route)",
+   "severity": "medium",
+   "scenario": "In the Route trial, drag the second box to (160, 80), leaving a 10-unit gap at the right side of the first box. Auto picks a 24-unit stub instead of the documented 5, turns at x=174 inside the second box, then doubles back to its left edge at x=160.",
+   "fix": [
+    "apps/guide-stoat/src/steps/33-routing-lab/route.ts"
+   ],
+   "size": "function",
+   "cause": "fallback for short positive gaps overshoots destination",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part1_3",
+    "commit": "2a9e52eb172c08cc90b536911084b959c1b23a01",
+    "id": "D5",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "apps.guide-stoat.src.steps.part3_2",
+    "id": "D6"
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Auto stub values can exceed the range a reader can pin",
+   "where": "apps/guide-stoat/src/steps/33-routing-lab/config.ts:19 (routingConfig)",
+   "severity": "low",
+   "scenario": "Drag the destination more than 320 units beyond the source edge along the departure axis, using pan or zoom for room. The route uses half that gap, above 160, but the Stub slider's maximum is 160. The reader cannot pin the current route by setting the slider to the reported automatic value.",
+   "fix": [
+    "apps/guide-stoat/src/steps/33-routing-lab/config.ts",
+    "apps/guide-stoat/src/steps/33-routing-lab/route.ts"
+   ],
+   "size": "design",
+   "cause": "automatic and pinned stubs have different ranges",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part1_3",
+    "commit": "2a9e52eb172c08cc90b536911084b959c1b23a01",
+    "id": "D6",
+    "sightings": [
+     1
+    ]
+   },
+   "movedTo": {
+    "area": "apps.guide-stoat.src.steps.part3_2",
+    "id": "D7"
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Returning a setting to Auto can leave its quote blank",
+   "where": "apps/guide-stoat/src/steps/33-routing-lab/BoxHandles.tsx:86 (BoxHandles)",
+   "severity": "medium",
+   "scenario": "Pin Leaves by while it is automatically Right, keeping Right selected, then unpin it. The computed side and stub and the report callback are all unchanged, so the effect does not run. Labkit invalidates the old report when the setting returns to Auto, leaving the quote blank until a later edit changes an effect dependency.",
+   "fix": [
+    "apps/guide-stoat/src/steps/33-routing-lab/BoxHandles.tsx"
+   ],
+   "size": "function",
+   "cause": "report effect misses auto transitions with unchanged values",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part1_3",
+    "commit": "2a9e52eb172c08cc90b536911084b959c1b23a01",
+    "id": "D10",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Clicking a box handle does not focus it for arrow-key movement",
+   "where": "apps/guide-stoat/src/steps/33-routing-lab/BoxHandles.tsx:38 (BoxHandle)",
+   "severity": "low",
+   "scenario": "Click a box and then press an arrow key to nudge it. Pointer down cancels the default focus action and never explicitly focuses the tab stop, so the key is handled by the previously focused control or the page.",
+   "fix": [
+    "apps/guide-stoat/src/steps/33-routing-lab/BoxHandles.tsx"
+   ],
+   "size": "line",
+   "cause": "canceled pointer focus without replacement",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part1_3",
+    "commit": "2a9e52eb172c08cc90b536911084b959c1b23a01",
+    "id": "D11",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "An elbow pinned away from an aligned destination doubles back through its source",
+   "where": "apps/guide-stoat/src/steps/33-routing-lab/route.ts:110 (route)",
+   "severity": "medium",
+   "scenario": "Drag the second box to the first box's vertical centerline at y=92 and pin Leaves by to Left while the second box remains to the right. The path goes left from x=40 to x=16, reverses on the same line, then crosses the source's full width on its way to the destination. It needs a detour to honor the pinned exit without painting through the box.",
+   "fix": [
+    "apps/guide-stoat/src/steps/33-routing-lab/route.ts"
+   ],
+   "size": "function",
+   "cause": "collapsed perpendicular leg leaves a reversal through the source",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part1_3",
+    "commit": "2a9e52eb172c08cc90b536911084b959c1b23a01",
+    "id": "D12",
+    "sightings": [
+     1,
+     2
+    ]
+   },
+   "movedTo": {
+    "area": "apps.guide-stoat.src.steps.part3_2",
+    "id": "D8"
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Arrow keys settle an in-flight pointer drag and their movement can be lost",
+   "where": "apps/guide-stoat/src/steps/33-routing-lab/BoxHandles.tsx:65 (BoxHandle)",
+   "severity": "low",
+   "scenario": "Tab to the first box handle, start dragging it, then press an arrow key while holding the pointer. The key's setState settles the outstanding draft in labkit, joining what should be a separate keyboard step to the drag. The next pointer move or release recomputes the box from its press snapshot and overwrites the nudge.",
+   "fix": [
+    "apps/guide-stoat/src/steps/33-routing-lab/BoxHandles.tsx"
+   ],
+   "size": "function",
+   "cause": "keyboard writes share the pointer draft and its stale position baseline",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part1_3",
+    "commit": "2a9e52eb172c08cc90b536911084b959c1b23a01",
+    "id": "D13",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Path readout reports group-local coordinates as world coordinates",
+   "where": "apps/guide-stoat/src/steps/24-paths/PathReadout.tsx:26 (PathReadout)",
+   "severity": "medium",
+   "scenario": "Use the enabled Group command on the starting shapes, enter the group, and select the rectangle. The readout resolves the stored child pose, so the SVG coordinates omit the group's translation and no longer describe the visibly unchanged rectangle in world space.",
+   "size": "line",
+   "cause": "stored node used in place of the composed node",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part1_3",
+    "commit": "2a9e52eb172c08cc90b536911084b959c1b23a01",
+    "id": "D14",
+    "sightings": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "An oversized pinned stub makes an elbow enter the destination through its body",
+   "where": "apps/guide-stoat/src/steps/33-routing-lab/route.ts:110 (route)",
+   "severity": "medium",
+   "scenario": "Keep the opening route boxes and set Stub to 160. The start is at x=150 and the second box's left edge is x=300. The elbow turns at x=310 and approaches that left-edge anchor from the right, through the second box. With horizontally aligned boxes the same overshoot makes the line double back over itself.",
+   "size": "design",
+   "cause": "fixed three-leg construction assumes the turn lies before the destination edge",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part1_3",
+    "commit": "2a9e52eb172c08cc90b536911084b959c1b23a01",
+    "id": "D15",
+    "sightings": [
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "apps.guide-stoat.src.steps.part3_2",
+    "id": "D9"
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The minimum sidebar width clips the overview canvas",
+   "where": "apps/guide-stoat/src/steps/22-editing/prefs.ts:9 (SIDE)",
+   "severity": "medium",
+   "scenario": "Drag the panel seam to its supported 200px minimum. The overview remains 240px wide inside the scrolling sidebar, requiring horizontal scrolling to see or interact with its right side. The full overview should fit at supported widths.",
+   "fix": [
+    "apps/guide-stoat/src/steps/22-editing/Stoat.tsx",
+    "apps/guide-stoat/src/steps/22-editing/Stoat.css",
+    "apps/guide-stoat/src/steps/22-editing/prefs.ts"
+   ],
+   "size": "function",
+   "cause": "minimum panel width is smaller than fixed overview width",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.22-editing",
+    "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+    "id": "D9",
+    "sightings": [
+     1,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "History rows offer jumps that the scene refuses during mode editing",
+   "where": "apps/guide-stoat/src/steps/29-modes/HistoryPanel.tsx:16 (HistoryPanel)",
+   "severity": "low",
+   "scenario": "Commit a Connect session, enter Connect again, then click Start of history. The row offers a jump, but the scene refuses it while the current mode journal is open. Rows should be unavailable while a jump is blocked.",
+   "size": "design",
+   "cause": "history row availability ignores the active journal",
+   "confidence": "sure",
+   "fix": [
+    "apps/guide-stoat/src/steps/29-modes/Modes.tsx",
+    "packages/ui/src/components/HistoryList/HistoryList.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.29-modes",
+    "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Drawing an open path increments the Connectors count",
+   "where": "apps/guide-stoat/src/steps/29-modes/Modes.tsx:92 (ModesEditor)",
+   "severity": "medium",
+   "scenario": "In Normal mode, use Pen to draw an open path away from the existing shapes and finish it with Enter. The insert factory sets fill to null for an open path, so the status goes from one connector to two even though the new path joins no ports. The readout should count the seeded link and links created by the connector action.",
+   "fix": [
+    "apps/guide-stoat/src/steps/29-modes/document.ts",
+    "apps/guide-stoat/src/steps/29-modes/connect.ts"
+   ],
+   "size": "design",
+   "cause": "missing connector identity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.29-modes",
+    "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Short viewports collapse the history list",
+   "where": "apps/guide-stoat/src/steps/29-modes/Modes.css:22 (.modes-history)",
+   "severity": "medium",
+   "scenario": "Open the Modes step in a window where the step receives about 300 CSS pixels of height. The 320-pixel canvas cannot shrink, and the toolbar and status strip also take space. The history list shrinks to zero content height inside the fixed-height flex column. Scrolling the outer step can reveal the overflowing canvas but cannot expose the history rows. The history should retain a usable height.",
+   "size": "line",
+   "cause": "zero minimum height in an overfull fixed-height flex column",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.29-modes",
+    "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+    "id": "D3",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The Allows readout omits navigation in Connect and Path Edit",
+   "where": "apps/guide-stoat/src/steps/29-modes/ModeReadout.tsx:15 (allowsText)",
+   "severity": "low",
+   "scenario": "Enter Connect. The readout lists only stoat:link.create, while the Hand tool remains enabled and can pan the view. The mode matcher adds the implicit *.navigate pattern to the configured allowlist, so the readout should include that permission or label the list as the explicitly configured capabilities.",
+   "size": "function",
+   "cause": "configured allowlist displayed as effective permission",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.29-modes",
+    "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+    "id": "D4",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A selected group can enter Path Edit without a path",
+   "where": "apps/guide-stoat/src/steps/29-modes/modeDefs.ts:41 (entryTargetFor)",
+   "severity": "medium",
+   "scenario": "Select the two starting shapes and group them with Mod+G. The group action selects the new structural group, whose data has no path. Press Enter or click Enter Path Edit. The target resolver accepts the single group ID and enters the mode without a path to edit. The entry action should be unavailable for that selection.",
+   "fix": [
+    "apps/guide-stoat/src/steps/29-modes/Modes.tsx"
+   ],
+   "size": "function",
+   "cause": "target selection checks count without checking editability",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.29-modes",
+    "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+    "id": "D5",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Start’s color control reports blue for a gradient or an absent box",
+   "where": "apps/guide-stoat/src/steps/22-editing/Stoat.tsx:233 (StoatEditor)",
+   "severity": "low",
+   "scenario": "Run Recolor on the opening scene to give Start the Done gradient, or delete Start. The slider displays and announces the first blue swatch in both cases. It should expose the custom paint state or disable editing when Start is absent.",
+   "size": "function",
+   "cause": "unsupported color sentinel coerced to a valid swatch",
+   "confidence": "sure",
+   "fix": [
+    "apps/guide-stoat/src/steps/22-editing/edits.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part2_2",
+    "commit": "963a8f1e8017250ce85eb472c1f9693c918d72d5",
+    "id": "D44",
+    "sightings": [],
+    "from": {
+     "area": "apps.guide-stoat.src.steps.22-editing",
+     "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+     "id": "D1",
+     "sightings": [
+      1,
+      2,
+      3,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Add box advertises availability on a locked layer",
+   "where": "apps/guide-stoat/src/steps/22-editing/Stoat.tsx:173 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Lock the boxes layer in Paint order while a row slot is free. Add box stays enabled and attempts scene.add, whose layer lock guard throws. The toolbar, menu and shortcut should refuse before attempting insertion.",
+   "fix": [
+    "apps/guide-stoat/src/steps/22-editing/edits.ts"
+   ],
+   "size": "function",
+   "cause": "admission tests occupancy alone",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part2_2",
+    "commit": "963a8f1e8017250ce85eb472c1f9693c918d72d5",
+    "id": "D47",
+    "sightings": [],
+    "from": {
+     "area": "apps.guide-stoat.src.steps.22-editing",
+     "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+     "id": "D4",
+     "sightings": [
+      1,
+      2,
+      3,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Canceling a color drag discards the redo branch",
+   "where": "apps/guide-stoat/src/steps/22-editing/Stoat.tsx:234 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Make an edit, undo it, then drag Start’s color slider and cancel the drag. The first preview writes a real history entry, discarding redo before the drag commits. The slider’s cancellation replay can restore a displayed swatch but cannot restore that redo branch.",
+   "fix": [
+    "apps/guide-stoat/src/steps/22-editing/edits.ts"
+   ],
+   "size": "function",
+   "cause": "transient slider inputs mutate committed history",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part2_2",
+    "commit": "963a8f1e8017250ce85eb472c1f9693c918d72d5",
+    "id": "D50",
+    "sightings": [],
+    "from": {
+     "area": "apps.guide-stoat.src.steps.22-editing",
+     "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+     "id": "D7",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Resizing through the Overview bypasses Stoat's minimum box size",
+   "where": "apps/guide-stoat/src/steps/22-editing/Stoat.tsx:293 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Select Start and shrink it through the Overview's select tool. The Overview shares the same editable scene and selection but omits the main canvas's 60-by-40 resize behavior. A box can end up smaller through one canvas than the other permits.",
+   "size": "line",
+   "cause": "resize configuration omitted from the second canvas",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part2_2",
+    "commit": "963a8f1e8017250ce85eb472c1f9693c918d72d5",
+    "id": "D53",
+    "sightings": [],
+    "from": {
+     "area": "apps.guide-stoat.src.steps.22-editing",
+     "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+     "id": "D11",
+     "sightings": [
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Hiding the rulers removes existing guides from drawing and snapping",
+   "where": "apps/guide-stoat/src/steps/22-editing/Stoat.tsx:157 (StoatEditor)",
+   "severity": "low",
+   "scenario": "Enable Show rulers, drag out a guide, then turn Show rulers off. The guide disappears and ceases to snap because the preference removes the preset that installs both the guide layer and its snap source. The setting describes ruler visibility, so existing guides should still work with the rulers hidden.",
+   "fix": [
+    "apps/guide-stoat/src/steps/22-editing/rulers.ts"
+   ],
+   "size": "function",
+   "cause": "ruler visibility gates the entire guide preset",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part2_2",
+    "commit": "963a8f1e8017250ce85eb472c1f9693c918d72d5",
+    "id": "D54",
+    "sightings": [],
+    "from": {
+     "area": "apps.guide-stoat.src.steps.22-editing",
+     "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+     "id": "D12",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A non-box hit can veto a connection to a box beneath it",
+   "where": "apps/guide-stoat/src/steps/22-editing/connect.ts:50 (connectAction)",
+   "severity": "low",
+   "scenario": "Bring a selectable link above a box through Arrange and release another connection where the link crosses that box → nodeAtPoint returns the link, and boxAt returns null instead of looking for the topmost box under the point.",
+   "size": "function",
+   "cause": "single-hit query filters by role only after picking",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part2_2",
+    "commit": "963a8f1e8017250ce85eb472c1f9693c918d72d5",
+    "id": "D56",
+    "sightings": [],
+    "from": {
+     "area": "apps.guide-stoat.src.steps.22-editing",
+     "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+     "id": "D14",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Modifier-clicking a connection handle leaves its claimed press without a binding",
+   "where": "apps/guide-stoat/src/steps/22-editing/connect.ts:108 (connectContribution)",
+   "severity": "low",
+   "scenario": "Hold Ctrl to suspend snapping, press a connection handle, and release before moving far enough for a drag. The handle claims the press, but its click sink matches only an unmodified click. The claimed click is dropped with the development warning the sink is meant to prevent.",
+   "size": "line",
+   "cause": "click sink omits modifier acceptance",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part2_2",
+    "commit": "963a8f1e8017250ce85eb472c1f9693c918d72d5",
+    "id": "D59",
+    "sightings": [],
+    "from": {
+     "area": "apps.guide-stoat.src.steps.22-editing",
+     "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+     "id": "D17",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A covered box center can redirect a connection to the box in front",
+   "where": "apps/guide-stoat/src/steps/22-editing/connect.ts:67 (connectAction)",
+   "severity": "medium",
+   "scenario": "Overlap two destination boxes so that the front box covers the rear box's center but leaves part of the rear box exposed. Release over the exposed part within snap reach of the rear center. The borrowed center source can snap the endpoint onto the covered center, where the drop picker returns the front box. The rear center should be omitted when picking at it would link a different box.",
+   "fix": [
+    "apps/guide-stoat/src/steps/21-surfaces/centers.ts",
+    "apps/guide-stoat/src/steps/19-snapping/centers.ts"
+   ],
+   "size": "function",
+   "cause": "snap candidates bypass the drop picker",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A constrained connector preview can commit at a different angle",
+   "where": "apps/guide-stoat/src/steps/22-editing/connect.ts:89 (connectAction)",
+   "severity": "medium",
+   "scenario": "Hold Shift while connecting boxes and release with the constrained preview endpoint inside a destination whose center is off the constraint ray. The committed line jumps to that center and loses the angle shown during the drag. The overlay should show the actual endpoint the release would commit, and the constraint should be honored when deciding whether the target can be connected.",
+   "size": "function",
+   "cause": "commit replaces the constrained endpoint",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    6
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     6
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/22-editing/connect.ts"
+   ]
+  },
+  {
+   "id": "D26",
+   "claim": "Moving the routing lab's viewport during a box drag displaces the box from the pointer",
+   "where": "apps/guide-stoat/src/steps/33-routing-lab/BoxHandles.tsx:58 (BoxHandle)",
+   "severity": "medium",
+   "scenario": "Drag a box in a scrollable guide frame, scroll the frame with a mouse wheel or trackpad outside the canvas while the pointer is still down, then move the pointer. The next update uses the stage's old client origin, so the grabbed point is displaced by the scroll delta. It should follow the pointer through the stage's current client bounds.",
+   "size": "function",
+   "cause": "client origin captured only at press",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A lever edit can split a box drag into multiple undo steps",
+   "where": "apps/guide-stoat/src/steps/33-routing-lab/BoxHandles.tsx:67 (BoxHandle)",
+   "severity": "medium",
+   "scenario": "Start moving a box, then use a second pointer to change a route lever before continuing and releasing the box. Labkit's state and config writes share the last-write gesture, so the lever edit interrupts the position draft and the next move opens another history step from a partially moved position. Undoing the drag should return the box to its press position in one step.",
+   "fix": [
+    "packages/labkit/src/trial/useStateWrites.ts",
+    "packages/labkit/src/trial/useWriteGestures.ts",
+    "apps/guide-stoat/src/steps/33-routing-lab/BoxHandles.tsx"
+   ],
+   "size": "design",
+   "cause": "scene draft ownership inferred from the most recent trial write",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A connection can still start from a box hidden or locked during the drag",
+   "where": "apps/guide-stoat/src/steps/22-editing/connect.ts:62 (connectAction)",
+   "severity": "medium",
+   "scenario": "Start a connection from Work, then use a second pointer to hide or lock Work in Paint order while holding the drag. Releasing over Start still creates a connection from Work. The layer and node controls can change these flags without deleting the source, and the action only rechecks its role. The drag should stop offering and committing that source once it becomes unavailable.",
+   "size": "function",
+   "cause": "source recheck ignores visibility and lock gates",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "The Style panel can show Mixed for two identical solid fills",
+   "where": "apps/guide-stoat/src/steps/22-editing/StylePanel.tsx:23 (PaintRow)",
+   "severity": "low",
+   "scenario": "Give Done the same opaque solid color as Start using the paint editor, then select both boxes. Start's initial fill omits the default solid kind, while the editor can write an explicit solid kind and an explicit opaque alpha. The boxes render the same color but the structural comparison reports Mixed, where the panel should show their shared solid paint.",
+   "size": "function",
+   "cause": "paint records compared without normalizing defaults",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Connect mode records an invisible connector between coincident ports",
+   "where": "apps/guide-stoat/src/steps/29-modes/connect.ts:33 (connectAction)",
+   "severity": "low",
+   "scenario": "In Normal mode, move the ellipse until its left port coincides with the rectangle's right port. Enter Connect mode, press the shared port, drag away, and release at the same shared point. The start picks one shape and the end lookup excludes it, so the other shape qualifies and the action adds a zero-length path. The connector count and history advance even though no line is drawn. The action should decline a connection with coincident endpoints.",
+   "fix": [
+    "apps/guide-stoat/src/steps/29-modes/connect.ts"
+   ],
+   "size": "line",
+   "cause": "destination validation compares node identity only",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "The path readout can say Closed while another selected path has its anchors open",
+   "where": "apps/guide-stoat/src/steps/24-paths/PathReadout.tsx:24 (PathReadout)",
+   "severity": "low",
+   "scenario": "Open the ellipse for anchor editing, click empty space to deselect, then marquee-select both opening shapes so Start is first. The host keeps the ellipse as its target through deselection, and the canvas reopens its anchors when the ellipse is selected again. The readout uses Start and reports Closed even though the ellipse's anchors are visible. It should report and read the open selected path in this state.",
+   "fix": [
+    "apps/guide-stoat/src/steps/24-paths/PathReadout.tsx"
+   ],
+   "size": "function",
+   "cause": "readout always chooses the first selected id",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    6
+   ],
+   "sources": {
+    "codex": [
+     2,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Connect mode draws and accepts ports on hidden shapes",
+   "where": "apps/guide-stoat/src/steps/29-modes/ports.ts:30 (shapesOf)",
+   "severity": "medium",
+   "scenario": "A caller adapting the guide's scene hides the ellipse with the scene's visibility flag, then enters Connect mode. Render order still contains the hidden ellipse, so the decoration draws four ports where the ellipse used to be and the connect action accepts them. Hidden shapes, including descendants of a hidden group, should supply neither drawn nor hittable ports.",
+   "fix": [
+    "apps/guide-stoat/src/steps/29-modes/ports.ts"
+   ],
+   "size": "function",
+   "cause": "render order is used without the scene's visibility gates",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Routing box drags move the wrong distance in a scaled lab embed",
+   "where": "apps/guide-stoat/src/steps/33-routing-lab/BoxHandles.tsx:58 (BoxHandle)",
+   "severity": "low",
+   "scenario": "Embed the routing instrument in a lab under CSS scale(2), a layout labkit's CanvasStack supports. At camera zoom 1, move the pointer 20 client pixels horizontally. The handler feeds that delta straight into the camera conversion and moves the box 20 world units, which displays as 40 client pixels. The box should move 10 world units and stay under the pointer.",
+   "fix": [
+    "apps/guide-stoat/src/steps/33-routing-lab/BoxHandles.tsx"
+   ],
+   "size": "function",
+   "cause": "client coordinates are passed as unscaled canvas coordinates",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "The overview omits the document's ruler guides and their snap targets",
+   "where": "apps/guide-stoat/src/steps/22-editing/Stoat.tsx:290 (StoatEditor)",
+   "severity": "medium",
+   "scenario": "Pull a guide out of a ruler and drag the same box near that guide in each canvas with snapping on. The main canvas draws the guide and snaps to it through `mainFeatures`. The editable overview gets only `features`, so it neither displays nor snaps to the guide, even with the same scene and snapping preferences.",
+   "size": "line",
+   "cause": "ruler guide preset mounted only in the main canvas",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Changing the selection during a style edit leaves its preview and commit on the old boxes",
+   "where": "apps/guide-stoat/src/steps/22-editing/StylePanel.tsx:52 (StylePanel)",
+   "severity": "medium",
+   "scenario": "Start a fill drag for one box and change the selection to another box through the Boxes list with a second pointer. Both selections leave the same Fill row mounted. Its action captured the first box's IDs, so the panel displays the live draft for the first box under the second box's selection, and releasing still paints the first box. Changing the edit's target should end the old edit and show the newly selected box's fill.",
+   "size": "function",
+   "cause": "style edit lifetime independent of target IDs",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Shift has no constraining effect on the connection drag",
+   "where": "apps/guide-stoat/src/steps/22-editing/connect.ts:65 (connectAction.start)",
+   "severity": "medium",
+   "scenario": "Drag from Start's connection handle across empty canvas with Shift held and move the pointer off-axis. The line follows the same unconstrained point as it would without Shift. The action declares and reads the constrain modifier, but its point snap request never selects a constraint, so `inputFlat` returns the whole plane.",
+   "size": "function",
+   "cause": "missing constraint on the point snap request",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A guide just outside a box can swallow a drop inside the box",
+   "where": "apps/guide-stoat/src/steps/22-editing/connect.ts:87 (connectAction.start)",
+   "severity": "medium",
+   "scenario": "At actual size, put a vertical ruler guide four pixels to the left of Work's left edge. Drag from Start and release two pixels inside Work's left edge, halfway down its side. The guide is within the default eight-pixel snap reach and Work's center is outside center-snap reach. The action picks at the snapped point outside Work and records no link, even though the release was over the box.",
+   "size": "function",
+   "cause": "guide-adjusted preview coordinates used as the sole drop hit test",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Canceling a routing lab box drag discards the previous Redo",
+   "where": "apps/guide-stoat/src/steps/33-routing-lab/BoxHandles.tsx:67 (BoxHandle)",
+   "severity": "medium",
+   "scenario": "Nudge a box, undo the nudge, then start a drag, move, and press Escape. Its first draft records directly into trial history and retires the nudge's redo entry. Cancel restores the box and removes the drag entry, but Redo no longer restores the earlier nudge. A canceled drag should preserve the opening history as well as the opening coordinates.",
+   "fix": [
+    "packages/labkit/src/trial/useStateWrites.ts",
+    "packages/labkit/src/trial/useWriteGestures.ts"
+   ],
+   "size": "design",
+   "cause": "speculative history entry retires the redo stack",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Undo during a box drag can be overwritten by releasing the same drag",
+   "where": "apps/guide-stoat/src/steps/33-routing-lab/BoxHandles.tsx:74 (BoxHandle)",
+   "severity": "medium",
+   "scenario": "Make one pointer move while dragging a routing box, then invoke the now-enabled lab Undo and release a little farther along the drag. Undo restores the opening position, but the still-live handle drafts from its old grip and settles the move again, replacing the redo branch. Once Undo has canceled that draft, release should leave the undone state in place.",
+   "fix": [
+    "packages/labkit/src/trial/useStateWrites.ts"
+   ],
+   "size": "design",
+   "cause": "live handle remains writable after trial undo invalidates its draft",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Resizing Start leaves its label off center",
+   "where": "apps/guide-stoat/src/steps/22-editing/Stoat.tsx:92 (label)",
+   "severity": "medium",
+   "scenario": "Select Start and drag its right resize handle outward. Its label is painted in its own 120-by-80 child pose, so its text stays at the old horizontal center instead of centering in the wider box. The resize action writes the selected box, and rect frame composition preserves the child's width.",
+   "size": "design",
+   "cause": "label bounds captured at creation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/19-snapping/drawBox.ts",
+    "apps/guide-stoat/src/steps/22-editing/BoxInsert.tsx"
+   ]
+  },
+  {
+   "id": "D41",
+   "claim": "A connection can snap to a box that the drop cannot reach",
+   "where": "apps/guide-stoat/src/steps/22-editing/connect.ts:65 (connectAction)",
+   "severity": "medium",
+   "scenario": "Enter the opening group, select Work, and drag its connection handle near Start's center. The center snap source enumerates the entire scene and offers Start, but the drop uses nodeAtPoint, whose canvas pick filters out nodes outside the entered group. The line visibly snaps onto Start and then disappears without a link. Snap candidates should obey the same scope as the drop.",
+   "fix": [
+    "apps/guide-stoat/src/steps/19-snapping/centers.ts"
+   ],
+   "size": "function",
+   "cause": "snap targets and drop targets use different scope gates",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Canceling a routing drag can put the canceled movement into Undo history",
+   "where": "apps/guide-stoat/src/steps/33-routing-lab/BoxHandles.tsx:81 (BoxHandle)",
+   "severity": "medium",
+   "scenario": "Hold a routing box after moving it, change a trial setting with another input, and press Escape to cancel the box drag. The config write ends the state draft's history run. The cancel then restores the original coordinate with a new setState step, so Undo resurrects the canceled box movement while the changed setting stays in place. Cancel should discard the move while retaining the independent config edit.",
+   "size": "design",
+   "cause": "cancellation relies on the draft remaining the most recent trial write",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Opening Stoat in a narrow frame can fit the page to the pre-stack width",
+   "where": "apps/guide-stoat/src/steps/22-editing/Stoat.tsx:189 (StoatEditor)",
+   "severity": "low",
+   "scenario": "Open the step in a narrow frame with a wide sidebar preference saved. Before useSideFit measures the body, it renders the two columns beside each other and permits the full saved sidebar width. The opening fit runs once for the canvas element. When measurement stacks the panels and widens the canvas, that same element keeps the first view. The initial page can stay tiny or at the default view until Fit page is pressed. The opening fit should wait for the settled layout.",
+   "size": "function",
+   "cause": "one-shot opening fit runs before sidebar measurement",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "The panel-width preference accepts widths the sidebar can never use",
+   "where": "apps/guide-stoat/src/steps/22-editing/prefs.ts:25 (STOAT_PREFS)",
+   "severity": "low",
+   "scenario": "In a wide frame, set Panels → Width to 200 and then 230. Both values are accepted and saved, but the sidebar stays at least 240 pixels wide even with ample room. The width field should agree with the seam and sidebar on the minimum imposed by the overview.",
+   "fix": [
+    "apps/guide-stoat/src/steps/22-editing/Stoat.tsx",
+    "apps/guide-stoat/src/steps/21-surfaces/sideFit.ts"
+   ],
+   "size": "design",
+   "cause": "preference bounds omit the overview width and sidebar chrome",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "apps.guide-stoat.src.steps.part3",
+ "carried": {
+  "area": "apps.guide-stoat.src.steps.part1_3",
+  "commit": "2a9e52eb172c08cc90b536911084b959c1b23a01",
+  "reviewAt": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.227019,
+    "minutes": 1.8154166666666667,
+    "at": "2026-12-24T10:33:59.608Z",
+    "findings": 12
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.3224604999999999,
+    "minutes": 1.4784666666666668,
+    "at": "2026-12-24T10:35:34.368Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.4183245,
+    "minutes": 2.0815666666666663,
+    "at": "2026-12-24T10:37:42.603Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.2914593,
+    "minutes": 1.2452,
+    "at": "2026-12-24T10:38:59.998Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.3791032,
+    "minutes": 1.6979833333333332,
+    "at": "2026-12-24T10:40:42.932Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   }
+  ],
+  "after": 5,
+  "lines": 1027
+ },
+ "reviewAt": "f7d46da3e008559ed20f60bbebd71c9a0a938cc2",
+ "fixMoves": [
+  {
+   "run": 1811,
+   "after": 0,
+   "from": "2fdcc29f02ddfc0df2816101c32ed297d249acec",
+   "to": "f7d46da3e008559ed20f60bbebd71c9a0a938cc2",
+   "changed": true
+  }
+ ],
+ "lines": 1418
+}

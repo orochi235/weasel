@@ -2,14 +2,9 @@
  "area": "apps.guide-stoat.src.steps.32-editor_1",
  "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
  "files": [
-  "apps/guide-stoat/src/steps/32-editor/ActionButton.tsx",
   "apps/guide-stoat/src/steps/32-editor/BoxInsert.tsx",
   "apps/guide-stoat/src/steps/32-editor/CommandDialogs.tsx",
-  "apps/guide-stoat/src/steps/32-editor/DispatchLog.tsx",
-  "apps/guide-stoat/src/steps/32-editor/GridField.tsx",
-  "apps/guide-stoat/src/steps/32-editor/HistoryPanel.tsx",
   "apps/guide-stoat/src/steps/32-editor/Panels.tsx",
-  "apps/guide-stoat/src/steps/32-editor/SelectionList.tsx",
   "apps/guide-stoat/src/steps/32-editor/StencilPalette.tsx",
   "apps/guide-stoat/src/steps/32-editor/Stoat.css"
  ],
@@ -54,6 +49,66 @@
    "costUsd": 0.35338290000000006,
    "minutes": 1.5749833333333334,
    "at": "2026-12-24T09:54:51.243Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.5998049,
+   "minutes": 3.1642,
+   "at": "2026-12-26T06:38:16.242Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.5211148999999999,
+   "minutes": 2.7612,
+   "at": "2026-12-26T06:41:05.767Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.49505869999999996,
+   "minutes": 3.21285,
+   "at": "2026-12-26T06:44:24.873Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.4856028,
+   "minutes": 2.82355,
+   "at": "2026-12-26T06:47:40.187Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 4
+  },
+  {
+   "n": 9,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/09-codex.md",
+   "costUsd": 0.46797469999999997,
+   "minutes": 2.7583333333333333,
+   "at": "2026-12-26T06:50:51.142Z",
    "matcher": "claude-opus-5-6",
    "findings": 5
   }
@@ -214,9 +269,336 @@
      4
     ]
    }
+  },
+  {
+   "id": "D8",
+   "claim": "Unmounting the stencil palette after Escape leaves a pointer session registered",
+   "where": "apps/guide-stoat/src/steps/32-editor/StencilPalette.tsx:112 (StencilPalette)",
+   "severity": "low",
+   "scenario": "Press a stencil, hit Escape while holding the pointer, then unmount the editor before releasing. Escape removes the carry from `live` and opens a replacement session that unmount never cancels. The document keeps its pointer listeners and retains the detached row until a later pointer event or blur, and a later release can arm click suppression after the editor is gone.",
+   "size": "function",
+   "cause": "untracked replacement pointer session",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8,
+     9
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/32-editor/StencilPalette.tsx"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "Hiding the boxes layer lets stencil insertion silently create invisible boxes",
+   "where": "apps/guide-stoat/src/steps/32-editor/BoxInsert.tsx:55 (BoxInsert)",
+   "severity": "medium",
+   "scenario": "Hide the boxes layer in Paint order and click Note. The hidden pages refuse a child, so `insertSite` gives the new box no parent. The commit still writes both the box and its label to the hidden boxes layer. The insert succeeds and adds history, but nothing appears. Showing the layer again reveals the box outside the page tree. With its required layer hidden, the stencil should refuse the edit before changing the document.",
+   "size": "function",
+   "cause": "fixed insert layer bypasses visibility check",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Releasing one stencil pointer can swallow another pointer's tap",
+   "where": "apps/guide-stoat/src/steps/32-editor/StencilPalette.tsx:105 (StencilPalette)",
+   "severity": "low",
+   "scenario": "Hold a mouse press on Note, then use a touch pointer to carry Risk and release it in a sequence where the browser emits no click for that touch drag. Release the mouse on Note within 500 ms. The touch release armed a window-wide click listener after the mouse press, so the next click is the mouse's and gets swallowed. The Note tap should still insert its box.",
+   "fix": [
+    "packages/routing/src/interactions/pointerSession/swallowClick.ts",
+    "apps/guide-stoat/src/steps/32-editor/StencilPalette.tsx"
+   ],
+   "size": "function",
+   "cause": "click suppression ignores pointer identity",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The resize handle lets the sidebar get narrower than its overview",
+   "where": "apps/guide-stoat/src/steps/32-editor/Panels.tsx:39 (Panels)",
+   "severity": "medium",
+   "scenario": "Drag the seam to its allowed 200 px minimum. The overview canvas passed by Stoat is still 240 CSS px wide, while the sidebar's vertical scroll container also becomes a horizontal scroll container. The overview's right edge is out of view, including any page or node painted there. Resizing the panel should keep the entire overview visible.",
+   "fix": [
+    "apps/guide-stoat/src/steps/32-editor/prefs.ts",
+    "apps/guide-stoat/src/steps/32-editor/Stoat.tsx"
+   ],
+   "size": "function",
+   "cause": "independent sidebar and overview sizing",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6,
+     7,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The editor's sidebar sits offscreen in narrow frames",
+   "where": "apps/guide-stoat/src/steps/32-editor/Stoat.css:65 (.stoat-body)",
+   "severity": "medium",
+   "scenario": "Open the guide's editor embed in a 600 px wide mobile or split-screen window. The stage alone occupies 560 px and cannot shrink, the sidebar occupies another 260 px at its default width and cannot shrink, and the seam takes additional room. The frame scrolls horizontally, so the inspector and history are offscreen while the user works on the canvas. A narrow frame needs a layout that keeps the panels reachable within its width.",
+   "fix": [
+    "apps/guide-stoat/src/steps/32-editor/Stoat.tsx"
+   ],
+   "size": "design",
+   "cause": "fixed-width children in a single flex row",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The stencil palette reverses physical arrow navigation in RTL",
+   "where": "apps/guide-stoat/src/steps/32-editor/StencilPalette.tsx:67 (StencilPalette)",
+   "severity": "low",
+   "scenario": "In a right-to-left host, Note appears at the right end of the flex strip. With Note focused, ArrowLeft should move to Step on its left. The key handler passes no inline direction to rowKey, so it uses LTR navigation and treats ArrowLeft as a move toward the start of the list.",
+   "fix": [
+    "apps/guide-stoat/src/steps/32-editor/StencilPalette.tsx"
+   ],
+   "size": "line",
+   "cause": "missing inline direction",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A box insert paints explicit no-fill and no-stroke requests with preference colors",
+   "where": "apps/guide-stoat/src/steps/32-editor/BoxInsert.tsx:48 (BoxInsert)",
+   "severity": "medium",
+   "scenario": "An InsertDep caller supplies `{ kind: 'box', style: { fill: null, stroke: null } }` to create a label without a painted box. The documented InsertStyle contract gives null the meaning “paint none” and gives omitted keys the dep's defaults. Both nulls instead fall through to Stoat's preference colors.",
+   "fix": [
+    "apps/guide-stoat/src/steps/32-editor/BoxInsert.tsx"
+   ],
+   "size": "line",
+   "cause": "nullish fallback conflates omitted and explicitly empty paint",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Releasing just outside a stencil still inserts it",
+   "where": "apps/guide-stoat/src/steps/32-editor/StencilPalette.tsx:94 (StencilPalette)",
+   "severity": "low",
+   "scenario": "Mouse down a pixel inside Note's edge, move two pixels into the adjacent gap, and release without crossing the drag threshold. startCarry captures to the cell on press, so the browser targets the resulting click at Note. The release handler leaves that click alone and Note is inserted. Releasing off the cell should abandon a press that stayed below the carry threshold.",
+   "fix": [
+    "apps/guide-stoat/src/steps/32-editor/StencilPalette.tsx"
+   ],
+   "size": "function",
+   "cause": "pointer capture starts before the press becomes a carry",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "An unmatched key blocks the next valid stencil search",
+   "where": "apps/guide-stoat/src/steps/32-editor/StencilPalette.tsx:75 (onKeyDown)",
+   "severity": "medium",
+   "scenario": "Focus Note, press X, then R within half a second. X finds no stencil and is passed through, but the palette stores it anyway. R searches for XR and leaves focus on Note instead of finding Risk. The unmatched key passed to the page should not start a palette search.",
+   "fix": [
+    "apps/guide-stoat/src/steps/32-editor/StencilPalette.tsx"
+   ],
+   "size": "line",
+   "cause": "the typeahead buffer updates before the miss is rejected",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7,
+    9
+   ],
+   "sources": {
+    "codex": [
+     7,
+     9
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The stencil grid exposes different rows from the ones its arrow keys navigate",
+   "where": "apps/guide-stoat/src/steps/32-editor/StencilPalette.tsx:122 (StencilPalette)",
+   "severity": "low",
+   "scenario": "A screen reader sees Note, Step, and Risk as three rows of one column. Pressing Right from Note moves to Step in the next announced row, and Down cannot move there. The grid's announced coordinates should agree with the horizontal strip and its arrow navigation.",
+   "fix": [
+    "apps/guide-stoat/src/steps/32-editor/StencilPalette.tsx",
+    "apps/guide-stoat/src/steps/32-editor/Stoat.css"
+   ],
+   "size": "function",
+   "cause": "each horizontally adjacent cell gets its own ARIA row",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A short workspace lets the canvas overlap the bottom dock",
+   "where": "apps/guide-stoat/src/steps/32-editor/Stoat.css:103 (.stoat-main)",
+   "severity": "medium",
+   "scenario": "Move a toolbar to the bottom dock, then shorten the browser window or iframe until the workspace is shorter than the tool palette, stencil strip, and 320px canvas together. The dock's middle track shrinks, but the stage cannot shrink and the main column has visible overflow. The canvas runs into the bottom toolbar's region. Both regions should stay usable when the workspace runs out of height.",
+   "fix": [
+    "apps/guide-stoat/src/steps/32-editor/Stoat.css"
+   ],
+   "size": "function",
+   "cause": "nonshrinking workspace content has no scroll boundary inside the dock",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Holding Space inserts a box for every keyboard repeat",
+   "where": "apps/guide-stoat/src/steps/32-editor/StencilPalette.tsx:72 (onKeyDown)",
+   "severity": "medium",
+   "scenario": "Tab to Note and hold Space long enough for the OS to repeat it. Each repeated keydown calls `canvas.ingest`, adding boxes at the same view center and creating separate undo entries. One Space press should activate the stencil once.",
+   "size": "line",
+   "cause": "activation accepts repeated keydowns",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The command palette offers an action that only opens itself",
+   "where": "apps/guide-stoat/src/steps/32-editor/CommandDialogs.tsx:22 (CommandDialogs)",
+   "severity": "low",
+   "scenario": "Open Commands, search for Commands, and activate the Commands result. Its immediate action is listed alongside usable commands, but running it closes the palette and schedules reopening the same palette. The opener should be unavailable from inside the dialog it opens.",
+   "size": "function",
+   "cause": "the palette opener is eligible in its own action list",
+   "confidence": "sure",
+   "firstOccasion": 9,
+   "sightings": [
+    9
+   ],
+   "sources": {
+    "codex": [
+     9
+    ]
+   }
   }
  ],
  "target": 1000,
  "parent": "apps.guide-stoat.src.steps.32-editor",
- "lines": 825
+ "lines": 825,
+ "reviewAt": "4683c8c0bf7a00e54ca7f0b5ec52f921096b01bc",
+ "fixMoves": [
+  {
+   "run": 1581,
+   "after": 4,
+   "from": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "to": "d863237103a6e6e0194b92a0436f59b69e2f3bfd",
+   "changed": true
+  }
+ ],
+ "drifts": [
+  {
+   "after": 4,
+   "from": "d863237103a6e6e0194b92a0436f59b69e2f3bfd",
+   "to": "4683c8c0bf7a00e54ca7f0b5ec52f921096b01bc",
+   "kept": 0.97,
+   "lost": 5
+  }
+ ]
 }

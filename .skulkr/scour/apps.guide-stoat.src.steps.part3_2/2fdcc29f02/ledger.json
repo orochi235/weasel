@@ -1,0 +1,709 @@
+{
+ "area": "apps.guide-stoat.src.steps.part3_2",
+ "commit": "2fdcc29f02ddfc0df2816101c32ed297d249acec",
+ "files": [
+  "apps/guide-stoat/src/steps/33-routing-lab/RoutingLab.tsx",
+  "apps/guide-stoat/src/steps/33-routing-lab/config.ts",
+  "apps/guide-stoat/src/steps/33-routing-lab/layers.ts",
+  "apps/guide-stoat/src/steps/33-routing-lab/route.ts",
+  "apps/guide-stoat/src/steps/33-routing-lab/routeInstrument.tsx",
+  "apps/guide-stoat/src/steps/33-routing-lab/routingScene.ts",
+  "apps/guide-stoat/src/steps/33-routing-lab/sceneInstrument.tsx",
+  "apps/guide-stoat/src/steps/37-views/Pane.tsx",
+  "apps/guide-stoat/src/steps/37-views/Views.css",
+  "apps/guide-stoat/src/steps/37-views/Views.tsx",
+  "apps/guide-stoat/src/steps/37-views/minimap.ts",
+  "apps/guide-stoat/src/steps/37-views/split.ts",
+  "apps/guide-stoat/src/steps/37-views/testing/narrowFrame.tsx",
+  "apps/guide-stoat/src/steps/38-sessions/Pane.tsx",
+  "apps/guide-stoat/src/steps/38-sessions/Sessions.css",
+  "apps/guide-stoat/src/steps/38-sessions/Sessions.tsx",
+  "apps/guide-stoat/src/steps/38-sessions/documents.ts",
+  "apps/guide-stoat/src/steps/38-sessions/saved.ts",
+  "apps/guide-stoat/src/steps/39-renderer/Shading.css",
+  "apps/guide-stoat/src/steps/39-renderer/Shading.tsx",
+  "apps/guide-stoat/src/steps/39-renderer/background.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.4253736,
+   "minutes": 2.6450666666666667,
+   "at": "2026-12-26T05:09:03.709Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4769274,
+   "minutes": 2.8266,
+   "at": "2026-12-26T05:12:17.936Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4730258,
+   "minutes": 3.0302666666666664,
+   "at": "2026-12-26T05:15:29.169Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.5393974,
+   "minutes": 3.2718,
+   "at": "2026-12-26T05:18:57.904Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.37529709999999994,
+   "minutes": 2.1604666666666668,
+   "at": "2026-12-26T05:21:11.455Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 6
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Scene links ignore box rotation",
+   "where": "apps/guide-stoat/src/steps/33-routing-lab/routingScene.ts:23 (routeOf)",
+   "severity": "medium",
+   "scenario": "In a Scene trial, select box A and rotate it 90 degrees using the rotate handle provided by the draw preset. Its drawn horizontal half-extent becomes 24, but the link still starts 40 units right of center, so the endpoint floats 16 units from the rotated box.",
+   "fix": [
+    "apps/guide-stoat/src/steps/33-routing-lab/routingScene.ts",
+    "apps/guide-stoat/src/steps/33-routing-lab/route.ts",
+    "apps/guide-stoat/src/steps/33-routing-lab/sceneInstrument.tsx"
+   ],
+   "size": "design",
+   "cause": "link routing treats transformed poses as unturned rectangles",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part1_3",
+    "commit": "2a9e52eb172c08cc90b536911084b959c1b23a01",
+    "id": "D7",
+    "sightings": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Scene trials request automatic value quotes without supplying them",
+   "where": "apps/guide-stoat/src/steps/33-routing-lab/sceneInstrument.tsx:15 (SceneBody)",
+   "severity": "low",
+   "scenario": "Add a Scene trial and leave Leaves by and Stub on Auto. The shared settings schema requests quoted values, but the scene trial never calls reportAuto and has no schema resolver. Its links compute values individually, so the panel cannot quote the settings the scene used.",
+   "fix": [
+    "apps/guide-stoat/src/steps/33-routing-lab/sceneInstrument.tsx",
+    "apps/guide-stoat/src/steps/33-routing-lab/config.ts"
+   ],
+   "size": "design",
+   "cause": "shared quote settings assume one route per trial",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part1_3",
+    "commit": "2a9e52eb172c08cc90b536911084b959c1b23a01",
+    "id": "D8",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The left pane can consume the right pane's entire drawable width",
+   "where": "apps/guide-stoat/src/steps/37-views/Views.css:30 (.views-pane--left)",
+   "severity": "medium",
+   "scenario": "Open Views on a 600-pixel-wide window and use the seam's keyboard control to grow the left view toward its 600-pixel maximum. The fixed-width left pane plus the seam exceeds the inner container width, and the right canvas can collapse to zero width.",
+   "fix": [
+    "apps/guide-stoat/src/steps/37-views/Views.css",
+    "apps/guide-stoat/src/steps/37-views/Views.tsx"
+   ],
+   "size": "design",
+   "cause": "fixed split limits ignore available width",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part1_3",
+    "commit": "2a9e52eb172c08cc90b536911084b959c1b23a01",
+    "id": "D9",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The second view runs out of canvas when the split exceeds the available width",
+   "where": "apps/guide-stoat/src/steps/37-views/Views.tsx:22 (SPLIT)",
+   "severity": "medium",
+   "scenario": "Open the demo in a 375 px viewport or drag the left pane to 600 px in a narrower embed → the left pane alone exceeds the available width and the right view loses its usable canvas. The split needs to account for both panes and the handle.",
+   "fix": [
+    "apps/guide-stoat/src/steps/37-views/Views.css"
+   ],
+   "size": "design",
+   "cause": "fixed pixel split independent of container width",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part1_3",
+    "commit": "2a9e52eb172c08cc90b536911084b959c1b23a01",
+    "id": "D16",
+    "sightings": [],
+    "from": {
+     "area": "apps.guide-stoat.src.steps.part2",
+     "commit": "2a9e52eb172c08cc90b536911084b959c1b23a01",
+     "id": "D1",
+     "sightings": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The right session loses its canvas in a narrow embed",
+   "where": "apps/guide-stoat/src/steps/38-sessions/Sessions.css:32 (.sessions-pane--left)",
+   "severity": "medium",
+   "scenario": "Open the First tab in a 375 px viewport → the 400 px unshrinkable left pane and the handle consume the available width before the right pane gets any. Both editing sessions should remain usable.",
+   "fix": [
+    "apps/guide-stoat/src/steps/38-sessions/Sessions.tsx"
+   ],
+   "size": "design",
+   "cause": "fixed pixel split independent of container width",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part2_1",
+    "commit": "963a8f1e8017250ce85eb472c1f9693c918d72d5",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "apps.guide-stoat.src.steps.part2",
+     "commit": "2a9e52eb172c08cc90b536911084b959c1b23a01",
+     "id": "D2",
+     "sightings": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A positive horizontal gap can pick a stub longer than the gap",
+   "where": "apps/guide-stoat/src/steps/33-routing-lab/route.ts:98 (route)",
+   "severity": "medium",
+   "scenario": "In the Route trial, drag the second box to (160, 80), leaving a 10-unit gap at the right side of the first box. Auto picks a 24-unit stub instead of the documented 5, turns at x=174 inside the second box, then doubles back to its left edge at x=160.",
+   "fix": [
+    "apps/guide-stoat/src/steps/33-routing-lab/route.ts"
+   ],
+   "size": "function",
+   "cause": "fallback for short positive gaps overshoots destination",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part3_1",
+    "commit": "2fdcc29f02ddfc0df2816101c32ed297d249acec",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "apps.guide-stoat.src.steps.part1_3",
+     "commit": "2a9e52eb172c08cc90b536911084b959c1b23a01",
+     "id": "D5",
+     "sightings": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Auto stub values can exceed the range a reader can pin",
+   "where": "apps/guide-stoat/src/steps/33-routing-lab/config.ts:19 (routingConfig)",
+   "severity": "low",
+   "scenario": "Drag the destination more than 320 units beyond the source edge along the departure axis, using pan or zoom for room. The route uses half that gap, above 160, but the Stub slider's maximum is 160. The reader cannot pin the current route by setting the slider to the reported automatic value.",
+   "fix": [
+    "apps/guide-stoat/src/steps/33-routing-lab/config.ts",
+    "apps/guide-stoat/src/steps/33-routing-lab/route.ts"
+   ],
+   "size": "design",
+   "cause": "automatic and pinned stubs have different ranges",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part3_1",
+    "commit": "2fdcc29f02ddfc0df2816101c32ed297d249acec",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "apps.guide-stoat.src.steps.part1_3",
+     "commit": "2a9e52eb172c08cc90b536911084b959c1b23a01",
+     "id": "D6",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "An elbow pinned away from an aligned destination doubles back through its source",
+   "where": "apps/guide-stoat/src/steps/33-routing-lab/route.ts:110 (route)",
+   "severity": "medium",
+   "scenario": "Drag the second box to the first box's vertical centerline at y=92 and pin Leaves by to Left while the second box remains to the right. The path goes left from x=40 to x=16, reverses on the same line, then crosses the source's full width on its way to the destination. It needs a detour to honor the pinned exit without painting through the box.",
+   "fix": [
+    "apps/guide-stoat/src/steps/33-routing-lab/route.ts"
+   ],
+   "size": "function",
+   "cause": "collapsed perpendicular leg leaves a reversal through the source",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part3_1",
+    "commit": "2fdcc29f02ddfc0df2816101c32ed297d249acec",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "apps.guide-stoat.src.steps.part1_3",
+     "commit": "2a9e52eb172c08cc90b536911084b959c1b23a01",
+     "id": "D12",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "An oversized pinned stub makes an elbow enter the destination through its body",
+   "where": "apps/guide-stoat/src/steps/33-routing-lab/route.ts:110 (route)",
+   "severity": "medium",
+   "scenario": "Keep the opening route boxes and set Stub to 160. The start is at x=150 and the second box's left edge is x=300. The elbow turns at x=310 and approaches that left-edge anchor from the right, through the second box. With horizontally aligned boxes the same overshoot makes the line double back over itself.",
+   "size": "design",
+   "cause": "fixed three-leg construction assumes the turn lies before the destination edge",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.guide-stoat.src.steps.part3_1",
+    "commit": "2fdcc29f02ddfc0df2816101c32ed297d249acec",
+    "id": "D10",
+    "sightings": [],
+    "from": {
+     "area": "apps.guide-stoat.src.steps.part1_3",
+     "commit": "2a9e52eb172c08cc90b536911084b959c1b23a01",
+     "id": "D15",
+     "sightings": [
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Rounding an elbow can put the visible route through a box its construction line clears",
+   "where": "apps/guide-stoat/src/steps/33-routing-lab/route.ts:204 (route)",
+   "severity": "medium",
+   "scenario": "Keep the first box at (40,60), move the second to (100,126), and pin Right with stub 0 and radius 12. Both boxes are 110×64. The selected detour goes down the first box's right edge from (150,92) to (150,125), then turns left through the two-pixel gap. The rounded turn at (150,125) cuts inside the first box above y=124. The visible elbow should clear the box just as the accepted construction line does.",
+   "size": "function",
+   "cause": "clearance checked before corner rounding",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The minimap extends past the left edge of a phone-width pane",
+   "where": "apps/guide-stoat/src/steps/37-views/minimap.ts:14 (minimapRectIn)",
+   "severity": "medium",
+   "scenario": "Open Views inside the 375px frame used by its browser test. Even without subtracting frame padding, the split gives the left canvas at most 185px, so the 180px minimap with an 8px right inset starts at a negative x. Part of the map is clipped by the canvas. The full minimap should fit within the canvas at a width the example explicitly supports.",
+   "size": "function",
+   "cause": "fixed map width inside a shrinking pane",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Auto stub can turn inside a rotated destination even when the boxes are disjoint",
+   "where": "apps/guide-stoat/src/steps/33-routing-lab/route.ts:191 (route)",
+   "severity": "medium",
+   "scenario": "Route rightward from the opening 110×64 box at (40,60) to a 110×64 box at (159,76) rotated by 45 degrees, with Stub on Auto. The destination's anchor is at roughly (168.75,108), so the opening leg goes from (150,92) to (159,92). The destination already begins at about x=152.75 on y=92, so every candidate contains a leg inside it. Auto should pick a shorter stub and route around the rotated box.",
+   "size": "function",
+   "cause": "automatic stub measures the gap on the arrival centerline instead of checking the departure ray",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A selection made after the first page hide can disappear on the next visit",
+   "where": "apps/guide-stoat/src/steps/38-sessions/Sessions.tsx:73 (SessionsEditor)",
+   "severity": "medium",
+   "scenario": "Open Sessions, switch browser tabs and back, then select Start in the left canvas with a click that leaves the camera alone. The first hide flushes and clears the pending save. The click updates the session and re-renders its Pane, so SessionsEditor does not schedule a new save. Leave or reload the page and the old selection is restored instead of Start.",
+   "size": "function",
+   "cause": "autosave schedules on parent renders without observing pane selection",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Canceling a seam drag can overwrite the width remembered for a wider frame",
+   "where": "apps/guide-stoat/src/steps/37-views/Views.tsx:62 (ViewsEditor)",
+   "severity": "medium",
+   "scenario": "Start with the preferred left width of 400px, then shrink the row to about 500px so the visible left width is clamped to about 296px. Drag the seam left and press Escape. ResizeHandle restores the visible starting width through onInput, which writes about 296px over the remembered 400px. Widen the row again and the canceled drag has permanently changed its split. The Sessions seam has the same callback wiring.",
+   "fix": [
+    "apps/guide-stoat/src/steps/37-views/split.ts",
+    "apps/guide-stoat/src/steps/38-sessions/Sessions.tsx"
+   ],
+   "size": "function",
+   "cause": "shared state for live preview and last committed width",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The split budgets four pixels for a five-pixel seam",
+   "where": "apps/guide-stoat/src/steps/37-views/split.ts:6 (paneBounds)",
+   "severity": "low",
+   "scenario": "Mount Views or Sessions in a host with default content-box sizing and a 504-pixel split row, then move the seam to End. The left pane becomes 300 pixels, while the divider's 4-pixel width and 1-pixel border leave 199 pixels on the right. The documented right minimum is 200 pixels.",
+   "fix": [
+    "packages/ui/src/components/ResizeHandle/ResizeHandle.module.css"
+   ],
+   "size": "line",
+   "cause": "divider border omitted from layout budget",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Dots turn into a moving alias pattern at the supported minimum zoom",
+   "where": "apps/guide-stoat/src/steps/39-renderer/background.ts:35 (BACKGROUND_GLSL and BACKGROUND_WGSL)",
+   "severity": "medium",
+   "scenario": "Set Dot spacing to 8 and zoom out to 10% on a 1× display. A dot period spans 0.8 screen pixels, so neighboring fragments skip over pattern cells. The shaders estimate coverage from the difference between already wrapped distances. That difference can vanish or stay small even when the footprint spans a full cell, causing the exposed ground to show larger false patterns that shift while panning. At this scale the shader should approach the grid's average coverage.",
+   "size": "function",
+   "cause": "derivatives taken after periodic wrapping",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A clear pinned-stub detour can cross its own first leg",
+   "where": "apps/guide-stoat/src/steps/33-routing-lab/route.ts:175 (elbow)",
+   "severity": "medium",
+   "scenario": "Leave the first box at (40,60), place the second at (300,100), and set a rightward stub of 160 with radius 0. The stub runs from (150,92) to (310,92). The accepted route goes up to y=36, left to x=276, then down to y=132, crossing the first leg at (276,92). The connector can keep both the pinned stub and arrival side without crossing itself by routing above the stub, around the far side of the second box, and underneath it before approaching the left anchor.",
+   "size": "function",
+   "cause": "clearance checks ignore crossings between nonadjacent legs",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Straight routing can run inward through the chosen departure side",
+   "where": "apps/guide-stoat/src/steps/33-routing-lab/route.ts:193 (route)",
+   "severity": "medium",
+   "scenario": "Keep the opening boxes, select Straight and pin Leaves by to Left. The segment starts at (40, 92) and heads right toward (300, 262), crossing the interior of the first box. A departure from its left side should head out of the box. The settings need to account for combinations where a straight segment cannot honor the chosen departure.",
+   "fix": [
+    "apps/guide-stoat/src/steps/33-routing-lab/config.ts"
+   ],
+   "size": "design",
+   "cause": "straight mode accepts incompatible departure sides",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "An aligned overlap makes the elbow retrace its first leg",
+   "where": "apps/guide-stoat/src/steps/33-routing-lab/route.ts:175 (elbow)",
+   "severity": "medium",
+   "scenario": "In the Route trial, move the second box to x=100, y=60, keeping the first at its initial x=40, y=60 and leaving Auto on. The route starts at (150,92), runs to (174,92), then reverses over that same segment on the way to (100,92). The overlapping boxes require some interior crossing, but the route can still keep its outward and inward legs without retracing itself. The fallback discards every detour when the boxes overlap on both axes, even if its direct route failed the no-reversal check.",
+   "size": "function",
+   "cause": "overlap fallback bypasses the direction check",
+   "confidence": "sure",
+   "recurs": "D8",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Auto stub rounds a small positive gap down to zero",
+   "where": "apps/guide-stoat/src/steps/33-routing-lab/route.ts:191 (route)",
+   "severity": "low",
+   "scenario": "Drag the second route box to x=151, keeping y=230 and the first box at its initial position, then pin Leaves by to Right and leave Stub on Auto. The one-pixel gap produces a zero stub. After deduplication the direct elbow starts vertically down the right edge of the first box, so the displayed route never leads out to the right before turning. The documented half-gap stub would take it out by half a pixel and put the cross leg in the gap.",
+   "fix": [
+    "apps/guide-stoat/src/steps/33-routing-lab/config.ts"
+   ],
+   "size": "line",
+   "cause": "floor truncates half-gap geometry",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The narrow-frame assertion misses overflow on the left",
+   "where": "apps/guide-stoat/src/steps/37-views/testing/narrowFrame.tsx:20 (expectPanesFit)",
+   "severity": "low",
+   "scenario": "A CSS regression moves the left pane 20 pixels outside the frame using a negative horizontal offset, with both pane widths still above 100 pixels and both right edges still inside the frame. The shared helper passes for Home and End even though its stated contract is that both panes stay inside the frame.",
+   "size": "line",
+   "cause": "only the right edge of each pane is checked",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "target": 1600,
+ "parent": "apps.guide-stoat.src.steps.part3",
+ "carried": {
+  "area": "apps.guide-stoat.src.steps.part1_3",
+  "commit": "2a9e52eb172c08cc90b536911084b959c1b23a01",
+  "reviewAt": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.227019,
+    "minutes": 1.8154166666666667,
+    "at": "2026-12-24T10:33:59.608Z",
+    "findings": 12
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.3224604999999999,
+    "minutes": 1.4784666666666668,
+    "at": "2026-12-24T10:35:34.368Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.4183245,
+    "minutes": 2.0815666666666663,
+    "at": "2026-12-24T10:37:42.603Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.2914593,
+    "minutes": 1.2452,
+    "at": "2026-12-24T10:38:59.998Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 7
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.3791032,
+    "minutes": 1.6979833333333332,
+    "at": "2026-12-24T10:40:42.932Z",
+    "matcher": "claude-opus-5-6",
+    "findings": 5
+   }
+  ],
+  "after": 5,
+  "lines": 1027
+ },
+ "reviewAt": "f013308ba590a58617798be2ecdd9d7c5cde4efc",
+ "drifts": [
+  {
+   "after": 0,
+   "from": "2fdcc29f02ddfc0df2816101c32ed297d249acec",
+   "to": "f013308ba590a58617798be2ecdd9d7c5cde4efc",
+   "kept": 1,
+   "gained": 4,
+   "lost": 1
+  }
+ ],
+ "lines": 1421
+}

@@ -2,24 +2,12 @@
  "area": "apps.guide-stoat.src.steps.32-editor_3",
  "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
  "files": [
-  "apps/guide-stoat/src/steps/32-editor/edits.ts",
   "apps/guide-stoat/src/steps/32-editor/file.ts",
-  "apps/guide-stoat/src/steps/32-editor/fonts.ts",
   "apps/guide-stoat/src/steps/32-editor/handle.ts",
-  "apps/guide-stoat/src/steps/32-editor/label.ts",
-  "apps/guide-stoat/src/steps/32-editor/lane.ts",
-  "apps/guide-stoat/src/steps/32-editor/link.ts",
   "apps/guide-stoat/src/steps/32-editor/menus.ts",
-  "apps/guide-stoat/src/steps/32-editor/paint.ts",
   "apps/guide-stoat/src/steps/32-editor/prefs.ts",
   "apps/guide-stoat/src/steps/32-editor/preset.ts",
-  "apps/guide-stoat/src/steps/32-editor/properties.ts",
-  "apps/guide-stoat/src/steps/32-editor/rulers.ts",
   "apps/guide-stoat/src/steps/32-editor/shell.ts",
-  "apps/guide-stoat/src/steps/32-editor/stencilDrop.ts",
-  "apps/guide-stoat/src/steps/32-editor/stencilHandler.ts",
-  "apps/guide-stoat/src/steps/32-editor/stencils.ts",
-  "apps/guide-stoat/src/steps/32-editor/theme.ts",
   "apps/guide-stoat/src/steps/32-editor/toolbars.tsx",
   "apps/guide-stoat/src/steps/32-editor/tools.ts"
  ],
@@ -77,6 +65,42 @@
    "at": "2026-12-24T10:00:55.933Z",
    "matcher": "claude-opus-5-6",
    "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.524795,
+   "minutes": 2.6782333333333335,
+   "at": "2026-12-26T07:22:04.761Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 3
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.5499210000000001,
+   "minutes": 2.767516666666667,
+   "at": "2026-12-26T07:25:05.365Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.6301645,
+   "minutes": 2.9781666666666666,
+   "at": "2026-12-26T07:28:14.533Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 2
   }
  ],
  "defects": [
@@ -123,7 +147,9 @@
     2,
     3,
     4,
-    5
+    5,
+    6,
+    7
    ],
    "sources": {
     "codex": [
@@ -131,7 +157,9 @@
      2,
      3,
      4,
-     5
+     5,
+     6,
+     7
     ]
    }
   },
@@ -368,6 +396,70 @@
      5
     ]
    }
+  },
+  {
+   "id": "D13",
+   "claim": "A connection handle can take the selection's resize handle",
+   "where": "apps/guide-stoat/src/steps/32-editor/handle.ts:35 (connectAffordance)",
+   "severity": "medium",
+   "scenario": "At 100% zoom, select two equal-height boxes aligned vertically with their right edges 20 pixels apart. The left box's connection handle lands exactly on the selection's right-middle resize handle. The exclusive layer is hit-tested before the selection chrome, so dragging that resize handle starts a connection from the left box instead of resizing the selection.",
+   "size": "function",
+   "cause": "standoff clears the box edge only",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "File feedback disappears into More on a narrow toolbar",
+   "where": "apps/guide-stoat/src/steps/32-editor/toolbars.tsx:129 (FileBar)",
+   "severity": "medium",
+   "scenario": "Narrow the workspace until the File toolbar's trailing readout folds into More, then open an invalid JSON file from the File menu. The error is written only into an output in the folded region, whose closed measurement lane is inert and aria-hidden. The user gets no visible or accessible result unless they open More.",
+   "size": "function",
+   "cause": "operation feedback is a foldable toolbar cell",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "apps/guide-stoat/src/steps/32-editor/Stoat.tsx"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "New cannot invalidate an Open still waiting for the file picker, so that Open can later replace the new document",
+   "where": "apps/guide-stoat/src/steps/32-editor/file.ts:40 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Start Open and let the native picker hand back its result slowly. After focus returns, run New before the input delivers its change event. New calls dropOpens, but the pending Open takes a fresh token when the file finally arrives and replaces the new document. A delayed cancel can likewise replace the New status with “Nothing opened.” New should invalidate both kinds of late picker result.",
+   "size": "function",
+   "cause": "Open first captures its generation after the picker resolves",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
+    ]
+   }
   }
  ],
  "target": 1000,
@@ -382,6 +474,43 @@
    "from": "addcc87064ebb10d857a19a42bc0e61933352c4c",
    "to": "addcc87064ebb10d857a19a42bc0e61933352c4c",
    "changed": false
+  },
+  {
+   "id": "D3",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "to": "0e4858489165a5b065e67a8bd8a5ebb48c4c83aa",
+   "changed": true
+  },
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "0e4858489165a5b065e67a8bd8a5ebb48c4c83aa",
+   "to": "0e4858489165a5b065e67a8bd8a5ebb48c4c83aa",
+   "changed": false
+  },
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "0e4858489165a5b065e67a8bd8a5ebb48c4c83aa",
+   "to": "0e4858489165a5b065e67a8bd8a5ebb48c4c83aa",
+   "changed": false
+  }
+ ],
+ "reviewAt": "f7d46da3e008559ed20f60bbebd71c9a0a938cc2",
+ "drifts": [
+  {
+   "after": 5,
+   "from": "0e4858489165a5b065e67a8bd8a5ebb48c4c83aa",
+   "to": "f7d46da3e008559ed20f60bbebd71c9a0a938cc2",
+   "kept": 0.976,
+   "lost": 12
   }
  ]
 }

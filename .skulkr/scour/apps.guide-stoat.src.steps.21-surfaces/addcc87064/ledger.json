@@ -2,31 +2,18 @@
  "area": "apps.guide-stoat.src.steps.21-surfaces",
  "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
  "files": [
-  "apps/guide-stoat/src/steps/21-surfaces/ActionButton.tsx",
   "apps/guide-stoat/src/steps/21-surfaces/BoxInsert.tsx",
-  "apps/guide-stoat/src/steps/21-surfaces/DispatchLog.tsx",
-  "apps/guide-stoat/src/steps/21-surfaces/GridField.tsx",
-  "apps/guide-stoat/src/steps/21-surfaces/HistoryPanel.tsx",
-  "apps/guide-stoat/src/steps/21-surfaces/PageCaption.tsx",
   "apps/guide-stoat/src/steps/21-surfaces/Preferences.tsx",
-  "apps/guide-stoat/src/steps/21-surfaces/SelectionList.tsx",
   "apps/guide-stoat/src/steps/21-surfaces/Stoat.css",
   "apps/guide-stoat/src/steps/21-surfaces/Stoat.tsx",
-  "apps/guide-stoat/src/steps/21-surfaces/TreePanel.tsx",
-  "apps/guide-stoat/src/steps/21-surfaces/arrange.ts",
   "apps/guide-stoat/src/steps/21-surfaces/centers.ts",
-  "apps/guide-stoat/src/steps/21-surfaces/commands.ts",
   "apps/guide-stoat/src/steps/21-surfaces/connect.ts",
-  "apps/guide-stoat/src/steps/21-surfaces/drawBox.ts",
-  "apps/guide-stoat/src/steps/21-surfaces/edits.ts",
-  "apps/guide-stoat/src/steps/21-surfaces/file.ts",
-  "apps/guide-stoat/src/steps/21-surfaces/handle.ts",
   "apps/guide-stoat/src/steps/21-surfaces/menus.ts",
-  "apps/guide-stoat/src/steps/21-surfaces/paint.ts",
   "apps/guide-stoat/src/steps/21-surfaces/prefs.ts",
   "apps/guide-stoat/src/steps/21-surfaces/preset.ts",
   "apps/guide-stoat/src/steps/21-surfaces/properties.ts",
   "apps/guide-stoat/src/steps/21-surfaces/rulers.ts",
+  "apps/guide-stoat/src/steps/21-surfaces/sideFit.ts",
   "apps/guide-stoat/src/steps/21-surfaces/tools.ts"
  ],
  "occasions": [
@@ -61,6 +48,42 @@
    "at": "2026-12-24T09:10:06.891Z",
    "matcher": "claude-opus-5-6",
    "findings": 9
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.6687764,
+   "minutes": 3.3338833333333335,
+   "at": "2026-12-26T08:14:57.589Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.6595779,
+   "minutes": 3.1953,
+   "at": "2026-12-26T08:18:17.192Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.521452,
+   "minutes": 2.299916666666667,
+   "at": "2026-12-26T08:20:38.879Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -415,8 +438,252 @@
      3
     ]
    }
+  },
+  {
+   "id": "D17",
+   "claim": "Editing the last draw can move a box into a different group",
+   "where": "apps/guide-stoat/src/steps/21-surfaces/BoxInsert.tsx:39 (BoxInsert)",
+   "severity": "medium",
+   "scenario": "Draw a box at the root, then enter an existing group and edit the last draw's label. Entering a group changes the edit scope without a history entry. The insert replay supplies the original parent (explicitly null for a root box), but BoxInsert resolves the live scope and inserts the replacement in the entered group. The label edit should keep the original parent.",
+   "size": "function",
+   "cause": "insert replay's pinned parent is ignored",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Holding Shift leaves the connection preview unconstrained",
+   "where": "apps/guide-stoat/src/steps/21-surfaces/connect.ts:64 (connectAction)",
+   "severity": "medium",
+   "scenario": "Select Start, drag its connection handle through an angle between the expected direction increments, and hold Shift. The line keeps following the free pointer and can link a box off the constrained direction. The snap session receives the modifier but its request supplies no constraint, so the resolver leaves the full plane available.",
+   "size": "line",
+   "cause": "connect snap request omits the point constraint",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The stacked sidebar can still exceed the available width",
+   "where": "apps/guide-stoat/src/steps/21-surfaces/Stoat.tsx:291 (StoatEditor)",
+   "severity": "low",
+   "scenario": "Open the example in a frame with 220 CSS pixels of usable body width. The sidebar stacks at 100% width, but its overview canvas still takes 240 pixels before the sidebar border and scrollbar gutter. The overview requires horizontal scrolling and its right edge is initially out of sight. It should fit the stacked sidebar's available width with a view fitted to that size.",
+   "fix": [
+    "apps/guide-stoat/src/steps/21-surfaces/Stoat.css"
+   ],
+   "size": "function",
+   "cause": "fixed overview size is applied in the stacked layout",
+   "confidence": "sure",
+   "recurs": "D16",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The opening camera fit can use the canvas width before the sidebar stacks",
+   "where": "apps/guide-stoat/src/steps/21-surfaces/Stoat.tsx:190 (StoatEditor)",
+   "severity": "low",
+   "scenario": "Open with a roughly 410 px body on a browser with a classic 15 px scrollbar gutter. Before the sidebar chrome is measured, the 240 px overview appears to fit beside the canvas and the canvas is about 160 px wide. Measuring the border and gutter makes that same body stack, widening the canvas to about 410 px. The opening fit can already have marked the element fitted at its narrower size, leaving the page small and framed for the old width until Fit page is used.",
+   "fix": [
+    "apps/guide-stoat/src/steps/18-picking/commands.ts"
+   ],
+   "size": "function",
+   "cause": "the one-shot fit runs without waiting for the sidebar measurement",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The last-operation panel can cover the Arrange key hints",
+   "where": "apps/guide-stoat/src/steps/21-surfaces/Stoat.css:171 (.stoat-last-operation)",
+   "severity": "low",
+   "scenario": "In a layout with a 200 px wide main canvas, draw a box, then press A to open Arrange while the Draw box panel remains visible. The panel uses almost the entire canvas width and starts at the bottom, where the key hints also start. Its background covers the key hints. The hints and panel need room to remain readable together.",
+   "size": "design",
+   "cause": "two bottom overlays are positioned independently",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A straight (horizontal or vertical) box drag inserts a box with no area",
+   "where": "apps/guide-stoat/src/steps/21-surfaces/BoxInsert.tsx:37 (BoxInsert)",
+   "severity": "medium",
+   "scenario": "With snapping off, drag the Box tool horizontally or vertically past its drag threshold and release. The insert action passes bounds with one zero dimension, and the custom dep inserts and selects both a degenerate box and its label. A rectangle insert should decline empty bounds and let the action restore the prior selection.",
+   "size": "line",
+   "cause": "custom commit omits the nonempty extent check",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Changing a draw's label also applies the current new-box colors to it retroactively",
+   "where": "apps/guide-stoat/src/steps/21-surfaces/BoxInsert.tsx:49 (BoxInsert)",
+   "severity": "medium",
+   "scenario": "Draw a box, change New boxes → Fill in Preferences, then edit Label in the still-open last-operation panel. The replay reads the new fill, recoloring the existing box as well as changing its label. The preference should apply to subsequent draws and the label edit should preserve the box's original colors.",
+   "size": "design",
+   "cause": "replay reads current preferences instead of the original draw's colors",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A connection drag can survive replacement of its source box",
+   "where": "apps/guide-stoat/src/steps/21-surfaces/connect.ts:85 (connectAction)",
+   "severity": "medium",
+   "scenario": "Start a connection from Start while Open is still reading a file, let the file replace the scene, then release over a box in the loaded document. The drag can commit a link using the old source id and center even if that id is missing or belongs to a different box. Chapter 18 documents that replacing the source invalidates the drag.",
+   "size": "function",
+   "cause": "source incarnation is never checked after the drag begins",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Moving the source during a connection drag leaves the line anchored to its old center",
+   "where": "apps/guide-stoat/src/steps/21-surfaces/connect.ts:77 (connectAction)",
+   "severity": "medium",
+   "scenario": "Start a connection from Work, invoke Turn group on another input during the drag, then release over another box. The preview and the new link both use Work's original center, missing the moved box's current center. The guide documents reading the source center afresh.",
+   "size": "function",
+   "cause": "source center captured once and reused at release",
+   "confidence": "likely",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    6
+   ],
+   "sources": {
+    "codex": [
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A connection can snap through its source to a box covered by it",
+   "where": "apps/guide-stoat/src/steps/21-surfaces/connect.ts:53 (connectAction)",
+   "severity": "medium",
+   "scenario": "Move Start over Work's center and bring Start to the front, then drag Start's connection handle back over the overlap. The pick excludes Start before finding the topmost box, so Work's covered center can pull the drag and a release on Start can write a link. A box whose center is under another box should offer no center, and releasing on the source should create no link.",
+   "size": "function",
+   "cause": "source excluded before resolving the topmost box",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "The sidebar's width cap reserves one pixel too little for the resize handle",
+   "where": "apps/guide-stoat/src/steps/21-surfaces/sideFit.ts:7 (useSideFit)",
+   "severity": "low",
+   "scenario": "In a side-by-side layout where the frame caps the sidebar width, press End on the resize handle. The fit subtracts a four-pixel seam, but the handle is four CSS pixels wide plus a one-pixel border in Stoat. The stage drops to 159 pixels, below its 160-pixel minimum. The stacked-layout threshold is off by the same pixel.",
+   "size": "line",
+   "cause": "seam width omits the handle's border",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
   }
  ],
  "target": 1600,
- "lines": 1679
+ "lines": 1679,
+ "reviewAt": "1264a0e3263ecc4055971e4f97ffc25c0f09af6b",
+ "fixMoves": [
+  {
+   "run": 1711,
+   "after": 3,
+   "from": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "to": "1264a0e3263ecc4055971e4f97ffc25c0f09af6b",
+   "changed": true
+  }
+ ]
 }

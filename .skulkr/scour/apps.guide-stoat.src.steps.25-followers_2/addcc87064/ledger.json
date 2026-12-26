@@ -2,24 +2,19 @@
  "area": "apps.guide-stoat.src.steps.25-followers_2",
  "commit": "addcc87064ebb10d857a19a42bc0e61933352c4c",
  "files": [
-  "apps/guide-stoat/src/steps/25-followers/centers.ts",
   "apps/guide-stoat/src/steps/25-followers/commands.ts",
   "apps/guide-stoat/src/steps/25-followers/connect.ts",
   "apps/guide-stoat/src/steps/25-followers/document.ts",
   "apps/guide-stoat/src/steps/25-followers/drawBox.ts",
   "apps/guide-stoat/src/steps/25-followers/edits.ts",
   "apps/guide-stoat/src/steps/25-followers/file.ts",
-  "apps/guide-stoat/src/steps/25-followers/handle.ts",
   "apps/guide-stoat/src/steps/25-followers/lane.ts",
   "apps/guide-stoat/src/steps/25-followers/link.ts",
-  "apps/guide-stoat/src/steps/25-followers/menus.ts",
+  "apps/guide-stoat/src/steps/25-followers/model.ts",
   "apps/guide-stoat/src/steps/25-followers/pages.ts",
   "apps/guide-stoat/src/steps/25-followers/paint.ts",
-  "apps/guide-stoat/src/steps/25-followers/prefs.ts",
   "apps/guide-stoat/src/steps/25-followers/preset.ts",
-  "apps/guide-stoat/src/steps/25-followers/properties.ts",
-  "apps/guide-stoat/src/steps/25-followers/rulers.ts",
-  "apps/guide-stoat/src/steps/25-followers/tools.ts"
+  "apps/guide-stoat/src/steps/25-followers/properties.ts"
  ],
  "occasions": [
   {
@@ -75,6 +70,30 @@
    "at": "2026-12-24T09:26:59.740Z",
    "matcher": "claude-opus-5-6",
    "findings": 8
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.6741448,
+   "minutes": 3.670233333333333,
+   "at": "2026-12-26T07:13:04.721Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 5
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "model": "gpt-6.2-sol",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.6046709,
+   "minutes": 3.1342833333333333,
+   "at": "2026-12-26T07:16:20.369Z",
+   "matcher": "claude-opus-5-6",
+   "findings": 7
   }
  ],
  "defects": [
@@ -285,7 +304,8 @@
    "fix": [
     "apps/guide-stoat/src/steps/25-followers/edits.ts",
     "apps/guide-stoat/src/steps/25-followers/BoxInsert.tsx",
-    "apps/guide-stoat/src/steps/25-followers/document.ts"
+    "apps/guide-stoat/src/steps/25-followers/document.ts",
+    "apps/guide-stoat/src/steps/25-followers/drawBox.ts"
    ],
    "size": "design",
    "cause": "label stores independent fixed bounds",
@@ -294,13 +314,17 @@
    "sightings": [
     1,
     2,
-    4
+    4,
+    6,
+    7
    ],
    "sources": {
     "codex": [
      1,
      2,
-     4
+     4,
+     6,
+     7
     ]
    }
   },
@@ -436,9 +460,220 @@
      4
     ]
    }
+  },
+  {
+   "id": "D15",
+   "claim": "Opening a Stoat save from before Chapter 25 loses its visible links",
+   "where": "apps/guide-stoat/src/steps/25-followers/file.ts:37 (openFromFile)",
+   "severity": "medium",
+   "scenario": "Connect Start to Work in Chapter 23, save stoat.json, and open it in Chapter 25. The old link loads as a mark with data.from, data.to and a stored pose. Chapter 25 removed the painter that understood that mark and its derived painter requires dependsOn and derivePath, so Open reports success while the connector disappears. The saved endpoints are available to upgrade the link or keep rendering it.",
+   "fix": [
+    "apps/guide-stoat/src/steps/25-followers/link.ts"
+   ],
+   "size": "design",
+   "cause": "connector schema changed without a load migration",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Next page navigates to hidden paper and Fit page keeps the view there",
+   "where": "apps/guide-stoat/src/steps/25-followers/commands.ts:40 (commandsOf)",
+   "severity": "medium",
+   "scenario": "Hide Page 2 in the tree, fit Page 1, and click Next page. The command advances through all placed pages and fits Page 2 even though Stoat omits its paper, caption and contents. Fit page then picks the same hidden page based on its geometric overlap. Both commands should choose among the pages the canvas actually shows.",
+   "fix": [
+    "apps/guide-stoat/src/steps/25-followers/Stoat.tsx"
+   ],
+   "size": "function",
+   "cause": "navigation uses the unfiltered page list",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A link ends away from a box outline after a nonuniform resize",
+   "where": "apps/guide-stoat/src/steps/25-followers/link.ts:31 (edgeToward)",
+   "severity": "medium",
+   "scenario": "Connect Start to Work, turn Work's group, then select the link and resize its width while keeping its height. Resize propagates to both endpoints, and the nonuniform resize of the turned Work box writes a residual affine transform through remapRotatedLeaf. The box painter draws with the full transform but the connector intersects an outline accounting for rotation alone. Its endpoint can cross the painted box or leave a gap instead of touching it.",
+   "size": "function",
+   "cause": "endpoint intersection ignores the residual affine",
+   "confidence": "sure",
+   "recurs": "D2",
+   "firstOccasion": 6,
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Grouping lane boxes bypasses the four-box limit",
+   "where": "apps/guide-stoat/src/steps/25-followers/lane.ts:12 (LANE_LAYOUT)",
+   "severity": "medium",
+   "scenario": "Add four boxes, select two of them and invoke Group. Group uses their shared lane as the parent of the new group. The lane's layout accepts this non-box child and counts it as one of three occupied slots. Add box now accepts a fifth box in the lane even though none of the first four was removed. The restriction already applied to drops should also apply to arrivals created by editing.",
+   "fix": [
+    "apps/guide-stoat/src/steps/25-followers/edits.ts"
+   ],
+   "size": "design",
+   "cause": "layout caps direct children and validates no roles",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Inspector position edits are undone by the lane layout",
+   "where": "apps/guide-stoat/src/steps/25-followers/properties.ts:17 (BOX_PROPERTIES)",
+   "severity": "medium",
+   "scenario": "Add a box to the lane and enter a new X or Y in the box inspector. The inspector offers both fields as writable, but the pose edit asks the lane to lay out its children again and the box returns to its slot. The inspector should present the layout-owned coordinates as read-only or omit them for a slotted child.",
+   "size": "function",
+   "cause": "position fields ignore layout ownership",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A full lane rejects a box-for-box swap",
+   "where": "apps/guide-stoat/src/steps/25-followers/lane.ts:31 (LaneDrops)",
+   "severity": "low",
+   "scenario": "Fill the lane with four Add box presses and select one of its boxes and Start, which has the same size. Swap checks whether Start can enter the lane and the lane counts all four occupants plus Start. It refuses even though the selected lane box would leave during the swap and the lane would still have four children.",
+   "fix": [
+    "packages/core/src/interactions/actions/admitsChild.ts",
+    "packages/core/src/interactions/actions/canSwap.ts"
+   ],
+   "size": "design",
+   "cause": "admission receives incoming ids without outgoing ids",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A connection drag can outlive the document it started in",
+   "where": "apps/guide-stoat/src/steps/25-followers/connect.ts:85 (connectAction)",
+   "severity": "medium",
+   "scenario": "Open a saved document without Start from a slow file and begin dragging Start's connection handle while it is still reading. After Open replaces the scene in place, release over an existing box. The drag resolves its destination in the new document but writes the old source id into dependsOn. The resulting invisible link is recorded in the new document's history. Release should discard the connection if its source was removed or replaced.",
+   "size": "function",
+   "cause": "commit uses a captured id without validating the source incarnation",
+   "confidence": "likely",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
   }
  ],
  "target": 1600,
  "parent": "apps.guide-stoat.src.steps.25-followers",
- "lines": 1016
+ "lines": 1016,
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "addcc87064ebb10d857a19a42bc0e61933352c4c",
+   "to": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "changed": true
+  },
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "filed",
+   "after": 5,
+   "from": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "to": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "changed": false
+  },
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "filed",
+   "after": 5,
+   "from": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "to": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "changed": false
+  },
+  {
+   "id": "D6",
+   "run": null,
+   "verdict": "filed",
+   "after": 5,
+   "from": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "to": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "changed": false
+  },
+  {
+   "id": "D8",
+   "run": null,
+   "verdict": "filed",
+   "after": 7,
+   "from": "f7d46da3e008559ed20f60bbebd71c9a0a938cc2",
+   "to": "f7d46da3e008559ed20f60bbebd71c9a0a938cc2",
+   "changed": false
+  }
+ ],
+ "reviewAt": "f7d46da3e008559ed20f60bbebd71c9a0a938cc2",
+ "drifts": [
+  {
+   "after": 5,
+   "from": "bf5a319d9de14a3d1dfba12b718705d290bdcd00",
+   "to": "f7d46da3e008559ed20f60bbebd71c9a0a938cc2",
+   "kept": 0.848,
+   "gained": 1,
+   "lost": 6
+  }
+ ]
 }
