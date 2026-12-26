@@ -4,7 +4,7 @@
  * whose state has that fingerprint: never over a different document, a tree a load rebuilt, or content an
  * application migration rewrote.
  */
-import type { HistoryRestoreReport, RestoreOptions } from '@weasel-js/history';
+import type { HistoryRestoreReport, RestoreOptions, SerializeOptions } from '@weasel-js/history';
 import { SCENE_HISTORY_FORM, type SerializedSceneHistory } from '../scene/historyForm';
 import type { SavedScene, SerializedScene } from '../scene/serializedTypes';
 import { SnapshotShapeError, assertSnapshotShape } from '../scene/snapshotShape';
@@ -43,7 +43,7 @@ export interface SceneDocument<TData, TLayer extends string, TPose> {
 /** What a scene's persistence reads and writes. */
 export interface PersistedScene<TData, TLayer extends string, TPose> {
   toJSON(): SerializedScene<TData, TLayer, TPose>;
-  serializeHistory(): SerializedSceneHistory;
+  serializeHistory(options?: SerializeOptions): SerializedSceneHistory;
   restoreHistory(snapshot: SerializedSceneHistory, options?: RestoreOptions): HistoryRestoreReport;
 }
 
@@ -76,9 +76,13 @@ export const sceneFingerprint = (snapshot: SerializedScene<unknown, string, unkn
 const pairOf = (text: string, history: SerializedSceneHistory): PairedHistory =>
   ({ scene: fingerprintText(text), history: JSON.parse(stringifySnapshot(history)) as Encoded<SerializedSceneHistory> });
 
-/** `scene`'s undo history, encoded and paired with its current state. Do not call mid-`batch`. */
-export function pairHistory(scene: Omit<PersistedScene<unknown, string, unknown>, 'restoreHistory'>): PairedHistory {
-  return pairOf(stringifySnapshot(scene.toJSON()), scene.serializeHistory());
+/** `scene`'s undo history, encoded and paired with its current state. Do not call mid-`batch`. `options` are
+ *  `serializeHistory`'s: `keepSessionOnly` for a history put back in this session beside what its session-only ops
+ *  wrote, rather than saved with the document. */
+export function pairHistory(
+  scene: Omit<PersistedScene<unknown, string, unknown>, 'restoreHistory'>, options?: SerializeOptions,
+): PairedHistory {
+  return pairOf(stringifySnapshot(scene.toJSON()), scene.serializeHistory(options));
 }
 
 /** `scene` as a document envelope, with its history paired unless `opts.history` is `false`. The scene is encoded

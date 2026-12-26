@@ -97,3 +97,20 @@ describe('loadState', () => {
     expect(rect.get('c' as NodeId)!.pose).toEqual({ x: 1, y: 1, width: 2, height: 2 });
   });
 });
+
+describe('loading a version 2 save with a null pose and no composition', () => {
+  const json = {
+    version: 2,
+    systemLayers: [{ id: 'a' }],
+    nodes: [
+      { id: 'g', kind: 'group', layer: 'a', parent: null, children: ['c'], pose: null, data: {} },
+      { id: 'c', kind: 'mark', layer: 'a', parent: 'g', pose: { x: 1, y: 1, width: 2, height: 2 }, data: {} },
+    ],
+  };
+
+  it('says to pass the composition, as for version 3, from loadScene and from loadState', () => {
+    expect(() => loadScene(json as never)).toThrow(/node "g".*not a rect.*composition/s);
+    const rect = createScene<object, 'a'>({ systemLayers: [{ id: 'a' }] });
+    expect(() => rect.loadState(json as never)).toThrow(/node "g".*not a rect/s);
+  });
+});

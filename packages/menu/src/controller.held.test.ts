@@ -80,3 +80,89 @@ describe.each(kinds)('a captured $name row', (k) => {
     expect(k.read(c, redrawn!)).toBe(k.opened);
   });
 });
+
+describe.each(kinds)('a captured $name row, across redraws that drop and bring back rows', (k) => {
+  const menu = (e: MenuEntry) => createMenuController({ entries: [e], onClose: () => {} });
+
+  it('writes through its own setter once the row it was redrawn as is removed', () => {
+    const calls: string[] = [];
+    const first = k.row(k.opened, () => calls.push('first'));
+    const c = menu(first);
+    c.setEntries([k.row(k.opened, () => calls.push('second'))]);
+    c.setEntries([]);
+    k.write(c, first, k.typed);
+    expect(calls).toEqual(['first']);
+  });
+
+  it('is itself again once shown again after its replacement went', () => {
+    const calls: string[] = [];
+    const first = k.row(k.opened, () => calls.push('first'));
+    const c = menu(first);
+    c.setEntries([k.row(k.opened, () => calls.push('second'))]);
+    c.setEntries([]);
+    c.setEntries([first]);
+    k.write(c, first, k.typed);
+    expect(calls).toEqual(['first']);
+    expect(k.read(c, first)).toBe(k.typed);
+  });
+
+  it('keeps writing through itself in one submenu when another submenu redraws the same object as a disabled row', () => {
+    const set = vi.fn();
+    const shared = k.row(k.opened, set);
+    const sub = (key: string, e: MenuEntry): MenuEntry => ({ kind: 'submenu', key, label: key, entries: [e] });
+    const c = createMenuController({ entries: [sub('a', shared), sub('b', shared)], onClose: () => {} });
+    k.write(c, shared, k.typed);
+    const off = k.row(k.opened, set, { disabled: true });
+    c.setEntries([sub('a', shared), sub('b', off)]);
+    expect(k.read(c, off)).toBe(k.typed);
+    k.write(c, shared, k.opened);
+    expect(set).toHaveBeenLastCalledWith(k.opened);
+    expect(k.read(c, shared)).toBe(k.opened);
+    expect(k.read(c, off)).toBe(k.typed);
+  });
+
+  it('follows the open submenu\'s occurrence when every occurrence was redrawn as a different row', () => {
+    const calls: string[] = [];
+    const shared = k.row(k.opened, () => calls.push('shared'));
+    const sub = (key: string, e: MenuEntry): MenuEntry => ({ kind: 'submenu', key, label: key, entries: [e] });
+    const c = createMenuController({ entries: [sub('a', shared), sub('b', shared)], onClose: () => {} });
+    c.press(0, 1);
+    c.setEntries([sub('a', k.row(k.opened, () => calls.push('a'))), sub('b', k.row(k.opened, () => calls.push('b')))]);
+    k.write(c, shared, k.typed);
+    expect(calls).toEqual(['b']);
+  });
+});
+
+describe('a number row whose setter redraws', () => {
+  it('holds what it held before a write its setter rejects after tightening the row\'s bounds', () => {
+    let c!: MenuController;
+    let redrawn: MenuNumberEntry | undefined;
+    const row = (max: number, set: (v: number) => void): MenuNumberEntry => ({ kind: 'number', key: 'v', label: 'V', value: 10, min: 0, max, set });
+    const first = row(100, () => {
+      redrawn = row(50, () => {});
+      c.setEntries([redrawn]);
+      throw new Error('rejected');
+    });
+    c = createMenuController({ entries: [first], onClose: () => {} });
+    expect(() => c.setNumber(first, 80)).toThrow('rejected');
+    expect(c.numberValue(redrawn!)).toBe(10);
+  });
+
+  it('delivers a clamped value once, though its setter redraws the row unchanged', () => {
+    const calls: number[] = [];
+    let c!: MenuController;
+    const row = (max: number): MenuNumberEntry => ({
+      kind: 'number', key: 'zoom', label: 'Zoom', value: 10, min: 0, max,
+      set: (v) => { calls.push(v); c.setEntries([row(max)]); },
+    });
+    const opened = row(100);
+    c = createMenuController({ entries: [opened], onClose: () => {} });
+    c.setNumber(opened, 80);
+    const narrowed = row(50);
+    c.setEntries([narrowed]);
+    expect(c.numberValue(narrowed)).toBe(50);
+    c.setNumber(narrowed, 50);
+    c.setNumber(narrowed, 50);
+    expect(calls).toEqual([80, 50]);
+  });
+});

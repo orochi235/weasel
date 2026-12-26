@@ -63,7 +63,7 @@ describe('recording session', () => {
 
   it('spaces moves by the throttle it is given, 16 ms by default', async () => {
     const t = setup();
-    const movesAt = async (throttleMs?: number): Promise<number> => {
+    const movesAt = async (throttleMs?: number | ((profile: string) => number | undefined)): Promise<number> => {
       const saved: Blob[] = [];
       const session = createRecordingSession({ ...t.host, save: (blob) => { saved.push(blob); } }, { ...(throttleMs === undefined ? {} : { throttleMs }) });
       const detach = session.attach(() => t.canvas);
@@ -81,6 +81,11 @@ describe('recording session', () => {
     };
     expect(await movesAt(0)).toBe(3);
     expect(await movesAt()).toBe(1);
+    // A function is asked with the profile at the start.
+    const asked: string[] = [];
+    expect(await movesAt((profile) => { asked.push(profile); return 0; })).toBe(3);
+    expect(await movesAt(() => undefined)).toBe(1);
+    expect(asked).toEqual(['gesture-only']);
   });
 
   it('plays a picked recording onto the canvas, after putting its baseline back', async () => {

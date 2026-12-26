@@ -7,7 +7,7 @@ import { rectPath } from '@weasel-js/geom';
 import { rootsTreeForTests as rootsTree, stubDepsForTests as stubDeps } from '@weasel-js/core/test-seams';
 import { createActionDeps, ActionDisabledReason, BETWEEN_GESTURES, type ImmediateInvoker } from '@weasel-js/routing';
 import type { DepRegistry } from '@weasel-js/routing/react';
-import { asNodeId, NodeOutlineError, type NodeOutline } from '@weasel-js/core';
+import { type AnyScene, asNodeId, NodeOutlineError, type NodeOutline } from '@weasel-js/core';
 import type { CreateOutlinesAdapter } from './createOutlines';
 import { createOutlinesAction, runCreateOutlines } from './createOutlinesAction';
 
@@ -185,5 +185,25 @@ describe('runCreateOutlines', () => {
     const selection = ops.at(-1)!.args;
     expect(selection.from).toEqual(['g']);
     expect(selection.to).toEqual(['outlined']);
+  });
+
+  it('converts nothing in a scene swapped in while it waits, though it holds a text of the same id', async () => {
+    const notices = { warn: vi.fn() };
+    const outline = lateOutline();
+    const { adapter, applyOps } = makeAdapter({ g: outline });
+    const created: string[] = [];
+    adapter.createPathNode = (_path, source) => { created.push(source); return { id: `outlined-${source}` }; };
+    let scene = { name: 'first' } as unknown as AnyScene;
+    adapter.getScene = () => scene;
+    const load = outline.load;
+    outline.load = () => { scene = { name: 'second' } as unknown as AnyScene; return load(); };
+    let held = [asNodeId('g')];
+    const operands = { get: () => held, set: (ids: readonly string[]) => { held = ids.map(asNodeId); } };
+    (createOutlinesAction.invoker as ImmediateInvoker).run(stubDeps({ operands, createOutlinesAdapter: adapter, notices }), {});
+    await settle();
+    expect(created).toEqual([]);
+    expect(applyOps).not.toHaveBeenCalled();
+    expect(notices.warn).not.toHaveBeenCalled();
+    expect(held).toEqual(['g']);
   });
 });

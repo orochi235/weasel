@@ -68,6 +68,31 @@ describe('createMenuController', () => {
     expect(c.stack()).toEqual([0]);
   });
 
+  it('runs a pressed keep-open item only if a subscriber hearing its highlight leaves it to run', () => {
+    const keep = (run: () => void, extra: Partial<MenuEntry> = {}): MenuEntry =>
+      ({ kind: 'item', key: 'k', label: 'K', keepOpen: true, run, ...extra }) as MenuEntry;
+    const other: MenuEntry = { kind: 'item', key: 'o', label: 'O', run: () => {} };
+    const first = vi.fn();
+    const newer = vi.fn();
+    const reactions: [string, (c: ReturnType<typeof createMenuController>) => void, number, number][] = [
+      ['disposes', (c) => { c.dispose(); }, 0, 0],
+      ['disables the row', (c) => { c.setEntries([other, keep(first, { disabled: true })]); }, 0, 0],
+      ['replaces the row', (c) => { c.setEntries([other, keep(newer)]); }, 0, 1],
+      ['moves the row', (c) => { c.setEntries([keep(newer), other]); }, 0, 1],
+      ['removes the row', (c) => { c.setEntries([other]); }, 0, 0],
+    ];
+    for (const [, react, firstRuns, newerRuns] of reactions) {
+      first.mockClear();
+      newer.mockClear();
+      const c = createMenuController({ entries: [other, keep(first)], onClose: () => {} });
+      let once = false;
+      c.subscribe(() => { if (!once) { once = true; react(c); } });
+      c.press(0, 1);
+      expect(first).toHaveBeenCalledTimes(firstRuns);
+      expect(newer).toHaveBeenCalledTimes(newerRuns);
+    }
+  });
+
   it('ignores a press on a disabled item', () => {
     const { c, ran, onClose } = setup();
     c.press(0, 1);
@@ -134,6 +159,25 @@ describe('createMenuController', () => {
     c.setRowChild!(0, null);
     c.hover(0, 5, { x: 72, y: 45 });
     expect(c.stack()).toEqual([5]);
+  });
+
+  it('drops a color row\'s picker child when a redraw removes the row, or draws it as another kind', () => {
+    const color: MenuEntry = { kind: 'color', key: 'fill', label: 'Fill', value: '#000000', set: () => {} };
+    const item = (key: string): MenuEntry => ({ kind: 'item', key, label: key, run: () => {} });
+    for (const redrawn of [[item('a'), item('b')], [item('a'), item('fill'), item('b')]]) {
+      const { s, advance } = fakeScheduler();
+      const c = createMenuController({ entries: [item('a'), color, item('b')], onClose: () => {}, scheduler: s });
+      c.setPanel(0, { x: 0, y: 0, width: 100, height: 100 });
+      c.hover(0, 1, { x: 50, y: 10 });
+      c.setRowChild!(0, { x: 100, y: 0, width: 100, height: 120 });
+      c.setEntries(redrawn);
+      // Heading the old picker's way defers nothing: the hover lands at once.
+      const last = redrawn.length - 1;
+      c.hover(0, last, { x: 70, y: 40 });
+      expect(c.stack()).toEqual([last]);
+      advance(300);
+      expect(c.stack()).toEqual([last]);
+    }
   });
 
   it('switches rows once the diagonal grace runs out', () => {
@@ -469,5 +513,29 @@ describe('a held key\'s auto-repeat', () => {
     c.key(' ', 'ltr', true);
     c.key('w');
     expect(c.stack()).toEqual([1]);
+  });
+
+  it('chooses, opens and edits nothing on a repeated Space the running search does not take', () => {
+    const ran: string[] = [];
+    const onEdit = vi.fn();
+    const onClose = vi.fn();
+    const entries: MenuEntry[] = [
+      { kind: 'item', key: 'open', label: 'Open File', run: () => { ran.push('open'); } },
+      { kind: 'submenu', key: 'recent', label: 'Recent Files', entries: [{ kind: 'item', key: 'r', label: 'R', run: () => {} }] },
+      { kind: 'text', key: 'name', label: 'Name Field', value: '', set: () => {} },
+    ];
+    for (const [word, at] of [['open', 0], ['recent', 1], ['name', 2]] as const) {
+      const { s } = fakeScheduler();
+      const c = createMenuController({ entries, onClose, onEdit, scheduler: s });
+      for (const ch of word) c.key(ch);
+      expect(c.stack()).toEqual([at]);
+      c.key(' ');
+      expect(c.key(' ', 'ltr', true)).toBe(true);
+      expect(c.key(' ', 'ltr', true)).toBe(true);
+      expect(c.stack()).toEqual([at]);
+    }
+    expect(ran).toEqual([]);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(onEdit).not.toHaveBeenCalled();
   });
 });

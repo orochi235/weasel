@@ -114,11 +114,14 @@ export function expandPolyline(
   // Caps, from the local edges at each end.
   let startCap: number[] = [], endCap: number[] = [];
   if (!pl.closed && style.cap !== 'butt') {
+    // Each cap takes its params from the point its segment starts or ends at: a coincident point before the first
+    // segment or after the last one draws nothing for the cap to belong to.
     const first = segs[0];
     const firstBase = segBaseIdx[0];
+    const firstSrc = segSrcIdx[0];
     let mark = markOf(out);
-    startCap = emitCap(first, firstBase + 0, firstBase + 1, false, first.posA, first.negA, style.cap, verts, idx, anchorA, anchorB, anchorT, plA[0], plB[0], plT[0]);
-    if (at) ownVertices(out, mark, at[0], false);
+    startCap = emitCap(first, firstBase + 0, firstBase + 1, false, first.posA, first.negA, style.cap, verts, idx, anchorA, anchorB, anchorT, plA[firstSrc], plB[firstSrc], plT[firstSrc]);
+    if (at) ownVertices(out, mark, at[firstSrc], false);
 
     const last = segs[segs.length - 1];
     const lastBase = segBaseIdx[segs.length - 1];

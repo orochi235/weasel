@@ -16,7 +16,9 @@ export interface Notifier {
   deferred<T>(fn: () => T, settle?: () => void): T;
   /** Run `fn` with the calls it causes held and then dropped: its caller
    *  notifies once itself, and what `whenSettled` queued runs after that call.
-   *  The version still counts each one. */
+   *  The version still counts each one. When `fn` throws its caller may never
+   *  notify, so the calls it held go out then, once, and what it queued runs
+   *  after them. */
   muted<T>(fn: () => T): T;
   /** Run `fn` now, or, while a call is held, once the outermost holder is done
    *  and after the subscribers it notifies, including any pass over them that
@@ -88,17 +90,22 @@ export function createNotifier(): Notifier {
     muted(fn) {
       const was = pending;
       held++;
-      let threw = true;
+      let result;
       try {
-        const result = fn();
-        threw = false;
-        return result;
-      } finally {
+        result = fn();
+      } catch (err) {
         held--;
-        pending = was;
-        // A caller whose `fn` threw may never notify.
-        if (threw) flush();
+        // A caller whose `fn` threw may never notify: what it changed, a rollback included, is told now.
+        if (held === 0 && pending) {
+          pending = false;
+          emit();
+        }
+        flush();
+        throw err;
       }
+      held--;
+      pending = was;
+      return result;
     },
     whenSettled(fn) {
       if (held === 0) run(fn);

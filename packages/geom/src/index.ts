@@ -40,7 +40,7 @@ export {
 export { PORT_REACH, portControls, portCurvePoints } from './portCurve2';
 export {
   DEFAULT_FLATTEN_TOLERANCE, flattenCubic, flattenQuadratic,
-  flattenCubicWithArcLen, flattenQuadraticWithArcLen,
+  flattenCubicWithArcLen, flattenQuadraticWithArcLen, type SymmetricMap2,
 } from './flatten';
 export { polygonContainsPoint, ringSignedArea, segmentsCross } from './polyline';
 export { flatSubpaths, type FlatSubpaths } from './pathSubpaths';
@@ -208,7 +208,7 @@ export {
   translateEachSymmetric, type AnchorSymmetry,
 } from './paths/anchorSymmetry';
 export { bendSegment, type BendGrip } from './paths/bendSegment';
-export { kneadPath, type KneadPathOptions } from './paths/kneadPath';
+export { kneadPath, kneadPathTracked, type KneadPathOptions } from './paths/kneadPath';
 export { handleAlongItsAngle, handleAtItsLength, makeHandlesSymmetric, retractHandles } from './paths/handleEdits';
 export {
   measureAnchorPath, drapeFalloff, drapeBand, drapeWeights,

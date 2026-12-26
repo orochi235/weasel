@@ -16,9 +16,12 @@ export interface OpTableEnv {
   skips(memory: OpMemory, forward: boolean): boolean;
   /** What each op's memory reads of the scene. */
   memory: OpMemoryEnv;
+  /** What an op built by {@link OpTable.op} is about to replace, read before it runs `forward`: the payload to take
+   *  it back with, or `undefined` for its own. */
+  preimage(kind: string, payload: unknown, forward: boolean): unknown;
   /** Called after an op built by {@link OpTable.op} has applied, with the
-   *  direction it ran in. */
-  applied(memory: OpMemory, reverted: boolean): void;
+   *  direction it ran in and what {@link preimage} read before it ran. */
+  applied(memory: OpMemory, reverted: boolean, restore: unknown): void;
   /** Whether an edit of the scene's is running. An op applied outside one
    *  is a replay by a history the scene does not own: a mode journal's undo,
    *  redo or cancel. */
@@ -92,13 +95,14 @@ export function createOpTable(env: OpTableEnv): OpTable {
     const { kind, payload } = memory;
     const handler = requireHandler(kind);
     if (env.skips(memory, forward)) return 'noop';
+    const restore = env.preimage(kind, payload, forward);
     memory.running(forward);
     env.touching(kind, payload);
     if (forward) handler.apply(payload);
     else handler.revert(payload);
     env.touched(kind, payload);
     memory.ran(forward);
-    env.applied(memory, !forward);
+    env.applied(memory, !forward, restore);
     return undefined;
   }
 

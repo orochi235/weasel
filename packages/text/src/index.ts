@@ -53,7 +53,7 @@ export {
   LAYOUT_CACHE_VARIANT_LIMIT,
   LAYOUT_CACHE_STRUCTURAL_LIMIT,
 } from './layout/layoutCache';
-export { layoutTextPose, textPoseLayoutInput, textFitScale } from './layout/textPoseLayout';
+export { layoutTextPose, laidOutSource, textPoseLayoutInput, textFitScale } from './layout/textPoseLayout';
 export { TEXT_FIT_TOLERANCE, type TextFit } from './layout/textFit';
 export { bakeTextFit } from './bakeTextFit';
 export type { TextPoseLayout, TextPoseLayoutInput } from './layout/textPoseLayout';

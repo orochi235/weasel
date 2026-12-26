@@ -10,7 +10,7 @@ import { usePrefGroup } from './prefs';
  */
 export function useSymmetry(scene: DrawScene, page: SymmetrySessionPage) {
   const [{ axis }] = usePrefGroup('view.symmetry');
-  const { controller, held, toggle } = useSymmetrySession(scene as never, symmetrySpecFor(axis), page);
+  const { controller, held, toggle, hold } = useSymmetrySession(scene as never, symmetrySpecFor(axis), page);
   const commands: Pick<AppCommands, 'symmetryOn' | 'toggleSymmetry'> = { symmetryOn: held !== null, toggleSymmetry: toggle };
-  return { contribution: controller.contribution, commands };
+  return { contribution: controller.contribution, commands, held, hold };
 }

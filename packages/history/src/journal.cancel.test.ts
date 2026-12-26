@@ -242,3 +242,99 @@ describe('Journal.cancel over edits a journal inside it interleaved with its own
     expect(ids).toEqual(['start']);
   });
 });
+
+describe('Journal.cancel and the selection', () => {
+  interface Cells { x: number; y: number }
+  const set = (key: keyof Cells, from: number, to: number): Op => ({
+    apply(a: Cells) { a[key] = to; }, invert: () => set(key, to, from),
+  });
+  function open() {
+    let ids: readonly string[] = ['A'];
+    const cells: Cells = { x: 0, y: 0 };
+    const h = createHistory(cells, { selection: { get: () => ids, set: (next) => { ids = next; } } });
+    return { cells, h, select: (next: string[]) => { ids = next; }, selected: () => ids };
+  }
+
+  it('restores the selection it opened under after its first edit was undone', () => {
+    const { cells, h, select, selected } = open();
+    const j = h.beginJournal({ label: 'j' });
+    j.applyOps([set('x', 0, 1)], 'x');
+    j.undo();
+    select(['B']);
+    j.applyOps([set('y', 0, 1)], 'y');
+    j.cancel();
+    expect([cells, selected()]).toEqual([{ x: 0, y: 0 }, ['A']]);
+  });
+
+  it('restores it when a suspended child wrote first', () => {
+    const { cells, h, select, selected } = open();
+    const outer = h.beginJournal({ label: 'outer' });
+    const child = outer.beginJournal({ label: 'child' });
+    child.applyOps([set('x', 0, 1)], 'x');
+    child.suspend();
+    select(['B']);
+    outer.applyOps([set('y', 0, 1)], 'y');
+    outer.cancel();
+    expect([cells, selected()]).toEqual([{ x: 0, y: 0 }, ['A']]);
+  });
+
+  it('leaves the selection alone when there is nothing to take back', () => {
+    const { h, select, selected } = open();
+    const j = h.beginJournal({ label: 'j' });
+    select(['B']);
+    j.cancel();
+    expect(selected()).toEqual(['B']);
+  });
+});
+
+describe('Journal.cancel as its observers hear it', () => {
+  interface Cell { x: number }
+  const set = (from: number, to: number): Op => ({ apply(a: Cell) { a.x = to; }, invert: () => set(to, from) });
+
+  it('replays to where it ends when a child and the outer journal wrote in turn', () => {
+    const cell: Cell = { x: 0 };
+    const copy: Cell = { x: 0 };
+    const h = createHistory(cell);
+    const outer = h.beginJournal({ label: 'outer' });
+    const child = outer.beginJournal({ label: 'child' });
+    const heard: string[] = [];
+    for (const [name, j] of [['outer', outer], ['child', child]] as const) {
+      j.observe((step) => {
+        heard.push(`${name} ${step.kind}`);
+        for (const e of step.entries) for (const op of e.applied) op.apply(copy);
+      });
+    }
+    child.applyOps([set(0, 1)], 'x1');
+    child.suspend();
+    outer.applyOps([set(1, 2)], 'x2');
+    expect(copy.x).toBe(2);
+
+    outer.cancel();
+    expect([cell.x, copy.x]).toEqual([0, 0]);
+    expect(heard.slice(2)).toEqual(['outer goto', 'child goto']);
+  });
+
+  it('tells each journal a step per stretch of its writes taken back', () => {
+    const cell: Cell = { x: 0 };
+    const copy: Cell = { x: 0 };
+    const h = createHistory(cell);
+    const outer = h.beginJournal({ label: 'outer' });
+    const child = outer.beginJournal({ label: 'child' });
+    const heard: string[] = [];
+    for (const [name, j] of [['outer', outer], ['child', child]] as const) {
+      j.observe((step) => {
+        if (step.kind === 'goto') heard.push(name);
+        for (const e of step.entries) for (const op of e.applied) op.apply(copy);
+      });
+    }
+    child.applyOps([set(0, 1)], 'x1');
+    child.suspend();
+    outer.applyOps([set(1, 2)], 'x2');
+    outer.resumeJournal(child);
+    child.applyOps([set(2, 3)], 'x3');
+
+    outer.cancel();
+    expect([cell.x, copy.x]).toEqual([0, 0]);
+    expect(heard).toEqual(['child', 'outer', 'child']);
+  });
+});

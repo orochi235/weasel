@@ -94,5 +94,24 @@ describe('Journal.commit', () => {
     expect(adapter.values).toEqual([1, 2]);
     expect(parent.undoDepth()).toBe(2);
   });
-});
 
+  it('lets go of its own entries, undone ones included, as a cancel does', () => {
+    const adapter = { values: [] as number[] };
+    const parent = createHistory(adapter);
+    const j = parent.beginJournal({ label: 'session' });
+    j.applyOps([pushOp(1)], 'a');
+    j.applyOps([pushOp(2)], 'b');
+    j.applyOps([pushOp(3)], 'c');
+    j.undo();
+    let heard = 0;
+    j.subscribe(() => heard++);
+
+    j.commit();
+    expect(j.entries()).toEqual({ undo: [], redo: [] });
+    expect(heard).toBe(1);
+    parent.undo();
+    expect(adapter.values).toEqual([]);
+    parent.redo();
+    expect(adapter.values).toEqual([1, 2]);
+  });
+});

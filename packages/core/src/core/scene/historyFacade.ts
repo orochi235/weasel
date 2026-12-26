@@ -46,6 +46,9 @@ export interface SceneHistoryEnv {
   /** The journal every edit writes to now, or null. Undo and redo step it
    *  instead of the engine, so they take back the edits that went there. */
   activeJournal(): Journal | null;
+  /** Subscribe `listener` through `subscribe`, holding each notice back while an engine bracket is open and handing
+   *  it over once it closes; answers the unsubscribe. */
+  deliver<A extends unknown[]>(listener: (...args: A) => void, subscribe: (heard: (...args: A) => void) => () => void): () => void;
 }
 
 /** The scene's own spellings of its history, which answer what a caller
@@ -92,6 +95,8 @@ export interface SceneHistoryParts {
   namesNode(id: string): boolean;
   /** Empty the engine's stacks, and forget the ids a restored history named. */
   clear(): void;
+  /** Start tracking the journal edits go to now, when the accessor answers one not opened through `history`. */
+  adoptJournal(): void;
 }
 
 /** The ids the last restored history named, live or gone: the only ones a restarted generator can offer again. */
@@ -114,8 +119,10 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
   const journals = createSceneJournals(env);
   const restored = createRestoredIds(engine);
   const clear = (): void => { engine.clear(); restored.forget(); };
-  /** A stack change that notifies only when it changed something. */
-  const dropping = <A extends unknown[]>(change: (...args: A) => void) => (...args: A): void => {
+  /** A stack change that notifies only when it changed something. Refused while a batch collects, as every stack
+   *  change is: a throw out of the batch cannot put the stack back. */
+  const dropping = <A extends unknown[]>(verb: string, change: (...args: A) => void) => (...args: A): void => {
+    refuseInBatch(verb);
     const before = engine.getVersion();
     change(...args);
     if (engine.getVersion() !== before) notify();
@@ -166,8 +173,9 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
       const target = Math.max(0, Math.min(total, index));
       return step(() => target !== engine.undoDepth(), () => engine.goto(target));
     },
-    serializeHistory: () => ({ ...engine.serialize(), form: SCENE_HISTORY_FORM }),
+    serializeHistory: (options) => ({ ...engine.serialize(options), form: SCENE_HISTORY_FORM }),
     restoreHistory(snapshot, options = {}) {
+      refuseInBatch('restoreHistory');
       if ((snapshot as Partial<SerializedSceneHistory>).form !== SCENE_HISTORY_FORM) {
         const report = { restored: false, unresolved: [] };
         const message = `Scene.restoreHistory: the snapshot is not in recorded form ${SCENE_HISTORY_FORM}`;
@@ -199,15 +207,15 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
     redo: () => { methods.redo(); },
     goto: (n) => { refuseInBatch('history.goto'); methods.jumpToHistoryIndex(strictDepth(n, engine, env.activeJournal() !== null)); },
     // Stack-only: nothing applies, but what `canUndo()` answers changes.
-    clear: stackOnly(clear),
+    clear: stackOnly(() => { refuseInBatch('history.clear'); clear(); }),
     recordEntry: stackOnly((ops: Op[], label: string, opts?: RecordEntryOptions) => {
       refuseUntracked('history.recordEntry');
       if (!env.joinApplied(ops)) (journals.target() ?? engine).recordEntry(ops, label, opts);
     }),
-    prune: dropping<[number]>((t) => engine.prune(t)),
-    switchBranch: dropping<[number]>((id) => engine.switchBranch(id)),
-    dropBranch: dropping<[number]>((id) => engine.dropBranch?.(id)),
-    dropRedo: dropping(() => engine.dropRedo()),
+    prune: dropping<[number]>('history.prune', (t) => engine.prune(t)),
+    switchBranch: dropping<[number]>('history.switchBranch', (id) => engine.switchBranch(id)),
+    dropBranch: dropping<[number]>('history.dropBranch', (id) => engine.dropBranch?.(id)),
+    dropRedo: dropping('history.dropRedo', () => engine.dropRedo()),
     restore: methods.restoreHistory,
     // Reads forward to the engine, `version` included: it counts history
     // operations, where the scene's counts every mutation.
@@ -221,8 +229,9 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
     depthAt: (t) => engine.depthAt(t),
     branches: () => engine.branches(),
     getVersion: () => engine.getVersion(),
-    subscribe: (listener) => engine.subscribe(listener),
-    observe: (listener) => engine.observe(listener),
+    // Heard once the step that caused them has closed: a write a listener makes is an ordinary edit.
+    subscribe: (listener) => env.deliver(listener, (heard) => engine.subscribe(heard)),
+    observe: (listener) => env.deliver(listener, (heard) => engine.observe(heard)),
     serialize: methods.serializeHistory,
     allForwardOps: () => engine.allForwardOps(),
     seal: () => { engine.seal(); journals.target()?.seal(); },
@@ -242,6 +251,7 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
         },
         end: () => raw.end(),
         isOpen: () => raw.isOpen(),
+        holdsEdits: () => raw.holdsEdits(),
       };
     },
     resumeJournal: journals.resume,
@@ -249,5 +259,5 @@ export function createSceneHistory(env: SceneHistoryEnv): SceneHistoryParts {
     openJournals: journals.unclosed,
   };
   return { history, methods, openJournal: journals.innermost, targetJournal: journals.target,
-    namesNode: restored.held, clear };
+    namesNode: restored.held, clear, adoptJournal: journals.adopt };
 }

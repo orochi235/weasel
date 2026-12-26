@@ -8,6 +8,7 @@ import { createDeclaredFieldSetters, type SceneDeclaredFieldSetters } from './de
 import { createFieldEdits, type FieldEdits } from './fieldEdits';
 import { registerKitOps } from './kitOps';
 import { createNodeFlags } from './nodeFlags';
+import { createReplayPreimage, type ReplayPreimage } from './replayPreimage';
 import { createLayerEdits, type LayerEdits, type createLayerStack } from './layerStack';
 import type { ResolvedLayoutFrame } from './layoutPass';
 import type { LockGuard } from './lockGuard';
@@ -47,6 +48,8 @@ export interface SceneEditsEnv<TData, TLayer extends string, TPose> {
 
 export interface SceneEdits<TData, TLayer extends string, TPose> {
   construct: TreeEdits<TData, TLayer, TPose>['construct'];
+  /** What a replayed kit op replaces, read from the scene before it runs. */
+  preimage: ReplayPreimage;
   methods: Omit<TreeEdits<TData, TLayer, TPose>, 'construct'>
     & FieldEdits<TData, TLayer, TPose>
     & LayerEdits<TData, TLayer, TPose>
@@ -126,5 +129,10 @@ export function createSceneEdits<TData, TLayer extends string, TPose>(
 
   const doc = createSceneDoc({ values: state.docValues, register: env.ops.register, record: recorder.record });
 
-  return { construct, methods: { ...treeEdits, ...fieldEdits, ...layerEdits, ...flagEdits, ...declaredEdits, doc } };
+  const preimage = createReplayPreimage<TData, TLayer, TPose>({
+    nodes: state.nodes, layers: state.layers, layerIndex: state.layerIndex, docValues: state.docValues,
+    siblingsOf: store.siblingsOf, layoutRefs, noteLiveRemove: store.noteLiveRemove,
+  });
+
+  return { construct, preimage, methods: { ...treeEdits, ...fieldEdits, ...layerEdits, ...flagEdits, ...declaredEdits, doc } };
 }

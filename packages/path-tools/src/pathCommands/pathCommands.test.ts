@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { PathBuilder, boundsOfPath, countPathAnchors, pathToAnchors, rectPath, type PolygonPath } from '@weasel-js/geom';
+import { PATH_L, PATH_M, PATH_Z, PathBuilder, boundsOfPath, countPathAnchors, pathToAnchors, rectPath, type PolygonPath } from '@weasel-js/geom';
 import type { ImmediateInvoker, InvocationCtx, OngoingInvoker } from '@weasel-js/routing';
+import { tryParseColor } from '@weasel-js/paint';
 import { ActionDisabledReason } from '@weasel-js/routing';
 import type { Op } from '@weasel-js/core';
 import { asNodeId, type NodeId } from '@weasel-js/core';
@@ -187,6 +188,89 @@ describe('joinPathsAction', () => {
   });
 });
 
+/** A closed triangle, then a line drawn from where its `Z` left the pen, (0,0) → (2,0), with no `M` of its own unless
+ *  `explicit`, and an open line (100,0) → (2,0), first when `lineFirst`. */
+function closeThenDraw(explicit: boolean, lineFirst: boolean): PolygonPath {
+  const tri = [[PATH_M, 0, 0], [PATH_L, 10, 10], [PATH_L, 0, 10], [PATH_Z], ...(explicit ? [[PATH_M, 0, 0]] : []), [PATH_L, 2, 0]];
+  const open = [[PATH_M, 100, 0], [PATH_L, 2, 0]];
+  const all = lineFirst ? [...open, ...tri] : [...tri, ...open];
+  return {
+    kind: 'polygon', commands: new Uint8Array(all.map(([c]) => c!)), coords: new Float32Array(all.flatMap(([, ...xy]) => xy)),
+    fillRule: 'nonzero',
+  } as PolygonPath;
+}
+
+describe('Join of a subpath drawn on after a Z', () => {
+  const run = (deps: InvocationCtx['deps']) => (joinPathsAction.invoker as ImmediateInvoker).run(deps);
+  const widthsAfter = (explicit: boolean, lineFirst: boolean) => {
+    // One width per anchor a command stores: the line drawn on starts at the triangle's first anchor, which an `M`
+    // repeats.
+    const start = { left: 1, right: 2 };
+    const own = [start, 5, 5, ...(explicit ? [start] : []), { left: 3, right: 4 }];
+    const line = [{ left: 7, right: 8 }, { left: 9, right: 10 }];
+    const pose = closeThenDraw(explicit, lineFirst);
+    const { deps, batches } = setup({ a: { pose, data: { stroke: { width: 2, vertexWidths: lineFirst ? [...line, ...own] : [...own, ...line] } } } }, ['a']);
+    run(deps);
+    return (args(batches[0].ops.find((o) => o.name === 'setData')!).to as { stroke: { vertexWidths: unknown[] } }).stroke.vertexWidths;
+  };
+
+  it('turns its widths as it would with an M, where a coincident end merges its only neighbor away', () => {
+    const variants = [false, true].map((lineFirst) => {
+      const implicit = widthsAfter(false, lineFirst);
+      expect(implicit).toEqual(widthsAfter(true, lineFirst));
+      return implicit;
+    });
+    expect(variants.flat()).toContainEqual({ left: 2, right: 1 });
+  });
+});
+
+describe('Join of two paths, one with a subpath drawn on after a Z', () => {
+  const run = (deps: InvocationCtx['deps']) => (joinPathsAction.invoker as ImmediateInvoker).run(deps);
+  /** A closed triangle, then a line drawn from where its `Z` left the pen, (0,0) → (-10,0), with no `M` of its own
+   *  unless `explicit`, which repeats the pen's anchor in each array. */
+  const drawnOn = (explicit: boolean) => {
+    const all = [[PATH_M, 0, 0], [PATH_L, 10, 10], [PATH_L, 0, 10], [PATH_Z], ...(explicit ? [[PATH_M, 0, 0]] : []), [PATH_L, -10, 0]];
+    const pose = {
+      kind: 'polygon', commands: new Uint8Array(all.map(([c]) => c!)), coords: new Float32Array(all.flatMap(([, ...xy]) => xy)),
+      fillRule: 'nonzero',
+    } as PolygonPath;
+    const per = <T>(values: T[][]) => (explicit ? [...values.slice(0, 3), values[0]!, values[3]!] : values).flat();
+    const rgba = [[1, 0, 0, 1], [0, 1, 0, 1], [0, 0, 1, 1], [1, 1, 0, 1]];
+    return {
+      pose,
+      data: {
+        vertexColors: per([...rgba].reverse()), fill: { paint: { color: '#ffffff' } },
+        stroke: { width: 2, paint: { color: '#ffffff' }, vertexWidths: per<number | { left: number; right: number }>([[1], [2], [3], [{ left: 4, right: 5 }]]), vertexColors: per(rgba) },
+      },
+    };
+  };
+  const other = {
+    pose: line(-12, 0, -30, 0),
+    data: {
+      vertexColors: [0.5, 0.5, 0.5, 1, 0.2, 0.2, 0.2, 1], fill: { paint: { color: '#ffffff' } },
+      stroke: { width: 2, paint: { color: '#ffffff' }, vertexWidths: [6, 7], vertexColors: [0, 1, 1, 1, 1, 0, 1, 1] },
+    },
+  };
+  const joined = (paths: Record<string, Stored>) => {
+    const { deps, batches } = setup(paths, ['a', 'b']);
+    run(deps);
+    const to = args(batches[0].ops.find((o) => o.name === 'setData')!).to as { vertexColors: number[]; stroke: { vertexWidths: unknown[]; vertexColors: number[] } };
+    return { fill: to.vertexColors, widths: to.stroke.vertexWidths, stroke: to.stroke.vertexColors };
+  };
+
+  it('carries widths and both colors to the anchors they name, the drawn-on path kept', () => {
+    const got = joined({ a: drawnOn(false), b: other });
+    expect(got).toEqual(joined({ a: drawnOn(true), b: other }));
+    expect(got.widths).toHaveLength(7);
+  });
+
+  it('carries widths and both colors to the anchors they name, the drawn-on path dropped', () => {
+    const got = joined({ a: other, b: drawnOn(false) });
+    expect(got).toEqual(joined({ a: other, b: drawnOn(true) }));
+    expect(got.widths).toHaveLength(7);
+  });
+});
+
 describe('createJoinPathsAction', () => {
   it('answers enabled from the params a run would get', () => {
     const options = vi.fn(() => ({}));
@@ -291,13 +375,46 @@ describe('per-anchor stroke data through Join', () => {
     expect(joinedData(batches).stroke.vertexWidths).toEqual([6, 10, 1, 1]);
   });
 
-  it('fills a path with no vertex colors from its solid fill', () => {
+  /** Each anchor's color as the renderer shows it: its entry times the solid paint's color and opacity. */
+  const shown = (colors: readonly number[], paint: { color: string; opacity?: number }) => {
+    const [r, g, b, a] = tryParseColor(paint.color)!;
+    const base = [r, g, b, a * (paint.opacity ?? 1)];
+    return colors.map((v, i) => v * base[i % 4]!);
+  };
+
+  it('shows a path with no vertex colors in its solid fill, where the fills differ', () => {
     const a = { pose: line(0, 0, 10, 0), data: { vertexColors: [1, 0, 0, 1, 0, 1, 0, 1], fill: { paint: { color: '#ff0000' } } } };
     const b = { pose: line(12, 0, 30, 0), data: { fill: { paint: { kind: 'solid', color: '#0000ff' } } } };
     const { deps, batches } = setup({ a, b }, ['a', 'b']);
     run(deps);
-    const data = args(batches[0].ops.find((o) => o.name === 'setData')!).to as { vertexColors?: number[] };
-    expect(data.vertexColors).toEqual([1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1, 0, 0, 1, 1]);
+    const data = args(batches[0].ops.find((o) => o.name === 'setData')!).to as { vertexColors: number[]; fill: { paint: { color: string } } };
+    expect(shown(data.vertexColors, data.fill.paint)).toEqual([
+      ...shown([1, 0, 0, 1, 0, 1, 0, 1], { color: '#ff0000' }), ...shown([1, 1, 1, 1, 1, 1, 1, 1], { color: '#0000ff' }),
+    ]);
+  });
+
+  it('keeps a stroke paint both paths share, filling the path with no colors with white', () => {
+    const gray = { color: '#808080', opacity: 0.5 };
+    const a = { pose: line(0, 0, 10, 0), data: { stroke: { width: 2, paint: gray, vertexColors: [1, 0, 0, 1, 1, 1, 1, 1] } } };
+    const b = { pose: line(10, 0, 30, 0), data: { stroke: { width: 2, paint: { ...gray } } } };
+    const { deps, batches } = setup({ a, b }, ['a', 'b']);
+    run(deps);
+    const stroke = joinedData(batches).stroke as unknown as { paint: typeof gray; vertexColors: number[] };
+    expect(stroke.paint).toEqual(gray);
+    expect(shown(stroke.vertexColors, stroke.paint)).toEqual(shown([1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1], gray));
+  });
+
+  it('shows each path\'s own stroke colors over its own paint, where the paints differ', () => {
+    const red = { color: '#ff0000' };
+    const blue = { color: '#0000ff', opacity: 0.5 };
+    const a = { pose: line(0, 0, 10, 0), data: { stroke: { width: 2, paint: red, vertexColors: [1, 1, 1, 1, 0.5, 0.5, 0.5, 1] } } };
+    const b = { pose: line(12, 0, 30, 0), data: { stroke: { width: 2, paint: blue, vertexColors: [1, 1, 1, 0.5, 1, 1, 1, 1] } } };
+    const { deps, batches } = setup({ a, b }, ['a', 'b']);
+    run(deps);
+    const stroke = joinedData(batches).stroke as unknown as { paint: { color: string }; vertexColors: number[] };
+    expect(shown(stroke.vertexColors, stroke.paint)).toEqual([
+      ...shown([1, 1, 1, 1, 0.5, 0.5, 0.5, 1], red), ...shown([1, 1, 1, 0.5, 1, 1, 1, 1], blue),
+    ]);
   });
 
   it('drops a channel the other path cannot fill while another channel joins', () => {

@@ -23,11 +23,6 @@ function flipOrShiftBack(at: number, len: number, lo: number, span: number, flip
   return lo;
 }
 
-/** `at` held inside `[lo, lo + span]` for something `len` long, at `lo` when it is longer. */
-function held(at: number, len: number, lo: number, span: number): number {
-  return Math.max(lo, Math.min(at, lo + span - len));
-}
-
 /** The inline direction a menu is laid out in. Under `'rtl'` a menu opens to the left of where it hangs from. */
 export type MenuDirection = 'ltr' | 'rtl';
 
@@ -58,16 +53,16 @@ export type MenuSide = 'top' | 'bottom' | 'left' | 'right';
 /** Where a menu opened from the button at `under` goes: on `side` of it (default below), flipped to the opposite side
  *  when it does not fit there. Below or above, it is left-aligned and right-aligned to the button on an axis that does
  *  not fit (right-aligned first under `'rtl'`); beside, it is top-aligned and shifted up to stay inside `bounds`.
- *  Shifted inside `bounds` when neither side fits. */
+ *  Shifted inside `bounds` when neither side fits, the least distance from the side it asked for. */
 export function placeMenuUnder(size: MenuSize, under: MenuRect, bounds: MenuRect, side: MenuSide = 'bottom', dir: MenuDirection = 'ltr'): Point {
   if (side === 'left' || side === 'right') {
-    const x = side === 'left' && under.x - size.width >= bounds.x
-      ? held(under.x - size.width, size.width, bounds.x, bounds.width)
+    const x = side === 'left'
+      ? flipOrShiftBack(under.x, size.width, bounds.x, bounds.width, under.x + under.width)
       : flipOrShift(under.x + under.width, size.width, bounds.x, bounds.width, under.x);
     return { x, y: Math.max(bounds.y, Math.min(under.y, bounds.y + bounds.height - size.height)) };
   }
-  const y = side === 'top' && under.y - size.height >= bounds.y
-    ? held(under.y - size.height, size.height, bounds.y, bounds.height)
+  const y = side === 'top'
+    ? flipOrShiftBack(under.y, size.height, bounds.y, bounds.height, under.y + under.height)
     : flipOrShift(under.y + under.height, size.height, bounds.y, bounds.height, under.y);
   const x = dir === 'rtl'
     ? flipOrShiftBack(under.x + under.width, size.width, bounds.x, bounds.width, under.x)

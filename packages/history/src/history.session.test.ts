@@ -47,6 +47,22 @@ function open(options: CreateHistoryOptions = {}) {
 }
 
 describe('History.beginSession', () => {
+  it('holds edits once it records one, an undo included, and none once closed', () => {
+    const t = open();
+    t.add(1);
+    const session = t.history.beginSession();
+    expect(session.holdsEdits()).toBe(false);
+    t.history.undo();
+    expect(session.holdsEdits()).toBe(true);
+    session.end();
+    expect(session.holdsEdits()).toBe(false);
+    const next = t.history.beginSession();
+    t.add(2);
+    expect(next.holdsEdits()).toBe(true);
+    next.discard();
+    expect(next.holdsEdits()).toBe(false);
+  });
+
   it('takes back an edit an earlier observer discards on hearing, which was logged before it heard', () => {
     const t = open();
     let session: HistorySession | undefined;

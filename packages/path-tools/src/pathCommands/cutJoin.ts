@@ -114,7 +114,7 @@ export function planJoin(nodes: readonly PathNode[], options: JoinOptions = {}, 
     return joinSubpathEnds(set, ends[0], ends[1], options);
   });
   if (!made) return null;
-  const origins = turnedOrigins(before, made.origins, turned);
+  const origins = turnedOrigins(before, made.path, made.origins, turned);
   return { keep, drop, path: made.path, anchorData: joinedAnchorData(keep, drop, before, made.path, origins, scene) };
 }
 

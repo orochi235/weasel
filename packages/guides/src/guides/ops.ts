@@ -11,11 +11,16 @@ export interface GuideStore {
   getGuides(): readonly Guide[];
 }
 
+/** The names guide ops carry, which {@link rebuildGuideOp} rebuilds. */
+export const GUIDE_OP_NAMES = { add: 'guides.add', replace: 'guides.replace', remove: 'guides.remove' } as const;
+
 /**
  * Add `guide` to `store` as an op, so a canvas's history undoes it. Guides
  * live outside the scene, so the op writes to the store it closes over and
- * leaves the commit adapter alone; a serialized history leaves it out
- * (`sessionOnly`) and keeps the steps around it. Over a guide with the same id, it replaces that guide,
+ * leaves the commit adapter alone; a saved document's history leaves it out
+ * (`sessionOnly`) and keeps the steps around it, since a reload has no guides. A history serialized with its
+ * session-only ops kept names it, with the guide it replaced once applied, and {@link rebuildGuideOp} makes it again
+ * over a live store. Over a guide with the same id, it replaces that guide,
  * and its inverse puts it back; over an equal one it is a no-op. Taken
  * before apply, its inverse puts back the guide the store holds then.
  */
@@ -27,14 +32,24 @@ export function createAddGuideOp(store: GuideStore, guide: Guide, index?: number
 // answers that op, so an inverse inverted again is the op it undoes, with the place that op knows. Once applied, it
 // inverts to what it recorded.
 
-/** `createAddGuideOp`, undoing `undoes` when given. */
-function addGuideOp(store: GuideStore, guide: Guide, index?: number, undoes?: Op): Op {
-  let applied = false;
-  let held: Guide | undefined;
+/** What an op rebuilt from a saved history knows of its apply: that it ran, and what it found. */
+interface Applied {
+  held: Guide | undefined;
+  at?: number;
+}
+
+/** `createAddGuideOp`, undoing `undoes` when given; `ran`, rebuilt, says what its apply found. */
+function addGuideOp(store: GuideStore, guide: Guide, index?: number, undoes?: Op, ran?: Applied): Op {
+  let applied = ran !== undefined;
+  let held: Guide | undefined = ran?.held;
   const heldNow = (): Guide | undefined => store.getGuides().find((g) => g.id === guide.id);
   const op: Op = {
     label: 'Add Guide',
     sessionOnly: true,
+    name: GUIDE_OP_NAMES.add,
+    get args() {
+      return { guide, ...(index === undefined ? {} : { index }), ...(applied && held ? { held } : {}) };
+    },
     apply: () => {
       held = heldNow();
       applied = true;
@@ -62,14 +77,18 @@ export function createReplaceGuideOp(store: GuideStore, from: Guide, to: Guide):
   return replaceGuideOp(store, from, to);
 }
 
-/** `createReplaceGuideOp`, undoing `undoes` when given. */
-function replaceGuideOp(store: GuideStore, from: Guide, to: Guide, undoes?: Op): Op {
+/** `createReplaceGuideOp`, undoing `undoes` when given; `ran`, rebuilt, says what its apply found. */
+function replaceGuideOp(store: GuideStore, from: Guide, to: Guide, undoes?: Op, ran?: Applied): Op {
   if (from.id !== to.id) return swapGuideOp(store, from, to, undoes);
-  let applied = false;
-  let held: Guide | undefined;
+  let applied = ran !== undefined;
+  let held: Guide | undefined = ran?.held;
   const op: Op = {
     label: 'Move Guide',
     sessionOnly: true,
+    name: GUIDE_OP_NAMES.replace,
+    get args() {
+      return { from, to, ...(applied && held ? { held } : {}) };
+    },
     apply: () => {
       held = store.getGuides().find((g) => g.id === to.id);
       applied = true;
@@ -91,6 +110,8 @@ function swapGuideOp(store: GuideStore, from: Guide, to: Guide, undoes?: Op): Op
   const op: Op = {
     label: 'Move Guide',
     sessionOnly: true,
+    name: GUIDE_OP_NAMES.replace,
+    args: { from, to },
     apply: () => {
       const at = store.getGuides().findIndex((g) => g.id === from.id);
       steps = [createRemoveGuideOp(store, from), createAddGuideOp(store, to, at === -1 ? undefined : at)];
@@ -127,14 +148,18 @@ export function createRemoveGuideOp(store: GuideStore, guide: Guide): Op {
   return removeGuideOp(store, guide);
 }
 
-/** `createRemoveGuideOp`, undoing `undoes` when given. */
-function removeGuideOp(store: GuideStore, guide: Guide, undoes?: Op): Op {
-  let applied = false;
-  let at = -1;
-  let held: Guide | undefined;
+/** `createRemoveGuideOp`, undoing `undoes` when given; `ran`, rebuilt, says what its apply found. */
+function removeGuideOp(store: GuideStore, guide: Guide, undoes?: Op, ran?: Applied): Op {
+  let applied = ran !== undefined;
+  let at = ran?.at ?? -1;
+  let held: Guide | undefined = ran?.held;
   const op: Op = {
     label: 'Remove Guide',
     sessionOnly: true,
+    name: GUIDE_OP_NAMES.remove,
+    get args() {
+      return { guide, ...(applied && held ? { held, at } : {}) };
+    },
     apply: () => {
       const list = store.getGuides();
       at = list.findIndex((g) => g.id === guide.id);
@@ -150,4 +175,35 @@ function removeGuideOp(store: GuideStore, guide: Guide, undoes?: Op): Op {
     },
   };
   return op;
+}
+
+const isGuide = (v: unknown): v is Guide => {
+  if (typeof v !== 'object' || v === null) return false;
+  const { id, axis, offset } = v as Partial<Guide>;
+  return typeof id === 'string' && (axis === 'x' || axis === 'y') && Number.isFinite(offset);
+};
+const heldIn = (a: { held?: unknown }): Guide | undefined => (isGuide(a.held) ? a.held : undefined);
+
+/**
+ * The guide op a serialized history names `name` with `args`, made again over `store` as it stood once applied, or
+ * null for a name that is not a guide op's or args it cannot read. For `RestoreOptions.rebuildOp`, in a history
+ * serialized with its session-only ops kept, restored beside the guides it was taken with.
+ */
+export function rebuildGuideOp(store: GuideStore, name: string, args: unknown): Op | null {
+  if (typeof args !== 'object' || args === null) return null;
+  const a = args as { guide?: unknown; index?: unknown; from?: unknown; to?: unknown; held?: unknown; at?: unknown };
+  const ran = (at?: number): Applied => ({ held: heldIn(a), ...(at === undefined ? {} : { at }) });
+  switch (name) {
+    case GUIDE_OP_NAMES.add:
+      if (!isGuide(a.guide)) return null;
+      return addGuideOp(store, a.guide, Number.isInteger(a.index) ? a.index as number : undefined, undefined, ran());
+    case GUIDE_OP_NAMES.replace:
+      if (!isGuide(a.from) || !isGuide(a.to)) return null;
+      return replaceGuideOp(store, a.from, a.to, undefined, a.from.id === a.to.id ? ran() : undefined);
+    case GUIDE_OP_NAMES.remove:
+      if (!isGuide(a.guide)) return null;
+      return removeGuideOp(store, a.guide, undefined, ran(Number.isInteger(a.at) ? a.at as number : -1));
+    default:
+      return null;
+  }
 }

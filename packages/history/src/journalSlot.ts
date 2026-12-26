@@ -12,8 +12,8 @@ import type { CreateHistoryOptions, History } from './historyTypes';
 export type InheritedOptions = Pick<CreateHistoryOptions, 'coalesceWindowMs' | 'now' | 'debug' | 'selection'>;
 
 /** `seal` ends the history's coalescing run: a suspended journal's edits lie beneath its next push, and
- *  closing one that was suspended changes or adds them there. */
-export function createJournalSlot(adapter: unknown, inherited: InheritedOptions, seal: () => void) {
+ *  closing one that was suspended changes or adds them there. `settled` hears the last unclosed journal close. */
+export function createJournalSlot(adapter: unknown, inherited: InheritedOptions, seal: () => void, settled?: () => void) {
   let active: Journal | null = null;
   /** Every journal opened here and not yet closed, active or suspended, in the order they were opened. */
   const unclosed = new Set<Journal>();
@@ -28,7 +28,10 @@ export function createJournalSlot(adapter: unknown, inherited: InheritedOptions,
       const j = createJournalInternal(history, adapter, opts, (state) => {
         if (state === 'active') active = j;
         else if (active === j) active = null;
-        if (state === 'closed') unclosed.delete(j);
+        if (state === 'closed') {
+          unclosed.delete(j);
+          if (unclosed.size === 0) settled?.();
+        }
         // Once suspended, its edits may lie beneath entries pushed since, so its close starts a new run too.
         if (state === 'suspended') suspended = true;
         if (suspended && state !== 'active') seal();

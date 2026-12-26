@@ -20,17 +20,24 @@ export function createSceneOutlinesAdapter(reads: SceneLeafReads): CreateOutline
     getSelection, getOutline, getWorldPath, getPaint, getStrokeFrame, getLocalPath, getNode, getParent, getChildren, applyOps,
   } = createSceneBooleansAdapter(reads);
   return {
-    getSelection, getOutline, getWorldPath, getPaint, getStrokeFrame, getLocalPath, getNode, getParent, getChildren, applyOps,
+    getSelection, getOutline, getWorldPath, getStrokeFrame, getLocalPath, getNode, getParent, getChildren, applyOps,
+    getPaint: (id) => {
+      const paint = getPaint(id);
+      const colors = (reads.scene().get(id)?.data as { vertexColors?: unknown } | null | undefined)?.vertexColors;
+      return paint && Array.isArray(colors) ? { ...paint, vertexColors: colors as number[] } : paint;
+    },
     getScene: () => reads.scene(),
-    createPathNode: (path, sourceId, { fill, stroke, parent }) => {
+    createPathNode: (path, sourceId, { fill, stroke, parent, vertexColors }) => {
       const home = reads.scene().get(asNodeId(sourceId))?.parent ?? null;
       // A path under the source's own parent stands in for it; one under a minted group is a part of it, and the
       // group carries the data.
-      return createScenePiece(reads, path, sourceId, {
+      const piece = createScenePiece(reads, path, sourceId, {
         paint: { fill, ...(stroke !== undefined ? { stroke } : {}) },
         parent,
         carry: parent === home,
       });
+      // Per-anchor data is stripped from a piece; the fill Outline Stroke keeps is the source's own path, so its colors go back.
+      return vertexColors ? { ...piece, data: { ...piece.data, vertexColors: [...vertexColors] } } : piece;
     },
     createContainerNode: (sourceId, { parent, bounds }) => {
       const scene = reads.scene();

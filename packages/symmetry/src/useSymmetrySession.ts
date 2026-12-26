@@ -22,6 +22,9 @@ export interface SymmetrySession {
   held: NodeId | null;
   /** Turns the session on into the scene's first top-level group, or one made at the page's center, or off. */
   toggle(): void;
+  /** Draw into the symmetry group `id`, or turn the session off for `null` or an id that names no symmetry group in
+   *  the scene now. Makes no group, as `toggle` may; for putting back a session taken before. */
+  hold(id: NodeId | null): void;
 }
 
 const sameSpec = (a: Pick<SymmetrySpec, 'kind' | 'angle'>, b: Pick<SymmetrySpec, 'kind' | 'angle'>) =>
@@ -71,5 +74,6 @@ export function useSymmetrySession(
     const parent = page.id === undefined ? null : pageNodeOf(scene, page.id);
     setHeld(existingGroup(controller) ?? controller.create({ center, symmetry: spec, parent }));
   };
-  return { controller, held, toggle };
+  const hold = (id: NodeId | null) => setHeld(id !== null && controller.read(id) !== null ? id : null);
+  return { controller, held, toggle, hold };
 }

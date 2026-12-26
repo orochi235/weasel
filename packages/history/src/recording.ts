@@ -7,11 +7,12 @@ import type { Op } from './op';
 import { coalesceEntry, foldEntry, recordedOps, sameCoalesceKeys, stepOf } from './entryOps';
 import type { Applier } from './replay';
 import type { Halves } from './runs';
-import { logBatch, logCoalesce, type WriteScope } from './writeLog';
+import { logBatch, logCoalesce, nameEntry, type WriteScope } from './writeLog';
 import { entryTouchedIds, touchedIdsOf, type Entry, type HistoryLogger } from './serialized';
 import type { Forks } from './forks';
 import type { VersionClock } from './versionClock';
 import type { HistoryStep, RecordEntryOptions } from './historyTypes';
+import { textOf } from './textOf';
 
 export interface RecorderEnv {
   undoStack: Entry[];
@@ -31,8 +32,9 @@ function coalesceStep(top: Entry, applied: readonly Op[]): HistoryStep {
   return { kind: 'coalesce', entries: [{ id: top.id, label: top.label, ops: top.forwardOps, baseOps: top.baseOps, applied }] };
 }
 
-function pushStep(entry: Entry, retired: readonly Entry[]): HistoryStep {
-  const step = stepOf('push', [entry], [entry.forwardOps]);
+/** `applied` is what changed something: an op that reported a no-op stays in the entry, for replay, but did not apply. */
+function pushStep(entry: Entry, retired: readonly Entry[], applied: readonly Op[]): HistoryStep {
+  const step = stepOf('push', [entry], [applied]);
   return retired.length > 0 ? { ...step, retired: stepOf('push', retired).entries } : step;
 }
 
@@ -51,27 +53,39 @@ export function createRecorder(env: RecorderEnv) {
   /** Coalesce eligibility: inside the window, which a clock set back since (a machine waking to a corrected
    *  time) is not, and the same keys. Matched by multiset rather than position so a multi-id selection can
    *  re-emit ops in any order between batches without breaking the merge. */
-  function canCoalesce(top: Entry, incoming: Op[]): boolean {
-    const windowMs = typeof coalesceWindowMs === 'function' ? coalesceWindowMs() : coalesceWindowMs, gap = now() - top.timestamp;
+  function canCoalesce(top: Entry, incoming: Op[], at: number): boolean {
+    const windowMs = windowAt(), gap = at - top.timestamp;
     if (!(windowMs > 0) || top.coalesceKey !== undefined || !clock.anchored() || !(gap >= 0 && gap <= windowMs)) return false;
     return sameCoalesceKeys(top.forwardOps, incoming);
   }
 
+  /** The coalesce window now. A window function that throws merges nothing: by the time it is read the ops have
+   *  written, and the edit must still be recorded, as its own entry. */
+  function windowAt(): number {
+    if (typeof coalesceWindowMs !== 'function') return coalesceWindowMs;
+    try {
+      return coalesceWindowMs();
+    } catch (err) {
+      logger.warn(`coalesceWindowMs threw, so this edit starts an entry of its own: ${textOf(err)}`);
+      return 0;
+    }
+  }
+
   /** Push `entry`, retiring the redo stack and evicting past the limit, and open the coalesce window when
    *  `anchor` asks. */
-  function push(entry: Entry, anchor: boolean): void {
+  function push(entry: Entry, anchor: boolean, applied: readonly Op[] = entry.forwardOps): void {
     const at = forks.forkPoint();
     undoStack.push(entry);
     const retired = forks.retireRedo(at);
     forks.evictPast(historyLimit);
-    const notify = forks.takeEvictions();
-    clock.bump(clock.observed() ? pushStep(entry, retired) : undefined, anchor);
-    notify();
+    clock.bump(clock.observed() ? pushStep(entry, retired, applied) : undefined, anchor, forks.takeEvictions());
   }
 
   function pushOrCoalesce(applied: Op[], label: string, owned = false): void {
     if (applied.length === 0) return;
     const selectionBefore = readSelection();
+    // Read before anything writes, so a clock that throws leaves the document as it was.
+    const at = now();
     const moved = applyBatch(applied);
     const { ops, changed } = recordedOps(applied, moved, owned);
     if (moved.length === 0) {
@@ -88,22 +102,22 @@ export function createRecorder(env: RecorderEnv) {
     }
     if (ops.length === 0) return;
     const top = undoStack[undoStack.length - 1];
-    if (top && canCoalesce(top, ops)) {
-      coalesceEntry(top, ops, now());
+    if (top && canCoalesce(top, ops, at)) {
+      coalesceEntry(top, ops, at);
       const writes = env.writes();
       if (writes) logCoalesce(writes, top, ops, changed);
       // No dropRedo() here: the anchor only survives until the stack is
       // stepped, and every step clears it, so a live anchor implies an empty
       // redo stack.
       logger.log(`coalesce '${label}' into entry id=${top.id} (${ops.length} ops)`);
-      clock.bump(clock.observed() ? coalesceStep(top, ops) : undefined, true);
+      clock.bump(clock.observed() ? coalesceStep(top, changed) : undefined, true);
       return;
     }
     logger.log(`push '${label}' (${ops.length} ops)`);
-    const entry = plainEntry(nextEntryId++, ops, label, now(), selectionBefore);
+    const entry = plainEntry(nextEntryId++, ops, label, at, selectionBefore);
     const writes = env.writes();
     if (writes) logBatch(writes, changed, entry);
-    push(entry, true);
+    push(entry, true, changed);
   }
 
   /** `record` for ops that wrote to the adapter just now, outside the history. */
@@ -111,50 +125,59 @@ export function createRecorder(env: RecorderEnv) {
     const { ops } = recordedOps(ran, undefined, false);
     if (options?.coalesceByOpKeys && options.coalesceKey === undefined) return void recordAsPushed(ops, label, options);
     const writes = env.writes();
-    if (writes) logBatch(writes, ops);
-    record({ forwardOps: ops, baseOps: ops }, label, options);
+    // Logged before the push, which listeners hear and may write after; named once the entry is known.
+    const write = writes && logBatch(writes, ops);
+    nameEntry(write, record({ forwardOps: ops, baseOps: ops }, label, options));
   }
 
   /** Record ops that already ran under the rule a push of them follows: folded into the top entry when
    *  `canCoalesce` allows, else pushed with the coalesce window open. */
   function recordAsPushed(ops: Op[], label: string, options: RecordEntryOptions): void {
     if (ops.length === 0) return;
+    const at = now();
     const top = undoStack[undoStack.length - 1];
-    if (top && canCoalesce(top, ops)) {
-      coalesceEntry(top, ops, now());
+    if (top && canCoalesce(top, ops, at)) {
+      coalesceEntry(top, ops, at);
       const writes = env.writes();
       if (writes) logCoalesce(writes, top, ops, ops);
       logger.log(`coalesce recorded '${label}' into entry id=${top.id} (${ops.length} ops)`);
       clock.bump(clock.observed() ? coalesceStep(top, ops) : undefined, true);
       return;
     }
-    const entry = plainEntry(nextEntryId++, ops, label, now(), options.selectionBefore && [...options.selectionBefore]);
+    const entry = plainEntry(nextEntryId++, ops, label, at, options.selectionBefore && [...options.selectionBefore]);
     const writes = env.writes();
     if (writes) logBatch(writes, ops, entry);
     push(entry, true);
   }
 
   /** Record ops that already ran and any log already holds, folding them into the top entry when it
-   *  carries the same `coalesceKey` and the window is still open. */
-  function record({ forwardOps, baseOps, runs }: Halves, label: string, options: RecordEntryOptions = {}): void {
-    if (forwardOps.length === 0) return;
+   *  carries the same `coalesceKey` and the window is still open. Answers the entry that holds them. */
+  function record(
+    { forwardOps, baseOps, runs }: Halves, label: string, options: RecordEntryOptions = {}, applied: readonly Op[] = forwardOps,
+  ): Entry | undefined {
+    if (forwardOps.length === 0) return undefined;
+    const at = now();
     const key = options.coalesceKey;
     const top = undoStack[undoStack.length - 1];
     if (key !== undefined && top?.coalesceKey === key && clock.anchored() && forwardOps === baseOps) {
-      foldEntry(top, forwardOps, now());
-      clock.bump(clock.observed() ? coalesceStep(top, forwardOps) : undefined, true);
-      return;
+      foldEntry(top, forwardOps, at);
+      clock.bump(clock.observed() ? coalesceStep(top, applied) : undefined, true);
+      return top;
     }
-    push({
-      id: nextEntryId++, forwardOps, baseOps, ...(runs ? { runs } : {}), label, timestamp: now(), pushes: 1,
+    const entry: Entry = {
+      id: nextEntryId++, forwardOps, baseOps, ...(runs ? { runs } : {}), label, timestamp: at, pushes: 1,
       touchedIds: entryTouchedIds(forwardOps, baseOps),
       ...(options.selectionBefore ? { selectionBefore: [...options.selectionBefore] } : {}),
       ...(key !== undefined ? { coalesceKey: key } : {}),
-    }, key !== undefined);
+    };
+    push(entry, key !== undefined, applied);
+    return entry;
   }
 
   return {
     pushOrCoalesce,
+    /** Push an entry made elsewhere, as it is: a save that reorders entries puts one back this way. */
+    pushEntry: (entry: Entry): void => push(entry, false),
     record,
     recordRan,
     nextEntryId: () => nextEntryId,

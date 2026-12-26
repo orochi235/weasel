@@ -29,6 +29,8 @@ export interface OuterOpsEnv {
   /** The innermost journal opened through `scene.history`, which edits go to
    *  ahead of the accessor's: it is opened inside that one, if anything. */
   openJournal(): Journal | null;
+  /** Start tracking the journal an edit is about to go to, when the accessor answers one. */
+  adoptJournal(): void;
 }
 
 export interface OuterOps {
@@ -98,6 +100,7 @@ export function createOuterOps(env: OuterOpsEnv): OuterOps {
     causing: (op) => causing(op),
     apply(engine, ops, label, adapter) {
       if (env.recorder().joins()) return env.recorder().join(ops, adapter);
+      env.adoptJournal();
       const journal = env.openJournal() ?? activeJournal?.() ?? null;
       env.driving(() => {
         // Neither engine was built with an adapter, so an op is bound to

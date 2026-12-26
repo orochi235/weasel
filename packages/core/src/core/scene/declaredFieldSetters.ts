@@ -54,6 +54,9 @@ const KIND: Record<Field, string> = {
 /** The op kinds these setters record, each naming one node by `id`. */
 export const DECLARED_FIELD_KINDS: readonly string[] = Object.values(KIND);
 
+/** The field each of {@link DECLARED_FIELD_KINDS} writes, by kind. */
+export const DECLARED_FIELD_OF: ReadonlyMap<string, Field> = new Map(Object.entries(KIND).map(([field, kind]) => [kind, field as Field]));
+
 /** Register the `KIND` ops, and answer with the scene methods that record them. */
 export function createDeclaredFieldSetters<TData, TLayer extends string, TPose>(
   env: DeclaredFieldSettersEnv<TData, TLayer, TPose>,

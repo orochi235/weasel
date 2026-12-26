@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createEditingSession } from './editingSession';
+import { createEditingSession, documentScene } from './editingSession';
 
 import { createScene } from './scene';
 import { createSetPoseOp } from '../ops/setPose';
@@ -347,5 +347,23 @@ describe('departure frames', () => {
     expect(removed[0]![0]!.pose.x).toBe(0);
     expect(departing).toMatchObject([{ id: A, pose: { x: 80 }, alpha: 0.5, scroll: { x: 5, y: 2 } }]);
     expect(sameView).toEqual(departing);
+  });
+});
+
+describe('Scene.onPoseWrite — a removed derived node', () => {
+  it('resolves its reported pose against the scene, so a table kept per scene is the one its derivation finds', () => {
+    const scene = createScene<null, 'l', RectPose>({ systemLayers: [{ id: 'l' }] });
+    const source = scene.add({ kind: 'mark', layer: 'l', pose: at(0), data: null });
+    const read: object[] = [];
+    const derived = scene.add({
+      kind: 'mark', layer: 'l', pose: at(0), data: null, dependsOn: [source],
+      derivePose: (_node, [dep]) => { read.push(dep!.scene!); return at(4); },
+    });
+    const removed: PoseRemoval<RectPose>[] = [];
+    scene.onPoseWrite((_w, r) => removed.push(...r));
+    scene.remove(derived);
+    expect(removed[0]?.pose).toEqual(at(4));
+    expect(read.length).toBeGreaterThan(0);
+    for (const s of read) expect(documentScene(s)).toBe(scene);
   });
 });

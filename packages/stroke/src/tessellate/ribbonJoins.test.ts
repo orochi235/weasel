@@ -113,3 +113,14 @@ describe('a miter tip', () => {
     expect(hasVertexAt(flipped.vertices, 11, 1)).toBe(true);
   });
 });
+
+describe('a cap after a coincident point', () => {
+  it('takes the params of the point its segment starts at, not the coincident one before it', () => {
+    const out: RibbonOut = { verts: [], idx: [], anchorA: [], anchorB: [], anchorT: [] };
+    const style: RibbonStyle = { width: 10, join: 'miter', cap: 'square', miterLimit: 4, varyingThreshold: 0.1 };
+    expandPolyline({ points: [0, 0, 0, 0, 30, 0], closed: false }, style, out);
+    expect(out.verts.length).toBeGreaterThan(8);
+    expect(new Set(out.anchorA)).toEqual(new Set([1, 2]));
+    expect(new Set(out.anchorB)).toEqual(new Set([1, 2]));
+  });
+});

@@ -1,26 +1,25 @@
 import type { Op } from './op';
 import { appliedHalves, stepOf } from './entryOps';
-import { createApplier, inverses, type Applier } from './replay';
+import { createApplier, type Applier } from './replay';
 import type { Halves } from './runs';
 import { createStackView } from './stackView';
 import { createWalk } from './walk';
 import { createVersionClock } from './versionClock';
 import { createForks, refill } from './forks';
 import { createRecorder } from './recording';
+import { inWriteOrder } from './writeOrder';
+import { projectCommits } from './projectCommits';
+import { interleavedSave } from './saveOrder';
 import { createJournalSlot } from './journalSlot';
-import { closeScope, takeBack, type WriteScope } from './writeLog';
+import { closeScope, openScope, takeBack, wroteIn, type TakenBack, type WriteScope } from './writeLog';
 import { openSession, selectOrPutBack, type OpenSession } from './session';
-import {
-  entryTouchedIds, snapshot,
-  type Entry, type HistoryLogger, type SerializedHistory, type Stacks,
-} from './serialized';
-import type { PendingCommit } from './journal';
+import { snapshot, type Entry, type HistoryLogger, type SerializedHistory } from './serialized';
 import { HistoryRestoreError, rebuilt, type HistoryRestoreReport, type RebuildOp, type RestoreOptions } from './restore';
 import { snapshotFault } from './snapshotShape';
-import type { CreateHistoryOptions, History, HistorySelection, RecordEntryOptions } from './historyTypes';
+import type { CreateHistoryOptions, History, HistorySelection, HistoryStep, RecordEntryOptions } from './historyTypes';
 
 export { touchedIdsOf, withoutSerializedOps } from './serialized';
-export type { HistoryLogger, SerializedHistory, SerializedHistoryEntry, SerializedOp, SerializedRun } from './serialized';
+export type { HistoryLogger, SerializedHistory, SerializedHistoryEntry, SerializedOp, SerializedRun, SerializeOptions } from './serialized';
 export { HistoryRestoreError } from './restore';
 export type {
   HistoryRecovery, HistoryRestoreReport, RebuildContext, RebuildOp, RestoreOptions, UnresolvableOp, UnresolvedOp,
@@ -38,14 +37,17 @@ interface JournalAccess {
   appliedOps(): ReturnType<typeof appliedHalves>;
   /** `appliedOps`, followed by what the commit of each journal still open here would record. */
   pendingOps(): ReturnType<typeof appliedHalves>;
-  record(halves: Halves, label: string, options?: RecordEntryOptions): void;
-  /** The selection from before the oldest applied entry that has one. */
-  selectionBefore(): readonly string[] | undefined;
-  /** Take back every write logged here or in a journal opened inside, all or none, then select `ids`. The stacks stay
-   *  as they are. */
-  takeBack(ids: readonly string[] | undefined): void;
-  /** Let go of the entries and the log without applying anything, and answer what tells the listeners. */
-  end(): () => void;
+  /** `applied` is what changed something, when not every forward op did. */
+  record(halves: Halves, label: string, options?: RecordEntryOptions, applied?: readonly Op[]): Entry | undefined;
+  /** Take back every write logged here or in a journal opened inside, all or none, then select `ids` if any write was
+   *  taken back. The stacks stay as they are. */
+  takeBack(ids: readonly string[] | undefined): TakenBack;
+  /** Let go of the entries and the log without applying anything, and answer what tells the listeners: a bump per step
+   *  handed to it, or one plain bump when handed none. */
+  end(): (steps: readonly HistoryStep[]) => void;
+  /** Let go of the entries, branches and coalescing run without applying or telling anything, as a commit does once
+   *  its parent's entry is captured. */
+  release(): void;
 }
 
 const JOURNAL_ACCESS = new WeakMap<History, JournalAccess>();
@@ -82,7 +84,8 @@ function gotoDepth(n: number, total: number): number {
 /** The undo-stack cap `historyLimit` asks for: unbounded when omitted, a negative one clamped to 0. */
 function limitOf(limit: number | undefined): number {
   if (Number.isNaN(limit)) throw new RangeError('createHistory: historyLimit is NaN');
-  return Math.max(0, limit ?? Infinity);
+  // A fractional cap keeps the whole entries under it, as the undo stack's `length > limit` already does.
+  return Math.max(0, Math.floor(limit ?? Infinity));
 }
 
 function retentionActions(
@@ -90,55 +93,32 @@ function retentionActions(
   hostDrop: <T>(drop: () => T) => T,
 ): Pick<History, 'prune' | 'branches' | 'dropRedo' | 'dropBranch' | 'switchBranch'> {
   return {
+    // `onEvict` hears of an eviction once the step that made it is published: after the step's listeners, in turn with
+    // any step queued ahead of it.
     prune(t) {
       const evicted = forks.evictBefore(t);
       const notify = forks.takeEvictions();
-      if (evicted.length > 0) clock.bump(stepOf('prune', evicted));
-      notify();
+      if (evicted.length > 0) clock.bump(stepOf('prune', evicted), false, notify);
+      else clock.later(notify);
     },
     branches: forks.branches,
     dropRedo() {
       if (redoStack.length === 0) return;
       const dropped = hostDrop(() => forks.retireRedo(forks.forkPoint()));
-      const notify = forks.takeEvictions();
-      clock.bump(stepOf('drop', dropped));
-      notify();
+      clock.bump(stepOf('drop', dropped), false, forks.takeEvictions());
     },
     dropBranch(id) {
       const dropped = hostDrop(() => forks.discard(id));
       const notify = forks.takeEvictions();
-      if (dropped) clock.bump(stepOf('drop', dropped));
-      notify();
+      if (dropped) clock.bump(stepOf('drop', dropped), false, notify);
+      else clock.later(notify);
     },
     switchBranch(id) {
       const chosen = forks.switchTo(id);
       const notify = forks.takeEvictions();
-      if (chosen) clock.bump(stepOf('branch', chosen));
-      notify();
+      if (chosen) clock.bump(stepOf('branch', chosen), false, notify);
+      else clock.later(notify);
     },
-  };
-}
-
-/** What a snapshot saves of `stacks` with `pending` committed on top of them: one entry each, ids from
- *  `stacks.nextEntryId`, the redo stack retired as a push retires it, and the oldest past `limit` cut. */
-function withCommits(
-  stacks: Stacks, pending: readonly PendingCommit[], { at, branching, limit }: { at: number; branching: boolean; limit: number },
-): Stacks {
-  if (pending.length === 0) return stacks;
-  let id = stacks.nextEntryId;
-  const entries = pending.map(({ halves, label, selectionBefore }): Entry => ({
-    id: id++, ...halves, label, timestamp: at, pushes: 1, touchedIds: entryTouchedIds(halves.forwardOps, halves.baseOps),
-    ...(selectionBefore ? { selectionBefore: [...selectionBefore] } : {}),
-  }));
-  const forks = new Map([...stacks.forks].map(([from, kept]) => [from, [...kept]]));
-  if (branching && stacks.redoStack.length > 0) {
-    const from = stacks.undoStack[stacks.undoStack.length - 1]?.id ?? stacks.floorId;
-    forks.set(from, [...(forks.get(from) ?? []), [...stacks.redoStack].reverse()]);
-  }
-  const all = [...stacks.undoStack, ...entries];
-  const cut = Math.max(0, all.length - limit);
-  return {
-    undoStack: all.slice(cut), redoStack: [], forks, floorId: cut > 0 ? all[cut - 1]!.id : stacks.floorId, nextEntryId: id,
   };
 }
 
@@ -149,22 +129,33 @@ export function createHistory(adapter: unknown, options: CreateHistoryOptions = 
 
 /** What a journal does to the history holding its entries as it closes. */
 function closing(
-  { undoStack, redoStack, clock, selection, logger, writes, stepRuns }: {
-    undoStack: Entry[]; redoStack: Entry[]; clock: ReturnType<typeof createVersionClock>; selection: HistorySelection | undefined;
-    logger: HistoryLogger; writes: WriteScope | undefined; stepRuns: Applier['stepRuns'];
+  { undoStack, redoStack, forks, clock, selection, logger, writes, applier }: {
+    undoStack: Entry[]; redoStack: Entry[]; forks: ReturnType<typeof createForks>; clock: ReturnType<typeof createVersionClock>;
+    selection: HistorySelection | undefined; logger: HistoryLogger; writes: WriteScope | undefined; applier: Applier;
   },
-): Pick<JournalAccess, 'selectionBefore' | 'takeBack' | 'end'> {
+): Pick<JournalAccess, 'takeBack' | 'end' | 'release'> {
   return {
-    selectionBefore: () => undoStack.find((e) => e.selectionBefore)?.selectionBefore,
-    takeBack: (ids) => void (writes && takeBack(writes, stepRuns, () => selectOrPutBack(selection, ids, logger), logger)),
-    end() {
-      const undone = [...undoStack].reverse();
+    release() {
       undoStack.length = 0;
       redoStack.length = 0;
+      forks.reset();
+      clock.seal();
+    },
+    takeBack(ids) {
+      if (!writes) return [];
+      // With nothing to take back, the selection is left as the user has it.
+      const chosen = wroteIn(writes) ? ids : undefined;
+      return takeBack(writes, applier, () => selectOrPutBack(selection, chosen, logger), logger);
+    },
+    end() {
+      undoStack.length = 0;
+      redoStack.length = 0;
+      forks.reset();
       if (writes) closeScope(writes);
-      // The writes taken back may be other entries' and other journals': what each entry's undo applies nets the same.
-      return () => clock.bump(undone.length > 0
-        ? stepOf('goto', undone, clock.observed() ? undone.map((e) => inverses(e.baseOps)) : undefined) : undefined);
+      return (steps) => {
+        if (steps.length === 0) clock.bump();
+        for (const step of steps) clock.bump(step);
+      };
     },
   };
 }
@@ -180,22 +171,33 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
   const selection = options.selection;
   const logger = options.debug ?? SILENT;
   const clock = createVersionClock();
+  /** The session open on this base history, if any. */
+  let session: OpenSession | undefined;
+  /** A base history's log of every write, kept from the first journal or session opened until none is open: where a
+   *  write of its own falls among a journal's, which a save follows. */
+  let base: WriteScope | undefined;
+  /** How much of `base` comes before the last clear or restore, which left no entry those writes could belong to. */
+  let horizon = 0;
+  const holdBase = (): WriteScope => (base ??= (horizon = 0, openScope(undefined)));
+  const releaseBase = (): void => {
+    if (!base || session || journals.unclosed().size > 0) return;
+    closeScope(base);
+    base = undefined;
+  };
   const journals = createJournalSlot(adapter, {
     coalesceWindowMs, now, debug: logger,
     ...(selection ? { selection } : {}),
-  }, clock.seal);
-
-  /** The session open on this base history, if any. */
-  let session: OpenSession | undefined;
+  }, clock.seal, releaseBase);
   /** Where the history logs what it writes now. */
-  const currentWrites = (): WriteScope | undefined => writes ?? session?.scope;
+  const currentWrites = (): WriteScope | undefined => writes ?? session?.scope ?? base;
 
   const forks = createForks({ undoStack, redoStack, branching: options.branching ?? false, branchLimit: historyLimit, onEvict: options.onEvict, logger });
 
-  const { applyBatch, stepRuns } = createApplier(adapter, logger);
+  const applier = createApplier(adapter, logger, currentWrites);
+  const { applyBatch, stepRuns } = applier;
 
   const { walkTo, walkOrReturn, reported, readSelection } = createWalk({
-    undoStack, redoStack, selection, stepRuns, logger, writes: currentWrites, report: clock.bump,
+    undoStack, redoStack, selection, stepRuns, logger, writes: currentWrites, report: clock.bump, later: clock.later,
   });
 
   const recorder = createRecorder({
@@ -231,6 +233,7 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
       undoStack.length = 0;
       redoStack.length = 0;
       const changed = forks.reset() || had;
+      if (base) horizon = base.log.length;
       session?.replaced();
       if (changed) clock.bump(stepOf('clear'));
     },
@@ -247,32 +250,49 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
     subscribe: clock.subscribe,
     observe: clock.observe,
     // A journal still open has written to the adapter, so the document saved beside this holds its edits: they are
-    // saved as the entries its commit would record, and the state before them stays one undo away.
-    serialize: () => snapshot(withCommits(
-      { undoStack, redoStack, ...forks.state(), nextEntryId: recorder.nextEntryId() }, journals.pending(),
-      { at: now(), branching: options.branching ?? false, limit: historyLimit },
-    ), logger),
+    // saved as the entries its commit would record, and the state before them stays one undo away. Where the history
+    // wrote after a journal did, the save follows the order the writes were made instead, so every undo of it lands on
+    // a state the document was in; the live commit still records one entry on top.
+    serialize(serializeOptions) {
+      const stacks = { undoStack, redoStack, ...forks.state(), nextEntryId: recorder.nextEntryId() };
+      const pending = journals.pending();
+      const project = { at: now(), branching: options.branching ?? false, limit: historyLimit, anchored: clock.anchored() };
+      const ordered = base && pending.length > 0 ? interleavedSave(base.log, horizon, stacks, pending) : undefined;
+      return snapshot(ordered
+        ? projectCommits(ordered.stacks, ordered.steps, { ...project, anchored: false })
+        : projectCommits(stacks, pending.map((commit) => ({ commit })), project), logger, serializeOptions);
+    },
     recordEntry(ops: Op[], label: string, options?: RecordEntryOptions): void {
       journals.refuse();
       recordRan(ops, label, options);
     },
     nextEntryId: recorder.nextEntryId,
-    beginJournal: (opts) => journals.begin(history, opts),
+    beginJournal(opts) {
+      if (!writes) holdBase();
+      try {
+        return journals.begin(history, opts);
+      } catch (err) {
+        releaseBase();
+        throw err;
+      }
+    },
     beginSession() {
       if (writes) throw new Error('beginSession: a journal\'s history takes no session');
       journals.refuse();
       if (session) throw new Error('beginSession: a session is already open on this history');
       session = openSession({
-        undoStack, redoStack, forks, clock, stepRuns, selection, logger, now, historyLimit,
+        undoStack, redoStack, forks, clock, applier, selection, logger, now, historyLimit, within: holdBase(),
         takeId: recorder.takeId, held: heldEntries, reportsEvictions: options.onEvict !== undefined, refuseJournal: journals.refuse, unclosedJournals: journals.unclosed,
-        closed: () => { session = undefined; },
+        closed: () => { session = undefined; releaseBase(); },
       });
       return session.handle;
     },
     activeJournal: journals.active,
     resumeJournal: (journal) => journals.resume(history, journal),
     restore(serialized: SerializedHistory, restoreOptions: RestoreOptions = {}): HistoryRestoreReport {
-      journals.refuse();
+      // A suspended journal's edits are already in a snapshot saved while it was open; kept open over the restored
+      // stacks, its commit or the next save would record them twice.
+      if (journals.unclosed().size > 0) throw new Error('History.restore: a journal opened on this history is still open — commit or cancel it first');
       const fault = snapshotFault(serialized);
       if (fault) {
         const report = { restored: false, unresolved: [] };
@@ -290,6 +310,7 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
       refill(redoStack, next.redoStack);
       forks.replace(next);
       recorder.resumeIdsAt(next.nextEntryId);
+      if (base) horizon = base.log.length;
       session?.replaced();
       clock.bump(stepOf('restore'));
       return { restored: true, unresolved };
@@ -297,11 +318,15 @@ export function _createHistoryInternal(adapter: unknown, options: CreateHistoryO
   };
   HELD_ENTRIES.set(history, heldEntries);
   JOURNAL_ACCESS.set(history, {
-    appliedOps: () => appliedHalves(undoStack),
-    pendingOps: () => appliedHalves([...undoStack, ...journals.pending().map((p) => p.halves)]),
+    // In the order written, which a child's edits between this journal's own can make other than the stacks' order.
+    appliedOps: () => inWriteOrder(writes, undoStack.map((entry) => ({ halves: entry, entry }))),
+    pendingOps: () => inWriteOrder(writes, [
+      ...undoStack.map((entry) => ({ halves: entry, entry })),
+      ...journals.pending().map((p) => ({ halves: p.halves, ...(p.scope ? { scope: p.scope } : {}) })),
+    ]),
     record,
     get writes() { return currentWrites(); },
-    ...closing({ undoStack, redoStack, clock, selection, logger, writes, stepRuns }),
+    ...closing({ undoStack, redoStack, forks, clock, selection, logger, writes, applier }),
   });
   return history;
 }

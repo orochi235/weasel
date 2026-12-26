@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { PathBuilder, pathToAnchors, spiroControlPath, type AnchorSet, type PolygonPath, type SpiroPoint } from '@weasel-js/geom';
+import { PATH_L, PATH_M, PATH_Z, PathBuilder, pathToAnchors, spiroControlPath, type AnchorSet, type PolygonPath, type SpiroPoint } from '@weasel-js/geom';
 import type { ImmediateInvoker } from '@weasel-js/routing';
 import { ActionDisabledReason } from '@weasel-js/routing';
 import { createEditAnchorsDepForTests as makeEditAnchorsDep } from '@weasel-js/core/test-seams';
-import { averageAnchorsAction, joinAnchorsAction } from './anchorJoin';
+import { anchorJoinFrame, averageAnchorsAction, joinAnchorsAction } from './anchorJoin';
 import { anchorEditWouldChange, commitAnchorEdit } from './anchorEditing';
 import { spiroNodeData } from '../spiro/spiroShape';
 import { spiroExtension } from '../spiro/spiroRepresentation';
@@ -164,5 +164,35 @@ describe('an anchor edit the node would store as it is', () => {
   it('still counts an edit that moves a point', () => {
     const { deps } = spiro();
     expect(anchorEditWouldChange(deps, (set) => { set.anchors[0]![1]!.y = 120; return true; })).toBe(true);
+  });
+});
+
+describe('joining a subpath drawn on after a Z', () => {
+  /** A closed triangle, then a line drawn from where its `Z` left the pen, (0,0) → (2,0), with no `M` of its own
+   *  unless `explicit`, then an open line (100,0) → (2,0). Flat: the triangle 0..2, the line drawn on 3..4, the other 5..6. */
+  function closeThenDraw(explicit: boolean): PolygonPath {
+    const all = [[PATH_M, 0, 0], [PATH_L, 10, 10], [PATH_L, 0, 10], [PATH_Z], ...(explicit ? [[PATH_M, 0, 0]] : []), [PATH_L, 2, 0], [PATH_M, 100, 0], [PATH_L, 2, 0]];
+    return {
+      kind: 'polygon', commands: new Uint8Array(all.map(([c]) => c!)), coords: new Float32Array(all.flatMap(([, ...xy]) => xy)),
+      fillRule: 'nonzero',
+    } as PolygonPath;
+  }
+  const turnedAfter = (explicit: boolean, selected: number[]) => {
+    const { dep } = setup(closeThenDraw(explicit), selected);
+    const frame = anchorJoinFrame(dep, selected, {})!;
+    return frame.origins.map((o) => o?.reversed === true);
+  };
+  /** Whether the line drawn on's start, the last point written at (0,0), runs the other way after the join. */
+  const startTurned = (selected: number[]) => {
+    const { dep } = setup(closeThenDraw(false), selected);
+    const { path, origins } = anchorJoinFrame(dep, selected, {})!;
+    let last = -1;
+    for (let i = 0; i < path.coords.length; i += 2) if (path.coords[i] === 0 && path.coords[i + 1] === 0) last = i >> 1;
+    return origins[last]?.reversed === true;
+  };
+
+  it('marks its points reversed as it would with an M, where a coincident end merges its only neighbor away', () => {
+    for (const selected of [[4, 6], [6, 4]]) expect(turnedAfter(false, selected)).toEqual(turnedAfter(true, selected));
+    expect([[4, 6], [6, 4]].some(startTurned)).toBe(true);
   });
 });

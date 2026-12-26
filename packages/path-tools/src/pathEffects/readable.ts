@@ -1,10 +1,12 @@
 import { type AnyScene, derivedDepOf, documentOf, type NodeId, readEffectSource } from '@weasel-js/core';
-import { isTextData, type TextOutlineSource } from '@weasel-js/text';
+import { isTextData, laidOutSource, type TextOutlineSource } from '@weasel-js/text';
 import { measurePath } from '@weasel-js/geom';
 
-/** Whether text `data` sets anything but blank space. */
+/** Whether text `data` sets anything but blank space, read as layout reads it: the runs when there are any, else
+ *  `text`. */
 function setsInk(data: Pick<TextOutlineSource, 'text' | 'runs'>): boolean {
-  return [data.text, ...(data.runs ?? []).map((run) => run.text)].some((text) => text.trim() !== '');
+  const source = laidOutSource(data);
+  return typeof source === 'string' ? source.trim() !== '' : source.some((run) => run.text.trim() !== '');
 }
 
 /** Whether a path effect reading node `id` finds an outline there, or will once a text's face has loaded. */

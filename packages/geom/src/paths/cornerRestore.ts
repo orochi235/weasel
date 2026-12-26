@@ -326,7 +326,10 @@ export function restoreCorners(result: PolygonPath, traces: readonly CornerTrace
   return restoreCornersTracked(result, traces, tolerance).path;
 }
 
-function restoreCornersTracked(result: PolygonPath, traces: readonly CornerTrace[], tolerance: number): RestoredCorners {
+/** {@link restoreCorners}, saying which anchor of `result` each anchor of the answer was. */
+export function restoreCornersTracked(
+  result: PolygonPath, traces: readonly CornerTrace[], tolerance = CORNER_RESTORE_TOLERANCE,
+): RestoredCorners {
   if (traces.length === 0) return { path: result, sources: null };
   const contours = decodeContours(result);
   const specOf = (flat: number | undefined) => (flat === undefined ? null : cornerSpecAt(result, flat));

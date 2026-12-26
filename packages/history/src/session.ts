@@ -10,8 +10,9 @@ import { inverses, type Applier } from './replay';
 import { isPlain, plainRun, runsOf, type Run } from './runs';
 import { entryTouchedIds, type Entry, type HistoryLogger } from './serialized';
 import { textOf } from './textOf';
+import { holdingSkips } from './heldSkips';
 import type { VersionClock } from './versionClock';
-import { closeScope, openScope, takeBack, type TakenBack, type WriteScope } from './writeLog';
+import { closeScope, openScope, steppedOps, takeBack, type TakenBack, type WriteScope } from './writeLog';
 import type { HistorySelection, HistorySession } from './historyTypes';
 
 /** The label of the entry a discard records for edits the history can no longer reach. */
@@ -22,7 +23,7 @@ export interface SessionEnv {
   redoStack: Entry[];
   forks: Forks;
   clock: VersionClock;
-  stepRuns: Applier['stepRuns'];
+  applier: Applier;
   selection: HistorySelection | undefined;
   logger: HistoryLogger;
   now(): number;
@@ -37,6 +38,8 @@ export interface SessionEnv {
   refuseJournal(): void;
   /** The journals opened on the history and not yet closed. */
   unclosedJournals(): ReadonlySet<object>;
+  /** The log the history keeps from its first journal or session until none is open. */
+  within: WriteScope;
   /** Called once the session stops recording, whichever way. */
   closed(): void;
 }
@@ -68,13 +71,8 @@ export function selectOrPutBack(selection: HistorySelection | undefined, ids: re
   }
 }
 
-/** The ops `runs` stepped `back` or forward apply, in the order they apply. */
-function stepped(runs: readonly Run[], back: boolean): Op[] {
-  return back ? [...runs].reverse().flatMap((run) => inverses(run.baseOps)) : runs.flatMap((run) => [...run.forwardOps]);
-}
-
 /** Every op a take-back applied, in order. */
-const appliedBy = (taken: TakenBack): Op[] => taken.flatMap(({ runs, back }) => stepped(runs, back));
+const appliedBy = (taken: TakenBack): Op[] => taken.flatMap(({ runs, back }) => steppedOps(runs, back));
 
 /** `runs` stepped `back` or forward, each as a run of its own whose forward half is what that step applies and whose
  *  undo makes the step the other way, in the order they apply. A coalesced run's two halves are different edits, so
@@ -127,7 +125,8 @@ function reachableForks(forks: Map<number, Entry[][]>, reachable: Set<number>, f
 
 export function openSession(env: SessionEnv): OpenSession {
   const { undoStack, redoStack, forks, clock, selection, logger } = env;
-  const scope = openScope(undefined);
+  // Inside the log the history keeps while a journal is open, so neither closing empties a log the other needs.
+  const scope = openScope(env.within);
   const undoAtStart = [...undoStack];
   /** Next redo first. */
   const redoAtStart = [...redoStack].reverse();
@@ -260,7 +259,10 @@ export function openSession(env: SessionEnv): OpenSession {
     return { gone, bridged: across !== undefined };
   }
 
-  function discard(): void {
+  /** Skips met while discarding are delivered once the discard has been heard. */
+  const discard = (): void => holdingSkips(discarding, clock.later);
+
+  function discarding(): void {
     if (state !== 'open') return;
     env.refuseJournal();
     for (const j of env.unclosedJournals()) {
@@ -270,7 +272,7 @@ export function openSession(env: SessionEnv): OpenSession {
     state = 'discarding';
     let taken: TakenBack;
     try {
-      taken = takeBack(scope, env.stepRuns, () => selectOrPutBack(selection, selectionAtStart, logger), logger);
+      taken = takeBack(scope, env.applier, () => selectOrPutBack(selection, selectionAtStart, logger), logger);
     } catch (err) {
       state = 'open';
       throw err;
@@ -278,9 +280,7 @@ export function openSession(env: SessionEnv): OpenSession {
     // Closed before the stacks change, so a listener that hears of it finds no session to discard again.
     close();
     const { gone } = restack(taken, selected);
-    const notify = forks.takeEvictions();
-    clock.bump(clock.observed() ? { ...stepOf('discard', gone), applied: appliedBy(taken) } : undefined);
-    notify();
+    clock.bump(clock.observed() ? { ...stepOf('discard', gone), applied: appliedBy(taken) } : undefined, false, forks.takeEvictions());
   }
 
   const handle: HistorySession = {
@@ -289,6 +289,7 @@ export function openSession(env: SessionEnv): OpenSession {
       if (state === 'open') close();
     },
     isOpen: () => state === 'open',
+    holdsEdits: () => state === 'open' && scope.log.length > 0,
   };
 
   return {

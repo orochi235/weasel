@@ -38,6 +38,18 @@ describe('a mode with a default tool', () => {
     expect(result.current.active).toBe('select');
   });
 
+  it('says which tool leaving the mode returns to, which the tool active on entry sets', () => {
+    const { result, enter } = setup();
+    expect(result.current.modeReturnTool()).toBeUndefined();
+    act(() => result.current.setActive('brush'));
+    enter('edit');
+    expect(result.current.modeReturnTool()).toBe('brush');
+    enter('normal');
+    expect([result.current.active, result.current.modeReturnTool()]).toEqual(['brush', undefined]);
+    enter('bare');
+    expect(result.current.modeReturnTool()).toBeUndefined();
+  });
+
   it('activates it when the canvas mounts already in the mode', () => {
     const { result, enter } = setup('edit');
     expect(result.current.active).toBe('anchors');

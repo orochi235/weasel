@@ -117,3 +117,25 @@ describe('the shape effects', () => {
     expect(scene.roots).toEqual(['a', 'b']);
   });
 });
+
+describe('a text as the shape', () => {
+  const titled = (data: Record<string, unknown>) => {
+    const scene: TestScene = createScene<unknown, 'default', RectPose>({
+      systemLayers: [{ id: 'default' }],
+      registry: withPathEffectsRegistry(),
+      initial: [{
+        id: 't' as NodeId, kind: 'mark', layer: 'default', pose: { x: 0, y: 0, width: 100, height: 20 },
+        data: { style: { fontSize: 16 }, ...data },
+      }],
+    });
+    const selection = { get: () => ['t'], set: () => {} };
+    return { scene, operands: selection } as unknown as InvocationCtx['deps'];
+  };
+
+  it('counts what layout sets: the runs when there are any, else the text', () => {
+    expect(roughenAction.enabled!(titled({ text: 'Title', runs: [{ text: '     ' }] }))).toBe('not-applicable');
+    expect(roughenAction.enabled!(titled({ text: '', runs: [{ text: 'Title' }] }))).toBe(true);
+    expect(roughenAction.enabled!(titled({ text: 'Title', runs: [] }))).toBe(true);
+    expect(roughenAction.enabled!(titled({ text: '  ', runs: [] }))).toBe('not-applicable');
+  });
+});

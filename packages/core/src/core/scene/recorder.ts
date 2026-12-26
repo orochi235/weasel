@@ -19,6 +19,8 @@ import type { NodeId } from './types';
 /** What the recorder needs from the scene it records for. */
 export interface RecorderEnv {
   notifier: Notifier;
+  /** The notifier's version less the selection's own changes, as `getContentVersion` answers it. */
+  contentVersion(): number;
   mode: EditMode;
   /** The scene's own undo/redo engine. */
   engine: History;
@@ -124,6 +126,9 @@ interface Collecting {
   /** The ops it holds that wrote outside the scene, which a refusal unwinds. */
   outer: Op[];
   entry: RecordEntryOptions;
+  /** The journal edits went to when it opened, or null for the engine: where its entry lands, whatever the accessor
+   *  answers by the time it closes. */
+  journal: Journal | null;
 }
 
 /** `Recorder.join` into `into`, all or none: answers how many of `ops`
@@ -252,13 +257,13 @@ function runBatch<T>(
   // the selection has already moved to wherever the batch put it.
   if (outermost) {
     const entry: RecordEntryOptions = { selectionBefore: env.selection(), ...options, ...(asPushed ? { coalesceByOpKeys: true } : {}) };
-    slot.collecting = { label, ops: [], outer: [], entry };
+    slot.collecting = { label, ops: [], outer: [], entry, journal: env.journal() };
   }
   const ownsArrivals = outermost && arrivals.open(true);
   const settled = ownsArrivals ? [] as ArrangedPose[] : null;
   const ownsPasses = outermost && passes.open();
   let landed = false;
-  const versionAtOpen = notifier.version();
+  const contentAtOpen = env.contentVersion();
   return env.labeled(label, 'call', () => notifier.deferred(() => mode.during('batch', () => {
     // A batch inside another joins its entry, and a throw out of it takes back only its own writes: the caller may
     // catch it and go on.
@@ -269,6 +274,10 @@ function runBatch<T>(
         () => (slot.collecting?.ops.length ?? 0) > 0,
       );
       landed = true;
+      // An entry of joined adapter ops alone wrote no content that notified, but `canUndo` answers differently once
+      // it lands. A selection notice is not content, and this one goes out inside the same hold, so subscribers
+      // hear once.
+      if ((slot.collecting?.ops.length ?? 0) > 0 && env.contentVersion() === contentAtOpen) notifier.notify();
       return result;
     } catch (err) {
       // Reverted already, outside writes included, by the savepoint `atomically` took; the half-built entry must
@@ -288,14 +297,14 @@ function runBatch<T>(
     // The ops were applied as they were issued, so the entry is pushed
     // without re-applying.
     if (finished.ops.length > 0) {
-      (env.journal() ?? engine).recordEntry(finished.ops, finished.label, finished.entry);
+      // A journal closed beneath the batch takes nothing more; its edits then land where edits go now.
+      const at = finished.journal?.isActive() ? finished.journal : env.journal();
+      (at ?? engine).recordEntry(finished.ops, finished.label, finished.entry);
     }
     // Once the edit has landed and its mode has closed, and before the scene's subscribers hear of it: a reflow
     // listener reads the entry, and an edit it makes is one of its own. One report per settle, oldest first.
     if (settled !== null) reports.push(settled);
     for (const moves of reports) arrivals.emitReflow(moves);
-    // An entry of joined adapter ops alone wrote nothing that notified, but `canUndo` answers differently now.
-    if (finished.ops.length > 0 && notifier.version() === versionAtOpen) notifier.notify();
   }));
 }
 

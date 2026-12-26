@@ -27,6 +27,14 @@ describe('a number row', () => {
     expect(menuNumberCanStep({ ...zoom, disabled: false }, 5, 1)).toBe(true);
   });
 
+  it('reports a step for a blank row whenever the step lands on a number, as spin then writes one', () => {
+    const { c, zoom, set } = setup(null, { min: undefined, max: 0 });
+    expect(menuNumberCanStep(zoom, undefined, 1)).toBe(true);
+    expect(c.spin(zoom, 'ArrowUp')).toBe(true);
+    expect(set).toHaveBeenCalledWith(0);
+    expect(c.numberValue(zoom)).toBe(0);
+    expect(menuNumberCanStep(zoom, 0, 1)).toBe(false);
+  });
   it('is a row the highlight lands on, and so is a color row', () => {
     const { c } = setup();
     c.key('ArrowDown');
@@ -155,6 +163,18 @@ describe('a text row', () => {
     return { c, name, set, onClose };
   }
 
+  it('cuts what it holds to a maxLength a redraw shortens, and still writes that cut text', () => {
+    const { c, name, set } = text({ value: '', maxLength: 12 });
+    c.setText(name, 'abcdef');
+    const tighter: MenuTextEntry = { ...name, maxLength: 3 };
+    c.setEntries([tighter]);
+    expect(c.textValue(tighter)).toBe('abc');
+    expect(set).toHaveBeenCalledTimes(1);
+    c.setText(tighter, 'abc');
+    expect(set).toHaveBeenLastCalledWith('abc');
+    c.setText(tighter, 'abc');
+    expect(set).toHaveBeenCalledTimes(2);
+  });
   it('is a row the highlight lands on, and Enter on it neither chooses nor closes', () => {
     const { c, onClose } = text();
     c.key('ArrowDown');

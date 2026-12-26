@@ -165,7 +165,10 @@ export function strokePolylines(
   const outline = cornerResolved(workingPath, stroke.vertexWidths);
   workingPath = outline.path;
   const { vertexWidths } = outline;
-  const polylines = extractPolylines(workingPath, strokeFlattening(flattenTolerance, width, vertexWidths ?? undefined));
+  // A rect in the metric's space is flattened there, where the edges are isotropic; any other path in world, its
+  // edges judged through the metric.
+  const flattening = strokeFlattening(flattenTolerance, width, vertexWidths ?? undefined, rectInMetric ? undefined : metric);
+  const polylines = extractPolylines(workingPath, flattening);
   const scale: WidthScale | undefined = !metric ? undefined
     : rectInMetric ? (tx, ty) => worldWidthInMetric(metric, tx, ty)
       : (ux, uy) => worldWidthInMetricAlongWorld(metric, ux, uy);

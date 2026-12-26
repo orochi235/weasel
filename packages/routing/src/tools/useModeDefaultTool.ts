@@ -62,6 +62,13 @@ function restoreOf(following: Following): string | null | undefined {
   return [entered.from, entered.displaced].find((id) => id === null || held(id));
 }
 
+/** The tool leaving the mode `modes` is in would make active, in the active slot `slot` stands for: undefined when
+ *  leaving it leaves the slot as it is, as it does from normal or from a mode whose default tool never took the slot. */
+export function modeReturnToolOf(slot: object, modes: ReadonlyModeRegistry): string | null | undefined {
+  const following = followingsOf(slot)(modes);
+  return following.entered?.mode === modes.current() ? restoreOf(following) : undefined;
+}
+
 function enter(
   following: Following, mode: ModeDefinition, from: string | null, now: string | null, displaced: string | null = from,
 ): void {

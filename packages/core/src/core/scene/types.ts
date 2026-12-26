@@ -67,11 +67,12 @@ export type { AddNodeSpec, GroupNode, MarkNode, Node, NodeBase, NodeClip };
 
 /** A scene's undo history, as {@link Scene.history} answers it.
  *
- *  While a `scene.batch` is collecting its entry, `undo`, `redo`, `goto`, `beginJournal`, `resumeJournal`,
- *  `beginSession` and a session's `discard` throw, as do `undo`, `redo`, `beginJournal`, `resumeJournal`, `suspend`,
- *  `commit` and `cancel` on a journal opened here: a batch is one entry on one stack, and each of these would step or
- *  close what it is collecting over. `apply`, `applyOps` and `recordEntry`, here or on the journal edits go to, join
- *  the batch instead. */
+ *  While a `scene.batch` is collecting its entry, `undo`, `redo`, `goto`, `clear`, `prune`, `dropRedo`,
+ *  `switchBranch`, `dropBranch`, `restore`, `beginJournal`, `resumeJournal`, `beginSession` and a session's `discard`
+ *  throw, as do `undo`, `redo`, `dropRedo`, `beginJournal`, `resumeJournal`, `suspend`, `commit` and `cancel` on a
+ *  journal opened here: a batch is one entry on one stack, each of these would step, change or close what it is
+ *  collecting over, and a throw out of the batch could not put it back. `apply`, `applyOps` and `recordEntry`, here or
+ *  on the journal edits go to, join the batch instead. */
 export interface SceneHistory extends History {
   /** As {@link History.recordEntry}. Called inside an open `scene.batch`, the ops join that batch's entry, whose
    *  label and options stand, and are taken back with it when it throws. */
@@ -325,9 +326,10 @@ export interface Scene<TData, TLayer extends string, TPose = RectPose>
   /** Run `fn`, recording every edit it makes as one undo entry labeled
    *  `label`, and return what it returns. A batch inside another joins it.
    *  When `fn` throws, its edits are reverted and nothing is recorded.
-   *  Inside it, a step that moves a stack or a journal's lifecycle throws:
-   *  `undo`, `redo`, `jumpToHistoryIndex`, and on `history` and its journals
-   *  `goto`, `beginJournal`, `resumeJournal`, `suspend`, `commit` and `cancel`. */
+   *  Inside it, a step that moves or changes a stack or a journal's lifecycle throws:
+   *  `undo`, `redo`, `jumpToHistoryIndex`, `restoreHistory`, on `history` `goto`, `clear`, `prune`,
+   *  `dropRedo`, `switchBranch`, `dropBranch`, `restore`, `beginJournal` and `resumeJournal`, and on its journals
+   *  `undo`, `redo`, `dropRedo`, `beginJournal`, `resumeJournal`, `suspend`, `commit` and `cancel`. */
   batch<T>(label: string, fn: () => T, options?: import('./recorder').SceneBatchOptions): T;
   /** The layout node `id` declares, or `null` when it declares none. */
   layoutOf(id: NodeId): LayoutStrategy<TPose> | null;

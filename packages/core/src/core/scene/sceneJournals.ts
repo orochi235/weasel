@@ -3,7 +3,7 @@
  * undos re-enter scene mutation the way the facade's do, and tracked while
  * open, so the scene's edits go to the innermost.
  */
-import type { BeginJournalOptions, Journal } from '@weasel-js/history';
+import { _journalUnclosedInternal, type BeginJournalOptions, type Journal } from '@weasel-js/history';
 import type { SceneHistoryEnv } from './historyFacade';
 
 /** Each journal handle that stands in for another → the one it stands in for: a scene's over the engine's own, an
@@ -27,8 +27,16 @@ interface OpenJournals {
   /** Track `raw` as opened inside `parent`, the wrapper it was opened from. */
   wrap(raw: Journal, parent?: Journal): Journal;
   close(wrapped: Journal): void;
-  /** Mark `wrapped` as suspending, so the inactive state its raw journal reports next is not read as closed. */
-  suspending(wrapped: Journal, on: boolean): void;
+  /** Run `fn`, a step of the scene's own that moves a journal's lifecycle and notifies once itself: the watchers
+   *  stay quiet while it runs. */
+  driving<T>(fn: () => T): T;
+}
+
+type Lifecycle = 'active' | 'suspended' | 'closed';
+
+/** Where `raw` stands: open and taking edits, open and suspended, or committed or cancelled. */
+function lifecycleOf(raw: Journal): Lifecycle {
+  return raw.isActive() ? 'active' : _journalUnclosedInternal(raw) ? 'suspended' : 'closed';
 }
 
 /** A journal drives adapter mutation itself, so its applies and undos
@@ -63,6 +71,7 @@ function wrapJournal(raw: Journal, env: SceneHistoryEnv, open: OpenJournals): Jo
       notify();
     },
     dropRedo() {
+      env.refuseInBatch('journal.dropRedo');
       raw.dropRedo();
       notify();
     },
@@ -70,44 +79,38 @@ function wrapJournal(raw: Journal, env: SceneHistoryEnv, open: OpenJournals): Jo
     canRedo: () => raw.canRedo(),
     entries: () => raw.entries(),
     seal: () => raw.seal(),
-    observe: (listener) => raw.observe(listener),
+    observe: (listener) => env.deliver(listener, (heard) => raw.observe(heard)),
     beginJournal(opts) {
       env.refuseInBatch('journal.beginJournal');
-      const begun = open.wrap(raw.beginJournal(opts), wrapped);
+      const begun = open.driving(() => open.wrap(raw.beginJournal(opts), wrapped));
       notify();
       return begun;
     },
     resumeJournal(journal) {
       env.refuseInBatch('journal.resumeJournal');
-      raw.resumeJournal(engineJournal(journal));
+      open.driving(() => raw.resumeJournal(engineJournal(journal)));
       notify();
     },
     getVersion: () => raw.getVersion(),
-    subscribe: (listener) => raw.subscribe(listener),
+    subscribe: (listener) => env.deliver(listener, (heard) => raw.subscribe(heard)),
     commit(label) {
       // Flushes the session's net ops to the parent stack — no apply, but
       // the parent's undo depth changes and listeners read that.
       env.refuseInBatch('journal.commit');
-      raw.commit(label);
+      open.driving(() => raw.commit(label));
       open.close(wrapped);
       notify();
     },
     cancel() {
       env.refuseInBatch('journal.cancel');
-      replay(() => raw.cancel());
+      open.driving(() => replay(() => raw.cancel()));
       open.close(wrapped);
       notify();
     },
     // Opening, suspending and resuming move what the scene's `canUndo` answers from, so each notifies.
     suspend() {
       env.refuseInBatch('journal.suspend');
-      open.suspending(wrapped, true);
-      try {
-        raw.suspend();
-      } catch (e) {
-        open.suspending(wrapped, false);
-        throw e;
-      }
+      open.driving(() => raw.suspend());
       notify();
     },
     isActive: () => raw.isActive(),
@@ -128,50 +131,82 @@ export interface SceneJournals {
   unclosed(): readonly Journal[];
   /** The journal edits go to now as the engine holds it, unwrapped when it was opened here; or null. */
   target(): Journal | null;
+  /** Start tracking the journal edits go to now, when the accessor answers one not opened here. */
+  adopt(): void;
 }
 
 export function createSceneJournals(env: SceneHistoryEnv): SceneJournals {
+  /** Every journal tracked and not yet closed, outermost first: those opened here, by their wrappers, and those the
+   *  active-journal accessor answered, adopted as they are. */
   const opened: Journal[] = [];
+  /** The accessor's journals among `opened`, which edits reach through the accessor and not ahead of it. */
+  const adopted = new WeakSet<Journal>();
   const parents = new WeakMap<Journal, Journal>();
   const within = (j: Journal, ancestor: Journal): boolean => {
     for (let p: Journal | undefined = j; p; p = parents.get(p)) if (p === ancestor) return true;
     return false;
   };
-  const suspended = new WeakSet<Journal>();
   const unwatch = new WeakMap<Journal, () => void>();
+  /** How deep the scene's own lifecycle steps are running, each notifying once itself. */
+  let driving = 0;
+
+  /** Track `tracked`, whose engine journal is `raw`: forgotten once `raw` closes, however it closes, and the scene's
+   *  subscribers told when its lifecycle moves by any step but the scene's own. */
+  function watch(tracked: Journal, raw: Journal): void {
+    opened.push(tracked);
+    let was = lifecycleOf(raw);
+    unwatch.set(tracked, raw.subscribe(() => {
+      const now = lifecycleOf(raw);
+      if (now === was) return;
+      was = now;
+      if (now === 'closed') open.close(tracked);
+      if (driving === 0) env.notify();
+    }));
+  }
+
+  /** Adopt the journal the accessor answers, when it is not one opened here: the scene tracks every journal edits
+   *  went to until it closes, suspended ones included. */
+  function adopt(): void {
+    const active = env.activeJournal();
+    if (active === null || opened.includes(active)) return;
+    const raw = engineJournal(active);
+    if (opened.some((j) => engineJournal(j) === raw)) return;
+    adopted.add(active);
+    watch(active, raw);
+  }
+
   const open: OpenJournals = {
     wrap(raw, parent) {
       const wrapped = standingFor(wrapJournal(raw, env, open), raw);
       if (parent) parents.set(wrapped, parent);
-      opened.push(wrapped);
-      // The raw journal can close without the wrapper: cancelled with a journal it was opened in that was not opened here.
-      unwatch.set(wrapped, raw.subscribe(() => {
-        if (raw.isActive()) suspended.delete(wrapped);
-        // A suspended one hears nothing more until it resumes, unless it closes with the journal it was opened in.
-        else if (!suspended.has(wrapped) || (parent && !parent.isActive())) open.close(wrapped);
-      }));
+      watch(wrapped, raw);
       return wrapped;
     },
     // A journal opened inside one that closed is closed with it, or can never write again.
-    close(wrapped) {
+    close(closing) {
       for (let i = opened.length - 1; i >= 0; i--) {
         const j = opened[i]!;
-        if (!within(j, wrapped)) continue;
+        if (!within(j, closing)) continue;
         opened.splice(i, 1);
         unwatch.get(j)?.();
         unwatch.delete(j);
       }
     },
-    suspending(wrapped, on) {
-      if (on) suspended.add(wrapped);
-      else suspended.delete(wrapped);
+    driving(fn) {
+      driving++;
+      try {
+        return fn();
+      } finally {
+        driving--;
+      }
     },
   };
   return {
     begin(opts) {
       env.refuseInBatch('history.beginJournal');
+      adopt();
       const parent = env.activeJournal();
-      const begun = open.wrap(parent ? engineJournal(parent).beginJournal(opts) : env.engine.beginJournal(opts), parent ?? undefined);
+      const begun = open.driving(() => open.wrap(parent ? engineJournal(parent).beginJournal(opts) : env.engine.beginJournal(opts), parent ?? undefined));
       env.notify();
       return begun;
     },
@@ -180,20 +215,27 @@ export function createSceneJournals(env: SceneHistoryEnv): SceneJournals {
       const raw = engineJournal(journal);
       // Through the journal it was opened inside, which may belong to another history than the engine.
       const parent = parents.get(opened.find((j) => engineJournal(j) === raw) ?? raw);
-      if (parent) engineJournal(parent).resumeJournal(raw);
-      else env.engine.resumeJournal(raw);
+      open.driving(() => {
+        if (parent) engineJournal(parent).resumeJournal(raw);
+        else env.engine.resumeJournal(raw);
+      });
       env.notify();
     },
     innermost() {
-      for (let i = opened.length - 1; i >= 0; i--) if (opened[i]!.isActive()) return opened[i]!;
+      for (let i = opened.length - 1; i >= 0; i--) {
+        const j = opened[i]!;
+        if (!adopted.has(j) && j.isActive()) return j;
+      }
       return null;
     },
-    opened: () => [...opened],
+    opened: () => opened.filter((j) => !adopted.has(j)),
     unclosed() {
-      const active = env.activeJournal();
-      return active === null || opened.includes(active) ? [...opened] : [...opened, active];
+      adopt();
+      return [...opened];
     },
+    adopt,
     target() {
+      adopt();
       const j = env.activeJournal();
       return j === null ? null : engineJournal(j);
     },

@@ -5,7 +5,7 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { act } from '@testing-library/react';
-import { PathBuilder } from '@weasel-js/geom';
+import { countPathAnchors, PathBuilder, type PolygonPath } from '@weasel-js/geom';
 import type { InvocationCtx } from '@weasel-js/routing';
 import { asNodeId } from '@weasel-js/core';
 import { loadTestFont, outlineScene, TEXT } from '../shared/testing/outlineScene';
@@ -60,6 +60,33 @@ describe('Knead in the last-operation panel', () => {
     expect(pathOf(scene, 'a')).toBe(small);
     act(() => { scene.undo(); });
     expect(pathOf(scene, 'b')).toBe(before);
+  });
+
+  it('carries per-anchor widths and colors through the stroke and its replay, and undo puts them back', () => {
+    const { scene, add, stroke, adjust } = setup();
+    const [shape, pose] = bar(300);
+    const anchorData = {
+      fill: { paint: { color: '#fff' } }, vertexColors: [1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1, 1, 1, 1, 1],
+      stroke: { paint: { color: '#000' }, width: 2, vertexWidths: [1, 2, 3, 4], vertexColors: [0, 0, 1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 0, 0, 1] },
+    };
+    add('a', { ...shape, ...anchorData } as never, pose);
+    scene.setSelection([asNodeId('a')]);
+    scene.history.clear();
+    const fits = () => {
+      const data = scene.get(asNodeId('a'))!.data as unknown as typeof anchorData & { path: PolygonPath };
+      const n = countPathAnchors(data.path);
+      expect(n).toBeGreaterThan(4);
+      expect(data.stroke.vertexWidths).toHaveLength(n);
+      expect(data.vertexColors).toHaveLength(4 * n);
+      expect(data.stroke.vertexColors).toHaveLength(4 * n);
+      expect(data.stroke.vertexWidths.filter((w) => Number.isInteger(w)).sort()).toEqual([1, 2, 3, 4]);
+    };
+    stroke(150, 300, 290, { radiusPx: 20, strength: 1 });
+    fits();
+    adjust({ radiusPx: 60 });
+    fits();
+    act(() => { scene.undo(); });
+    expect(scene.get(asNodeId('a'))!.data).toMatchObject(anchorData);
   });
 
   it('keeps the strength each dab had when only Size is changed', () => {

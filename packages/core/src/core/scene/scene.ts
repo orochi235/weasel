@@ -4,7 +4,7 @@ import { documentReads, sceneMutators } from './sceneMutators';
 import { registerLayoutBracket } from './layoutWriters';
 import { createNotifier, type Notifier } from './notifier';
 import type { SerializedDoc } from './docValues';
-import { sceneChanges } from './sceneChanges';
+import { contentVersionOf, sceneChanges } from './sceneChanges';
 import { createSceneTouches, type SceneTouchesEnv } from './sceneTouches';
 import { createTouchJournal } from './touchJournal';
 import { createPoseWriteLog } from './poseWrites';
@@ -12,6 +12,7 @@ import type { RemovalView } from './poseRemovals';
 import { definesFrame, effectivePose, type PoseSource } from './effectivePose';
 import { nodeAsShown } from './nodeAsShown';
 import { createEditMode } from './editMode';
+import { readingWith } from './editingSession';
 import { createSceneEdits } from './sceneEdits';
 import { createSceneRecording } from './sceneRecording';
 import { createSessionHost, type SessionHost, type SessionState } from './sessionHost';
@@ -45,10 +46,9 @@ function removalView<TData, TLayer extends string, TPose>(
   scene: Scene<TData, TLayer, TPose>, session: SessionState,
 ): RemovalView<TPose, Node<TData, TLayer, TPose>> {
   const overrides = session.overrides as Scene<TData, TLayer, TPose>['overrides'];
-  const source: PoseSource<TPose> = {
-    overrides, composition: scene.composition,
-    get: (id) => scene.get(id), childrenOf: (id) => scene.childrenOf(id),
-  };
+  // A reading of the scene itself, so a derivation that looks a table up by its scene (its painters) finds the
+  // document's.
+  const source: PoseSource<TPose> = readingWith(scene, overrides);
   return {
     parent: (id) => scene.get(id)?.parent,
     definesFrame,
@@ -216,6 +216,7 @@ function buildScene<TData, TLayer extends string, TPose>(
 
   const recording = createSceneRecording({
     notifier,
+    contentVersion: contentVersionOf(notifier, selection),
     mode,
     passAdapter: () => ({ ...sceneMutators(scene), ...documentReads(scene) }),
     stale: doc.stale, memory: doc.memory,
@@ -226,6 +227,8 @@ function buildScene<TData, TLayer extends string, TPose>(
     writePose,
     touched: touches.noteOp,
     touching: touches.noteLeaving,
+    // `edits` is assigned below; only a replay reads a preimage, and none runs before the scene is built.
+    preimage: (kind, payload, forward) => edits.preimage(kind, payload, forward),
     poseWrites,
     config: options,
   });
@@ -283,11 +286,12 @@ function buildScene<TData, TLayer extends string, TPose>(
       );
       refuseLoadMidEdit(mode.open(), recording.journalOpen());
       buildScene(options, json.systemLayers.map(layerFromSerialized), () => specs, json.doc); // a dry run: a bad snapshot keeps the document
-      // Session state, and every id is a new node after this.
-      sessions.clearShown();
-      journal.reset();
-      // One notification for the load, a write a history listener makes included.
+      // One notification for the load, a write a history listener makes included. A view-state listener hears of its
+      // clearing once the loaded document is built, too: what it does then is done to that document.
       notifier.deferred(() => {
+        // Session state, and every id is a new node after this.
+        sessions.clearShown();
+        journal.reset();
         doc.reset(json.systemLayers.map(layerFromSerialized), json.doc);
         recording.forgetLineage();
         poseWrites.quiet(() => edits.construct(specs));

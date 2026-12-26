@@ -114,7 +114,7 @@ describe('journal exclusivity', () => {
     expect(() => h.applyOps([pushOp(2)], 'two')).toThrow(/already active/);
     expect(() => h.apply(pushOp(2))).toThrow(/already active/);
     expect(() => h.recordEntry([pushOp(2)], 'two')).toThrow(/already active/);
-    expect(() => h.restore(h.serialize())).toThrow(/already active/);
+    expect(() => h.restore(h.serialize())).toThrow(/still open/);
     expect(adapter.values).toEqual([1]);
     j.commit();
     h.undo();
