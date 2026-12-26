@@ -1,5 +1,6 @@
 import { useLatest } from '@weasel-js/core';
 import { useMemo, useState } from 'react';
+import { honoredAutoPaths } from '../config/autoConfig';
 import { useAutoReports, withAutoReports } from '../config/autoReports';
 import { useOverAccess } from '../config/over';
 import { useConfigSchema } from '../config/useConfigSchema';
@@ -17,14 +18,24 @@ import type { TrialRecord } from '../state/types';
 export function useTrialConfig(instrument: Instrument, record: TrialRecord) {
   const schema = useConfigSchema(instrument, record.id);
   const { config, auto } = useResolvedConfig(schema, record.config, record.auto);
-  const { reports, report } = useAutoReports(auto);
+  // Only the marks the schema honors take a report: a stale one stays pinned.
+  const honored = useMemo(() => honoredAutoPaths(schema, auto), [schema, auto]);
+  const { reports, report } = useAutoReports(honored);
   const over = useOverAccess(schema.over);
-  const ran = useMemo(() => withAutoReports(config, reports, auto), [config, reports, auto]);
-  const committed = useLatest({ reports, auto });
+  const ran = useMemo(
+    () => withAutoReports(config, reports, auto, schema),
+    [config, reports, auto, schema],
+  );
+  const committed = useLatest({ reports, auto, schema });
   const [asRun] = useState(
     () =>
       (c: unknown): unknown =>
-        withAutoReports(c, committed.current.reports, committed.current.auto),
+        withAutoReports(
+          c,
+          committed.current.reports,
+          committed.current.auto,
+          committed.current.schema,
+        ),
   );
   return { schema, config, marked: { config: ran, asRun }, reports, reportAuto: report, over };
 }

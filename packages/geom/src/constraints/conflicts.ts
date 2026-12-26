@@ -1,8 +1,10 @@
 /**
  * Which constraints conflict: not merely the ones a failed solve leaves
- * unsatisfied, but a smallest set that cannot all hold together, found by a
+ * unsatisfied, but a minimal set that cannot all hold together, found by a
  * deletion filter — drop each member in turn, and keep it out when what is
- * left still fails. Every member of the answer is needed for the conflict.
+ * left still fails. Every member of the answer is needed for the conflict:
+ * drop any one and the rest can hold. It is minimal by inclusion, not by
+ * count, so a conflict of fewer members may exist elsewhere in the group.
  */
 
 import { constraintApplies, type ConstraintPoint } from './points';
@@ -22,9 +24,10 @@ export interface ConflictingConstraintsOptions {
 
 /**
  * The constraints of `constraints` that conflict over `points`: for every
- * group of them sharing anchors that cannot all hold, a smallest subset that
- * still cannot — each member needed, the later ones in the list kept in
- * preference to the earlier — and every constraint that cannot apply at all.
+ * group of them sharing anchors that cannot all hold, a minimal subset that
+ * still cannot — drop any member and the rest can hold, the later ones in the
+ * list kept in preference to the earlier, so a conflict of fewer members may
+ * exist elsewhere in the group — and every constraint that cannot apply at all.
  * Sorted; empty when every constraint can hold at once.
  */
 export function conflictingConstraints(

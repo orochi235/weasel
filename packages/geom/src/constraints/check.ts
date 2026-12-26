@@ -17,8 +17,12 @@ export function residualSize(r: ArrayLike<number>, at: number, rows: number): nu
   return rows === 1 ? Math.abs(r[at]) : Math.hypot(r[at], r[at + 1]);
 }
 
-const handleLength = (p: ConstraintPoint, h: { x: number; y: number } | undefined) =>
-  (h ? Math.hypot(h.x - p.x, h.y - p.y) : 0);
+/** The length of `p`'s handle `h` as `map` reads it. */
+const handleLength = (p: ConstraintPoint, h: { x: number; y: number } | undefined, map?: ConstraintProjections[number]) => {
+  if (!h) return 0;
+  const [a, b] = [projectPoint(map, p), projectPoint(map, h)];
+  return Math.hypot(b.x - a.x, b.y - a.y);
+};
 
 /** For each key, a representative shared by every key joined to it, directly or through others. */
 class Joins<K> {
@@ -86,8 +90,9 @@ export function collapsedBy(
     if (!takes(c, i)) return;
     if (c.kind === 'tangent') {
       const [a, b] = [from[c.anchor], to[c.anchor]];
-      if (shrank(handleLength(a, a.inHandle), handleLength(b, b.inHandle))
-        || shrank(handleLength(a, a.outHandle), handleLength(b, b.outHandle))) out.push(i);
+      const map = projections?.[i]?.[0];
+      if (shrank(handleLength(a, a.inHandle, map), handleLength(b, b.inHandle, map))
+        || shrank(handleLength(a, a.outHandle, map), handleLength(b, b.outHandle, map))) out.push(i);
       return;
     }
     const maps = projections?.[i];
@@ -157,6 +162,7 @@ export function unsatisfiedConstraints(
   const param = packed.length;
   const r = new Float64Array(2);
   const slack = new Float64Array(2);
+  const byCoordinate = [new Map<number, number>(), new Map<number, number>()];
   const roundingFor = opts.float32 && param > 0 ? storedRounding(points, x, opts) : undefined;
   const out: number[] = [];
   constraints.forEach((c, i) => {
@@ -173,9 +179,13 @@ export function unsatisfiedConstraints(
     if (c.kind === 'onPath') x[param] = nearestParam(c, x, points.length, opts.projections?.[i]);
     slack.fill(0);
     const rounding = roundingFor?.(c, opts.projections?.[i]);
+    // One coordinate rounds once, however many terms read it: its derivatives add before the rounding is sized,
+    // so an anchor read through two views of its path cancels where its two readings do.
+    for (const row of byCoordinate) row.clear();
     writeResiduals(c, x, spaceOf(i), r, 0, rounding && ((k, v, d) => {
-      if (v < param) slack[k] += Math.abs(d) * rounding(v);
+      if (v < param) byCoordinate[k].set(v, (byCoordinate[k].get(v) ?? 0) + d);
     }), param);
+    if (rounding) byCoordinate.forEach((row, k) => { for (const [v, d] of row) slack[k] += Math.abs(d) * rounding(v); });
     const rows = residualRows(c);
     if (!(residualSize(r, 0, rows) <= tolerance + residualSize(slack, 0, rows))) out.push(i);
   });

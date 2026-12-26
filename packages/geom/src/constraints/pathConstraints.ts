@@ -7,6 +7,7 @@ import type { PolygonPath } from '../path';
 import { anchorPointIndices, heldBy, type PointOrigin } from '../paths/anchorOrigins';
 import { anchorAt, editAnchorSet } from '../paths/anchorEdits';
 import { isOneAnchorLoop, pathToAnchors } from '../paths/anchors';
+import { orientedMaps, orientOnPath } from './orient';
 import type { ConstraintPoint } from './points';
 import { solveConstraints, type SolveConstraintsOptions, type SolveConstraintsResult } from './solve';
 import type { AnchorPair, PathConstraint } from './types';
@@ -37,7 +38,10 @@ export interface SolvePathConstraintsResult extends SolveConstraintsResult {
 /**
  * Solve `constraints` over the anchors of `path` and write the result back,
  * carrying each moved anchor's handles with it so its curves keep their
- * shape, except where a `tangent` turned them.
+ * shape, except where a `tangent` turned them. An `onPath` is solved on the
+ * curve its two anchors' segment draws, whichever order it names them in;
+ * one whose anchors no segment joins is left out of the solve and reported
+ * in `unsatisfied`, with `converged` false.
  */
 export function solvePathConstraints(
   path: PolygonPath,
@@ -45,14 +49,27 @@ export function solvePathConstraints(
   opts: SolveConstraintsOptions = {},
 ): SolvePathConstraintsResult {
   const points = pathAnchorPoints(path);
-  const result = solveConstraints(points, constraints, opts);
-  return { ...result, path: withAnchorPoints(path, points, result.points) };
+  const next = nextAnchors(path);
+  const oriented = constraints.map((c) => orientOnPath(c, next));
+  const undrawn = oriented.flatMap((o, i) => (o ? [] : [i]));
+  const result = solveConstraints(points, oriented.map((o, i) => o?.constraint ?? constraints[i]), {
+    ...opts,
+    skip: [...(opts.skip ?? []), ...undrawn],
+    ...(opts.projections ? { projections: oriented.map((o, i) => orientedMaps(opts.projections?.[i], !!o?.swapped)) } : {}),
+  });
+  const unsatisfied = [...new Set([...result.unsatisfied, ...undrawn])].sort((a, b) => a - b);
+  return {
+    ...result, unsatisfied, converged: result.converged && undrawn.length === 0, path: withAnchorPoints(path, points, result.points),
+  };
 }
 
 /**
  * `path` with its anchors and handles where `to` puts them, given `from`,
  * where they are now: a moved anchor takes exactly the handles its point in
- * `to` has, so one left out is removed. `path` itself when nothing moved.
+ * `to` has, so one left out is removed, except where the segment's other
+ * handle remains. A stored cubic always has two controls, so then the one
+ * left out is stored as a control on its anchor and reads back as a handle
+ * of no length. `path` itself when nothing moved.
  */
 export function withAnchorPoints(
   path: PolygonPath,
@@ -112,13 +129,28 @@ export function nextAnchors(path: PolygonPath): number[] {
   return out;
 }
 
+/** {@link nextAnchors} of every path, their anchors numbered one path after another, so an anchor's next is only ever on its own path. */
+export function nextAnchorsOver(paths: readonly PolygonPath[]): number[] {
+  let base = 0;
+  return paths.flatMap((path) => {
+    const from = base;
+    const own = nextAnchors(path);
+    base += own.length;
+    return own.map((n) => (n < 0 ? -1 : from + n));
+  });
+}
+
 /**
  * The segment of `path` joining anchors `a` and `b`, as the pair in the order
  * the path runs it, or null when no segment joins them. Where two segments
  * join them — a closed subpath of two anchors — the one from `a` to `b`. A
- * one-anchor loop with a handle joins its anchor to itself.
+ * one-anchor loop with a handle joins its anchor to itself. An index `path`
+ * has no anchor at joins nothing.
  */
 export function segmentBetween(path: PolygonPath, a: number, b: number): AnchorPair | null {
   const next = nextAnchors(path);
+  // -1 is where a path ends, not an anchor: an index the path lacks joins nothing.
+  const own = (i: number) => Number.isInteger(i) && i >= 0 && i < next.length;
+  if (!own(a) || !own(b)) return null;
   return next[a] === b ? [a, b] : next[b] === a ? [b, a] : null;
 }

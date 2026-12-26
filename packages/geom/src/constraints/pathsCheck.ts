@@ -6,38 +6,21 @@
 
 import type { PolygonPath } from '../path';
 import { unsatisfiedConstraints, type UnsatisfiedConstraintsOptions } from './check';
-import { nextAnchors, pathAnchorPoints } from './pathConstraints';
+import { orientedMaps, orientOnPath } from './orient';
+import { nextAnchorsOver, pathAnchorPoints } from './pathConstraints';
 import { constraintFits, type PathConstraint } from './types';
 
 /** Options for {@link unsatisfiedPathConstraints}. */
 export type UnsatisfiedPathConstraintsOptions = Pick<UnsatisfiedConstraintsOptions, 'axisAngle' | 'axisAngles' | 'projections'>;
 
-/** Tests whether `paths` have what a constraint names: see {@link constraintFitsPaths}. */
-function fitsIn(paths: readonly PolygonPath[]): (c: PathConstraint) => boolean {
-  const nexts = paths.map(nextAnchors);
-  const count = nexts.reduce((n, next) => n + next.length, 0);
-  // Numbered over every path, so an anchor's next is only ever on its own.
-  let base = 0;
-  const next = nexts.flatMap((own) => {
-    const from = base;
-    base += own.length;
-    return own.map((n) => (n < 0 ? -1 : from + n));
-  });
-  return (c) => {
-    if (!constraintFits(c, count)) return false;
-    if (c.kind !== 'onPath') return true;
-    const [a, b] = c.segment;
-    return next[a] === b || next[b] === a;
-  };
-}
-
 /**
  * Whether `paths` have every part `c` names, its anchors numbered over theirs
  * one path after another: each anchor, and for an `onPath` a segment joining
- * the two it names.
+ * the two it names, in either order.
  */
 export function constraintFitsPaths(paths: readonly PolygonPath[], c: PathConstraint): boolean {
-  return fitsIn(paths)(c);
+  const next = nextAnchorsOver(paths);
+  return constraintFits(c, next.length) && orientOnPath(c, next) !== null;
 }
 
 /**
@@ -45,7 +28,9 @@ export function constraintFitsPaths(paths: readonly PolygonPath[], c: PathConstr
  * numbered over the paths' one path after another: those
  * `unsatisfiedConstraints` finds, each path's coordinates allowed the
  * rounding its storage puts into them, and those naming a part the paths do
- * not have, as an `onPath` does whose two anchors no segment joins.
+ * not have, as an `onPath` does whose two anchors no segment joins. An
+ * `onPath` naming its segment's anchors against the way the path runs is
+ * measured on the curve drawn, its out and in handles read the way it runs.
  */
 export function unsatisfiedPathConstraints(
   paths: readonly PolygonPath[],
@@ -53,11 +38,13 @@ export function unsatisfiedPathConstraints(
   opts: UnsatisfiedPathConstraintsOptions = {},
 ): number[] {
   const own = paths.map(pathAnchorPoints);
-  const failing = new Set(unsatisfiedConstraints(own.flat(), constraints, {
+  const next = nextAnchorsOver(paths);
+  const oriented = constraints.map((c) => orientOnPath(c, next));
+  const failing = new Set(unsatisfiedConstraints(own.flat(), oriented.map((o, i) => o?.constraint ?? constraints[i]), {
     ...opts,
+    ...(opts.projections ? { projections: oriented.map((o, i) => orientedMaps(opts.projections?.[i], !!o?.swapped)) } : {}),
     float32: true,
     storedFrom: paths.flatMap((path, i) => own[i].map(() => path.origin)),
   }));
-  const fits = constraints.some((c) => c.kind === 'onPath') ? fitsIn(paths) : () => true;
-  return constraints.flatMap((c, i) => (failing.has(i) || !fits(c) ? [i] : []));
+  return constraints.flatMap((_, i) => (failing.has(i) || !oriented[i] ? [i] : []));
 }

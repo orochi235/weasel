@@ -134,9 +134,12 @@ export class EnumNode<T extends string> extends BaseNode<T> {
 
   /** Relabel the choices. Named `labels` rather than `options` because
    *  `options` is the node's own extras bag. Only the declared choices can be relabeled: a schema wanting another
-   *  one declares it in `f.enum`. */
+   *  one declares it in `f.enum`. Each option given replaces the declared one of its value, in the declared order;
+   *  a choice it leaves out keeps what it had. */
   labels(options: readonly ConfigOption<T>[]): this {
-    return this.ann({ options });
+    const given = new Map<string, ConfigOption>(options.map((o) => [o.value, o]));
+    const declared = this.annotations.options ?? [];
+    return this.ann({ options: declared.map((o) => given.get(o.value) ?? o) });
   }
 }
 

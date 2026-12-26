@@ -3,8 +3,9 @@ import { deepEqual } from '@weasel-js/registry';
 import { type RefObject, useCallback, useMemo } from 'react';
 import { useStore } from 'zustand/react';
 import { isAuto } from '../config/auto';
-import { applyConfigWrite, resolveAutoConfig } from '../config/autoConfig';
-import { writesOver } from '../config/over';
+import { resolveAutoConfig } from '../config/autoConfig';
+import { applyConfigWrite } from '../config/configWrite';
+import { writesOver } from '../config/overOwner';
 import { configValueAt, hasConfigPath, schemaNodeAt, withConfigValueAt } from '../config/path';
 import type { ResolvedConfig } from '../config/types';
 import type { Instrument } from '../instrument/types';
@@ -36,6 +37,25 @@ export interface ConfigWritesOptions {
   gestures: ReturnType<typeof useWriteGestures>;
   /** The trial's reads and writes of the lab's `over`. */
   over: OverWrites;
+  /** Lays the trial's committed reports over a config (`useTrialConfig`'s `marked.asRun`). Absent, none are. */
+  asRun?: (config: unknown) => unknown;
+}
+
+/** What `record` shows: its config resolved against the trial's schema, with what the instrument reported laid
+ *  over that. A write seeds an auto object it pins from this, so the check and the store write read one value. */
+function shownOf(
+  record: TrialRecord,
+  schema: ResolvedConfig,
+  asRun: ((config: unknown) => unknown) | undefined,
+): unknown {
+  let resolved: unknown;
+  try {
+    resolved = resolveAutoConfig(schema, record.config, new Set(record.auto ?? []));
+  } catch {
+    // A cycle among the resolvers: the write lands over the raw value.
+    return undefined;
+  }
+  return asRun ? asRun(resolved) : resolved;
 }
 
 /** Whether writing `value` at `path` would leave `record` as it is. A write that changes nothing records nothing,
@@ -45,9 +65,10 @@ function changesNothing(
   schema: ResolvedConfig,
   path: string,
   value: unknown,
+  shown: unknown,
 ): boolean {
   const auto = record.auto ?? [];
-  const next = applyConfigWrite(schema, record.config, auto, path, value);
+  const next = applyConfigWrite(schema, record.config, auto, path, value, shown);
   return (
     next.autoPaths === auto &&
     deepEqual(configValueAt(next.config, path), configValueAt(record.config, path))
@@ -160,6 +181,7 @@ export function useConfigWrites({
   lastWriteRef,
   gestures,
   over,
+  asRun,
 }: ConfigWritesOptions): { setConfig: ConfigWrite; draftConfig: ConfigWrite } {
   const updateTrialState = useStore(store, (s) => s.updateTrialState);
   const updateTrialConfig = useStore(store, (s) => s.updateTrialConfig);
@@ -176,14 +198,15 @@ export function useConfigWrites({
       const before = stored();
       if (!before) return;
       warnUnknownPath(before, schema, path);
-      if (changesNothing(before, schema, path, value)) return;
+      const shown = shownOf(before, schema, asRun);
+      if (changesNothing(before, schema, path, value, shown)) return;
       const resolved = (r: TrialRecord): unknown =>
         resolveAutoConfig(schema, r.config, new Set(r.auto ?? []));
       gesture(
         path,
         draft,
         () => {
-          updateTrialConfig(trialId, path, value);
+          updateTrialConfig(trialId, path, value, shown);
           const after = stored();
           const handlers = changes();
           if (!after || handlers.length === 0) return;
@@ -213,6 +236,7 @@ export function useConfigWrites({
       trialId,
       instrument,
       changes,
+      asRun,
     ],
   );
 
@@ -240,7 +264,11 @@ export function useShowConfig({
   schema,
   stored,
   over,
-}: Pick<ConfigWritesOptions, 'store' | 'trialId' | 'schema' | 'stored' | 'over'>): ConfigWrite {
+  asRun,
+}: Pick<
+  ConfigWritesOptions,
+  'store' | 'trialId' | 'schema' | 'stored' | 'over' | 'asRun'
+>): ConfigWrite {
   const updateTrialConfig = useStore(store, (s) => s.updateTrialConfig);
   return useCallback(
     (path: string, value: unknown): void => {
@@ -251,9 +279,10 @@ export function useShowConfig({
       const before = stored();
       if (!before) return;
       warnUnknownPath(before, schema, path);
-      if (changesNothing(before, schema, path, value)) return;
-      updateTrialConfig(trialId, path, value);
+      const shown = shownOf(before, schema, asRun);
+      if (changesNothing(before, schema, path, value, shown)) return;
+      updateTrialConfig(trialId, path, value, shown);
     },
-    [schema, over, stored, updateTrialConfig, trialId],
+    [schema, over, stored, updateTrialConfig, trialId, asRun],
   );
 }
