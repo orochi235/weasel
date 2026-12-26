@@ -1,4 +1,4 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
   WeaselProvider, createScene, dynamicActionId, encodeSceneDocument, pageRunOf, pagesOf, useActionsRegistry,
@@ -83,7 +83,7 @@ it.each([
     : { name: 'saved.json', text: async () => { throw new Error('unreadable'); } };
   disk.picks.push(file);
   await run('stoat.open');
-  await vi.waitFor(() => expect(report).toHaveBeenCalled());
+  await waitFor(() => expect(report).toHaveBeenCalled());
   expect(entered.get()).toBe(wantEntered);
   expect(scene.getSelection()).toEqual(wantSelected);
 });

@@ -79,7 +79,7 @@ describe('swallowNextClick', () => {
   it("swallows only its own pointer's click, and still swallows a click that names no pointer", () => {
     vi.useFakeTimers();
     const { box, heard } = mount();
-    const tap = (pointerId?: number) => box.dispatchEvent(pointerId === undefined
+    const tap = (pointerId?: number) => box.firstElementChild!.dispatchEvent(pointerId === undefined
       ? new MouseEvent('click', { bubbles: true, cancelable: true })
       : new PointerEvent('click', { bubbles: true, cancelable: true, pointerId }));
     swallowNextClick(box, { pointerId: 2 });

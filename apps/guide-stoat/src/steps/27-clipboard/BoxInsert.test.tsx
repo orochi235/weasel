@@ -109,7 +109,7 @@ it('draws nothing inside an entered group whose layer is locked', () => {
 });
 
 it('puts a stencil carried in while a group is entered into that group, even let go outside its bounds', () => {
-  const { scene, entered, boxes, insert } = setup();
+  const { entered, boxes, insert } = setup();
   act(() => entered.enter(GROUP));
   act(() => { insertStencil(insert(), undefined, STENCILS[0], stencilBoundsAt({ x: 40, y: 180 })); });
   const [box] = boxes();
