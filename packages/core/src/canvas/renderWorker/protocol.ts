@@ -123,10 +123,10 @@ export interface LodSkipsDelta {
 export type FromWorker =
   /** The worker took the canvas and can paint. */
   | { type: 'ready' }
-  /** Frame `id` landed, or failed to paint. `lost`: some of what it carried failed to land, so
-   *  the page sends everything next. `lod` is present when the collapsed nodes moved. `taken`: the number of the
-   *  last animator call the worker has taken in, present when the frame carried any. */
-  | { type: 'drawn'; id: number; lost?: true; lod?: LodSkipsDelta; taken?: number }
+  /** Frame `id` landed, or failed to paint. `painted`: it painted. `lost`: some of what it carried failed to land,
+   *  so the page sends everything next. `lod` is present when the collapsed nodes moved, only on a frame that painted.
+   *  `taken`: the number of the last animator call the worker has taken in, present when the frame carried any. */
+  | { type: 'drawn'; id: number; painted?: true; lost?: true; lod?: LodSkipsDelta; taken?: number }
   /** `painting`: whether the host holds a canvas it can paint, which settles a start whose `ready` was lost. */
   | { type: 'pong'; id: number; painting: boolean }
   /** Something the worker owns changed its pixels: an image or glyph landed, or a lost context

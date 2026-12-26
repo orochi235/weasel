@@ -224,7 +224,7 @@ export function hostSceneRender(port: RenderPort, options: SceneRenderServeOptio
         const { landed, painted } = frame(msg);
         const lod = skips.next(painting?.lodState, msg, painted);
         post({
-          type: 'drawn', id: msg.id, ...(landed ? {} : { lost: true }), ...(lod ? { lod } : {}),
+          type: 'drawn', id: msg.id, ...(painted ? { painted: true } : {}), ...(landed ? {} : { lost: true }), ...(lod ? { lod } : {}),
           ...(msg.animations ? { taken } : {}),
         });
         return;

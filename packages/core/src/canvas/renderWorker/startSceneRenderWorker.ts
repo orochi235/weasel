@@ -245,7 +245,8 @@ export function startSceneRenderWorker<TData, TLayer extends string, TPose>(
     if (msg.type === 'drawn') {
       // Even from a frame that timed out: what it took in need not go again.
       if (msg.taken !== undefined) frameSync.taken(msg.taken);
-      (skips ??= createLodSkips()).apply(msg.lod);
+      // Only a frame that painted says what the worker drew: before one, there is no record.
+      if (msg.painted) (skips ??= createLodSkips()).apply(msg.lod);
       // Settled as landed, not lost: the worker asks for its own retry, and a frame refused
       // every time must not resend the whole scene each frame.
       if (msg.lost && frameAcks.waits(msg.id)) frames.lost();

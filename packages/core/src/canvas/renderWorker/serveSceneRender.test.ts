@@ -78,7 +78,7 @@ describe('hostSceneRender', () => {
     frame({ animations: calls({ op: 'play', id: 1, key: 'nope' }, { op: 'play', id: 2, key: 'glow' }) });
     expect(played).toHaveBeenCalledTimes(1);
     expect(render).toHaveBeenCalledTimes(1);
-    expect(out).toContainEqual({ type: 'drawn', id: 1, taken: expect.any(Number) });
+    expect(out).toContainEqual({ type: 'drawn', id: 1, painted: true, taken: expect.any(Number) });
     expect(out).toContainEqual({ type: 'error', message: expect.stringMatching(/nope/) });
   });
 
@@ -183,7 +183,7 @@ describe('hostSceneRender', () => {
       view: VIEW, size: { width: 30, height: 30, dpr: 1 }, animations: calls({ op: 'play', id, key: 'glow' }),
     });
     bad(2);
-    expect(out).toContainEqual({ type: 'drawn', id: 2, lost: true, taken: expect.any(Number) });
+    expect(out).toContainEqual(expect.objectContaining({ type: 'drawn', id: 2, lost: true, taken: expect.any(Number) }));
     expect(out.filter((m) => m.type === 'error')).toHaveLength(1);
     expect(resize).toHaveBeenCalledWith({ width: 30, height: 30, dpr: 1 });
     // The play waits for the scene it was asked on.
@@ -412,8 +412,19 @@ describe('hostSceneRender', () => {
       scene: { nodes: [{ id: 'b', kind: 'mark', layer: 'nowhere', pose: {}, data: {} } as never], order: ['a', 'b'] },
     });
     expect(played).toHaveBeenCalledTimes(1);
-    expect(out.at(-1)).toEqual({ type: 'drawn', id: 60, lost: true, taken: held[0]!.n });
+    expect(out.at(-1)).toMatchObject({ type: 'drawn', id: 60, lost: true, taken: held[0]!.n });
     frame({ animations: held });
     expect(played).toHaveBeenCalledTimes(2);
+  });
+
+  it('says which frames painted', () => {
+    const { send, frame, out } = host();
+    send({ type: 'frame', id: 70, at: { time: 0 } });
+    expect(out.at(-1)).toEqual({ type: 'drawn', id: 70 });
+    vi.spyOn(WeaselRenderer.prototype, 'render').mockImplementationOnce(() => { throw new Error('bad node'); });
+    frame();
+    expect(out.filter((m) => m.type === 'drawn').at(-1)).not.toHaveProperty('painted');
+    frame();
+    expect(out.filter((m) => m.type === 'drawn').at(-1)).toMatchObject({ painted: true });
   });
 });

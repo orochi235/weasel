@@ -64,7 +64,7 @@ function rig() {
 describe('tiled scene layers in a render worker', () => {
   it('bakes a few tiles a frame, asking the page for the next, and stops once they are all in', () => {
     const w = rig();
-    expect(w.frame({ tiles: TILES, tileBudget: { tiles: 2, ms: 1000 } })).toEqual([{ type: 'dirty' }, { type: 'drawn', id: 1 }]);
+    expect(w.frame({ tiles: TILES, tileBudget: { tiles: 2, ms: 1000 } })).toEqual([{ type: 'dirty' }, { type: 'drawn', id: 1, painted: true }]);
     expect(w.settle({ tiles: TILES, tileBudget: { tiles: 2, ms: 1000 } })).toBeGreaterThan(5);
     expect(quadsIn(drawn.at(-1)!)).toBeGreaterThan(0);
     expect(live()).toBe(false);
