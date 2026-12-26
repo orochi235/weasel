@@ -185,14 +185,14 @@ describe('unringed on a stop whose ring cannot be taken on trust', () => {
     const input = button('input', false);
     field.append(input);
     host.append(field);
-    field.getBoundingClientRect = () => new DOMRect(0, 0, 200, 100);
+    field.getBoundingClientRect = () => new DOMRect(20, 20, 200, 100);
     input.getBoundingClientRect = () => new DOMRect(80, 40, 20, 20);
     field.addEventListener('focusin', () => { field.style.outlineStyle = 'solid'; });
     field.addEventListener('focusout', () => { field.style.outlineStyle = 'none'; });
     const browser = keyboard(() => [start(), input]);
     browser.page.screenshot = async ({ element }) => {
       const { left, width } = (element as HTMLElement).style;
-      return Number.parseFloat(left) <= -4 && Number.parseFloat(width) >= 208 ? painted() : 'inside the field';
+      return Number.parseFloat(left) <= 16 && Number.parseFloat(width) >= 208 ? painted() : 'inside the field';
     };
     expect(await unringed(host, browser)).toEqual([]);
   });
@@ -214,14 +214,14 @@ describe('unringed on what draws a ring', () => {
     inner.append(input);
     field.append(inner);
     host.append(field);
-    field.getBoundingClientRect = () => new DOMRect(0, 0, 200, 100);
+    field.getBoundingClientRect = () => new DOMRect(20, 20, 200, 100);
     inner.getBoundingClientRect = () => new DOMRect(70, 30, 40, 40);
     input.getBoundingClientRect = () => new DOMRect(80, 40, 20, 20);
     within(field);
     const browser = keyboard(() => [start(), input]);
     browser.page.screenshot = async ({ element }) => {
       const { left, width } = (element as HTMLElement).style;
-      return Number.parseFloat(left) <= -4 && Number.parseFloat(width) >= 208 ? painted() : 'inside the field';
+      return Number.parseFloat(left) <= 16 && Number.parseFloat(width) >= 208 ? painted() : 'inside the field';
     };
     expect(await unringed(host, browser)).toEqual([]);
   });

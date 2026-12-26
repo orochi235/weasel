@@ -31,15 +31,18 @@ const LOOK = [
 
 const PSEUDOS = [null, '::before', '::after'] as const;
 
-/** An element, or one of its pseudo-elements, that may draw a ring. */
+/** An element, or one of its pseudo-elements, that may draw a ring, and how many ancestors out from the stop it is: 0 for
+ * the stop and what it holds. */
 interface Part {
   el: Element;
   pseudo: (typeof PSEUDOS)[number];
+  depth: number;
 }
 
-/** How `part` is drawn. */
-const lookOf = ({ el, pseudo }: Part) => {
+/** How `part` is drawn. A pseudo-element with no content draws nothing, whatever its other properties compute to. */
+const lookOf = ({ el, pseudo }: Pick<Part, 'el' | 'pseudo'>) => {
   const style = getComputedStyle(el, pseudo);
+  if (pseudo && ['none', 'normal', ''].includes(style.getPropertyValue('content'))) return 'absent';
   return LOOK.map((p) => style.getPropertyValue(p)).join(' ');
 };
 
@@ -52,13 +55,18 @@ interface Box {
 
 const px = (value: string) => Number.parseFloat(value) || 0;
 
-/** As far as a shadow can reach past its box: every length it names, added up, which no shadow exceeds. */
-const shadowReach = (shadow: string) => [...shadow.matchAll(/(-?[\d.]+)px/g)].reduce((sum, m) => sum + Math.abs(Number(m[1])), 0);
+/** As far as a shadow list can reach past its box: for each shadow, every length it names added up, which that shadow
+ * does not exceed; the furthest of them. */
+const shadowReach = (shadows: string) =>
+  Math.max(
+    0,
+    ...shadows.split(/,(?![^(]*\))/).map((shadow) => [...shadow.matchAll(/(-?[\d.]+)px/g)].reduce((sum, m) => sum + Math.abs(Number(m[1])), 0)),
+  );
 
 /** The box `part` can paint in: its element's box with a few pixels, its outline and its shadow around it, and for a
  * pseudo-element its inset and any size past the element too. Null where that cannot be told from the element: a
  * pseudo-element placed against the viewport or another ancestor. */
-function reachOf({ el, pseudo }: Part): Box | null {
+function reachOf({ el, pseudo }: Pick<Part, 'el' | 'pseudo'>): Box | null {
   const style = getComputedStyle(el, pseudo);
   const { left, top, right, bottom, width, height } = el.getBoundingClientRect();
   let reach = Math.max(4, px(style.outlineWidth) + Math.max(0, px(style.outlineOffset)), shadowReach(style.boxShadow));
@@ -85,8 +93,10 @@ const shown = (el: Element) => {
   return `<${el.tagName.toLowerCase()}${el.getAttribute('role') ? ` role=${el.getAttribute('role')}` : ''}> "${name}"`;
 };
 
-/** A picture of what is drawn over `box`. */
-async function shotOf(box: Box, browser: Browser): Promise<string> {
+/** A picture of what is drawn over `whole`, as far as it lies in the viewport: Playwright pictured a frame reaching past
+ * it as the same blank image, focused or not. */
+async function shotOf(whole: Box, browser: Browser): Promise<string> {
+  const box = { left: Math.max(0, whole.left), top: Math.max(0, whole.top), right: Math.min(innerWidth, whole.right), bottom: Math.min(innerHeight, whole.bottom) };
   const frame = document.createElement('div');
   Object.assign(frame.style, {
     position: 'fixed', pointerEvents: 'none', left: `${box.left}px`, top: `${box.top}px`,
@@ -118,10 +128,14 @@ function rootOf(el: HTMLElement, host: HTMLElement): HTMLElement {
   return at;
 }
 
-/** Focuses `to`, leaving the page where Tab scrolled it, and waits for every ring in `root` to finish fading. */
+/** Every animation that can change a picture of `root`: its own and its descendants', and the page's, since a tooltip or
+ * a popover the focus brings fades in elsewhere. */
+const animationsOf = (root: HTMLElement) => [...root.getAnimations({ subtree: true }), ...(document.getAnimations?.() ?? [])];
+
+/** Focuses `to`, leaving the page where Tab scrolled it, and waits for what the focus started to finish fading. */
 async function moveTo(to: HTMLElement, el: HTMLElement, root: HTMLElement): Promise<boolean> {
   to.focus({ preventScroll: true });
-  await finishing(root.getAnimations({ subtree: true }));
+  await finishing(animationsOf(root));
   return holds(to, el);
 }
 
@@ -137,7 +151,10 @@ async function pictureWith(focused: HTMLElement, el: HTMLElement, root: HTMLElem
 function partsOf(el: HTMLElement, root: HTMLElement): Part[] {
   const ancestors: Element[] = [];
   for (let at = el; at !== root && at.parentElement; at = at.parentElement) ancestors.push(at.parentElement);
-  return [el, ...el.querySelectorAll('*'), ...ancestors].flatMap((part) => PSEUDOS.map((pseudo) => ({ el: part, pseudo })));
+  const near = [el, ...el.querySelectorAll('*')].map((part) => ({ part, depth: 0 }));
+  return [...near, ...ancestors.map((part, i) => ({ part, depth: i + 1 }))].flatMap(({ part, depth }) =>
+    PSEUDOS.map((pseudo) => ({ el: part, pseudo, depth })),
+  );
 }
 
 const looksOf = (parts: readonly Part[]) => parts.map((part) => (part.el.isConnected ? lookOf(part) : null));
@@ -165,20 +182,16 @@ function holdStill(): () => void {
 }
 
 /**
- * Pictures where `owners`, the parts drawn differently focused, and the decorations mounted since `unfocused` paint,
- * with the stop `el` focused, with focus on `away`, and focused again.
- * The two focused pictures differing means the area moves by itself: it is pictured again with the page's animations
- * held still, and still differing, the stop could not be compared.
+ * Pictures `crop` with the stop `el` focused, with focus on `away`, and focused again. The two focused pictures differing
+ * means the area moves by itself: it is pictured again with the page's animations held still, and still differing, the
+ * stop could not be compared there.
  */
-async function picturesDiffer(
-  el: HTMLElement, away: HTMLElement, root: HTMLElement, owners: readonly Part[], unfocused: ReadonlySet<Element>, browser: Browser,
-): Promise<Ring> {
+async function picturesDiffer(el: HTMLElement, away: HTMLElement, root: HTMLElement, crop: () => Box, browser: Browser): Promise<Ring> {
   for (const hold of [false, true]) {
     const release = hold ? holdStill() : () => {};
     try {
       if (!(await moveTo(el, el, root))) return 'uncompared';
-      const reaches = [...owners, ...decorations(root.querySelectorAll('*'), unfocused).map((d) => ({ el: d, pseudo: null }))].map(reachOf);
-      const box = reaches.includes(null) ? VIEWPORT() : union(reaches as Box[]);
+      const box = crop();
       const focused = await pictureWith(el, el, root, box, browser);
       const bare = focused === null ? null : await pictureWith(away, el, root, box, browser);
       const again = bare === null ? null : await pictureWith(el, el, root, box, browser);
@@ -191,6 +204,39 @@ async function picturesDiffer(
   return 'uncompared';
 }
 
+/** The box `parts` paint in, or the viewport where one of them can paint past what its element tells. */
+const cropOf = (parts: readonly Pick<Part, 'el' | 'pseudo'>[]): Box => {
+  const reaches = parts.map(reachOf);
+  return reaches.includes(null) ? VIEWPORT() : union(reaches as Box[]);
+};
+
+/**
+ * Pictures where `owners`, the parts drawn differently focused, and the decorations mounted since `unfocused` paint,
+ * nearest the stop first: the stop and the decorations, then out one owning ancestor at a time. A ring shown at any of
+ * them is the stop's. Nearer first, so an ancestor that lights up as focus enters it, a trial or a panel, does not put
+ * the story's own motion into the stop's picture unless nothing nearer draws a ring.
+ */
+async function ringOf(
+  el: HTMLElement,
+  away: HTMLElement,
+  root: HTMLElement,
+  { owners, decorated, unfocused }: { owners: readonly Part[]; decorated: boolean; unfocused: ReadonlySet<Element> },
+  browser: Browser,
+): Promise<Ring> {
+  const depths = [...new Set([0, ...owners.map((o) => o.depth)])].sort((x, y) => x - y);
+  // Read when pictured, focused: a decoration may be a new element each time it mounts.
+  const mounted = () => decorations(root.querySelectorAll('*'), unfocused).map((d) => ({ el: d, pseudo: null }));
+  let moving = false;
+  for (const depth of depths) {
+    const within = owners.filter((o) => o.depth <= depth);
+    if (within.length === 0 && !decorated) continue;
+    const ring = await picturesDiffer(el, away, root, () => cropOf([...within, ...mounted()]), browser);
+    if (ring === 'ringed') return ring;
+    if (ring === 'uncompared') moving = true;
+  }
+  return moving ? 'uncompared' : 'bare';
+}
+
 /**
  * Compares the stop `el` focused and with focus on `away`, then focuses it again. A stop is ringed only where a part
  * that may draw its ring is drawn differently focused (or a text-free decoration mounts on focus) and the pictures of
@@ -198,7 +244,7 @@ async function picturesDiffer(
  * alone proves nothing, since selected text, an animation or a tooltip is one.
  */
 async function compareWith(el: HTMLElement, away: HTMLElement, root: HTMLElement, browser: Browser): Promise<Ring> {
-  await finishing(root.getAnimations({ subtree: true }));
+  await finishing(animationsOf(root));
   const parts = partsOf(el, root);
   const lit = looksOf(parts);
   const litElements = new Set(root.querySelectorAll('*'));
@@ -208,7 +254,7 @@ async function compareWith(el: HTMLElement, away: HTMLElement, root: HTMLElement
     const unlit = looksOf(parts);
     const owners = parts.filter((_, i) => lit[i] !== null && unlit[i] !== null && lit[i] !== unlit[i]);
     const decorated = decorations(litElements, unfocused).length > 0;
-    ring = owners.length === 0 && !decorated ? 'bare' : await picturesDiffer(el, away, root, owners, unfocused, browser);
+    ring = owners.length === 0 && !decorated ? 'bare' : await ringOf(el, away, root, { owners, decorated, unfocused }, browser);
   }
   await moveTo(el, el, root);
   return ring;
