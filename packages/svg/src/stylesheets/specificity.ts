@@ -76,8 +76,9 @@ function weigh(selector: string, isValid: IsValid): { weight: Specificity; pseud
         if (pseudo?.name === 'slotted' && pseudo.arg !== null) add(maxSpecificity(pseudo.arg, isValid, false));
       } else if (pseudo) add(pseudoClassSpecificity(pseudo, isValid));
     } else if (t.kind === 'ident') {
-      // A namespace prefix (`svg|rect`) carries no specificity of its own.
-      if (!isDelim(after(end), '|')) c++;
+      // A namespace prefix (`svg|rect`) carries no specificity of its own; the left of a column combinator (`col||td`) does.
+      const pipe = after(end);
+      if (!isDelim(pipe, '|') || isDelim(after(pipe!.end), '|')) c++;
     }
     t = after(end);
   }

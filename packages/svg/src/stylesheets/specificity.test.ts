@@ -33,3 +33,11 @@ describe('specificity of shadow tree selectors', () => {
     expect(specificity('::part(label)')).toEqual([0, 0, 1]);
   });
 });
+
+describe('specificity around a pipe', () => {
+  it('counts the type before a column combinator, and not a namespace prefix', () => {
+    expect(specificity('col||td')).toEqual([0, 0, 2]);
+    expect(specificity('svg|rect')).toEqual([0, 0, 1]);
+    expect(specificity('col||svg|rect')).toEqual([0, 0, 2]);
+  });
+});
