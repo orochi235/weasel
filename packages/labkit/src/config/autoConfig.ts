@@ -19,9 +19,9 @@ import {
   setOwn,
   withConfigValueAt,
 } from './path';
-import type { ResolvedConfig } from './types';
+import type { AutoResolverConfig, ResolvedConfig } from './types';
 
-type Resolver = (config: Record<string, unknown>, asker?: ConfigAsker) => unknown;
+type Resolver = (config: AutoResolverConfig, asker?: ConfigAsker) => unknown;
 
 /** Reads a labkit-only extra off a resolved leaf. `PrefLeaf` has no field for
  *  these; they ride as extra keys and survive the resolve walk. */

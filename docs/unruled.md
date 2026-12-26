@@ -9,6 +9,13 @@ ruling that leaves work becomes a `docs/TODO.md` entry.
 Either/ors an agent settled on 2026-10-11, one commit each: `9dfd8a5aa`, `d3635ee3f`, `87f162fec`,
 `e023a51e7`, `d16306d2e`, `cf170b8ea`, `3dff419d8`, and `8261c9c44`.
 
+## Audit scour fix 1920 (2026-12-26): labkit's auto config
+
+- 2026-12-26 (the ruling's direction, scour fix 1920): the config an auto resolver reads keeps its null prototype, and
+  its type, `AutoResolverConfig`, says so: `Object.prototype`'s names are declared `unknown`, so `c.hasOwnProperty('x')`
+  is a compile error while `Object.hasOwn`, `in` and reads work; a resolver typed `Record<string, unknown>` is still
+  accepted (`labkit.config.auto` D38).
+
 ## Audit scour fix 1866 (2026-12-25): the outline parser and machine fonts
 
 - 2026-12-25 (the ruling's direction, scour fix 1866): an outline face applies `GSUB`'s required variation feature,

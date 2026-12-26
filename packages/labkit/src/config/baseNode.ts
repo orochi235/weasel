@@ -4,6 +4,7 @@ import type { ConfigAsker } from './asker';
 import { type Auto, isAuto } from './auto';
 import type {
   Annotations,
+  AutoResolverConfig,
   ConfigNode,
   ConfigPredicate,
   InDialogOptions,
@@ -174,6 +175,8 @@ export abstract class BaseNode<T> extends RowNode<T> {
    * substitutes its own value. The config a resolver is given is the trial's
    * own: a schema drawn over another (`f.schema(nodes, { over })`) does not
    * show it that schema's values, which an instrument reads through `ctx.over`.
+   * It has no prototype ({@link AutoResolverConfig}): ask `Object.hasOwn(c, 'x')`
+   * or `'x' in c`, never `c.hasOwnProperty('x')`.
    *
    * Make a lever auto wherever the instrument can work out a good value for it
    * (a count from the data, a spacing from the size, a scale that fits the
@@ -181,7 +184,7 @@ export abstract class BaseNode<T> extends RowNode<T> {
    * better start. Don't add a separate "Auto X" checkbox beside the lever.
    * Leave it pinned-only when `undefined` must never reach the instrument.
    */
-  auto(resolve?: (config: Record<string, unknown>, asker?: ConfigAsker) => T): this {
+  auto(resolve?: (config: AutoResolverConfig, asker?: ConfigAsker) => T): this {
     const { autoResolve: _replaced, ...options } = this.options;
     const auto = { ...this.options.auto };
     return this.with(

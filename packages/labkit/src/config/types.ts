@@ -245,10 +245,20 @@ export interface NodeOptions extends BranchOptions {
   /** Computes this leaf's value while it is auto. Attaching one is what gives
    *  the row a real value to pin back to and keeps the instrument off
    *  `?? compute()`. */
-  autoResolve?: (config: Record<string, unknown>, asker?: ConfigAsker) => unknown;
+  autoResolve?: (config: AutoResolverConfig, asker?: ConfigAsker) => unknown;
   /** The auto row reads out its value beside the word, where one is known. Set by `.quote()`. */
   autoQuote?: boolean;
 }
+
+/**
+ * The config an auto resolver reads (`.auto(fn)`, `NodeOptions.autoResolve`). It is built with no prototype, so a
+ * setting named like an `Object` member (`constructor`, `toString`) reads as absent rather than as the inherited
+ * function; those names are declared `unknown` here, so calling one (`c.hasOwnProperty('x')`) is a compile error.
+ * Ask `Object.hasOwn(c, 'x')` or `'x' in c`. A resolver taking a `Record<string, unknown>` is still accepted.
+ */
+export type AutoResolverConfig = Record<string, unknown> & {
+  readonly [K in keyof typeof Object.prototype]?: unknown;
+};
 
 /** A `.showIf` or `.enableIf` written as code, for what a condition cannot say. One whose answer depends on more
  *  than the config says when it moves through `Instrument.answers`. */

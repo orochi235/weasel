@@ -49,6 +49,7 @@ export { type SectionTree, sectionTree } from './sectionTree';
 export { prefsFromConfig } from './toPrefs';
 export type {
   Annotations,
+  AutoResolverConfig,
   BranchAnnotations,
   Branching,
   BranchOptions,

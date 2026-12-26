@@ -161,6 +161,18 @@ describe('builder', () => {
     expect(refused).toBeTypeOf('function');
   });
 
+  it('hands a resolver a config with no prototype, whose Object methods are a type error', () => {
+    const declared = () => {
+      f.number(1).auto((c) => (Object.hasOwn(c, 'w') && 'w' in c && c.w === 1 ? 2 : 1));
+      f.number(1).auto((c: Record<string, unknown>) => (c.w === 1 ? 2 : 1));
+      // @ts-expect-error the config has no prototype, so no hasOwnProperty to call
+      f.number(1).auto((c) => (c.hasOwnProperty('w') ? 2 : 1));
+      // @ts-expect-error nor toString
+      f.number(1).auto((c) => c.toString().length);
+    };
+    expect(declared).toBeTypeOf('function');
+  });
+
   it('relabels some choices and keeps the rest, in the declared order', () => {
     const r = resolveConfigSchema(
       f.schema({
