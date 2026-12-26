@@ -17,6 +17,7 @@ import { LAN_SERVER } from '../../scripts/vite-lan.ts';
 import { symbolRoute } from '../shared/packageRoutes.ts';
 import pkg from '../../package.json' with { type: 'json' };
 import { assertOwnInstall } from '../../scripts/lib/own-install.mjs';
+import { VITE_CACHE_ENV } from '../../scripts/lib/e2e-vite-cache.ts';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 assertOwnInstall(repoRoot);
@@ -27,7 +28,7 @@ const BUNDLED_STORIES = ['packages/ui/src', 'packages/labkit/src'];
 export default defineConfig(({ command, isPreview }) => ({
   root: repoRoot,
   base: command === 'build' || isPreview ? '/weasel/docs/ui/forge/' : '/',
-  cacheDir: resolve(repoRoot, 'node_modules/.vite-forge'),
+  cacheDir: process.env[VITE_CACHE_ENV] || resolve(repoRoot, 'node_modules/.vite-forge'),
   resolve: { alias: forgeAliases(repoRoot) },
   define: weaselDefines(repoRoot),
   plugins: [

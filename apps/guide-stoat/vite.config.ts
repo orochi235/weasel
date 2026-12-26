@@ -9,6 +9,7 @@ import { prebundleWorkspace } from '../../scripts/vite-prebundle.ts';
 import ports from '../../scripts/dev-ports.json' with { type: 'json' };
 import { LAN_SERVER } from '../../scripts/vite-lan.ts';
 import { assertOwnInstall } from '../../scripts/lib/own-install.mjs';
+import { VITE_CACHE_ENV } from '../../scripts/lib/e2e-vite-cache.ts';
 
 const repoRoot = resolve(import.meta.dirname, '../..');
 assertOwnInstall(repoRoot);
@@ -17,7 +18,7 @@ export default defineConfig({
   root: import.meta.dirname,
   base: '/weasel/stoat/',
   // A distinct cache: servers sharing node_modules/.vite clobber each other's optimized-dep metadata.
-  cacheDir: resolve(repoRoot, 'node_modules/.vite-stoat'),
+  cacheDir: process.env[VITE_CACHE_ENV] || resolve(repoRoot, 'node_modules/.vite-stoat'),
   publicDir: resolve(repoRoot, 'assets/fonts'),
   resolve: {
     alias: weaselAliases(repoRoot),
