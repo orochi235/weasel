@@ -112,8 +112,7 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
   const { onReorder, onExpandedChange, ...calls } = hold.callbacks(props, { looks: ['onRowClick', 'onExpandedChange'] });
   // Without it a disabled row leaves its keys to the page.
   const onRowClick = hold.disabled ? undefined : calls.onRowClick;
-  const [sortState, setSort] = useState<SortState>(defaultSort ?? null);
-  const sort = sortIn(sortState, columns);
+  const [sort, setSort] = useSort(defaultSort ?? null, columns);
   const [expanded, toggleExpanded] = useExpanded(expandedIds, defaultExpandedIds, onExpandedChange, rows);
   const detailIdBase = useId();
   const [body, setBody] = useState<HTMLTableSectionElement | null>(null);
@@ -209,6 +208,21 @@ export function DataGrid<Row extends { id: string }>(props: DataGridProps<Row>) 
       )}
     </div>,
   ));
+}
+
+/** The sort in force, and a setter. A sort that was in force and stops being one, its column gone or no longer
+ *  sorting, is dropped, so it does not come back with the column; one never yet in force, such as a `defaultSort`
+ *  naming a column that has not arrived, waits for it. Tracked by whether the sort was in force, not by `columns`'
+ *  identity, which callers often pass inline. */
+function useSort<Row>(initial: SortState, columns: readonly DataGridColumn<Row>[]): [SortState, (next: SortState) => void] {
+  const [held, setHeld] = useState<SortState>(initial);
+  const [wasLive, setWasLive] = useState(false);
+  const sort = sortIn(held, columns);
+  if ((sort !== null) !== wasLive) {
+    setWasLive(sort !== null);
+    if (sort === null && held !== null) setHeld(null);
+  }
+  return [sort, setHeld];
 }
 
 /** The expanded rows, held here unless `given` is, and a toggle of one that reports the next set either way. A row

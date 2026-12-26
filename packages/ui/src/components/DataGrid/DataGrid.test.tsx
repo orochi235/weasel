@@ -114,6 +114,36 @@ describe('DataGrid sorting', () => {
     rerender(<DataGrid<Row> rows={ROWS} columns={unsortable} defaultSort={{ columnId: 'name', direction: 'desc' }} />);
     expect(names()).toEqual(['Alpha', 'Beta', 'Gamma']);
     expect(screen.getByRole('columnheader')).toHaveTextContent(/^Name$/);
+    // The sort left when the column stopped sorting, so it does not come back with it.
+    rerender(<DataGrid<Row> rows={ROWS} columns={[{ id: 'name', header: 'Name' }]} defaultSort={{ columnId: 'name', direction: 'desc' }} />);
+    expect(names()).toEqual(['Alpha', 'Beta', 'Gamma']);
+    expect(screen.getByRole('columnheader')).toHaveAttribute('aria-sort', 'none');
+  });
+
+  it('drops a sort whose column leaves, so the column comes back unsorted and the rows reorder again', () => {
+    const names = () => screen.getAllByRole('row').slice(1).map((tr) => tr.querySelector('td:nth-child(2)')!.textContent);
+    const grid = (columns: typeof COLUMNS) => <DataGrid<Row> rows={ROWS} columns={columns} onReorder={() => {}} />;
+    const { rerender } = render(grid(COLUMNS));
+    fireEvent.click(screen.getByRole('button', { name: /^Name/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Name/ }));
+    expect(names()).toEqual(['Gamma', 'Beta', 'Alpha']);
+    rerender(grid([COLUMNS[1]!]));
+    rerender(grid(COLUMNS));
+    expect(names()).toEqual(['Alpha', 'Beta', 'Gamma']);
+    expect(screen.getByRole('button', { name: /^Name/ }).closest('th')).toHaveAttribute('aria-sort', 'none');
+    expect(screen.getByRole('button', { name: 'Drag to reorder row 1' })).not.toHaveAttribute('aria-disabled');
+  });
+
+  it('applies a defaultSort naming a column that arrives later, once it does', () => {
+    const names = () => screen.getAllByRole('row').slice(1).map((tr) => tr.lastElementChild!.textContent);
+    const grid = (columns: typeof COLUMNS) => (
+      <DataGrid<Row> rows={ROWS} columns={columns} defaultSort={{ columnId: 'count', direction: 'asc' }} />
+    );
+    const { rerender } = render(grid([COLUMNS[0]!]));
+    expect(names()).toEqual(['Alpha', 'Beta', 'Gamma']);
+    rerender(grid([COLUMNS[0]!]));
+    rerender(grid(COLUMNS));
+    expect(names()).toEqual(['1', '2', '3']);
   });
 });
 
