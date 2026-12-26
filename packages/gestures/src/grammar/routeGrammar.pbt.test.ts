@@ -53,6 +53,8 @@ const route: fc.Arbitrary<ParsedRoute> = fc.constantFrom(...GESTURE_DESCRIPTORS.
   const arg = !desc.arg ? fc.constant(undefined)
     : isKeyGesture(gesture) ? fc.oneof(fc.constant('*'), keyArg)
     : isMimeGesture(gesture) ? fc.oneof(fc.constant('*'), mimeArg)
+    : desc.arg.values === 'count' ? fc.oneof(fc.constant('*'), fc.integer({ min: 2, max: 40 }).map(String))
+    : desc.arg.values === 'free' ? fc.constant('*')
       : fc.constantFrom('*', ...desc.arg.values);
   return fc.record({
     phases: fc.array(atom, { minLength: 1, maxLength: 3 }),
@@ -102,7 +104,7 @@ describe('formatRoute and parseRoute', () => {
   it('any string that parses is a fixpoint of format-then-parse, and junk throws an Error', async () => {
     const piece = fc.constantFrom(
       '[', ']', '[initial]', '[*:*]', '[rect:engaged,*]', ',', ':', '&', '*', ' ', 'click', 'keyDown', 'hover', 'wheel',
-      'multiTouch', 'drop', '(', ')', '(a)', '(up)', '(2)', '=>', ' => ', 'empty', 'kind:x', '+shift', '?mod', '+held',
+      'multiTouch', 'drop', '(', ')', '(a)', '(up)', '(2)', '(11)', '(02)', '=>', ' => ', 'empty', 'kind:x', '+shift', '?mod', '+held',
       '?alt', '+meta', '!', '@', 'held', 'x', '|', '\\', '\\)', '"', 'carry', 'paste(', '\\+',
     );
     let parsed = 0;

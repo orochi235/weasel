@@ -37,7 +37,7 @@
  *   [*] click => empty                         -- self, any phase
  *   [*:*] drag(middle)                         -- a middle-button drag, any tool, any phase
  */
-import { getGestureDescriptor, isKeyGesture, isKnownGestureName, isMimeGesture, type GestureName } from './gestures';
+import { acceptsArgValue, argValuesText, getGestureDescriptor, isKeyGesture, isKnownGestureName, isMimeGesture, type GestureName } from './gestures';
 import { keyArgRoute } from './keyRouteGrammar';
 import { decodeArg, decodeMimeList, encodeMimeList, escapeArg, escapeMimeArg, escapeTarget, readArgSlot, readTarget } from './routeEscape';
 import { MOD_NAME_SET, VALID_MOD_NAMES, type ModifierKey } from './modifierNames';
@@ -149,8 +149,8 @@ export function parseRoute(input: string): ParsedRoute {
     if (!desc.arg) throw new Error(`invalid route (${gestureName} has no arg): ${input}`);
     if (slot.text === '') throw new Error(`invalid route (empty arg; omit the parens): ${input}`);
     const argRaw = argValue(slot.text, slot.literal, mime);   // no trim — whitespace significant
-    if (argRaw !== '*' && desc.arg.values !== 'free' && !desc.arg.values.includes(argRaw)) {
-      throw new Error(`invalid route ("${argRaw}" not in ${desc.arg.values.join('|')}): ${input}`);
+    if (argRaw !== '*' && !acceptsArgValue(desc.arg, argRaw)) {
+      throw new Error(`invalid route ("${argRaw}" is not ${argValuesText(desc.arg)}): ${input}`);
     }
     arg = argRaw;
     rest = rest.slice(slot.end + 1).trimStart();

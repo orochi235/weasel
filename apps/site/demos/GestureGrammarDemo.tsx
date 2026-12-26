@@ -280,6 +280,12 @@ export function GestureGrammarDemo() {
   );
 }
 
+/** What an arg slot accepts, as the parsed view's arg row names it. */
+function argValues(values: readonly string[] | 'free' | 'count'): string {
+  if (values === 'free') return 'any string';
+  return values === 'count' ? 'a count of 2 or more' : values.join(' | ');
+}
+
 function ParsedView({ parsed }: { parsed: ParsedRoute }) {
   const desc = getGestureDescriptor(parsed.gesture);
   const mods = Object.entries(parsed.modifiers).map(([k, v]) => `${k}: ${v}`);
@@ -289,7 +295,7 @@ function ParsedView({ parsed }: { parsed: ParsedRoute }) {
     [
       'arg',
       desc.arg
-        ? `${parsed.arg ?? '—'}  (${desc.arg.name}: ${desc.arg.values === 'free' ? 'any string' : desc.arg.values.join(' | ')})`
+        ? `${parsed.arg ?? '—'}  (${desc.arg.name}: ${argValues(desc.arg.values)})`
         : 'no arg slot',
     ],
     ['target', desc.hasTarget ? parsed.target ?? '—' : 'no target slot'],

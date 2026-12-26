@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { heldModifiersOf, inputRouteOf } from '../index';
-import { formatRoute } from './routeGrammar';
+import { formatRoute, parseRoute } from './routeGrammar';
 import { routeToSpec } from './routeToSpec';
 import { matchSpec } from '../ui/match';
 import type { InputEvent } from '../ui/inputEvent';
@@ -58,5 +58,18 @@ describe('inputRouteOf', () => {
       expect(inputRouteOf({ kind: 'pointerdown', pointerButton, stage: 'press', ...NONE }, false)).toBeNull();
     }
     expect(formatRoute(inputRouteOf({ kind: 'pointerdown', stage: 'press', ...NONE }, false)!)).toBe('[*:*] pointerDown');
+  });
+
+  it('writes an eleven-finger touch or tap as a route that reads back and matches it', () => {
+    for (const e of [
+      { kind: 'multitouch', fingers: 11, ...NONE },
+      { kind: 'multitouchtap', fingers: 11, ...NONE },
+    ] as InputEvent[]) {
+      const text = formatRoute(inputRouteOf(e, false)!);
+      expect(text).toMatch(/\(11\)$/);
+      const spec = routeToSpec(parseRoute(text));
+      expect(spec).toMatchObject({ fingers: 11 });
+      expect(matchSpec(e, spec, false)).toBe(true);
+    }
   });
 });
